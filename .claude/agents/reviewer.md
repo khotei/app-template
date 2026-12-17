@@ -34,7 +34,7 @@ names; open more only when the diff touches a contract they do not quote, and sa
   without a line to cite, and none on the shape. On an instruction file, also judge it by
   `mattpocock-skills:writing-for-agents`; where it and a rule of `.claude/rules/workflow/` disagree,
   the rule wins. Where a rule's line asks for a name, a body or a doc that
-  `.claude/rules/design/name-and-body.md` refuses, report that line (`judgement`). A finding where two
+  `name-and-body-say-one-thing` refuses, report that line (`judgement`). A finding where two
   rule lines pull apart names both and the trade-off, as `two-rules-pull-apart` asks.
 - **Design:** first, each with `path:line`: a mistake in wiring that still compiles (a case left
   out of a lookup, an error a caller never settles), and the change that makes tsc refuse it; a
@@ -42,10 +42,10 @@ names; open more only when the diff touches a contract they do not quote, and sa
   claims: that each new unit follows the neighbour its Shape row names, reporting each divergence
   with its reason; that no existing unit has a new exported unit's purpose, by one `git grep`
   per unit, the command and its output in the report; and that each new or renamed module service
-  is named as `.claude/rules/design/service-roles.md › service-named-by-its-role` says, citing
+  is named as `name-carries-its-role` says, citing
   the row. Then at most five changes to the shape, most valuable first: a narrower interface; a
   purpose edited into a unit not made for it, moved to a unit that wraps or composes it
-  (`.claude/rules/design/composition.md`); one function over the varying value in place of a copy per
+  (`wrap-or-compose-by-who-needs-it`); one function over the varying value in place of a copy per
   case; a pure function taken out of an effect; a plainer implementation inside one unit. A fold
   or a merge of units is no candidate unless it names the purpose each held and where it lives
   after. Judge each by cohesion and coupling, and rate it `Strong` (its cost is already
@@ -69,9 +69,8 @@ already enforces. A behaviour finding carries its failure, an input and the wron
 A rule finding is `hard` when the cited line forbids or requires the thing outright, and
 `judgement` when it rests on a reading of the line.
 
-A test is judged by `.claude/rules/effect/tests.md` and the files it links. Prefer removal in
-tests: never propose a new test helper, fake or test wrapper unless a rule asks for one; for a
-weak test, propose a plainer test or a dropped assertion. In code, removal is of pass-throughs
-and dead code, never of a unit that holds a purpose of its own
-(`.claude/rules/design/minimal.md`). Write the report in English, for the
-main session, without the status block the owner's style asks for.
+Prefer removal in tests: never propose a new test helper, fake or test wrapper unless a rule asks
+for one; for a weak test, propose a plainer test or a dropped assertion. In code, removal is of
+pass-throughs and dead code, never of a unit that holds a purpose of its own
+(`minimal-inside-each-unit`). Write the report in English, for the main session, without the
+status block the owner's style asks for.

@@ -1,8 +1,10 @@
 # Tooling
 
 How to run, check and extend the monorepo, and why it is set up this way. Its traps for agents also
-load from [.claude/rules/workflow/tooling.md](../../.claude/rules/workflow/tooling.md); the rest
-lives only here. Every version is pinned once in the root `package.json`: Bun's in `packageManager`,
+load from the rules
+[check-change-seen-failing](../../.claude/rules/tests/checks.md#check-change-seen-failing) and
+[setting-read-by-who-knows-it](../../.claude/rules/principles/services.md#setting-read-by-who-knows-it);
+the rest lives only here. Every version is pinned once in the root `package.json`: Bun's in `packageManager`,
 the rest in [Catalogs](#catalogs); a doc says "the pinned version" and never repeats it.
 
 ## Commands
@@ -62,8 +64,7 @@ has a test app, `apps/e2e`, since in either app it would make the api import the
 never import each other; `packages/testing` holds what several parts share. Why:
 [decisions.md › Tests in their folders](decisions.md#tests-in-their-folders).
 
-- **Unit and e2e.** What each kind checks and how to write it: [effect/tests.md › Unit and
-  e2e](../../.claude/rules/effect/tests.md#unit-and-e2e).
+- **Unit and e2e.** What each kind checks and how to write it: [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
 - **A folder per kind, beside the source.** Every workspace keeps its unit tests in `__tests__/` and
   its e2e in `__e2e__/`, at its top, but for the test app `apps/e2e`, which is all e2e; a test
   mirrors its source path there, and a suite with no source is named for what it checks. A module
@@ -71,17 +72,17 @@ never import each other; `packages/testing` holds what several parts share. Why:
   (`kernel/<part>/__tests__/`, `kernel/<part>/__e2e__/`). Why, and what refuses a test in the wrong
   place: [decisions.md › Tests in their folders](decisions.md#tests-in-their-folders).
 - **Test support in `__tests__/testing/`,** the files ending in a `.test-<role>` suffix
-  ([naming.md › Files](../../.claude/rules/design/naming.md#files)), imported as
-  `@app-template/<folder>/testing` and aliased `#testing/<part>/*` (`#testing/*` in a workspace
-  of one part, as an app). The support only the e2e use, since it reads the e2e run's
-  floci, sits in `__tests__/testing/e2e/` (the e2e run's `globalSetup` in `runtime/`'s),
-  behind an `index.ts` of its own that `__tests__/testing/index.ts` does not re-export: imported as
-  `@app-template/<folder>/testing/e2e` and aliased `#testing/<part>/e2e/*`. Support one part
-  alone reads keeps the alias and no entry. Suites compose these barrels instead of copying them.
-  A unit test mocks each repository it calls with `Layer.mock`, in the test; a module's fakes of
-  its leaves ([which](../../application/CLAUDE.md)) live in that module's. The shared
-  `packages/testing` holds only the support several parts use; a package's own (its Postgres or
-  SQS and S3 clients) lives in that package, as a kernel part's does.
+  ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)), imported
+  as `@app-template/<folder>/testing` and aliased `#testing/<part>/*` (`#testing/*` in a workspace
+  of one part, as an app). The support only the e2e use, since it reads the e2e run's floci, sits in
+  `__tests__/testing/e2e/` (the e2e run's `globalSetup` in `runtime/`'s), behind an `index.ts` of
+  its own that `__tests__/testing/index.ts` does not re-export: imported as
+  `@app-template/<folder>/testing/e2e` and aliased `#testing/<part>/e2e/*`. Support one part alone
+  reads keeps the alias and no entry. Suites compose these barrels instead of copying them. A unit
+  test mocks each repository it calls with `Layer.mock`, in the test; a module's fakes of its leaves
+  ([which](../../application/CLAUDE.md)) live in that module's. The shared `packages/testing` holds
+  only the support several parts use; a package's own (its Postgres or SQS and S3 clients) lives in
+  that package, as a kernel part's does.
 - **What a test may import.** A unit test imports its workspace's source and the `/testing` of
   the parts its workspace declares; an e2e suite also their `/testing/e2e`; a unit test never
   imports e2e support. The `apps/e2e` test app holds e2e alone, the suites through the api in
@@ -379,7 +380,7 @@ Alchemy installed has no image to compare.
   loads the root `.env` itself, the shell's variables winning over the file's; what a Lambda's
   init reads of `Config` at the plan, Alchemy's config hook binds from there into the Lambda's
   environment
-  ([layer-variant-is-a-static](../../.claude/rules/effect/layers.md#layer-variant-is-a-static)).
+  ([layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service)).
 - **A missing `.env`** is ignored by Alchemy's CLI without a warning. The deploy then fails where
   the stack reads a missing setting (Anthropic's key), with Effect's `ConfigError` naming the
   variable.
@@ -593,7 +594,7 @@ version.
   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
   our call, by building the object without the key. Which absence is spelled how:
-  [effect/schemas.md](../../.claude/rules/effect/schemas.md#absent-values).
+  [absence-spelled-by-its-kind](../../.claude/rules/effect/schemas.md#absence-spelled-by-its-kind).
 - **`bun check` is not a gate.** Bun's native typechecker is faster and emits nothing, but it
   ignores tsconfig `plugins`, so it passes an Effect value that is neither yielded nor assigned.
 - **`tsc -b` writes only into `node_modules/.cache/tsc/<workspace>`.** `composite` cannot be

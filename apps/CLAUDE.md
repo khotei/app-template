@@ -23,7 +23,7 @@ services those read), which run as no process.
   rewrites both, never by hand. A folder of `packages` it starts to import joins the `memo` of
   the web's build in `runtime`, or a deploy keeps the old web.
 - **The API contract is `rest-api`, each group in its module's folder, the api's handlers in a
-  folder of the same name:** files by [naming.md](../.claude/rules/design/naming.md#files), imports
+  folder of the same name:** files by `name-carries-its-role`, imports
   by the guards of [architecture.md › Dependency
   rules](../docs/knowledge/architecture.md#dependency-rules). A group takes the domain's schemas as
   they are: an error's status is on its class (`{ httpApiStatus: 404 }`, the third argument of

@@ -623,7 +623,7 @@ moves it into its own `Later` and deletes it here.
   (`RunRepository.insert`, `RunStore.create`). Left: a lost race dies by [database.md ›
   Guards](database.md#guards), and no client offers a retry button yet. Ways out to weigh: the
   insert fails a typed error that `RunStore.create` maps to `RunActiveError` (an
-  exception to `repositories.md`'s "a write dies where it misses"), or a `SELECT … FOR UPDATE` on
+  exception to `write-names-its-rows`' "a write dies where it misses"), or a `SELECT … FOR UPDATE` on
   the chat before the check.
 - (2026-11-13) A retry reads the chat's newest Run, then inserts a new Run of that Run's message;
   an ask of a newer message whose Run commits and fails between the two lets the insert pass the
@@ -685,8 +685,8 @@ moves it into its own `Later` and deletes it here.
   (found by the audit, not verified).
 - (2026-11-19) `"sideEffects": false` weighed against its decision's 27 KB clause (found by the last
   audit, not verified).
-- (2026-11-19) Tables of effects drop the type scaffolding `effect/style.md` forces (found by the
-  audit, not verified).
+- (2026-11-19) Tables of effects drop the type scaffolding
+  `variation-by-a-closed-key-is-a-total-table` forces (found by the audit, not verified).
 - (2026-11-19) Toolkit housekeeping: Makefile defaults (found by the audit, not verified).
 - (2026-11-21) vitest is held at 5.1.0 (the `tools` catalog in `package.json`): 5.1.1's forks
   pool forks a watchdog and calls `child.channel?.unref()`, which Bun 1.4.4 and 1.4.5 lack, so
@@ -721,14 +721,13 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-25) The Biome override of a module's `services/` (`.misc/lint/biome.base.json`) still
   admits all of `@app-template/packages/schema`, "for the codecs" as its message says, while
-  [row-codec.md](../../.claude/rules/drizzle/row-codec.md) has a service code its rows through
-  `RowCodec`
-  alone. A service that calls `SchemaCodec.decode` again passes `make lint`; none does today. Left
-  on the owner's word: no guard before the harm is seen. The package cannot leave that override's
-  exceptions, as every service imports `RowCodec` from it. Ways out to weigh: admit of the package
-  only the name `RowCodec`, with an `importNamePattern` as the override admits only `Transaction` of
-  `@app-template/packages/db`, and name `RowCodec` in the message, once a service has slipped; or
-  leave it to the rule.
+  [storage-crossed-in-one-place](../../.claude/rules/data/models.md#storage-crossed-in-one-place)
+  has a service code its rows through `RowCodec` alone. A service that calls `SchemaCodec.decode`
+  again passes `make lint`; none does today. Left on the owner's word: no guard before the harm is
+  seen. The package cannot leave that override's exceptions, as every service imports `RowCodec`
+  from it. Ways out to weigh: admit of the package only the name `RowCodec`, with an
+  `importNamePattern` as the override admits only `Transaction` of `@app-template/packages/db`, and
+  name `RowCodec` in the message, once a service has slipped; or leave it to the rule.
 - (2026-11-25) The README picture's `<Model>Store` row (`.misc/readme/build.py`) names an
   update's first parameter `to`, while `ChatStore.update` calls it `fields`. Older than the
   ticket, noticed in its review. Way out: rename it in the picture and rebuild.
@@ -873,8 +872,8 @@ Left open by the lab, each with its place:
   `docs/knowledge/database.md:229`
 - retryAfter limit checked at 31 s only — `kernel/llm/__tests__/llm-call.test.ts:65`
 - `summarise` has no case showing it goes through `LlmCall.ask` — `chat-assistant.llm.test.ts:214`
-- `failure-compared-whole` says compare fields with `Struct.pick`, which returned `{}` for an
-  `LlmError`'s `message` — `.claude/rules/effect/test-writing.md:48`
+- `assertion-sees-what-it-claims` says compare fields with `Struct.pick`, which returned `{}` for an
+  `LlmError`'s `message` — `effect-test-comparators`
 - recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
   (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
 - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
@@ -892,25 +891,25 @@ Names and docs:
   (`facade/chat-replier.service.ts:18`), `TitleChatWhere` (`facade/chat-title-generator.service.ts:14`);
   `MessageManyWhere` (`application/core/chat/services/message/message-store.service.ts:16`) is a
   second where of one store. Way out: `<Model><Method>`, or the one `<Model>Where` narrowed in
-  place (`naming-symbols.md › method-argument-types-from-the-model`).
+  place (`argument-shapes-derive-from-the-model`).
 - The scripts' `ProgramService`, `StageService`, `WorktreeService` are not named by role
-  (`service-roles.md`).
+  (`name-carries-its-role`).
 - `user-llm-usage-meter.service.ts:37` holds span `'UserLlmUsageMeter.billTo'` in a variable
-  named `record` (`variable-named-after-the-span`).
+  named `record` (`effect-function-form`).
 - "Model entry" still names `/domain` in some 55 lines (`git grep -c 'model entry'` outside
   `repos/`, `docs/tickets/`). Way out: "domain entry".
 - `security-hardening` (33) above names `apps/api/layer.ts` and `apps/workers/layer.ts`, which
   do not exist (now `apps/api/api.layer.ts`, `apps/workers/workers.layer.ts`); the README's
   diagrams (`.misc/readme/architecture.svg:40`, `.misc/readme/build.py:397`) show no `rest-api`
   nor `queues`.
-- `LambdaWorker(handled, props)` fits neither form of the `.template` row of `naming.md`; the
-  narrow types `WorkersHandled` and `LambdaWorkerHandled` could be named by their work
-  (`PolledQueue`, `ConsumedQueue`).
+- `LambdaWorker(handled, props)` fits neither form of the `.template` row of
+  `name-carries-its-role`; the narrow types `WorkersHandled` and `LambdaWorkerHandled` could be
+  named by their work (`PolledQueue`, `ConsumedQueue`).
 - `apps/workers/workers.layer.ts:22,29` say "the workers' handlers", which live in
   `apps/queues/<module>/` since L9.5.
-- `module-entries.md`'s exception for an exported `<Model>Store` names a supporting module only;
-  `application/generic/user/index.ts:3` exports `UserStore`, read by identity. Way out: widen the
-  rule's line to generic modules.
+- `module-publishes-a-small-surface`'s exception for an exported `<Model>Store` names a supporting
+  module only; `application/generic/user/index.ts:3` exports `UserStore`, read by identity. Way out:
+  widen the rule's line to generic modules.
 
 Tests:
 
@@ -920,15 +919,15 @@ Tests:
   `chat-messager.service.test.ts` › "$name interrupted while its Run is stored still sends its
   event" and "$name refused by its chat's Run in work sends no event";
   `chat-store.service.test.ts:195`, `run-store.service.test.ts:70`), not one `describe` per method
-  (`test-file-reads-top-down`); most of the five run several methods. Way out: rewrite, or
+  (`case-reads-whole`); most of the five run several methods. Way out: rewrite, or
   let the rule place a case over several methods at file level.
-- 33 test files in `application/` have no shared `<flow>` effect `test-file-reads-top-down` asks
+- 33 test files in `application/` have no shared `<flow>` effect `case-reads-whole` asks
   for.
 - Tests pass partial calls as callbacks (`Arr.map(logs, Arr.take(3))`,
   `packages/aws/queue/__tests__/queues.test.ts:173`,
   `apps/queues/__tests__/chat/chat-initialized.handler.test.ts:44,55`; `callback-is-a-lambda`).
 - Test services' keys leave out their `__tests__` folder
-  (`packages/aws/queue/__tests__/queues.test.ts:60,65`; `service-key-names-its-folder`).
+  (`packages/aws/queue/__tests__/queues.test.ts:60,65`; `service-key-is-unique-by-its-path`).
 - A rule that a repository is imported only in `*-store.service.ts` (structure-rules draft G9),
   proposed, never asked.
 
@@ -994,8 +993,8 @@ row, the first three below.
   with no row written; only the workers' manifest, which lacks `@effect/ai-anthropic`
   (`apps/workers/package.json`), stops it today; a Biome ban on `AnthropicClient` outside
   `kernel/llm` would refuse it (Hunt of the recut, shown) — `apps/workers/workers.layer.ts:40-43`.
-- `LlmRequestUsage.stopReason` carries the wire's `null` into code; an `Option` per `schemas.md ›
-  absence-has-one-spelling` (judgement) — `kernel/llm/llm-request-usage.ts:17`.
+- `LlmRequestUsage.stopReason` carries the wire's `null` into code; an `Option` per
+  `absence-spelled-by-its-kind` (judgement) — `kernel/llm/llm-request-usage.ts:17`.
 - `LlmUsageStore.create` returns the `LlmUsage` it wrote, which the meter's `void` record never
   reads; return `void` while it stays unread —
   `application/supporting/usage/services/llm-usage/llm-usage-store.service.ts:26`.
@@ -1025,24 +1024,24 @@ Prices:
 - A model's first row wins: a page listing Haiku's "over 100,000 tokens" row first would store its
   5× price — `llm-price-page.client.ts:105-107`.
 - The client's precedent (`repos/effect/ai-docs/src/50_http-client/10_basics.ts`) retries a
-  transient failure (`HttpClient.retryTransient`); L3's Shape gives no reason for none (`core.md ›
-  shape-copies-its-precedents-mechanisms`, judgement) — `llm-price-page.client.ts:130`.
+  transient failure (`HttpClient.retryTransient`); L3's Shape gives no reason for none
+  (`new-abstraction-copies-its-precedent`, judgement) — `llm-price-page.client.ts:130`.
 - Dollars to whole nanousd are written twice: the page client's chain (`fromString`, `multiply`,
   `isInteger`, `llm-price-page.client.ts:71-74`) and `NanousdFromUsd`
   (`application/supporting/usage/domain/llm-usage/llm-usage.util.ts:22-30`), which since L6 the user's
   limit, the global budget and the wire read (Design of L4's Shape, worth exploring).
 - The refresh kills `update`'s error by `Effect.orDie`, which would also kill any typed error a
   later change adds; `Effect.catchTag('LlmPriceNotFoundError', Effect.die)` in the tail names it
-  (`errors-and-logs.md › failures-in-one-tail`, judgement; as
+  (`failures-handled-once-in-a-tail`, judgement; as
   `application/core/chat/services/facade/chat-replier.service.ts:84`) —
   `application/supporting/usage/services/facade/llm-price-refresher.service.ts:44`.
-- `LlmPriceRefresher.layer` closes `LlmPricePageClient.layer`, where `layers.md ›
-  layer-provides-its-dependencies` keeps an adapter open and the entry exports no client; the
+- `LlmPriceRefresher.layer` closes `LlmPricePageClient.layer`, where
+  `unit-closes-over-its-own-dependencies` keeps an adapter open and the entry exports no client; the
   rule's Applicability could name a client with no settings (judgement) —
   `llm-price-refresher.service.ts:55`.
 - The page client's helpers `read*` (`readModelRows`, `readModelId`, `readNanousd`, `readPrice`)
-  are pure parses beside `read`, a fetch (`name-and-body.md`, a pun), each used once
-  (`composing.md › step-used-once-stays-in-its-flow`, judgement) —
+  are pure parses beside `read`, a fetch (`name-and-body-say-one-thing`, a pun), each used once
+  (`step-used-once-stays-in-its-flow`, judgement) —
   `llm-price-page.client.ts:36-88`.
 
 Limits:
@@ -1112,11 +1111,11 @@ The chat and usage code:
 - Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting (`newestRun`,
   `replyOf`) leaves the kernel — `kernel/data/relations.ts:8-22`;
   `repos/drizzle/drizzle-orm/src/relations.ts:1878`.
-- `LlmUsageCost.estimate`, a verb outside `naming-verbs.md`'s list and a builder over no field of
-  the model (`model-rules.md › rules-in-groups-beside-the-model`, judgement) —
+- `LlmUsageCost.estimate`, a verb outside `verb-marks-the-kind-of-work`'s list and a builder over no
+  field of the model (`business-rule-is-pure`, judgement) —
   `application/supporting/usage/domain/llm-usage/llm-usage-cost.ts:24`.
 - `LlmUsage`'s fields the insert alone writes (`model`, `outcome`, the counts, the cost) without
-  `Model.FieldExcept(['update', 'jsonUpdate'])` (`models.md › field-written-once`, judgement) —
+  `Model.FieldExcept(['update', 'jsonUpdate'])` (`effect-model-variants`, judgement) —
   `application/supporting/usage/domain/llm-usage/llm-usage.model.ts:25-46`.
 - Older than the lab, from L1's Shape review: `retryAfterOf`, `toUnfinishedError`, `toLlmError`
   not verb-first by the list (`kernel/llm/llm-call.ts:14,20,22`); a predicate inline in
@@ -1127,46 +1126,46 @@ The chat and usage code:
 
 Rules and docs:
 
-- `service-roles.md › creating-check-in-its-creator` (Subject, Requirement, Purpose) puts the
+- `flow-commits-whole-or-writes-nothing` (Subject, Requirement, Purpose) puts the
   check in the Aggregator, never the Messager; since L5 a count of an owner's active records is a
   check the command's `<Model>Messager.layerWithLimits` runs before the flow, to be stated once;
   `decisions.md:974-977` and `domain-map.md:60-63` link it.
-- `service-roles.md › one-controller-per-aggregate`: a `Messager`'s command is called by the
+- `one-unit-per-actor-and-aggregate`: a `Messager`'s command is called by the
   handler after the controller's `getOne`, and another module's check runs in the Messager's wrap.
 - `layers.md`: Applicabilities for a wrap-only closed layer (no `layer`) and for routes providing
-  a wrap's layer (`handler-group-provides-its-services`).
-- `composition.md`'s wrap example names its method's span after the inner one
-  (`'OrderStore.delete'`, `composition.md:53`); a wrap traces only the step it adds.
-- `error-classes.md › errors-flat-and-declared`: the inner `ChatMessager` declares the wrap's 429s
+  a wrap's layer (`unit-closes-over-its-own-dependencies`).
+- `wrap-or-compose-by-who-needs-it`'s wrap example names its method's span after the inner one
+  (`'OrderStore.delete'`); a wrap traces only the step it adds.
+- `error-channel-holds-what-callers-settle`: the inner `ChatMessager` declares the wrap's 429s
   it never raises (`chat-messager.service.ts:44-52`); the owner chose (2026-12-16: "2. A") an
   Applicability for a wrap on its service's own tag, which declares its errors on the shared
   shape.
-- `naming-verbs.md`: `count`, a read of how many records a `where` selects, a number, beside
+- `verb-marks-the-kind-of-work`: `count`, a read of how many records a `where` selects, a number, beside
   `aggregate`.
-- `repositories.md › one-shape-per-entity` and `row-codec.md › rows-through-row-codec`: an
+- `repository-question-is-a-where` and `storage-crossed-in-one-place`: an
   Applicability for a count, which returns a number (`run.repository.ts:24`, `count`).
-- `naming-symbols.md › method-argument-types-from-the-model`: allow `<Model><Method>Where` for a
+- `argument-shapes-derive-from-the-model`: allow `<Model><Method>Where` for a
   where argument, as `RunCount` would read as the number
   (`application/core/chat/services/run/run-store.service.ts:23`, `RunCountWhere`).
-- `naming-symbols.md › constant-names` asks a layer read once inline, and the lint
+- `layers-are-statics-of-their-service` asks a layer read once inline, and the lint
   (`.misc/lint/biome-effect.grit:33`, a call inside `Effect.provide`) and `TS377033
   multipleEffectProvide` refuse each inline form of a test's layer chain; an exception for it in
   the rule, or the rule's line narrowed —
   `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts:10`,
   `application/core/chat/__e2e__/data/run.repository.e2e.ts:18`.
-- `functions.md › variable-named-after-the-span` would name the meter's `record` after its span
+- `effect-function-form` would name the meter's `record` after its span
   `UserLlmUsageMeter.billTo`, beside the port's own `billTo`; allow a function under a port
   method's span by another name, or rename (L1.53's `Decision:`) —
   `user-llm-usage-meter.service.ts:37`, as [From `ddd-structure`](#from-ddd-structure) lists.
-- `domain-rules.md › method-applies-its-own-rules`' Subject still reads "a service's method",
-  though a `<Model>Store` holds no rule since L2.6 — `.claude/rules/design/domain-rules.md:36-37`.
-- `composing.md:30-32`'s exception for an Aggregator's write has no example.
+- `method-applies-its-own-rules`' Subject still reads "a service's method",
+  though a `<Model>Store` holds no rule since L2.6 — `method-applies-its-own-rules`.
+- `plumbing-sits-on-the-step-it-serves`' exception for an Aggregator's write has no example.
 - `application/CLAUDE.md:7-12` says an `adapters/` file never reads a key of its own through
   `Config`; a setting in `services/` now does (`layerFromConfig`), and no line there names it
   (L4.3's implementer).
 - `decisions.md:974-981` (the creating check, the controller), `domain-map.md:56-63`,
   `architecture.md:89,255` (255: "its ask over `ChatMessager`"), and `database.md:257-262` with
-  the overshoot written once (`writes-and-sends.md:46-47`, `service-roles.md:68-70` linking it).
+  the overshoot written once (`concurrent-rule-is-a-guard-in-the-write`, `flow-commits-whole-or-writes-nothing`).
 - `glossary.md`: a "Run limit" entry; Active Run (`:111`, "A chat has at most one"); "Limit (a
   user's)" (`:183`) "Not the Run limit".
 - `decisions.md:240-241` says `ChatMessager.retry` takes `{ id, userId }` and reads the chat;
@@ -1190,31 +1189,29 @@ Tests:
 - An interrupted rebuild of the e2e template leaves `e2e_template` invalid and stops every later
   run until it is dropped by hand — `runtime/__tests__/testing/e2e/e2e.test-setup.ts:42-46`.
 - The assistant's test moves the `TestClock` in every case of its failure tables, though only the
-  529's retry waits (`test-support.md › test-clock-stands-at-zero`, judgement) —
+  529's retry waits (`effect-test-is-an-effect`, judgement) —
   `application/core/chat/__tests__/adapters/chat-assistant.llm.test.ts:298,379`.
-- The metered client's test: `createMessage` and `timedOut` passed by name (`callbacks.md ›
-  callback-is-a-lambda`), and the clock moved in every case where only the interrupt is about
-  time (`test-support.md › test-clock-stands-at-zero`) —
-  `kernel/llm/__tests__/llm.client.test.ts:103,117,154`.
+- The metered client's test: `createMessage` and `timedOut` passed by name (`callback-is-a-lambda`),
+  and the clock moved in every case where only the interrupt is about time
+  (`effect-test-is-an-effect`) — `kernel/llm/__tests__/llm.client.test.ts:103,117,154`.
 - The meter's test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
-  (`tests.md › rule-once-at-its-lowest-seam`, judgement) —
+  (`rule-tested-once-at-its-lowest-unit`, judgement) —
   `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:229-262`.
 - `LlmPricePageClient.read` has no test of its own (the URL, a non-200 dying); its test file
   covers `LlmPricePage.decode` alone — `llm-price-page.client.ts:132-137`.
 - The refresher's test asserts `update`'s `set` and `where`, which `llm-price-store.service.test.ts`
-  owns (`tests.md › rule-once-at-its-lowest-seam`, judgement) —
+  owns (`rule-tested-once-at-its-lowest-unit`, judgement) —
   `application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts:75-86`.
 - `UserRunLimit.layerFromConfig`'s cases (off, on, on without a value, `0`, `2.5`, `yes`), as
   `user-llm-usage-limit.test.ts` has them.
 - `NanousdFromUsd` has no test of its own: its decode is tested through `LlmUsageLimitFromUsd`
   (`llm-usage-limit.model.test.ts`), its encode (`"0.05"`, `"0.0632"`) only on the wire by
-  `usage.handler.test.ts` (`tests.md › rule-once-at-its-lowest-seam`, judgement) —
+  `usage.handler.test.ts` (`rule-tested-once-at-its-lowest-unit`, judgement) —
   `application/supporting/usage/domain/llm-usage/llm-usage.util.ts:22`.
 
 Commit bodies, each pushed and never amended, so each stays:
 
-- L2.2's body states facts no command's output showed (`commit-scope.md ›
-  body-says-what-and-why`).
+- L2.2's body states facts no command's output showed (`claim-only-what-was-seen`).
 - L3.1's body states "which typechecks" with no command and lists its reading order by shortened
   paths.
 - L4.1's body: "Read in this order:" lists some files without their path and misses the

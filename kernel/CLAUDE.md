@@ -16,7 +16,7 @@ Where each part sits in the rings and what it may import:
   [decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer).
 - A kernel part groups its functions as a package does
   ([packages/CLAUDE.md](../packages/CLAUDE.md)); the data layer's groups:
-  [entities.md](../.claude/rules/drizzle/entities.md).
+  `operations-grouped-by-meaning`.
 - A function that fixes this app's numbers or names this app's error over a library's API (a
   retry policy, an error mapping) stays in the kernel part of that library; it moves to
   `packages/` only when its numbers are options and its error is the library's own.

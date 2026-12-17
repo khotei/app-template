@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 Orchestrate the move in `$ARGUMENTS` from the main session: you read, decide, verify by command,
 write `lab.md`, commit and talk with the owner; agents draft each Shape, review it and build the
-code, each spawned with the model and effort of `.claude/rules/workflow/toolkit.md` ›
+code, each spawned with the model and effort of
 `agent-model-fits-the-task`. An agent is spawned where author and checker must differ
 (`shaper` → reviewers, `implementer` → reviewers) or the work would fill your context (code,
 probes, a wide search); a lookup by one command, a read of one file, a finding's decision or a
@@ -27,7 +27,7 @@ keep the rails; only the owner's explicit word lifts one, for one step.
    When a review finds an edge case in code this branch wrote, first try deleting its cause.
    This rail weighs behaviour, never units: a unit that takes a purpose out of another, or wraps
    or composes one instead of editing it, adds no behaviour, and a fold for fewer lines is no
-   deletion (`.claude/rules/design/composition.md`).
+   deletion (`minimal-inside-each-unit`).
 3. **Stop.** `[!]`, or a phrase such as "too much", "hack?", "do we need this?", stops the whole
    move; then show by a run what goes: delete the candidate, run, show what broke. Stop yourself
    on something not asked for, the same thing fixed twice, or a test weakened; after two failed
@@ -35,9 +35,8 @@ keep the rails; only the owner's explicit word lifts one, for one step.
    step's Notes.
 4. **Red, then green.** A behaviour is first a failing test through the interface the Shape
    names, in an existing `__tests__/` or `__e2e__/` folder (`it.effect.fails` over
-   `Effect.die('todo')` while the body is missing), by `.claude/rules/effect/tests.md` and the
-   files it links. A check is first seen failing on the break it
-   is meant to catch.
+   `Effect.die('todo')` while the body is missing), by the rules of `.claude/rules/tests/`. A
+   check is first seen failing on the break it is meant to catch.
 5. **One step, one commit, one author.** A step lands as one commit: its whole functionality,
    ready to view at once, its tests, docs and `lab.md` lines with it, its body's reading order
    leading from the model to its callers, once `make check` is green and before the owner reads
@@ -118,9 +117,10 @@ When no lab holds the change, size it once and say which in one line; the owner'
    draft and notes as an `[N:ai]`; it becomes a `[Q:ai]` only when the fix changes a deployed
    contract or two stops pull apart. How a library construct is written follows `repos/`, then the
    rule of `.claude/rules/`, then the neighbour; where a unit lives and its name,
-   `docs/knowledge/architecture.md`, `.claude/rules/design/composition.md` and `naming.md` beside
-   it, then the neighbour. Before the owner sees it, the draft gets the Rules and Design passes of
-   **Review**, on the draft and its rows' files instead of a range, the rules those of
+   `docs/knowledge/architecture.md`, `unit-keeps-one-purpose`, `wrap-or-compose-by-who-needs-it`
+   and `name-carries-its-role`, then the neighbour. Before the owner sees it, the draft gets the
+   Rules and Design passes of **Review**, on the draft and its rows' files instead of a range, the
+   rules those of
    `make review-rules PATHS="<the files its rows name>"`; each finding is decided as **Review**
    step 4 says, fixed in the draft by the same `shaper` or put to the owner, as its author misses
    what it assumed; you write the result into `lab.md`.
@@ -230,16 +230,17 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
      their callers;
    - **Hunt**: the range's files, their callers and, for a test fake, the adapter
      it stands in for;
-   - **Rules**, three reviewers, the output of `make review-rules BASE=<base>`
-     split between them by folder: one gets `.claude/rules/design/`; one `effect/`, `alchemy/`
-     and `drizzle/`; one `workflow/`, the `CLAUDE.md` of each touched workspace and, on an
-     instruction file, `mattpocock-skills:writing-for-agents`. Only the design reviewer alone
-     named a body that does not do what its name says, and only the split named a doc that broke
-     a `CLAUDE.md` line, at 1.9× one reviewer's cost
+   - **Rules**, three reviewers, the output of `make review-rules BASE=<base>` split between them by
+     folder: one gets `.claude/rules/principles/` and `typescript/`; one `effect/`, `tests/`,
+     `data/` and `deploy/`; one `workflow/`, the `CLAUDE.md` of each touched workspace and, on an
+     instruction file, `mattpocock-skills:writing-for-agents`. Only the design reviewer alone named
+     a body that does not do what its name says, and only the split named a doc that broke a
+     `CLAUDE.md` line, at 1.9× one reviewer's cost
      ([sdd.md](../../../docs/knowledge/sdd.md#why-each-part));
    - **Design**, on a range that changes behaviour and on any given `design`,
      word limit 600: the range's files and their callers, [stops.md](stops.md), the rules of
-     `.claude/rules/drizzle/`, `.claude/rules/design/composition.md` and `minimal.md` beside it,
+     `.claude/rules/data/`, `unit-keeps-one-purpose`, `wrap-or-compose-by-who-needs-it` and
+     `minimal-inside-each-unit`,
      `docs/knowledge/architecture.md`, the decisions of `docs/knowledge/decisions.md` that bind
      those files, `repos/effect` and `repos/alchemy` to search, and of `lab.md` the step's Shape,
      the next Map row and `Later`, or a micro change's plan, quoted.

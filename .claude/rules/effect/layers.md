@@ -1,80 +1,118 @@
 ---
 paths:
-  - "**/*.ts"
+  - "application/**/*.ts"
+  - "apps/**/*.ts"
+  - "kernel/**/*.ts"
+  - "packages/**/*.ts"
+  - "runtime/**/*.ts"
+  - "scripts/**/*.ts"
 ---
 
-# Effect: layers
+# Effect: service keys, layers as statics, provides, wraps
 
-The services they build: [services.md](services.md); a client's settings:
-[layers-clients.md](layers-clients.md).
+### service-key-is-unique-by-its-path
+- **Subject:** the key of a service or of a context reference.
+- **Requirement:** it is the package scope the project's instructions name, the folder path of
+  the file that declares it from the repository's root, and its name:
+  `'@<scope>/<folder>/<Name>'`.
+- **Applicability:** Effect 4 services and references the codebase declares, those a test declares
+  included; a library's keep the library's keys.
+- **Purpose:** the context finds a service by its key string, so two services with one key share
+  one slot without an error; a key built from the path is unique and says where to look.
+- **Tier:** strict: no two keys equal; form: the path's spelling.
 
-## Layers
+### layers-are-statics-of-their-service
+- **Subject:** the name and the place of an Effect `Layer`, and of a program a host runs.
+- **Requirement:** each `Layer` sits and is named by its kind:
+  - a service of ours: statics of its class, `layerNoDeps = Layer.effect(this, <its
+    construction>)` (`this.make` where the class declares one) with every dependency open, and
+    `layer = this.layerNoDeps.pipe(Layer.provide([...]))` closed over it; a service whose every
+    dependency stays open in every construction (it reads none, or only what the composition
+    root provides: a client, a platform service, a per-stage setting, an implementation the
+    process picks) has `layer = Layer.effect(this, <its construction>)` alone, never a
+    `layerNoDeps` equal to it;
+  - a variant of it (another implementation, a wrap, a setting read from configuration):
+    `static layer<Variant>` (`layerWithLimit`, `layerFromConfig`), and `layer<Variant>NoDeps` for
+    its open twin; its double that tests in more than one file use: `static layerTest`, a second
+    one `layerTest<Variant>`;
+  - a library's client: statics of a class of ours named for that client, one per source of its
+    settings, the source named even where there is one (`GatewayClient.layerClientFromConfig`,
+    `GatewayClient.layerClientFromToken(token)`, `QueueClient.layerClientFromEnvironment`);
+  - a process's assembly: statics of one class of its own named for the process (`ShopApp.layer`,
+    the same on every host; `layer<Host>` for a host's variant);
+  - a `Layer` no class of ours owns (one for a service declared elsewhere, a library's or a
+    contract's middleware, or the group a framework's builder returns): a constant beside the
+    code that implements it, named for what it provides (`OrdersHandler`, `AuthMiddlewareLayer`,
+    `LogLevelFromConfig`);
+  - a part of a process's assembly that a test recomposes: a constant beside the class that
+    assembles it (`ShopRoutesLayer`);
+  - a test's `Layer` that no class outside the test owns (a double of a library's service, a
+    layer of a service the test declares, an assembly of real `Layer`s over doubles), and a
+    double one test file or one test assembly builds for its own cases: a constant
+    `<Subject>Test`, or `layer<Subject>Test(…)` when it takes options;
+  - a `Layer` or a program that runs work: named for that work, never `run`.
 
-### layer-provides-its-dependencies
-- **Subject:** a service's layers.
-- **Requirement:** statics on the class. `static readonly layer` closes the service: it provides
-  the services it is composed over, its repositories, the transaction and the services of other
-  modules it reads, each by its own `layer`; a layer two of them hold builds once in one graph.
-  `static readonly layerNoDeps` is the same build with every dependency open, which a service's
-  test gives repository doubles, or a process a wrap. A
-  service that yields nothing has `layer = Layer.effect(this, this.make)` alone, never a
-  `layerNoDeps` equal to it.
-- **Applicability:** a port's implementation a process picks (what a module's `adapters/` and
-  `queues/` declare), a platform service and a client stay open through every `layer` over them;
-  a service another module's entry exports is closed as the module's own are. The first two sit past
-  the import guard of a module's `services/`
-  ([architecture.md › Dependency rules](../../../docs/knowledge/architecture.md#dependency-rules)),
-  and a client is built by an app's layer on its settings, or by its root where only the host knows
-  it, a database's or bucket's client over Alchemy's binding
-  ([decision](../../../docs/knowledge/decisions.md#clients-from-the-context)); the process picks
-  the real port's implementation or a test's double.
-- **Purpose:** the wiring sits with the service, so no app root repeats the services' graph: the
-  Effect team's `layerNoDeps` with a `layer` over it, `20_layer-composition.ts` in
-  `repos/effect/ai-docs/src/01_effect/03_services/` and `10_basics.ts` in
-  `repos/effect/ai-docs/src/40_sql/` ("Provide the layers locally, so lots of messy wiring
-  doesn't need to happen in the 'main' entrypoint").
+  A static `Layer` whose construction takes options is a function of them (`layer(options)`).
+- **Applicability:** Effect 4 `Layer`s. A service whose only closed construction is a wrap has no
+  `layer`: the wrap's variant keeps its name (`layerWithLimit`) and is not renamed `layer`.
+- **Purpose:** the wiring sits with what it builds, a variant beside its class needs no file that
+  imports the class back (a cycle), a double sits with what it stands in for, and a runner's word
+  never names what it runs.
+- **Tier:** form
+
+### provide-from-the-nearest-dependency
+- **Subject:** how Effect `Layer`s are provided to each other.
+- **Requirement:** a chain of `Layer.provide`, from the nearest dependency outward.
+  `Layer.provide([a, b])` is only for siblings that cannot feed each other. `Layer.provideMerge`
+  is only where the consumer also reads what it provides: a client it opens transactions on or
+  builds services on per run, a test's `Layer` whose cases read what it merges, a composition root
+  whose runner reads the same services.
+- **Applicability:** Effect 4 `Layer`s. Services set side by side, none feeding another, are merged
+  (`Layer.mergeAll`), which provides nothing.
+- **Purpose:** `Layer.provideMerge` publishes internals, and a chain reads in the order `Layer`s
+  build.
+- **Tier:** form
+
+### wrap-provides-the-same-tag
+- **Subject:** a wrap of an Effect service.
+- **Requirement:** it is a `Layer` of the same service's tag, built over the inner
+  implementation's open construction (`Layer.provide(this.layerNoDeps)`): it reads that
+  implementation by `yield*` and provides the tag again (`OrderAggregator.of({ … })`), so every
+  holder of its `Layer` gets the wrapped service and the inner `make` stays unedited.
+- **Applicability:** Effect 4 services wrapped for every holder. A unit composed over a service for
+  some of its callers is a service of its own, under its own tag.
+- **Purpose:** every holder of the wrapped layer gets the behaviour, and the inner implementation
+  stays as it was tested; a wrap under another tag leaves every holder of the service's own tag
+  unwrapped, with no error.
+- **Tier:** strict: the wrap provides the same tag (another tag leaves its holders unwrapped);
+  form: the `layerNoDeps` it is built over and the `.of` spelling.
 
 ```ts
 static readonly layerNoDeps = Layer.effect(this, this.make)
-static readonly layer = this.layerNoDeps.pipe(
-  Layer.provide([OrderRepository.layer, StockStore.layer, Transaction.layer]),
+
+static readonly layerWithLimitNoDeps = Layer.effect(
+  this,
+  Effect.gen(function* () {
+    const inner = yield* OrderAggregator
+    const orders = yield* OrderStore
+    const ensureWithinQuota = Effect.fn('OrderAggregator.ensureWithinQuota')(
+      (customerId: CustomerId) => orders.count({ customerId, status: 'placed' }),
+      Effect.flatMap((open) => OrderPolicy.ensureWithinQuota(open)),
+    )
+    const place = Effect.fnUntraced(function* (order: Order) {
+      yield* ensureWithinQuota(order.customerId)
+      return yield* inner.place(order)
+    })
+    const reorder = Effect.fnUntraced(function* (order: Order) {
+      yield* ensureWithinQuota(order.customerId)
+      return yield* inner.reorder(order)
+    })
+    return OrderAggregator.of({ place, reorder })
+  }),
+).pipe(Layer.provide(this.layerNoDeps))
+
+// the only closed construction, so no holder reaches the Aggregator without the limit
+static readonly layerWithLimit = this.layerWithLimitNoDeps.pipe(
+  Layer.provide([OrderStore.layer, OrderLineStore.layer, UnitOfWork.layer]),
 )
 ```
-
-### handler-group-provides-its-services
-- **Subject:** where an app's services and the platform are provided.
-- **Requirement:** the api's routes (`<App>ServicesLayer` beside `<App>RoutesLayer`) and the
-  app's queues (`.provide(…)` at the end of `<App>Queues`' one chain) provide the `layer` of each
-  service their handlers read; the routes stay open, as a `layerNoDeps` is, for a handler's test
-  to give `Layer.mock` of its service; a queue's handler is tested alone over one. The app's root
-  provides the platform only: the database's client, the queues' sends, the assistant.
-- **Purpose:** each service closes its own module, so no root repeats the services' graph
-  (`70_project-structure.ts`: an entry "provides platform Layers only"), and a handler's test
-  reaches no repository.
-
-### layer-variant-is-a-static
-- **Subject:** a variant of a service's layer, and a layer for a service declared elsewhere.
-- **Requirement:** a variant that gives a dependency another implementation, or wraps the
-  service, is `static layer<Variant>`, a function when it takes options, in the service's file;
-  a layer for a service declared elsewhere (a domain port) is a constant in the workspace that
-  implements it ([naming-symbols.md](../design/naming-symbols.md#constant-names)).
-- **Applicability:** a client's class holds each host's layer of its client as a static
-  (`<Client>.layerClientFrom<Source>`, a library's `PgClient` included); `<App>App` holds its
-  `layer`, the same on every host, its host variants `layer<Host>`, and `<work><Host>` where a
-  host's run is a program, never `run`, which names Alchemy's and Effect's runners. A Lambda's
-  layer is a constant `<App>AppLambda` beside its function in the stack, as an app cannot resolve
-  Alchemy's tags, built on `layer`, never a host variant: Alchemy runs its init at the plan, on
-  Bun, so it opens nothing and reads no `Config` the stack owns, bound from the deployer's shell
-  ([decision](../../../docs/knowledge/decisions.md#clients-from-the-context)). A middleware's
-  layer is a constant `<Service>Layer` in `<folder>-middleware.layer.ts`, as the guard of the
-  contract file declaring it refuses the module's entry the layer reads.
-- **Purpose:** a separate file would import the class while the class referenced it, a cycle.
-
-### provide-from-the-nearest-dependency
-- **Subject:** how layers are provided to each other.
-- **Requirement:** chain `Layer.provide` from the nearest dependency outward;
-  `Layer.provide([a, b])` only for siblings that cannot feed each other. `Layer.provideMerge`
-  only for the client a caller opens transactions on (`DatabaseClientTest`) and a test layer that
-  merges what its cases read.
-- **Applicability:** one is the workers' pool, which each `HandledQueue.poll` builds services on.
-- **Purpose:** `Layer.provideMerge` publishes internals; a chain reads in the order layers build.

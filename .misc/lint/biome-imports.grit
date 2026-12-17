@@ -128,7 +128,7 @@ or {
     register_diagnostic(span=$source, message="an api folder, apps/api/<folder>/, reads of the api only its own files, never another folder's or a root file; the API contract through @app-template/rest-api; of the modules only its own module's entry and /domain, @app-template/application/<folder>[/domain] (decisions.md › The API contract in rest-api)")
   },
   // A module takes another only through its entry, its /domain or, in tests, /testing
-  // (module-entries.md); the first use case adds its folder as an exception here
+  // (module-publishes-a-small-surface); the first use case adds its folder as an exception here
   // (architecture.md › A use case).
   specifier($source) where {
     $filename <: r".*/application/(?:(?:core|supporting|generic)/)?([a-z0-9-]+)/.*"($module),
@@ -139,7 +139,7 @@ or {
       "/domain",
       "/testing"
     },
-    register_diagnostic(span=$source, message="a module takes another only through its entry, @app-template/application/<module>, its /domain or, in tests, /testing, never a file past them (module-entries.md › other-layers-take-the-entries-names; decisions.md › Module contracts)")
+    register_diagnostic(span=$source, message="a module takes another only through its entry, @app-template/application/<module>, its /domain or, in tests, /testing, never a file past them (module-publishes-a-small-surface; decisions.md › Module contracts)")
   },
   specifier($source) where {
     $source <: r"['\"`]\.\.?/.*['\"`]",

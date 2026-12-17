@@ -171,7 +171,7 @@ From a model's rules up to a handler, each kind of code is built on the ones bef
 
 Rules and moves are plain functions, `<Model>Store` owns one model's records, and a purpose a
 unit was not made for is a new unit that wraps or composes it, never an edit of it:
-[composition.md](.claude/rules/design/composition.md), [layering.md](.claude/rules/design/layering.md).
+[unit-keeps-one-purpose](.claude/rules/principles/units.md#unit-keeps-one-purpose), [one-owner-per-record](.claude/rules/principles/records.md#one-owner-per-record).
 
 One name crosses the rings: a model's files read from the data outward, table, entity and
 repository, then model and service, then the api's HTTP group and handler. Every file of `chat`:
@@ -230,13 +230,13 @@ it. Why the process is cut so: [sdd.md](docs/knowledge/sdd.md).
 | write a test | the kinds, where each goes, and time in `it.effect`; which seam and which double | [tooling.md › Tests](docs/knowledge/tooling.md#tests), [testing.md](docs/knowledge/testing.md) |
 
 <img src=".misc/readme/rules-and-style.svg"
-  alt="The five folders of .claude/rules by domain, the six questions of name-and-body.md, the
+  alt="The folders of .claude/rules by layer and library, what a name and its body say, the
   two forms of a file name, and wire errors as Schema.TaggedError against inner ones as
   Data.TaggedError"
   width="830">
 
-A change is reviewed against the rules in `.claude/rules/`; the ones you meet first are the six
-questions every public name answers, the file names and the two kinds of error.
+A change is reviewed against the rules in `.claude/rules/`; the ones you meet first are what a
+name and its body say, the file names and the two kinds of error.
 
 ## 🧩 Extending it
 

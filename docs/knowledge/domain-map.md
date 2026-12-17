@@ -50,12 +50,12 @@ aggregate to what it covers, and refer to another aggregate by its id.
 | `usage` | each `LlmUsage`, each `LlmPrice` | none across rows: a usage is appended alone | the meter, through `LlmUsageStore.create`; the price refresh |
 
 **An aggregator** joins an aggregate's writes in one unit, and when it is due:
-[layering.md › aggregator-writes-its-models](../../.claude/rules/design/layering.md#aggregator-writes-its-models);
+[one-owner-per-record](../../.claude/rules/principles/records.md#one-owner-per-record);
 until then the root's `<Model>Store` is the way in, as `UserStore` is.
 
 **A controller** holds one actor's reads and acts on an aggregate, its children's included, for
 the handlers, as chat's `UserChatController`
-([service-roles.md › one-controller-per-aggregate](../../.claude/rules/design/service-roles.md#one-controller-per-aggregate)).
+([one-unit-per-actor-and-aggregate](../../.claude/rules/principles/flows.md#one-unit-per-actor-and-aggregate)).
 
 **A rule across aggregates** (a user's active Runs over all their chats, a user's spend over a
 period) is no invariant of either: it is a check over a read before the flow, and a brief
@@ -93,17 +93,17 @@ Ask in order; the first yes decides.
    in `domain/`.
 4. **A decision that needs a read or an outside call?** An inner service in `services/`.
 5. **The order of one module's steps for one command?** A service named for its role
-   ([layering.md](../../.claude/rules/design/layering.md#role-service-is-the-last-grouping),
-   [service-roles.md](../../.claude/rules/design/service-roles.md)).
+   ([module-flow-in-its-own-service](../../.claude/rules/principles/records.md#module-flow-in-its-own-service),
+   [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)).
 6. **What an app, a script or another module calls?** A service its entry exports
-   ([composition.md › Where a change goes](../../.claude/rules/design/composition.md#where-a-change-goes)).
+   ([wrap-or-compose-by-who-needs-it](../../.claude/rules/principles/units.md#wrap-or-compose-by-who-needs-it)).
 7. **A check another module answers before this module's flow?** A call in the service this
    module's entry exports
-   ([composition.md › Where a change goes](../../.claude/rules/design/composition.md#where-a-change-goes)).
+   ([wrap-or-compose-by-who-needs-it](../../.claude/rules/principles/units.md#wrap-or-compose-by-who-needs-it)).
 8. **Writes of two modules in order?** A use case
-   ([use-cases.md](../../.claude/rules/design/use-cases.md#use-case-is-what-a-handler-calls)).
+   ([cross-module-flow-is-one-use-case](../../.claude/rules/principles/module-flows.md#cross-module-flow-is-one-use-case)).
    **A reaction to another module's fact?** An event
-   ([module-reactions.md](../../.claude/rules/design/module-reactions.md#sync-call-or-event)).
+   ([sync-call-or-event](../../.claude/rules/principles/module-flows.md#sync-call-or-event)).
 9. **A value the deployer sets per stage?** A setting.
 10. **Someone else's model to translate?** An anti-corruption layer; its outputs and errors are
     this module's.
@@ -132,10 +132,10 @@ one across modules, ask in order:
 
 A service the module's entry exports is its application service, which the guide says "should not
 own core business rules": it orders, it does not decide. Which conditions it may hold:
-[naming.md › `.service`](../../.claude/rules/design/naming.md#files). A failed check on its
-conditions moves the rule into `domain/`, never adds a class. In a supporting or generic module the
-guide's transaction script holds: its entry may export its `<Model>Store`
-([module-entries.md](../../.claude/rules/design/module-entries.md)).
+[name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role). A failed
+check on its conditions moves the rule into `domain/`, never adds a class. In a supporting or
+generic module the guide's transaction script holds: its entry may export its `<Model>Store`
+([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
 
 ## Where we depart from the guide
 

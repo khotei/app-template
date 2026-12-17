@@ -14,5 +14,5 @@ and a package takes it as a parameter.
 - A file holds one role: a service or a group, with the types they take; a non-exported group
   that one service alone reads sits in that service's file, above it.
 - A group sits in `<package>-<what>.ts`, a type beside its class:
-  [naming-groups.md](../.claude/rules/design/naming-groups.md).
+  `operations-grouped-by-meaning`.
 - Add a package: [tooling.md › Add a package](../docs/knowledge/tooling.md#add-a-package).

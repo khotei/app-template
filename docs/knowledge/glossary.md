@@ -1,15 +1,16 @@
 # Glossary
 
-The words of App Template: its example domain, an anonymous chat with an assistant the way
-ChatGPT or Claude works before signing in, and the words its code, docs and rules use for their
-own shape, queues and tests. Each word means only what its entry says, in every folder and in a
-name, a comment, a test's name, a log or a lint message alike. Where the code cannot avoid a
-library's or a protocol's sense of a word, the entry's last sentence names that sense and the
-form that tells it apart: a capital (Run), a qualifier (a queue message, a language model), code
-font (`queued`) or the library's own name (`Effect.retry`). The `_Avoid_` lists name the banned
-synonyms, a parenthesis the sense such a word keeps elsewhere. The verbs a name opens with and the
-file suffixes: [naming.md](../../.claude/rules/design/naming.md); the rings, folders and imports:
-[architecture.md](architecture.md); why each boundary holds: [decisions.md](decisions.md).
+The words of App Template: its example domain, an anonymous chat with an assistant the way ChatGPT
+or Claude works before signing in, and the words its code, docs and rules use for their own shape,
+queues and tests. Each word means only what its entry says, in every folder and in a name, a
+comment, a test's name, a log or a lint message alike. Where the code cannot avoid a library's or a
+protocol's sense of a word, the entry's last sentence names that sense and the form that tells it
+apart: a capital (Run), a qualifier (a queue message, a language model), code font (`queued`) or the
+library's own name (`Effect.retry`). The `_Avoid_` lists name the banned synonyms, a parenthesis the
+sense such a word keeps elsewhere. The verbs a name opens with and the file suffixes:
+[name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role); the rings,
+folders and imports: [architecture.md](architecture.md); why each boundary holds:
+[decisions.md](decisions.md).
 
 ## Chat
 
@@ -228,11 +229,10 @@ as a sub-path, `@app-template/kernel/<part>/<role>`, which loads none of the par
 a process's `<app>.main.ts`, its *main*.
 _Avoid_: Barrel, entry point, public API
 
-**Unit**:
-A piece of code with one purpose that a change edits or composes: a model's function, a domain
-service, a util or a use case ([composition.md](../../.claude/rules/design/composition.md)). A *unit
-test* is its own term.
-_Avoid_: Part (a folder others import), component, building block
+**Unit**: A piece of code with one purpose that a change edits or composes: a model's function, a
+domain service, a util or a use case
+([unit-keeps-one-purpose](../../.claude/rules/principles/units.md#unit-keeps-one-purpose)). A *unit
+test* is its own term. _Avoid_: Part (a folder others import), component, building block
 
 **Contract**:
 What a caller may depend on of a unit or a part: its names, types, errors and wire shapes. A
@@ -323,22 +323,22 @@ folder its services sit in)
 **Facade**:
 A module's `services/facade/` folder, its open contract: the services and settings its entry
 exports, each with the units that share its intent
-([layer-folders-by-entry-and-model](../../.claude/rules/design/modules.md#layer-folders-by-entry-and-model)).
+([files-sit-with-what-changes-with-them](../../.claude/rules/principles/modules.md#files-sit-with-what-changes-with-them)).
 A folder only, never a role or a class's suffix: a service in it keeps its role's name.
 _Avoid_: Public folder, api folder
 
-**Service role**:
-The last word of a module's service's name, `[<Actor>]<Model>[<Aspect>]<Role>`, one of a closed
-list (`Controller`, `Aggregator`, `Store`, `Messager`, `Replier`, `Generator`, `Refresher`,
-`Limiter`, `Meter`, `Authenticator`, `Calculator`, `Builder`), each picked by the first question
-its row answers yes: [service-roles.md](../../.claude/rules/design/service-roles.md). A new role
-is a row there and its verb in `naming-verbs.md`. Guard names no role (a check by configuration).
-_Avoid_: Facade, `Service` alone, manager, handler (an app's)
+**Service role**: The last word of a module's service's name, `[<Actor>]<Model>[<Aspect>]<Role>`,
+one of a closed list (`Controller`, `Aggregator`, `Store`, `Messager`, `Replier`, `Generator`,
+`Refresher`, `Limiter`, `Meter`, `Authenticator`, `Calculator`, `Builder`), each picked by the first
+question its row answers yes:
+[name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role). A new role
+is a row there and its verb in `verb-marks-the-kind-of-work`. Guard names no role (a check by
+configuration). _Avoid_: Facade, `Service` alone, manager, handler (an app's)
 
 **Controller**:
 `<Actor><Root>Controller`: one actor's operations on an aggregate root and its children, for a
 handler; GRASP's controller
-([one-controller-per-aggregate](../../.claude/rules/design/service-roles.md#one-controller-per-aggregate)).
+([one-unit-per-actor-and-aggregate](../../.claude/rules/principles/flows.md#one-unit-per-actor-and-aggregate)).
 Not a web framework's controller, which the api's handler is.
 _Avoid_: Facade, user service, application service
 
@@ -376,14 +376,14 @@ modules' model entries, and the OpenAPI document its test writes from it,
 `apps/rest-api/openapi.json`, from which the web's client is generated. Never a module's entry.
 _Avoid_: DTO layer, SDK, wire schemas, shared domain
 
-**Use case**:
-One scenario that composes domain services and model rules over modules, each module's writes
-committing in its own transaction; what a handler calls when a flow is more than one service
-method and no one service owns it ([which flow](../../.claude/rules/design/use-cases.md)). It
-holds only its flow, the order of the calls, what it skips and logs; each module's rules, records
-and events stay in its models and services, and an order over one module's services is that
-module's service named for its role (see Service role).
-_Avoid_: Interactor, orchestrator, workflow, application service, job
+**Use case**: One scenario that composes domain services and model rules over modules, each module's
+writes committing in its own transaction; what a handler calls when a flow is more than one service
+method and no one service owns it ([which
+flow](../../.claude/rules/principles/module-flows.md#cross-module-flow-is-one-use-case)). It holds
+only its flow, the order of the calls, what it skips and logs; each module's rules, records and
+events stay in its models and services, and an order over one module's services is that module's
+service named for its role (see Service role). _Avoid_: Interactor, orchestrator, workflow,
+application service, job
 
 **Boundary**:
 The outer ring, everything that touches the world outside the process.
@@ -400,7 +400,7 @@ _Avoid_: Entity group, aggregate root
 **Aggregator**:
 `<Root>Aggregator` (`ChatAggregator`): the one writer of an aggregate's models under its root,
 each method one of the aggregate's acts with its rules, committed in one transaction
-([layering.md](../../.claude/rules/design/layering.md#aggregator-writes-its-models)). Not a log
+([one-owner-per-record](../../.claude/rules/principles/records.md#one-owner-per-record)). Not a log
 or metrics aggregator, nor the verb aggregate, a read of totals.
 _Avoid_: Aggregate service, `Aggregate<Root>Service`
 
@@ -482,17 +482,15 @@ as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `pa
 for a module's queues' classes (`queues/`).
 _Avoid_: Implementation, provider, store, DAO (a repository)
 
-**Domain service**:
-The owner of one model's rules, or of one operation that belongs to no model: every write a rule
-guards goes through it. A model starts with a Store over its repository (see Store); a purpose
-past it is a service composed over it, named for its role (see Service role). The last grouping of
-a module's logic before a handler or use case is a service of a role over the Stores (the chat's
-`ChatMessager`), or a Controller, which may also run its owner's acts over one after the
-checks another module answers (the ask of a user's chat): its place in
-[layering.md](../../.claude/rules/design/layering.md#ports-and-domain-services), its name in
-[service-roles.md](../../.claude/rules/design/service-roles.md).
-A Store is what DDD calls its model's repository: callers get and store records through it as
-models.
+**Domain service**: The owner of one model's rules, or of one operation that belongs to no model:
+every write a rule guards goes through it. A model starts with a Store over its repository (see
+Store); a purpose past it is a service composed over it, named for its role (see Service role). The
+last grouping of a module's logic before a handler or use case is a service of a role over the
+Stores (the chat's `ChatMessager`), or a Controller, which may also run its owner's acts over one
+after the checks another module answers (the ask of a user's chat): its place in
+[port-speaks-the-domain](../../.claude/rules/principles/modules.md#port-speaks-the-domain), its name
+in [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role). A Store
+is what DDD calls its model's repository: callers get and store records through it as models.
 _Avoid_: Manager, helper, application service, business logic, service layer
 
 **Repository**:
@@ -628,7 +626,7 @@ _Avoid_: Edge, terminal service
 The test implementation of a leaf in a `.test-fake.ts`, over a `Ref`, one per service, keeping
 the whole promise of what it stands for, or also keeping the calls it takes; its names and what
 it returns:
-[naming-symbols.md › test-layer-is-a-layer-test-static](../../.claude/rules/design/naming-symbols.md#test-layer-is-a-layer-test-static).
+[layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service).
 A service's plain double is the `layerTest` static of its class (`Transaction.layerTest`).
 Fowler's *fake*, or his *spy* when it records.
 _Avoid_: Memory layer, stub, in-memory repository, double (for one of these)

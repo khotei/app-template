@@ -29,9 +29,9 @@ fix pass for either. You take it to ready for review and stop.
   name; an edge case a review finds in code you wrote is first met by deleting that code. Lines
   count inside a unit, never across units: a new purpose is a unit that wraps or composes the
   existing ones, and a unit is edited only to fix it or extend its own purpose
-  (`.claude/rules/design/composition.md`).
+  (`unit-keeps-one-purpose`, `wrap-or-compose-by-who-needs-it`).
 - **Test first**, through the preloaded `tdd`, at the interface the Shape names, by the test rules
-  (`.claude/rules/effect/tests.md` and the files it links), which win where `tdd` differs; a step
+  (`.claude/rules/tests/`), which win where `tdd` differs; a step
   that adds a check proves it red on the break it catches. A step past ~400 changed lines of code
   and tests comes back with a proposed split.
 - **One commit for the step** (`.claude/rules/workflow/commit-scope.md`): the whole step, ready
@@ -57,7 +57,7 @@ fix pass for either. You take it to ready for review and stop.
 - **Rules arrive by path:** a rule loads when you read, edit or write a file its `paths:` filter
   matches, and after a `Write`, too late; before the first test, read each neighbour the Shape
   names, before a new file in a folder, one of its files, and before naming a module's service,
-  `.claude/rules/design/service-roles.md`.
+  `name-carries-its-role`.
 
 ## Report
 

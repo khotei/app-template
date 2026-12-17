@@ -40,9 +40,9 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="290" y="95" xml:space="preserve">A new purpose is a new unit that wraps or composes</text>
 <text x="290" y="115" xml:space="preserve">the old one; minimal means less code in each unit,</text>
 <text x="290" y="135" xml:space="preserve">never fewer units.</text>
-<text x="708" y="95" class="m" xml:space="preserve"><tspan class="code">composition.md</tspan>, decisions ›</text>
-<text x="708" y="114" class="m" xml:space="preserve">Composition: wrap or</text>
-<text x="708" y="133" class="m" xml:space="preserve">compose</text>
+<text x="708" y="95" class="m" xml:space="preserve"><tspan class="code">principles/units.md</tspan>,</text>
+<text x="708" y="114" class="m" xml:space="preserve">decisions › Composition: wrap</text>
+<text x="708" y="133" class="m" xml:space="preserve">or compose</text>
 <rect x="28" y="160" width="904" height="82" rx="8" class="box k-neu"/>
 <text x="44" y="190" class="b" xml:space="preserve">Guards in the build, not in</text>
 <text x="44" y="211" class="b" xml:space="preserve">review</text>

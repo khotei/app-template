@@ -1,7 +1,7 @@
 # runtime
 
 The Alchemy stacks (`.stack`), the composition roots
-([naming.md](../.claude/rules/design/naming.md)); which apps a stage runs, by its shape:
+(`name-carries-its-role`); which apps a stage runs, by its shape:
 [tooling.md › Run and debug](../docs/knowledge/tooling.md#run-and-debug). A template in
 `templates/` (`<Tech><Kind>`) knows no app; a resource in `resources/` is named for its role.
 
@@ -26,7 +26,7 @@ The Alchemy stacks (`.stack`), the composition roots
   as Alchemy's worktree guide says. `make reset` destroys this tree's stage, its app stack with
   the owner's data and its e2e stack. Stop and ask the owner before a command destroys, recreates
   or wipes what you did not create.
-- A Lambda's init builds on `<App>App.layer`: [layer-variant-is-a-static](../.claude/rules/effect/layers.md#layer-variant-is-a-static).
+- A Lambda's init builds on `<App>App.layer`: `layers-are-statics-of-their-service`.
 - Never give a resource a physical name: its logical id is its declaration's, a queue's its
   class's name ([aws.md › The resources](../docs/knowledge/aws.md#the-resources)), and Alchemy
   names it after the stack and the stage, so the trees' stages never share one; a changed logical

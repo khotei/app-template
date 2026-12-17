@@ -60,7 +60,7 @@ Several settled steps run unattended only on your word, as a workflow.
 | A step as one green commit, viewed at once; a step past ~400 lines split into steps | a functionality spread over diffs, none of which shows it working | your word of 2026-12-14, replacing the design audit's unit commits; DORA 2025 on small batches, kept by the step's size |
 | Your edits as their own `OWNER` round | your changes mixed into the agent's | 38–65% of each lab's rounds are yours |
 | Intent pass (the old Spec) | a diff that leaves out, overdoes or quietly changes what was asked | 76–94% of Spec findings accepted in three ledgers; over a branch it takes the old `verifier`'s catch that every step review passed: a response changed with no requirement asking, and the assertion widened to hide it (replay R3, 2 of 3) |
-| Hunt pass, on code and on a guard's change | a failure absorbed in silence; a guard an import gets past | it named the telemetry lab's one batch-killing bug (`traceparent` as `Binary`) in 3 of 3 runs of replay R2, the old hunt in 0 of 3; the verifier's guard catches came from probes, now a line of `.claude/rules/workflow/tooling.md` |
+| Hunt pass, on code and on a guard's change | a failure absorbed in silence; a guard an import gets past | it named the telemetry lab's one batch-killing bug (`traceparent` as `Binary`) in 3 of 3 runs of replay R2, the old hunt in 0 of 3; the verifier's guard catches came from probes, now a line of `check-change-seen-failing` |
 | Rules pass by three reviewers: design; Effect, Alchemy and Drizzle; workflow with `CLAUDE.md`; `hard` fixed, `judgement` deferred | the repo's rules drifting | 51 of 93 Standards findings taken in plan Findings, 42 rejected; a `judgement` finding now costs a `Later` line, not a fix round. Replays R6 and R7, two runs an arm: one reviewer named 1 of 4 and 0 of 6 known defects, two reviewers (code; workflow with `CLAUDE.md`) 2 and 0, three 1 of 6 on R7, the only arm to name a misnamed body; cost 1×, 1.4×, 1.9× |
 | Design pass, on a range that changes behaviour | a wiring mistake that still compiles; a library construct built by hand; a unit unlike the neighbour its Shape names, or a second unit of one purpose | 12 of 22 Design findings taken; on request alone it did not run while a lookup that dies on a miss stood in the queue code; its two claim checks are unmeasured, part of the Shape's trial |
 | One review round; an edge case met by deleting first | review rounds that add guards | the observability branch: about half of ~4,700 lines cut; "a reviewer … will always find something" |
@@ -73,15 +73,15 @@ What the flow replaced, and why:
 
 ## Minimal, right, hard
 
-A feature runs in three passes, each on your word, so you judge it on code that runs before
-anything is built for a case nobody has hit: **minimal**, the whole feature in its smallest form,
-the least behaviour and never the fewest units
-([composition.md](../../.claude/rules/design/composition.md)), in vertical slices, played from a script
-you can repeat; **right**, its design adjusted to what the play showed, while little code depends
-on it; **hard**, the items of `Later` you pick.
-`Later` is the one open list, and before the PR each item is done, moved to
-[roadmap.md › Later](roadmap.md#later), or dropped. Never deferred: a security hole, a loss of
-stored data, an irreversible contract (a deployed migration, a published API).
+A feature runs in three passes, each on your word, so you judge it on code that runs before anything
+is built for a case nobody has hit: **minimal**, the whole feature in its smallest form, the least
+behaviour and never the fewest units
+([unit-keeps-one-purpose](../../.claude/rules/principles/units.md#unit-keeps-one-purpose)), in
+vertical slices, played from a script you can repeat; **right**, its design adjusted to what the
+play showed, while little code depends on it; **hard**, the items of `Later` you pick. `Later` is
+the one open list, and before the PR each item is done, moved to [roadmap.md ›
+Later](roadmap.md#later), or dropped. Never deferred: a security hole, a loss of stored data, an
+irreversible contract (a deployed migration, a published API).
 
 Where it comes from:
 

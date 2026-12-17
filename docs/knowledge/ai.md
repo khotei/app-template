@@ -129,17 +129,16 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    `createMessage` and hands it the request's usage as it ends ([glossary.md › Request
    usage](glossary.md#usage): what is billed and what is not). A streamed message dies, as the
    client cannot record it.
-3. `UserLlmUsageMeter` is `LlmUsageMeter.make` of a record which
-   reads the model's price, its one row of `llm_prices` (`LlmPriceStore.getOne`), prices each
-   request at it, `LlmUsagePricing.build` (an answer at its exact cost, one with no answer as an
-   estimated `timeout`), and has `LlmUsageStore.create` write the usage as priced, as a
-   `<Model>Store` holds no rule ([layering.md ›
-   store-owns-its-records](../../.claude/rules/design/layering.md#store-owns-its-records)). A model
+3. `UserLlmUsageMeter` is `LlmUsageMeter.make` of a record which reads the model's price, its one
+   row of `llm_prices` (`LlmPriceStore.getOne`), prices each request at it, `LlmUsagePricing.build`
+   (an answer at its exact cost, one with no answer as an estimated `timeout`), and has
+   `LlmUsageStore.create` write the usage as priced, as a `<Model>Store` holds no rule
+   ([one-owner-per-record](../../.claude/rules/principles/records.md#one-owner-per-record)). A model
    with no row is priced at the code's `llmPriceDefaults`, with a warning `usage priced by defaults`
    that carries the model, so no request goes unbilled. A call nested inside, such as the summary
-   inside a reply's flow, pipes its own `billTo`, and the nearest wins. An answer whose stop
-   reason the row cannot hold dies naming its model, as a request billed with no row would
-   undercount every limit.
+   inside a reply's flow, pipes its own `billTo`, and the nearest wins. An answer whose stop reason
+   the row cannot hold dies naming its model, as a request billed with no row would undercount every
+   limit.
 4. A model's price is one row, changed in place; no history is kept, as each usage keeps its own
    cost. `LlmPricePolicy.diff` compares a list of prices with the rows `LlmPriceStore.list`
    reads, both of one shape: a model with no row is created, one whose four token prices differ

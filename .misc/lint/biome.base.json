@@ -441,7 +441,7 @@
                       "!@effect/platform-bun",
                       "!@effect/ai-anthropic"
                     ],
-                    "message": "the usage meter's test imports what a module's services' tests do and the language model's client a key builds (@app-template/kernel/llm, @effect/ai-anthropic), as the meter bills the requests that client sends and its test joins the two over a stub HttpClient (test-doubles.md › double-chosen-by-first-yes, 1); no use case, nothing else that connects to the environment (decisions.md › A module's layers; Module contracts; Use cases above the modules; Guards are configuration)"
+                    "message": "the usage meter's test imports what a module's services' tests do and the language model's client a key builds (@app-template/kernel/llm, @effect/ai-anthropic), as the meter bills the requests that client sends and its test joins the two over a stub HttpClient (double-is-the-plainest-for-its-job, 1); no use case, nothing else that connects to the environment (decisions.md › A module's layers; Module contracts; Use cases above the modules; Guards are configuration)"
                   },
                   {
                     "group": ["@app-template/kernel/data"],

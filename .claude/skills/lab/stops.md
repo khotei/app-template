@@ -15,10 +15,10 @@ deleted here: the rule is its author.
 3. Is the rule a pure function in the model, in a module? A value a rule reads (a price, a
    limit, a rate) and the formula over it are the rule's: a module's `domain/`, never the kernel,
    even when a unit the owner placed in the kernel computes with it
-   (`rules-and-models-stay-in-modules`, `.claude/rules/design/modules.md`).
+   (`domain-lives-in-modules`).
 4. Is each method named for what it returns, with no pass-through and no probe, and is each new
    purpose a unit that wraps or composes, the units below unedited? What is a pass-through:
-   [minimal.md](../../rules/design/minimal.md#deletion-test).
+   `minimal-inside-each-unit`.
 5. Does each test helper sit beside its one test?
 6. Who reads this type, field, error or method: a branch in code, an operator? None: not written.
 7. Does each unit know only its own, a service and a model nothing of who calls them (a queue, a
