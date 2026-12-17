@@ -474,6 +474,35 @@ gitGraph
 
 <Proposed at the step's close.>
 
+## L2 — The stack on GitHub itself
+
+Reference: [research/github.md](research/github.md), the same flow in local repositories ·
+Budget: no code; one sandbox repository of dummy files
+
+### Notes
+
+- [A:ai] Run on a private sandbox, `khotei/lab-stack-sandbox`, PRs 1–4
+  ([research/github-sandbox.md](research/github-sandbox.md)); the agent's commands, not re-run by
+  the main session. A stacked PR shows only its own step; a fix on the lower step merges forward
+  by a plain push; `gh pr merge --merge` of the lower step deletes its branch and GitHub moves the
+  upper PR to the lab branch, mergeable and with its diff unchanged; a fix branch for the merged
+  step works the same way; the lab branch then squashes into `main` as one commit, and code a
+  later step deleted does not come back.
+- [A:ai] A fix to a merged step that touches lines next to a later step's edits conflicts when
+  the lab branch is merged forward, and is resolved by hand in that step's branch.
+- [A:ai] `delete_branch_on_merge` also deletes the lab branch when it lands on `main`.
+- [A:ai] The two rulesets were not run: GitHub refuses rulesets on a private repository of this
+  account ("Upgrade to GitHub Pro or make this repository public"). `app-template` is public, so
+  a ruleset can exist there; whether it is honoured is still unshown.
+- [Q:ai] How the rulesets get their run. (A) Make the sandbox public for the run: dummy files
+  only, the owner's to allow. (B) Create both on `app-template` in `evaluate` mode, which logs
+  and refuses nothing; I assume that mode is open to this repository. (C) Skip the rulesets: the
+  owner merges by the right button by hand, and nothing refuses the wrong one. Recommended: A.
+
+### Output
+
+<Proposed at the step's close.>
+
 ## Knowledge
 
 <Only an accepted [D] or Output.>
