@@ -6,6 +6,7 @@ paths:
   - "application/*/*/services/**"
   - "packages/db/**"
   - "packages/schema/**"
+  - "apps/rest-api/**"
 ---
 
 # Data: one declaration of a record, one crossing, Effect's model variants

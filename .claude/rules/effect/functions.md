@@ -97,6 +97,9 @@ paths:
     is the pipe's own call, and so is a partial call that is a whole step
     (`pipe(price, roundTo(cents))`).
   - An effect handed to a combinator (`Effect.andThen(next)`) is no function.
+  - A predicate made of two is a lambda that joins their calls with `&&` or `||`:
+    `Arr.filter(orders, Predicate.and(isPaid, isOpen))` →
+    `Arr.filter(orders, (order) => isPaid(order) && isOpen(order))`.
   - An implementation handed over as an operation of a service's shape, or to a builder that
     installs it as a method, is no callback.
   - An `Order` or an `Equivalence` handed to a sort or a comparison, and a `Struct.lambda` handed

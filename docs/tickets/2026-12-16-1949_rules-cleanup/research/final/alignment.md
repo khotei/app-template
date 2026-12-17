@@ -2,7 +2,7 @@
 
 Lab `rules-cleanup`, L1 final cross-check, 2026-12-17. Tree `/Users/v/lab/app-template`, branch `docs/rules-cleanup` at `fc554c4f7a`, read only. Merged by script from the five per-pass lists, every row kept: `alignment-structure.md`, `alignment-roles-naming.md`, `alignment-effect-typescript.md`, `alignment-tests.md`, `alignment-data-deploy-always.md`. The command that found each group, its count and what it left out stay in the per-pass file named under each rule; this file groups the places by rule, in the set's order, and counts them. The cross-check's own edits to the rules add no place (`cross-check.md` §5). `always.md` asks no code change.
 
-**Total: 457 places** (439 distinct `path:line`; 18 of them listed under two rules, see "Places under two rules" at the end). A place is one line, one declaration, one case or one assertion; `effect-test-comparators` lists its places as line numbers per file.
+**Total: 459 places** (441 distinct `path:line`; 18 of them listed under two rules, see "Places under two rules" at the end). L6.2 added the 2 places of `rule-loads-where-it-can-be-broken`, from the review of the installed set. A place is one line, one declaration, one case or one assertion; `effect-test-comparators` lists its places as line numbers per file.
 
 ## Counts
 
@@ -35,7 +35,8 @@ Lab `rules-cleanup`, L1 final cross-check, 2026-12-17. Tree `/Users/v/lab/app-te
 | data-and-deploy | invariant-held-by-the-database | strict | 10 |
 | data-and-deploy | stored-record-declared-once | strict | 1 |
 | data-and-deploy | repository-question-is-a-where | strict (a record key required) | 6 |
-| | **total** | strict 60, form 397 | **457** |
+| rules-for-rules | rule-loads-where-it-can-be-broken | strict (a scope over files that are not the project's own) | 2 |
+| | **total** | strict 62, form 397 | **459** |
 
 ## one-source-per-fact: 4 places
 
@@ -648,6 +649,15 @@ Tier: strict: a record key (a value or a list) or the bound required, so no wher
 | same | `application/supporting/usage/services/llm-price/llm-price-store.service.ts:72-75` (`list` → `prices.selectMany()`) | the store's read takes a where of the models it reads, handed on as `Where.encode(where)`. Its verb follows the naming rules (a read over a where). |
 | same | `application/supporting/usage/services/facade/llm-price-refresher.service.ts:38` (`prices.list()`) | read the stored prices of the models the page listed: a where of `listed`'s models. `LlmPricePolicy.diff` (`llm-price-policy.ts:17-31`) matches a stored row only by a listed model, so it returns the same create and update sets (check file, row 2). |
 | same; the tests of the changed signature | `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:76-81`; `application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts:96,119,151`; `application/supporting/usage/__tests__/services/llm-price/llm-price-store.service.test.ts:147` | each passes or asserts the where. The e2e case reads by a list of models, and a stored model left out of the list is not returned. |
+
+## rule-loads-where-it-can-be-broken: 2 places
+
+Tier: strict. Found by: the L6.2 review (`pointers-and-loading`). A pattern with no slash matches at any depth in Claude Code's loader, so `tests/checks.md` (`package.json`, `tsconfig.json`, `tsconfig.base.json`, `biome.json`, `Makefile`) and `principles/comments.md` (`Makefile`) also load on the vendored copies under `repos/` (`git ls-files ':(glob)**/package.json'`: 512 files, 500 under `repos/`). The loader's root anchor is a leading `/`, which the two scripts below cannot read: `git ls-files ':(glob)/package.json'` exits with `fatal: … '/package.json' is outside repository`, and `new Bun.Glob('/package.json').match('package.json')` is `false`. Once both read it, the rule files' root-only patterns take the anchor, and `principles/comments.md` adds `/tsconfig.base.json` and `/*.ts` (`vitest.config.ts`), which no rule file can name today without loading on vendored files.
+
+| clause | `path:line` | what the code changes to |
+|---|---|---|
+| a scope matches only the project's own folders | `.misc/lint/markdownlint-cli2.mjs:101-105` (`matchesNoFile` passes the filter to `:(glob)` as it is) | a filter that opens with `/` is passed without it, so the unmatched-filter check reads an anchored pattern as git's root-relative glob. |
+| same | `.misc/lint/rule-filters.mjs:40-42` (the `:(glob)` list and `Bun.Glob(filter)`) | a filter that opens with `/` is matched without it, so `make review-rules` lists an anchored rule on a root file and not on a nested one. |
 
 ## Places under two rules
 

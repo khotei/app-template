@@ -15,8 +15,9 @@ reads and reports: it edits nothing and starts no agent.
 
 1. **Targets.** List each target with its kind: rule file (R), `CLAUDE.md` (M), agent's
    definition (A), skill (S). Read each whole.
-2. **The set.** The checks marked "set" compare a rule file with other rules. For H1 and H2 read
-   every rule of the project. For G1-G4 and D5 read the rules that load beside the target: list
+2. **The set.** The checks marked "set" compare a rule file with other rules, and a `CLAUDE.md`
+   with the other `CLAUDE.md` files. For H1 and H2 read every rule of the project, and for H1 on a
+   `CLAUDE.md` every `CLAUDE.md`. For G1-G4 and D5 read the rules that load beside the target: list
    the files its `paths:` match (every file of the project for a file with none) and the rules
    that load on them, each by the command the project's instructions name for it, and add every
    rule with no scope.
@@ -46,7 +47,7 @@ Kinds: R, M, A, S as in step 1; "all" is the four.
 | L2 | M | each line | `line-sits-in-its-layer` | text: a requirement goes to its rule |
 | L3 | M | the folder each fact binds | `line-sits-in-its-layer` | text: moved |
 | L4 | R, M | each house value or choice, closed list's members, definition and check | `line-sits-in-its-layer` | text: moved |
-| H1 | R, set | each Requirement, against every other rule's | `one-home-per-requirement` | text: kept by the rule whose Subject it is |
+| H1 | R, M, set | each Requirement, against every other rule's; each fact, against every other `CLAUDE.md`'s | `one-home-per-requirement` | text: kept by the rule whose Subject it is, a fact where `line-sits-in-its-layer` places it |
 | H2 | R, set | each rule, against each pair of others; each idiom, against its principle | `one-home-per-requirement` | text: cut |
 | H3 | M, A, S | each line, against the rules; each outside guide or skill it reads for requirements | `one-home-per-requirement` | text; rule, where it holds the owner's answer |
 | H4 | all | each name of something the code holds | `one-home-per-requirement` | text |

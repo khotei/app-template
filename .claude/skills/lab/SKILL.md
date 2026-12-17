@@ -34,8 +34,8 @@ keep the rails; only the owner's explicit word lifts one, for one step.
    names (`it.effect.fails` over `Effect.die('todo')` while the body is missing), as
    `behaviour-lands-with-its-failing-test` asks; a check, as `check-change-seen-failing` asks.
 5. **One step, one commit, one author** (`one-change-per-commit`): the step's commit carries its
-   `lab.md` lines too and lands before the owner reads it. A step past ~400 lines of code, tests
-   apart, splits into steps, never into commits. The rounds after it are the owner's edits as
+   `lab.md` lines too and lands before the owner reads it. A step past ~400 changed lines of code
+   and tests splits into steps, never into commits. The rounds after it are the owner's edits as
    `OWNER`, a review's fixes as one `REVIEW`, and the step's close. A commit the owner has seen
    is never amended or squashed: revert it while it is the branch's last, else fix forward. The
    owner's "don't commit" holds until their next "commit", which covers only what exists then.
@@ -227,11 +227,15 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
      top folder never in two groups: each gets its files, the rules
      `make review-rules PATHS="<its files>"` lists and each `CLAUDE.md` above its files;
    - **Design**, on a range that changes behaviour and on any given `design`,
-     word limit 600: the range's files and their callers, the rules of
-     `.claude/rules/data/`, `unit-keeps-one-purpose`, `wrap-or-compose-by-who-needs-it` and
-     `minimal-inside-each-unit`, each `CLAUDE.md` above the range's files, `repos/effect` and
-     `repos/alchemy` to search, and of `lab.md` the step's Shape, the next Map row and `Later`, or a
-     micro change's plan, quoted.
+     word limit 600: the range's files and their callers, the data rules
+     (`stored-record-declared-once`, `storage-crossed-in-one-place`, `effect-model-variants`,
+     `repository-question-is-a-where`, `write-names-its-rows`, `write-opens-no-transaction`,
+     `update-writes-only-what-it-changes`, `drizzle-where-is-its-filter`,
+     `invariant-held-by-the-database`, `implied-value-is-stored`,
+     `drizzle-descending-index-states-its-null-order`), `unit-keeps-one-purpose`,
+     `wrap-or-compose-by-who-needs-it` and `minimal-inside-each-unit`, each `CLAUDE.md` above the
+     range's files, `repos/effect` and `repos/alchemy` to search, and of `lab.md` the step's
+     Shape, the next Map row and `Later`, or a micro change's plan, quoted.
 4. **Decide** on each finding as its report states it. None is set aside: one you decline ends in
    this step as `difference-ends-in-rule-or-code` says, the edit of a rule put to the owner as a
    `[D:ai]`, and one a test refutes ends as that test, which lands with the fixes:

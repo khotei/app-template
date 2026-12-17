@@ -35,9 +35,10 @@
 - **Subject:** how code is written and judged by a rule or clause of each Tier. Strict: a break
   costs a bug, lost or wrong data, a security hole, a contract that cannot change once deployed,
   or the structure (what a module exports, the direction of a dependency, where a kind of code
-  lives). Form: a break costs reading and consistency only. A neighbour: a unit of the same kind
-  in the same folder or module that met the same choice, settling at its cited line the question
-  the clause decides between the same options.
+  lives as far as the place changes what imports it: a rule in a shared part is structure, a file
+  in another folder of its own module form). Form: a break costs reading and consistency only. A
+  neighbour: a unit of the same kind in the same folder or module that met the same choice,
+  settling at its cited line the question the clause decides between the same options.
 - **Requirement:** a strict clause is written and judged from its text wherever its Subject is,
   whatever the neighbours do. A form clause is written from its text and judged:
   - in code a change writes, from its text, except where at least two neighbours agree against

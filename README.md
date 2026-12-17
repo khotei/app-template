@@ -205,8 +205,8 @@ What keeps the agents honest:
 
 <img src=".misc/readme/principles.svg"
   alt="Five principles, each with what it means here and the document that holds it: composition
-  over folding; guards in the build, not in review; one source of truth for data; minimal,
-  then right, then hard; the reasoning committed beside the code"
+  over folding; rules held by review over the build's few guards; one source of truth for data;
+  minimal, then right, then hard; the reasoning committed beside the code"
   width="830">
 
 The code and the process follow the same five principles, each held in the document named beside
@@ -280,7 +280,7 @@ which order: [roadmap.md](docs/knowledge/roadmap.md).
 | How does a change get built, and why that way? | [docs/knowledge/sdd.md](docs/knowledge/sdd.md) |
 | What is built next, and in which order? | [docs/knowledge/roadmap.md](docs/knowledge/roadmap.md) |
 | What are the rules for one layer? | the `CLAUDE.md` in its folder, and `.claude/rules/` |
-| How are commits and pull requests written? | [.claude/rules/workflow/commits.md](.claude/rules/workflow/commits.md), [.claude/rules/workflow/pull-requests.md](.claude/rules/workflow/pull-requests.md) |
+| How are commits and pull requests written? | [.claude/rules/workflow/commits.md](.claude/rules/workflow/commits.md), [.claude/rules/workflow/pull-requests.md](.claude/rules/workflow/pull-requests.md), the commit lines of [.claude/CLAUDE.md](.claude/CLAUDE.md) |
 | Why is it built this way? | the Purpose of each rule in `.claude/rules/`; a choice's trade-off in the `Decision:` paragraph of its commit, and its history in the ticket that made it, under `docs/tickets/` |
 
 How a merged ticket's steps and reasoning stay findable in the history:

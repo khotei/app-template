@@ -2,7 +2,6 @@
 paths:
   - "kernel/data/**"
   - "application/*/*/data/**"
-  - "application/*/*/domain/**"
   - "application/*/*/services/**"
   - "packages/db/**"
   - "packages/schema/**"

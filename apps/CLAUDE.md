@@ -19,12 +19,9 @@ the services those read), which run as no process; and `e2e`, a test app.
   import (Bun's server).
 - A middleware's layer is a constant `<Name>Layer` in `<folder>-middleware.layer.ts` of the api's
   folder, as the contract's check refuses the module entry it reads.
-- `make typecheck` refuses the global `Date`, `crypto.randomUUID()`, `fetch` and `process.env` in
-  `rest-api` and `queues`, as in `application/`.
-- Dev reload, from a save in a process under `make app-start` to the change shown, is held near
-  0.35 s: a change that adds imports to a process's entry carries its reload measured before and
-  after, and a rise of 0.15 s is too much (`@alchemy.run/aws` imported whole cost about 1 s in
-  one measure, not repeated).
+- Dev reload, from a save in a process under `make app-start` to the change shown, is near
+  0.35 s, and its limit is a rise below 0.15 s; `@alchemy.run/aws` imported whole cost about 1 s
+  in one measure, not repeated.
 
 ## The API contract
 
@@ -33,9 +30,6 @@ the services those read), which run as no process; and `e2e`, a test app.
   error class, and a model goes on the wire only as its `<Model>.json` (an unstored
   `Schema.Class` model as `Schema.Struct(<Model>.fields)`), never the class, with
   `.mapFields(…)` where the wire adds or swaps a field, named by an `identifier` (`Api<Model>`).
-- An error's status sits on its class (`httpApiStatus`, the third argument of
-  `Schema.TaggedError`); a class without it, or with it misspelt, serves `500` and passes tsc, so
-  each listed error has a handler test of its status.
 - A group whose every endpoint needs a user joins `Api`'s first `.add(…)`; otherwise the second,
   with `.middleware(IdentityMiddleware)` per endpoint: a middleware reaches only groups added
   before it.

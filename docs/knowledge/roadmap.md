@@ -600,9 +600,9 @@ graph LR
   the code and a rule differ ends as a change of the code, or, where the place shows the rule asks
   for the wrong thing, as a detail or a change of the rule on the owner's word
   (`difference-ends-in-rule-or-code`). Check: the list below is empty and `make check` passes.
-- **Scope.** The 457 places of
-  [alignment.md](../tickets/2026-12-16-1949_rules-cleanup/research/final/alignment.md), under 27
-  rules, 439 distinct `path:line` (18 listed under two rules): 60 against a strict clause, 397
+- **Scope.** The 459 places of
+  [alignment.md](../tickets/2026-12-16-1949_rules-cleanup/research/final/alignment.md), under 28
+  rules, 441 distinct `path:line` (18 listed under two rules): 62 against a strict clause, 397
   against a form clause. The largest groups: `comment-says-why` 136, `effect-test-comparators` 46,
   `case-reads-whole` 44, `assertion-sees-what-it-claims` 34, `effect-function-form` 33,
   `effect-module-for-the-shape` 27, `callback-is-a-lambda` 27, `test-support-lives-with-its-users`

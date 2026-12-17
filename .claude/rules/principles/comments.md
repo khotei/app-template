@@ -8,7 +8,12 @@ paths:
   - "scripts/**/*.ts"
   - "Makefile"
   - ".misc/**/*.mjs"
+  - ".misc/**/*.grit"
+  - ".misc/**/*.py"
+  - ".misc/**/*.sh"
   - ".husky/**"
+  - ".claude/hooks/**"
+  - ".github/workflows/**"
 ---
 
 # Comments: why, never what

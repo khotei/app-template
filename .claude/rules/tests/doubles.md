@@ -74,7 +74,10 @@ paths:
     shared support nearest both files.
   - The shared support is searched before any helper, double or fixture is written.
 - **Applicability:** test code. A library's own test helpers are not the project's test support.
-  Which code may import test support is not covered here.
+  Which code may import test support is not covered here. A double declared in the file of the
+  unit it stands in for, as a variant of that unit's construction, is no test support: where an
+  idiom of the unit's library places a double there, a second file's need moves it there, not to
+  the shared support.
 - **Purpose:** a helper is code to keep, and a case whose steps sit in a helper of its file is read
   in two places; each fact of the support has one definition, found in one place instead of a near
   copy.

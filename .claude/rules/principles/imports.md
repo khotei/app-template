@@ -8,7 +8,7 @@ paths:
   - "scripts/**/*.ts"
 ---
 
-# Imports: a small published surface, dependencies one way
+# Imports: a small published surface, dependencies one way, an entry's reload
 
 ### module-publishes-a-small-surface
 - **Subject:** any import into a module or a shared part from code outside it, and what each of
@@ -73,3 +73,14 @@ paths:
 - **Purpose:** a part is read, built and tested without the parts above it, and no two parts form
   a cycle that makes them change together.
 - **Tier:** strict
+
+### entry-import-measures-the-reload
+- **Subject:** a change that adds an import to a process's entry, where the project runs the
+  process under a reload on save.
+- **Requirement:** its message states the reload, from a save to the change shown, measured before
+  and after the change, and the rise stays within the limit the project's instructions name.
+- **Applicability:** a process whose reload time and limit the project's instructions name. A
+  dynamic `import()` that only a deployed shape of the process loads is outside it.
+- **Purpose:** each reload loads the entry's whole graph again, so a heavy import slows every save
+  of every developer, and no type check or test sees it.
+- **Tier:** form

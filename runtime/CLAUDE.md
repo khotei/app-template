@@ -34,3 +34,12 @@ Lambdas under `stack` and on a deploy; `app.e2e.stack.ts` is the e2e run's. A te
   a bare `alchemy` command (dev, deploy, destroy, drift) runs on whatever stage its shell gives
   it. `make reset` destroys this tree's stage: its app stack with the owner's data and its e2e
   stack.
+
+## Alchemy's source
+
+- The authors' conventions are `repos/alchemy/AGENTS.md` and
+  `repos/alchemy/packages/aws/src/AGENTS.md`. Under `repos/alchemy/packages/`: a resource's props
+  and examples in `aws/src/<Service>/<Resource>.ts`, its behaviour under `alchemy dev` in the
+  `Floci<Resource>Provider.ts` beside it and in `aws/src/Local/`, how it behaves deployed in
+  `integration-tests/test/AWS/<Service>/`. Whole programs: `repos/alchemy/examples/aws-*/`; the
+  guides: `repos/alchemy/website/src/content/docs/`.

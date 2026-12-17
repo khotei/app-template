@@ -28,10 +28,12 @@ paths:
 - **Purpose:** the limit holds whichever skill starts the agent.
 - **Tier:** strict.
 
-### toolkit-change-gated-by-make-check
-- **Subject:** a change to a skill, an agent, a rule or a `CLAUDE.md`.
-- **Requirement:** it lands when `make check` passes. Then ask the owner whether to run the
-  replays that evaluate the toolkit, naming their cost (hours and millions of tokens), and run
-  them only on the owner's word.
-- **Purpose:** the replays cost more than they told.
+### toolkit-replays-on-the-owners-word
+- **Subject:** a change to a skill, an agent, a rule or a `CLAUDE.md`, and the replays that
+  evaluate the toolkit.
+- **Requirement:** once the change lands, ask the owner whether to run the replays, naming their
+  cost, and run them only on the owner's word.
+- **Purpose:** an instruction's change can lower the agents' work where no check sees it, which
+  only a replay shows; the replays spend hours and millions of tokens, a cost only the owner
+  chooses to pay.
 - **Tier:** strict.

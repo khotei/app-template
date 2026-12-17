@@ -1,6 +1,7 @@
 ---
 paths:
   - "biome.json"
+  - "Makefile"
   - ".misc/lint/**"
   - "package.json"
   - "application/package.json"

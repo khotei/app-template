@@ -453,7 +453,7 @@ step writes no code
 - The glossary has no entry for a user's active-Runs limit (`USER_ACTIVE_RUNS_LIMIT`) — moved
   from the roadmap (`spend-limits`) in L6.1 — open
 - Ask the owner whether to run the toolkit's replays for this lab's rule edits, naming their cost,
-  as `toolkit-change-gated-by-make-check` asks; the roadmap's item for `spend-limits` L4's rule
+  as `toolkit-replays-on-the-owners-word` asks; the roadmap's item for `spend-limits` L4's rule
   edits folds into it — moved from the roadmap in L6.1 — open
 - `screen-ranks-its-elements` was written in L6.1 from the memory `design-hierarchy-and-reach`, an
   option the research left to the owner (research/consolidated/allocation.md, P13): the owner

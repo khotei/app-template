@@ -31,7 +31,7 @@
 - **Subject:** a PR's **How to read** section.
 - **Requirement:** written when the PR opens and refreshed on each push: the order to read the
   files in and, for each main change, the code it calls or relies on, as a permalink at the head
-  sha, and the docs behind it, a library's at the tag its `make vendor-<lib>` target pins.
+  sha, and the docs behind it, a library's at the tag the project pins.
 - **Purpose:** it leaves the PR readable without the session behind it, and stays in the squash
   body for a later `git log` reader.
 - **Tier:** form.
@@ -47,7 +47,8 @@
 ### one-merge-at-a-time
 - **Subject:** the order of merges.
 - **Requirement:** one PR merges at a time, on the latest `main`. When `main` has moved since a
-  PR's branch was last updated on it, update the branch on `main`, let `make check` and CI pass
-  again, then merge; with several PRs ready, merge one and repeat for the next.
+  PR's branch was last updated on it, update the branch on `main`, let the command that runs
+  every gate and CI pass again, then merge; with several PRs ready, merge one and repeat for the
+  next.
 - **Purpose:** each merge was checked on the `main` it lands on.
 - **Tier:** strict.

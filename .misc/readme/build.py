@@ -511,14 +511,16 @@ def rules_and_style():
         ("beh", "`effect/` `typescript/`", ["modules, schemas, functions", "layers and errors"]),
         ("beh", "`tests/`", ["cases, verdicts, doubles", "a backend, the checks"]),
         ("beh", "`data/` `deploy/`", ["tables, models, repositories", "scopes and the stack"]),
+        ("beh", "`ui/`", ["what a screen ranks first"]),
         ("neu", "`workflow/`", ["commits and pull requests", "agents and the toolkit"]),
+        ("neu", "`always/` `rules-for-rules/`", ["the tie-break, a library's facts", "how a rule is written and loads"]),
     ]
     y = 66
     for kind, t, lines in groups:
         hh = f.box(lx, y, lw, kind, t, lines)
         y += hh + 12
     f.text(lx, y + 10, "a file loads where its `paths:` filter matches;", "m")
-    f.text(lx, y + 30, "`always/`, with none, loads always", "m")
+    f.text(lx, y + 30, "one with none (`always/`, most of `workflow/`) loads always", "m")
 
     rx, rw = 380, 552
     y = 66
@@ -627,16 +629,17 @@ def patterns():
 # ==========================================================================================
 def principles():
     f = Fig("principles", "The principles behind it",
-            "Composition over folding; guards in the build, not in review; one source of truth "
-            "for data; minimal, then right, then hard; the reasoning committed beside the code.")
+            "Composition over folding; rules held by review over the build's few guards; one "
+            "source of truth for data; minimal, then right, then hard; the reasoning committed "
+            "beside the code.")
     f.text(28, 42, "The principles behind it", "h")
     rows = [
         ("Composition over folding",
          "A new purpose is a new unit that wraps or composes the old one; minimal means the plainest form in each unit, never fewer units.",
          "`principles/units.md`, `principles/simplicity.md`"),
-        ("Guards in the build, not in review",
-         "Biome, its GritQL plugin and `tsc -b` refuse a wrong import before anyone reads it; review keeps what no tool sees.",
-         "`.misc/lint/`, `make check`"),
+        ("Rules held by review, a few guards in the build",
+         "Biome, its GritQL plugin and `tsc -b` refuse the boundaries they already hold before anyone reads the code; a new constraint is a rule a reviewer holds.",
+         "`.claude/rules/`, `.misc/lint/`"),
         ("One source of truth for data",
          "`kernel/data` declares every table; a module's domain imports none of it and declares its own values, which a service holds in step with the tables'.",
          "`principles/records.md`, `data/tables.md`"),

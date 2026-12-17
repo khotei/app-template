@@ -61,14 +61,14 @@ paths:
 - **Subject:** a method's interface, when a caller needs a variant of what it already answers. A
   variant is another form of one thing, picked by a value or by a name.
 - **Requirement:** the variant is a value the method takes (a filter field, an order, a page, a
-  set of keys), never a method name per variant and never one read per key. A different question
-  (a count beside a list) is a method of its own, never a flag that switches one method between
-  questions.
+  set of keys), never a method name per variant and never one read or delete per key. A different
+  question (a count beside a list) is a method of its own, never a flag that switches one method
+  between questions.
 - **Applicability:** a method that already answers that kind of question. A new question of the
   same kind is a new field of its argument.
   - A write that sets other values on each record is one call per record, and that pass may read
-    each record by its key for its own write: the clause binds the read of a set a caller needs,
-    not the read one write needs.
+    each record by its key for its own write: the clause binds the read or the delete of a set a
+    caller needs, not the read one write needs.
 - **Purpose:** the interface stays deep: few methods to learn, one question each, and a new variant
   adds no name.
 - **Tier:** form

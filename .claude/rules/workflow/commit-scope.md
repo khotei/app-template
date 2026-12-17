@@ -2,8 +2,9 @@
 
 ### one-change-per-commit
 - **Subject:** what one commit holds.
-- **Requirement:** one functionality a reader can view at once, whole and green under
-  `make check`: a lab's step, or a task, its tests and docs with it, never a part of it alone;
+- **Requirement:** one functionality a reader can view at once, whole and green under the command
+  that runs every gate, which the project's instructions name: a step of a planned change, or a
+  task, its tests and docs with it, never a part of it alone;
   and one author: the agent's work, the owner's edits and a review's fixes are each a commit of
   their own, a later one holding only something new. Its body names the reading order, from the
   model to its callers and tests, as the diff lists files by path.

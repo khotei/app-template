@@ -96,10 +96,10 @@ paths:
   Never `Equal.equals` (`assertEquals`) on an error, `assert.deepStrictEqual` on an `Error`
   itself, or the `_tag` string of an error class the codebase declares.
 - **Applicability:** Effect 4 tests asserted with Vitest 5's chai `assert`. A library failure's
-  own tag for its kind (the reason a driver gives for a refusal) is read as
-  `assertion-sees-what-it-claims` says, beside the parts the code's declarations decide. Which
-  parts of a value an assertion compares (a failure's text a person reads, or only the kind of an
-  outcome, among them), and a failure passed on unchanged, are not covered here.
+  own tag for its kind (the reason a driver gives for a refusal) is compared together with every
+  part of the failure the code's own declarations decide, never alone. Which parts of a value an
+  assertion compares (a failure's text a person reads, or only the kind of an outcome, among
+  them), and a failure passed on unchanged, are not covered here.
 - **Purpose:**
   - chai's deep equality compares an `Error` by its name, message and code alone, so it passes
     two errors whose fields differ;

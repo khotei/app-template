@@ -53,8 +53,13 @@ paths:
     an HTTP session); in code the library's own name or a qualifier in the identifier
     (`httpSessionId`).
 - **Applicability:** wherever a neighbour of the same kind exists.
+  - Where a clause of another rule decides the form, that clause decides it, read by its Tier
+    (a form clause yields only to at least two agreeing neighbours); the neighbours decide only a
+    form no clause decides.
   - A neighbour that breaks a strict rule of its kind is no precedent; a first of its kind follows
     the rules for its kind.
+  - A name or a signature proposed before the change is written (a reply, a sketch, a plan) shows
+    the neighbour it copies, by its place in the code, or the search that found none.
   - A word the project's instructions define means only what that line says.
   - A rename to a synonym fixes nothing.
 - **Purpose:** the agent that writes and the agent that reviews copy one form, and no reader meets

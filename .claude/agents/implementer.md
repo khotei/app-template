@@ -26,8 +26,8 @@ fix pass for either. You take it to ready for review and stop.
   does not make, start your report with `BLOCKED:`, then the gap and the options.
 - **The least behaviour, in composed units:** `behaviour-only-as-asked`,
   `unit-keeps-one-purpose`, `wrap-or-compose-by-who-needs-it`, `minimal-inside-each-unit`.
-- **Test first**, through the preloaded `tdd`, at the interface the Shape names, by the test rules
-  (`.claude/rules/tests/`), which win where `tdd` differs; a check as `check-change-seen-failing`
+- **Test first**, through the preloaded `tdd`, at the interface the Shape names, by the rules that
+  load on the test files, which win where `tdd` differs; a check as `check-change-seen-failing`
   says. A step past ~400 changed lines of code and tests comes back with a proposed split.
 - **One commit for the step** (`one-change-per-commit`), committed only behind the check's
   status, `make check && git add <paths> &&
@@ -42,7 +42,7 @@ fix pass for either. You take it to ready for review and stop.
   handlers`); fix each hit.
 - **Yours is the code; the rest is the main session's.** Never edit `lab.md`, push, amend,
   squash, stash, check out or call `gh`. Undo a probe with `Edit`, with `rm` by name, or with
-  `git restore <path>` on a file your scope does not touch; never with `git clean` or
+  `git restore <path>` on a file whose only change is your probe; never with `git clean` or
   `git reset --hard`: the tree holds your scope.
 - **Secrets stay unread.** Never print a `.env` value, not even part of one; read `.env` by key
   name only (`grep -c '^<KEY>=' .env`).

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 548" role="img" aria-labelledby="title desc">
 <title id="title">The principles behind it</title>
-<desc id="desc">Composition over folding; guards in the build, not in review; one source of truth for data; minimal, then right, then hard; the reasoning committed beside the code.</desc>
+<desc id="desc">Composition over folding; rules held by review over the build's few guards; one source of truth for data; minimal, then right, then hard; the reasoning committed beside the code.</desc>
 <style>
 svg { --bg: #ffffff; --frame: #d1d9e0; --ink: #1f2328; --muted: #59636e; --line: #6e7781;
   --bnd: #0969da; --bnd-f: #ddf4ff; --beh: #8250df; --beh-f: #fbefff;
@@ -43,12 +43,13 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="708" y="95" class="m" xml:space="preserve"><tspan class="code">principles/units.md</tspan>,</text>
 <text x="708" y="114" class="m" xml:space="preserve"><tspan class="code">principles/simplicity.md</tspan></text>
 <rect x="28" y="160" width="904" height="82" rx="8" class="box k-neu"/>
-<text x="44" y="190" class="b" xml:space="preserve">Guards in the build, not in</text>
-<text x="44" y="211" class="b" xml:space="preserve">review</text>
-<text x="290" y="189" xml:space="preserve">Biome, its GritQL plugin and <tspan class="code">tsc -b</tspan> refuse a wrong</text>
-<text x="290" y="209" xml:space="preserve">import before anyone reads it; review keeps what no</text>
-<text x="290" y="229" xml:space="preserve">tool sees.</text>
-<text x="708" y="189" class="m" xml:space="preserve"><tspan class="code">.misc/lint/</tspan>, <tspan class="code">make check</tspan></text>
+<text x="44" y="190" class="b" xml:space="preserve">Rules held by review, a few</text>
+<text x="44" y="211" class="b" xml:space="preserve">guards in the build</text>
+<text x="290" y="189" xml:space="preserve">Biome, its GritQL plugin and <tspan class="code">tsc -b</tspan> refuse the</text>
+<text x="290" y="209" xml:space="preserve">boundaries they already hold before anyone reads the</text>
+<text x="290" y="229" xml:space="preserve">code; a new constraint is a rule a reviewer holds.</text>
+<text x="708" y="189" class="m" xml:space="preserve"><tspan class="code">.claude/rules/</tspan>,</text>
+<text x="708" y="208" class="m" xml:space="preserve"><tspan class="code">.misc/lint/</tspan></text>
 <rect x="28" y="254" width="904" height="82" rx="8" class="box k-neu"/>
 <text x="44" y="284" class="b" xml:space="preserve">One source of truth for data</text>
 <text x="290" y="283" xml:space="preserve"><tspan class="code">kernel/data</tspan> declares every table; a module's domain</text>

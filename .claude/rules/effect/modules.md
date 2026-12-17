@@ -50,6 +50,8 @@ paths:
     (`hasProperty(order, 'lines') && hasProperty(order.lines, 'total')`) is one predicate, written
     with `&&`: `Predicate.and` hands its second predicate the first one's input, not its
     narrowed value. A condition over two values (`isDone(a) && isDone(b)`) is no predicate of one.
+    A predicate handed to a combinator is a callback, written as callbacks are, outside this
+    clause.
   - A choice by a literal of a closed set (a status, a stage) is no `Match`: the literal selects
     a row of a table keyed by the set.
   - `Types.Simplify` maps an object type's keys and drops call and construct signatures: an inline

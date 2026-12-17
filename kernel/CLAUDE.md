@@ -23,20 +23,11 @@ queue's class (`MessageQueue.Class`).
 - One data layer for every module: every table, with foreign keys across modules, in
   `kernel/data` and the `public` schema; never a schema or typed Drizzle per module. A table is
   `data/<topic>/<entity>.table.ts`, in `relations` when a relational query reads or nests it; its
-  entity and repository sit in the module that writes it.
-- `<Name>Entity` with its `Where` and `Set`, `<Name>Repository`; an entity file's shaping values
-  are statics of `<Name>Statement` (`setColumns`, the columns an update writes, the repository's
-  own check; `buildEntity`) and, over a bucket, `<Name>Object`; orders share `EntityOrder`.
-  drizzle-kit reads only `kernel/data/*/*.table.ts`.
-- A repository's where is Drizzle's filter, its key required by `Keyed` (one member per key), a
-  plain value, or `{ in: […] }` where a read takes several of one key; `Where.encode` builds it
-  from a service's where (none → `{ isNull: true }`, a list → `{ in }`, a range →
-  `{ gte, lte }`, a `DateTime` → a `Date`), `DbFilter.encode` renders it for a core-builder
-  statement.
-- The data layer speaks its own types: besides packages, a table imports only tables and an
-  entity only tables and entities, never a model. So a `check`'s closed set, limit or pattern, and
-  a JSON column's shape and the checks on its fields, are declared in the table's file, and the
-  model declares them again.
+  entity and repository sit in the module that writes it. drizzle-kit reads only
+  `kernel/data/*/*.table.ts`.
+- The data layer speaks its own types: besides packages, a table imports only tables, never a
+  model. So a `check`'s closed set, limit or pattern, and a JSON column's shape and the checks on
+  its fields, are declared in the table's file.
 - The data layer imports no queue: a queue message is an event, and no table holds it.
 - Constraint names `<table>_<columns>_<kind>`: `_check`, `_unique`, `_fk` for a key over a pair,
   `_index`, `_<predicate>_index` for a partial one; a one-column foreign key keeps Drizzle's

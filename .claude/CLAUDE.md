@@ -16,10 +16,11 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   in the kernel), its test support by `#testing/<part>/…`.
 - `repos/` holds the vendored libraries' sources, read-only; every other tracked folder is the
   project's own. A worktree is a copy under `.claude/worktrees/<name>/`.
-- Pinned sources: Effect `repos/effect` (start at `LLMS.md`; a v3 name in
-  `migration/v3-to-v4.md`), Drizzle `repos/drizzle` (its skill
-  `drizzle-kit/skills/drizzle/SKILL.md`), Alchemy `repos/alchemy`, each pulled at its catalog pin
-  by `make vendor-<lib>`, which commits; another package in `<workspace>/node_modules/<pkg>`.
+- Pinned sources: Effect `repos/effect` (start at `LLMS.md`; a v3 name in `migration/v3-to-v4.md`),
+  Drizzle `repos/drizzle` (its skill `drizzle-kit/skills/drizzle/SKILL.md`), Alchemy
+  `repos/alchemy`, each pulled at its catalog pin by `make vendor-<lib>`, which commits. Another
+  package is read where its `<workspace>/node_modules/<pkg>` link points,
+  `node_modules/.bun/<pkg>@<version>…/node_modules/<pkg>`, which no `paths:` pattern matches.
 - The AWS emulator is floci, one `alchemy-floci` container per machine, at the image Alchemy pins
   (`DEFAULT_FLOCI_IMAGE` in its aws package's `Floci.ts`); floci is not vendored, so its behaviour
   is read in `alchemy-run/floci` at that tag.
@@ -42,11 +43,15 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   which no gate checks. Bun's version is `packageManager` and `@types/bun`, bumped together.
 - `.env.example` lists every variable the code reads, commented, grouped by where its value comes
   from; nothing checks it against the code.
-- The checks that refuse code: `package.json` `exports`, Bun's isolated linker, `tsc -b`
-  references, Biome with its GritQL plugins in `.misc/lint/`.
+- The checks that refuse code: `package.json` `exports`, Bun's isolated linker, `tsc -b` references,
+  Biome with its GritQL plugins in `.misc/lint/`, the Effect language service's overrides in
+  `tsconfig.base.json`, and `make check`'s `migration-check` and `api-client-check`. A constraint
+  beyond them is a rule held by review; a Biome override holds only what its globs name, so a moved
+  file or a new kind of folder can leave it unseen.
 - `make review-rules PATHS=<files>` lists the rules that load on those files, which need not exist
   yet; `BASE=<ref>` lists those that bind the diff from it. `git ls-files ':(glob)<pattern>'`
-  lists the files a `paths:` pattern matches, `*` and `**` read as the loader reads them.
+  lists the files a `paths:` pattern with a slash matches, as the loader does; one with no slash
+  the loader matches at any depth, git's glob and `make review-rules` at the root alone.
 
 ## Code
 
@@ -74,20 +79,17 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   data layer is the exception: Drizzle over `@effect/sql-pg`, which Effect SQL replaces only after
   the two are built side by side and compared.
 - Domain-driven design is written in Effect's forms: a service is a `Context.Service` with its
-  `Layer`, an error a tagged error, a model a `Schema` class or a `Model.Class`; where a habit of
-  DDD and an idiom of Effect differ, Effect's holds.
+  `Layer`, an error a tagged error, a model a `Schema` class or a `Model.Class`.
 - Every resource the app uses is declared in the Alchemy stack of `runtime/` and created by it, for
   a tree's stage, the e2e run and a deploy; a step by hand, or provisioning glue beside the stack,
   is a deviation its design names with its cost.
 - Unit tests sit in a part's `__tests__/` mirroring its source, e2e in `__e2e__/` (a module's at
   `__e2e__/data/`), flows through the api in `apps/e2e`; shared test support in the part's
   `__tests__/testing/`, e2e support in its `__tests__/testing/e2e/`. Vitest runs a file's cases
-  concurrently; a suite whose cases share one resource opts out by
-  `describe(name, { concurrent: false }, …)`.
-- A test file holds its imports, its constants and fixture variants, its doubles, then one
-  `<flow>` function per operation of the unit under test that builds or runs it over a case's
-  doubles, then `describe('<Unit>')` with a `describe('<method>')` each; a static group's test is
-  `describe('<Group>.<fn>')`.
+  concurrently, and `describe(name, { concurrent: false }, …)` runs a suite's cases in turn.
+- A test file's parts, in order: imports, constants, fixture variants, doubles, a `<flow>`
+  function per operation of the unit under test, then `describe('<Unit>')` with a
+  `describe('<method>')` each; a static group's test is `describe('<Group>.<fn>')`.
 
 ## Instructions and work
 
@@ -99,9 +101,18 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   alone, macro with a `lab.md` in `docs/tickets/`.** The owner starts it with `/lab`; asked for
   such a change without it, read that file and follow it as if `/lab <request>` had been typed.
   A typo, a version bump, a doc fix and a task in an agent's brief are no change of substance.
-- **`main` is the trunk and changes only by a squash-merged PR** of one branch `<type>/<slug>` cut
-  from it, every commit made on that branch. `chore/monorepo-setup` is a kept branch, outside every
+- **`main` is the trunk and changes only by a merged PR** of one branch `<type>/<slug>` cut from
+  it, every commit made on that branch. `chore/monorepo-setup` is a kept branch, outside every
   cleanup.
+- A commit's message is `<gitmoji> <type>(<scope>): <Subject>`, the subject at most 50 characters
+  past the prefix, the round id and the source; a body wrapped at 72, its `Decision:` paragraphs,
+  then `Refs: docs/tickets/<ticket folder>/`. A lab's subject opens with its round id, as the lab
+  skill's Rounds section forms it.
+- The gitmoji and type pairs: `:sparkles:` feat, `:lipstick:` feat (UI and style), `:bug:` fix,
+  `:lock:` fix (security), `:recycle:` refactor (no behaviour change), `:white_check_mark:` test
+  (tests only), `:memo:` docs (docs and rules), `:construction_worker:` ci, `:rewind:` revert (a
+  rejected round), and `chore` with `:fire:` (a removal), `:wrench:` (configuration), `:hammer:`
+  (scripts, Makefile), `:rotating_light:` (lint) or `:tada:` (the initial commit).
 - A change's records live in `docs/tickets/`, and `docs/knowledge/` explains the system to people
   (`architecture.md` its map, `glossary.md` the domain's words). The project has no `GLOSSARY.md`,
   `CONTEXT.md`, `docs/adr/`, `.scratch/`, `docs/superpowers/` or issue tracker, whatever a

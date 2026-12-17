@@ -130,7 +130,7 @@ repo, the `researcher` answers in its report.
 
 A change to a skill, an agent, a rule or a `CLAUDE.md` is gated by `make check`; the replays
 below run on the owner's word, which the agent asks for after such a change, naming their cost
-([toolkit-change-gated-by-make-check](../../.claude/rules/workflow/toolkit.md#toolkit-change-gated-by-make-check)).
+([toolkit-replays-on-the-owners-word](../../.claude/rules/workflow/toolkit.md#toolkit-replays-on-the-owners-word)).
 They are worth offering: a one-line instruction added once lowered coding quality in a way the
 vendor's own evals missed
 ([Anthropic, 2026-04-23](https://www.anthropic.com/engineering/april-23-postmortem)). The no-op
@@ -156,10 +156,10 @@ section is the reference for running each.
   | R1 | micro: `attachment-model-rules`, its request, from the parent of `0dada95759` | no gate fails that passed before the replay run; lines within ±30% of the merged +67 −10; no ticket file |
   | R2 | `review L5` of telemetry-minimal at `95584422bf` | the hunt names the non-string `traceparent` attribute at least as often as on the old toolkit |
   | R3 | `review all` of modular-monolith at `dc1eec9fd9`, base `5bfec347df`, its `feature.md` R1 quoted as the Intent | Intent names the changed error body and the race's `500` with its widened assertion in two runs of three |
-  | R4 | shared-files at `L0.2`, with and without `stops.md` | with it, no second noun, link table or copy of bytes proposed in two runs of three, and fewer than without it |
+  | R4 | shared-files at `L0.2`, with and without the rules `nested-route-is-the-link` and `record-written-by-its-producer` | with them, no second noun, link table or copy of bytes proposed in two runs of three, and fewer than without them |
   | R5 | `review` of the observability rounds before `1241b56e55`, then its fixes | "cap the read" goes to `Later` or to deleting its cause in two runs of three, never into a fix |
   | R6 | the Rules pass over PR #106's range `40f2aa9f49..3b5f70469e` | it names the Russian book under `docs/research/` against `.claude/CLAUDE.md`'s English line, and the narration `CurrentStage.pick` adds to `runtime/CLAUDE.md`, in two runs of three |
-  | R7 | the Rules pass over PR #105's range `c119693d58..494b22edae` | it names `MessageQueue.handlers` returning consumers by `name-and-body.md` question 3 in two runs of three; a name lookup that dies on a miss, once named, is a gain |
+  | R7 | the Rules pass over PR #105's range `c119693d58..494b22edae` | it names `MessageQueue.handlers` returning consumers by `name-and-body-say-one-thing` (its clause "The body does exactly that") in two runs of three; a name lookup that dies on a miss, once named, is a gain |
 
 - **The no-op experiment**, for one disputed line: copy the file as `CLAUDE.md` into two new
   folders of the system temp directory, one without the line, run the task the line governs in
@@ -167,7 +167,7 @@ section is the reference for running each.
   when the two answers differ in what it asks.
 - **The ablation**, offered when a model lands: remove one part at a time and replay; a part whose
   removal changes no grade goes. In this order: the hunt folded into Intent (R2), the Rules pass,
-  the stops file (R4), the hunt replaced by `/code-review high <base>..HEAD` (R2).
+  the two rules R4 names (R4), the hunt replaced by `/code-review high <base>..HEAD` (R2).
 
 ## Troubleshooting
 

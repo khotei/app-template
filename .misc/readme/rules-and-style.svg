@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 591" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 757" role="img" aria-labelledby="title desc">
 <title id="title">The rules and the code style</title>
 <desc id="desc">The folders of .claude/rules by layer and library, then what a name and its body say, the file names and the two kinds of error.</desc>
 <style>
@@ -33,7 +33,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 .hd { fill: var(--line); } .hd-bad { fill: var(--bad); }
 .lbg { fill: var(--bg); } .p-bnd { fill: var(--bnd-f); } .p-beh { fill: var(--beh-f); }
 </style>
-<rect x="0.5" y="0.5" width="959" height="590" rx="12" class="panel"/>
+<rect x="0.5" y="0.5" width="959" height="756" rx="12" class="panel"/>
 <text x="28" y="42" class="h" xml:space="preserve">The rules in <tspan class="code">.claude/rules/</tspan>, and the ones met first</text>
 <rect x="28" y="66" width="330" height="81" rx="8" class="box k-beh"/>
 <text x="40" y="90" class="b a-beh" xml:space="preserve"><tspan class="code">principles/</tspan></text>
@@ -51,12 +51,19 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="40" y="369" class="b a-beh" xml:space="preserve"><tspan class="code">data/</tspan> <tspan class="code">deploy/</tspan></text>
 <text x="40" y="389" xml:space="preserve">tables, models, repositories</text>
 <text x="40" y="409" xml:space="preserve">scopes and the stack</text>
-<rect x="28" y="438" width="330" height="81" rx="8" class="box k-neu"/>
-<text x="40" y="462" class="b a-neu" xml:space="preserve"><tspan class="code">workflow/</tspan></text>
-<text x="40" y="482" xml:space="preserve">commits and pull requests</text>
-<text x="40" y="502" xml:space="preserve">agents and the toolkit</text>
-<text x="28" y="541" class="m" xml:space="preserve">a file loads where its <tspan class="code">paths:</tspan> filter matches;</text>
-<text x="28" y="561" class="m" xml:space="preserve"><tspan class="code">always/</tspan>, with none, loads always</text>
+<rect x="28" y="438" width="330" height="61" rx="8" class="box k-beh"/>
+<text x="40" y="462" class="b a-beh" xml:space="preserve"><tspan class="code">ui/</tspan></text>
+<text x="40" y="482" xml:space="preserve">what a screen ranks first</text>
+<rect x="28" y="511" width="330" height="81" rx="8" class="box k-neu"/>
+<text x="40" y="535" class="b a-neu" xml:space="preserve"><tspan class="code">workflow/</tspan></text>
+<text x="40" y="555" xml:space="preserve">commits and pull requests</text>
+<text x="40" y="575" xml:space="preserve">agents and the toolkit</text>
+<rect x="28" y="604" width="330" height="81" rx="8" class="box k-neu"/>
+<text x="40" y="628" class="b a-neu" xml:space="preserve"><tspan class="code">always/</tspan> <tspan class="code">rules-for-rules/</tspan></text>
+<text x="40" y="648" xml:space="preserve">the tie-break, a library's facts</text>
+<text x="40" y="668" xml:space="preserve">how a rule is written and loads</text>
+<text x="28" y="707" class="m" xml:space="preserve">a file loads where its <tspan class="code">paths:</tspan> filter matches;</text>
+<text x="28" y="727" class="m" xml:space="preserve">one with none (<tspan class="code">always/</tspan>, most of <tspan class="code">workflow/</tspan>) loads always</text>
 <rect x="380" y="66" width="552" height="141" rx="8" class="box k-neu"/>
 <text x="392" y="90" class="b" xml:space="preserve"><tspan class="code">words.md</tspan>: a name and its body say one thing</text>
 <text x="392" y="110" xml:space="preserve">1  The name says the intent: what is true after the call</text>

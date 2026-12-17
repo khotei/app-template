@@ -33,6 +33,6 @@ one entry: a target maps its variables to flags and leaves an empty one out.
 - `deploy-app --yes` approves what a deploy asks: its plan, and a missing or outdated state
   store's bootstrap or upgrade; CI passes it, as Alchemy refuses to deploy without a terminal to
   ask, and a laptop leaves it out to keep that approval.
-- A test runs the command through `Command.runWith`, doubling only the spawner (`recordSpawner`),
-  the terminal and the file system, so no test runs Alchemy, git or docker; a command that runs a
-  module's service has none, its service's test holding the flow.
+- The tests of the stage's and the worktree's commands run them through `Command.runWith`, over
+  doubles of the spawner (`recordSpawner`), the terminal and the file system alone, so no test
+  runs Alchemy, git or docker.
