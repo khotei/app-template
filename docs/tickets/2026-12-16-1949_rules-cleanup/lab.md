@@ -340,6 +340,12 @@ step writes no code
   code decides only where a rule was an agent's and nobody chose it. The two tiers say what a
   reviewer may hold a step for; they do not let a difference stand, which is recorded and
   ended one of the three ways.
+- [D] (the owner, 2026-12-17, on "устанавливается, чьё было правило — Ваше, библиотеки или
+  агента") "We should refine these things. There should no be conflicts and everyting should be
+  in rules. Memory,decisions should be removed by conflicts." The rules are the one place a
+  requirement lives. Whose word stood behind a line is asked once, to choose the side; the
+  chosen text goes into the rule, and the memory file or the decision that said it, or said
+  the opposite, is removed.
 - [N:ai] The neighbour lab already measured part of this (`decisions-coverage.md`): of 68 cases
   where the owner did not take the agent's pick, a written line gave the owner's answer in 29,
   and 20 of those lines sit in `docs/knowledge/`, the lab skill, a `CLAUDE.md` or a brief, which
