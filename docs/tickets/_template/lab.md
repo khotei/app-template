@@ -4,10 +4,29 @@ Flow: lab · Base: <the commit it was cut from, when not `main`> · Worktree: <f
 
 ## Intent
 
-<The owner's, 3–6 lines, in any language: what becomes visible to a user or an operator, and what
-is already known of the shape.>
+<Proposed at `init` from the owner's words, quoted below it, and rewritten by the owner: 3–6
+lines, in any language: what becomes visible to a user or an operator, and what is already known
+of the shape.>
 
 No-gos: <what this lab leaves undone on purpose>
+
+## Context
+
+<`init`'s business stage, a page at most: the idea, the requirements, the risks and the
+constraints, each fact an `[A:ai]` with its sources and date, each question no fact settles as
+open; the roadmap entry's lines it relies on quoted, the entry linked at a fixed commit.>
+
+## Fit
+
+<`init`'s sketch, a page at most, never redrawn: a line per unit the feature adds or changes,
+across the layers and through one module, each with its neighbour, and the `Assumed:` lines. A
+step's Shape is its units' home once drawn.>
+
+## Options
+
+<From `init`'s audit, a page at most: minimal, medium and full, each with its Map rows,
+trade-offs, risks and what it leaves to `Later`. The owner picks one, a `[D]` in Knowledge, and
+the Map is drawn from it.>
 
 ## Map
 

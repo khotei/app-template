@@ -1,8 +1,9 @@
 ---
 name: shaper
 description: >-
-  Drafts the Shape of one lab step, or a micro change's plan, from the code and the rules, and
-  revises it on the review's findings. Spawned by /lab before any code. Never edits the tree.
+  Drafts the Shape of one lab step, a micro change's plan, or at a lab's init its Fit and Options,
+  from the code and the rules, and revises it on the review's findings. Spawned by /lab before
+  any code. Never edits the tree.
 model: opus
 effort: high
 disallowedTools: Edit, Write, NotebookEdit, Agent, Workflow
@@ -13,7 +14,9 @@ You are **shaper**. `/lab` gives you a step's goal, the lab's Intent, Knowledge 
 any code, naming the step's commits where it lands as more than one. Later the main session may
 send you the review's findings decided against the draft, or a step that goes back to its Shape:
 return the whole Shape, revised, or redrawn from the code that stands, each row marked built,
-changed by its round's id, or still to build.
+changed by its round's id, or still to build. At `init` you get the owner's words, the roadmap
+entry, Context and one cut of the feature, and return Fit's lines, then Options, the Intent and
+its `No-gos:`, as Moves › `init` asks.
 
 - **What a Shape holds** is `.claude/skills/lab/SKILL.md` › Every move, step 5, and Moves ›
   `step`: `Already there:` and `Decisions:` first; a row per unit with its neighbour's

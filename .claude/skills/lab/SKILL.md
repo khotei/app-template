@@ -110,9 +110,10 @@ When no lab holds the change, size it once and say which in one line; the owner'
 4. **Markers in code:**
    `git grep -nE '\[(Q|A|R|DO|D|!)\]' -- ':!docs/tickets' ':!repos' ':!.claude/skills/lab'`;
    move each into its step's Notes with its `path:line`, and delete the comment.
-5. **Before a Shape or a design** this move drafts, settles or builds on (a `[DO]`, `step`,
-   `run`, a micro's plan), a `shaper` drafts it, given the goal, the Intent, Knowledge, the
-   step's `Later` lines and the paths it concerns. It reads the rules of
+5. **Before a Shape or a design** this move drafts, settles or builds on (a `[DO]`, `init`,
+   `step`, `run`, a micro's plan), a `shaper` drafts it, given the goal, the Intent, Knowledge,
+   the step's `Later` lines, Fit's sketch lines of the units it draws and the paths it concerns.
+   It reads the rules of
    `make review-rules PATHS="<the files its rows name>"`, each `CLAUDE.md` above those files and
    the code it changes, and writes into the Shape: each row a unit and its neighbour, the
    `path:line` of an existing unit of the same kind, else `first of its kind, searched: <pattern>`.
@@ -120,7 +121,8 @@ When no lab holds the change, size it once and say which in one line; the owner'
    `[N:ai] Assumed:` line: the question, each option with the units it touches, the pick, and the
    rule the pick departs from, if any. Two lines head it: `Already there:` what the request takes
    as missing and the tree holds, else `none, searched: <pattern>`; `Decisions:` what the owner
-   reads first, in this order: each rule the step departs from or changes, with its cost
+   reads first, in this order: at `init`, the sizes of Options; each rule the step departs from
+   or changes, with its cost
    (`difference-ends-in-rule-or-code`); each `first of its kind` row and data-model row (a table,
    a column, a model's fields); each case of a kind never deferred (**Passes and `Later`**); each
    `Assumed:` line its review tags `pull` (a `[Q:ai]`, its pick struck), `open` or
@@ -142,7 +144,8 @@ When no lab holds the change, size it once and say which in one line; the owner'
 ## The file
 
 `docs/tickets/<YYYY-MM-DD-HHmm>_<slug>/lab.md`, from `docs/tickets/_template/lab.md`. The owner
-writes the Intent and each `[D]`, in any language; you never rewrite an owner's line. Knowledge
+writes each `[D]` and the Intent, or rewrites the one `init` proposes, in any language; you
+never rewrite an owner's line. Knowledge
 is the lab's log of decisions, one in force a subject: a new `[D]` on the subject of an older one
 strikes it (`~~…~~`) and the older ends in `→ <date> below`; a struck line stays, binds nothing,
 and is named to the owner when a proposal would return to it.
@@ -160,10 +163,35 @@ says), `[N:ai]` (a note).
   `git status --short` is empty (a micro's branch stays as it is); with `worktree`,
   `git worktree add -b <type>/<slug> .claude/worktrees/<slug> main`, then
   `make worktree NAME=<slug> KEEP=1` inside it, and continue in a session started there, as
-  [Every move](#every-move) step 1 says.
-  A roadmap entry of the slug seeds the Intent: a `researcher` re-checks its dated facts, and its
-  status becomes a link to the folder. Write `lab.md`, commit it as `L0.1 Start the lab`, and ask
-  for the Intent and its `No-gos:`; its first step opens as `step` does.
+  [Every move](#every-move) step 1 says; with `worktree`, the stages below run in that session.
+  A roadmap entry of the slug seeds the lab, and its status becomes a link to the folder. Three
+  stages follow, each once the one before it ends, each section they write held to a page; they
+  run at `init` alone, so a micro made macro runs none:
+  1. **Business**, into Context: `researcher`s in parallel, one each on the idea, the
+     requirements, the risks and the constraints, the entry's dated facts re-checked among them.
+     You write Context: each answer an `[A:ai]` with its sources, each question no fact settles
+     as open, the entry's lines it relies on quoted and the entry linked at the commit read. An
+     entry's fact a `researcher` finds false stands corrected in Context, and the entry's line is
+     named to the owner.
+  2. **Architecture**, into Fit: two `shaper`s in parallel, given the owner's words, the entry
+     and Context, each as Every move step 5 asks, one across the layers, `repos/`, AWS and the
+     runtime, one through the module the feature changes most, which you name. You merge their
+     lines into Fit, `init`'s sketch: a line per unit the feature adds or changes, with its
+     neighbour; a unit the two draw apart is an `Assumed:` line with both as its options. Fit is
+     never redrawn: a step's `shaper` is given the sketch lines of the units it draws, and its
+     Shape is their home from then.
+  3. **The audit**: its review (**Review** › When it runs) on Context and Fit, each finding
+     decided as its step 4 says. The `shaper` across the layers, continued by `SendMessage`, then
+     revises Fit by the decided findings and drafts from the Design report Options: minimal,
+     medium and full, each with its Map rows, trade-offs, risks and what it leaves to `Later`,
+     from the entry's options where it holds some; and the Intent and its `No-gos:`, the owner's
+     words quoted.
+  Write `lab.md`, commit it as `L0.1 Start the lab` and show it as Every move step 5 does. The
+  owner answers once: rewrites the Intent, picks a size, strikes `Assumed:` lines, answers the
+  questions, capped as `step` says, and says whether to be asked along the way. An answer that
+  changes Fit or a size goes back to the `shaper` first, its redraw reviewed as **Review** › When
+  it runs says. The answer lands as the next `L0` round, its `[D]` lines in Knowledge and the Map
+  drawn from the size picked; the first step opens as `step` does.
 - **`step <goal>`:** ask "can you write the signature now?": no makes a `learn` step, yes a
   `build` step; in a mixed goal the unknown parts come first. Its pass is `minimal` until the
   whole feature has been played. In an unfamiliar area, run the reference example (the library's
@@ -242,7 +270,7 @@ fit, the lower one holds:
 
 | What happened | What runs |
 |---|---|
-| A plan (a Shape, a micro's plan) with a new unit, an `Assumed:` line or a line `Decisions:` lists; a redraw of **Back to the Shape** | Rules and Design, before the owner reads it |
+| A plan (a Shape, a micro's plan) with a new unit, an `Assumed:` line or a line `Decisions:` lists; `init`'s Context and Fit, and their redraw on the owner's answer; a redraw of **Back to the Shape** | Rules and Design, before the owner reads it |
 | Any other plan; a learn step's draft | none; a plan's code is reviewed after it |
 | A round built: a skeleton, its bodies, a step whole, a `[DO]`, a micro | its review, before the owner reads it |
 | A review's fixes | `make check` alone; a big fix is first a `[D:ai]` (step 4) |
@@ -275,7 +303,7 @@ fit, the lower one holds:
      them, the files of one top folder never in two groups: each gets its files, the rules
      `make review-rules PATHS="<its files>"` lists and each `CLAUDE.md` above its files; the first
      also gets the `Assumed:` lines (a plan's, the `implementer`'s, your `[D:ai]`) and the Intent
-     and Knowledge quoted, and tags them;
+     (at `init`, the owner's words) and Knowledge quoted, and tags them;
    - **Design**, on a range that changes behaviour, but a skeleton's bodies, and on any given
      `design`, word limit 600: the range's files and their callers, the data rules
      (`stored-record-declared-once`, `storage-crossed-in-one-place`, `effect-model-variants`,
@@ -285,7 +313,8 @@ fit, the lower one holds:
      `drizzle-descending-index-states-its-null-order`), `unit-keeps-one-purpose`,
      `wrap-or-compose-by-who-needs-it` and `minimal-inside-each-unit`, each `CLAUDE.md` above the
      range's files, `repos/effect` and `repos/alchemy` to search, and of `lab.md` the step's
-     Shape, the next Map row and `Later`, or a micro change's plan, quoted.
+     Shape, the next Map row and `Later`, a micro change's plan, or `init`'s Context and Fit,
+     quoted; at `init`, it also returns the three sizes, minimal, medium and full.
 4. **Decide** on each finding as its report states it. None is set aside: one you decline ends in
    this step as `difference-ends-in-rule-or-code` says, the edit of a rule put to the owner as a
    `[D:ai]`, and one a test refutes ends as that test, which lands with the fixes:
