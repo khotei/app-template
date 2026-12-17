@@ -1,0 +1,98 @@
+---
+paths:
+  - "kernel/data/**"
+  - "application/*/*/data/**"
+  - "application/*/*/domain/**"
+  - "application/*/*/services/**"
+  - "packages/db/**"
+  - "packages/schema/**"
+  - "apps/rest-api/**"
+---
+
+# Data: one declaration of a record, one crossing, Effect's model variants
+
+### stored-record-declared-once
+- **Subject:** a stored record's model, and every shape the record takes: the row a read decodes,
+  the row an insert or an update encodes, the body the API serves.
+- **Requirement:** one field list states every shape. Each field declares on itself:
+  - whether a write generates it (an id at insert, a time at insert or at each update);
+  - which writes may set it: a field the insert alone sets is left out of updates, whether or not
+    anything updates it today;
+  - whether the API may serve it;
+  - whether only a read of another table fills it.
+
+  No shape of the record is written by hand beside the field list.
+- **Applicability:** models of stored records.
+  - A read model, a shape a query builds from rows across records for an answer alone and never
+    writes, is a plain schema built by its constructor; so is a record no table holds (a request).
+  - A type derived from the field list (a pick of fields a method takes) is no shape written by
+    hand.
+  - The storage's own types, typed from the table (the entity, a where, the columns a write may
+    set), are the storage's side, not shapes of the model.
+- **Purpose:** each field's flow is stated once, so no write shape or served shape repeats a
+  field's rule, and a new field reaches every shape by one line. A shape written by hand drifts
+  from the list: an update sets a field only the insert may set, or the API serves a hidden one.
+- **Tier:** strict.
+
+### storage-crossed-in-one-place
+- **Subject:** code that moves a value between the domain and storage: a record to its row and
+  back, a service's where to the storage's filter.
+- **Requirement:** each crossing goes through the one shared function for its direction, which
+  takes the model or the where as it is. Nothing between the service's where and the storage's
+  filter copies, picks or tests the where's fields, and no code above the crossing encodes a row,
+  decodes one or writes a storage operator.
+- **Applicability:** code that reads or writes storage through a model, through the shared
+  function per direction that the project's instructions name.
+  - A model stored in a second form (another table) crosses to it through a function of its own
+    for that form; the model's own function stays the row of its one table.
+  - A read model is built by its constructor over the storage's row.
+  - A value already in the storage's own types, or one that never reaches storage, crosses nothing.
+  - A where written as a literal of values a unit holds, by a caller for a service or by a service
+    for its storage (a record key and the status it read), is a where of its own, handed to the
+    crossing as it is.
+- **Purpose:** one place decides each translation, so a change to a column's encoding or to the
+  filter's form lands once, and no caller speaks the storage's language. A where handed on as it
+  is keeps every condition its caller wrote.
+- **Tier:** strict.
+
+### effect-model-variants
+- **Subject:** the declaration of a stored record's model and its fields in Effect's `Model`
+  module (`effect/schema`).
+- **Requirement:** a stored record is a `Model.Class`, a record no table holds a `Schema.Class`;
+  each field is declared by the variant helper for its kind:
+  - an id the insert generates: `Model.UuidV7Insert(OrderId)`;
+  - the times: `Model.DateTimeInsertFromDate` (created), `Model.DateTimeUpdateFromDate` (updated);
+  - a field the insert alone sets: `CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate']))`,
+    written inline;
+  - a field the API may not serve, a secret included: `Model.Sensitive`;
+  - a record of another table a read fills: `Model.FieldOnly(['select'])`.
+
+  Ids and times come only from these variants, never from a service (`DateTime.now`, a generator
+  of its own), and no rule compares a new record's two times.
+- **Applicability:**
+  - Effect 4's `Model` module, marked unstable: another version's names may differ.
+  - A select-only field takes a constructor default (an `Option` defaulting to none) only where
+    code builds the record without the related record (a new record before its first read). A
+    field typed as the related record itself, not an `Option`, takes none, so a construction that
+    leaves it out fails to compile.
+- **Purpose:** the class is what a read decodes, `.insert` and `.update` what a write encodes,
+  `.json` what the API serves. The variants generate the ids and the times, so no service makes
+  one. Each time is its own read of the clock, so a new record's two times may differ.
+  `Model.Sensitive` leaves its field out of every json variant. The class's constructor takes the
+  select variant's fields, so it requires a select-only field unless a default gives one, and a
+  default where every record has the related one would let a construction drop it unseen.
+- **Tier:** strict.
+
+```ts
+export class Order extends Model.Class<Order>('Order')({
+  id: Model.UuidV7Insert(OrderId),
+  customerId: CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  status: OrderStatus.pipe(Schema.withConstructorDefault(Effect.succeed('placed' as const))),
+  createdAt: Model.DateTimeInsertFromDate,
+  updatedAt: Model.DateTimeUpdateFromDate,
+  shipment: Schema.OptionFromNullOr(Shipment).pipe(
+    Schema.withConstructorDefault(Effect.succeedNone), // an order is placed before it ships
+    Model.FieldOnly(['select']),
+  ),
+}) {}
+```

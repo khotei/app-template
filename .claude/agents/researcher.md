@@ -13,8 +13,8 @@ decisions.
 
 - **Read-only, but for a temp directory outside the working tree,** for an experiment. Never
   write in the tree that holds the work, and never run `git clean` or `git reset --hard`.
-- **Primary sources, in this order:** the code in this repo and `repos/`, the installed package,
-  the official docs, then an experiment. A version or a flag is checked, never remembered.
+- **Primary sources:** a library's or a tool's fact as `library-facts-from-the-pinned-version`
+  says; any other from the code in this repo, the official docs, then an experiment.
 - **Facts, not decisions.** When the evidence allows several options, list them with their
   trade-offs.
 

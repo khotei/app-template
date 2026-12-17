@@ -4,15 +4,12 @@ Generic, project-agnostic building blocks and their test support. A package know
 is this app's lives in `kernel/` (its settings) or `runtime/` (its resources and their names),
 and a package takes it as a parameter.
 
-- A package the web client imports ships to the browser: no Bun APIs, no `Bun.env`, no Node
-  built-ins.
-- Alchemy only by a file's subpath (`@alchemy.run/<pkg>/<Service>/<File>`), inside a static of
-  a client's class or a method of a queue list's class, a resource or the function that declares
-  it as an argument; what may come in and why:
-  [decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer),
-  [the queues](../docs/knowledge/decisions.md#queues-as-classes-after-contextservice-and-rpc).
-- A file holds one role: a service or a group, with the types they take; a non-exported group
-  that one service alone reads sits in that service's file, above it.
-- A group sits in `<package>-<what>.ts`, a type beside its class:
-  [naming-groups.md](../.claude/rules/design/naming-groups.md).
-- Add a package: [tooling.md › Add a package](../docs/knowledge/tooling.md#add-a-package).
+- A package imports only those below it: `schema` lowest, then `db`, `aws`, `ui`; `testing` is
+  test support over `schema`.
+- A package the web imports ships to the browser, so it holds no Bun API, `Bun.env` or Node
+  built-in.
+- A file holds one service or one group with the types they take; an unexported group that one
+  service alone reads sits above it in that service's file.
+- A package is a folder with an `imports` alias `"#<name>/*": "./<name>/*.ts"` in this folder's
+  `package.json`, its dependencies there; each of its entries is a folder with its `index.ts` and
+  an `exports` entry, `./<name>` or `./<name>/<part>`.

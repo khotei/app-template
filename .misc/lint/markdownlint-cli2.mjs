@@ -17,11 +17,11 @@ function git(...args) {
     .filter(Boolean)
 }
 
-// The limits are numbers in the maintenance rule's limits line, its one author: the line that reads
+// The limits are numbers in the root CLAUDE.md's limits line, their one home: the line that reads
 // as LIMITS_LINE once its numbers become <n>. A reworded line stops the run, naming the line.
-const LIMITS_RULE = '.claude/rules/workflow/claude-md.md'
+const LIMITS_RULE = '.claude/CLAUDE.md'
 const LIMITS_LINE =
-  '- **Requirement:** a `CLAUDE.md` <n> lines, a rule <n>, checked by `make doc-lint`.'
+  '- A `CLAUDE.md` holds at most <n> lines and a rule file <n>, checked by `make doc-lint`.'
 const limitsLines = readFileSync(resolve(root, LIMITS_RULE), 'utf8')
   .split('\n')
   .filter((line) => line.replace(/[0-9]+/g, '<n>') === LIMITS_LINE)
@@ -44,8 +44,8 @@ const ABSENT = ['docs/adr/', 'docs/superpowers/', '.claude/commands/']
 const ROADMAP = 'docs/knowledge/roadmap.md'
 // The instruction files Claude reads, and a source path in one: a span with a `/` that ends in
 // .ts, .tsx or .json and holds no placeholder or glob; a package specifier (`@<scope>/…`) passes.
-// Why it fails whether the file exists or not: docs/knowledge/decisions.md › Instructions name
-// patterns.
+// It fails whether the file exists or not: a source path in an instruction is an instance a rename
+// turns false, and the instruction loads in every session it matches.
 const INSTRUCTION = /^((.*\/)?CLAUDE[.]md|[.]claude\/(rules|skills|agents)\/.*)$/
 const SOURCE_PATH = /^[^`<*?[{]*\/[^`<*?[{]*[.](ts|tsx|json)$/
 const RULE = /^[.]claude\/rules\/.*[.]md$/
@@ -84,7 +84,7 @@ const missingPath = {
 const sourcePath = {
   names: ['source-path'],
   description:
-    'An instruction file names a source file: write a <placeholder> pattern, the package specifier or the doc that owns the fact',
+    'An instruction file names a source file: write a <placeholder> pattern or the package specifier',
   tags: ['paths'],
   parser: 'none',
   function: (params, onError) => {
@@ -96,7 +96,8 @@ const sourcePath = {
 }
 
 // A rule loads only where its paths: filter matches a file, so a filter that matches none loads it
-// nowhere. git's glob reads * and ** as the harness does and has no braces, so a brace fails too.
+// nowhere. git's glob reads * and ** as the harness does and has no braces, so a brace fails too;
+// a filter with no slash it matches at the root alone, where the harness matches it at any depth.
 function matchesNoFile(filter) {
   return (
     git('ls-files', '--cached', '--others', '--exclude-standard', `:(glob)${filter}`).length === 0
@@ -118,7 +119,8 @@ const unmatchedFilter = {
 
 const overLimit = {
   names: ['over-limit'],
-  description: `Over its limit: the test in ${LIMITS_RULE} says which lines go`,
+  description:
+    'Over its limit: cut what line-earns-its-place refuses, else split as instruction-file-within-its-limit asks',
   tags: ['rules'],
   parser: 'none',
   function: (params, onError) => {

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 548" role="img" aria-labelledby="title desc">
 <title id="title">The principles behind it</title>
-<desc id="desc">Composition over folding; guards in the build, not in review; one source of truth for data; minimal, then right, then hard; the reasoning committed beside the code.</desc>
+<desc id="desc">Composition over folding; rules held by review over the build's few guards; one source of truth for data; minimal, then right, then hard; the reasoning committed beside the code.</desc>
 <style>
 svg { --bg: #ffffff; --frame: #d1d9e0; --ink: #1f2328; --muted: #59636e; --line: #6e7781;
   --bnd: #0969da; --bnd-f: #ddf4ff; --beh: #8250df; --beh-f: #fbefff;
@@ -38,27 +38,25 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <rect x="28" y="66" width="904" height="82" rx="8" class="box k-neu"/>
 <text x="44" y="96" class="b" xml:space="preserve">Composition over folding</text>
 <text x="290" y="95" xml:space="preserve">A new purpose is a new unit that wraps or composes</text>
-<text x="290" y="115" xml:space="preserve">the old one; minimal means less code in each unit,</text>
-<text x="290" y="135" xml:space="preserve">never fewer units.</text>
-<text x="708" y="95" class="m" xml:space="preserve"><tspan class="code">composition.md</tspan>, decisions ›</text>
-<text x="708" y="114" class="m" xml:space="preserve">Composition: wrap or</text>
-<text x="708" y="133" class="m" xml:space="preserve">compose</text>
+<text x="290" y="115" xml:space="preserve">the old one; minimal means the plainest form in each</text>
+<text x="290" y="135" xml:space="preserve">unit, never fewer units.</text>
+<text x="708" y="95" class="m" xml:space="preserve"><tspan class="code">principles/units.md</tspan>,</text>
+<text x="708" y="114" class="m" xml:space="preserve"><tspan class="code">principles/simplicity.md</tspan></text>
 <rect x="28" y="160" width="904" height="82" rx="8" class="box k-neu"/>
-<text x="44" y="190" class="b" xml:space="preserve">Guards in the build, not in</text>
-<text x="44" y="211" class="b" xml:space="preserve">review</text>
-<text x="290" y="189" xml:space="preserve">Biome, its GritQL plugin and <tspan class="code">tsc -b</tspan> refuse a wrong</text>
-<text x="290" y="209" xml:space="preserve">import before anyone reads it; review keeps what no</text>
-<text x="290" y="229" xml:space="preserve">tool sees.</text>
-<text x="708" y="189" class="m" xml:space="preserve">decisions › Guards are</text>
-<text x="708" y="208" class="m" xml:space="preserve">configuration</text>
+<text x="44" y="190" class="b" xml:space="preserve">Rules held by review, a few</text>
+<text x="44" y="211" class="b" xml:space="preserve">guards in the build</text>
+<text x="290" y="189" xml:space="preserve">Biome, its GritQL plugin and <tspan class="code">tsc -b</tspan> refuse the</text>
+<text x="290" y="209" xml:space="preserve">boundaries they already hold before anyone reads the</text>
+<text x="290" y="229" xml:space="preserve">code; a new constraint is a rule a reviewer holds.</text>
+<text x="708" y="189" class="m" xml:space="preserve"><tspan class="code">.claude/rules/</tspan>,</text>
+<text x="708" y="208" class="m" xml:space="preserve"><tspan class="code">.misc/lint/</tspan></text>
 <rect x="28" y="254" width="904" height="82" rx="8" class="box k-neu"/>
 <text x="44" y="284" class="b" xml:space="preserve">One source of truth for data</text>
 <text x="290" y="283" xml:space="preserve"><tspan class="code">kernel/data</tspan> declares every table; a module's domain</text>
 <text x="290" y="303" xml:space="preserve">imports none of it and declares its own values, which</text>
 <text x="290" y="323" xml:space="preserve">a service holds in step with the tables'.</text>
-<text x="708" y="283" class="m" xml:space="preserve">decisions › The data at the</text>
-<text x="708" y="302" class="m" xml:space="preserve">centre, Checks kept in the</text>
-<text x="708" y="321" class="m" xml:space="preserve">tables</text>
+<text x="708" y="283" class="m" xml:space="preserve"><tspan class="code">principles/records.md</tspan>,</text>
+<text x="708" y="302" class="m" xml:space="preserve"><tspan class="code">data/tables.md</tspan></text>
 <rect x="28" y="348" width="904" height="82" rx="8" class="box k-neu"/>
 <text x="44" y="378" class="b" xml:space="preserve">Minimal, then right, then</text>
 <text x="44" y="399" class="b" xml:space="preserve">hard</text>
@@ -69,9 +67,9 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <rect x="28" y="442" width="904" height="82" rx="8" class="box k-neu"/>
 <text x="44" y="472" class="b" xml:space="preserve">Reasoning committed</text>
 <text x="44" y="493" class="b" xml:space="preserve">beside the code</text>
-<text x="290" y="471" xml:space="preserve">Each decision with its why, rejected alternatives and</text>
-<text x="290" y="491" xml:space="preserve">cost; a <tspan class="code">Decision:</tspan> paragraph in its commit; a <tspan class="code">lab.md</tspan></text>
-<text x="290" y="511" xml:space="preserve">per ticket.</text>
-<text x="708" y="471" class="m" xml:space="preserve"><tspan class="code">decisions.md</tspan>, <tspan class="code">commits.md</tspan>,</text>
+<text x="290" y="471" xml:space="preserve">Each choice with its why and the alternative it</text>
+<text x="290" y="491" xml:space="preserve">rejected, in a <tspan class="code">Decision:</tspan> paragraph of its commit; a</text>
+<text x="290" y="511" xml:space="preserve"><tspan class="code">lab.md</tspan> per ticket.</text>
+<text x="708" y="471" class="m" xml:space="preserve"><tspan class="code">commits.md</tspan>,</text>
 <text x="708" y="490" class="m" xml:space="preserve"><tspan class="code">docs/tickets/</tspan></text>
 </svg>

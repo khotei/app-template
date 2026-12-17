@@ -12,7 +12,8 @@
   │    imperative · Capitalised · ≤50 chars · no trailing period             │
   │    e.g.  :sparkles: feat(roster-import): Add roster CSV import            │
   │  Scope = ticket slug or area (api, domain, …).                           │
-  │  Format owned by .claude/rules/workflow/commits.md — see .claude/rules/workflow/pull-requests.md.
+  │  Format: .claude/rules/workflow/commits.md, its template and pairs in .claude/CLAUDE.md;
+  │  see .claude/rules/workflow/pull-requests.md.
   │                                                                          │
   │  ── Author self-check (tick before requesting review) ──                 │
   │  [ ] Title is a commits.md subject (gitmoji + type(scope) + imperative ≤50)

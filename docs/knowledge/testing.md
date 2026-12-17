@@ -1,10 +1,9 @@
 # Testing
 
-Why the tests are cut as they are, for a developer about to write, review or delete one. It
-explains the choices; the rules that bind them live in `.claude/rules/effect/` (the hub:
-[tests.md](../../.claude/rules/effect/tests.md)), the folders and commands in
-[tooling.md › Tests](tooling.md#tests), and the reasons a reversal would break in
-[decisions.md](decisions.md). Where this page and a rule differ, the rule wins.
+Why the tests are cut as they are, for a developer about to write, review or delete one. It explains
+the choices; the rules that bind them live in `.claude/rules/tests/` (the hub:
+[test-checks-a-requirement](../../.claude/rules/tests/cases.md#test-checks-a-requirement)), each
+with its Purpose, and the folders and commands in [tooling.md › Tests](tooling.md#tests).
 
 The words leaf, Mock, Fake, area, seam, library seam and fixture are the glossary's:
 [glossary.md › Tests](glossary.md#tests).
@@ -14,8 +13,7 @@ The words leaf, Mock, Fake, area, seam, library seam and fixture are the glossar
 This section tells which kind of test a behaviour needs. A unit test runs in memory over doubles
 of the leaves and needs no Docker; an e2e test runs on the e2e run's floci and Postgres. Each
 seam has the test of what it adds, and a rule is tested once, at the lowest seam that owns it
-([tests.md ›
-rule-once-at-its-lowest-seam](../../.claude/rules/effect/tests.md#rule-once-at-its-lowest-seam)):
+([rule-tested-once-at-its-lowest-unit](../../.claude/rules/tests/cases.md#rule-tested-once-at-its-lowest-unit)):
 
 ```text
 seam, lowest first        its test checks                                   kind
@@ -31,7 +29,7 @@ the api, both apps        the journey, a race, a rollback                   e2e
 
 Where each suite lives and what it runs on: [tooling.md › Tests](tooling.md#tests). What a unit
 test may double and what only e2e proves:
-[tests.md › Unit and e2e](../../.claude/rules/effect/tests.md#unit-and-e2e).
+[backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
 
 **Remember**
 
@@ -44,9 +42,8 @@ test may double and what only e2e proves:
 This section tells which stand-in a case takes for each leaf it touches, so two tests of one
 area never double it two ways. An ordered list of questions decides, and the first yes wins; the
 questions are the rule's,
-[test-doubles.md › double-chosen-by-first-yes](../../.claude/rules/effect/test-doubles.md#double-chosen-by-first-yes),
-and why it is a list: [decisions.md › A double chosen by the first
-yes](decisions.md#a-double-chosen-by-the-first-yes). What each answer gives:
+[double-is-the-plainest-for-its-job](../../.claude/rules/tests/doubles.md#double-is-the-plainest-for-its-job).
+What each answer gives:
 
 ```text
 the rule's question   the double
@@ -76,24 +73,25 @@ library in an adapter of one's own and tests that adapter against the real servi
 over a library is tested once, in memory, at its library seam, and what the real service answers
 is proven by no test. No double interprets a query; a Fake that read a `where` would be a second
 database that drifts from Postgres. When a global stub fits:
-[test-doubles.md › global-stub-only-where-no-seam-reads](../../.claude/rules/effect/test-doubles.md#global-stub-only-where-no-seam-reads).
+[case-owns-its-environment](../../.claude/rules/tests/verdicts.md#case-owns-its-environment).
 
 **Remember**
 
 - Where a shared double is found before writing one: question 3 of
-  [double-chosen-by-first-yes](../../.claude/rules/effect/test-doubles.md#double-chosen-by-first-yes).
+  [double-is-the-plainest-for-its-job](../../.claude/rules/tests/doubles.md#double-is-the-plainest-for-its-job).
 - A Mock answers reads; a Fake records what a leaf was handed; neither queries.
 - A call the flow should not make dies with `UnimplementedError`, which is the point of a Mock.
 - A library is doubled only in the test of the unit that calls it, through the seam it gives.
 
 ## Where test support lives
 
-This section tells where to find, and where to put, a fixture, a Fake or a test layer. Support
-sits beside the part that uses it, so a module's doubles move with the module. The folders, their
-entries and what a test may import: [tooling.md › Tests](tooling.md#tests); the suffixes:
-[naming.md › Files](../../.claude/rules/design/naming.md#files); a file of each kind:
-[architecture.md › Where things live](architecture.md#where-things-live); why the folders:
-[decisions.md › Tests in their folders](decisions.md#tests-in-their-folders).
+This section tells where to find, and where to put, a fixture, a Fake or a test layer. Support sits
+beside the part that uses it, so a module's doubles move with the module. The folders, their entries
+and what a test may import: [tooling.md › Tests](tooling.md#tests); the suffixes:
+[name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role); a file of
+each kind: [architecture.md › Where things live](architecture.md#where-things-live); why the
+folders:
+[test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
 
 A new module's first service test needs two pieces. A service's plain double is the `layerTest`
 static of its class, not a file of support. The module's services run under its composed test
@@ -113,30 +111,29 @@ const shipped = new Order({ ...order, status: 'shipped' }) // only the field thi
 ```
 
 A variant two files give one meaning moves into the fixture file; the rule:
-[test-fixtures.md](../../.claude/rules/effect/test-fixtures.md). A case's body reads given, when
-(one call), then, with a blank line between them, after Fowler's Given-When-Then; the file reads
-top down, each name before its use, with no `beforeEach`:
-[test-writing.md › test-file-reads-top-down](../../.claude/rules/effect/test-writing.md#test-file-reads-top-down).
+[fixture-is-a-default-and-its-variants](../../.claude/rules/tests/cases.md#fixture-is-a-default-and-its-variants).
+A case's body reads given, when (one call), then, with a blank line between them, after Fowler's
+Given-When-Then; the file reads top down, each name before its use, with no `beforeEach`:
+[case-reads-whole](../../.claude/rules/tests/cases.md#case-reads-whole).
 
 Where a rule must hold for every input, not for one example, a property test generates the
 inputs and shrinks a failure to a small case:
-[test-writing.md › property-test-is-it-effect-prop](../../.claude/rules/effect/test-writing.md#property-test-is-it-effect-prop).
+[effect-test-is-an-effect](../../.claude/rules/tests/effect.md#effect-test-is-an-effect).
 Time in a test, and when to move the `TestClock`:
-[test-support.md › test-clock-stands-at-zero](../../.claude/rules/effect/test-support.md#test-clock-stands-at-zero).
+[effect-test-is-an-effect](../../.claude/rules/tests/effect.md#effect-test-is-an-effect).
 
 **Remember**
 
 - One default per model, in the area's fixture file; a variant is a spread of it.
 - How a case's assertion reads:
-  [test-file-reads-top-down](../../.claude/rules/effect/test-writing.md#test-file-reads-top-down).
+  [case-reads-whole](../../.claude/rules/tests/cases.md#case-reads-whole).
 - A property test suits a rule over a range of inputs, such as a split that keeps every item.
 
 ## What not to test
 
 This section tells which tests to leave unwritten or to delete, as each costs reading and upkeep.
-The list is the rule's: [tests.md › What to test](../../.claude/rules/effect/tests.md#what-to-test).
-Why test support, a Fake or a test layer, has no test of its own: [decisions.md › Leaf doubles
-without a contract suite](decisions.md#leaf-doubles-without-a-contract-suite).
+The list is the rule's, and so is why test support, a Fake or a test layer, has no test of its
+own: [test-checks-a-requirement](../../.claude/rules/tests/cases.md#test-checks-a-requirement).
 
 ## How bugs are caught
 
@@ -153,13 +150,13 @@ a wiring mistake         ─▶ the journey through the api
 
 - **A bug's fix lands with its failing test,** at the seam that owns the broken rule, so the test
   proves the fix and the bug's return breaks it
-  ([tests.md](../../.claude/rules/effect/tests.md#bug-fix-lands-with-its-failing-test)).
+  ([behaviour-lands-with-its-failing-test](../../.claude/rules/tests/source.md#behaviour-lands-with-its-failing-test)).
 - **A race is proven on Postgres:**
-  [tests.md › e2e-proves-a-backend-or-a-flow](../../.claude/rules/effect/tests.md#e2e-proves-a-backend-or-a-flow);
+  [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend);
   an interrupt's case: [tooling.md › Tests](tooling.md#tests).
 - **No retry of a failing test.** A test that fails at random is a race to find, never retried by
   `flakyTest`:
-  [tests.md › no-retry-of-a-failing-test](../../.claude/rules/effect/tests.md#no-retry-of-a-failing-test).
+  [test-verdict-is-determined](../../.claude/rules/tests/verdicts.md#test-verdict-is-determined).
 
 **Remember**
 
@@ -170,8 +167,7 @@ a wiring mistake         ─▶ the journey through the api
 
 ## Sources
 
-Each choice above leans on these; where the app departs from one, this page or its decision says
-so.
+Each choice above leans on these; where the app departs from one, this page says so.
 
 - Kent Beck, [Test Desiderata](https://kentbeck.github.io/TestDesiderata/): the properties a test
   trades against each other, *specific* and *structure-insensitive* among them.
