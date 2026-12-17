@@ -876,6 +876,44 @@ Unverified:
   rows load other sets.
 - "Reviewers per draft: up to 4 → 2" is read from the skill's text, not counted from runs.
 
+### The owner's answers to the draft (2026-12-17)
+
+- [D] "Вы читаете только то, что правила не решили - YES, but after you should preset
+  shape&design and goals&requirements. What & How & Why."
+- [D] Q1, a `[D:ai]` written outside a review: "B. Accumulate things and review/audit them with
+  rules. Like don't audit each, if there small ask me, if there a lot first audit and try to
+  solve, and after present to me. I most straggle when you blow up with a lot of question with
+  dump, which i try to understand and then this is not important, or solved by simple
+  audit/review."
+- [D] Q2, a small plan with no record: "Yes, like if I need I'll ask to review/audit, but when
+  small change, don't run it. It will by catched I belive on review of the end of step or
+  ticket. I assume we review/audit plan, then implement, do small/big fixes, if big then
+  aduti/review plan, then new plan of next step, aduit/review it... Because audit/review takes
+  time we should use it smart! Could we think this workflows edge cases and propose."
+- [D] Q3, the tags: "ok", four.
+- [D:ai] **When a review runs**, proposed on the owner's ask; "big" is a change of what a Shape
+  row states (a unit's folder, name or signature, a model's fields, a table), a new unit, or a
+  case of a kind never deferred; anything else is small.
+
+  | What happened | What runs |
+  |---|---|
+  | A plan with a record, a new unit or one of the owner's kinds | the plan's review, Rules and Design, before the owner reads it |
+  | A plan of a small change with no record (a rename, a move, a doc line, a `[DO]`) | nothing; its code is reviewed after |
+  | A step is built | its review once, sized by its range, before the owner reads the code |
+  | A review's fixes land | nothing but `make check`; a fix that is big goes to the owner as a `[D:ai]` first |
+  | A small change after the step's review (the owner's edit, a fix asked in chat) | nothing then; one review of all such changes at the step's close, only if they changed behaviour |
+  | A big change after the step's review | the Shape's changed rows redrawn and reviewed, then the change, then its own review |
+  | Two failed fixes, the round cap, a rejected skeleton | back to the Shape, whose redraw is reviewed |
+  | Choices the main session made outside a plan | three or fewer: asked at once, each with its options; more: one reviewer checks them by the rules first, and only what no rule settles is asked |
+  | A security hole, a loss of stored data, a contract that cannot change | always its whole review, whatever its size |
+  | The lab's close | `review all` once, with what the steps' reviews decided named as settled |
+  | The owner says "review" | it runs |
+
+  Not reviewed at all: a learn step's draft, which never reaches the branch.
+- [D:ai] **How a plan is shown to the owner**: three parts in this order. What: the goal and its
+  Examples. How: the units, their place and signatures. Why: the choices that led there, the
+  owner's kinds and the records no rule settles first, the settled ones as a count.
+
 ### Output
 
 <Proposed at the step's close.>
