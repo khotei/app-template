@@ -408,4 +408,17 @@ step writes no code
 - The requirements that only a doc of `docs/knowledge/` states (`tooling.md`, `database.md`,
   `aws.md`, `testing.md`, `architecture.md`, `domain-map.md`) move into rules before their links
   are cut — research/verified.md, section 2 — open, for L3 and L4
+- The rules' totals verb is `sum` (`verb-marks-the-kind-of-work`, the `Store` and `Repository`
+  rows of `name-carries-its-role`), the code's `aggregate`: `LlmUsageRepository.aggregate`,
+  `LlmUsageStore.aggregate`, their callers and the e2e tests (`git grep -n -w aggregate --
+  application`); no `CLAUDE.md` line names the verb, so the code changes — the L3.1 and L5.1
+  reports — open
+- `comment-says-why` names a test-support export's role in the doubles' words (a stub, a
+  recorder, a scripted sequence), while the code's docs say fake or mock and 9 files carry the
+  `.test-fake` suffix the root `CLAUDE.md` lists: the words and the suffix change together — the
+  L3.1 report — open
+- The limit against irreversible loss (a command that destroys, recreates or wipes what the
+  session did not create runs only on the owner's word) is a line of `runtime/CLAUDE.md` and of
+  the briefs, and no rule states it, nor the rule that every brief carries the safety lines
+  (research/rules-for-rules/revision.md, CD5) — the L3.1 and L5.1 reports — open
 
