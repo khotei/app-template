@@ -8,9 +8,7 @@ and a package takes it as a parameter.
   built-ins.
 - Alchemy only by a file's subpath (`@alchemy.run/<pkg>/<Service>/<File>`), inside a static of
   a client's class or a method of a queue list's class, a resource or the function that declares
-  it as an argument; what may come in and why:
-  [decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer),
-  [the queues](../docs/knowledge/decisions.md#queues-as-classes-after-contextservice-and-rpc).
+  it as an argument (`layers-are-statics-of-their-service`).
 - A file holds one role: a service or a group, with the types they take; a non-exported group
   that one service alone reads sits in that service's file, above it.
 - A group sits in `<package>-<what>.ts`, a type beside its class:

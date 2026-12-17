@@ -165,14 +165,12 @@ graph LR
     reads (`CloudFront-Viewer-Address`) is the edge's word.
   - **The worker with no public listener.** A Lambda on its SQS mappings with no function URL
     (done: `functionUrl: false`); `scalingConfig.maximumConcurrency` on each mapping and an
-    explicit pool size are still to set, as a reply holds a connection for its model's call
-    ([decisions.md](./decisions.md), "The chat's work in its services").
+    explicit pool size are still to set, as a reply holds a connection for its model's call.
   - **The database's defaults.** `runtime/templates/aurora-database.template.ts` declares public
     subnets, Postgres's port open to any address and `publiclyAccessible: true`, as the Lambdas
     run outside a VPC, with no `storageEncrypted` and no deletion protection: an AWS stage takes a
     private cluster, encrypted at creation (it cannot be added later), with deletion protection;
-    its password is the stage's `Alchemy.Random`
-    ([decision](decisions.md#the-databases-password-from-alchemyrandom)).
+    its password is the stage's `Alchemy.Random`.
   - **The cookie and the headers.** HTTPS only at the viewer, the managed
     `SecurityHeadersPolicy`.
   - **Logs that name who.** WAF logs and CloudFront standard logs hold the viewer's address,
@@ -205,9 +203,9 @@ graph LR
   of pool files; linking at an ask and to a chat; what the reply reads when a chat has linked
   files.
 - **Out of scope.** Sharing between users; assistant-produced files (`assistant-files`, 18).
-- **Paused (2026-11-19).** The owner removed attachments from every ring, to be rethought
-  ([decisions.md › Files in the data layer](decisions.md#files-in-the-data-layer)); the lab's L1
-  and L2 built on them. The redesign starts from the generic core that stayed: `FileRepository` and
+- **Paused (2026-11-19).** The owner removed attachments from every ring, to be rethought; the
+  lab's L1 and L2 built on them. The redesign starts from the generic core that stayed:
+  `FileRepository` and
   `FileObject` in `kernel/data/file` and the S3 client of `packages/aws/s3`, with no bucket
   deployed. Its first questions: the words for a file and its link, the module that owns them,
   and the bucket it declares in `runtime/resources/`.
@@ -216,9 +214,8 @@ graph LR
 - **Inherits from `modular-monolith` (2026-10-31, done 2026-11-02).** A module of its own for the
   files, reached by chat only through its contract, with an ask that links files as one use
   case over both modules, in one transaction; the split rewrites the decisions
-  [Modules by capability](decisions.md#modules-by-capability) and
-  [Files in the data layer](decisions.md#files-in-the-data-layer), whose *Revisit when* name
-  files outside a chat.
+  [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain-lives-in-modules) and
+  the file core kept in the data layer, which a file outside a chat reopens.
 - **Open questions for its feature phase.** Whether one file may be linked to several messages;
   whether deleting a chat deletes its linked files or only the links; the quota per user; the
   owner's draft idea (2026-11-19): a library file copied into a chat before the ask, so the
@@ -261,7 +258,7 @@ graph LR
   chat's assistant `ChatAssistant`,
   the provider's settings in `kernel/llm`; a produced file is stored through `FileRepository` in
   the data layer, its bytes kept before the row that binds them, since S3 joins no transaction.
-  Files outside a chat reopen [Files in the data layer](decisions.md#files-in-the-data-layer).
+  Files outside a chat reopen this design.
 - **Facts on AWS (2026-10-29).** Claude on Bedrock has no code execution, Files API, Skills, web
   search or Message Batches. Bedrock Converse `DocumentBlock` takes `docx`, `xlsx`, `csv`, `md`,
   `html` (how they are converted is undocumented). Bedrock Knowledge Bases answer with retrieved
@@ -487,7 +484,7 @@ graph LR
   - **Guards to rules:** the 15 path overrides and the ring, part and api-folder checks of
     `.misc/lint/biome-imports.grit` become rule lines; the ones with no rule yet are listed in
     [the research](../research/biome-to-bun.md#what-we-use-in-biome-and-whether-we-need-it).
-    [decisions.md › Guards are configuration](./decisions.md#guards-are-configuration) is
+    [Boundary guards](architecture.md#boundary-guards) is
     rewritten.
   - **Dropped:** what TypeScript or our rules already hold (`useImportType`, `noCommonJs`, the
     two outer rings, a module's deep subpaths), `noStaticOnlyClass` and the `=== undefined`
@@ -523,7 +520,8 @@ graph LR
     Research: [research-active-runs-limit.md](../tickets/2026-12-13-1450_spend-limits/research-active-runs-limit.md)
     (most teams lock per owner, then count; a row lock, a guarded counter, SERIALIZABLE and slots
     weighed there). It reverses
-    [Guards in the write, no lock](decisions.md#guards-in-the-write-no-lock) for this check.
+    [concurrent-rule-is-a-guard-in-the-write](../../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write)
+    for this check.
   - **The service's limit** (`SERVICE_ACTIVE_RUNS_LIMIT`, 20, with its toggle, the owner's [D]
     "four limits" in the lab's Knowledge): a count of every user's active Runs before the ask,
     its overshoot accepted; held exactly, every ask of the service would queue on one key.
@@ -584,7 +582,8 @@ moves it into its own `Later` and deletes it here.
     `application/core/chat/services/facade/chat-messager/chat-messager.service.ts`, their sends
     of `UserMessageCreated` and `MessageRetried`): a send SQS refuses fails the Run, and a
     client's abort leaves it sent
-    ([decision](decisions.md#a-runs-work-on-interrupt-and-on-two-deliveries)), but no handler runs
+    ([effect-write-to-its-follow-up-uninterruptible](../../.claude/rules/effect/errors.md#effect-write-to-its-follow-up-uninterruptible)),
+    but no handler runs
     in a dead process.
 
   Since `spend-limits` L5 each such Run also takes a place in the user's active-Runs limit
@@ -593,7 +592,8 @@ moves it into its own `Later` and deletes it here.
   it, deffer for now"). Ways out to weigh: a retry of the failure's write inside the process, the
   owner's; the handler gets an undecodable body to fail its own work; a consumer of the
   dead-letter queues; a ledger of messages or an outbox row sent by a poller
-  ([Events as queue messages](decisions.md#events-as-queue-messages) rejects a table of queue
+  ([fact-sent-after-its-commit](../../.claude/rules/principles/deliveries.md#fact-sent-after-its-commit)
+  rejects a table of queue
   messages); a sweep of active Runs. The owner refused a rule by a Run's age.
 - (2026-11-27) A chat's newness is judged on a read before the write (`ChatState.isNew` in
   `ChatMessager.ask`,
@@ -711,7 +711,7 @@ moves it into its own `Later` and deletes it here.
   owner's (2026-11-21).
 - (2026-11-22) `make link-check` passes a relative link whose `#anchor` names no heading: lychee
   runs without `--include-fragments`, so it checks the file alone. An agent's wrong anchor stayed
-  green on 2026-11-22, and a probe link to `decisions.md#no-such-heading` passed. The pinned
+  green on 2026-11-22, and a probe link to a heading no doc held passed. The pinned
   lychee 0.24.2 has `--include-fragments`, which catches the probe and today fails 22 anchors, all
   in `docs/tickets/` (roadmap entries since removed, headings since renamed). Ways out to weigh:
   the flag, with those links fixed or `docs/tickets/` left out of it; or an anchor rule in
@@ -932,7 +932,8 @@ Tests:
   proposed, never asked.
 
 Guards held by review alone, for the move of Biome's architecture guards into `.claude/rules` and
-Bun's linter (the `bun-lint` ticket, which reverses `decisions.md › Guards are configuration`):
+Bun's linter (the `bun-lint` ticket, which moves the guards out of configuration, against
+[Boundary guards](architecture.md#boundary-guards)):
 
 - A module folder outside `core/`, `supporting/`, `generic/` (`application/billing/`) gets none of
   the layer bans, as the overrides match `application/*/*/`.
@@ -1128,8 +1129,7 @@ Rules and docs:
 
 - `flow-commits-whole-or-writes-nothing` (Subject, Requirement, Purpose) puts the
   check in the Aggregator, never the Messager; since L5 a count of an owner's active records is a
-  check the command's `<Model>Messager.layerWithLimits` runs before the flow, to be stated once;
-  `decisions.md:974-977` and `domain-map.md:60-63` link it.
+  check the command's `<Model>Messager.layerWithLimits` runs before the flow, to be stated once.
 - `one-unit-per-actor-and-aggregate`: a `Messager`'s command is called by the
   handler after the controller's `getOne`, and another module's check runs in the Messager's wrap.
 - `layers.md`: Applicabilities for a wrap-only closed layer (no `layer`) and for routes providing
@@ -1163,13 +1163,12 @@ Rules and docs:
 - `application/CLAUDE.md:7-12` says an `adapters/` file never reads a key of its own through
   `Config`; a setting in `services/` now does (`layerFromConfig`), and no line there names it
   (L4.3's implementer).
-- `decisions.md:974-981` (the creating check, the controller), `domain-map.md:56-63`,
-  `architecture.md:89,255` (255: "its ask over `ChatMessager`"), and `database.md:257-262` with
+- `architecture.md:89` and `database.md:257-262` with
   the overshoot written once (`concurrent-rule-is-a-guard-in-the-write`, `flow-commits-whole-or-writes-nothing`).
 - `glossary.md`: a "Run limit" entry; Active Run (`:111`, "A chat has at most one"); "Limit (a
   user's)" (`:183`) "Not the Run limit".
-- `decisions.md:240-241` says `ChatMessager.retry` takes `{ id, userId }` and reads the chat;
-  since L5.2 it takes the chat the handler read; `roadmap.md:843` cites that read.
+- `roadmap.md:843` cites `ChatMessager.retry` reading the chat by `{ id, userId }`; since L5.2 it
+  takes the chat the handler read.
 - The README image says `UserChatController.ask` over `ChatMessager` (`.misc/readme/build.py:456`);
   its data box lists "tables, entities, repositories" and its modules line lacks `usage`, which
   needs a layout change (`build.py:407,412`).
@@ -1261,7 +1260,7 @@ For Claude Code's LSP ([tooling.md › Claude Code's LSP](tooling.md#claude-code
 ### Queue on SQS or in Postgres
 
 For `aws-deployment` (9), and the decision
-[Events as queue messages](decisions.md#events-as-queue-messages).
+[fact-sent-after-its-commit](../../.claude/rules/principles/deliveries.md#fact-sent-after-its-commit).
 
 - **The option.** Effect's `PersistedQueue` (`effect/persistence`) with `layerStoreSql` keeps the
   queue messages in a Postgres table and replaces our queue: `packages/aws/queue` (`MessageQueue`,
@@ -1371,12 +1370,15 @@ For `aws-deployment` (9).
 
 ### Effect SQL and `Model.Class` in place of Drizzle
 
-For the data layer, and the decisions [The data at the centre](decisions.md#the-data-at-the-centre)
-and [A module's layers](decisions.md#a-modules-layers). Researched and tried on 2026-11-23
+For the data layer, and the rules
+[one-owner-per-record](../../.claude/rules/principles/records.md#one-owner-per-record) and
+[dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way).
+Researched and tried on 2026-11-23
 against `effect@4.1.5` and `drizzle-orm@1.0.0-rc.6`; the owner kept Drizzle as it is, and wants
 two versions built side by side to review before deciding again. Since then the domain models
 became `Model.Class` over the kept tables
-([Models with variants](decisions.md#models-with-variants)); Effect SQL in place of Drizzle
+([effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)); Effect SQL in
+place of Drizzle
 stays the idea here.
 
 - **What the trial found.** A table's row is declared three times: the Drizzle table

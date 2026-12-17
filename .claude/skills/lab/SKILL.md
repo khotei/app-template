@@ -61,8 +61,8 @@ keep the rails; only the owner's explicit word lifts one, for one step.
 A feature runs in three passes, each on the owner's word: **minimal**, the whole feature in its
 smallest form (the least behaviour, never the fewest units), sliced vertically, played end to
 end from a script the owner can repeat; **right**, its design adjusted to what the play
-showed; **hard**, the items of `Later` the owner picks, each with the test its kind of bug has in
-`docs/knowledge/testing.md › How bugs are caught`. `Later` is the open list of edge cases,
+showed; **hard**, the items of `Later` the owner picks, each with the case
+`test-checks-a-requirement` asks of its kind. `Later` is the open list of edge cases,
 error paths, hardening, open questions and optimisations: whoever notices one writes it there at
 once with its `path:line`. Never deferred: a security hole, a loss of stored data, an
 irreversible contract. Before the PR, each item is done, moved to the roadmap's `Later`, or
@@ -111,10 +111,10 @@ When no lab holds the change, size it once and say which in one line; the owner'
    questions, and writes the answers to 2 and 9 into the Shape: each row a unit and its neighbour,
    the `path:line` of an existing unit of the same kind, else
    `first of its kind, searched: <pattern>`. Two lines head it: `Already there:` what the request
-   takes as missing and the tree holds, else `none, searched: <pattern>`; `Decisions:` those of
-   `docs/knowledge/decisions.md` on the flow or unit it changes, one it reverses named to the owner,
-   with what the reversal costs, before the code is shown. A question that fails it fixes in the
-   draft and notes as an `[N:ai]`; it becomes a `[Q:ai]` only when the fix changes a deployed
+   takes as missing and the tree holds, else `none, searched: <pattern>`; `Decisions:` each rule
+   the step departs from or changes, named to the owner with what the change costs
+   (`difference-ends-in-rule-or-code`), before the code is shown. A question that fails it fixes
+   in the draft and notes as an `[N:ai]`; it becomes a `[Q:ai]` only when the fix changes a deployed
    contract or two stops pull apart. How a library construct is written follows `repos/`, then the
    rule of `.claude/rules/`, then the neighbour; where a unit lives and its name,
    `docs/knowledge/architecture.md`, `unit-keeps-one-purpose`, `wrap-or-compose-by-who-needs-it`
@@ -170,8 +170,7 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   as an `[A:ai]` with its sources.
 - **`implement [L<n>]`:** the step named, else the Map's step in progress. It needs a Shape the
   owner settled, which its `shaper` drafts where every row names a neighbour; a `first of its
-  kind` row the owner writes, or writes with the `shaper`
-  ([decision](../../../docs/knowledge/decisions.md#one-flow-sized-at-intake)). A learn step's
+  kind` row the owner writes, or writes with the `shaper`. A learn step's
   draft, by an `implementer`, lives in its own worktree
   (`git worktree add -b wt/<name> .claude/worktrees/<name> HEAD`, then `make worktree NAME=<name>`
   inside it) and never reaches the ticket branch; only its
@@ -207,7 +206,7 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   `make worktree-remove DIR=<its path> YES=1` from the main tree, and `git branch -D wt/<name>`,
   which drops the draft. The whole lab, once every step is `done`: run every Map row's visible
   check and show the output, `review all`, propose what of Knowledge moves to `docs/knowledge/`
-  (terms to the glossary, a binding rule to a decision of `docs/knowledge/decisions.md`), ask each
+  (terms to the glossary; a binding line goes to its rule instead), ask each
   open `Later` item's fate, mark the slug's roadmap row done with a link to the folder and cut its
   entry's section, propose the lessons, and commit as the next `L0` round.
 
@@ -240,10 +239,9 @@ One round per step or branch, in fresh contexts; no pass runs again unless the o
    - **Design**, on a range that changes behaviour and on any given `design`,
      word limit 600: the range's files and their callers, [stops.md](stops.md), the rules of
      `.claude/rules/data/`, `unit-keeps-one-purpose`, `wrap-or-compose-by-who-needs-it` and
-     `minimal-inside-each-unit`,
-     `docs/knowledge/architecture.md`, the decisions of `docs/knowledge/decisions.md` that bind
-     those files, `repos/effect` and `repos/alchemy` to search, and of `lab.md` the step's Shape,
-     the next Map row and `Later`, or a micro change's plan, quoted.
+     `minimal-inside-each-unit`, `docs/knowledge/architecture.md`, `repos/effect` and
+     `repos/alchemy` to search, and of `lab.md` the step's Shape, the next Map row and `Later`, or a
+     micro change's plan, quoted.
 4. **Decide** on each finding as its report states it:
    - it breaks the intent, or is of a kind never deferred: fix it, a behaviour one test first; a
      test that stays green refutes it, so drop it and say so, quoting the test;

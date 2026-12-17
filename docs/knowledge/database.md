@@ -41,7 +41,8 @@ the entities derived from them.
   `chats_title_check` a trimmed, non-empty title), so a row written by hand cannot hold
   what the domain rejects. A model that holds the value declares it again on its side and checks
   the same rule there, never importing the table's
-  ([Checks kept in the tables](decisions.md#checks-kept-in-the-tables)); a value no model holds,
+  ([one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact)); a
+  value no model holds,
   such as the hash its service computes, has the check alone. drizzle-kit inlines the values
   into the DDL, so a changed literal, pattern or limit changes the schema, and
   `make migration-check` fails until a migration exists.
@@ -106,7 +107,7 @@ the statics of `RowCodec` (`@app-template/packages/schema`), which take the mode
 read decodes the entity with the model in the read's shape, whose nested models decode their own
 rows. A write builds and encodes a variant: `insert` makes the id and both times, `update` holds
 only the fields an update may set and moves `updatedAt`, and neither holds a nested record, which is
-a field of the select variant alone ([Models with variants](decisions.md#models-with-variants)):
+a field of the select variant alone ([effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)):
 
 ```ts
 const { set, row } = yield* RowCodec.makeInsert(Chat)({ userId })
@@ -131,7 +132,7 @@ const found = yield* chats
 The data layer declares the relations once, with `defineRelations` over each table a relational
 query reads or nests, and `DatabaseClient`
 is built with them (`PgDrizzle.make({ relations })`), so `db.query.<table>` is typed. A relation
-names its columns (`from`, `to`) and joins on their equality only, and holds no order: a query
+names its columns (`from`, `to`), may narrow the join by a `where`, and holds no order: a query
 states it with `orderBy`. A relational query returns nested rows typed as the entity, so a
 repository returns them as they are:
 
@@ -160,7 +161,8 @@ and a `<Name>EntityWhere` and return `<Name>Entity`. A module's service calls on
 port in front, and codes its rows through its models (`UserStore` over `UserRepository`). Rows of
 several tables that commit together are a method each, which their service commits in one
 transaction ([Transactions](#transactions)), as `UserStore` does a user and its credential
-([why](decisions.md#one-way-to-open-a-transaction)). Every method ends with `DbQuery.orDie` from
+([write-opens-no-transaction](../../.claude/rules/data/repositories.md#write-opens-no-transaction)).
+Every method ends with `DbQuery.orDie` from
 `@app-template/packages/db`.
 
 A module's services call the data layer's repositories with the models as
@@ -181,8 +183,9 @@ nor an `undefined`
 `ChatStore.update` takes the user's rename and the title's alike. What a service hands a repository
 is Drizzle's filter object, which `Where.encode(where)` of `@app-template/kernel/data` makes of any
 service's where: an `Option` of none becomes `{ isNull: true }`, of some its value, a list `{ in:
-[…] }`, a range (`WhereRange`, `{ from, to }`) its bounds `{ gte, lte }` with either left out, any
-other value stays itself (`chats.selectOne(Where.encode(where))`); a field a caller asks any of
+[…] }`, a range (`WhereRange`, `{ from, to }`) its bounds `{ gte, lte }` with either left out, a
+`DateTime` a `Date`, any other value stays itself (`chats.selectOne(Where.encode(where))`); a field
+a caller asks any of
 those three ways is typed `WhereValue<T>`. Every field of the value becomes a condition, so a caller
 writes its where as a literal of the type's fields, which the compiler checks, and never hands a
 record whole. `RunStore.getOne` reads by either of two keys, as `RunEntitySelectWhere` does, so
@@ -265,7 +268,7 @@ touches no row (`Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty` over the 
   concurrent creates both count one under it and both insert. Such a create checks the count
   first and accepts the overshoot, one row per concurrent create; the `FOR UPDATE` read that
   would close it is rejected in
-  [decisions.md › Guards in the write, no lock](decisions.md#guards-in-the-write-no-lock).
+  [concurrent-rule-is-a-guard-in-the-write](../../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write).
 - **Update of some fields under a `where`.** A service reads by the caller's `where` to name the
   refusal, then writes only the changed fields under the same `where`, so a row another writer
   changed in between is missed and the write dies. A repository's `update(set, where)` takes a
@@ -287,7 +290,8 @@ deletes under them again, so a call that names no user fails typecheck and anoth
 
 A flow that writes several records of one module commits them together, and a use case over
 modules opens none, each module's call committing its own
-([decisions.md › Use cases above the modules](decisions.md#use-cases-above-the-modules)): the
+([cross-module-flow-is-one-use-case](../../.claude/rules/principles/module-flows.md#cross-module-flow-is-one-use-case)):
+the
 `Effect.fn` that holds the writes yields `Transaction` and pipes its `run` on them (`yield* writes.pipe(transaction.run)`;
 `Transaction.layer` wraps `SqlClient.withTransaction` over the `PgClient` that
 `DatabaseClient.layer` takes from the context, `PgClient.layerConfig` in a process,
@@ -343,12 +347,12 @@ over active Runs exists: by age alone it could not tell a dead Run from one wait
 
 A queue message is an event, and no table holds it: the record of its work (the Run, the
 chat's title) is the one the worker reads
-([decisions.md › Events as queue messages](decisions.md#events-as-queue-messages)).
+([fact-sent-after-its-commit](../../.claude/rules/principles/deliveries.md#fact-sent-after-its-commit)).
 
 - **`send(message)`** of a queue's service (`yield* <Message>Queue`, `packages/aws/queue`)
   encodes the message by its schema to a JSON string that carries its `_tag`, and sends it to
   that queue ([aws.md › Queues](aws.md#queues)). A
-  `Messager`, or the use case over it, sends its events after the commit of what they
+  `Messager` sends its events after the commit of what they
   read, so a delivery always finds the record it names. A transaction that fails keeps no row and
   responds with `500`.
 - **A send SQS refuses** is logged with its event's ids: its chat's, its user's and its message's.

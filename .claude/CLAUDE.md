@@ -32,9 +32,6 @@ entity or a database's, bucket's or queue's client: [architecture.md](../docs/kn
   ([sdd.md › Roadmap and history](../docs/knowledge/sdd.md#roadmap-and-history)).
 - **The domain glossary is `docs/knowledge/glossary.md`.** Never create `GLOSSARY.md`,
   `CONTEXT.md` or `docs/adr/`, even when a skill asks for them.
-- **The architecture decisions are `docs/knowledge/decisions.md`.** Asked to change a module
-  boundary, the data layer, the kernel, a guard or a recorded decision, read that decision first
-  and state what breaks and what it costs before changing anything; the change rewrites it.
 - Code, docs and rules are written in English.
 - A `CLAUDE.md` holds at most 120 lines and a rule file 120, checked by `make doc-lint`.
 - `repos/` holds the vendored libraries' sources, read-only; every other tracked folder is the

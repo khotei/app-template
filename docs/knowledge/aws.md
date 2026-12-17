@@ -226,8 +226,7 @@ lifecycle rule, as none would run in a test's life.
 the context, under `files/<id>` (`FileObject.buildKey`): it holds only the keys, which its entity
 file declares, and the headers; the upload itself is `S3Bucket` in `packages/aws/s3`, which takes
 the bucket's name as an argument. No app provides either today and the stack declares no bucket:
-no module stores bytes since attachments were removed
-([decisions.md › Files in the data layer](decisions.md#files-in-the-data-layer)); the e2e proves
+no module stores bytes since attachments were removed; the e2e proves
 both on a bucket of the test's own. The bucket joins no transaction, so a flow that writes a row
 and its bytes keeps the bytes before the row that binds them and deletes them once the rows are
 gone.
@@ -344,8 +343,8 @@ a queue, and a handler that takes another message or fails.
   failed`), and its record is reported in `batchItemFailures`; every other record is acknowledged. A
   reported record, or one whose Lambda died or timed out (a minute below its queue's visibility, its
   tail given 10 s more), is not acknowledged; SQS delivers it again once its queue's visibility
-  timeout has passed (900 s for a reply, the cap Alchemy beta.88 puts on a Lambda, below AWS's 1,800
-  s; 120 s for a title), and its handler runs again, so each is safe to run twice; after
+  timeout has passed (900 s for a reply, Lambda's maximum timeout; 120 s for a title), and its
+  handler runs again, so each is safe to run twice; after
   `maxReceiveCount`, 3, SQS redrives it to `<queue>-dlq`. A delivery after the work settled skips
   it.
 - **Nothing consumes a dead-letter queue.** It keeps the records that failed three deliveries. A

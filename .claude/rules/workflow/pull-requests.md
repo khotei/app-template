@@ -5,8 +5,13 @@
 - **Requirement:** a squash, by `gh pr merge <n> --squash --body-file <file>`, the file being the
   description without its `<!-- … -->` block. Required repo setting: *Settings → Pull Requests →
   Allow squash merging*, default message *Pull request title and description*.
+  - A PR that pulls a vendored repository by `git subtree --squash` carries that pull's
+    `git-subtree-dir:` and `git-subtree-split:` lines in its description, each at a line's start
+    and outside the `<!-- … -->` block, for one prefix per PR.
 - **Purpose:** each PR becomes one commit on `main`, its subject the PR title and its body the PR
-  description, which is the permanent history; GitHub keeps HTML comments in that body.
+  description, which is the permanent history; GitHub keeps HTML comments in that body. The squash
+  drops a subtree pull's own commit, and the next pull reads the newest commit on `main` that
+  names its prefix, the last split line in it winning.
 - **Tier:** strict.
 
 ### pr-title

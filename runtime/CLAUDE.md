@@ -14,7 +14,7 @@ The Alchemy stacks (`.stack`), the composition roots
   ([architecture.md](../docs/knowledge/architecture.md#dependency-rules)).
 - **The resources are declared here, a client's layers live on its class:** a Lambda's file
   passes a resource to the binding's layer (`<Client>.layer<Variant>(<Resource>)`), never builds
-  one ([decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer)); it imports
+  one (`layers-are-statics-of-their-service`); it imports
   `@alchemy.run/aws/<Service>`, never the barrel, which bundles every service, nor another
   Lambda's class, whose init would join its bundle: it takes its URL as a prop, `env: { <NAME>:
   <other>.url }`, one way only ([aws.md](../docs/knowledge/aws.md#the-local-stand-in)).

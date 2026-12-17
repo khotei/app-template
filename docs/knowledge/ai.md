@@ -111,9 +111,10 @@ covers these steps.
   not retried; `apps/workers/workers.layer.ts` names a language model that accepts it.
 - No `temperature` is sent: the package sends none by default, and the Claude 5 models want it
   left out.
-- Anthropic's requests wait up to 10 minutes for a byte (`transformClient` on
-  `AnthropicClient.layer` in `LlmClient.layerClientFromKey`): Bun's `fetch` cuts a silent request at
-  360 s, and a non-streamed answer of 16 000 tokens arrives only at the end.
+- Under Bun, Anthropic's requests wait up to 10 minutes for a byte (`transformClient` of
+  `AnthropicClient.make` in `LlmClient.layerClientFromKey`): Bun's `fetch` cuts a silent request at
+  360 s, and a non-streamed answer of 16 000 tokens arrives only at the end. On a Lambda the
+  runtime's Node `fetch` cuts an answer at 300 s (`apps/workers/workers.layer.ts`).
 
 ## Each request's usage
 
@@ -199,6 +200,7 @@ ends as `LlmError`, a refusal too. The title's handler logs either and leaves th
 Four Effect modules of `effect/ai` a reader would reach for are left alone on purpose: `Chat`, since
 the history lives in the database and every request is rebuilt from it; `Model`, since each
 assistant holds its one `LanguageModel` value; `ResponseIdTracker`, since Anthropic's Messages API
-keeps no server-side history; and `AnthropicConfig`, since the wait is set once, on
-`AnthropicClient.layer`, for every request. What every other Effect module of the two vendored
+keeps no server-side history; and `AnthropicConfig`, since the wait is set once, by
+`AnthropicClient.make`'s `transformClient`, for every request. What every other Effect module of the
+two vendored
 folders is: its first comment.

@@ -1,10 +1,9 @@
 # Testing
 
 Why the tests are cut as they are, for a developer about to write, review or delete one. It explains
-the choices; the rules that bind them live in `.claude/rules/effect/` (the hub:
-[test-checks-a-requirement](../../.claude/rules/tests/cases.md#test-checks-a-requirement)), the
-folders and commands in [tooling.md › Tests](tooling.md#tests), and the reasons a reversal would
-break in [decisions.md](decisions.md). Where this page and a rule differ, the rule wins.
+the choices; the rules that bind them live in `.claude/rules/tests/` (the hub:
+[test-checks-a-requirement](../../.claude/rules/tests/cases.md#test-checks-a-requirement)), each
+with its Purpose, and the folders and commands in [tooling.md › Tests](tooling.md#tests).
 
 The words leaf, Mock, Fake, area, seam, library seam and fixture are the glossary's:
 [glossary.md › Tests](glossary.md#tests).
@@ -43,9 +42,8 @@ test may double and what only e2e proves:
 This section tells which stand-in a case takes for each leaf it touches, so two tests of one
 area never double it two ways. An ordered list of questions decides, and the first yes wins; the
 questions are the rule's,
-[double-is-the-plainest-for-its-job](../../.claude/rules/tests/doubles.md#double-is-the-plainest-for-its-job),
-and why it is a list: [decisions.md › A double chosen by the first
-yes](decisions.md#a-double-chosen-by-the-first-yes). What each answer gives:
+[double-is-the-plainest-for-its-job](../../.claude/rules/tests/doubles.md#double-is-the-plainest-for-its-job).
+What each answer gives:
 
 ```text
 the rule's question   the double
@@ -92,7 +90,8 @@ beside the part that uses it, so a module's doubles move with the module. The fo
 and what a test may import: [tooling.md › Tests](tooling.md#tests); the suffixes:
 [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role); a file of
 each kind: [architecture.md › Where things live](architecture.md#where-things-live); why the
-folders: [decisions.md › Tests in their folders](decisions.md#tests-in-their-folders).
+folders:
+[test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
 
 A new module's first service test needs two pieces. A service's plain double is the `layerTest`
 static of its class, not a file of support. The module's services run under its composed test
@@ -133,9 +132,8 @@ Time in a test, and when to move the `TestClock`:
 ## What not to test
 
 This section tells which tests to leave unwritten or to delete, as each costs reading and upkeep.
-The list is the rule's: [test-checks-a-requirement](../../.claude/rules/tests/cases.md#test-checks-a-requirement).
-Why test support, a Fake or a test layer, has no test of its own: [decisions.md › Leaf doubles
-without a contract suite](decisions.md#leaf-doubles-without-a-contract-suite).
+The list is the rule's, and so is why test support, a Fake or a test layer, has no test of its
+own: [test-checks-a-requirement](../../.claude/rules/tests/cases.md#test-checks-a-requirement).
 
 ## How bugs are caught
 
@@ -169,8 +167,7 @@ a wiring mistake         ─▶ the journey through the api
 
 ## Sources
 
-Each choice above leans on these; where the app departs from one, this page or its decision says
-so.
+Each choice above leans on these; where the app departs from one, this page says so.
 
 - Kent Beck, [Test Desiderata](https://kentbeck.github.io/TestDesiderata/): the properties a test
   trades against each other, *specific* and *structure-insensitive* among them.

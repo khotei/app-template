@@ -12,8 +12,7 @@ Where each part sits in the rings and what it may import:
 - A client or tool any app could use goes to `packages/*`; the kernel only configures it. Except
   a host's layer of a kernel client (a Lambda's `RDS.Connect`), a static on the client's class.
 - Alchemy only by a file's subpath (`@alchemy.run/<pkg>/<Service>/<File>`), inside a static of
-  a client's class, a resource as an argument; what may come in and why:
-  [decision](../docs/knowledge/decisions.md#one-class-per-client-every-hosts-layer).
+  a client's class, a resource as an argument (`layers-are-statics-of-their-service`).
 - A kernel part groups its functions as a package does
   ([packages/CLAUDE.md](../packages/CLAUDE.md)); the data layer's groups:
   `operations-grouped-by-meaning`.
@@ -26,7 +25,5 @@ Where each part sits in the rings and what it may import:
   [architecture.md › Add a database, bucket or queue client](../docs/knowledge/architecture.md#add-a-database-bucket-or-queue-client).
 - The data layer speaks its own types: besides packages, a table imports only tables and an
   entity only tables and entities, never a model, so an enum, a check's limit or pattern and a
-  JSON column's shape are declared there
-  ([why](../docs/knowledge/decisions.md#the-data-at-the-centre)).
-- The data layer imports no `queue`: a queue message is an event, and no table holds it
-  ([why](../docs/knowledge/decisions.md#events-as-queue-messages)).
+  JSON column's shape are declared there.
+- The data layer imports no `queue`: a queue message is an event, and no table holds it.

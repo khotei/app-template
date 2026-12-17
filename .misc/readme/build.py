@@ -632,20 +632,20 @@ def principles():
     f.text(28, 42, "The principles behind it", "h")
     rows = [
         ("Composition over folding",
-         "A new purpose is a new unit that wraps or composes the old one; minimal means less code in each unit, never fewer units.",
-         "`principles/units.md`, decisions › Composition: wrap or compose"),
+         "A new purpose is a new unit that wraps or composes the old one; minimal means the plainest form in each unit, never fewer units.",
+         "`principles/units.md`, `principles/simplicity.md`"),
         ("Guards in the build, not in review",
          "Biome, its GritQL plugin and `tsc -b` refuse a wrong import before anyone reads it; review keeps what no tool sees.",
-         "decisions › Guards are configuration"),
+         "`.misc/lint/`, `make check`"),
         ("One source of truth for data",
          "`kernel/data` declares every table; a module's domain imports none of it and declares its own values, which a service holds in step with the tables'.",
-         "decisions › The data at the centre, Checks kept in the tables"),
+         "`principles/records.md`, `data/tables.md`"),
         ("Minimal, then right, then hard",
          "The whole feature in its smallest form, played end to end; then its design; then the `Later` items the owner picks.",
          "`sdd.md` › Minimal, right, hard"),
         ("Reasoning committed beside the code",
-         "Each decision with its why, rejected alternatives and cost; a `Decision:` paragraph in its commit; a `lab.md` per ticket.",
-         "`decisions.md`, `commits.md`, `docs/tickets/`"),
+         "Each choice with its why and the alternative it rejected, in a `Decision:` paragraph of its commit; a `lab.md` per ticket.",
+         "`commits.md`, `docs/tickets/`"),
     ]
     y = 66
     kinds = ["neu"] * 5

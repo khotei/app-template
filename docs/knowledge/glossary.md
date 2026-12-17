@@ -9,8 +9,8 @@ apart: a capital (Run), a qualifier (a queue message, a language model), code fo
 library's own name (`Effect.retry`). The `_Avoid_` lists name the banned synonyms, a parenthesis the
 sense such a word keeps elsewhere. The verbs a name opens with and the file suffixes:
 [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role); the rings,
-folders and imports: [architecture.md](architecture.md); why each boundary holds:
-[decisions.md](decisions.md).
+folders and imports: [architecture.md](architecture.md); why each boundary holds: the Purpose of
+each rule in `.claude/rules/`.
 
 ## Chat
 
@@ -241,8 +241,8 @@ _Avoid_: Interface (TypeScript's `interface` keeps it), API
 
 **Record**:
 One stored instance of a model: a row of its table, or an object in the bucket with its metadata,
-read and written as its entity. Not an entry of `decisions.md`, which is a decision; not SQS's
-record (`SqsRecord`, an `SqsEvent`'s `Records`), written *SQS record*; not a fake that keeps the
+read and written as its entity. Not SQS's record (an `SqsEvent`'s `Records`), written *SQS
+record*; not a fake that keeps the
 calls it takes (`record<Thing>()`); TypeScript's `Record` is the library's.
 _Avoid_: Document, item, row (its table's encoded form)
 
@@ -305,7 +305,8 @@ _Avoid_: Tier, class
 Effect's `Layer`, the value that builds a service over its dependencies, always in code font or
 a `layer…` name (`<Service>.layer`, `layerChatTest`). A module's folders `domain/`, `services/`,
 `queues/` and `adapters/` are *a module's layers*, always with the module named
-([A module's layers](decisions.md#a-modules-layers)); the data layer is a ring.
+([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
+the data layer is a ring.
 _Avoid_: Tier, level
 
 **Module entry**:
@@ -376,7 +377,7 @@ modules' model entries, and the OpenAPI document its test writes from it,
 `apps/rest-api/openapi.json`, from which the web's client is generated. Never a module's entry.
 _Avoid_: DTO layer, SDK, wire schemas, shared domain
 
-**Use case**: One scenario that composes domain services and model rules over modules, each module's
+**Use case**: One scenario that calls the domain services of several modules in order, each module's
 writes committing in its own transaction; what a handler calls when a flow is more than one service
 method and no one service owns it ([which
 flow](../../.claude/rules/principles/module-flows.md#cross-module-flow-is-one-use-case)). It holds
@@ -405,8 +406,8 @@ or metrics aggregator, nor the verb aggregate, a read of totals.
 _Avoid_: Aggregate service, `Aggregate<Root>Service`
 
 **Model**:
-The class of a domain concept as its module sees it, with its pure operations (`Chat`,
-`Message`): a stored record's is a `Model.Class`, one no table holds a `Schema.Class`
+The class of a domain concept as its module sees it, its fields alone (`Chat`, `Message`), its
+rules in the groups beside it: a stored record's is a `Model.Class`, one no table holds a `Schema.Class`
 (`IdentityClaims`). A stored model's encoded side is the row of its one table (`null`, a `Date`);
 the
 rules read its type side only. Its variants are the shapes one field list gives each use: the
@@ -456,15 +457,15 @@ _Avoid_: Rejection, denial
 
 **Guard**:
 A check by configuration that refuses code: `exports`, the isolated linker, `tsc -b` and Biome
-with its GritQL plugin ([decisions.md](decisions.md#guards-are-configuration)).
+with its GritQL plugin ([Boundary guards](architecture.md#boundary-guards)).
 The condition a write carries is a *write guard* ([database.md](database.md#guards)).
 _Avoid_: Fitness test, architecture test
 
 **Util**:
-A pure function with no domain meaning, generic over its types, in the `<model>.util.ts` of the
-model whose code calls it, beside that model's branded id: it names no model, error or word of
-this glossary, so a refusal it raises comes from its caller. A function that names a word of
-this glossary, a refusal or a move is a model's, however short.
+A model's `<model>.util.ts`: its branded id, and the value schemas and pure steps of its values
+that the module's code shares (`MessageId`, `MessageText.isBlank`, `Nanousd`). It imports no
+model, so two models' files reach each other's ids without a cycle. A refusal or a move is a
+model's rule group, however short.
 _Avoid_: Helper, lib, common, shared
 
 **Port**:
@@ -486,8 +487,8 @@ _Avoid_: Implementation, provider, store, DAO (a repository)
 every write a rule guards goes through it. A model starts with a Store over its repository (see
 Store); a purpose past it is a service composed over it, named for its role (see Service role). The
 last grouping of a module's logic before a handler or use case is a service of a role over the
-Stores (the chat's `ChatMessager`), or a Controller, which may also run its owner's acts over one
-after the checks another module answers (the ask of a user's chat): its place in
+Stores (the chat's `ChatMessager`), or a Controller, which serves one actor's reads and plain acts
+on an aggregate: its place in
 [port-speaks-the-domain](../../.claude/rules/principles/modules.md#port-speaks-the-domain), its name
 in [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role). A Store
 is what DDD calls its model's repository: callers get and store records through it as models.
@@ -509,8 +510,8 @@ _Avoid_: View model, projection, report
 How the code grows: a change edits a unit only to fix it or extend the purpose it was made for; any
 other change is a new unit that wraps it (the same interface, for every holder) or composes it
 (a new name built from it, for the callers that need what it adds), for models, services, utils
-and use cases alike. Decision:
-[Composition: wrap or compose](decisions.md#composition-wrap-or-compose).
+and use cases alike. Rule:
+[wrap-or-compose-by-who-needs-it](../../.claude/rules/principles/units.md#wrap-or-compose-by-who-needs-it).
 _Avoid_: Layering (an Effect `Layer` is the wiring, not the unit), inheritance, decoration
 
 **Handler**:
@@ -619,7 +620,7 @@ _Avoid_: Integration test, system test, functional test
 
 **Leaf**:
 A service of this app with none of this app's below it, which reaches outside the process: a
-repository, an assistant, the queue's sender, the transaction. A unit test replaces only leaves.
+repository, an assistant, the queue's sender, the transaction.
 _Avoid_: Edge, terminal service
 
 **Fake**:
@@ -679,6 +680,6 @@ _Avoid_: Segment, step, event
 
 **Telemetry backend**:
 The service that receives telemetry and shows it: CloudWatch (X-Ray and CloudWatch Logs) on AWS,
-once the roadmap's `aws-deployment` wires it; locally none, the processes' logs going to the
+where only the Lambdas' logs reach it today; locally none, the processes' logs going to the
 terminal of `make app-start`.
 _Avoid_: Monitoring tool, APM

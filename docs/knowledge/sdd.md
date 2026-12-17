@@ -27,7 +27,7 @@ context around it.
 
 | | Micro | Macro |
 |---|---|---|
-| When | one session, nothing new that another process reads, every choice settled ([the rule](../../.claude/skills/lab/SKILL.md#micro-or-macro)) | everything else |
+| When | the conditions of [Micro or macro](../../.claude/skills/lab/SKILL.md#micro-or-macro) | everything else |
 | File | none: your request is the intent | `docs/tickets/<date>_<slug>/lab.md`: Intent, Map, a Shape per step, Knowledge, `Later` |
 | You are asked | the plan in five lines, then the result | each Shape, each step's commit, each `[D:ai]`, each close |
 | Commits | the area as scope, `(OWNER)` and `(REVIEW)` alone | `L<step>.<round>` with the slug as scope |
@@ -37,8 +37,8 @@ A micro change that breaks a condition midway becomes macro on its branch. The m
 orchestrates: a `shaper` drafts each Shape, reviewers check it, and an `implementer`, which a
 `make check` hook keeps working until it is green, builds the step, each on the model its task
 needs. An agent is spawned only where author and checker must differ or the work would fill the
-main session's context: agents spend about 15× a chat's tokens, their gain comes mainly from
-those tokens, and coding holds fewer parallel tasks than research
+main session's context: one agent spends about 4× a chat's tokens and a multi-agent system
+about 15×, their gain comes mainly from those tokens, and coding holds fewer parallel tasks than research
 ([Anthropic, 2025-06-13](https://www.anthropic.com/engineering/multi-agent-research-system)).
 `subagentPromptCacheTtl` of `1h` in `.claude/settings.json` keeps an agent's cache warm past the
 default five minutes, so one resumed by `SendMessage` after a long review reads its context
@@ -53,12 +53,12 @@ Several settled steps run unattended only on your word, as a workflow.
 | Part | What it prevents | The evidence |
 |---|---|---|
 | Your Intent, and a Shape you settle, before code | an agent's design you rework after the fact | a full hand-off cost days of rework, about half thrown away; in the four labs since, you wrote the Shape |
-| A Shape the agent drafts, each row naming its neighbour, the `path:line` of an existing unit of the same kind | where a unit lives and what it is named settled by rounds after the code | a trial; its evidence and what ends it: [decisions.md › One flow, sized at intake](decisions.md#one-flow-sized-at-intake) |
+| A Shape the agent drafts, each row naming its neighbour, the `path:line` of an existing unit of the same kind | where a unit lives and what it is named settled by rounds after the code | a trial, still running |
 | `Examples:` and `Assumed:` lines in place of questions, at most three before a step's code | a start spent on answers that matter later, or that the code holds | the lambda lab's notes hold ten `[Q:ai]` lines, four of them a stop's question put to you; Spec Kit holds itself to "Maximum 3 [NEEDS CLARIFICATION] markers total" and "Make informed guesses" ([`specify.md`](https://github.com/github/spec-kit/blob/main/templates/commands/specify.md)), and its full specs cost one developer 2,577 lines of Markdown and 3.5 hours of review for 689 lines of code ([Scott Logic, 2025](https://blog.scottlogic.com/2025/11/26/putting-spec-kit-through-its-paces-radical-idea-or-reinvented-waterfall.html)); the examples come by [Liz Keogh's two questions](https://lizkeogh.com/2011/09/22/conversational-patterns-in-bdd/), the no-gos from [*Shape Up*](https://basecamp.com/shapeup), ch. 6 |
 | Facts by a `researcher`, decisions by you | being asked what the code can answer | "Finding facts is your job, never the user's" (`mattpocock-skills:grilling`) |
 | A failing test first, a check seen red | a check that cannot fail | five lessons in four tickets on checks that could not fail |
 | A step as one green commit, viewed at once; a step past ~400 lines split into steps | a functionality spread over diffs, none of which shows it working | your word of 2026-12-14, replacing the design audit's unit commits; DORA 2025 on small batches, kept by the step's size |
-| Your edits as their own `OWNER` round | your changes mixed into the agent's | 38–65% of each lab's rounds are yours |
+| Your edits as their own `OWNER` round | your changes mixed into the agent's | about a quarter of the alchemy-move lab's rounds were yours (122 `OWNER` subjects among 479 round ids in `git log --all`) |
 | Intent pass (the old Spec) | a diff that leaves out, overdoes or quietly changes what was asked | 76–94% of Spec findings accepted in three ledgers; over a branch it takes the old `verifier`'s catch that every step review passed: a response changed with no requirement asking, and the assertion widened to hide it (replay R3, 2 of 3) |
 | Hunt pass, on code and on a guard's change | a failure absorbed in silence; a guard an import gets past | it named the telemetry lab's one batch-killing bug (`traceparent` as `Binary`) in 3 of 3 runs of replay R2, the old hunt in 0 of 3; the verifier's guard catches came from probes, now a line of `check-change-seen-failing` |
 | Rules pass by three reviewers: design; Effect, Alchemy and Drizzle; workflow with `CLAUDE.md`; `hard` fixed, `judgement` deferred | the repo's rules drifting | 51 of 93 Standards findings taken in plan Findings, 42 rejected; a `judgement` finding now costs a `Later` line, not a fix round. Replays R6 and R7, two runs an arm: one reviewer named 1 of 4 and 0 of 6 known defects, two reviewers (code; workflow with `CLAUDE.md`) 2 and 0, three 1 of 6 on R7, the only arm to name a misnamed body; cost 1×, 1.4×, 1.9× |
@@ -67,9 +67,6 @@ Several settled steps run unattended only on your word, as a workflow.
 | A `claimed` bug rejected only by a run of its input as a test | a claim argued away instead of run | your rule: a check counts only through a test run or you |
 | Minimal, right, hard, and `Later` | hardening before anything runs | below |
 | The stops file | the same rejected design proposed again | one pair was recorded against at least nine of your stops; pairs are now written at each step's close |
-
-What the flow replaced, and why:
-[decisions.md › One flow, sized at intake](decisions.md#one-flow-sized-at-intake).
 
 ## Minimal, right, hard
 
@@ -126,15 +123,15 @@ Branches are cut from `main` and deleted on merge; the repository allows no merg
 name, so its updates arrive on their own: `diagnosing-bugs` phases 1 and 2 for a bug's red command,
 `writing-for-agents` for the Rules pass on an instruction file, and `tdd`, preloaded by the
 `implementer`. The plugins whose skills overlap these are off in `.claude/settings.json`. Two
-overrides hold: the glossary is `docs/knowledge/glossary.md` and the decisions live in
-`docs/knowledge/decisions.md`, never `GLOSSARY.md` or `docs/adr/`; a `research` notes file is never
-written into the repo, the `researcher` answers in its report.
+overrides hold: the glossary is `docs/knowledge/glossary.md`, never `GLOSSARY.md`, and no
+`docs/adr/` is written; a `research` notes file is never written into the repo, the `researcher`
+answers in its report.
 
 ## Evaluating the toolkit
 
 A change to a skill, an agent, a rule or a `CLAUDE.md` is gated by `make check`; the replays
 below run on the owner's word, which the agent asks for after such a change, naming their cost
-([decisions.md › Toolkit changes gated by `make check`](decisions.md#toolkit-changes-gated-by-make-check)).
+([toolkit-change-gated-by-make-check](../../.claude/rules/workflow/toolkit.md#toolkit-change-gated-by-make-check)).
 They are worth offering: a one-line instruction added once lowered coding quality in a way the
 vendor's own evals missed
 ([Anthropic, 2026-04-23](https://www.anthropic.com/engineering/april-23-postmortem)). The no-op

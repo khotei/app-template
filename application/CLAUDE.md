@@ -15,14 +15,12 @@ what it may import: [› Dependency rules](../docs/knowledge/architecture.md#dep
   `@app-template/packages/schema` (the id schema), and no other workspace, Bun API or Node
   built-in. It never imports the kernel: a value its table declares too (a limit, an enum's
   values) the model declares again. Ports live only in `.port.ts` files and domain services only
-  in `services/`, never beside a model.
-  Decision: [A module's layers](../docs/knowledge/decisions.md#a-modules-layers).
+  in `services/`, never beside a model (`dependencies-point-one-way`).
 - **A leaf a test stands in for (a port's adapter, a queue's send, a client-backed
   service) has one double** for every workspace's unit tests
   (its form: `layers-are-statics-of-their-service`); a
   service built over a leaf runs real over the leaf's double:
   [tooling.md › Tests](../docs/knowledge/tooling.md#tests).
-- **A module's `queues/` and `adapters/` connect it to the environment**
-  ([decision](../docs/knowledge/decisions.md#a-modules-layers); their files:
+- **A module's `queues/` and `adapters/` connect it to the environment** (their files:
   `name-carries-its-role`): an adapter keeps its client and prompts
   inside, so callers never see them. `apps/queues` lists every queue once.
