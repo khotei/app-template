@@ -74,7 +74,7 @@ needs one names it to the owner first.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | Dropped before its start, on the owner's word of 2026-12-16: decisions are checked against the written rules by a Decision pass (L4), so no calibration runs | minimal | learn | dropped |
-| L2 | The stack on GitHub itself: a step PR landed by merge commit, a retarget on auto-delete, a fix merged forward, `main` held to squash by a ruleset · visible: a sandbox repository's PR links | minimal | learn | in progress |
+| L2 | The stack on GitHub itself: a step PR landed by merge commit, a retarget on auto-delete, a fix merged forward, `main` held to squash by a ruleset · visible: a sandbox repository's PR links | minimal | learn | done |
 | L3 | The owner settles a step's form on code before its bodies: a skeleton round (files in place, signatures, bodies `Effect.die('todo')`, tests red); an `OWNER` round that changes the form updates the Shape; no build step without a Shape; a step past 12 rounds stops and returns to its Shape; `implement` reviews as `run` does before the owner reads · visible: the next lab's rounds a step, and its `(OWNER)` rounds that move code or reshape an API | minimal | build | in progress |
 | L4 | The agent decides by class of decision; a Decision pass checks each choice, by subject, against the rules, each `CLAUDE.md`, the skill's rails and the lab's Intent and Knowledge; the report opens with what no line decides · visible: a step's report, and the owner's overrides counted | minimal | build | todo |
 | L5 | A step is a branch and a PR with its review report; a fix lands where the decision was made and merges forward · visible: two stacked step PRs of the next product feature | minimal | build | todo |
@@ -476,50 +476,23 @@ gitGraph
 
 ## L2 — The stack on GitHub itself
 
-Reference: [research/github.md](research/github.md), the same flow in local repositories ·
-Budget: no code; one sandbox repository of dummy files
-
-### Notes
-
-- [A:ai] Run on a private sandbox, `khotei/lab-stack-sandbox`, PRs 1–4
-  ([research/github-sandbox.md](research/github-sandbox.md)); the agent's commands, not re-run by
-  the main session. A stacked PR shows only its own step; a fix on the lower step merges forward
-  by a plain push; `gh pr merge --merge` of the lower step deletes its branch and GitHub moves the
-  upper PR to the lab branch, mergeable and with its diff unchanged; a fix branch for the merged
-  step works the same way; the lab branch then squashes into `main` as one commit, and code a
-  later step deleted does not come back.
-- [A:ai] A fix to a merged step that touches lines next to a later step's edits conflicts when
-  the lab branch is merged forward, and is resolved by hand in that step's branch.
-- [A:ai] `delete_branch_on_merge` also deletes the lab branch when it lands on `main`.
-- [A:ai] The two rulesets were not run: GitHub refuses rulesets on a private repository of this
-  account ("Upgrade to GitHub Pro or make this repository public"). `app-template` is public, so
-  a ruleset can exist there; whether it is honoured is still unshown.
-- [Q:ai] How the rulesets get their run. (A) Make the sandbox public for the run: dummy files
-  only, the owner's to allow. (B) Create both on `app-template` in `evaluate` mode, which logs
-  and refuses nothing; I assume that mode is open to this repository. (C) Skip the rulesets: the
-  owner merges by the right button by hand, and nothing refuses the wrong one. Recommended: A.
-- [D] (the owner, 2026-12-17) "ok allow all, but squash should be auto selected." Read by the
-  agent as: the repository allows both merge methods, and squash is the method GitHub offers
-  first. Whether "allow all" also allows the sandbox to go public for the ruleset run is not
-  clear from the words, so it stays private until the owner says.
-- [R] How does GitHub pick the merge method a PR's button offers first, and can a repository
-  set it?
-- [A:ai] A `researcher` (`opus medium`, 2026-12-17), from GitHub's documentation: "The default
-  merge method creates a merge commit"
-  (docs.github.com, *About merge methods on GitHub*); a repository can only allow or disable each
-  method, and its REST fields hold no default method; a ruleset's `allowed_merge_methods` limits
-  the methods of a branch "across the user interface and APIs" (GitHub changelog, 2024-12-04);
-  rulesets are open to a public repository of a free account, to a private one only from Pro.
-  `gh pr merge` with no method flag and no terminal to prompt stops with an error (gh 2.106.0,
-  `pkg/cmd/pr/merge/merge.go:308-309`). Not documented: whether a squash-only ruleset hides the
-  other methods of the button or only refuses them; that the button remembers a user's last
-  choice is the researcher's assumption.
-- [N:ai] So the owner's "squash should be auto selected" has one way: a ruleset on `main` that
-  allows squash alone, which leaves nothing to select. Its run needs a public repository.
-
 ### Output
 
-<Proposed at the step's close.>
+On GitHub itself, run on the private sandbox `khotei/lab-stack-sandbox` (PRs 1–4,
+[research/github-sandbox.md](research/github-sandbox.md)): a step PR stacked on another shows
+only its own step; a fix on the lower step merges forward by a plain push; a step merged by
+`gh pr merge --merge` has its branch deleted and the PR above it moved to the lab branch, its
+diff unchanged; a fix branch for a merged step lands the same way; the lab branch squashes into
+`main` as one commit, and code a later step deleted does not come back. A fix that touches lines
+next to a later step's edits conflicts on the merge forward and is resolved by hand there.
+
+Not run, on the owner's word of 2026-12-17 ("3 no", the sandbox stays private): the two rulesets.
+GitHub offers a merge commit first and lets no repository set another default
+(a `researcher`'s reading of its documentation); only a ruleset narrows a branch's methods, and
+a private repository of this account may hold none. So with both methods allowed nothing refuses
+the wrong one, and the method is named in each command: `--merge` for a step, `--squash` for
+`main`.
+
 
 ## L3 — The owner settles a step's form on code before its bodies
 
@@ -967,7 +940,10 @@ clause, Applicability, Purpose and Tier stay as they are.
 
 ## Knowledge
 
-<Only an accepted [D] or Output.>
+- [D] (the owner, 2026-12-16) A step PR lands in the lab branch by a merge commit, the lab
+  branch on `main` by one squash; shown to work on GitHub in L2.
+- [D] (the owner, 2026-12-17) No ruleset is run or set: the merge method is named in each
+  `gh pr merge` command, and nothing refuses the wrong one.
 
 ## Later
 
