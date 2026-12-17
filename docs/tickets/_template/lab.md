@@ -26,11 +26,12 @@ Examples: <the agent's, struck by the owner: one to three a rule, each Given, Wh
 
 ### Shape
 
-<Settled by the owner: `Already there:`, `Decisions:`, then a row per unit (a function, a service,
-where the rule lives, an error, the interface its test goes through) with its neighbour. A wire
-shape (a route, a message or a column another process reads) adds what its caller sees, its errors
-by name and status and, for a message, what a second delivery does; a web component adds its five
-states: ideal, empty, loading, partial, error.>
+<Settled by the owner, and redrawn after each `OWNER` round that changes what a row states:
+`Already there:`, `Decisions:`, then a row per unit (a function, a service, where the rule lives,
+an error, the interface its test goes through) with its neighbour, and the step's commits where
+it lands as more than one. A wire shape (a route, a message or a column another process reads)
+adds what its caller sees, its errors by name and status and, for a message, what a second
+delivery does; a web component adds its five states: ideal, empty, loading, partial, error.>
 
 ### Notes
 
