@@ -293,6 +293,14 @@ step writes no code
   tells the implementer how to write and why; a reviewer raises it only where the unit departs
   from at least two agreeing neighbours of its kind. The code's own two styles are aligned by
   the first `Later` line, not by a review. The tier is a field of a rule (L2).
+- [D] (the owner, 2026-12-17: "ok", to the question "Добавляю это уточнение в правило о двух
+  уровнях?", asked after his "если правило нарушено, а сосед нарушен тоже то, правило не
+  применяется?") **Form on new code.** The neighbour test guards accepted code. In code a
+  change adds, where the neighbours differ among themselves a reviewer raises a form rule from
+  its text, so new code takes the rule's side; where the neighbours agree against the rule the
+  code follows them, no finding, and a `Later` line records that the rule and the code differ.
+- [N:ai] No replay covers that refinement: every run read accepted code, where it changes
+  nothing. Its first evidence is the first step built under the new set.
 - [N:ai] The neighbour lab already measured part of this (`decisions-coverage.md`): of 68 cases
   where the owner did not take the agent's pick, a written line gave the owner's answer in 29,
   and 20 of those lines sit in `docs/knowledge/`, the lab skill, a `CLAUDE.md` or a brief, which
