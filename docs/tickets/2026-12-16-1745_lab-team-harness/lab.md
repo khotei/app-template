@@ -515,6 +515,371 @@ agents read the new lines as meant. The replays were offered and not run, on the
 Later, from the Shape's review: fold `implement` into `run`; mark a skeleton in its subject.
 
 
+## L4 — The agent decides by class, and each choice is checked before the owner reads
+
+Reference: the draft's Rules pass as it stands (`.claude/skills/lab/SKILL.md:127-132`,
+`.claude/agents/reviewer.md:33-39`), and the Subject index command, run unchanged on this tree
+(*Finding lines by subject*, below) · Budget: reference + 35 lines
+
+Examples. In each one, the seam is the `reviewer`'s report on a draft or on a step's range, and the
+Shape's `Decisions:` in `lab.md`. They are replayed only on the owner's word.
+
+- **Two records, both settled by rules.** Given a draft with two records, each settled by a rule,
+  for example "one repository method per question, or one method with options?", which
+  `repository-question-is-a-where` settles. When the draft's Rules pass runs, it tags both `decided`
+  and names each rule id. Then `Decisions:` reads `decided: 2` and asks nothing, so the owner's go
+  to the Shape starts the code.
+- **A new column.** Given a row that adds a column to an existing table. When the `shaper` drafts,
+  the row goes into `Decisions:` as the owner's call. It is never an `Assumed:` record, whatever tag
+  the review gives it.
+- **No line settles it.** Given the record "a spend limit as one value, or a value and its own
+  toggle?", and no rule's Subject and no `CLAUDE.md` line settles it. When the pass runs, it tags
+  the record `open` and names what it needs (product). The record goes into `Decisions:` with its
+  pick, and the owner keeps or strikes it before any code.
+- **The Intent pulls against a rule.** Given a record whose pick stores an order's total, as
+  `implied-value-is-stored` asks, while Knowledge holds the owner's `[D]` "totals are computed on
+  read in this pass", which names no rule. When the pass runs, it tags the record `against intent`
+  and quotes both lines. Had the `[D]` named the rule it bends, `two-rules-pull-apart` step 1 would
+  settle it: the record is `decided` and its pick is a finding.
+- **A choice met while building.** Given a `[DO]` "rename X to Y", and the `implementer` meets a
+  choice the brief left open that is none of the owner's kinds. When it builds, it takes the choice
+  by the line or neighbour that settles it and reports it under *Deviations* as a record. The step's
+  first Rules reviewer tags it, and `run` presents it by that tag. In a micro's plan the same choice
+  is reported as `BLOCKED:`.
+
+### Shape
+
+**Already there:**
+
+- **Point 1, the agent decides by class.**
+  - Held:
+    - A `first of its kind` row is the owner's (`SKILL.md:169`, `:184-185`).
+    - The kinds that are never deferred (`:72-73`).
+    - A rule the step departs from goes into `Decisions:` (`:120-122`).
+    - Every choice in a micro is already settled (`:81-82`).
+    - `tier-sets-how-a-rule-is-read` and `two-rules-pull-apart` decide where a rule or a neighbour
+      settles a choice.
+  - Missing: the data-model row as one of the owner's kinds.
+- **Point 2, the Decision pass.**
+  - Held:
+    - The `[N:ai] Assumed:` line (`:167-169`), but it has no options, no units and no rule departed
+      from.
+    - The draft's Rules and Design passes (`:127-132`). Its Rules reviewer reads the rules `make
+      review-rules` lists by path, plus each `CLAUDE.md` above the files.
+    - The reviewer names each rule with its findings, `none` or `inconclusive`
+      (`reviewer.md:33-39`).
+  - Missing:
+    - the record's fields;
+    - a lookup by subject for each record;
+    - the skill's rails, the Intent and Knowledge as sources;
+    - the four tags.
+  - Where it goes: the draft's Rules pass, which gains the records. A fifth pass would read the same
+    rules a second time. A `shaper` that looks up its own lines checks its own choices (`lab.md` ›
+    *A second copy of it errs where it does*).
+  - Why a lookup by subject and not the path list alone. Of the 29 deciding lines the agent missed
+    (`research/decisions-coverage.md`, table "Where the deciding line lives"):
+    - 9 were in a rule; whether the path list held each one is not known;
+    - 6 were in the lab skill, a `CLAUDE.md` or a lab's brief, which the draft's reviewer does not
+      read whole;
+    - 14 were in `docs/knowledge/`, which binds no agent (Knowledge `[D]` of 2026-12-17), so this
+      pass does not reach them.
+
+    What the pass adds is a check of each choice, rather than of rows alone, against the rules its
+    Subject names and the sources that held those 6.
+- **Point 3, one batch before code.**
+  - Held: `Decisions:` comes before code (`:120-122`), and there are at most three questions
+    (`:169-172`).
+  - Missing:
+    - what the batch holds and in what order;
+    - a step that does not stop mid-way. Today the `implementer` stops on any decision the Shape
+      does not make (`implementer.md:27-29`).
+- **Point 4, an override ends in a rule or the code.** Already held; nothing to add:
+  - Review step 4 (`SKILL.md:264-266`);
+  - `[D]` as its line in Knowledge (`:176`);
+  - the lab's close (`:223-225`);
+  - `difference-ends-in-rule-or-code`.
+
+**Decisions:** the step departs from no rule. It has no `first of its kind` row, no data-model row
+and no case of a kind never deferred. Its records carry no tags, because this draft was reviewed
+before the tags existed. It changes these skill and agent lines:
+
+- **D1. The draft's Rules pass: one reviewer, who keeps the path list and adds a lookup by subject
+  for each record** (`SKILL.md:127-132`).
+  - Today: up to three reviewers, rules by path only.
+  - Reviewers per draft: up to 4 → 2.
+  - Cost: that one reviewer holds every rule the rows' files load. For one service file that is 31
+    rule files, 2,338 lines. On top come the Subject index (684 lines), the `CLAUDE.md` files (410
+    lines) and the rails.
+- **D2. The `implementer` stops only for the owner's kinds, and for any open choice in a micro's
+  plan** (`implementer.md:27-29`).
+  - Today: `BLOCKED:` on any decision the Shape does not make.
+  - Cost: the owner sees such a choice after code, tagged by the step's review.
+- **D3. `Decisions:` becomes the owner's batch** (`SKILL.md:120-122`).
+  - Cost: the owner's first read grows by each record tagged `pull`, `open` or `against intent`. A
+    `decided` record shows only as a count.
+- **D4. Records tagged `open` or `against intent` are `Assumed:` records. A `pull` record is a
+  `[Q:ai]` with its pick struck, outside the cap of three** (`SKILL.md:169-172`).
+  - Cost: a draft with many such records hands the owner a long batch.
+- **D5. The step review's first Rules reviewer also tags the `implementer`'s *Deviations* records**
+  (`SKILL.md:251-253`, `:206-208`).
+  - Cost: that reviewer also reads the Subject index, the `CLAUDE.md` files and the rails.
+
+The step lands as one commit, `L4.1`, with no skeleton (no new unit). Its body reads in this order:
+`SKILL.md`, `reviewer.md`, `shaper.md`, `implementer.md`, the template, `sdd.md`.
+
+**Rows.** Each row replaces whole lines.
+
+1. **`.claude/skills/lab/SKILL.md:119-132`** (Every move, step 5). Without it, a choice has no
+   options or units on record, the batch has no order, and no reviewer checks a choice against the
+   rails, the Intent or Knowledge. Lines 119-132 become:
+   ```text
+      `first of its kind, searched: <pattern>`. Each choice it made for the owner is a record, an
+      `[N:ai] Assumed:` line: the question, each option with the units it touches, the pick, and the
+      rule the pick departs from, if any. Two lines head it: `Already there:` what the request takes
+      as missing and the tree holds, else `none, searched: <pattern>`; `Decisions:` what the owner
+      reads first, in one batch before the code is shown: each rule the step departs from or
+      changes, with what the change costs (`difference-ends-in-rule-or-code`); each `first of its
+      kind` row and data-model row (a table, a column, a model's fields); each case of a kind never
+      deferred (**Passes and `Later`**); each record the review tags `pull` (a `[Q:ai]`, its pick
+      struck), `open` or `against intent`; then the count it tags `decided`. A rule the draft breaks
+      it fixes in the draft and notes as an `[N:ai]`; it becomes a `[Q:ai]` only when the fix
+      changes a deployed contract or `two-rules-pull-apart` leaves the pick to the owner. Which
+      source wins is set by the rules, not here: a library's names and behaviour by
+      `library-facts-from-the-pinned-version`, a rule against the code by
+      `tier-sets-how-a-rule-is-read`, two rules by `two-rules-pull-apart`. Before the owner sees it,
+      the draft gets the Rules and Design passes of **Review**, on the draft and its rows' files
+      instead of a range; Rules by one `reviewer`, given the rules
+      `make review-rules PATHS="<the files its rows name>"` lists, the records, and the Intent and
+      Knowledge quoted (for a micro, the owner's request). Each finding is decided as **Review**
+      step 4 says, fixed in the draft by the same `shaper` or put to the owner, as its author misses
+      what it assumed; you write the result into `lab.md`, each record under its tag.
+      **Back to the Shape**, at a build step's
+   ```
+2. **`.claude/skills/lab/SKILL.md:165-172`** (Moves › `step`). Without it, a data-model row is
+   assumed and the step may stop mid-way. Lines 165-172 become:
+   ```text
+     A build step opens with the `Examples:` its `shaper` writes, one to three a rule,
+     Given/When/Then in the words the `CLAUDE.md` files define, each naming the seam that tests it,
+     and an `[N:ai] Assumed:` record for each choice it made for the owner (Every move step 5), who
+     strikes one to change it; a `first of its kind` row and a data-model row are put to the owner,
+     never assumed. All reach the owner once, as the Shape's `Decisions:`, before the step's code;
+     after it the step asks the owner only at a skeleton's diff, on a rail or on a `BLOCKED:`
+     report. In that batch at most three questions besides those rows and the records tagged
+     `pull`, `[Q:ai]` lines and chat together, each with your recommendation; past three, only a
+     case of a kind never deferred (**Passes and `Later`**).
+   ```
+3. **`.claude/skills/lab/SKILL.md:146`** (The file; tied to Q1). Without it, a choice the main
+   session makes outside a Shape carries no options, units or deciding line. Line 146 becomes:
+   ```text
+   `[Q:ai]`, `[A:ai]`, `[D:ai]` (a proposal until the owner makes it `[D]`, written as a record of
+   Every move step 5, your pick its recommendation, with the line that settles it quoted, else
+   `open`), `[N:ai]` (a note).
+   ```
+4. **`.claude/skills/lab/SKILL.md:206-208`** (Moves › `run`). Without it, a choice the `implementer`
+   took reaches the owner untagged. Lines 206-208 become:
+   ```text
+     `SendMessage`, drawn from the code and the Shape as they then stand. After the bodies, or the
+     step whole, propose the Output and present the step, its commits, findings and duration, with
+     the diff of each `first of its kind` row, which the owner reads whole, and the records of the
+     report's *Deviations* by the tag its review gave each, the `decided` ones as a count. Several
+     settled steps run
+   ```
+5. **`.claude/skills/lab/SKILL.md:251-253`** (Review step 3, Rules). Without it, no fresh reviewer
+   checks the `implementer`'s records. Lines 251-253 become:
+   ```text
+      - **Rules**, up to three reviewers, the range's files split between them, the files of one
+        top folder never in two groups: each gets its files, the rules
+        `make review-rules PATHS="<its files>"` lists and each `CLAUDE.md` above its files; the
+        first also gets the records of the `implementer`'s *Deviations*, the Intent and Knowledge
+        quoted, and tags them as on a draft;
+   ```
+6. **`.claude/agents/reviewer.md:39`** (the **Rules** item). Without it, nothing looks up a record's
+   lines by subject or tags it. Line 39 becomes:
+   ```text
+     `two-rules-pull-apart` says. Given records (a draft's `Assumed:` lines, a report's
+     *Deviations*), also find for each the rules whose Subject names what it decides: list them by
+     `git grep -n -B1 -A2 -e '^- \*\*Subject:\*\*' -- .claude/rules` and read each whole; read each
+     `CLAUDE.md` (`git ls-files '*CLAUDE.md' ':!repos'`), the rails of `.claude/skills/lab/SKILL.md`
+     and the Intent and Knowledge the brief quotes, never `docs/`, which binds no agent. Tag each
+     record, each line you cite quoted at its `path:line` or named by its rule id, and list the
+     records by tag, the `decided` ones last:
+     - `decided`: a line settles it, `two-rules-pull-apart` too where its order picks a side, or for
+       a form clause at least two agreeing neighbours (`tier-sets-how-a-rule-is-read`); a pick
+       against what settles it is also a finding;
+     - `pull`: two lines pull apart and `two-rules-pull-apart` leaves the pick to the owner;
+     - `open`: no line settles it; name what it needs (product, cost, taste);
+     - `against intent`: the pick follows a line, and a line of the Intent or Knowledge pulls the
+       other way without naming the line it bends.
+   ```
+7. **`.claude/agents/shaper.md:21`**: change "an `[N:ai] Assumed:` line per choice" to "an `[N:ai]
+   Assumed:` record per choice". The line becomes 99 characters. Without it, the shaper writes the
+   old one-line form.
+8. **`.claude/agents/implementer.md:27-29` and `:72`.** Without it, the step stops mid-way on any
+   choice, and a choice it takes has no record.
+   - Lines 27-29 become:
+     ```text
+       edge case or an optimisation the step leaves goes under *Later* in your report. When the Shape
+       cannot be built as written, needs a decision of a kind the Shape's `Decisions:` holds
+       (`.claude/skills/lab/SKILL.md` › Every move step 5), or, in a micro's plan, any decision it
+       does not make, start your report with `BLOCKED:`, then the gap and the options. Another
+       decision it leaves you take by the line or neighbour that settles it, else as
+       `minimal-inside-each-unit` asks, and report it under *Deviations*.
+     ```
+   - Line 72 becomes:
+     ```text
+     - **Deviations:** each departure from the Shape, with its reason, and each decision the Shape
+       left, as a record: the question, the options with the units each touches, your pick, and the
+       line or neighbour that settled it, else `minimal-inside-each-unit`.
+     ```
+9. **`docs/tickets/_template/lab.md:29-30`.** Without it, a new lab's `Decisions:` slot keeps its
+   old meaning. Lines 29-30 become:
+   ```text
+   <Settled by the owner, and redrawn after each `OWNER` round that changes what a row states:
+   `Already there:`, `Decisions:` (what the owner reads first, as the lab skill's step 5 lists it),
+   then a row per unit (a function, a service, where the rule lives,
+   ```
+10. **`docs/knowledge/sdd.md:60` and `:67`.** `.claude/CLAUDE.md` says to update `docs/knowledge/`
+    in the commit that changes what it describes.
+    - Insert after line 60:
+      ```text
+      | Each choice the agent made for you a record; a fresh reviewer tags it against the rules its rows' files load and those whose Subject names the choice, each `CLAUDE.md`, the skill's rails and the lab's Intent and Knowledge; you read first, in one batch before code, what no line settles, what two lines leave to you and what the Intent pulls against, with your own kinds (a `first of its kind` or data-model row, a rule departed from, a kind never deferred) | a choice a written line settles put to you, or made against a line no one checked it with | of 68 past choices where you did not take the agent's pick, a written line already gave your answer in 29: 9 in a rule, 6 in the lab skill, a `CLAUDE.md` or a lab's brief, 14 in `docs/knowledge/`, which binds no agent; in 5 the agent followed a rule and you overrode it; of 15 data-model overrides a rule existed for 1 (the lab-team-harness lab's research); not shown: that an agent applies a line once it is handed one |
+      ```
+    - In line 67's first cell, after "or ended in the rule's text", add "; on a draft Shape, one
+      reviewer, which also looks up by Subject the rules each record touches".
+
+**Finding lines by subject.** These commands were run on this tree.
+
+```text
+$ git grep -n -B1 -A2 -e '^- \*\*Subject:\*\*' -- .claude/rules | grep -c -e '-### '
+137
+$ git grep -n -B1 -A2 -e '^- \*\*Subject:\*\*' -- .claude/rules | wc -lc
+     684   58954
+$ git ls-files '*CLAUDE.md' ':!repos' | xargs wc -l | tail -1
+     410 total
+$ make review-rules PATHS="application/core/chat/chat.service.ts" | grep '^\.claude' | xargs wc -l | tail -1
+    2338 total
+```
+
+- All 137 rules have a `Subject:` line: there are 137 `### ` headings in `.claude/rules`.
+- The rules total 3,468 lines in 46 files.
+- The 7 `CLAUDE.md` files have no Subject lines, so the reviewer reads them whole.
+
+**Visible check:**
+
+```text
+make check && git grep -q -e 'against intent' -- .claude/agents/reviewer.md && git grep -q -e 'data-model row' -- .claude/skills/lab/SKILL.md
+```
+
+On this tree today, each `git grep` exits 1 (run: `exit 1` for both), so the check can fail.
+
+The Map's own check, a step's report with tags and the owner's overrides counted, comes with the
+next Shape drafted under these lines. Once the commit lands, the replays are offered with their
+cost, as `toolkit-replays-on-the-owners-word` asks.
+
+### Notes
+
+- [N:ai] Assumed: where the Decision pass lives.
+  - Options:
+    - (a) a fifth pass, touching `reviewer.md` and Review step 3;
+    - (b) the draft's Rules pass, touching `reviewer.md` Rules and step 5;
+    - (c) the `shaper` looks lines up itself, touching `shaper.md`.
+  - Pick: (b).
+  - Departs from: none.
+- [N:ai] Assumed: how the draft's reviewer picks rules.
+  - Options:
+    - by subject alone, touching `reviewer.md`;
+    - the path list plus a lookup by subject, touching `reviewer.md` and step 5.
+  - Pick: both, because `rule-loads-where-it-can-be-broken` (strict) has a plan's reviewer load the
+    rules through the files the plan changes.
+- [N:ai] Assumed: the step review's first Rules reviewer tags the `implementer`'s records (D5), so
+  no spawn is added and the main session does not tag its own choices.
+- [N:ai] Assumed: the record is the existing `[N:ai] Assumed:` line with more fields, not a new
+  block.
+- [N:ai] Assumed: the tags are named `decided`, `pull`, `open` and `against intent`, defined once in
+  `reviewer.md`.
+- [N:ai] Assumed: `pull` covers only what `two-rules-pull-apart` step 2 leaves to the owner. Such a
+  record is a `[Q:ai]` with its pick struck, because the rule says "no side until the owner picks".
+- [N:ai] Assumed: `against intent` is used only where the Intent or Knowledge line names no line it
+  bends. An owner's instruction that names the line it bends is `decided` by `two-rules-pull-apart`
+  step 1.
+- [N:ai] Assumed: a form clause that two agreeing neighbours outvote is `decided`. The rule departed
+  from still goes into `Decisions:`, as `difference-ends-in-rule-or-code` asks.
+- [N:ai] Assumed: the `CLAUDE.md` files are read whole (7 files, 410 lines), and `docs/` is not
+  read, per Knowledge `[D]` 2026-12-17.
+- [N:ai] Assumed: a data-model row is any row that adds or changes a table, a column or a model's
+  fields. Basis: of 15 such overrides, 1 had a rule then.
+- [N:ai] Assumed: the `shaper` writes the owner's kinds and the rules departed from into
+  `Decisions:`, and the main session adds the tagged records after the review.
+- [N:ai] Assumed: the template gets no slot for the records, because its Notes already hold the
+  markers (`_template/lab.md:38`).
+- [N:ai] Assumed: the review's word limit of 400 stays.
+- [N:ai] Assumed: two `Later` lines tagged L4 belong to L5 (PRs): "The squash recipe's check … as a
+  script" and "The 65,536-character limit of a PR body". L4 does not touch them.
+- Later: "record" also means a stored row in this project (`stored-record-declared-once`). Naming it
+  an `Assumed:` line would avoid one word with two senses. This touches rows 1-3, 6 and 7 (from the
+  Design pass, *Worth exploring*). Item: `.claude/skills/lab/SKILL.md` step 5, open.
+- [Q:ai] Q1. Who tags a `[D:ai]` the main session writes outside a review? A review's `[D:ai]`
+  already comes from a finding that cites its line, and the `implementer`'s choices are settled by
+  D5.
+  - (A) The main session quotes the deciding line or writes `open` itself, with no spawn. This is
+    row 3 as written.
+  - (B) One fresh `reviewer` per batch of such `[D:ai]`: one more spawn whenever any arise.
+  - (C) No tag: each `[D:ai]` reaches the owner whole anyway.
+  - Goal point 2 asks for a fresh reviewer, which only B meets.
+  - Recommended: A. The owner reads every `[D:ai]` anyway, and B adds the machinery he objects to.
+  - Do I take A?
+- [Q:ai] Q2. Should a micro plan or a `[DO]` with no record skip the draft passes?
+  - Today step 5 runs Rules and Design on every draft. After D1 that is 2 reviewers.
+  - (A) Keep them.
+  - (B) Skip both when the draft holds no record. A micro has every choice settled
+    (`SKILL.md:81-82`), and `review all` after the build reads its rules by path.
+  - Cost of B: a micro row that breaks a rule is found after code, as one `REVIEW` fix.
+  - Text for B, added to step 5 after "instead of a range;": "a micro's plan or a `[DO]` that holds
+    no record skips them;".
+  - Recommended: B, because the owner named review machinery on small refactors.
+  - Do I add B?
+
+Declined:
+- **Design, "Row 4 … none of the four points asks for that."** Goal point 2 makes each choice the
+  main session makes outside a Shape a record with its units. The source is the owner's `[D]`,
+  `lab.md:396-399`, as amended by the step's goal. Kept, but moved from Review step 5 to the
+  marker's definition (row 3, `SKILL.md:146`), so it holds once for every `[D:ai]`, Review step 5's
+  included.
+
+Open for the owner:
+- [D:ai] **Three tags instead of four** (Design candidate 1, *Strong*).
+  - What is wrong: a `pull` record cannot carry a pick (`two-rules-pull-apart` step 2), so it is a
+    `[Q:ai]` anyway. The revised rows 1, 2 and 6 already say so, which removes the contradiction
+    with the cap.
+  - What it leads to: the owner still reads a fourth tag word, which only means "this record is a
+    question".
+  - Options:
+    - (A) Keep four tags, as rows 1, 2 and 6 now read. No cost beyond one word.
+    - (B) Drop `pull`. The reviewer reports such a pull as `two-rules-pull-apart` already says
+      (`reviewer.md:38-39`), and step 5 makes it a `[Q:ai]`. It changes the four tags you agreed to
+      on 2026-12-16 and removes one word from `reviewer.md` and step 5.
+  - Recommended: A. The contradiction is already fixed, and the four tags are what you settled.
+  - Do I keep the four tags?
+
+Unverified:
+- No run shows that the reviewer, given the path list and the Subject index, picks the line that
+  settles a record. That an agent applies a line once it is handed one is still not shown, and
+  nothing was replayed.
+- Of the 9 rule lines among the 29, how many the path list would have held at their time is not
+  known.
+- I did not check whether the 14 `docs/knowledge/` lines became rules in rules-cleanup (L0.6). This
+  pass cannot reach those that did not.
+- The new passages' widths were checked by `awk 'length>100'` on a scratch copy (none over 100).
+  `make doc-lint` was not run on them, including its path check on the code spans holding `\*\*` and
+  `'*CLAUDE.md'`.
+- The 2,338-line rule load is for one service path, `application/core/chat/chat.service.ts`. Other
+  rows load other sets.
+- "Reviewers per draft: up to 4 → 2" is read from the skill's text, not counted from runs.
+
+### Output
+
+<Proposed at the step's close.>
+
 ## Knowledge
 
 - [D] (the owner, 2026-12-16) A step PR lands in the lab branch by a merge commit, the lab
