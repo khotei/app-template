@@ -78,8 +78,8 @@ needs one names it to the owner first.
 | L3 | The owner settles a step's form on code before its bodies: a skeleton round (files in place, signatures, bodies `Effect.die('todo')`, tests red); an `OWNER` round that changes the form updates the Shape; no build step without a Shape; a step past 12 rounds stops and returns to its Shape; `implement` reviews as `run` does before the owner reads · visible: the next lab's rounds a step, and its `(OWNER)` rounds that move code or reshape an API | minimal | build | done |
 | L4 | The agent decides by class of decision; a Decision pass checks each choice, by subject, against the rules, each `CLAUDE.md`, the skill's rails and the lab's Intent and Knowledge; the report opens with what no line decides · visible: a step's report, and the owner's overrides counted | minimal | build | done |
 | L5 | A step is a branch and a PR with its review report; a fix lands where the decision was made and merges forward · visible: two stacked step PRs of the next product feature | minimal | build | waits for the owner |
-| L6 | `init` runs business, architecture and audit stages and writes Context, Fit, Options, Intent, No-gos and Map · visible: `/lab init` on the next product feature | minimal | build | in progress |
-| L7 | The main session orchestrates on `fable`, each run a workflow agent with a model picked for its task; opened only if L3–L6 leave a gap a stronger model would close · visible: a step report's table of agents, models and tokens | minimal | build | todo |
+| L6 | `init` runs business, architecture and audit stages and writes Context, Fit, Options, Intent, No-gos and Map · visible: `/lab init` on the next product feature | minimal | build | done |
+| L7 | The main session orchestrates on `fable`, each run a workflow agent with a model picked for its task; opened only if L3–L6 leave a gap a stronger model would close · visible: a step report's table of agents, models and tokens | minimal | build | not opened: no run shows a gap (the owner decides) |
 | L8 | Later: the items of the open list the owner picks | hard | build | todo |
 
 The order follows what the record of past labs shows (Notes, *What the record says about the
@@ -1000,493 +1000,36 @@ Unverified:
 
 ## L6 — `init` runs three stages, and the owner answers once
 
-Reference: none run. The change is to the skill's own text, and each new part copies a form already there: Every move step 5 (a `shaper`'s draft), `research` (a `researcher` per question), and the first row of Review › When it runs (Rules and Design on a plan). Read at `caef6d9c48`. · Budget: reference + 55 lines over the six files, at most 30 in `SKILL.md`.
-
-Counted with `wc -l` on scratch copies, the three commits applied in order:
-
-| File | HEAD | after commit 1 | after commit 2 | after commit 3 |
-|---|---|---|---|---|
-| `SKILL.md` | 329 | 329 | 328 | 357 |
-| `implementer.md` | 80 | 81 | 81 | 81 |
-| `reviewer.md` | 91 | 91 | 91 | 92 |
-| `shaper.md` | 37 | 37 | 37 | 40 |
-| `_template/lab.md` | 55 | 55 | 55 | 74 |
-| `sdd.md` | 186 | 186 | 186 | 187 |
-| All six | 778 | | | 831 (+53) |
-
-Width check: `markdownlint-cli2` from the tree's `node_modules`, with MD013 set as `.misc/lint/markdownlint-cli2.mjs` sets it (100 columns; code blocks, tables and headings exempt), run on `.claude/**/*.md` and `docs/knowledge/*.md` of each copy. Result: `Summary: 0 issues in 0 files` after each of the three commits. To show the check can fail, I added a 110-column probe line: `MD013/line-length … Actual: 110`. Only the width rule ran, not doc-lint's path and filter rules. `docs/tickets/**` is outside doc-lint.
-
-Examples:
-1. Given roadmap entry 7 `web-app`, when the owner types `/lab init web-app`, then `L0.1 Start the lab` has:
-   - a Context of at most a page covering the idea, the requirements, the risks and the constraints: each fact an `[A:ai]` with its source, the entry's lines it relies on quoted, and the entry linked at a fixed commit;
-   - a Fit of sketch lines;
-   - Options with minimal, medium and full, each with its Map rows, trade-offs and risks;
-   - no Map rows yet;
-   - the entry's `Status` changed to a link to the folder.
-   · seam: the `lab.md` and `roadmap.md` of `L0.1`.
-2. Given the two `shaper`s draw one unit differently, when the main session merges their lines, then Fit holds one `Assumed:` line with both drawings as options. The Rules reviewer tags it, and the Design report returns the three sizes. · seam: Fit in `L0.1` and the two reviewers' reports.
-3. Given the owner picks minimal and strikes an `Assumed:` line that changes Fit, when the answer lands, then:
-   - the `shaper` redraws Fit, and Rules and Design review the redraw;
-   - the next `L0` round holds the `[D]` lines in Knowledge;
-   - the Map holds minimal's rows from Options.
-   · seam: `git show` of that round.
-4. Given two Map rows are in progress, when the owner types `/lab run` with no step, then the main session asks which one. `implement` is no longer offered. · seam: the `argument-hint` and the `run` move.
-5. Given the six files, when `git grep -n -w -E 'records?' -- .claude/skills/lab .claude/agents` runs, then it lists only `SKILL.md`'s rule id `stored-record-declared-once` and the verb "already records" in Review step 4. · seam: that command.
-
-### Shape
-
-**What.**
-- `init` runs the Intent's three stages, one after another:
-  - business: `researcher`s in parallel write Context;
-  - architecture: two `shaper`s in parallel, one across the layers and one through one module, their lines merged into Fit;
-  - the audit: Rules and Design on Context and Fit. The Design report gives minimal, medium and full, from which the `shaper` drafts Options.
-- The owner answers once, and the Map is drawn from the size he picks.
-- `implement` folds into `run`.
-- Every "record" that means the agent's written choice becomes an `Assumed:` line.
-
-**How.** The rows below, in three commits.
-
-**Why.** `Decisions:` below.
-
-What the system loses without each stage, as the record shows. This is rail 2, "No by default"; the stages are the owner's.
-
-| Stage | What the system loses without it |
-|---|---|
-| Business (Context) | A fact the entry already holds is found mid-lab. spend-limits found identity rotation on 2026-12-16 (L0.22), though roadmap 34 said "While a user is free to create, an allowance per user bounds nothing". Its daily budget was cut at L0.18 and brought back as L7 at L0.20 (research/harness-present.md §3). Published: MetaGPT's product manager step gave the largest single gain, executability 1.0 → 2.0 (research/harness-published.md:189). |
-| Architecture (Fit) | Lab-wide choices get settled inside a step. spend-limits L1.58–L1.91: 34 rounds, 156 files, then a whole ddd-structure lab. alchemy-move reversed 12 of its 19 Knowledge lines on day 3, with 38 rounds of L2 resting on them (lab.md:155-160). Not shown: that a stage at the start would have found them (lab.md:159-160). |
-| Audit (Options) | Today the first check of the Intent and Map together is `review all`, after all the code (harness-present.md §2). Published: a verification against the task's objective gave +15.6% in MAST (harness-published.md). The one cross-audit here cost about 4.2M tokens, and planners started before it ended burned 1.1M (lab.md:270-272); this audit is two reviewers. |
-
-Agents, per `agent-model-fits-the-task` (the skill names no model; the rule is the home):
-- the business `researcher`s: `opus high`, as their answers settle the Map;
-- the two `shaper`s: `opus high` (a plan across modules), `opus xhigh` where Fit fixes a schema or a deployed contract;
-- the Rules reviewer: `opus medium`;
-- the Design reviewer: `opus high` (a design review).
-
-Already there:
-- `init` already cuts the branch and the worktree, and has a `researcher` re-check the entry's dated facts (`SKILL.md:158-166`).
-- A plan's review, Rules and Design with each finding decided by step 4, is in place (`SKILL.md:246`, `:290-305`).
-- What / How / Why, `Assumed:` lines and the cap of three questions exist (`SKILL.md:113-139`, `:173-178`).
-- Roadmap entries hold Goal, Scope, Out of scope, dated Facts and Open questions, and some an Options table (`roadmap.md:7-12`, `:362-442`).
-- `run` already builds a step as `implement` does (L3's Output, lab.md:499-515).
-- Searched `git grep -n -E 'Context|Fit|Options' -- .claude/skills/lab .claude/agents docs/tickets/_template`: the only hit is `researcher.md:27`.
-
-Decisions:
-1. **Lines of the instructions changed or departed from.**
-   - No rule in `.claude/rules` changes or is departed from.
-   - `SKILL.md:145` changes: "The owner writes the Intent" becomes "rewrites the one `init` proposes". This is built from the Map's row, which says `init` "writes … Intent" (lab.md:81), and the owner's `[D]` "then Intent, No-gos and Map" (lab.md:416-418).
-   - The template and `sdd.md` lie outside the Intent's scope line (lab.md:67-70: "a step changes `.claude/skills/lab/` and `.claude/agents/`"). This brief admits them, and they are named here, as that line asks.
-   - The name Context stays. `.claude/CLAUDE.md:69` sits under `## Code` (`.claude/CLAUDE.md:56`), which names the words of the code and its domain. A section heading of a ticket's `lab.md` is neither, and the owner's `[D]` names the section (lab.md:416-417).
-   - The two `roadmap.md` lines outside scope are in "Open for the owner".
-2. **`first of its kind` and data-model rows:** none. Each stage and section names its neighbour.
-3. **Cases of a kind never deferred:** none.
-4. **`Assumed:` lines not settled.**
-   - A7 is `open` (taste).
-   - A3, A4 and A6 were `against intent`. They are resolved: the rows follow the Intent and the `[D]`s, and my smaller picks are the `[D:ai]` items below.
-   - A11–A13 are new and untagged.
-5. **Tagged `decided`: 6.**
-   - A1 — the owner's "ok" to the Later item (lab.md:1049-1051).
-   - A2 — the scope line (lab.md:67-70), as `roadmap.md` is outside it.
-   - A5 — `minimal-inside-each-unit`.
-   - A8 — rail 5 (`SKILL.md:46-47`).
-   - A9 — Knowledge (lab.md:1025-1027): when a review runs is the one table.
-   - A10 — decided against my pick by rail 1 (`SKILL.md:24-28`) and the table's "big" (`SKILL.md:239-240`), both of which would read Fit's rows as Shape rows. Resolved: Fit is `init`'s sketch, never redrawn.
-
-   The line cited for each is the line its pick rests on. The Rules report's own citations were not relayed.
-
-Commits, in order:
-1. "record" becomes `Assumed:` line.
-2. `implement` is folded into `run`.
-3. `init`'s stages.
-
-Each commit adds no file and no signature, so there is no skeleton (rail 4).
-
-**Commit 1: "record" becomes `Assumed:` line.**
-
-Every occurrence in the six files:
-
-| Place | Fate |
-|---|---|
-| `SKILL.md:119`, `:126`, `:134`, `:153`, `:175`, `:214`, `:246`, `:278`; `reviewer.md:39`, `:44`, `:45`; `implementer.md:78`; `shaper.md:21`; `sdd.md:61`, `:68`, `:71` | renamed |
-| `SKILL.md:282` (rule id), `:299` (verb); `sdd.md:74`, `:153` (verbs), `:164` (rule id) | kept |
-
-```diff
-# .claude/skills/lab/SKILL.md:119
--   Each choice it made for the owner, but a `first of its kind` or data-model row, is a record, an
-+   Each choice it made for the owner, but a `first of its kind` or data-model row, is an
-# :125-128
-    a column, a model's fields); each case of a kind never deferred (**Passes and `Later`**); each
--   record its review tags `pull` (a `[Q:ai]`, its pick struck), `open` or `against intent`; then
--   the count it tags `decided`. A rule the draft breaks it fixes in the draft and notes as an
--   `[N:ai]`; it becomes a `[Q:ai]` only when the fix changes a deployed contract or
-+   `Assumed:` line its review tags `pull` (a `[Q:ai]`, its pick struck), `open` or
-+   `against intent`; then the count it tags `decided`. A rule the draft breaks it fixes in the draft
-+   and notes as an `[N:ai]`; it becomes a `[Q:ai]` only when the fix changes a deployed contract or
-# :134-136
--   each record under its tag, and show it in three parts: What, the goal and its `Examples:`;
--   How, the rows, their place and signatures; Why, `Decisions:`. **Back to the Shape**, at rail
--   3, on a skeleton the owner rejects whole (its rounds first undone by a `revert` round, as
-+   each `Assumed:` line under its tag, and show it in three parts: What, the goal and its
-+   `Examples:`; How, the rows, their place and signatures; Why, `Decisions:`. **Back to the Shape**,
-+   at rail 3, on a skeleton the owner rejects whole (its rounds first undone by a `revert` round, as
-# :153-154
-- a review is a record of Every move step 5, asked as **Review** › When it runs says), `[N:ai]` (a
-- note).
-+ a review holds what an `Assumed:` line holds (Every move step 5), asked as **Review** › When it runs
-+ says), `[N:ai]` (a note).
-# :175-178
--   Its `Decisions:` (Every move step 5) reach the owner once, before its code, who strikes a record
--   to change it. In that batch at most three questions besides the lines `Decisions:` lists,
--   `[Q:ai]` lines and chat together, each with your recommendation; past three, only a case of a
--   kind never deferred.
-+   Its `Decisions:` (Every move step 5) reach the owner once, before its code, who strikes an
-+   `Assumed:` line to change it. In that batch at most three questions besides the lines `Decisions:`
-+   lists, `[Q:ai]` lines and chat together, each with your recommendation; past three, only a case of
-+   a kind never deferred.
-# :214-215
--   records of the report's *Deviations* in the order of `Decisions:` (Every move step 5), the
--   `decided` ones as a count. Several settled steps run unattended only on the owner's word, as a
-+   `Assumed:` lines of the report's *Deviations* in the order of `Decisions:` (Every move step 5),
-+   the `decided` ones as a count. Several settled steps run unattended only on the owner's word, as a
-# :246
-- | A plan (a Shape, a micro's plan) with a new unit, a record or a line `Decisions:` lists; a redraw of **Back to the Shape** | Rules and Design, before the owner reads it |
-+ | A plan (a Shape, a micro's plan) with a new unit, an `Assumed:` line or a line `Decisions:` lists; a redraw of **Back to the Shape** | Rules and Design, before the owner reads it |
-# :278-279
--      also gets the records (a plan's, the `implementer`'s, yours) and the Intent and Knowledge
--      quoted, and tags them;
-+      also gets the `Assumed:` lines (a plan's, the `implementer`'s, your `[D:ai]`) and the Intent
-+      and Knowledge quoted, and tags them;
-# .claude/agents/reviewer.md:39, 44-45
--   `two-rules-pull-apart` says. Given records (a draft's `Assumed:` lines, a report's
-+   `two-rules-pull-apart` says. Given `Assumed:` lines (a draft's, a report's
--   which binds no agent. Tag each record, each line you cite quoted at its `path:line` or named by
--   its rule id, and list the records by tag, the `decided` ones last:
-+   which binds no agent. Tag each `Assumed:` line, each line you cite quoted at its `path:line` or
-+   named by its rule id, and list them by tag, the `decided` ones last:
-# .claude/agents/implementer.md:78-79
--   left, as a record: the question, the options with the units each touches, your pick, and the
--   line that settled it, with the neighbours a form clause cites, else `minimal-inside-each-unit`.
-+   left, as an `Assumed:` line: the question, the options with the units each touches, your pick,
-+   and the line that settled it, with the neighbours a form clause cites, else
-+   `minimal-inside-each-unit`.
-# .claude/agents/shaper.md:21-22
--   construct cited at `repos/`; `Examples:`; an `[N:ai] Assumed:` record per choice you made for the
--   owner; at most three `[Q:ai]`, each with your recommendation; the visible check as a command;
-+   construct cited at `repos/`; `Examples:`; an `[N:ai] Assumed:` line per choice you made for
-+   the owner; at most three `[Q:ai]`, each with your recommendation; the visible check as a command;
-# docs/knowledge/sdd.md:61, 68, 71 (each table row otherwise unchanged)
-- | Each choice the agent made for you a record; …
-+ | Each choice the agent made for you an `Assumed:` line; …
-- … which also looks up by Subject the rules each record touches | …
-+ … which also looks up by Subject the rules each `Assumed:` line touches | …
-- | A review only where it pays: a plan with a new unit, a record or a line you decide; …
-+ | A review only where it pays: a plan with a new unit, an `Assumed:` line or a line you decide; …
-```
-
-Loses without it: "record" keeps two senses where the Design brief also loads `stored-record-declared-once` (`SKILL.md:282`). That is the clash the owner had renamed (lab.md:1049-1051). The line at `:278` now also says that "yours" means the `[D:ai]`.
-
-**Commit 2: `implement` folded into `run`.**
-
-```diff
-# .claude/skills/lab/SKILL.md:4
-- argument-hint: "[<lab>] [init <topic> | step <goal> | implement [L<n>] | run L<n> | research <q> | review [L<n> | all] [design] | close [L<n>] | <your move>]"
-+ argument-hint: "[<lab>] [init <topic> | step <goal> | run [L<n>] | research <q> | review [L<n> | all] [design] | close [L<n>] | <your move>]"
-# :114
--    `implement`, a micro's plan), a `shaper` drafts it, given the goal, the Intent, Knowledge, the
-+    `run`, a micro's plan), a `shaper` drafts it, given the goal, the Intent, Knowledge, the
-# :189-197
-- - **`implement [L<n>]`:** the step named, else the Map's step in progress. It needs a Shape the
--   owner settled, which its `shaper` drafts where every row names a neighbour; a `first of its
--   kind` row the owner writes, or writes with the `shaper`. A learn step's draft, by an
--   `implementer`, lives in its own worktree
-+ - **`run [L<n>]`:** the step named, else the Map's step in progress, and with two in progress,
-+   the one the owner names when asked. It needs a Shape the owner settled, which its `shaper`
-+   drafts where every row names a neighbour; a `first of its kind` row the owner writes, or writes
-+   with the `shaper`. A learn step's draft, by an `implementer`, lives in its own worktree
-    (`git worktree add -b wt/<name> .claude/worktrees/<name> HEAD`, then `make worktree NAME=<name>`
-    inside it) and never reaches the ticket branch; only its answer and proof come back, a command
--   or a snippet of at most 20 lines. A build step runs as `run` says.
-- - **`run L<n>`:** a build step whose Shape the owner has settled goes to an `implementer`,
-+   or a snippet of at most 20 lines. A build step goes to an `implementer`,
-    given the folder, the step id, its round's id and which round it is (a skeleton, the bodies
-```
-
-Loses without it: two moves describe one build, and with no argument and two steps in progress, nothing says which step runs. The owner's word is at lab.md:1042. L5's A3 quotes the learn-step sentence (lab.md:647); it stays, word for word, under `run`.
-
-**Commit 3: `init`'s stages.**
-
-```diff
-# .claude/skills/lab/SKILL.md:113-115 (step 5's inputs; neighbour: step 5 itself)
-- 5. **Before a Shape or a design** this move drafts, settles or builds on (a `[DO]`, `step`,
--    `run`, a micro's plan), a `shaper` drafts it, given the goal, the Intent, Knowledge, the
--    step's `Later` lines and the paths it concerns. It reads the rules of
-+ 5. **Before a Shape or a design** this move drafts, settles or builds on (a `[DO]`, `init`,
-+    `step`, `run`, a micro's plan), a `shaper` drafts it, given the goal, the Intent, Knowledge,
-+    the step's `Later` lines, Fit's sketch lines of the units it draws and the paths it concerns.
-+    It reads the rules of
-# :123 (step 5's own order of Decisions)
--    reads first, in this order: each rule the step departs from or changes, with its cost
-+    reads first, in this order: at `init`, the sizes of Options; each rule the step departs from
-+    or changes, with its cost
-# :145
-- writes the Intent and each `[D]`, in any language; you never rewrite an owner's line. Knowledge
-+ writes each `[D]` and the Intent, or rewrites the one `init` proposes, in any language; you
-+ never rewrite an owner's line. Knowledge
-# :166-169 (neighbours: `research` :184-188, step 5, Review table :246)
--   [Every move](#every-move) step 1 says.
--   A roadmap entry of the slug seeds the Intent: a `researcher` re-checks its dated facts, and its
--   status becomes a link to the folder. Write `lab.md`, commit it as `L0.1 Start the lab`, and ask
--   for the Intent and its `No-gos:`; its first step opens as `step` does.
-+   [Every move](#every-move) step 1 says; with `worktree`, the stages below run in that session.
-+   A roadmap entry of the slug seeds the lab, and its status becomes a link to the folder. Three
-+   stages follow, each once the one before it ends, each section they write held to a page; they
-+   run at `init` alone, so a micro made macro runs none:
-+   1. **Business**, into Context: `researcher`s in parallel, one each on the idea, the
-+      requirements, the risks and the constraints, the entry's dated facts re-checked among them.
-+      You write Context: each answer an `[A:ai]` with its sources, each question no fact settles
-+      as open, the entry's lines it relies on quoted and the entry linked at the commit read. An
-+      entry's fact a `researcher` finds false stands corrected in Context, and the entry's line is
-+      named to the owner.
-+   2. **Architecture**, into Fit: two `shaper`s in parallel, given the owner's words, the entry
-+      and Context, each as Every move step 5 asks, one across the layers, `repos/`, AWS and the
-+      runtime, one through the module the feature changes most, which you name. You merge their
-+      lines into Fit, `init`'s sketch: a line per unit the feature adds or changes, with its
-+      neighbour; a unit the two draw apart is an `Assumed:` line with both as its options. Fit is
-+      never redrawn: a step's `shaper` is given the sketch lines of the units it draws, and its
-+      Shape is their home from then.
-+   3. **The audit**: its review (**Review** › When it runs) on Context and Fit, each finding
-+      decided as its step 4 says. The `shaper` across the layers, continued by `SendMessage`, then
-+      revises Fit by the decided findings and drafts from the Design report Options: minimal,
-+      medium and full, each with its Map rows, trade-offs, risks and what it leaves to `Later`,
-+      from the entry's options where it holds some; and the Intent and its `No-gos:`, the owner's
-+      words quoted.
-+   Write `lab.md`, commit it as `L0.1 Start the lab` and show it as Every move step 5 does. The
-+   owner answers once: rewrites the Intent, picks a size, strikes `Assumed:` lines, answers the
-+   questions, capped as `step` says, and says whether to be asked along the way. An answer that
-+   changes Fit or a size goes back to the `shaper` first, its redraw reviewed as **Review** › When
-+   it runs says. The answer lands as the next `L0` round, its `[D]` lines in Knowledge and the Map
-+   drawn from the size picked; the first step opens as `step` does.
-# :246 (the one table; its first row extended, no second home)
-- | A plan (a Shape, a micro's plan) with a new unit, an `Assumed:` line or a line `Decisions:` lists; a redraw of **Back to the Shape** | Rules and Design, before the owner reads it |
-+ | A plan (a Shape, a micro's plan) with a new unit, an `Assumed:` line or a line `Decisions:` lists; `init`'s Context and Fit, and their redraw on the owner's answer; a redraw of **Back to the Shape** | Rules and Design, before the owner reads it |
-# :279 (the Rules brief)
--      and Knowledge quoted, and tags them;
-+      (at `init`, the owner's words) and Knowledge quoted, and tags them;
-# :289 (the Design brief)
--      Shape, the next Map row and `Later`, or a micro change's plan, quoted.
-+      Shape, the next Map row and `Later`, a micro change's plan, or `init`'s Context and Fit,
-+      quoted; at `init`, it also returns the three sizes, minimal, medium and full.
-# .claude/agents/reviewer.md:70 (the Design pass)
--   Purpose.
-+   Purpose. At `init`, after the findings: minimal, medium and full, each with what it builds, its
-+   trade-offs and its risks.
-# .claude/agents/shaper.md:4-5, 16
--   Drafts the Shape of one lab step, or a micro change's plan, from the code and the rules, and
--   revises it on the review's findings. Spawned by /lab before any code. Never edits the tree.
-+   Drafts the Shape of one lab step, a micro change's plan, or at a lab's init its Fit and Options,
-+   from the code and the rules, and revises it on the review's findings. Spawned by /lab before
-+   any code. Never edits the tree.
-- changed by its round's id, or still to build.
-+ changed by its round's id, or still to build. At `init` you get the owner's words, the roadmap
-+ entry, Context and one cut of the feature, and return Fit's lines, then Options, the Intent and
-+ its `No-gos:`, as Moves › `init` asks.
-# docs/tickets/_template/lab.md:7-10 (neighbour: the `### Shape` placeholder, :29-35)
-- <The owner's, 3–6 lines, in any language: what becomes visible to a user or an operator, and what
-- is already known of the shape.>
-+ <Proposed at `init` from the owner's words, quoted below it, and rewritten by the owner: 3–6
-+ lines, in any language: what becomes visible to a user or an operator, and what is already known
-+ of the shape.>
-
-  No-gos: <what this lab leaves undone on purpose>
-+
-+ ## Context
-+
-+ <`init`'s business stage, a page at most: the idea, the requirements, the risks and the
-+ constraints, each fact an `[A:ai]` with its sources and date, each question no fact settles as
-+ open; the roadmap entry's lines it relies on quoted, the entry linked at a fixed commit.>
-+
-+ ## Fit
-+
-+ <`init`'s sketch, a page at most, never redrawn: a line per unit the feature adds or changes,
-+ across the layers and through one module, each with its neighbour, and the `Assumed:` lines. A
-+ step's Shape is its units' home once drawn.>
-+
-+ ## Options
-+
-+ <From `init`'s audit, a page at most: minimal, medium and full, each with its Map rows,
-+ trade-offs, risks and what it leaves to `Later`. The owner picks one, a `[D]` in Knowledge, and
-+ the Map is drawn from it.>
-# docs/knowledge/sdd.md:13, 33, and a new row before :58 (neighbour: the row at :58)
--   Size -->|macro| I["init: lab.md, Intent"] --> S["step: Shape"]
-+   Size -->|macro| I["init: Context, Fit, Options · you answer once · Map"] --> S["step: Shape"]
-- | You are asked | the plan in five lines, then the result | each Shape, each step's commits, each `[D:ai]`, each close |
-+ | You are asked | the plan in five lines, then the result | the start once (the Intent, a size, the questions), each Shape, each step's commits, each `[D:ai]`, each close |
-+ | At `init`, researchers on the idea, the requirements, the risks and the constraints (Context); two `shaper`s, one across the layers and one through a module (Fit); Rules and Design audit them and give minimal, medium and full (Options); you answer once, and the Map is drawn from the size you pick | a choice for the whole lab found after steps rest on it | alchemy-move reversed 12 of its 19 Knowledge lines on day 3, with 38 rounds of a step resting on them; spend-limits settled its module boundaries inside a metering step (34 rounds, 156 files) and met on day 4 an abuse its roadmap entry already named (the lab-team-harness lab's research); in MetaGPT's ablation a product manager's step before the architect's gave the largest single gain; not shown: that a stage at the start would have found the reversals; no published harness measures business research apart, a cross-audit or sizes |
-```
-
-What each part of commit 3 loses without it:
-- step 5's inputs: a step's `shaper` would never see Fit's sketch.
-- `:123`: the sizes would not lead the owner's read.
-- `:145`: the skill would forbid what the Map row asks.
-- the `init` block: the losses in the stage table above. Its clauses also settle the cases that would otherwise have no outcome or two:
-  - an entry's options (b);
-  - a micro made macro (c);
-  - a false fact in the entry (f);
-  - a worktree's session (j);
-  - an answer that changes Fit (item 6).
-- `:246`: `init`'s draft and its redraw would go unreviewed, as no row would cover them.
-- `:279`, `:289` and `reviewer.md`: the audit would get no Intent to tag against, and no sizes would come back.
-- `shaper.md`: the `shaper` would not know a lab-level brief.
-- the template: the sections would have no place in `lab.md`.
-- `sdd.md`: the guide for people would describe the old `init`. The new row uses no unreproduced number (lab.md:1047).
-
-[N:ai] Assumed: A1 **What to call the agent's written choice.**
-- (a) `Assumed:` line for all three writers. Touches commit 1.
-- (b) "choice", which `effect/modules.md:28-29,55` already uses for a branch in code.
-- (c) Keep "record".
-- Pick: a.
-- Departs from: none.
-- Tag: `decided`.
-
-[N:ai] Assumed: A2 **How Context carries the entry.**
-- (a) Quote the lines it relies on and link the entry at a fixed commit. Touches the `init` block and the template.
-- (b) Move the entry into Context. This breaks `roadmap.md:193` and `:336`'s anchors and changes `roadmap.md:8-12`.
-- Pick: a.
-- Departs from: none.
-- Tag: `decided`. Quoting added for item 8.
-
-A3 **Parallel agents in Fit.** Built by the Intent with two `shaper`s. My pick of one is a `[D:ai]` in "Open for the owner".
-
-A4 **Business scope.** Built by the Intent with the four subjects. My pick of facts only is a `[D:ai]` in "Open for the owner".
-
-[N:ai] Assumed: A5 **What Fit holds.**
-- (a) Sketch lines only. Touches the `init` block and the template.
-- (b) The old `architecture.md`'s Direction and Assumptions as well.
-- Pick: a. The Direction and Assumptions of `architecture.md` were consulted by nothing found. What was read later were Seams and Contracts, as `plan.md` and `feature.md` carried them (research/harness-past.md §5).
-- Departs from: none.
-- Tag: `decided` by `minimal-inside-each-unit`.
-
-A6 **What Options is.** Built as the audit's output: minimal, medium and full, with trade-offs and risks (lab.md:416-418).
-
-[N:ai] Assumed: A7 **How long a page is.** The rows say "a page", as the owner wrote (lab.md:422).
-- My reading is about 50 lines. It is not written into any row, as I cannot show what is lost without a number.
-- Tag: `open` (taste).
-
-[N:ai] Assumed: A8 **Which commits `init` makes.**
-- (a) One `L0.1` with the reviewed draft, then the answer round. Touches the `init` block.
-- (b) One round per stage.
-- Pick: a.
-- Departs from: none.
-- Tag: `decided`.
-
-[N:ai] Assumed: A9 **Which passes audit `init`.**
-- (a) Rules and Design, through the table's first row. Touches `:246`, `:279`, `:289`.
-- (b) A row of its own.
-- Pick: a.
-- Departs from: none.
-- Tag: `decided`.
-
-A10 **Whether Fit is kept current.** Decided against my pick. Resolved as built: Fit is `init`'s sketch and is never redrawn; a step's `shaper` gets its lines, and the Shape is their home from then.
-
-[N:ai] Assumed: A11 **Who revises Fit and drafts Options after the audit.**
-- (a) The `shaper` that drew across the layers, continued by `SendMessage` (`SKILL.md:15-16`).
-- (b) The `shaper` that drew through one module.
-- (c) A fresh `shaper` given the merged Fit.
-- Touches the `init` block.
-- Pick: a, as it holds the widest context.
-- Departs from: none.
-- Untagged.
-
-[N:ai] Assumed: A12 **Which module the vertical cut goes through.**
-- (a) The one the feature changes most, named by the main session from Context.
-- (b) The `shaper` picks it.
-- Touches the `init` block.
-- Pick: a, so the two cuts do not overlap by chance.
-- Departs from: none.
-- Untagged.
-
-[N:ai] Assumed: A13 **What reads "whether to be asked along the way".**
-- (a) It lands as a `[D]` in Knowledge, which the Rules pass already reads; no row reads it otherwise.
-- (b) A clause in `step` that skips its batch of questions on a "no".
-- Touches nothing, or `SKILL.md:173-178`.
-- Pick: a. L5 and L7 own the unattended flow (lab.md:80, 82).
-- Departs from: none.
-- Untagged.
-
-Later:
-- Rows in the model table for the `init` agents (lab.md:447-449). They belong to `agent-model-fits-the-task`, which is outside scope. L7.
-- The `roadmap.md` lines below, if the owner defers them: at the lab's close, with the rename of `sdd.md` (lab.md:1055-1057).
-
-Visible check: `/lab init web-app` (`roadmap.md:38`, the first ticket), or the product feature the owner names. Then:
-```
-git log --format=%s main..HEAD          # L0.1 Start the lab, then the owner's L0 answer
-grep -nE '^## (Intent|Context|Fit|Options|Map)$' docs/tickets/*_web-app/lab.md
-git show <L0.1> -- docs/tickets/*_web-app/lab.md | grep -c '^+| L[0-9]'   # 0: no Map rows before the answer
-git grep -n -w -E 'records?' -- .claude/skills/lab .claude/agents       # only :282's rule id and :299's verb
-git grep -n 'implement \[' -- .claude                                  # no output
-make check
-```
-Once the step lands, the owner is asked whether to run the replays, with their cost (`toolkit-replays-on-the-owners-word`).
-
-Open for the owner (none of these blocks the build; the rows follow the owner's lines):
-
-- [D:ai] **Narrow the business stage to the entry's facts and open questions.**
-  - What it would change: one or two `researcher`s instead of four, and Context holds facts only.
-  - For: requirements written before the architecture were reworded after it. chat-core reworded 21 of 38, 14 of them by more than a fifth; modular-monolith rewrote 14 (research/harness-past.md §4). No ablation separates business research from technical research (research/harness-published.md:189).
-  - Against: in MetaGPT's ablation, the product manager (PRD) role gave the largest single gain, executability 1.0 → 2.0 and revisions 10 → 6.5 (harness-published.md:27-32, :189). That was a sequential role over a naive generator, and "each adds tokens".
-  - (A) As built: four `researcher`s, Context held to a page. Cost: four `opus high` runs per `init`, and a page to read.
-  - (B) Narrow it. Cost: no requirements or risks researched before Fit.
-  - Recommended: A. The one measured number favours a requirement step, and the page bounds its cost.
-
-- [D:ai] **One `shaper` for Fit instead of two.**
-  - What it would change: one `shaper` given both cuts in one brief, and no merge.
-  - For: misalignment between agents is about 32% of MAST failures (harness-published.md:201). Cognition's two subagents built mismatched parts. Anthropic: coding has "fewer truly parallelizable tasks". This lab's reading of the agent: "It adds machinery" (lab.md:181-183).
-  - Against: the Intent asks for two teams (lab.md:13-15). Whether one `shaper` draws the vertical cut more thinly is not measured.
-  - (A) As built: two `shaper`s. Cost: one more `opus high` run, a merge, and an `Assumed:` line per unit the two draw differently.
-  - (B) One `shaper`.
-  - Recommended: B, as misalignment is the measured risk.
-
-- [D:ai] **Drop Fit from `init`.** This is the Design review's Strong candidate.
-  - For dropping it:
-    - chat-core's `architecture.md` grew from 458 to 899 lines during the build (harness-past.md §4);
-    - after `init`, only a step's `shaper` reads Fit, given its own units' lines;
-    - a lab of one step gets a Fit that repeats its Shape;
-    - the owner's read at `init` grows from about 10 lines (Intent, No-gos) to about 200. That is the Design review's estimate, not counted here.
-  - For keeping it: the losses in the stage table (lab.md:155-160), though "not shown" that a stage at the start would have found them.
-  - (A) Keep it as built: a sketch, never redrawn, a page. Cost: the read above, once per lab.
-  - (B) Drop it: the two cuts feed only the audit and Options. Cost: lab-wide units reach the owner only in each step's Shape.
-  - Recommended: A, as the owner's `[D]` names it (lab.md:416-417). Count the owner's read at the first real `init` and weigh it again then.
-
-- [D:ai] **Two `roadmap.md` lines outside scope.**
-  ```diff
-  # docs/knowledge/roadmap.md:9-10
-  - dependencies, inherited requirements, open questions); the *how* is decided in its lab. `init`
-  - seeds the lab's Intent from the entry, and the entry's `Status` becomes a link to the ticket
-  + dependencies, inherited requirements, open questions); the *how* is decided in its lab. `init`
-  + seeds the lab's Context and Intent from the entry, and the entry's `Status` becomes a link to the ticket
-  # docs/knowledge/roadmap.md:20
-  -   F --> S["/lab step, implement, review, close ×N"] --> C["/lab close"]
-  +   F --> S["/lab step, run, review, close ×N"] --> C["/lab close"]
-  ```
-  - (A) Now, as its own commit on the owner's word.
-  - (B) At the lab's close, with the rename of `sdd.md`, which already rewrites links (lab.md:1055-1057).
-  - Cost of B: until the close, a page for people names the old move `implement`.
-  - Recommended: B.
-
-Unverified:
-- That agents read the new lines as meant. That needs a replay, run only on the owner's word.
-- That a stage at the start would have found the lab-wide reversals; that is a researcher's judgement (lab.md:159-160).
-- doc-lint's path and filter rules and `make check` on the edited files. Only the width rule ran, on scratch copies.
-- That the main session's merge of two `shaper`s gives one coherent Fit. No line in the skill makes it impossible, and none was tried.
-- The Design review's estimate of about 200 lines read at `init`.
-- L5's rows touch other lines of `SKILL.md` (lab.md:660-744: `:51-54`, `:98-99`, `:227`, `:235`, `:256-257`, `:313`, `:323`, after `:324`). None overlaps these rows, but the line numbers move once either step lands.
-
-[N:ai] A11–A13 were drafted after the plan's Rules pass and carry no tag. The main session took
-the draft's picks: no line of the Intent or Knowledge names who revises Fit, which module the
-vertical cut takes, or what reads the owner's "asked along the way"; each is the smaller option.
-
 ### Output
 
-<Proposed at the step's close.>
+`init` runs three stages one after another, each section held to a page: business
+(`researcher`s in parallel on the idea, the requirements, the risks and the constraints) into
+Context; architecture (two `shaper`s in parallel, one across the layers, one through a module)
+into Fit, `init`'s sketch; an audit (Rules and Design) whose report gives Options, minimal,
+medium and full. The owner answers once, and the Map is drawn from the size he picks; a step's
+`shaper` is given Fit's lines of its units, and its Shape is their home from then. The move
+`implement` is folded into `run`. The agent's written choice is an `Assumed:` line wherever the
+skill and the agents said "record". Rounds L6.2–L6.4 hold it; L6.5 holds the fixes of the
+review of the whole branch, which stood for the step's own. The Shape, its `Assumed:` lines and
+the reviews' findings are in round L6.1.
+
+Not shown: that a stage at the start finds what past labs reversed mid-way; that two `shaper`s
+return one coherent Fit; how many lines the owner reads at a real `init`; that agents read the
+new lines as meant. The replays were not run, on the owner's standing word.
+
+Open for the owner, none of which the build waited for:
+- [D:ai] Narrow the business stage to the entry's facts and open questions. Built as the Intent
+  says, four subjects. For narrowing: requirements written before the architecture were
+  reworded after it (chat-core, 14 of 38 by more than a fifth). Against: in MetaGPT's ablation
+  the requirements role gave the largest single gain. Recommended: keep as built.
+- [D:ai] One `shaper` for Fit instead of two. Built as the Intent says, two. For one:
+  misalignment between agents is about a third of the failures MAST counts. Recommended: one.
+- [D:ai] Drop Fit from `init` (the Design review's Strong candidate). For: after `init` only a
+  step's `shaper` reads it; a one-step lab's Fit repeats its Shape; the owner's read at `init`
+  grows from about 10 lines to an estimated 200. Against: the owner's `[D]` names the section.
+  Recommended: keep, count the read at the first real `init`, weigh again.
+- [D:ai] `docs/knowledge/roadmap.md:9-10` ("seeds the lab's Intent" → "Context and Intent") and
+  `:20` ("implement" → "run"): outside the scope, two lines of a page for people.
 
 ## Knowledge
 
@@ -1550,3 +1093,15 @@ vertical cut takes, or what reads the owner's "asked along the way"; each is the
   .claude/skills/lab/SKILL.md, Branches — open (L5's Shape)
 - Parallel independent steps, each in its own worktree (goal 6) — Branches — open (L5's Shape)
 - The owner's review comments on a step's PR are read by no move — rail 1 — open (L5's Shape)
+- Step 5's sentence "Which source wins is set by the rules, not here: …" retells which rule
+  decides which case (`line-earns-its-place`) — .claude/skills/lab/SKILL.md, Every move step 5 —
+  open (the review of the whole branch)
+- The word "stub" in `one-change-per-commit` ("each new body a stub") also names a test double
+  in the test rules (`rules-agree-where-they-meet`); proposed: "a placeholder that dies when
+  run" — .claude/rules/workflow/commit-scope.md:9 — the owner's word (a rule's edit)
+- No gitmoji pair fits a merge commit; L0.3 and L0.6 used `:wrench: chore` — .claude/CLAUDE.md,
+  the pairs — the owner's word, with L5's question on merge subjects
+- L7 (the main session on `fable`, each run a workflow agent) is not opened: L3–L6 were never
+  run on a product feature, so no gap is shown. The session of this lab itself ran on `fable`,
+  against `agent-model-fits-the-task`'s "the main session … on `opus`"; the owner picks the
+  session's model — the Map's L7 row — the owner's word: drop it, or keep it for after a real lab
