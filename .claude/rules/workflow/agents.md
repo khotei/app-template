@@ -1,4 +1,4 @@
-# Agents: the model and effort of each spawn
+# Agents: the model and effort of each spawn, and what none destroys or shows
 
 ### agent-model-fits-the-task
 - **Subject:** the model and effort of each agent a session spawns: an implementer, a shaper, a
@@ -31,3 +31,26 @@
   xhigh` fell short.
 - **Tier:** strict: `opus` or, as the last notch, `fable`, never `sonnet`, and `fable` past its
   one spawn only on the owner's word; form: the notch the table gives.
+
+### destroy-or-expose-only-on-the-owners-word
+- **Subject:** what a session, and each agent it spawns, may destroy or expose, and the brief that
+  starts an agent.
+- **Requirement:** nothing the session did not create is destroyed, recreated or wiped, and no
+  secret is shown, unless the owner's word allows it for that change:
+  - no `git clean`, `git reset --hard` or `git stash`, and no `git checkout` or `git restore` over
+    work another author made; an own edit is undone by restoring its file by name or editing it
+    back;
+  - no deletion of a branch the project's instructions name as kept, in any cleanup;
+  - no command that removes or recreates a stage, a worktree, a container or a database the
+    session did not create; a scenario that would destroy one is shown by a unit test, or left
+    claimed;
+  - no secret or environment value printed or copied, not even part of one: a file of secrets is
+    read by key name alone, a search runs over tracked files (`git ls-files | xargs grep`), never a
+    recursive one that reaches such a file, and a cloud API's output is filtered to key names;
+  - no edit of the permission lists by which a command asks the owner first;
+  - every brief that starts an agent, a workflow's prompt included, carries these limits.
+- **Applicability:** what the session created itself and nobody else has seen (a scratch file, a
+  probe's container, a temporary directory) it removes freely.
+- **Purpose:** a removed tree, a dropped stage or a printed key cannot be taken back; every agent
+  holds a shell whatever its role, and a brief without these limits leaves it none.
+- **Tier:** strict.

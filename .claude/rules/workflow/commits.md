@@ -40,9 +40,13 @@ Refs: docs/tickets/<ticket folder>/
 - **Tier:** form.
 
 ### refs-paragraph
-- **Subject:** the commit of a change that has a ticket folder.
-- **Requirement:** `Refs:` names the ticket folder, as the last paragraph before any trailers.
-- **Purpose:** the commit leads back to its ticket.
+- **Subject:** the commit of a change that has a ticket folder, or that a tracker issue the owner
+  handed over asked for.
+- **Requirement:** `Refs:` names the ticket folder, as the last paragraph before any trailers. A
+  change made for a handed issue has, in that place, `Closes #<n>`, or `Refs #<n>` for a follow-up
+  the owner orders apart.
+- **Purpose:** the commit leads back to its ticket, and the merge of a handed issue's change closes
+  it.
 - **Tier:** form.
 
 ### lab-round-id

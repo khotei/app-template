@@ -34,5 +34,3 @@ Lambdas under `stack` and on a deploy; `app.e2e.stack.ts` is the e2e run's. A te
   a bare `alchemy` command (dev, deploy, destroy, drift) runs on whatever stage its shell gives
   it. `make reset` destroys this tree's stage: its app stack with the owner's data and its e2e
   stack.
-- A command that destroys, recreates or wipes what the session did not create runs only on the
-  owner's word.

@@ -420,5 +420,41 @@ step writes no code
 - The limit against irreversible loss (a command that destroys, recreates or wipes what the
   session did not create runs only on the owner's word) is a line of `runtime/CLAUDE.md` and of
   the briefs, and no rule states it, nor the rule that every brief carries the safety lines
-  (research/rules-for-rules/revision.md, CD5) — the L3.1 and L5.1 reports — open
+  (research/rules-for-rules/revision.md, CD5) — the L3.1 and L5.1 reports — done in L6.1: the
+  rule `destroy-or-expose-only-on-the-owners-word`, the kept branch a line of the root `CLAUDE.md`,
+  and `runtime/CLAUDE.md`'s order line cut
 
+- The memory's process lines, deleted in L6.1, which no agent file or skill holds yet: ask only
+  for what is hard to undo or others see; a spike's draft PR opened unasked; a push after each
+  green commit once a PR exists; a GitHub comment opening `🤖 **Claude:**` (against the owner's
+  "no emoji", research/cover-memory.md Q1); upstream issues collected before one filing pass;
+  audits by topic cross-read before a plan; a term checked at a primary source; a web page's
+  images read; a workflow brief opening with the owner's dated words; no commit into a tree an
+  implementer builds in; issues sharing a tree built one after another; the owner's reading of a
+  step as a pass to strip weak decisions; after an "ok", the part that departs restated —
+  research/cover-memory.md §1 (U4, U10, U12, U13, U17, U23, U31, U39, U40, U42, U44, U47, U53),
+  their text also in the memory's backup folder of 2026-12-17 — open, for `lab-team-harness`
+- `/lab` made model-invocable again, and `CLAUDE.md`, `sdd.md` and the README no longer restating
+  it (the design audit of 2026-11-19, not verified; the skill's front matter still sets
+  `disable-model-invocation: true`) — moved from the roadmap in L6.1 — open, for
+  `lab-team-harness`
+- `review-brief` cites the owner's private style file and Russian literals (the design audit of
+  2026-11-19, not verified; its step 4 still names `communication-style.md`) — moved from the
+  roadmap in L6.1 — open
+- The test-file layout the root `CLAUDE.md` states, one `<flow>` per operation and a `describe`
+  per method, against the code: 18 test files outside `application/` hold their cases under one
+  `describe`, 5 in chat's tests keep cases at file level, most over several methods, and 33 in
+  `application/` have no `<flow>` (counted by `ddd-structure`, not recounted) — moved from the
+  roadmap in L6.1 — open
+- `LlmPriceRefresher.layer` closes `LlmPricePageClient.layer`, where
+  `unit-closes-over-its-own-dependencies` keeps a client open in every construction over it: the
+  rule's Applicability names a client of ours with no settings, or the refresher leaves it open —
+  moved from the roadmap (`spend-limits`) in L6.1 — open
+- The glossary has no entry for a user's active-Runs limit (`USER_ACTIVE_RUNS_LIMIT`) — moved
+  from the roadmap (`spend-limits`) in L6.1 — open
+- Ask the owner whether to run the toolkit's replays for this lab's rule edits, naming their cost,
+  as `toolkit-change-gated-by-make-check` asks; the roadmap's item for `spend-limits` L4's rule
+  edits folds into it — moved from the roadmap in L6.1 — open
+- `screen-ranks-its-elements` was written in L6.1 from the memory `design-hierarchy-and-reach`, an
+  option the research left to the owner (research/consolidated/allocation.md, P13): the owner
+  keeps it, or it goes with its file — open

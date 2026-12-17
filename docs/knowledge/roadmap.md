@@ -45,6 +45,7 @@ graph LR
 | 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | upstream fixes | planned: waits on upstream |
 | 38 | [`bun-lint`](#38-bun-lint) | `chore` | Bun on canary | planned: not now, waits on the move to canary Bun |
 | 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | — | planned |
+| 40 | [`rules-alignment`](#40-rules-alignment) | `refactor` | `rules-cleanup` merged | planned |
 
 ### 7. `web-app`
 
@@ -78,8 +79,9 @@ graph LR
     for what components share; whether any `effect/reactivity` atom is needed at all.
   - The styles: the kit draws no style and Chakra UI is React's; plain CSS from `packages/ui` or
     a CSS library with no runtime.
-  - A long chat: `VirtualList` from the kit, the api's pagination
-    ([Later › From `pure-models`](#from-pure-models)), or both.
+  - A long chat: `GET /chats` and `GET /chats/:chatId/messages` return the whole list
+    (`apps/rest-api/chat/chat.http.ts`), so `VirtualList` from the kit, cursor pagination in the
+    api, or both.
   - How an `unstable` release is taken: what a bump of `effect` runs before it lands, beyond
     `make check`.
 - **Inherits from `chat-core` and `llm-providers` (2026-10-29).** The api streams nothing and a
@@ -123,7 +125,17 @@ graph LR
   `@chakra-ui/react@3.37.0`; Effect v4 atoms are `effect/reactivity/*` in core plus
   `@effect/atom-react@4.0.5` (React ≥ 19 only) with `ReactHydration.HydrationBoundary`;
   `@effect-atom/*` is the v3 line; no official TanStack bridge exists.
-- **To weigh.** [Ideas to weigh › Smaller fits](#smaller-fits): `Sse`, and why not `eventlog`.
+- **Research for the UI's design (2026-11-28),** three agents, mostly search summaries. Trends:
+  Liquid Glass tempered by a user opacity control; Material 3 Expressive, where key actions are
+  found faster but broken familiar patterns score worse; NN/g's guidance for an AI chat (a
+  persistent AI label, saying what the bot can do, progressive disclosure); accessibility
+  (contrast, reduced transparency and motion) a hard constraint. Read for rationale, not visuals:
+  Apple, Google, Linear's redesign write-up, Vercel's Web Interface Guidelines, shadcn/ui. The
+  chat convention (a history sidebar, a bottom composer, a side panel) is broken only for a
+  reason. Patterns on Mobbin, and on Pinterest by short phrases (`ai chat interface ui`). Not
+  checked: how streaming and tool calls are shown, usability data for Liquid Glass.
+- **To weigh.** `effect/encoding`'s `Sse` (unstable), the codec for an SSE tail if one earns its
+  place (`Base64Url` and `Hex` already serve the user secret); and why not `eventlog`.
 
 ### 9. `aws-deployment`
 
@@ -179,6 +191,20 @@ graph LR
     32 characters of a custom key. `LOG_LEVEL` is never `Debug` on a deployed stage:
     `packages/db/db.client.ts` logs every statement's parameters at that level.
   The edge's rules themselves belong to [`identity-cost`](#35-identity-cost).
+- **Inherits from `app-run-modes`.** A worker Lambda's timeout is its queue's visibility less a
+  minute (`LambdaWorker` in `runtime/templates/lambda-worker.template.ts`: 14 minutes for a reply,
+  1 for a title), where AWS advises a source queue's visibility of at least six times the
+  function's timeout ([Lambda with
+  SQS](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html)), "to retry if
+  your function is throttled while processing a previous batch". Six times keeps a reply's 14
+  minutes only with a visibility of 84 minutes, a failed reply's next try that much later; or a
+  reply's visibility of 15 minutes cuts its Lambda to 2.5. Awaits the owner's decision: AWS's
+  ratio, at the cost of a long retry or a short reply, or the margin of a minute, at the cost of a
+  second delivery while a throttled invocation's retry waits.
+- **Inherits from Effect Miami 3's design patterns talk.** CI's secrets are set by hand; once CI
+  deploys, a small stack sets them with Alchemy's `GitHub.Secrets`
+  (`repos/alchemy/packages/github/src/Secrets.ts`;
+  [the talk at 29:32](https://youtu.be/_tSGby_q890?t=1772)).
 - **To weigh.** [Ideas to weigh › Queue on SQS or in Postgres](#queue-on-sqs-or-in-postgres)
   decides whether the worker is a Lambda on SQS or a long-running poller;
   [Telemetry readable by an agent and on AWS](#telemetry-readable-by-an-agent-and-on-aws) the
@@ -220,6 +246,10 @@ graph LR
   whether deleting a chat deletes its linked files or only the links; the quota per user; the
   owner's draft idea (2026-11-19): a library file copied into a chat before the ask, so the
   draft lives on the server.
+- **Left in the generic core, for the redesign to keep or drop.** `FileRepository.selectMany` and
+  `FileEntity`'s metadata have no reader outside their own e2e test; no test covers
+  `FileRepository`'s one throw, a stored object with no name (`Option.getOrThrowWith` in
+  `kernel/data/file/file.repository.ts`), left open by PR #50.
 - **Status.** Paused: attachments removed, to be rethought. Its lab:
   [docs/tickets/2026-11-16-1401_shared-files/](../tickets/2026-11-16-1401_shared-files/lab.md).
 
@@ -271,8 +301,10 @@ graph LR
   and has code execution, the Files API and Skills; its client is beta. MiniStack emulates
   Transcribe (canned transcript) and Knowledge Bases (lexical search), not Data Automation or the
   Code Interpreter.
-- **To weigh.** [Ideas to weigh › Smaller fits](#smaller-fits): `Zip`, `Xml` and `workers` to
-  turn Office files into text on our side.
+- **To weigh.** Turning Office files into text on our side: `.docx`, `.xlsx` and `.pptx` are zip
+  archives of XML, which `effect/encoding`'s `Zip` and `Xml` read without a third-party library
+  (their stability tags checked first), on a worker thread by `effect/workers` (`BunWorker`,
+  `BunWorkerRunner` in `@effect/platform-bun`).
 - **Status.** Planned.
 
 ### 33. `security-hardening`
@@ -303,7 +335,7 @@ graph LR
   ([`spend-limits`](../tickets/2026-12-13-1450_spend-limits/lab.md)); what makes a user cost
   something ([`identity-cost`](#35-identity-cost)); the AWS stack's own settings
   ([`aws-deployment`](#9-aws-deployment)); pagination, already in
-  [Later › From `pure-models`](#from-pure-models); a secret's rotation and revocation, which
+  [`web-app`](#7-web-app); a secret's rotation and revocation, which
   wait for [Authentication with Jose](#authentication-with-jose).
 - **Open questions for its Shape.** Whether loopback binds break floci's delivery to the
   worker through `host.docker.internal` on Linux; which request `recognise` refuses (a required
@@ -479,8 +511,8 @@ graph LR
     `bun lint` (2026-12-15: 1.5.0-canary.1), and is tested on it, `make check` and the e2e
     included, as the owner decided on 2026-12-15; not before.
   - **Format:** `bun fmt` (stable since 1.4.4), reformatting the tree once in its own commit.
-  - **Lint:** `bun lint` at stable 1.5.0; until then oxlint with the same config, if the Shape
-    picks option C of [the research](../research/biome-to-bun.md#options).
+  - **Lint:** `bun lint`, on the canary that has it until stable 1.5.0; no oxlint between (the
+    `Decision:` of commit `9135a5a6bd`).
   - **Guards to rules:** the 15 path overrides and the ring, part and api-folder checks of
     `.misc/lint/biome-imports.grit` become rule lines; the ones with no rule yet are listed in
     [the research](../research/biome-to-bun.md#what-we-use-in-biome-and-whether-we-need-it).
@@ -489,7 +521,28 @@ graph LR
   - **Dropped:** what TypeScript or our rules already hold (`useImportType`, `noCommonJs`, the
     two outer rings, a module's deep subpaths), `noStaticOnlyClass` and the `=== undefined`
     check.
-  - The Later items below that report a Biome guard's gap close with the guard.
+  - **The gaps reviews found in today's guards,** each closed by the rule line that replaces its
+    guard (`.misc/lint/biome.base.json` and its GritQL plugins):
+    - the override of a module's `services/` admits all of `@app-template/packages/schema`, "for
+      the codecs", where a service codes its rows through `RowCodec` alone; left on the owner's
+      word, no guard before the harm;
+    - a domain's source may import test support through the `#testing/<module>/*` alias, and a
+      module's `queues/` and `adapters/` have no override that refuses test support (claimed by a
+      review, not probed);
+    - a module folder outside `core/`, `supporting/` and `generic/` gets none of the layer bans,
+      as the overrides match `application/*/*/`;
+    - an import past a module's entry through a file with a dot in its name passes the imports
+      plugin's regex (tsc refuses it, as no `exports` names such a path);
+    - a module's `queues/index.ts` and a barrel inside `services/facade/` have no guard of their
+      own; the ban on importing another app does not cover `apps/e2e`; no guard holds which
+      module entries `apps/queues` imports;
+    - the facade guard judges the path, not the name: any file in `services/facade/` passes, and
+      `RunStore` and `Transaction` stay admitted in the Messager's and the title generator's
+      overrides, so nothing guards that only `ChatAggregator` writes Message and Run (Hunt, shown);
+    - eight services overrides' messages say "no use case", though no override bans
+      `application/use-cases`, which does not exist yet;
+    - the imports plugin keeps six loader forms no file uses (the design audit of 2026-11-19, not
+      verified).
 - **Out of scope.** Markdown, which stays with markdownlint-cli2; type-aware lint, a later
   choice; new checks (`vitest/no-focused-tests`).
 - **Open questions for its Shape.** In
@@ -539,6 +592,26 @@ graph LR
   Managed Agents bounds a budget's to one request a thread
   (https://platform.claude.com/docs/en/managed-agents/budgets), and the workspace's rate limits
   bound the load. The service's daily budget went back to `spend-limits` as its L7.
+- **Status.** Planned.
+
+### 40. `rules-alignment`
+
+- **Goal.** The code says what the rule set installed by `rules-cleanup` asks: each place where
+  the code and a rule differ ends as a change of the code, or, where the place shows the rule asks
+  for the wrong thing, as a detail or a change of the rule on the owner's word
+  (`difference-ends-in-rule-or-code`). Check: the list below is empty and `make check` passes.
+- **Scope.** The 457 places of
+  [alignment.md](../tickets/2026-12-16-1949_rules-cleanup/research/final/alignment.md), under 27
+  rules, 439 distinct `path:line` (18 listed under two rules): 60 against a strict clause, 397
+  against a form clause. The largest groups: `comment-says-why` 136, `effect-test-comparators` 46,
+  `case-reads-whole` 44, `assertion-sees-what-it-claims` 34, `effect-function-form` 33,
+  `effect-module-for-the-shape` 27, `callback-is-a-lambda` 27, `test-support-lives-with-its-users`
+  27. The strict places first, each with a test that fails before its change where the rule's
+  break is a behaviour.
+- **Out of scope.** A rule's new text, unless a place shows the rule wrong; new behaviour.
+- **Open questions for its Shape.** One branch or one per rule file; how the 397 form places are
+  sliced into steps a reviewer reads at once; which places the code has changed since the list
+  was made (2026-12-17, at `fc554c4f7a`).
 - **Status.** Planned.
 
 ## Later
@@ -624,7 +697,13 @@ moves it into its own `Later` and deletes it here.
   Guards](database.md#guards), and no client offers a retry button yet. Ways out to weigh: the
   insert fails a typed error that `RunStore.create` maps to `RunActiveError` (an
   exception to `write-names-its-rows`' "a write dies where it misses"), or a `SELECT … FOR UPDATE` on
-  the chat before the check.
+  the chat before the check. Bound to the same window: `ChatPolicy.ensureNoActiveRun` checks a chat
+  read before the transaction, and `retry` opens none, which `spend-limits` L5 was to move inside
+  and did not (`ChatAggregator` in
+  `application/core/chat/services/chat/chat-aggregator.service.ts`); the e2e of the retry race pins
+  today's bare `500` as a refusal (`apps/e2e/api/chat.e2e.ts`, the loser that "dies on a write"),
+  to narrow once the fix lands; `database.md › Insert under a partial unique index` names asks
+  only, where retries hit the same window.
 - (2026-11-13) A retry reads the chat's newest Run, then inserts a new Run of that Run's message;
   an ask of a newer message whose Run commits and fails between the two lets the insert pass the
   active Run's index, so an older message holds the chat's newest Run, against the premise that
@@ -655,39 +734,14 @@ moves it into its own `Later` and deletes it here.
 
 ### From the design audit of 2026-11-19
 
-- (2026-11-19) The implementer's `tdd` precedence (`.claude/agents/implementer.md`) stays
-  unproven.
 - (2026-11-19, verified) The replays' anchors: tags for the four commits they start from that
   `main` lacks.
-- (2026-11-19, verified) `FileRepository.selectMany` and `FileEntity`'s metadata have no reader;
-  with attachments removed, the redesign of `shared-files` (16) decides whether they stay.
-- (2026-11-19, verified) The rules make a wrap a static on the class it wraps, so adding one edits
-  that class; a wrap in a file of its own, `<model>-<variant>.service.ts`, and one author per
-  composition fact.
-- (2026-11-19) The CI Claude review runs once per PR, is documented, and drops its boilerplate
-  (found by the audit, not verified).
-- (2026-11-19) The Design pass reads the rules `make review-rules` prints; `stops.md` question 5
-  goes (found by the audit, not verified).
-- (2026-11-19) The imports plugin drops six loader forms no file uses (found by the audit, not
-  verified).
 - (2026-11-19) The kernel's language-model client uses the library's `layerConfig`
   (`kernel/llm/llm.client.ts` maps the config and unwraps a layer); the AWS clients' packages
   export none. One rule bullet says who closes what (found by the
   audit, not verified).
-- (2026-11-19) `/lab` is model-invocable again; `CLAUDE.md`, `sdd.md` and the README stop restating
-  it (found by the audit, not verified).
-- (2026-11-19) Lab skill rails: `/cd`, a new module's test folder, standing owner edits, stacked
-  labs (found by the audit, not verified).
-- (2026-11-19) Drop the 5 parameter annotations left that restate a repository's Shape
-  (`application/generic/user/data/user.repository.ts`, `kernel/data/file/file.repository.ts`;
-  found by the audit, not verified).
-- (2026-11-19) `review-brief` stops citing the owner's private style file and Russian literals
-  (found by the audit, not verified).
 - (2026-11-19) `"sideEffects": false` weighed against its decision's 27 KB clause (found by the last
   audit, not verified).
-- (2026-11-19) Tables of effects drop the type scaffolding
-  `variation-by-a-closed-key-is-a-total-table` forces (found by the audit, not verified).
-- (2026-11-19) Toolkit housekeeping: Makefile defaults (found by the audit, not verified).
 - (2026-11-21) vitest is held at 5.1.0 (the `tools` catalog in `package.json`): 5.1.1's forks
   pool forks a watchdog and calls `child.channel?.unref()`, which Bun 1.4.4 and 1.4.5 lack, so
   every unit file fails. Its `pool: 'threads'` passed all unit and e2e files once, not soaked.
@@ -717,39 +771,12 @@ moves it into its own `Later` and deletes it here.
   the flag, with those links fixed or `docs/tickets/` left out of it; or an anchor rule in
   `.misc/lint/markdownlint-cli2.mjs`, whose built-in `MD051` checks only a link within its file.
 
-### From `model-members`
-
-- (2026-11-25) The Biome override of a module's `services/` (`.misc/lint/biome.base.json`) still
-  admits all of `@app-template/packages/schema`, "for the codecs" as its message says, while
-  [storage-crossed-in-one-place](../../.claude/rules/data/models.md#storage-crossed-in-one-place)
-  has a service code its rows through `RowCodec` alone. A service that calls `SchemaCodec.decode`
-  again passes `make lint`; none does today. Left on the owner's word: no guard before the harm is
-  seen. The package cannot leave that override's exceptions, as every service imports `RowCodec`
-  from it. Ways out to weigh: admit of the package only the name `RowCodec`, with an
-  `importNamePattern` as the override admits only `Transaction` of `@app-template/packages/db`, and
-  name `RowCodec` in the message, once a service has slipped; or leave it to the rule.
-- (2026-11-25) The README picture's `<Model>Store` row (`.misc/readme/build.py`) names an
-  update's first parameter `to`, while `ChatStore.update` calls it `fields`. Older than the
-  ticket, noticed in its review. Way out: rename it in the picture and rebuild.
-
 ### From `pure-models`
 
 - (2026-11-26) `<Name>Statement.setColumns` copy by hand the fields a model's update variant
   writes (`application/core/chat/data/run.entity.ts`, `RunStatement.setColumns`): a field added
   to one side alone is not refused. Way out: derive the list from the table's columns, or compare
   the two in a test.
-- (2026-11-26) A domain's source may import test support through the `#testing/<module>/*` alias:
-  the `application/*/*/domain/**` override refuses the `/testing` entries by their package path
-  alone (`.misc/lint/biome.base.json`), and a module's `queues/` and `adapters/` have no override
-  that refuses test support at all. Claimed by a review, not probed. Way out: refuse the alias in
-  that override, with a red probe.
-- (2026-11-26) The Grit plugin that refuses `use`, `useSync` and a combinator over a service
-  (`.misc/lint/biome-effect.grit`) knows a service by its capitalised name, so a read through a
-  lower-case alias or `this.use` passes. Left as no code does either. Way out: a pattern for
-  each, once one appears.
-- (2026-11-26) `GET /chats` and `GET /chats/:chatId/messages` return the whole list
-  (`apps/rest-api/chat/chat.http.ts`): no pagination. A matter of scale, left until the lists
-  grow. Way out: cursor pagination with `web-app` (7).
 
 ### From `context-window`
 
@@ -773,10 +800,6 @@ moves it into its own `Later` and deletes it here.
   (`application/core/chat/adapters/chat-assistant.llm.ts`), so one holding `</message>`
   reads as a turn of its own; it reaches the summary of its user's chat alone. Claimed by a
   review, not run. Way out: a delimiter a text cannot hold.
-- (2026-11-26) A first answer over the limit compacts a context no done Run has sized, so the
-  split drops none and the question alone is summarised. Unreachable while a message holds at
-  most 20 000 characters and a reply 16 000 tokens. Way out: size the split from the answer's
-  usage.
 - (2026-11-26) A summary's headings are English in a chat of any language, and the assistant's
   form of address is whatever the summary settled on, as the reply's system prompt names none.
   Seen in a run on the provider's API. Way out: a form of address in the reply's system prompt.
@@ -792,18 +815,6 @@ moves it into its own `Later` and deletes it here.
   `LlmPriceStore.update` writes many prices one statement each (`Effect.forEach` over
   `LlmPriceRepository.update`). Way out: move to `postgres/effect` and `bulkUpdate` once that
   loop costs.
-
-### From `app-run-modes`
-
-- A worker Lambda's timeout is its queue's visibility less a minute (`LambdaWorker` in
-  `runtime/templates/lambda-worker.template.ts`: 14 minutes for a reply, 1 for a title), where AWS
-  advises a source queue's visibility of at least six times the function's timeout ([Lambda with
-  SQS](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html)), "to retry if your
-  function is throttled while processing a previous batch". Six times keeps a reply's 14 minutes
-  only with a visibility of 84 minutes, a failed reply's next try that much later; or a reply's
-  visibility of 15 minutes cuts its Lambda to 2.5. Awaits the owner's decision: AWS's ratio, at the
-  cost of a long retry or a short reply, or the margin of a minute, at the cost of a second delivery
-  while a throttled invocation's retry waits.
 
 ### From the pattern audit of 2026-12-09
 
@@ -825,30 +836,12 @@ Patterns of Harry Solovay's
 [Advanced Effect Design Patterns](https://youtu.be/_tSGby_q890) that fit only once a trigger
 comes; each waits for its own.
 
-- An expected failure (a chat not found, a 404) would reach an error reporter beside the real
-  ones, as no error class says it is expected. Left: no reporter is installed. Way out: when one
-  is (Sentry, OTel's errors), mark each expected error class with `ErrorReporter.ignore`
-  ([the talk at 20:10](https://youtu.be/_tSGby_q890?t=1210)).
 - `ChatAssistant.layer` takes its models' names and binds Anthropic itself
   (`application/core/chat/adapters/chat-assistant.llm.ts`). Left: one provider, and the prompts'
   `thinking` and `cache_control` are Anthropic's. Way out: when a second provider or a comparison
   of models comes, pass a `LanguageModel` layer per output
   ([the talk at 3:57](https://youtu.be/_tSGby_q890?t=237) and
   [34:22](https://youtu.be/_tSGby_q890?t=2062)).
-- CI's secrets are set by hand. Left: CI runs no deploy. Way out: when it does, set them from a
-  small stack with Alchemy's `GitHub.Secrets` (`repos/alchemy/packages/github/src/Secrets.ts`;
-  [the talk at 29:32](https://youtu.be/_tSGby_q890?t=1772)).
-- A rule's traits are checked once per review, by the lab's Rules pass. Left: no rule finding
-  keeps coming back. Way out: if one does, check each trait on every edit with a decision model,
-  which needs a provider other than Anthropic, as `@effect/ai-anthropic` has no `DecisionModel`
-  ([the talk at 51:20](https://youtu.be/_tSGby_q890?t=3080)).
-
-### From `chat-layout`
-
-- Two rules disagree on a micro change's commit scope: `.claude/rules/workflow/commits.md`
-  (`scope-of-the-subject`: the lab's slug, else the area) and the lab's micro line in
-  `.claude/skills/lab/SKILL.md` (the area). #119 used the slug. Way out: one of the two defers to
-  the other.
 
 ### From `test-organisation`
 
@@ -856,28 +849,20 @@ Left open by the lab, each with its place:
 
 - reply-chat's "reply after a cut" keeps its own memory chats and messages interpreting `id.gte` —
   `application/core/chat/__tests__/services/facade/chat-replier.service.test.ts:543`
-- identity has no `record<Entity>Writes`; users' writes pushed by hand —
-  `application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts:98`
-  (and its read's where at :45)
 - `selectMany` rows encoded by hand; `encodeRow` covers one row —
   `chat-context-builder.service.test.ts:42`, `chat-replier.service.test.ts:93`
-- a read's `where` pushed into an array by hand, no shared read recorder —
-  `user-chat-controller.service.test.ts` › "$name with a whole chat as its where reads the chat by
-  its id and owner alone", `chat-store.service.test.ts:129`
 - `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` —
   `application/core/chat/__tests__/domain/chat/chat.model.test.ts:16` (an upstream draft candidate)
-- the retry race pins today's 500 as a refusal; narrow once the 500-on-race fix lands —
-  `apps/e2e/api/chat.e2e.ts:262`
-- the partial-unique-index paragraph names only asks; retries hit the same window —
-  `docs/knowledge/database.md:229`
 - retryAfter limit checked at 31 s only — `kernel/llm/__tests__/llm-call.test.ts:65`
 - `summarise` has no case showing it goes through `LlmCall.ask` — `chat-assistant.llm.test.ts:214`
-- `assertion-sees-what-it-claims` says compare fields with `Struct.pick`, which returned `{}` for an
-  `LlmError`'s `message` — `effect-test-comparators`
 - recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
   (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
 - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
-  [D:ai] in L2 — `chat-store.service.test.ts:129`
+  [D:ai] in L2 — `chat-store.service.test.ts:129`; elsewhere a read's `where` is pushed into an
+  array by hand (`user-chat-controller.service.test.ts` › "$name with a whole chat as its where
+  reads the chat by its id and owner alone"), and identity has no `record<Entity>Writes`, its
+  users' writes and its read's `where` pushed by hand
+  (`application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts`)
 
 ### From `ddd-structure`
 
@@ -885,17 +870,14 @@ Left open by the lab, each with its place.
 
 Names and docs:
 
-- Argument types keep the old word order: `AggregateChatWhere`, `AggregateChatComplete`
-  (`application/core/chat/services/chat/chat-aggregator.service.ts:24,27`), `ContextChatWhere`
-  (`chat/chat-context-builder/chat-context-builder.service.ts:18`), `ReplyChatWhere`
-  (`facade/chat-replier.service.ts:18`), `TitleChatWhere` (`facade/chat-title-generator.service.ts:14`);
-  `MessageManyWhere` (`application/core/chat/services/message/message-store.service.ts:16`) is a
-  second where of one store. Way out: `<Model><Method>`, or the one `<Model>Where` narrowed in
-  place (`argument-shapes-derive-from-the-model`).
+- `AggregateChatWhere` and `ReplyChatWhere` are two names for one value, a pick of `Run`'s
+  `userMessageId`, `chatId` and `userId`, and the facade may not take an inner file's type —
+  `application/core/chat/services/chat/chat-aggregator.service.ts:24`,
+  `application/core/chat/services/facade/chat-replier.service.ts:18`. Their word order and the
+  other filters' (`ContextChatWhere`, `TitleChatWhere`, `MessageManyWhere`) are the forms
+  `argument-shapes-derive-from-the-model` now names.
 - The scripts' `ProgramService`, `StageService`, `WorktreeService` are not named by role
   (`name-carries-its-role`).
-- `user-llm-usage-meter.service.ts:37` holds span `'UserLlmUsageMeter.billTo'` in a variable
-  named `record` (`effect-function-form`).
 - "Model entry" still names `/domain` in some 55 lines (`git grep -c 'model entry'` outside
   `repos/`, `docs/tickets/`). Way out: "domain entry".
 - `security-hardening` (33) above names `apps/api/layer.ts` and `apps/workers/layer.ts`, which
@@ -907,43 +889,14 @@ Names and docs:
   named by their work (`PolledQueue`, `ConsumedQueue`).
 - `apps/workers/workers.layer.ts:22,29` say "the workers' handlers", which live in
   `apps/queues/<module>/` since L9.5.
-- `module-publishes-a-small-surface`'s exception for an exported `<Model>Store` names a supporting
-  module only; `application/generic/user/index.ts:3` exports `UserStore`, read by identity. Way out:
-  widen the rule's line to generic modules.
 
 Tests:
 
-- 18 test files outside `application/` hold their cases under one `describe`, and five in
-  `application/core/chat/__tests__` keep cases at file level (`user-chat-controller.service.test.ts`
-  › "$name with a whole chat as its where reads the chat by its id and owner alone";
-  `chat-messager.service.test.ts` › "$name interrupted while its Run is stored still sends its
-  event" and "$name refused by its chat's Run in work sends no event";
-  `chat-store.service.test.ts:195`, `run-store.service.test.ts:70`), not one `describe` per method
-  (`case-reads-whole`); most of the five run several methods. Way out: rewrite, or
-  let the rule place a case over several methods at file level.
-- 33 test files in `application/` have no shared `<flow>` effect `case-reads-whole` asks
-  for.
 - Tests pass partial calls as callbacks (`Arr.map(logs, Arr.take(3))`,
   `packages/aws/queue/__tests__/queues.test.ts:173`,
   `apps/queues/__tests__/chat/chat-initialized.handler.test.ts:44,55`; `callback-is-a-lambda`).
 - Test services' keys leave out their `__tests__` folder
   (`packages/aws/queue/__tests__/queues.test.ts:60,65`; `service-key-is-unique-by-its-path`).
-- A rule that a repository is imported only in `*-store.service.ts` (structure-rules draft G9),
-  proposed, never asked.
-
-Guards held by review alone, for the move of Biome's architecture guards into `.claude/rules` and
-Bun's linter (the `bun-lint` ticket, which moves the guards out of configuration, against
-[Boundary guards](architecture.md#boundary-guards)):
-
-- A module folder outside `core/`, `supporting/`, `generic/` (`application/billing/`) gets none of
-  the layer bans, as the overrides match `application/*/*/`.
-- An import past a module's entry through a file with a dot in its name
-  (`…/user/domain/user/user.util`) passes `.misc/lint/biome-imports.grit:137`, whose regex has no `.`;
-  tsc refuses it, as `package.json` exports no such path.
-- A module's `queues/index.ts` and a barrel inside `services/facade/` have no guard of their own
-  (`.misc/lint/biome.base.json:718`, `:152`).
-- The ban on importing another app (`.misc/lint/biome-imports.grit:61`) does not cover `apps/e2e`.
-- No guard holds which module entries `apps/queues` imports.
 
 ### From `spend-limits`
 
@@ -1007,13 +960,12 @@ Prices:
 - A price's `updated_at` is when `make llm-prices` saw it, not when Anthropic applied it; exact
   reconciliation needs the release notes' date (L3).
 - A daily run of `make llm-prices` on a schedule, for prices changed between deploys (L3).
-- A deployed stage holds no price until `make llm-prices` runs against it, so each billed request
-  logs `usage priced by defaults` (Design of L2's Shape, shown).
 - `make llm-prices` reaches only the tree's stage through `.alchemy/app.env`; a deployed stage
-  (`prod`, `pr-<n>`) and CI have no such file. Way out (the owner, 2026-12-15): the command takes
-  the stage, as `deploy-app` does (`StagePolicy.ensureKind`), and reads that stage's database
-  address and secret from its Alchemy state, the way the deploy's `direct` migrations reach
-  Aurora, never from GitHub's environment — `scripts/llm-price/refresh-llm-price.command.ts:24`,
+  (`prod`, `pr-<n>`) and CI have no such file, so a deployed stage holds no price and each billed
+  request there logs `usage priced by defaults` (Design of L2's Shape, shown). Way out (the owner,
+  2026-12-15): the command takes the stage, as `deploy-app` does (`StagePolicy.ensureKind`), and
+  reads that stage's database address and secret from its Alchemy state, the way the deploy's
+  `direct` migrations reach Aurora, never from GitHub's environment — `scripts/llm-price/refresh-llm-price.command.ts:24`,
   `runtime/templates/aurora-database.template.ts:102`.
 - Without `.alchemy/app.env` the command fails with the platform's NotFound, not a message that
   says to run `make app-start` — `scripts/llm-price/refresh-llm-price.command.ts:24`.
@@ -1036,10 +988,6 @@ Prices:
   (`failures-handled-once-in-a-tail`, judgement; as
   `application/core/chat/services/facade/chat-replier.service.ts:84`) —
   `application/supporting/usage/services/facade/llm-price-refresher.service.ts:44`.
-- `LlmPriceRefresher.layer` closes `LlmPricePageClient.layer`, where
-  `unit-closes-over-its-own-dependencies` keeps an adapter open and the entry exports no client; the
-  rule's Applicability could name a client with no settings (judgement) —
-  `llm-price-refresher.service.ts:55`.
 - The page client's helpers `read*` (`readModelRows`, `readModelId`, `readNanousd`, `readPrice`)
   are pure parses beside `read`, a fetch (`name-and-body-say-one-thing`, a pun), each used once
   (`step-used-once-stays-in-its-flow`, judgement) —
@@ -1080,28 +1028,14 @@ Limits:
   interval, env the fallback. The lab planned one `UsageLimits` service read per ask, its env
   layer the one a later source replaces; it built three settings instead, each a
   `Context.Service` whose `layerFromConfig` reads env at the api's start
-  (`apps/api/api.layer.ts:62-66`).
-- The limits read per ask, not once at the api's start, so AppConfig's source changes no reader's
-  shape (Design of L4's Shape, speculative).
-- The exact user's active-Runs limit under parallel asks, the service's active Runs and the
-  count's cost: [39](#39-active-runs-hardening).
-- A Run left active for good takes a place in the user's active-Runs limit:
-  [From `queue-events`](#from-queue-events) (the owner, 2026-12-16: "We will solve it, deffer for
-  now").
+  (`apps/api/api.layer.ts:62-66`); read per ask instead, AppConfig's source would change no
+  reader's shape (Design of L4's Shape, speculative).
 
 The chat and usage code:
 
-- `ChatPolicy.ensureNoActiveRun` checks a chat read before the transaction, and `retry` opens
-  none; L5 was to move the check inside, with the user's active Runs, and did not —
-  `application/core/chat/services/chat/chat-aggregator.service.ts:80,102-109`.
 - `LlmError` crosses `ChatReplier` and `ChatTitleGenerator`, against the facade's check on its
   types — `application/core/chat/services/facade/chat-replier.service.ts:21,36`,
   `chat-title-generator.service.ts:17,31`.
-- `AggregateChatWhere` duplicates `ReplyChatWhere`, two names for one value, and the facade may
-  not take an inner file's type — `chat-aggregator.service.ts:24`, `chat-replier.service.ts:18`;
-  their names are also in [From `ddd-structure`](#from-ddd-structure).
-- The span names `ChatAggregator.start|complete` appear in a failed Run's stored text
-  (`Cause.pretty`); accepted, as text for operators — `chat-aggregator.service.ts:112`.
 - `ChatMessager.layerNoDeps` is exported, so code inside `chat` can build a Messager with no
   limits; outside the module Biome keeps `ChatStore` unexported (Hunt) —
   `chat-messager.service.ts:129`.
@@ -1125,63 +1059,13 @@ The chat and usage code:
   sit in `WorkersApp.layer`); a failed Run's text keeps an `AiError`'s message alone, not its kind
   (`llm-call.ts:20`).
 
-Rules and docs:
+The docs:
 
-- `flow-commits-whole-or-writes-nothing` (Subject, Requirement, Purpose) puts the
-  check in the Aggregator, never the Messager; since L5 a count of an owner's active records is a
-  check the command's `<Model>Messager.layerWithLimits` runs before the flow, to be stated once.
-- `one-unit-per-actor-and-aggregate`: a `Messager`'s command is called by the
-  handler after the controller's `getOne`, and another module's check runs in the Messager's wrap.
-- `layers.md`: Applicabilities for a wrap-only closed layer (no `layer`) and for routes providing
-  a wrap's layer (`unit-closes-over-its-own-dependencies`).
-- `wrap-or-compose-by-who-needs-it`'s wrap example names its method's span after the inner one
-  (`'OrderStore.delete'`); a wrap traces only the step it adds.
-- `error-channel-holds-what-callers-settle`: the inner `ChatMessager` declares the wrap's 429s
-  it never raises (`chat-messager.service.ts:44-52`); the owner chose (2026-12-16: "2. A") an
-  Applicability for a wrap on its service's own tag, which declares its errors on the shared
-  shape.
-- `verb-marks-the-kind-of-work`: `count`, a read of how many records a `where` selects, a number, beside
-  `aggregate`.
-- `repository-question-is-a-where` and `storage-crossed-in-one-place`: an
-  Applicability for a count, which returns a number (`run.repository.ts:24`, `count`).
-- `argument-shapes-derive-from-the-model`: allow `<Model><Method>Where` for a
-  where argument, as `RunCount` would read as the number
-  (`application/core/chat/services/run/run-store.service.ts:23`, `RunCountWhere`).
-- `layers-are-statics-of-their-service` asks a layer read once inline, and the lint
-  (`.misc/lint/biome-effect.grit:33`, a call inside `Effect.provide`) and `TS377033
-  multipleEffectProvide` refuse each inline form of a test's layer chain; an exception for it in
-  the rule, or the rule's line narrowed —
-  `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts:10`,
-  `application/core/chat/__e2e__/data/run.repository.e2e.ts:18`.
-- `effect-function-form` would name the meter's `record` after its span
-  `UserLlmUsageMeter.billTo`, beside the port's own `billTo`; allow a function under a port
-  method's span by another name, or rename (L1.53's `Decision:`) —
-  `user-llm-usage-meter.service.ts:37`, as [From `ddd-structure`](#from-ddd-structure) lists.
-- `method-applies-its-own-rules`' Subject still reads "a service's method",
-  though a `<Model>Store` holds no rule since L2.6 — `method-applies-its-own-rules`.
-- `plumbing-sits-on-the-step-it-serves`' exception for an Aggregator's write has no example.
-- `application/CLAUDE.md:7-12` says an `adapters/` file never reads a key of its own through
-  `Config`; a setting in `services/` now does (`layerFromConfig`), and no line there names it
-  (L4.3's implementer).
-- `architecture.md:89` and `database.md:257-262` with
-  the overshoot written once (`concurrent-rule-is-a-guard-in-the-write`, `flow-commits-whole-or-writes-nothing`).
-- `glossary.md`: a "Run limit" entry; Active Run (`:111`, "A chat has at most one"); "Limit (a
-  user's)" (`:183`) "Not the Run limit".
-- `roadmap.md:843` cites `ChatMessager.retry` reading the chat by `{ id, userId }`; since L5.2 it
-  takes the chat the handler read.
 - The README image says `UserChatController.ask` over `ChatMessager` (`.misc/readme/build.py:456`);
   its data box lists "tables, entities, repositories" and its modules line lacks `usage`, which
-  needs a layout change (`build.py:407,412`).
-- The services overrides' messages say "no use case" (8 in `.misc/lint/biome.base.json`, as
-  `:347`), though no override bans `application/use-cases`, which does not exist; the first use
-  case adds its bans back.
-- The facade guard judges the path, not the name: any file in `services/facade/` passes
-  (`.misc/lint/biome.base.json:153`); nothing guards "only `ChatAggregator` writes Message and
-  Run", as `RunStore` and `Transaction` are still admitted in the Messager's override (`:562`) and
-  the title generator's (`:662`) (Hunt, shown).
-- The toolkit's replays for L4's rule edits (the use case narrowed, the verb list, the settings
-  rules), run once after the facades' renaming, which edits the same rules (the owner,
-  2026-12-15), on the owner's word.
+  needs a layout change (`build.py:407,412`). Its `<Model>Store` row names an update's first
+  parameter `to`, where `ChatStore.update` calls it `fields` (`build.py:457`); one rebuild takes
+  both.
 
 Tests:
 
@@ -1207,18 +1091,6 @@ Tests:
   (`llm-usage-limit.model.test.ts`), its encode (`"0.05"`, `"0.0632"`) only on the wire by
   `usage.handler.test.ts` (`rule-tested-once-at-its-lowest-unit`, judgement) —
   `application/supporting/usage/domain/llm-usage/llm-usage.util.ts:22`.
-
-Commit bodies, each pushed and never amended, so each stays:
-
-- L2.2's body states facts no command's output showed (`claim-only-what-was-seen`).
-- L3.1's body states "which typechecks" with no command and lists its reading order by shortened
-  paths.
-- L4.1's body: "Read in this order:" lists some files without their path and misses the
-  migration's `snapshot.json`; the unit runs "seen red first" name no command; the retry's
-  429-before-404 is stated without a test.
-- L4.4's second `Decision:` cites `CONFIG.md:303` for a sentence at
-  `repos/effect/packages/effect/CONFIG.md:301`.
-- L5.1's body states two facts with no command.
 
 ## Ideas to weigh
 
@@ -1306,24 +1178,6 @@ For `aws-deployment` (9), and the decision
   tests it would delete; the cost of an always-on ECS worker against Lambda at this template's
   load; whether CloudWatch's SQS metrics are something the team would really watch.
 
-### Workflow on top of the queue
-
-For a future ticket on durable workflows.
-
-- **What it is.** The durable engine is `ClusterWorkflowEngine.layer` (needs `Sharding` and
-  `MessageStorage`; `WorkflowEngine.layerMemory` is for tests). One process runs it on
-  `SingleRunner.layer({ runnerStorage: 'memory' })`, with `SqlClient` and `Digest`, in the
-  tables `cluster_messages`, `cluster_replies` and `cluster_migrations` that its own migrations
-  create. `Activity` stores and replays a step's result, `DurableClock` is a timer that survives
-  restarts, `DurableDeferred` a wait an outside call completes, `DurableQueue` hands work to a
-  worker over `PersistedQueue`.
-- **What it would bring.** Multi-step flows that resume after a crash without our own state
-  machine; none exists since attachments were removed (`assistant-files` (18) paused).
-- **What it would cost.** A long-running runner, where the workers run as Lambdas; no SQS
-  transport; tables outside the Drizzle migration; `@stability unstable`.
-- **To weigh.** Today's handlers are one step each, so Workflow brings nothing until a multi-step
-  flow exists; if the queue moves to Postgres, `DurableQueue` sits on the same `PersistedQueue`.
-
 ### Authentication with Jose
 
 No ticket yet; `chat-core` decided that today's user later merges into an account.
@@ -1367,6 +1221,10 @@ For `aws-deployment` (9).
   span named `<method> <route>`, not by the method alone (`POST`).
 - **Not a fit.** `effect/devtools`: its tracer streams only to the VS Code extension "Effect Dev
   Tools", and its debugger panels need VS Code too.
+- **An error reporter, once one is installed** (Sentry, OTel's errors): an expected failure (a
+  chat not found, a 404) would reach it beside the real ones, as no error class says it is
+  expected; each expected error class is marked with `ErrorReporter.ignore` (Harry Solovay's
+  [Advanced Effect Design Patterns](https://youtu.be/_tSGby_q890?t=1210), at 20:10).
 
 ### Effect SQL and `Model.Class` in place of Drizzle
 
@@ -1431,12 +1289,13 @@ stays the idea here.
   ("add a column and a filter on it") given to an agent on each version, counting its errors and
   the time to green.
 
-### Smaller fits
+### A shared protocol package for the web
 
-- `effect/encoding` `Sse` (unstable): the codec for an SSE tail in `web-app` (7), if one earns
-  its place. `Base64Url` and `Hex` are already used for the user secret.
-- `effect/encoding` `Zip` and `Xml`: `.docx`, `.xlsx` and `.pptx` are zip archives of XML, so
-  `assistant-files` (18) could turn them into text without a third-party library; check their
-  stability tags first.
-- `effect/workers` (`BunWorker`, `BunWorkerRunner` in `@effect/platform-bun`): runs CPU-heavy
-  work, such as that conversion, on a worker thread.
+From a review of the Effect structure (2026-11-25), deferred by the owner to the end; not started.
+
+- **The option.** A package of the protocol alone (the models, the errors and the `HttpApi`, on
+  `effect` only) that the web imports, in place of the client generated from the OpenAPI document.
+- **What it would reverse.** Today nothing of `application/` reaches the browser: the web reads
+  the api through its generated client. The package differs from the twin contract rejected
+  before by sharing the domain's own models through a pure entry.
+- **Check first.** A plan shown to the owner, and the owner's word, before any change.

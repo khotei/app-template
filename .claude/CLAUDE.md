@@ -69,6 +69,16 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 - A workaround's marker is `WORKAROUND(<owner>/<repo>#<number>):`, several references
   comma-separated, or `WORKAROUND(no issue):`; `git grep -n "WORKAROUND("` lists them all.
 - After Effect's `Types`, the utility-type library is `type-fest`.
+- The library for a capability is a module of `effect` or `@effect/*` where one serves, a heavier
+  one included with its cost stated, then Bun's API, then a `node:` module or another package. The
+  data layer is the exception: Drizzle over `@effect/sql-pg`, which Effect SQL replaces only after
+  the two are built side by side and compared.
+- Domain-driven design is written in Effect's forms: a service is a `Context.Service` with its
+  `Layer`, an error a tagged error, a model a `Schema` class or a `Model.Class`; where a habit of
+  DDD and an idiom of Effect differ, Effect's holds.
+- Every resource the app uses is declared in the Alchemy stack of `runtime/` and created by it, for
+  a tree's stage, the e2e run and a deploy; a step by hand, or provisioning glue beside the stack,
+  is a deviation its design names with its cost.
 - Unit tests sit in a part's `__tests__/` mirroring its source, e2e in `__e2e__/` (a module's at
   `__e2e__/data/`), flows through the api in `apps/e2e`; shared test support in the part's
   `__tests__/testing/`, e2e support in its `__tests__/testing/e2e/`. Vitest runs a file's cases
@@ -90,7 +100,8 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   such a change without it, read that file and follow it as if `/lab <request>` had been typed.
   A typo, a version bump, a doc fix and a task in an agent's brief are no change of substance.
 - **`main` is the trunk and changes only by a squash-merged PR** of one branch `<type>/<slug>` cut
-  from it, every commit made on that branch.
+  from it, every commit made on that branch. `chore/monorepo-setup` is a kept branch, outside every
+  cleanup.
 - A change's records live in `docs/tickets/`, and `docs/knowledge/` explains the system to people
   (`architecture.md` its map, `glossary.md` the domain's words). The project has no `GLOSSARY.md`,
   `CONTEXT.md`, `docs/adr/`, `.scratch/`, `docs/superpowers/` or issue tracker, whatever a

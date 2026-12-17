@@ -21,6 +21,10 @@ the services those read), which run as no process; and `e2e`, a test app.
   folder, as the contract's check refuses the module entry it reads.
 - `make typecheck` refuses the global `Date`, `crypto.randomUUID()`, `fetch` and `process.env` in
   `rest-api` and `queues`, as in `application/`.
+- Dev reload, from a save in a process under `make app-start` to the change shown, is held near
+  0.35 s: a change that adds imports to a process's entry carries its reload measured before and
+  after, and a rise of 0.15 s is too much (`@alchemy.run/aws` imported whole cost about 1 s in
+  one measure, not repeated).
 
 ## The API contract
 

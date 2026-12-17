@@ -7,6 +7,11 @@ client or a module. This page is written for a person and binds no agent: what b
 each folder's `CLAUDE.md` and in `.claude/rules/`, each rule with its Purpose, the reason it
 holds; the reason for a past choice is the `Decision:` paragraph of the commit that made it.
 
+The owner's goal for the architecture (2026-12-14): a flexible system, robust to change and to
+bugs, composed for extension and decades of support, where coupling stays low and each kind of
+code has one box, known imports and callers, and one way to extend it; domain-driven design
+written in Effect's forms.
+
 ## The three rings
 
 Every dependency points inward, from the boundary to the behaviour to the data:
