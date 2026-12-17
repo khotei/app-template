@@ -2206,8 +2206,8 @@ An instruction file, a `CLAUDE.md`, a rule, a skill or an agent, names a pattern
   the modules, every `CLAUDE.md` edit was a path rename, never a changed constraint. Source files
   are the instances that move, and Claude reads an instruction file in every session it matches,
   so a stale path there misleads the most.
-- **Sources:** `.claude/rules/workflow/instruction-patterns.md` (the pattern, not the instance); the
-  audit of the ticket lean-instructions, which made this decision.
+- **Sources:** the rule `one-home-per-requirement` (the pattern, not the instance); the audit of
+  the ticket lean-instructions, which made this decision.
 - **Rejected:** a separate check with allowed prefixes and a depth limit: four heuristics for the
   few source paths the files then named. An allowlist of names: itself a copy that goes stale.
 - **Cost:** a bare file name or a folder (`shared/`) passes until it goes stale; `make doc-lint`
@@ -2225,8 +2225,7 @@ An instruction file, a `CLAUDE.md`, a rule, a skill or an agent, names a pattern
 `.claude/rules/design/name-and-body.md` asks six questions of every public name a change adds,
 renames
 or gives a new body, and heads the naming rules: a line of another rule that asks for a name, a
-body or a doc the questions refuse is a defect of that line, save the exception
-`.claude/rules/design/rule-conflicts.md` makes for question 4 (a flow read whole).
+body or a doc the questions refuse is a defect of that line.
 
 - **Why:** a caller reads the name, the types and the doc, never the body. `naming.md` gives a
   kind of work its verb and `composition.md` a unit its one purpose; each can still ask for a
@@ -2248,18 +2247,19 @@ body or a doc the questions refuse is a defect of that line, save the exception
 
 ### Instructions within size limits
 
-A `CLAUDE.md` and a rule each have a line limit; the numbers live only in the limits line of
-`.claude/rules/workflow/claude-md.md`, which `make doc-lint` reads. A rule over its limit splits
-into files of its folder, each with its parent's `paths:`.
+A `CLAUDE.md` and a rule file each have a line limit; the numbers live only in the limits line of
+`.claude/CLAUDE.md`, which `make doc-lint` reads. A rule file over its limit splits into files of
+its folder and scope, each rule whole in one of them (`instruction-file-within-its-limit`).
 
 - **Why:** a `CLAUDE.md` or a rule is paid for in every session it matches, and files grow by
   appending: rules sat at or over the limit while the limits were advice that nothing checked.
   A hard limit keeps each file to one topic a reader takes in whole. A rule written as traits
-  blocks ([claude-md.md](../../.claude/rules/workflow/claude-md.md#the-shape-of-a-requirement))
-  takes about twice the lines of its flat form, so a rule that outgrows its limit splits by
-  topic and keeps every requirement.
-- **Sources:** `.claude/rules/workflow/claude-md.md` (the test a line must pass, the limits, the
-  shape of a requirement); the audit of the ticket lean-instructions, which made this decision.
+  blocks (`rule-is-one-trait`) takes about twice the lines of its flat form, so a rule that
+  outgrows its limit splits by topic and keeps every requirement.
+- **Sources:** the rules `line-earns-its-place` (the test a line must pass),
+  `instruction-file-within-its-limit` with the root `CLAUDE.md`'s limits line (the limits) and
+  `rule-is-one-trait` (the shape of a requirement); the audit of the ticket lean-instructions,
+  which made this decision.
 - **Rejected:** the numbers in the doc lint's config, the rule pointing to them: a reader of the
   rule must open the config to learn a limit. Soft limits ("about" a number): nothing refuses them.
   Cutting a rule to its limit: a rule written as traits blocks passes its limit with every line

@@ -38,3 +38,12 @@ entity or a database's, bucket's or queue's client: [architecture.md](../docs/kn
   boundary, the data layer, the kernel, a guard or a recorded decision, read that decision first
   and state what breaks and what it costs before changing anything; the change rewrites it.
 - Code, docs and rules are written in English.
+- A `CLAUDE.md` holds at most 120 lines and a rule file 120, checked by `make doc-lint`.
+- `repos/` holds the vendored libraries' sources, read-only; every other tracked folder is the
+  project's own. A worktree is a copy under `.claude/worktrees/<name>/`.
+- `make review-rules PATHS=<files>` lists the rules that load on those files, which need not exist
+  yet; `BASE=<ref>` lists those that bind the diff from it. `git ls-files ':(glob)<pattern>'`
+  lists the files a `paths:` pattern matches, `*` and `**` read as the loader reads them.
+- The open work is the `Later` list: a lab's in its `lab.md`, else the roadmap's in
+  `docs/knowledge/roadmap.md`.
+- The share of the loaded lines a cut for the load alone must remove: a fifth.

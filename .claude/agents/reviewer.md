@@ -35,8 +35,7 @@ names; open more only when the diff touches a contract they do not quote, and sa
   `mattpocock-skills:writing-for-agents`; where it and a rule of `.claude/rules/workflow/` disagree,
   the rule wins. Where a rule's line asks for a name, a body or a doc that
   `.claude/rules/design/name-and-body.md` refuses, report that line (`judgement`). A finding where two
-  rule lines pull apart names both and the trade-off, as `.claude/rules/design/rule-conflicts.md`
-  asks.
+  rule lines pull apart names both and the trade-off, as `two-rules-pull-apart` asks.
 - **Design:** first, each with `path:line`: a mistake in wiring that still compiles (a case left
   out of a lookup, an error a caller never settles), and the change that makes tsc refuse it; a
   construct of the library the shape builds by hand, with its path under `repos/`. Then check three

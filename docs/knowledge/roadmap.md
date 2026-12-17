@@ -678,9 +678,6 @@ moves it into its own `Later` and deletes it here.
   it (found by the audit, not verified).
 - (2026-11-19) Lab skill rails: `/cd`, a new module's test folder, standing owner edits, stacked
   labs (found by the audit, not verified).
-- (2026-11-19, verified) The pattern-only rule (`.claude/rules/workflow/instruction-patterns.md`)
-  still loads on `docs/knowledge/**`, which is no instruction file; whether it leaves its `paths:`
-  is the owner's call.
 - (2026-11-19) Drop the 5 parameter annotations left that restate a repository's Shape
   (`application/generic/user/data/user.repository.ts`, `kernel/data/file/file.repository.ts`;
   found by the audit, not verified).
@@ -876,8 +873,6 @@ Left open by the lab, each with its place:
   `docs/knowledge/database.md:229`
 - retryAfter limit checked at 31 s only — `kernel/llm/__tests__/llm-call.test.ts:65`
 - `summarise` has no case showing it goes through `LlmCall.ask` — `chat-assistant.llm.test.ts:214`
-- `test-writing.md` is at 80/80 lines; the next rule splits it —
-  `.claude/rules/effect/test-writing.md`
 - `failure-compared-whole` says compare fields with `Struct.pick`, which returned `{}` for an
   `LlmError`'s `message` — `.claude/rules/effect/test-writing.md:48`
 - recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls

@@ -8,7 +8,7 @@ paths:
 # The toolkit: skills, agents, rules and their changes
 
 Why the toolkit is cut so: `docs/knowledge/sdd.md`. How a line of it is written:
-[claude-md.md](claude-md.md).
+`line-earns-its-place`.
 
 ### dispute-settled-by-a-run
 - **Subject:** a dispute over whether a line changes what an agent does.

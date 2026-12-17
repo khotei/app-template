@@ -9,7 +9,7 @@ A reader sees the call, not the body: name, parameters, result and doc are all t
 [naming.md](naming.md), [naming-symbols.md](naming-symbols.md), [naming-verbs.md](naming-verbs.md)
 and [naming-messages.md](naming-messages.md) hold the words,
 [composition.md](composition.md) one purpose per unit, [comments.md](comments.md) what stays as a
-comment, [rule-conflicts.md](rule-conflicts.md) what to do when two rules pull apart.
+comment, `two-rules-pull-apart` what to do when two rules pull apart.
 
 ### six-questions-head-the-naming-rules
 - **Subject:** every public name a change adds, renames or gives a new body.
