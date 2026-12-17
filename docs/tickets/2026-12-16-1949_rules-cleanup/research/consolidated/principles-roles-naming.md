@@ -434,9 +434,10 @@ four roles other rules define, and the project's other roles go to its instructi
     where the code takes the client's answer is no wrap, nor is a unit's own failure raised where
     a call below it failed (a credential that finds no user becomes an unknown caller).
   - A failure no caller settles is a defect where it is read.
-  - A failure is never a `throw`, and never an empty value that carries no reason. The error type
-    is never `unknown` or `any`, and a unit no caller answers (a message handler, a program's main)
-    declares none.
+  - A failure is never an empty value that carries no reason. A failure some caller settles is
+    never a `throw`; one no caller settles is not thrown either, but raised as a defect. The error
+    type is never `unknown` or `any`, and a unit no caller answers (a message handler, a program's
+    main) declares none.
 - **Applicability:**
   - An answer that may be empty (a lookup that finds nothing) is no failure at its source.
   - One failure whose reason is a union of kinds from one source is right where the kinds share

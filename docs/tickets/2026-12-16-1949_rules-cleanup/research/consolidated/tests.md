@@ -38,8 +38,10 @@ Proposed files, one scope each (`*` and `**` only, own folders, one folder per p
   - What a write hands its boundary (the row a repository receives) is the write's outcome, not a
     mapping restated.
   - What a backend decides for the code's own schema and statements (a constraint, a race, a
-    rollback, a round trip of rows) is the code's behaviour; where and how that is proven is not
-    covered here, nor at which unit a case sits.
+    rollback, a round trip of rows) is the code's behaviour, and its edges take their cases here
+    as any rule's do (a check over a limit: the last value accepted and the first refused); over
+    which backend and through which entry those cases run is not covered here, nor at which unit
+    a case sits.
 - **Purpose:** a test of what others guarantee, or of the code restated, fails when they or the
   code's shape change and stays green when a requirement breaks; a limit tested away from its edge
   passes while the limit is off by one.
@@ -104,6 +106,13 @@ Proposed files, one scope each (`*` and `**` only, own folders, one folder per p
   - atomicity: the backend made to refuse one write, then nothing of the flow found kept.
 - **Applicability:** code a backend answers. A unit built over a library's client is not covered
   here.
+  - A foreign key's delete action is the outcome its parent's delete has where a rule chose one:
+    the children dropped (a cascade), or the delete refused because a total sums the children (no
+    delete action, kept for that); each has its case. A foreign key no rule gives a delete outcome
+    has its case in the insert it refuses.
+  - The unit that runs transactions, whose contract is a rollback on any failure of the work
+    handed to it, shows its atomicity by a failure the case raises inside that work: a backend's
+    refusal is one such failure, and no flow's write exists there to refuse.
 - **Purpose:** only the real backend refuses, races and rolls back, so a double that imitates it
   proves only the double; a constraint with no case can be dropped unseen.
 
@@ -198,6 +207,10 @@ Proposed files, one scope each (`*` and `**` only, own folders, one folder per p
   - a failure whose requirement is the text a person reads (a command line's message to its user,
     a defect's text naming what an operator needs): by its class, where it has one, and the words
     of that text the requirement names, the part the code itself writes (a partial text match);
+  - a failure that holds what a library or a backend writes (a driver's refusal and its cause,
+    the messages of a decode's issues), which a test cannot build whole or would restate: by its
+    kind and every part of it the code's own declarations decide (the name of the constraint that
+    refused, the path of each field refused), so that no other failure of that kind passes;
   - an outcome checked for its kind alone (that the work died, was interrupted or ended), where
     the case is about how the unit ends and not which failure ended it;
   - a part the code leaves open (a generated id) enters the expected value from the actual one.

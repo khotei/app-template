@@ -334,6 +334,11 @@ checked.
   - A record held as a field of another model is read with it, never written through it.
   - A write of the root alone stays with the root's record owner; readers read through the
     record owner of each kind; a model of one kind of record needs no aggregate writer.
+  - A stored row that no model declares and that is written only with its parent's record, in that
+    record's own write (a credential stored with its user, the join row of a link), is part of the
+    parent's kind of record, and its table part of the parent's storage: the parent's record
+    owner owns it, and the parent's repository reads and writes it. Written apart from that write,
+    it is a kind of its own.
   - How a writer's writes commit together is not decided here. A test reaches records as its case
     needs.
 - **Purpose:** a change of a record's shape, or of a check on its write, lands in one unit, no write

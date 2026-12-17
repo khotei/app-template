@@ -25,7 +25,11 @@ Loads on: the **Data** section on the files that declare tables, entities, repos
 - **Applicability:** relational storage. A rule over the values a record held when it was read (its
   status), which a write re-asserts in its own condition, takes no constraint; neither does a rule
   no constraint can express, such as a count across a customer's records, which is checked where
-  the flow reads. Object storage, which no foreign key reaches, takes none.
+  the flow reads. Object storage, which no foreign key reaches, takes none. A delete action is
+  chosen for the deletes something runs: where nothing the system runs (no flow, no script)
+  deletes the parent, a child that no total sums may keep a foreign key with no delete action,
+  whose only effect is to refuse such a delete loudly; a child a total sums takes no delete action
+  wherever it stands.
 - **Purpose:** a check before the write lets a second writer through, and a script or a new path
   skips it; the table's rejection is the one no path skips. The model's checks and the business
   rules still run first, so a caller meets a refusal it can read and the table stays the
@@ -113,6 +117,9 @@ Loads on: the **Data** section on the files that declare tables, entities, repos
   - a payload few callers need (an object's bytes) gets one method of its own, which returns the
     entity extended with it;
   - a totals read returns its read model's row, and a count a number;
+  - a table whose rows belong to no user and do not grow with use (a catalogue: one row per
+    currency, per plan, per product offered) may be read whole by a select-many that takes no
+    where: what it returns is bounded by the catalogue, and no user's records cross into it;
   - how a select-one reports absence, and who calls it not found, is outside this rule, as are the
     rows a write reaches and the transaction around it.
 - **Purpose:** a new question adds no method and no answer type, and a caller decodes one type

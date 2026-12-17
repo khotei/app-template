@@ -246,6 +246,32 @@ step writes no code
   - what is left false comes from strict clauses that fix how a case is built or ban a spelling
     outright ("a failure compared whole", "never a cast"), each wanting its Applicability, and
     one rule tiered strict that reads as form (`unit-test-doubles-only-its-boundaries`).
+- [A:ai] One pass of edits to the clauses that read two ways, then a tiered replay a second
+  reader re-judged (`research/fix-r4.md`, `research/tier-r4-*.md`, `research/units-r4.md`;
+  `research/consolidated/` and `research/tiers.md` now hold the edited text). 14 edits: 9
+  Applicability, 4 tiers, the neighbour test (a neighbour counts only where it faced the same
+  choice); the seven files 2,562 to 2,597 lines. The second reader's counts, of 25 units each:
+
+  | Sample | clean | false | two-way | true |
+  |---|---|---|---|---|
+  | unseen A | 14 | 7 | 11 | 3 |
+  | unseen B | 20 | 4 | 4 | 2 |
+  | the earlier fresh 25, now seen | 22 | 1 | 2 | 6 |
+
+  The criterion, no false finding on unseen code, is not met. Of the 11 false findings on the
+  two unseen samples the readers call 10 "the rule is right, the code lags and nothing records
+  it" (two string parameters that swap unseen, a library's cast that drops `undefined`, a copy
+  of a fact with no comparing test, a limit tested short of its edge) and 1 a clause wider than
+  its harm (`callback-is-a-lambda` on an overloaded predicate). The 15 two-way readings sit in
+  `parameters-readable-at-the-call`, `assertion-sees-what-it-claims`, `behaviour-only-as-asked`,
+  `one-source-per-fact`, `test-checks-a-requirement` and the neighbour test's "its folder". No
+  edit silenced a true finding of the fresh sample. 229 application files remain unread by any
+  round, of 351.
+- [N:ai] Stop (the same thing fixed twice): no further round of edits fitted to a sample. Each
+  new 25 units brings new places, so a sample cannot end it. The scheme that counts a finding
+  on accepted code as false is also the owner's objection of L0.11: most of what it calls false
+  is code to change. What ends it is one reading of all the code by the set's text, each
+  finding ended as a detail of the rule, a change of the code, or a change of the rule.
 - [A:ai] The four probes (`research/probe-*.md`): a `paths:` pattern is a glob relative to the
   folder holding `.claude`, braces and a slash-less pattern are documented, and a rule loads on
   a Read, Write, Edit or a one-file `cat`, `head`, `sed -n`, `grep`; a subagent in a worktree

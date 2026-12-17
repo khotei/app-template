@@ -4,8 +4,14 @@ The hypothesis under test, not yet the owner's decision. **Strict**: a break cos
 wrong data, a security hole, an irreversible contract, or the structure (a boundary, a dependency
 direction, where a kind of code lives); a reviewer flags it from the rule's text. **Form**: a break
 costs reading and consistency only; a finding stands only where the changed unit departs from at
-least two agreeing neighbours (`path:line`). **Split**: the rule's strict clause and its form
-clause are read apart, both written in the cost column.
+least two agreeing neighbours of its kind in its folder or module, each cited `path:line`. A
+neighbour counts only where it faced the same choice the line makes: at the cited line it settled
+the same question between the same options (a function passed by its name or written as a lambda;
+identity or a deep comparison for a value the unit hands back unchanged; which record key an error
+carries for a read by two keys). A unit of the same kind that never met the choice (its callback
+computes inline, so no named function stood to be passed; its unit returns a new value) is no
+neighbour for that line and agrees on nothing it decides. **Split**: the rule's strict clause and
+its form clause are read apart, both written in the cost column.
 
 Source: two independent tierings (A leaning to form, B leaning to strict) of
 `docs/tickets/2026-12-16-1949_rules-cleanup/research/consolidated/*.md`. Where they agreed the
@@ -45,7 +51,7 @@ unnoticed.
 | principles-structure | plumbing-sits-on-the-step-it-serves | form | A retry as a wrapper or a branch reads worse; same behaviour | yes |
 | principles-structure | step-used-once-stays-in-its-flow | form | A distant helper used once means a jump to read it | yes |
 | principles-structure | new-abstraction-copies-its-precedent | strict | A registry or builder without the precedent's brand or compile-time refusal reopens bugs the library closed; a new abstraction has no neighbours to compare with | no (A form, B strict) |
-| principles-structure | parameters-readable-at-the-call | split | Strict: no two positional parameters of one type that can swap unseen (wrong data). Form: the two-positional limit, the options object, the smallest whole value | no (A form, B split) |
+| principles-structure | parameters-readable-at-the-call | split | Strict, outside test code: no two positional parameters of one type that can swap unseen (wrong data). Form: the two-positional limit, the options object, the smallest whole value; and the whole rule in test code, which writes no data a system keeps (a swap there turns its case red, or is the test rules' matter) | no (A form, B split) |
 | principles-structure | composed-function-states-its-type | form | A changed failure type errors at the caller, not the function; still a compile error | yes |
 | principles-structure | plumbing-is-functions-and-a-preset | split | Strict: the order typed, and no preset member added again (a doubled retry, a mapping before the retry that hides its errors). Form: functions plus a preset, never a flag | no (A form, B split) |
 | principles-structure | variation-by-a-closed-key-is-a-total-table | split | Strict: a new key fails the type check, never falls to a default or an `if` chain. Form: which total form (`satisfies Record`, indexed literal) and the row layout | no (A split, B strict) |
@@ -68,7 +74,7 @@ unnoticed.
 | principles-roles-naming | verb-marks-the-kind-of-work | form | An off-list verb reads worse. Its harm, a read that writes, is name-and-body's strict clause; held twice it is two findings for one break | no (A form, B split) |
 | principles-roles-naming | name-and-body-say-one-thing | split | Strict: a read- or pure-named body with a hidden write or send. Form: intent wording, no "and", vague words | yes |
 | principles-roles-naming | one-concept-one-form | form | A synonym or off-neighbour signature reads inconsistently. Its harm, a re-made operation, is one-source-per-fact's | no (A form, B split) |
-| principles-roles-naming | error-channel-holds-what-callers-settle | split | Strict: a settled failure is typed, never a defect, throw, empty value, `unknown`. Form: flat classes, no re-wrap, unions (a re-wrap fails to compile at each `catchTag`) | no (A split, B strict) |
+| principles-roles-naming | error-channel-holds-what-callers-settle | split | Strict: a failure some caller settles is typed, never a defect, a `throw` or `unknown`; no failure is an empty value. Form: a failure no caller settles raised as a defect rather than thrown (a throw there ends the work as the defect would); flat classes, no re-wrap, unions (a re-wrap fails to compile at each `catchTag`) | no (A split, B strict) |
 | principles-roles-naming | not-found-is-a-value-below-its-reader | split | Strict: a not-found from a credential read never echoes the credential. Form: which layer turns the absence into a failure | yes |
 | principles-roles-naming | failures-handled-once-in-a-tail | split | Strict: settled once, by the flow that knows its meaning; a lower unit passes it on, never swallows it (a send that failed reported as done). Form: written at the tail, not mid-flow | no (A form, B split) |
 | principles-roles-naming | failed-record-keeps-its-text | split | Strict: the full cause kept on the record and never served by the API (lost, or leaked). Form: no code or tag until a reader branches | no (A split, B strict) |
@@ -85,7 +91,7 @@ unnoticed.
 | effect | layers-are-statics-of-their-service | form | A layer named or placed off-pattern is harder to find. The wrap-only-closed-construction clause is unit-closes-over's strict clause | no (A form, B split) |
 | effect | provide-from-the-nearest-dependency | form | `provideMerge` or a flat list reads out of build order; reaching an exposed inner service is a break of one-owner-per-record or the module surface, flagged there | no (A form, B split) |
 | effect | wire-error-is-a-schema-tagged-error | strict | A wire error that cannot encode answers 500, or an internal error is encoded onto the wire | yes |
-| effect | error-carries-what-its-readers-read | split | Strict: keeps the record key and the client's report as text or `cause`. Form: fields, wording | yes |
+| effect | error-carries-what-its-readers-read | split | Strict: an error that re-types an outside client's failure keeps the client's report as text or `cause` (the only evidence of that failure). Form: the record key and the other fields, the text's wording and getter (a missing or other key costs an operator's reading; the flow's ids sit on every line by log-recover-annotate-apart) | yes |
 | effect | log-recover-annotate-apart | split | Strict: a delivery tail never swallows a defect (`catchCause`, catch-all, `ignore`). Form: taps, levels, text, annotation place | yes |
 | effect | wrap-provides-the-same-tag | split | Strict: a wrap provides the same tag (else holders get the unwrapped service). Form: `layerNoDeps`, `.of` spelling | no (A split, B strict) |
 | effect | effect-write-to-its-follow-up-uninterruptible | strict | An interrupt between commit and send, or start and tail, leaves a record stuck | yes |
@@ -96,7 +102,7 @@ unnoticed.
 | tests | behaviour-lands-with-its-failing-test | strict | A change no failing test proves can regress unseen | yes |
 | tests | test-verdict-is-determined | strict | Assertions on open values or retries pass by chance and hide races | yes |
 | tests | backend-behaviour-proven-on-the-backend | strict | A constraint, guard or rollback proven only on a double can be dropped unseen | yes |
-| tests | unit-test-doubles-only-its-boundaries | strict | A doubled inner unit drifts from the real one, so the test stays green over a broken module; another module's inner unit doubled crosses its boundary | no (A split, B strict) |
+| tests | unit-test-doubles-only-its-boundaries | split | Strict: no inner unit of a module, the test's own or another's, is doubled (a doubled inner unit drifts from the real one, so the test stays green over a broken module; another module's inner unit doubled crosses its boundary). Form: where a handler's or a command's test cuts (the services it calls doubled, or more run real over the platform's doubles) | no (A split, B strict) |
 | tests | double-is-the-plainest-for-its-job | split | Strict: no double interprets queries or stores data, each holds only the flow's operations. Form: stub, recorder or script order | yes |
 | tests | case-owns-its-environment | strict | Shared or ambient state makes cases pass or fail by timing or by an env file | yes |
 | tests | case-reads-whole | form | Hooks or loops scatter a case; it checks the same thing | yes |
@@ -132,9 +138,9 @@ unnoticed.
 | principles-roles-naming | 20 | 8 | 3 | 9 |
 | effect | 17 | 2 | 7 | 8 |
 | typescript | 2 | 1 | 1 | 0 |
-| tests | 18 | 8 | 5 | 5 |
+| tests | 18 | 7 | 5 | 6 |
 | data-and-deploy | 12 | 9 | 0 | 3 |
-| **total** | **104** | **43** | **25** | **36** |
+| **total** | **104** | **42** | **25** | **37** |
 
 Agreed: 74 of 104; disagreed: 30 (A's tier held in 17, B's in 13), plus the owner-optional rule.
 
@@ -235,3 +241,25 @@ Requirement counted as an upper bound of its strict clause); at least 723.
 - The strict-clause line count of the split rules is bounded (0 to 272 lines), not measured
   clause by clause.
 - Item 25: no search was made for a static that uses `this` in today's code.
+
+## Round 4: changes after the three tiered replays
+
+The tier changes below come from the false and two-way findings of `tier-replay-seen.md`,
+`tier-replay-unseen.md` and `tier-replay-fresh.md`; the rule edits that go with them, and the
+Applicability edits that kept a rule's tier, are in `fix-r4.md`. The line counts above are the
+round-3 text's and were not recounted.
+
+- **Neighbour test** (top of this file): a neighbour counts only where it faced the same choice.
+  Fresh F2 stood on four lambdas that computed inline and never had a named function to pass;
+  seen W2 compared a check that hands its input back with units that return new values.
+- **unit-test-doubles-only-its-boundaries**, strict → split (item 26 reversed in part). Its
+  strict harm, a doubled inner unit drifting, is not at stake where a handler's or a command's
+  test runs more for real (fresh W7); where that test cuts is reading and test isolation.
+- **parameters-readable-at-the-call**: the strict clause binds code outside tests. Wrong data
+  needs code whose output a system keeps; a test helper's swap turns its case red (fresh F1).
+- **error-carries-what-its-readers-read**: the record key moves to form. A missing or other key
+  costs an operator's reading, and the flow's ids are on every line anyway; the client's report
+  stays strict, the only evidence of an outside failure (unseen T-b and §8).
+- **error-channel-holds-what-callers-settle**: the sentence "a failure is never a `throw`" now
+  has a tier per clause (unseen T-e): a settled failure thrown is strict, an unsettled one
+  thrown is form, an empty value is strict for both.

@@ -76,6 +76,15 @@ The idioms of Effect 4: each adds only the library's form of a principle the set
   - a value always present is a required field, never `?` or `| undefined`.
 - **Applicability:** TypeScript under `exactOptionalPropertyTypes`, with Effect's `Option`. A
   library's own types keep the spelling its API demands.
+  - An object built as a library's input keeps the spelling the library's type declares: where
+    that type admits `undefined` on a key (`key?: T | undefined`), the key may carry `undefined`,
+    which the library accepts as no value. An object of the codebase's own type never does, as a
+    key set to `undefined` is seen by `in`, by a listing of keys and by a spread, which overwrites
+    a present value.
+  - The cast and the `!` it bans are those that drop from a value's type an absence the type
+    checker sees (`undefined`, `null`, an optional key), by `as`, `!` or a library's own cast. A
+    cast that only restores keys a generic type loses, and makes present no key or value the
+    checked type held as possibly absent, spells no absence and is outside this rule.
 - **Purpose:** `null`, `undefined` and `Option` never stand for each other, so a reader knows
   from the spelling which kind of absence a value has.
 
