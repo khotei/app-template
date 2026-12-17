@@ -362,6 +362,8 @@ step writes no code
   examples. others are ok." A rule file's limit is 120 lines, so a rule keeps its code
   examples; a `CLAUDE.md` stays at 40. The order of the apply and the choices named with it
   stand.
+- [D] (the owner, 2026-12-17) "CLAUDE.md I think could be 80". A `CLAUDE.md`'s limit is 80
+  lines, a rule file's 120.
 - [N:ai] The neighbour lab already measured part of this (`decisions-coverage.md`): of 68 cases
   where the owner did not take the agent's pick, a written line gave the owner's answer in 29,
   and 20 of those lines sit in `docs/knowledge/`, the lab skill, a `CLAUDE.md` or a brief, which
