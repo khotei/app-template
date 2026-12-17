@@ -24,7 +24,7 @@ graph LR
 
 - **One ticket = one branch `<type>/<slug>` cut from `main` = one squash-merged PR.**
 - **`main` is the only long-lived branch:** the steps of a merged ticket stay in its PR's commit
-  list and its `lab.md`; see [sdd.md › Roadmap and history](./sdd.md#roadmap-and-history).
+  list and its `lab.md`; see [lab.md › Roadmap and history](./lab.md#roadmap-and-history).
 - **Order below is the default, dependencies are the law.** A ticket may start when no ticket in
   its `Depends on` is left in the table, as a done ticket's row is deleted. Two independent
   tickets may run in parallel on separate branches.
@@ -311,7 +311,7 @@ graph LR
 
 - **Goal.** The holes the security audit of 2026-11-27 found that code alone closes are closed,
   each with a test that fails before its fix: none waits for the AWS stack, and
-  [sdd.md](./sdd.md) defers no security hole.
+  [lab.md](./lab.md) defers no security hole.
 - **Scope.**
   - **A title is asked for an untitled chat alone.** `ChatTitleGenerator.title` asks the model
     before it applies the "still untitled" condition, so a replayed or duplicated event pays a

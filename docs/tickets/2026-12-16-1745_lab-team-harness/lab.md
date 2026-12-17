@@ -1534,7 +1534,7 @@ vertical cut takes, or what reads the owner's "asked along the way"; each is the
 - The squash recipe's check (`git diff L...S` unchanged by the sync) as a script — dropped in L5's Shape: with merge commits into the lab's branch the recipe never runs; it returns if the owner refuses merge commits
 - Whether GitHub's "changes since your last review" reads well over forward merges — kept: only the owner's first review of a real stacked PR shows it
 - The 65,536-character limit of a PR body, undocumented by GitHub — dropped in L5's Shape: the largest PR body in the repository is 23,636 characters, and a step's body holds one step's reports
-- `sdd.md`'s three unreproduced numbers — docs/knowledge/sdd.md:55,66, decisions.md:3160 — at the lab's close (the owner, 2026-12-17: "rewrite it without number")
+- `sdd.md`'s three unreproduced numbers — docs/knowledge/sdd.md:55,66, decisions.md:3160 — done in round L0.16: two rewritten without a number; the third, "38–65% of each lab's rounds", was already gone from the page
 - alchemy-move's `lab.md` merged with a stale Map and Knowledge — research/harness-present.md — dropped (the owner, 2026-12-17: "close it")
 - "record" also means a stored row in this project (`stored-record-declared-once`); naming the
   agent's one an `Assumed:` line would leave the word one sense. Item:
@@ -1543,8 +1543,7 @@ vertical cut takes, or what reads the owner's "asked along the way"; each is the
   close's Intent reviewer could check the type of each round in its range. Item:
   dropped (the owner, 2026-12-17: "ok"): round L4.8 removed the rule that read a round's type.
 - Rename `docs/knowledge/sdd.md` to `docs/knowledge/lab.md`, every link with it: the page is the
-  lab's guide for people and the old name misleads — at the lab's close, with the three numbers
-  (the owner, 2026-12-17: "1 ok").
+  lab's guide for people and the old name misleads — done in round L0.16 (the owner, 2026-12-17: "1 ok").
 - The range of rounds gathered since `Reviewed to`, or a bodies range, that spans a merge forward
   also holds the lower step's fix — .claude/skills/lab/SKILL.md, Review step 2 — open (L5's Shape)
 - Push every branch a move changed in one `git push`, as the pre-push hook runs once per push —
