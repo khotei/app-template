@@ -364,6 +364,8 @@ step writes no code
   stand.
 - [D] (the owner, 2026-12-17) "CLAUDE.md I think could be 80". A `CLAUDE.md`'s limit is 80
   lines, a rule file's 120.
+- [D] (the owner, 2026-12-17) "Let 120 too". A `CLAUDE.md`'s limit is 120 lines, as a rule
+  file's; this replaces the 80 of the line above.
 - [N:ai] The neighbour lab already measured part of this (`decisions-coverage.md`): of 68 cases
   where the owner did not take the agent's pick, a written line gave the owner's answer in 29,
   and 20 of those lines sit in `docs/knowledge/`, the lab skill, a `CLAUDE.md` or a brief, which
