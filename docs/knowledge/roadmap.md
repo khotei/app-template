@@ -1092,6 +1092,65 @@ Tests:
   `usage.handler.test.ts` (`rule-tested-once-at-its-lowest-unit`, judgement) —
   `application/supporting/usage/domain/llm-usage/llm-usage.util.ts:22`.
 
+### From `rules-cleanup`
+
+The `research/` paths below are in `docs/tickets/2026-12-16-1949_rules-cleanup/`.
+
+- For `lab-team-harness`, not written into its tree from here: a Rules pass split by the diff's
+  files or held by one reviewer, never by rule folder, each reviewer handed the touched
+  `CLAUDE.md` files; and the 119 lines of the corpus that bind the lab's process —
+  research/readiness.md, sections 4 and 7 — open
+- The code does one job two ways in 71 places a second agent confirmed, about 42 of them in
+  tests (how a mock's calls are recorded, where a test's layer is built, how models are
+  compared): aligned in a branch of its own once the rules are settled, on the owner's word of
+  2026-12-16 — research/code-sweep.json — open
+- The review procedure sends findings to `Later` or to the owner by construction (a `judgement`
+  finding, up to four review occasions a step) — research/merged.md, root cause 6 — open, for
+  `lab-team-harness`
+- The rules' totals verb is `sum` (`verb-marks-the-kind-of-work`, the `Store` and `Repository`
+  rows of `name-carries-its-role`), the code's `aggregate`: `LlmUsageRepository.aggregate`,
+  `LlmUsageStore.aggregate`, their callers and the e2e tests (`git grep -n -w aggregate --
+  application`); no `CLAUDE.md` line names the verb, so the code changes — the L3.1 and L5.1
+  reports — open
+- `comment-says-why` names a test-support export's role in the doubles' words (a stub, a
+  recorder, a scripted sequence), while the code's docs say fake or mock and 9 files carry the
+  `.test-fake` suffix the root `CLAUDE.md` lists: the words and the suffix change together — the
+  L3.1 report — open
+- The memory's process lines, deleted in L6.1, which no agent file or skill holds yet: ask only
+  for what is hard to undo or others see; a spike's draft PR opened unasked; a push after each
+  green commit once a PR exists; a GitHub comment opening `🤖 **Claude:**` (against the owner's
+  "no emoji", research/cover-memory.md Q1); upstream issues collected before one filing pass;
+  audits by topic cross-read before a plan; a term checked at a primary source; a web page's
+  images read; a workflow brief opening with the owner's dated words; no commit into a tree an
+  implementer builds in; issues sharing a tree built one after another; the owner's reading of a
+  step as a pass to strip weak decisions; after an "ok", the part that departs restated —
+  research/cover-memory.md §1 (U4, U10, U12, U13, U17, U23, U31, U39, U40, U42, U44, U47, U53),
+  their text also in the memory's backup folder of 2026-12-17 — open, for `lab-team-harness`
+- `/lab` made model-invocable again, and `CLAUDE.md`, `sdd.md` and the README no longer restating
+  it (the design audit of 2026-11-19, not verified; the skill's front matter still sets
+  `disable-model-invocation: true`) — moved from the roadmap in L6.1 — open, for
+  `lab-team-harness`
+- `review-brief` cites the owner's private style file and Russian literals (the design audit of
+  2026-11-19, not verified; its step 4 still names `communication-style.md`) — moved from the
+  roadmap in L6.1 — open
+- The test-file layout the root `CLAUDE.md` states, one `<flow>` per operation and a `describe`
+  per method, against the code: 18 test files outside `application/` hold their cases under one
+  `describe`, 5 in chat's tests keep cases at file level, most over several methods, and 33 in
+  `application/` have no `<flow>` (counted by `ddd-structure`, not recounted) — moved from the
+  roadmap in L6.1 — open
+- `LlmPriceRefresher.layer` closes `LlmPricePageClient.layer`, where
+  `unit-closes-over-its-own-dependencies` keeps a client open in every construction over it: the
+  rule's Applicability names a client of ours with no settings, or the refresher leaves it open —
+  moved from the roadmap (`spend-limits`) in L6.1 — open
+- The glossary has no entry for a user's active-Runs limit (`USER_ACTIVE_RUNS_LIMIT`) — moved
+  from the roadmap (`spend-limits`) in L6.1 — open
+- Ask the owner whether to run the toolkit's replays for this lab's rule edits, naming their cost,
+  as `toolkit-replays-on-the-owners-word` asks; the roadmap's item for `spend-limits` L4's rule
+  edits folds into it — moved from the roadmap in L6.1 — open
+- `screen-ranks-its-elements` was written in L6.1 from the memory `design-hierarchy-and-reach`, an
+  option the research left to the owner (research/consolidated/allocation.md, P13): the owner
+  keeps it, or it goes with its file — open
+
 ## Ideas to weigh
 
 Options raised outside a ticket, **not decided**: the plan above stands until a ticket's feature
