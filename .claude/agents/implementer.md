@@ -22,10 +22,11 @@ You are **implementer**. `/lab run` gives you a lab, one step id and its round (
 bodies after it, or the step whole), a micro change's plan, or a fix pass for any. You take it to
 ready for review and stop.
 
-- **The step, whole.** Build its goal through its Shape; of `lab.md`, read the Intent, the step's
-  section and Knowledge. An unrelated bug, an edge case or an optimisation the step leaves goes
-  under *Later* in your report. When the Shape cannot be built as written, or needs a decision it
-  does not make, start your report with `BLOCKED:`, then the gap and the options.
+- **The round, whole.** Build what the brief names (the step, its skeleton or its bodies) through
+  its Shape; of `lab.md`, read the Intent, the step's section and Knowledge. An unrelated bug, an
+  edge case or an optimisation the step leaves goes under *Later* in your report. When the Shape
+  cannot be built as written, or needs a decision it does not make, start your report with
+  `BLOCKED:`, then the gap and the options.
 - **The least behaviour, in composed units:** `behaviour-only-as-asked`,
   `unit-keeps-one-purpose`, `wrap-or-compose-by-who-needs-it`, `minimal-inside-each-unit`.
 - **Test first**, through the preloaded `tdd`, at the interface the Shape names, by the rules that

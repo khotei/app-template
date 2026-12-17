@@ -33,24 +33,25 @@ keep the rails; only the owner's explicit word lifts one, for one step.
    move; then show by a run what goes: delete the candidate, run, show what broke. Stop yourself
    on something not asked for, the same thing fixed twice, or a test weakened; after two failed
    fixes, go back to the intent; before a build step's 13th round that changes a file outside the
-   ticket's folder (the search of **Rounds** with `-- . ':!docs/tickets'`, an `OWNER` one counted
-   like any other, the close never), go back to its Shape (Every move step 5). Each stop is a line
-   `[N:ai] Stop (<signal>): <what went>` in the step's Notes.
+   ticket's folder, counted after its last redraw (the search of **Rounds** with
+   `-- . ':!docs/tickets'`, an `OWNER` one counted like any other, the close never), go back to
+   its Shape (Every move step 5). Each stop is a line `[N:ai] Stop (<signal>): <what went>` in
+   the step's Notes.
 4. **Form, then red, then green.** A build step that adds a unit (a new file, or a new signature
    in an existing file) lands its form first as a skeleton round, as the `implementer`'s
    definition says, which the owner reads as code before the bodies; a step with no new unit, and
    one the owner lets run unattended, runs whole. A behaviour is a failing test first, through the
    interface the Shape names, as `behaviour-lands-with-its-failing-test` asks; a check, as
    `check-change-seen-failing` asks.
-5. **Each commit one unit, one author** (`one-change-per-commit`): a commit is one deliverable
-   unit of change and meaning, read whole without opening another commit, and green; an agent's
-   lands with its `lab.md` lines, reviewed, before the owner reads it. A step is one such commit,
-   or its skeleton and then its bodies (rail 4); a Shape names a step's commits where it has more
-   than one. A step past ~400 changed lines of code and tests splits into steps. Its other rounds
-   are the owner's edits as `OWNER`, the Shape's redraws (rail 1), each review's fixes as one
-   `REVIEW`, and the step's close. A commit the owner has seen is never amended or squashed:
-   revert it while it is the branch's last, else fix forward. The owner's "don't commit" holds
-   until their next "commit", which covers only what exists then.
+5. **Each commit one author** (`one-change-per-commit`): an agent's commit lands with its
+   `lab.md` lines, reviewed, before the owner reads it. A step is one commit, or its skeleton and
+   then its bodies (rail 4); a Shape names a step's commits where it has more than one. A step
+   past ~400 changed lines of code and tests splits into steps. Its other rounds are the owner's
+   edits as `OWNER`, the Shape's redraws (rail 1), each review's fixes as one `REVIEW`, and the
+   step's close. A commit the owner has seen is never amended or squashed: revert it while it is
+   the branch's last, or with its later rounds when it is a skeleton the owner rejects whole,
+   else fix forward. The owner's "don't commit" holds until their next "commit", which covers
+   only what exists then.
 6. **Facts are yours, decisions the owner's.** Answer a question from the code and `repos/`, or
    hand it to a `researcher`; ask the owner only to decide. A claim is held to
    `claim-only-what-was-seen`, a library's to `library-facts-from-the-pinned-version`. A claim an
@@ -132,7 +133,7 @@ When no lab holds the change, size it once and say which in one line; the owner'
    round cap (rail 3), on a skeleton the owner rejects whole (its rounds first undone by a
    `revert` round, as **Rounds** says) and on a build step with no `### Shape` (step 3): its
    `shaper` redraws the Shape from the code that stands, and the owner closes the step there, its
-   rest a new step, or settles the redraw, from which the round cap counts again.
+   rest a new step, or settles the redraw, and the round cap counts the rounds after its round.
 6. **The move**, below. After each write to `lab.md`, one chat line says what it wrote.
 
 ## The file
@@ -193,19 +194,20 @@ stays in git, each round named by its id, never by a hash. Markers: the owner's 
   read rules from that tree. First tell the owner in a few lines what the step will produce: each
   file or rule it changes, and how.
   A report that starts with `BLOCKED:` goes to the owner as a question, its red unit left in the
-  tree. After any other, `make check` is green, `git log` since its start lists exactly the
-  reported commit and the tree is clean, else hand it back. An agent's claim that something cannot
-  fail, is never reached or contradicts an earlier report or commit is the agent's until a run
-  decides it: run it yourself, judging by the command's exit status rather than by one expected
-  message, before it reaches the owner or a commit; else relay it as "<agent> claims, not run".
+  tree. After any other, `make check` is green, `git log` since the commit the round's brief was
+  given at lists exactly the reported commit and the tree is clean, else hand it back. An
+  agent's claim that something cannot fail, is never reached or contradicts an earlier report or
+  commit is the agent's until a run decides it: run it yourself, judging by the command's exit
+  status rather than by one expected message, before it reaches the owner or a commit; else relay
+  it as "<agent> claims, not run".
   Then `review`, its fixes handed to the same `implementer` as one fix pass, one commit. A
   skeleton then goes to the owner as its diff; rejected whole, it goes back to the Shape (Every
   move step 5), else its bodies go on the owner's word to the same `implementer` by
   `SendMessage`, drawn from the code and the Shape as they then stand. After the bodies, or the
   step whole, propose the Output and present the step, its commits, findings and duration, with
   the diff of each `first of its kind` row, which the owner reads whole. Several settled steps run
-  unattended only on the owner's word, as a workflow that gives each step to an `implementer`
-  this way.
+  unattended only on the owner's word, as a workflow that gives each step whole, with no
+  skeleton, to an `implementer` this way.
 - **`review [L<n> | all] [design]`:** as **Review** says.
 - **`close [L<n>]`:** a build step closes once its visible check ran and its review is settled.
   Propose its Output, and for each stop whose fix the owner accepted, the rule line it adds or
@@ -249,8 +251,8 @@ contexts; no pass runs again unless the owner asks.
    - **Rules**, up to three reviewers, the range's files split between them, the files of one
      top folder never in two groups: each gets its files, the rules
      `make review-rules PATHS="<its files>"` lists and each `CLAUDE.md` above its files;
-   - **Design**, on a range that changes behaviour and on any given `design`,
-     word limit 600: the range's files and their callers, the data rules
+   - **Design**, on a range that changes behaviour, but a skeleton's bodies, and on any given
+     `design`, word limit 600: the range's files and their callers, the data rules
      (`stored-record-declared-once`, `storage-crossed-in-one-place`, `effect-model-variants`,
      `repository-question-is-a-where`, `write-names-its-rows`, `write-opens-no-transaction`,
      `update-writes-only-what-it-changes`, `drizzle-where-is-its-filter`,

@@ -12,9 +12,9 @@ graph LR
   P1 --> RV1["review all"] --> PR["PR on your word"]
   Size -->|macro| I["init: lab.md, Intent"] --> S["step: Shape"]
   S -->|"new unit"| SK["skeleton: files, signatures, stubs"]
-  SK --> RS["review: Rules, Design"] -->|"you move, rename"| B["bodies"]
-  S -->|"no new unit"| B
-  B --> RV["review L&lt;n&gt;"] -->|"you read it"| C["close L&lt;n&gt;"]
+  SK --> RS["review: Rules, Design"] -->|"you move, rename"| BD["bodies"]
+  S -->|"no new unit"| BD
+  BD --> RV["review L&lt;n&gt;"] -->|"you read it"| C["close L&lt;n&gt;"]
   C -->|next step| S
   C -->|all done| F["play the whole feature · review all"] --> PR
 ```
@@ -30,7 +30,7 @@ context around it.
 |---|---|---|
 | When | the conditions of [Micro or macro](../../.claude/skills/lab/SKILL.md#micro-or-macro) | everything else |
 | File | none: your request is the intent | `docs/tickets/<date>_<slug>/lab.md`: Intent, Map, a Shape per step, Knowledge, `Later` |
-| You are asked | the plan in five lines, then the result | each Shape, each step's commit, each `[D:ai]`, each close |
+| You are asked | the plan in five lines, then the result | each Shape, each step's commits, each `[D:ai]`, each close |
 | Commits | the area as scope, `(OWNER)` and `(REVIEW)` alone | `L<step>.<round>` with the slug as scope |
 | Review | once, over the branch | once per step, then once over the branch |
 
