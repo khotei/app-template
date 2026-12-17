@@ -142,7 +142,10 @@ When no lab holds the change, size it once and say which in one line; the owner'
 ## The file
 
 `docs/tickets/<YYYY-MM-DD-HHmm>_<slug>/lab.md`, from `docs/tickets/_template/lab.md`. The owner
-writes the Intent and each `[D]`, in any language; you never rewrite an owner's line.
+writes the Intent and each `[D]`, in any language; you never rewrite an owner's line. Knowledge
+is the lab's log of decisions, one in force a subject: a new `[D]` on the subject of an older one
+strikes it (`~~…~~`) and the older ends in `→ <date> below`; a struck line stays, binds nothing,
+and is named to the owner when a proposal would return to it.
 The Map is the only place for a step's status. A closed step keeps only its Output; the rest
 stays in git, each round named by its id, never by a hash. Markers: the owner's `[Q]` question,
 `[A]` answer, `[R]` research, `[DO]` task, `[D]` decision, `[!]` stop; yours end in `:ai`:

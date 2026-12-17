@@ -546,8 +546,9 @@ owner's word.
   `gh pr merge` command, and nothing refuses the wrong one.
 - [D] (the owner, 2026-12-17) "Each step could be done with multiple commits, but commits should
   be comperhansive and sinle unit of change and meaning."
-- [D] (the owner, 2026-12-16) Every finished task is reviewed before the owner reads it; no
-  review waits for a group of steps.
+- ~~[D] (the owner, 2026-12-16) Every finished task is reviewed before the owner reads it; no
+  review waits for a group of steps.~~ → 2026-12-17 below ("Between a step's review and its
+  close nothing is fixed").
 - [D] (the owner, 2026-12-17) What binds an agent lives in a rule or a `CLAUDE.md`; `docs/` is
   for a human reader.
 - [D] (the owner, 2026-12-17: "ok do it") The ruleset on `main` waits for L5, which shows the
@@ -572,6 +573,9 @@ owner's word.
   of the code, or one for several changes together; the owner picks. Fixed are a Shape's review,
   a built round's review and a kind never deferred. This replaces, for such changes, L4's rows
   "small changes wait for the close" and "a big change gets both reviews".
+- [D] (the owner, 2026-12-17: "ok") Knowledge is this lab's log of decisions: a new `[D]` on an
+  older one's subject strikes the older, which stays readable, "чтобы напомнить", if the work
+  comes round to it again.
 
 ## Later
 
