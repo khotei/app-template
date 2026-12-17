@@ -301,6 +301,19 @@ step writes no code
   code follows them, no finding, and a `Later` line records that the rule and the code differ.
 - [N:ai] No replay covers that refinement: every run read accepted code, where it changes
   nothing. Its first evidence is the first step built under the new set.
+- [D] (the owner, 2026-12-17) "Lets try to strive to write code by rules. If there are
+  conflicts then we should revisit rule. Write details and есть Applicability, or others, chage
+  code, change rule." Code is written by the rules. A place where a rule and the code differ is
+  never kept: it ends as a detail or an Applicability added to the rule, as a change of the
+  code, or as a change of the rule. Earlier the same day, on "Код везде написан одинаково, а
+  правило требует иного": "What if agent write same code but write it with not align with
+  rules? Then this code become trully, but this is agent issue": code written one way is no
+  proof against a rule.
+- [N:ai] What follows for the set: a strict rule never yields to the code; a form rule the
+  owner dictated or a library's own source shows does not yield to a majority in the code; the
+  code decides only where a rule was an agent's and nobody chose it. The two tiers say what a
+  reviewer may hold a step for; they do not let a difference stand, which is recorded and
+  ended one of the three ways.
 - [N:ai] The neighbour lab already measured part of this (`decisions-coverage.md`): of 68 cases
   where the owner did not take the agent's pick, a written line gave the owner's answer in 29,
   and 20 of those lines sit in `docs/knowledge/`, the lab skill, a `CLAUDE.md` or a brief, which
