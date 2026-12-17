@@ -1,7 +1,7 @@
 ---
 name: lab
 description: "Build a change with the owner in the loop: micro on a branch alone, macro with a lab.md in docs/tickets/"
-argument-hint: "[<lab>] [init <topic> | step <goal> | implement [L<n>] | run L<n> | research <q> | review [L<n> | all] [design] | close [L<n>] | <your move>]"
+argument-hint: "[<lab>] [init <topic> | step <goal> | run [L<n>] | research <q> | review [L<n> | all] [design] | close [L<n>] | <your move>]"
 disable-model-invocation: true
 ---
 
@@ -111,7 +111,7 @@ When no lab holds the change, size it once and say which in one line; the owner'
    `git grep -nE '\[(Q|A|R|DO|D|!)\]' -- ':!docs/tickets' ':!repos' ':!.claude/skills/lab'`;
    move each into its step's Notes with its `path:line`, and delete the comment.
 5. **Before a Shape or a design** this move drafts, settles or builds on (a `[DO]`, `step`,
-   `implement`, a micro's plan), a `shaper` drafts it, given the goal, the Intent, Knowledge, the
+   `run`, a micro's plan), a `shaper` drafts it, given the goal, the Intent, Knowledge, the
    step's `Later` lines and the paths it concerns. It reads the rules of
    `make review-rules PATHS="<the files its rows name>"`, each `CLAUDE.md` above those files and
    the code it changes, and writes into the Shape: each row a unit and its neighbour, the
@@ -186,14 +186,13 @@ says), `[N:ai]` (a note).
   fork in an unfamiliar area, a second gets the first's answer to disprove; where it fails, the
   answer stands; where it succeeds, show both and the run that would decide. Each answer lands
   as an `[A:ai]` with its sources.
-- **`implement [L<n>]`:** the step named, else the Map's step in progress. It needs a Shape the
-  owner settled, which its `shaper` drafts where every row names a neighbour; a `first of its
-  kind` row the owner writes, or writes with the `shaper`. A learn step's draft, by an
-  `implementer`, lives in its own worktree
+- **`run [L<n>]`:** the step named, else the Map's step in progress, and with two in progress,
+  the one the owner names when asked. It needs a Shape the owner settled, which its `shaper`
+  drafts where every row names a neighbour; a `first of its kind` row the owner writes, or writes
+  with the `shaper`. A learn step's draft, by an `implementer`, lives in its own worktree
   (`git worktree add -b wt/<name> .claude/worktrees/<name> HEAD`, then `make worktree NAME=<name>`
   inside it) and never reaches the ticket branch; only its answer and proof come back, a command
-  or a snippet of at most 20 lines. A build step runs as `run` says.
-- **`run L<n>`:** a build step whose Shape the owner has settled goes to an `implementer`,
+  or a snippet of at most 20 lines. A build step goes to an `implementer`,
   given the folder, the step id, its round's id and which round it is (a skeleton, the bodies
   after one, or the step whole), the neighbours its Shape names and, in a worktree, the order to
   read rules from that tree. First tell the owner in a few lines what the step will produce: each
