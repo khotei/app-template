@@ -340,7 +340,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L3 | `one-source-per-fact` 4, `setting-read-by-who-knows-it` 1 with its layer's name, the total tables 3 · visible: the comparing tests, `make check`, `make app-start MODE=local` | minimal | build | todo |
 | L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6 · visible: a git output of one line refused, red before | minimal | build | todo |
 | L5 | The strict test rows: `test-checks-a-requirement` 3, `assertion-sees-what-it-claims` 12 · visible: the cases | minimal | build | todo |
-| L6 | The two lint scripts (2) and the anchored `paths:` of two rule files · visible: a probe, an anchored filter matches the root's file and not a nested one | minimal | build | todo |
+| L6 | The two lint scripts (2) and the anchored `paths:` of two rule files · visible: a probe, an anchored filter matches the root's file and not a nested one | minimal | build | done |
 | L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (13), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | todo |
 | L8 | Form, `packages/testing` and `packages/aws` (about 76 places), `recordLogs`' named fields first · visible: `make check`, no case's name changed | right | build | todo |
 | L9 | Form, `packages/db` and `packages/schema` (about 16) · visible: as L8 | right | build | todo |
@@ -683,6 +683,20 @@ Unverified:
 - `make check` and `make test-e2e`: not run.
 - The line estimates, counted from the rows.
 
+## L6 — Rule filters anchored at the root, and the callback sentence's detail
+
+**Output** (rounds L6.1–L6.6): the root-only filters of `tests/checks.md` and
+`principles/comments.md` open with `/`, so neither rule loads on the 919 vendored `package.json`
+and `tsconfig` files under `repos/`; `comments.md` gains `/*.ts` and `/tsconfig.base.json`;
+`biome.json` stays bare on the owner's word. `filtersOf` returns each filter's `glob`, the
+leading `/` dropped, which `make review-rules` and `unmatched-filter` match by.
+`effect-module-for-the-shape` binds its sentence on a predicate handed to a combinator to the
+argument written at the call. No unit test, on the owner's word: probes before and after, quoted
+in L6.3. The loader's reading was seen on Claude Code 2.1.345: `/package.json` did not load on
+`apps/api/package.json`, `/biome.json` loaded on `biome.json`, `/*.ts` loaded on
+`vitest.config.ts` and not under `scripts/`. Visible: `make doc-lint`, and
+`make review-rules PATHS=package.json` against `PATHS=repos/effect/package.json`.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
@@ -733,6 +747,11 @@ Unverified:
   models is checked once, at the billed request's decode in the one caller of `create`, as the
   comment at `LlmUsage`'s `model` says; the type `LlmUsageCreate` of L2.3 went at L2.6. The owner:
   "Why we can't use what was before? I don't see need in this type.", and "yes" to removing it.
+- [D] 2026-12-18, the detail of `effect-module-for-the-shape` stays as "5. ok" picked it (L6's
+  Decision 3, A): the sentence binds the argument written at the call, a named predicate's body
+  stays under the clause. The owner, asked again after L1.6: "4. ok".
+- [D] 2026-12-18, `filtersOf` gets no unit test; the `review-rules` half is shown by probes (L6's
+  Decision 4, A). The owner, on "тест на `filtersOf` … Рекомендую да": "5. no".
 
 ## Later
 
@@ -751,3 +770,10 @@ Unverified:
   typed by `llmPriceModels`; the UUID pattern copied from Effect.
 - This tree's stage and each other tree's holds an older `init` and takes one `make reset` before
   its next `make app-start` — `kernel/data/migrations/` — open
+- L6: a `paths:` filter that is `/` alone gets an empty glob and passes `unmatched-filter`,
+  matching every file; the globs, not the filters, would be filtered for emptiness —
+  `.misc/lint/rule-filters.mjs:29-30` — the Hunt pass, shown on a scratch repo
+- L6: the loader's reading of a leading `/` as the root is seen on Claude Code 2.1.345 and written
+  in no document of it that a web search found; a later version that reads it otherwise stops
+  `tests/checks.md` and `principles/comments.md` loading on the root's files, and no gate sees it
+  — `.claude/rules/tests/checks.md`, `.claude/rules/principles/comments.md`

@@ -51,7 +51,10 @@ paths:
     with `&&`: `Predicate.and` hands its second predicate the first one's input, not its
     narrowed value. A condition over two values (`isDone(a) && isDone(b)`) is no predicate of one.
     A predicate handed to a combinator is a callback, written as callbacks are, outside this
-    clause.
+    clause; the sentence binds the argument written at the call, not the body of a predicate
+    declared under a name, which this clause binds:
+    `const isActive = (order: Order) => isPaid(order) && isOpen(order)` →
+    `const isActive = Predicate.and((order: Order) => isPaid(order), (order: Order) => isOpen(order))`.
   - A choice by a literal of a closed set (a status, a stage) is no `Match`: the literal selects
     a row of a table keyed by the set.
   - `Types.Simplify` maps an object type's keys and drops call and construct signatures: an inline
