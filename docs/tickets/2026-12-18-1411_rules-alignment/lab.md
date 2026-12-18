@@ -779,6 +779,20 @@ At Effect 4.2.1, `Effect.fnUntraced` refuses that form: `fn.Untraced` takes a ge
 - L8 has no branch, and L7, L11 and L12 have no commits (all at `34e5ef6bb0`). So the files being
   disjoint from L9's is planned for them, not observed.
 
+### Notes
+
+[N:ai] L9.2 (OWNER): the owner's "ok" of 2026-12-18 settled the questions: 1 A (`DbClient.create`
+and `runAdmin` stay, by `effect-function-form`'s detail), 2 by the answers on docs (the five docs
+with a second sentence stay, the three test-support docs open with their role), 3 as recommended
+(`renewedKeys` is L9's, `db-transaction.ts` L7's). 6 places end in code, one of them off the
+list, and 7 by the rules' details.
+
+[N:ai] Reviewed to L9.3: Intent with Hunt, and Rules. No bug: `Struct.keys` is `Object.keys`
+with a cast and `Arr.filter` keeps the order. One form finding, fixed at L9.4: `Object.hasOwn`
+left beside `Struct.keys` in one callback, now `Rec.has`. `make check` at L9.5, the merge of L7:
+exit 0, 480 unit, 127 e2e. The Rules pass names `pipe(fields, Struct.keys, Arr.filter(…))` as
+changed for the rule's letter alone; kept, as its neighbour `keepWritten` has the form.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
@@ -896,3 +910,5 @@ At Effect 4.2.1, `Effect.fnUntraced` refuses that form: `fn.Untraced` takes a ge
 - L7: the roadmap's `Later` lines on `retryAfterOf`, `LlmUsageCost.estimate` and the `aggregate`
   verb name units this step renamed; they end at the lab's close —
   `docs/knowledge/roadmap.md:1051,1057,1114` — open
+- L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer
+  beside it replacing it; the Shape's claim, not run — `packages/db/db.client.ts:14` — open
