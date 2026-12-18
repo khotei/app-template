@@ -77,7 +77,7 @@ needs one names it to the owner first.
 | L2 | The stack on GitHub itself: a step PR landed by merge commit, a retarget on auto-delete, a fix merged forward, `main` held to squash by a ruleset · visible: a sandbox repository's PR links | minimal | learn | done |
 | L3 | The owner settles a step's form on code before its bodies: a skeleton round (files in place, signatures, bodies `Effect.die('todo')`, tests red); an `OWNER` round that changes the form updates the Shape; no build step without a Shape; a step past 12 rounds stops and returns to its Shape; `implement` reviews as `run` does before the owner reads · visible: the next lab's rounds a step, and its `(OWNER)` rounds that move code or reshape an API | minimal | build | done |
 | L4 | The agent decides by class of decision; a Decision pass checks each choice, by subject, against the rules, each `CLAUDE.md`, the skill's rails and the lab's Intent and Knowledge; the report opens with what no line decides · visible: a step's report, and the owner's overrides counted | minimal | build | done |
-| L5 | A step is a branch and a PR with its review report; a fix lands where the decision was made and merges forward · visible: two stacked step PRs of the next product feature | minimal | build | in progress |
+| L5 | A step is a branch and a PR with its review report; a fix lands where the decision was made and merges forward · visible: two stacked step PRs of the next product feature | minimal | build | done; the goal's check waits for the next product lab |
 | L6 | `init` runs business, architecture and audit stages and writes Context, Fit, Options, Intent, No-gos and Map · visible: `/lab init` on the next product feature | minimal | build | done |
 | L7 | The main session orchestrates on `fable`, each run a workflow agent with a model picked for its task; opened only if L3–L6 leave a gap a stronger model would close · visible: a step report's table of agents, models and tokens | minimal | build | dropped (the owner, 2026-12-18) |
 | L8 | Later: the items of the open list the owner picks | hard | build | todo |
@@ -540,493 +540,33 @@ owner's word.
 
 ## L5 — A step is a branch and a PR, and a fix lands where its decision was made
 
-Reference: L2's run on the private sandbox (`research/github-sandbox.md`, items 2–5 and 8), and these probes, each in a temp directory or read-only:
-
-- **`lab.md` under a stack.** In a temp repository: L2 was cut from L1 and opened, then L1 closed on its own branch. `git merge --no-edit lab-L1` in L2 then gave `CONFLICT (content): Merge conflict in lab.md`, on the two adjacent Map rows. When both branches also add a Knowledge line, that line conflicts too.
-- **The pre-push hook.** One `git push origin main b1 b2` to a bare remote ran the hook once, with all three refs on its stdin.
-- **A nested branch name.** `git branch feat/x/L1` next to an existing `feat/x` gives `fatal: cannot lock ref 'refs/heads/feat/x/L1': 'refs/heads/feat/x' exists`.
-- **A merge message after a conflict.** `git merge -m ":wrench: chore(s): L2.4 Merge x" x` stopped on a conflict. After the resolution, `git commit --no-edit` kept that subject, with two parents.
-- **The sandbox's merges.** Read with `gh api …/commits/<sha>`: PRs 1–3 have `parents=2` and the subject `Merge pull request #1 from <owner>/feat/x-L1` (and so on); PR 4 has `parents=1` and the subject `Lab x (#4)`. `gh pr list --head feat/x-L1 --state all` still finds `1 MERGED` after GitHub deleted the branch.
-- **This lab's own merges.** `git log --merges main..HEAD` lists two: `:wrench: chore(lab-team-harness): L0.6 Merge main after PR #126` and `… L0.3 Merge main after PR #124`.
-
-Budget: reference + 60 lines. Measured on a scratch copy with every row applied by a script: the skill goes from 329 to 362 lines (+45 −12) and `sdd.md` from 186 to 203 (+23 −6). No new prose line is over 100 characters.
-
-Examples. These hold under the recommended answers: A2 (b), Q1 (b), O5 (b). The seams are four:
-- a PR, as `gh pr view <n> --json baseRefName,files,state,mergeable,body` shows it;
-- a branch's history, as `git log --first-parent origin/<branch>` shows it;
-- `lab.md`;
-- the output of `git merge`.
-
-- **Two stacked steps.**
-  - Given: the lab `feat/order-export`, with L1's draft PR open into it.
-  - When: `step` opens L2.
-  - Then: after a `git fetch`, `feat/order-export-L2` is cut from `origin/feat/order-export-L1`, which becomes its target. Once its first round built has its review, and on the owner's word, its draft PR opens into `feat/order-export-L1`. Its files are L2's alone, and that review's report is in its body.
-  - Seam: `gh pr view`.
-- **A fix in a step whose PR is open.**
-  - Given: L1 and L2 are open and stacked. During L2 the owner decides that L1's export should stream its rows.
-  - When: the fix is built.
-  - Then:
-    - With no agent working in the tree, you `git switch` to `feat/order-export-L1`. The `implementer` builds `L1.5` there, and it is pushed.
-    - At the next move's start, after the fetch, `origin/feat/order-export-L1` holds `L1.5`, which L2 lacks. L2 merges it as round `L2.<r>`, `:wrench: chore(order-export): L2.<r> Merge L1.5`, and that is pushed.
-    - L2's PR files do not change, and L2's review range, `git diff origin/feat/order-export-L1...<L2's newest>`, holds no line of `L1.5`.
-  - Seam: `git log`, `gh pr view --json files`.
-- **A close, a merge, a retarget.**
-  - Given: L1's review is settled, and L2 is open on top of it.
-  - When: the owner says yes at L1's close.
-  - Then:
-    - The close round lands on L1's branch, then `gh pr ready`. On his word, `gh pr merge <n> --merge --subject ":wrench: chore(order-export): L1.<r> Merge L1"` runs.
-    - GitHub deletes L1's branch and moves L2's PR onto `feat/order-export`.
-    - At the next move's start, `origin/feat/order-export` holds what L2 lacks, so L2 merges it. `lab.md`'s Map rows conflict (L1 `done` next to L2 `in progress`), and both rows are kept.
-  - Seam: `gh pr view --json baseRefName,mergeable`, `lab.md`.
-- **A fix to a step already merged and closed.**
-  - Given: L1 is merged and collapsed to its Output, and L2 is open.
-  - When: the owner finds L1's file name wrong.
-  - Then:
-    - `feat/order-export-L1.9` is cut from `origin/feat/order-export`, and its round is `L1.9`.
-    - L1's section takes its Notes back under the Output, `[N:ai] Reviewed to L1.9` among them, together with any redrawn row. Its Map row stays `done`. The fix's close collapses the section again, with the Output updated.
-    - Its own draft PR is reviewed as **Review** › When it runs says and merged by `--merge`. L2 then takes the lab's branch at the next move's start.
-  - Seam: `gh pr list`, `lab.md`.
-- **A conflict in code.**
-  - Given: the fix `L1.5` changes the line right above one that L2 deletes.
-  - When: L2 merges `origin/feat/order-export-L1`.
-  - Then: git stops with `CONFLICT (content)`. You show both sides to the owner, and his word commits the merge with its resolution.
-  - Seam: the output of `git merge`.
-- **A step the owner drops.**
-  - Given: L1 is merged. L2's PR is open, and L3 is stacked on L2.
-  - When: the owner rejects L2.
-  - Then:
-    - On his word, L2's and L3's PRs are closed unmerged. Their branches are kept, and their Map rows read `dropped`.
-    - The rework opens as L4, cut from `origin/feat/order-export`, its `shaper` given L2's Shape.
-  - Seam: `gh pr view --json state`, the Map.
-- **The owner edits code while L2 is checked out.**
-  - Given: L2's branch is checked out, and the owner edits a file of L1's unit.
-  - When: the next move starts.
-  - Then: rail 1 commits it as it stands, on L2's branch, as an `OWNER` round of the step it touches. It reaches L1's PR only if he asks for it as a fix of L1.
-  - Seam: `git log`.
-- **The lab's PR.**
-  - Given: every step is merged.
-  - When: the lab closes.
-  - Then: the PR `feat/order-export` → `main` opens, and its How to read starts with the step PRs in their order. On his word it squashes, and `main` gets one commit with one parent.
-  - Seam: `git log -1 --format=%P main`.
-- **A micro.**
-  - Given: a micro change.
-  - Then: one branch from `main`, one PR into `main`, squashed, and no step branch.
-  - Seam: `gh pr view --json baseRefName`.
-
-### Shape
-
-**Already there:**
-
-- **The lab's branch and its squash.** `init` cuts `<type>/<slug>` from `main` (`SKILL.md:158-163`), and its PR squashes as `squash-merge-with-the-description` says (`pull-requests.md:3-15`).
-- **An owner's edit is committed where it is.** Rail 1 commits it as an `OWNER` round of the step it touches, with no switch of branch (`SKILL.md:22-28`). It needs no row.
-- **PRs into a base other than `main`.**
-  - This is already practice: #106–#114 went into `feat/alchemy-move`, and #125 into `feat/spend-limits` (`gh pr list --state all`).
-  - CI runs on a PR to any base (`.github/workflows/ci.yml:4-7`).
-  - The Claude review runs on every `opened`, `synchronize`, `ready_for_review` and `reopened` event, drafts included (`claude-code-review.yml:3-5`; the job has no `if`).
-- **What prompts the owner.** `gh pr create*` and `gh pr merge*` are on the `ask` list of `.claude/settings.json`. The `implementer` never pushes, checks out or calls `gh` (`implementer.md:59`).
-- **Reviews.** The `Reviewed to` line (Review step 5) and the table of when a review runs (`SKILL.md:239-253`).
-- **The PR template.** Summary, What changed, How it works and How to read, Decisions, Refs (`.github/PULL_REQUEST_TEMPLATE.md:34-72`). It has no place for review findings.
-- **The round search skips GitHub's merges.** Its grep needs a gitmoji first (`SKILL.md:321-323`), and GitHub's default merge subject is `Merge pull request #n from …`.
-- **The repository today** (`gh api repos/{owner}/{repo}`, 2026-12-17): `allow_merge_commit:false`, `allow_squash_merge:true`, `delete_branch_on_merge:true`, `visibility:public`; `…/rulesets` has length 0.
-- **Missing: step branches.** Searched with `git grep -n -e 'merge forward' -e 'merged forward' -e '--merge\b' -e 'gh pr' -e 'git switch' -e 'rebase' -- .claude/skills .claude/agents docs/tickets/_template .claude/rules`. It has one hit, `pull-requests.md:5`, which is the squash.
-
-**Decisions:**
-
-1. **What the owner answers.** Everything is in **Open for the owner** at the end, one list in one pass, and nothing in it is assumed accepted. Which rows wait for which answer:
-   - The rows hold only with O1–O4. O4 is needed by every row that names a step's branch (rows 2, 5, 7 and 8).
-   - O5 and O6 each stand alone.
-   - O7 comes with Q1 (b).
-   - A1, A2, A4 and Q1 each pick the text of the rows they name.
-2. **Rules departed from or changed inside the scope:** none. Rail 5's "else fix forward" is the skill's own line, and row 1 replaces it.
-3. **A `first of its kind` or data-model row:** none.
-4. **A case of a kind never deferred:** none. O1 narrows who can write `main` and opens nothing.
-5. **Records by the Rules pass's tags.**
-   - `against intent`: A2. Open, item 1.
-   - `open`: A1 and A4 (items 2 and 3), and Q1 (item 4).
-   - `decided`: 7. Each is listed below with the line that settles it, as I read it; the Rules pass's report holds its own citations.
-     - **A3.** Build steps alone get a branch and a PR; `L0` rounds and learn steps land on the lab's branch. Settled by `implement`'s "A learn step's draft … never reaches the ticket branch; only its answer and proof come back" (`SKILL.md:192-194`): a learn step's rounds change `lab.md` alone.
-     - **A5.** You resolve a conflict in `lab.md` by keeping both sides, and show a conflict in code to the owner before the merge commit. Settled by `one-change-per-commit`'s "one author", and by rail 6's "decisions the owner's".
-     - **A6, as amended.** A step's branch takes its target whenever the target holds a commit it lacks, checked at each move's start after a `git fetch`, the lowest step first. Settled by the owner's goal 5: "A merge happens only when an earlier branch has something a later one lacks" (`research/request.md`).
-     - **A7.** The Map keeps the step's status, `in progress` from `step` and `done` at the close, and no PR number is written; `gh pr list --head <branch> --state all` finds it, even after the branch is deleted (probe). Settled by `one-home-per-requirement` ("a list a search reproduces" has its home there), and by "The Map is the only place for a step's status" (`SKILL.md:149`).
-     - **A8.** A micro is unchanged; the `L1` it becomes is named in the Branches intro. Settled by Micro's "cut `<type>/<slug>` from `main`" (`SKILL.md:83-84`).
-     - **Q2, now a record.** `lab.md`'s lab-level lines travel with each step's rounds. Settled by "`[D]` as its line in Knowledge, in the commit that settles it" (`SKILL.md:181-182`).
-     - **Q3, now a record.** A step's PR opens after the review of a built round, never before one. Settled by the Intent's order, "built, audited again and opened as its own branch and PR" (`lab.md:17-18`).
-6. **Notes for you.**
-   - **[N:ai]** When the owner answers O1, the `L0` round that writes his answer strikes Knowledge's older "[D] (2026-12-17) No ruleset is run or set: …".
-   - **[N:ai]** GitHub offers stacked PRs a banner that links them into a stack, which rebases and force-pushes (`research/github.md`, Q6a). The No-gos rule that out, so the banner is declined.
-
-**Rows.** Each row replaces whole lines of the file as it stands now.
-
-1. **`SKILL.md:51-54`** (rail 5). Waits for O4. Without it, "fix forward" puts a fix above the decision it fixes, and the habit of every stacking tool, a rebase, goes unrefused.
-   Now:
-   ```text
-      step's close. A commit the owner has seen is never amended or squashed: revert it while it is
-      the branch's last, or with its later rounds when it is a skeleton the owner rejects whole,
-      else fix forward. The owner's "don't commit" holds until their next "commit", which covers
-      only what exists then.
-   ```
-   Becomes:
-   ```text
-      step's close. A commit the owner has seen is never amended, squashed or rebased: revert it
-      while it is its branch's last, or with its later rounds when it is a skeleton the owner rejects
-      whole, else fix it in the step that made its decision (**Branches**). The owner's "don't
-      commit" holds until their next "commit", which covers only what exists then.
-   ```
-2. **`SKILL.md:98-99`** (Every move step 1). Waits for O4. Without it, on `feat/x-L2` the slug reads as `x-L2`. And in a worktree whose tree is on a step's branch, `git worktree list` never shows the lab's branch, so the session stays in the wrong tree.
-   Now:
-   ```text
-      lab of the current branch `<type>/<slug>`. When `git worktree list` shows that branch in
-      another tree, its work runs in a session started there (`rex session new <name> --cwd <tree>`):
-   ```
-   Becomes:
-   ```text
-      lab of the current branch, `<type>/<slug>` or a step's `<type>/<slug>-L<n>…`. When
-      `git worktree list` shows that branch, or one of its steps', in another tree, its work runs in
-      a session started there (`rex session new <name> --cwd <tree>`):
-   ```
-3. **`SKILL.md:227`** (`close`, a step). Waits for O2 and O3. Without it, a closed step's PR stays a draft and is never merged.
-   Now:
-   ```text
-     the step's next round, with no source: a close is no rework. A learn step's worktree then goes:
-   ```
-   Becomes:
-   ```text
-     the step's next round, with no source: a close is no rework; its PR then lands as
-     **Branches** says. A learn step's worktree then goes:
-   ```
-4. **`SKILL.md:235`** (`close`, the lab). Without it, the lab's PR does not list its step PRs.
-   Now:
-   ```text
-     entry's section, propose the lessons, and commit as the next `L0` round.
-   ```
-   Becomes:
-   ```text
-     entry's section, propose the lessons, and commit as the next `L0` round; its PR opens as
-     **Branches** says.
-   ```
-5. **`SKILL.md:256-257`** (Review step 2). Waits for O4. There is one range per case, and `<base>` keeps its one sense, the left side of `git diff`.
-   - Without it, after `L1.5` is merged forward, `review L2` (from the parent of L2's oldest round) reads `L1.5` a second time, and a local branch that GitHub has moved gives a stale range.
-   - The range of the rounds gathered since `Reviewed to` (case c) can still span a merge forward. That stays a `Later` line (below).
-
-   Now:
-   ```text
-   2. **The range** is `git diff <base> <end>`: for `L<n>`, from the parent of the step's oldest
-      round to its newest, both found by the subject search of **Rounds**; for a skeleton, that one
-   ```
-   Becomes:
-   ```text
-   2. **The range** is `git diff <base> <end>`: for `L<n>` on a branch of its own, after a
-      `git fetch`, `git diff origin/<its target>...<its newest round>` (**Branches**); for one with
-      none (a learn step, the `L1` a micro became), from the parent of the step's oldest round to
-      its newest, both found by the subject search of **Rounds**; for a skeleton, that one
-   ```
-6. **`SKILL.md:313`** (Review step 5), written for Q1 (b). Waits for O7. Without it, the PR the owner reads carries no findings.
-   Now:
-   ```text
-      question); each declined finding with its end.
-   ```
-   Becomes:
-   ```text
-      question); each declined finding with its end. On a step's open PR, the report also goes
-      into its body's Review section, `gh pr edit <n> --body-file <file>`.
-   ```
-   Under Q1 (a), the second sentence reads "…the report is also its comment, `gh pr comment <n> --body-file <file>`.", and row 8 says "its first comments" in place of "in its body".
-7. **`SKILL.md:323`** (Rounds). Waits for O4. Without it, two branches cut from one point each take the same next id, `L0`'s included, as each sees only its own history.
-   Now:
-   ```text
-     finds `L2.1` and `L1+L2`, not `L21`.
-   ```
-   Becomes:
-   ```text
-     finds `L2.1` and `L1+L2`, not `L21`. A new round's id, an `L0` one too, follows the highest
-     it finds after a `git fetch` with `--branches --remotes ^<Base>` in place of `<Base>..HEAD`.
-   ```
-8. **A new section after `SKILL.md:324`**, before **Lessons**. Written for A2 (b), A1 (a), A4 (a) and O5 (b); waits for O1–O4.
-   - Without it, none of the goal exists. Each part, removed, loses one thing:
-     - the intro: which branch holds what, the fetch, the switch rule and every merge's subject;
-     - the step's branch: which branch, and so which diff, the owner reads;
-     - the move's start: `lab.md` and code from the branch below, without which the step works on a stale copy;
-     - the PR: when it opens and how it merges;
-     - the fix: where it lands, and where a closed step's Notes go;
-     - the drop: the owner's "l2 I don't like, or want delete";
-     - the lab's PR: the step PRs in their order.
-   - Under O5 (a), the intro's last sentence and every `-m`/`--subject` go.
-
-   ```text
-   ## Branches
-
-   A macro's lab branch holds its `L0` rounds, its learn steps' and the `L1` a micro became, and
-   lands on `main` by one squash; each other step is a branch and a PR into it, never rebased. You
-   read GitHub's side from `origin/<branch>` after a `git fetch`, and `git switch` to the branch a
-   round lands on only while no agent works in the tree. Each merge is a round of the step whose PR
-   it lands, else of the step whose branch takes it: `:wrench: chore(<slug>): L<n>.<r> Merge <what>`.
-
-   - **A step's branch** `<type>/<slug>-L<n>` is cut when `step` opens it, from `origin/` of the
-     newest step's branch whose PR is open, else of the lab's branch: that branch is its target,
-     until GitHub moves its PR onto the lab's branch.
-   - **At each move's start**, each open step whose target holds a commit it lacks merges it,
-     `git merge -m "<subject>" origin/<target>`, the lowest step first; a conflict you resolve there,
-     both sides kept in `lab.md`, and one in code you show the owner before the merge commit.
-   - **Its PR** opens on the owner's word after the review of its first round built, as a draft into
-     its target, the reports of its reviews so far in its body (Review step 5); from then each round
-     and merge on its branch is pushed. After the close, `gh pr ready <n>`, and on the owner's word
-     it merges as `squash-merge-with-the-description` says, with `--subject "<subject>"`.
-   - **A fix lands where its decision was made:** a round of that step, on its branch while its PR
-     is open, else on a branch `<type>/<slug>-L<n>.<r>` cut from `origin/` of the lab's branch,
-     named by its first round, with a PR of its own. A closed step's section takes the fix's Notes
-     and redrawn rows under its Output until the fix's close; its Map row stays `done`.
-   - **A step the owner drops** has its PR closed unmerged on his word, its branch kept, its Map row
-     `dropped`, and so has each step stacked on it; its rework opens as a new step.
-   - **The lab's PR**: its How to read starts with the step PRs in their order, each linked.
-   ```
-9. **`sdd.md:35`** (Micro or macro table). Waits for O2. Without it, the table hides the biggest difference between the two.
-   Becomes: line 35, then a new row:
-   ```text
-   | Branches and PRs | one branch from `main`, one PR | the lab's branch from `main`; a branch and a draft PR per build step into it, stacked on the open step below, merged by a merge commit; then one PR to `main`, squashed |
-   ```
-10. **`sdd.md:64`** (Why each part). Waits for O2. Without it, a person sees the stack but not what it prevents.
-    Becomes: line 64, then a new row:
-    ```text
-    | A build step a branch and a PR into the lab's branch, stacked on the open step below and merged by a merge commit; a fix made in the step that made its decision and merged forward, never rebased | a step read apart from the steps around it; a fix read once, where its decision is; a branch you have read rewritten | the lab-team-harness lab's L2, on a sandbox repository: each stacked PR showed only its own step, a fix merged forward by a plain push, the PR above moved to the lab's branch when the one below merged, and the squash to `main` kept what a later step deleted; a squash into the lab's branch, run locally, showed the step again in the next PR and conflicted |
-    ```
-11. **`sdd.md:107-108`** (Roadmap and history).
-    Now:
-    ```text
-    squash commit on `main`, whose body is the PR description. The rounds stay in the merged PR's
-    commit list. A finished ticket's folder is removed from `docs/tickets/` and stays in `git log`,
-    ```
-    Becomes:
-    ```text
-    squash commit on `main`, whose body is the PR description. The rounds stay in the commit lists of
-    the merged PRs, a macro's step PRs and its PR to `main`. A finished ticket's folder is removed
-    from `docs/tickets/` and stays in `git log`,
-    ```
-12. **`sdd.md:112-123`** (the graph and the line under it). Waits for O1 and O2. Without it, the page says "the repository allows no merge commit".
-    Now: the gitGraph of `feat/shared-files` (`L2.4`, `L2.6 (REVIEW)`, `L2.7 (OWNER)`), then:
-    ```text
-    Branches are cut from `main` and deleted on merge; the repository allows no merge commit.
-    ```
-    Becomes:
-    ````text
-    ```mermaid
-    gitGraph
-      commit id: "reply-run (squash)"
-      branch feat/shared-files
-      commit id: "L0.1"
-      branch feat/shared-files-L1
-      commit id: "L1.1"
-      commit id: "L1.2 (REVIEW)"
-      branch feat/shared-files-L2
-      commit id: "L2.1"
-      checkout feat/shared-files-L1
-      commit id: "L1.3 (OWNER)"
-      checkout feat/shared-files-L2
-      merge feat/shared-files-L1 id: "merge forward"
-      checkout feat/shared-files
-      merge feat/shared-files-L1 id: "PR L1"
-      merge feat/shared-files-L2 id: "PR L2"
-      checkout main
-      commit id: "shared-files (squash)"
-    ```
-
-    A lab's branch is cut from `main`, a build step's from the step below while that one's PR is
-    open, else from the lab's branch, and each is deleted on merge. A step lands by a merge commit,
-    which leaves the steps above it whole; `main` takes only a squash, held by a ruleset. A fix lands
-    in the step that made its decision and is merged forward, never rebased, so no branch you have
-    read is rewritten.
-    ````
-
-There is no row in `.claude/agents/` or in the template. The `implementer` builds on whichever branch you switched to, and already may not push, check out or call `gh` (`implementer.md:59`). The template names no branch (A7).
-
-**The commit.** The step lands as one commit, with no skeleton, as it adds no unit. The text of O3, O4, O5 (a) and O7, whichever the owner accepts, goes into the same commit. O1, then O2, run as commands before the next product lab's first step PR merges. The commit body's reading order: `SKILL.md`, `sdd.md`, then the rules, `CLAUDE.md` and the template, as accepted.
-
-**Later.** These are lines for `lab.md`, which the main session writes.
-
-- **New, from this draft:**
-  - The range of rounds gathered since `Reviewed to`, or a bodies range, that spans a merge forward also holds the lower step's fix (beside row 5). Item: Review step 2.
-  - Push every branch a move changed in one `git push origin <branch>…`, as the pre-push hook runs `make test` once per push (probe). Item: Branches.
-  - Parallel independent steps, each in its own worktree (goal 6). Item: Branches.
-  - The owner's review comments on a step's PR are read by no move. Item: rail 1.
-- **The three earlier lines, settled:**
-  - "The squash recipe's check as a script": dropped. With merge commits into the lab's branch, the recipe never runs. Nothing is lost while O2 holds; if O2 is refused, the recipe and this line return together.
-  - "Whether GitHub's 'changes since your last review' reads well over forward merges": kept. Only the owner's first review of a real stacked PR shows it, and no row depends on it.
-  - "The 65,536-character limit of a PR body": dropped. The largest PR body in the repository is 23,636 characters (`gh pr list --state all --limit 300 --json body`, max length), and a step's body holds one step's reports. What is lost: nothing checks a body's length. A body over the limit is assumed to be refused by GitHub at that edit, which was not run.
-
-**Visible check:**
-
-- This step: `make check` exits 0.
-- The goal, on the next product lab:
-  ```sh
-  git fetch
-  gh pr list --state all --limit 100 --json number,headRefName,baseRefName,state \
-    --jq '.[] | select(.headRefName | startswith("<type>/<slug>-L")) | [.number,.headRefName,.baseRefName,.state] | @tsv'
-  git log --first-parent --merges --format='%s' origin/<type>/<slug>
-  gh api repos/{owner}/{repo}/rulesets --jq '.[].name'
-  ```
-- Expected:
-  - Two step PRs. While both are open, the upper one's base is the lower one's branch; then both read `MERGED`, with base `<type>/<slug>`.
-  - Two merge subjects `:wrench: chore(<slug>): L<n>.<r> Merge …`.
-  - One ruleset, `main-squash-only`.
-
-**Open for the owner.** Nothing here is assumed accepted; the step is built only after these answers.
-
-1. **A2 (`against intent`): where a step's branch is cut, and what its PR targets.**
-   - My earlier "Departs from: none" was wrong. These lines pull against each other:
-     - The Intent says each step is "opened as its own branch and PR into the lab branch" (`lab.md:17-18`).
-     - The owner's request says "a dependent step from the previous step's branch), and its PR targets the lab branch" (`research/request.md`, goal 2).
-     - For stacking: Knowledge's "[D] Where the owner answers once" says "a dependent step starts from the unreviewed step below it" (`lab.md:430-433`), the Map's L5 row says "two stacked step PRs", and L2's Output shows the stack working.
-   - Options:
-     - (a) Always from `origin/` of the lab's branch, with the PR into it. The next step waits for the lower step's merge, or is built without its code.
-     - (b) Stacked: cut from the newest open step's branch, with its PR into that branch, which GitHub moves onto the lab's branch at the merge.
-     - (c) The request read literally: cut from the previous step's branch, with the PR into the lab's branch. Its diff then shows the lower step's code again (`research/github.md` Q3).
-   - Recommended: (b), the only one where a step both builds on the unreviewed step below and shows only its own diff.
-   - Under (a):
-     - Row 8's first bullet becomes "…cut … from `origin/` of the lab's branch, its target", and its drop bullet loses "and so has each step stacked on it".
-     - Rows 9, 10 and 12 lose "stacked".
-     - The Examples "Two stacked steps" and "A close, a merge, a retarget" change, and "A step the owner drops" closes L2 alone.
-     - The visible check expects both PRs based on the lab's branch.
-2. **A1 (`open`): a step's branch name.**
-   - Options:
-     - (a) `<type>/<slug>-L<n>`.
-     - (b) `<type>/<slug>/L<n>`: git refuses it next to `<type>/<slug>` (probe).
-     - (c) `<type>/<slug>-L<n>-<topic>`: readable in `git branch`, but longer, and the PR title already names the topic.
-   - Recommended: (a).
-   - Under (c), row 2's pattern `-L<n>…` still matches; only row 8's name changes.
-3. **A4 (`open`): a fix to a step already merged.**
-   - Options:
-     - (a) A branch `<type>/<slug>-L<n>.<r>` cut from the lab's branch, with its own PR.
-     - (b) Revert the step's merge: every open step loses what it builds on, and the step is reviewed again whole.
-     - (c) Restore the step's branch: it shows the whole step again and conflicts (`research/github.disprove.md`, Q4).
-   - Recommended: (a). Under (b), row 8's fix bullet becomes "else revert its merge, and the step lands again whole".
-4. **Q1 (`open`): where a review's report goes on a step's PR.**
-   - Options:
-     - (a) A comment per review, by `gh pr comment`: no template change.
-     - (b) The PR body's Review section, by `gh pr edit`. This is what the owner's goal 2 asks ("Its description is a full review report"), and it needs O7, outside the scope.
-   - Either way the repository is public, so the report is public.
-   - Recommended: (b). Rows 6 and 8 are written for it; under (a) they read as row 6 says.
-5. **O1: the ruleset on `main`, set first.**
-   - Knowledge already holds the owner's `[D]` (2026-12-17, "C") to set it on `app-template` when L5 opens, and his `[D]` ("ok do it") that L5 shows the exact rule and asks. When he answers, the older `[D]` "No ruleset is run or set" is struck.
-   - Now: no ruleset.
-   - Proposed: `gh api -X POST repos/{owner}/{repo}/rulesets --input main-squash-only.json`, with this file:
-     ```json
-     {"name":"main-squash-only","target":"branch","enforcement":"active",
-      "conditions":{"ref_name":{"include":["~DEFAULT_BRANCH"],"exclude":[]}},
-      "rules":[{"type":"pull_request","parameters":{"required_approving_review_count":0,
-       "dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,
-       "require_last_push_approval":false,"required_review_thread_resolution":false,
-       "allowed_merge_methods":["squash"]}}]}
-     ```
-   - Cost:
-     - A PR into `main` merges only by squash.
-     - Per GitHub's docs as the researchers read them (not run), the rule also refuses a direct push to `main`. `.claude/CLAUDE.md` already asks that.
-     - Whether it binds the owner as admin is not shown.
-     - Reversible by `DELETE …/rulesets/<id>`.
-   - Rows that wait: 8 and 12.
-6. **O2: merge commits allowed, after O1.**
-   - Now: `allow_merge_commit:false`.
-   - Proposed: `gh api -X PATCH repos/{owner}/{repo} -F allow_merge_commit=true`.
-   - Cost:
-     - GitHub's merge button then offers a merge commit first (L2's Output), and only O1 refuses one on `main`.
-     - Knowledge's `[D]` "C" records that a merge commit GitHub makes carries the account's name and address as its author, which twice stopped a public sandbox. On `main`, all 66 first-parent commits already carry an author address that is not a noreply one (one distinct address; 65 of them committed by GitHub as PR squashes; counted, not printed), and the repository is public. So the step merges would add the same address to a history that already shows it.
-     - Reversible.
-   - Rows that wait: 3, 8, 9, 10 and 12.
-7. **O3: `squash-merge-with-the-description`** (`.claude/rules/workflow/pull-requests.md:3-15`).
-   - Now: its Requirement opens "a squash, by `gh pr merge <n> --squash --body-file <file>`, …", and it has no Applicability.
-   - Proposed: after line 10, add
-     ```text
-     - **Applicability:** a PR into a branch other than the trunk (a step of a planned change into
-       that change's branch) merges by a merge commit, `gh pr merge <n> --merge`, which the
-       repository then also allows; that branch reaches the trunk by the squash above.
-     ```
-     and append to its Purpose: "A squash of a step into its change's branch would show the step again in the PR above it and bring back what a later step deleted."
-   - Cost: the file grows from 54 to 59 lines, within its 120.
-   - Rows that wait: 3 and 8.
-8. **O4: `.claude/CLAUDE.md:104-106`.**
-   - Now:
-     ```text
-     - **`main` is the trunk and changes only by a merged PR** of one branch `<type>/<slug>` cut from
-       it, every commit made on that branch. `chore/monorepo-setup` is a kept branch, outside every
-       cleanup.
-     ```
-   - Proposed:
-     ```text
-     - **`main` is the trunk and changes only by a merged PR** of one branch `<type>/<slug>` cut from
-       it, every commit made on that branch or on one merged into it by a PR. `chore/monorepo-setup`
-       is a kept branch, outside every cleanup.
-     ```
-   - Cost: none in lines. The file stays at 120, its limit, and the widest new line is 95 characters.
-   - Rows that wait: 1, 2, 5, 7 and 8. Every step-branch row breaks the line as it stands.
-9. **O5: the messages of merge commits.**
-   - Options:
-     - **(a) An exception in each rule's Applicability.** Add `- **Applicability:** a merge commit on a branch that reaches the trunk by a squash keeps the message git or the forge writes.` to `commit-format`, `subject-line`, `scope-of-the-subject`, `gitmoji-and-type`, `round-id-opens-the-subject` and `refs-paragraph`, which takes `commits.md` from 57 to 63 lines.
-       - `.claude/CLAUDE.md:107-110` stays as it is. Rewrapped to name the exception, it takes 5 lines (measured), and the file is at its 120 limit. The rules ask for "the message template the project's instructions name", so their Applicability decides which commits that line's template binds.
-       - Cost: a fact line that reads wider than it binds.
-     - **(b) Every merge gets a round's subject**, as this lab's two merges already did. This is in scope: row 8's intro sentence, plus `-m` and `--subject` in its commands, with no rule change.
-       - Cost: every merge counts as a round, toward rail 3's cap too (my reading of git's history simplification, not run).
-       - `:wrench: chore` names configuration in the pairs list.
-   - Recommended: (b), with two agreeing neighbours and no rule edit.
-   - Stands alone.
-10. **O6: the Claude review on draft PRs** (`.github/workflows/claude-code-review.yml:13-14`).
-    - Now: `claude-review:` has no `if`, so every push to every open step PR runs a review.
-    - Proposed: add the line `    if: ${{ !github.event.pull_request.draft }}` under `claude-review:`.
-    - Cost: a step gets one Claude review, at `gh pr ready`.
-    - Recommended. Reversible. Stands alone.
-11. **O7: a Review section on a step's PR** (`.github/PULL_REQUEST_TEMPLATE.md:30-31`), with Q1 (b).
-    - Now: line 30 `  │  UI diffs, scratch context — useful for review, noise in git history.    │`, then the closing `  └…┘`.
-    - Proposed: insert between them
-      ```text
-        │                                                                          │
-        │  ── A step's PR (into its lab's branch) ──                               │
-        │  Add `## Review` after Decisions: each review's report, newest first:    │
-        │  its REVIEW commit, the findings fixed, those declined with their ends,  │
-        │  and each [D:ai]. A PR into main has no Review section.                  │
-      ```
-    - Cost: the template grows by 5 lines inside its comment block, which the squash leaves out. The body is rewritten on each review, and it is public.
-    - Rows that wait: 6 and 8.
-
-**The owner's answers, 2026-12-18** (his words quoted; the step is built on them):
-
-- [D] Item 1 (A2): (b), stacked. "OK"
-- [D] Item 2 (A1): (a), `<type>/<slug>-L<n>`. "OK"
-- [D] Item 3 (A4): (a), an own branch from the lab's branch. "OK"
-- [D] Item 4 (Q1): (b), the PR body's Review section. "yes"
-- [D] Items 5 and 6 (O1, O2): the ruleset on `main`, then merge commits allowed. "yes", "yes"
-- [D] Item 7 (O3): the Applicability as written. "OK"
-- [D] Item 8 (O4): the `CLAUDE.md` line as written. "OK"
-- [D] Item 9 (O5): (b), a round's subject. "yes". On the gitmoji pair of a merge: "same as we
-  have on squash"; [N:ai] read as: a step PR's merge takes the PR's title, a merge forward keeps
-  `:wrench: chore`. [D] "ok" to that reading.
-- [D] Item 11 (O7): the template lines as written. "OK"
-- [D] Item 10 (O6): the Claude review skips a draft PR. "run review when we done with step and
-  move it from draft"
-- [D] At the lab's PR, once it is ready, an ultra review: "maybe lets try same but with
-  ultraUltrareview when we merge all steps into base and move base from draft to ready". [N:ai]
-  The agent cannot start `/code-review ultra <n>`; the owner types it, and it is billed, so the
-  skill reminds him and names that.
-- [D] L6: the business stage and Fit stay as built; L7 is dropped from this lab. "ok"
-- [D] L5 is built in this branch, the repository's settings with it, before the PR. "OK"
-- [N:ai] Set 2026-12-18 by `gh api`: the ruleset `main-squash-only` (id 29890477, `active`),
-  then `allow_merge_commit:true`; the reply showed `allow_squash_merge:true` and
-  `delete_branch_on_merge:true` unchanged. Not run: that the ruleset refuses a merge commit or
-  a direct push to `main`.
-- [D] L6: one `shaper` for Fit. "Ok, single". The other three `[D:ai]` of L6 are open, the
-  roadmap lines done in L0.17.
-- [D] A `fable` agent is an option where it pays over `opus`; each such spawn is asked first,
-  with its effort and the reason.
-
-Unverified:
-
-- **The ruleset.** Whether O1's ruleset is honoured on `app-template`, whether it binds the owner as admin, and whether it refuses a direct push to `main`. All three come from GitHub's docs as the researchers read them; nothing ran.
-- **Drafts and O6.** That GitHub refuses to merge a draft PR was not run; the skill does not rely on it. That `github.event.pull_request.draft` is the field O6's `if` needs was not run either.
-- **Merges and the round cap.** That a merge forward is counted by rail 3's round cap (`git log -- . ':!docs/tickets'`) is my reading of git's history simplification, not run.
-- **The retargeted PR's conflict.** That GitHub shows it as local git does is assumed from L2, where the two agreed.
-- **The PR body limit.** That GitHub refuses a body over 65,536 characters rather than cutting it was not run.
-- **The Mermaid graph.** Whether it renders with branch names that hold `/` and `-` was not seen.
-- **The agents.** Whether they read the new lines as meant: no replay, on the owner's standing word.
-
 ### Output
 
-<Proposed at the step's close.>
+A macro's build step is a branch `<type>/<slug>-L<n>` and a draft PR, cut from the newest
+unmerged step's branch on `origin`, else from the lab's branch, and merged into its target by a
+merge commit whose subject is the PR's title; the lab's branch reaches `main` by one squash. A
+fix lands in the step that made its decision and is merged forward, never rebased; a fix to a
+merged step gets a branch `<type>/<slug>-L<n>.<r>` and a PR of its own. Only a merge forward is
+a round, `:wrench: chore(<slug>): L<n>.<r> Merge <what>`. A review's report goes into the step
+PR's Review section; the Claude review on GitHub skips a draft; the lab's PR opens as a draft
+and, once ready, the owner is reminded of `/code-review ultra <n>`, his to type, billed in
+usage credits. The skill's section **Branches** holds it. Rounds L5.4–L5.7; the Shape, its
+Examples, the owner's eleven answers and the probes are in rounds L5.1–L5.3.
+
+Set on the repository by `gh api`, 2026-12-18: the ruleset `main-squash-only` (id 29890477,
+`active`), then `allow_merge_commit:true`.
+
+Its review (Intent, Hunt, Rules over `a395610bdd..L5.4`) gave 22 findings; Hunt showed six by
+real git in a temp repository (a reverted merge forward that deleted the lower step's fix, a
+doubled Map row, a deleted branch still on `origin/` without `--prune`, a stale lab branch
+refused at push, a switch that carried an uncommitted edit, an empty range for a merged step).
+L5.5 fixed them, L5.6 one clause after it, L5.7 two rule lines on the owner's "ok".
+
+Not shown: the goal's visible check, two stacked step PRs of the next product feature; that
+the ruleset refuses a merge commit or a direct push to `main`; that
+`github.event.pull_request.draft` is the field the workflow's `if` needs; that agents read
+**Branches** as meant (no replay, on the owner's standing word).
+
 
 ## L6 — `init` runs three stages, and the owner answers once
 
@@ -1100,6 +640,16 @@ Open for the owner, none of which the build waited for:
   older one's subject strikes the older, which stays readable, "чтобы напомнить", if the work
   comes round to it again.
 
+- [D] (the owner, 2026-12-18) A build step is a stacked branch and a draft PR, merged by a merge
+  commit titled as its PR; `main` takes only a squash, held by a ruleset; a fix to a merged step
+  is a branch of its own from the lab's branch. His answers, quoted, are in round L5.3.
+- [D] (the owner, 2026-12-18: "Ok, single") One `shaper` draws Fit; picked again on real tasks.
+- [D] (the owner, 2026-12-18) An agent on `opus xhigh` or `fable` is asked first, with its effort
+  and why it pays over the notch below: "for xhigh and more ask and argue why". A review over a
+  subtle range runs at `opus high`.
+- [D] (the owner, 2026-12-18) The built-in `code-review` is a fifth pass of the lab's review, run
+  by an agent with a model and an effort; an ultra review is the owner's to type at the lab's PR.
+
 ## Later
 
 - Fold `implement` into `run`, two moves that now build a step the same way — .claude/skills/lab/SKILL.md, Moves — in L6 (the owner, 2026-12-17: "ok")
@@ -1128,14 +678,27 @@ Open for the owner, none of which the build waited for:
   open (the review of the whole branch)
 - The word "stub" in `one-change-per-commit` ("each new body a stub") also names a test double
   in the test rules (`rules-agree-where-they-meet`); proposed: "a placeholder that dies when
-  run" — .claude/rules/workflow/commit-scope.md:9 — the owner's word (a rule's edit)
+  run" — .claude/rules/workflow/commit-scope.md:9 — done in round L0.17 (the owner, 2026-12-18: "ok")
 - No gitmoji pair fits a merge commit; L0.3 and L0.6 used `:wrench: chore` — .claude/CLAUDE.md,
-  the pairs — the owner's word, with L5's question on merge subjects
+  the pairs — done in round L5.5: `:wrench:` also names a merge forward (the owner, 2026-12-18: "ok")
 - L7 (the main session on `fable`, each run a workflow agent) is not opened: L3–L6 were never
   run on a product feature, so no gap is shown. The session of this lab itself ran on `fable`,
   against `agent-model-fits-the-task`'s "the main session … on `opus`"; the owner picks the
-  session's model — the Map's L7 row — the owner's word: drop it, or keep it for after a real lab
+  session's model — the Map's L7 row — dropped (the owner, 2026-12-18: "ok"); a ticket of its own after a real lab, if a gap shows
 - One `shaper` draws Fit at `init` (L6.7, the owner's word of 2026-12-18: "leave it. We will
   check performance of it and pick then on real tasks"). At the first real `init`, count the
   units the Design review finds missing from Fit on a layer the `shaper` did not draw; one such
   unit brings the second `shaper` back (`.claude/skills/lab/SKILL.md`, Moves › `init`, stage 2).
+- Count, on the first step with code, what the Outside pass (`code-review` by an agent) finds:
+  its findings, those new and real, those refuted by the lines they cite; with none new and real
+  the pass goes (`.claude/skills/lab/SKILL.md`, Review step 3). Also not seen: which model the
+  skill itself runs on, and whether it spawns agents at `medium` or `high`.
+- `github.event.pull_request.draft` as the field of the review workflow's `if` was not run —
+  `.github/workflows/claude-code-review.yml:15` — the first draft step PR shows it: no Claude
+  review until `gh pr ready`.
+- That the ruleset `main-squash-only` refuses a merge commit and a direct push to `main`, and
+  binds the owner as admin, was not run — the first PR into `main` shows the offered methods.
+- L0.19's message holds only `Refs:`, against `commit-format`; shown for review, it stays, and
+  this line is its correction: it added the Later line on Fit's one `shaper`.
+- L5.4's message says GitHub moves a stacked PR onto the lab's branch at the lower one's merge
+  without naming what showed it: L2's Output, on the sandbox, with `delete_branch_on_merge:true`.
