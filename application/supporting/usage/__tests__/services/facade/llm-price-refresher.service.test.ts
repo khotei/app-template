@@ -1,5 +1,4 @@
 import { assert, describe, it } from '@effect/vitest'
-import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, DateTime, Effect, Exit, Layer, Number as Num, Ref, Result } from 'effect'
 
 import type { LlmPriceColumns } from '@app-template/kernel/data'
@@ -67,8 +66,8 @@ describe('LlmPriceRefresher.refresh', () => {
 
       const refreshed = yield* service.refresh()
 
-      assertEquals(refreshed.created, [])
-      assertEquals(refreshed.updated, [
+      assert.deepStrictEqual(refreshed.created, [])
+      assert.deepStrictEqual(refreshed.updated, [
         new LlmPrice({
           ...haiku,
           id: haikuId,
