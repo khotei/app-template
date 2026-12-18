@@ -3,7 +3,7 @@
   │  HOW TO USE THIS TEMPLATE — everything in THIS comment is review-only and │
   │  is LEFT OUT of the squash body (gh pr merge --body-file).               │
   ├──────────────────────────────────────────────────────────────────────────┤
-  │  This repo squash-merges with "Pull request title and description", so:  │
+  │  A PR into main squashes with "Pull request title and description", so:  │
   │    • PR TITLE       -> commit SUBJECT                                     │
   │    • PR DESCRIPTION -> commit BODY  (minus this comment)                 │
   │                                                                          │
@@ -28,6 +28,11 @@
   │                                                                          │
   │  ── Screenshots / notes for reviewers ──                                 │
   │  UI diffs, scratch context — useful for review, noise in git history.    │
+  │                                                                          │
+  │  ── A step's PR (into its lab's branch) ──                               │
+  │  Add `## Review` after Decisions: each review's report, newest first:    │
+  │  its REVIEW commit, the findings fixed, those declined with their ends,  │
+  │  and each [D:ai]. A PR into main has no Review section.                  │
   └──────────────────────────────────────────────────────────────────────────┘
 -->
 

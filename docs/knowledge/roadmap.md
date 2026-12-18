@@ -22,9 +22,10 @@ graph LR
   PR --> R2["roadmap row and entry<br/>deleted"]
 ```
 
-- **One ticket = one branch `<type>/<slug>` cut from `main` = one squash-merged PR.**
-- **`main` is the only long-lived branch:** the steps of a merged ticket stay in its PR's commit
-  list and its `lab.md`; see [lab.md › Roadmap and history](./lab.md#roadmap-and-history).
+- **One ticket = one branch `<type>/<slug>` cut from `main` = one PR to `main`, squashed;** a
+  macro's build steps are PRs into that branch, each merged by a merge commit.
+- **`main` is the only long-lived branch:** the steps of a merged ticket stay in its PRs' commit
+  lists and its `lab.md`; see [lab.md › Roadmap and history](./lab.md#roadmap-and-history).
 - **Order below is the default, dependencies are the law.** A ticket may start when no ticket in
   its `Depends on` is left in the table, as a done ticket's row is deleted. Two independent
   tickets may run in parallel on separate branches.

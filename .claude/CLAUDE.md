@@ -102,8 +102,8 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   such a change without it, read that file and follow it as if `/lab <request>` had been typed.
   A typo, a version bump, a doc fix and a task in an agent's brief are no change of substance.
 - **`main` is the trunk and changes only by a merged PR** of one branch `<type>/<slug>` cut from
-  it, every commit made on that branch. `chore/monorepo-setup` is a kept branch, outside every
-  cleanup.
+  it, every commit made on that branch or on one merged into it by a PR. `chore/monorepo-setup`
+  is a kept branch, outside every cleanup.
 - A commit's message is `<gitmoji> <type>(<scope>): <Subject>`, the subject at most 50 characters
   past the prefix, the round id and the source; a body wrapped at 72, its `Decision:` paragraphs,
   then `Refs: docs/tickets/<ticket folder>/`. A lab's subject opens with its round id, as the lab

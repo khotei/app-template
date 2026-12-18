@@ -8,10 +8,14 @@
   - A PR that pulls a vendored repository by `git subtree --squash` carries that pull's
     `git-subtree-dir:` and `git-subtree-split:` lines in its description, each at a line's start
     and outside the `<!-- … -->` block, for one prefix per PR.
+- **Applicability:** a PR into a branch other than the trunk (a step of a planned change into
+  that change's branch) merges by a merge commit, `gh pr merge <n> --merge`, which the
+  repository then also allows; that branch reaches the trunk by the squash above.
 - **Purpose:** each PR becomes one commit on `main`, its subject the PR title and its body the PR
   description, which is the permanent history; GitHub keeps HTML comments in that body. The squash
   drops a subtree pull's own commit, and the next pull reads the newest commit on `main` that
-  names its prefix, the last split line in it winning.
+  names its prefix, the last split line in it winning. A squash of a step into its change's branch
+  would show the step again in the PR above it and bring back what a later step deleted.
 - **Tier:** strict.
 
 ### pr-title
