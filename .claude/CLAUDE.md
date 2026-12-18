@@ -49,9 +49,9 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   beyond them is a rule held by review; a Biome override holds only what its globs name, so a moved
   file or a new kind of folder can leave it unseen.
 - `make review-rules PATHS=<files>` lists the rules that load on those files, which need not exist
-  yet; `BASE=<ref>` lists those that bind the diff from it. `git ls-files ':(glob)<pattern>'`
-  lists the files a `paths:` pattern with a slash matches, as the loader does; one with no slash
-  the loader matches at any depth, git's glob and `make review-rules` at the root alone.
+  yet; `BASE=<ref>` lists those that bind the diff from it. `git ls-files ':(glob)<pattern>'`,
+  a leading `/` dropped, lists the files a `paths:` pattern with a slash matches, as the loader
+  does; one with no slash the loader matches at any depth, git and `make review-rules` at the root.
 
 ## Code
 
