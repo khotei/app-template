@@ -339,7 +339,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L2 | The catalogue's where (6) · visible: `llm-price.repository.e2e.ts` reads by a list and leaves out a stored model not in it | minimal | build | todo |
 | L3 | `one-source-per-fact` 4, `setting-read-by-who-knows-it` 1 with its layer's name, the total tables 3 · visible: the comparing tests, `make check`, `make app-start MODE=local` | minimal | build | todo |
 | L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6 · visible: a git output of one line refused, red before | minimal | build | todo |
-| L5 | The strict test rows: `test-checks-a-requirement` 3, `assertion-sees-what-it-claims` 12 · visible: the cases | minimal | build | todo |
+| L5 | The strict test rows: `test-checks-a-requirement` 3, `assertion-sees-what-it-claims` 12 · visible: the cases | minimal | build | in progress |
 | L6 | The two lint scripts (2) and the anchored `paths:` of two rule files · visible: a probe, an anchored filter matches the root's file and not a nested one | minimal | build | todo |
 | L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (13), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | todo |
 | L8 | Form, `packages/testing` and `packages/aws` (about 76 places), `recordLogs`' named fields first · visible: `make check`, no case's name changed | right | build | todo |
@@ -361,6 +361,440 @@ chat; `messages_text_check` as `btrim(text) <> ''`; eight `LlmUsage` fields with
 model's schema (documents, whitespace, length, `model`) were built at L1.3, reviewed, and removed
 at L1.6 on the owner's word; `invariant-held-by-the-database` now asks a `check` of a business
 rule over a value alone. Visible: `make check`, 480 unit and 127 e2e tests passed at L1.7.
+
+## L5 — The strict test rows: limits at both edges, failures compared whole
+
+### Shape
+
+**Examples:**
+
+- `test-checks-a-requirement`
+  - Given a user's limit of one dollar. When their spend is 999,999,999 nanousd. Then a new call
+    passes. At 1,000,000,000 it fails with `LlmUsageLimitReachedError`. Seam:
+    `application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts`.
+  - Given the provider refuses a call with a `retryAfter` of 30 s. When `LlmCall.retry` runs it.
+    Then the call is asked again at 30,000 ms and answered. At 30,001 ms it is not asked again.
+    Seam: `kernel/llm/__tests__/llm-call.test.ts`.
+  - Given 1000 keys, and then 1001. When `S3Bucket.deleteMany` runs. Then 1000 keys go in one
+    `DeleteObjects`, and 1001 go in two, the last key alone. Seam: Q1 below (recommended: a new
+    `packages/aws/s3/__tests__/s3.client.test.ts`).
+- `assertion-sees-what-it-claims`
+  - Given floci runs another image than the one the tree's Alchemy pins. When `remove-worktree
+    --dir a --yes` runs. Then it fails with a `FlociImageMismatchError` whose `dir`, `image` and
+    `running` are the tree, the pinned image and the running one, and nothing is reset. Seam:
+    `scripts/__tests__/worktree/remove-worktree.command.test.ts`.
+  - Given `GLOBAL_BUDGET_PER_DAY_ENABLED=true` and no dollars. When the budget's layer builds.
+    Then it fails with a `Config.ConfigError` whose issues sit at the paths
+    `[['GLOBAL_BUDGET_PER_DAY_ENABLED'], ['GLOBAL_BUDGET_PER_DAY_USD']]`. A toggle of `yes` gives
+    `ENABLED` twice, so the two failures can be told apart. Seam:
+    `llm-usage-global-budget.test.ts`.
+  - Given an ask past the user's limit. When `POST /chats/:chatId/messages` runs. Then the answer
+    is 429, and its body is compared whole: `{ _tag: 'LlmUsageLimitReachedError', renewsAt }`,
+    with `renewsAt` taken from the constant the fixture is built from. Seam:
+    `apps/api/__tests__/chat/chat.handler.test.ts`.
+
+**Already there:**
+
+- First-refused edges that already have a test:
+  - `ensureBelow` at 1,000,000,000 (`llm-usage-totals-policy.test.ts:25-27`);
+  - `ensureBelowBudget` at both edges (`:49-75`);
+  - `retryAfter` at 31 s (`llm-call.test.ts:90-94`).
+- A `Data.TaggedError` compared by its class and a field:
+  `create-worktree.command.test.ts:129-130,208-209`. `Struct.pick` is used at
+  `application/core/chat/__tests__/domain/run/run-policy.test.ts:28`, and `Struct.keys` in a
+  test at `packages/config/__tests__/writer/config-writer.test.ts:48`.
+- A schema failure compared by the path of each issue: `packages/config/__tests__/config-fields.test.ts:29-30,87-95,147-155`
+  (L3.4), through `SchemaIssue.makeFormatterStandardSchemaV1()`, with a local `formatIssue`.
+- A driver's refusal compared by its tag and the constraint name:
+  `application/generic/user/__e2e__/data/user.repository.e2e.ts:112-114,126-128`.
+- A wire body compared whole: `apps/api/__tests__/usage/usage.handler.test.ts:65` (no error),
+  `chat.handler.test.ts:74` (an error, with its `_tag` written as a literal).
+- An AWS double that records calls: `packages/aws/queue/__tests__/message-queue.test.ts:58-64`
+  (`Layer.mock(SQSService, …)`).
+- `deleteMany` already runs on floci with three keys
+  (`packages/aws/s3/__e2e__/s3.client.e2e.ts:124-142`).
+- Already compared whole and not in the list: `ConfirmationRefusedError`
+  (`remove-worktree…test.ts:189`) and `UserNotFoundError`, which have no fields
+  (`scripts/scripts-confirm.ts:12`, `user.model.ts:12`).
+- Each row's `path:line` was read on `refactor/rules-alignment-L3` at `cbc5a164fa` (L3.4). They all
+  hold. L3.4 changed none of this step's files (`git diff 6be09ffcb0 cbc5a164fa --stat`: under
+  `scripts application apps kernel packages/aws docs/knowledge` only `message-queue.ts` changed,
+  and that is source, not a test).
+
+**Decisions:**
+
+1. **No source file changes.** The step adds tests, one test-support export and removes one
+   roadmap line. Two rows below ask the owner to choose between the rule's wording and a detail
+   added to the rule (items 2 and 3).
+2. **The question of `ConfirmationRequiredError` (`remove-worktree…test.ts:174`): is a literal
+   copy written only to fit the rule's wording?**
+   - Today the case checks the class and `changes(...) == []`. It is about where the work stops.
+     `assertion-sees-what-it-claims` (strict) compares such a case's failure whole. The failure's
+     one field is `question`, a sentence the code writes around one computed value, `${a}`
+     (`remove-worktree.command.ts:31-34`).
+   - **A. The rule as written:** `assert.strictEqual(failure.question, \`Remove ${a} and destroy
+     its stage, its dev data with it?\`)`. Cost: the test copies the sentence, so any rewording
+     breaks it although no behaviour changed. Gain: it also catches the warning losing "destroy
+     its stage", which no other case checks.
+   - **B. A detail added to `assertion-sees-what-it-claims`:** in a case about where the work
+     stops, a field that holds text the code writes is compared by the values the code computes
+     into it: `assert.include(failure.question, a)`. Cost: the rule is edited, on the owner's word,
+     and nothing checks the sentence's wording. A failure that holds only a fixed sentence used to
+     tell failures apart (`LlmError`'s `'a blank summary'`, the row below) is still compared whole.
+   - **Recommended: B.** A case about where the work stops should not break when a sentence is
+     reworded. If the warning's wording matters, that is a case about the text a person reads,
+     which the rule already covers, and it should be its own case.
+3. **The wire bodies in `chat.handler.test.ts` (Assumed L5-c, tagged open by the Rules pass).**
+   `effect-test-comparators` reads two ways here. Its clause for a `Schema` class error says to
+   compare the encoded forms, and "never the `_tag` string". Its clause for plain data covers a
+   JSON body read off the wire.
+   - **A. A literal per row, dates from shared constants:** `{ _tag: 'LlmUsageLimitReachedError',
+     renewsAt: limitRenewsAt }`. `limitRenewsAt` and `budgetRenewsAt` are new constants. They are
+     also read by the fixtures at `:45-50` (`DateTime.makeUnsafe(limitRenewsAt)`), which fixes
+     the Rules pass's `fixture-is-a-default-and-its-variants` finding. Gain: the expected value
+     pins the deployed wire shape, so a field renamed in the schema fails the handler's test,
+     which `rule-tested-once-at-its-lowest-unit` makes responsible for that shape. Cost: a detail
+     added to `effect-test-comparators`, "a body read off the wire is plain data, its `_tag`
+     included", on the owner's word.
+   - **B. Each row's error encoded through its own schema:** `wire:
+     Schema.encodeSync(Schema.toCodecJson(LlmUsageLimitReachedError))(limitReached)`, 9 rows.
+     This follows the error clause's text and needs no rule edit. Cost: the expected value changes
+     together with the schema, so a renamed wire field passes this test. Each row also names its
+     class twice. Shown by a run: this encode of the real `LlmUsageLimitReachedError` gives
+     `{"_tag":"LlmUsageLimitReachedError","renewsAt":"2026-12-16T10:00:00.000Z"}`, and of
+     `RunNotRetryableError` gives `{"_tag":"RunNotRetryableError"}` (scratch probe, effect 4.2.1).
+   - **Recommended: A.** A handler's test exists to pin what goes out on the wire. Under B that
+     shape follows the code.
+4. **Where the list's wording does not fit the rule:**
+   - `s3.client.ts:132`, "Places under two rules": the list says the new limit case "reads" the
+     constant `batchSize`. The case states 1000 by value instead. `one-source-per-fact` says "a
+     test's expected value is no copy". A case that read the constant would still pass with the
+     limit off, because 999 or 2000 would split the same way the test computes. Moving the
+     constant (`operations-grouped-by-meaning`, form) stays with L8.
+   - `llm-call.test.ts:90`, the list's "at 30 s, beside 31 s": the first value refused is
+     30,001 ms, not 31 s (Assumed L5-g).
+5. **First of its kind:**
+   - The folder `packages/aws/s3/__tests__/`, only under Q1's option C. Searched `git ls-files
+     packages/aws/s3`: it holds only `__e2e__`, `index.ts` and `s3.client.ts`.
+   - `assert.instanceOf<…>` with a type argument. Searched `git grep -n "instanceOf<" --
+     '*__tests__*' '*__e2e__*'`: none. Without the type argument, tsc refuses a table whose rows
+     hold several classes. Shown on a copy of the classes in a scratch probe: TS2345, `typeof A |
+     typeof B | typeof C` is not assignable to `Constructor<A>`.
+   - `issuePathsOf` in shared test support. Its neighbour is L3.4's local `formatIssue`
+     (`config-fields.test.ts:29-30`), and it sits beside `assertSchemaEquals`
+     (`packages/testing/schema.test-util.ts:15`).
+   - No data-model row.
+6. **Never deferred: none.** No stored data, secret or deployed contract changes.
+7. **Order:** L3 is on the branch through L3.4 (`cbc5a164fa`). L4 edits `worktree.service.ts`
+   after L3, and these rows are found by their text. L8 rewrites the log tuple that the
+   `message-queue.test.ts` row touches.
+8. **`[Q:ai]`:** one, Q1. **`Assumed:`:** nine lines below. L5-h and L5-i are new in this
+   revision and have no tag yet.
+
+**Rows:**
+
+- **`packages/testing/schema.test-util.ts`, a new export, `issuePathsOf`.** Five of this step's
+  test files need it (`test-support-lives-with-its-users`: a helper that two or more files would
+  each repeat goes once into the shared support). It is exported by the wildcard at
+  `packages/testing/index.ts:4`.
+  ```ts
+  /**
+   * A helper: the path of each issue of `error` when it is a `SchemaError`, else `error` itself,
+   * so a failed comparison shows what came instead.
+   */
+  export const issuePathsOf = (error: unknown): unknown =>
+    Schema.isSchemaError(error)
+      ? Arr.map(SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues, ({ path }) => path)
+      : error
+  ```
+  The form is L3.4's (`config-fields.test.ts:87-95`). `SchemaIssue.makeFormatterStandardSchemaV1`
+  is at `repos/effect/packages/effect/src/SchemaIssue.ts:1303`.
+- **`application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts:19-23`.**
+  - The case becomes `'passes a spend a nanousd under the limit'`, with `{ costNanousd:
+    999_999_999 }`. Neighbour: `:49-56`.
+  - The rows at `:25-27` stay: 1,000,000,000 is the first value refused.
+- **`kernel/llm/__tests__/llm-call.test.ts`.**
+  - `:21` becomes `const limitedError = (retryAfter: Duration.Duration) => errorOf(new
+    AiError.RateLimitError({ retryAfter }))`. Its callers afterwards: `Duration.seconds(5)` at
+    `:72`, `Duration.seconds(30)` in the new row, and `Duration.millis(30_001)` at `:92`.
+  - A new row in the table at `:59-76`: `{ name: 'a retryAfter of 30 s, the longest waited, is
+    waited out', replies: [Effect.fail(limitedError(Duration.seconds(30))), finished], sentAt:
+    [0, 30_000] }`. Neighbour: `:71-74`.
+  - The row at `:90-94` becomes `name: 'a retryAfter past 30 s, of 30.001 s, is not asked
+    again', error: limitedError(Duration.millis(30_001))`.
+  - The bound under test: `Duration.isLessThanOrEqualTo(…, Duration.seconds(30))`
+    (`kernel/llm/llm-call.ts:28`).
+- **Q1's option C: `packages/aws/s3/__tests__/s3.client.test.ts`, new, the first unit test of
+  `packages/aws/s3`.** Neighbour: `packages/aws/queue/__tests__/message-queue.test.ts:58-64`.
+  - `const bucket = 'files'`, and `const keys = Arr.makeBy(1001, (index) => \`k${index}\`)`.
+  - `const toObjects = (some: ReadonlyArray<string>) => Arr.map(some, (Key) => ({ Key }))`.
+  - `layerS3Deletes(asked: Ref.Ref<ReadonlyArray<unknown>>)`: `S3Bucket.layer({ bucket })` over
+    `Layer.mock(S3Service, { deleteObjects: ({ Delete }) => Ref.update(asked,
+    Arr.append(Delete)).pipe(Effect.as({ $metadata: {} })) })`. It records each request's `Delete`
+    whole, so the SDK's optional members need no default.
+  - `describe('S3Bucket')`, `describe('deleteMany')`, and an `it.effect.each` with two rows:
+    - `'1000 keys in one request'` expects `[{ Objects: toObjects(Arr.take(keys, 1000)), Quiet:
+      true }]`;
+    - `'1001 keys in two, the last alone'` expects that request, then `{ Objects: [{ Key: 'k1000'
+      }], Quiet: true }`.
+  - Each row is compared by `assert.deepStrictEqual` on the `Ref` as read.
+  - The split under test: `Arr.chunksOf(ObjectDelete.batchSize)` (`s3.client.ts:304-310`).
+  - The Design pass ran this double on the real `s3.client.ts` and `@effect-aws/client-s3` 2.0.0:
+    `tsc -p .` exited 0, and 1001 keys printed `2 [[1000,true,{"Key":"k999"}],[1,true,{"Key":"k1000"}]]`.
+- **`scripts/__tests__/worktree/remove-worktree.command.test.ts`.**
+  - Imports: `Struct` from `effect`; `FlociImageMismatchError`, `WorktreeCurrentError`,
+    `WorktreeDirtyError`, `WorktreeMainError` and `WorktreeNestedError` from
+    `#scripts/worktree/worktree.model`.
+  - A new line in the constants section: `type Refusal = WorktreeMainError | WorktreeDirtyError |
+    FlociImageMismatchError | WorktreeCurrentError | WorktreeNestedError`.
+  - In the table at `:84-115`, each row's `tag` becomes `error: <Class>` and `fields: (a:
+    string) => …`:
+    - main: `{ dir: a }`;
+    - dirty: `{ dir: a }`;
+    - floci: `{ dir: a, image, running: 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.6-jvm' }`;
+    - current: `{ dir: a }`;
+    - nested: `{ dir: a, worktree: \`${a}/.claude/worktrees/c\` }`.
+    - These values are read from `worktree-policy.ts:30-68`. `ProgramService.read` and
+      `readUnchecked` trim them (`scripts-program.service.ts:96,105`).
+  - `:128` becomes three lines: `const expected = fields(a)`,
+    `assert.instanceOf<Refusal>(failure, error)`, and
+    `assert.deepStrictEqual(Struct.pick(failure, Struct.keys(expected)), expected)`. Neighbour:
+    `run-policy.test.ts:28`. The form compiles (shown: `tsc` exit 0 on a copy with three classes).
+  - After `:162`: `assert.strictEqual(failure.code, 128)`. Neighbour:
+    `create-worktree.command.test.ts:129-130`.
+  - After `:174`: Decision 2's option, `assert.include(failure.question, a)` under B, or the whole
+    question under A.
+- **`scripts/__tests__/worktree/create-worktree.command.test.ts:190`.**
+  `assert.instanceOf(failure, WorktreeMainError)` and `assert.strictEqual(failure.dir, main)`,
+  with `WorktreeMainError` imported. Neighbour: `:129-130`. `dir` is the trimmed `--show-toplevel`
+  (`worktree.service.ts:129-130`).
+- **`application/core/chat/__tests__/adapters/chat-assistant.llm.test.ts:224`.**
+  - `assert.instanceOf(error, LlmError)` and `assert.strictEqual(error.message, 'a blank
+    summary')` (`chat-assistant.llm.ts:161`). The message tells this failure apart from the
+    unfinished-answer `LlmError`, so the whole value is the part the case is about.
+  - `:9` imports `LlmError` as a value.
+  - Neighbour: `kernel/llm/__tests__/llm-call.test.ts:132-133`.
+- **`apps/api/__tests__/chat/chat.handler.test.ts`.** Shown under Decision 3's option A:
+  - New constants above `:45`: `const limitRenewsAt = '2026-12-16T10:00:00.000Z'` and `const
+    budgetRenewsAt = '2026-12-17T00:00:00.000Z'`. `limitReached` and `budgetReached` read them
+    through `DateTime.makeUnsafe`.
+  - In `:175-285`, each row's `error:` becomes `wire:`, the body as the client reads it:
+    - `{ _tag: 'RunActiveError', id: queuedRun.id }`;
+    - `{ _tag: 'ChatNotFoundError', id: chat.id }`;
+    - `{ _tag: 'RunNotRetryableError' }`;
+    - `{ _tag: 'LlmUsageLimitReachedError', renewsAt: limitRenewsAt }`, twice;
+    - `{ _tag: 'LlmUsageGlobalBudgetReachedError', renewsAt: budgetRenewsAt }`, twice;
+    - `{ _tag: 'RunLimitReachedError', userId: owner }`, twice.
+  - `:283` becomes `assert.deepStrictEqual(yield* response.json, wire)`.
+  - Under option B, each `wire:` is that row's error encoded through `Schema.toCodecJson(<Class>)`,
+    and the constants still feed the fixtures.
+- **`application/generic/user/__e2e__/data/user.repository.e2e.ts:87`.**
+  - Add `assert.include(String(defect.reason.cause), 'credentials_pkey')`. Neighbour: `:113-114`.
+  - `credentials_pkey` is the key of `hash` (`user.table.ts:25`; `init/snapshot.json:1646`).
+  - `UniqueViolation` carries the cause the way other reasons do
+    (`repos/effect/packages/sql/pg/src/internal/sqlError.ts:55-56`).
+- **`application/supporting/usage/__tests__/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.test.ts:42-54`.**
+  - Each row gains `paths`:
+    - "enabled without the dollars": `[['GLOBAL_BUDGET_PER_DAY_ENABLED'], ['GLOBAL_BUDGET_PER_DAY_USD']]`;
+    - "neither true nor false": `[['GLOBAL_BUDGET_PER_DAY_ENABLED'], ['GLOBAL_BUDGET_PER_DAY_ENABLED']]`.
+  - The case adds `assert.deepStrictEqual(issuePathsOf(error.cause), paths)` after its
+    `instanceOf`, and imports `issuePathsOf` from `@app-template/packages/testing`.
+  - Shown on the project's own `layerFromConfig` (scratch probe, effect 4.2.1): exactly these
+    paths.
+- **`…/user-llm-usage-calculator/user-llm-usage-limit.test.ts:39-51`.** The same, with
+  `USER_SPEND_LIMIT_ENABLED` and `USER_SPEND_LIMIT_USD`. Shown on the project's layer: the same
+  shapes.
+- **`packages/aws/queue/__tests__/queues.test.ts`.**
+  - After `:140`: `assert.deepStrictEqual(issuePathsOf(error.cause), [['ponged']])`.
+  - After `:166`: `assert.deepStrictEqual(issuePathsOf(error.cause), [['WORKER_QUEUE']])`.
+  - Shown on the project's `Queues.decodeUrls` and `QueueHandlers.fromConfig` over copies of the
+    test's queues: `[["ponged"]]` and `[["WORKER_QUEUE"]]`.
+- **`packages/aws/queue/__tests__/message-queue.test.ts:189-196`.**
+  - The tuple's last element becomes `issuePathsOf(error)`, with expected value `[['chatId']]` in
+    place of `true`. A decode that fails at another path shows that path in the diff, and a
+    failure that is no `SchemaError` shows itself.
+  - Shown through the real `MessageQueue.buildConsume` and `recordLogs`: the body
+    `{"_tag":"Pinged","chatId":1}` logs one issue, `[{"path":["chatId"],"message":"Expected string"}]`.
+  - The tuple itself is L8's, by the owner's [D] (e) on `recordLogs`. In L8 the expression moves
+    unchanged into the line's `error` field.
+- **`docs/knowledge/roadmap.md:858`.** The line "retryAfter limit checked at 31 s only" goes,
+  because this step tests that limit at both edges.
+
+**Tests.** No source changes, so no case is red before the change. A case that turns red shows a
+bug and goes to the owner unfixed.
+
+- Unit, by `bun --bun vitest run --project unit <file>`:
+  - `llm-usage-totals-policy.test.ts`: 999,999,999 passes.
+  - `llm-call.test.ts`: 30 s is waited out at `[0, 30_000]`; 30,001 ms fails at `[0]`.
+  - `s3.client.test.ts` (option C): `[1000]` and `[1000, 1]`.
+  - `remove-worktree…test.ts`: 5 table rows and 2 cases.
+  - `create-worktree…test.ts`: one case.
+  - `chat-assistant.llm.test.ts`: one case.
+  - `chat.handler.test.ts`: 9 rows.
+  - The two config files: 2 rows each.
+  - `queues.test.ts`: 2 cases.
+  - `message-queue.test.ts`: one case.
+  - `issuePathsOf` is run by the five files that use it.
+- E2e, by `make test-e2e`: `user.repository.e2e.ts`, one case. Under Q1's option A or B, also
+  `s3.client.e2e.ts`.
+- Then `make check`.
+
+**What each addition saves** (`behaviour-only-as-asked`). No behaviour is added. Each case or
+assertion catches one fault the old one missed:
+
+- the limit off by one nanousd;
+- a `retryAfter` of exactly 30 s refused;
+- a key lost, or sent past S3's 1000, at the split;
+- a refusal that names the wrong tree, image or worktree;
+- another exit code;
+- a question that names another tree;
+- another summary failure;
+- a wire body that lost a field;
+- another unique constraint;
+- a `ConfigError` or decode failure at another key or path.
+
+`issuePathsOf` adds no behaviour. It saves five files from each repeating the same seven lines.
+
+**Commits:**
+
+- One round, `L5.3`: the whole step, after `L5.1` (this Shape) and `L5.2` (the owner's answers).
+  This assumes rail 4's skeleton does not apply (Assumed L5-i).
+- Order of work:
+  1. Write `issuePathsOf`.
+  2. Write the rows.
+  3. Run the unit files, then `make test-e2e`.
+  4. Run `make check`.
+- The body quotes the runs and gives the reading order: `schema.test-util`,
+  `llm-usage-totals-policy`, `llm-call`, the S3 case, the two scripts files,
+  `chat-assistant.llm`, `chat.handler`, the two config files, `queues`, `message-queue`,
+  `user.repository.e2e`, `roadmap.md`.
+- Subject: `:white_check_mark: test(rules-alignment): L5.3 Check limits at both edges, failures
+  whole` (42 characters past the prefix and the round id).
+- Estimate, counted from the rows and not measured: about 140 lines of tests and test support and
+  1 line of docs, plus about 45 lines under Q1's option C. That is under ~400, so no split.
+
+**[Q:ai]**
+
+- **Q1. Where the S3 limit case runs.**
+  - Fit's line puts it in `packages/aws/s3/__e2e__/s3.client.e2e.ts`: "1000 keys and 1001, every
+    key gone".
+  - On floci, "every key gone" cannot tell "in one request" from "in two". A `batchSize` of 999
+    also deletes every key, so the case would pass with the limit off (`test-checks-a-requirement`'s
+    Purpose).
+  - The options:
+    - **A.** The e2e as Fit draws it, plus a pass-through recorder of `S3Service.deleteObjects`
+      over floci's client.
+      - It is the first of its kind.
+      - It puts 2001 objects on floci in every e2e run.
+      - Whenever the case fails midway, it breaks the teardown's assumption of "far fewer than the
+        first page's 1,000 keys" (`packages/aws/__tests__/testing/e2e/bucket.test-util.ts:5-7`).
+    - **B.** The e2e as Fit draws it, with no recorder. It sees every key gone but not the split,
+      so it is a check written only to fit the rule's wording: an edge case that cannot fail at
+      the edge. It also costs the 2001 objects.
+    - **C.** A unit test over `Layer.mock(S3Service)` that records each request whole. It shows
+      `[1000]` and `[1000, 1]` with the keys in order, and runs in `make test-unit`. The three-key
+      e2e at `:124-142` stays the proof on the backend.
+      - It costs a new folder, `packages/aws/s3/__tests__/`, of about 45 lines.
+      - `backend-behaviour-proven-on-the-backend` is not at stake: the split is the code's own
+        decision, not the backend's.
+  - **Recommended: C.** Do I take C?
+
+**Assumed:**
+
+- [N:ai] Assumed: (L5-a) The S3 case's seam, as Q1 puts it. Touches
+  `packages/aws/s3/__tests__/s3.client.test.ts`, or `s3.client.e2e.ts` and `bucket.test-util.ts`.
+  Pick: C. Departs from no rule; departs from Fit's line. Tag: decided (Rules pass:
+  `test-checks-a-requirement` makes the split the code's own limit), pending the owner's Q1.
+- [N:ai] Assumed: (L5-b) How a library's failure shows the parts the code declares. Touches the
+  two config tests, `queues.test.ts`, `message-queue.test.ts` and `user.repository.e2e.ts`.
+  - The options:
+    - every issue's path compared whole by `issuePathsOf`;
+    - the bare name in its message, by `assert.include`, which cannot tell the config files' two
+      failures apart (the Rules pass's finding);
+    - the whole message by `strictEqual`, which restates the library's wording and breaks on a
+      version bump.
+  - Pick: paths for every schema failure, and the constraint's name for the driver's refusal.
+    Neighbours: `config-fields.test.ts:87-95,147-155` (paths), `user.repository.e2e.ts:113-114`
+    (name).
+  - Tag: decided by the Rules pass (`assertion-sees-what-it-claims`: the path of each field
+    refused); revised to fit.
+- [N:ai] Assumed: (L5-c) The wire body's expected value. Touches `chat.handler.test.ts`. Tag: open
+  (`effect-test-comparators` reads two ways). It is Decision 3, with both options. Pick: A.
+- [N:ai] Assumed: (L5-d) The comparator of the refusals' table, `Struct.pick(failure,
+  Struct.keys(expected))` by `deepStrictEqual`. Touches `remove-worktree.command.test.ts`. Tag:
+  decided (`effect-test-comparators`' line for a `Data.TaggedError`).
+- [N:ai] Assumed: (L5-e) The decode error inside the log tuple. Touches `message-queue.test.ts`.
+  Pick: keep the tuple and change only its last element, now to `issuePathsOf(error)`. L8 turns
+  the line into `{ level, message, annotations, error? }` by the owner's [D] (e). Tag: decided.
+- [N:ai] Assumed: (L5-f) The spend under the limit. Touches `llm-usage-totals-policy.test.ts`.
+  Pick: replace 990,000,000 with 999,999,999. Tag: decided (the last value accepted).
+- [N:ai] Assumed: (L5-g) The first `retryAfter` refused. Touches `llm-call.test.ts`. Pick:
+  30,001 ms, because the header's HTTP-date form gives a delay in milliseconds
+  (`repos/effect/packages/effect/src/http/Headers.ts:787-790,825-828`, read through
+  `repos/effect/packages/ai/anthropic/src/internal/errors.ts:191-200`). Departs from the list's
+  wording. Tag: decided.
+- [N:ai] Assumed: (L5-h) Where the path reading lives. Touches `packages/testing/schema.test-util.ts`.
+  - The options: one shared `issuePathsOf`; or L3.4's local `formatIssue` and ternary copied into
+    five files.
+  - Pick: shared (`test-support-lives-with-its-users`).
+  - L3.4's own copy in `config-fields.test.ts` stays as it is, because that file is L3's (For
+    Later).
+  - Untagged; new in this revision.
+- [N:ai] Assumed: (L5-i) Whether `issuePathsOf` is a new unit under rail 4. The lab says "a test
+  file is none" and does not mention a test-support export.
+  - The options: run the step whole; or a skeleton round first, with a body that dies when run.
+  - Pick: whole. The helper is 4 lines, and the five files that call it are its tests.
+  - Untagged; new in this revision.
+
+### Notes
+
+[N:ai] Drafted on the branch `refactor/rules-alignment-L3` at `6be09ffcb0`, and revised at
+`cbc5a164fa` (L3.4) after the Rules and Design passes.
+
+What was shown by a run:
+
+- My scratch probes in `/private/tmp/claude-501/s/430711386101/scratchpad/shape-L5-rev/`, run by
+  `bun run` against the project's own modules on effect 4.2.1, without a type check:
+  - the issue paths of both config layers, `Queues.decodeUrls`, `QueueHandlers.fromConfig` and
+    `buildConsume`;
+  - the JSON encode of two real wire errors.
+- The Design pass's probe: the S3 double type-checks and splits 1001 keys `[1000, 1]`.
+
+Not verified:
+
+- That every case passes. No row was run in the project's test runner. The expected `dir`,
+  `image`, `running`, `worktree`, `code`, `'a blank summary'` and `credentials_pkey` come from
+  reading the code.
+- That `String(defect.reason.cause)` holds `credentials_pkey`. This is claimed from Postgres's
+  message for SQLSTATE 23505; nothing ran it.
+- That `issuePathsOf` and the `Refusal` table type-check under `tsconfig.base.json`. The tsc
+  probes used `strict` and `exactOptionalPropertyTypes` only, and the paths probe ran without tsc.
+- Whether floci refuses a `DeleteObjects` of more than 1000 keys (floci is not vendored). Only
+  Q1's options A and B depend on it.
+- The line estimate.
+
+For Later:
+
+- Class-only failure assertions that the list's strict rows leave out, where the error comes from
+  a double: `Cause.TimeoutError` is checked by `instanceOf`, where `assertion-sees-what-it-claims`
+  asks for identity. Joins L8 with the log lines there, or this step on the owner's word —
+  `packages/aws/queue/__tests__/queue-poll.test.ts:188,212` — open
+- `LlmError` compared by part of its message with no class check, in a table of three asks;
+  whether the rule's "text a person reads" case covers it —
+  `application/core/chat/__tests__/adapters/chat-assistant.llm.test.ts:300` — open
+- L3.4's local `formatIssue` and its two ternaries read `issuePathsOf` once L5 lands
+  (`test-support-lives-with-its-users`) — `packages/config/__tests__/config-fields.test.ts:29-30,87-95,147-155`
+  — open
+- The `limitedError` helper could take milliseconds as a number, so each row reads like the
+  `sentAt` beside it (the Design pass, Speculative) — `kernel/llm/__tests__/llm-call.test.ts:21` —
+  open
+- The S3 recorder could type its `Ref` as the SDK's `Delete` input instead of `unknown`, so a
+  wrong expected shape fails tsc; not checked whether `@effect-aws/client-s3` re-exports that type
+  (the Design pass, Speculative) — `packages/aws/s3/__tests__/s3.client.test.ts` — open
+
+Unverified: the green run of every row; the `credentials_pkey` text in the driver's cause;
+`issuePathsOf` and the `Refusal` type under `tsconfig.base.json`; floci's limit on
+`DeleteObjects`; the line estimate.
 
 ## Knowledge
 
