@@ -51,9 +51,10 @@ keep the rails; only the owner's explicit word lifts one, for one step.
    past ~400 changed lines of code and tests splits into steps. Its other rounds are the owner's
    edits as `OWNER`, the Shape's redraws (rail 1), each review's fixes as one `REVIEW`, and the
    step's close. A commit the owner has seen is never amended, squashed or rebased: revert it
-   while it is its branch's last, or with its later rounds when it is a skeleton the owner rejects
-   whole, else fix it in the step that made its decision (**Branches**). The owner's "don't
-   commit" holds until their next "commit", which covers only what exists then.
+   while it is its branch's last, or with its later rounds but a merge forward when it is a
+   skeleton the owner rejects whole, else fix it in the step that made its decision
+   (**Branches**). The owner's "don't commit" holds until their next "commit", which covers only
+   what exists then.
 6. **Facts are yours, decisions the owner's.** Answer a question from the code and `repos/`, or
    hand it to a `researcher`; ask the owner only to decide. A claim is held to
    `claim-only-what-was-seen`, a library's to `library-facts-from-the-pinned-version`. A claim an
@@ -61,7 +62,8 @@ keep the rails; only the owner's explicit word lifts one, for one step.
    the claim alone.
 7. **Done is visible:** a command or link the owner can repeat, `make check` green, and the
    step's review settled; a case seen only on a stub is not fixed.
-8. **On the owner's word.** Each move starts on it; a PR and a merge wait for it.
+8. **On the owner's word.** Each move starts on it; a PR and its merge wait for it, a merge
+   forward (**Branches**) does not.
 
 ## Passes and `Later`
 
@@ -290,7 +292,8 @@ fit, the lower one holds:
 
 1. Rail 1; commit your own open step; `make check` green.
 2. **The range** is `git diff <base> <end>`: for `L<n>` on a branch of its own, after a
-   `git fetch`, `git diff origin/<its target>...<its newest round>` (**Branches**); for one with
+   `git fetch --prune`, `git diff origin/<its target>...<its newest round>` (**Branches**), and
+   once its PR is merged, from that merge commit's first parent to it; for one with
    none (a learn step, the `L1` a micro became), from the parent of the step's oldest round to
    its newest, both found by the subject search of **Rounds**; for a skeleton, that one
    round; for its bodies, from its last `REVIEW` round, else the skeleton, to the bodies, so the
@@ -365,36 +368,44 @@ fit, the lower one holds:
 - **A step's rounds**, by subject, since the Base `lab.md` names, else `main`:
   `git log -E --grep='^:[a-z0-9_-]+: [a-z]+\(<slug>\): (L[0-9]+\+)*L2(\+L[0-9]+)*[. ]' <Base>..HEAD`
   finds `L2.1` and `L1+L2`, not `L21`. A new round's id, an `L0` one too, follows the highest
-  it finds after a `git fetch` with `--branches --remotes ^<Base>` in place of `<Base>..HEAD`.
+  it finds after a `git fetch --prune` with `--branches --remotes ^<Base>` in place of
+  `<Base>..HEAD`.
 
 ## Branches
 
-A macro's lab branch holds its `L0` rounds, its learn steps' and the `L1` a micro became, and
-lands on `main` by one squash; each other step is a branch and a PR into it, never rebased. You
-read GitHub's side from `origin/<branch>` after a `git fetch`, and `git switch` to the branch a
-round lands on only while no agent works in the tree. Of the merges, only a merge forward, a
-step's branch taking its target, is a round, of that step:
-`:wrench: chore(<slug>): L<n>.<r> Merge <what>`.
+A macro's lab branch holds its `L0` rounds, a vendored pull (`make vendor-<lib>`) among them, as
+its PR to `main` carries the pull's `git-subtree-*` lines, its learn steps' and the `L1` a micro
+became, and lands on `main` by one squash; each other step is a branch and a PR into it, never
+rebased. You read GitHub's side from `origin/<branch>` after a `git fetch --prune`, and
+`git switch` to the branch a round lands on only while no agent works in the tree and
+`git status --short` is empty. Of the merges, only a merge forward, a step's branch taking its
+target, is a round, of that step: `:wrench: chore(<slug>): L<n>.<r> Merge <what>`.
 
 - **A step's branch** `<type>/<slug>-L<n>` is cut when `step` opens it, from `origin/` of the
-  newest step's branch whose PR is open, else of the lab's branch: that branch is its target,
-  until GitHub moves its PR onto the lab's branch.
-- **At each move's start**, each open step whose target holds a commit it lacks merges it,
+  newest step's branch there not yet merged, else of the lab's branch, and pushed. Its target is
+  that step's branch while it exists on `origin`, else the lab's branch.
+- **After rail 1**, the local lab branch takes `origin/` of itself by `git merge --ff-only`, and
+  each open step whose target holds a commit it lacks merges it, with no word of the owner,
   `git merge -m "<subject>" origin/<target>`, the lowest step first; a conflict you resolve there,
-  both sides kept in `lab.md`, and one in code you show the owner before the merge commit.
+  in `lab.md` each side's change kept, one Map row a step, and one in code you show the owner
+  before the merge commit.
 - **Its PR** opens on the owner's word after the review of its first round built, as a draft into
-  its target, the reports of its reviews so far in its body (Review step 5); from then each round
-  and merge on its branch is pushed. After the close, `gh pr ready <n>`, and on the owner's word
-  it merges as `squash-merge-with-the-description` says, with `--subject "<the PR's title>"`.
+  its target titled `<gitmoji> <type>(<slug>): <Subject> (L<n>)`, the reports of its reviews so
+  far in its body (Review step 5); from then each round and merge on its branch is pushed. After
+  the close, `gh pr ready <n>`, and on the owner's word
+  `gh pr merge <n> --merge --subject "<the PR's title>"`, as `squash-merge-with-the-description`
+  allows.
 - **A fix lands where its decision was made:** a round of that step, on its branch while its PR
   is open, else on a branch `<type>/<slug>-L<n>.<r>` cut from `origin/` of the lab's branch,
   named by its first round, with a PR of its own. A closed step's section takes the fix's Notes
   and redrawn rows under its Output until the fix's close; its Map row stays `done`.
 - **A step the owner drops** has its PR closed unmerged on his word, its branch kept, its Map row
-  `dropped`, and so has each step stacked on it; its rework opens as a new step.
-- **The lab's PR**: its How to read starts with the step PRs in their order, each linked; once it
-  is ready, remind the owner that an ultra review of it, `/code-review ultra <n>`, is his to type
-  and is billed.
+  `dropped`, and so has each step stacked on it; its rework opens as a new step, its `shaper`
+  given the dropped step's Shape.
+- **The lab's PR** opens as a draft at the lab's close, on the owner's word, its How to read
+  starting with the step PRs in their order, each linked; once `review all` is settled,
+  `gh pr ready <n>`, and remind the owner that an ultra review of it, `/code-review ultra <n>`,
+  is his to type and is billed.
 
 ## Lessons
 

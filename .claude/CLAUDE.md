@@ -111,8 +111,8 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 - The gitmoji and type pairs: `:sparkles:` feat, `:lipstick:` feat (UI and style), `:bug:` fix,
   `:lock:` fix (security), `:recycle:` refactor (no behaviour change), `:white_check_mark:` test
   (tests only), `:memo:` docs (docs and rules), `:construction_worker:` ci, `:rewind:` revert (a
-  rejected round), and `chore` with `:fire:` (a removal), `:wrench:` (configuration), `:hammer:`
-  (scripts, Makefile), `:rotating_light:` (lint) or `:tada:` (the initial commit).
+  rejected round), and `chore` with `:fire:` (a removal), `:wrench:` (configuration, merge forward),
+  `:hammer:` (scripts, Makefile), `:rotating_light:` (lint) or `:tada:` (the initial commit).
 - A change's records live in `docs/tickets/`, and `docs/knowledge/` explains the system to people
   (`architecture.md` its map, `glossary.md` the domain's words). The project has no `GLOSSARY.md`,
   `CONTEXT.md`, `docs/adr/`, `.scratch/`, `docs/superpowers/` or issue tracker, whatever a

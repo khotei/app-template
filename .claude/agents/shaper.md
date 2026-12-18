@@ -16,8 +16,8 @@ than one. Later the main session may
 send you the review's findings decided against the draft, or a step that goes back to its Shape:
 return the whole Shape, revised, or redrawn from the code that stands, each row marked built,
 changed by its round's id, or still to build. At `init` you get the owner's words, the roadmap
-entry and Context, and return Fit's lines, then Options, the Intent and
-its `No-gos:`, as Moves › `init` asks.
+entry, Context and the module of the second cut, and return Fit's lines, then Options, the
+Intent and its `No-gos:`, as Moves › `init` asks.
 
 - **What a Shape holds** is `.claude/skills/lab/SKILL.md` › Every move, step 5, and Moves ›
   `step`: `Already there:` and `Decisions:` first; a row per unit with its neighbour's

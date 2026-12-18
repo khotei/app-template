@@ -33,7 +33,7 @@ context around it.
 | You are asked | the plan in five lines, then the result | the start once (the Intent, a size, the questions), each Shape, each step's commits, each `[D:ai]`, each close |
 | Commits | the area as scope, `(OWNER)` and `(REVIEW)` alone | `L<step>.<round>` with the slug as scope |
 | Review | once, over the branch | each plan with something to decide, each round built, then once over the branch |
-| Branches and PRs | one branch from `main`, one PR | the lab's branch from `main`; a branch and a draft PR per build step into it, stacked on the open step below, merged by a merge commit; then one PR to `main`, squashed |
+| Branches and PRs | one branch from `main`, one PR | the lab's branch from `main`; a branch and a draft PR per build step into it, stacked on the unmerged step below, merged by a merge commit; then one PR to `main`, squashed |
 
 A micro change that breaks a condition midway becomes macro on its branch. The main session only
 orchestrates: a `shaper` drafts each Shape, reviewers check it, and an `implementer`, which a
@@ -63,7 +63,7 @@ Several settled steps run unattended only on your word, as a workflow.
 | Each choice the agent made for you an `Assumed:` line; a fresh reviewer tags it against the rules its rows' files load and those whose Subject names the choice, each `CLAUDE.md`, the skill's rails and the lab's Intent and Knowledge; you see a plan as what (the goal, its examples), how (the units, their place and signatures) and why, which opens with your own kinds (a `first of its kind` or data-model row, a rule departed from, a kind never deferred) and what no line settles, two lines leave to you or the Intent pulls against, the settled ones as a count | a choice a written line settles put to you, or made against a line no one checked it with | of 68 past choices where you did not take the agent's pick, a written line already gave your answer in 29: 9 in a rule, 6 in the lab skill, a `CLAUDE.md` or a lab's brief, 14 in `docs/knowledge/`, which binds no agent; in 5 the agent followed a rule and you overrode it; of 15 data-model overrides a rule existed for 1 (the lab-team-harness lab's research); not shown: that an agent applies a line once it is handed one |
 | Facts by a `researcher`, decisions by you | being asked what the code can answer | "Finding facts is your job, never the user's" (`mattpocock-skills:grilling`) |
 | A failing test first, a check seen red | a check that cannot fail | five lessons in four tickets on checks that could not fail |
-| A build step a branch and a PR into the lab's branch, stacked on the open step below and merged by a merge commit; a fix made in the step that made its decision and merged forward, never rebased | a step read apart from the steps around it; a fix read once, where its decision is; a branch you have read rewritten | the lab-team-harness lab's L2, on a sandbox repository: each stacked PR showed only its own step, a fix merged forward by a plain push, the PR above moved to the lab's branch when the one below merged, and the squash to `main` kept what a later step deleted; a squash into the lab's branch, run locally, showed the step again in the next PR and conflicted |
+| A build step a branch and a PR into the lab's branch, stacked on the unmerged step below and merged by a merge commit; a fix made in the step that made its decision and merged forward, never rebased | a step read apart from the steps around it; a fix read once, where its decision is; a branch you have read rewritten | the lab-team-harness lab's L2, on a sandbox repository: each stacked PR showed only its own step, a fix merged forward by a plain push, the PR above moved to the lab's branch when the one below merged, and the squash to `main` kept what a later step deleted; a squash into the lab's branch, run locally, showed the step again in the next PR and conflicted |
 | A commit as one unit of change you view at once, green; a step past ~400 lines split into steps | a functionality spread over diffs, none of which shows it working | your words of 2026-12-14 and 2026-12-17 (a step may take several commits, each a whole unit of change and meaning); DORA 2025 on small batches, kept by the step's size |
 | Your edits as their own `OWNER` round | your changes mixed into the agent's | about a quarter of the alchemy-move lab's rounds were yours (122 `OWNER` subjects among 479 round ids in `git log --all`) |
 | Intent pass (the old Spec) | a diff that leaves out, overdoes or quietly changes what was asked | 76–94% of Spec findings accepted in three ledgers; over a branch it takes the old `verifier`'s catch that every step review passed: a response changed with no requirement asking, and the assertion widened to hide it (replay R3, 2 of 3) |
@@ -134,8 +134,8 @@ gitGraph
   commit id: "shared-files (squash)"
 ```
 
-A lab's branch is cut from `main`, a build step's from the step below while that one's PR is
-open, else from the lab's branch, and each is deleted on merge. A step lands by a merge commit,
+A lab's branch is cut from `main`, a build step's from the step below while that one is
+unmerged, else from the lab's branch, and each is deleted on merge. A step lands by a merge commit,
 which leaves the steps above it whole; `main` takes only a squash, held by a ruleset. A fix lands
 in the step that made its decision and is merged forward, never rebased, so no branch you have
 read is rewritten.
