@@ -348,7 +348,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L11 | Form, `application/core` (about 108) · visible: as L8 | right | build | done |
 | L12 | Form, `application/supporting` and `application/generic` (about 35) · visible: as L8 | right | build | done |
 | L13 | Form, `apps` (about 71) · visible: as L8 | right | build | todo |
-| L14 | Form, `runtime` and `scripts` (about 61) · visible: as L8 | right | build | todo |
+| L14 | Form, `runtime` and `scripts` (about 61) · visible: as L8 | right | build | in progress |
 | L15 | Later: the items of the open list the owner picks | hard | build | todo |
 
 ## L1 — The schema
@@ -442,6 +442,509 @@ to L11.5 by Intent, Hunt and two Rules groups: no bug, one form finding fixed at
 wrong facts of the messages corrected in its body. That L11.3 and L11.4 are each green alone
 rests on their messages. Visible: `make check` at L11.9, the merge of L12 and L0.7, exit 0, 480
 unit and 127 e2e.
+
+## L14 — Form, `runtime` and `scripts` (about 61)
+
+### Shape
+
+### Shape
+
+**The count.** The list is `docs/tickets/2026-12-16-1949_rules-cleanup/research/final/alignment.md`,
+tracked on the lab's branch (`git ls-files` lists it). Its tables hold **73 rows** whose path
+starts with `runtime/` or `scripts/` (a `grep -cE` over the rows' path column: 73). The row under "Places under two
+rules" (`worktree.service.ts:101`, list line 685) repeats rows 220 and 337 and is not counted
+again. One more row, `kernel/config/app-env.ts:27` (`appEnvFileName`, list line 431), names
+readers here and is counted with them: **74**.
+
+- **19 strict**, owned elsewhere (Skipped).
+- **55 form**, this step's:
+  - **24 end in code**, 4 of them in Decision 1's group;
+  - **26 stay** by the details the owner added to the rules;
+  - **1 goes to the owner** (Decision 2, `rebuildTemplate`);
+  - **2 are L4's** and **2 were ended by L7**.
+
+L3 ended none of the 55. Each place was found by its text in this tree (`e633aed4be`) and, for
+the six files L3 changes, in `refactor/rules-alignment-L3` at **`ff35dcc6e3`**. L3 moved there
+from `10de920622`, the commit the reviews read, after they ran. Since then it also edits
+`app-env.test.ts` and `worktree.service.ts`, and adds a ninth use of `renames` to
+`create-worktree.command.test.ts`. L14 edits neither of the first two files.
+
+**By rule, the 55 form places:**
+
+| Rule | In code | Stay | Owner | Elsewhere |
+|---|---|---|---|---|
+| `comment-says-why` | 13 | 14 | — | 1 (L4) |
+| `effect-function-form` | 1 | 11 | 1 | — |
+| `effect-module-for-the-shape` | 4 (Decision 1) | — | — | — |
+| `test-support-lives-with-its-users` | 2 | 1 | — | — |
+| `absence-spelled-by-its-kind` (form) | 1 | — | — | — |
+| `effect-generator-form` | 1 | — | — | — |
+| `callback-is-a-lambda` | 1 | — | — | — |
+| `case-reads-whole` | 1 | — | — | — |
+| `verb-marks-the-kind-of-work` | — | — | — | 1 (L4) |
+| `operations-grouped-by-meaning` | — | — | — | 2 (L7) |
+| **Total** | **24** | **26** | **1** | **4** |
+
+Decision 1 also draws two edits of `effect-module-for-the-shape` that are not on the list, in
+files this step edits anyway: the append at `spawner.test-fake.ts:21`, and `Arr.contains` in the
+16 inlined filters. They are counted apart.
+
+**Examples:** none. This is a form step: no behaviour changes and no case is renamed.
+
+**Already there:**
+
+- `projectName` (`runtime/common/resource-name.ts:2`) and `appEnvFileName`
+  (`kernel/config/app-env.ts:25`) are already top-level constants: L7 ended the two
+  `operations-grouped-by-meaning` places.
+- Test-support docs that open with their role, to copy from:
+  - `A stub of …` (`application/core/chat/__tests__/testing/chat-queue.test-fake.ts:22`);
+  - `A recorder standing in for …` (`chat-repository.test-fake.ts:12`);
+  - `A fixture: …` (`chat-queue.test-fake.ts:12`).
+- A doc that is only a WORKAROUND paragraph: `packages/aws/queue/queues.ts:186-187`.
+- A `/* … */` note on a property of an object literal passed to a library:
+  `runtime/app.stack.ts:164-167`.
+- Spreading an object built by `UndefinedOr.map`:
+  `application/core/chat/__tests__/testing/chat-assistant.test-fake.ts:29`.
+- `{ discard: true }`: `application/core/chat/__e2e__/data/chat.repository.e2e.ts:182`.
+- A generic `Effect.fnUntraced(function* <R>(…)`:
+  `application/core/chat/__tests__/testing/chat.test-util.ts:26`.
+- `Effect.forEach` over a list of queue classes: `packages/aws/queue/message-queue.ts:109`.
+- `Arr.contains` in a predicate written at the call: `packages/schema/schema-row-codec.ts:84`
+  and `packages/aws/queue/__tests__/queue-poll.test.ts:264`.
+- `Ref.update(ref, (all) => Arr.append(all, x))`:
+  `application/core/chat/__tests__/adapters/chat-assistant.llm.test.ts:48` and
+  `application/core/chat/__tests__/services/chat/chat-store.service.test.ts:132`.
+
+**Decisions:**
+
+1. **The swaps made only for `effect-module-for-the-shape`. The owner has not said yet whether
+   these are wanted.** Six edits are kept apart, so one answer can drop them all. The first four
+   are places of the list; the last two are not on it, but sit in files this step edits anyway,
+   so leaving them would mean a second edit of those files later.
+   - `scripts/llm-price/refresh-llm-price.command.ts:32,33` (list; shared with L3): the
+     `Effect.forEach(created, (price) => Console.log(…))` → `…, { discard: true })`.
+   - `scripts/__tests__/testing/spawner.test-fake.ts:24` (list):
+     `Object.entries(command.options.env ?? {})` → `Rec.toEntries(command.options.env ?? {})`.
+     First of its kind (Decision 3).
+   - `runtime/app.stack.ts:41` (list; shared with L3 and L4):
+     `Effect.all(AppQueues.queues.map((queue) => …))` →
+     `Effect.forEach(AppQueues.queues.classes, (queue) => …)`.
+   - `spawner.test-fake.ts:21` (not on the list; the clause names "an append `Arr.append`"):
+     ```ts
+     // now
+     Ref.update(calls, (recorded) => [...recorded, [...entries, ...argv]])
+     // would become
+     Ref.update(calls, (recorded) => Arr.append(recorded, [...entries, ...argv]))
+     ```
+   - The 16 filters that the inlining of `renames` and `changes` writes (rows below), 9 in
+     `create-worktree…` in L3's text and 7 in `remove-worktree…`:
+     `(argv) => argv.includes('-m')` → `(argv) => Arr.contains(argv, '-m')`.
+     The clause's Applicability puts "a predicate handed to a combinator" outside the clause. So
+     here the neighbours pick, not the clause: two predicates written at the call use
+     `Arr.contains` (`schema-row-codec.ts:84`, `queue-poll.test.ts:264`), and one callback uses
+     `.includes` (`run-move.test.ts:34`).
+
+   **A (recommended): build them.**
+   - Cost: about 13 changed lines. The 16 filters are written anyway, so they add no line.
+   - No behaviour changes:
+     - `{ discard: true }` drops an array nobody reads.
+     - `Effect.all` over an iterable calls `forEach` with the same options
+       (`repos/effect/packages/effect/src/internal/effect.ts:4819-4820`).
+     - `Arr.append` and `Arr.contains` give what the spread and `.includes` give. A `tsc` probe
+       compiles the spawner and both filters (Not verified names the probe's limits).
+   - A further cost of `app.stack.ts:41`: `Queues.map` (`packages/aws/queue/queues.ts:305-309`)
+     loses its last caller.
+     - Its doc says it exists "as a stack declares a resource for each".
+     - L13 makes the same swap at `apps/e2e/testing/stand.test-layer.ts:40` (the list's row
+       there).
+     - After both swaps, `git grep -n "queues\.map"` finds only its own case,
+       `packages/aws/queue/__tests__/queues.test.ts:71-77`, and the doc at `queues.ts:204-206`,
+       which names `queues.map`.
+     - `queues.ts` sits in `packages/aws`, which is L8's folder, so this step does not edit it.
+       A `Later` line ends it: remove `Queues.map` with its case, or keep it with its doc
+       rewritten.
+
+   **B: drop them.**
+   - The six edits stay as written, and the filters keep `argv.includes` as moved.
+   - The clause takes a detail such as "a global function, a spread or `Effect.all` that does the
+     same work stays where it was written".
+   - Cost: a rule edit on the owner's word. L9, L11 and L12 already made the same swaps
+     (`Struct.keys`, `Num.min`, `{ discard: true }`), so the detail contradicts merged code, or
+     those steps' swaps are reverted.
+
+   **Build the six edits (A)?**
+
+2. **`rebuildTemplate`, `runtime/__tests__/testing/e2e/e2e.test-setup.ts:39`
+   (`effect-function-form`). The rule's text reads two ways here, so the owner picks.**
+
+   The list asks for `Effect.fnUntraced`, reading the function as "a test's helper". But the
+   rule's text puts "a step a process or a deployment runs once from start to end (applying
+   migrations, …)" under `Effect.fn`. `rebuildTemplate` drops the template and applies the
+   migrations, once per e2e run, and returns nothing. That also misses the helper's definition:
+   "computes, reads or selects a value".
+   ```ts
+   // now
+   const rebuildTemplate = Effect.fn('rebuildTemplate')(function* (clusterUrl) { … }, (effect, clusterUrl) => …)
+   // B would become
+   const rebuildTemplate = Effect.fnUntraced(function* (clusterUrl) { … }, (effect, clusterUrl) => …)
+   ```
+   **A (recommended): is the change needed at all? Leave the code, and give the rule the
+   detail.**
+   - The detail: a test run's global setup that applies migrations is "a step a process runs
+     once", and a test's helper serves its cases.
+   - Cost: a few words in an existing sentence of `.claude/rules/effect/functions.md`. That file
+     is at 120 lines (`wc -l`), the limit `make doc-lint` checks, so the words must fit the
+     wrap or another line must be trimmed. The list's place then ends in the rule.
+   - Gain: `Effect.fn` keeps the span and the call-site stack frame it sets
+     (`internal/effect.ts:1488-1511`, ending in `withSpanAndFrame` or `CurrentStackFrame`);
+     `fnUntraced` sets neither (`:1405-1423`).
+
+   **B: build the list's row.**
+   - Cost: one line. A failed setup's cause loses that frame (claimed: read in the code above,
+     not run).
+   - The rule's text still names "applying migrations" under `Effect.fn`, so a later review may
+     raise the place again.
+
+   **Leave `rebuildTemplate` as it is, and add the detail to `effect-function-form` (A)?**
+
+3. **First of its kind:** `Rec.toEntries`, in Decision 1. Searched
+   `git grep -n "Record.toEntries\|Rec.toEntries" -- '*.ts' ':!repos'`: no result. It is
+   `repos/effect/packages/effect/src/Record.ts:393`. It is imported as `Record as Rec`, as at
+   `runtime/common/app-env.ts:15` in L3's text. There is no data-model row.
+
+4. **No case of a kind never deferred:** no stored data, secret or deployed contract changes.
+
+5. **Places near the list's that the list missed (Assumed L14-g; one review tagged it `open`,
+   the other `against intent`).**
+   - `makeWorktree` (`create-worktree.command.test.ts:29`): 15 uses in L3's text.
+   - `makeWorktrees` (`remove-worktree.command.test.ts:30`): 7 uses here, 8 in L5's text.
+   - `readWithBun` (`runtime/__tests__/common/app-env.test.ts:18` in L3's text): one case.
+
+   Each reads two ways under `test-support-lives-with-its-users`. The first two are each, by its
+   doc, "a fixture" (the trees and what git prints), which a file may declare. They are also an
+   effect value that writes files, the rule's "a step of a case", which owner answer (6)
+   inlines. `readWithBun` is a step of one case.
+
+   **A (recommended): two `Later` lines, nothing drawn.** This follows L12, whose
+   not-listed helpers of two e2e files went to `Later` (lab.md › Later).
+   - Cost: the rule and the code differ at these three places until a later step ends them.
+   - `create-worktree…` and `remove-worktree…` are then edited by that step again, against the
+     Map's "each file edited once". `app-env.test.ts` is L3's file, and L14 does not edit it.
+
+   **B: draw them here.**
+   - The fixtures inlined into 22 cases (23 with L5's): about 300 more lines and a second scripts
+     commit, each fixture repeated in every case.
+   - `readWithBun` inlined: about 6 lines, in a file L3 edits.
+
+   **Add the two `Later` lines and draw nothing more (A)?**
+
+6. **Decided by the reviews: 5 `Assumed:` lines,** L14-b to L14-f. L14-a went: it is now
+   Decision 2. L14-h is new in this revision and not yet reviewed.
+
+**Rows:** each file is edited once. "Stays" means stays by a rule's detail: counted, not edited.
+
+*runtime/* (7 files)
+
+- **`runtime/apps/api.app.ts`**
+  - `effect-function-form` `:46`. `runAsRequestRoot`, an arrow over `Effect.gen`, becomes
+    `Effect.fnUntraced(function* <E, R>(handler: Effect.Effect<HttpServerResponse…, E, R>) { …same
+    body… })`, a helper.
+    - It needs no stated type: the draft's `tsc` probe inferred `E` and `R` from a call, so
+      `h.pipe(runAsRequestRoot)` still types.
+    - Neighbour: `chat.test-util.ts:26`.
+  - `comment-says-why` `:64`. The 3-line `// WORKAROUND(alchemy-run/alchemy#3753): …` above
+    `export default class ApiFunction` becomes the last paragraph of the doc at `:58-63`. The
+    doc's first paragraph stays byte for byte. Neighbour: the same file's `:36-45`.
+  - `:58` stays (detail 1): its second and third sentences give a limit (the timeout, 128 MB) and
+    a why (the order after the migrations).
+- **`runtime/apps/web.app.ts`** (shared with L3, found by text)
+  - `comment-says-why`, 2 places, each becoming one `/* … */` block with the same text:
+    - `// WORKAROUND(alchemy-run/alchemy#4103): …` (3 lines, on `domain:`, L3's `:68`);
+    - `// WORKAROUND(no issue): the port set here …` (5 lines, on `dev:`, L3's `:110`).
+
+    Neighbour: `runtime/app.stack.ts:164-167`.
+  - Three docs stay (detail 1):
+    - `buildWebMemo`'s: a rejected alternative;
+    - `WebDeploy`'s: why one origin, and the `DOMAIN` case;
+    - `WebDev`'s: a coupling with `.alchemy/app.env`.
+- **`runtime/app.stack.ts`** (shared with L3 and L4)
+  - `effect-module-for-the-shape` `:41`: a Decision 1 row.
+  - `AppsDev`'s doc stays (detail 1): "The entries are named, never imported" is a why.
+  - The stack's doc stays (detail 1): it names where each stage runs and why a switch of shape
+    keeps the data.
+  - `:132`'s `//` WORKAROUND is L4's, which removes it together with the cast at `:134`.
+- **`runtime/common/app-env.ts`** (shared with L3, found by text at L3's `:95-102`)
+  - `comment-says-why`: the doc of `AppEnvResource.write`. Only the clause that restates the
+    `return` at L3's `:142` is cut. The fields sentence stays: per the detail, a sentence that
+    says what a write puts in the file restates nothing. The paragraph is rewrapped at 100:
+    ```diff
+    -   * apply and removed when a shape declares it no more, and returns the record, the ports, the
+    -   * api's address and the file's path. The record holds the file's path, which a process logs at
+    -   * its start, floci's address and region for the AWS SDK, credentials floci takes whatever they
+    -   * are, the database's URL, each queue's URL by its name, and the ports and the address the web's Vite proxies
+    -   * `/api` to.
+    +   * apply and removed when a shape declares it no more. The record holds the file's path, which a
+    +   * process logs at its start, floci's address and region for the AWS SDK, credentials floci takes
+    +   * whatever they are, the database's URL, each queue's URL by its name, and the ports and the
+    +   * address the web's Vite proxies `/api` to.
+    ```
+    Neighbour, a doc that keeps its sentence on what a write holds:
+    `aurora-database.template.ts:150-154`.
+- **`runtime/templates/aurora-database.template.ts`** (shared with L4's plan at `:129-136`)
+  - `absence-spelled-by-its-kind` (form) `:99-104`. This
+    ```ts
+    Option.fromUndefinedOr(migrations).pipe(Option.match({ onNone: () => ({}), onSome: … }))
+    ```
+    becomes
+    ```ts
+    UndefinedOr.map(migrations, (folder) => ({ migrations: folder, migrationsTransport: 'direct' as const }))
+    ```
+    and is still spread at `:127`.
+    - `Option` leaves the import at `:7`, as no other line uses it (the draft's `tsc` probe).
+      L4 may also touch that import line, so a merge conflict is possible there.
+    - `UndefinedOr.map` is at `repos/effect/packages/effect/src/UndefinedOr.ts:33`.
+    - Neighbour: `chat-assistant.test-fake.ts:29`.
+  - The doc at `:72` stays (detail 1): its second and third sentences say why `capacity` and
+    `ssl` are effects, and who reads the statics.
+- **`runtime/templates/lambda-worker.template.ts`**
+  - `comment-says-why` `:36`. The sentence "Its logical id is `worker-<queue>`." (`:40`)
+    restates `` `worker-${handled.queue.queueName}` `` at `:55`, so it is cut. The sentence on
+    `timeout` and the margin is a why, and stays. Neighbour: `aurora-database.template.ts:150-154`.
+- **`runtime/__tests__/testing/e2e/e2e.test-setup.ts`** (shared with L3)
+  - `comment-says-why` `:29`. The 3-line `// WORKAROUND(no issue): the certificate goes
+    unchecked …` on `const onDatabase` becomes a `/** … */` doc of that one paragraph. Neighbour:
+    `queues.ts:186-187`.
+  - `effect-function-form` `:39`: Decision 2. With A, no edit. With B, one line:
+    `Effect.fn('rebuildTemplate')(` → `Effect.fnUntraced(`. That overload, which takes a further
+    argument, is at `repos/effect/packages/effect/src/Effect.ts:10283`. Neighbour:
+    `chat-assistant.llm.test.ts:84`.
+- **No edit:**
+  - `runtime/__tests__/common/app-env.test.ts`: `readWithBun` stays (detail 3), as its body is
+    one call, `Effect.sync(…)`. See also Decision 5.
+  - `runtime/app.e2e.stack.ts`: the stack's doc stays (detail 1), as its second sentence says what
+    it leaves to each test.
+
+*scripts/* (7 files)
+
+- **`scripts/__tests__/testing/cli.test-layer.ts`**
+  - `comment-says-why`, 4 places, each doc opening with its role:
+    - `NoDotEnvTest`: `A tree without a .env.` → `A stub of the file system: a tree without a
+      .env.`
+    - `layerDotEnvTest`: → `A stub of the file system: a tree whose .env holds content.`
+    - `layerCliTest`: → `A fixture: the environment a command runs in …`
+    - `recordRemovals`: → `A recorder standing in for the file system: a tree whose .env holds
+      content, keeping each path removed …`
+
+    Neighbours: `chat-queue.test-fake.ts:12,22` and `chat-repository.test-fake.ts:12`.
+  - `callback-is-a-lambda` `:25`: `Ref.update(removed, Arr.append(path))` →
+    `Ref.update(removed, (paths) => Arr.append(paths, path))`. Neighbours:
+    `chat-assistant.llm.test.ts:48`, `chat-store.service.test.ts:132`.
+- **`scripts/__tests__/testing/spawner.test-fake.ts`**
+  - `comment-says-why` `:4-9`: → `A recorder standing in for ChildProcessSpawner that runs
+    nothing: it records each command's argv …`; the rest stays as it is.
+  - `effect-module-for-the-shape` `:21` and `:24`: Decision 1 rows. The import gains `Array as Arr`
+    and `Record as Rec`.
+- **`scripts/__tests__/testing/terminal.test-fake.ts`**
+  - `comment-says-why`, 2 places:
+    - `layerTerminalTest`: → `A scripted sequence for the terminal: a person presses keys in
+      order, …`
+    - `NoTerminalTest`: → `A stub of the terminal's capabilities: no terminal, as under CI or a
+      pipe, so nothing may be asked.`
+- **`scripts/scripts-confirm.ts`**
+  - `effect-generator-form` `:34-35`: the service is read before the early return:
+    ```diff
+    -    if (confirmed) return
+         const { canPrompt } = yield* TerminalCapabilities.TerminalCapabilities
+    +    if (confirmed) return
+    ```
+    It reads a service the type already requires and has no other effect. Neighbour:
+    `scripts/stage/stage.service.ts:61-63`.
+- **`scripts/llm-price/refresh-llm-price.command.ts`** (shared with L3): `:32,33`, Decision 1 rows.
+- **`scripts/__tests__/worktree/create-worktree.command.test.ts`** (shared with L3 and L5)
+  - `test-support-lives-with-its-users` `:51`. `renames` goes and is inlined at its 9 uses in L3's
+    text: `renames(yield* spawner.calls)` →
+    `Arr.filter(yield* spawner.calls, (argv) => Arr.contains(argv, '-m'))`. The
+    `Arr.contains` follows Decision 1; with B, it is `argv.includes('-m')`.
+  - `case-reads-whole` `:81`. The first run is setup, so the blank line moves:
+    ```diff
+         const create = runCli([...]).pipe(Effect.provide(spawner.layer))
+    -
+         yield* create
+    +
+         yield* create
+    ```
+  - `runCli` stays (detail 3): one call, piped through what it provides.
+- **`scripts/__tests__/worktree/remove-worktree.command.test.ts`** (shared with L5)
+  - `test-support-lives-with-its-users` `:59`. `changes` goes and is inlined at its 7 uses:
+    `Arr.filter(yield* spawner.calls, (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'))`.
+    A `tsc` probe compiles it.
+  - `runCli` stays (detail 3).
+- **No edit; places that stay:**
+  - `effect-function-form`, by detail 3 (one call, alone or piped through a provide):
+    - `runCli` in `deploy-app`, `reset`, `start-app` and `test-e2e…test.ts`;
+    - `runIn` in `deploy-app` and `start-app…test.ts`;
+    - `runAll` (`stage.service.ts`, L3's `:76`);
+    - `readGit` (`worktree.service.ts`, whose parameters are L4's).
+  - `test-support-lives-with-its-users`, by detail 5: `buildRun` (`start-app.command.test.ts:35`)
+    builds a case's expected value from the file's fixtures `alchemy` and `stack`.
+  - `comment-says-why`, by detail 1, each doc's later sentences giving a limit, a coupling or a
+    failure:
+    - `ProgramService.run` (`scripts-program.service.ts:40`);
+    - `AlchemyClient.run` (`alchemy.client.ts:10`);
+    - `buildStart` (`stage-command.ts`, L3's `:32`);
+    - `start` and `removeAppEnv` (`stage.service.ts`, L3's `:35,79`; L4 may rewrite the second at
+      `:86`);
+    - `buildFlociImage` (`worktree-state.ts:27`): "None when no pin is found" says when the
+      absence comes, as the rule's example does.
+
+**Skipped:** 23 of the 74.
+
+- **19 strict places owned elsewhere.**
+  - L3 owns 4: `one-source-per-fact` at `worktree-setup.ts:6,11` and `worktree.model.ts:5`, and the
+    total table at `stage.service.ts:90`.
+  - L4 owns 11: `behaviour-only-as-asked` 4, `parameters-readable-at-the-call` 4, and
+    `absence-spelled-by-its-kind` strict 3 (`app.stack.ts:134`,
+    `aurora-database.template.ts:135,136`).
+  - L5 owns 4: `assertion-sees-what-it-claims` at `remove-worktree…:128,162,174` and
+    `create-worktree…:190`.
+- **2 form places that are L4's.**
+  - `comment-says-why` at `app.stack.ts:132`, removed together with the cast.
+  - `verb-marks-the-kind-of-work` at `worktree-policy.ts:26`, which Fit puts with L4's decode.
+- **2 form places ended by L7:** `operations-grouped-by-meaning`, for `projectName` and
+  `appEnvFileName`.
+- **Biome:** none. No listed place rests on a `biome-ignore`, a plugin or the formatter. Where
+  an inlined line passes 100 characters, the line is wrapped as the neighbours are, with no
+  Biome run.
+
+**Declined:**
+
+- The design review asked to drop the `rebuildTemplate` row and keep the code, as "decided
+  against L14-a". **Declined in part.** The code is kept (Decision 2, A), but the place cannot
+  simply be dropped. `difference-ends-in-rule-or-code` says: "A finding is never set aside
+  without one of the three", and "each end that edits a rule is made on the owner's word". So the
+  place goes to the owner as Decision 2, which is the end the rules review asked for.
+- The design review said "`research/final/alignment.md` is not in this ticket's tree. It exists
+  only on disk". **The fix is applied** (the full path is named above). **The claim is
+  declined:** `git ls-files docs/tickets/2026-12-16-1949_rules-cleanup/research/final/` lists
+  `alignment.md`, so the file is tracked on the lab's branch. No end is needed: the finding
+  concerned the draft's text, not a rule.
+- The design review said that after L13's swap "`Queues.map` has no caller left". **Narrowed:**
+  its own case, `queues.test.ts:71-77`, still calls it. The cost and its `Later` line stand in
+  Decision 1.
+
+Every other finding of the two reviews is applied above:
+
+- the app-env doc keeps its fields sentence, and the `return` is at `:142`;
+- `Arr.contains` in the inlined filters, and the append at `spawner.test-fake.ts:21`, moved
+  into Decision 1;
+- the `Queues.map` cost is named in Decision 1;
+- `rebuildTemplate` goes to the owner;
+- the `cli.test-layer.ts:25` neighbours are corrected;
+- the visible check lists case names with `vitest list`;
+- L14-g is put to the owner (Decision 5).
+
+**Assumed:**
+
+- [N:ai] Assumed: (L14-b) a `//` note of several lines on a property of an object literal handed
+  to a library (`web.app.ts`, twice) takes `/* … */`, as a note in a body does. It does not take
+  `/** … */`, as such a property is no member of a shape of ours. Neighbour:
+  `app.stack.ts:164-167`. Tagged `decided`.
+- [N:ai] Assumed: (L14-c) a `//` WORKAROUND above a declaration joins that declaration's doc as
+  its last paragraph (`api.app.ts`), as `:36-45` does. Where there is no doc
+  (`e2e.test-setup.ts`), it becomes a doc of that one paragraph, as `queues.ts:186-187` is.
+  Tagged `decided`.
+- [N:ai] Assumed: (L14-d) the roles, each from the rule's list. Tagged `decided`.
+  - `layerTerminalTest` is "a scripted sequence": a person's keys in order.
+  - `layerCliTest` is "a fixture": it builds an environment and stands in for no one service.
+  - `NoDotEnvTest` and `layerDotEnvTest` are "a stub of the file system".
+  - `recordRemovals` and `recordSpawner` are "recorders".
+- [N:ai] Assumed: (L14-e) the rows of L3's six files are drawn against L3's text (`ff35dcc6e3`).
+  The build merges the lab branch forward after L3 lands, and edits none of those files before
+  then. Tagged `decided`.
+- [N:ai] Assumed: (L14-f) `runAsRequestRoot` takes no `Effect.fn.Return` annotation. A `tsc`
+  probe inferred `E` and `R` from a call, and `effect-function-form` asks for the stated type
+  only "where its type is stated". Tagged `decided`.
+- [N:ai] Assumed: (L14-g) `makeWorktree`, `makeWorktrees` and `readWithBun` go to `Later` and are
+  not drawn. Put to the owner as Decision 5.
+- [N:ai] Assumed: (L14-h, new in this revision, not reviewed) native method calls on arrays that
+  the list did not name stay: `.map` at `spawner.test-fake.ts:18,24` and
+  `terminal.test-fake.ts:21`.
+  - The clause's examples are global functions (`Math.min`, `Object.keys`), an append and a
+    spread.
+  - L11's Output names no swap of a method.
+  - Other option: `Arr.map` at the three places, in files this step edits.
+
+**Later** (lines to add to lab.md's `Later`):
+
+- L14: `Queues.map` keeps only its own case once `app.stack.ts:41` and
+  `stand.test-layer.ts:40` call `Effect.forEach`. Its doc ("as a stack declares a resource for
+  each") and `queues.ts:204-206` go stale; remove it with its case, or keep it with its doc
+  rewritten — `packages/aws/queue/queues.ts:305-309` — open (with Decision 1, A).
+- L14: the fixtures `makeWorktree` and `makeWorktrees`, effect values that write a tree for 15
+  and 7 (L5: 8) cases, read as a fixture or as a helper under
+  `test-support-lives-with-its-users` —
+  `scripts/__tests__/worktree/create-worktree.command.test.ts:29`,
+  `scripts/__tests__/worktree/remove-worktree.command.test.ts:30` — open (with Decision 5, A).
+- L14: `readWithBun`, a step of one case, not on the list —
+  `runtime/__tests__/common/app-env.test.ts:18` — open (with Decision 5, A).
+
+**Commits:** three, or four with Decision 2's A. All line counts are estimates (see Not verified).
+
+- **L14.1** (`:wrench:` chore): merges the lab branch forward once L3 is in it. It changes no file
+  of this step.
+- **L14.2** (`:recycle:` refactor, "Bring runtime to the forms"): 7 files, about 75 changed lines.
+- **L14.3** (`:recycle:` refactor, "Bring scripts to the forms"): 7 files, about 85 changed lines.
+  - Reading order: the test support, then `scripts-confirm.ts` and the command, then the two
+    worktree tests.
+  - The two folders share no symbol (`renames`, `changes` and `runAsRequestRoot` are file-local,
+    by `git grep`), so L14.2 and L14.3 are each green alone (claimed).
+- **L14.4** (`:memo:` docs, only with Decision 2's A): the detail of `effect-function-form`, a few
+  words, with `.claude/rules/effect/functions.md` held at 120 lines.
+
+**Order of merges:**
+
+- L3 edits six of the 14 files: `app.stack.ts`, `web.app.ts`, `app-env.ts`, `e2e.test-setup.ts`,
+  `refresh-llm-price.command.ts` and `create-worktree.command.test.ts`. So the build starts after
+  the merge forward, as L11.10 did.
+- L4, which so far equals L3 at `10de920622`, plans edits to other hunks of `app.stack.ts`
+  (`:132-134`) and of `aurora-database.template.ts` (`:129-136`, and perhaps the import at
+  `:7`).
+- L5 (`ba6f6a52d4`) edits lines beside the inlines in both worktree tests (`remove-worktree…`
+  `:128,162,174`, `create-worktree…:190`). Whichever of L14 and L5 merges second resolves those
+  hunks by their text; a conflict is certain.
+- L8, L10 and L13 touch no file under `runtime/` or `scripts/` (`git diff --name-only`, empty).
+
+**Visible:**
+
+- `make check` green.
+- `git diff --stat` over the step's commits lists only the 14 files, or 15 with L14.4.
+- No case's name changes. Run
+  `bun --bun vitest list --project unit runtime scripts > <scratch>/cases-<rev>.txt` at L14.1
+  and at the last commit; `diff` of the two prints nothing. This catches the forms a grep of the
+  diff misses: a name on the line after `it.effect(`, `])('refuses $refusal…'`, and
+  `layer(…)('create-worktree'`. Vitest 5.1.0 has the command (`list [...filters]`, in
+  `node_modules/vitest/dist/chunks/cac.BYbt0aJp.js`); it was not run.
+
+**Not verified:**
+
+- **Rows in L3's files.** No probe ran on L3's six files as L3 has them at `ff35dcc6e3`. Their
+  rows are drawn by reading L3's text: `web.app.ts`, `app-env.ts`, the refresh command,
+  `create-worktree…`.
+- **The probes' compiler.** The `tsc` probes (the draft's, and this revision's on
+  `spawner.test-fake.ts` and the two filters: `tsc` 7.0.2 with `noEmit` in the scratchpad, exit
+  0) used plain `tsc`, not `effect-tsgo`. So the Effect language service's overrides were not
+  checked on these edits.
+- **Whether a span frame shows.** That `Effect.fn` puts a frame into a failed setup's printed
+  cause and `fnUntraced` does not is read in `internal/effect.ts`, not run.
+- **The case-name check.** `vitest list` was not run, so it is not shown that it prints every
+  case's full name for these files.
+- **Tests and Biome.** No test ran, unit or e2e. That no behaviour changes, the
+  `scripts-confirm.ts` reorder included, rests on reading. Biome was not run on the edits.
+- **Line counts.** Every count except the draft's eight probe diffs is an estimate.
+- **L4 and L5 hunks.** L4 has no commits of its own yet, so where its edits fall is read from its
+  plan. L5's are read at `ba6f6a52d4`; its worktree also holds edits that are not committed.
+
+### Notes
 
 ## Knowledge
 
