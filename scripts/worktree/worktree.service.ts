@@ -153,9 +153,11 @@ export class WorktreeService extends Context.Service<
       const key = yield* Config.option(OperatorEnv.config.ANTHROPIC_API_KEY)
         .parse(ConfigProvider.fromDotEnvContents(mainDotEnv))
         .pipe(Effect.orDie)
-      const entries = yield* ConfigFields.encode(TreeDotEnv)(
-        WorktreeSetup.buildDotEnv({ stage, portBase, key }),
-      )
+      const entries = yield* ConfigFields.encode(TreeDotEnv)({
+        STAGE: Option.some(stage),
+        PORT_BASE: portBase,
+        ANTHROPIC_API_KEY: key,
+      })
       yield* ConfigWriter.ensureWritable(entries)
 
       const here = path.basename(tree)
