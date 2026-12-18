@@ -1124,3 +1124,7 @@ Open for the owner, none of which the build waited for:
   run on a product feature, so no gap is shown. The session of this lab itself ran on `fable`,
   against `agent-model-fits-the-task`'s "the main session … on `opus`"; the owner picks the
   session's model — the Map's L7 row — the owner's word: drop it, or keep it for after a real lab
+- One `shaper` draws Fit at `init` (L6.7, the owner's word of 2026-12-18: "leave it. We will
+  check performance of it and pick then on real tasks"). At the first real `init`, count the
+  units the Design review finds missing from Fit on a layer the `shaper` did not draw; one such
+  unit brings the second `shaper` back (`.claude/skills/lab/SKILL.md`, Moves › `init`, stage 2).
