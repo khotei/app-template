@@ -3,7 +3,7 @@ import { DateTime } from 'effect'
 
 import { UserId } from '@app-template/application/user/domain'
 
-import { type LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+import { type LlmUsageCreate, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
 import { type LlmBilledRequest, LlmUsagePricing } from '#usage/domain/llm-usage/llm-usage-pricing'
 
 const user = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
@@ -22,7 +22,7 @@ describe('LlmUsagePricing.build', () => {
   it.each<{
     readonly name: string
     readonly request: LlmBilledRequest
-    readonly usage: typeof LlmUsage.jsonCreate.Type
+    readonly usage: LlmUsageCreate
   }>([
     {
       name: 'an answered request as its outcome and counts at its exact cost',
