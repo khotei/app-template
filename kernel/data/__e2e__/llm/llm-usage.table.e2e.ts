@@ -59,7 +59,6 @@ describe('llm_usages', () => {
     },
     { name: 'a timeout priced exactly', row: { outcome: 'timeout' }, check: 'cost_estimated' },
     { name: 'an empty purpose', row: { purpose: '' }, check: 'purpose' },
-    { name: 'a model the app never called', row: { model: 'claude-opus-1' }, check: 'model' },
   ] as const)('refuses $name through its check on $check', ({ row, check }) =>
     Effect.gen(function* () {
       yield* insertUser

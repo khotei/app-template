@@ -26,25 +26,17 @@ const message = {
   createdAt,
 } satisfies MessageColumns
 
-/** The message's user and chat, the rows a message's insert names. */
-const insertChat = Effect.gen(function* () {
-  const db = yield* DatabaseClient
-
-  yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
-  yield* db
-    .insert(chats)
-    .values({ id: chatId, userId, title: null, createdAt, updatedAt: createdAt })
-})
-
 describe('messages', () => {
   it.effect.each([
-    { name: 'spaces', text: '  ' },
-    { name: 'a tab and a line break', text: '\t\n' },
-    { name: 'a no-break space', text: '\u00a0' },
-  ])('refuses a text of $name alone through its check', ({ text }) =>
+    { name: 'empty', text: '' },
+    { name: 'of spaces alone', text: '  ' },
+  ])('refuses a text that is $name through its check', ({ text }) =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
-      yield* insertChat
+      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+      yield* db
+        .insert(chats)
+        .values({ id: chatId, userId, title: null, createdAt, updatedAt: createdAt })
 
       const error = yield* flipSqlError(db.insert(messages).values({ ...message, text }))
 
@@ -53,19 +45,13 @@ describe('messages', () => {
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 
-  it.effect("accepts a text of U+0085, which JavaScript's trim keeps", () =>
-    Effect.gen(function* () {
-      const db = yield* DatabaseClient
-      yield* insertChat
-
-      yield* db.insert(messages).values({ ...message, text: '\u0085' })
-    }).pipe(Effect.provide(DatabaseClientTest)),
-  )
-
   it.effect("drops a chat's messages with the chat", () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
-      yield* insertChat
+      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+      yield* db
+        .insert(chats)
+        .values({ id: chatId, userId, title: null, createdAt, updatedAt: createdAt })
       yield* db.insert(messages).values(message)
 
       yield* db.delete(chats).where(eq(chats.id, chatId))

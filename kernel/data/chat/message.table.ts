@@ -13,7 +13,7 @@ import {
 
 import { DbColumn } from '@app-template/packages/db'
 
-import { chats, whitespaceClass } from '#kernel/data/chat/chat.table'
+import { chats } from '#kernel/data/chat/chat.table'
 
 export const messageAuthors = ['user', 'assistant'] as const
 
@@ -31,7 +31,7 @@ export const messages = snakeCase.table(
     createdAt: DbColumn.createdAt(),
   },
   (table) => [
-    check('messages_text_check', sql`${table.text} ~ ${`[^${whitespaceClass}]`}`),
+    check('messages_text_check', sql`btrim(${table.text}) <> ''`),
     // One key over both columns, so `user_id` can only name the owner of `chat_id`.
     foreignKey({
       name: 'messages_chat_id_user_id_fk',

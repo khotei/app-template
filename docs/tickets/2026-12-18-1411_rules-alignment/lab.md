@@ -355,6 +355,20 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 
 ### Shape
 
+[N:ai] Redrawn after the owner's rounds L1.6 and L1.7; the rows below it are the Shape as settled
+at L1.2, kept for the record, and this note says what stands in the code:
+
+- `chats.user_id` cascades; `runs_assistant_message_id_chat_id_fk` over both columns, cascading;
+  the eight `Model.FieldExcept` fields of `LlmUsage`; each parent-delete case, the new
+  `kernel/data/__e2e__/user/user.table.e2e.ts` among them.
+- `messages_text_check` is `btrim(text) <> ''` (L1.7), the looser side of `MessageText.isBlank`.
+- `chats_title_check`, `runs_failure_check` and `runs_usage_check` are as before the lab.
+- Gone (L1.6): `whitespaceClass`, the title's length, `chats_context_check`, the document checks
+  of `runs.failure` and `runs.usage` with `buildSafeIntegerPath` and `runUsageFieldPaths`, the
+  renamed status checks, `llmPriceModels` and the two `model` checks, and their cases.
+- `invariant-held-by-the-database` holds a `check` for a business rule over a value, in one
+  plain condition; a value's form and a set that grows stay with the model's schema.
+
 **Examples:**
 
 - `invariant-held-by-the-database`
@@ -713,6 +727,15 @@ A form step's places are counted from the list by its paths and drawn at its Sha
   `basicPlaneCharacterPattern` as a constant beside the table (neighbour `secretHashPattern`).
 - Still not verified: that a deploy refuses a changed applied `init` without a reset. This tree's
   stage holds an older `init` and takes one `make reset` before its next `make app-start`.
+
+[N:ai] After the review, the owner's rounds: L1.6 dropped the checks that copy the model and
+rewrote the rule's third item; its review (Rules with the intent, Hunt) found the removal exact
+and four things L1.7 settled: `messages_text_check` on the owner's word, the rule's trim example
+on the owner's word, two `database.md` sentences, `kernel/CLAUDE.md:28-30`. Shown by the Hunt
+pass and rerun by the implementer: `RowCodec.makeUpdate` refuses a bad value inside `Option.some`
+(a title, a context, a failure, a usage); `RowCodec.makeInsert` accepts an unknown `model` for
+`LlmUsage` and `LlmPrice`. `make check` by the main session in the step's worktree: exit 0 at
+L1.6 (125 e2e) and L1.7 (127 e2e), 480 unit tests each.
 
 ## L3 — Settings declared once: read and written from the declaration
 
@@ -1199,12 +1222,21 @@ one dropped, the dotenv rows. Not verified:
   `ConfigWriter` sit in a new part `packages/config` with two entries; a key is its field's name
   in CONSTANT_CASE; a narrower write declares its own struct and `buildStart` returns an `Effect`
   ((S-f)); one step in three commits, the skeleton shown first.
+- [D] 2026-12-18, a `check` holds a business rule, not the model's form: L1's document checks,
+  the whitespace and length checks and the two `model` checks are removed, and
+  `invariant-held-by-the-database` says so. The owner, on the PR and in chat: "I don't care, we
+  save it via service/repo which check shape." "this is dumb check […] not flexible. What if we
+  change type to union, will store different types of json?" "ok. delete them." "we should write
+  check as lot as we can on meaningful things […] we care about business logic in check".
+- [D] 2026-12-18, `messages_text_check` is `btrim(text) <> ''`, and `chats_title_check` keeps its
+  `btrim`, the rule taking "no space at either end" as an example. The owner: "ok".
+- [D] 2026-12-18, the input of `LlmUsageStore.create` narrows its `model` to `LlmModel`, in L2: the
+  Stores' schemas take any string for `model`, and the set is checked above them. The owner: "ok".
+- [D] 2026-12-18, L3's skeleton takes `Required<Pick<SQSService.Config, …>>` on
+  `layerClientFromConfig` and a static `make` on `ConfigWriter`. The owner: "OK".
 
 ## Later
 
-- The `model` column is a `check` while its four closed-set neighbours are a `pgEnum`; an enum
-  with the domain's field read as text is the way out —
-  `kernel/data/llm/llm-price.table.ts:12`, `llm-usage.table.ts:45` — open
 - `QueueHandlers.forEach` could narrow to an exposed list of the handled queues, `Effect.forEach`
   kept at the caller (speculative) — `packages/aws/queue/queues.ts:253` — open
 - `one-source-per-fact` against a key's name checked by `satisfies` against a union, Decision 4:
@@ -1212,24 +1244,6 @@ one dropped, the dotenv rows. Not verified:
   `kernel/config/config-stage.ts:28` and 12 more places — L3, by the owner's [D]
 - Whether floci always returns `VisibilityTimeout`, by a run —
   `packages/aws/queue/queue-poll.ts:111` — open
-- Two more checks read two columns under one column's name, which the separate names of Decision 4
-  make inconsistent: `runs_assistant_message_id_check` (status and reply) as
-  `runs_status_assistant_message_id_check`, and `llm_usages_cost_estimated_check` (outcome and
-  estimate) as `llm_usages_outcome_cost_estimated_check`, with their readers —
-  `kernel/data/chat/run.table.ts:62-65`, `kernel/data/llm/llm-usage.table.ts:66-69`,
-  `kernel/data/__e2e__/chat/run.entity.e2e.ts:123,128`,
-  `kernel/data/__e2e__/llm/llm-usage.table.e2e.ts:55-59`, `docs/knowledge/database.md:263` — open
-- One builder over the three documents' field paths (`buildDocumentPath({ cause: … } satisfies
-  Record<keyof RunFailure, string>)`), so `compacted`, `headMessageId` and `cause` are typed keys
-  too — `kernel/data/chat/chat.table.ts`, `kernel/data/chat/run.table.ts` — Worth exploring
-- L2's where typed by the table's list, `ReadonlyArray<(typeof llmPriceModels)[number]>`, so a
-  model added to `llmModels` alone fails to compile where today the first billed reply's usage
-  insert is refused (claimed) —
-  `application/supporting/usage/services/llm-price/llm-price-store.service.ts`,
-  `kernel/data/llm/llm-price.table.ts:11` — Worth exploring, for L2's Shape
-- The UUID pattern of `chatContextJsonPath` is a hand copy of Effect's private `getUUIDRegExp`
-  (`repos/effect/packages/effect/src/Schema.ts:7019-7026`); nothing compares them after a bump —
-  `kernel/data/chat/chat.table.ts` — Speculative
 - The lint plugin refuses any call as a combinator's subject, where `flow-reads-in-run-order`'s
   Applicability admits a pure function's value there: the rule's text or the plugin changes
   (`difference-ends-in-rule-or-code`) — `.misc/lint/biome-effect.grit:114-117` — open
@@ -1243,3 +1257,8 @@ one dropped, the dotenv rows. Not verified:
 - `.env.example` copies key names in another language and no test compares them; it also lists
   settings no declaration holds (`USER_SPEND_LIMIT_*`, `LOG_LEVEL`), so a comparison waits for
   every setting to be declared — `.env.example` — open
+- [N:ai] Dropped with L1.6, their subject gone: the `model` column as a `check` against a
+  `pgEnum`; the two more two-column check names; one builder over the documents' paths; L2's where
+  typed by `llmPriceModels`; the UUID pattern copied from Effect.
+- This tree's stage and each other tree's holds an older `init` and takes one `make reset` before
+  its next `make app-start` — `kernel/data/migrations/` — open
