@@ -7,9 +7,9 @@ Bun, with Postgres, AWS and Alchemy, so that a new enterprise project starts fro
 This file is the **only place a future ticket exists** before `/lab init <slug>` starts it, and it
 lists open work alone: each entry below holds what a ticket is *for* (goal, scope, out of scope,
 dependencies, inherited requirements, open questions); the *how* is decided in its lab. `init`
-seeds the lab's Intent from the entry, and the entry's `Status` becomes a link to the ticket
-folder. At the lab's close, its row and its entry's section are deleted, so the PR's squash
-carries the removal; a done ticket is found by its PR.
+seeds the lab's Context and Intent from the entry, and the entry's `Status` becomes a link to
+the ticket folder. At the lab's close, its row and its entry's section are deleted, so the PR's
+squash carries the removal; a done ticket is found by its PR.
 
 ## How a ticket flows
 
@@ -17,7 +17,7 @@ carries the removal; a done ticket is found by its PR.
 graph LR
   R["roadmap entry<br/>(status: planned)"] --> F["/lab init
   &lt;slug&gt;<br/>docs/tickets/&lt;date&gt;_&lt;slug&gt;/lab.md"]
-  F --> S["/lab step, implement, review, close ×N"] --> C["/lab close"]
+  F --> S["/lab step, run, review, close ×N"] --> C["/lab close"]
   C --> PR["squash PR → main"]
   PR --> R2["roadmap row and entry<br/>deleted"]
 ```
