@@ -34,7 +34,7 @@ export class ChatContextTokenizer {
       Option.flatMap(({ usage }) => usage),
       Option.match({
         onNone: () => 0,
-        onSome: ChatContextTokenizer.usageTokensSize,
+        onSome: (usage) => ChatContextTokenizer.usageTokensSize(usage),
       }),
     )
 
@@ -65,7 +65,7 @@ export class ChatContextTokenizer {
     const last = messages.length - 1
     const head = pipe(
       Arr.findFirstIndex(tails, (tail) => tail <= keptChars),
-      Option.match({ onNone: () => last, onSome: (index) => Math.min(index, last) }),
+      Option.match({ onNone: () => last, onSome: (index) => Num.min(index, last) }),
     )
     const [dropped, remain] = Arr.splitAt(messages, head)
 
