@@ -46,7 +46,7 @@ graph LR
 | 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | upstream fixes | planned: waits on upstream |
 | 38 | [`bun-lint`](#38-bun-lint) | `chore` | Bun on canary | planned: not now, waits on the move to canary Bun |
 | 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | — | planned |
-| 40 | [`rules-alignment`](#40-rules-alignment) | `refactor` | `rules-cleanup` merged | planned |
+| 40 | [`rules-alignment`](#40-rules-alignment) | `refactor` | `rules-cleanup` merged | in progress: [docs/tickets/2026-12-18-1411_rules-alignment/](../tickets/2026-12-18-1411_rules-alignment/lab.md) |
 
 ### 7. `web-app`
 
@@ -613,7 +613,8 @@ graph LR
 - **Open questions for its Shape.** One branch or one per rule file; how the 397 form places are
   sliced into steps a reviewer reads at once; which places the code has changed since the list
   was made (2026-12-17, at `fc554c4f7a`).
-- **Status.** Planned.
+- **Status.** In progress:
+  [docs/tickets/2026-12-18-1411_rules-alignment/](../tickets/2026-12-18-1411_rules-alignment/lab.md).
 
 ## Later
 
