@@ -984,6 +984,25 @@ There is no row in `.claude/agents/` or in the template. The `implementer` build
     - Cost: the template grows by 5 lines inside its comment block, which the squash leaves out. The body is rewritten on each review, and it is public.
     - Rows that wait: 6 and 8.
 
+**The owner's answers, 2026-12-18** (his words quoted; the step is built on them):
+
+- [D] Item 1 (A2): (b), stacked. "OK"
+- [D] Item 2 (A1): (a), `<type>/<slug>-L<n>`. "OK"
+- [D] Item 3 (A4): (a), an own branch from the lab's branch. "OK"
+- [D] Item 4 (Q1): (b), the PR body's Review section. "yes"
+- [D] Items 5 and 6 (O1, O2): the ruleset on `main`, then merge commits allowed. "yes", "yes"
+- [D] Item 7 (O3): the Applicability as written. "OK"
+- [D] Item 8 (O4): the `CLAUDE.md` line as written. "OK"
+- [D] Item 9 (O5): (b), a round's subject. "yes". On the gitmoji pair of a merge: "same as we
+  have on squash"; [N:ai] read as: a step PR's merge takes the PR's title, a merge forward keeps
+  `:wrench: chore`; this reading waits for his yes.
+- [D] Item 11 (O7): the template lines as written. "OK"
+- Item 10 (O6) is open: he asked how the Claude review is charged.
+- [D] L6: one `shaper` for Fit. "Ok, single". The other three `[D:ai]` of L6 are open, the
+  roadmap lines done in L0.17.
+- [D] A `fable` agent is an option where it pays over `opus`; each such spawn is asked first,
+  with its effort and the reason.
+
 Unverified:
 
 - **The ruleset.** Whether O1's ruleset is honoured on `app-template`, whether it binds the owner as admin, and whether it refuses a direct push to `main`. All three come from GitHub's docs as the researchers read them; nothing ran.
