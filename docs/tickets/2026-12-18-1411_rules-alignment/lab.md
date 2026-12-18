@@ -496,6 +496,9 @@ A form step's places are counted from the list by its paths and drawn at its Sha
     ${`^[${whitespaceClass}]|[${whitespaceClass}]$`} and ${table.title} <> '' and
     char_length(${table.title}) <= 120` ``. Neighbours: `user.table.ts:31` (a pattern passed as a
     value), the inline `>= 0` limits at `llm-usage.table.ts:61`.
+  - [N:ai] Redrawn at L1.4: the length is `char_length(title) + char_length(regexp_replace(title,
+    <basicPlaneCharacterPattern>, '', 'g')) <= 120`, the UTF-16 units `ChatTitle` counts, with the
+    rows of 60 and 61 characters past U+FFFF; the `database.md` row on code points went with it.
   - A new `chatContextJsonPath`, declared before the table. Its doc gives the why: `@?` over one
     strict path refuses a missing key, a JSON `null` and an array, which `jsonb_typeof` and a lax
     path let through. Its value: `'strict $ ? (@.type() == "object" && @.compacted.type() ==
@@ -690,6 +693,27 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 - `whitespaceClass` as a `String.raw` in Bun, and the title's `!~ '^[…]|[…]$'` in Postgres: neither
   run. The message's pattern equals the one the review ran.
 
+[N:ai] Reviewed to L1.3. Its review (Intent, Hunt, two Rules, Design, Outside), each finding's end:
+
+- Fixed in L1.4: the title's length counted code points where `ChatTitle` counts UTF-16 units
+  (`invariant-held-by-the-database`; shown, 61 × U+1F600 stored and `.length` 122); no case
+  deleted a chat (`backend-behaviour-proven-on-the-backend`); no case saw `strict` (shown at L1.4:
+  with `strict` cut, the array row alone goes red); three `database.md` lines restated a rule
+  (`one-home-per-requirement`); a literal U+00A0; the comment "the same set"; two repository docs;
+  three facts of L1.3's message with nothing named that showed them, corrected in L1.4's body.
+- Hunt: no finding; the whitespace class matches Bun's `trim` on every code point to U+FFFF (its
+  run on a scratch Postgres 18).
+- Shown by the main session: `buildSafeIntegerPath('model')` fails with TS2345 (`make typecheck`
+  on a probe line, removed); `make check` exit 0 at L1.3 (143 e2e) and at L1.4 (152 e2e).
+- To `Later`: the two Design candidates; the lint plugin stricter than its rule.
+- The Outside pass read `lab.md` alone: the settings step had no Map row (it gets one with its
+  Shape); the `[D]` on Docker reads wider than the session uses it, the note under it.
+- The implementer's `Assumed:` lines, all tagged `decided` by the Rules pass: the `pipe` join, the
+  usage documents from the fixture, `insertChat`, the cases' names and rows, the trailer; at L1.4,
+  `basicPlaneCharacterPattern` as a constant beside the table (neighbour `secretHashPattern`).
+- Still not verified: that a deploy refuses a changed applied `init` without a reset. This tree's
+  stage holds an older `init` and takes one `make reset` before its next `make app-start`.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
@@ -717,6 +741,8 @@ A form step's places are counted from the list by its paths and drawn at its Sha
   no-go for that step alone.
 - [D] 2026-12-18, the session may reset this tree's stage and clean Docker. The owner: "I up
   docker. You could clean all in docker if you need."
+  [N:ai] Used as `make reset` of this tree's stage alone: the `alchemy-floci` container, which
+  every tree shares (`Makefile:41`), and other projects' containers stay.
 
 ## Later
 
@@ -740,3 +766,14 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 - One builder over the three documents' field paths (`buildDocumentPath({ cause: … } satisfies
   Record<keyof RunFailure, string>)`), so `compacted`, `headMessageId` and `cause` are typed keys
   too — `kernel/data/chat/chat.table.ts`, `kernel/data/chat/run.table.ts` — Worth exploring
+- L2's where typed by the table's list, `ReadonlyArray<(typeof llmPriceModels)[number]>`, so a
+  model added to `llmModels` alone fails to compile where today the first billed reply's usage
+  insert is refused (claimed) —
+  `application/supporting/usage/services/llm-price/llm-price-store.service.ts`,
+  `kernel/data/llm/llm-price.table.ts:11` — Worth exploring, for L2's Shape
+- The UUID pattern of `chatContextJsonPath` is a hand copy of Effect's private `getUUIDRegExp`
+  (`repos/effect/packages/effect/src/Schema.ts:7019-7026`); nothing compares them after a bump —
+  `kernel/data/chat/chat.table.ts` — Speculative
+- The lint plugin refuses any call as a combinator's subject, where `flow-reads-in-run-order`'s
+  Applicability admits a pure function's value there: the rule's text or the plugin changes
+  (`difference-ends-in-rule-or-code`) — `.misc/lint/biome-effect.grit:114-117` — open
