@@ -16,9 +16,9 @@ const limit = LlmUsageLimit.make(1_000_000_000)
 const period = { endsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z') }
 
 describe('LlmUsageTotalsPolicy.ensureBelow', () => {
-  it.effect('passes a spend under the limit', () =>
+  it.effect('passes a spend a nanousd under the limit', () =>
     Effect.gen(function* () {
-      yield* LlmUsageTotalsPolicy.ensureBelow({ costNanousd: 990_000_000 }, { limit, period })
+      yield* LlmUsageTotalsPolicy.ensureBelow({ costNanousd: 999_999_999 }, { limit, period })
     }),
   )
 

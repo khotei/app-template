@@ -1,5 +1,5 @@
 import { assert } from '@effect/vitest'
-import { Effect, Schema } from 'effect'
+import { Array as Arr, Effect, Schema, SchemaIssue } from 'effect'
 
 import { SchemaCodec } from '@app-template/packages/schema'
 
@@ -21,6 +21,15 @@ export const assertSchemaEquals = <S extends Schema.Encoder<unknown>>(
     Schema.encodeUnknownSync(schema)(actual),
     Schema.encodeSync(schema)(expected),
   )
+
+/**
+ * A helper: the path of each issue of `error` when it is a `SchemaError`, else `error` itself,
+ * so a failed comparison shows what came instead.
+ */
+export const issuePathsOf = (error: unknown): unknown =>
+  Schema.isSchemaError(error)
+    ? Arr.map(SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues, ({ path }) => path)
+    : error
 
 /** A read that finds `value`, as the row of `model` a repository's `selectOne` returns. */
 export const encodeRow =

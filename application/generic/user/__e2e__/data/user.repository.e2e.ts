@@ -86,6 +86,7 @@ describe('UserRepository', () => {
 
       assert(SqlError.isSqlError(defect), `expected a SqlError defect, got ${defect}`)
       assert.strictEqual(defect.reason._tag, 'UniqueViolation')
+      assert.include(String(defect.reason.cause), 'credentials_pkey')
     }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
   )
 
