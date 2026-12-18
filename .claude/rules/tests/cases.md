@@ -81,10 +81,13 @@ paths:
   test. No setup or teardown hook does part of a case. The cases of one rule are rows of a table
   the runner names one by one, never a loop around the test and never a lookup by key: a
   requirement checked through several routes, keys, inputs or clients takes a row, or a case, for
-  each.
+  each, but its two sides read from one stored state (found and not found, the owner and a
+  stranger) may be one case that sets the state once, its two reads its act.
 - **Applicability:** every test.
   - A call that brings about the state the act needs (a row written first, an earlier run of the
-    same command) is part of what the case sets, written before the act.
+    same command) is part of what the case sets, written before the act; so is a double provided
+    to it that records state at a point inside the act (a hook around a transaction), whose
+    record is read in the checks.
   - Where the case is about a race, an interrupt or a delay, the act is the call with the steps
     that place it: the rival calls gathered in one call that runs them at once; the call forked,
     the wait for the point where the test holds it, then its release or its interrupt; the clock
