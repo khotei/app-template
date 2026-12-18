@@ -346,7 +346,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L9 | Form, `packages/db` and `packages/schema` (about 16) · visible: as L8 | right | build | todo |
 | L10 | Form, `kernel` (about 45) · visible: as L8 | right | build | todo |
 | L11 | Form, `application/core` (about 108) · visible: as L8 | right | build | todo |
-| L12 | Form, `application/supporting` and `application/generic` (about 35) · visible: as L8 | right | build | todo |
+| L12 | Form, `application/supporting` and `application/generic` (about 35) · visible: as L8 | right | build | done |
 | L13 | Form, `apps` (about 71) · visible: as L8 | right | build | todo |
 | L14 | Form, `runtime` and `scripts` (about 61) · visible: as L8 | right | build | todo |
 | L15 | Later: the items of the open list the owner picks | hard | build | todo |
@@ -402,6 +402,18 @@ constants `appEnvFileName`, `projectName`, `pricingPageUrl`, `deleteBatchSize`;
 Hunt and two Rules groups, three form findings fixed at L7.5. Visible: each old name's
 `git grep -w` empty, `make check` at L7.7 exit 0, 480 unit and 127 e2e. Not verified: that the
 longer names fit their boxes in the README figures.
+## L12 — Form, application/supporting and application/generic
+
+**Output** (rounds L12.1–L12.7): 23 form places of the list end in code: a restating sentence
+and a restating clause cut from two docs, a recorder's doc opening with its role,
+`Types.Simplify` around `LlmUsageEntityFilter`, `assert.deepStrictEqual` for `assertEquals` at 8
+places, `hashWithWebCrypto` and `billedOf` inlined, a recorder's call as `{ method, row }`,
+read-backs written in the checks, three `{ discard: true }`. 5 places stay as they were by the
+details the owner added to the rules: `readPrice`, `sendBilledTo`, `LlmPriceEntityWhere`'s doc,
+the two cases of `user.repository.e2e.ts` that read by two keys. No behaviour and no case's
+title changed. Reviewed to L12.4 by Intent, Hunt and Rules: no bug, no rule broken in code;
+three wrong facts of the messages corrected in L12.6's. Visible: `make check` at L12.5, the
+merge of L7, exit 0, 480 unit and 127 e2e.
 
 ## Knowledge
 
@@ -520,3 +532,11 @@ longer names fit their boxes in the README figures.
 - L7: the roadmap's `Later` lines on `retryAfterOf`, `LlmUsageCost.estimate` and the `aggregate`
   verb name units this step renamed; they end at the lab's close —
   `docs/knowledge/roadmap.md:1051,1057,1114` — open
+- L12: helpers of two e2e files that read a table back for their cases (`insertUser`,
+  `selectUsages`, `selectPrices`), and the read-back in 'inserts $name', left as the Shape's
+  Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,
+  `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:37` — open
+- L12: a union alias wrapped whole in `Types.Simplify`, where `effect-module-for-the-shape`
+  wraps each member — `application/supporting/usage/data/llm-usage.entity.ts:16` — open
+- L12: a case with no blank line before its act, not on the list —
+  `application/generic/user/__e2e__/data/user.repository.e2e.ts:92-102` — open
