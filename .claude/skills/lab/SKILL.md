@@ -395,8 +395,8 @@ target, is a round, of that step: `:wrench: chore(<slug>): L<n>.<r> Merge <what>
   the close, `gh pr ready <n>`, and on the owner's word
   `gh pr merge <n> --merge --subject "<the PR's title>"`, as `squash-merge-with-the-description`
   allows.
-- **A fix lands where its decision was made:** a round of that step, on its branch while its PR
-  is open, else on a branch `<type>/<slug>-L<n>.<r>` cut from `origin/` of the lab's branch,
+- **A fix lands where its decision was made:** a round of that step, on its branch while it is
+  unmerged, else on a branch `<type>/<slug>-L<n>.<r>` cut from `origin/` of the lab's branch,
   named by its first round, with a PR of its own. A closed step's section takes the fix's Notes
   and redrawn rows under its Output until the fix's close; its Map row stays `done`.
 - **A step the owner drops** has its PR closed unmerged on his word, its branch kept, its Map row
