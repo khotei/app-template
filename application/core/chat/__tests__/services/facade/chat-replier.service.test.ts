@@ -42,7 +42,11 @@ import {
   sureReply as sure,
   userMessageAt,
 } from '#testing/chat/chat.test-fixture'
-import { type ChatRepositoryMocks, layerChatTest, Transaction } from '#testing/chat/chat.test-layer'
+import {
+  type ChatRepositoryMocks,
+  DbTransaction,
+  layerChatTest,
+} from '#testing/chat/chat.test-layer'
 import { holdCall, interruptWhileHeld } from '#testing/chat/chat.test-util'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import {
@@ -412,7 +416,7 @@ describe('ChatReplier', () => {
             assistant: assistant.layer,
             meter: recordBilledOwners().layer,
             chatContextTokensLimit: 150,
-            transaction: Transaction.layerTestAround(count),
+            transaction: DbTransaction.layerTestAround(count),
           }),
         ),
       )

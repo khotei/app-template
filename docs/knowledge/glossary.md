@@ -84,7 +84,7 @@ model that answered, the tokens of the prompt and of the reply, and how many of 
 cache served and stored). An ask creates one, queued; the workers start it (`generating`) and,
 once it is done, writes the assistant's message.
 Capitalised in prose; in code `Run`, and `run` or `runs` for a value or the table. Not the verb
-*run* (Effect's `run*`, `Transaction`'s `run`, a test that runs), which never takes a Run as its
+*run* (Effect's `run*`, `DbTransaction`'s `run`, a test that runs), which never takes a Run as its
 object; *a run* as a noun only qualified (a test run, a dry run).
 _Avoid_: Job, task, attempt
 
@@ -628,7 +628,7 @@ The test implementation of a leaf in a `.test-fake.ts`, over a `Ref`, one per se
 the whole promise of what it stands for, or also keeping the calls it takes; its names and what
 it returns:
 [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service).
-A service's plain double is the `layerTest` static of its class (`Transaction.layerTest`).
+A service's plain double is the `layerTest` static of its class (`DbTransaction.layerTest`).
 Fowler's *fake*, or his *spy* when it records.
 _Avoid_: Memory layer, stub, in-memory repository, double (for one of these)
 

@@ -1,6 +1,6 @@
 import { Context, Effect, Layer } from 'effect'
 
-import { Transaction } from '@app-template/packages/db'
+import { DbTransaction } from '@app-template/packages/db'
 
 import { LlmPricePageClient } from '#usage/adapters/llm-price-page.client'
 import type { LlmPrice } from '#usage/domain/llm-price/llm-price.model'
@@ -28,7 +28,7 @@ export class LlmPriceRefresher extends Context.Service<
   make: Effect.gen(function* () {
     const prices = yield* LlmPriceStore
     const page = yield* LlmPricePageClient
-    const transaction = yield* Transaction
+    const transaction = yield* DbTransaction
 
     // The page is read before the transaction opens, so no transaction waits on the network.
     const refresh = Effect.fn('LlmPriceRefresher.refresh')(function* () {
@@ -52,6 +52,6 @@ export class LlmPriceRefresher extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([LlmPriceStore.layer, Transaction.layer, LlmPricePageClient.layer]),
+    Layer.provide([LlmPriceStore.layer, DbTransaction.layer, LlmPricePageClient.layer]),
   )
 }

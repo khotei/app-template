@@ -62,9 +62,9 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 
 ## Writes and messages
 
-- A transaction opens only through `Transaction.run` (`packages/db`), piped on the writes or as
+- A transaction opens only through `DbTransaction.run` (`packages/db`), piped on the writes or as
   the `Effect.fn`'s last argument; a `run` inside a `run` is a savepoint of the outer one.
-- A service codes rows only through `RowCodec` (`packages/schema`: `decodeOne`, `decodeMany`,
+- A service codes rows only through `SchemaRowCodec` (`packages/schema`: `decodeOne`, `decodeMany`,
   `makeInsert`, `makeUpdate`, which renews `updatedAt`); `SchemaCodec` is never called at a
   service.
 - Every queue message is an event with a queue of its own, carrying ids only; another module's
@@ -93,6 +93,6 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 ## Tests
 
 - Test support: a recorder `record<Thing>()` → `{ …, layer }`, a repository's
-  `record<Entity>Writes(…)`; `Transaction.layerTest`; `packages/testing` holds
+  `record<Entity>Writes(…)`; `DbTransaction.layerTest`; `packages/testing` holds
   `assertSchemaEquals` (a `Schema` error or a stored row encoded through its schema and compared
   by `assert.deepStrictEqual`), `epoch` (the `TestClock`'s 0), `isUuidV7` and `recordLogs`.
