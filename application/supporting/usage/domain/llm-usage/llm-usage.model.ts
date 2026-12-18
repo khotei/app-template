@@ -1,9 +1,14 @@
-import { Schema } from 'effect'
+import { Schema, type Types } from 'effect'
 import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
 
-import { LlmUsageId, Nanousd, NonNegativeInt } from '#usage/domain/llm-usage/llm-usage.util'
+import {
+  type LlmModel,
+  LlmUsageId,
+  Nanousd,
+  NonNegativeInt,
+} from '#usage/domain/llm-usage/llm-usage.util'
 
 /**
  * What a language model's call was asked for, in its caller's words: a label usage stores and never
@@ -47,3 +52,8 @@ export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
   periodStartedAt: Schema.DateTimeUtcFromDate.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
   createdAt: Model.DateTimeInsertFromDate,
 }) {}
+
+/** A usage as a billed request is stored: its model one the app calls. */
+export type LlmUsageCreate = Types.Simplify<
+  Omit<typeof LlmUsage.jsonCreate.Type, 'model'> & { readonly model: LlmModel }
+>

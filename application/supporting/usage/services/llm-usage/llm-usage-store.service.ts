@@ -5,7 +5,7 @@ import { EntityOrder, Where, type WhereRange } from '@app-template/kernel/data'
 import { RowCodec } from '@app-template/packages/schema'
 
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
-import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
+import { LlmUsage, type LlmUsageCreate } from '#usage/domain/llm-usage/llm-usage.model'
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 
 /** Usages, one user's, or every user's created from a time. */
@@ -23,7 +23,7 @@ export type LlmUsageWhere = Types.Simplify<
 export class LlmUsageStore extends Context.Service<
   LlmUsageStore,
   {
-    readonly create: (usage: typeof LlmUsage.jsonCreate.Type) => Effect.Effect<LlmUsage>
+    readonly create: (usage: LlmUsageCreate) => Effect.Effect<LlmUsage>
     /** The totals of the usages `where` selects, zero of each where it selects none. */
     readonly aggregate: (where: LlmUsageWhere) => Effect.Effect<LlmUsageTotals>
     /** The earliest usage `where` selects, none where it selects none. */
@@ -35,9 +35,7 @@ export class LlmUsageStore extends Context.Service<
   make: Effect.gen(function* () {
     const usages = yield* LlmUsageRepository
 
-    const create = Effect.fn('LlmUsageStore.create')(function* (
-      usage: typeof LlmUsage.jsonCreate.Type,
-    ) {
+    const create = Effect.fn('LlmUsageStore.create')(function* (usage: LlmUsageCreate) {
       const { set, row } = yield* RowCodec.makeInsert(LlmUsage)(usage)
 
       yield* usages.insert(row)

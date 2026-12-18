@@ -1,7 +1,7 @@
 import { type Data, Match, Struct, type Types } from 'effect'
 
 import type { LlmTokenPrices } from '#usage/domain/llm-price/llm-price.model'
-import type { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
+import type { LlmUsage, LlmUsageCreate } from '#usage/domain/llm-usage/llm-usage.model'
 import type { LlmModel } from '#usage/domain/llm-usage/llm-usage.util'
 import { LlmUsageCost } from '#usage/domain/llm-usage/llm-usage-cost'
 
@@ -34,10 +34,7 @@ export type LlmBilledRequest = Data.TaggedEnum<{
 
 /** A billed request priced at its model's price, as the usage it is stored as. */
 export class LlmUsagePricing {
-  static readonly build = (
-    request: LlmBilledRequest,
-    price: LlmTokenPrices,
-  ): typeof LlmUsage.jsonCreate.Type =>
+  static readonly build = (request: LlmBilledRequest, price: LlmTokenPrices): LlmUsageCreate =>
     Match.valueTags(request, {
       Answered: (answered) => ({
         ...Struct.pick(answered, [
