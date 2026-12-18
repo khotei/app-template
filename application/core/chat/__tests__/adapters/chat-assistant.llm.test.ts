@@ -1,8 +1,7 @@
 import type { Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
-import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, Clock, Effect, Fiber, Layer, Redacted, Ref } from 'effect'
-import { HttpClient, type HttpClientRequest, HttpClientResponse } from 'effect/http'
+import { HttpClient, HttpClientResponse } from 'effect/http'
 import { TestClock } from 'effect/testing'
 
 import { LlmClient } from '@app-template/kernel/llm'
@@ -16,11 +15,6 @@ import { assistantMessageAt, runUsage, userMessageAt } from '#testing/chat/chat.
 
 type RequestBody = typeof Generated.BetaCreateMessageParams.Encoded
 
-const readBody = (request: HttpClientRequest.HttpClientRequest): RequestBody =>
-  request.body._tag === 'Uint8Array'
-    ? JSON.parse(new TextDecoder().decode(request.body.body))
-    : assert.fail(`a request body of ${request.body._tag}`)
-
 /**
  * The chat's assistant over the metered client a key builds and an `HttpClient` that keeps each
  * request body and its time, and responds to it by `respond`, given the number of requests sent
@@ -31,14 +25,16 @@ function recordAnthropic(respond: (sentBefore: number) => Response) {
     ReadonlyArray<{ readonly body: RequestBody; readonly at: number }>
   >([])
   const recorded = Ref.makeUnsafe<ReadonlyArray<LlmRequestUsage>>([])
-  const httpClient = HttpClient.make((request) =>
-    Clock.currentTimeMillis.pipe(
-      Effect.flatMap((at) =>
-        Ref.getAndUpdate(requests, (all) => Arr.append(all, { body: readBody(request), at })),
-      ),
+  const httpClient = HttpClient.make((request) => {
+    const body: RequestBody =
+      request.body._tag === 'Uint8Array'
+        ? JSON.parse(new TextDecoder().decode(request.body.body))
+        : assert.fail(`a request body of ${request.body._tag}`)
+    return Clock.currentTimeMillis.pipe(
+      Effect.flatMap((at) => Ref.getAndUpdate(requests, (all) => Arr.append(all, { body, at }))),
       Effect.map((before) => HttpClientResponse.fromWeb(request, respond(before.length))),
-    ),
-  )
+    )
+  })
   const layer = ChatAssistant.layer({
     replyModel: 'claude-sonnet-5-5',
     titleModel: 'claude-haiku-5-5',
@@ -47,8 +43,8 @@ function recordAnthropic(respond: (sentBefore: number) => Response) {
     Layer.provide(Layer.succeed(HttpClient.HttpClient, httpClient)),
   )
   return {
-    bodies: Ref.get(requests).pipe(Effect.map(Arr.map(({ body }) => body))),
-    sentAt: Ref.get(requests).pipe(Effect.map(Arr.map(({ at }) => at))),
+    bodies: Ref.get(requests).pipe(Effect.map((all) => Arr.map(all, ({ body }) => body))),
+    sentAt: Ref.get(requests).pipe(Effect.map((all) => Arr.map(all, ({ at }) => at))),
     recorder: (usage: LlmRequestUsage) => Ref.update(recorded, (all) => Arr.append(all, usage)),
     usages: Ref.get(recorded),
     layer,
@@ -140,7 +136,7 @@ describe('ChatAssistant', () => {
             },
             { role: 'assistant', content: [{ type: 'text', text: 'A photo.' }] },
           ])
-          assertEquals(
+          assert.deepStrictEqual(
             answer,
             new AssistantReply({
               text: 'Hello',
@@ -163,6 +159,7 @@ describe('ChatAssistant', () => {
         return Effect.gen(function* () {
           yield* reply(asked)
           yield* TestClock.adjust('1 minute')
+
           yield* reply([...asked, assistantMessageAt(4, 'A cat.'), userMessageAt(5, 'Whose?')])
 
           const [last, next] = yield* bodies
@@ -298,7 +295,7 @@ describe('ChatAssistant', () => {
         yield* TestClock.adjust('1 minute')
 
         const failure = yield* Fiber.join(failing)
-        assertEquals(yield* sentAt, expected.sentAt)
+        assert.deepStrictEqual(yield* sentAt, expected.sentAt)
         assert.include(failure.message, expected.message)
       }).pipe(Effect.provide(layer))
     },
@@ -335,7 +332,7 @@ describe('ChatAssistant', () => {
       return Effect.gen(function* () {
         yield* ask.pipe(LlmUsageMeter.withRequestUsageRecorder(recorder))
 
-        assertEquals(yield* usages, [answered({ model })])
+        assert.deepStrictEqual(yield* usages, [answered({ model })])
       }).pipe(Effect.provide(layer))
     },
   )
@@ -379,7 +376,7 @@ describe('ChatAssistant', () => {
         yield* TestClock.adjust('1 minute')
 
         yield* Fiber.join(asking)
-        assertEquals(yield* usages, expected)
+        assert.deepStrictEqual(yield* usages, expected)
       }).pipe(Effect.provide(layer))
     },
   )

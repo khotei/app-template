@@ -54,8 +54,8 @@ export interface ChatLeaves {
 }
 
 /**
- * Chat's services, each by its `layerNoDeps`, over `mocks` and `leaves`, the transaction the
- * identity one by default, each in context for the case.
+ * A helper: chat's services, each by its `layerNoDeps`, over `mocks` and `leaves`, the transaction
+ * the identity one by default, each in context for the case.
  */
 export const layerChatTest = (
   { chats = {}, messages = {}, runs = {} }: ChatRepositoryMocks,
