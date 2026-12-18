@@ -799,9 +799,9 @@ A form step's places are counted from the list by its paths and drawn at its Sha
    - A refused value's defect names its key, never its value (shown below).
    - The tree's `.env`, which holds the key, tightens to 0600.
    - No key name a deployed party reads changes.
-5. **Against intent: (S-d)**, below: a child's environment and the stack's Outputs are encoded,
+5. **(S-d), settled as A by the owner:** a child's environment and the stack's Outputs are encoded,
    not written through a writer's layer.
-6. **Open: `[Q:ai]` 1 and 2**, below.
+6. **`[Q:ai]` 1 and 2: A, by the owner.**
 7. **The size.** About 46 files and 900 changed lines (counted from the rows, not measured), past
    rail 5's ~400. The owner's "Do all in current as single step" lifts rail 5 for this step.
    - **A (recommended): one step, three commits** (below). The read side and the write side are
@@ -809,7 +809,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
    - **B: two steps, L3 the read side (~430 lines) and a new L4 the write side (~470), each
      green.** The Design pass found this cut. Cost: a second Shape round and close; against the
      owner's "single step".
-8. **Open: (S-e) and (S-f)**, below, written at the redraw and read by no review.
+8. **(S-e) and (S-f): accepted by the owner**; written at the redraw, read by no review.
 9. **Decided:** 8 (below).
 
 **Precedent** (`new-abstraction-copies-its-precedent`): what `ConfigFields` and `ConfigWriter` copy
@@ -1043,7 +1043,7 @@ answers), as L1's rounds ran; the main session renumbers if the rounds before di
 
 **Assumed:**
 
-- against intent: [N:ai] Assumed: (S-d) A child's environment and the stack's Outputs go through
+- decided: [N:ai] Assumed: (S-d), A, by the owner's "ok" of 2026-12-18. A child's environment and the stack's Outputs go through
   `ConfigFields.encode` alone, not through a writer's layer, against "the writing behind a service
   whose layer says where it goes".
   - **A (picked, recommended): state them as encodes that are not writes.** A spawn takes its env
@@ -1067,7 +1067,7 @@ answers), as L1's rounds ran; the main session renumbers if the rounds before di
 - decided: `PlatformError` is the write's error, unwrapped; `LOG_LEVEL` stays where it is; the user
   messages read `AlchemyStage.key`; the `AWS_*` keys keep the SDK's names; the step lands as the
   three commits above.
-- open: [N:ai] Assumed: (S-e) What the writer does with each kind of value, the
+- decided: [N:ai] Assumed: (S-e), by the owner's "ok". What the writer does with each kind of value, the
   least that never writes a value a reader reads back differently (both readers run on every
   value, `dotenv-probe.ts`):
   - bare for the safe set; double quotes, unescaped, for anything else; a defect for an empty
@@ -1079,14 +1079,14 @@ answers), as L1's rounds ran; the main session renumbers if the rounds before di
   - other option: refuse everything outside the safe set; one branch fewer, but a tree under a
     folder with a space could no longer write `APP_ENV_FILE`, which today it can.
   - Touches `config-writer.ts`, `runtime/__tests__/common/app-env.test.ts`. Departs from no rule.
-- open: [N:ai] Assumed: (S-f) A narrower write declares its own struct beside its
+- decided: [N:ai] Assumed: (S-f), by the owner's "ok". A narrower write declares its own struct beside its
   writer's model: `StageStartEnv` and `StageE2eEnv` in `stage.model.ts`, `TreeDotEnv` in
   `worktree.model.ts`, `WebDevEnv` in `web.app.ts`; `buildStart` returns an `Effect`, as the
   encode may die. Other option: the service encodes and hands `buildStart` the env; `buildStart`
   then no longer says which mode its commands plan. Touches `stage-command.ts`,
   `stage-command.test.ts`.
 
-**[Q:ai]:**
+**[Q:ai]**, both answered A by the owner's "ok" of 2026-12-18:
 
 1. Where do `ConfigFields` and `ConfigWriter` sit?
    - **A (recommended): a new part `packages/config`, entries `./config` and `./config/writer`**,
@@ -1192,6 +1192,13 @@ one dropped, the dotenv rows. Not verified:
   docker. You could clean all in docker if you need."
   [N:ai] Used as `make reset` of this tree's stage alone: the `alchemy-floci` container, which
   every tree shares (`Makefile:41`), and other projects' containers stay.
+- [D] 2026-12-18, L3's Shape is settled as drawn. The owner answered "ok" to seven questions,
+  each put so that yes took the recommendation: a draft PR for L1; a child's environment and the
+  stack's Outputs are encodes, not writes ((S-d), A); the writer writes a safe value bare, another
+  in double quotes, and refuses an empty one and `$`, `"`, `\` ((S-e)); `ConfigFields` and
+  `ConfigWriter` sit in a new part `packages/config` with two entries; a key is its field's name
+  in CONSTANT_CASE; a narrower write declares its own struct and `buildStart` returns an `Effect`
+  ((S-f)); one step in three commits, the skeleton shown first.
 
 ## Later
 
