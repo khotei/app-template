@@ -918,6 +918,27 @@ the four arrows whose `this` sits on a later line. L4 checks `ensureLinked`.
   (`roadmap.md:145`), but no search covers tools outside the repository.
 - The list of test layers outside the list may miss more (*Skipped*).
 
+### Notes
+
+[N:ai] L7.2 (OWNER): the owner's "ok" of 2026-12-18 took each recommendation: Q1 A (the six
+Biome patterns follow the rename), Q3 A (the docs and the README figures follow), Q4 A (the four
+constants' names). Decided beside the Shape: L7 merges first after L3, not last; `renewedKeys` is
+L9's; `db-transaction.ts:28` and all six static arrows are L7's.
+
+[N:ai] The row that dropped the re-export of `DbTransaction` from `chat.test-layer.ts` is not
+built: Biome's override for a module's services' tests refuses `packages/db`, and the owner's
+word admits no Biome edit past the six patterns. It is a `Later` line.
+
+[N:ai] Reviewed to L7.4: Intent, Hunt (the range changes a guard, `biome.base.json`) and two
+Rules groups. No bug: the service key has no other holder, the six static arrows read their
+class only when called, `UserLlmUsageOwner` is the same type by a `tsc` probe, the Biome
+patterns refuse what they refused. Three form findings fixed at L7.5: a local named
+`aggregated`, a class doc restating its member's, a doc restating `deleteBatchSize`'s value.
+`make check` at L7.4, the main session's: exit 0, 480 unit, 127 e2e; at L7.5, the implementer's:
+480 and 127, after one rerun of the e2e on `PgConnection: Connection timed out` while other
+trees ran theirs. Not verified: that `DbTransaction` and `SchemaRowCodec` fit their boxes in the
+two README figures, which were edited by hand and not rendered.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
@@ -998,3 +1019,9 @@ the four arrows whose `this` sits on a later line. L4 checks `ensureLinked`.
   in no document of it that a web search found; a later version that reads it otherwise stops
   `tests/checks.md` and `principles/comments.md` loading on the root's files, and no gate sees it
   — `.claude/rules/tests/checks.md`, `.claude/rules/principles/comments.md`
+- L7: `chat.test-layer.ts` re-exports `DbTransaction`, a name `@app-template/packages/db` already
+  exports (`module-publishes-a-small-surface`); it goes once Biome's override for a module's
+  services' tests is gone — `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open
+- L7: the roadmap's `Later` lines on `retryAfterOf`, `LlmUsageCost.estimate` and the `aggregate`
+  verb name units this step renamed; they end at the lab's close —
+  `docs/knowledge/roadmap.md:1051,1057,1114` — open
