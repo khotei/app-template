@@ -122,8 +122,10 @@ describe('LlmUsageRepository', () => {
       Effect.gen(function* () {
         const usages = yield* LlmUsageRepository
         yield* insertUser
-        yield* Effect.forEach([firstInPeriod, laterInPeriod, nextPeriod, strangers], (usage) =>
-          usages.insert(usage),
+        yield* Effect.forEach(
+          [firstInPeriod, laterInPeriod, nextPeriod, strangers],
+          (usage) => usages.insert(usage),
+          { discard: true },
         )
 
         const totals = yield* usages.sum({
@@ -146,8 +148,10 @@ describe('LlmUsageRepository', () => {
     Effect.gen(function* () {
       const usages = yield* LlmUsageRepository
       yield* insertUser
-      yield* Effect.forEach([answered, firstInPeriod, laterInPeriod, strangers], (usage) =>
-        usages.insert(usage),
+      yield* Effect.forEach(
+        [answered, firstInPeriod, laterInPeriod, strangers],
+        (usage) => usages.insert(usage),
+        { discard: true },
       )
 
       const totals = yield* usages.sum({
@@ -199,8 +203,10 @@ describe('LlmUsageRepository', () => {
     Effect.gen(function* () {
       const usages = yield* LlmUsageRepository
       yield* insertUser
-      yield* Effect.forEach([nextPeriod, laterInPeriod, firstInPeriod], (usage) =>
-        usages.insert(usage),
+      yield* Effect.forEach(
+        [nextPeriod, laterInPeriod, firstInPeriod],
+        (usage) => usages.insert(usage),
+        { discard: true },
       )
 
       const selected = yield* usages.selectOne(

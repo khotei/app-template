@@ -1,5 +1,4 @@
 import { assert, describe, it } from '@effect/vitest'
-import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
 
 import { UserId } from '@app-template/application/user/domain'
@@ -97,7 +96,7 @@ describe('LlmUsageStore', () => {
           createdAt: { from: periodStartedAt, to: periodEndsAt },
         })
 
-        assertEquals(summed, new LlmUsageTotals(totals))
+        assert.deepStrictEqual(summed, new LlmUsageTotals(totals))
         assert.deepStrictEqual(wheres, [
           {
             userId: user,
@@ -152,7 +151,7 @@ describe('LlmUsageStore', () => {
 
         const found = yield* service.getFirst({ userId: user, periodStartedAt: { from: epoch } })
 
-        assertEquals(found, first)
+        assert.deepStrictEqual(found, first)
         assert.deepStrictEqual(yield* Ref.get(reads), [
           {
             where: { userId: user, periodStartedAt: { gte: DateTime.toDateUtc(epoch) } },

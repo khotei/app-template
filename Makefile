@@ -138,9 +138,12 @@ sh-lint: ## Lint the shell scripts outside repos/ and docs/tickets/ with ShellCh
 	@git ls-files -z -co --exclude-standard -- '*.sh' ':!:repos/' ':!:docs/tickets/' | xargs -0 -r \
 		docker run --rm -v "$(CURDIR):/mnt" -w /mnt $(SHELLCHECK_IMAGE) --rcfile .misc/lint/shellcheckrc
 
+# The folders of .claude/ are listed: a glob over all of it walks .claude/worktrees/, every tree's
+# node_modules and repos/ with it, before any exclude applies.
 link-check: ## Check the relative links of README.md, docs/ and .claude/ with lychee (Docker running)
 	@docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress \
-		--exclude-path '^\.claude/worktrees/' README.md 'docs/**/*.md' '.claude/**/*.md'
+		README.md 'docs/**/*.md' '.claude/*.md' '.claude/agents/**/*.md' '.claude/rules/**/*.md' \
+		'.claude/skills/**/*.md'
 
 # /lab passes the parent of the step's first round as BASE and hands the list to the Rules
 # reviewer.

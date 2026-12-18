@@ -45,9 +45,8 @@ describe('LlmPriceRepository', () => {
       const prices = yield* LlmPriceRepository
 
       yield* prices.insert([sonnet, haiku])
-      const selected = yield* selectPrices
 
-      assertSchemaEquals(Schema.Array(LlmPriceColumns), selected, [haiku, sonnet])
+      assertSchemaEquals(Schema.Array(LlmPriceColumns), yield* selectPrices, [haiku, sonnet])
     }).pipe(Effect.provide(RepositoryTest)),
   )
 
@@ -102,9 +101,8 @@ describe('LlmPriceRepository', () => {
         { id: sonnet.id, inputNanousd: 2_010, updatedAt },
         { model: 'claude-sonnet-5-5' },
       )
-      const selected = yield* selectPrices
 
-      assertSchemaEquals(Schema.Array(LlmPriceColumns), selected, [
+      assertSchemaEquals(Schema.Array(LlmPriceColumns), yield* selectPrices, [
         haiku,
         { ...sonnet, inputNanousd: 2_010, updatedAt },
       ])

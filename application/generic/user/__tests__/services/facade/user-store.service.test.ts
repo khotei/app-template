@@ -1,5 +1,4 @@
 import { assert, describe, it } from '@effect/vitest'
-import { assertEquals } from '@effect/vitest/utils'
 import { DateTime, Effect, Option } from 'effect'
 
 import { epoch, isUuidV7 } from '@app-template/packages/testing'
@@ -27,7 +26,7 @@ describe('UserStore', () => {
         const user = yield* users.getOne({ credentials: credential })
 
         assert.deepStrictEqual(wheres, [{ credentials: credential }])
-        assertEquals(user, new User({ id: storedUser.id, createdAt: epoch }))
+        assert.deepStrictEqual(user, new User({ id: storedUser.id, createdAt: epoch }))
       }).pipe(
         Effect.provide(
           layerUserTest({
@@ -53,7 +52,10 @@ describe('UserStore', () => {
     it.effect(
       'stores a new user with a UUIDv7 id at the clock time, then its credential, and answers the user',
       () => {
-        const writes: Array<readonly [string, unknown]> = []
+        const writes: Array<{
+          readonly method: 'insert' | 'insertCredential'
+          readonly row: unknown
+        }> = []
         return Effect.gen(function* () {
           const users = yield* UserStore
 
@@ -61,15 +63,15 @@ describe('UserStore', () => {
 
           assert.isTrue(isUuidV7(user.id))
           assert.deepStrictEqual(writes, [
-            ['insert', { id: user.id, createdAt: DateTime.toDateUtc(epoch) }],
-            ['insertCredential', { ...credential, userId: user.id }],
+            { method: 'insert', row: { id: user.id, createdAt: DateTime.toDateUtc(epoch) } },
+            { method: 'insertCredential', row: { ...credential, userId: user.id } },
           ])
         }).pipe(
           Effect.provide(
             layerUserTest({
-              insert: (row) => Effect.sync(() => void writes.push(['insert', row])),
+              insert: (row) => Effect.sync(() => void writes.push({ method: 'insert', row })),
               insertCredential: (row) =>
-                Effect.sync(() => void writes.push(['insertCredential', row])),
+                Effect.sync(() => void writes.push({ method: 'insertCredential', row })),
             }),
           ),
         )
