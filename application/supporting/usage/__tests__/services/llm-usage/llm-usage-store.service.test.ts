@@ -92,12 +92,12 @@ describe('LlmUsageStore', () => {
       return Effect.gen(function* () {
         const service = yield* LlmUsageStore
 
-        const aggregated = yield* service.sum({
+        const summed = yield* service.sum({
           userId: user,
           createdAt: { from: periodStartedAt, to: periodEndsAt },
         })
 
-        assertEquals(aggregated, new LlmUsageTotals(totals))
+        assertEquals(summed, new LlmUsageTotals(totals))
         assert.deepStrictEqual(wheres, [
           {
             userId: user,

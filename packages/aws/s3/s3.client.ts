@@ -171,7 +171,7 @@ export class S3Bucket extends Context.Service<
     readonly head: (key: string) => Effect.Effect<Option.Option<ObjectHead>>
     /** A presigned GET valid for `lifetime`, signed without a request: it never checks that the key exists. */
     readonly signUrl: (key: string, lifetime: Duration.Duration) => Effect.Effect<URL>
-    /** Idempotent; one request per 1000 keys, none for no key. */
+    /** Idempotent; one request per `deleteBatchSize` keys, none for no key. */
     readonly deleteMany: (keys: ReadonlyArray<string>) => Effect.Effect<void>
   }
 >()('@app-template/packages/aws/s3/S3Bucket', {
