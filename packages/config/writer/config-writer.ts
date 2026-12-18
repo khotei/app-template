@@ -23,17 +23,19 @@ const bareValue = /^[A-Za-z0-9_.:/@%?=&,+-]+$/
  *
  * WORKAROUND(no issue): no writer of the project's libraries writes such a value both readers read
  * back. Bun expands `$` even in single quotes and turns `\$` into `$`, which Effect's reader keeps;
- * both keep `\"` and `\\`; Effect reads an empty value as missing, Bun as `""`. A value in double
- * quotes, unescaped, reads back alike in both but for these. It goes when Bun and Effect read one
- * escape alike.
+ * both keep `\"` and `\\`; Effect reads an empty value as missing, Bun as `""`, and turns a
+ * carriage return into a line feed. A value in double quotes, unescaped, reads back alike in both
+ * but for these. It goes when Bun and Effect read one escape alike.
  */
-const unwritableValue = /^$|[$"\\]/
+const unwritableValue = /^$|[$"\\\r]/
 
 /** The line of one setting; a value the readers would read back changed dies naming its key alone. */
 const toDotEnvLine = ([key, value]: readonly [string, string | Redacted.Redacted<string>]) => {
   const text = Redacted.isRedacted(value) ? Redacted.value(value) : value
   if (unwritableValue.test(text))
-    return Effect.die(`${key}: a value that is empty or holds $, " or \\ reads back changed`)
+    return Effect.die(
+      `${key}: a value that is empty or holds $, ", \\ or a carriage return reads back changed`,
+    )
   return Effect.succeed(bareValue.test(text) ? `${key}=${text}` : `${key}="${text}"`)
 }
 
@@ -48,8 +50,9 @@ export class ConfigWriter extends Context.Service<
   {
     /**
      * Replaces the file whole with `entries`, a line each, sorted by key, through a temporary file
-     * at mode 0600. A value that Bun or Effect would read back changed (empty, or holding `$`, `"`
-     * or `\`) dies naming its key alone, as the value may be a secret, and writes nothing.
+     * at mode 0600. A value that Bun or Effect would read back changed (empty, or holding `$`, `"`,
+     * `\` or a carriage return) dies naming its key alone, as the value may be a secret, and writes
+     * nothing, even when interrupted.
      */
     readonly write: (entries: ConfigEntries) => Effect.Effect<void, PlatformError.PlatformError>
   }
@@ -78,7 +81,8 @@ export class ConfigWriter extends Context.Service<
       yield* fs.writeFileString(temporary, text, { mode: 0o600 }).pipe(
         Effect.andThen(fs.chmod(temporary, 0o600)),
         Effect.andThen(fs.rename(temporary, path)),
-        Effect.tapError(() => fs.remove(temporary).pipe(Effect.ignore)),
+        // On an interrupt or a defect too, as the file holds the secrets.
+        Effect.onError(() => fs.remove(temporary).pipe(Effect.ignore)),
       )
     })
 
@@ -90,5 +94,16 @@ export class ConfigWriter extends Context.Service<
     readonly path: string
     readonly header?: string
   }): Layer.Layer<ConfigWriter, never, FileSystem.FileSystem> =>
-    Layer.effect(this, this.make(options))
+    Layer.effect(ConfigWriter, ConfigWriter.make(options))
+
+  /**
+   * Dies on `entries` as `write` would, writing nothing, so a caller whose other changes come
+   * before its write refuses a value before them.
+   */
+  static readonly ensureWritable = (entries: ConfigEntries): Effect.Effect<void> =>
+    pipe(
+      entries,
+      Rec.toEntries,
+      Effect.forEach((entry) => toDotEnvLine(entry), { discard: true }),
+    )
 }

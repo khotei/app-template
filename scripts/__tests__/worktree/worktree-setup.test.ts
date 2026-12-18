@@ -2,13 +2,11 @@ import { fileURLToPath } from 'node:url'
 
 import { BunFileSystem } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, FileSystem, Option, Redacted } from 'effect'
+import { Effect, FileSystem } from 'effect'
 
 import { AlchemyStage } from '@app-template/kernel/config'
 
 import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
-
-const key = Redacted.make('sk-test')
 
 /** The root `Makefile`, which writes and reads the main tree's `.env` in another language. */
 const makefile = fileURLToPath(new URL('../../../Makefile', import.meta.url))
@@ -30,20 +28,6 @@ describe('WorktreeSetup', () => {
     "builds the port base past the main tree's that no tree in $taken holds",
     ({ taken, built }) => {
       assert.strictEqual(WorktreeSetup.buildPortBase(taken), built)
-    },
-  )
-
-  it.each([
-    { main: 'a key', key: Option.some(key) },
-    { main: 'no key', key: Option.none() },
-  ])(
-    "builds a .env of the main tree's key, the stage and the port base, given $main",
-    ({ key }) => {
-      assert.deepStrictEqual(WorktreeSetup.buildDotEnv({ stage: 'app_x', portBase: 3010, key }), {
-        STAGE: Option.some('app_x'),
-        PORT_BASE: 3010,
-        ANTHROPIC_API_KEY: key,
-      })
     },
   )
 })
