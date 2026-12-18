@@ -2,7 +2,7 @@ import { Context, Effect, Layer, type Option, type Types } from 'effect'
 import type { SetRequired } from 'type-fest'
 
 import { EntityOrder, Where, type WhereRange } from '@app-template/kernel/data'
-import { RowCodec } from '@app-template/packages/schema'
+import { SchemaRowCodec } from '@app-template/packages/schema'
 
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
@@ -25,7 +25,7 @@ export class LlmUsageStore extends Context.Service<
   {
     readonly create: (usage: typeof LlmUsage.jsonCreate.Type) => Effect.Effect<LlmUsage>
     /** The totals of the usages `where` selects, zero of each where it selects none. */
-    readonly aggregate: (where: LlmUsageWhere) => Effect.Effect<LlmUsageTotals>
+    readonly sum: (where: LlmUsageWhere) => Effect.Effect<LlmUsageTotals>
     /** The earliest usage `where` selects, none where it selects none. */
     readonly getFirst: (
       where: Types.Simplify<SetRequired<LlmUsageWhere, 'userId'>>,
@@ -38,24 +38,24 @@ export class LlmUsageStore extends Context.Service<
     const create = Effect.fn('LlmUsageStore.create')(function* (
       usage: typeof LlmUsage.jsonCreate.Type,
     ) {
-      const { set, row } = yield* RowCodec.makeInsert(LlmUsage)(usage)
+      const { set, row } = yield* SchemaRowCodec.makeInsert(LlmUsage)(usage)
 
       yield* usages.insert(row)
       return new LlmUsage(set)
     })
 
-    const aggregate = Effect.fn('LlmUsageStore.aggregate')(
-      (where: LlmUsageWhere) => usages.aggregate(Where.encode(where)),
+    const sum = Effect.fn('LlmUsageStore.sum')(
+      (where: LlmUsageWhere) => usages.sum(Where.encode(where)),
       Effect.map((totals) => new LlmUsageTotals(totals)),
     )
 
     const getFirst = Effect.fn('LlmUsageStore.getFirst')(
       (where: Types.Simplify<SetRequired<LlmUsageWhere, 'userId'>>) =>
         usages.selectOne(Where.encode(where), { orderBy: EntityOrder.inCreationOrder }),
-      Effect.flatMap((row) => RowCodec.decodeOne(LlmUsage)(row)),
+      Effect.flatMap((row) => SchemaRowCodec.decodeOne(LlmUsage)(row)),
     )
 
-    return { create, aggregate, getFirst }
+    return { create, sum, getFirst }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

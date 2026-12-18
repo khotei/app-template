@@ -92,7 +92,7 @@ Which suite runs where:
 
 | Ring | Suite | Runs on |
 |---|---|---|
-| behaviour | `application/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `Transaction.layerTest` |
+| behaviour | `application/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `DbTransaction.layerTest` |
 | data | `kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in entities |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/adapters/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |

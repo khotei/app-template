@@ -10,7 +10,7 @@ import { AppQueues } from '@app-template/queues'
 import { WebSite } from '#runtime/apps/web.app'
 import { AppEnvResource } from '#runtime/common/app-env'
 import { CurrentStage } from '#runtime/common/current-stage'
-import { ResourceName } from '#runtime/common/resource-name'
+import { projectName } from '#runtime/common/resource-name'
 import { Database } from '#runtime/resources/database.resource'
 import { SQSQueue } from '#runtime/templates/sqs-queue.template'
 
@@ -158,7 +158,7 @@ const appsByShape = {
  * resources, whose props no shape changes, keep their data.
  */
 export default Alchemy.Stack(
-  ResourceName.project,
+  projectName,
   {
     providers: Layer.mergeAll(AWS.providers(), AppEnvResource.provider()),
     /*

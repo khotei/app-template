@@ -9,8 +9,9 @@ import type { RunEntitySet, RunEntityWhere } from '#chat/data/run.entity'
 import type { RunRepository } from '#chat/data/run.repository'
 
 /**
- * A `ChatRepository` mock whose reads are `reads`, keeping the row of each insert, the set and
- * where of each update and the where of each delete; a read left out dies on its first call.
+ * A recorder standing in for `ChatRepository`: its reads are `reads`, and it keeps the row of each
+ * insert, the set and where of each update and the where of each delete; a read left out dies on
+ * its first call.
  */
 export function recordChatWrites(
   reads: Layer.PartialEffectful<Pick<ChatRepository['Service'], 'selectOne' | 'selectMany'>> = {},
@@ -35,8 +36,8 @@ export function recordChatWrites(
 }
 
 /**
- * A `MessageRepository` mock whose reads are `reads`, keeping the row of each insert; a read left
- * out dies on its first call.
+ * A recorder standing in for `MessageRepository`: its reads are `reads`, and it keeps the row of
+ * each insert; a read left out dies on its first call.
  */
 export function recordMessageWrites(
   reads: Layer.PartialEffectful<
@@ -54,8 +55,8 @@ export function recordMessageWrites(
 }
 
 /**
- * A `RunRepository` mock whose reads are `reads`, keeping the row of each insert and the set and
- * where of each update; a read left out dies on its first call.
+ * A recorder standing in for `RunRepository`: its reads are `reads`, and it keeps the row of each
+ * insert and the set and where of each update; a read left out dies on its first call.
  */
 export function recordRunWrites(
   reads: Layer.PartialEffectful<Pick<RunRepository['Service'], 'selectOne' | 'count'>> = {},

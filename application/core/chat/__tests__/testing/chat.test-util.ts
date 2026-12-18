@@ -1,8 +1,10 @@
-import { Deferred, Effect, Fiber } from 'effect'
+import { Array as Arr, Deferred, Effect, Fiber } from 'effect'
+
+import type { recordRunWrites } from '#testing/chat/chat-repository.test-fake'
 
 /**
- * A pause for a call a test scripts: `hold` signals `reached`, then waits for `release`, so a test
- * acts while a flow waits on that call.
+ * A helper: a pause for a call a test scripts; `hold` signals `reached`, then waits for `release`,
+ * so a test acts while a flow waits on that call.
  */
 export function holdCall() {
   const reached = Deferred.makeUnsafe<void>()
@@ -15,22 +17,27 @@ export function holdCall() {
 }
 
 /**
- * Runs `flow`, interrupts it while `held` holds its call, then releases the call and waits for the
- * interrupt to end, so a case reads what `flow` left once it stopped.
+ * A helper: runs `flow`, interrupts it while `held` holds its call, then releases the call and
+ * waits for the interrupt to end, so a case reads what `flow` left once it stopped.
  *
  * The interrupt starts at once: it must be asked before the release, or the flow runs on past the
  * call it was held in.
  */
-export const interruptWhileHeld = <R>(
+export const interruptWhileHeld = Effect.fnUntraced(function* <R>(
   held: ReturnType<typeof holdCall>,
   flow: Effect.Effect<unknown, unknown, R>,
-) =>
-  Effect.gen(function* () {
-    const running = yield* Effect.forkChild(flow)
-    yield* held.reached
-    const interrupting = yield* Fiber.interrupt(running).pipe(
-      Effect.forkChild({ startImmediately: true }),
-    )
-    yield* held.release
-    yield* Fiber.join(interrupting)
-  })
+) {
+  const running = yield* Effect.forkChild(flow)
+  yield* held.reached
+  const interrupting = yield* Fiber.interrupt(running).pipe(
+    Effect.forkChild({ startImmediately: true }),
+  )
+  yield* held.release
+  yield* Fiber.join(interrupting)
+})
+
+/**
+ * A helper: each Run write of `updates` as the status its guard read, then the status it writes.
+ */
+export const runMoves = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['updates']>) =>
+  Arr.map(updates, ({ set, where }) => `${String(where.status)} → ${set.status}`)

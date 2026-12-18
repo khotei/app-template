@@ -1,5 +1,4 @@
 import { assert, describe, it } from '@effect/vitest'
-import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, DateTime, Effect, Layer, Ref } from 'effect'
 
 import type { LlmPriceColumns } from '@app-template/kernel/data'
@@ -48,7 +47,7 @@ describe('LlmPriceStore', () => {
         const created = yield* service.create([sonnet, haiku])
 
         assert.isTrue(Arr.every(created, (price) => isUuidV7(price.id)))
-        assertEquals(
+        assert.deepStrictEqual(
           created,
           Arr.zipWith(
             created,
@@ -105,7 +104,7 @@ describe('LlmPriceStore', () => {
           assert.isTrue(
             Arr.every(moved, (updatedAt) => DateTime.isGreaterThan(updatedAt, createdAt)),
           )
-          assertEquals(
+          assert.deepStrictEqual(
             updated,
             Arr.map(moved, (updatedAt) => new LlmPrice({ ...sonnetRow, ...changed, updatedAt })),
           )
@@ -142,7 +141,7 @@ describe('LlmPriceStore', () => {
 
         const found = yield* service.list()
 
-        assertEquals(found, [sonnetRow])
+        assert.deepStrictEqual(found, [sonnetRow])
       }).pipe(
         Effect.provide(llmPriceServiceOver({ selectMany: () => Effect.succeed([sonnetEntity]) })),
       ),

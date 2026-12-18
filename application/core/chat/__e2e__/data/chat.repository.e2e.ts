@@ -20,6 +20,8 @@ const RepositoriesTest = Layer.mergeAll(
 
 const createdAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-10-18T00:00:00.123Z'))
 
+const userCreatedAt = DateTime.toDateUtc(DateTime.makeUnsafe(0))
+
 const at = (seconds: number) =>
   DateTime.toDateUtc(DateTime.makeUnsafe(createdAt.getTime() + seconds * 1000))
 
@@ -63,13 +65,6 @@ const run = (
     updatedAt: at(seconds),
   }) satisfies RunColumns
 
-const insertUser = Effect.fnUntraced(function* (id: string) {
-  const db = yield* DatabaseClient
-  return yield* db
-    .insert(users)
-    .values({ id, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) })
-})
-
 const SelectedChat = Schema.Option(ChatEntity)
 
 const Messages = Schema.Array(MessageEntity)
@@ -77,6 +72,7 @@ const Messages = Schema.Array(MessageEntity)
 describe('ChatRepository', () => {
   it.effect('selects an inserted chat back, untitled and titled', () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const chats = yield* ChatRepository
       const ada = '0192d4e0-7b3a-7c00-8000-000000000010'
       const untitled = chat('0192d4e0-7b3a-7c00-8000-000000000030', ada)
@@ -85,7 +81,7 @@ describe('ChatRepository', () => {
         title: 'Trip',
         updatedAt: DateTime.toDateUtc(DateTime.makeUnsafe('2026-10-18T00:00:01.456Z')),
       }
-      yield* insertUser(ada)
+      yield* db.insert(users).values({ id: ada, createdAt: userCreatedAt })
 
       yield* chats.insert(untitled)
       yield* chats.insert(titled)
@@ -105,11 +101,15 @@ describe('ChatRepository', () => {
 
   it.effect("selectOne finds the owner's chat; a stranger's read is none", () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const chats = yield* ChatRepository
       const ada = '0192d4e0-7b3a-7c00-8000-000000000010'
       const bob = '0192d4e0-7b3a-7c00-8000-000000000011'
       const stored = chat('0192d4e0-7b3a-7c00-8000-00000000003d', ada)
-      yield* Effect.forEach([ada, bob], (user) => insertUser(user))
+      yield* db.insert(users).values([
+        { id: ada, createdAt: userCreatedAt },
+        { id: bob, createdAt: userCreatedAt },
+      ])
       yield* chats.insert(stored)
 
       const owned = yield* chats.selectOne({ id: stored.id, userId: ada })
@@ -122,13 +122,14 @@ describe('ChatRepository', () => {
 
   it.effect('selectOne where the title is null reads a titled chat as none', () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const chats = yield* ChatRepository
       const hal = '0192d4e0-7b3a-7c00-8000-000000000018'
       const titled: ChatEntity = {
         ...chat('0192d4e0-7b3a-7c00-8000-00000000003b', hal),
         title: 'Trip',
       }
-      yield* insertUser(hal)
+      yield* db.insert(users).values({ id: hal, createdAt: userCreatedAt })
       yield* chats.insert(titled)
 
       assert.deepStrictEqual(
@@ -140,6 +141,7 @@ describe('ChatRepository', () => {
 
   it.effect("selectMany selects the user's chats, the newest created first", () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const chats = yield* ChatRepository
       const ada = '0192d4e0-7b3a-7c00-8000-000000000010'
       const bob = '0192d4e0-7b3a-7c00-8000-000000000011'
@@ -152,10 +154,14 @@ describe('ChatRepository', () => {
         createdAt: at(1),
         updatedAt: at(1),
       }
-      yield* Effect.forEach([ada, bob], (user) => insertUser(user))
+      yield* db.insert(users).values([
+        { id: ada, createdAt: userCreatedAt },
+        { id: bob, createdAt: userCreatedAt },
+      ])
       yield* Effect.forEach(
         [renamed, newer, chat('0192d4e0-7b3a-7c00-8000-000000000032', bob)],
         (inserted) => chats.insert(inserted),
+        { discard: true },
       )
 
       assertSchemaEquals(Schema.Array(ChatEntity), yield* chats.selectMany({ userId: ada }), [
@@ -167,12 +173,13 @@ describe('ChatRepository', () => {
 
   it.effect('selectMany orders chats created in one instant by id, the greater first', () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const chats = yield* ChatRepository
       const ada = '0192d4e0-7b3a-7c00-8000-000000000010'
       const lesser = chat('0192d4e0-7b3a-7c00-8000-000000000030', ada)
       const greater = chat('0192d4e0-7b3a-7c00-8000-000000000031', ada)
-      yield* insertUser(ada)
-      yield* Effect.forEach([lesser, greater], (chat) => chats.insert(chat))
+      yield* db.insert(users).values({ id: ada, createdAt: userCreatedAt })
+      yield* Effect.forEach([lesser, greater], (chat) => chats.insert(chat), { discard: true })
 
       assertSchemaEquals(Schema.Array(ChatEntity), yield* chats.selectMany({ userId: ada }), [
         greater,
@@ -183,6 +190,7 @@ describe('ChatRepository', () => {
 
   it.effect('selects a chat with its newest Run, flat', () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const chats = yield* ChatRepository
       const messages = yield* MessageRepository
       const runs = yield* RunRepository
@@ -191,10 +199,10 @@ describe('ChatRepository', () => {
       const first = question('0192d4e0-7b3a-7c00-8000-000000000050', asked)
       const older = run('0192d4e0-7b3a-7c00-8000-000000000060', first, { status: 'failed' })
       const newer = run('0192d4e0-7b3a-7c00-8000-000000000061', first, { seconds: 1 })
-      yield* insertUser(ada)
+      yield* db.insert(users).values({ id: ada, createdAt: userCreatedAt })
       yield* chats.insert(asked)
       yield* messages.insert(first)
-      yield* Effect.forEach([newer, older], (run) => runs.insert(run))
+      yield* Effect.forEach([newer, older], (run) => runs.insert(run), { discard: true })
 
       assertSchemaEquals(
         SelectedChat,
@@ -206,6 +214,7 @@ describe('ChatRepository', () => {
 
   it.effect("delete removes the chat with its messages and keeps the user's other chats", () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const chats = yield* ChatRepository
       const messages = yield* MessageRepository
       const runs = yield* RunRepository
@@ -215,10 +224,12 @@ describe('ChatRepository', () => {
       const keptQuestion = question('0192d4e0-7b3a-7c00-8000-000000000050', kept)
       const deletedQuestion = question('0192d4e0-7b3a-7c00-8000-000000000051', deleted)
       const deletedRun = run('0192d4e0-7b3a-7c00-8000-000000000060', deletedQuestion)
-      yield* insertUser(cy)
-      yield* Effect.forEach([kept, deleted], (chat) => chats.insert(chat))
-      yield* Effect.forEach([keptQuestion, deletedQuestion], (each) =>
-        messages.insert(Struct.omit(each, ['run'])),
+      yield* db.insert(users).values({ id: cy, createdAt: userCreatedAt })
+      yield* Effect.forEach([kept, deleted], (chat) => chats.insert(chat), { discard: true })
+      yield* Effect.forEach(
+        [keptQuestion, deletedQuestion],
+        (each) => messages.insert(Struct.omit(each, ['run'])),
+        { discard: true },
       )
       yield* runs.insert(deletedRun)
 
@@ -234,11 +245,15 @@ describe('ChatRepository', () => {
 
   it.effect("delete of an unknown chat or of another user's dies and removes nothing", () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const chats = yield* ChatRepository
       const dan = '0192d4e0-7b3a-7c00-8000-000000000015'
       const stranger = '0192d4e0-7b3a-7c00-8000-000000000016'
       const stored = chat('0192d4e0-7b3a-7c00-8000-00000000003e', dan)
-      yield* Effect.forEach([dan, stranger], (user) => insertUser(user))
+      yield* db.insert(users).values([
+        { id: dan, createdAt: userCreatedAt },
+        { id: stranger, createdAt: userCreatedAt },
+      ])
       yield* chats.insert(stored)
 
       const unknown = yield* chats
@@ -257,11 +272,12 @@ describe('ChatRepository', () => {
 
   it.effect('update writes only the fields it sets, keeping a title written since the read', () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const chats = yield* ChatRepository
       const fay = '0192d4e0-7b3a-7c00-8000-000000000015'
       const stored = chat('0192d4e0-7b3a-7c00-8000-000000000038', fay)
       const touchedAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-10-18T00:00:05.789Z'))
-      yield* insertUser(fay)
+      yield* db.insert(users).values({ id: fay, createdAt: userCreatedAt })
       yield* chats.insert(stored)
       yield* chats.update({ title: 'Trip' }, { id: stored.id })
 
@@ -277,6 +293,7 @@ describe('ChatRepository', () => {
 
   it.effect('update writes a context and selectOne reads it back, the title kept', () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const chats = yield* ChatRepository
       const gus = '0192d4e0-7b3a-7c00-8000-000000000016'
       const stored = chat('0192d4e0-7b3a-7c00-8000-000000000039', gus)
@@ -284,7 +301,7 @@ describe('ChatRepository', () => {
         compacted: 'They spoke of a photo.',
         headMessageId: '0192d4e0-7b3a-7c00-8000-00000000003a',
       }
-      yield* insertUser(gus)
+      yield* db.insert(users).values({ id: gus, createdAt: userCreatedAt })
       yield* chats.insert(stored)
       yield* chats.update({ title: 'Trip' }, { id: stored.id })
 
@@ -300,13 +317,14 @@ describe('ChatRepository', () => {
 
   it.effect('update where the chat is untitled dies on a titled one, writing nothing', () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const chats = yield* ChatRepository
       const gus = '0192d4e0-7b3a-7c00-8000-000000000016'
       const titled: ChatEntity = {
         ...chat('0192d4e0-7b3a-7c00-8000-000000000039', gus),
         title: 'Trip',
       }
-      yield* insertUser(gus)
+      yield* db.insert(users).values({ id: gus, createdAt: userCreatedAt })
       yield* chats.insert(titled)
 
       const exit = yield* chats
@@ -324,12 +342,13 @@ describe('ChatRepository', () => {
 
   it.effect('update given a whole chat writes only the fields a set may change', () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const chats = yield* ChatRepository
       const hal = '0192d4e0-7b3a-7c00-8000-000000000017'
       const stored = chat('0192d4e0-7b3a-7c00-8000-00000000003a', hal)
       const later = DateTime.toDateUtc(DateTime.makeUnsafe('2026-10-18T00:00:09.000Z'))
       const whole: ChatEntity = { ...stored, title: 'Trip', createdAt: later, updatedAt: later }
-      yield* insertUser(hal)
+      yield* db.insert(users).values({ id: hal, createdAt: userCreatedAt })
       yield* chats.insert(stored)
 
       yield* chats.update(whole, { id: stored.id })
@@ -344,11 +363,12 @@ describe('ChatRepository', () => {
 
   it.effect('update renames an existing chat and dies rather than create one', () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const chats = yield* ChatRepository
       const dee = '0192d4e0-7b3a-7c00-8000-000000000013'
       const existing = chat('0192d4e0-7b3a-7c00-8000-000000000035', dee)
       const unknown = chat('0192d4e0-7b3a-7c00-8000-000000000036', dee)
-      yield* insertUser(dee)
+      yield* db.insert(users).values({ id: dee, createdAt: userCreatedAt })
       yield* chats.insert(existing)
 
       yield* chats.update({ title: 'Trip' }, { id: existing.id })

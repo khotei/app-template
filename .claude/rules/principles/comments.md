@@ -36,9 +36,11 @@ paths:
   - A declaration, exported or not, or a member of a shape or a class carries a doc only where it
     has something to say that its name, its types and the rules do not (a limit, an order, what it
     leaves open, when each declared failure happens): one sentence in the domain's words that
-    stands alone, and an optional second paragraph that says why. A workaround's paragraph is
-    outside that count. A sentence that says in the domain's words what several declarations do
-    together (what an update writes, what no wire shape holds) is no restatement.
+    stands alone, then only sentences that add a why, a limit, an open case or a failure
+    (`The order a customer placed last. Returns an Option.` → `… None once it is archived.`),
+    and an optional second paragraph that says why. A workaround's paragraph is outside that count.
+    A sentence that says in the domain's words what several declarations do together (what an
+    update writes, what no wire shape holds) is no restatement.
   - A test-support export's doc names its role (a test client, a stub, a recorder, a scripted
     sequence, a fixture, a helper) and what it stands in for or builds, which a test's writer
     cannot get from its name.

@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Arbitrary, Effect, Option, Schema } from 'effect'
 
-import { RowCodec } from '@app-template/packages/schema'
+import { SchemaRowCodec } from '@app-template/packages/schema'
 import { encodeRow } from '@app-template/packages/testing'
 
 import { Chat, ChatTitle } from '#chat/domain/chat/chat.model'
@@ -13,7 +13,7 @@ describe('Chat', () => {
     ({ value }) =>
       Effect.gen(function* () {
         const decoded = yield* encodeRow(Chat)(value)().pipe(
-          Effect.flatMap((row) => RowCodec.decodeOne(Chat)(row)),
+          Effect.flatMap((row) => SchemaRowCodec.decodeOne(Chat)(row)),
         )
 
         assert.deepStrictEqual(decoded, Option.some(value))

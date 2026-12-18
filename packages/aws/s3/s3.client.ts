@@ -126,11 +126,11 @@ class ObjectUpload {
     )
 }
 
-/** A delete of many keys: how many one request takes and whether S3 kept any. */
-class ObjectDelete {
-  /** The most keys one `DeleteObjects` request takes. */
-  static readonly batchSize = 1000
+/** The most keys one `DeleteObjects` request takes. */
+const deleteBatchSize = 1000
 
+/** A delete of many keys: whether S3 kept any. */
+class ObjectDelete {
   /** `Quiet` returns only the keys it failed on; a missing key is no failure. */
   static readonly hasKeptKeys = ({
     Errors,
@@ -170,8 +170,8 @@ export class S3Bucket extends Context.Service<
     /** One `HeadObject`; none for a missing key. */
     readonly head: (key: string) => Effect.Effect<Option.Option<ObjectHead>>
     /** A presigned GET valid for `lifetime`, signed without a request: it never checks that the key exists. */
-    readonly url: (key: string, lifetime: Duration.Duration) => Effect.Effect<URL>
-    /** Idempotent; one request per 1000 keys, none for no key. */
+    readonly signUrl: (key: string, lifetime: Duration.Duration) => Effect.Effect<URL>
+    /** Idempotent; one request per `deleteBatchSize` keys, none for no key. */
     readonly deleteMany: (keys: ReadonlyArray<string>) => Effect.Effect<void>
   }
 >()('@app-template/packages/aws/s3/S3Bucket', {
@@ -276,7 +276,10 @@ export class S3Bucket extends Context.Service<
       Effect.orDie,
     )
 
-    const url = Effect.fn('S3Bucket.url')(function* (key: string, lifetime: Duration.Duration) {
+    const signUrl = Effect.fn('S3Bucket.signUrl')(function* (
+      key: string,
+      lifetime: Duration.Duration,
+    ) {
       const now = yield* DateTime.nowAsDate
       const signed = yield* s3.getObject(buildObjectRef(key), {
         presigned: true,
@@ -304,15 +307,15 @@ export class S3Bucket extends Context.Service<
     const deleteMany = Effect.fn('S3Bucket.deleteMany')((keys: ReadonlyArray<string>) =>
       pipe(
         keys,
-        Arr.chunksOf(ObjectDelete.batchSize),
+        Arr.chunksOf(deleteBatchSize),
         Effect.forEach((batch) => deleteBatch(batch), { discard: true }),
       ),
     )
 
-    return { put, download, head, url, deleteMany }
+    return { put, download, head, signUrl, deleteMany }
   }),
 }) {
   static readonly layer = (options: {
     readonly bucket: string
-  }): Layer.Layer<S3Bucket, never, S3Service> => Layer.effect(this, this.make(options))
+  }): Layer.Layer<S3Bucket, never, S3Service> => Layer.effect(S3Bucket, S3Bucket.make(options))
 }

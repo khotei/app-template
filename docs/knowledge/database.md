@@ -3,7 +3,7 @@
 How the app stores its records in Postgres: where the tables are declared, how a row becomes a
 domain model, how the schema changes, and how tests get a database. The code:
 `@app-template/packages/db`, which knows no table (the client factory `DbClient.create`,
-`Transaction`, the shared columns and the query helpers); `DatabaseClient.layerClientFromUrl` on
+`DbTransaction`, the shared columns and the query helpers); `DatabaseClient.layerClientFromUrl` on
 `DATABASE_URL` in an app's `layerProcess` (`apps/<app>/<app>.layer.ts`),
 `DatabaseClient.layerClientFromAurora`,
 Alchemy's `SQL.PostgresLayer` over `RDS.Connect`, in a Lambda's init; the data layer, `kernel/data/`
@@ -48,7 +48,7 @@ the entities derived from them.
   into the DDL, so a changed literal, pattern or limit changes the schema, and
   `make migration-check` fails until a migration exists.
 - **A check holds a business rule, not the model's form.** Each Store of `chats`, `messages`,
-  `runs`, `llm_prices` and `llm_usages` encodes the row it writes through `RowCodec`, which runs
+  `runs`, `llm_prices` and `llm_usages` encodes the row it writes through `SchemaRowCodec`, which runs
   the model's schema, and each read decodes by it; what that schema holds of a value's form takes
   no check. So `chats_title_check` and `messages_text_check` trim spaces only:
   `chats_title_check` caps no length, where `ChatTitle` trims every whitespace and caps the
@@ -109,7 +109,7 @@ A model is the codec of its own row: a `Model.Class` that declares each stored v
 holds it, a nullable column as `Schema.OptionFromNullOr(…)` and a timestamp as a `Date`
 (`Model.DateTimeInsertFromDate`, `Model.DateTimeUpdateFromDate`), so its encoded side is its entity
 and its type side is what the rules read. No mapper sits between them: a service codes a row through
-the statics of `RowCodec` (`@app-template/packages/schema`), which take the model: a read's through
+the statics of `SchemaRowCodec` (`@app-template/packages/schema`), which take the model: a read's through
 `decodeOne` or `decodeMany`, a write's through `makeInsert` or `makeUpdate` over its variant
 ([storage-crossed-in-one-place](../../.claude/rules/data/models.md#storage-crossed-in-one-place)). A
 read decodes the entity with the model in the read's shape, whose nested models decode their own
@@ -118,15 +118,15 @@ only the fields an update may set and moves `updatedAt`, and neither holds a nes
 a field of the select variant alone ([effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)):
 
 ```ts
-const { set, row } = yield* RowCodec.makeInsert(Chat)({ userId })
+const { set, row } = yield* SchemaRowCodec.makeInsert(Chat)({ userId })
 const found = yield* chats
   .selectOne(Where.encode(where))
-  .pipe(Effect.flatMap((row) => RowCodec.decodeOne(Chat)(row)))
+  .pipe(Effect.flatMap((row) => SchemaRowCodec.decodeOne(Chat)(row)))
 ```
 
 - A model's encoded side is the row of its one table. A second stored form of a model brings
   back a mapper of its own, which lays the model's schemas over that form's columns.
-- A service writes a model encoded through `RowCodec.makeInsert` into the row the repository's
+- A service writes a model encoded through `SchemaRowCodec.makeInsert` into the row the repository's
   `insert`
   takes, the table's full row, so a column the model lacks fails typecheck at that insert; a
   read drops it. A value already in the data layer's types (brands, literals) is passed as is:
@@ -285,7 +285,7 @@ touches no row (`Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty` over the 
   (above). The worked case is a chat's rename: the title renames `where` `title` is still
   `none`, so a rename landing between its read and its write wins, and the title's handling dies
   and fails. A write sends no column it leaves as read: a rename and a reply's cut set their own,
-  so whichever commits second keeps the other's (`RowCodec.makeUpdate` keeps the input's fields
+  so whichever commits second keeps the other's (`SchemaRowCodec.makeUpdate` keeps the input's fields
   alone, [storage-crossed-in-one-place](../../.claude/rules/data/models.md#storage-crossed-in-one-place)).
 
 `ChatRepository.delete(where)` is one statement: the chat's messages and Runs go by the cascade, and
@@ -300,8 +300,8 @@ A flow that writes several records of one module commits them together, and a us
 modules opens none, each module's call committing its own
 ([cross-module-flow-is-one-use-case](../../.claude/rules/principles/module-flows.md#cross-module-flow-is-one-use-case)):
 the
-`Effect.fn` that holds the writes yields `Transaction` and pipes its `run` on them (`yield* writes.pipe(transaction.run)`;
-`Transaction.layer` wraps `SqlClient.withTransaction` over the `PgClient` that
+`Effect.fn` that holds the writes yields `DbTransaction` and pipes its `run` on them (`yield* writes.pipe(transaction.run)`;
+`DbTransaction.layer` wraps `SqlClient.withTransaction` over the `PgClient` that
 `DatabaseClient.layer` takes from the context, `PgClient.layerConfig` in a process,
 `SQL.PostgresLayer` in a Lambda and `PgClientTest` in the e2e, so it runs
 on the connection `DatabaseClient` uses), the one way to open a transaction. A `run` inside a `run`

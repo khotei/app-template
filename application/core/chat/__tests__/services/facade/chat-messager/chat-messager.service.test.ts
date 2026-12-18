@@ -1,5 +1,4 @@
 import { assert, describe, it } from '@effect/vitest'
-import { assertEquals } from '@effect/vitest/utils'
 import {
   Array as Arr,
   DateTime,
@@ -24,7 +23,7 @@ import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, epoch, isUuidV7, recordLogs } from '@app-template/packages/testing'
 
 import type { RunEntitySelectWhere } from '#chat/data/run.entity'
-import { Chat } from '#chat/domain/chat/chat.model'
+import type { Chat } from '#chat/domain/chat/chat.model'
 import { Message } from '#chat/domain/message/message.model'
 import { Run } from '#chat/domain/run/run.model'
 import { RunLimit, RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
@@ -38,6 +37,7 @@ import {
   owner,
   queuedRun,
   runUsage,
+  withNewest,
 } from '#testing/chat/chat.test-fixture'
 import {
   type ChatLeaves,
@@ -47,8 +47,6 @@ import {
 import { holdCall, interruptWhileHeld } from '#testing/chat/chat.test-util'
 import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
 import { recordMessageWrites, recordRunWrites } from '#testing/chat/chat-repository.test-fake'
-
-const withNewest = (newest: Run) => new Chat({ ...chat, run: Option.some(newest) })
 
 const failedRun = new Run({
   ...queuedRun,
@@ -149,7 +147,7 @@ describe('ChatMessager', () => {
           assert.isTrue(DateTime.isGreaterThan(sentAt, epoch))
           assert.isTrue(DateTime.isGreaterThanOrEqualTo(run.createdAt, sentAt))
           assert.isTrue(isUuidV7(userMessage.id) && isUuidV7(run.id))
-          assertEquals(
+          assert.deepStrictEqual(
             asked,
             new Message({
               ...userMessage,
@@ -174,7 +172,7 @@ describe('ChatMessager', () => {
             }),
           ])
           assert.deepStrictEqual(yield* runs.inserts, [yield* SchemaCodec.encode(Run)(run)])
-          assertEquals(yield* events.sent, [new UserMessageCreated(idsOf(run))])
+          assert.deepStrictEqual(yield* events.sent, [new UserMessageCreated(idsOf(run))])
         }).pipe(
           Effect.provide(
             layerChatTest({ messages: messages.mock, runs: runs.mock }, { queue: events.layer }),
@@ -233,7 +231,7 @@ describe('ChatMessager', () => {
 
           const run = Option.getOrThrow(asked.run)
           assert.strictEqual(run.status, 'queued')
-          assertEquals(yield* events.sent, [
+          assert.deepStrictEqual(yield* events.sent, [
             new UserMessageCreated(idsOf(run)),
             new ChatInitialized(idsOf(run)),
           ])
@@ -397,7 +395,7 @@ describe('ChatMessager', () => {
           )
           assert.deepStrictEqual(yield* runs.inserts, [yield* SchemaCodec.encode(Run)(retried)])
           assert.deepStrictEqual(yield* messages.inserts, [])
-          assertEquals(yield* events.sent, [new MessageRetried(idsOf(retried))])
+          assert.deepStrictEqual(yield* events.sent, [new MessageRetried(idsOf(retried))])
         }).pipe(
           Effect.provide(
             layerChatTest({ messages: messages.mock, runs: runs.mock }, { queue: events.layer }),
@@ -438,7 +436,7 @@ describe('ChatMessager', () => {
     return Effect.gen(function* () {
       yield* refused
 
-      assertEquals(yield* events.sent, [])
+      assert.deepStrictEqual(yield* events.sent, [])
     }).pipe(Effect.provide(layerChatTest({}, { queue: events.layer })))
   })
 

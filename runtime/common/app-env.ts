@@ -16,7 +16,7 @@ import {
   Redacted,
 } from 'effect'
 
-import { AlchemyStage, AppEnv } from '@app-template/kernel/config'
+import { AlchemyStage, AppEnv, appEnvFileName } from '@app-template/kernel/config'
 import { type ConfigEntries, ConfigFields } from '@app-template/packages/config'
 import { ConfigWriter } from '@app-template/packages/config/writer'
 
@@ -112,7 +112,7 @@ export class AppEnvResource {
 
     const ports = AppEnvResource.buildPorts(base)
     const apiUrl = `http://localhost:${ports.api}`
-    const path = resolve(dotAlchemy, AppEnv.fileName)
+    const path = resolve(dotAlchemy, appEnvFileName)
     const env = pipe(
       Output.all(databases.app.url, Output.all(...Arr.map(queues, ({ url }) => url))),
       Output.mapEffect(([DATABASE_URL, urls]: [Redacted.Redacted<string>, Array<string>]) =>

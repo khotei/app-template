@@ -6,7 +6,7 @@ import {
   UserLlmUsageMeter,
 } from '@app-template/application/usage'
 import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
-import { Transaction } from '@app-template/packages/db'
+import { DbTransaction } from '@app-template/packages/db'
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/data/chat.repository'
@@ -25,10 +25,10 @@ import { RunStore } from '#chat/services/run/run-store.service'
 import { type ChatQueueServices, chatQueues } from '#testing/chat/chat-queue.test-fake'
 
 /**
- * For a case that reads what a transaction holds (`Transaction.layerTestAround`): a service's test
+ * For a case that reads what a transaction holds (`DbTransaction.layerTestAround`): a service's test
  * reaches the package's class through this file.
  */
-export { Transaction }
+export { DbTransaction }
 
 /** What each repository returns in a case, as `Layer.mock` takes it; a method left out dies. */
 export interface ChatRepositoryMocks {
@@ -48,14 +48,14 @@ export interface ChatLeaves {
   readonly meter?: Layer.Layer<UserLlmUsageMeter>
   readonly usages?: Layer.Layer<UserLlmUsageLimiter>
   readonly budgets?: Layer.Layer<LlmUsageGlobalBudgetLimiter>
-  readonly transaction?: Layer.Layer<Transaction>
+  readonly transaction?: Layer.Layer<DbTransaction>
   /** The context's limit: none of a case's contexts reaches it unless the case sets it. */
   readonly chatContextTokensLimit?: number
 }
 
 /**
- * Chat's services, each by its `layerNoDeps`, over `mocks` and `leaves`, the transaction the
- * identity one by default, each in context for the case.
+ * A helper: chat's services, each by its `layerNoDeps`, over `mocks` and `leaves`, the transaction
+ * the identity one by default, each in context for the case.
  */
 export const layerChatTest = (
   { chats = {}, messages = {}, runs = {} }: ChatRepositoryMocks,
@@ -70,7 +70,7 @@ export const layerChatTest = (
     }),
     usages = Layer.mock(UserLlmUsageLimiter, {}),
     budgets = Layer.mock(LlmUsageGlobalBudgetLimiter, {}),
-    transaction = Transaction.layerTest,
+    transaction = DbTransaction.layerTest,
     chatContextTokensLimit = 1_000_000,
   }: ChatLeaves = {},
 ) =>

@@ -21,7 +21,7 @@ export class LlmUsageCost {
    * and `maxTokens` as output, as the provider bills it unseen and the overcount errs toward the
    * owner's budget.
    */
-  static readonly estimate = (
+  static readonly buildEstimated = (
     { bytes, maxTokens }: { readonly bytes: number; readonly maxTokens: number },
     price: LlmTokenPrices,
   ) => bytes * price.inputNanousd + maxTokens * price.outputNanousd

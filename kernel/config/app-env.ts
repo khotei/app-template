@@ -3,15 +3,15 @@ import { Config, Effect, Option, Redacted, Schema, SchemaTransformation } from '
 import { ConfigFields } from '@app-template/packages/config'
 import { WebEnv } from '@app-template/packages/ui'
 
+/** The file's name in the tree's `.alchemy/`. */
+export const appEnvFileName = 'app.env'
+
 /**
  * The settings the stack hands the processes of a tree's stage, each field named as its key: it
  * writes a record of every field (`runtime/common/app-env.ts`) to `.alchemy/app.env` and to a
  * `Command.Dev`'s environment, and a process reads them through `config`.
  */
 export class AppEnv {
-  /** The file's name in the tree's `.alchemy/`. */
-  static readonly fileName = 'app.env'
-
   static readonly schema = Schema.Struct({
     /** The file's path, which names the file the record the process got is kept in. */
     APP_ENV_FILE: Schema.OptionFromUndefinedOr(Schema.String),

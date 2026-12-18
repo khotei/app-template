@@ -4,6 +4,7 @@ import {
   Effect,
   Predicate,
   pipe,
+  Record as Rec,
   Schema,
   Struct,
   type Types,
@@ -44,10 +45,14 @@ const isOverrideable = (field: Schema.Constraint | undefined) =>
   field.schema.to.identifier === 'Override'
 
 /** The same keys at run time, by the same rule: a select field the update variant overrides. */
-const renewedKeys = <M extends UpdatableModel>(model: M) =>
-  Object.keys(model.update.fields).filter(
-    (key): key is Extract<Renewed<M>, string> =>
-      Object.hasOwn(model.fields, key) && isOverrideable(model.update.fields[key]),
+const buildRenewedKeys = <M extends UpdatableModel>(model: M) =>
+  pipe(
+    model.update.fields,
+    Struct.keys,
+    Arr.filter(
+      (key): key is Extract<Renewed<M>, string> =>
+        Rec.has(model.fields, key) && isOverrideable(model.update.fields[key]),
+    ),
   )
 
 /**
@@ -86,7 +91,7 @@ const keepWritten = <K extends string>(input: object, renewed: ReadonlyArray<K>)
  * How a service codes a model's rows: a read's row decodes into the model, a write's value is
  * made by a variant with its row. A row that does not decode, or a value a variant refuses, dies.
  */
-export class RowCodec {
+export class SchemaRowCodec {
   /** Decodes the row of a read of one, none when the database found none. */
   static readonly decodeOne = <M extends Model.Any>(model: M) =>
     SchemaCodec.decode(Schema.Option(model))
@@ -105,7 +110,7 @@ export class RowCodec {
    */
   static readonly makeUpdate = <M extends UpdatableModel>(model: M) => {
     const make = makeRowWith<M['update']>(model.update)
-    const renewed = renewedKeys(model)
+    const renewed = buildRenewedKeys(model)
     return Effect.fnUntraced(function* (
       input: Omit<M['update']['~type.make.in'], Renewed<M>> & {
         readonly [K in Renewed<M>]?: unknown

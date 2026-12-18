@@ -221,7 +221,7 @@ Lambda takes `MessageQueue.layerClient` (`git grep` finds `api.layer.ts:89` and
   shown by a probe.
 - Renames other files use: `buildUsageTokensSize`, `buildTokensSize`, `buildWithContext`,
   `buildEstimated`, `getRetryAfter`, `getQueueName`, `toHandledOf`, `toQueueHandlers`,
-  `buildRenewedKeys`, `signUrl`, `sum`; those of `one-concept-one-form` as Decision 2 ends.
+  `signUrl`, `sum`; those of `one-concept-one-form` as Decision 2 ends.
 - No unit added, each group one kind of edit: `comment-says-why`, a doc rewritten;
   `case-reads-whole`, a case's body; `effect-test-comparators` and the form places of
   `assertion-sees-what-it-claims`, an assertion; `effect-function-form`,
@@ -341,12 +341,12 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6, and the old L3's rest: `worktree-setup.ts:11` against `Makefile:20`, `worktree.model.ts:5`, the three total tables · visible: a git output of one line refused, red before | minimal | build | todo |
 | L5 | The strict test rows: `test-checks-a-requirement` 3, `assertion-sees-what-it-claims` 12 · visible: the cases | minimal | build | todo |
 | L6 | The two lint scripts (2) and the anchored `paths:` of two rule files · visible: a probe, an anchored filter matches the root's file and not a nested one | minimal | build | done |
-| L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (13), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | todo |
+| L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (12), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | done |
 | L8 | Form, `packages/testing` and `packages/aws` (about 76 places), `recordLogs`' named fields first · visible: `make check`, no case's name changed | right | build | todo |
-| L9 | Form, `packages/db` and `packages/schema` (about 16) · visible: as L8 | right | build | todo |
+| L9 | Form, `packages/db` and `packages/schema` (about 16) · visible: as L8 | right | build | done |
 | L10 | Form, `kernel` (about 45) · visible: as L8 | right | build | todo |
-| L11 | Form, `application/core` (about 108) · visible: as L8 | right | build | todo |
-| L12 | Form, `application/supporting` and `application/generic` (about 35) · visible: as L8 | right | build | todo |
+| L11 | Form, `application/core` (about 108) · visible: as L8 | right | build | done |
+| L12 | Form, `application/supporting` and `application/generic` (about 35) · visible: as L8 | right | build | done |
 | L13 | Form, `apps` (about 71) · visible: as L8 | right | build | todo |
 | L14 | Form, `runtime` and `scripts` (about 61) · visible: as L8 | right | build | todo |
 | L15 | Later: the items of the open list the owner picks | hard | build | todo |
@@ -843,6 +843,62 @@ in L6.3. The loader's reading was seen on Claude Code 2.1.345: `/package.json` d
 `vitest.config.ts` and not under `scripts/`. Visible: `make doc-lint`, and
 `make review-rules PATHS=package.json` against `PATHS=repos/effect/package.json`.
 
+## L7 — The exported names
+
+**Output** (rounds L7.1–L7.8): `Transaction` is `DbTransaction` and `RowCodec` is
+`SchemaRowCodec`, with the service key, the six `importNamePattern` lines of Biome's config (the
+lab's one Biome edit, on the owner's word), the `CLAUDE.md` lines, `docs/knowledge/` and the
+README figures; the verbs `buildUsageTokensSize`, `buildTokensSize`, `buildWithContext`,
+`buildEstimated`, `getRetryAfter`, `getQueueName`, `toHandledOf`, `toQueueHandlers`, `signUrl`
+and `sum`, spans and `describe` titles with them, `it` titles kept; test layers end in `Test`,
+two test keys follow their path, six static arrows name their class; four statics are the
+constants `appEnvFileName`, `projectName`, `pricingPageUrl`, `deleteBatchSize`;
+`UserLlmUsageOwner` derives from `LlmUsage`. 32 places of the list. Not built: the re-export of
+`DbTransaction` from `chat.test-layer.ts` stays (a `Later` line). Reviewed to L7.4 by Intent,
+Hunt and two Rules groups, three form findings fixed at L7.5. Visible: each old name's
+`git grep -w` empty, `make check` at L7.7 exit 0, 480 unit and 127 e2e. Not verified: that the
+longer names fit their boxes in the README figures.
+## L12 — Form, application/supporting and application/generic
+
+**Output** (rounds L12.1–L12.7): 23 form places of the list end in code: a restating sentence
+and a restating clause cut from two docs, a recorder's doc opening with its role,
+`Types.Simplify` around `LlmUsageEntityFilter`, `assert.deepStrictEqual` for `assertEquals` at 8
+places, `hashWithWebCrypto` and `billedOf` inlined, a recorder's call as `{ method, row }`,
+read-backs written in the checks, three `{ discard: true }`. 5 places stay as they were by the
+details the owner added to the rules: `readPrice`, `sendBilledTo`, `LlmPriceEntityWhere`'s doc,
+the two cases of `user.repository.e2e.ts` that read by two keys. No behaviour and no case's
+title changed. Reviewed to L12.4 by Intent, Hunt and Rules: no bug, no rule broken in code;
+three wrong facts of the messages corrected in L12.6's. Visible: `make check` at L12.5, the
+merge of L7, exit 0, 480 unit and 127 e2e.
+## L9 — Form, packages/db and packages/schema
+
+**Output** (rounds L9.1–L9.8): of the list's 16 form places in the two folders, 5 end in code
+and one more off the list beside them: `buildRenewedKeys` named by its verb and written as
+`pipe(model.update.fields, Struct.keys, Arr.filter(…))` with `Rec.has` for the key test, and
+three test-support docs that open with their role. 7 stay as they were by the details the owner
+added to the rules: `DbClient.create` and `runAdmin` as plain functions, five docs whose second
+sentence gives a why or a limit. 3 ended in L7 (the renames of `db-transaction.ts`) and 1 is
+L8's (a named log line). No behaviour and no case's title changed. Reviewed to L9.3 by Intent
+with Hunt and by Rules: no bug, one form finding fixed at L9.4. Visible: `make check` at L9.7,
+the merge of L12 and L0.7, exit 0, 480 unit and 127 e2e.
+
+## L11 — Form, application/core
+
+**Output** (rounds L11.1–L11.11): of the 105 places the Shape counted in `application/core` (the
+list's form places and the three "mock" docs of Context), 76 end in code: test-support docs
+that open with their role and a restating sentence cut, `assert.deepStrictEqual` for
+`assertEquals` at 29 places of 6 unit files, `{ discard: true }`, `Num.min` and
+`MessageText.isBlank` for their native forms, helpers of one case inlined (`insertUserMessage`
+and `insertOwnedChats` among them), two helpers moved beside their users, three callbacks
+written as lambdas, two blank lines. 28 stay as they were by the details the owner added to
+the rules: 13 docs with a second sentence, 10 cases that read one state through several keys,
+3 places of `case-reads-whole` and `test-support-lives-with-its-users`, two one-call helpers.
+1 ended in L7 (`chat-assistant.llm.ts:174`). No behaviour and no case's title changed. Reviewed
+to L11.5 by Intent, Hunt and two Rules groups: no bug, one form finding fixed at L11.6, four
+wrong facts of the messages corrected in its body. That L11.3 and L11.4 are each green alone
+rests on their messages. Visible: `make check` at L11.9, the merge of L12 and L0.7, exit 0, 480
+unit and 127 e2e.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
@@ -905,6 +961,37 @@ in L6.3. The loader's reading was seen on Claude Code 2.1.345: `/package.json` d
   stays under the clause. The owner, asked again after L1.6: "4. ok".
 - [D] 2026-12-18, `filtersOf` gets no unit test; the `review-rules` half is shown by probes (L6's
   Decision 4, A). The owner, on "тест на `filtersOf` … Рекомендую да": "5. no".
+- [D] 2026-12-18, no replays of the toolkit after this lab's rule edits. The owner, on "Запускать
+  replays набора инструментов?": "NO."
+- [D] 2026-12-18, the steps run in parallel, a worktree and a stage each. The owner: "Run steps
+  in parallel". [N:ai] So a step's branch is cut from the lab's branch, not stacked on the step
+  before it, and a later step merges the lab's branch forward and finds its places by text.
+- [D] 2026-12-18, the owner's "ok" to nine questions on the Shapes of L7, L9, L11 and L12, each
+  put so that yes took the recommendation; each binds every form step:
+  1. `comment-says-why`: a doc whose paragraph holds a second sentence (a why, a further limit, a
+     failure) stays, and the rule takes that detail; a sentence that restates code is cut.
+  2. `comment-says-why`: a test-support doc opens with its role (`A recorder standing in for
+     <Service>:`, `A stub of …`, `A helper:`, `A fixture:`, `A test client:`), in code.
+  3. `effect-function-form`: a helper whose body is one call stays a function returning it, and
+     the rule takes that detail; `DbClient.create` and `runAdmin` among them.
+  4. `case-reads-whole`: a case that reads one stored state through two keys or two readers
+     stays, and the rule takes that detail; no case is split.
+  5. Three places the list misread end as details, the code as it is: a function that builds a
+     case's expected value from the file's fixtures is a fixture variant, and a function that
+     runs an operation of the unit under test is that operation's function
+     (`test-support-lives-with-its-users`); a double that records state inside the act is what
+     the case sets (`case-reads-whole`).
+  6. `test-support-lives-with-its-users`: "a function" becomes "a function or an effect value",
+     and `insertUserMessage` is inlined.
+  7. `callback-is-a-lambda`: a function passed by its name and a partial call become lambdas.
+  8. The six `importNamePattern` lines of `.misc/lint/biome.base.json` and their messages follow
+     `Transaction` → `DbTransaction` in the rename's commit, the one Biome edit of the lab.
+  9. `docs/knowledge/` and the README figures follow L7's renames in the rename's commit.
+  [N:ai] Said beside them and not objected to: the constants `appEnvFileName`, `projectName`,
+  `pricingPageUrl`, `deleteBatchSize`; `Types.Simplify` around `LlmUsageEntityFilter`; a static
+  arrow names its class at the six places, all L7's; L11 splits into L11a (the source and the
+  unit tests) and L11b (the e2e cases); L7 merges first after L3; `renewedKeys` is L9's,
+  `db-transaction.ts:28` and the re-export of `Transaction` from `chat.test-layer.ts` L7's.
 
 ## Later
 
@@ -943,3 +1030,22 @@ in L6.3. The loader's reading was seen on Claude Code 2.1.345: `/package.json` d
   in no document of it that a web search found; a later version that reads it otherwise stops
   `tests/checks.md` and `principles/comments.md` loading on the root's files, and no gate sees it
   — `.claude/rules/tests/checks.md`, `.claude/rules/principles/comments.md`
+- L7: `chat.test-layer.ts` re-exports `DbTransaction`, a name `@app-template/packages/db` already
+  exports (`module-publishes-a-small-surface`); it goes once Biome's override for a module's
+  services' tests is gone — `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open
+- L7: the roadmap's `Later` lines on `retryAfterOf`, `LlmUsageCost.estimate` and the `aggregate`
+  verb name units this step renamed; they end at the lab's close —
+  `docs/knowledge/roadmap.md:1051,1057,1114` — open
+- L12: helpers of two e2e files that read a table back for their cases (`insertUser`,
+  `selectUsages`, `selectPrices`), and the read-back in 'inserts $name', left as the Shape's
+  Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,
+  `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:37` — open
+- L12: a union alias wrapped whole in `Types.Simplify`, where `effect-module-for-the-shape`
+  wraps each member — `application/supporting/usage/data/llm-usage.entity.ts:16` — open
+- L12: a case with no blank line before its act, not on the list —
+  `application/generic/user/__e2e__/data/user.repository.e2e.ts:92-102` — open
+- L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer
+  beside it replacing it; the Shape's claim, not run — `packages/db/db.client.ts:14` — open
+- L11: `runMoves` could sit beside `recordRunWrites`, and a third near copy of it stands in a
+  test — `application/core/chat/__tests__/testing/chat-repository.test-fake.ts:60`,
+  `application/core/chat/__tests__/services/facade/chat-replier.service.test.ts:679` — open
