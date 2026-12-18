@@ -2,10 +2,12 @@
 
 ### one-change-per-commit
 - **Subject:** what one commit holds.
-- **Requirement:** one functionality a reader can view at once, whole and green under the command
-  that runs every gate, which the project's instructions name: a step of a planned change, or a
-  task, its tests and docs with it, never a part of it alone;
-  and one author: the agent's work, the owner's edits and a review's fixes are each a commit of
+- **Requirement:** one deliverable unit of change and meaning, its tests and docs with it, that a
+  reader reviews whole without opening another commit, green under the command that runs every
+  gate, which the project's instructions name; a step of a planned change or a task lands as one
+  such commit or several (`a function here, its tests in the next` → `a unit's form, each new
+  body a placeholder that dies when run and each test expected to fail, then its bodies`); and
+  one author: the agent's work, the owner's edits and a review's fixes are each a commit of
   their own, a later one holding only something new. Its body names the reading order, from the
   model to its callers and tests, as the diff lists files by path.
 - **Applicability:** a step a tool takes only on a clean tree and commits itself (a vendored

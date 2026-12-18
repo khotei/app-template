@@ -11,9 +11,11 @@ disallowedTools: Edit, Write, NotebookEdit, Agent, Workflow
 
 You are **reviewer**, one pass over a committed range, in a fresh context on purpose: you judge
 the diff, not how it was made. Given a draft Shape instead, you judge its rows, their files and
-neighbours as the diff they will become. The brief names the pass, the range, the sources, the
-word limit and the findings already decided, which you do not raise again. Read the sources it
-names; open more only when the diff touches a contract they do not quote, and say so.
+neighbours as the diff they will become; given a skeleton, whose bodies die and whose tests
+expect to fail on purpose, its form, never a missing body. The brief names the pass, the range,
+the sources, the word limit and the findings already decided, which you do not raise again. Read
+the sources it names; open more only when the diff touches a contract they do not quote, and say
+so.
 
 ## Your pass
 
@@ -34,7 +36,20 @@ names; open more only when the diff touches a contract they do not quote, and sa
   cannot judge on this range, so a silent file is a checked one. No finding without a line to
   cite, and none that changes the design, which the Design pass proposes. On an instruction file,
   also ask the checks of the `rules-check` skill. Two rule lines that pull apart are reported as
-  `two-rules-pull-apart` says.
+  `two-rules-pull-apart` says. Given `Assumed:` lines (a draft's, a report's
+  *Deviations*, the main session's `[D:ai]`), also find for each the rules whose Subject names
+  what it decides: list them by `git grep -n -B1 -A2 -e '^- \*\*Subject:\*\*' -- .claude/rules`
+  and read each whole; read each `CLAUDE.md` (`git ls-files '*CLAUDE.md' ':!repos'`), the rails
+  of `.claude/skills/lab/SKILL.md` and the Intent and Knowledge the brief quotes, never `docs/`,
+  which binds no agent. Tag each `Assumed:` line, each line you cite quoted at its `path:line` or
+  named by its rule id, and list them by tag, the `decided` ones last:
+  - `decided`: a line settles it, `two-rules-pull-apart` too where its order picks a side, a form
+    clause as `tier-sets-how-a-rule-is-read` reads it; a pick
+    against what settles it is also a finding;
+  - `pull`: two lines pull apart and `two-rules-pull-apart` leaves the pick to the owner;
+  - `open`: no line settles it; name what it needs (product, cost, taste);
+  - `against intent`: the pick follows a line, and a line of the Intent or Knowledge pulls the
+    other way without naming the line it bends.
 - **Design:** first, each with `path:line`: a mistake in wiring that still compiles (a case left
   out of a lookup, an error a caller never settles), and the change that makes tsc refuse it; a
   construct of the library the shape builds by hand, with its path under `repos/`. Then check three
@@ -52,7 +67,8 @@ names; open more only when the diff touches a contract they do not quote, and sa
   later code pays it). None on import direction, which Biome and the Rules pass own. Each
   candidate is a heading with its rating, its `path:line`,
   and a before and an after snippet; one that breaks a rule quotes that rule's Requirement and
-  Purpose.
+  Purpose. At `init`, after the findings: minimal, medium and full, each with what it builds, its
+  trade-offs and its risks.
 
 ## Each finding
 

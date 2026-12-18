@@ -9,29 +9,31 @@ this page explains why it is cut so.
 graph LR
   Ask["your request"] --> Size{fits one session?}
   Size -->|micro| B["branch · plan in 5 lines · your go"] --> P1["one commit, through to the end"]
-  P1 --> RV1["review all"] --> PR["PR on your word"]
-  Size -->|macro| I["init: lab.md, Intent"] --> S["step: Shape"]
-  S -->|you pair| P2["the step, its diff, your word"]
-  S -->|"run: Shape settled"| IM["implementer"]
-  P2 --> RV["review L&lt;n&gt;"]
-  IM --> RV
-  RV --> C["close L&lt;n&gt;"] -->|next step| S
+  P1 --> RV1["its review"] --> PR["PR on your word"]
+  Size -->|macro| I["init: Context, Fit, Options · you answer once · Map"] --> S["step: Shape"]
+  S -->|"new unit"| SK["skeleton: files, signatures, stubs"]
+  SK --> RS["review: Rules, Design"] -->|"you move, rename"| BD["bodies"]
+  S -->|"no new unit"| BD
+  BD --> RV["review of the bodies"] -->|"you read it"| C["close L&lt;n&gt;"]
+  C -->|next step| S
   C -->|all done| F["play the whole feature · review all"] --> PR
 ```
 
 ## Micro or macro
 
-Both build the same way: a failing test first, one green commit per step that you can view at
-once, fresh reviewers once per range, a check you can repeat. What differs is the
+Both build the same way: a failing test first, green commits you each view at once without
+opening another (a step's skeleton, then its bodies), fresh reviewers once per range, a check you
+can repeat. What differs is the
 context around it.
 
 | | Micro | Macro |
 |---|---|---|
 | When | the conditions of [Micro or macro](../../.claude/skills/lab/SKILL.md#micro-or-macro) | everything else |
 | File | none: your request is the intent | `docs/tickets/<date>_<slug>/lab.md`: Intent, Map, a Shape per step, Knowledge, `Later` |
-| You are asked | the plan in five lines, then the result | each Shape, each step's commit, each `[D:ai]`, each close |
+| You are asked | the plan in five lines, then the result | the start once (the Intent, a size, the questions), each Shape, each step's commits, each `[D:ai]`, each close |
 | Commits | the area as scope, `(OWNER)` and `(REVIEW)` alone | `L<step>.<round>` with the slug as scope |
-| Review | once, over the branch | once per step, then once over the branch |
+| Review | once, over the branch | each plan with something to decide, each round built, then once over the branch |
+| Branches and PRs | one branch from `main`, one PR | the lab's branch from `main`; a branch and a draft PR per build step into it, stacked on the unmerged step below, merged by a merge commit; then one PR to `main`, squashed |
 
 A micro change that breaks a condition midway becomes macro on its branch. The main session only
 orchestrates: a `shaper` drafts each Shape, reviewers check it, and an `implementer`, which a
@@ -44,26 +46,32 @@ about 15×, their gain comes mainly from those tokens, and coding holds fewer pa
 default five minutes, so one resumed by `SendMessage` after a long review reads its context
 cached; a one-hour cache write bills higher
 ([prompt caching](https://code.claude.com/docs/en/prompt-caching#choose-the-ttl-yourself)).
-A macro step goes one of two ways: you pair on it, its commit shown to you before its review,
-or, once its Shape is settled, `run` takes it through the review before you see it.
+A macro step reaches you reviewed: first its skeleton (new files and signatures, each body a
+stub, each example's test passing as an expected failure), where you move and rename, then its
+bodies; a step with no new unit comes whole. Past 12 rounds that change code it stops and goes
+back to its Shape with you.
 Several settled steps run unattended only on your word, as a workflow.
 
 ## Why each part
 
 | Part | What it prevents | The evidence |
 |---|---|---|
-| Your Intent, and a Shape you settle, before code | an agent's design you rework after the fact | a full hand-off cost days of rework, about half thrown away; in the four labs since, you wrote the Shape |
+| At `init`, researchers on the idea, the requirements, the risks and the constraints (Context); a `shaper`, across the layers and through a module (Fit); Rules and Design audit them and give minimal, medium and full (Options); you answer once, and the Map is drawn from the size you pick | a choice for the whole lab found after steps rest on it | alchemy-move reversed 12 of its 19 Knowledge lines on day 3, with 38 rounds of a step resting on them; spend-limits settled its module boundaries inside a metering step (34 rounds, 156 files) and met on day 4 an abuse its roadmap entry already named (the lab-team-harness lab's research); in MetaGPT's ablation a product manager's step before the architect's gave the largest single gain; not shown: that a stage at the start would have found the reversals; no published harness measures business research apart, a cross-audit or sizes |
+| Your Intent, and a Shape you settle, before code | an agent's design you rework after the fact | in your words, a full hand-off cost days of rework, much of it thrown away; in the labs since, you wrote or settled the Shape |
 | A Shape the agent drafts, each row naming its neighbour, the `path:line` of an existing unit of the same kind | where a unit lives and what it is named settled by rounds after the code | a trial, still running |
 | `Examples:` and `Assumed:` lines in place of questions, at most three before a step's code | a start spent on answers that matter later, or that the code holds | the lambda lab's notes hold ten `[Q:ai]` lines, four of them a stop's question put to you; Spec Kit holds itself to "Maximum 3 [NEEDS CLARIFICATION] markers total" and "Make informed guesses" ([`specify.md`](https://github.com/github/spec-kit/blob/main/templates/commands/specify.md)), and its full specs cost one developer 2,577 lines of Markdown and 3.5 hours of review for 689 lines of code ([Scott Logic, 2025](https://blog.scottlogic.com/2025/11/26/putting-spec-kit-through-its-paces-radical-idea-or-reinvented-waterfall.html)); the examples come by [Liz Keogh's two questions](https://lizkeogh.com/2011/09/22/conversational-patterns-in-bdd/), the no-gos from [*Shape Up*](https://basecamp.com/shapeup), ch. 6 |
+| Each choice the agent made for you an `Assumed:` line; a fresh reviewer tags it against the rules its rows' files load and those whose Subject names the choice, each `CLAUDE.md`, the skill's rails and the lab's Intent and Knowledge; you see a plan as what (the goal, its examples), how (the units, their place and signatures) and why, which opens with your own kinds (a `first of its kind` or data-model row, a rule departed from, a kind never deferred) and what no line settles, two lines leave to you or the Intent pulls against, the settled ones as a count | a choice a written line settles put to you, or made against a line no one checked it with | of 68 past choices where you did not take the agent's pick, a written line already gave your answer in 29: 9 in a rule, 6 in the lab skill, a `CLAUDE.md` or a lab's brief, 14 in `docs/knowledge/`, which binds no agent; in 5 the agent followed a rule and you overrode it; of 15 data-model overrides a rule existed for 1 (the lab-team-harness lab's research); not shown: that an agent applies a line once it is handed one |
 | Facts by a `researcher`, decisions by you | being asked what the code can answer | "Finding facts is your job, never the user's" (`mattpocock-skills:grilling`) |
 | A failing test first, a check seen red | a check that cannot fail | five lessons in four tickets on checks that could not fail |
-| A step as one green commit, viewed at once; a step past ~400 lines split into steps | a functionality spread over diffs, none of which shows it working | your word of 2026-12-14, replacing the design audit's unit commits; DORA 2025 on small batches, kept by the step's size |
+| A build step a branch and a PR into the lab's branch, stacked on the unmerged step below and merged by a merge commit; a fix made in the step that made its decision and merged forward, never rebased | a step read apart from the steps around it; a fix read once, where its decision is; a branch you have read rewritten | the lab-team-harness lab's L2, on a sandbox repository: each stacked PR showed only its own step, a fix merged forward by a plain push, the PR above moved to the lab's branch when the one below merged, and the squash to `main` kept what a later step deleted; a squash into the lab's branch, run locally, showed the step again in the next PR and conflicted |
+| A commit as one unit of change you view at once, green; a step past ~400 lines split into steps | a functionality spread over diffs, none of which shows it working | your words of 2026-12-14 and 2026-12-17 (a step may take several commits, each a whole unit of change and meaning); DORA 2025 on small batches, kept by the step's size |
 | Your edits as their own `OWNER` round | your changes mixed into the agent's | about a quarter of the alchemy-move lab's rounds were yours (122 `OWNER` subjects among 479 round ids in `git log --all`) |
 | Intent pass (the old Spec) | a diff that leaves out, overdoes or quietly changes what was asked | 76–94% of Spec findings accepted in three ledgers; over a branch it takes the old `verifier`'s catch that every step review passed: a response changed with no requirement asking, and the assertion widened to hide it (replay R3, 2 of 3) |
 | Hunt pass, on code and on a guard's change | a failure absorbed in silence; a guard an import gets past | it named the telemetry lab's one batch-killing bug (`traceparent` as `Binary`) in 3 of 3 runs of replay R2, the old hunt in 0 of 3; the verifier's guard catches came from probes, now a line of `check-change-seen-failing` |
-| Rules pass by up to three reviewers, the range's files split between them, each holding every rule its files load and the `CLAUDE.md` above them; each rule read by its tier; a finding fixed, or ended in the rule's text | the repo's rules drifting; a declined finding raised again | Split by rule folder, rules that load together reached different reviewers: on one diff of four files, 18 of the 21 such pairs from different folders. Read by tier, the rules drew 3 false and 2 two-way findings on 25 units of accepted code, where the rules before them, read as written, drew 26 and 13 (the `rules-cleanup` lab's replays). Three reviewers cost 1.9× one (replays R6 and R7) |
+| Rules pass by up to three reviewers, the range's files split between them, each holding every rule its files load and the `CLAUDE.md` above them; each rule read by its tier; a finding fixed, or ended in the rule's text; on a draft Shape or a batch of the agent's `[D:ai]`, one reviewer, which also looks up by Subject the rules each `Assumed:` line touches | the repo's rules drifting; a declined finding raised again | Split by rule folder, rules that load together reached different reviewers: on one diff of four files, 18 of the 21 such pairs from different folders. Read by tier, the rules drew 3 false and 2 two-way findings on 25 units of accepted code, where the rules before them, read as written, drew 26 and 13 (the `rules-cleanup` lab's replays). Three reviewers cost 1.9× one (replays R6 and R7) |
 | Design pass, on a range that changes behaviour | a wiring mistake that still compiles; a library construct built by hand; a unit unlike the neighbour its Shape names, or a second unit of one purpose | 12 of 22 Design findings taken; on request alone it did not run while a lookup that dies on a miss stood in the queue code; its two claim checks are unmeasured, part of the Shape's trial |
-| One review round; an edge case met by deleting first | review rounds that add guards | the observability branch: about half of ~4,700 lines cut; "a reviewer … will always find something" |
+| One review round; an edge case met by deleting first | review rounds that add guards | the observability branch, where a large share of the lines written was cut; "a reviewer … will always find something" |
+| A review only where it pays: a plan with a new unit, an `Assumed:` line or a line you decide; each round built; a case of a kind never deferred; the lab's close. A plan with none waits for its code's review; for a change you ask for after a step's review the agent names its size and proposes a review of its plan, of its code, or one for several such changes together, and you pick; more than three of the agent's own `[D:ai]` meet the rules before they reach you | a review spent where a later one reads the same lines; a batch of questions a written line already answers | your words of 2026-12-17: "because audit/review takes time we should use it smart!", "I most straggle when you blow up with a lot of question"; not shown: that a later review catches what a skipped one would have |
 | A `claimed` bug refuted only by a run of its input as a test, which lands with the fixes | a claim argued away instead of run, or raised again by the next review | your rule: a check counts only through a test run or you |
 | Minimal, right, hard, and `Later` | hardening before anything runs | below |
 | A stop's accepted fix written into its rule | the same rejected design proposed again | one pair of the former stops file was recorded against at least nine of your stops; its pairs now stand in rules that load with the code they bind |
@@ -99,8 +107,9 @@ Map's last row, and no PR opens while an item has no fate.
 ## Roadmap and history
 
 A change starts as an entry in [the roadmap](./roadmap.md) or as your request, and ends as one
-squash commit on `main`, whose body is the PR description. The rounds stay in the merged PR's
-commit list. A finished ticket's folder is removed from `docs/tickets/` and stays in `git log`,
+squash commit on `main`, whose body is the PR description. The rounds stay in the commit lists of
+the merged PRs, a macro's step PRs and its PR to `main`. A finished ticket's folder is removed
+from `docs/tickets/` and stays in `git log`,
 where older tickets name their steps `S<n>` or `St<s> S<n>`: `git log --grep 'S4\.'` finds a
 step's rounds.
 
@@ -108,14 +117,28 @@ step's rounds.
 gitGraph
   commit id: "reply-run (squash)"
   branch feat/shared-files
-  commit id: "L2.4"
-  commit id: "L2.6 (REVIEW)"
-  commit id: "L2.7 (OWNER)"
+  commit id: "L0.1"
+  branch feat/shared-files-L1
+  commit id: "L1.1"
+  commit id: "L1.2 (REVIEW)"
+  branch feat/shared-files-L2
+  commit id: "L2.1"
+  checkout feat/shared-files-L1
+  commit id: "L1.3 (OWNER)"
+  checkout feat/shared-files-L2
+  merge feat/shared-files-L1 id: "merge forward"
+  checkout feat/shared-files
+  merge feat/shared-files-L1 id: "PR L1"
+  merge feat/shared-files-L2 id: "PR L2"
   checkout main
   commit id: "shared-files (squash)"
 ```
 
-Branches are cut from `main` and deleted on merge; the repository allows no merge commit.
+A lab's branch is cut from `main`, a build step's from the step below while that one is
+unmerged, else from the lab's branch, and each is deleted on merge. A step lands by a merge commit,
+which leaves the steps above it whole; `main` takes only a squash, held by a ruleset. A fix lands
+in the step that made its decision and is merged forward, never rebased, so no branch you have
+read is rewritten.
 
 ## The plugin skills
 

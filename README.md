@@ -210,7 +210,7 @@ What keeps the agents honest:
   width="830">
 
 The code and the process follow the same five principles, each held in the document named beside
-it. Why the process is cut so: [sdd.md](docs/knowledge/sdd.md).
+it. Why the process is cut so: [lab.md](docs/knowledge/lab.md).
 
 ## 🛠️ Daily development
 
@@ -277,11 +277,11 @@ which order: [roadmap.md](docs/knowledge/roadmap.md).
 | How do I follow one message through the api and the worker? | [docs/knowledge/observability.md](docs/knowledge/observability.md) |
 | Which kind of test does a behaviour need, which double does a case take, and what is not worth testing? | [docs/knowledge/testing.md](docs/knowledge/testing.md) |
 | What do the domain words mean? | [docs/knowledge/glossary.md](docs/knowledge/glossary.md) |
-| How does a change get built, and why that way? | [docs/knowledge/sdd.md](docs/knowledge/sdd.md) |
+| How does a change get built, and why that way? | [docs/knowledge/lab.md](docs/knowledge/lab.md) |
 | What is built next, and in which order? | [docs/knowledge/roadmap.md](docs/knowledge/roadmap.md) |
 | What are the rules for one layer? | the `CLAUDE.md` in its folder, and `.claude/rules/` |
 | How are commits and pull requests written? | [.claude/rules/workflow/commits.md](.claude/rules/workflow/commits.md), [.claude/rules/workflow/pull-requests.md](.claude/rules/workflow/pull-requests.md), the commit lines of [.claude/CLAUDE.md](.claude/CLAUDE.md) |
 | Why is it built this way? | the Purpose of each rule in `.claude/rules/`; a choice's trade-off in the `Decision:` paragraph of its commit, and its history in the ticket that made it, under `docs/tickets/` |
 
 How a merged ticket's steps and reasoning stay findable in the history:
-[sdd.md › Roadmap and history](docs/knowledge/sdd.md#roadmap-and-history).
+[lab.md › Roadmap and history](docs/knowledge/lab.md#roadmap-and-history).

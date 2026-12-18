@@ -4,7 +4,7 @@
 - **Subject:** the model and effort of each agent a session spawns: an implementer, a shaper, a
   reviewer of any pass (a review against rules or an audit too), a researcher, a workflow's
   `agent()`; and the main session, which orchestrates them on `opus`.
-- **Requirement:** `opus`, never `sonnet`; `fable` only as the last notch below; both passed on
+- **Requirement:** `opus`, never `sonnet`; `fable` only on the owner's word, below; both passed on
   every spawn, as a typed agent's frontmatter wins otherwise, and named with a one-line reason at
   launch. The pick answers three questions of the task: does a check (a test, the type checker,
   the lint, the command that runs every gate) catch its error; how wide is its context (a file, a
@@ -17,20 +17,22 @@
   | Code to a settled plan that a test catches | `opus medium` |
   | The same, wide or subtle | `opus high` |
   | A review against written lines (rules, an intent), a lookup | `opus medium` |
+  | The same, over a range that is subtle | `opus high` |
   | Research whose answer settles a design | `opus high` |
   | A bug hunt, a design review, a plan across modules | `opus high` |
   | The same, fixing a schema or a deployed contract | `opus xhigh` |
 
-  A run that fails or falls short runs again one notch higher. Past `opus xhigh` the notch is
-  `fable high`: one such agent per step of a planned change, or per task outside one, named to
-  the owner at launch; any other `fable` spawn only on the owner's word. A step's report lists
-  each agent's model, effort and tokens.
+  A run that fails or falls short runs again one notch higher; past `opus xhigh` the notch is
+  `fable high`, and the session may also propose `fable` where it pays over `opus`. A spawn at
+  `opus xhigh` or on `fable` is first put to the owner, with its effort and why the notch below
+  falls short for the task, and runs only on the owner's word. A step's report lists each
+  agent's model, effort and tokens.
 - **Purpose:** a model and effort copied by habit spend tokens where a check already catches the
   error and save them where nothing does; at medium effort a review against written lines
-  matched high; `fable` spends the subscription's limits fastest, so it pays only where `opus
-  xhigh` fell short.
-- **Tier:** strict: `opus` or, as the last notch, `fable`, never `sonnet`, and `fable` past its
-  one spawn only on the owner's word; form: the notch the table gives.
+  matched high; `opus xhigh` spends more than `high` where the table's notch already fits, and
+  `fable` spends the subscription's limits fastest, so the owner weighs each against its gain.
+- **Tier:** strict: `opus` or `fable`, never `sonnet`, and `opus xhigh` or `fable` only on the
+  owner's word; form: the notch the table gives.
 
 ### destroy-or-expose-only-on-the-owners-word
 - **Subject:** what a session, and each agent it spawns, may destroy or expose, and the brief that

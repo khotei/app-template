@@ -1,0 +1,704 @@
+# Lab team harness
+
+Flow: lab · Worktree: `.claude/worktrees/lab-team-harness` (branch `chore/lab-team-harness`, cut
+from `main`; `main` was merged in twice: L0.3 after PR #124, spend-limits, and L0.6 after PR #126,
+rules-cleanup, which rewrote the skill, the agents and the rules this lab reads)
+
+## Intent
+
+Proposed by the agent from the owner's words of 2026-12-16; the owner rewrites it.
+
+The lab keeps its moves (`init`, `step`, `run`, `review`, `close`, one `lab.md`) and becomes the
+harness of a development team. `init` runs three stages one after another, each by parallel
+agents: business (idea, requirements, risks, constraints), then architects and leads who start
+from that result (how the feature fits the code, `repos/`, AWS and the runtime, across layers and
+through one module), then an audit of both against the system (what is possible, how the pieces
+compose, trade-offs, what a minimal, a medium and a full implementation look like). Then each
+step is planned, audited, built, audited again and opened as its own branch and PR into the lab
+branch, which lands on `main` as one squash. The owner answers once, before the work starts; the
+agent then decides, audits its decisions and reports them in each PR. The main session runs on
+`fable` and only orchestrates: every other run is a workflow agent whose model and effort the
+orchestrator picks for its task.
+
+The owner's words, verbatim:
+
+> This should in a result this should be like harness of development team which working on lab.
+> research feature,context,... businness owners and analytics -> create high level feature with
+> requirements with context restrictions. […] research architects&team leads looking for
+> implementation, edge cases, high level arhictecture, modules […] audit previous 2 steps with
+> knowledget gained from them. Both of the teams starting discussion from results of previous
+> steps. […] Minimal implementation, Full implementation, trade-offs, restsk... Then plan,
+> audit...
+
+> It should work as now (lab) but more like harnesses with parallel agents with audit like we
+> discuss. and with this multi plan+branches...
+
+> And agent orchestrator should analyes context and ticket (step/agent) and pick model and effort
+> for it, which will fit best to get best results.
+
+> Like I think current main window will be fabel med/high and it will orchestrate all others runs
+> on ultracode mode
+
+> d will autid overall plan, then plan nearest stage then audit it, then implement, and then audit
+> again yes? Then create prs, then smae with next step...
+
+> Audit should go and look how new feature fit current design/codebase/libs/runtime... Business
+> pick idea,requirements,resks,... Then Architects&Lead look how it could fit to our system look
+> in horizontal&vertical slices of the system, look in repos, aws... Then Audit it... To know how
+> to fit,compose,pices together, waht passible,what not, trade-offs, minimal,medium,full
+> implementatino looks like. And then other lab flow...
+
+> Вот ты как и агент, который смотрит на этот план […] как roadmap для самого себя, для
+> эффективной работы. […] что работает, что не работает, там может какую-то статистику изучить
+> и сделать выводы о том, какая эффективная работа могла бы быть
+
+> Docs это чисто для человека. Документация, которую читает как бы человек, чтобы лучше
+> вникнуть. А все, что для агента, должно быть в соответствующих файлах агента. То есть или в
+> рулсах, или в Cloud MD файлах. Вот. Со всем остальным я согласен.
+
+The first request of the day (one step = one branch = one PR, autonomous decisions under audit,
+goals 1–8) is kept whole in [research/request.md](research/request.md).
+
+No-gos (proposed): no return of `feature.md`, `architecture.md`, `plan.md` or `verification.md`
+as files of their own; no rebase or force-push of a branch the owner has seen; no native GitHub
+stack (`gh stack`), which needs both; no agents debating each other as a check of correctness; no
+change to "`main` changes only through a squash-merged PR".
+
+Scope, the owner's words of 2026-12-17: "Current ticket I assume should deal only with lab and
+lab agents." So a step changes `.claude/skills/lab/` and `.claude/agents/`; a rule, a
+`CLAUDE.md`, `.claude/settings.json` and the repository's settings are outside, and a step that
+needs one names it to the owner first.
+
+## Map
+
+| Step | Goal, and how to see it | Pass | Kind | Status |
+|---|---|---|---|---|
+| L1 | Dropped before its start, on the owner's word of 2026-12-16: decisions are checked against the written rules by a Decision pass (L4), so no calibration runs | minimal | learn | dropped |
+| L2 | The stack on GitHub itself: a step PR landed by merge commit, a retarget on auto-delete, a fix merged forward, `main` held to squash by a ruleset · visible: a sandbox repository's PR links | minimal | learn | done |
+| L3 | The owner settles a step's form on code before its bodies: a skeleton round (files in place, signatures, bodies `Effect.die('todo')`, tests red); an `OWNER` round that changes the form updates the Shape; no build step without a Shape; a step past 12 rounds stops and returns to its Shape; `implement` reviews as `run` does before the owner reads · visible: the next lab's rounds a step, and its `(OWNER)` rounds that move code or reshape an API | minimal | build | done |
+| L4 | The agent decides by class of decision; a Decision pass checks each choice, by subject, against the rules, each `CLAUDE.md`, the skill's rails and the lab's Intent and Knowledge; the report opens with what no line decides · visible: a step's report, and the owner's overrides counted | minimal | build | done |
+| L5 | A step is a branch and a PR with its review report; a fix lands where the decision was made and merges forward · visible: two stacked step PRs of the next product feature | minimal | build | done; the goal's check waits for the next product lab |
+| L6 | `init` runs business, architecture and audit stages and writes Context, Fit, Options, Intent, No-gos and Map · visible: `/lab init` on the next product feature | minimal | build | done |
+| L7 | The main session orchestrates on `fable`, each run a workflow agent with a model picked for its task; opened only if L3–L6 leave a gap a stronger model would close · visible: a step report's table of agents, models and tokens | minimal | build | dropped (the owner, 2026-12-18) |
+| L8 | Later: the items of the open list the owner picks | hard | build | todo |
+
+The order follows what the record of past labs shows (Notes, *What the record says about the
+agent*), on the owner's word of 2026-12-16: first what removes the agent's measured errors (a
+form settled before code, the rule seen at the choice), then what makes thrown-away code cheap to
+the owner (branches and PRs), then what no number yet supports (the stages, the stronger model).
+L3–L7 are rough on purpose: only the step at hand gets a Shape.
+
+## L1 — How often a blind auditor decides as the owner did
+
+Dropped; its section holds the Notes of the lab's start until the first step opens. The plan of
+the calibration that was weighed and not run is in the round L0.2.
+
+### Notes
+
+Sources for every line below: the researchers' answers in [research/](research/), each checked by
+me where a line says "re-run"; an answer a second researcher tried to disprove says so.
+
+**The corpus (goal 8)**
+
+- [A:ai] 204 cases of "agent proposed → owner decided" were extracted from every lab's `lab.md`
+  history: 96 in alchemy-move ([research/corpusA.json](research/corpusA.json)), 108 in the other
+  twelve labs ([research/corpusB.json](research/corpusB.json)). Of the 179 with an outcome: 112
+  accepted (63%), 29 amended, 8 another listed option, 18 an option nobody listed, 12 rejected.
+- [A:ai] Agreement differs by kind of decision (accepted of those with an outcome, both files):
+  library idiom 12 of 14, error handling 15 of 19, naming 7 of 9, placement 22 of 31, scope cut 10
+  of 14, test strategy 12 of 19, API contract 7 of 13, data model 12 of 26, process 3 of 7,
+  tooling and infrastructure 9 of 23. The kinds and classes are the researchers' reading.
+- [A:ai] The table overstates agreement. A second researcher checked 24 cases: 2 outcome classes
+  were wrong (both "accepted" that were not), and 5 of 7 "accepted" alchemy-move Shape points only
+  restated what the owner had already decided in `brief.md`
+  ([research/corpusA.disprove.md](research/corpusA.disprove.md),
+  [research/corpusB.disprove.md](research/corpusB.disprove.md)). 11–22 pairs are missing, mostly
+  choices made in chat ("variant A").
+- [A:ai] "Accepted" is not "right": at least 21 accepted decisions were reversed later, mostly by
+  the owner (7 in alchemy-move, 14 elsewhere). One decision, a module's public surface, went
+  through 10 rounds in about 30 hours ([research/ownerRounds.md](research/ownerRounds.md) § 3).
+- [A:ai] Most of the owner's direction is not in the corpus at all: about 45 owner decisions had no
+  agent proposal before them, from alchemy-move's L5 on the Shapes were written from the owner's
+  words, and where the owner left the recommendation it was mostly by changing the frame, toward a
+  simpler or more native setup, not by picking another listed option.
+- [A:ai] Nearly every case leaks its answer at the commit before it: the brief, `Knowledge`, a
+  rule or the code already say it (11 of 12 sampled in the smaller labs). Of 24 sampled, one case
+  gave the auditor both options and no answer.
+- [A:ai] Published evidence does not show a model standing in for one person's judgement: the best
+  person-specific simulation reached 72.8% on survey items against 59.3% for the most common
+  answer and 79.5% for the person's own answers two weeks later; no study measures producing the
+  option the person would invent ([research/selfaudit.md](research/selfaudit.md) § 4). What has a
+  measured effect: the judge answers alone in a separate call before it sees the proposal (wrong
+  judgements 14 of 20 → 3 of 20, a small sample), no "yours" or "recommended" label, a back-test
+  with nothing written after the decision, and a report that shows the case for each option.
+  Readers of a list of made decisions accept them: "users accept 93% of them anyway" (Anthropic,
+  auto mode).
+- [A:ai] Hashimoto's practice supports unattended execution and an adversarial second agent, and
+  not design decisions without the owner: he accepts each task himself before that agent runs, and
+  says "it's almost 100% hit rate that I find a problem" on critical code and "prevention is
+  better than recovery" ([research/hashimoto.md](research/hashimoto.md), the video's transcript
+  included).
+
+**What the owner changes after the agent (the size of goal 5)**
+
+- [A:ai] `(OWNER)` rounds are 42% of spend-limits' rounds (59 of 141) and 25% of alchemy-move's
+  (121 of 485). Of spend-limits' 25 code-changing ones, 11 move code and 7 change a service's API
+  shape; 2 add behaviour.
+- [A:ai] Of the lines the agent's rounds added in spend-limits, about 35% are gone by the step's
+  close, an upper bound that counts moves. Review fixes L1.41–L1.43 polished code an owner's
+  decision then deleted whole.
+- [A:ai] Ten later commits rewrote code a closed step had written; nine followed an owner's
+  decision, one the agent's. These are the cases "fix where it was made" would handle.
+- [A:ai] The owner answers fast: the median gap from an agent round to the next `(OWNER)` round is
+  6.2 minutes in spend-limits and 9.9 in alchemy-move; three overnight gaps hold 32.7 of the
+  branch's 73.7 hours. So "not waiting" saves nights and absences, not the minutes between rounds.
+- [A:ai] The costly reversals were lab-level and found late: alchemy-move reversed 12 of its 19
+  Knowledge lines on day 3, with 38 rounds of L2 resting on them; spend-limits settled its module
+  boundaries inside a metering step (34 rounds, then the ddd-structure lab), and found identity
+  rotation on 2026-12-16 though roadmap entry 34 already named it
+  ([research/harness-present.md](research/harness-present.md) § 3). That a start-of-lab stage
+  would have found them is the researcher's judgement.
+
+**What the record says about the agent, and what the lab does with it**
+
+The owner asked the agent to read this lab as a roadmap for its own work. The agent cannot
+inspect how it works; every line here is read from the git record above, none from introspection.
+
+- [N:ai] **It errs in form, not in logic.** The owner's code rounds move code and reshape an API;
+  2 of 25 add behaviour. The decision comes after the owner reads built code, though a Shape
+  existed. So the Shape shows the form as code, the file tree and the signatures, and the owner
+  settles that before any body is written (L3).
+- [N:ai] **It does not hold the deciding line at the choice.** 29 of 68 overrides had a written
+  answer; 9 of those lines sat in `.claude/rules`, 14 in `docs/knowledge` alone, 6 in the skill,
+  a `CLAUDE.md` or the brief. So a choice is checked by subject, not by path (L4). Not shown:
+  that the agent applies a line once it is handed one.
+- [N:ai] **Rules cannot decide a data model.** Of 15 such overrides one had a rule then, 10 got
+  one only from the owner's decision. So a data-model row is the owner's, like a `first of its
+  kind` row (L3, and the classes of L4).
+- [N:ai] **A step grows and the agent does not stop.** spend-limits L1 ran 91 rounds,
+  alchemy-move L8 249, the others 2 to 76. So a step has a round cap, and passing it means the
+  Shape is wrong, not that one more round is needed (L3).
+- [N:ai] **It adds machinery.** In this lab alone: parallel stages and a blind auditor, both
+  withdrawn by the owner; up to ten reviewer runs a step. Rail 2 already weighs this; the lab
+  adds review by group (L5) and puts its own heaviest parts last (L6, L7).
+- [N:ai] **A second copy of it errs where it does.** Agreement between runs of one model fails
+  on shared errors ([research/selfaudit.md](research/selfaudit.md)). So a check is a command
+  where one exists, and a reviewer only where a written line is there to compare with.
+- [N:ai] **Its context does not last a lab.** This session was compacted once and went on from
+  `lab.md`. So what a later move needs is written there, as today.
+- [D] (the owner, 2026-12-16: "Со всем остальным я согласен") The Map is recut in this order,
+  and the six lines above stand as the lab's reading of the agent.
+- [D] (the owner, 2026-12-16, words in the Intent) **`docs/` is for a human reader; what binds
+  an agent lives in a rule or a `CLAUDE.md`.** So the Decision pass does not search
+  `docs/knowledge`; a line there that decided an override (the 14 above, for example the e2e
+  setup in `tooling.md`) binds an agent only once it is a rule.
+- [N:ai] Moving those lines belongs to the lab `rules-cleanup` (branch `docs/rules-cleanup`),
+  which owns the written corpus and whose No-gos leave the lab's moves to this one. Until it
+  lands, L4 misses what those 14 lines would have caught. The list of them:
+  [research/decisions-coverage.md](research/decisions-coverage.md) § 1.
+- [D] (the owner, 2026-12-16: "ok") **The round cap.** After 12 rounds, an `OWNER` round
+  counted like any other, a step stops and goes back to its Shape with the owner. The number is
+  the agent's assumption; the record gives only the range.
+
+**After the merge of rules-cleanup (L0.6): what the new toolkit changes here**
+
+Read at L0.6: `.claude/skills/lab/SKILL.md`, `.claude/agents/*.md`,
+`.claude/rules/workflow/*.md`, `.claude/rules/rules-for-rules/*.md`, `.claude/CLAUDE.md`. The
+merge had no conflict and `make check` exits 0. Lines above this block that name a deleted file
+are the record of what was weighed, not the present state.
+
+- [A:ai] `docs/knowledge/decisions.md` and `.claude/skills/lab/stops.md` are deleted. What binds
+  an agent is a rule with a Tier (`strict` or `form`, `tier-sets-how-a-rule-is-read`) or a line
+  of a `CLAUDE.md` (`line-sits-in-its-layer`). So the Decision pass (L4) reads two sources
+  beside the lab's own Intent and Knowledge, and the note on precedents above has nothing left
+  to apply to.
+- [A:ai] A difference between code and a rule already has its ends:
+  `difference-ends-in-rule-or-code`, and Review step 4 now says "None is set aside". So "an
+  override becomes a rule line" is the skill's `close` already, and L4 adds only the record of
+  each choice and its check before the owner reads.
+- [N:ai] The owner's class "a reversal of `decisions.md`" reads now as: a departure from a
+  `strict` clause, which the Shape's `Decisions:` line already names to the owner.
+- [A:ai] The skill no longer bars a reviewer from a workflow (the old "never inside a Workflow,
+  ultracode or not" is gone), and the Rules pass is "up to three reviewers", split by the
+  range's files. Two of the three ways to cut the review's cost are thus in the skill; the one
+  left is that `implement` still shows the owner the diff after the Rules pass alone.
+- [A:ai] **A correction to L3.** The `shaper` already writes "its signatures in code" and a row
+  a unit with its neighbour's `path:line` (`.claude/agents/shaper.md`), and did before this
+  merge (`git show fa2bdeddc9~1:.claude/agents/shaper.md`). So the owner's rounds that move code
+  or reshape an API came with a Shape that showed the form. Why they came is not known; a
+  `researcher` is reading each such round of spend-limits against the Shape of its time
+  ([R] below). L3's first half waits for that answer; its round cap and the whole review before
+  the owner reads do not.
+- [R] For each `(OWNER)` round of spend-limits that moves code or reshapes an API: did the
+  step's Shape state what the owner changed, and did the code follow it?
+- [A:ai] The answer ([research/shape-vs-owner-rounds.md](research/shape-vs-owner-rounds.md)): of
+  the 18 such rounds in spend-limits, in 9 the Shape stated the thing, 8 of them as code, the
+  code followed it and the owner changed it on seeing the code, three times against a Shape the
+  owner wrote or chose; in 8 the Shape was silent, on code that earlier `OWNER` rounds had
+  changed without the Shape being updated or that `main` held; none departed from the Shape. A
+  sample of 10 from alchemy-move: 9 came in steps with no Shape at all (L7, L8). Not shown:
+  whether a fuller Shape would have stopped any of them.
+- [D] (the owner, 2026-12-17: "do it both, and snap them in parallel", to the two questions
+  put: these five points as L3's goal, its Shape drafted now; and L2, L5 and L7 kept in this
+  ticket, each asking for its change outside the scope when it opens) L3 and L2 open together.
+- [D:ai] (settled by the line above) **What L3 becomes.** A Shape that shows more is no answer: it showed the form and the
+  form still changed once the code stood. Proposed, in the skill and the agents alone:
+  (1) **a skeleton round before the bodies**: the step's files in place, each signature, each
+  body `Effect.die('todo')`, each Example's test red, as rail 4 already asks; the owner reads
+  that small diff as code and moves or renames there, and the bodies follow in the next round;
+  (2) **an `OWNER` round that changes the form updates the Shape** in the same commit, so the
+  next unit is drawn from what stands; (3) **no build step without a Shape section**, however
+  many rounds in; (4) the round cap of 12; (5) `implement` reviews as `run` does before the
+  owner reads. Cost of (1): one more stop a step, and a skeleton the owner must open.
+- [A:ai] Outside the scope the owner set, by step: L2 and L5 need the repository's merge
+  settings, a ruleset, the `ask` list of `.claude/settings.json` and an Applicability on
+  `squash-merge-with-the-description`, which asks a squash of every PR's merge; L7 needs
+  `agent-model-fits-the-task`, which keeps the main session on `opus` and `fable` to one spawn a
+  step. L3, L4 and L6 stay inside the skill and the agents.
+
+**The stages of `init`**
+
+- [A:ai] Today's lab covers the architecture stage and the plan one step at a time (`learn` steps,
+  `research` with a second researcher, the Shape and its Rules and Design passes). No agent
+  researches the business side: the Intent is the owner's 3–6 lines. Nothing audits Intent and Map
+  together before code; `review all` does after it (`.claude/skills/lab/SKILL.md:228-229`).
+- [A:ai] The old five-phase cycle is not the model to return to: requirements were reworded after
+  the architecture (14 of 38 in chat-core by more than 20%), plans grew 2–3× during the build, and
+  the `architecture.md` Direction and Assumptions sections were read by nothing found
+  ([research/harness-past.md](research/harness-past.md)). Its two parts with catches of their own
+  were the verifier and the per-step Spec pass, now Intent.
+- [A:ai] The repository ran one cross-audit, the design audit of 2026-11-17: 64 new findings and
+  19 disputes settled, 9 of them by a run, for about 4.2M tokens; 8 planners started before it
+  ended burned 1.1M and were stopped.
+- [A:ai] Three numbers the docs cite were not reproduced: "ticket prose outweighed the code
+  2.6 : 1" (recounts give 0.6–2.0), "about half thrown away" (the owner's words only), "~4,700
+  lines" of the observability branch (2,969 inserted). The case itself holds: that branch's
+  +1,046 lines of code were discarded and rebuilt as +207.
+- [A:ai] Published harnesses: explicit requirement and design steps before code are measured
+  (MetaGPT: human revisions 10 → 2.5 with all roles), as is a verification against the task's
+  objective (+15.6% success in MAST) and a few targeted questions to the decider (+9.8 points).
+  Agents debating does not beat one agent, and a reviewer asked for findings gave a clean result 5
+  times in 111. Nobody has measured separate business and technical research, a cross-audit, or
+  minimal-against-full options ([research/harness-published.md](research/harness-published.md)).
+
+**Branches and PRs (goals 2, 5, 6, 7)**
+
+- [A:ai] The repository allows only squash merges, deletes a branch on merge and has no ruleset;
+  re-run 2026-12-16: `gh api repos/khotei/app-template`, `…/rulesets` → `[]`.
+- [A:ai] `gh pr list`, `gh pr view` and `gh api graphql` all work here; the request's "REST only"
+  does not hold.
+- [A:ai] PRs into a branch other than `main` are already practice: 28 of them, 9 into
+  `feat/alchemy-move` (`gh pr list --state all --json baseRefName`). CI runs on a pull request to
+  any base (`.github/workflows/ci.yml:4-7`).
+- [A:ai] While steps are unmerged, a fix on step 1 merged forward into steps 2 and 3 needs no
+  force-push, and each PR's diff shows only its own step, when a dependent step's PR has the
+  previous step's branch as its base. With the lab branch as base it shows the earlier step too.
+  Run twice in temp repositories ([research/github.md](research/github.md),
+  [research/github.disprove.md](research/github.disprove.md)).
+- [A:ai] A squash of a step into the lab branch breaks the steps above it: the next PR shows the
+  squashed step again, a merge of the lab branch conflicts wherever the later step touched the
+  earlier one's lines, and code the later step deleted comes back with no conflict. A three-merge
+  recipe (`<squash>^1`, `-s ours <squash>`, the lab branch) repairs it under two preconditions and
+  silently reverts work when one fails. With a true merge commit none of it happens.
+- [A:ai] When a merged PR's branch is deleted GitHub moves the PRs based on it to that PR's base
+  (GitHub docs, quoted in research/github.md). A ruleset can hold `main` to squash while the
+  repository allows merge commits; one community thread reports the rule not honoured. Neither was
+  run on GitHub.
+- [A:ai] Two parallel steps that append to one list of `lab.md` conflict under either merge
+  method; edits to separate sections merge.
+- [A:ai] Every stacking tool but git-town, getcord/spr and ghstack rebases and force-pushes;
+  GitHub's native stacks need linear history ([research/tools.md](research/tools.md)).
+- [A:ai] About 70 lines in 16 files assume one branch, one commit per step and the owner's word
+  per move ([research/breaks.md](research/breaks.md)). `gh pr create*` and `gh pr merge*` are on
+  the `ask` list of `.claude/settings.json`, so each step PR prompts the owner; the `implementer`
+  may not push or call `gh` (`.claude/agents/implementer.md:48-49`).
+
+**The proposed flow**
+
+```mermaid
+gitGraph
+  commit id: "main"
+  branch feat/slug
+  commit id: "L0.1 lab.md: Intent, options, Map"
+  branch feat/slug-L1
+  commit id: "L1.1 step"
+  commit id: "L1.2 (REVIEW)"
+  branch feat/slug-L2
+  commit id: "L2.1 step"
+  checkout feat/slug-L1
+  commit id: "L1.3 decision changed"
+  checkout feat/slug-L2
+  merge feat/slug-L1 id: "merge forward"
+  commit id: "L2.2 (REVIEW)"
+  checkout feat/slug
+  merge feat/slug-L1 id: "PR L1 (merge commit)"
+  merge feat/slug-L2 id: "PR L2 (merge commit)"
+  checkout main
+  commit id: "slug (one squash)"
+```
+
+**Open choices**
+
+- [D] (the owner, 2026-12-16: "ok" to B, after the options were shown again) **How a step PR lands in the lab branch.** (A) Squash, as the repository allows today,
+  with the three-merge recipe after every landing; its failure is silent. (B) Allow merge commits
+  in the repository and hold `main` to squash by a ruleset: one setting and one ruleset, both
+  reversible; `main` also needs the ruleset to refuse a direct push of a merge commit. Recommended:
+  B, checked in L2 on a sandbox repository before this one changes.
+  - [N:ai] The owner, 2026-12-16: "I don't want to merge changes which I don't review. Like if I
+    review l1 ok -> merge but l2 I don't like, or want delete... I take l1 and work again (on
+    base), and then next..." So steps land bottom-up, one at a time, on the owner's word, and an
+    open step above may be dropped and recut from the base. A squash of the landed step breaks the
+    open one above it (above), which leaves two ways: (B) merge commits, by the GitHub button; (C)
+    the lab branch fast-forwarded to the step's tip, `git push origin <step>:<lab>`, which needs
+    no setting; that GitHub then marks the step's PR merged is assumed, for L2 to check. Landing a
+    whole chain top-down by squash was run locally and gives the right tree, but lands unreviewed
+    steps with the reviewed one, so it is out. Settled: B, as the owner reads a PR on GitHub and
+    merges there; the ruleset also refuses a squash into a lab's branches. The repository's
+    settings change only after L2 shows on a sandbox that the ruleset is honoured.
+- [D:ai] **A dependent step's PR base.** The owner's words: "its PR targets the lab branch".
+  (A) The lab branch: the PR shows every unmerged step below it. (B) The previous step's branch;
+  GitHub moves it to the lab branch when that step merges. Recommended: B; an independent step
+  targets the lab branch.
+- [D:ai] **A wrong decision in a step already merged into the lab branch.** (A) A fix branch cut
+  from the lab branch, its own small PR, then the lab branch merged forward into the open steps.
+  (B) Revert the step's merge: every open step loses what it builds on, and the corrected step is
+  reviewed again whole. Restoring the step's branch does not work (it shows the whole step again
+  and conflicts). Recommended: A.
+- [D] (the owner, 2026-12-16: "ok", the recommended option) **What the agent decides alone.** The evidence gives no ground to replace the owner's
+  judgement in general: 63% accepted at best, 21 of those reversed later, the owner's own frame
+  changes outside any option list. (A) Everything, reported after. (B) By class: the agent decides
+  where a check, a rule or a neighbour settles it and the stack can still change it; the owner
+  decides a `first of its kind` row, a reversal of `decisions.md`, a deployed contract, a security
+  hole, a loss of data, and the kinds L1 shows below a threshold the owner names; those questions
+  are asked in one batch before a step's code, and the step does not wait mid-way. (C) As today.
+  Recommended: B, its threshold set after L1.
+- [N:ai] **The auditor.** A blind auditor and its calibration were proposed and withdrawn: the
+  owner, 2026-12-16: "review this is our reviwers … he take shape and look how this shape fit our
+  rules. no?" The Rules and Design passes on a draft Shape already audit a choice a rule decides.
+- [A:ai] Could the written rules have decided the owner's overrides? All 68 cases where the
+  owner did not take the agent's pick, checked at the commit before each
+  ([research/decisions-coverage.md](research/decisions-coverage.md)): in 29 a written line already
+  gave the owner's answer and the agent missed it (13 of them one owner move, the alchemy-move e2e
+  redraw); 26 are decided by a rule, a stop pair or a decision written since; 8 could become a
+  general rule line; 5 are one-off product or scope calls. In 5 cases the agent followed a rule
+  and the owner overrode it.
+- [A:ai] 20 of those 29 deciding lines sit where the Rules pass never looks: `docs/knowledge/*.md`,
+  the lab skill, `CLAUDE.md`, the lab's brief. `make review-rules` walks `.claude/rules` only
+  (`.misc/lint/rule-filters.mjs:35-46`) and picks by path: 40 of 51 rule files for any `.ts`.
+- [A:ai] Nobody found reads every option an agent weighed
+  ([research/decisions-practice.md](research/decisions-practice.md),
+  [research/decisions-products.md](research/decisions-products.md)). Teams send a person to the
+  risky or listed paths (Anthropic: a classifier picks the tier, "some paths always need a
+  person"), judge the rest against a standard a person wrote once and a fresh reviewer, log the
+  decision (OpenAI ExecPlans: Decision, Rationale, Date/Author), and turn each override into a
+  rule, a lint or a test while keeping that set small (OpenAI's `AGENTS.md` is about 100 lines;
+  ours: 2,937 lines of rules, 3,225 of `decisions.md`). No source gives a measured override rate.
+- [D] (the owner, 2026-12-16: "ok") **A Decision pass in place of the auditor and the calibration.** The agent writes each
+  choice as a record (question, options, pick, the units each option touches, a decision it
+  reverses). One fresh `reviewer` checks it against the whole written corpus, chosen by subject
+  and not by path: the rules, `docs/knowledge/`, `stops.md`, the skill's rails, the lab's Intent
+  and Knowledge. It tags each: a line decides it (quoted `path:line`); two lines pull apart; no
+  line decides it; the pick follows a rule and the Intent pulls against it. The owner reads the
+  last three tags and the never-deferred kinds, first in the PR report; the first tag is a count.
+  An override becomes a stop pair or a rule line in the same PR. On the corpus that leaves about
+  18 of 68 to the owner. Cost: one reviewer a step, and a rule set that grows unless a line it
+  adds names the line it replaces (`lesson-changes-a-rule`).
+- [N:ai] The owner, 2026-12-16, after the "ok" above: "I'm audit decisions, cut it, because a lot
+  of stuff is not like rule, but my view in current state and point in applicaiton. not something
+  is requried for everyone, and sometime it even do worse, when I ask you why do this and don't
+  that you show me decisions for antoher liek context or situation. And memory too..." This
+  amends the Decision pass in two places, proposed: (1) only a rule, a line required of every
+  change, can decide a choice; a recorded decision, a stop pair or a memory is a precedent, shown
+  with the situation it was taken in, and never decides alone; (2) an override is written into
+  this lab's Knowledge, and becomes a rule only on the owner's word at the lab's close, as `close`
+  already asks. The count "about 18 of 68 left to the owner" was made with decisions and stop
+  pairs deciding, so it understates what stays the owner's; it is not recounted.
+- [D] (the owner, 2026-12-16: "ok", the recommended option) **Where the stages of `init` write.** (A) Sections of `lab.md` written as `L0` rounds:
+  Context (business), Fit (architecture), Options (the audit: minimal, medium, full, trade-offs,
+  risks), then Intent, No-gos and Map; this reverses the Cost line of *One flow, sized at intake*
+  ("no EARS requirements, no `architecture.md`"), whose evidence is partly unreproduced above.
+  (B) Only strengthen what exists: carry the roadmap entry into the Intent and add one audit of
+  Intent and Map before code. (C) The old files: rejected on record. Recommended: A, each section
+  held to a page, sized by the micro-or-macro rule so a small change skips the stages.
+- [D:ai] **The audit's method.** It checks each claim of the two stages against a source (a
+  `path:line`, a library's source in `repos/`, a run), then every finding is decided with a reason,
+  as Review step 4 does; it holds no quota of findings and no debate. Planning starts only after
+  it ends.
+- [D:ai] **Whether the Map gets a second audit.** The audit stage already produces the Map; a
+  separate audit of the same Map right after repeats it. Recommended: one audit at `init`, and the
+  Map audited again only when a step's close reverses a lab-level line of Knowledge.
+- [D] (the owner, 2026-12-16: "ok", the recommended option) **Where the owner answers once.** Recommended: after the audit stage: pick the size
+  (minimal, medium or full), strike `Assumed:` lines, answer the batch of questions, say whether to
+  be asked along the way. After that the owner reviews step PRs when they choose; a dependent
+  step starts from the unreviewed step below it.
+- [D:ai] **Commits inside a step PR.** The owner's "commits split for reading (today's rounds)"
+  reads as the rounds of rail 5 kept: one commit for the step, then `OWNER`, `REVIEW` and close.
+  The decision of 2026-12-14 (*Rounds by commit*) stands; its line "a commit the owner has seen is
+  never amended" also stands, as a fix lands as a new commit and a merge.
+- [D:ai] **`lab.md` under parallel steps.** Each step branch writes only its own section; the
+  Map's status, Knowledge and Later are written on the lab branch by the main session.
+- [D:ai] **The main session on `fable`, every run a workflow.** It rewrites three lines: the main
+  session "orchestrates … on `opus`" and "`fable` spends the subscription's limits fastest"
+  (`.claude/rules/workflow/toolkit.md`, `agent-model-fits-the-task`); reviewers "never inside a
+  Workflow, ultracode or not" (`SKILL.md`, Review step 3); an agent only "where author and checker
+  must differ or the work would fill your context". A workflow starts only with ultracode on or on
+  the owner's word, which a skill cannot set. Cost seen today: 14 agents, 2.1M tokens, 66 minutes
+  for this research.
+- [D:ai] **The model table.** Add rows for the business researcher, the architecture researcher,
+  and the audit; keep the three questions. Whether the cap of one `fable` agent
+  per step stays is the owner's.
+- [D:ai] **Step PRs and the `ask` list.** (A) Keep the prompt on `gh pr create`: one click per
+  step. (B) Allow it; `gh pr merge` stays asked. Recommended: B, as a draft PR is the owner's
+  reading surface and opens nothing on `main`.
+
+- [D] (the owner, 2026-12-16) **Every finished task is reviewed before the owner reads it; no
+  review waits for a group.** The agent proposed that steps which stack or share a file get
+  Intent, Hunt and Design once, on the group's whole diff. The owner: "Нет […] я же ревьюлю, по
+  сути, каждый микрокоммит […] нужно, чтобы аудит все равно проходил после каждой фиксированной,
+  завершенной задачи. […] мне возвращается код, я начинаю его ревьювить, а он оказывается не
+  готов […] дождаться прям последнего коммита сложно […] я правлю код, потом запускаю аудит, и
+  оказывается, что просто можно было запустить аудит, и он уже там некоторые вещи исправил".
+  The proposal is withdrawn (its text: round L0.2).
+- [A:ai] The skill hands the owner unreviewed code today: `implement` runs only the Rules pass
+  and then "show the diff and wait for the word"; Intent, Hunt and Design come with a later
+  `review` or `close` (`.claude/skills/lab/SKILL.md`, Moves › `implement`). `run` and a micro
+  change review before they present.
+- [D:ai] **How the cost falls without a wait.** (1) `implement` reviews as `run` does, so every
+  path shows the owner reviewed code. (2) The passes are sized by the diff: moves, docs and
+  config get Intent and Rules, as today; the Rules pass starts one reviewer per rules folder
+  that `make review-rules` returns lines from, not always three. (3) A round on files a review
+  already covered (an `OWNER` round, a later small refactor) is reviewed as its own diff, the
+  earlier findings named as settled, never as the step again. What each saves is not measured.
+
+### Output
+
+<Proposed at the step's close.>
+
+## L2 — The stack on GitHub itself
+
+### Output
+
+On GitHub itself, run on the private sandbox `khotei/lab-stack-sandbox` (PRs 1–4,
+[research/github-sandbox.md](research/github-sandbox.md)): a step PR stacked on another shows
+only its own step; a fix on the lower step merges forward by a plain push; a step merged by
+`gh pr merge --merge` has its branch deleted and the PR above it moved to the lab branch, its
+diff unchanged; a fix branch for a merged step lands the same way; the lab branch squashes into
+`main` as one commit, and code a later step deleted does not come back. A fix that touches lines
+next to a later step's edits conflicts on the merge forward and is resolved by hand there.
+
+Not run, on the owner's word of 2026-12-17 ("3 no", the sandbox stays private): the two rulesets.
+GitHub offers a merge commit first and lets no repository set another default
+(a `researcher`'s reading of its documentation); only a ruleset narrows a branch's methods, and
+a private repository of this account may hold none. So with both methods allowed nothing refuses
+the wrong one, and the method is named in each command: `--merge` for a step, `--squash` for
+`main`.
+
+
+## L3 — The owner settles a step's form on code before its bodies
+
+### Output
+
+A build step that adds a unit lands its form first as a skeleton round (new files and
+signatures, each body a stub, each Example's test an expected failure), reviewed by the Rules
+and Design passes, which the owner reads as code before the bodies; a step with no new unit, a
+`[DO]` and a step run unattended run whole. After an `OWNER` round that changes what a Shape row
+states, the next round redraws that row. A build step goes back to its Shape before its 13th
+round that changes a file outside the ticket's folder, on a skeleton the owner rejects whole,
+and when it has no Shape. `implement` runs as `run` does, so the owner reads code after its
+review. `one-change-per-commit` reads in the owner's words: a commit is one deliverable unit of
+change and meaning, and a step may take several. Rounds L3.3 and L3.4 hold it.
+
+Not shown: that a skeleton cuts the owner's rounds that move code or reshape an API (18 in
+spend-limits' L1 and L2); that a real skeleton commit passes every gate of `make check`; that
+agents read the new lines as meant. The replays were offered and not run, on the owner's word.
+
+Later, from the Shape's review: fold `implement` into `run`; mark a skeleton in its subject.
+
+
+## L4 — The agent decides by class, and each choice is checked before the owner reads
+
+### Output
+
+One table at the head of the skill's Review says when a review runs, and every move points to
+it: a plan with a new unit, a record or a line the owner decides gets Rules and Design before
+the owner reads it, any other plan none; each round built gets its review; a review's fixes
+`make check` alone; small changes after a step's review wait for its close, where one review
+reads them if any is typed other than `refactor` or `docs`; a big change (a Shape row changed,
+a new unit, a kind never deferred) gets its plan's and its round's review at once. Each choice
+the agent made for the owner is an `[N:ai] Assumed:` record with its options and pick, which one
+Rules reviewer tags `decided`, `pull`, `open` or `against intent` against the rules, each
+`CLAUDE.md`, the skill's rails and the lab's Intent and Knowledge. A plan reaches the owner as
+What, How, Why, the settled records as a count. The main session's `[D:ai]` outside a review are
+gathered until the move's report: three or fewer are asked together, more meet the Rules pass
+first. The `implementer` stops only for the owner's kinds. Rounds L4.5 and L4.6 hold it; the
+Shape, its declined findings and the owner's answers are in round L4.4.
+
+Not shown: that the reviewer, given the path list and the Subject index, picks the line that
+settles a record; that agents read the new lines as meant; that a later review catches what a
+skipped plan review would have. The replays were offered with their cost and not run, on the
+owner's word.
+
+## L5 — A step is a branch and a PR, and a fix lands where its decision was made
+
+### Output
+
+A macro's build step is a branch `<type>/<slug>-L<n>` and a draft PR, cut from the newest
+unmerged step's branch on `origin`, else from the lab's branch, and merged into its target by a
+merge commit whose subject is the PR's title; the lab's branch reaches `main` by one squash. A
+fix lands in the step that made its decision and is merged forward, never rebased; a fix to a
+merged step gets a branch `<type>/<slug>-L<n>.<r>` and a PR of its own. Only a merge forward is
+a round, `:wrench: chore(<slug>): L<n>.<r> Merge <what>`. A review's report goes into the step
+PR's Review section; the Claude review on GitHub skips a draft; the lab's PR opens as a draft
+and, once ready, the owner is reminded of `/code-review ultra <n>`, his to type, billed in
+usage credits. The skill's section **Branches** holds it. Rounds L5.4–L5.7; the Shape, its
+Examples, the owner's eleven answers and the probes are in rounds L5.1–L5.3.
+
+Set on the repository by `gh api`, 2026-12-18: the ruleset `main-squash-only` (id 29890477,
+`active`), then `allow_merge_commit:true`.
+
+Its review (Intent, Hunt, Rules over `a395610bdd..L5.4`) gave 22 findings; Hunt showed six by
+real git in a temp repository (a reverted merge forward that deleted the lower step's fix, a
+doubled Map row, a deleted branch still on `origin/` without `--prune`, a stale lab branch
+refused at push, a switch that carried an uncommitted edit, an empty range for a merged step).
+L5.5 fixed them, L5.6 one clause after it, L5.7 two rule lines on the owner's "ok".
+
+Not shown: the goal's visible check, two stacked step PRs of the next product feature; that
+the ruleset refuses a merge commit or a direct push to `main`; that
+`github.event.pull_request.draft` is the field the workflow's `if` needs; that agents read
+**Branches** as meant (no replay, on the owner's standing word).
+
+
+## L6 — `init` runs three stages, and the owner answers once
+
+### Output
+
+`init` runs three stages one after another, each section held to a page: business
+(`researcher`s in parallel on the idea, the requirements, the risks and the constraints) into
+Context; architecture (two `shaper`s in parallel, one across the layers, one through a module)
+into Fit, `init`'s sketch; an audit (Rules and Design) whose report gives Options, minimal,
+medium and full. The owner answers once, and the Map is drawn from the size he picks; a step's
+`shaper` is given Fit's lines of its units, and its Shape is their home from then. The move
+`implement` is folded into `run`. The agent's written choice is an `Assumed:` line wherever the
+skill and the agents said "record". Rounds L6.2–L6.4 hold it; L6.5 holds the fixes of the
+review of the whole branch, which stood for the step's own. The Shape, its `Assumed:` lines and
+the reviews' findings are in round L6.1.
+
+Not shown: that a stage at the start finds what past labs reversed mid-way; that two `shaper`s
+return one coherent Fit; how many lines the owner reads at a real `init`; that agents read the
+new lines as meant. The replays were not run, on the owner's standing word.
+
+Open for the owner, none of which the build waited for:
+- [D:ai] Narrow the business stage to the entry's facts and open questions. Built as the Intent
+  says, four subjects. For narrowing: requirements written before the architecture were
+  reworded after it (chat-core, 14 of 38 by more than a fifth). Against: in MetaGPT's ablation
+  the requirements role gave the largest single gain. Recommended: keep as built.
+- [D:ai] One `shaper` for Fit instead of two. Built as the Intent says, two. For one:
+  misalignment between agents is about a third of the failures MAST counts. Recommended: one.
+- [D:ai] Drop Fit from `init` (the Design review's Strong candidate). For: after `init` only a
+  step's `shaper` reads it; a one-step lab's Fit repeats its Shape; the owner's read at `init`
+  grows from about 10 lines to an estimated 200. Against: the owner's `[D]` names the section.
+  Recommended: keep, count the read at the first real `init`, weigh again.
+- [D:ai] `docs/knowledge/roadmap.md:9-10` ("seeds the lab's Intent" → "Context and Intent") and
+  `:20` ("implement" → "run"): outside the scope, two lines of a page for people.
+
+## Knowledge
+
+- [D] (the owner, 2026-12-16) A step PR lands in the lab branch by a merge commit, the lab
+  branch on `main` by one squash; shown to work on GitHub in L2.
+- [D] (the owner, 2026-12-17) No ruleset is run or set: the merge method is named in each
+  `gh pr merge` command, and nothing refuses the wrong one.
+- [D] (the owner, 2026-12-17) "Each step could be done with multiple commits, but commits should
+  be comperhansive and sinle unit of change and meaning."
+- ~~[D] (the owner, 2026-12-16) Every finished task is reviewed before the owner reads it; no
+  review waits for a group of steps.~~ → 2026-12-17 below ("Between a step's review and its
+  close nothing is fixed").
+- [D] (the owner, 2026-12-17) What binds an agent lives in a rule or a `CLAUDE.md`; `docs/` is
+  for a human reader.
+- [D] (the owner, 2026-12-17: "ok do it") The ruleset on `main` waits for L5, which shows the
+  exact rule and asks; L4 opens next.
+- [D] (the owner, 2026-12-17) "yes in main only squash, but in between branches we could
+  merge": one ruleset, on `main`, squash alone; no rule on a lab's or a step's branch.
+- [D] (the owner, 2026-12-17: "C") That ruleset is not tried on a sandbox: it is set on
+  `app-template` when L5 opens. A public sandbox was stopped twice, as a merge commit GitHub
+  makes carries the account's name and address as its author; the two sandboxes,
+  `khotei/lab-stack-sandbox` and `khotei/lab-stack-sandbox-2`, stay private and are the owner's
+  to delete.
+- [D] (the owner, 2026-12-17) A plan is shown as What (the goal and its Examples), How (the
+  units, their place and signatures) and Why (the choices, those no rule settles first).
+- [D] (the owner, 2026-12-17) "Because audit/review takes time we should use it smart!": when a
+  review runs is the one table of the skill's Review; the main session's own questions are
+  gathered, and more than three meet the rules before they reach the owner.
+- [D] (the owner, 2026-12-17) The replays: "we don't need it, just ask in future and alert about
+  this timings,tokens. I'll run it when desicde that this is worth."
+- [D] (the owner, 2026-12-17: "1 ok") Between a step's review and its close nothing is fixed:
+  "нельзя же детерминировать, что делать ... в промежутках это должно быть гибким". On each
+  change the owner asks for there, the agent names its size and proposes a review of the plan,
+  of the code, or one for several changes together; the owner picks. Fixed are a Shape's review,
+  a built round's review and a kind never deferred. This replaces, for such changes, L4's rows
+  "small changes wait for the close" and "a big change gets both reviews".
+- [D] (the owner, 2026-12-17: "ok") Knowledge is this lab's log of decisions: a new `[D]` on an
+  older one's subject strikes the older, which stays readable, "чтобы напомнить", if the work
+  comes round to it again.
+
+- [D] (the owner, 2026-12-18) A build step is a stacked branch and a draft PR, merged by a merge
+  commit titled as its PR; `main` takes only a squash, held by a ruleset; a fix to a merged step
+  is a branch of its own from the lab's branch. His answers, quoted, are in round L5.3.
+- [D] (the owner, 2026-12-18: "Ok, single") One `shaper` draws Fit; picked again on real tasks.
+- [D] (the owner, 2026-12-18) An agent on `opus xhigh` or `fable` is asked first, with its effort
+  and why it pays over the notch below: "for xhigh and more ask and argue why". A review over a
+  subtle range runs at `opus high`.
+- [D] (the owner, 2026-12-18) The built-in `code-review` is a fifth pass of the lab's review, run
+  by an agent with a model and an effort; an ultra review is the owner's to type at the lab's PR.
+
+## Later
+
+- Fold `implement` into `run`, two moves that now build a step the same way — .claude/skills/lab/SKILL.md, Moves — in L6 (the owner, 2026-12-17: "ok")
+- Mark a skeleton in its subject (`(FORM)`) — .claude/skills/lab/SKILL.md, Rounds — dropped (the owner, 2026-12-17: "ok")
+- The squash recipe's check (`git diff L...S` unchanged by the sync) as a script — dropped in L5's Shape: with merge commits into the lab's branch the recipe never runs; it returns if the owner refuses merge commits
+- Whether GitHub's "changes since your last review" reads well over forward merges — kept: only the owner's first review of a real stacked PR shows it
+- The 65,536-character limit of a PR body, undocumented by GitHub — dropped in L5's Shape: the largest PR body in the repository is 23,636 characters, and a step's body holds one step's reports
+- `sdd.md`'s three unreproduced numbers — docs/knowledge/sdd.md:55,66, decisions.md:3160 — done in round L0.16: two rewritten without a number; the third, "38–65% of each lab's rounds", was already gone from the page
+- alchemy-move's `lab.md` merged with a stale Map and Knowledge — research/harness-present.md — dropped (the owner, 2026-12-17: "close it")
+- "record" also means a stored row in this project (`stored-record-declared-once`); naming the
+  agent's one an `Assumed:` line would leave the word one sense. Item:
+  `.claude/skills/lab/SKILL.md` Every move step 5, with L6 (the owner, 2026-12-17: "ok").
+- The main session types each round, and that type decides whether a close's review runs; the
+  close's Intent reviewer could check the type of each round in its range. Item:
+  dropped (the owner, 2026-12-17: "ok"): round L4.8 removed the rule that read a round's type.
+- Rename `docs/knowledge/sdd.md` to `docs/knowledge/lab.md`, every link with it: the page is the
+  lab's guide for people and the old name misleads — done in round L0.16 (the owner, 2026-12-17: "1 ok").
+- The range of rounds gathered since `Reviewed to`, or a bodies range, that spans a merge forward
+  also holds the lower step's fix — .claude/skills/lab/SKILL.md, Review step 2 — open (L5's Shape)
+- Push every branch a move changed in one `git push`, as the pre-push hook runs once per push —
+  .claude/skills/lab/SKILL.md, Branches — open (L5's Shape)
+- Parallel independent steps, each in its own worktree (goal 6) — Branches — open (L5's Shape)
+- The owner's review comments on a step's PR are read by no move — rail 1 — open (L5's Shape)
+- Step 5's sentence "Which source wins is set by the rules, not here: …" retells which rule
+  decides which case (`line-earns-its-place`) — .claude/skills/lab/SKILL.md, Every move step 5 —
+  open (the review of the whole branch)
+- The word "stub" in `one-change-per-commit` ("each new body a stub") also names a test double
+  in the test rules (`rules-agree-where-they-meet`); proposed: "a placeholder that dies when
+  run" — .claude/rules/workflow/commit-scope.md:9 — done in round L0.17 (the owner, 2026-12-18: "ok")
+- No gitmoji pair fits a merge commit; L0.3 and L0.6 used `:wrench: chore` — .claude/CLAUDE.md,
+  the pairs — done in round L5.5: `:wrench:` also names a merge forward (the owner, 2026-12-18: "ok")
+- L7 (the main session on `fable`, each run a workflow agent) is not opened: L3–L6 were never
+  run on a product feature, so no gap is shown. The session of this lab itself ran on `fable`,
+  against `agent-model-fits-the-task`'s "the main session … on `opus`"; the owner picks the
+  session's model — the Map's L7 row — dropped (the owner, 2026-12-18: "ok"); a ticket of its own after a real lab, if a gap shows
+- One `shaper` draws Fit at `init` (L6.7, the owner's word of 2026-12-18: "leave it. We will
+  check performance of it and pick then on real tasks"). At the first real `init`, count the
+  units the Design review finds missing from Fit on a layer the `shaper` did not draw; one such
+  unit brings the second `shaper` back (`.claude/skills/lab/SKILL.md`, Moves › `init`, stage 2).
+- Count, on the first step with code, what the Outside pass (`code-review` by an agent) finds:
+  its findings, those new and real, those refuted by the lines they cite; with none new and real
+  the pass goes (`.claude/skills/lab/SKILL.md`, Review step 3). Also not seen: which model the
+  skill itself runs on, and whether it spawns agents at `medium` or `high`.
+- `github.event.pull_request.draft` as the field of the review workflow's `if` was not run —
+  `.github/workflows/claude-code-review.yml:15` — the first draft step PR shows it: no Claude
+  review until `gh pr ready`.
+- That the ruleset `main-squash-only` refuses a merge commit and a direct push to `main`, and
+  binds the owner as admin, was not run — the first PR into `main` shows the offered methods.
+- L0.19's message holds only `Refs:`, against `commit-format`; shown for review, it stays, and
+  this line is its correction: it added the Later line on Fit's one `shaper`.
+- L5.4's message says GitHub moves a stacked PR onto the lab's branch at the lower one's merge
+  without naming what showed it: L2's Output, on the sandbox, with `delete_branch_on_merge:true`.

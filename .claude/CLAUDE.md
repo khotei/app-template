@@ -102,8 +102,8 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   such a change without it, read that file and follow it as if `/lab <request>` had been typed.
   A typo, a version bump, a doc fix and a task in an agent's brief are no change of substance.
 - **`main` is the trunk and changes only by a merged PR** of one branch `<type>/<slug>` cut from
-  it, every commit made on that branch. `chore/monorepo-setup` is a kept branch, outside every
-  cleanup.
+  it, every commit made on that branch or on one merged into it by a PR. `chore/monorepo-setup`
+  is a kept branch, outside every cleanup.
 - A commit's message is `<gitmoji> <type>(<scope>): <Subject>`, the subject at most 50 characters
   past the prefix, the round id and the source; a body wrapped at 72, its `Decision:` paragraphs,
   then `Refs: docs/tickets/<ticket folder>/`. A lab's subject opens with its round id, as the lab
@@ -111,8 +111,8 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 - The gitmoji and type pairs: `:sparkles:` feat, `:lipstick:` feat (UI and style), `:bug:` fix,
   `:lock:` fix (security), `:recycle:` refactor (no behaviour change), `:white_check_mark:` test
   (tests only), `:memo:` docs (docs and rules), `:construction_worker:` ci, `:rewind:` revert (a
-  rejected round), and `chore` with `:fire:` (a removal), `:wrench:` (configuration), `:hammer:`
-  (scripts, Makefile), `:rotating_light:` (lint) or `:tada:` (the initial commit).
+  rejected round), and `chore` with `:fire:` (a removal), `:wrench:` (configuration, merge forward),
+  `:hammer:` (scripts, Makefile), `:rotating_light:` (lint) or `:tada:` (the initial commit).
 - A change's records live in `docs/tickets/`, and `docs/knowledge/` explains the system to people
   (`architecture.md` its map, `glossary.md` the domain's words). The project has no `GLOSSARY.md`,
   `CONTEXT.md`, `docs/adr/`, `.scratch/`, `docs/superpowers/` or issue tracker, whatever a
