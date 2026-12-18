@@ -62,8 +62,8 @@ paths:
 - **Subject:** test support (a helper, a double, a fixture or a fixture variant in test code):
   whether it is written, and where it is declared.
 - **Requirement:**
-  - A helper, a function or an effect value test code declares to set up, act or read for its
-    cases, is written only where the cases of two or more test files would each repeat its steps
+  - A helper (a function or an effect value test code declares to set up, act or read for its
+    cases) is written only where the cases of two or more test files would each repeat its steps
     without it, and then once, in the shared test support the project's instructions name. The
     cases of one file write those steps in their own text, however many of them repeat it.
   - A test file declares for its own cases alone only its constants, its fixtures and fixture
