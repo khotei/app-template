@@ -135,7 +135,6 @@ describe('RunRepository', () => {
       yield* runs.insert(queued)
 
       yield* runs.update({ status: 'failed', failure }, { id: queued.id, status: 'queued' })
-
       const exit = yield* runs
         .update({ status: 'generating' }, { id: queued.id, status: 'queued' })
         .pipe(Effect.exit)
