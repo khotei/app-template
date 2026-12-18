@@ -328,12 +328,50 @@ and disjoint folders built side by side, a reviewer reading several rules in one
 
 ## Map
 
-Drawn from the size the owner picks.
+Full, the form places cut by folder. L1–L6 are the strict places by rule; L7 the exported names,
+whose callers cross folders; L8–L14 every other form place of a folder, each file edited once.
+A form step's places are counted from the list by its paths and drawn at its Shape; one past
+~400 changed lines splits there.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
+| L1 | The schema (15 places): the constraints of `invariant-held-by-the-database`, `LlmUsage`'s `FieldExcept` fields, the parent-delete cases, `init` regenerated · visible: `make test-e2e`, each new case red before | minimal | build | todo |
+| L2 | The catalogue's where (6) · visible: `llm-price.repository.e2e.ts` reads by a list and leaves out a stored model not in it | minimal | build | todo |
+| L3 | `one-source-per-fact` 4, `setting-read-by-who-knows-it` 1 with its layer's name, the total tables 3 · visible: the comparing tests, `make check`, `make app-start MODE=local` | minimal | build | todo |
+| L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6 · visible: a git output of one line refused, red before | minimal | build | todo |
+| L5 | The strict test rows: `test-checks-a-requirement` 3, `assertion-sees-what-it-claims` 12 · visible: the cases | minimal | build | todo |
+| L6 | The two lint scripts (2) and the anchored `paths:` of two rule files · visible: a probe, an anchored filter matches the root's file and not a nested one | minimal | build | todo |
+| L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (13), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | todo |
+| L8 | Form, `packages/testing` and `packages/aws` (about 76 places), `recordLogs`' named fields first · visible: `make check`, no case's name changed | right | build | todo |
+| L9 | Form, `packages/db` and `packages/schema` (about 16) · visible: as L8 | right | build | todo |
+| L10 | Form, `kernel` (about 45) · visible: as L8 | right | build | todo |
+| L11 | Form, `application/core` (about 108) · visible: as L8 | right | build | todo |
+| L12 | Form, `application/supporting` and `application/generic` (about 35) · visible: as L8 | right | build | todo |
+| L13 | Form, `apps` (about 71) · visible: as L8 | right | build | todo |
+| L14 | Form, `runtime` and `scripts` (about 61) · visible: as L8 | right | build | todo |
+| L15 | Later: the items of the open list the owner picks | hard | build | todo |
 
 ## Knowledge
+
+- [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
+  "Рекомендую по папке для полного размера. Режу form-места по папке?": "OK". [N:ai] Read as the
+  full size too, which the question named; the owner has not said "full" apart.
+- [D] 2026-12-18, `one-concept-one-form` at `packages/db/db-transaction.ts:4` and
+  `packages/schema/schema-row-codec.ts:89` ends as code: both renamed (Fit's Decision 2, B). The
+  owner: "3. B". The rule takes no detail.
+- [D] 2026-12-18, `effect-module-for-the-shape` at `kernel/data/data-where.ts:33-35`: the row
+  stands, and the rule takes the detail that the sentence on a predicate handed to a combinator
+  binds the argument at the call (Fit's Decision 3). The owner: "5. ok".
+- [D] 2026-12-18, the `paths:` of `tests/checks.md` and `principles/comments.md` are anchored
+  (Fit's Decision 5). The owner: "6. ok".
+- [D] 2026-12-18, the 7 places of `behaviour-only-as-asked` end as Assumed (a) says: five stated
+  as asked, `worktree-policy.ts:31` changed, `queue-poll.ts:111` after a run on floci. The
+  owner: "7. yes, apply."
+- [D] 2026-12-18, Assumed (e) and (f) stand: `recordLogs`' line `{ level, message, annotations,
+  error? }`, and the where of a list of keys a type local to `llm-price.entity.ts`. The owner:
+  "8. ok".
+- Open: Fit's Decision 4 (`one-source-per-fact` against a name checked by `satisfies`); the
+  owner: "wait what", so it is put again.
 
 ## Later
 
