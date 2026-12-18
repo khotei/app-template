@@ -25,7 +25,7 @@ export class LlmUsageStore extends Context.Service<
   {
     readonly create: (usage: typeof LlmUsage.jsonCreate.Type) => Effect.Effect<LlmUsage>
     /** The totals of the usages `where` selects, zero of each where it selects none. */
-    readonly aggregate: (where: LlmUsageWhere) => Effect.Effect<LlmUsageTotals>
+    readonly sum: (where: LlmUsageWhere) => Effect.Effect<LlmUsageTotals>
     /** The earliest usage `where` selects, none where it selects none. */
     readonly getFirst: (
       where: Types.Simplify<SetRequired<LlmUsageWhere, 'userId'>>,
@@ -44,8 +44,8 @@ export class LlmUsageStore extends Context.Service<
       return new LlmUsage(set)
     })
 
-    const aggregate = Effect.fn('LlmUsageStore.aggregate')(
-      (where: LlmUsageWhere) => usages.aggregate(Where.encode(where)),
+    const sum = Effect.fn('LlmUsageStore.sum')(
+      (where: LlmUsageWhere) => usages.sum(Where.encode(where)),
       Effect.map((totals) => new LlmUsageTotals(totals)),
     )
 
@@ -55,7 +55,7 @@ export class LlmUsageStore extends Context.Service<
       Effect.flatMap((row) => SchemaRowCodec.decodeOne(LlmUsage)(row)),
     )
 
-    return { create, aggregate, getFirst }
+    return { create, sum, getFirst }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

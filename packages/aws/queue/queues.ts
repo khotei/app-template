@@ -25,7 +25,7 @@ type QueueNames<Q extends ReadonlyArray<QueueClass>> = Q[number]['queueName']
  * The name of `queue`, typed as its class's own: a property read on a list's element widens it to
  * `string`, which indexes no record by the list's names.
  */
-const nameOf = <K extends QueueClass>(queue: K): K['queueName'] => queue.queueName
+const getQueueName = <K extends QueueClass>(queue: K): K['queueName'] => queue.queueName
 
 /** A value per queue of `Q`, by its name: every name, so a read of one never misses. */
 export type ByQueue<Q extends ReadonlyArray<QueueClass>, X> = {
@@ -179,7 +179,7 @@ export class HandledQueue<K extends QueueClass, E, R, S> {
  * cannot read a member of `HandledOf` while `Q` is open; each pair was added as its own queue's,
  * which this cast gives back.
  */
-const asOwn = <Q extends ReadonlyArray<QueueClass>, E, R, S>(
+const toHandledOf = <Q extends ReadonlyArray<QueueClass>, E, R, S>(
   handled: HandledQueue<Q[number], E, R, S>,
 ) => handled as unknown as HandledOf<Q, E, R, S>
 
@@ -187,7 +187,7 @@ const asOwn = <Q extends ReadonlyArray<QueueClass>, E, R, S>(
  * WORKAROUND(no issue): `Complete<Q, H, E, R, S>` is `QueueHandlers<Q, QueueNames<Q>, E, R, S>` whenever a call on
  * it typechecks; tsc cannot resolve the conditional while `H` is open inside the class.
  */
-const asComplete = <Q extends ReadonlyArray<QueueClass>, H extends string, E, R, S>(
+const toQueueHandlers = <Q extends ReadonlyArray<QueueClass>, H extends string, E, R, S>(
   handlers: Complete<Q, H, E, R, S>,
 ) => handlers as unknown as QueueHandlers<Q, QueueNames<Q>, E, R, S>
 
@@ -251,7 +251,7 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
    * polls each.
    */
   map<X>(this: Complete<Q, H, E, R, S>, build: (handled: HandledOf<Q, E, R, S>) => X) {
-    return Arr.map(asComplete(this).handled, (handled) => build(asOwn(handled)))
+    return Arr.map(toQueueHandlers(this).handled, (handled) => build(toHandledOf(handled)))
   }
 
   /**
@@ -259,15 +259,15 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
    * picks its own: a name of no queue fails with a `ConfigError` listing the names.
    */
   fromConfig(this: Complete<Q, H, E, R, S>, key: string) {
-    const { handled } = asComplete(this)
+    const { handled } = toQueueHandlers(this)
     return Config.Literals(
-      Arr.map(handled, (each) => nameOf(each.queue)),
+      Arr.map(handled, (each) => getQueueName(each.queue)),
       key,
     ).pipe(
       Config.mapEffect((name) =>
         Arr.findFirst(handled, (each) => each.queue.queueName === name).pipe(
           Effect.fromOption,
-          Effect.map((each) => asOwn(each)),
+          Effect.map((each) => toHandledOf(each)),
           Effect.mapError(
             () => new Config.ConfigError(new ConfigProvider.SourceError({ message: name })),
           ),
@@ -315,7 +315,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
   decodeUrls(urls: Config.Config<Record.ReadonlyRecord<string, string>>) {
     const list: ReadonlyArray<Q[number]> = this.classes
     const decode = Schema.decodeUnknownEffect(
-      Schema.Record(Schema.Literals(Arr.map(list, (queue) => nameOf(queue))), Schema.String),
+      Schema.Record(Schema.Literals(Arr.map(list, (queue) => getQueueName(queue))), Schema.String),
     )
     return urls.pipe(
       Config.mapEffect((record) =>
@@ -352,7 +352,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
     return this.layerSend(
       Effect.fnUntraced(function* (queue) {
         const sqs = yield* SQSService
-        const QueueUrl = urls[nameOf(queue)]
+        const QueueUrl = urls[getQueueName(queue)]
         return (MessageBody: string) => sqs.sendMessage({ QueueUrl, MessageBody })
       }),
     )

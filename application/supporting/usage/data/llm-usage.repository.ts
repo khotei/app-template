@@ -14,7 +14,7 @@ import type { LlmUsageEntitySelectWhere, LlmUsageEntityTotals } from '#usage/dat
 /** A column's sum over the rows, zero where there are none, as a number. */
 const sumOrZero = (column: Column): SQL<number> => sql`coalesce(${sum(column)}, 0)`.mapWith(Number)
 
-/** The totals `aggregate` reads, one row whatever it selects. */
+/** The totals `sum` reads, one row whatever it selects. */
 const totals = {
   calls: count(),
   inputTokens: sumOrZero(llmUsages.inputTokens),
@@ -33,7 +33,7 @@ export class LlmUsageRepository extends Context.Service<
      */
     readonly insert: (usage: LlmUsageColumns) => Effect.Effect<void>
     /** The totals of the rows where `where` holds, zero of each where none does. */
-    readonly aggregate: (where: LlmUsageEntitySelectWhere) => Effect.Effect<LlmUsageEntityTotals>
+    readonly sum: (where: LlmUsageEntitySelectWhere) => Effect.Effect<LlmUsageEntityTotals>
     /** The first row where `where` holds, in the order `options` names. */
     readonly selectOne: (
       where: LlmUsageEntitySelectWhere,
@@ -48,7 +48,7 @@ export class LlmUsageRepository extends Context.Service<
         (usage) => db.insert(llmUsages).values(usage),
         DbQuery.orDie,
       ),
-      aggregate: Effect.fn('LlmUsageRepository.aggregate')(
+      sum: Effect.fn('LlmUsageRepository.sum')(
         (where) => db.select(totals).from(llmUsages).where(DbFilter.encode(llmUsages, where)),
         // An aggregate with no `GROUP BY` returns one row, whatever it selects.
         Effect.map((rows) => Arr.getUnsafe(rows, 0)),

@@ -202,11 +202,10 @@ enables it); the next is refused with `LlmUsageGlobalBudgetReachedError` until t
 Not a user's limit, which bounds one user in their period.
 _Avoid_: Service's budget, daily budget, limit (a user's), quota
 
-**Aggregate** (the verb):
+**Sum** (the verb):
 A read of the totals of the records a `where` selects, returning their read model
-(`LlmUsageStore.aggregate`, totals of usage); a grouping is `aggregate<By>` of its own. Not
-DDD's aggregate, a noun.
-_Avoid_: Sum, total, summarise
+(`LlmUsageStore.sum`, totals of usage); a grouping is `sum<By>` of its own.
+_Avoid_: aggregate (the verb), total, summarise
 
 ## Architecture language
 
@@ -402,7 +401,7 @@ _Avoid_: Entity group, aggregate root
 `<Root>Aggregator` (`ChatAggregator`): the one writer of an aggregate's models under its root,
 each method one of the aggregate's acts with its rules, committed in one transaction
 ([one-owner-per-record](../../.claude/rules/principles/records.md#one-owner-per-record)). Not a log
-or metrics aggregator, nor the verb aggregate, a read of totals.
+or metrics aggregator.
 _Avoid_: Aggregate service, `Aggregate<Root>Service`
 
 **Model**:
@@ -503,7 +502,7 @@ _Avoid_: DAO, gateway, Store (a module's service over it)
 **Read model**:
 A shape a query builds straight from the database's rows across records, read for an answer alone,
 never written and not a model's aggregate: `LlmUsageTotals`, the totals of a user's usages in a
-range, which `aggregate` returns.
+range, which `sum` returns.
 _Avoid_: View model, projection, report
 
 **Composition**:

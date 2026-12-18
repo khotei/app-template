@@ -170,7 +170,7 @@ export class S3Bucket extends Context.Service<
     /** One `HeadObject`; none for a missing key. */
     readonly head: (key: string) => Effect.Effect<Option.Option<ObjectHead>>
     /** A presigned GET valid for `lifetime`, signed without a request: it never checks that the key exists. */
-    readonly url: (key: string, lifetime: Duration.Duration) => Effect.Effect<URL>
+    readonly signUrl: (key: string, lifetime: Duration.Duration) => Effect.Effect<URL>
     /** Idempotent; one request per 1000 keys, none for no key. */
     readonly deleteMany: (keys: ReadonlyArray<string>) => Effect.Effect<void>
   }
@@ -276,7 +276,10 @@ export class S3Bucket extends Context.Service<
       Effect.orDie,
     )
 
-    const url = Effect.fn('S3Bucket.url')(function* (key: string, lifetime: Duration.Duration) {
+    const signUrl = Effect.fn('S3Bucket.signUrl')(function* (
+      key: string,
+      lifetime: Duration.Duration,
+    ) {
       const now = yield* DateTime.nowAsDate
       const signed = yield* s3.getObject(buildObjectRef(key), {
         presigned: true,
@@ -309,7 +312,7 @@ export class S3Bucket extends Context.Service<
       ),
     )
 
-    return { put, download, head, url, deleteMany }
+    return { put, download, head, signUrl, deleteMany }
   }),
 }) {
   static readonly layer = (options: {

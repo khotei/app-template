@@ -21,14 +21,14 @@ describe('LlmUsageCost.build', () => {
   })
 })
 
-describe('LlmUsageCost.estimate', () => {
+describe('LlmUsageCost.buildEstimated', () => {
   it.each([
     { bytes: 10, maxTokens: 5, cost: 70_000 },
     { bytes: 40, maxTokens: 8, cost: 160_000 },
   ])(
     'prices $bytes bytes as input and $maxTokens tokens as output',
     ({ bytes, maxTokens, cost }) => {
-      assert.strictEqual(LlmUsageCost.estimate({ bytes, maxTokens }, price), cost)
+      assert.strictEqual(LlmUsageCost.buildEstimated({ bytes, maxTokens }, price), cost)
     },
   )
 })
