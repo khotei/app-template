@@ -8,7 +8,7 @@ declare module 'vitest' {
   }
 }
 
-/** The migrated database the `globalSetup` creates; `PgClientTest` copies it for each test. */
+/** A fixture: the migrated database the `globalSetup` creates, which `PgClientTest` copies. */
 export const templateDatabase = 'e2e_template'
 
 function buildDatabaseUrl(url: string, database: string) {
@@ -31,8 +31,8 @@ const runAdmin = (url: string, statement: string) =>
 const LiveClock = Layer.sync(Clock.Clock, () => Clock.Clock.defaultValue())
 
 /**
- * A `PgClient` on a fresh database copied from the migrated template, dropped when the layer's
- * scope closes: provide it per test, so no test sees another's rows.
+ * A test client: a `PgClient` on a fresh database copied from the migrated template, dropped when
+ * the layer's scope closes, provided per test so no test sees another's rows.
  */
 export const PgClientTest = Layer.unwrap(
   Effect.gen(function* () {
