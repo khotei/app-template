@@ -26,6 +26,7 @@ describe('chats', () => {
     { name: 'trimmed', title: 'Trip' },
     { name: 'of 120 characters', title: 'a'.repeat(120) },
     { name: "ending in U+0085, which JavaScript's trim keeps", title: 'Trip\u0085' },
+    { name: 'of 60 characters past U+FFFF, 120 UTF-16 units', title: '\u{1F600}'.repeat(60) },
   ])('accepts a title $name through its check', ({ title }) =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
@@ -40,7 +41,8 @@ describe('chats', () => {
     { name: 'untrimmed', title: ' Trip' },
     { name: 'of 121 characters', title: 'a'.repeat(121) },
     { name: 'opening with a tab', title: '\tTrip' },
-    { name: 'ending in a no-break space', title: 'Trip ' },
+    { name: 'ending in a no-break space', title: 'Trip\u00a0' },
+    { name: 'of 61 characters past U+FFFF, 122 UTF-16 units', title: '\u{1F600}'.repeat(61) },
   ])('refuses a title that is $name through its check', ({ title }) =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
@@ -56,6 +58,10 @@ describe('chats', () => {
   it.effect.each([
     { name: 'missing its head', document: '{"compacted":"s"}' },
     { name: 'whose head is no UUID', document: '{"compacted":"s","headMessageId":"m1"}' },
+    {
+      name: 'that is an array of a valid one',
+      document: '[{"compacted":"s","headMessageId":"0192d4e0-7b3a-7c00-8000-000000000062"}]',
+    },
   ])('refuses a context $name through its check', ({ document }) =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient

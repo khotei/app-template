@@ -38,20 +38,19 @@ the entities derived from them.
   the table exports (`runStatuses = ['queued', …] as const`, then
   `pgEnum('run_status', runStatuses)`), and a check declares its own pattern or limit
   beside the table (`credentials_hash_check` the lower-case hex SHA-256 a credential's hash is;
-  `chats_title_check` a trimmed, non-empty title of at most 120 characters), so a row written by
-  hand cannot hold what the domain rejects. A model that holds the value declares it again on its
+  `chats_title_check` a trimmed, non-empty title of at most 120 UTF-16 units), so a row written
+  by hand cannot hold what the domain rejects. A model that holds the value declares it again on its
   side and checks the same rule there, never importing the table's
   ([one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact)); a
   value no model holds,
   such as the hash its service computes, has the check alone. drizzle-kit inlines the values
   into the DDL, so a changed literal, pattern or limit changes the schema, and
   `make migration-check` fails until a migration exists.
-- **A check is a backstop, never stricter than the brand.** It may let through what the brand
-  refuses, never the reverse: `chats_title_check` trims what `ChatTitle` trims and counts code
-  points, where `ChatTitle` counts UTF-16 units, so a title of characters past U+FFFF may pass the
-  check and fail the brand. Checks are named `<table>_<columns>_check`, indexes
-  `<table>_<columns>_index` and partial indexes `<table>_<columns>_<predicate>_index`
-  (`runs_chat_id_active_index`).
+- **A title is counted as `ChatTitle` counts it.** `chats_title_check` trims what `ChatTitle`
+  trims and counts a title in UTF-16 units: `char_length` counts code points, so the check adds the
+  count of characters past U+FFFF, which take two units each
+  ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)).
+  Constraints and indexes are named as `kernel/CLAUDE.md` says (`runs_chat_id_active_index`).
 - **A rule across rows is a partial unique index.** `runs_chat_id_active_index` allows one
   active Run per chat; its predicate reads the active statuses from `activeRunStatuses`, exported
   from `run.table.ts` beside the table.
@@ -415,9 +414,9 @@ cluster ([Tests](#tests)).
 A repository's e2e runs on `DatabaseClientTest`, in entities, its parent rows written through
 `DatabaseClient`. An entity's e2e checks, in entities only, what the schema itself refuses (a check,
 a foreign key, a partial unique index) and reads the `SqlError` of a refused statement with
-`flipSqlError`. Each [guard](#guards) the database adds, each constraint and each delete action of
-its [foreign keys](#schema-and-entity-files) has its e2e case: a unit test mocks the repository, so
-it sees none
-([unit-test-doubles-only-its-boundaries](../../.claude/rules/tests/doubles.md#unit-test-doubles-only-its-boundaries)).
+`flipSqlError`. Each [guard](#guards) the database adds, and each constraint and each delete action
+of its [foreign keys](#schema-and-entity-files), has its e2e case
+([backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend)):
+a unit test mocks the repository, so it sees none.
 Where each suite and its support live and the e2e of a service's or use case's transaction:
 [tooling.md › Tests](tooling.md#tests).

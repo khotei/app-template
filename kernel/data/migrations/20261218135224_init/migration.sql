@@ -10,7 +10,7 @@ CREATE TABLE "chats" (
 	"created_at" timestamp with time zone NOT NULL,
 	"updated_at" timestamp with time zone NOT NULL,
 	CONSTRAINT "chats_id_user_id_unique" UNIQUE("id","user_id"),
-	CONSTRAINT "chats_title_check" CHECK ("title" !~ '^[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]|[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]$' and "title" <> '' and char_length("title") <= 120),
+	CONSTRAINT "chats_title_check" CHECK ("title" !~ '^[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]|[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]$' and "title" <> '' and char_length("title") + char_length(regexp_replace("title", '[^\U00010000-\U0010FFFF]', '', 'g')) <= 120),
 	CONSTRAINT "chats_context_check" CHECK ("context" is null or "context" @? 'strict $ ? (@.type() == "object" && @.compacted.type() == "string" && @.headMessageId like_regex "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$")')
 );
 --> statement-breakpoint

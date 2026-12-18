@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "7fb4a121-8727-4aa6-ac33-0603a0ddc3bc",
+  "id": "40017ca7-6a45-450f-a13e-c9ddc2e7a1a7",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -1699,7 +1699,7 @@
       "schema": "public",
       "table": "chats",
       "name": "chats_title_check",
-      "value": "\"title\" !~ '^[\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]|[\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]$' and \"title\" <> '' and char_length(\"title\") <= 120",
+      "value": "\"title\" !~ '^[\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]|[\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]$' and \"title\" <> '' and char_length(\"title\") + char_length(regexp_replace(\"title\", '[^\\U00010000-\\U0010FFFF]', '', 'g')) <= 120",
       "entityType": "checks"
     },
     {

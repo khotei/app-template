@@ -24,8 +24,14 @@ export type ChatContext = typeof ChatContext.Type
 export const whitespaceClass = String.raw`\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff`
 
 /**
- * `@?` over one strict path refuses a missing key, a JSON `null` and an array, which
- * `jsonb_typeof` and a lax path let through.
+ * Every character up to U+FFFF. Removing them leaves those past it, which UTF-16 stores in two
+ * units, so adding their count to `char_length` counts a title as `ChatTitle` does.
+ */
+const basicPlaneCharacterPattern = String.raw`[^\U00010000-\U0010FFFF]`
+
+/**
+ * `@?` over one strict path refuses a missing key, a JSON `null` and an array; `jsonb_typeof` lets
+ * all three through, and a lax path the array, which it unwraps.
  */
 const chatContextJsonPath =
   'strict $ ? (@.type() == "object" && @.compacted.type() == "string" && @.headMessageId like_regex "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$")'
@@ -46,7 +52,7 @@ export const chats = snakeCase.table(
   (table) => [
     check(
       'chats_title_check',
-      sql`${table.title} !~ ${`^[${whitespaceClass}]|[${whitespaceClass}]$`} and ${table.title} <> '' and char_length(${table.title}) <= 120`,
+      sql`${table.title} !~ ${`^[${whitespaceClass}]|[${whitespaceClass}]$`} and ${table.title} <> '' and char_length(${table.title}) + char_length(regexp_replace(${table.title}, ${basicPlaneCharacterPattern}, '', 'g')) <= 120`,
     ),
     check(
       'chats_context_check',

@@ -1,10 +1,12 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect } from 'effect'
+import { eq } from 'drizzle-orm'
+import { Effect, Schema } from 'effect'
 
 import { flipSqlError } from '@app-template/packages/db/testing/e2e'
+import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { chats } from '#kernel/data/chat/chat.table'
-import { type MessageColumns, messages } from '#kernel/data/chat/message.table'
+import { MessageColumns, messages } from '#kernel/data/chat/message.table'
 import { DatabaseClient } from '#kernel/data/database.client'
 import { users } from '#kernel/data/user/user.table'
 import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
@@ -57,6 +59,19 @@ describe('messages', () => {
       yield* insertChat
 
       yield* db.insert(messages).values({ ...message, text: '\u0085' })
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
+  it.effect("drops a chat's messages with the chat", () =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      yield* insertChat
+      yield* db.insert(messages).values(message)
+
+      yield* db.delete(chats).where(eq(chats.id, chatId))
+
+      const rows = yield* db.select().from(messages)
+      assertSchemaEquals(Schema.Array(MessageColumns), rows, [])
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 

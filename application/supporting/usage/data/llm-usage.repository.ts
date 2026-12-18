@@ -29,7 +29,8 @@ export class LlmUsageRepository extends Context.Service<
   {
     /**
      * Dies when a count or the cost is negative, when `costEstimated` is not
-     * `outcome === 'timeout'`, or when no user holds `userId`.
+     * `outcome === 'timeout'`, when no user holds `userId`, or when `model` is not one the table's
+     * check holds.
      */
     readonly insert: (usage: LlmUsageColumns) => Effect.Effect<void>
     /** The totals of the rows where `where` holds, zero of each where none does. */

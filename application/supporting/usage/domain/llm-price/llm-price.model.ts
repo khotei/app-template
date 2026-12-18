@@ -20,7 +20,7 @@ export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
   /**
    * Text, as stored and as a usage's model is: a row of a model the app no longer calls never
    * refuses a read. The closed `LlmModel` is the price's, at the write, and the tables' checks hold
-   * the same set, so a new model is also a migration.
+   * every model the app has called, so a new model is also a migration.
    */
   model: Schema.String.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
   ...LlmTokenPrices.fields,

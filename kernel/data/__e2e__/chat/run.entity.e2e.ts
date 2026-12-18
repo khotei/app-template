@@ -153,7 +153,10 @@ describe('runs', () => {
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 
-  it.effect('refuses a failure without its cause through its check', () =>
+  it.effect.each([
+    { name: 'without its cause', document: '{}' },
+    { name: 'that is an array of a valid one', document: '[{"cause":"x"}]' },
+  ])('refuses a failure $name through its check', ({ document }) =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
       yield* insertMessages
@@ -161,7 +164,7 @@ describe('runs', () => {
       const error = yield* flipSqlError(
         db.insert(runs).values({
           ...run('0192d4e0-7b3a-7c00-8000-0000000000a1', { status: 'failed' }),
-          failure: sql`${'{}'}::jsonb`,
+          failure: sql`${document}::jsonb`,
         }),
       )
 
@@ -181,6 +184,9 @@ describe('runs', () => {
       name: 'with a count past the smallest safe integer',
       document: { ...usage, promptTokens: -9007199254740992 },
     },
+    { name: 'with a count written as a string', document: { ...usage, promptTokens: '130' } },
+    { name: 'with a model that is no string', document: { ...usage, model: 1 } },
+    { name: 'that is an array of a valid one', document: [usage] },
   ])('refuses a usage $name through its check', ({ document }) =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
@@ -332,6 +338,18 @@ describe('runs', () => {
       )
 
       yield* db.delete(messages).where(eq(messages.id, replyId))
+
+      assertSchemaEquals(Schema.Array(RunColumns), yield* selectRuns, [])
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
+  it.effect("drops a chat's Runs with the chat", () =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      yield* insertMessages
+      yield* insertRun(run('0192d4e0-7b3a-7c00-8000-0000000000a9'))
+
+      yield* db.delete(chats).where(eq(chats.id, chatId))
 
       assertSchemaEquals(Schema.Array(RunColumns), yield* selectRuns, [])
     }).pipe(Effect.provide(DatabaseClientTest)),
