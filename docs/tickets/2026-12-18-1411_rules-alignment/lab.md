@@ -343,7 +343,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L6 | The two lint scripts (2) and the anchored `paths:` of two rule files · visible: a probe, an anchored filter matches the root's file and not a nested one | minimal | build | done |
 | L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (13), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | todo |
 | L8 | Form, `packages/testing` and `packages/aws` (about 76 places), `recordLogs`' named fields first · visible: `make check`, no case's name changed | right | build | todo |
-| L9 | Form, `packages/db` and `packages/schema` (about 16) · visible: as L8 | right | build | todo |
+| L9 | Form, `packages/db` and `packages/schema` (about 16) · visible: as L8 | right | build | in progress |
 | L10 | Form, `kernel` (about 45) · visible: as L8 | right | build | todo |
 | L11 | Form, `application/core` (about 108) · visible: as L8 | right | build | todo |
 | L12 | Form, `application/supporting` and `application/generic` (about 35) · visible: as L8 | right | build | todo |
@@ -386,6 +386,383 @@ in L6.3. The loader's reading was seen on Claude Code 2.1.345: `/package.json` d
 `apps/api/package.json`, `/biome.json` loaded on `biome.json`, `/*.ts` loaded on
 `vitest.config.ts` and not under `scripts/`. Visible: `make doc-lint`, and
 `make review-rules PATHS=package.json` against `PATHS=repos/effect/package.json`.
+
+## L9 — Form, packages/db and packages/schema
+
+### Shape
+
+Goal: bring every form place the list names in `packages/db` and `packages/schema` to the
+installed rule. Each file is edited once and no behaviour changes. The list is
+`docs/tickets/2026-12-16-1949_rules-cleanup/research/final/alignment.md`. It has 16 places in the
+two folders: rows `:119-121`, `:187-191`, `:262`, `:272-273`, `:301`, `:334`, `:347`, `:447` and
+`:548`, found by `grep -n "packages/db\|packages/schema"` (`:648`, L2's row, only cites
+`db-filter.ts`). None of Context's six later places is in these folders. Each of the 16 was read
+in this tree at `34e5ef6bb0`, and each still breaks the installed text.
+
+| Rule | Places | L9 ends | Skipped |
+|---|---|---|---|
+| `comment-says-why` | 8 | 8 (as code if [Q:ai] 2 says yes, else as a rule detail) | |
+| `effect-function-form` | 2 | 2 (as code if [Q:ai] 1 says yes, else as a rule detail) | |
+| `effect-module-for-the-shape` | 1 | 1, plus 1 not on the list (the native `.filter(` on the same line) | |
+| `verb-marks-the-kind-of-work` | 1 | 1 if [Q:ai] 3 says yes | L7 otherwise |
+| `static-calls-static-by-class-name` (its form clause) | 1 | 0 if [Q:ai] 3 says yes | L7 (else L9) |
+| `one-concept-one-form` | 2 | 0 | L7 (Knowledge: both renamed) |
+| `assertion-sees-what-it-claims` (form: a named log line) | 1 | 0 | L8 (`recordLogs`' named fields) |
+| **Total** | **16** | **12**, plus 1 off the list, under either answer to [Q:ai] 3 | **4** |
+
+**Already there:**
+- `DbMigration.apply` (`packages/db/db-migrate.ts:12-26`) already has `DbClient.create`'s target
+  form, in its own folder: a generator with its type stated as `Effect.fn.Return`, and what serves
+  its result passed as a further argument.
+- A test helper that leaves its requirement to the caller: `createQueue`
+  (`packages/aws/__tests__/testing/e2e/queue.test-util.ts:10`).
+- A doc of one sentence followed by a why paragraph: `packages/db/db-query.ts:9-15`.
+- A doc that opens with its role: `application/core/chat/__tests__/testing/chat.test-fixture.ts:21`
+  ("A fixture: …"). A search finds 10 docs that open with "a fixture", "a stub" or "a recorder".
+- `pipe(value, Struct.keys, Arr.filter(…))`: `packages/schema/schema-row-codec.ts:76-80`.
+- No other branch has edited the two folders. `git diff --name-only refactor/rules-alignment...<b>
+  -- packages/db packages/schema` is empty for L3, L5, L7, L11 and L12, local and `origin/`. The
+  local `refactor/rules-alignment` (`6fd390fd18`) is an ancestor of L9's `34e5ef6bb0`, so each diff
+  runs from L0.2.
+- No place rests on Biome: `git grep -n "biome-ignore\|WORKAROUND(" -- packages/db packages/schema`
+  finds nothing (exit 1).
+
+**Decisions:**
+
+1. [Q:ai] 1. **Is `effect-function-form` needed at all at its two places?** Today both are arrows,
+   and the changed forms were probed for types and Biome (see Not verified).
+   `DbClient.create` (`packages/db/db.client.ts:8`) and `runAdmin`
+   (`packages/db/__tests__/testing/e2e/postgres.test-layer.ts:20`):
+
+   ```ts
+   // now: db.client.ts:8-26
+   static readonly create = <TRelations extends AnyRelations>(relations: TRelations,
+   ): Effect.Effect<PgDrizzle.EffectPgDatabase<TRelations>, never, PgClient.PgClient> =>
+     PgDrizzle.make({ relations }).pipe(Effect.provide(Layer.merge(
+       PgDrizzle.DefaultServices,
+       /* why-note */ Layer.succeed(PgDrizzle.EffectLogger, { logQuery: … }))))
+   // would become
+   static readonly create = Effect.fnUntraced(
+     function* <TRelations extends AnyRelations>(relations: TRelations,
+     ): Effect.fn.Return<PgDrizzle.EffectPgDatabase<TRelations>, never,
+       PgClient.PgClient | PgDrizzle.EffectLogger> {
+       return yield* PgDrizzle.make({ relations })
+     },
+     /* why-note, unchanged */
+     Effect.provideService(PgDrizzle.EffectLogger, { logQuery: … }),
+   )
+
+   // now: postgres.test-layer.ts:20-24, 43-44
+   const runAdmin = (url: string, statement: string) =>
+     Effect.gen(function* () { … }).pipe(Effect.provide(PgClient.layer({ url: Redacted.make(url) })))
+   runAdmin(adminUrl, `CREATE …`)
+   // would become
+   const runAdmin = Effect.fnUntraced(function* (statement: string) {
+     const client = yield* PgClient.PgClient
+     return yield* client.unsafe(statement)
+   })
+   const admin = PgClient.layer({ url: Redacted.make(adminUrl) })   // in PgClientTest
+   runAdmin(`CREATE …`).pipe(Effect.provide(admin))                  // and the DROP likewise
+   ```
+
+   - A: leave both arrows. `effect-function-form`'s Applicability takes a detail: "A function whose
+     body is one call, piped through what it provides, stays an arrow, its type stated on it."
+     Cost: one rule line, made on the owner's word. It also leaves two forms for a construction
+     in one folder, the other being `DbMigration.apply`.
+   - B (recommended): change both. Cost: 67 changed lines over the two files: `db.client.ts` 21
+     added and 20 removed, `postgres.test-layer.ts` 16 and 10 with its two docs (`git diff
+     --no-index --numstat` of the probe copies).
+     - `create` states `PgDrizzle.EffectLogger` as a requirement, and the further argument
+       provides it. Callers see the same type: a probe compiled
+       `Exact<ReturnType<typeof DbClient.create<…>>, ReturnType<typeof Now.create<…>>>` and the
+       same against `Effect<EffectPgDatabase<…>, never, PgClient>`.
+     - B also drops the dead `PgDrizzle.DefaultServices` (the Design pass's Strong candidate,
+       claimed). It is `EffectLogger.Default`, a no-op logger
+       (`repos/drizzle/drizzle-orm/src/effect-core/defaults.ts:3`, `logger.ts:38-52`), and the
+       right-hand layer replaced it: `Context.mergeAll` lets the later context win
+       (`repos/effect/packages/effect/src/Context.ts:1415-1424`). So `Layer` stops being
+       imported, and `Effect.provideService(key, impl)` is the pin's data-last form
+       (`Effect.ts:6878-6881`).
+     - `runAdmin` loses its `url`: the draft's further argument `(effect, url) => Effect.provide(…)`
+       left the generator's `url` unused, and `biome lint` of a scratch copy warned
+       `lint/correctness/noUnusedFunctionParameters`. `make check` runs Biome with
+       `--error-on-warnings` (`Makefile:158`), so that commit would not be green.
+     - The design review's other options: `_url` (the name says unused while the argument reads
+       it), or the arrow plus a rule detail (A).
+   - Why B: the rule's text names a construction and a test's helper, and the folder's neighbour,
+     `db-migrate.ts:12-26`, already has the form. Nothing is added but a generator's frame and the
+     `admin` constant.
+   - B': B without dropping `DefaultServices`. Cost: 5 more lines, and a layer that never acts
+     stays.
+
+   Do I take B at both places, with `DefaultServices` dropped?
+
+2. [Q:ai] 2. **Are the eight `comment-says-why` edits needed at all?** They change docs only, and
+   the same answer settles most of the 140 such places across the lab. Today each of the five docs
+   (`db-filter.ts:21`, `schema-row-codec.ts:36,53,68,85`) has two sentences in one paragraph, and
+   the three test-support docs (`postgres.test-layer.ts:11,33`, `sql-error.test-util.ts:6`) do not
+   name their role.
+
+   ```ts
+   // now: db-filter.ts:21-25
+   /**
+    * The condition of `filter`, … (`update`, `delete`, a plain `select`). It always returns one,
+    * so no such statement goes without its `WHERE`: a filter with no condition matches no row.
+    */
+   // would become
+   /**
+    * The condition of `filter`, … (`update`, `delete`, a plain `select`).
+    *
+    * It always returns one, so no such statement goes without its `WHERE`: a filter with no
+    * condition matches no row.
+    */
+   // now: sql-error.test-util.ts:6
+   /** Succeeds with the `SqlError` a statement fails with, so a test reads its `reason`. */
+   // would become
+   /** A helper: succeeds with the `SqlError` a statement fails with, so a test reads its `reason`. */
+   ```
+
+   - A: leave all eight. `comment-says-why`'s Applicability takes two details: "a doc's what and
+     its why may share one paragraph", and "a test-support doc whose first words say what it
+     stands in for or builds needs no role word". Cost: two rule lines on the owner's word. A form
+     clause gets looser for every later folder, and two rows of the list end in the rule rather
+     than in code.
+   - B (recommended): edit all eight, as the rows below say. Cost: about 30 changed lines of docs,
+     and no code. Three edits only add a blank line before a why the doc already has
+     (`db-filter.ts:21`, `schema-row-codec.ts:36,68`). Three add a role word: "A fixture:", and "A
+     test client:" and "A helper:", which are first of their kind (searched:
+     `git grep -nEi "(/\*\*|\*) ?an? (test client|helper)[:,]"` finds none). Two move a failure
+     into the first sentence (`:53`, `:85`).
+   - Why B: this pass reads each clause from its text (`tier-sets-how-a-rule-is-read`,
+     Applicability). The edits add no code, type, helper or test, and A would loosen the rule for
+     the whole lab to save 30 lines here.
+
+   Do I make the eight doc edits?
+
+3. [Q:ai] 3. **Which of L7 and L9 owns the two places they both drew?** One is `renewedKeys` at
+   `schema-row-codec.ts:47` (`verb-marks-the-kind-of-work`). The other is `Layer.succeed(this,
+   this.of(…))` in `layerTestAround` at `db-transaction.ts:28` (`static-calls-static-by-class-name`,
+   form). L7's draft has both rows (`shapes/draft-L7.md:143-146` and `:176-177`), and so did L9's.
+   Two edits of one hunk do not merge: in a scratch git repo the design review merged L7's
+   `:47`/`:108` rename with L9's `:48` edit and got `CONFLICT (content)` over `:47-56`.
+   - Recommended: give each place to the step that already edits its lines.
+     - L9 takes `renewedKeys` → `buildRenewedKeys`, because it rewrites `:48-51` (row 1). The name
+       is file-local: `git grep -nw renewedKeys` finds only `:47` and `:108`.
+     - L7 takes `db-transaction.ts:28`, because it renames that file's class and would write
+       `DbTransaction.of(…)` there itself. L9 then leaves `db-transaction.ts` untouched.
+     - Two lines of `lab.md` change with this:
+       - the Map's L7 row "the verbs of `verb-marks-the-kind-of-work` (13)" becomes 12;
+       - Fit's "Renames other files use: …, `buildRenewedKeys`, …" (`lab.md:222-224`) loses
+         `buildRenewedKeys`, which that line wrongly lists: one file uses it.
+     - Cost: L7's Shape drops one row and gains none. `schema-row-codec.ts` stays shared, with
+       L7's `:89` `RowCodec` → `SchemaRowCodec` and its test. The design review's scratch repo
+       merged that rename with L9's doc edit at `:85-88` cleanly.
+   - Else: L7 keeps the rename, and L9 takes `:28` (`this` → `Transaction`). L9 then merges after
+     L7 and finds `:48` by text, and whichever branch merges second rewrites the class's name at
+     the two new references, which `tsc` refuses.
+   - The verb, Assumed (e): `buildRenewedKeys`, as the list, Fit and L7's draft name it. The Rules
+     pass reads `build` as "derives a domain value" and asks whether a model's keys are one. A
+     plain verb, `collectRenewedKeys`, is the alternative: it costs a word no neighbour uses.
+
+   Do L9 take `renewedKeys` as `buildRenewedKeys`, and L7 take `db-transaction.ts:28`, with the
+   two `lab.md` lines corrected?
+
+4. First of its kind: the role words "A test client:" (`PgClientTest`) and "A helper:"
+   (`flipSqlError`), under [Q:ai] 2. No data-model row. No case of a kind never deferred.
+
+5. Assumed lines:
+   - (a) is folded into [Q:ai] 3. The Rules pass tagged it `decided` and the Design pass `open`;
+     the pick changed, because L7's draft also holds the row.
+   - (e) is new and tagged `open`; it is in [Q:ai] 3.
+   - `decided`: 3, namely (b), (c) as revised and (d).
+   - (f) and (g) are new in this revision and untagged.
+
+**Examples:** none. A form step changes no behaviour, so no rule asks for a Given/When/Then. The
+check is that every test still passes and no case's name changed.
+
+**Rows** (one per file, with the neighbour beside each, and "now → new" for one place plus the count of
+like ones; the edits as [Q:ai] 1-3 recommend):
+
+1. `packages/schema/schema-row-codec.ts`: `comment-says-why` (4), `effect-module-for-the-shape`
+   (1, plus 1 off the list), `verb-marks-the-kind-of-work` (1, per [Q:ai] 3). 35 lines: 22 added,
+   13 removed.
+   - `:36` `isOverrideable` and `:68` `keepWritten`: the second sentence, already a why, becomes
+     its own paragraph. Neighbour `packages/db/db-query.ts:9-15`.
+   - `:53` `makeRowWith`, as Assumed (c): the doc becomes "Makes a value through `variant`'s
+     constructor, its defaults applied, and encodes its row, a value the variant refuses dying as
+     a `Schema.SchemaError`." Then a why paragraph: "The issue is wrapped before it dies so that the
+     defect's message is the issue's text." (`SchemaError`'s `message` is the issue formatted,
+     `repos/effect/packages/effect/src/Schema.ts:1232-1234`.)
+   - `:85` `RowCodec`, as Assumed (c): the doc becomes "How a service codes a model's rows: a
+     read's row decodes into the model and a write's value is made by a variant with its row, a
+     row that does not decode or a value a variant refuses dying." `:88` (`*/`) stays, so one
+     unchanged line stands before L7's `:89`.
+   - `:47-51` changes, with its call at `:108` → `buildRenewedKeys(model)`:
+
+     ```ts
+     // now
+     const renewedKeys = <M extends UpdatableModel>(model: M) =>
+       Object.keys(model.update.fields).filter((key): key is Extract<Renewed<M>, string> => …)
+     // new
+     const buildRenewedKeys = <M extends UpdatableModel>(model: M) =>
+       pipe(model.update.fields, Struct.keys, Arr.filter((key): key is Extract<Renewed<M>, string> => …))
+     ```
+
+     - `Struct.keys` is `Object.keys` cast (`repos/effect/packages/effect/src/Struct.ts:192-193`),
+       so the keys and their order are the same.
+     - `Arr.filter` has a data-last refinement overload (`Array.ts:3984-3988`). A probe compiled
+       it, and `Exact<typeof RowCodec.makeUpdate, …>` against today's type held.
+     - The form is the pipe of Assumed (f), not the Rules pass's
+       `Arr.filter(Struct.keys(…), guard)`.
+     - Neighbour `:76-80` of the same file, and `message.util.ts:23` (`buildOpening`) for the verb.
+2. `packages/db/db-filter.ts`: `comment-says-why` (1). `DbFilter.encode`'s doc splits into its
+   first sentence and a why paragraph, as [Q:ai] 2 shows. Neighbour `db-query.ts:9-15`. 6 lines.
+3. `packages/db/db.client.ts`: `effect-function-form` (1), as [Q:ai] 1, B. The `/* … */` why-note
+   stays above the logger, now a further argument. Neighbour `packages/db/db-migrate.ts:12-26`,
+   and `packages/aws/queue/__tests__/queues.test.ts:190` for `Effect.provideService(key, impl)` data-last. 41 lines: 21 added, 20
+   removed.
+4. `packages/db/__tests__/testing/e2e/postgres.test-layer.ts`: `comment-says-why` (2),
+   `effect-function-form` (1). 26 lines: 16 added, 10 removed.
+   - `templateDatabase` (`:11`): "The migrated database the `globalSetup` creates; `PgClientTest`
+     copies it for each test." → "A fixture: the migrated database the `globalSetup` creates,
+     which `PgClientTest` copies." Neighbour `chat.test-fixture.ts:21`.
+   - `PgClientTest` (`:33`): "A `PgClient` on a fresh database … closes: provide it per test, so
+     …" → "A test client: a `PgClient` on a fresh database copied from the migrated template,
+     dropped when the layer's scope closes, provided per test so no test sees another's rows."
+     First of its kind, searched as Decision 4.
+   - `runAdmin` (`:20`) and its two calls (`:43-44`), as [Q:ai] 1, B, with Assumed (g). Neighbour
+     `packages/aws/__tests__/testing/e2e/queue.test-util.ts:10`.
+5. `packages/db/__tests__/testing/e2e/sql-error.test-util.ts`: `comment-says-why` (1).
+   `flipSqlError`'s doc → "A helper: succeeds with the `SqlError` a statement fails with, so a test
+   reads its `reason`." First of its kind, searched as Decision 4. 2 lines.
+6. Only if [Q:ai] 3 says no: `packages/db/db-transaction.ts`, `static-calls-static-by-class-name`
+   (1). In `layerTestAround`, a static arrow, `Layer.succeed(this, this.of({ … }))` →
+   `Layer.succeed(Transaction, Transaction.of({ … }))`. `layer` (`:19`) and `layerTest` (`:22`) are
+   field initializers, which the rule's Applicability leaves out. Neighbour `message.util.ts:28`.
+   4 lines.
+
+What `behaviour-only-as-asked` asks a plan to state of each added thing: nothing added behaves.
+- The generator frames re-yield one call.
+- `admin` names a layer that was built inline.
+- `Effect.provideService` provides the same logger without the no-op layer that it replaced.
+
+Visible check:
+- `make check` is green.
+- No case is renamed, because no test file is edited:
+  `git diff --name-only refactor/rules-alignment...HEAD -- '*.test.ts' '*.e2e.ts'` is empty.
+- The e2e that run the moved code: `packages/db/__e2e__/db.client.e2e.ts`, where statements are
+  logged at `Debug` and not at `Info` through `DbClient.create`, and every e2e over `PgClientTest`,
+  where `runAdmin` creates and drops each test's database.
+
+**Skipped** (4):
+
+- L7:
+  - `one-concept-one-form` at `packages/db/db-transaction.ts:4` (`Transaction` → `DbTransaction`)
+    and at `packages/schema/schema-row-codec.ts:89` (`RowCodec` → `SchemaRowCodec`), by Knowledge's
+    [D] "3. B".
+  - `static-calls-static-by-class-name` at `db-transaction.ts:28`, per [Q:ai] 3.
+- L8: `assertion-sees-what-it-claims` at `packages/db/__e2e__/db.client.e2e.ts:35`, a named log
+  line. L8's change of `recordLogs` (`:39` calls it) must make it at each caller to compile.
+- Biome-resting: none.
+
+**Assumed:**
+
+- open: [N:ai] Assumed: (a) `static-calls-static-by-class-name` at `db-transaction.ts:28` goes to
+  L7, beside its rename. The other option is L9. Units: `db-transaction.ts` alone. The pick
+  departs from no rule. It is folded into [Q:ai] 3.
+- open: [N:ai] Assumed: (e) the verb is `buildRenewedKeys`, as the list names it. The other option
+  is `collectRenewedKeys`, a plain verb for a technical step. Units: `schema-row-codec.ts:47,108`.
+  The pick departs from no rule.
+- decided: [N:ai] Assumed: (b) `DbClient.create` keeps a stated type, on the generator, with
+  `PgDrizzle.EffectLogger` among its requirements. Without it, its success widens to
+  `EffectPgDatabase<TRelations> & { $client: … }`, which is `PgDrizzle.make`'s own type
+  (`repos/drizzle/drizzle-orm/src/effect-postgres/driver.ts:56-80`). The pick departs from no rule.
+- decided: [N:ai] Assumed: (c), revised by the Rules pass: in both `makeRowWith` (`:53`) and
+  `RowCodec` (`:85`), the failure goes into the one sentence, as the Applicability's "when each
+  declared failure happens" asks (`comments.md:36-39`). Only `makeRowWith` keeps a why paragraph,
+  "so the defect's message is the issue's text". The pick departs from no rule.
+- decided: [N:ai] Assumed: (d) each test-support role is a word of `comment-says-why`'s list: a
+  fixture (`templateDatabase`), a test client (`PgClientTest`, a real `PgClient` standing in for
+  the process's own), a helper (`flipSqlError`).
+- new: [N:ai] Assumed: (f) the native `.filter(` at `schema-row-codec.ts:48` becomes
+  `pipe(…, Struct.keys, Arr.filter(…))`, not `Arr.filter(Struct.keys(…), …)`. The lint plugin
+  refuses the second: `biome check` of a scratch copy printed "a combinator's subject is never
+  another call … (flow-reads-in-run-order)". Its difference from that rule's Applicability is
+  already the lab's `Later` item `.misc/lint/biome-effect.grit:114-117`. The pipe is the form of
+  the neighbour at `:76-80`, so this is no Biome work. The pick departs from no rule.
+- new: [N:ai] Assumed: (g) `runAdmin` takes the statement alone, and `PgClientTest` provides one
+  admin layer value at both calls. Each `Effect.provide` still builds its own pool, scoped to that
+  call, as today. The reason: `provideLayer` builds the layer through a fork of the current memo
+  map (`repos/effect/packages/effect/src/internal/layer.ts:8-22`, `Layer.ts:621-628`). A fork keeps
+  its entries in its own map (`Layer.ts:418-444`, `:533-536`), and the parent never holds `admin`.
+  This is claimed: I read it and did not run it. The pick departs from no rule.
+
+**Commits:** one, `:recycle: refactor(rules-alignment): L9.1 Bring db and schema to the form
+rules`. It has 110 changed lines over five files: 64 added and 46 removed, by `git diff --no-index
+--numstat` of probe copies, with `db-transaction.ts` left to L7. It is green alone as far as the
+probes show (Not verified). It shares no file with L3, L5, L11 or L12, and shares
+`schema-row-codec.ts` with L7, found by text. Its body's reading order is
+`schema-row-codec.ts`, `db-filter.ts`, `db.client.ts`, then the two test-support files. Under
+[Q:ai] 1 A or [Q:ai] 2 A, the rule's new detail lands in the same commit, and the rows it covers
+drop out.
+
+**Later** (proposed): `effect-function-form` offers "a lambda over the one call it starts from".
+At Effect 4.2.1, `Effect.fnUntraced` refuses that form: `fn.Untraced` takes a generator alone
+(`Effect.ts:10247-10290`), and a probe got TS2769. The fix is a detail that the lambda body is
+`Effect.fn`'s alone, or no detail, since `tsc` refuses the form. `.claude/rules/effect/functions.md`
+— open.
+
+**Review findings decided:**
+
+- Rules, `schema-row-codec.ts:48` native `.filter(`: fixed, in the pipe form of Assumed (f). The
+  pass's own form fails the lint plugin (shown).
+- Rules, "is it needed at all" for five places: the four doc edits, with the two other role words
+  for consistency, are now [Q:ai] 2. The `static-calls` part is declined (below).
+- Rules, Assumed (c): fixed, as row 1 says.
+- Rules, the list's citation: fixed. `:648` does exist in the list at its full path,
+  `docs/tickets/2026-12-16-1949_rules-cleanup/research/final/alignment.md`, which the draft had
+  cut short, and the 16 rows are now cited there.
+- Rules, the verb `build`: Assumed (e), inside [Q:ai] 3.
+- Design, `runAdmin` not green: shown again (`biome lint` of the draft's form warned
+  `noUnusedFunctionParameters`), and put again under [Q:ai] 1 with its three options. The pick is
+  (b).
+- Design, the merge conflict and `lab.md:222-224`: [Q:ai] 3 names the line. It is Fit's sketch,
+  not Knowledge, and the Map's L7 count changes with it.
+- Design, Candidate 1 (`DefaultServices`): inside [Q:ai] 1 as B, with B' without it.
+  Candidate 3: B recommended.
+- Design, Assumed (a): its pick changed to L7, inside [Q:ai] 3.
+
+**Declined:**
+
+- Rules pass: "the Purpose of `static-calls-static-by-class-name` names a failure that cannot
+  happen in a static arrow" (offered as a reason to ask "is it needed at all" at
+  `db-transaction.ts:28`). The rule's own lines refute it. Its Purpose goes on: "Naming the class
+  works in every form, so neither the writer nor the reviewer has to know which form a static
+  has, and any static may be held as a value." Its Tier names this very case: "form: a static
+  arrow that names `this`, which keeps `this` bound to the class"
+  (`.claude/rules/typescript/typescript.md:56-62`). The end, by
+  `difference-ends-in-rule-or-code`, is a change of the code, because the Purpose is at stake. The
+  rule takes no detail, since its text reads one way. Which step makes the change is [Q:ai] 3.
+
+**Not verified:**
+
+- `make check` and `make test-e2e` were not run (the brief forbids them). Types were checked
+  only on copies of the five files in the scratchpad, against the tree's `packages/node_modules`
+  links. The checker was `effect-tsgo tsc` with the probe's own `noEmit` tsconfig: the base's
+  strictness and the Effect plugin, without the base's overrides. The only output was
+  `unstableApiUsage` warnings.
+- Biome ran only on scratch copies of `db.client.ts`, `schema-row-codec.ts` and
+  `postgres.test-layer.ts`, with the project's `biome.base.json` and grit plugins: the revised
+  forms were clean. It did not run on the whole tree.
+- Run-time behaviour was read, not run:
+  - each `runAdmin` call builds and closes its own pool (Assumed (g));
+  - `DbClient.create` logs as before without `DefaultServices`.
+  `db.client.e2e.ts` and the e2e over `PgClientTest` would show both.
+- L7's revised Shape was not read. The ownership in [Q:ai] 3 rests on `shapes/draft-L7.md`, the
+  Map and the brief. The clean merge of L7's `:89` with the doc edit at `:85-88` is the design
+  review's run on the draft's edit of the same lines. I did not run it again.
+- L8 has no branch, and L7, L11 and L12 have no commits (all at `34e5ef6bb0`). So the files being
+  disjoint from L9's is planned for them, not observed.
 
 ## Knowledge
 
