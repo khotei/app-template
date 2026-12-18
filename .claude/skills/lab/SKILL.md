@@ -177,16 +177,16 @@ says), `[N:ai]` (a note).
      as open, the entry's lines it relies on quoted and the entry linked at the commit read. An
      entry's fact a `researcher` finds false stands corrected in Context, and the entry's line is
      named to the owner.
-  2. **Architecture**, into Fit: two `shaper`s in parallel, given the owner's words, the entry and
-     Context, each drafting rows as Every move step 5 asks, their review and showing left to stage 3
-     and the end of `init`, one across the layers, `repos/`, AWS and the runtime, one through the
-     module the feature changes most, which you name. You merge their lines into Fit, `init`'s
-     sketch: a line per unit the feature adds or changes, with its neighbour; a unit the two draw
-     apart is an `Assumed:` line with both as its options. Past the owner's answer Fit is never
-     redrawn: a step's `shaper` is given the sketch lines of the units it draws, and its Shape is
-     their home from then.
+  2. **Architecture**, into Fit: one `shaper`, given the owner's words, the entry and Context,
+     drafting rows as Every move step 5 asks, their review and showing left to stage 3 and the
+     end of `init`, in two cuts: across the layers, `repos/`, AWS and the runtime, then through
+     the module the feature changes most, which you name. You write its lines into Fit, `init`'s
+     sketch: a line per unit the feature adds or changes, with its neighbour; a unit the two cuts
+     draw apart is an `Assumed:` line with both as its options. Past the owner's answer Fit is
+     never redrawn: a step's `shaper` is given the sketch lines of the units it draws, and its
+     Shape is their home from then.
   3. **The audit**: its review (**Review** › When it runs) on Context and Fit, each finding
-     decided as its step 4 says. The `shaper` across the layers, continued by `SendMessage`, then
+     decided as its step 4 says. The same `shaper`, continued by `SendMessage`, then
      revises Fit by the decided findings and drafts from the Design report Options: minimal,
      medium and full, each with its Map rows, trade-offs, risks and what it leaves to `Later`,
      from the entry's options where it holds some; and the Intent and its `No-gos:`, the owner's
