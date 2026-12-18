@@ -385,7 +385,8 @@ A form step's places are counted from the list by its paths and drawn at its Sha
   - `llm_usages.user_id` has no action (`llm-usage.table.ts:39-41`);
   - the two cascades of `runs` (`run.table.ts:55,80`).
 - The checks `chats_title_check`, `runs_failure_check` and `runs_usage_check` exist
-  (`chat.table.ts:34-37`, `run.table.ts:61,66`). This step extends them.
+  (`chat.table.ts:34-37`, `run.table.ts:61,66`). This step extends the first and renames the other
+  two by the columns they read.
 - A repository case already accepts a valid `context`
   (`application/core/chat/__e2e__/data/chat.repository.e2e.ts:278-297`).
 - How a refused write is asserted today, which every new refusal case copies:
@@ -402,48 +403,34 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 
 **Decisions:**
 
-1. **No rule departed from or changed.** Two questions follow, 2 and 3.
-2. [Q:ai] **Does the step also state the title's trim in `chats_title_check`?** The step rewrites
-   this check, and the same strict clause of `invariant-held-by-the-database` binds it: "a `check`
-   for each of them that SQL can state, which never refuses a value the code accepts". `ChatTitle`
-   checks `Schema.isTrimmed()` (`chat.model.ts:14`), which is `s.trim() === s` at the pin
-   (`repos/effect/packages/effect/src/Schema.ts:6912`), the same whitespace set as the message's.
-   Today the check is `title = btrim(title)`, which trims spaces only, so a script can store
-   `"Trip\t"`, which the model's decode refuses on each read of the user's chats.
-   - **Yes (recommended).** The set is declared once, as the body of a bracket expression, in
-     `chat.table.ts`: `export const whitespaceClass = String.raw` with the text `\t\n\v\f\r
-     \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff`, its doc naming ECMAScript's
-     WhiteSpace and LineTerminator. `message.table.ts` reads it, as it already imports
-     `chat.table.ts` for `chats`; `kernel/CLAUDE.md` lets a table import only tables, besides
-     packages. The title's check becomes `` sql`${table.title} !~
-     ${`^[${whitespaceClass}]|[${whitespaceClass}]$`} and ${table.title} <> '' and
-     char_length(${table.title}) <= 120` ``, and the message's `` sql`${table.text} ~
-     ${`[^${whitespaceClass}]`}` `` in place of Decision 4's RegExp. New `chat.entity.e2e.ts` rows:
-     refuse `'\u0009Trip'` and `'Trip\u00a0'`, accept `'Trip\u0085'`. `database.md:49-51` then says
-     the check states the brand's trim. About 25 more lines.
-   - **No.** The title's trim stays the `Later` line, as the list's row asks the length alone. The
-     message keeps Decision 4's RegExp.
-3. [Q:ai] **Does the owner lift rail 4 for this step?** Rail 4 (`.claude/skills/lab/SKILL.md:41-45`)
-   asks a skeleton round first, as `buildSafeIntegerPath` is a signature new to an existing file.
-   **Commits** below draws both ways.
-   - **Lift it (recommended).** One round, `L1.1`, the step whole. The cases are written first and
-     run red on the old schema, and the commit body quotes that run. Cost: the owner reads no form
-     apart before the bodies; the only new forms, `buildSafeIntegerPath` and `llmPriceModels`, are
-     drawn whole in this Shape. One review.
-   - **Keep it.** Two rounds, `L1.1` the skeleton and `L1.2` the bodies, two reviews. The skeleton
-     is barely workable, as **Commits** says: it holds two declarations nothing reads and one case
-     marked to fail.
-4. **Data model:**
-   - **`messages_text_check`, decided C** by `invariant-held-by-the-database`: `btrim` is not the
-     check SQL can state, and `[:space:]` refuses U+0085, which the code accepts. Its text: ``
-     sql`${table.text} ~ ${nonWhitespacePattern.source}` ``, with `const nonWhitespacePattern =
-     /[^\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]/` beside the
-     table, in the form of `secretHashPattern` (`user.table.ts:11,31`). The RegExp keeps its `\u`
-     escapes: literal characters in it made Bun refuse the file with a syntax error. The review's
-     run on Postgres 18.7, with these escapes and the range: refused U+2000, U+2005, U+200A, U+2028,
-     U+3000, U+FEFF, `\v`, `\f`, U+1680 and `''`; accepted U+0085, U+200B and `' a '`. Its cost:
-     ECMAScript's whitespace list kept in step by hand. Under Decision 2's yes, the shared class
-     replaces this RegExp.
+1. **No rule departed from or changed.**
+2. **The title's trim is stated in this step.** `chats_title_check` takes the same whitespace set as
+   the message's text: `ChatTitle` checks `Schema.isTrimmed()` (`chat.model.ts:14`), which is
+   `s.trim() === s` at the pin (`repos/effect/packages/effect/src/Schema.ts:6912`), and the strict
+   clause of `invariant-held-by-the-database` binds the check this step rewrites. The set is one
+   `whitespaceClass` in `chat.table.ts`, which both checks read. The owner: "YES".
+3. **Rail 4 is lifted for this step.** One build round, `L1.3`, the step whole: the cases first, run
+   red on the old schema, that run quoted in the commit body. The owner: "Do it in current."
+4. **The check names are separate, by the columns each reads** (`kernel/CLAUDE.md`'s
+   `<table>_<columns>_<kind>`: one column set, one name).
+   - The status relations become `runs_status_failure_check` and `runs_status_usage_check`.
+     `runs_failure_check` and `runs_usage_check` then hold the documents alone, so a refusal names
+     what failed.
+   - `chats_title_check` stays one check. Its three conditions, trimmed, non-empty and at most 120
+     characters, all read one column, and the name form has no slot for a second name over the same
+     column set.
+   - `runs_assistant_message_id_check` and `llm_usages_cost_estimated_check` read two columns under
+     one column's name too. Consistency asks to rename them, and this step does not touch them: that
+     is a `Later` line.
+   - The owner: "pick best even if need to change a lot".
+5. **Data model:**
+   - `messages_text_check`: `` sql`${table.text} ~ ${`[^${whitespaceClass}]`}` ``. This is option C,
+     decided by `invariant-held-by-the-database`: `btrim` is not the check SQL can state, and
+     `[:space:]` refuses U+0085, which the code accepts. The review's run on Postgres 18.7, with the
+     `\u` escapes and the range in the brackets: refused U+2000, U+2005, U+200A, U+2028, U+3000,
+     U+FEFF, `\v`, `\f`, U+1680 and `''`; accepted U+0085, U+200B and `' a '`. Its cost:
+     ECMAScript's whitespace list kept in step by hand, now in one place. It reads the shared class
+     by the owner's "YES" to Decision 2.
    - Each other constraint below, with its exact Drizzle text. `chats_user_id_users_id_fkey` takes
      `onDelete: 'cascade'`. `runs_assistant_message_id_messages_id_fkey` is replaced by
      `runs_assistant_message_id_chat_id_fk`.
@@ -460,9 +447,13 @@ A form step's places are counted from the list by its paths and drawn at its Sha
      (`repos/effect/packages/effect/src/schema/VariantSchema.ts:538-541`), so
      `Schema.decodeUnknownEffect(LlmUsage.fields.outcome)` at `user-llm-usage-meter.service.ts:45`
      still takes a schema. I read this; I did not compile it.
-5. **First of its kind:**
+   - No answer of the owner names these lines apart; they are settled by the rules and the runs
+     cited.
+6. **First of its kind** (no answer of the owner names these apart):
    - The JSON checks: a strict path tested with `@?`, passing on SQL `NULL`. Searched `git grep -n
      "jsonb_\|@?" -- kernel/data ':!kernel/data/migrations'`: none.
+   - `buildSafeIntegerPath`'s key, `ConditionalKeys<RunUsage, number>`. Searched `git grep -n
+     "ConditionalKeys" -- kernel`: none.
    - A JSON document written as SQL in an e2e case (`` sql`${document}::jsonb` `` for one column of
      `.values`, allowed by `repos/drizzle/drizzle-orm/src/pg-core/query-builders/insert.ts:48-53`).
      This writes a missing key without a cast. Searched ``git grep -n 'sql`' --
@@ -471,13 +462,12 @@ A form step's places are counted from the list by its paths and drawn at its Sha
      search found no e2e that deletes a parent.
    - The folder `kernel/data/__e2e__/user/`. Searched `git ls-files kernel/data/__e2e__`: only
      `chat`, `file` and `llm` exist.
-6. **Never deferred: losing stored data.** Regenerating `init` means one `make reset` per local
+7. **Never deferred: losing stored data.** Regenerating `init` means one `make reset` per local
    stage.
    - **This step runs no reset.** Its check, `make test-e2e`, migrates a fresh template from the
      folder on every run.
-   - The reset of this tree's stage comes after L1's last commit and before the next `make
-     app-start` here (L3's visible check). The main session runs it, on the owner's word ("You could
-     clean all in docker if you need"). It destroys the stage's app and e2e stacks
+   - The reset of this tree's stage comes after `L1.3` and before the next `make app-start` here
+     (L3's visible check). The main session runs it. It destroys the stage's app and e2e stacks
      (`Makefile:42-44`), so the local users, chats, messages, Runs, usages and prices are lost;
      `make llm-prices` restores the prices. The next `make test-e2e` redeploys the e2e stack.
    - Without the reset, a deploy refuses the changed `init` (`docs/knowledge/database.md:385-386`,
@@ -488,30 +478,37 @@ A form step's places are counted from the list by its paths and drawn at its Sha
    - The constraints become a contract only with the first deployed database. None exists
      (`roadmap.md:145`). From then on, each new model is a migration of the two `model` checks,
      which the rule asks for.
-7. **`Assumed:` lines open:** (L1-a), the check names; (L1-e), where the comment on a new model
-   goes.
-8. **Count decided:** 2, (L1-b) and (L1-d).
+   - The owner: "You could clean all in docker if you need."
+8. **`Assumed:` lines:** all four decided, below.
 
 **Rows:**
 
 - **`kernel/data/chat/chat.table.ts`.**
   - `userId` becomes `uuid().notNull().references(() => users.id, { onDelete: 'cascade' })`.
     Neighbour: `user.table.ts:27-29`. Drizzle's default name `chats_user_id_users_id_fkey` stays.
-  - `chats_title_check` becomes `` sql`${table.title} = btrim(${table.title}) and ${table.title} <>
-    '' and char_length(${table.title}) <= 120` ``, or Decision 2's text under its yes. Neighbour:
-    the inline `>= 0` limits at `llm-usage.table.ts:61`.
-  - Under Decision 2's yes, the exported `whitespaceClass`.
-  - A new `chatContextJsonPath`, declared before the table as `secretHashPattern` is
-    (`user.table.ts:11`). Its doc gives the why: `@?` over one strict path refuses a missing key, a
-    JSON `null` and an array, which `jsonb_typeof` and a lax path let through. Its value: `'strict $
-    ? (@.type() == "object" && @.compacted.type() == "string" && @.headMessageId like_regex
+  - A new `export const whitespaceClass = String.raw` with the text `\t\n\v\f\r
+    \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff`, declared before the table as
+    `secretHashPattern` is (`user.table.ts:7-11`). Its doc: "The characters JavaScript's `trim`
+    removes, its WhiteSpace and LineTerminator, as the body of a bracket expression in escapes
+    JavaScript and Postgres regular expressions read alike." `String.raw` keeps the escapes as text,
+    so the SQL holds the same `\u` escapes the review ran. Exported, as `message.table.ts` reads it.
+  - `chats_title_check` becomes `` sql`${table.title} !~
+    ${`^[${whitespaceClass}]|[${whitespaceClass}]$`} and ${table.title} <> '' and
+    char_length(${table.title}) <= 120` ``. Neighbours: `user.table.ts:31` (a pattern passed as a
+    value), the inline `>= 0` limits at `llm-usage.table.ts:61`.
+  - A new `chatContextJsonPath`, declared before the table. Its doc gives the why: `@?` over one
+    strict path refuses a missing key, a JSON `null` and an array, which `jsonb_typeof` and a lax
+    path let through. Its value: `'strict $ ? (@.type() == "object" && @.compacted.type() ==
+    "string" && @.headMessageId like_regex
     "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$")'`.
     The pattern is `Schema.isUUID`'s, at `repos/effect/packages/effect/src/Schema.ts:7020-7026`.
   - A new `check('chats_context_check', sql`${table.context} is null or ${table.context} @?
-    ${chatContextJsonPath}`)`. This is the first of its kind.
+    ${chatContextJsonPath}`)`. First of its kind.
 - **`kernel/data/chat/message.table.ts`.**
-  - `check('messages_text_check', …)` with Decision 4's text, or Decision 2's under its yes.
-    Neighbour: `user.table.ts:7-11,31`.
+  - It imports `whitespaceClass` beside `chats` from `#kernel/data/chat/chat.table` (already
+    imported at `:6`; `kernel/CLAUDE.md` lets a table import only tables, besides packages).
+  - A new `check('messages_text_check', sql`${table.text} ~ ${`[^${whitespaceClass}]`}`)`.
+    Neighbour: `user.table.ts:31`.
   - The comment at `:31` becomes "The target of `runs_user_message_id_chat_id_fk` and
     `runs_assistant_message_id_chat_id_fk`."
 - **`kernel/data/chat/run.table.ts`.** `RunUsage` here is the table's own schema (`:29-38`); the
@@ -528,8 +525,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
     ${Number.MIN_SAFE_INTEGER} && @.${key} <= ${Number.MAX_SAFE_INTEGER}` ``. Its doc reads "a count
     as `Schema.Int` reads it" (`Schema.ts:7995`). `ConditionalKeys` is type-fest 6.0.3's
     (`kernel/package.json:29`; exported at `kernel/node_modules/type-fest/index.d.ts:89`), so
-    `'model'` fails to compile. First of its kind, searched `git grep -n "ConditionalKeys" --
-    kernel`: none.
+    `'model'` fails to compile.
   - A new total table, by `variation-by-a-closed-key-is-a-total-table`: `const runUsageFieldPaths =
     { model: '@.model.type() == "string"', promptTokens: buildSafeIntegerPath('promptTokens'),
     outputTokens: …, cacheReadTokens: …, cacheWriteTokens: … } as const satisfies Record<keyof
@@ -538,9 +534,14 @@ A form step's places are counted from the list by its paths and drawn at its Sha
   - A new `runUsageJsonPath = `` `strict $ ? (@.type() == "object" &&
     ${Arr.join(Record.values(runUsageFieldPaths), ' && ')})` ``, by `Record.values`
     (`repos/effect/packages/effect/src/Record.ts:1038`) and `Arr.join` (`Array.ts:4791`).
-  - `runs_failure_check` becomes `` sql`(${table.status} = 'failed') = (${table.failure} is not
-    null) and (${table.failure} is null or ${table.failure} @? ${runFailureJsonPath})` ``.
-  - `runs_usage_check` gets the same form over `usage` and `runUsageJsonPath`.
+  - `:61` becomes `check('runs_status_failure_check', sql`(${table.status} = 'failed') =
+    (${table.failure} is not null)`)`, its text unchanged.
+  - A new `check('runs_failure_check', sql`${table.failure} is null or ${table.failure} @?
+    ${runFailureJsonPath}`)`. Neighbour: `chats_context_check` above.
+  - `:66` becomes `check('runs_status_usage_check', sql`(${table.status} = 'done') = (${table.usage}
+    is not null)`)`, its text unchanged.
+  - A new `check('runs_usage_check', sql`${table.usage} is null or ${table.usage} @?
+    ${runUsageJsonPath}`)`.
 - **`kernel/data/llm/llm-price.table.ts`.**
   - A new `export const llmPriceModels = ['claude-sonnet-5-5', 'claude-haiku-5-5'] as const`, with
     the doc "The models a price or a usage may name: each one the app has called, kept after the app
@@ -573,9 +574,9 @@ A form step's places are counted from the list by its paths and drawn at its Sha
   - Nothing names the folder (`git grep -n 20261216142514 -- ':!repos' ':!docs/tickets'`: none), and
     `migrationsFolder` reads the parent folder (`kernel/data/data-migrations.ts:4`).
 - **`kernel/data/__e2e__/chat/chat.entity.e2e.ts`** (neighbours `:32-45`, `:47-56`):
-  - the accept case becomes rows: `Trip`, and `'a'.repeat(120)`;
-  - a refuse row: `'a'.repeat(121)` through `chats_title_check`;
-  - under Decision 2's yes, its three rows;
+  - the accept case becomes rows: `Trip`, `'a'.repeat(120)`, and `'Trip\u0085'`, which JavaScript's
+    trim keeps;
+  - refuse rows through `chats_title_check`: `'a'.repeat(121)`, `'\tTrip'`, `'Trip\u00a0'`;
   - `it.effect.each` refusing a context through `chats_context_check`: `{"compacted":"s"}` (the
     missing key), and a head of `"m1"`;
   - "a user's delete drops their chats": delete `users` by id, then
@@ -585,6 +586,9 @@ A form step's places are counted from the list by its paths and drawn at its Sha
   - refuse rows through `messages_text_check`: `'  '`, `'\t\n'`, `'\u00a0'`;
   - "accepts a text of U+0085, which JavaScript's trim keeps": the edge of the set.
 - **`kernel/data/__e2e__/chat/run.entity.e2e.ts`** (neighbours `:119-153`, `:169-179`):
+  - the rows at `:133` and `:138` assert `runs_status_usage_check`, the row at `:143`
+    `runs_status_failure_check`; `git grep -n "runs_failure_check\|runs_usage_check" -- ':!repos'
+    ':!docs/tickets' ':!kernel/data/migrations'` finds no other reader, docs included;
   - a failed Run with failure `{}` through `runs_failure_check`;
   - `it.effect.each` through `runs_usage_check`: usage without `outputTokens`; usage with
     `promptTokens` 1.5; `promptTokens` 9007199254740992; `promptTokens` -9007199254740992;
@@ -606,10 +610,9 @@ A form step's places are counted from the list by its paths and drawn at its Sha
   - `describe('credentials')`;
   - "a user's delete drops their credentials", with a hash of 64 lower-case hex characters.
 - **`docs/knowledge/database.md`**, the lines this change makes false:
-  - `:41`: the title is "of at most 120 characters";
-  - `:49-51`: `chats_title_check` "trims spaces only and counts code points, where `ChatTitle` trims
-    every whitespace and counts UTF-16 units" (under Decision 2's yes, "counts code points, where
-    `ChatTitle` counts UTF-16 units");
+  - `:41`: the title is "trimmed, non-empty, of at most 120 characters";
+  - `:49-51`: `chats_title_check` "counts code points, where `ChatTitle` counts UTF-16 units", its
+    trim now the brand's;
   - `:60-65`: `chats` joins the cascades, and the reply's pair key
     `runs_assistant_message_id_chat_id_fk` joins the user message's;
   - `:419-421`: "Each guard the database adds, each constraint and each delete action of its foreign
@@ -623,78 +626,55 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 - The cascade on `chats`: without it, a user's delete is refused. The rule asks for the action
   whether or not a delete exists.
 - The pair key: without it, a Run can name another chat's message as its reply.
+- The renamed status checks: without them, a refusal of `runs_failure_check` or `runs_usage_check`
+  would not say whether the status or the document failed.
 - `FieldExcept`: as in its row.
 - Each case: without it, a constraint can be dropped unseen.
 
 **Commits:**
 
-- **With rail 4 lifted (Decision 3, recommended):** one round, `L1.1`, the step whole.
-  1. Write every case and the renamed assertion.
-  2. Run `make test-e2e` on the old schema. Expected red, 16: the 121-character title, the two
-     contexts, the chats cascade, the three blank texts, the failure, the four usages (missing key,
-     1.5, the two counts past the limit), the other chat's reply, the renamed name, the two models.
-     Expected green, 8: the 120-character title, U+0085, the two counts at the limit, the four
-     parent deletes the schema already holds. 24 in all; under Decision 2's yes, 18 red and 9 green,
-     27.
+- One round, `L1.3`, the step whole (rail 4 lifted by Decision 3; `L1.1` was the Shape, `L1.2` the
+  owner's answers).
+  1. Write every case, the renamed assertions included.
+  2. Run `make test-e2e` on the old schema. Expected red, 21: in `chat.entity.e2e.ts` the
+     121-character title, `'\tTrip'`, `'Trip\u00a0'`, the two contexts and the chats cascade (6);
+     the three blank texts (3); in `run.entity.e2e.ts` the three renamed status rows, the failure,
+     the four usages (missing key, 1.5, the two counts past the limit), the other chat's reply and
+     the renamed pair-key name (10); the two models (2). Expected green, 9: the 120-character title,
+     `'Trip\u0085'`, the message's U+0085, the two counts at the limit, and the four parent deletes
+     the schema already holds. 30 in all.
   3. Change the tables, the models and the docs.
   4. Regenerate `init`.
   5. Run `make check`, green.
-- **With rail 4 kept:** two rounds.
-  - `L1.1`, the skeleton: `buildSafeIntegerPath` with a placeholder body and nothing calling it, as
-    `runUsageFieldPaths` calls it at import, so a body that dies would break every import of
-    `run.table.ts`; `llmPriceModels`, read by no check yet; `user.table.e2e.ts`; each Example's case
-    as `it.effect.fails` (`repos/effect/packages/vitest/src/index.ts:92`, vitest's `it.fails` at
-    `internal/internal.ts:299`, as `.claude/agents/implementer.md:44` asks). Green under `make
-    check`, if Biome accepts the two unread declarations.
-  - `L1.2`, the bodies: the constraints, `init` regenerated, the marks removed.
-  - **Not workable as the rail means it.** The constraints themselves turn the cases red to green,
-    and no placeholder can stand for a constraint. `it.effect.each` has no `fails`
-    (`index.ts:85-92`), so the Examples that are rows (the blank text, the usage without
-    `outputTokens`) cannot be marked. The two Examples on delete actions the schema already holds
-    pass from the start, so a `fails` mark would turn them red. One Example, the chats cascade, can
-    be marked. So `L1.2` holds nearly the whole step.
 - The commit body quotes both runs. It gives the reading order: the five tables, `migration.sql`,
   the two models, the six e2e files, `database.md`.
-- Proposed subject: `:bug: fix(rules-alignment): L1.1 Hold the schema's rules in Postgres`.
-- Estimate, generated migration and snapshot apart: about 90 lines of code, 270 of tests and 15 of
-  docs, about 375 in all; with Decision 2's yes about 400. No split is proposed. If the round passes
-  ~400, the split is `FieldExcept` and the two comments as a step of their own (about 25 lines). I
-  counted this from the rows; nothing measured it.
+- Subject: `:bug: fix(rules-alignment): L1.3 Hold the schema's rules in Postgres`.
+- Estimate, generated migration and snapshot apart: about 100 lines of code and 285 of tests, 385 of
+  code and tests, and 15 of docs. That is under rail 5's ~400, so no split. If the round measures
+  past 400, rail 5 ("a step past ~400 changed lines of code and tests splits into steps") asks a
+  step of its own, not a second round: `FieldExcept` and the two comments, about 25 lines, as a new
+  Map row after L1. I counted this from the rows; nothing measured it.
 
 **Assumed:**
 
-- open: [N:ai] Assumed: (L1-a) Where the new conditions on a column with a check already go. The two
-  review passes disagree.
-  - **Joined (recommended):** the length into `chats_title_check`, the JSON paths into
-    `runs_failure_check` and `runs_usage_check`. `kernel/CLAUDE.md`'s `<table>_<columns>_<kind>`
-    gives one name per column set, and three existing relation checks carry their non-status
-    column's name: `runs_failure_check`, `runs_assistant_message_id_check` (`run.table.ts:61-65`)
-    and `llm_usages_cost_estimated_check` (`llm-usage.table.ts:66-69`). Cost: a refusal's name does
-    not say which condition refused; each case refuses one condition alone. Touches `chat.table.ts`
-    and `run.table.ts`.
-  - **Separate:** the status relations span two columns, so they become `runs_status_failure_check`
-    and `runs_status_usage_check`, leaving `runs_failure_check` and `runs_usage_check` to the
-    documents. A refusal then says which failed. Cost: two existing checks renamed, and the rows
-    that assert them (`run.entity.e2e.ts:123-143`). Touches `run.table.ts` and `run.entity.e2e.ts`.
+- decided: [N:ai] Assumed: (L1-a) The check names are separate, by the columns each reads, as
+  Decision 4 draws. The owner: "pick best even if need to change a lot".
 - decided: [N:ai] Assumed: (L1-b) How the JSON checks are written: a path constant beside its table,
   passed as a value (neighbour `user.table.ts:11,31`), the four count clauses built by
-  `buildSafeIntegerPath`, by `minimal-inside-each-unit` (copies that differ only in a value merge).
-  The other option was the literal SQL, four clauses copied.
+  `buildSafeIntegerPath` over a total table, by `minimal-inside-each-unit` (copies that differ only
+  in a value merge). The other option was the literal SQL, four clauses copied.
 - decided: [N:ai] Assumed: (L1-d) A malformed document is written in e2e as ``
   sql`${document}::jsonb` `` from each row's JSON text, by `absence-spelled-by-its-kind`: a cast to
   the column's type would make a missing key look present. Touches `chat.entity.e2e.ts` and
   `run.entity.e2e.ts`.
-- open: [N:ai] Assumed: (L1-e) Where the comment that a new model is a migration goes.
-  - **Picked:** `llm-price.model.ts:20-23`, as the list says, plus one clause on `llmModels`
-    (`llm-usage.util.ts:8`), where a model is added. Assumed (d) decided against a comparing test,
-    so this comment is the only warning there.
-  - **Other option:** the list's place alone.
-  - Departs from no rule. It is a comment.
+- decided: [N:ai] Assumed: (L1-e) The comment that a new model is a migration goes at
+  `llm-price.model.ts:20-23`, as the list says, plus one clause on `llmModels`
+  (`llm-usage.util.ts:8`), where a model is added; Assumed (d) decided against a comparing test, so
+  this comment is the only warning there. The owner: "OK".
 
 ### Notes
 
-[N:ai] Reviewed by Rules and Design, their findings fixed in the draft; not yet settled by the
-owner. Not verified:
+[N:ai] Settled by the owner on 2026-12-18, each answer quoted in Decisions. Not verified:
 
 - That `make migration NAME=init` writes these checks and `make migration-check` then passes. The
   review ran the dialect's inlining; nobody ran drizzle-kit.
@@ -707,10 +687,8 @@ owner. Not verified:
 - That a deploy refuses a changed applied `init` without a reset (`database.md:385-386`, read).
 - A `` sql`${text}::jsonb` `` value inside an insert's `.values` on the Effect driver. I read the
   type; I did not run it.
-- Under Decision 2's yes: the `String.raw` class and the title's `!~` pattern, neither run in Bun
-  nor in Postgres.
-- Under rail 4 kept: whether Biome's recommended preset refuses the skeleton's two unread
-  declarations.
+- `whitespaceClass` as a `String.raw` in Bun, and the title's `!~ '^[…]|[…]$'` in Postgres: neither
+  run. The message's pattern equals the one the review ran.
 
 ## Knowledge
 
@@ -731,8 +709,14 @@ owner. Not verified:
 - [D] 2026-12-18, Assumed (e) and (f) stand: `recordLogs`' line `{ level, message, annotations,
   error? }`, and the where of a list of keys a type local to `llm-price.entity.ts`. The owner:
   "8. ok".
-- Open: Fit's Decision 4 (`one-source-per-fact` against a name checked by `satisfies`); the
-  owner: "wait what", so it is put again.
+- [D] 2026-12-18, Fit's Decision 4 (`one-source-per-fact` against a name checked by
+  `satisfies`) ends as a step of this lab: settings declared once, reading and writing both
+  derived from the declaration, the writing behind a service whose layer says where it goes. The
+  owner: "Do all in current as single step. […] Plan how we could do in a way how effect config
+  abstract getting envs, we should do same for writing." This lifts the entry's "new behaviour"
+  no-go for that step alone.
+- [D] 2026-12-18, the session may reset this tree's stage and clean Docker. The owner: "I up
+  docker. You could clean all in docker if you need."
 
 ## Later
 
@@ -743,12 +727,16 @@ owner. Not verified:
   kept at the caller (speculative) — `packages/aws/queue/queues.ts:253` — open
 - `one-source-per-fact` against a key's name checked by `satisfies` against a union, Decision 4:
   the unions become values, or the rule takes a detail —
-  `kernel/config/config-stage.ts:28` and 12 more places — open
+  `kernel/config/config-stage.ts:28` and 12 more places — the settings step, by the owner's [D]
 - Whether floci always returns `VisibilityTimeout`, by a run —
   `packages/aws/queue/queue-poll.ts:111` — open
-- `chats_title_check` checks the trim with `btrim`, which removes spaces only, while `ChatTitle`'s
-  `isTrimmed` removes every whitespace character JavaScript knows (`Schema.ts:6912`). Gone if
-  Decision 2 is yes. — `kernel/data/chat/chat.table.ts:36` — open
+- Two more checks read two columns under one column's name, which the separate names of Decision 4
+  make inconsistent: `runs_assistant_message_id_check` (status and reply) as
+  `runs_status_assistant_message_id_check`, and `llm_usages_cost_estimated_check` (outcome and
+  estimate) as `llm_usages_outcome_cost_estimated_check`, with their readers —
+  `kernel/data/chat/run.table.ts:62-65`, `kernel/data/llm/llm-usage.table.ts:66-69`,
+  `kernel/data/__e2e__/chat/run.entity.e2e.ts:123,128`,
+  `kernel/data/__e2e__/llm/llm-usage.table.e2e.ts:55-59`, `docs/knowledge/database.md:263` — open
 - One builder over the three documents' field paths (`buildDocumentPath({ cause: … } satisfies
   Record<keyof RunFailure, string>)`), so `compacted`, `headMessageId` and `cause` are typed keys
   too — `kernel/data/chat/chat.table.ts`, `kernel/data/chat/run.table.ts` — Worth exploring
