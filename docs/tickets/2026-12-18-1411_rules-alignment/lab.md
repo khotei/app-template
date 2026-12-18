@@ -337,8 +337,8 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 |---|---|---|---|---|
 | L1 | The schema (15 places): the constraints of `invariant-held-by-the-database`, `LlmUsage`'s `FieldExcept` fields, the parent-delete cases, `init` regenerated · visible: `make test-e2e`, each new case red before | minimal | build | in progress |
 | L2 | The catalogue's where (6) · visible: `llm-price.repository.e2e.ts` reads by a list and leaves out a stored model not in it | minimal | build | todo |
-| L3 | `one-source-per-fact` 4, `setting-read-by-who-knows-it` 1 with its layer's name, the total tables 3 · visible: the comparing tests, `make check`, `make app-start MODE=local` | minimal | build | todo |
-| L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6 · visible: a git output of one line refused, red before | minimal | build | todo |
+| L3 | Settings declared once (the owner's [D]): `one-source-per-fact` at `vite.config.ts:28,45`, `worktree-setup.ts:6` and the 13 `satisfies` places, `setting-read-by-who-knows-it` at `message-queue.ts:97`; reading and writing from one declaration · visible: `make check`, `make worktree NAME=x` writes the tree's `.env` at 0600, `make app-start MODE=local` | minimal | build | in progress |
+| L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6, and the old L3's rest: `worktree-setup.ts:11` against `Makefile:20`, `worktree.model.ts:5`, the three total tables · visible: a git output of one line refused, red before | minimal | build | todo |
 | L5 | The strict test rows: `test-checks-a-requirement` 3, `assertion-sees-what-it-claims` 12 · visible: the cases | minimal | build | todo |
 | L6 | The two lint scripts (2) and the anchored `paths:` of two rule files · visible: a probe, an anchored filter matches the root's file and not a nested one | minimal | build | todo |
 | L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (13), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | todo |
@@ -714,6 +714,455 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 - Still not verified: that a deploy refuses a changed applied `init` without a reset. This tree's
   stage holds an older `init` and takes one `make reset` before its next `make app-start`.
 
+## L3 — Settings declared once: read and written from the declaration
+
+### Shape
+
+**Examples:**
+
+- `one-source-per-fact`
+  - Given `AlchemyStage.schema` declares `APP_MODE`. When a writer encodes `{ APP_MOD: 'local' }`,
+    or a reader takes `AlchemyStage.config.PORT_BAS`. Then tsc refuses it (TS2561, TS2551). Seam:
+    `make typecheck`.
+  - Given `AppEnv.schema`. When the stack's value leaves out keys, or a tree's `.env` value adds
+    `DOMAIN`. Then tsc refuses it (TS2740, TS2353). Seam: `make typecheck`.
+  - Given a main tree whose `.env` holds `ANTHROPIC_API_KEY="sk-test"`. When
+    `make worktree NAME=x` runs. Then the tree's `.env` reads
+    `ANTHROPIC_API_KEY=sk-test\nPORT_BASE=3010\nSTAGE=app_x\n`, at mode 0600. Seam:
+    `scripts/__tests__/worktree/create-worktree.command.test.ts`.
+- `setting-read-by-who-knows-it`
+  - Given a `Config` of the client's settings that fails. When
+    `MessageQueue.layerClientFromConfig` builds. Then the layer fails with that `ConfigError`.
+    Seam: `packages/aws/queue/__tests__/message-queue.test.ts`.
+- `behaviour-only-as-asked` (the visible change)
+  - Given the path `/t/a b/app.env` and the port 3010. When `ConfigWriter.layer` writes them.
+    Then the lines are `APP_ENV_FILE="/t/a b/app.env"` and `PORT=3010`, and Bun and Effect read
+    both back unchanged. Given `a$b`. Then the write dies naming the key alone and writes no
+    file. Seam: `packages/config/__tests__/writer/config-writer.test.ts`.
+
+**Already there:**
+
+- The read side for a `.env` text: `ConfigProvider.fromDotEnvContents`
+  (`scripts/worktree/worktree.service.ts:51`, `scripts/stage/stage.service.ts:65`) and
+  `ConfigProvider.fromDotEnv` (`scripts/llm-price/refresh-llm-price.command.ts:24`, which reads
+  `DATABASE_URL` of `.alchemy/app.env`).
+- The client-from-config form: `LlmClient.layerClientFromConfig` (`kernel/llm/llm.client.ts:50-55`).
+- Several Outputs mapped into one value: `runtime/templates/aurora-database.template.ts:134-149`.
+- A fact placed below the web: `packages/ui/ui-api-route.ts:10`.
+- The atomic 0600 write of `app.env`: `runtime/common/app-env.ts:59-76`, over Alchemy's
+  `writeFileAtomic` (`repos/alchemy/packages/alchemy/src/Util/AtomicFile.ts`).
+- A Bun read-back case: `runtime/__tests__/common/app-env.test.ts:10-47`.
+- A writer: none. Searched `git grep -nE "toDotEnv|ConfigWriter|writeEnv|ConfigFields" -- ':!repos'
+  ':!docs'`: empty (the first draft's search). Effect 4.2.1 has a reader alone
+  (`ConfigProvider.fromDotEnv`).
+
+**Decisions:**
+
+1. **No rule departed from or changed.** `ConfigWriter` is a service by
+   `service-only-for-what-the-context-gives`'s own text, "a unit that reads other services when it
+   is built": its `layer` yields `FileSystem.FileSystem`. It is the owner's "the writing behind a
+   service whose layer says where it goes" (Knowledge, 2026-12-18, the settings step): "Plan how
+   we could do in a way how effect config abstract getting envs, we should do same for writing."
+2. **Lines of the project's instructions, and of docs, this step makes false**, each with its new
+   text (read at the lines cited):
+   - `.claude/CLAUDE.md:14-15`: "… and its `/domain`, `/queues`, `/writer`, `/testing`,
+     `/testing/e2e` entries".
+   - `scripts/CLAUDE.md:10-11`: "… every effect (Alchemy, git, docker, make, the files) behind a
+     service whose layer `main.ts` provides, but the writer of a file of settings, whose layer the
+     service that computes the file's path provides".
+   - `scripts/CLAUDE.md:12`: "`scripts` imports `@app-template/kernel/config`,
+     `@app-template/packages/config` and its `/writer`, and, for types, a module's model entry."
+   - `scripts/CLAUDE.md:17-18`: "Its manifest and TS2307 refuse a workspace other than
+     `application`, `kernel` and `packages`; review alone holds the rest, …".
+   - `kernel/CLAUDE.md:15-17`: "… a value the stack hands a process is a field of
+     `AppEnv.schema`, read from `.alchemy/app.env`; one the stack and the scripts read of `.env` a
+     field of `AlchemyStage.schema`; each read by the declaration's `config`."
+   - `packages/CLAUDE.md:3-5` (Fit's Decision 6, already decided).
+   - `packages/CLAUDE.md:7`: "`schema` lowest, then `config`, then `db`, `aws`, `ui`".
+   - `apps/CLAUDE.md:45-46`: "Its Vite reads `API_PROXY_URL` and `WEB_PORT` by `WebEnv.config` of
+     `@app-template/packages/ui`, as the web declares no kernel."
+   - `runtime/CLAUDE.md:10-13`: the static graph adds `packages/config`.
+   - `docs/knowledge/tooling.md:395-401`, `docs/knowledge/architecture.md:335`,
+     `docs/knowledge/aws.md:131`: `MessageQueue.layerClient` becomes
+     `layerClientFromConfig(AppEnv.awsClient)`; "`satisfies AppEnvKey`" becomes the declaration.
+3. **First of its kind:**
+   - The part `packages/config`, two entries. Searched `packages/package.json` `exports`.
+   - `ConfigFields`. Searched `git grep -n "Config.schema("`: 4 single reads, no declaration that
+     yields per-field reads.
+   - `ConfigWriter`. Searched `git grep -nE "class \w*Writer\b"`: none.
+   - One `Output` that holds a whole env record, by `Output.mapEffect`. Its neighbour
+     `aurora-database.template.ts:134` maps a tuple by `Output.map`. Searched `git grep -n
+     "Output.mapEffect" -- runtime`: none.
+   - No data-model row.
+4. **Never deferred: none found.** No secret reaches a place it did not reach before:
+   - `DATABASE_URL` stays the only `Redacted` value of the stack's record (shown below).
+   - A refused value's defect names its key, never its value (shown below).
+   - The tree's `.env`, which holds the key, tightens to 0600.
+   - No key name a deployed party reads changes.
+5. **Against intent: (S-d)**, below: a child's environment and the stack's Outputs are encoded,
+   not written through a writer's layer.
+6. **Open: `[Q:ai]` 1 and 2**, below.
+7. **The size.** About 46 files and 900 changed lines (counted from the rows, not measured), past
+   rail 5's ~400. The owner's "Do all in current as single step" lifts rail 5 for this step.
+   - **A (recommended): one step, three commits** (below). The read side and the write side are
+     already apart, each green, so each reads alone. Cost: one review over ~900 lines.
+   - **B: two steps, L3 the read side (~430 lines) and a new L4 the write side (~470), each
+     green.** The Design pass found this cut. Cost: a second Shape round and close; against the
+     owner's "single step".
+8. **Open: (S-e) and (S-f)**, below, written at the redraw and read by no review.
+9. **Decided:** 8 (below).
+
+**Precedent** (`new-abstraction-copies-its-precedent`): what `ConfigFields` and `ConfigWriter` copy
+from Effect's `Config.schema` and `ConfigProvider` (read in `repos/effect/packages/effect/src/`).
+
+| Mechanism | Effect, read side | Write side |
+|---|---|---|
+| Primitive | `ConfigProvider.load` (`ConfigProvider.ts:278`) | `ConfigWriter.write(entries)`: replaces the target whole, as no writer today merges |
+| Typed layer | `Config.schema` (`Config.ts:870`) | `ConfigFields.encode(schema)(value)`, the whole value of the declaration |
+| Refused at compile time | An opaque encoding, when the config is built (`Config.ts:836-840`) | A field whose encoded side is not one string, a secret or nothing (TS2345); a missing key (TS2740); a key the declaration lacks (TS2353, TS2561) (shown) |
+| A value its codec refuses | A `ConfigError` the reader settles | A defect: no caller settles it (`error-channel-holds-what-callers-settle`), and a value of the declaration's type the codec refuses is a bug (shown: port 65536 dies, never throws) |
+| Source error | `SourceError` (`:214`) | Departs: `PlatformError` as it is. No caller settles a failed write, and the rule forbids wrapping it |
+| Installed | A `Context.Reference` that defaults to `fromEnv` (`:351`) | Departs: a service with no default. No target is safe to write by default |
+| Combinators | `orElse`, `nested`, `constantCase` | Not built: no caller needs them |
+| What it captures | Configs built once per declaration | The same; the codec per declaration, each write per call |
+
+**Who reads what, and when it exists:**
+
+| Reader | Settings it reads | Where they come from, and by which reader |
+|---|---|---|
+| api, workers | `AppEnv`, workers also `OperatorEnv` | `Command.Dev`'s env, or `.alchemy/app.env` and `.env` by `bun --env-file` |
+| Vite | `WebEnv` | The same |
+| `make llm-prices` | `AppEnv.config.DATABASE_URL` | `.alchemy/app.env` by Effect's `fromDotEnv` |
+| `postgres-mcp.sh` | `DATABASE_URL` | `.alchemy/app.env` by `sed` (`:11`) |
+| Stack on a tree's stage | `PORT_BASE`, `APP_MODE` | `.env`, or the scripts' child env |
+| Stack on a deploy | `DOMAIN` | CI. There is no `STAGE` or `PORT_BASE` there |
+| Scripts, the e2e setup | `STAGE`, `PORT_BASE` | `.env` by Effect's `fromDotEnvContents`, or `make test-e2e`'s child env |
+| Makefile | `PORT_BASE`, `STAGE` | `.env` by `sed` and `grep` (`Makefile:36-40,116`) |
+
+Each field is its own `Config` at its own key, so a deploy never reads `PORT_BASE`. Shown: with
+`DOMAIN` alone set, `DOMAIN` reads `Success`, `STAGE` reads `None`, and only `PORT_BASE` fails.
+
+**Rows:**
+
+- **`packages/config/config-fields.ts`**, a group, entry `./config` (`packages/config/index.ts`).
+  Neighbour: `RowCodec` (`packages/schema/schema-row-codec.ts:89`).
+  - `ConfigFields.Port`: `String → Int` in 1..65535. It accepted and refused what `Config.Port`
+    does on `0`, `1`, `65535`, `65536`, `abc`, `3.5` (the first draft's run).
+  - `build(schema)`: one `Config` per field. `buildKeys(schema)`: each field's key, for a text
+    that names it.
+  - `encode(schema)(value)`: the entries a whole value writes, an `Effect` that dies on a value
+    its codecs refuse. It replaces the first draft's partial, throwing encode.
+  - Types `ConfigField`, `ConfigFieldsOf`, `ConfigEntries`, `ConfigEntriesOf<F>`.
+  ```ts
+  type ConfigField = Schema.Codec<any, string | Redacted.Redacted<string> | undefined>
+  static readonly encode = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) => {
+    const encodeValue = Schema.encodeEffect(schema)            // Schema.ts:1983
+    return (value: Schema.Struct<F>['Type']): Effect.Effect<ConfigEntriesOf<F>> =>
+      encodeValue(value).pipe(
+        Effect.orDie,
+        Effect.map((encoded) => Rec.filterMap(encoded as Readonly<Record<string, unknown>>,
+          (setting) => setting === undefined ? Result.failVoid : Result.succeed(setting))
+          as ConfigEntriesOf<F>))                               // restores the keys Rec widens
+  }
+  ```
+  A narrower write declares a narrower struct: `Schema.Struct.mapFields` (`Schema.ts:3546`) with
+  `Struct.pick` (`Struct.ts:226`).
+- **`packages/config/writer/config-writer.ts`**, `ConfigWriter`, entry `./config/writer`
+  (`packages/config/writer/index.ts`). Key `@app-template/packages/config/writer/ConfigWriter`.
+  Neighbour: `Transaction` (`packages/db/db-transaction.ts:4`).
+  - `write(entries: ConfigEntries): Effect<void, PlatformError>`.
+  - `layer({ path, header? }): Layer<ConfigWriter, never, FileSystem>`, by
+    `layers-are-statics-of-their-service` (one construction, its options a function's argument).
+    A second target (an env record, another format) would bring back named variants,
+    `layer<Target>`.
+  - Above it, unexported, `toDotEnvLine`, a plain function (it only builds its answer):
+    - a value of `/^[A-Za-z0-9_.:/@%?=&,+-]+$/` is written bare (`PORT=3010`), as the Makefile's
+      `sed` reads `PORT_BASE` bare (`Makefile:116`);
+    - an empty value, or one holding `$`, `"` or `\`, dies: `Effect.die('<KEY>: a value that is
+      empty or holds $, " or \\ reads back changed')`, naming the key alone, as the value may be a
+      secret; neighbour of the string form `Effect.die('…')`:
+      `application/core/chat/__tests__/services/chat/chat-aggregator.service.test.ts:185`;
+    - any other is written in double quotes, unescaped: a space, `#`, `'`, a backtick, a leading
+      or trailing space and a newline all read back unchanged (shown).
+    - Assumed (S-e) says why this is the least.
+  - The write goes through a temporary file `<path>.<Random.nextInt in base 36>.tmp` beside the
+    target, `chmod 0600`, then a rename; the temporary file is removed on failure. This copies
+    `writeFileAtomic` without `process.pid`, a Node global `packages/CLAUDE.md:9-10` keeps out of a
+    package the web imports. It stays hand-written: the root `CLAUDE.md` admits Alchemy in
+    `packages/` only by a subpath inside a static of a client's or a queue list's class, and this
+    is neither.
+  - It holds no Bun API, `Bun.env` or Node built-in: it imports `effect` alone, `FileSystem` its
+    service (shown: no `Bun.`, `node:` or `process.` in the sketch's writer).
+  - Its `WORKAROUND(no issue)` note replaces `runtime/common/app-env.ts:52-57`: no writer of the
+    project's libraries writes a value both readers read back; Bun expands `$` even in single
+    quotes and turns `\$` into `$`, which Effect's reader keeps, and both keep `\"` and `\\`; it
+    goes when Bun and Effect read one escape alike.
+- **`packages/package.json`:** `exports` `./config` and `./config/writer`, `imports` `#config/*`.
+- **`packages/ui/ui-web-env.ts`**, `WebEnv` `{ schema, config }`: `API_PROXY_URL`, and `WEB_PORT`
+  as `OptionFromUndefinedOr(Port)`. It imports `@app-template/packages/config` only, never
+  `/writer`. Neighbour: `ui-api-route.ts:10`. It replaces Fit's `webEnvKey`.
+- **`kernel/config/config-stage.ts`**, `AlchemyStage`: `schema` (`STAGE` and `DOMAIN` as
+  `OptionFromUndefinedOr(String)`, `PORT_BASE` as `Port`, `APP_MODE` as
+  `AppMode.pipe(withDecodingDefault('dev'))`), `config`, `key`. `buildKind` and `buildHostName`
+  stay.
+- **`kernel/config/app-env.ts`**, `AppEnv`: `schema` (`APP_ENV_FILE` optional, four `AWS_*` as
+  `String`, `DATABASE_URL` as `Schema.Redacted(String)`, the codec of `Config.Redacted`,
+  `Config.ts:1506`; `QUEUE_URLS` by `splitKeyValue`; `PORT`; `...WebEnv.schema.fields`), `config`,
+  `key`, and `awsClient = Config.all({ endpoint, region, credentials })`. The comment at `:35`
+  becomes: not JSON, as the writer refuses a `"`. `fileName` and `logSource` stay.
+- **`kernel/config/config.ts`**, `OperatorEnv`: `{ ANTHROPIC_API_KEY: Schema.Redacted(String) }` and
+  `config`. It replaces `anthropicApiKey` and Fit's `anthropicApiKeyName`. `logLevel` stays.
+- **`packages/aws/queue/message-queue.ts:97`:**
+  `layerClientFromConfig(config: Config.Config<Pick<SQSService.Config, 'endpoint' | 'region' |
+  'credentials'>>): Layer<SQSService, ConfigError>`, a `Layer.unwrap` as at `llm.client.ts:50-55`.
+  Its callers become `apps/api/api.layer.ts:89` and `apps/workers/workers.main.ts:27`, given
+  `AppEnv.awsClient`; the comment at `api.layer.ts:73-74` goes with the environment read.
+- **Readers**, each `X.config.KEY`: `api.layer.ts:86`, `api.main.ts:18`, `workers.layer.ts:53`,
+  `queues.ts:52`, `refresh-llm-price.command.ts:23`, `llm.client.ts:54`, `app.stack.ts:32`,
+  `web.app.ts:51,93`, `app-env.ts:103`, `e2e.test-setup.ts:71`, `stage.service.ts:66`,
+  `worktree.service.ts:50`; `vite.config.ts:28,45` (the `Config.orElse` hint stays;
+  `vite.config.test.ts:65-86` stays green). User messages read `AlchemyStage.key`:
+  `stage.model.ts:8`, `worktree.model.ts:27`, `stage.ts:6`, `start-app.command.ts:11`,
+  `deploy-app.command.ts:10`. `stage.model.ts:15` names Make's variable and stays.
+- **Writers to a file**, each `(yield* ConfigWriter).write(yield* ConfigFields.encode(Decl)(value))`
+  under `ConfigWriter.layer`:
+  - **`AppEnvResource.provider`:** writes `news.env` under `ConfigWriter.layer({ path: news.path,
+    header: news.header })`, `FileSystem` given by `Effect.provideService` from the provider's.
+    `systemdEnvFile` and `writeFileAtomic` go, and with them the two Alchemy imports of
+    `runtime/common/app-env.ts:9-10`.
+  - **`WorktreeService.create`:** reads `Config.option(OperatorEnv.config.ANTHROPIC_API_KEY)`
+    over the main tree's `.env` (`orDie`), then writes `TreeDotEnv` of
+    `WorktreeSetup.buildDotEnv({ stage, portBase, key })` under `ConfigWriter.layer({ path:
+    path.join(tree, '.env') })` (`:167-170`), `FileSystem` given from the service's own. `isSecret`
+    goes.
+  - **`scripts/worktree/worktree.model.ts`:** `TreeDotEnv = Schema.Struct({
+    ...Struct.pick(AlchemyStage.schema.fields, ['STAGE', 'PORT_BASE']), ANTHROPIC_API_KEY:
+    Schema.OptionFromUndefinedOr(OperatorEnv.schema.fields.ANTHROPIC_API_KEY) })`. Neighbour
+    `StageName` (`:5`). `buildDotEnv` stays, returning `typeof TreeDotEnv.Type`.
+- **Encodes that are no write** ((S-d), against intent):
+  - **`AppEnvResource.write`:** `env = Output.all(url, Output.all(...queueUrls)).pipe(
+    Output.mapEffect(([DATABASE_URL, urls]) => ConfigFields.encode(AppEnv.schema)({ … })))`,
+    every key given (`Output.mapEffect` takes `Effect<B, never>`,
+    `repos/alchemy/packages/alchemy/src/Output.ts:272`). The hand-joined `QUEUE_URLS` goes.
+  - **`WebDev`:** `env: Output.asOutput(apiUrl).pipe(Output.mapEffect((API_PROXY_URL) =>
+    ConfigFields.encode(WebDevEnv)({ API_PROXY_URL })))`, `WebDevEnv =
+    WebEnv.schema.mapFields(Struct.pick(['API_PROXY_URL']))` beside it in `web.app.ts`.
+  - **Child envs:** `StageCommand.buildStart(stage, mode)` becomes a plain function returning
+    `Effect.map(ConfigFields.encode(StageStartEnv)({ APP_MODE: mode }), (env) => [...])`;
+    `stage.service.ts:111` yields `ConfigFields.encode(StageE2eEnv)({ STAGE: Option.some(stage) })`.
+    Both declarations sit in `scripts/stage/stage.model.ts`, by `mapFields(Struct.pick([...]))`.
+    Shown: the result is assignable to `Readonly<Record<string, string>>`.
+- **Goes:** `AppEnvKey`, `AlchemyStageKey`, the 13 `satisfies`, the statics
+  `AppEnv.DATABASE_URL|QUEUE_URLS|PORT` and `AlchemyStage.STAGE|PORT_BASE|APP_MODE|DOMAIN`, and
+  `MessageQueue.layerClient`.
+- **`runtime/apps/web.app.ts:25`:** the memo adds `packages/config/**`. `packages/ui` now imports
+  it, and without it a deploy keeps the old web (`apps/CLAUDE.md:39-42`).
+- **`.misc/claude/postgres-mcp.sh:9`:** "The value is quoted in the file" becomes "The value may
+  be quoted in the file"; its `sed` at `:11` takes both forms (shown on the written file).
+- **`scripts/package.json` and `scripts/tsconfig.json`:** add `@app-template/packages` and its
+  reference.
+
+**Tests** (✗ means red before its commit):
+
+- `packages/config/__tests__/config-fields.test.ts`:
+  - ✗ reads `PORT` from an env holding nothing else; ✗ the deploy-only reads above;
+  - ✗ the `Port` table against `Config.Port`;
+  - ✗ `encode` keeps a `Redacted` field `Redacted` and writes `None` as no key;
+  - ✗ `encode` at the port's edges: 1 and 65535 encode, 0 and 65536 die (shown);
+  - ✗ `buildKeys`.
+- `packages/config/__tests__/writer/config-writer.test.ts`:
+  - ✗ lines bare and quoted, sorted, after the header, read back unchanged by `bun --env-file`
+    (neighbour `runtime/__tests__/common/app-env.test.ts:10-15`) and by `fromDotEnvContents`:
+    rows `3010`, a path with a space, `a #b`, ` a`, a newline, a backtick, `'`;
+  - ✗ `it.effect.each` dies naming the key alone and leaves no file: `a$b`, `a"b`, `a\b`, `''`;
+  - ✗ mode 0600; ✗ replaces the file whole.
+- `packages/aws/queue/__tests__/message-queue.test.ts`: ✗ `layerClientFromConfig` fails as its
+  config fails.
+- `scripts/__tests__/worktree/create-worktree.command.test.ts`:
+  - the expected texts at `:69`, `:87` (`ANTHROPIC_API_KEY=sk-test\nPORT_BASE=3010\nSTAGE=app_x\n`),
+    `:146` (`STAGE=app_agent-1`) and `:226` (`STAGE=app_x`) change;
+  - ✗ mode 0600;
+  - ✗ an empty main key writes no line;
+  - ✗ "copies the key of an `export ANTHROPIC_API_KEY=` line": red before, as `isSecret` keeps
+    only lines that start `ANTHROPIC_API_KEY=` (`worktree-setup.ts:6,36`, read); green after,
+    as Effect's reader takes `export` (shown `Some`).
+- `scripts/__tests__/stage/stage-command.test.ts:12`: `buildStart` is run as an effect.
+- `scripts/__tests__/worktree/worktree-setup.test.ts`: `buildDotEnv`'s rows become typed; a new
+  case: the `Makefile` writes and reads `^${AlchemyStage.key.STAGE}=` and
+  `^${AlchemyStage.key.PORT_BASE}=`, the comparison `one-source-per-fact` asks of a copy in
+  another language.
+- `runtime/__tests__/common/app-env.test.ts`:
+  - its case at `:18` loses the `$` of `PASSWORD` (`p$a#ss` → `p#a ss`), now refused by the
+    writer's own case, and its title says "# and a space";
+  - a new comparing case beside it: `.misc/claude/postgres-mcp.sh` reads
+    `s/^${AppEnv.key.DATABASE_URL}=`, the Makefile case's form for the other copy in another
+    language. It sits here, not in `worktree-setup.test.ts`, as the file it reads is the one this
+    resource writes.
+- `kernel/config/__tests__/app-env.test.ts`: no case for `awsClient` (it would restate a wiring);
+  `vite.config.test.ts` stays green unchanged.
+
+**What a run shows differently, and what each addition saves** (`behaviour-only-as-asked`):
+
+- **`.alchemy/app.env`.** A safe value is written bare (`PORT=3010`, where it was `"3010"`); keys
+  stay sorted, the header and 0600 stay. Bun and Effect read every written value back unchanged
+  (shown), where today `make llm-prices` would read a `$` as `\$`.
+- **The refusal** of an empty value, `$`, `"` or `\`: without it, a reader gets another value than
+  the stack wrote, unseen. Today's values hold none: the password is hex
+  (`repos/alchemy/packages/alchemy/src/Random.ts:53`), the others are ports, paths and URLs.
+- **The tree's `.env`.** Sorted, `STAGE` bare, the key re-encoded rather than its line copied.
+  - It is 0600 and atomic (Q3, decided): without it, the copy of the key is readable by others.
+  - An empty main key writes no line; it already read as missing (shown `None`).
+  - An `export ANTHROPIC_API_KEY=` line is now copied (shown `Some`): without it, such a tree
+    starts with no key and its replies fail.
+  - Bare-when-safe keeps `Makefile:116` working: its `sed` read `3010` from the written file
+    (shown).
+- **The stack's encode** dies on a port outside 1..65535 at apply, where the process failed later
+  at its start. It comes with writing by the declaration's codecs, which the owner asked for.
+- **The SQS client** fails at start without `AWS_REGION` or `AWS_ENDPOINT_URL`, where the SDK's
+  default chain filled them in. This is Assumed (g), already decided.
+
+**Commits** (each green under `make check`), after `L3.1` (this Shape) and `L3.2` (the owner's
+answers), as L1's rounds ran; the main session renumbers if the rounds before differ:
+
+| Round | What it holds | Lines (estimate) |
+|---|---|---|
+| L3.3 | Skeleton: `packages/config` and its two entries, `WebEnv`, `layerClientFromConfig`, each body dying, the ✗ cases `it.fails` | ~180 |
+| L3.4 | The read side: `ConfigFields` bodies, the declarations, every reader, SQS, the messages, the memo, the `CLAUDE.md` lines of the read. The key types survive as `keyof typeof X.schema.fields` | ~380 |
+| L3.5 | The write side: `ConfigWriter` bodies, the provider, the stack's record, `WebDev`, the child envs, the worktree, the key types gone, the two comparing cases, the docs | ~360 |
+
+**How this changes other steps:**
+
+- The Map row L3 becomes this step: it takes from the old L3 `vite.config.ts:28,45`,
+  `worktree-setup.ts:6`, `message-queue.ts:97` and Fit's Decision 4's 13 places.
+- The old L3's rest joins L4: `worktree-setup.ts:11` against `Makefile:20`, `worktree.model.ts:5`
+  and the three total tables.
+- Fit's `webEnvKey`, `anthropicApiKeyName` and the four `AppEnv` keys become `WebEnv`,
+  `OperatorEnv` and `AppEnv.awsClient`.
+- L4 edits `worktree.service.ts` and `worktree-setup.ts` after this step, so it finds its rows by
+  their text.
+
+**Assumed:**
+
+- against intent: [N:ai] Assumed: (S-d) A child's environment and the stack's Outputs go through
+  `ConfigFields.encode` alone, not through a writer's layer, against "the writing behind a service
+  whose layer says where it goes".
+  - **A (picked, recommended): state them as encodes that are not writes.** A spawn takes its env
+    as an argument, and an Output resolves inside Alchemy at apply; neither has a target to write.
+    Touches `stage-command.ts`, `stage.service.ts`, `runtime/common/app-env.ts`, `web.app.ts`.
+    Cost: the writer's layer says where a file goes, not where a child's env goes.
+  - **B: route them through a writer's layer**, `ConfigWriter.layerRecord(ref)`, which writes into
+    a `Ref` each site reads back and hands on. Touches the same four sites, plus a second
+    variant (`layer` becomes `layerDotEnvFile`), a `Ref`, a provide and a read per site, the
+    Outputs' inside `Output.mapEffect`; about +40 lines. Cost: a write and a read for one argument.
+- decided: [N:ai] Assumed: (S-b) Absence is declared in the codec (`OptionFromUndefinedOr`,
+  `withDecodingDefault`), `WEB_PORT` included, so readers write no `Config.option`. Other option:
+  required fields, with `Config.option` at each reader. Touches the three declarations and five
+  readers.
+- decided: [N:ai] Assumed: (S-c) `create` provides the writer at `path.join(tree, '.env')`, the
+  path its own argument computes. Other option: provide it once in `scripts/main.ts`; the Rules
+  pass found it would write the main tree's `.env` (its claim, not run here). Touches
+  `worktree.service.ts`.
+- decided: [N:ai] Assumed: Q3 The tree's `.env` is written at 0600, atomically, like `app.env`:
+  it holds the key, and one write path serves both files.
+- decided: `PlatformError` is the write's error, unwrapped; `LOG_LEVEL` stays where it is; the user
+  messages read `AlchemyStage.key`; the `AWS_*` keys keep the SDK's names; the step lands as the
+  three commits above.
+- open: [N:ai] Assumed: (S-e) What the writer does with each kind of value, the
+  least that never writes a value a reader reads back differently (both readers run on every
+  value, `dotenv-probe.ts`):
+  - bare for the safe set; double quotes, unescaped, for anything else; a defect for an empty
+    value (Effect reads `KEY=` and `KEY=""` as missing, Bun as `""`), `$` (Bun expands it in any
+    quotes and turns `\$` into `$`, Effect keeps `\$`), `"` and `\` (both readers keep `\"` and
+    `\\`; unescaped, `"` ends the value and `\n` becomes a newline);
+  - other option: single quotes for a value with `"` or `\`, which both readers read back; one
+    more branch, for values no setting holds today;
+  - other option: refuse everything outside the safe set; one branch fewer, but a tree under a
+    folder with a space could no longer write `APP_ENV_FILE`, which today it can.
+  - Touches `config-writer.ts`, `runtime/__tests__/common/app-env.test.ts`. Departs from no rule.
+- open: [N:ai] Assumed: (S-f) A narrower write declares its own struct beside its
+  writer's model: `StageStartEnv` and `StageE2eEnv` in `stage.model.ts`, `TreeDotEnv` in
+  `worktree.model.ts`, `WebDevEnv` in `web.app.ts`; `buildStart` returns an `Effect`, as the
+  encode may die. Other option: the service encodes and hands `buildStart` the env; `buildStart`
+  then no longer says which mode its commands plan. Touches `stage-command.ts`,
+  `stage-command.test.ts`.
+
+**[Q:ai]:**
+
+1. Where do `ConfigFields` and `ConfigWriter` sit?
+   - **A (recommended): a new part `packages/config`, entries `./config` and `./config/writer`**,
+     its name Effect's `Config`. Cost: two `exports` entries, one `imports` alias, one line of the
+     order, the root line's `/writer`.
+   - **B: `packages/schema`** (`./schema` and `./schema/writer`). It already holds codec groups,
+     but a file-writing service would sit in it, and `schema` is the lowest part.
+2. Is a key the field's name in CONSTANT_CASE?
+   - **A (recommended): yes.** `git grep PORT_BASE` still finds the key in TypeScript.
+   - **B: camelCase fields with `Str.configCase`.** No TypeScript line would hold the key, and a
+     renamed field would silently rename a key CI and the Makefile read.
+
+**Sketch** (type-checked and run). Files in
+`/private/tmp/claude-501/s/430711386101/scratchpad/settings-revise/`: `sketch.ts`, `stack.ts`,
+`run.ts`, `edge.ts`, `dotenv-probe.ts`, `multiline-probe.ts`.
+
+- `/Users/v/lab/app-template/node_modules/.bin/tsc -p tsconfig.json` from that folder
+  (`7.0.2+effect-tsgo.0.77.1`, effect 4.2.1, alchemy 2.0.0-beta.88, `strict`,
+  `exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`): exit 0, its six `@ts-expect-error`
+  lines used. With them removed: TS2740 (a record with one key), TS2353 (`DOMAIN` on a tree's
+  `.env`), TS2561 (`APP_MOD`), TS2551 (`PORT_BAS`), TS2322 (`'prod'`), TS2345 (a field
+  `Schema.Int`). `stack.ts` type-checks `Output.mapEffect` over the encode against
+  `Input<DevProps['env']>` and the file's env.
+- `bun run run.ts` from that folder (Bun 1.4.5):
+  - encode keys: 9, `WEB_PORT` `None` written as no key; Redacted keys `[DATABASE_URL]`;
+  - `PORT` 70000: `threw false`, `exit Failure die=true fail=false`; `edge.ts`: 1 and 65535
+    encode, 0, 65536 and 3.5 die;
+  - `buildStart` env `{"APP_MODE":"local"}`, the e2e env `{"STAGE":"app_x"}`;
+  - main key: `export` line `Some`, `""` `None`, missing `None`;
+  - the written `app.env`: `APP_ENV_FILE="/t/a b/.alchemy/app.env"`, `DATABASE_URL=postgresql://…`
+    bare, `PORT=3010`, the five quoted rows; Bun and Effect both read every value back unchanged;
+    mode `600`; no `.tmp` left;
+  - `a$b`, `a"b`, `a\b`, `''`, and a `Redacted` `sk-$`: each died, its message
+    `K: a value that is empty or holds $, " or \ reads back changed`, naming no value, and no
+    file written;
+  - the tree's `.env`: `ANTHROPIC_API_KEY=sk-test\nPORT_BASE=3010\nSTAGE=app_x\n`, mode `600`;
+    without a key, `PORT_BASE=3010\nSTAGE=app_x\n`;
+  - `sed -n 's/^PORT_BASE=//p'` on it: `3010`; `postgres-mcp.sh:11`'s `sed` on the `app.env`:
+    the URL.
+- `bun run dotenv-probe.ts`: 20 values × 4 forms (bare, double-quoted escaped, double-quoted raw,
+  single-quoted), each read by `bun --env-file` and `fromDotEnvContents`. No form reads back `$`,
+  or an empty value, alike in both. Escaped `\$`: Bun `a$b`, Effect `a\$b`. Escaped `\"` and
+  `\\`: both keep the backslash. Raw double quotes: alike for a space, `#`, `'`, a backtick, a
+  newline, a leading and a trailing space; `"` ends the value, `\n` becomes a newline.
+  `multiline-probe.ts`: a quoted newline followed by more keys reads alike in both.
+
+**Left out of the losing designs:**
+
+- Mirror: every value `Redacted` (Alchemy's `Command.Dev` masks the ports and the region in the
+  log, `Dev.ts:193,218`); every value quoted (`Makefile:116`); `Schema.Port`, which accepts 0;
+  `ConfigWriterError`, a wrap no caller settles; `LOG_LEVEL` moved, which nobody asked for.
+- Consumers: keys derived by `configCase`, which `git grep` cannot find; a partial record.
+- Minimal: `app.env` left on `systemdEnvFile`, so two `.env` formatters would coexist; the writer
+  in `kernel`; the path relative to the working folder.
+- This revision: `writeWith`, as every caller is `write(encode(Decl)(value))`; `layerDotEnvFile`,
+  one construction; the partial `encode` with its `satisfies` at the stack (the first draft's
+  (S-a)); a throwing `encode`; the `awsClient` case.
+
+### Notes
+
+[N:ai] Revised after the Design and Rules passes: Decisions 1, 2, 7, the two entries, a total
+`encode` that dies, `writeWith` gone, `layer(options)`, (S-e) and (S-f) new, three cases added and
+one dropped, the dotenv rows. Not verified:
+
+- That Alchemy resolves a whole-record `Output.mapEffect` for the `env` of `Command.Dev`,
+  `AppEnvResource.File` and the `EffectUI` `Server` at apply, and that its defect fails the apply
+  with the key's message. Only the types were checked, and `Output.ts:272-360` was read.
+- That the browser bundle holds nothing of `./config/writer`: no web file imports it, by the rows;
+  nothing was built.
+- That a `Redacted` value inside one record `Output` keeps Alchemy's masking and state encryption
+  as per-key Inputs do today. Not run.
+- That providing the writer at the scripts' root would write the main tree's `.env` ((S-c)): the
+  Rules pass's claim.
+- The line counts and the red or green of each case, which come from reading; `make check` was
+  not run.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
@@ -753,7 +1202,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
   kept at the caller (speculative) — `packages/aws/queue/queues.ts:253` — open
 - `one-source-per-fact` against a key's name checked by `satisfies` against a union, Decision 4:
   the unions become values, or the rule takes a detail —
-  `kernel/config/config-stage.ts:28` and 12 more places — the settings step, by the owner's [D]
+  `kernel/config/config-stage.ts:28` and 12 more places — L3, by the owner's [D]
 - Whether floci always returns `VisibilityTimeout`, by a run —
   `packages/aws/queue/queue-poll.ts:111` — open
 - Two more checks read two columns under one column's name, which the separate names of Decision 4
@@ -777,3 +1226,13 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 - The lint plugin refuses any call as a combinator's subject, where `flow-reads-in-run-order`'s
   Applicability admits a pure function's value there: the rule's text or the plugin changes
   (`difference-ends-in-rule-or-code`) — `.misc/lint/biome-effect.grit:114-117` — open
+- The writer provided once at the scripts' root, so a test stands in a recording writer
+  (`layerTest`) where the cases now read a temporary folder; the Rules pass objects that the root
+  provide writes the main tree's `.env` ((S-c)) —
+  `scripts/worktree/worktree.service.ts:167`, `scripts/main.ts` — Worth exploring
+- Whether the browser bundle drops `ConfigWriter`, and whether a record `Output` keeps a
+  `Redacted` value encrypted in state; both claimed, not run —
+  `packages/ui/ui-web-env.ts`, `runtime/common/app-env.ts` — open
+- `.env.example` copies key names in another language and no test compares them; it also lists
+  settings no declaration holds (`USER_SPEND_LIMIT_*`, `LOG_LEVEL`), so a comparison waits for
+  every setting to be declared — `.env.example` — open
