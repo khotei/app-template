@@ -993,6 +993,28 @@ L11b holds 3. A rule detail the owner takes lands before them (see Decisions' he
   `Effect.fnUntraced(function* <R>(…))` keep `R` in its result type, and `Num.min(3, 5)` type as
   `number`. No probe ran for this revision; its facts were read in the files cited.
 
+### Notes
+
+[N:ai] L11.2 (OWNER): the owner's "ok" of 2026-12-18 settled the Decisions: 1 A (the 13 docs
+stay), 2 A (no case is split), 3 A and 4 A (details of the rules, no code), 5 B
+(`insertUserMessage` inlined), 6 A (the two one-call helpers stay arrows), 7 B (three lambdas),
+9 (the role words), 10, 11 and 12 as recommended; 8 and 13 are L7's. Decision 14 is dropped: the
+answers took about 200 lines out of the Shape, so L11 stays one step of three commits, 465
+changed lines measured (`git diff --shortstat` of the three), past rail 5's ~400 by 65.
+
+[N:ai] The three commits L11.3–L11.5 were made by the build agent's first attempt, which
+stalled; its second attempt checked them against the Shape and re-ran `make check` at the head
+alone. That L11.3 and L11.4 are each green alone rests on their messages.
+
+[N:ai] Reviewed to L11.5: Intent, Hunt and two Rules groups. No bug: the swap of `assertEquals`
+for `assert.deepStrictEqual` gives the same answer on nine pairs of a probe, the inlined inserts
+write the helpers' rows, `Num.min` and `MessageText.isBlank` compute what they replace. One form
+finding fixed at L11.6: a blank line that split a case's act. Four facts of the messages (184
+cases, not 187; three cited lines) corrected in L11.6's body. `make check` at L11.7, the merge of
+L7: exit 0, 480 unit, 127 e2e. The reviews name as changed for the rule's letter alone, kept:
+`Num.min`, `MessageText.isBlank`, eleven `{ discard: true }`. Tagged open, a matter of taste:
+the kernel's `messages` table imported as `messageTable` in `run.repository.e2e.ts`.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
@@ -1110,3 +1132,6 @@ L11b holds 3. A rule detail the owner takes lands before them (see Decisions' he
 - L7: the roadmap's `Later` lines on `retryAfterOf`, `LlmUsageCost.estimate` and the `aggregate`
   verb name units this step renamed; they end at the lab's close —
   `docs/knowledge/roadmap.md:1051,1057,1114` — open
+- L11: `runMoves` could sit beside `recordRunWrites`, and a third near copy of it stands in a
+  test — `application/core/chat/__tests__/testing/chat-repository.test-fake.ts:60`,
+  `application/core/chat/__tests__/services/facade/chat-replier.service.test.ts:679` — open
