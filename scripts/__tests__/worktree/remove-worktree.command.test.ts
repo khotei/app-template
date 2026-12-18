@@ -189,13 +189,17 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
 
   it.effect('fails without --yes and without a terminal to ask, before its reset', () =>
     Effect.gen(function* () {
-      const { a, stdout } = yield* makeWorktrees
+      const { folder, a, stdout } = yield* makeWorktrees
       const spawner = yield* recordSpawner(0, stdout)
 
-      const failure = yield* runCli(['--dir', a]).pipe(Effect.provide(spawner.layer), Effect.flip)
+      const failure = yield* runCli(['--dir', `${folder}/a-name`]).pipe(
+        Effect.provide(spawner.layer),
+        Effect.flip,
+      )
 
       assert.instanceOf(failure, ConfirmationRequiredError)
-      assert.include(failure.question, a)
+      // `${a} `: the tree the symlink resolves to, not `${a}-name`, the path as typed
+      assert.include(failure.question, `${a} `)
       assert.deepStrictEqual(changes(yield* spawner.calls), [])
     }),
   )

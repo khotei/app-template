@@ -10,11 +10,11 @@ const keys = Arr.makeBy(1001, (index) => `k${index}`)
 
 const toObjects = (some: ReadonlyArray<string>) => Arr.map(some, (Key) => ({ Key }))
 
-/** A recorder standing in for S3Service: the `Delete` of each `DeleteObjects` asked, in `asked`. */
+/** A recorder standing in for S3Service: each `DeleteObjects` input asked, in `asked`. */
 const layerS3DeletesTest = (asked: Ref.Ref<ReadonlyArray<unknown>>) =>
   Layer.mock(S3Service, {
-    deleteObjects: ({ Delete }) =>
-      Ref.update(asked, (all) => Arr.append(all, Delete)).pipe(Effect.as({ $metadata: {} })),
+    deleteObjects: (input) =>
+      Ref.update(asked, (all) => Arr.append(all, input)).pipe(Effect.as({ $metadata: {} })),
   })
 
 const deleteMany = Effect.fnUntraced(function* (deleted: ReadonlyArray<string>) {
@@ -28,14 +28,16 @@ describe('S3Bucket', () => {
       {
         name: '1000 keys in one request',
         deleted: Arr.take(keys, 1000),
-        requests: [{ Objects: toObjects(Arr.take(keys, 1000)), Quiet: true }],
+        requests: [
+          { Bucket: bucket, Delete: { Objects: toObjects(Arr.take(keys, 1000)), Quiet: true } },
+        ],
       },
       {
         name: '1001 keys in two, the last alone',
         deleted: keys,
         requests: [
-          { Objects: toObjects(Arr.take(keys, 1000)), Quiet: true },
-          { Objects: [{ Key: 'k1000' }], Quiet: true },
+          { Bucket: bucket, Delete: { Objects: toObjects(Arr.take(keys, 1000)), Quiet: true } },
+          { Bucket: bucket, Delete: { Objects: [{ Key: 'k1000' }], Quiet: true } },
         ],
       },
     ])('asks to delete $name', ({ deleted, requests }) =>

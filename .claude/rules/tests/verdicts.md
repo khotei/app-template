@@ -70,9 +70,8 @@ paths:
     a defect's text naming what an operator needs): by its class, where it has one, and the words
     of that text the requirement names, the part the code itself writes (a partial text match); a
     case whose requirement is something else (where the work stops, what it leaves) compares the
-    same failure whole, a field of text the code writes around values it computes by those values
-    alone (`` `Cancel order ${id}?` `` by `id`), so a reworded text breaks no such case, and a
-    text that holds no computed value whole;
+    same failure whole, a field of text the code writes around values it places in it by those
+    values alone (`` `Cancel order ${id}?` `` by `id`), and a text that holds no such value whole;
   - a failure that holds what a library or a backend writes (a driver's refusal and its cause, the
     issues of a decode, a configuration error), which a test cannot build whole or would restate:
     by the library's own class or tag for that kind of failure and every part of it the code's own
@@ -87,8 +86,9 @@ paths:
   - a part the code leaves open (a generated id) enters the expected value from the actual one.
 
   Which comparator a library's values take is not covered here.
-- **Purpose:** a comparison that sees only part of a failure passes for any instance of its class;
-  a message logged at the wrong level reaches the wrong reader; and a bare tuple hides what each
+- **Purpose:** a comparison that sees only part of a failure passes for any instance of its class,
+  while a text compared by the values it holds survives a rewording of the words around them; a
+  message logged at the wrong level reaches the wrong reader; and a bare tuple hides what each
   value counts, so its failure says that a position differs, not which field.
 - **Tier:** strict: the comparator sees every field, a failure is compared whole (with the cases
   above), a log entry by its level with its message; form: how the expected value names its parts.
