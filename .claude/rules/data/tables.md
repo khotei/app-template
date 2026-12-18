@@ -20,9 +20,9 @@ paths:
     a sibling of the same parent): a foreign key over the pair (`(order_id, customer_id)` →
     `orders (id, customer_id)`);
   - a business rule over a value that the code checks before it stores it (a sign, a non-empty
-    text, a pattern of the project's own): a `check`, where SQL states it in one plain condition
-    with no copy of a library's or a language's definition and it changes only when the business
-    rule does; it never refuses a value the code accepts;
+    text, no space at either end, a pattern of the project's own): a `check`, where SQL states it
+    in one plain condition with no copy of a library's or a language's definition and it changes
+    only when the business rule does; it never refuses a value the code accepts;
   - a relation across the columns of one row that the code's business rules keep together, though
     the model checks no such relation (a failure stored exactly when the status is failed, a
     tracking number present exactly when the status is shipped): a `check` that states it;

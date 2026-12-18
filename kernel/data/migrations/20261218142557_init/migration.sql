@@ -20,7 +20,8 @@ CREATE TABLE "messages" (
 	"author" "message_author" NOT NULL,
 	"text" text NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
-	CONSTRAINT "messages_id_chat_id_unique" UNIQUE("id","chat_id")
+	CONSTRAINT "messages_id_chat_id_unique" UNIQUE("id","chat_id"),
+	CONSTRAINT "messages_text_check" CHECK (btrim("text") <> '')
 );
 --> statement-breakpoint
 CREATE TABLE "runs" (

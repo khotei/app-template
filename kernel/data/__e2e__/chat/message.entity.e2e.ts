@@ -27,6 +27,24 @@ const message = {
 } satisfies MessageColumns
 
 describe('messages', () => {
+  it.effect.each([
+    { name: 'empty', text: '' },
+    { name: 'of spaces alone', text: '  ' },
+  ])('refuses a text that is $name through its check', ({ text }) =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+      yield* db
+        .insert(chats)
+        .values({ id: chatId, userId, title: null, createdAt, updatedAt: createdAt })
+
+      const error = yield* flipSqlError(db.insert(messages).values({ ...message, text }))
+
+      assert.strictEqual(error.reason._tag, 'ConstraintError')
+      assert.include(String(error.reason.cause), 'messages_text_check')
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
   it.effect("drops a chat's messages with the chat", () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient

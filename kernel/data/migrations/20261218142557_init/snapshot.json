@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "010ed1ba-b40c-4bb2-8e3a-83789422aefb",
+  "id": "b6e7c52b-78e1-4aa0-b02b-fdf1fe82cf8b",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -1700,6 +1700,13 @@
       "table": "chats",
       "name": "chats_title_check",
       "value": "\"title\" = btrim(\"title\") and \"title\" <> ''",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "messages",
+      "name": "messages_text_check",
+      "value": "btrim(\"text\") <> ''",
       "entityType": "checks"
     },
     {
