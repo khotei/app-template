@@ -625,6 +625,11 @@ Under 1 A only:
 
 ### Notes
 
+[N:ai] L2.2 (OWNER): Decision 2 is B, so the rows and cases marked "Under 1 A" are not built and
+Decision 3 falls away. The build is the two rounds the Commits list gives under 1 B: `L2.3` the
+`selectOne` line and the removed type, `L2.4` the rule's detail. The decision of Knowledge to
+narrow `LlmUsageStore.create`'s `model` to `LlmModel` joins `L2.3`.
+
 [N:ai] Drafted on the checked-out branch `refactor/rules-alignment-L3`, which does not hold L1.6
 (`git merge-base --is-ancestor 94fcfedb85` → false). Both probes were checked by the repository's
 `node_modules/.bin/tsc`, against effect 4.2.1, drizzle-orm 1.0.0-rc.6 and type-fest 6.0.3.
@@ -712,6 +717,10 @@ Unverified:
   Stores' schemas take any string for `model`, and the set is checked above them. The owner: "ok".
 - [D] 2026-12-18, L3's skeleton takes `Required<Pick<SQSService.Config, …>>` on
   `layerClientFromConfig` and a static `make` on `ConfigWriter`. The owner: "OK".
+- [D] 2026-12-18, `repository-question-is-a-where` at the price catalogue's `selectMany` ends in
+  the rule: a catalogue's one reader that compares it whole against its source reads it with no
+  where (L2's Decision 2, B); `selectOne` takes `LlmPriceEntityWhere`. The owner, on "Делаю B
+  (строка в правило и однострочная правка типа `selectOne`)?": "2. L2: чтение каталога цен OK".
 
 ## Later
 
