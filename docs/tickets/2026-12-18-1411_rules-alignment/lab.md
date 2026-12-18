@@ -748,6 +748,10 @@ assertion catches one fault the old one missed:
 
 ### Notes
 
+[N:ai] L5.2 (OWNER): Decision 2 is B, Decision 3 is A and Q1 is C. The step adds two rule details
+on the owner's word, one in `assertion-sees-what-it-claims`, one in `effect-test-comparators`. It
+builds after step L3 lands, whose test files it edits: its branch then merges L3's.
+
 [N:ai] Drafted on the branch `refactor/rules-alignment-L3` at `6be09ffcb0`, and revised at
 `cbc5a164fa` (L3.4) after the Rules and Design passes.
 
@@ -837,6 +841,17 @@ Unverified: the green run of every row; the `credentials_pkey` text in the drive
   Stores' schemas take any string for `model`, and the set is checked above them. The owner: "ok".
 - [D] 2026-12-18, L3's skeleton takes `Required<Pick<SQSService.Config, …>>` on
   `layerClientFromConfig` and a static `make` on `ConfigWriter`. The owner: "OK".
+- [D] 2026-12-18, `assertion-sees-what-it-claims` takes a detail: in a case about where the work
+  stops, a field holding text the code writes is compared by the values the code computes into it
+  (L5's Decision 2, B). The owner: "Вопрос 1 (L5) … B."
+- [D] 2026-12-18, `effect-test-comparators` takes a detail: a body read off the wire is plain
+  data, its `_tag` included, so a handler's case compares it to a literal (L5's Decision 3, A).
+  The owner: "Вопрос 2 (L5) … A".
+- [D] 2026-12-18, the S3 limit is checked by a unit test over `Layer.mock(S3Service)` that sees
+  requests of 1000 keys and of 1 (L5's Q1, C). The owner: "3. L5: удаление из S3 пачками по 1000
+  OK".
+- [D] 2026-12-18, Biome leaves the project, so no step spends work on it: its filter, its config
+  and its plugins stay as they are. The owner: "forget about biome we will remove it."
 
 ## Later
 
