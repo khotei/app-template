@@ -343,7 +343,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L6 | The two lint scripts (2) and the anchored `paths:` of two rule files · visible: a probe, an anchored filter matches the root's file and not a nested one | minimal | build | done |
 | L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (12), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | done |
 | L8 | Form, `packages/testing` and `packages/aws` (about 76 places), `recordLogs`' named fields first · visible: `make check`, no case's name changed | right | build | todo |
-| L9 | Form, `packages/db` and `packages/schema` (about 16) · visible: as L8 | right | build | todo |
+| L9 | Form, `packages/db` and `packages/schema` (about 16) · visible: as L8 | right | build | done |
 | L10 | Form, `kernel` (about 45) · visible: as L8 | right | build | todo |
 | L11 | Form, `application/core` (about 108) · visible: as L8 | right | build | todo |
 | L12 | Form, `application/supporting` and `application/generic` (about 35) · visible: as L8 | right | build | done |
@@ -414,6 +414,17 @@ the two cases of `user.repository.e2e.ts` that read by two keys. No behaviour an
 title changed. Reviewed to L12.4 by Intent, Hunt and Rules: no bug, no rule broken in code;
 three wrong facts of the messages corrected in L12.6's. Visible: `make check` at L12.5, the
 merge of L7, exit 0, 480 unit and 127 e2e.
+## L9 — Form, packages/db and packages/schema
+
+**Output** (rounds L9.1–L9.8): of the list's 16 form places in the two folders, 5 end in code
+and one more off the list beside them: `buildRenewedKeys` named by its verb and written as
+`pipe(model.update.fields, Struct.keys, Arr.filter(…))` with `Rec.has` for the key test, and
+three test-support docs that open with their role. 7 stay as they were by the details the owner
+added to the rules: `DbClient.create` and `runAdmin` as plain functions, five docs whose second
+sentence gives a why or a limit. 3 ended in L7 (the renames of `db-transaction.ts`) and 1 is
+L8's (a named log line). No behaviour and no case's title changed. Reviewed to L9.3 by Intent
+with Hunt and by Rules: no bug, one form finding fixed at L9.4. Visible: `make check` at L9.7,
+the merge of L12 and L0.7, exit 0, 480 unit and 127 e2e.
 
 ## Knowledge
 
@@ -540,3 +551,5 @@ merge of L7, exit 0, 480 unit and 127 e2e.
   wraps each member — `application/supporting/usage/data/llm-usage.entity.ts:16` — open
 - L12: a case with no blank line before its act, not on the list —
   `application/generic/user/__e2e__/data/user.repository.e2e.ts:92-102` — open
+- L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer
+  beside it replacing it; the Shape's claim, not run — `packages/db/db.client.ts:14` — open

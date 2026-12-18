@@ -4,6 +4,7 @@ import {
   Effect,
   Predicate,
   pipe,
+  Record as Rec,
   Schema,
   Struct,
   type Types,
@@ -44,10 +45,14 @@ const isOverrideable = (field: Schema.Constraint | undefined) =>
   field.schema.to.identifier === 'Override'
 
 /** The same keys at run time, by the same rule: a select field the update variant overrides. */
-const renewedKeys = <M extends UpdatableModel>(model: M) =>
-  Object.keys(model.update.fields).filter(
-    (key): key is Extract<Renewed<M>, string> =>
-      Object.hasOwn(model.fields, key) && isOverrideable(model.update.fields[key]),
+const buildRenewedKeys = <M extends UpdatableModel>(model: M) =>
+  pipe(
+    model.update.fields,
+    Struct.keys,
+    Arr.filter(
+      (key): key is Extract<Renewed<M>, string> =>
+        Rec.has(model.fields, key) && isOverrideable(model.update.fields[key]),
+    ),
   )
 
 /**
@@ -105,7 +110,7 @@ export class SchemaRowCodec {
    */
   static readonly makeUpdate = <M extends UpdatableModel>(model: M) => {
     const make = makeRowWith<M['update']>(model.update)
-    const renewed = renewedKeys(model)
+    const renewed = buildRenewedKeys(model)
     return Effect.fnUntraced(function* (
       input: Omit<M['update']['~type.make.in'], Renewed<M>> & {
         readonly [K in Renewed<M>]?: unknown
