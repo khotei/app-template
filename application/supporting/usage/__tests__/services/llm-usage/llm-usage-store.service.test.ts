@@ -8,11 +8,7 @@ import { epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import type { LlmUsageEntitySelectWhere } from '#usage/data/llm-usage.entity'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
-import {
-  LlmUsage,
-  type LlmUsageCreate,
-  LlmUsagePurpose,
-} from '#usage/domain/llm-usage/llm-usage.model'
+import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
 import { LlmUsageId } from '#usage/domain/llm-usage/llm-usage.util'
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
@@ -28,7 +24,7 @@ const periodStartedAt = DateTime.makeUnsafe('2026-12-15T10:00:00.000Z')
 const periodEndsAt = DateTime.makeUnsafe('2026-12-16T10:00:00.000Z')
 
 /** An answered request's usage, as its meter priced it. */
-const usage: LlmUsageCreate = {
+const usage: typeof LlmUsage.jsonCreate.Type = {
   userId: user,
   purpose: LlmUsagePurpose.make('reply'),
   model: 'claude-sonnet-5-5',
