@@ -55,10 +55,10 @@ graph LR
 A chat's context is what its reply sends the language model, read by
 `ChatContextBuilder.getMessages`: the chat's messages from the start the chat stores
 (`messages.getMany` with `id: { from }`), opened by the latest summary of those before it, which
-`ChatContextTokenizer.withContext` puts first as a user message. The assistant takes that list ready
-and only encode it. The history, every message of the chat, stays in the database and in the chat's
-list. Inside each reply's Run, after the answer and before it is stored, the chat's replier asks
-`ChatContextPolicy.isOverLimit` whether the context is due a cut, by the answer's usage:
+`ChatContextTokenizer.buildWithContext` puts first as a user message. The assistant takes that
+list ready and only encode it. The history, every message of the chat, stays in the database and
+in the chat's list. Inside each reply's Run, after the answer and before it is stored, the chat's
+replier asks `ChatContextPolicy.isOverLimit` whether the context is due a cut, by the answer's usage:
 
 - while the prompt's tokens and the answer's fit 0.8 of `ChatContextTokensLimit` (a
   `Context.Reference`, 1 000 000 by default, which a test provides lower), the

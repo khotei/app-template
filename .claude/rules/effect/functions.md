@@ -30,7 +30,7 @@ paths:
   - Where its type is stated, it is `Effect.fn.Return<A, E, R>` on its generator, never on the
     variable that holds it.
   - Its body is a generator or, in `Effect.fn` alone, a lambda over the one call it starts from;
-    it never only wraps and returns `Effect.gen`.
+    it never only wraps and returns `Effect.gen`, outside the one-call item below.
   - What serves its whole result is passed as `Effect.fn`'s further arguments, never as `.pipe`
     on it or around its body; after such a lambda, so is each later step that takes only the
     result before it and the function's arguments (a decode, an absence turned into a not-found
@@ -40,9 +40,9 @@ paths:
     from its arguments (`Effect.succeed`, `Effect.fail`, `Effect.fromOption`, mapped as it needs)
     or a die for an operation it never serves, and runs nothing else (no read, no write, no call
     of a service, a reference or a client) is a plain function with no span.
-  - A helper or a construction whose body is one call, alone or piped through `Effect.provide`,
-    is a plain function that returns it, as `Effect.fnUntraced` takes only a generator:
-    `Effect.fnUntraced(function* (id) { return yield* find(id) })` → `(id) => find(id)`.
+  - A helper, a test's helper or a construction whose body is one call, alone or piped through
+    what it provides (an `Effect.gen` only so piped), is a plain function returning it, as
+    `Effect.fnUntraced` takes generators: `function* () { return yield* f() }` → `() => f()`.
   - A middleware's operation, which hands on the effect it wraps with a value provided, adds no
     span: the wrapped handler's span shows the call.
   - A combinator, a function whose subject is an effect and whose body pipes that effect through
@@ -54,7 +54,7 @@ paths:
     its service's shape from a construction, follows this rule as any service does.
   - A function that returns a function, a class, a `Layer` or a stream is outside this rule, even
     where what it returns runs as an effect once yielded. An arrow whose body is `Effect.gen` is
-    inside it.
+    inside it, a piped one as the one-call item above says.
 - **Purpose:** one form reads alike everywhere. A trace shows once each operation a caller
   invokes, each status move and each step a process or a deployment runs: a check's failure and a
   helper's work show on the span of the function that runs them, a wrap's own operation calls an

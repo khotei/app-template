@@ -60,7 +60,7 @@ export class FileRepository extends Context.Service<
     const bucket = yield* S3Bucket
 
     // Signing sends no request, so a missing file costs only its read.
-    const signUrl = (id: string) => bucket.url(FileObject.buildKey(id), urlLifetime)
+    const signUrl = (id: string) => bucket.signUrl(FileObject.buildKey(id), urlLifetime)
 
     const headFile = Effect.fnUntraced(function* (id: string) {
       const head = yield* bucket.head(FileObject.buildKey(id))

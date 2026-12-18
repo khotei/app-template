@@ -77,7 +77,7 @@ describe('LlmUsageStore', () => {
     })
   })
 
-  describe('aggregate', () => {
+  describe('sum', () => {
     it.effect("reads the totals of the where's rows, its times as dates", () => {
       const wheres: Array<LlmUsageEntitySelectWhere> = []
       const totals = {
@@ -91,12 +91,12 @@ describe('LlmUsageStore', () => {
       return Effect.gen(function* () {
         const service = yield* LlmUsageStore
 
-        const aggregated = yield* service.aggregate({
+        const summed = yield* service.sum({
           userId: user,
           createdAt: { from: periodStartedAt, to: periodEndsAt },
         })
 
-        assert.deepStrictEqual(aggregated, new LlmUsageTotals(totals))
+        assert.deepStrictEqual(summed, new LlmUsageTotals(totals))
         assert.deepStrictEqual(wheres, [
           {
             userId: user,
@@ -109,8 +109,7 @@ describe('LlmUsageStore', () => {
       }).pipe(
         Effect.provide(
           llmUsageServiceOver({
-            aggregate: (where) =>
-              Effect.sync(() => void wheres.push(where)).pipe(Effect.as(totals)),
+            sum: (where) => Effect.sync(() => void wheres.push(where)).pipe(Effect.as(totals)),
           }),
         ),
       )

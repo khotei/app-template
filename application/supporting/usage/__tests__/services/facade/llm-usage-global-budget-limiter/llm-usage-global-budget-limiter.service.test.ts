@@ -51,7 +51,7 @@ describe('LlmUsageGlobalBudgetLimiter', () => {
         Effect.provide(
           llmUsageGlobalBudgetLimiterOver(
             {
-              aggregate: (where) =>
+              sum: (where) =>
                 Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
                   Effect.as({
                     calls: 0,
