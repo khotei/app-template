@@ -330,6 +330,12 @@ fit, the lower one holds:
      range's files, `repos/effect` and `repos/alchemy` to search, and of `lab.md` the step's
      Shape, the next Map row and `Later`, a micro change's plan, or `init`'s Context and Fit,
      quoted; at `init`, it also returns the three sizes, minimal, medium and full.
+   - **Outside**, on a range that changes behaviour, but a skeleton: no `reviewer` but a
+     `general-purpose` agent, whose brief is only to invoke the `code-review` skill with
+     `<level> <base>`, the level its effort, `medium`, or `high` on a wide or subtle range, never
+     with `--comment` or `--fix`, and to return its findings as they came. It gets no Shape and
+     no decided findings, so its read is not anchored on yours; each finding is `claimed` until
+     you read the lines it cites, and one they refute is dropped with those lines quoted.
 4. **Decide** on each finding as its report states it. None is set aside: one you decline ends in
    this step as `difference-ends-in-rule-or-code` says, the edit of a rule put to the owner as a
    `[D:ai]`, and one a test refutes ends as that test, which lands with the fixes. The first
