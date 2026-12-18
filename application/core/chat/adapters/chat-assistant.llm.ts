@@ -1,15 +1,5 @@
 import { AnthropicLanguageModel } from '@effect/ai-anthropic'
-import {
-  Array as Arr,
-  Context,
-  Effect,
-  Layer,
-  Option,
-  pipe,
-  Schema,
-  SchemaTransformation,
-  String as Str,
-} from 'effect'
+import { Array as Arr, Context, Effect, Layer, Option, Schema, SchemaTransformation } from 'effect'
 import type { Prompt } from 'effect/ai'
 
 import type { LlmModel } from '@app-template/application/usage/domain'
@@ -19,6 +9,7 @@ import { LlmError } from '@app-template/kernel/llm/model'
 import { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
 import { ChatTitle, maxTitleLength } from '#chat/domain/chat/chat.model'
 import type { ContextMessage } from '#chat/domain/message/message.model'
+import { MessageText } from '#chat/domain/message/message.util'
 
 /** The output a chat's assistant is asked for: the purpose its usage is billed for. */
 export type ChatAssistantPurpose = 'reply' | 'summary' | 'title'
@@ -157,7 +148,7 @@ export class ChatAssistant extends Context.Service<
       LlmCall.ask,
       Effect.map(({ text }) => text),
       Effect.filterOrFail(
-        (summary) => pipe(summary, Str.trim, Str.isNonEmpty),
+        (summary) => !MessageText.isBlank(summary),
         () => new LlmError({ message: 'a blank summary' }),
       ),
     )

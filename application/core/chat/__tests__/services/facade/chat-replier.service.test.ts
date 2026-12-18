@@ -1,5 +1,4 @@
 import { assert, describe, it } from '@effect/vitest'
-import { assertEquals } from '@effect/vitest/utils'
 import {
   Array as Arr,
   DateTime,
@@ -47,7 +46,7 @@ import {
   DbTransaction,
   layerChatTest,
 } from '#testing/chat/chat.test-layer'
-import { holdCall, interruptWhileHeld } from '#testing/chat/chat.test-util'
+import { holdCall, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-util'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import {
   recordChatWrites,
@@ -123,19 +122,6 @@ function rivalWriter(runs: ReturnType<typeof recordRunWrites>) {
     },
   }
 }
-
-/** Each Run write of `updates` as the status its guard read, then the status it writes. */
-const runMoves = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['updates']>) =>
-  Arr.map(updates, ({ set, where }) => `${String(where.status)} → ${set.status}`)
-
-/** The last Run write of `updates`: its move, and its failure when it fails the Run. */
-const lastRunWrite = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['updates']>) =>
-  pipe(
-    Arr.zip(runMoves(updates), updates),
-    Arr.last,
-    Option.map(([move, { set }]) => ({ move, cause: set.failure?.cause })),
-    Option.getOrThrow,
-  )
 
 /** What the event of `run` names: its user message, chat and user. */
 const eventOf = (run: Run) => Struct.pick(run, ['userMessageId', 'chatId', 'userId'])
@@ -225,7 +211,10 @@ describe('ChatReplier', () => {
         const updates = yield* repositories.runs.updates
         assert.isTrue(Exit.hasDies(exit))
         assert.deepStrictEqual(runMoves(updates), ['queued → generating', 'generating → failed'])
-        assert.include(lastRunWrite(updates).cause, 'provider exploded')
+        assert.include(
+          pipe(updates, Arr.last, Option.getOrThrow).set.failure?.cause,
+          'provider exploded',
+        )
       }).pipe(
         Effect.provide(
           layerChatTest(repositories.mocks, {
@@ -246,7 +235,7 @@ describe('ChatReplier', () => {
         yield* Fiber.interrupt(running)
 
         assert.strictEqual(
-          lastRunWrite(yield* repositories.runs.updates).move,
+          pipe(yield* repositories.runs.updates, runMoves, Arr.last, Option.getOrThrow),
           'generating → failed',
         )
       }).pipe(
@@ -311,7 +300,7 @@ describe('ChatReplier', () => {
       return Effect.gen(function* () {
         yield* reply.pipe(Effect.flip)
 
-        assertEquals(yield* assistant.contexts, [])
+        assert.deepStrictEqual(yield* assistant.contexts, [])
       }).pipe(Effect.provide(layerChatTest(repositories.mocks, { assistant: assistant.layer })))
     })
 
@@ -327,10 +316,10 @@ describe('ChatReplier', () => {
           assert.isTrue(Exit.hasDies(exit))
           assert.deepStrictEqual(runMoves(updates), ['queued → generating', 'generating → failed'])
           assert.match(
-            lastRunWrite(updates).cause ?? '',
+            pipe(updates, Arr.last, Option.getOrThrow).set.failure?.cause ?? '',
             new RegExp(`^ChatNotFoundError: no chat ${chatId} of the user(\\n|$)`),
           )
-          assertEquals(yield* assistant.contexts, [])
+          assert.deepStrictEqual(yield* assistant.contexts, [])
         }).pipe(
           Effect.provide(
             layerChatTest(
@@ -362,7 +351,7 @@ describe('ChatReplier', () => {
             Arr.map(yield* repositories.chats.updates, ({ set }) => set.context),
             [{ compacted: 'A summary.', headMessageId: short.id }],
           )
-          assertEquals(yield* assistant.summarised, [[long, longReply]])
+          assert.deepStrictEqual(yield* assistant.summarised, [[long, longReply]])
           assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
             'queued → generating',
             'generating → done',
@@ -456,8 +445,14 @@ describe('ChatReplier', () => {
           ])
           assert.deepStrictEqual(yield* repositories.chats.updates, [])
           assert.deepStrictEqual(yield* repositories.messages.inserts, [])
-          assert.strictEqual(lastRunWrite(updates).move, 'generating → failed')
-          assert.include(lastRunWrite(updates).cause, assistantOverloaded.message)
+          assert.strictEqual(
+            pipe(updates, runMoves, Arr.last, Option.getOrThrow),
+            'generating → failed',
+          )
+          assert.include(
+            pipe(updates, Arr.last, Option.getOrThrow).set.failure?.cause,
+            assistantOverloaded.message,
+          )
         }).pipe(
           Effect.provide(
             layerChatTest(repositories.mocks, {
@@ -582,8 +577,8 @@ describe('ChatReplier', () => {
         const replies = yield* ChatReplier
         yield* replies.reply(eventOf(lastRun))
 
-        assertEquals(yield* assistant.contexts, [[whatIsThis, aPhoto, andAgain, andNow]])
-        assertEquals(yield* meter.billed, [
+        assert.deepStrictEqual(yield* assistant.contexts, [[whatIsThis, aPhoto, andAgain, andNow]])
+        assert.deepStrictEqual(yield* meter.billed, [
           { owner: { userId: owner, purpose: LlmUsagePurpose.make('reply') }, answer: sure },
         ])
       }).pipe(
@@ -634,7 +629,7 @@ describe('ChatReplier', () => {
           const exit = yield* reply.pipe(Effect.exit)
 
           assert.isTrue(Exit.hasDies(exit))
-          assertEquals(yield* assistant.contexts, [])
+          assert.deepStrictEqual(yield* assistant.contexts, [])
         }).pipe(
           Effect.provide(
             layerChatTest(
@@ -693,7 +688,7 @@ describe('ChatReplier', () => {
             ],
           )
           assert.match(
-            lastRunWrite(updates).cause ?? '',
+            pipe(updates, Arr.last, Option.getOrThrow).set.failure?.cause ?? '',
             new RegExp(
               `^RunStartedError: Run ${retried.id} was started by a worker that stopped before it ended(\n|$)`,
             ),
@@ -760,7 +755,7 @@ describe('ChatReplier', () => {
           assert.deepStrictEqual(yield* repositories.runs.updates, [])
           assert.deepStrictEqual(yield* repositories.chats.updates, [])
           assert.deepStrictEqual(yield* repositories.messages.inserts, [])
-          assertEquals(yield* assistant.contexts, [])
+          assert.deepStrictEqual(yield* assistant.contexts, [])
         }).pipe(Effect.provide(layerChatTest(repositories.mocks, { assistant: assistant.layer })))
       },
     )

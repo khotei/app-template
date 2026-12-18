@@ -8,9 +8,10 @@ import type { ChatTitle } from '#chat/domain/chat/chat.model'
 import type { ContextMessage } from '#chat/domain/message/message.model'
 
 /**
- * A `ChatAssistant` returning `reply` for every reply, `summary` for every summary and `title` for
- * every title, keeping the messages it took for a reply or a summary and each text it took for a
- * title; a method whose answer the case leaves out dies on its first call.
+ * A recorder standing in for `ChatAssistant`: it returns `reply` for every reply, `summary` for
+ * every summary and `title` for every title, and keeps the messages it took for a reply or a
+ * summary and each text it took for a title; a method whose answer the case leaves out dies on its
+ * first call.
  */
 export function recordChatAssistant({
   reply,

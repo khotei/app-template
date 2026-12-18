@@ -5,7 +5,7 @@ import {
   chats,
   DatabaseClient,
   type MessageColumns,
-  messages,
+  messages as messageTable,
   RunColumns,
   users,
 } from '@app-template/kernel/data'
@@ -21,6 +21,8 @@ const RepositoryTest = Layer.mergeAll(RunRepository.layer, MessageRepository.lay
 
 const createdAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-11-09T00:00:00.123Z'))
 const updatedAt = createdAt
+
+const userCreatedAt = DateTime.toDateUtc(DateTime.makeUnsafe(0))
 
 const userId = '0192d4e0-7b3a-7c00-8000-0000000000a0'
 const chatId = '0192d4e0-7b3a-7c00-8000-0000000000a1'
@@ -58,23 +60,16 @@ const run = (
 
 const SelectedRun = Schema.Option(RunColumns)
 
-const insertUserMessage = Effect.gen(function* () {
-  const db = yield* DatabaseClient
-
-  yield* db
-    .insert(users)
-    .values({ id: userId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) })
-  yield* db.insert(chats).values({ id: chatId, userId, title: null, createdAt, updatedAt })
-  yield* db.insert(messages).values(userMessage)
-})
-
 describe('RunRepository', () => {
   it.effect('selects a Run by id for its owner, none for a stranger', () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const runs = yield* RunRepository
       const queued = run('0192d4e0-7b3a-7c00-8000-0000000000a3')
       const strangerId = '0192d4e0-7b3a-7c00-8000-0000000000af'
-      yield* insertUserMessage
+      yield* db.insert(users).values({ id: userId, createdAt: userCreatedAt })
+      yield* db.insert(chats).values({ id: chatId, userId, title: null, createdAt, updatedAt })
+      yield* db.insert(messageTable).values(userMessage)
       yield* runs.insert(queued)
 
       const owned = yield* runs.selectOne({ id: queued.id, userId })
@@ -87,9 +82,12 @@ describe('RunRepository', () => {
 
   it.effect('selects a Run in one of the statuses its where names, none in another', () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const runs = yield* RunRepository
       const queued = run('0192d4e0-7b3a-7c00-8000-0000000000a4')
-      yield* insertUserMessage
+      yield* db.insert(users).values({ id: userId, createdAt: userCreatedAt })
+      yield* db.insert(chats).values({ id: chatId, userId, title: null, createdAt, updatedAt })
+      yield* db.insert(messageTable).values(userMessage)
       yield* runs.insert(queued)
 
       const active = yield* runs.selectOne({
@@ -105,10 +103,13 @@ describe('RunRepository', () => {
 
   it.effect('selects the Run of the user message its where names, none of another', () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const runs = yield* RunRepository
       const queued = run('0192d4e0-7b3a-7c00-8000-0000000000a5')
       const otherMessageId = '0192d4e0-7b3a-7c00-8000-0000000000ae'
-      yield* insertUserMessage
+      yield* db.insert(users).values({ id: userId, createdAt: userCreatedAt })
+      yield* db.insert(chats).values({ id: chatId, userId, title: null, createdAt, updatedAt })
+      yield* db.insert(messageTable).values(userMessage)
       yield* runs.insert(queued)
 
       const own = yield* runs.selectOne({ userMessageId, status: { in: ['queued', 'generating'] } })
@@ -124,10 +125,13 @@ describe('RunRepository', () => {
 
   it.effect('update moves a Run under its old status, and dies once that no longer holds', () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const runs = yield* RunRepository
       const queued = run('0192d4e0-7b3a-7c00-8000-0000000000a7')
       const failure = { cause: '529 overloaded' } as const
-      yield* insertUserMessage
+      yield* db.insert(users).values({ id: userId, createdAt: userCreatedAt })
+      yield* db.insert(chats).values({ id: chatId, userId, title: null, createdAt, updatedAt })
+      yield* db.insert(messageTable).values(userMessage)
       yield* runs.insert(queued)
 
       yield* runs.update({ status: 'failed', failure }, { id: queued.id, status: 'queued' })
@@ -146,6 +150,7 @@ describe('RunRepository', () => {
 
   it.effect('selectOne returns a done Run naming its reply', () =>
     Effect.gen(function* () {
+      const db = yield* DatabaseClient
       const runs = yield* RunRepository
       const messages = yield* MessageRepository
       const queued = run('0192d4e0-7b3a-7c00-8000-0000000000a8')
@@ -155,7 +160,9 @@ describe('RunRepository', () => {
         author: 'assistant',
         text: 'Hello',
       } satisfies MessageColumns
-      yield* insertUserMessage
+      yield* db.insert(users).values({ id: userId, createdAt: userCreatedAt })
+      yield* db.insert(chats).values({ id: chatId, userId, title: null, createdAt, updatedAt })
+      yield* db.insert(messageTable).values(userMessage)
       yield* runs.insert(queued)
 
       yield* messages.insert(reply)
@@ -199,13 +206,16 @@ describe('RunRepository', () => {
         ...Struct.pick(message, ['chatId', 'userId']),
         userMessageId: message.id,
       })
-      yield* insertUserMessage
-      yield* db.insert(users).values({ id: strangerId, createdAt })
+      yield* db.insert(users).values([
+        { id: userId, createdAt: userCreatedAt },
+        { id: strangerId, createdAt },
+      ])
       yield* db.insert(chats).values([
+        { id: chatId, userId, title: null, createdAt, updatedAt },
         { ...secondChat, title: null, createdAt, updatedAt },
         { ...strangersChat, title: null, createdAt, updatedAt },
       ])
-      yield* db.insert(messages).values([secondMessage, strangersMessage])
+      yield* db.insert(messageTable).values([userMessage, secondMessage, strangersMessage])
       yield* Effect.forEach(
         [
           runOf(userMessage, '0192d4e0-7b3a-7c00-8000-0000000000d1', 'failed'),

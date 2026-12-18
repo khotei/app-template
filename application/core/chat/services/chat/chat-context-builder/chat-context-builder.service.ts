@@ -47,7 +47,7 @@ export class ChatContextBuilder extends Context.Service<
     const meter = yield* UserLlmUsageMeter
     const chatContextTokensLimit = yield* ChatContextTokensLimit
 
-    // The messages a reply of `chat` sends: all of an uncompacted chat, those from its context's head.
+    /** The messages a reply of `chat` sends: all of an uncompacted chat, those from its context's head. */
     const getMessagesInContext = ({ id, context }: Chat) =>
       messages.getMany({
         chatId: id,

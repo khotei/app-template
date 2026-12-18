@@ -345,7 +345,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L8 | Form, `packages/testing` and `packages/aws` (about 76 places), `recordLogs`' named fields first · visible: `make check`, no case's name changed | right | build | todo |
 | L9 | Form, `packages/db` and `packages/schema` (about 16) · visible: as L8 | right | build | done |
 | L10 | Form, `kernel` (about 45) · visible: as L8 | right | build | todo |
-| L11 | Form, `application/core` (about 108) · visible: as L8 | right | build | todo |
+| L11 | Form, `application/core` (about 108) · visible: as L8 | right | build | done |
 | L12 | Form, `application/supporting` and `application/generic` (about 35) · visible: as L8 | right | build | done |
 | L13 | Form, `apps` (about 71) · visible: as L8 | right | build | todo |
 | L14 | Form, `runtime` and `scripts` (about 61) · visible: as L8 | right | build | todo |
@@ -425,6 +425,23 @@ sentence gives a why or a limit. 3 ended in L7 (the renames of `db-transaction.t
 L8's (a named log line). No behaviour and no case's title changed. Reviewed to L9.3 by Intent
 with Hunt and by Rules: no bug, one form finding fixed at L9.4. Visible: `make check` at L9.7,
 the merge of L12 and L0.7, exit 0, 480 unit and 127 e2e.
+
+## L11 — Form, application/core
+
+**Output** (rounds L11.1–L11.11): of the 105 places the Shape counted in `application/core` (the
+list's form places and the three "mock" docs of Context), 76 end in code: test-support docs
+that open with their role and a restating sentence cut, `assert.deepStrictEqual` for
+`assertEquals` at 29 places of 6 unit files, `{ discard: true }`, `Num.min` and
+`MessageText.isBlank` for their native forms, helpers of one case inlined (`insertUserMessage`
+and `insertOwnedChats` among them), two helpers moved beside their users, three callbacks
+written as lambdas, two blank lines. 28 stay as they were by the details the owner added to
+the rules: 13 docs with a second sentence, 10 cases that read one state through several keys,
+3 places of `case-reads-whole` and `test-support-lives-with-its-users`, two one-call helpers.
+1 ended in L7 (`chat-assistant.llm.ts:174`). No behaviour and no case's title changed. Reviewed
+to L11.5 by Intent, Hunt and two Rules groups: no bug, one form finding fixed at L11.6, four
+wrong facts of the messages corrected in its body. That L11.3 and L11.4 are each green alone
+rests on their messages. Visible: `make check` at L11.9, the merge of L12 and L0.7, exit 0, 480
+unit and 127 e2e.
 
 ## Knowledge
 
@@ -553,3 +570,6 @@ the merge of L12 and L0.7, exit 0, 480 unit and 127 e2e.
   `application/generic/user/__e2e__/data/user.repository.e2e.ts:92-102` — open
 - L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer
   beside it replacing it; the Shape's claim, not run — `packages/db/db.client.ts:14` — open
+- L11: `runMoves` could sit beside `recordRunWrites`, and a third near copy of it stands in a
+  test — `application/core/chat/__tests__/testing/chat-repository.test-fake.ts:60`,
+  `application/core/chat/__tests__/services/facade/chat-replier.service.test.ts:679` — open
