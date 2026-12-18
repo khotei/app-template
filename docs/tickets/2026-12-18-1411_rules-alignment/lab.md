@@ -833,6 +833,22 @@ assertion catches one fault the old one missed:
 on the owner's word, one in `assertion-sees-what-it-claims`, one in `effect-test-comparators`. It
 builds after step L3 lands, whose test files it edits: its branch then merges L3's.
 
+[N:ai] Built at L5.5 and L5.6 before L3 landed, on the owner's "run in parallel" of 2026-12-18,
+on the lab branch with L2, L7, L9, L11 and L12 merged in (L5.4); L3's test files meet L5's at the
+merge. L5.5 wrote the two rule details. All 15 rows are done and no case turned red, so the
+step showed no bug in the source.
+
+[N:ai] Reviewed to L5.6: Intent, Hunt and two Rules groups. No row missed and nothing unasked.
+Fixed at L5.7: the confirmation case types the symlink, so a question naming the typed path
+fails (seen red under that mutation); the S3 recorder keeps the whole input, `Bucket` with it
+(red under `Bucket: 'other'`); the unique violation is compared by its typed `constraint`, not
+by a substring of the driver's text; the detail of `assertion-sees-what-it-claims` says "values
+it places in it" and its why sits in Purpose; L5.6's message named `make check` without a
+result, given in L5.7's. Declined, no rule line asks it: the S3 case states 1000 by value, as
+a case states the limit it checks. `make check` at L5.7 (`3958c963e1`), by me: exit 0, 483 unit
+and 127 e2e passed. Not verified: a mutation of the e2e assertion; the S3 case at a batch size
+over 1000.
+
 [N:ai] Drafted on the branch `refactor/rules-alignment-L3` at `6be09ffcb0`, and revised at
 `cbc5a164fa` (L3.4) after the Rules and Design passes.
 
