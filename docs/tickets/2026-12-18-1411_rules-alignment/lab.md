@@ -675,6 +675,16 @@ scratch diffs, not measured in the tree.
 
 ### Notes
 
+[N:ai] L6.2 (OWNER): Decision 3 is A and Decision 4 is A, so `.misc/lint/__tests__/` is not
+added and the `review-rules` half is shown by probes quoted in the commit. Decision 2's gate ran in
+this worktree with a temporary untracked rule `.claude/rules/zz-probe.md` holding a codeword, one
+new `claude -p --allowedTools Read --model opus` session a line, the rule removed after:
+no `paths:` → the codeword; `biome.json` on a read of `biome.json` → the codeword; `/biome.json`
+on `biome.json` → the codeword; `/package.json` on `apps/api/package.json` → `NONE`;
+`package.json` on `apps/api/package.json` → the codeword. So the loader of Claude Code 2.1.345
+reads a leading `/` as the root. The same probe in a scratch repo under the scratchpad loaded no
+rule at all, a rule with no `paths:` included, so it decided nothing.
+
 [N:ai] Drawn on `refactor/rules-alignment-L3` at `cbc5a164fa`, read-only. The probes ran in
 `/private/tmp/claude-501/s/430711386101/scratchpad/shape-L6/` (`repo/`: both scripts, before and
 after; `ts/`) and in `/private/tmp/claude-501/s/430711386101/scratchpad/shape-L6-rev/` (`vt/`: the
@@ -754,6 +764,11 @@ For Later:
   Stores' schemas take any string for `model`, and the set is checked above them. The owner: "ok".
 - [D] 2026-12-18, L3's skeleton takes `Required<Pick<SQSService.Config, …>>` on
   `layerClientFromConfig` and a static `make` on `ConfigWriter`. The owner: "OK".
+- [D] 2026-12-18, the detail of `effect-module-for-the-shape` stays as "5. ok" picked it (L6's
+  Decision 3, A): the sentence binds the argument written at the call, a named predicate's body
+  stays under the clause. The owner, asked again after L1.6: "4. ok".
+- [D] 2026-12-18, `filtersOf` gets no unit test; the `review-rules` half is shown by probes (L6's
+  Decision 4, A). The owner, on "тест на `filtersOf` … Рекомендую да": "5. no".
 
 ## Later
 
