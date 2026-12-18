@@ -6,11 +6,7 @@ import type { UserCredential, UserWhere } from '@app-template/application/user'
 import { User, UserId, UserNotFoundError } from '@app-template/application/user/domain'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
-import {
-  IdentityClaims,
-  IdentityUnknownError,
-  type UserSecret,
-} from '#identity/domain/identity/identity.model'
+import { IdentityClaims, IdentityUnknownError } from '#identity/domain/identity/identity.model'
 import { IdentityAuthenticator } from '#identity/services/facade/identity-authenticator.service'
 import { layerIdentityTest } from '#testing/identity/identity.test-layer'
 
@@ -21,11 +17,7 @@ const storedUser = new User({
 
 const unknownSecret = Redacted.make('q3Jx0V8m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jK4')
 
-/** The hex SHA-256 of a secret by Web Crypto, apart from the service's `Digest`. */
-const hashWithWebCrypto = (secret: UserSecret) =>
-  Effect.promise(() =>
-    crypto.subtle.digest('SHA-256', new TextEncoder().encode(Redacted.value(secret))),
-  ).pipe(Effect.map((digest) => Hex.encode(new Uint8Array(digest))))
+const unknownSecretHash = 'efa0eb6e0b647dbaa156534db6ca85a066e35f98e1c4c3081de24717a18b35bb'
 
 describe('IdentityAuthenticator', () => {
   describe('authenticate', () => {
@@ -36,8 +28,9 @@ describe('IdentityAuthenticator', () => {
 
         const claims = yield* service.authenticate(unknownSecret)
 
-        const hash = yield* hashWithWebCrypto(unknownSecret)
-        assert.deepStrictEqual(wheres, [{ credentials: { kind: 'secret', hash } }])
+        assert.deepStrictEqual(wheres, [
+          { credentials: { kind: 'secret', hash: unknownSecretHash } },
+        ])
         assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
       }).pipe(
         Effect.provide(
@@ -82,14 +75,19 @@ describe('IdentityAuthenticator', () => {
 
           const { claims, secret } = yield* service.recognise(unknownSecret)
 
-          const hash = yield* hashWithWebCrypto(secret)
+          // by Web Crypto, apart from the service's Digest
+          const digest = yield* Effect.promise(() =>
+            crypto.subtle.digest('SHA-256', new TextEncoder().encode(Redacted.value(secret))),
+          )
           assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
           assert.notStrictEqual(Redacted.value(secret), Redacted.value(unknownSecret))
           assert.deepStrictEqual(
             Result.map(Base64Url.decode(Redacted.value(secret)), (bytes) => bytes.length),
             Result.succeed(32),
           )
-          assert.deepStrictEqual(creates, [{ kind: 'secret', hash }])
+          assert.deepStrictEqual(creates, [
+            { kind: 'secret', hash: Hex.encode(new Uint8Array(digest)) },
+          ])
         }).pipe(
           Effect.provide(
             layerIdentityTest({

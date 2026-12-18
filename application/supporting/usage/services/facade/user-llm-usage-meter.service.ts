@@ -15,10 +15,10 @@ export type UserLlmUsageOwner = Types.Simplify<Pick<LlmUsage, 'userId' | 'purpos
 
 /**
  * Bills each request the language model's calls under `billTo` send to a user, for a purpose, as a
- * usage priced at its model's price in the user's current period, which `LlmUsageStore` writes;
- * it never refuses one past the limit. A call nested inside, billed to another owner, goes to
- * its own. A request whose model or stop reason the usage cannot hold
- * dies naming its model, as a request billed with no row would undercount every limit.
+ * usage priced at its model's price in the user's current period; it never refuses one past the
+ * limit. A call nested inside, billed to another owner, goes to its own. A request whose model or
+ * stop reason the usage cannot hold dies naming its model, as a request billed with no row would
+ * undercount every limit.
  */
 export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, UserLlmUsageOwner>()(
   '@app-template/application/supporting/usage/services/facade/UserLlmUsageMeter',
