@@ -10,7 +10,8 @@ CREATE TABLE "chats" (
 	"created_at" timestamp with time zone NOT NULL,
 	"updated_at" timestamp with time zone NOT NULL,
 	CONSTRAINT "chats_id_user_id_unique" UNIQUE("id","user_id"),
-	CONSTRAINT "chats_title_check" CHECK ("title" = btrim("title") and "title" <> '')
+	CONSTRAINT "chats_title_check" CHECK ("title" !~ '^[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]|[\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]$' and "title" <> '' and char_length("title") <= 120),
+	CONSTRAINT "chats_context_check" CHECK ("context" is null or "context" @? 'strict $ ? (@.type() == "object" && @.compacted.type() == "string" && @.headMessageId like_regex "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$")')
 );
 --> statement-breakpoint
 CREATE TABLE "messages" (
@@ -20,7 +21,8 @@ CREATE TABLE "messages" (
 	"author" "message_author" NOT NULL,
 	"text" text NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
-	CONSTRAINT "messages_id_chat_id_unique" UNIQUE("id","chat_id")
+	CONSTRAINT "messages_id_chat_id_unique" UNIQUE("id","chat_id"),
+	CONSTRAINT "messages_text_check" CHECK ("text" ~ '[^\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]')
 );
 --> statement-breakpoint
 CREATE TABLE "runs" (
@@ -34,9 +36,11 @@ CREATE TABLE "runs" (
 	"usage" jsonb,
 	"created_at" timestamp with time zone NOT NULL,
 	"updated_at" timestamp with time zone NOT NULL,
-	CONSTRAINT "runs_failure_check" CHECK (("status" = 'failed') = ("failure" is not null)),
+	CONSTRAINT "runs_status_failure_check" CHECK (("status" = 'failed') = ("failure" is not null)),
+	CONSTRAINT "runs_failure_check" CHECK ("failure" is null or "failure" @? 'strict $ ? (@.type() == "object" && @.cause.type() == "string")'),
 	CONSTRAINT "runs_assistant_message_id_check" CHECK (("status" = 'done') = ("assistant_message_id" is not null)),
-	CONSTRAINT "runs_usage_check" CHECK (("status" = 'done') = ("usage" is not null))
+	CONSTRAINT "runs_status_usage_check" CHECK (("status" = 'done') = ("usage" is not null)),
+	CONSTRAINT "runs_usage_check" CHECK ("usage" is null or "usage" @? 'strict $ ? (@.type() == "object" && @.model.type() == "string" && @.promptTokens.type() == "number" && @.promptTokens == @.promptTokens.floor() && @.promptTokens >= -9007199254740991 && @.promptTokens <= 9007199254740991 && @.outputTokens.type() == "number" && @.outputTokens == @.outputTokens.floor() && @.outputTokens >= -9007199254740991 && @.outputTokens <= 9007199254740991 && @.cacheReadTokens.type() == "number" && @.cacheReadTokens == @.cacheReadTokens.floor() && @.cacheReadTokens >= -9007199254740991 && @.cacheReadTokens <= 9007199254740991 && @.cacheWriteTokens.type() == "number" && @.cacheWriteTokens == @.cacheWriteTokens.floor() && @.cacheWriteTokens >= -9007199254740991 && @.cacheWriteTokens <= 9007199254740991)')
 );
 --> statement-breakpoint
 CREATE TABLE "llm_prices" (
@@ -51,7 +55,8 @@ CREATE TABLE "llm_prices" (
 	CONSTRAINT "llm_prices_input_nanousd_check" CHECK ("input_nanousd" >= 0),
 	CONSTRAINT "llm_prices_cache_write_nanousd_check" CHECK ("cache_write_nanousd" >= 0),
 	CONSTRAINT "llm_prices_cache_read_nanousd_check" CHECK ("cache_read_nanousd" >= 0),
-	CONSTRAINT "llm_prices_output_nanousd_check" CHECK ("output_nanousd" >= 0)
+	CONSTRAINT "llm_prices_output_nanousd_check" CHECK ("output_nanousd" >= 0),
+	CONSTRAINT "llm_prices_model_check" CHECK ("model" in ('claude-sonnet-5-5', 'claude-haiku-5-5'))
 );
 --> statement-breakpoint
 CREATE TABLE "llm_usages" (
@@ -69,6 +74,7 @@ CREATE TABLE "llm_usages" (
 	"period_started_at" timestamp with time zone NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
 	CONSTRAINT "llm_usages_purpose_check" CHECK ("purpose" <> ''),
+	CONSTRAINT "llm_usages_model_check" CHECK ("model" in ('claude-sonnet-5-5', 'claude-haiku-5-5')),
 	CONSTRAINT "llm_usages_input_tokens_check" CHECK ("input_tokens" >= 0),
 	CONSTRAINT "llm_usages_output_tokens_check" CHECK ("output_tokens" >= 0),
 	CONSTRAINT "llm_usages_cache_read_tokens_check" CHECK ("cache_read_tokens" >= 0),
@@ -97,10 +103,10 @@ CREATE INDEX "runs_user_message_id_created_at_index" ON "runs" ("user_message_id
 CREATE UNIQUE INDEX "llm_prices_model_index" ON "llm_prices" ("model");--> statement-breakpoint
 CREATE INDEX "llm_usages_user_id_created_at_index" ON "llm_usages" ("user_id","created_at");--> statement-breakpoint
 CREATE INDEX "llm_usages_created_at_index" ON "llm_usages" ("created_at");--> statement-breakpoint
-ALTER TABLE "chats" ADD CONSTRAINT "chats_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id");--> statement-breakpoint
+ALTER TABLE "chats" ADD CONSTRAINT "chats_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "messages" ADD CONSTRAINT "messages_chat_id_user_id_fk" FOREIGN KEY ("chat_id","user_id") REFERENCES "chats"("id","user_id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "runs" ADD CONSTRAINT "runs_assistant_message_id_messages_id_fkey" FOREIGN KEY ("assistant_message_id") REFERENCES "messages"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "runs" ADD CONSTRAINT "runs_chat_id_user_id_fk" FOREIGN KEY ("chat_id","user_id") REFERENCES "chats"("id","user_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "runs" ADD CONSTRAINT "runs_user_message_id_chat_id_fk" FOREIGN KEY ("user_message_id","chat_id") REFERENCES "messages"("id","chat_id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "runs" ADD CONSTRAINT "runs_assistant_message_id_chat_id_fk" FOREIGN KEY ("assistant_message_id","chat_id") REFERENCES "messages"("id","chat_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "llm_usages" ADD CONSTRAINT "llm_usages_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id");--> statement-breakpoint
 ALTER TABLE "credentials" ADD CONSTRAINT "credentials_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;

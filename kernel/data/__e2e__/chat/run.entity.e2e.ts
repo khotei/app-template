@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Schema, type Types } from 'effect'
+import { eq, sql } from 'drizzle-orm'
+import { Effect, Schema, Struct, type Types } from 'effect'
 
 import { flipSqlError } from '@app-template/packages/db/testing/e2e'
 import { assertSchemaEquals } from '@app-template/packages/testing'
@@ -130,17 +131,17 @@ describe('runs', () => {
     {
       name: 'a done Run without its usage',
       row: { status: 'done', assistantMessageId: replyId },
-      check: 'runs_usage_check',
+      check: 'runs_status_usage_check',
     },
     {
       name: 'a queued Run holding a usage',
       row: { usage },
-      check: 'runs_usage_check',
+      check: 'runs_status_usage_check',
     },
     {
       name: 'a failed Run without its failure',
       row: { status: 'failed' },
-      check: 'runs_failure_check',
+      check: 'runs_status_failure_check',
     },
   ] as const)('refuses $name through $check', ({ row, check }) =>
     Effect.gen(function* () {
@@ -149,6 +150,71 @@ describe('runs', () => {
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), check)
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
+  it.effect('refuses a failure without its cause through its check', () =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      yield* insertMessages
+
+      const error = yield* flipSqlError(
+        db.insert(runs).values({
+          ...run('0192d4e0-7b3a-7c00-8000-0000000000a1', { status: 'failed' }),
+          failure: sql`${'{}'}::jsonb`,
+        }),
+      )
+
+      assert.strictEqual(error.reason._tag, 'ConstraintError')
+      assert.include(String(error.reason.cause), 'runs_failure_check')
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
+  it.effect.each([
+    { name: 'without its output count', document: Struct.omit(usage, ['outputTokens']) },
+    { name: 'with a fractional count', document: { ...usage, promptTokens: 1.5 } },
+    {
+      name: 'with a count past the largest safe integer',
+      document: { ...usage, promptTokens: 9007199254740992 },
+    },
+    {
+      name: 'with a count past the smallest safe integer',
+      document: { ...usage, promptTokens: -9007199254740992 },
+    },
+  ])('refuses a usage $name through its check', ({ document }) =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      yield* insertMessages
+
+      const error = yield* flipSqlError(
+        db.insert(runs).values({
+          ...run('0192d4e0-7b3a-7c00-8000-0000000000a2', {
+            status: 'done',
+            assistantMessageId: replyId,
+          }),
+          usage: sql`${JSON.stringify(document)}::jsonb`,
+        }),
+      )
+
+      assert.strictEqual(error.reason._tag, 'ConstraintError')
+      assert.include(String(error.reason.cause), 'runs_usage_check')
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
+  it.effect.each([
+    { name: 'the largest safe integer', promptTokens: 9007199254740991 },
+    { name: 'the smallest safe integer', promptTokens: -9007199254740991 },
+  ])('accepts a usage with a count of $name through its check', ({ promptTokens }) =>
+    Effect.gen(function* () {
+      yield* insertMessages
+
+      yield* insertRun(
+        run('0192d4e0-7b3a-7c00-8000-0000000000a3', {
+          status: 'done',
+          assistantMessageId: replyId,
+          usage: { ...usage, promptTokens },
+        }),
+      )
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 
@@ -206,6 +272,35 @@ describe('runs', () => {
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 
+  it.effect('refuses a done Run naming a reply of another chat through the key over both', () =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      const otherReplyId = '0192d4e0-7b3a-7c00-8000-0000000000a4'
+      yield* insertMessages
+      yield* db.insert(messages).values({
+        id: otherReplyId,
+        chatId: otherChatId,
+        userId,
+        author: 'assistant',
+        text: 'Hello',
+        createdAt,
+      })
+
+      const error = yield* flipSqlError(
+        insertRun(
+          run('0192d4e0-7b3a-7c00-8000-0000000000a5', {
+            status: 'done',
+            assistantMessageId: otherReplyId,
+            usage,
+          }),
+        ),
+      )
+
+      assert.strictEqual(error.reason._tag, 'ConstraintError')
+      assert.include(String(error.reason.cause), 'runs_assistant_message_id_chat_id_fk')
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
   it.effect('refuses a done Run naming a reply no row holds through its key', () =>
     Effect.gen(function* () {
       yield* insertMessages
@@ -220,7 +315,44 @@ describe('runs', () => {
       )
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
-      assert.include(String(error.reason.cause), 'runs_assistant_message_id_messages_id_fkey')
+      assert.include(String(error.reason.cause), 'runs_assistant_message_id_chat_id_fk')
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
+  it.effect("drops a Run with its assistant's message", () =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      yield* insertMessages
+      yield* insertRun(
+        run('0192d4e0-7b3a-7c00-8000-0000000000a6', {
+          status: 'done',
+          assistantMessageId: replyId,
+          usage,
+        }),
+      )
+
+      yield* db.delete(messages).where(eq(messages.id, replyId))
+
+      assertSchemaEquals(Schema.Array(RunColumns), yield* selectRuns, [])
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
+  it.effect("drops a user message's Runs with the message", () =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      yield* insertMessages
+      yield* insertRun(
+        run('0192d4e0-7b3a-7c00-8000-0000000000a7', {
+          status: 'done',
+          assistantMessageId: replyId,
+          usage,
+        }),
+      )
+      yield* insertRun(run('0192d4e0-7b3a-7c00-8000-0000000000a8'))
+
+      yield* db.delete(messages).where(eq(messages.id, userMessageId))
+
+      assertSchemaEquals(Schema.Array(RunColumns), yield* selectRuns, [])
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 })

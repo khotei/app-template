@@ -17,13 +17,26 @@ export const ChatContext = Schema.Struct({
 })
 export type ChatContext = typeof ChatContext.Type
 
+/**
+ * The characters JavaScript's `trim` removes, its WhiteSpace and LineTerminator, as the body of a
+ * bracket expression in escapes JavaScript and Postgres regular expressions read alike.
+ */
+export const whitespaceClass = String.raw`\t\n\v\f\r \u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff`
+
+/**
+ * `@?` over one strict path refuses a missing key, a JSON `null` and an array, which
+ * `jsonb_typeof` and a lax path let through.
+ */
+const chatContextJsonPath =
+  'strict $ ? (@.type() == "object" && @.compacted.type() == "string" && @.headMessageId like_regex "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$")'
+
 export const chats = snakeCase.table(
   'chats',
   {
     id: DbColumn.id(),
     userId: uuid()
       .notNull()
-      .references(() => users.id),
+      .references(() => users.id, { onDelete: 'cascade' }),
     title: text(),
     /** Null until the chat's context is cut. */
     context: jsonb().$type<ChatContext>(),
@@ -33,7 +46,11 @@ export const chats = snakeCase.table(
   (table) => [
     check(
       'chats_title_check',
-      sql`${table.title} = btrim(${table.title}) and ${table.title} <> ''`,
+      sql`${table.title} !~ ${`^[${whitespaceClass}]|[${whitespaceClass}]$`} and ${table.title} <> '' and char_length(${table.title}) <= 120`,
+    ),
+    check(
+      'chats_context_check',
+      sql`${table.context} is null or ${table.context} @? ${chatContextJsonPath}`,
     ),
     index('chats_user_id_created_at_index').on(table.userId, table.createdAt.desc().nullsFirst()),
     // The target of `messages_chat_id_user_id_fk` and `runs_chat_id_user_id_fk`.

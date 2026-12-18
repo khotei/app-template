@@ -38,33 +38,33 @@ the entities derived from them.
   the table exports (`runStatuses = ['queued', …] as const`, then
   `pgEnum('run_status', runStatuses)`), and a check declares its own pattern or limit
   beside the table (`credentials_hash_check` the lower-case hex SHA-256 a credential's hash is;
-  `chats_title_check` a trimmed, non-empty title), so a row written by hand cannot hold
-  what the domain rejects. A model that holds the value declares it again on its side and checks
-  the same rule there, never importing the table's
+  `chats_title_check` a trimmed, non-empty title of at most 120 characters), so a row written by
+  hand cannot hold what the domain rejects. A model that holds the value declares it again on its
+  side and checks the same rule there, never importing the table's
   ([one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact)); a
   value no model holds,
   such as the hash its service computes, has the check alone. drizzle-kit inlines the values
   into the DDL, so a changed literal, pattern or limit changes the schema, and
   `make migration-check` fails until a migration exists.
 - **A check is a backstop, never stricter than the brand.** It may let through what the brand
-  refuses, never the reverse: `chats_title_check` trims spaces only and caps no length, where
-  `ChatTitle` trims every whitespace and caps the length, a rule of the domain alone. Checks are
-  named
-  `<table>_<column>_check`, indexes `<table>_<columns>_index` and partial indexes
-  `<table>_<columns>_<predicate>_index` (`runs_chat_id_active_index`).
+  refuses, never the reverse: `chats_title_check` trims what `ChatTitle` trims and counts code
+  points, where `ChatTitle` counts UTF-16 units, so a title of characters past U+FFFF may pass the
+  check and fail the brand. Checks are named `<table>_<columns>_check`, indexes
+  `<table>_<columns>_index` and partial indexes `<table>_<columns>_<predicate>_index`
+  (`runs_chat_id_active_index`).
 - **A rule across rows is a partial unique index.** `runs_chat_id_active_index` allows one
   active Run per chat; its predicate reads the active statuses from `activeRunStatuses`, exported
   from `run.table.ts` beside the table.
 - **A descending index states its null order.** Drizzle's `desc()` indexes nulls last while
   Postgres's `ORDER BY … DESC` sorts them first, so an index for that order is
   `.desc().nullsFirst()` (`chats_user_id_created_at_index`).
-- **Foreign keys say what a delete does.** `credentials`, `messages` and `runs` cascade from
-  their parent, so a chat's delete is one statement. A key with no delete action is deliberate:
+- **Foreign keys say what a delete does.** `credentials`, `chats`, `messages` and `runs` cascade
+  from their parent, so a chat's delete is one statement. A key with no delete action is deliberate:
   a row a limit sums refuses its parent's delete, as a cascade would drop it and so reset the
-  limit. A Run names its user message by the pair `(user_message_id, chat_id)` over
-  `messages (id, chat_id)` (`runs_user_message_id_chat_id_fk`), so the message can only be one of
-  the Run's chat. The cascade never reaches S3: a flow that stores bytes beside a row deletes
-  them itself.
+  limit. A Run names its user message and its reply each by a pair with `chat_id` over
+  `messages (id, chat_id)` (`runs_user_message_id_chat_id_fk`,
+  `runs_assistant_message_id_chat_id_fk`), so each can only be a message of the Run's chat. The
+  cascade never reaches S3: a flow that stores bytes beside a row deletes them itself.
 - **A message and a Run store their chat's owner.** `messages.user_id` and `runs.user_id` repeat
   `chats.user_id`, so a user's read filters the row itself (`{ id, userId }`), as a chat's does,
   with no relation to its chat. The insert writes it once: an ask takes it from the chat it was
@@ -415,9 +415,9 @@ cluster ([Tests](#tests)).
 A repository's e2e runs on `DatabaseClientTest`, in entities, its parent rows written through
 `DatabaseClient`. An entity's e2e checks, in entities only, what the schema itself refuses (a check,
 a foreign key, a partial unique index) and reads the `SqlError` of a refused statement with
-`flipSqlError`. Each [guard](#guards) the database adds, the cascades of its [foreign
-keys](#schema-and-entity-files) included, has its case in a repository suite: a unit test mocks the
-repository, so it sees none
+`flipSqlError`. Each [guard](#guards) the database adds, each constraint and each delete action of
+its [foreign keys](#schema-and-entity-files) has its e2e case: a unit test mocks the repository, so
+it sees none
 ([unit-test-doubles-only-its-boundaries](../../.claude/rules/tests/doubles.md#unit-test-doubles-only-its-boundaries)).
 Where each suite and its support live and the e2e of a service's or use case's transaction:
 [tooling.md › Tests](tooling.md#tests).

@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
+import { eq } from 'drizzle-orm'
 import { Effect } from 'effect'
 
 import { flipSqlError } from '@app-template/packages/db/testing/e2e'
@@ -58,6 +59,7 @@ describe('llm_usages', () => {
     },
     { name: 'a timeout priced exactly', row: { outcome: 'timeout' }, check: 'cost_estimated' },
     { name: 'an empty purpose', row: { purpose: '' }, check: 'purpose' },
+    { name: 'a model the app never called', row: { model: 'claude-opus-1' }, check: 'model' },
   ] as const)('refuses $name through its check on $check', ({ row, check }) =>
     Effect.gen(function* () {
       yield* insertUser
@@ -71,6 +73,19 @@ describe('llm_usages', () => {
   it.effect('refuses a usage of a user no row holds through its key', () =>
     Effect.gen(function* () {
       const error = yield* flipSqlError(insertUsage(answered))
+
+      assert.strictEqual(error.reason._tag, 'ConstraintError')
+      assert.include(String(error.reason.cause), 'llm_usages_user_id_users_id_fkey')
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
+  it.effect("refuses a user's delete while a usage names them through its key", () =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      yield* insertUser
+      yield* insertUsage(answered)
+
+      const error = yield* flipSqlError(db.delete(users).where(eq(users.id, userId)))
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), 'llm_usages_user_id_users_id_fkey')

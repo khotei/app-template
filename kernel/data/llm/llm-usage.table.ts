@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm'
+import { inArray, sql } from 'drizzle-orm'
 import { createSelectSchema } from 'drizzle-orm/effect-schema'
 import {
   bigint,
@@ -15,6 +15,7 @@ import {
 
 import { DbColumn } from '@app-template/packages/db'
 
+import { llmPriceModels } from '#kernel/data/llm/llm-price.table'
 import { users } from '#kernel/data/user/user.table'
 
 /** Anthropic's `stop_reason` of an answered call, or `timeout` for one that got no answer. */
@@ -58,6 +59,7 @@ export const llmUsages = snakeCase.table(
   },
   (table) => [
     check('llm_usages_purpose_check', sql`${table.purpose} <> ''`),
+    check('llm_usages_model_check', inArray(table.model, llmPriceModels)),
     check('llm_usages_input_tokens_check', sql`${table.inputTokens} >= 0`),
     check('llm_usages_output_tokens_check', sql`${table.outputTokens} >= 0`),
     check('llm_usages_cache_read_tokens_check', sql`${table.cacheReadTokens} >= 0`),

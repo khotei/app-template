@@ -18,9 +18,9 @@ export type LlmTokenPrices = typeof LlmTokenPrices.Type
 export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
   id: Model.UuidV7Insert(LlmPriceId),
   /**
-   * Text, as stored and as a usage's model is: a new model needs no migration, and a row of a
-   * model the app no longer calls never refuses a read; the closed `LlmModel` is the price's, at
-   * the write.
+   * Text, as stored and as a usage's model is: a row of a model the app no longer calls never
+   * refuses a read. The closed `LlmModel` is the price's, at the write, and the tables' checks hold
+   * the same set, so a new model is also a migration.
    */
   model: Schema.String.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
   ...LlmTokenPrices.fields,

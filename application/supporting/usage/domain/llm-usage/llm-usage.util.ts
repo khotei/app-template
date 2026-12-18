@@ -5,7 +5,10 @@ import { SchemaId } from '@app-template/packages/schema'
 export const LlmUsageId = SchemaId.build('LlmUsageId')
 export type LlmUsageId = typeof LlmUsageId.Type
 
-/** The language models the app calls, each with a price in `llmPriceDefaults`. */
+/**
+ * The language models the app calls, each with a price in `llmPriceDefaults`; a new one is also a
+ * migration of the tables' `model` checks.
+ */
 export const llmModels = ['claude-sonnet-5-5', 'claude-haiku-5-5'] as const
 
 export const LlmModel = Schema.Literals(llmModels)
