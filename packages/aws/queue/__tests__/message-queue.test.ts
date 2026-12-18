@@ -1,6 +1,17 @@
 import { assert, describe, it } from '@effect/vitest'
 import { SQSService } from '@effect-aws/client-sqs'
-import { Array as Arr, Cause, Duration, Effect, Layer, Order, Ref, Schema } from 'effect'
+import {
+  Array as Arr,
+  Cause,
+  Config,
+  ConfigProvider,
+  Duration,
+  Effect,
+  Layer,
+  Order,
+  Ref,
+  Schema,
+} from 'effect'
 
 import { recordLogs } from '@app-template/packages/testing'
 
@@ -111,6 +122,20 @@ describe('MessageQueue.Class service', () => {
         )
       }).pipe(Effect.provide(logger))
     },
+  )
+})
+
+describe('MessageQueue.layerClientFromConfig', () => {
+  it.effect.fails("fails as its settings' config fails, with that config's error", () =>
+    Effect.gen(function* () {
+      const refusal = new ConfigProvider.SourceError({ message: 'the settings are unreadable' })
+      const config = Config.fail(refusal)
+
+      const error = yield* MessageQueue.layerClientFromConfig(config).pipe(Layer.build, Effect.flip)
+
+      assert.instanceOf(error, Config.ConfigError)
+      assert.strictEqual(error.cause, refusal)
+    }),
   )
 })
 

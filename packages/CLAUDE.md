@@ -4,8 +4,8 @@ Generic, project-agnostic building blocks and their test support. A package know
 is this app's lives in `kernel/` (its settings) or `runtime/` (its resources and their names),
 and a package takes it as a parameter.
 
-- A package imports only those below it: `schema` lowest, then `db`, `aws`, `ui`; `testing` is
-  test support over `schema`.
+- A package imports only those below it: `schema` lowest, then `config`, then `db`, `aws`, `ui`;
+  `testing` is test support over `schema`.
 - A package the web imports ships to the browser, so it holds no Bun API, `Bun.env` or Node
   built-in.
 - A file holds one service or one group with the types they take; an unexported group that one

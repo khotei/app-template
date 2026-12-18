@@ -1,0 +1,127 @@
+import { BunFileSystem } from '@effect/platform-bun'
+import { assert, describe, it } from '@effect/vitest'
+import { Config, ConfigProvider, Effect, FileSystem, Record as Rec, Redacted, Struct } from 'effect'
+
+import type { ConfigEntries } from '#config/config-fields'
+import { ConfigWriter } from '#config/writer/config-writer'
+
+const databaseUrl = 'postgresql://app:0af3@db.example:5432/app?sslmode=verify-full'
+
+/** What each reader must read back: values a line holds bare, and values it holds in quotes. */
+const values = {
+  PORT: '3010',
+  DATABASE_URL: databaseUrl,
+  APP_ENV_FILE: '/t/a b/app.env',
+  V_HASH: 'a #b',
+  V_LEAD: ' a',
+  V_NEWLINE: 'a\nb',
+  V_TICK: 'a`b',
+  V_QUOTE: "a'b",
+}
+
+/** `values`, the database's URL a secret. */
+const entries: ConfigEntries = { ...values, DATABASE_URL: Redacted.make(databaseUrl) }
+
+/** Writes `entries` through the writer of `target`. */
+const write = Effect.fnUntraced(
+  function* (_target: { readonly path: string; readonly header?: string }, entries: ConfigEntries) {
+    const writer = yield* ConfigWriter
+    yield* writer.write(entries)
+  },
+  (written, target) => Effect.provide(written, ConfigWriter.layer(target)),
+)
+
+describe('ConfigWriter', () => {
+  describe('write', () => {
+    it.effect.fails(
+      'writes each value bare or in double quotes, sorted under the header, as Bun and Effect read it back',
+      () =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem
+          const path = `${yield* fs.makeTempDirectoryScoped()}/app.env`
+
+          yield* write({ path, header: 'Written for stage app_x' }, entries)
+
+          const text = yield* fs.readFileString(path)
+          const keys = Struct.keys(values)
+          const script = `console.log(JSON.stringify(Object.fromEntries(${JSON.stringify(keys)}.map((key) => [key, process.env[key]]))))`
+          const readByBun = yield* Effect.sync(
+            () =>
+              JSON.parse(
+                Bun.spawnSync([process.execPath, `--env-file=${path}`, '-e', script], {
+                  env: {},
+                }).stdout.toString(),
+              ) as unknown,
+          )
+          const readByEffect = yield* Config.all(
+            Rec.map(values, (_, key) => Config.String(key)),
+          ).parse(ConfigProvider.fromDotEnvContents(text))
+          assert.strictEqual(
+            text,
+            [
+              '# Written for stage app_x',
+              'APP_ENV_FILE="/t/a b/app.env"',
+              `DATABASE_URL=${databaseUrl}`,
+              'PORT=3010',
+              'V_HASH="a #b"',
+              'V_LEAD=" a"',
+              'V_NEWLINE="a\nb"',
+              `V_QUOTE="a'b"`,
+              'V_TICK="a`b"',
+              '',
+            ].join('\n'),
+          )
+          assert.deepStrictEqual(readByBun, values)
+          assert.deepStrictEqual(readByEffect, values)
+        }).pipe(Effect.provide(BunFileSystem.layer)),
+    )
+
+    it.effect.each([
+      { name: 'a value holding $', value: 'a$b' },
+      { name: 'a value holding "', value: 'a"b' },
+      { name: 'a value holding \\', value: 'a\\b' },
+      { name: 'an empty value', value: '' },
+    ])(
+      'dies on $name, naming its key alone, and writes no file',
+      ({ value }) =>
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem
+          const path = `${yield* fs.makeTempDirectoryScoped()}/app.env`
+
+          const defect = yield* write({ path }, { PORT: '3010', TOKEN: value }).pipe(
+            Effect.catchDefect((defect) => Effect.succeed(defect)),
+          )
+
+          assert.strictEqual(
+            defect,
+            'TOKEN: a value that is empty or holds $, " or \\ reads back changed',
+          )
+          assert.isFalse(yield* fs.exists(path))
+        }).pipe(Effect.provide(BunFileSystem.layer)),
+      { fails: true },
+    )
+
+    it.effect.fails('leaves the file readable and writable by its owner alone', () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = `${yield* fs.makeTempDirectoryScoped()}/app.env`
+
+        yield* write({ path }, { PORT: '3010' })
+
+        assert.strictEqual((yield* fs.stat(path)).mode & 0o777, 0o600)
+      }).pipe(Effect.provide(BunFileSystem.layer)),
+    )
+
+    it.effect.fails('replaces the file whole, keeping no line of the one before', () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const path = `${yield* fs.makeTempDirectoryScoped()}/app.env`
+        yield* fs.writeFileString(path, 'STAGE=app_old\nPORT=3000\n')
+
+        yield* write({ path }, { PORT: '3010' })
+
+        assert.strictEqual(yield* fs.readFileString(path), 'PORT=3010\n')
+      }).pipe(Effect.provide(BunFileSystem.layer)),
+    )
+  })
+})
