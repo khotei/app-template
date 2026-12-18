@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "b68f371d-37d1-4548-b1b3-9410347f39a4",
+  "id": "b6e7c52b-78e1-4aa0-b02b-fdf1fe82cf8b",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -437,29 +437,6 @@
         "runs"
       ],
       "writes": [
-        "s|fk|public.runs.runs_assistant_message_id_messages_id_fkey",
-        "n|fk|public.runs.runs_assistant_message_id_messages_id_fkey",
-        "e|fk|public.runs.runs_assistant_message_id_messages_id_fkey",
-        "n|con|public.runs.runs_assistant_message_id_messages_id_fkey"
-      ],
-      "reads": [
-        "n|tbl|public.runs",
-        "n|sch|public",
-        "n|tbl|public.messages",
-        "n|sch|public",
-        "n|col|public.runs.assistant_message_id",
-        "n|col|public.messages.id",
-        "e|uniqueness|public.messages.id"
-      ]
-    },
-    {
-      "statementType": "create_fk",
-      "statementTarget": [
-        "table",
-        "public",
-        "runs"
-      ],
-      "writes": [
         "s|fk|public.runs.runs_chat_id_user_id_fk",
         "n|fk|public.runs.runs_chat_id_user_id_fk",
         "e|fk|public.runs.runs_chat_id_user_id_fk",
@@ -496,6 +473,31 @@
         "n|tbl|public.messages",
         "n|sch|public",
         "n|col|public.runs.user_message_id",
+        "n|col|public.runs.chat_id",
+        "n|col|public.messages.id",
+        "n|col|public.messages.chat_id",
+        "e|uniqueness|public.messages.chat_id.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "runs"
+      ],
+      "writes": [
+        "s|fk|public.runs.runs_assistant_message_id_chat_id_fk",
+        "n|fk|public.runs.runs_assistant_message_id_chat_id_fk",
+        "e|fk|public.runs.runs_assistant_message_id_chat_id_fk",
+        "n|con|public.runs.runs_assistant_message_id_chat_id_fk"
+      ],
+      "reads": [
+        "n|tbl|public.runs",
+        "n|sch|public",
+        "n|tbl|public.messages",
+        "n|sch|public",
+        "n|col|public.runs.assistant_message_id",
         "n|col|public.runs.chat_id",
         "n|col|public.messages.id",
         "n|col|public.messages.chat_id",
@@ -1475,7 +1477,7 @@
         "id"
       ],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
+      "onDelete": "CASCADE",
       "entityType": "fks"
     },
     {
@@ -1492,23 +1494,6 @@
       "columnsTo": [
         "id",
         "user_id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "entityType": "fks"
-    },
-    {
-      "schema": "public",
-      "table": "runs",
-      "name": "runs_assistant_message_id_messages_id_fkey",
-      "nameExplicit": false,
-      "columns": [
-        "assistant_message_id"
-      ],
-      "schemaTo": "public",
-      "tableTo": "messages",
-      "columnsTo": [
-        "id"
       ],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
@@ -1540,6 +1525,25 @@
       "nameExplicit": true,
       "columns": [
         "user_message_id",
+        "chat_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "messages",
+      "columnsTo": [
+        "id",
+        "chat_id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "entityType": "fks"
+    },
+    {
+      "schema": "public",
+      "table": "runs",
+      "name": "runs_assistant_message_id_chat_id_fk",
+      "nameExplicit": true,
+      "columns": [
+        "assistant_message_id",
         "chat_id"
       ],
       "schemaTo": "public",
@@ -1696,6 +1700,13 @@
       "table": "chats",
       "name": "chats_title_check",
       "value": "\"title\" = btrim(\"title\") and \"title\" <> ''",
+      "entityType": "checks"
+    },
+    {
+      "schema": "public",
+      "table": "messages",
+      "name": "messages_text_check",
+      "value": "btrim(\"text\") <> ''",
       "entityType": "checks"
     },
     {

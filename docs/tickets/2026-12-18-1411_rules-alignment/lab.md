@@ -335,7 +335,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | The schema (15 places): the constraints of `invariant-held-by-the-database`, `LlmUsage`'s `FieldExcept` fields, the parent-delete cases, `init` regenerated · visible: `make test-e2e`, each new case red before | minimal | build | todo |
+| L1 | The schema (15 places): the cascade, the pair key, a blank message's check, `LlmUsage`'s `FieldExcept` fields, the parent-delete cases, `init` regenerated; 8 of the 10 places of `invariant-held-by-the-database` ended in the rule · visible: `make test-e2e` | minimal | build | done |
 | L2 | The catalogue's where (6) · visible: `llm-price.repository.e2e.ts` reads by a list and leaves out a stored model not in it | minimal | build | todo |
 | L3 | `one-source-per-fact` 4, `setting-read-by-who-knows-it` 1 with its layer's name, the total tables 3 · visible: the comparing tests, `make check`, `make app-start MODE=local` | minimal | build | todo |
 | L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6 · visible: a git output of one line refused, red before | minimal | build | todo |
@@ -350,6 +350,17 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L13 | Form, `apps` (about 71) · visible: as L8 | right | build | todo |
 | L14 | Form, `runtime` and `scripts` (about 61) · visible: as L8 | right | build | todo |
 | L15 | Later: the items of the open list the owner picks | hard | build | todo |
+
+## L1 — The schema
+
+**Output** (rounds L1.1–L1.9): `chats.user_id` cascades, so a user's delete takes their chats;
+`runs_assistant_message_id_chat_id_fk` over both columns, so a Run's reply is a message of its
+chat; `messages_text_check` as `btrim(text) <> ''`; eight `LlmUsage` fields with
+`Model.FieldExcept(['update', 'jsonUpdate'])`; an e2e case for each delete action, the new
+`kernel/data/__e2e__/user/` among them; one `init` regenerated. The checks that copied the
+model's schema (documents, whitespace, length, `model`) were built at L1.3, reviewed, and removed
+at L1.6 on the owner's word; `invariant-held-by-the-database` now asks a `check` of a business
+rule over a value alone. Visible: `make check`, 480 unit and 127 e2e tests passed at L1.7.
 
 ## Knowledge
 
@@ -370,18 +381,43 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 - [D] 2026-12-18, Assumed (e) and (f) stand: `recordLogs`' line `{ level, message, annotations,
   error? }`, and the where of a list of keys a type local to `llm-price.entity.ts`. The owner:
   "8. ok".
-- Open: Fit's Decision 4 (`one-source-per-fact` against a name checked by `satisfies`); the
-  owner: "wait what", so it is put again.
+- [D] 2026-12-18, Fit's Decision 4 (`one-source-per-fact` against a name checked by
+  `satisfies`) ends as a step of this lab: settings declared once, reading and writing both
+  derived from the declaration, the writing behind a service whose layer says where it goes. The
+  owner: "Do all in current as single step. […] Plan how we could do in a way how effect config
+  abstract getting envs, we should do same for writing." This lifts the entry's "new behaviour"
+  no-go for that step alone.
+- [D] 2026-12-18, the session may reset this tree's stage and clean Docker. The owner: "I up
+  docker. You could clean all in docker if you need."
+  [N:ai] Used as `make reset` of this tree's stage alone: the `alchemy-floci` container, which
+  every tree shares (`Makefile:41`), and other projects' containers stay.
+- [D] 2026-12-18, a `check` holds a business rule, not the model's form: L1's document checks,
+  the whitespace and length checks and the two `model` checks are removed, and
+  `invariant-held-by-the-database` says so. The owner, on the PR and in chat: "I don't care, we
+  save it via service/repo which check shape." "this is dumb check […] not flexible. What if we
+  change type to union, will store different types of json?" "ok. delete them." "we should write
+  check as lot as we can on meaningful things […] we care about business logic in check".
+- [D] 2026-12-18, `messages_text_check` is `btrim(text) <> ''`, and `chats_title_check` keeps its
+  `btrim`, the rule taking "no space at either end" as an example. The owner: "ok".
+- [D] 2026-12-18, the input of `LlmUsageStore.create` narrows its `model` to `LlmModel`, in L2: the
+  Stores' schemas take any string for `model`, and the set is checked above them. The owner: "ok".
+- [D] 2026-12-18, L3's skeleton takes `Required<Pick<SQSService.Config, …>>` on
+  `layerClientFromConfig` and a static `make` on `ConfigWriter`. The owner: "OK".
 
 ## Later
 
-- The `model` column is a `check` while its four closed-set neighbours are a `pgEnum`; an enum
-  with the domain's field read as text is the way out —
-  `kernel/data/llm/llm-price.table.ts:12`, `llm-usage.table.ts:45` — open
 - `QueueHandlers.forEach` could narrow to an exposed list of the handled queues, `Effect.forEach`
   kept at the caller (speculative) — `packages/aws/queue/queues.ts:253` — open
 - `one-source-per-fact` against a key's name checked by `satisfies` against a union, Decision 4:
   the unions become values, or the rule takes a detail —
-  `kernel/config/config-stage.ts:28` and 12 more places — open
+  `kernel/config/config-stage.ts:28` and 12 more places — the settings step, by the owner's [D]
 - Whether floci always returns `VisibilityTimeout`, by a run —
   `packages/aws/queue/queue-poll.ts:111` — open
+- The lint plugin refuses any call as a combinator's subject, where `flow-reads-in-run-order`'s
+  Applicability admits a pure function's value there: the rule's text or the plugin changes
+  (`difference-ends-in-rule-or-code`) — `.misc/lint/biome-effect.grit:114-117` — open
+- [N:ai] Dropped with L1.6, their subject gone: the `model` column as a `check` against a
+  `pgEnum`; the two more two-column check names; one builder over the documents' paths; L2's where
+  typed by `llmPriceModels`; the UUID pattern copied from Effect.
+- This tree's stage and each other tree's holds an older `init` and takes one `make reset` before
+  its next `make app-start` — `kernel/data/migrations/` — open

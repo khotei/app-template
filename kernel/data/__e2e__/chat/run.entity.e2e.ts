@@ -1,4 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
+import { eq } from 'drizzle-orm'
 import { Effect, Schema, type Types } from 'effect'
 
 import { flipSqlError } from '@app-template/packages/db/testing/e2e'
@@ -206,6 +207,35 @@ describe('runs', () => {
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 
+  it.effect('refuses a done Run naming a reply of another chat through the key over both', () =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      const otherReplyId = '0192d4e0-7b3a-7c00-8000-0000000000a4'
+      yield* insertMessages
+      yield* db.insert(messages).values({
+        id: otherReplyId,
+        chatId: otherChatId,
+        userId,
+        author: 'assistant',
+        text: 'Hello',
+        createdAt,
+      })
+
+      const error = yield* flipSqlError(
+        insertRun(
+          run('0192d4e0-7b3a-7c00-8000-0000000000a5', {
+            status: 'done',
+            assistantMessageId: otherReplyId,
+            usage,
+          }),
+        ),
+      )
+
+      assert.strictEqual(error.reason._tag, 'ConstraintError')
+      assert.include(String(error.reason.cause), 'runs_assistant_message_id_chat_id_fk')
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
   it.effect('refuses a done Run naming a reply no row holds through its key', () =>
     Effect.gen(function* () {
       yield* insertMessages
@@ -220,7 +250,56 @@ describe('runs', () => {
       )
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
-      assert.include(String(error.reason.cause), 'runs_assistant_message_id_messages_id_fkey')
+      assert.include(String(error.reason.cause), 'runs_assistant_message_id_chat_id_fk')
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
+  it.effect("drops a Run with its assistant's message", () =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      yield* insertMessages
+      yield* insertRun(
+        run('0192d4e0-7b3a-7c00-8000-0000000000a6', {
+          status: 'done',
+          assistantMessageId: replyId,
+          usage,
+        }),
+      )
+
+      yield* db.delete(messages).where(eq(messages.id, replyId))
+
+      assertSchemaEquals(Schema.Array(RunColumns), yield* selectRuns, [])
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
+  it.effect("drops a chat's Runs with the chat", () =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      yield* insertMessages
+      yield* insertRun(run('0192d4e0-7b3a-7c00-8000-0000000000a9'))
+
+      yield* db.delete(chats).where(eq(chats.id, chatId))
+
+      assertSchemaEquals(Schema.Array(RunColumns), yield* selectRuns, [])
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
+  it.effect("drops a user message's Runs with the message", () =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      yield* insertMessages
+      yield* insertRun(
+        run('0192d4e0-7b3a-7c00-8000-0000000000a7', {
+          status: 'done',
+          assistantMessageId: replyId,
+          usage,
+        }),
+      )
+      yield* insertRun(run('0192d4e0-7b3a-7c00-8000-0000000000a8'))
+
+      yield* db.delete(messages).where(eq(messages.id, userMessageId))
+
+      assertSchemaEquals(Schema.Array(RunColumns), yield* selectRuns, [])
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 })

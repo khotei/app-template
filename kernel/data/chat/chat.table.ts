@@ -23,7 +23,7 @@ export const chats = snakeCase.table(
     id: DbColumn.id(),
     userId: uuid()
       .notNull()
-      .references(() => users.id),
+      .references(() => users.id, { onDelete: 'cascade' }),
     title: text(),
     /** Null until the chat's context is cut. */
     context: jsonb().$type<ChatContext>(),

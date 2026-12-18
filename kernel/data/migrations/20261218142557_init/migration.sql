@@ -20,7 +20,8 @@ CREATE TABLE "messages" (
 	"author" "message_author" NOT NULL,
 	"text" text NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
-	CONSTRAINT "messages_id_chat_id_unique" UNIQUE("id","chat_id")
+	CONSTRAINT "messages_id_chat_id_unique" UNIQUE("id","chat_id"),
+	CONSTRAINT "messages_text_check" CHECK (btrim("text") <> '')
 );
 --> statement-breakpoint
 CREATE TABLE "runs" (
@@ -97,10 +98,10 @@ CREATE INDEX "runs_user_message_id_created_at_index" ON "runs" ("user_message_id
 CREATE UNIQUE INDEX "llm_prices_model_index" ON "llm_prices" ("model");--> statement-breakpoint
 CREATE INDEX "llm_usages_user_id_created_at_index" ON "llm_usages" ("user_id","created_at");--> statement-breakpoint
 CREATE INDEX "llm_usages_created_at_index" ON "llm_usages" ("created_at");--> statement-breakpoint
-ALTER TABLE "chats" ADD CONSTRAINT "chats_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id");--> statement-breakpoint
+ALTER TABLE "chats" ADD CONSTRAINT "chats_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "messages" ADD CONSTRAINT "messages_chat_id_user_id_fk" FOREIGN KEY ("chat_id","user_id") REFERENCES "chats"("id","user_id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "runs" ADD CONSTRAINT "runs_assistant_message_id_messages_id_fkey" FOREIGN KEY ("assistant_message_id") REFERENCES "messages"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "runs" ADD CONSTRAINT "runs_chat_id_user_id_fk" FOREIGN KEY ("chat_id","user_id") REFERENCES "chats"("id","user_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "runs" ADD CONSTRAINT "runs_user_message_id_chat_id_fk" FOREIGN KEY ("user_message_id","chat_id") REFERENCES "messages"("id","chat_id") ON DELETE CASCADE;--> statement-breakpoint
+ALTER TABLE "runs" ADD CONSTRAINT "runs_assistant_message_id_chat_id_fk" FOREIGN KEY ("assistant_message_id","chat_id") REFERENCES "messages"("id","chat_id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "llm_usages" ADD CONSTRAINT "llm_usages_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id");--> statement-breakpoint
 ALTER TABLE "credentials" ADD CONSTRAINT "credentials_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;

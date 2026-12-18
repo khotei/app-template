@@ -1,10 +1,12 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect } from 'effect'
+import { eq } from 'drizzle-orm'
+import { Effect, Schema } from 'effect'
 
 import { flipSqlError } from '@app-template/packages/db/testing/e2e'
+import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { chats } from '#kernel/data/chat/chat.table'
-import { type MessageColumns, messages } from '#kernel/data/chat/message.table'
+import { MessageColumns, messages } from '#kernel/data/chat/message.table'
 import { DatabaseClient } from '#kernel/data/database.client'
 import { users } from '#kernel/data/user/user.table'
 import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
@@ -25,6 +27,40 @@ const message = {
 } satisfies MessageColumns
 
 describe('messages', () => {
+  it.effect.each([
+    { name: 'empty', text: '' },
+    { name: 'of spaces alone', text: '  ' },
+  ])('refuses a text that is $name through its check', ({ text }) =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+      yield* db
+        .insert(chats)
+        .values({ id: chatId, userId, title: null, createdAt, updatedAt: createdAt })
+
+      const error = yield* flipSqlError(db.insert(messages).values({ ...message, text }))
+
+      assert.strictEqual(error.reason._tag, 'ConstraintError')
+      assert.include(String(error.reason.cause), 'messages_text_check')
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
+  it.effect("drops a chat's messages with the chat", () =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+      yield* db
+        .insert(chats)
+        .values({ id: chatId, userId, title: null, createdAt, updatedAt: createdAt })
+      yield* db.insert(messages).values(message)
+
+      yield* db.delete(chats).where(eq(chats.id, chatId))
+
+      const rows = yield* db.select().from(messages)
+      assertSchemaEquals(Schema.Array(MessageColumns), rows, [])
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
   it.effect('refuses a message in a chat no row holds through its key', () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
