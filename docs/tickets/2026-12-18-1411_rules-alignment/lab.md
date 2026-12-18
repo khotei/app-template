@@ -336,7 +336,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | The schema (15 places): the cascade, the pair key, a blank message's check, `LlmUsage`'s `FieldExcept` fields, the parent-delete cases, `init` regenerated; 8 of the 10 places of `invariant-held-by-the-database` ended in the rule · visible: `make test-e2e` | minimal | build | done |
-| L2 | The catalogue's where (6) · visible: `llm-price.repository.e2e.ts` reads by a list and leaves out a stored model not in it | minimal | build | todo |
+| L2 | The catalogue's where (6) · visible: `llm-price.repository.e2e.ts` reads by a list and leaves out a stored model not in it | minimal | build | in progress |
 | L3 | `one-source-per-fact` 4, `setting-read-by-who-knows-it` 1 with its layer's name, the total tables 3 · visible: the comparing tests, `make check`, `make app-start MODE=local` | minimal | build | todo |
 | L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6 · visible: a git output of one line refused, red before | minimal | build | todo |
 | L5 | The strict test rows: `test-checks-a-requirement` 3, `assertion-sees-what-it-claims` 12 · visible: the cases | minimal | build | todo |
@@ -361,6 +361,315 @@ chat; `messages_text_check` as `btrim(text) <> ''`; eight `LlmUsage` fields with
 model's schema (documents, whitespace, length, `model`) were built at L1.3, reviewed, and removed
 at L1.6 on the owner's word; `invariant-held-by-the-database` now asks a `check` of a business
 rule over a value alone. Visible: `make check`, 480 unit and 127 e2e tests passed at L1.7.
+
+## L2 — The catalogue's where
+
+### Shape
+
+**Examples:**
+
+- `repository-question-is-a-where` (strict: a record key required, so no where matches every row)
+  - Given the price repository. When code hands `selectOne` `{}`, `{ model: { isNotNull: true } }`
+    or `{ model: { in: ['claude-sonnet-5-5', 'claude-haiku-5-5'] } }`. Then tsc refuses it. Seam:
+    `make typecheck` only. No case is written: a case made only of compile-time assertions would
+    test the type checker, not the code (`test-checks-a-requirement`). A probe shows the refusal
+    (Notes). This holds under both options of Decision 1.
+  - Under Decision 1 A only:
+    - Given stored prices of Sonnet and Haiku. When `LlmPriceRepository.selectMany` reads
+      `{ model: { in: ['claude-sonnet-5-5'] } }`. Then it returns Sonnet's row alone. Seam:
+      `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts`.
+    - Given a pricing page that lists Sonnet and Haiku. When `LlmPriceRefresher.refresh` runs.
+      Then the repository's `selectMany` is handed
+      `{ model: { in: ['claude-sonnet-5-5', 'claude-haiku-5-5'] } }`. Seam:
+      `application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts`.
+
+**Already there:**
+
+- `LlmPriceEntityWhere` (`application/supporting/usage/data/llm-price.entity.ts:9`) is
+  `Keyed<TableFilter<…>, LlmPriceColumns, 'model'>`. `Keyed` (`packages/db/db-filter.ts:16-18`)
+  makes `model` a plain value. `update` already takes it (`llm-price.repository.ts:22`), and the
+  store hands it `Where.encode({ model })` (`llm-price-store.service.ts:66`).
+- `Where.encode` turns a list into `{ in }` (`kernel/data/data-where.ts:19-20,45`).
+  `DbFilter.encode` then renders it. The first probe showed:
+  - `{"model":{"in":["claude-sonnet-5-5","claude-haiku-5-5"]}}` renders as
+    `"llm_prices"."model" in ($1, $2)`;
+  - `{"model":{"in":[]}}` renders as `1 = 0`;
+  - `{"model":"claude-sonnet-5-5"}` renders as `"llm_prices"."model" = $1`.
+- A where that declares one key again over Drizzle's filter, in the form
+  `Omit<TableFilter<…>, '<key>'> & { <key>… }`:
+  `application/supporting/usage/data/llm-usage.entity.ts:11-13`.
+- A store's `getMany(where)` over a `<Model>ManyWhere`, handed on by `Where.encode`:
+  `application/core/chat/services/message/message-store.service.ts:16-20,28,52-55`.
+- A repository e2e case that reads by a list and leaves one out:
+  `kernel/data/__e2e__/file/file.repository.e2e.ts:68-77`.
+- `application/CLAUDE.md` (Data) already allows a repository's where key to be "a plain value, or
+  `{ in: […] }` where a read takes several of one key". No `CLAUDE.md` line changes.
+- The refresher's create and update sets never depend on a stored row of a model the page does not
+  list. `LlmPricePolicy.diff` matches a row only by a listed model
+  (`application/supporting/usage/domain/llm-price/llm-price-policy.ts:21-29`, read). The case at
+  `llm-price-refresher.service.test.ts:106-136` shows such a row left unwritten.
+- The list's rows (`rules-cleanup/research/final/alignment.md:646-651`), checked against the
+  checked-out branch:
+  - `llm-price.repository.ts:23-24` is now `:26-27`, and its body `:50-53` is now `:53-56`;
+  - `llm-price.entity.ts:11-14`, `llm-price-store.service.ts:72-75`,
+    `llm-price-refresher.service.ts:38`, the refresher test's `:96,119,151` and the store test's
+    `:147` are where the list puts them;
+  - the e2e row at `:76-81` is the case at `:76-93`.
+
+**Decisions:**
+
+1. **Settled under both options: `selectOne` takes `LlmPriceEntityWhere`.** The strict clause of
+   `repository-question-is-a-where` requires "a record key (a value or a list) … required, so no
+   where matches every row", and the list names this place (`alignment.md:648`). Today
+   `selectOne` takes `SetRequired<TableFilter<…>, 'model'>`, which accepts
+   `{ model: { isNotNull: true } }` (shown by the first probe). Its `limit(1)` would then return
+   whichever price Postgres reads first, and a usage would be priced at another model's row. No
+   caller does this today. The fix is one line at `llm-price.repository.ts:24`, on a type that
+   already exists. The cases at e2e `:54-74` and the store's `getOne` keep compiling, because they
+   pass a plain value (shown by the second probe).
+2. **[Q:ai] 1. The `selectMany` read: code, or a detail of the rule.** Only this read is left to
+   choose. Today `selectMany()` takes no where and reads the whole table. That breaks the strict
+   clause above, since a read with no where matches every row. The Applicability names this exact
+   case: "a table whose rows belong to no user (a catalogue …) takes a where as any table does"
+   (`.claude/rules/data/repositories.md:34-35`). That clause came in with the rule set of PR #126
+   (`git log -S` → `bc545f88ad`). The rules-cleanup trace
+   (`rules-cleanup/research/owner-word-data-deploy-always.md:59-83`) found no owner's word behind
+   a catalogue read whole. It dropped the draft clause that allowed one
+   (`data-and-deploy.md:120-122`, round 4), and its outcome was "restore the rule, change the
+   code". That outcome is the trace's own, not the owner's.
+   - **A (recommended): the code.** It adds a where on `selectMany`, `getMany` in place of
+     `list`, the `LlmPriceManyWhere` type, the refresher's read of the listed models, and three
+     test cases. That is about 25 changed lines of code and 45 of tests. No caller sees a change:
+     the refresher's create and update sets stay the same (Already there). Its ground is the
+     catalogue clause and the rule's Purpose, "no caller sees rows it must drop". After L1.6 the
+     table can keep the row of a model the page no longer lists, and today the refresher reads
+     that row and `diff` drops it. Cost: about 80 lines that change nothing a caller sees.
+   - **B: a detail in the rule.** For example: "a catalogue's one reader that compares it whole
+     against its source may read it with no where". It needs the owner's word
+     (`difference-ends-in-rule-or-code`). It brings back a draft clause the rules-cleanup trace
+     rejected (`owner-word-data-deploy-always.md:61-83`). It keeps `selectMany()` and `list()`.
+     `LlmPriceEntitySelectWhere` and the `SetRequired` import go, since no method takes them any
+     more. The Map's visible check becomes `make typecheck` refusing the wheres of Example 1, with
+     no case. Cost: one rule edit, plus the question of replaying the toolkit
+     (`toolkit-replays-on-the-owners-word`).
+3. **[Q:ai] 2. Rail 4, lifted for this step, as L1's Decision 3 lifted it.** Under 1 A the only
+   new unit is `LlmPriceManyWhere`, a one-line type whose whole form is shown below. `list`
+   renamed to `getMany` is a rename. Under 1 B there is no new unit, and this question falls
+   away.
+   - **A (recommended): one build round, `L2.3`.** The cases are written first and run red on the
+     old code.
+   - **B: a skeleton round.** `getMany`'s body would be `Effect.die(['todo', where])`. The
+     refresher's three existing cases would then die until the bodies land, so for one round they
+     would also move to `it.effect.fails`. Cost: a round whose only new form is that one line.
+4. **[N:ai] open: (L2-c) the e2e case reads a list of one model and leaves Haiku out.**
+   - The other option: a list of two models, with a stored third model left out. That needs L1.6
+     (`94fcfedb85`) on the branch L2 builds on, because `llm_prices_model_check`
+     (`kernel/data/llm/llm-price.table.ts:32`) refuses a third model until L1.6 removes it. It is
+     still there on `refactor/rules-alignment-L3`.
+   - Recommendation: one model. Either form shows that a stored model outside the list is left
+     out, and this one holds on either side of L1.6.
+5. **[N:ai] open: (L2-e) the refresher's where comes from `listed`'s models.**
+   - The other option: `llmModels` itself. The two are equal today:
+     `LlmPricePage.decode` returns one price per `llmModels` entry or dies
+     (`llm-price-page.client.ts:101-115`).
+   - Recommendation: `listed`. It ties the read to the list `diff` compares.
+     `one-source-per-fact` holds either way.
+6. **First of its kind (under 1 A):** a required where key that takes a value or `{ in }`.
+   Searched with
+   `git grep -n "readonly in\b\|in: \|Omit<TableFilter" -- '*.entity.ts' 'packages/db/*.ts'`. The
+   only hit is `llm-usage.entity.ts:11`, whose `userId` is a plain value. In `MessageManyWhere`
+   the list sits on `id`, which is not the required key. The new type is local to
+   `llm-price.entity.ts`, by the owner's [D] on Assumed (f). No data-model row: no table, column
+   or model field changes.
+7. **Never deferred: none.** No stored row, deployed name or secret is touched. The where is
+   internal to the `usage` module.
+8. **No rule departed from** under 1 A. Under 1 B, `repository-question-is-a-where` changes.
+9. **The Later line "L2's where typed by the table's list" is dropped.** L1.6 removes
+   `llmPriceModels`, so no list is left to type the where by.
+
+**Rows:**
+
+- **`application/supporting/usage/data/llm-price.repository.ts:23-25` (both options).** The
+  signature becomes `readonly selectOne: (where: LlmPriceEntityWhere) => …`. The body at `:48-52`
+  is unchanged. Neighbour: `update` at `:22`. Other neighbours that read one row by a value-only
+  where: `message.repository.ts:29`, `user.repository.ts:19`, `file.repository.ts:49`.
+- **`application/supporting/usage/data/llm-price.entity.ts:11-14`.**
+  - Under 1 B, the type and the `SetRequired` import are removed.
+  - Under 1 A, the type serves `selectMany` alone. Neighbour for the form:
+    `llm-usage.entity.ts:11-13`. It is the first of its kind for the key (Decision 6), and
+    `SetRequired` is dropped from the `type-fest` import:
+
+    ```ts
+    /** A select-many finds the row of a model, or the rows of any model of a list. */
+    export type LlmPriceEntitySelectWhere = Types.Simplify<
+      Omit<TableFilter<typeof llmPrices>, 'model'> & {
+        readonly model: LlmPriceColumns['model'] | { readonly in: Array<LlmPriceColumns['model']> }
+      }
+    >
+    ```
+
+    The list is a mutable `Array` for two reasons: Drizzle's `in` is `(T | Placeholder)[]`
+    (`repos/drizzle/drizzle-orm/src/relations.ts:1585`), and `Where.encode` hands on
+    `{ in: Array<A> }` (`data-where.ts:20`).
+
+Under 1 A only:
+
+- **`llm-price.repository.ts`.**
+  - At `:26-27`:
+    `/** The rows of the models `where` names. */ readonly selectMany: (where: LlmPriceEntitySelectWhere) => Effect.Effect<ReadonlyArray<LlmPriceColumns>>`.
+  - At `:53-56`, the body becomes
+    `(where) => db.select().from(llmPrices).where(DbFilter.encode(llmPrices, where))`. Neighbour:
+    `selectOne`, `:48-52`.
+- **`application/supporting/usage/services/llm-price/llm-price-store.service.ts`.**
+  - After `:15`, a new
+    `export type LlmPriceManyWhere = { readonly model: ReadonlyArray<LlmPrice['model']> }`. This is
+    the name `argument-shapes-derive-from-the-model` gives `getMany`'s filter. Neighbour:
+    `message-store.service.ts:16-20`.
+  - At `:30-31`:
+    `/** The prices of the models `where` lists. */ readonly getMany: (where: LlmPriceManyWhere) => Effect.Effect<ReadonlyArray<LlmPrice>>`.
+    It takes the place of `list`, because a read that takes a where is a `get…`, and `list`
+    "takes no where" (`verb-marks-the-kind-of-work`).
+  - At `:72-75`:
+    `const getMany = Effect.fn('LlmPriceStore.getMany')((where: LlmPriceManyWhere) => prices.selectMany(Where.encode(where)), Effect.flatMap((rows) => RowCodec.decodeMany(LlmPrice)(rows)))`.
+    Neighbour: `message-store.service.ts:52-55`.
+  - At `:77`: `return { create, update, getOne, getMany }`.
+- **`application/supporting/usage/services/facade/llm-price-refresher.service.ts`.**
+  - At `:38`:
+    `const current = yield* prices.getMany({ model: Arr.map(listed, ({ model }) => model) })`,
+    with `Array as Arr` added to the `effect` import. Neighbour: `llm-price-store.service.ts:43`.
+  - The comment at `:43` changes "between the list and its update" to "between the read and its
+    update".
+- **`docs/knowledge/ai.md:144-145`.** "the rows `LlmPriceStore.list` reads" becomes "the rows of
+  the listed models that `LlmPriceStore.getMany` reads".
+
+**Tests** (under 1 A; each case written first and run before its change):
+
+- **`llm-price.repository.e2e.ts:76-93`.** The case becomes "selectMany returns the rows of the
+  where's models, leaving out a stored model not in it".
+  - It inserts `sonnet` and `haiku`, calls
+    `prices.selectMany({ model: { in: ['claude-sonnet-5-5'] } })`, then
+    `assertSchemaEquals(Schema.Array(LlmPriceColumns), selected, [sonnet])`. The sort and its
+    comment go.
+  - Neighbour: `kernel/data/__e2e__/file/file.repository.e2e.ts:68-77`.
+  - Red before: the old `selectMany` ignores its argument and returns both rows.
+- **`llm-price-store.service.test.ts:138-150`.** `describe('list')` becomes `describe('getMany')`,
+  with the case "hands the repository the where's models as a list, and decodes its rows".
+  - A recorder `selectMany: (where) => Ref.update(…).pipe(Effect.as([sonnetEntity]))` stands in
+    for the repository. Neighbour for the recorder: `:95-97,130`.
+  - It asserts
+    `assert.deepStrictEqual(yield* Ref.get(wheres), [{ model: { in: ['claude-sonnet-5-5'] } }])`
+    and `assertEquals(found, [sonnetRow])`.
+  - `assertEquals` follows the three agreeing neighbours in the file at `:51,108,145`
+    (`tier-sets-how-a-rule-is-read`). Step L12 changes all of them.
+  - Red before: `service.getMany` does not exist, so the call throws a `TypeError`.
+- **`llm-price-refresher.service.test.ts:106-136`.** The case "leaves the row of a model the page
+  no longer lists, as stored" becomes "reads the stored prices of the models the page lists
+  alone".
+  - A recorder of `selectMany`'s where returns `[sonnetRow, rowOf(haikuId, haiku)]`.
+  - It asserts only the recorded where,
+    `{ model: { in: ['claude-sonnet-5-5', 'claude-haiku-5-5'] } }`. It does not assert the refresh
+    result or count writes, because `:61-102` already checks that equal rows stay as stored. The
+    stubbed Opus row and the write counter go.
+  - Red before: the old refresher calls `selectMany()`, so the recorded where is `undefined`.
+- The stubs at `:96` and `:151` stay as they are. `() => …` still type-checks against the
+  one-parameter signature.
+- Expected on the old code: 3 red, and every other case green.
+
+**What each addition saves** (`behaviour-only-as-asked`):
+
+- `selectOne` on `LlmPriceEntityWhere` (both options): without it, a where like
+  `{ model: { isNotNull: true } }` (accepted today, shown) matches every row, and `limit(1)`
+  returns any model's price. It adds no type, and the interface only gets narrower.
+- Under 1 A, the where on `selectMany` and on `getMany`: without them, the read covers the whole
+  table, and the refresher drops the rows of unlisted models in code. The rule's form clause
+  forbids that: "no filter after any other read".
+- No new behaviour reaches a caller. The refresher's create and update sets stay the same
+  (Already there).
+
+**Commits:**
+
+- The rounds: `L2.1` the Shape, `L2.2` the owner's answers, then the build round.
+- Under 1 A and 2 A, one build round, `L2.3`, run in this order:
+  1. Write the three cases.
+  2. Run `make test-e2e` and
+     `bun --bun vitest run --project unit application/supporting/usage/__tests__/services` on the
+     old code. Expected: 3 red.
+  3. Change the four source files and `ai.md`.
+  4. Run `make check`. Expected: green.
+
+  The commit body quotes both runs. Its reading order: the entity, the repository, the store, the
+  refresher, the three test files, `ai.md`. Subject:
+  `:bug: fix(rules-alignment): L2.3 Read the price catalogue by its models`.
+- Under 1 B, two rounds:
+  - `L2.3`, `:recycle: refactor(rules-alignment): L2.3 Read one price by its model alone`. It
+    holds the repository line and the removed type. `make check` must be green.
+  - `L2.4`, `:memo: docs(rules-alignment): L2.4 (OWNER) Let a catalogue be read whole`, which
+    holds the rule detail.
+- Estimate under 1 A: about 25 changed lines of code, 45 of tests and 2 of docs, about 72 in all.
+  Under 1 B: about 6 lines of code and 2 of rule. Both are under rail 5's ~400, so no split is
+  needed. I counted these from the rows; nothing measured them.
+
+**Assumed:**
+
+- [N:ai] Assumed: (L2-b) decided: `LlmPriceManyWhere`'s `model` is a list alone.
+  - The other option: `WhereValue<LlmPrice['model']>` (a value, a list or a range), as
+    `MessageManyWhere.id` takes it (`message-store.service.ts:18`).
+  - Settled by `behaviour-only-as-asked`: the one caller passes a list.
+- [N:ai] Assumed: (L2-d) decided: the refresher's case at `:106-136` is replaced by a recorder of
+  the where.
+  - The other option: keep that case and add a recorder case beside it.
+  - Settled by `double-is-the-plainest-for-its-job`, item 3: a case that asserts what a boundary
+    was handed takes a recorder.
+- (L2-c) and (L2-e) are open, in Decisions 4 and 5. (L2-a) became Decision 1, settled by the
+  strict clause.
+
+### Notes
+
+[N:ai] Drafted on the checked-out branch `refactor/rules-alignment-L3`, which does not hold L1.6
+(`git merge-base --is-ancestor 94fcfedb85` → false). Both probes were checked by the repository's
+`node_modules/.bin/tsc`, against effect 4.2.1, drizzle-orm 1.0.0-rc.6 and type-fest 6.0.3.
+
+- **First probe, `/private/tmp/claude-501/s/430711386101/scratchpad/shape-L2/`.** It holds copies
+  of `data-where.ts` and `db-filter.ts` and a two-column `llm_prices` table.
+  - `tsc -p tsconfig.json`: exit 0.
+  - The new select-many type accepts: `Where.encode({ model: ReadonlyArray<string> })`, a plain
+    value, `{ model: { in: [...] } }` and `{ model: '…', id: { isNotNull: true } }`.
+  - It refuses (each marked `@ts-expect-error`): `{}`, `{ model: { isNotNull: true } }`,
+    `{ model: { gte: 'a' } }` and `{ model: {} }`.
+  - The old `SetRequired<TableFilter<…>, 'model'>` accepted `{ model: { isNotNull: true } }`
+    (exit 0).
+  - `bun run.ts` printed the three renderings quoted in Already there.
+- **Second probe, `/private/tmp/claude-501/s/430711386101/scratchpad/shape-L2-r2/`.** Its copies
+  are byte-identical to `packages/db/db-filter.ts` and `kernel/data/data-where.ts` (`diff`: no
+  output).
+  - `tsc -p tsconfig.json`: exit 0.
+  - `selectOne(where: LlmPriceEntityWhere)` accepts `Where.encode({ model: 'claude-sonnet-5-5' })`
+    and `{ model: '…', id: { isNotNull: true } }`.
+  - It refuses (each marked `@ts-expect-error`): `{}`, `{ model: { isNotNull: true } }`,
+    `{ model: { in: [a, b] } }` and `Where.encode({ model: ReadonlyArray<string> })`.
+
+For Later:
+
+- A sibling of `Keyed` in `packages/db/db-filter.ts` for a key as a value or `{ in }`, once a
+  second entity needs one. Today the type is local, by the owner's [D] on Assumed (f) —
+  `application/supporting/usage/data/llm-price.entity.ts:12`, `packages/db/db-filter.ts:16` —
+  Speculative
+- `LlmPricePolicy.diff`'s tests have no case of a stored model the wanted prices leave out. Under
+  1 A the refresher never hands it one —
+  `application/supporting/usage/__tests__/domain/llm-price/llm-price-policy.test.ts:15` —
+  Speculative
+- The lab's Later line "L2's where typed by the table's list"
+  (`docs/tickets/2026-12-18-1411_rules-alignment/lab.md:1225-1229`): dropped as moot
+  (Decision 9) — dropped
+
+Unverified:
+
+- That each of the three cases is red on the old code. This rests on vitest running the files
+  without a type check, and I did not run them.
+- That the rows type-check under the project's own `tsconfig.base.json` and the Effect language
+  service. Both probes used copies and a minimal table.
+- `make check` and `make test-e2e`: not run.
+- The line estimates, counted from the rows.
 
 ## Knowledge
 
