@@ -675,6 +675,13 @@ scratch diffs, not measured in the tree.
 
 ### Notes
 
+[N:ai] Reviewed to L6.4. Rules: no finding, the three `Assumed:` lines `decided`. Intent and Hunt:
+two findings. (1) The gate had not shown an anchor followed by a wildcard: run after L6.4 as the
+L6.2 gate ran, a temporary rule filtered by `/*.ts` gave its codeword on a read of
+`vitest.config.ts` and `NONE` on a read of `scripts/__tests__/stage/deploy-app.command.test.ts`.
+(2) A filter that is `/` alone gets the glob `''`, which git matches to every file, so
+`unmatched-filter` passes it: a `Later` line, as no rule writes it. No `REVIEW` commit of code.
+
 [N:ai] L6.2 (OWNER): Decision 3 is A and Decision 4 is A, so `.misc/lint/__tests__/` is not
 added and the `review-rules` half is shown by probes quoted in the commit. Decision 2's gate ran in
 this worktree with a temporary untracked rule `.claude/rules/zz-probe.md` holding a codeword, one
@@ -787,3 +794,10 @@ For Later:
   typed by `llmPriceModels`; the UUID pattern copied from Effect.
 - This tree's stage and each other tree's holds an older `init` and takes one `make reset` before
   its next `make app-start` — `kernel/data/migrations/` — open
+- L6: a `paths:` filter that is `/` alone gets an empty glob and passes `unmatched-filter`,
+  matching every file; the globs, not the filters, would be filtered for emptiness —
+  `.misc/lint/rule-filters.mjs:29-30` — the Hunt pass, shown on a scratch repo
+- L6: the loader's reading of a leading `/` as the root is seen on Claude Code 2.1.345 and written
+  in no document of it that a web search found; a later version that reads it otherwise stops
+  `tests/checks.md` and `principles/comments.md` loading on the root's files, and no gate sees it
+  — `.claude/rules/tests/checks.md`, `.claude/rules/principles/comments.md`
