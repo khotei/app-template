@@ -396,9 +396,8 @@ Alchemy installed has no image to compare.
   `Command.Dev`'s environment. The process reads it through `bun --env-file` into its
   environment, and its class's `layerProcess` (`apps/api/api.layer.ts`) reads
   `AppEnv.config.QUEUE_URLS` (`kernel/config/app-env.ts`), a record by queue name, not JSON, as
-  Bun's `--env-file` keeps the `\"` the writer escapes; its key is written
-  `satisfies AppEnvKey`, so tsc checks the key on both sides. Before anything else a process's
-  entry runs `AppEnv.logSource`, which logs `settings from <path>`, the file's `APP_ENV_FILE`, or
+  Bun's `--env-file` keeps the `\"` the writer escapes. Before anything else a process's entry
+  runs `AppEnv.logSource`, which logs `settings from <path>`, the file's `APP_ENV_FILE`, or
   `no .alchemy/app.env loaded (make app-start writes it); reading the environment`; a missing
   setting's `ConfigError` that follows names its key. The file, its password elided:
 

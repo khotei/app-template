@@ -42,8 +42,6 @@ the services those read), which run as no process; and `e2e`, a test app.
   or a deploy keeps the old web.
 - Its client is generated from the API contract's OpenAPI snapshot, which it reads by path, and
   checked in; `make api-snapshot` rewrites both.
-- Its Vite reads `API_PROXY_URL` and `WEB_PORT` by `WebEnv.config` of `@app-template/packages/ui`,
-  as the web declares no kernel.
 - A web feature that asks the api is provided with `{ server: false }`: the server never builds
   `ApiClient`, which resolves `/api` on the browser's origin.
 
