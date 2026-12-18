@@ -70,7 +70,9 @@ paths:
     a defect's text naming what an operator needs): by its class, where it has one, and the words
     of that text the requirement names, the part the code itself writes (a partial text match); a
     case whose requirement is something else (where the work stops, what it leaves) compares the
-    same failure whole;
+    same failure whole, a field of text the code writes around values it computes by those values
+    alone (`` `Cancel order ${id}?` `` by `id`), so a reworded text breaks no such case, and a
+    text that holds no computed value whole;
   - a failure that holds what a library or a backend writes (a driver's refusal and its cause, the
     issues of a decode, a configuration error), which a test cannot build whole or would restate:
     by the library's own class or tag for that kind of failure and every part of it the code's own
