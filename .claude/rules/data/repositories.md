@@ -32,7 +32,9 @@ paths:
     entity extended with it;
   - a totals read returns its read model's row, and a count a number;
   - a table whose rows belong to no user (a catalogue: one row per currency or per product
-    offered) takes a where as any table does: a read names the keys it needs;
+    offered) takes a where as any table does, a read naming the keys it needs, except for the one
+    reader that compares the catalogue whole against its source (a sync from a supplier's price
+    list): that read takes no where, and its comparison is no filter after the read;
   - how a select-one reports absence, and who calls it not found, is outside this rule, as are the
     rows a write reaches and the transaction around it.
 - **Purpose:** a new question adds no method and no answer type, and a caller decodes one type

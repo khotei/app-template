@@ -336,7 +336,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | The schema (15 places): the cascade, the pair key, a blank message's check, `LlmUsage`'s `FieldExcept` fields, the parent-delete cases, `init` regenerated; 8 of the 10 places of `invariant-held-by-the-database` ended in the rule · visible: `make test-e2e` | minimal | build | done |
-| L2 | The catalogue's where (6) · visible: `llm-price.repository.e2e.ts` reads by a list and leaves out a stored model not in it | minimal | build | todo |
+| L2 | The catalogue's where (6) · visible: `llm-price.repository.e2e.ts` reads by a list and leaves out a stored model not in it | minimal | build | done |
 | L3 | `one-source-per-fact` 4, `setting-read-by-who-knows-it` 1 with its layer's name, the total tables 3 · visible: the comparing tests, `make check`, `make app-start MODE=local` | minimal | build | todo |
 | L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6 · visible: a git output of one line refused, red before | minimal | build | todo |
 | L5 | The strict test rows: `test-checks-a-requirement` 3, `assertion-sees-what-it-claims` 12 · visible: the cases | minimal | build | todo |
@@ -361,6 +361,17 @@ chat; `messages_text_check` as `btrim(text) <> ''`; eight `LlmUsage` fields with
 model's schema (documents, whitespace, length, `model`) were built at L1.3, reviewed, and removed
 at L1.6 on the owner's word; `invariant-held-by-the-database` now asks a `check` of a business
 rule over a value alone. Visible: `make check`, 480 unit and 127 e2e tests passed at L1.7.
+
+## L2 — The catalogue's where
+
+**Output** (rounds L2.1–L2.9): `LlmPriceRepository.selectOne` takes `LlmPriceEntityWhere`, its
+model a plain value, and the wider `LlmPriceEntitySelectWhere` is gone, so no where of a read of
+one price matches every row. The catalogue's `selectMany()` keeps reading it whole, and
+`repository-question-is-a-where` takes the exception on the owner's word: the one reader that
+compares a catalogue whole against its source reads it with no where. `LlmUsageStore.create`
+keeps its input type: the type `LlmUsageCreate` of L2.3 went at L2.6 on the owner's word.
+Visible: `make typecheck`, and a tsc probe that saw `selectOne` refuse `{}` and
+`{ model: { isNotNull: true } }`.
 
 ## L6 — Rule filters anchored at the root, and the callback sentence's detail
 
@@ -413,10 +424,19 @@ in L6.3. The loader's reading was seen on Claude Code 2.1.345: `/package.json` d
   check as lot as we can on meaningful things […] we care about business logic in check".
 - [D] 2026-12-18, `messages_text_check` is `btrim(text) <> ''`, and `chats_title_check` keeps its
   `btrim`, the rule taking "no space at either end" as an example. The owner: "ok".
-- [D] 2026-12-18, the input of `LlmUsageStore.create` narrows its `model` to `LlmModel`, in L2: the
-  Stores' schemas take any string for `model`, and the set is checked above them. The owner: "ok".
+- ~~[D] 2026-12-18, the input of `LlmUsageStore.create` narrows its `model` to `LlmModel`, in L2:
+  the Stores' schemas take any string for `model`, and the set is checked above them. The owner:
+  "ok".~~ → 2026-12-18 below
 - [D] 2026-12-18, L3's skeleton takes `Required<Pick<SQSService.Config, …>>` on
   `layerClientFromConfig` and a static `make` on `ConfigWriter`. The owner: "OK".
+- [D] 2026-12-18, `repository-question-is-a-where` at the price catalogue's `selectMany` ends in
+  the rule: a catalogue's one reader that compares it whole against its source reads it with no
+  where (L2's Decision 2, B); `selectOne` takes `LlmPriceEntityWhere`. The owner, on "Делаю B
+  (строка в правило и однострочная правка типа `selectOne`)?": "2. L2: чтение каталога цен OK".
+- [D] 2026-12-18, `LlmUsageStore.create` keeps `typeof LlmUsage.jsonCreate.Type`: the set of
+  models is checked once, at the billed request's decode in the one caller of `create`, as the
+  comment at `LlmUsage`'s `model` says; the type `LlmUsageCreate` of L2.3 went at L2.6. The owner:
+  "Why we can't use what was before? I don't see need in this type.", and "yes" to removing it.
 - [D] 2026-12-18, the detail of `effect-module-for-the-shape` stays as "5. ok" picked it (L6's
   Decision 3, A): the sentence binds the argument written at the call, a named predicate's body
   stays under the clause. The owner, asked again after L1.6: "4. ok".
