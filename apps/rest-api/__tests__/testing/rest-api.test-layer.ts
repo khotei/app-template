@@ -9,7 +9,7 @@ export class ApiClient extends Context.Service<ApiClient, HttpApiClient.ForApi<t
   '@app-template/apps/rest-api/__tests__/testing/ApiClient',
 ) {
   static readonly layer = (baseUrl: string): Layer.Layer<ApiClient, never, HttpClient.HttpClient> =>
-    Layer.effect(this, HttpApiClient.make(Api, { baseUrl }))
+    Layer.effect(ApiClient, HttpApiClient.make(Api, { baseUrl }))
 }
 
 /** The host `BunHttpServer.layerTest` serves on; a cookie is scoped to a host, whatever its TCP port. */
@@ -20,7 +20,7 @@ const testServerUrl = 'http://127.0.0.1'
  * test server's host, as a browser's would, over the `HttpClient` in context; the `HttpClient` it
  * puts in context sends through the same jar.
  */
-export const layerApiClient = (baseUrl = '', cookies = Cookies.empty) =>
+export const layerApiClientTest = (baseUrl = '', cookies = Cookies.empty) =>
   ApiClient.layer(baseUrl).pipe(
     Layer.provideMerge(
       Layer.effect(
@@ -45,9 +45,9 @@ export class StrangerApiClient extends Context.Service<
     baseUrl: string,
   ): Layer.Layer<StrangerApiClient, never, HttpClient.HttpClient> =>
     Layer.effect(
-      this,
+      StrangerApiClient,
       Effect.gen(function* () {
         return yield* ApiClient
       }),
-    ).pipe(Layer.provide(layerApiClient(baseUrl)))
+    ).pipe(Layer.provide(layerApiClientTest(baseUrl)))
 }

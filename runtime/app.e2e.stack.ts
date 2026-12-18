@@ -2,7 +2,7 @@ import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
 import { Effect } from 'effect'
 
-import { ResourceName } from '#runtime/common/resource-name'
+import { projectName } from '#runtime/common/resource-name'
 import { Database } from '#runtime/resources/database.resource'
 import { AuroraDatabase } from '#runtime/templates/aurora-database.template'
 
@@ -22,7 +22,7 @@ class E2eDatabase extends AuroraDatabase('database', {
  * its database. Its queues and bucket are each test's own.
  */
 export default Alchemy.Stack(
-  `${ResourceName.project}-e2e`,
+  `${projectName}-e2e`,
   { providers: AWS.providers(), state: Alchemy.localState() },
   Effect.gen(function* () {
     const { url } = yield* E2eDatabase

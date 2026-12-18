@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, type Types } from 'effect'
 
 import { Where } from '@app-template/kernel/data'
-import { RowCodec } from '@app-template/packages/schema'
+import { SchemaRowCodec } from '@app-template/packages/schema'
 
 import { RunRepository } from '#chat/data/run.repository'
 import { Run, RunNotFoundError, type RunStatus } from '#chat/domain/run/run.model'
@@ -48,7 +48,7 @@ export class RunStore extends Context.Service<
     const runs = yield* RunRepository
 
     const create = Effect.fn('RunStore.create')(function* (fields: RunCreate) {
-      const { set, row } = yield* RowCodec.makeInsert(Run)(fields)
+      const { set, row } = yield* SchemaRowCodec.makeInsert(Run)(fields)
 
       yield* runs.insert(row)
       return new Run(set)
@@ -56,7 +56,7 @@ export class RunStore extends Context.Service<
 
     const getOne = Effect.fn('RunStore.getOne')(
       (where: RunWhere) => runs.selectOne(Where.encode(where)),
-      Effect.flatMap((row) => RowCodec.decodeOne(Run)(row)),
+      Effect.flatMap((row) => SchemaRowCodec.decodeOne(Run)(row)),
       // The error's schema keeps the key of `where` alone, dropping what narrowed it.
       (found, where) =>
         Effect.flatMap(found, (run) =>
@@ -65,7 +65,7 @@ export class RunStore extends Context.Service<
     )
 
     const update = Effect.fn('RunStore.update')(function* (from: Run, to: Run) {
-      const { set, row } = yield* RowCodec.makeUpdate(Run)(to)
+      const { set, row } = yield* SchemaRowCodec.makeUpdate(Run)(to)
 
       yield* runs.update(row, Where.encode({ id: from.id, status: from.status }))
       return new Run({ ...to, ...set })

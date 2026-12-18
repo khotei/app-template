@@ -1,10 +1,9 @@
-import { Cause, Effect, Layer, Match, Schema } from 'effect'
+import { Cause, Effect, Layer, Match, Schema, type Types } from 'effect'
 
-import type { UserId } from '@app-template/application/user/domain'
 import { type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
 
 import { llmPriceDefaults } from '#usage/domain/llm-price/llm-price.model'
-import { LlmUsage, type LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
 import { LlmModel } from '#usage/domain/llm-usage/llm-usage.util'
 import { LlmUsagePricing } from '#usage/domain/llm-usage/llm-usage-pricing'
 import { LlmPriceStore } from '#usage/services/llm-price/llm-price-store.service'
@@ -12,10 +11,7 @@ import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
 
 /** Whom a language model's calls are billed to, a user, and what for. */
-export interface UserLlmUsageOwner {
-  readonly userId: UserId
-  readonly purpose: LlmUsagePurpose
-}
+export type UserLlmUsageOwner = Types.Simplify<Pick<LlmUsage, 'userId' | 'purpose'>>
 
 /**
  * Bills each request the language model's calls under `billTo` send to a user, for a purpose, as a

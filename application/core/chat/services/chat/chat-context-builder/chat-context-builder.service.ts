@@ -64,7 +64,7 @@ export class ChatContextBuilder extends Context.Service<
       const chat = yield* chats.getOne({ id: chatId, userId })
       const stored = yield* getMessagesInContext(chat)
 
-      return ChatContextTokenizer.withContext(chat.context, stored)
+      return ChatContextTokenizer.buildWithContext(chat.context, stored)
     })
 
     const summarise = Effect.fn('ChatContextBuilder.summarise')(function* ({
@@ -86,7 +86,7 @@ export class ChatContextBuilder extends Context.Service<
       })
       // Opened by what the context held compacted, so the new summary carries it over.
       const compacted = yield* assistant
-        .summarise(ChatContextTokenizer.withContext(chat.context, toSummarise))
+        .summarise(ChatContextTokenizer.buildWithContext(chat.context, toSummarise))
         .pipe(
           meter.billTo({
             userId,
