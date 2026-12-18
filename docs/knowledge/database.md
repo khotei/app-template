@@ -38,18 +38,21 @@ the entities derived from them.
   the table exports (`runStatuses = ['queued', …] as const`, then
   `pgEnum('run_status', runStatuses)`), and a check declares its own pattern or limit
   beside the table (`credentials_hash_check` the lower-case hex SHA-256 a credential's hash is;
-  `chats_title_check` a trimmed, non-empty title of at most 120 UTF-16 units), so a row written
-  by hand cannot hold what the domain rejects. A model that holds the value declares it again on its
-  side and checks the same rule there, never importing the table's
+  `chats_title_check` a non-empty title with no space at either end), so a row written by hand
+  cannot break the rule it states. A model that holds the value declares it again on its side and
+  checks the same rule there, never importing the table's
   ([one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact)); a
   value no model holds,
   such as the hash its service computes, has the check alone. drizzle-kit inlines the values
   into the DDL, so a changed literal, pattern or limit changes the schema, and
   `make migration-check` fails until a migration exists.
-- **A title is counted as `ChatTitle` counts it.** `chats_title_check` trims what `ChatTitle`
-  trims and counts a title in UTF-16 units: `char_length` counts code points, so the check adds the
-  count of characters past U+FFFF, which take two units each
+- **A check holds a business rule, not the model's form.** Each Store encodes the row it writes
+  through `RowCodec`, which runs the model's schema, and each read decodes by it; what that schema
+  holds of a value's form takes no check. So `chats_title_check` trims spaces only and
+  caps no length, where `ChatTitle` trims every whitespace and caps the length; a `jsonb` column
+  (`chats.context`, `runs.failure`, `runs.usage`) and a `model` column have none
   ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)).
+  A row written past the Stores can hold what a read then refuses.
   Constraints and indexes are named as `kernel/CLAUDE.md` says (`runs_chat_id_active_index`).
 - **A rule across rows is a partial unique index.** `runs_chat_id_active_index` allows one
   active Run per chat; its predicate reads the active statuses from `activeRunStatuses`, exported

@@ -1,19 +1,9 @@
-import { sql } from 'drizzle-orm'
 import { createSelectSchema } from 'drizzle-orm/effect-schema'
-import {
-  check,
-  foreignKey,
-  index,
-  pgEnum,
-  snakeCase,
-  text,
-  unique,
-  uuid,
-} from 'drizzle-orm/pg-core'
+import { foreignKey, index, pgEnum, snakeCase, text, unique, uuid } from 'drizzle-orm/pg-core'
 
 import { DbColumn } from '@app-template/packages/db'
 
-import { chats, whitespaceClass } from '#kernel/data/chat/chat.table'
+import { chats } from '#kernel/data/chat/chat.table'
 
 export const messageAuthors = ['user', 'assistant'] as const
 
@@ -31,7 +21,6 @@ export const messages = snakeCase.table(
     createdAt: DbColumn.createdAt(),
   },
   (table) => [
-    check('messages_text_check', sql`${table.text} ~ ${`[^${whitespaceClass}]`}`),
     // One key over both columns, so `user_id` can only name the owner of `chat_id`.
     foreignKey({
       name: 'messages_chat_id_user_id_fk',

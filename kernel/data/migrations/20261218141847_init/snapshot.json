@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "40017ca7-6a45-450f-a13e-c9ddc2e7a1a7",
+  "id": "010ed1ba-b40c-4bb2-8e3a-83789422aefb",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -1699,35 +1699,14 @@
       "schema": "public",
       "table": "chats",
       "name": "chats_title_check",
-      "value": "\"title\" !~ '^[\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]|[\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]$' and \"title\" <> '' and char_length(\"title\") + char_length(regexp_replace(\"title\", '[^\\U00010000-\\U0010FFFF]', '', 'g')) <= 120",
-      "entityType": "checks"
-    },
-    {
-      "schema": "public",
-      "table": "chats",
-      "name": "chats_context_check",
-      "value": "\"context\" is null or \"context\" @? 'strict $ ? (@.type() == \"object\" && @.compacted.type() == \"string\" && @.headMessageId like_regex \"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$\")'",
-      "entityType": "checks"
-    },
-    {
-      "schema": "public",
-      "table": "messages",
-      "name": "messages_text_check",
-      "value": "\"text\" ~ '[^\\t\\n\\v\\f\\r \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]'",
-      "entityType": "checks"
-    },
-    {
-      "schema": "public",
-      "table": "runs",
-      "name": "runs_status_failure_check",
-      "value": "(\"status\" = 'failed') = (\"failure\" is not null)",
+      "value": "\"title\" = btrim(\"title\") and \"title\" <> ''",
       "entityType": "checks"
     },
     {
       "schema": "public",
       "table": "runs",
       "name": "runs_failure_check",
-      "value": "\"failure\" is null or \"failure\" @? 'strict $ ? (@.type() == \"object\" && @.cause.type() == \"string\")'",
+      "value": "(\"status\" = 'failed') = (\"failure\" is not null)",
       "entityType": "checks"
     },
     {
@@ -1740,15 +1719,8 @@
     {
       "schema": "public",
       "table": "runs",
-      "name": "runs_status_usage_check",
-      "value": "(\"status\" = 'done') = (\"usage\" is not null)",
-      "entityType": "checks"
-    },
-    {
-      "schema": "public",
-      "table": "runs",
       "name": "runs_usage_check",
-      "value": "\"usage\" is null or \"usage\" @? 'strict $ ? (@.type() == \"object\" && @.model.type() == \"string\" && @.promptTokens.type() == \"number\" && @.promptTokens == @.promptTokens.floor() && @.promptTokens >= -9007199254740991 && @.promptTokens <= 9007199254740991 && @.outputTokens.type() == \"number\" && @.outputTokens == @.outputTokens.floor() && @.outputTokens >= -9007199254740991 && @.outputTokens <= 9007199254740991 && @.cacheReadTokens.type() == \"number\" && @.cacheReadTokens == @.cacheReadTokens.floor() && @.cacheReadTokens >= -9007199254740991 && @.cacheReadTokens <= 9007199254740991 && @.cacheWriteTokens.type() == \"number\" && @.cacheWriteTokens == @.cacheWriteTokens.floor() && @.cacheWriteTokens >= -9007199254740991 && @.cacheWriteTokens <= 9007199254740991)'",
+      "value": "(\"status\" = 'done') = (\"usage\" is not null)",
       "entityType": "checks"
     },
     {
@@ -1781,23 +1753,9 @@
     },
     {
       "schema": "public",
-      "table": "llm_prices",
-      "name": "llm_prices_model_check",
-      "value": "\"model\" in ('claude-sonnet-5-5', 'claude-haiku-5-5')",
-      "entityType": "checks"
-    },
-    {
-      "schema": "public",
       "table": "llm_usages",
       "name": "llm_usages_purpose_check",
       "value": "\"purpose\" <> ''",
-      "entityType": "checks"
-    },
-    {
-      "schema": "public",
-      "table": "llm_usages",
-      "name": "llm_usages_model_check",
-      "value": "\"model\" in ('claude-sonnet-5-5', 'claude-haiku-5-5')",
       "entityType": "checks"
     },
     {

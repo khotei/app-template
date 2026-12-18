@@ -19,10 +19,10 @@ paths:
   - a reference that must stay inside one parent (a column copied from the parent, a child naming
     a sibling of the same parent): a foreign key over the pair (`(order_id, customer_id)` →
     `orders (id, customer_id)`);
-  - each check the code makes on a value before it stores it, in the model or in the type a write
-    takes (a closed set, a range, a length, a pattern; in a document column, each field's type
-    and checks): a `check` for each of them that SQL can state, which never refuses a value the
-    code accepts, unless the column's type already refuses what it refuses;
+  - a business rule over a value that the code checks before it stores it (a sign, a non-empty
+    text, a pattern of the project's own): a `check`, where SQL states it in one plain condition
+    with no copy of a library's or a language's definition and it changes only when the business
+    rule does; it never refuses a value the code accepts;
   - a relation across the columns of one row that the code's business rules keep together, though
     the model checks no such relation (a failure stored exactly when the status is failed, a
     tracking number present exactly when the status is shipped): a `check` that states it;
@@ -35,12 +35,11 @@ paths:
   - A rule over the values a record held when it was read (its status), which a write re-asserts
     in its own condition, takes no constraint; neither does a rule no constraint can express, such
     as a count across a customer's records, which is checked where the flow reads.
-  - A closed set's `check` binds though the set grows: each new member is a migration, and a
-    column whose rows outlive a member (a line of a discontinued product) keeps that member in
-    its `check`.
-  - A document column (JSON) takes its `check`s on each field by the field's path, the field's
-    own type (a string, an integer) among them: the row's decode refuses a wrong document only on
-    read, after it is stored.
+  - What the model's schema holds about a value's form (a document column's fields and their
+    types, a length, an identifier's format) and a set that grows by ordinary work take no
+    `check`: the schema runs at each write and each read, and a `check` would be its copy in SQL,
+    changed by a migration each time the model changes. A closed set of the record's own states
+    is the column's type.
   - Every foreign key from a child to the record it belongs to (an order's customer, a line's
     order) takes its delete action from the list above, whether or not anything the system runs
     deletes that parent today. A foreign key to a record the row only names and does not belong

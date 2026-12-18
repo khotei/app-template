@@ -11,8 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
-import { Array as Arr, pipe, Record, Schema } from 'effect'
-import type { ConditionalKeys } from 'type-fest'
+import { Schema } from 'effect'
 
 import { DbColumn } from '@app-template/packages/db'
 
@@ -38,22 +37,6 @@ export const RunUsage = Schema.Struct({
 })
 export type RunUsage = typeof RunUsage.Type
 
-const runFailureJsonPath = 'strict $ ? (@.type() == "object" && @.cause.type() == "string")'
-
-/** A count as `Schema.Int` reads it. */
-const buildSafeIntegerPath = (key: ConditionalKeys<RunUsage, number>) =>
-  `@.${key}.type() == "number" && @.${key} == @.${key}.floor() && @.${key} >= ${Number.MIN_SAFE_INTEGER} && @.${key} <= ${Number.MAX_SAFE_INTEGER}`
-
-const runUsageFieldPaths = {
-  model: '@.model.type() == "string"',
-  promptTokens: buildSafeIntegerPath('promptTokens'),
-  outputTokens: buildSafeIntegerPath('outputTokens'),
-  cacheReadTokens: buildSafeIntegerPath('cacheReadTokens'),
-  cacheWriteTokens: buildSafeIntegerPath('cacheWriteTokens'),
-} as const satisfies Record<keyof RunUsage, string>
-
-const runUsageJsonPath = `strict $ ? (@.type() == "object" && ${pipe(runUsageFieldPaths, Record.values, Arr.join(' && '))})`
-
 export const runStatuses = ['queued', 'generating', 'done', 'failed'] as const
 
 export const runStatus = pgEnum('run_status', runStatuses)
@@ -75,23 +58,12 @@ export const runs = snakeCase.table(
     updatedAt: DbColumn.updatedAt(),
   },
   (table) => [
-    check(
-      'runs_status_failure_check',
-      sql`(${table.status} = 'failed') = (${table.failure} is not null)`,
-    ),
-    check(
-      'runs_failure_check',
-      sql`${table.failure} is null or ${table.failure} @? ${runFailureJsonPath}`,
-    ),
+    check('runs_failure_check', sql`(${table.status} = 'failed') = (${table.failure} is not null)`),
     check(
       'runs_assistant_message_id_check',
       sql`(${table.status} = 'done') = (${table.assistantMessageId} is not null)`,
     ),
-    check(
-      'runs_status_usage_check',
-      sql`(${table.status} = 'done') = (${table.usage} is not null)`,
-    ),
-    check('runs_usage_check', sql`${table.usage} is null or ${table.usage} @? ${runUsageJsonPath}`),
+    check('runs_usage_check', sql`(${table.status} = 'done') = (${table.usage} is not null)`),
     // A reply belongs to one Run.
     unique('runs_assistant_message_id_unique').on(table.assistantMessageId),
     // One key over both columns, so `user_id` can only name the owner of `chat_id`.

@@ -37,7 +37,6 @@ describe('llm_prices', () => {
       check: 'cache_read_nanousd',
     },
     { name: 'a negative output price', row: { outputNanousd: -1 }, check: 'output_nanousd' },
-    { name: 'a model the app never called', row: { model: 'claude-opus-1' }, check: 'model' },
   ] as const)('refuses $name through its check on $check', ({ row, check }) =>
     Effect.gen(function* () {
       const error = yield* flipSqlError(insertPrice({ ...sonnet, ...row }))

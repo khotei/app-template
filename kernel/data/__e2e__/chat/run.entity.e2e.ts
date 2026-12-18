@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
-import { eq, sql } from 'drizzle-orm'
-import { Effect, Schema, Struct, type Types } from 'effect'
+import { eq } from 'drizzle-orm'
+import { Effect, Schema, type Types } from 'effect'
 
 import { flipSqlError } from '@app-template/packages/db/testing/e2e'
 import { assertSchemaEquals } from '@app-template/packages/testing'
@@ -131,17 +131,17 @@ describe('runs', () => {
     {
       name: 'a done Run without its usage',
       row: { status: 'done', assistantMessageId: replyId },
-      check: 'runs_status_usage_check',
+      check: 'runs_usage_check',
     },
     {
       name: 'a queued Run holding a usage',
       row: { usage },
-      check: 'runs_status_usage_check',
+      check: 'runs_usage_check',
     },
     {
       name: 'a failed Run without its failure',
       row: { status: 'failed' },
-      check: 'runs_status_failure_check',
+      check: 'runs_failure_check',
     },
   ] as const)('refuses $name through $check', ({ row, check }) =>
     Effect.gen(function* () {
@@ -150,77 +150,6 @@ describe('runs', () => {
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), check)
-    }).pipe(Effect.provide(DatabaseClientTest)),
-  )
-
-  it.effect.each([
-    { name: 'without its cause', document: '{}' },
-    { name: 'that is an array of a valid one', document: '[{"cause":"x"}]' },
-  ])('refuses a failure $name through its check', ({ document }) =>
-    Effect.gen(function* () {
-      const db = yield* DatabaseClient
-      yield* insertMessages
-
-      const error = yield* flipSqlError(
-        db.insert(runs).values({
-          ...run('0192d4e0-7b3a-7c00-8000-0000000000a1', { status: 'failed' }),
-          failure: sql`${document}::jsonb`,
-        }),
-      )
-
-      assert.strictEqual(error.reason._tag, 'ConstraintError')
-      assert.include(String(error.reason.cause), 'runs_failure_check')
-    }).pipe(Effect.provide(DatabaseClientTest)),
-  )
-
-  it.effect.each([
-    { name: 'without its output count', document: Struct.omit(usage, ['outputTokens']) },
-    { name: 'with a fractional count', document: { ...usage, promptTokens: 1.5 } },
-    {
-      name: 'with a count past the largest safe integer',
-      document: { ...usage, promptTokens: 9007199254740992 },
-    },
-    {
-      name: 'with a count past the smallest safe integer',
-      document: { ...usage, promptTokens: -9007199254740992 },
-    },
-    { name: 'with a count written as a string', document: { ...usage, promptTokens: '130' } },
-    { name: 'with a model that is no string', document: { ...usage, model: 1 } },
-    { name: 'that is an array of a valid one', document: [usage] },
-  ])('refuses a usage $name through its check', ({ document }) =>
-    Effect.gen(function* () {
-      const db = yield* DatabaseClient
-      yield* insertMessages
-
-      const error = yield* flipSqlError(
-        db.insert(runs).values({
-          ...run('0192d4e0-7b3a-7c00-8000-0000000000a2', {
-            status: 'done',
-            assistantMessageId: replyId,
-          }),
-          usage: sql`${JSON.stringify(document)}::jsonb`,
-        }),
-      )
-
-      assert.strictEqual(error.reason._tag, 'ConstraintError')
-      assert.include(String(error.reason.cause), 'runs_usage_check')
-    }).pipe(Effect.provide(DatabaseClientTest)),
-  )
-
-  it.effect.each([
-    { name: 'the largest safe integer', promptTokens: 9007199254740991 },
-    { name: 'the smallest safe integer', promptTokens: -9007199254740991 },
-  ])('accepts a usage with a count of $name through its check', ({ promptTokens }) =>
-    Effect.gen(function* () {
-      yield* insertMessages
-
-      yield* insertRun(
-        run('0192d4e0-7b3a-7c00-8000-0000000000a3', {
-          status: 'done',
-          assistantMessageId: replyId,
-          usage: { ...usage, promptTokens },
-        }),
-      )
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 

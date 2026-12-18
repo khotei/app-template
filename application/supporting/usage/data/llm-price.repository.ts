@@ -13,10 +13,7 @@ import {
 export class LlmPriceRepository extends Context.Service<
   LlmPriceRepository,
   {
-    /**
-     * Writes every row in one statement; dies when a price is negative, when its model has a row,
-     * or when its model is not one the table's check holds.
-     */
+    /** Writes every row in one statement; dies when a price is negative or its model has a row. */
     readonly insert: (prices: Arr.NonEmptyReadonlyArray<LlmPriceColumns>) => Effect.Effect<void>
     /** Writes the fields of `set` a price may change on its model's row; dies when it writes nothing. */
     readonly update: (set: LlmPriceEntitySet, where: LlmPriceEntityWhere) => Effect.Effect<void>
