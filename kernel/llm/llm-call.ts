@@ -19,13 +19,13 @@ export class LlmCall {
 
   private static readonly toLlmError = ({ message }: AiError.AiError) => new LlmError({ message })
 
-  private static readonly retryAfterOf = ({ retryAfter }: AiError.AiError) =>
+  private static readonly getRetryAfter = ({ retryAfter }: AiError.AiError) =>
     retryAfter ?? Duration.zero
 
   /** A `retryAfter` over 30 s, such as a daily token limit's, would outlast the handling. */
   private static readonly isRetryableSoon = (error: AiError.AiError) =>
     error.isRetryable &&
-    Duration.isLessThanOrEqualTo(LlmCall.retryAfterOf(error), Duration.seconds(30))
+    Duration.isLessThanOrEqualTo(LlmCall.getRetryAfter(error), Duration.seconds(30))
 
   /**
    * A request cut on its way, a timeout among them, may have reached the provider, which bills it
@@ -43,7 +43,7 @@ export class LlmCall {
   private static readonly retrySchedule = Schedule.exponential('1 second').pipe(
     Schedule.setInputType<AiError.AiError>(),
     Schedule.modifyDelay(({ input, duration }) =>
-      Effect.succeed(Duration.max(duration, LlmCall.retryAfterOf(input))),
+      Effect.succeed(Duration.max(duration, LlmCall.getRetryAfter(input))),
     ),
   )
 

@@ -26,7 +26,7 @@ export class UserLlmUsageCalculator extends Context.Service<
         yield* Effect.annotateCurrentSpan({ userId })
 
         const period = yield* periods.getCurrent(userId)
-        const totals = yield* usages.aggregate({
+        const totals = yield* usages.sum({
           userId,
           createdAt: { from: period.startedAt, to: period.endsAt },
         })

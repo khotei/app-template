@@ -59,7 +59,7 @@ export class ChatReplier extends Context.Service<
         }),
       )
 
-      const tokensSize = ChatContextTokenizer.usageTokensSize(answered.usage)
+      const tokensSize = ChatContextTokenizer.buildUsageTokensSize(answered.usage)
       if (!ChatContextPolicy.isOverLimit(tokensSize, chatContextTokensLimit))
         return { answered, cut: Option.none() }
 

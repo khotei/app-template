@@ -18,7 +18,7 @@ export class ChatContextTokenizer {
     'Earlier messages of this conversation are not shown to you. A summary of them:'
 
   /** The tokens a context held at the reply `usage` counts: its prompt's with its reply's. */
-  static readonly usageTokensSize = ({
+  static readonly buildUsageTokensSize = ({
     promptTokens,
     outputTokens,
   }: Types.Simplify<Pick<RunUsage, 'promptTokens' | 'outputTokens'>>): number =>
@@ -28,13 +28,13 @@ export class ChatContextTokenizer {
    * The tokens the next prompt starts from, by the Run read with `message`: its prompt's with its
    * reply's. None for a message no done Run wrote.
    */
-  static readonly tokensSize = ({ run }: Types.Simplify<Pick<Message, 'run'>>): number =>
+  static readonly buildTokensSize = ({ run }: Types.Simplify<Pick<Message, 'run'>>): number =>
     pipe(
       run,
       Option.flatMap(({ usage }) => usage),
       Option.match({
         onNone: () => 0,
-        onSome: (usage) => ChatContextTokenizer.usageTokensSize(usage),
+        onSome: (usage) => ChatContextTokenizer.buildUsageTokensSize(usage),
       }),
     )
 
@@ -51,7 +51,7 @@ export class ChatContextTokenizer {
   ): { readonly dropped: ReadonlyArray<Message>; readonly remain: ReadonlyArray<Message> } => {
     const tokensSize = pipe(
       messages,
-      Arr.map((message) => ChatContextTokenizer.tokensSize(message)),
+      Arr.map((message) => ChatContextTokenizer.buildTokensSize(message)),
       Arr.findLast((size) => size > 0),
       Option.getOrElse(() => 0),
     )
@@ -77,7 +77,7 @@ export class ChatContextTokenizer {
    * message that holds the context's summary. The messages themselves while the chat holds no
    * context.
    */
-  static readonly withContext = <M extends ContextMessage>(
+  static readonly buildWithContext = <M extends ContextMessage>(
     context: Option.Option<ChatContext>,
     messages: ReadonlyArray<M>,
   ): ReadonlyArray<M | ContextMessage> =>

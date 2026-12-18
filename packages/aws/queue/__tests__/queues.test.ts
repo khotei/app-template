@@ -21,7 +21,7 @@ import { recordLogs } from '@app-template/packages/testing'
 
 import { MessageQueue } from '#aws/queue/message-queue'
 import { HandledQueue, Queues } from '#aws/queue/queues'
-import { layerSqsDeliveringOnce } from '#testing/aws/queue/queue.test-fake'
+import { layerSqsDeliveringOnceTest } from '#testing/aws/queue/queue.test-fake'
 
 const delivery = { visibilityTimeout: Duration.seconds(30), maxReceiveCount: 3 }
 
@@ -44,16 +44,16 @@ const urls = { pinged: 'http://sqs.test/0/pinged', ponged: 'http://sqs.test/0/po
 
 /** A service the handlers read, as a module's services. */
 class Replies extends Context.Service<Replies, { readonly label: string }>()(
-  '@app-template/packages/aws/queue/Replies',
+  '@app-template/packages/aws/queue/__tests__/Replies',
 ) {}
 
 /** A leaf `Replies` reaches, which the host provides, as the database's client. */
 class Database extends Context.Service<Database, { readonly builds: Ref.Ref<number> }>()(
-  '@app-template/packages/aws/queue/Database',
+  '@app-template/packages/aws/queue/__tests__/Database',
 ) {}
 
 /** `Replies` over `Database`, counting its builds. */
-const RepliesLayer = Layer.effect(
+const RepliesTest = Layer.effect(
   Replies,
   Effect.gen(function* () {
     const { builds } = yield* Database
@@ -88,14 +88,14 @@ describe('HandledQueue.poll', () => {
           const { label } = yield* Replies
           yield* Deferred.succeed(seen, `${label} ping ${id}`)
         }),
-        RepliesLayer,
+        RepliesTest,
       )
       const bodies = new Map([[urls.pinged, JSON.stringify({ _tag: 'Pinged', id: 'm1' })]])
 
       const polling = yield* handled
         .poll(urls.pinged)
         .pipe(
-          Effect.provide([layerSqsDeliveringOnce(bodies), Layer.succeed(Database, { builds })]),
+          Effect.provide([layerSqsDeliveringOnceTest(bodies), Layer.succeed(Database, { builds })]),
           Effect.forkChild,
         )
       const seenLabel = yield* Deferred.await(seen)

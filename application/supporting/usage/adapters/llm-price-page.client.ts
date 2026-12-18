@@ -87,10 +87,10 @@ const readPrice = (model: LlmModel, cells: ReadonlyArray<string>) =>
     }),
   ).pipe(Effect.map((prices) => ({ model, ...prices })))
 
+const pricingPageUrl = 'https://platform.claude.com/docs/en/about-claude/pricing.md'
+
 /** Anthropic's pricing page, as Markdown, where the prices of `llm_prices` come from. */
 export class LlmPricePage {
-  static readonly url = 'https://platform.claude.com/docs/en/about-claude/pricing.md'
-
   /**
    * The price of each of the app's models in the first table under `## Model pricing`, before the
    * next heading, its first row of the model, which for Haiku is its price up to 100 000 tokens;
@@ -130,7 +130,7 @@ export class LlmPricePageClient extends Context.Service<
     const client = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk)
 
     const read = Effect.fn('LlmPricePageClient.read')(
-      () => client.get(LlmPricePage.url),
+      () => client.get(pricingPageUrl),
       Effect.flatMap((response) => response.text),
       Effect.orDie,
       Effect.flatMap((markdown) => LlmPricePage.decode(markdown)),

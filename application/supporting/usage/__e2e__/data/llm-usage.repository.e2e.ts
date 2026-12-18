@@ -126,7 +126,7 @@ describe('LlmUsageRepository', () => {
           usages.insert(usage),
         )
 
-        const totals = yield* usages.aggregate({
+        const totals = yield* usages.sum({
           userId,
           createdAt: { gte: at('2026-12-15T10:00:00.000Z'), lte: at('2026-12-16T10:00:00.000Z') },
         })
@@ -150,7 +150,7 @@ describe('LlmUsageRepository', () => {
         usages.insert(usage),
       )
 
-      const totals = yield* usages.aggregate({
+      const totals = yield* usages.sum({
         createdAt: { gte: at('2026-12-15T10:00:00.000Z') },
       })
 
@@ -170,7 +170,7 @@ describe('LlmUsageRepository', () => {
       const usages = yield* LlmUsageRepository
       yield* insertUser
 
-      const totals = yield* usages.aggregate({ userId })
+      const totals = yield* usages.sum({ userId })
 
       assert.deepStrictEqual(totals, {
         calls: 0,

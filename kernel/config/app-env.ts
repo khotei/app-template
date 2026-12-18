@@ -21,11 +21,11 @@ export type AppEnvKey =
   | 'API_PROXY_URL'
   | 'WEB_PORT'
 
+/** The file's name in the tree's `.alchemy/`. */
+export const appEnvFileName = 'app.env'
+
 /** The settings a process reads of `.alchemy/app.env`, each static named as its key. */
 export class AppEnv {
-  /** The file's name in the tree's `.alchemy/`. */
-  static readonly fileName = 'app.env'
-
   /** The URL of the app's database, its master user's, which a process connects with. */
   static readonly DATABASE_URL = Config.Redacted('DATABASE_URL' satisfies AppEnvKey)
 

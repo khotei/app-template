@@ -162,5 +162,6 @@ export class ChatAssistant extends Context.Service<
     return { reply, summarise, proposeTitle }
   }),
 }) {
-  static readonly layer = (models: ChatAssistantModels) => Layer.effect(this, this.make(models))
+  static readonly layer = (models: ChatAssistantModels) =>
+    Layer.effect(ChatAssistant, ChatAssistant.make(models))
 }
