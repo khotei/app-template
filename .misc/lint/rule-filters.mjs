@@ -10,6 +10,9 @@ import { join } from 'node:path'
 
 // The filters of a file's front matter, each with its 1-based line: the lines open with `---` and
 // the front matter ends at the next. A filter is read as a list item, an inline list or a scalar.
+// A leading `/` anchors a filter at the root for the harness; git's pathspec refuses it and
+// `Bun.Glob` misses the root's file with it, while both read a pattern from the root already, so
+// its glob drops it.
 export function filtersOf(lines) {
   if (lines[0] !== '---') return []
   const found = []
@@ -23,7 +26,8 @@ export function filtersOf(lines) {
       const value = line.replace(/^paths: */, '').replace(/["']/g, '')
       if (inPaths) filters = value.startsWith('[') ? value.slice(1, -1).split(/ *, */) : [value]
     } else if (inPaths && /^ *- /.test(line)) filters = [line.replace(/^ *- *|["']/g, '')]
-    for (const filter of filters.filter(Boolean)) found.push({ filter, lineNumber: index + 1 })
+    for (const filter of filters.filter(Boolean))
+      found.push({ filter, glob: filter.replace(/^\//, ''), lineNumber: index + 1 })
   }
   return found
 }
@@ -37,9 +41,9 @@ if (import.meta.main) {
     if (!name.endsWith('.md')) continue
     const rule = join(folder, name)
     const filters = filtersOf(readFileSync(rule, 'utf8').split('\n'))
-    const globs = filters.map(({ filter }) => `:(glob)${filter}`)
+    const globs = filters.map(({ glob }) => `:(glob)${glob}`)
     const named = () =>
-      filters.some(({ filter }) => paths.some((path) => new Bun.Glob(filter).match(path)))
+      filters.some(({ glob }) => paths.some((path) => new Bun.Glob(glob).match(path)))
     const changed = () =>
       git('diff', process.argv[2], '--no-renames', '--name-only', '--', ...globs) ||
       git('ls-files', '--others', '--exclude-standard', '--', ...globs)
