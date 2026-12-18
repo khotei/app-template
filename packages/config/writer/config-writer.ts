@@ -16,14 +16,21 @@ export class ConfigWriter extends Context.Service<
      */
     readonly write: (entries: ConfigEntries) => Effect.Effect<void, PlatformError.PlatformError>
   }
->()('@app-template/packages/config/writer/ConfigWriter') {
-  /** The writer of the dotenv file at `path`, `header` its first line's comment where given. */
-  static readonly layer = ({
+>()('@app-template/packages/config/writer/ConfigWriter', {
+  make: Effect.fnUntraced(function* ({
     path,
     header,
   }: {
     readonly path: string
     readonly header?: string
+  }) {
+    return yield* Effect.die(['todo', path, header])
+  }),
+}) {
+  /** The writer of the dotenv file at `path`, `header` its first line's comment where given. */
+  static readonly layer = (options: {
+    readonly path: string
+    readonly header?: string
   }): Layer.Layer<ConfigWriter, never, FileSystem.FileSystem> =>
-    Layer.effect(ConfigWriter, Effect.die(['todo', path, header]))
+    Layer.effect(this, this.make(options))
 }

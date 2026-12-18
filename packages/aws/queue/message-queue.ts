@@ -101,7 +101,7 @@ export class MessageQueue {
    * `config`, read as it is built, sending to the endpoint as `layerClient` does.
    */
   static readonly layerClientFromConfig = (
-    config: Config.Config<Pick<SQSService.Config, 'endpoint' | 'region' | 'credentials'>>,
+    config: Config.Config<Required<Pick<SQSService.Config, 'endpoint' | 'region' | 'credentials'>>>,
   ): Layer.Layer<SQSService, Config.ConfigError> =>
     Layer.effect(SQSService, Effect.die(['todo', config]))
 
