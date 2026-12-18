@@ -44,7 +44,7 @@ const buildPinged = (messageId: string) =>
 type Sent = ReadonlyArray<readonly [string | undefined, string | undefined]>
 
 /** SQS recording the URL and the body of each message sent in `sent`. */
-const layerSqsSends = (sent: Ref.Ref<Sent>) =>
+const layerSqsSendsTest = (sent: Ref.Ref<Sent>) =>
   Layer.mock(SQSService, {
     sendMessage: ({ QueueUrl, MessageBody }) =>
       Ref.update(sent, Arr.append([QueueUrl, MessageBody] as const)).pipe(
@@ -68,7 +68,7 @@ describe('MessageQueue.Class service', () => {
         Effect.provide(
           Queues.make(PingedQueue, PongedQueue)
             .layerSendFromUrls(urls)
-            .pipe(Layer.provide(layerSqsSends(sent))),
+            .pipe(Layer.provide(layerSqsSendsTest(sent))),
         ),
       )
 

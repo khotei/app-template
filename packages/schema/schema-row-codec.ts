@@ -91,7 +91,7 @@ const keepWritten = <K extends string>(input: object, renewed: ReadonlyArray<K>)
  * How a service codes a model's rows: a read's row decodes into the model, a write's value is
  * made by a variant with its row. A row that does not decode, or a value a variant refuses, dies.
  */
-export class RowCodec {
+export class SchemaRowCodec {
   /** Decodes the row of a read of one, none when the database found none. */
   static readonly decodeOne = <M extends Model.Any>(model: M) =>
     SchemaCodec.decode(Schema.Option(model))

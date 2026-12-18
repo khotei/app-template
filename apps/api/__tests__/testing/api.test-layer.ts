@@ -7,7 +7,7 @@ import { owner } from '@app-template/application/chat/testing'
 import { IdentityAuthenticator } from '@app-template/application/identity'
 import { IdentityClaims } from '@app-template/application/identity/domain'
 import { UserLlmUsageCalculator } from '@app-template/application/usage'
-import { layerApiClient } from '@app-template/rest-api/testing'
+import { layerApiClientTest } from '@app-template/rest-api/testing'
 
 import { ApiLeavesLayer, ApiRoutesLayer, ApiServicesLayer } from '#api/api.layer'
 import { SecureCookie } from '#api/identity/identity.handler'
@@ -68,4 +68,4 @@ export const signedIn = {
 
 /** One browser, starting from `cookies`, on an api of the test's own over `mocks`. */
 export const layerApiTest = (mocks: ApiServiceMocks = {}, cookies = Cookies.empty) =>
-  layerApiClient('', cookies).pipe(Layer.provideMerge(layerApiServerTest(mocks)))
+  layerApiClientTest('', cookies).pipe(Layer.provideMerge(layerApiServerTest(mocks)))

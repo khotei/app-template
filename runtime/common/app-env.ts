@@ -10,7 +10,7 @@ import { writeFileAtomic } from 'alchemy/Util/AtomicFile'
 import { systemdEnvFile } from 'alchemy/Util/envFile'
 import { Array as Arr, Effect, FileSystem, Path, pipe, type Record, type Redacted } from 'effect'
 
-import { AlchemyStage, AppEnv, type AppEnvKey } from '@app-template/kernel/config'
+import { AlchemyStage, type AppEnvKey, appEnvFileName } from '@app-template/kernel/config'
 
 /** What the stack declared that a process of a tree's stage reaches. */
 interface AppEnvSources {
@@ -107,7 +107,7 @@ export class AppEnvResource {
     const ports = AppEnvResource.buildPorts(base)
     const queueUrls = Arr.map(queues, ({ url }) => url)
     const apiUrl = `http://localhost:${ports.api}`
-    const path = resolve(dotAlchemy, AppEnv.fileName)
+    const path = resolve(dotAlchemy, appEnvFileName)
     const env = {
       APP_ENV_FILE: path,
       AWS_ENDPOINT_URL: DEFAULT_LOCAL_ENDPOINT,

@@ -53,7 +53,7 @@ const refuseEntries = (
       : Result.failVoid,
   )
 
-const layerSqs = (
+const layerSqsTest = (
   batches: ReadonlyArray<Array<ReturnType<typeof buildMessage>> | 'fail'>,
   asked: Ref.Ref<ReadonlyArray<Asked>>,
 ) => {
@@ -112,7 +112,7 @@ describe('QueuePoll.poll', () => {
       const consume = buildConsume((ping) => Deferred.succeed(handled, ping))
 
       const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
-        Effect.provide(layerSqs([[buildMessage('p1')]], asked)),
+        Effect.provide(layerSqsTest([[buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
       const ping = yield* Deferred.await(handled)
@@ -133,7 +133,7 @@ describe('QueuePoll.poll', () => {
       )
 
       const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
-        Effect.provide(layerSqs([[buildMessage('slow')], [buildMessage('quick')]], asked)),
+        Effect.provide(layerSqsTest([[buildMessage('slow')], [buildMessage('quick')]], asked)),
         Effect.forkChild,
       )
       const ping = yield* Deferred.await(handled)
@@ -151,7 +151,7 @@ describe('QueuePoll.poll', () => {
         const consume = buildConsume(() => Effect.never)
 
         const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
-          Effect.provide(layerSqs([[buildMessage('slow')]], asked)),
+          Effect.provide(layerSqsTest([[buildMessage('slow')]], asked)),
           Effect.forkChild,
         )
         yield* TestClock.adjust('25 seconds')
@@ -176,7 +176,7 @@ describe('QueuePoll.poll', () => {
       const consume = buildConsume((ping) => Deferred.succeed(handled, ping))
 
       const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
-        Effect.provide(layerSqs(['fail', [buildMessage('p1')]], asked)),
+        Effect.provide(layerSqsTest(['fail', [buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
       yield* TestClock.adjust('5 seconds')
@@ -199,7 +199,7 @@ describe('QueuePoll.poll', () => {
       )
 
       const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
-        Effect.provide(layerSqs([[buildMessage('undeletable')], [buildMessage('p1')]], asked)),
+        Effect.provide(layerSqsTest([[buildMessage('undeletable')], [buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
       const ping = yield* Deferred.await(handled).pipe(Effect.raceFirst(Fiber.join(polling)))
@@ -227,7 +227,7 @@ describe('QueuePoll.poll', () => {
 
       const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
         Effect.provide(
-          layerSqs([[buildMessage('retried'), buildMessage('p1'), buildMessage('p2')]], asked),
+          layerSqsTest([[buildMessage('retried'), buildMessage('p1'), buildMessage('p2')]], asked),
         ),
         Effect.forkChild,
       )
@@ -268,7 +268,7 @@ describe('QueuePoll.poll', () => {
           })
 
         const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
-          Effect.provide(layerSqs([[buildMessage('p1'), buildMessage('refused')]], asked)),
+          Effect.provide(layerSqsTest([[buildMessage('p1'), buildMessage('refused')]], asked)),
           Effect.forkChild,
         )
         yield* Effect.yieldNow.pipe(

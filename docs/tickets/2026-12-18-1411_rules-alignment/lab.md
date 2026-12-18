@@ -341,7 +341,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6 · visible: a git output of one line refused, red before | minimal | build | todo |
 | L5 | The strict test rows: `test-checks-a-requirement` 3, `assertion-sees-what-it-claims` 12 · visible: the cases | minimal | build | todo |
 | L6 | The two lint scripts (2) and the anchored `paths:` of two rule files · visible: a probe, an anchored filter matches the root's file and not a nested one | minimal | build | done |
-| L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (12), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | todo |
+| L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (12), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | done |
 | L8 | Form, `packages/testing` and `packages/aws` (about 76 places), `recordLogs`' named fields first · visible: `make check`, no case's name changed | right | build | todo |
 | L9 | Form, `packages/db` and `packages/schema` (about 16) · visible: as L8 | right | build | in progress |
 | L10 | Form, `kernel` (about 45) · visible: as L8 | right | build | todo |
@@ -387,6 +387,21 @@ in L6.3. The loader's reading was seen on Claude Code 2.1.345: `/package.json` d
 `vitest.config.ts` and not under `scripts/`. Visible: `make doc-lint`, and
 `make review-rules PATHS=package.json` against `PATHS=repos/effect/package.json`.
 
+## L7 — The exported names
+
+**Output** (rounds L7.1–L7.8): `Transaction` is `DbTransaction` and `RowCodec` is
+`SchemaRowCodec`, with the service key, the six `importNamePattern` lines of Biome's config (the
+lab's one Biome edit, on the owner's word), the `CLAUDE.md` lines, `docs/knowledge/` and the
+README figures; the verbs `buildUsageTokensSize`, `buildTokensSize`, `buildWithContext`,
+`buildEstimated`, `getRetryAfter`, `getQueueName`, `toHandledOf`, `toQueueHandlers`, `signUrl`
+and `sum`, spans and `describe` titles with them, `it` titles kept; test layers end in `Test`,
+two test keys follow their path, six static arrows name their class; four statics are the
+constants `appEnvFileName`, `projectName`, `pricingPageUrl`, `deleteBatchSize`;
+`UserLlmUsageOwner` derives from `LlmUsage`. 32 places of the list. Not built: the re-export of
+`DbTransaction` from `chat.test-layer.ts` stays (a `Later` line). Reviewed to L7.4 by Intent,
+Hunt and two Rules groups, three form findings fixed at L7.5. Visible: each old name's
+`git grep -w` empty, `make check` at L7.7 exit 0, 480 unit and 127 e2e. Not verified: that the
+longer names fit their boxes in the README figures.
 ## L9 — Form, packages/db and packages/schema
 
 ### Shape
@@ -875,3 +890,9 @@ At Effect 4.2.1, `Effect.fnUntraced` refuses that form: `fn.Untraced` takes a ge
   in no document of it that a web search found; a later version that reads it otherwise stops
   `tests/checks.md` and `principles/comments.md` loading on the root's files, and no gate sees it
   — `.claude/rules/tests/checks.md`, `.claude/rules/principles/comments.md`
+- L7: `chat.test-layer.ts` re-exports `DbTransaction`, a name `@app-template/packages/db` already
+  exports (`module-publishes-a-small-surface`); it goes once Biome's override for a module's
+  services' tests is gone — `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open
+- L7: the roadmap's `Later` lines on `retryAfterOf`, `LlmUsageCost.estimate` and the `aggregate`
+  verb name units this step renamed; they end at the lab's close —
+  `docs/knowledge/roadmap.md:1051,1057,1114` — open

@@ -1,6 +1,6 @@
 import { type Cause, Context, Effect, Layer, Option, pipe, Struct, type Types } from 'effect'
 
-import { Transaction } from '@app-template/packages/db'
+import { DbTransaction } from '@app-template/packages/db'
 
 import type { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
 import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat/chat.model'
@@ -63,7 +63,7 @@ export class ChatAggregator extends Context.Service<
     const chats = yield* ChatStore
     const messages = yield* MessageStore
     const runs = yield* RunStore
-    const transaction = yield* Transaction
+    const transaction = yield* DbTransaction
 
     // A Run settled meanwhile makes this write die.
     const fail = Effect.fn('ChatAggregator.fail')(function* (
@@ -150,6 +150,6 @@ export class ChatAggregator extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([ChatStore.layer, MessageStore.layer, RunStore.layer, Transaction.layer]),
+    Layer.provide([ChatStore.layer, MessageStore.layer, RunStore.layer, DbTransaction.layer]),
   )
 }
