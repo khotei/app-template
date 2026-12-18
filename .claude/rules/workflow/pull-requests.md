@@ -11,11 +11,12 @@
 - **Applicability:** a PR into a branch other than the trunk (a step of a planned change into
   that change's branch) merges by a merge commit, `gh pr merge <n> --merge`, which the
   repository then also allows; that branch reaches the trunk by the squash above.
-- **Purpose:** each PR becomes one commit on `main`, its subject the PR title and its body the PR
-  description, which is the permanent history; GitHub keeps HTML comments in that body. The squash
-  drops a subtree pull's own commit, and the next pull reads the newest commit on `main` that
-  names its prefix, the last split line in it winning. A squash of a step into its change's branch
-  would show the step again in the PR above it and bring back what a later step deleted.
+- **Purpose:** each PR into the trunk becomes one commit on it, its subject the PR title and its
+  body the PR description, which is the permanent history; GitHub keeps HTML comments in that
+  body. The squash drops a subtree pull's own commit, and the next pull reads the newest commit on
+  `main` that names its prefix, the last split line in it winning. A squash of a step into its
+  change's branch would show the step again in the PR above it and bring back what a later step
+  deleted.
 - **Tier:** strict.
 
 ### pr-title
@@ -50,9 +51,9 @@
 
 ### one-merge-at-a-time
 - **Subject:** the order of merges.
-- **Requirement:** one PR merges at a time, on the latest `main`. When `main` has moved since a
-  PR's branch was last updated on it, update the branch on `main`, let the command that runs
-  every gate and CI pass again, then merge; with several PRs ready, merge one and repeat for the
-  next.
-- **Purpose:** each merge was checked on the `main` it lands on.
+- **Requirement:** one PR merges at a time, on the latest of its target branch (`main` for a PR
+  into the trunk). When the target has moved since the PR's branch was last updated on it, update
+  the branch on it, let the command that runs every gate and CI pass again, then merge; with
+  several PRs ready, merge one and repeat for the next.
+- **Purpose:** each merge was checked on the branch state it lands on.
 - **Tier:** strict.
