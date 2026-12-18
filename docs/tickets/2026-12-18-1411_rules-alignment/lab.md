@@ -221,7 +221,7 @@ Lambda takes `MessageQueue.layerClient` (`git grep` finds `api.layer.ts:89` and
   shown by a probe.
 - Renames other files use: `buildUsageTokensSize`, `buildTokensSize`, `buildWithContext`,
   `buildEstimated`, `getRetryAfter`, `getQueueName`, `toHandledOf`, `toQueueHandlers`,
-  `buildRenewedKeys`, `signUrl`, `sum`; those of `one-concept-one-form` as Decision 2 ends.
+  `signUrl`, `sum`; those of `one-concept-one-form` as Decision 2 ends.
 - No unit added, each group one kind of edit: `comment-says-why`, a doc rewritten;
   `case-reads-whole`, a case's body; `effect-test-comparators` and the form places of
   `assertion-sees-what-it-claims`, an assertion; `effect-function-form`,
@@ -341,7 +341,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6 · visible: a git output of one line refused, red before | minimal | build | todo |
 | L5 | The strict test rows: `test-checks-a-requirement` 3, `assertion-sees-what-it-claims` 12 · visible: the cases | minimal | build | todo |
 | L6 | The two lint scripts (2) and the anchored `paths:` of two rule files · visible: a probe, an anchored filter matches the root's file and not a nested one | minimal | build | done |
-| L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (13), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | todo |
+| L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (12), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | todo |
 | L8 | Form, `packages/testing` and `packages/aws` (about 76 places), `recordLogs`' named fields first · visible: `make check`, no case's name changed | right | build | todo |
 | L9 | Form, `packages/db` and `packages/schema` (about 16) · visible: as L8 | right | build | in progress |
 | L10 | Form, `kernel` (about 45) · visible: as L8 | right | build | todo |
@@ -819,6 +819,37 @@ At Effect 4.2.1, `Effect.fnUntraced` refuses that form: `fn.Untraced` takes a ge
   stays under the clause. The owner, asked again after L1.6: "4. ok".
 - [D] 2026-12-18, `filtersOf` gets no unit test; the `review-rules` half is shown by probes (L6's
   Decision 4, A). The owner, on "тест на `filtersOf` … Рекомендую да": "5. no".
+- [D] 2026-12-18, no replays of the toolkit after this lab's rule edits. The owner, on "Запускать
+  replays набора инструментов?": "NO."
+- [D] 2026-12-18, the steps run in parallel, a worktree and a stage each. The owner: "Run steps
+  in parallel". [N:ai] So a step's branch is cut from the lab's branch, not stacked on the step
+  before it, and a later step merges the lab's branch forward and finds its places by text.
+- [D] 2026-12-18, the owner's "ok" to nine questions on the Shapes of L7, L9, L11 and L12, each
+  put so that yes took the recommendation; each binds every form step:
+  1. `comment-says-why`: a doc whose paragraph holds a second sentence (a why, a further limit, a
+     failure) stays, and the rule takes that detail; a sentence that restates code is cut.
+  2. `comment-says-why`: a test-support doc opens with its role (`A recorder standing in for
+     <Service>:`, `A stub of …`, `A helper:`, `A fixture:`, `A test client:`), in code.
+  3. `effect-function-form`: a helper whose body is one call stays a function returning it, and
+     the rule takes that detail; `DbClient.create` and `runAdmin` among them.
+  4. `case-reads-whole`: a case that reads one stored state through two keys or two readers
+     stays, and the rule takes that detail; no case is split.
+  5. Three places the list misread end as details, the code as it is: a function that builds a
+     case's expected value from the file's fixtures is a fixture variant, and a function that
+     runs an operation of the unit under test is that operation's function
+     (`test-support-lives-with-its-users`); a double that records state inside the act is what
+     the case sets (`case-reads-whole`).
+  6. `test-support-lives-with-its-users`: "a function" becomes "a function or an effect value",
+     and `insertUserMessage` is inlined.
+  7. `callback-is-a-lambda`: a function passed by its name and a partial call become lambdas.
+  8. The six `importNamePattern` lines of `.misc/lint/biome.base.json` and their messages follow
+     `Transaction` → `DbTransaction` in the rename's commit, the one Biome edit of the lab.
+  9. `docs/knowledge/` and the README figures follow L7's renames in the rename's commit.
+  [N:ai] Said beside them and not objected to: the constants `appEnvFileName`, `projectName`,
+  `pricingPageUrl`, `deleteBatchSize`; `Types.Simplify` around `LlmUsageEntityFilter`; a static
+  arrow names its class at the six places, all L7's; L11 splits into L11a (the source and the
+  unit tests) and L11b (the e2e cases); L7 merges first after L3; `renewedKeys` is L9's,
+  `db-transaction.ts:28` and the re-export of `Transaction` from `chat.test-layer.ts` L7's.
 
 ## Later
 
