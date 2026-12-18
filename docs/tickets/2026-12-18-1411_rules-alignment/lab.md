@@ -347,7 +347,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L10 | Form, `kernel` (about 45) · visible: as L8 | right | build | todo |
 | L11 | Form, `application/core` (about 108) · visible: as L8 | right | build | done |
 | L12 | Form, `application/supporting` and `application/generic` (about 35) · visible: as L8 | right | build | done |
-| L13 | Form, `apps` (about 71) · visible: as L8 | right | build | todo |
+| L13 | Form, `apps` (about 71) · visible: as L8 | right | build | in progress |
 | L14 | Form, `runtime` and `scripts` (about 61) · visible: as L8 | right | build | todo |
 | L15 | Later: the items of the open list the owner picks | hard | build | todo |
 
@@ -442,6 +442,553 @@ to L11.5 by Intent, Hunt and two Rules groups: no bug, one form finding fixed at
 wrong facts of the messages corrected in its body. That L11.3 and L11.4 are each green alone
 rests on their messages. Visible: `make check` at L11.9, the merge of L12 and L0.7, exit 0, 480
 unit and 127 e2e.
+
+## L13 — Form, `apps` (about 71)
+
+### Shape
+
+Drafted on `refactor/rules-alignment-L13` at `e633aed4be` (worktree
+`.claude/worktrees/rules-alignment-L13-apps`). Then revised by the Rules and Design reviews of the
+draft, each finding decided below under **Review of the draft**.
+
+The step covers the form places of `apps/` in `research/final/alignment.md`. Each place was found
+by its text, because the list's line numbers are from an older commit.
+
+Six files of `apps/` are shared with L3. They were read on `refactor/rules-alignment-L3`
+(`git show refactor/rules-alignment-L3:<path>`):
+
+- `apps/api/api.layer.ts`
+- `apps/api/api.main.ts`
+- `apps/queues/queues.ts`
+- `apps/web/vite.config.ts`
+- `apps/workers/workers.layer.ts`
+- `apps/workers/workers.main.ts`
+
+Three of them are edited here: `workers.layer.ts`, `workers.main.ts` and `api.main.ts`. Their rows
+say "shared with L3, found by text".
+
+**Already there:**
+
+- L7 ended four of the list's apps places. Each static now names its class:
+  - `Layer.succeed(AppQueueUrls, urls)` (`apps/queues/queues.ts:44`);
+  - `Layer.effect(ApiClient, …)` (`apps/rest-api/__tests__/testing/rest-api.test-layer.ts:12`);
+  - `Layer.effect(StrangerApiClient, …)` (`:47-48`).
+
+  The test layer is `layerApiClientTest` (`:23`).
+- L3 rewrote two of the listed docs: `ApiApp.layerProcess`'s doc and the `apiProxyUrl` doc of
+  `vite.config.ts` (`git diff HEAD refactor/rules-alignment-L3 -- apps/`). Each now holds two
+  sentences, and the second gives an open case or a failure.
+- The generic form `Effect.fnUntraced(function* <…>(…) {…})` already stands at two places:
+  - `packages/aws/queue/queue-poll.ts:101`, a static poll;
+  - `kernel/llm/__tests__/llm-call.test.ts:43`, a test's helper.
+- A `/* … */` note in a body is the codebase's form. Ten stand, among them
+  `application/core/chat/services/chat/chat-aggregator.service.ts:82` and
+  `apps/e2e/api/chat.e2e.ts:105`. The search was
+  `git ls-files -- '*.ts' ':!repos' | xargs grep -nE "^[[:space:]]+/\*" | grep -v "/\*\*"`.
+  Only two `//` runs of three lines or more stand in a body. One is in `apps/`, at
+  `workers.layer.ts:31`, and is row 6's place. The other is in `runtime/`, at
+  `runtime/apps/web.app.ts:65`, which is L14's.
+- No place rests on Biome. `git grep -n "biome-ignore" -- apps` finds none.
+
+**Decisions:** three wait for you, each with a recommendation that a "yes" accepts. Five `Assumed:`
+lines are tagged `open` and four `decided`. One draft line, (a), went against the Knowledge line
+"the form places are cut by folder", and it is now Decision 3.
+
+1. **`effect-module-for-the-shape` at `apps/workers/workers.main.ts:20` and
+   `apps/workers/__tests__/testing/workers.test-layer.ts:17`: the rule's edit needs code that
+   exists only for its wording.**
+   - The rule's clause: "an effect per element of a list `Effect.forEach`, with
+     `{ discard: true }` where its results are not read, never `Effect.all` over the list mapped
+     to effects".
+   - Why it needs code. `AppQueues` gives its pairs (a queue with its handler) only through
+     `QueueHandlers.map` (`packages/aws/queue/queues.ts:253`), whose `this: Complete<…>` refuses a
+     list that leaves a queue without a handler. The public `handled` field skips that check and
+     types each pair as the list's (`:209`, `HandledQueue<Q[number], …>`).
+
+   ```ts
+   // now: workers.main.ts :20-23 (L3's text); workers.test-layer.ts :17-20 is the same
+   Effect.all(
+     AppQueues.map((handled) => WorkersApp.pollProcess(handled)),
+     { concurrency: 'unbounded', discard: true },
+   )
+   // B: the list by an identity map, then Effect.forEach (probed, see Probes)
+   Effect.forEach(
+     AppQueues.map((handled) => handled),
+     (handled) => WorkersApp.pollProcess(handled),
+     { concurrency: 'unbounded', discard: true },
+   )
+   // C: a new method beside `map` in packages/aws/queue/queues.ts (a sketch, not compiled)
+   forEach<A, E2, R2>(
+     this: Complete<Q, H, E, R, S>,
+     run: (handled: HandledOf<Q, E, R, S>) => Effect.Effect<A, E2, R2>,
+     options: { readonly concurrency?: Concurrency | undefined; readonly discard: true },
+   ) {
+     return Effect.forEach(toQueueHandlers(this).handled, (each) => run(toHandledOf(each)), options)
+   }
+   // and at each caller
+   AppQueues.forEach((handled) => WorkersApp.pollProcess(handled), { concurrency: 'unbounded', discard: true })
+   ```
+
+   - **A (recommended): is it needed at all? No. Both calls stay.**
+     - `effect-module-for-the-shape` takes this detail: "a list whose elements are reached only
+       through a `map` of its own, which checks what the bare elements cannot, is mapped by it; an
+       `Effect.all` over that map, with the options `Effect.forEach` would take, stands".
+     - Why the rule's Purpose is not at stake: `Effect.all`'s options already name the
+       concurrency and say that no result comes back
+       (`repos/effect/packages/effect/src/Effect.ts:542-549`), as `Effect.forEach`'s would
+       (`:844-847`).
+     - Cost: one rule line, on your word, as a `:memo:` commit of its own.
+     - Ends: Fit's Assumed (h), the method, is struck. The `Later` line "`QueueHandlers.forEach`
+       could narrow to an exposed list of the handled queues, `Effect.forEach` kept at the caller
+       (speculative)" (`lab.md`, `## Later`, first item) ends too, as its subject is gone.
+   - **B: an identity map, then `Effect.forEach` (the Design review's candidate, shown).**
+     - No new method and no rule line. `map`'s `Complete` check still runs.
+     - Cost: `AppQueues.map((handled) => handled)` exists only for the rule's wording, and it reads
+       as a no-op to a reader. About 8 changed lines in the two files.
+     - It needs no other step, but it makes a second hunk in `workers.main.ts`, a file shared
+       with L3. L3's hunk is at `:27`, the doc's row 18 at `:11-16`, and B's at `:20-23`.
+     - Ends: Fit's Assumed (h) is struck, and the `Later` line above ends as done, since B is that
+       line's "exposed list, `Effect.forEach` kept at the caller".
+   - **C: `QueueHandlers.forEach`, as Fit drew it.**
+     - About 15 lines in `queues.ts`, a file in L8's folder, plus two call sites of about 4 lines
+       each.
+     - It adds a second public method that repeats `map`'s check.
+     - L13 cannot build the callers until L8 lands the method, so L13 rewrites the two calls after
+       L8 merges.
+     - The `Later` line above stays open.
+
+   **Q1. Shall both calls stay as they are, with the detail written into
+   `effect-module-for-the-shape` (A)?**
+
+2. **`case-reads-whole` at `apps/api/__tests__/chat/chat.handler.test.ts:358`: one case sends two
+   refused writes through two routes.** This file is shared with L5.
+   - The case: 'a title or a text holding U+0000 is 400 before a service is asked'.
+   - The rule asks that "a requirement checked through several routes … takes a row, or a case, for
+     each". Your detail (4) keeps reads of one stored state as one case. Here the case sends two
+     writes, a `PATCH` and a `POST`, that the decode refuses, so the detail does not reach it.
+
+   ```ts
+   // now (:358-371)
+   const renamed = yield* http.patch(`/chats/${chat.id}`, { body: HttpBody.jsonUnsafe({ title: 'a\u0000b' }) })
+   const askedAgain = yield* http.post(`/chats/${chat.id}/messages`, { body: HttpBody.jsonUnsafe({ text: 'a\u0000b' }) })
+
+   assert.deepStrictEqual([renamed.status, askedAgain.status], [400, 400])
+   // B (probed: tsc exit 0, both rows pass)
+   it.effect.each([
+     { name: 'a title', method: 'patch', path: `/chats/${chat.id}`, body: { title: 'a\u0000b' } },
+     { name: 'a text', method: 'post', path: `/chats/${chat.id}/messages`, body: { text: 'a\u0000b' } },
+   ] as const)('$name holding U+0000 is 400 before a service is asked', ({ method, path, body }) =>
+     Effect.gen(function* () {
+       const http = yield* HttpClient.HttpClient
+
+       const response = yield* http[method](path, { body: HttpBody.jsonUnsafe(body) })
+
+       assert.strictEqual(response.status, 400)
+     }).pipe(Effect.provide(asOwner())),
+   )
+   ```
+
+   - **A (recommended): is it needed at all? Leave the case as it is.**
+     - The rule takes this detail beside detail (4): "requests through several routes that one
+       check of the input refuses before any service is asked may be one case, each outcome named
+       in its check".
+     - Cost: one rule line, on your word, as a `:memo:` commit of its own. When one route breaks,
+       the case's name still names both. The failing assertion shows which route broke by its
+       position: `[200, 400]` against `[400, 400]`.
+     - Why A:
+       - The step's visible check is "`make check`, no case's name changed" (Map, L8's row, which
+         L13's row takes as "as L8"), and A keeps it.
+       - The like questions of L11 (Q2) and L12 (Q5) each recommended the split. Your answer (4)
+         to the nine questions on those Shapes reads "no case is split" (`lab.md`, `## Knowledge`),
+         and L11 closed with "no case's title changed" (`lab.md`, L11's section). That answer (4)
+         is the one that settled those two questions is read from its words, not recorded.
+       - B adds a dispatch by key, `http[method]`, which the file uses nowhere else.
+   - **B: a table of two rows, as above.**
+     - Cost: +6 −8 lines, from the probe copy. One case name becomes two ('a title holding U+0000
+       is 400 before a service is asked', 'a text holding U+0000 is 400 before a service is
+       asked'), against the step's visible check. The Map row of L13 would then read "no case's
+       name changed but `chat.handler.test.ts`'s U+0000 case, split into two rows", on your word.
+     - A variant of B (the Design review's candidate, claimed, not probed): each row carries its
+       request, `HttpClientRequest.patch(path).pipe(HttpClientRequest.bodyJsonUnsafe(body))`, and
+       the act is `http.execute(request)`. This keeps the act a plain call. The names are at the
+       pin: `repos/effect/packages/effect/src/http/HttpClientRequest.ts:220` (`patch`) and `:962`
+       (`bodyJsonUnsafe`), and `http/HttpClient.ts:97` (`execute`).
+
+   **Q2. Shall the case stay whole, with the detail written into `case-reads-whole` (A)?**
+
+3. **The 12 places of `apps/queues/__tests__/chat/` go to L8, which bends the Knowledge line "the
+   form places are cut by folder" (`lab.md`, `## Knowledge`, first item) at those two files.**
+   - The places, in two files, `chat-initialized.handler.test.ts` and
+     `reply-to-message.handler.test.ts`:
+     - `assertion-sees-what-it-claims` (form), 7: the log tuples;
+     - `callback-is-a-lambda`, 4: `Arr.take(n)` passed as a partial call;
+     - `test-support-lives-with-its-users`, 1: `levels`.
+   - Each of the 12 reads a log line by its position, as `levels` does:
+     `(logs: ReadonlyArray<ReadonlyArray<unknown>>) => Arr.map(logs, (line) => Arr.take(line, 2))`
+     (`reply-to-message.handler.test.ts:22-23`). L8 changes `recordLogs`' line to
+     `{ level, message, annotations, error? }`, as you decided (Knowledge, Assumed (e) and (f)).
+     That change breaks every one of these reads at compile, so L8 edits all 12 whichever step
+     owns them.
+
+   ```ts
+   // now (chat-initialized.handler.test.ts:44)
+   assert.deepStrictEqual(Arr.map(logs, Arr.take(2)), [['Info', 'title skipped']])
+   // would become, in L8's `recordLogs` commit (draft-L8, Assumed (L8-f))
+   assert.deepStrictEqual(Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])), [
+     { level: 'Info', message: 'title skipped' },
+   ])
+   ```
+
+   - **A (recommended): L8 draws all 12, in its `recordLogs` commit**, as its draft's Assumed
+     (L8-f) already says. L13 edits neither file.
+     - Cost: the folder cut is bent at two files, named in L8's commit. L8's commit grows by about
+       71 lines (31 and 40, from L8's draft).
+     - It keeps the Map's "each file edited once".
+   - **B: L13 draws them after L8 merges, finding them by text.**
+     - Cost: L8 must still rewrite each of the 12 reads to compile. L13 would find none of them
+       left, or it would edit both files a second time, against "each file edited once".
+     - L13 would also wait on L8.
+
+   **Q3. Shall L8 draw the 12 places of `apps/queues/__tests__/chat/`, with the folder cut bent at
+   those two files (A)?**
+
+Other kinds of decision: none.
+
+- The step departs from no rule beyond Decisions 1 and 2.
+- No unit is the first of its kind, no row changes the data model, and no case is of a kind never
+  deferred.
+- `Assumed:` lines tagged `open` (strike one to change it): (c) the role words, (d) the poll's two
+  constants, (e) the defect notes, (i) the recorded fields' names, and (j) the commits by app.
+- Tagged `decided`: (b), (f), (g) and (h).
+- Tagged `against intent`: (a), which is now Decision 3.
+
+**Examples:** none. This is a form step: no behaviour changes, and no case gains or loses a check.
+
+**Places this step ends.** The list holds 73 places under `apps/`: 70 form and 3 strict.
+
+- The 3 strict places are not this step's. L3 owns `one-source-per-fact` at `vite.config.ts:28,45`
+  and the total table at `vite.config.ts:84`. L5 owns `assertion-sees-what-it-claims` at
+  `chat.handler.test.ts:283`.
+- Of the 70 form places:
+  - 4 were ended by L7 and 2 by L3;
+  - 12 go to L8 under Decision 3 A;
+  - **52 are this step's.** Of these, 34 end in code and 15 stay by the details you already added
+    to the rules. Decision 1 decides 2 more, and Decision 2 decides 1.
+- Under the recommendations: 34 end in code, 15 stay by existing details, and 3 end by a new
+  detail (2 by Decision 1 A, 1 by Decision 2 A).
+- The one-word swaps made for `effect-module-for-the-shape` alone (line (h)) are rows 11 and 17,
+  2 of the 34. One answer of yours can drop both.
+
+| rule | in `apps/` | in code here | stays by your detail | by Decision | not this step's |
+|---|---|---|---|---|---|
+| `comment-says-why` | 26 | 14 (11 role, 1 block, 2 first sentences) | 10 (detail 1) | — | L3 2 |
+| `effect-module-for-the-shape` | 4 | 2 (the swaps, line (h)) | — | D1 2 | — |
+| `effect-function-form` | 2 | 2 | — | — | — |
+| `case-reads-whole` | 12 | 6 | 5 (detail 4) | D2 1 | — |
+| `assertion-sees-what-it-claims` (form) | 10 | 3 | — | — | L8 7 (D3) |
+| `test-support-lives-with-its-users` | 8 | 7 | — | — | L8 1 (D3) |
+| `callback-is-a-lambda` | 4 | — | — | — | L8 4 (D3) |
+| `static-calls-static-by-class-name` | 3 | — | — | — | L7 3 |
+| `layers-are-statics-of-their-service` | 1 | — | — | — | L7 1 |
+| **total, form** | **70** | **34** | **15** | **3** | **18** |
+
+The 15 that stay as they are, each by your answer:
+
+- **Detail (1), 10 docs.** Each sentence after the first gives a why, a limit, an open case or a
+  failure, and no first sentence lists the code's steps. They are:
+  - `api.layer.ts`: `ApiApp` and `ApiApp.layer`;
+  - `api.test-layer.ts`: `layerApiServerTest`, whose role is still added in row 1;
+  - `stand.test-layer.ts`: `Apps`;
+  - `queues.ts`: `AppQueues`;
+  - `usage-api.model.ts` (`apps/rest-api/usage/`): `ApiUserLlmUsage`;
+  - `fetch.test-fake.ts`: `buildFetch`, whose role is added in row 3;
+  - `workers.layer.ts`: `WorkersApp`, `WorkersApp.layer` and `pollProcess`.
+- **Detail (4), 5 cases of `chat.handler.test.ts`.** Each reads one state through two routes or
+  two clients:
+  - 'GET /chats without a cookie is 401 …';
+  - 'GET /chats/:chatId/messages lists …';
+  - 'a chat not found for the user is 404 …';
+  - 'a message or Run not found …';
+  - 'a failed Run reaches the wire …'.
+
+**Rows.** Paths are under `apps/`, and every line number is this tree's.
+
+| # | rule | file and place | edit, old → new (one shown) | like places | neighbour |
+|---|---|---|---|---|---|
+| 1 | `comment-says-why` (role) | `api/__tests__/testing/api.test-layer.ts`: the docs of `ApiServerTest` (:19), `layerApiServerTest` (:39), `ownerCookie` (:59), `signedIn` (:64), `layerApiTest` (:69) | `/** The cookie of a browser that signed in before, as \`owner\`, whom \`signedIn\` finds. */` → `/** A fixture: the cookie of a browser that signed in before, as \`owner\`, whom \`signedIn\` finds. */`. `ApiServerTest` and `layerApiServerTest` open with `A helper:`. `signedIn` becomes `A stub of \`IdentityAuthenticator\`: it authenticates any secret as \`owner\`.` `layerApiTest` opens with `A test client:`. `layerApiServerTest`'s second sentence and its why paragraph stay. Lines are re-wrapped at 100. | 5 (4 listed for the role, 1 for its sentence count; Assumed (g)) | `A helper:` `application/core/chat/__tests__/testing/chat.test-layer.ts:57`; `A test client:` `packages/db/__tests__/testing/e2e/postgres.test-layer.ts:34`; `A stub of …:` `application/core/chat/__tests__/testing/chat-queue.test-fake.ts:22`; `A fixture:` `application/core/chat/__tests__/testing/chat.test-fixture.ts:21` |
+| 2 | `comment-says-why` (role) | `rest-api/__tests__/testing/rest-api.test-layer.ts`: `ApiClient` (:7), `layerApiClientTest` (:18), `StrangerApiClient` (:39) | `/** Another user's browser on the same api: an \`ApiClient\` with a cookie jar of its own. */` → `/** A test client: another user's browser on the same api, an \`ApiClient\` with a cookie jar of its own. */`. The other two open with `A test client:`. | 3 | `postgres.test-layer.ts:34` |
+| 3 | `comment-says-why` (role) | `web/__tests__/testing/fetch.test-fake.ts`, `buildFetch` (:1) | `A \`fetch\` that answers with \`respond\`, for …` → `A stub of \`fetch\`: it answers with \`respond\`, for …`. The `preconnect` sentence stays. | 1 | `chat-queue.test-fake.ts:22` |
+| 4 | `comment-says-why` (role) | `e2e/testing/stand.test-layer.ts`: `scriptedAnswers` (:13), `StandTest` (:68) | `/** What the workers' assistant answers …` → `/** A fixture: what the workers' assistant answers …`. `StandTest` opens with `A helper:`. | 2 | `chat.test-fixture.ts:21`; `chat.test-layer.ts:57` |
+| 5 | `comment-says-why` (role) | `workers/__tests__/testing/workers.test-layer.ts`, `layerWorkersTest` (:9) | `The app's queues, each at its URL …` → `A helper: the app's queues, each at its URL …` | 1 | `chat.test-layer.ts:57` |
+| 6 | `comment-says-why` (form) | `workers/workers.layer.ts`, shared with L3 and found by text: the 11 `//` lines over `ChatAssistant.layer({…})` inside `WorkersApp.layer`'s `Layer.mergeAll(` | `// The assistant the workers' handlers ask, …` (11 lines) → one `/* … */` block. Each line takes the prefix ` * `, the empty `//` line becomes ` *`, and the `WORKAROUND(no issue):` paragraph opens its own paragraph. The text is unchanged. | 1 | `/* … */` in a body: `e2e/api/chat.e2e.ts:105-109`, `application/core/chat/services/chat/chat-aggregator.service.ts:82` |
+| 7 | `effect-function-form` | same file, `static readonly pollProcess = <A, E, R>(handled: WorkersHandled<A, E, R>) => Effect.gen(function* () {…})` | → `static readonly pollProcess = Effect.fnUntraced(function* <A, E, R>(handled: WorkersHandled<A, E, R>) { const urls = yield* AppQueueUrls; return yield* handled.poll(urls[handled.queue.queueName]) })` ("a loop that runs for its process's life"). The probe showed `AppQueues.map((handled) => WorkersApp.pollProcess(handled))` has the same type before and after. | 1 | `packages/aws/queue/queue-poll.ts:101` |
+| 8 | `effect-function-form` | `web/__tests__/web.layer.test.ts`, `const serveRoutes = <E>(routes) => routes.pipe(HttpRouter.toHttpEffect, Effect.map(…))` | → `Effect.fnUntraced(function* <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) { const app = yield* HttpRouter.toHttpEffect(routes); return (request: Request) => app.pipe(Effect.provideService(HttpServerRequest.HttpServerRequest, HttpServerRequest.fromWeb(request)), Effect.map((response) => HttpServerResponse.toWeb(response))) })`. The doc stays. `serveRoutes` builds the unit, so it is that unit's one function (detail 5) and is not inlined. | 1 | `kernel/llm/__tests__/llm-call.test.ts:43` |
+| 9 | `test-support-lives-with-its-users` | `api/__tests__/chat/chat.handler.test.ts` (shared with L5, found by text), `const getJson = Effect.fnUntraced(…)` | The helper goes. Its two cases read `const http = yield* HttpClient.HttpClient` at their top. `yield* getJson(url)` → `yield* http.get(url).pipe(Effect.flatMap((response) => response.json))`, and inside `Effect.forEach`, `(path) => getJson(path)` → `(path) => http.get(path).pipe(Effect.flatMap((response) => response.json))`. | 1 (2 uses) | L12's inline, `application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts:80` |
+| 10 | `assertion-sees-what-it-claims` (form) | same file, the three `calls` recorders and their expected values | `['getOne', where]` → `{ method: 'getOne', where }`, `['ask', read.id, text]` → `{ method: 'ask', chatId: read.id, text }`, `['retry', read.id]` → `{ method: 'retry', chatId: read.id }`, `[where, title]` → `{ where, title }`; each expected value the same. `calls` stays `Array<unknown>`. Assumed (i). | 3 | two methods recorded: `application/generic/user/__tests__/services/facade/user-store.service.test.ts:66-74`; one method recorded, no `method` field: `application/supporting/usage/__tests__/services/llm-usage/llm-usage-store.service.test.ts:112`, `chat.handler.test.ts:324` |
+| 11 | `effect-module-for-the-shape` (swap, line (h)) | same file, the inner `yield* Effect.forEach(responses, (response) => Effect.gen(…))` | `, { discard: true }` added as the third argument | 1 | `application/core/chat/__e2e__/data/chat.repository.e2e.ts:161-164` |
+| 12 | `case-reads-whole` | same file, 'a title or a text holding U+0000 is 400 before a service is asked' | Decision 2: under A, the recommendation, no edit; B splits it into two rows | 1 | the file's table `:176-285` |
+| 13 | `test-support-lives-with-its-users` | `api/__tests__/identity/identity.handler.test.ts`, `const readUserSecretCookie` | The helper goes. `readUserSecretCookie(response)` → `Cookies.get(response.cookies, 'user_secret')` at its 5 uses, and the import `type HttpClientResponse` goes with it. | 1 (5 uses) | as row 9 |
+| 14 | `test-support-lives-with-its-users` | `e2e/api/chat.e2e.ts`, five helpers: `poll`, `pollSettledRun`, `pollTitledChat`, `isDefectAnswer`, `selectMessages` | Each is inlined. `yield* pollSettledRun(chat.id, queued.id)` → `yield* api.chats.getRun({ params: { chatId: chat.id, runId: queued.id } }).pipe(Effect.repeat({ until: (run) => !RunState.isActive(run), schedule: pollSchedule }), Effect.timeout(pollTimeout))`, at 6 uses. `pollTitledChat` the same over `api.chats.get`, with `(read) => Option.isSome(read.title)`, at 2 uses. `isDefectAnswer(error)` → `Option.fromUndefinedOr(error.response).pipe(Option.exists(({ status }) => status === 500))`, at 4 uses. `selectMessages(chat.id)` → `` client`select id, author from messages where chat_id = ${chat.id}` `` at 3 uses, and the race case reads `const client = yield* SqlClient.SqlClient` at its top. The imports `type ChatId`, `type RunId` and `HttpClientError` go, and `Duration` comes. Assumed (d) and (e). | 5 (15 uses) | as row 9; the constants follow the file's own constants section |
+| 15 | `case-reads-whole` | same file, five cases: "a user's message is answered and titled …", 'of two concurrent asks …', 'a Run whose move to done …', 'a retry after a failed Run …', 'of two concurrent retries …' | The act stands alone between blank lines. The polls and reads that came after it open the check part, and the asserts follow with no blank line between (Assumed (f)). For example, `const asked = yield* api.chats.ask(…)` / `const queued = …` → `const asked = yield* api.chats.ask(…)` / *(blank)* / `const queued = …`. | 5 | the rule's Applicability, "a poll until the outcome shows is part of what the case checks"; L12's Assumed (d), the second form |
+| 16 | `case-reads-whole` | `e2e/api/identity.e2e.ts`, 'get answers the identity recognise gave' | `recognise` moves into the setup: `const api = …` / `const recognised = yield* api.identity.recognise()` / *(blank)* / `const answered = yield* api.identity.get()` / *(blank)* / `assert…` | 1 | `chat.e2e.ts:69-83` (a setup ask before its act) |
+| 17 | `effect-module-for-the-shape` (swap, line (h)) | `e2e/testing/stand.test-layer.ts`, `Effect.all(AppQueues.queues.map((queue) => …))` | → `Effect.forEach(AppQueues.queues.classes, (queue) => createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)))` (`Effect.forEach`, `repos/effect/packages/effect/src/Effect.ts:844`). Its results are read, so no `discard`. | 1 | `chat.repository.e2e.ts:182` |
+| 18 | `comment-says-why` (restating sentence, detail 1) | `api/api.main.ts` :10-12 and `workers/workers.main.ts` :11-16, each shared with L3 and found by text (L3's hunks: `api.main.ts:18`, `workers.main.ts:27`) | The first sentence lists the program's steps, which the next lines write (`AppEnv.logSource`, the server or the polls, the provided layers, `Effect.scoped`); it is cut to the one sentence that says what the code does not. `api.main.ts`: `The api as a process: where its settings come from, logged, then Bun's server on \`PORT\` over \`ApiApp.layerProcess\`. \`make app-start\` runs it …` → `The api as a process, which \`make app-start\` runs as a \`Command.Dev\`, \`bun run dev\` by hand: one file, no branch.` `workers.main.ts`: the first sentence → `The workers as a process, every queue of \`AppQueues\` polled at once, as the stack declares a Lambda for each (\`LambdaWorker\`).`; its "A program, not a layer: …" and `make app-start` sentences stay. | 2 | a doc cut to its why by detail 1: `WorkersApp.pollProcess`'s doc, `workers.layer.ts:56-61`, which already says the queues share one `layerProcess` |
+
+What `behaviour-only-as-asked` asks a plan to state of each added thing:
+
+- No behaviour is added. Each row rewrites a doc, a form or a test's text.
+- The new pieces are two constants of `chat.e2e.ts` (`pollSchedule`, `pollTimeout`), which hold
+  the values the removed `poll` held, and two `//` notes that keep `isDefectAnswer`'s why.
+- Under Decision 1 B, an identity `map` is added at two calls, with the same effect type. Under
+  Decision 2 B, two rows replace one case and send the same two requests.
+
+**Skipped: 18 form places of the list, none resting on Biome.**
+
+- **Ended by L7 (4):** `static-calls-static-by-class-name` at `queues.ts` (`layerTest`) and at
+  `rest-api.test-layer.ts` (`ApiClient.layer` and `StrangerApiClient.layer`), plus
+  `layers-are-statics-of-their-service` at `rest-api.test-layer.ts` (`layerApiClientTest`).
+- **Ended by L3 (2):** `comment-says-why` at `api.layer.ts` (`layerProcess`'s doc) and at
+  `vite.config.ts` (`apiProxyUrl`'s doc). Both were rewritten.
+- **L8's under Decision 3 A (12):** the two files of `apps/queues/__tests__/chat/`:
+  - `assertion-sees-what-it-claims` (form) 7: the log tuples;
+  - `callback-is-a-lambda` 4: `Arr.take(n)`;
+  - `test-support-lives-with-its-users` 1: `levels`.
+- **Resting on Biome: 0.**
+- **Not counted above:** the 3 strict places of `apps/`. L3 owns 2 and L5 owns 1.
+
+**Assumed:**
+
+- [N:ai] Assumed (against intent, now Decision 3): (a) L8 owns the 12 places of the two
+  `apps/queues/__tests__/chat/` files, and L13 edits neither file. It bends the Knowledge line "the
+  form places are cut by folder" at those two files. L8's draft takes the same 12 in its Assumed
+  (L8-f).
+- [N:ai] Assumed (decided, by your answers (1) and (4)): (b) 10 docs and 5 cases stay as they
+  are, as listed above. No sentence of the 10 docs lists the code's steps, and each sentence
+  after the first gives a why, a limit, an open case or a failure. Each of the 5 cases reads one
+  state through two routes or two clients. The two `.main.ts` docs, first counted here, are
+  row 18.
+- [N:ai] Assumed (open): (c) the role word of each test-support export.
+  - A layer that gives the api's client is `A test client:` (`ApiClient`, `layerApiClientTest`,
+    `StrangerApiClient`, `layerApiTest`), as `PgClientTest` is.
+  - An assembly of servers or apps is `A helper:` (`ApiServerTest`, `layerApiServerTest`,
+    `layerWorkersTest`, `StandTest`), as `layerChatTest` is.
+  - A value is `A fixture:` (`ownerCookie`, `scriptedAnswers`).
+  - A double that answers one way is `A stub of …:` (`signedIn`, `buildFetch`).
+  - The alternative is `A helper:` for every layer.
+- [N:ai] Assumed (open): (d) when `poll` is inlined, its two values become constants of
+  `chat.e2e.ts`. The steps are written in each case.
+  - The constants: `/** The worker moves a Run and a chat apart from the api, so a case reads
+    them again until they show, as the browser's polling does. */ const pollSchedule =
+    Schedule.spaced('100 millis')`, then `const pollTimeout = Duration.seconds(15)`.
+  - The alternative is the literals `'100 millis'` and `'15 seconds'` at each of 8 uses, as the
+    rule's text allows ("however many of them repeat it"). The Design review raised it as a
+    speculative candidate: it pays only if the polls come to differ.
+  - Picked: the constants, so each value is defined once.
+- [N:ai] Assumed (open): (e) `isDefectAnswer`'s doc gives a why ("The api responds to a defect,
+  such as a write Postgres refuses, with a bare `500`.").
+  - It becomes a one-line `//` note in the two cases that have no block comment saying it: the
+    refused ask and the refused delete. The same note stands at `identity.e2e.ts:38`.
+  - The alternative is to drop it, since the two race cases' block comments already say it.
+- [N:ai] Assumed (decided, by the Applicability of `case-reads-whole`: "a read the check needs …
+  is part of what the case checks, written in that part"): (f) in rows 15 and 16, the reads a
+  check needs open the check part after a blank line, and the asserts follow with no blank line.
+  Each read inside its assertion, as L12 did, cannot work here: `getMessage` reads
+  `settled.assistantMessageId`, the result of the poll before it.
+- [N:ai] Assumed (decided, by the Intent's "at each of the 465 places"): (g) only the list's
+  places are edited. One exception: the role clause is also read from its text on
+  `layerApiServerTest`'s doc, which the list names for its sentence count.
+  - Like places go to `Later`, each with its rule and its place:
+    - `comment-says-why` at `api/__tests__/testing/api.test-layer.ts:31`: `ApiServiceMocks`' doc
+      names no role;
+    - `case-reads-whole` at `api/__tests__/chat/chat.handler.test.ts:382`: the asserts of 'a chat
+      not found …' run inside an `Effect.forEach`, which detail (4) keeps as one case.
+  - Cost: when L15 takes them, `api.test-layer.ts` and `chat.handler.test.ts` are edited a second
+    time, against the Map's "each file edited once".
+  - The alternative is to fix both in this edit of their files, about +8 lines.
+- [N:ai] Assumed (decided, by your brief: "draw them as rows, counted apart in one line, so one
+  answer can drop them"): (h) the two one-word swaps made for `effect-module-for-the-shape` alone
+  are rows 11 and 17. They are `{ discard: true }`, and `Effect.forEach(classes, …)` for
+  `Effect.all(map(…))`. Your pending answer on such swaps, which binds every step, drops both,
+  about 8 changed lines.
+- [N:ai] Assumed (open): (i) a recorded call is an object with named fields, and each field is
+  named for the value it holds.
+  - `method` names the method where the recorder takes two or more, as L12's
+    `user-store.service.test.ts:66` does. A recorder of one method has no `method` field, as
+    `llm-usage-store.service.test.ts:112` and this file's `:324` record a bare `where`. So the
+    rename's call is `{ where, title }`.
+  - An argument recorded whole keeps the service's parameter name (`where`, `text`, `title`).
+  - The `ask` and `retry` recorders keep `read.id`, the id of the `chat` argument
+    (`chat-messager.service.ts:44-46`, `:58`), so that field is `chatId`, not `chat`. Recording
+    the id keeps each expected value as it is.
+- [N:ai] Assumed (open): (j) the commits are cut by app with disjoint files, four of them (below).
+  The alternative is one commit of about 335 lines, which is under ~400.
+
+**Review of the draft.** Each finding of the two reviews was checked against the code, then
+decided as the lab skill's Review step 4 says.
+
+- **Applied (rules):**
+  - Decision 2 now recommends A. See its "Why A".
+  - (a) is now Decision 3, naming the Knowledge line it bends. L8's draft (L8-f) shows that L8
+    draws them, and `reply-to-message.handler.test.ts:22-23` shows why L8 must.
+  - Decision 1 names the `Later` line each option ends or leaves open.
+  - The doubt on `workers.main.ts:10` was upheld, and so was its like place, `api.main.ts:9`.
+    Both first sentences list the steps the code below them writes (`api.main.ts:14-21`,
+    `workers.main.ts:18-30`), which the rule's "never marks steps" forbids. They are row 18,
+    and (b) now holds 10 docs.
+  - (f) and (h) are tagged `decided` by the sources the review named, and (g) names its cost.
+- **Applied (design):**
+  - The identity map (candidate 1, Strong, shown) is Decision 1's option B. Its probe was rerun.
+  - Row 10's `chatId` is kept, and (i) is reworded to match it. The service's parameter is
+    `chat: Chat` (`chat-messager.service.ts:44-46`), but the recorder records `read.id`, so
+    `chat: read.id` would name an id as a chat.
+  - The `Later` item (finding 2) is named in Decision 1.
+  - Candidate 2 is written into Decision 2 as B's variant, its names checked at the pin, since it
+    exists only under B.
+  - Candidate 3 is Assumed (d)'s alternative, which is tagged `open`, so it is before you there.
+- **Declined: 2.**
+  1. **Rules, `workers.layer.ts:29`, "ask the owner 'is it needed at all' first" for row 6.**
+     - Its end: a change of the code (`difference-ends-in-rule-or-code`). Row 6 stays.
+     - The rule's text names the form: "a `/* … */` block for a note of several lines in a body,
+       `//` for a one-line note" (`comment-says-why`, Requirement).
+     - This pass reads each clause from its text: "A pass whose task is to bring accepted code or
+       text in line with the rules … reads every clause from its text"
+       (`tier-sets-how-a-rule-is-read`, Applicability).
+     - The form's cost is consistency ("Form: a break costs reading and consistency only", the
+       same rule's Subject). Consistency is at stake here: ten `/* … */` notes stand in bodies
+       (`chat-aggregator.service.ts:82`, `chat.e2e.ts:105` among them), and this is the one
+       3-line `//` run left in `apps/`.
+     - Your "is it needed at all" covers a change that adds "code, a type, a helper or a test"
+       for the rule's wording alone. Row 6 adds none: it changes the prefix of 11 comment lines.
+  2. **Design nit, row 10's `{ where, title }` has no `method` field.**
+     - Its end: a change of the code as drawn. The rule asks for no `method` field, and the row's
+       neighbour column now cites the one-method recorders.
+     - The recorders of one method in this tree record no method:
+       `sum: (where) => Effect.sync(() => void wheres.push(where))`
+       (`llm-usage-store.service.test.ts:112`), and this file's own `:324` and `:440`
+       (`void wheres.push(where)`).
+
+**Probes.** Each probe was a copy in the scratchpad, with its imports pointed at the worktree's
+files through a `node_modules` link. Nothing was written in the tree.
+
+- **`@effect/tsgo` 0.77.1 `tsc --noEmit`** over the draft's copies in `scratchpad/probe-L13/`.
+  Each was exit 0:
+  - `workers.layer.ts` with row 7, plus `workers.main.ts` and `workers.test-layer.ts` as they are;
+  - `web.layer.test.ts` with row 8;
+  - `chat.handler.test.ts` and `identity.handler.test.ts` with rows 9-11 and 13;
+  - `chat.e2e.ts`, `identity.e2e.ts` and `stand.test-layer.ts` with rows 4 and 14-17;
+  - Decision 2 B.
+- **Row 7's types.** An equality type between `AppQueues.map` over the old `pollProcess` and over
+  the new one compiled. A planted `false` against it failed with TS2322, so the probe checks.
+- **Decision 1 B**, the Design review's copies in `scratchpad/rv-L13-design/`, rerun in this
+  revision. `tsc -p tsconfig.json --noEmit` gave `exit 0`. They hold both calls in B's form and an
+  equality type between the old `Effect.all(…)` and B's `Effect.forEach(…)`. A copy in
+  `scratchpad/probe-L13-final/` (removed after) with the equality set to `false` gave
+  `workers.test-layer.ts(30,14): error TS2322: Type 'false' is not assignable to type 'true'.`,
+  `exit 1`.
+- **`bun --bun vitest run` over the unit copies.**
+  - `web.layer.test.ts`: 1 passed. A planted status of 201 failed it.
+  - `chat.handler.test.ts` and `identity.handler.test.ts`: 27 passed, with the same case names as
+    before. A planted `'Hullo'` in the named `ask` call failed.
+  - Decision 2 B: 22 passed in the chat file, the two new rows among them.
+- **Line counts** (`git diff --no-index --numstat` of each copy against the tree):
+
+  | file | lines |
+  |---|---|
+  | `chat.e2e.ts` | +71 −51 |
+  | `chat.handler.test.ts` | +36 −30 |
+  | `web.layer.test.ts` | +11 −15 |
+  | `identity.handler.test.ts` | +7 −10 |
+  | `stand.test-layer.ts` | +6 −8 |
+  | `identity.e2e.ts` | +2 −2 |
+  | Decision 2 B | +6 −8 |
+
+  `workers.layer.ts` row 7 is +6 −5, counted without the probe's comparison lines. Row 18 is
+  estimated at +4 −9.
+
+**Visible check:** `make check` green. Then:
+
+- `git grep -n "getJson\|readUserSecretCookie\|pollSettledRun\|pollTitledChat\|isDefectAnswer\|selectMessages" -- apps`
+  is empty.
+- `bun --bun vitest run --project unit apps --reporter=verbose` lists the same case names before
+  and after. Under Decision 2 B, 'a title or a text holding U+0000 …' is replaced by its two rows.
+- In `make test-e2e`, `chat.e2e.ts` and `identity.e2e.ts` show every case name unchanged.
+
+**Commits: 4**, by app. Their files are disjoint, and each commit is green alone. About 335
+changed lines in all under the recommendations. The counts come from the probe copies, and the
+docs are estimated. The round ids below assume L13.1 is the first code round; the main session
+renumbers them if the Shape takes a round.
+
+1. `:recycle: refactor(rules-alignment): L13.1 Align the workers' forms`
+   - Rows 5-7 and row 18's `workers.main.ts`.
+   - Files: `workers/workers.layer.ts` and `workers/workers.main.ts`, both shared with L3, and
+     `workers/__tests__/testing/workers.test-layer.ts`.
+   - About 50 lines, plus about 8 under Decision 1 B.
+2. `:white_check_mark: test(rules-alignment): L13.2 Align the api's tests and their support`
+   - Rows 1, 2, 9-13 and row 18's `api.main.ts`.
+   - Files: `api/api.main.ts` (shared with L3), `api/__tests__/testing/api.test-layer.ts`,
+     `rest-api/__tests__/testing/rest-api.test-layer.ts`, `api/__tests__/chat/chat.handler.test.ts`
+     (shared with L5) and `api/__tests__/identity/identity.handler.test.ts`.
+   - About 110 lines, plus about 14 under Decision 2 B.
+   - It is a `test` commit with one doc of `api.main.ts`. If the doc should not ride with the
+     tests, it moves to commit 1, which then spans two apps.
+3. `:white_check_mark: test(rules-alignment): L13.3 Align the web's tests`
+   - Rows 3 and 8.
+   - Files: `web/__tests__/testing/fetch.test-fake.ts` and `web/__tests__/web.layer.test.ts`.
+   - About 30 lines.
+4. `:white_check_mark: test(rules-alignment): L13.4 Align the e2e app's cases`
+   - Rows 4 and 14-17.
+   - Files: `e2e/testing/stand.test-layer.ts`, `e2e/api/chat.e2e.ts` and `e2e/api/identity.e2e.ts`.
+   - About 140 lines.
+
+Under Decision 1 A or 2 A, each rule line goes into a commit of its own:
+`:memo: docs(rules-alignment): L13.5 …`, in `effect/modules.md` and in `tests/cases.md`.
+
+**Order with the sibling steps:**
+
+- **L3.** L13 edits three of L3's files:
+  - `workers.layer.ts`: L3 changes one line, `AppEnv.config.DATABASE_URL` in `layerProcess`
+    (`:50`). Rows 6 and 7 edit `:28-40` and `:62-66`.
+  - `workers.main.ts`: L3 changes `:27`. Row 18 edits `:11-16`, and Decision 1 B `:20-23`.
+  - `api.main.ts`: L3 changes `:18`. Row 18 edits `:10-12`.
+
+  Each L13 hunk is at least three unchanged lines from L3's.
+- **L5.** It edits `chat.handler.test.ts`: constants above `:45`, the fixtures at `:45-51`, the
+  table's `error:` fields at `:176-275` and `:283`. Rows 9-12 edit `:56-62` and lines from `:105`
+  down that L5 leaves alone. The nearest hunks, L5's `:45-51` and the removal of `getJson` at
+  `:58-62`, are 6 unchanged lines apart.
+- **L8.** Under Decision 3 A, it edits the two `apps/queues` test files. `stand.test-layer.ts`
+  imports `createQueue` and `SqsClientTest` from `packages/aws/testing/e2e`, so a rename by L8
+  would reach that file. Under Decision 1 C, L8 adds `QueueHandlers.forEach` first.
+- **L4, L10, L14.** Their places lie outside `apps/` in the Map and in Fit.
+
+**Later** (lines for `lab.md`, `## Later`):
+
+- `comment-says-why`: `ApiServiceMocks`' doc names no role —
+  `apps/api/__tests__/testing/api.test-layer.ts:31` — open
+- `case-reads-whole`: the asserts of 'a chat not found …' run inside an `Effect.forEach` —
+  `apps/api/__tests__/chat/chat.handler.test.ts:382` — open
+
+**Not verified:**
+
+- No e2e case ran. Rows 4 and 14-17 were only typechecked, as copies.
+- Biome's format and lint of the drafted lines were not run. Line breaks may differ from the
+  formatter's, and Biome gets no work in this step.
+- The doc rewrites (rows 1-6 and 18) were checked by no tool, since none checks a comment.
+- Rows 6, 7 and 18 were drawn on this tree's text where it matches L3's. Rows 6 and 7 were probed
+  on this tree's `workers.layer.ts`, not on L3's, and the two texts differ by one line.
+- Decision 1 C's method was sketched and not compiled. Decision 2 B's variant (a row carrying
+  its `HttpClientRequest`) was not compiled or run; only its names were found at the pin.
+- The typecheck probe used the scratch `tsconfig` of `probe-L12`, which was copied from
+  `tsconfig.base.json`, re-pointed to this tree's `@types`, and run with `-p`, not `-b`. That is
+  close to `make typecheck`, but not the same run.
+- L8's Shape is a draft (`draft-L8.md`) and not settled. That it takes the 12 `apps/queues` places
+  rests on its Assumed (L8-f) and on Decision 3. L5's rows were read on its branch.
+- That the L5 and L3 merges resolve without conflict in the shared files was not run.
+- The diff-line totals per commit are estimates for the docs and probe counts for the rest.
+- Whether `'100 millis'` matches the browser's own polling interval was not checked. Assumed (d)'s
+  doc says only that the cases poll as the browser does.
+
+### Notes
 
 ## Knowledge
 
