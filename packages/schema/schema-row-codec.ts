@@ -4,6 +4,7 @@ import {
   Effect,
   Predicate,
   pipe,
+  Record as Rec,
   Schema,
   Struct,
   type Types,
@@ -50,7 +51,7 @@ const buildRenewedKeys = <M extends UpdatableModel>(model: M) =>
     Struct.keys,
     Arr.filter(
       (key): key is Extract<Renewed<M>, string> =>
-        Object.hasOwn(model.fields, key) && isOverrideable(model.update.fields[key]),
+        Rec.has(model.fields, key) && isOverrideable(model.update.fields[key]),
     ),
   )
 
