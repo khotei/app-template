@@ -126,11 +126,11 @@ class ObjectUpload {
     )
 }
 
-/** A delete of many keys: how many one request takes and whether S3 kept any. */
-class ObjectDelete {
-  /** The most keys one `DeleteObjects` request takes. */
-  static readonly batchSize = 1000
+/** The most keys one `DeleteObjects` request takes. */
+const deleteBatchSize = 1000
 
+/** A delete of many keys: whether S3 kept any. */
+class ObjectDelete {
   /** `Quiet` returns only the keys it failed on; a missing key is no failure. */
   static readonly hasKeptKeys = ({
     Errors,
@@ -307,7 +307,7 @@ export class S3Bucket extends Context.Service<
     const deleteMany = Effect.fn('S3Bucket.deleteMany')((keys: ReadonlyArray<string>) =>
       pipe(
         keys,
-        Arr.chunksOf(ObjectDelete.batchSize),
+        Arr.chunksOf(deleteBatchSize),
         Effect.forEach((batch) => deleteBatch(batch), { discard: true }),
       ),
     )
@@ -317,5 +317,5 @@ export class S3Bucket extends Context.Service<
 }) {
   static readonly layer = (options: {
     readonly bucket: string
-  }): Layer.Layer<S3Bucket, never, S3Service> => Layer.effect(this, this.make(options))
+  }): Layer.Layer<S3Bucket, never, S3Service> => Layer.effect(S3Bucket, S3Bucket.make(options))
 }

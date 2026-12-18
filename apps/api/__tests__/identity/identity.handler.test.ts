@@ -4,7 +4,7 @@ import { Cookies, HttpClient, type HttpClientResponse } from 'effect/http'
 
 import { owner } from '@app-template/application/chat/testing'
 import { IdentityClaims, IdentityUnknownError } from '@app-template/application/identity/domain'
-import { ApiClient, layerApiClient } from '@app-template/rest-api/testing'
+import { ApiClient, layerApiClientTest } from '@app-template/rest-api/testing'
 
 import { layerApiServerTest, layerApiTest, ownerCookie } from '#testing/api.test-layer'
 
@@ -56,7 +56,7 @@ describe('identity', () => {
       assert.deepStrictEqual(cookie.options, { ...issuedCookie, secure: true })
     }).pipe(
       Effect.provide(
-        layerApiClient().pipe(
+        layerApiClientTest().pipe(
           Layer.provideMerge(layerApiServerTest({ identity: newcomer }, { secureCookie: true })),
         ),
       ),
