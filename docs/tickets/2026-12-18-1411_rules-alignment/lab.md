@@ -771,6 +771,22 @@ same lines, each resolved by keeping both edits: row 3's doc sits right under L7
 - That `Types.Simplify` over a union equals the union of each member simplified is TypeScript's
   homomorphic mapped type rule, not probed for `:16` itself.
 
+### Notes
+
+[N:ai] L12.2 (OWNER): the owner's "ok" of 2026-12-18 settled the Decisions: 1 A (`readPrice`
+stays), 2 A (`sendBilledTo` stays), 3 by the answer on docs (a second sentence stays, a
+restating one is cut: `LlmUsage`'s on `periodStartedAt`, `UserLlmUsageMeter`'s clause on
+`LlmUsageStore`), 4 B (`Types.Simplify`), 5 A (the two-key cases stay). 23 places of the list
+end in code, 5 by the rules' details.
+
+[N:ai] Reviewed to L12.4: Intent, Hunt and Rules. No bug and no rule broken in code: the swap
+of `assertEquals` for `assert.deepStrictEqual` compares no less (a probe: a model against a
+plain object of its fields fails either way, a `DateTime`'s caches are not enumerable), the
+inlined hash equals the helper's (`shasum -a 256`). The findings are facts of the two messages,
+corrected in the message of this round. `make check` at L12.5, the merge of L7: exit 0, 480
+unit, 127 e2e. The reviews name as changed for the rule's letter alone, kept: `Types.Simplify`
+on an alias no reader sees unwrapped (the owner's Decision 4), three `{ discard: true }`.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
@@ -888,3 +904,11 @@ same lines, each resolved by keeping both edits: row 3's doc sits right under L7
 - L7: the roadmap's `Later` lines on `retryAfterOf`, `LlmUsageCost.estimate` and the `aggregate`
   verb name units this step renamed; they end at the lab's close —
   `docs/knowledge/roadmap.md:1051,1057,1114` — open
+- L12: helpers of two e2e files that read a table back for their cases (`insertUser`,
+  `selectUsages`, `selectPrices`), and the read-back in 'inserts $name', left as the Shape's
+  Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,
+  `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:37` — open
+- L12: a union alias wrapped whole in `Types.Simplify`, where `effect-module-for-the-shape`
+  wraps each member — `application/supporting/usage/data/llm-usage.entity.ts:16` — open
+- L12: a case with no blank line before its act, not on the list —
+  `application/generic/user/__e2e__/data/user.repository.e2e.ts:92-102` — open
