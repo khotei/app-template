@@ -77,9 +77,9 @@ needs one names it to the owner first.
 | L2 | The stack on GitHub itself: a step PR landed by merge commit, a retarget on auto-delete, a fix merged forward, `main` held to squash by a ruleset · visible: a sandbox repository's PR links | minimal | learn | done |
 | L3 | The owner settles a step's form on code before its bodies: a skeleton round (files in place, signatures, bodies `Effect.die('todo')`, tests red); an `OWNER` round that changes the form updates the Shape; no build step without a Shape; a step past 12 rounds stops and returns to its Shape; `implement` reviews as `run` does before the owner reads · visible: the next lab's rounds a step, and its `(OWNER)` rounds that move code or reshape an API | minimal | build | done |
 | L4 | The agent decides by class of decision; a Decision pass checks each choice, by subject, against the rules, each `CLAUDE.md`, the skill's rails and the lab's Intent and Knowledge; the report opens with what no line decides · visible: a step's report, and the owner's overrides counted | minimal | build | done |
-| L5 | A step is a branch and a PR with its review report; a fix lands where the decision was made and merges forward · visible: two stacked step PRs of the next product feature | minimal | build | waits for the owner |
+| L5 | A step is a branch and a PR with its review report; a fix lands where the decision was made and merges forward · visible: two stacked step PRs of the next product feature | minimal | build | in progress |
 | L6 | `init` runs business, architecture and audit stages and writes Context, Fit, Options, Intent, No-gos and Map · visible: `/lab init` on the next product feature | minimal | build | done |
-| L7 | The main session orchestrates on `fable`, each run a workflow agent with a model picked for its task; opened only if L3–L6 leave a gap a stronger model would close · visible: a step report's table of agents, models and tokens | minimal | build | not opened: no run shows a gap (the owner decides) |
+| L7 | The main session orchestrates on `fable`, each run a workflow agent with a model picked for its task; opened only if L3–L6 leave a gap a stronger model would close · visible: a step report's table of agents, models and tokens | minimal | build | dropped (the owner, 2026-12-18) |
 | L8 | Later: the items of the open list the owner picks | hard | build | todo |
 
 The order follows what the record of past labs shows (Notes, *What the record says about the
@@ -995,9 +995,20 @@ There is no row in `.claude/agents/` or in the template. The `implementer` build
 - [D] Item 8 (O4): the `CLAUDE.md` line as written. "OK"
 - [D] Item 9 (O5): (b), a round's subject. "yes". On the gitmoji pair of a merge: "same as we
   have on squash"; [N:ai] read as: a step PR's merge takes the PR's title, a merge forward keeps
-  `:wrench: chore`; this reading waits for his yes.
+  `:wrench: chore`. [D] "ok" to that reading.
 - [D] Item 11 (O7): the template lines as written. "OK"
-- Item 10 (O6) is open: he asked how the Claude review is charged.
+- [D] Item 10 (O6): the Claude review skips a draft PR. "run review when we done with step and
+  move it from draft"
+- [D] At the lab's PR, once it is ready, an ultra review: "maybe lets try same but with
+  ultraUltrareview when we merge all steps into base and move base from draft to ready". [N:ai]
+  The agent cannot start `/code-review ultra <n>`; the owner types it, and it is billed, so the
+  skill reminds him and names that.
+- [D] L6: the business stage and Fit stay as built; L7 is dropped from this lab. "ok"
+- [D] L5 is built in this branch, the repository's settings with it, before the PR. "OK"
+- [N:ai] Set 2026-12-18 by `gh api`: the ruleset `main-squash-only` (id 29890477, `active`),
+  then `allow_merge_commit:true`; the reply showed `allow_squash_merge:true` and
+  `delete_branch_on_merge:true` unchanged. Not run: that the ruleset refuses a merge commit or
+  a direct push to `main`.
 - [D] L6: one `shaper` for Fit. "Ok, single". The other three `[D:ai]` of L6 are open, the
   roadmap lines done in L0.17.
 - [D] A `fable` agent is an option where it pays over `opus`; each such spawn is asked first,
