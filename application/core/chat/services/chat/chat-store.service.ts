@@ -3,7 +3,7 @@ import type { SetOptional, SetRequired } from 'type-fest'
 
 import type { UserId } from '@app-template/application/user/domain'
 import { Where } from '@app-template/kernel/data'
-import { RowCodec } from '@app-template/packages/schema'
+import { SchemaRowCodec } from '@app-template/packages/schema'
 
 import { ChatRepository } from '#chat/data/chat.repository'
 import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
@@ -44,7 +44,7 @@ export class ChatStore extends Context.Service<
     const chats = yield* ChatRepository
 
     const create = Effect.fn('ChatStore.create')(function* (userId: UserId) {
-      const { set, row } = yield* RowCodec.makeInsert(Chat)({ userId })
+      const { set, row } = yield* SchemaRowCodec.makeInsert(Chat)({ userId })
 
       yield* chats.insert(row)
       return new Chat(set)
@@ -52,12 +52,12 @@ export class ChatStore extends Context.Service<
 
     const list = Effect.fn('ChatStore.list')(
       (userId: UserId) => chats.selectMany(Where.encode({ userId })),
-      Effect.flatMap((rows) => RowCodec.decodeMany(Chat)(rows)),
+      Effect.flatMap((rows) => SchemaRowCodec.decodeMany(Chat)(rows)),
     )
 
     const getOne = Effect.fn('ChatStore.getOne')(
       (where: ChatWhere) => chats.selectOne(Where.encode(where)),
-      Effect.flatMap((row) => RowCodec.decodeOne(Chat)(row)),
+      Effect.flatMap((row) => SchemaRowCodec.decodeOne(Chat)(row)),
       (found, where) =>
         Effect.flatMap(found, (chat) =>
           Effect.fromOption(chat, () => new ChatNotFoundError({ id: where.id })),
@@ -69,7 +69,7 @@ export class ChatStore extends Context.Service<
       where: ChatWhere,
     ) {
       const chat = yield* getOne(where)
-      const { set, row } = yield* RowCodec.makeUpdate(Chat)({ id: chat.id, ...fields })
+      const { set, row } = yield* SchemaRowCodec.makeUpdate(Chat)({ id: chat.id, ...fields })
 
       // Only `fields` and the time, under the `where` again, so a rival's column keeps its value.
       yield* chats.update(row, Where.encode(where))

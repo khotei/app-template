@@ -6,7 +6,7 @@ import { epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import { SchemaCodec } from '#schema/schema-codec'
 import { SchemaId } from '#schema/schema-id'
-import { RowCodec } from '#schema/schema-row-codec'
+import { SchemaRowCodec } from '#schema/schema-row-codec'
 
 const OrderId = SchemaId.build('OrderId')
 const CustomerId = SchemaId.build('CustomerId')
@@ -36,14 +36,14 @@ const order = new Order({
   updatedAt: readAt,
 })
 
-describe('RowCodec.decodeOne and decodeMany', () => {
+describe('SchemaRowCodec.decodeOne and decodeMany', () => {
   it.effect('decode the rows a read returns into the model', () =>
     Effect.gen(function* () {
       const row = yield* SchemaCodec.encode(Order)(order)
 
-      const one = yield* RowCodec.decodeOne(Order)(Option.some(row))
-      const none = yield* RowCodec.decodeOne(Order)(Option.none())
-      const [many] = yield* RowCodec.decodeMany(Order)([row])
+      const one = yield* SchemaRowCodec.decodeOne(Order)(Option.some(row))
+      const none = yield* SchemaRowCodec.decodeOne(Order)(Option.none())
+      const [many] = yield* SchemaRowCodec.decodeMany(Order)([row])
 
       assert.instanceOf(Option.getOrThrow(one), Order)
       assert.isTrue(Equal.equals(Option.getOrThrow(one), order))
@@ -57,7 +57,7 @@ describe('RowCodec.decodeOne and decodeMany', () => {
       const { createdAt: _, ...drifted } = yield* SchemaCodec.encode(Order)(order)
 
       // @ts-expect-error a row without createdAt is no Order's
-      const decoded = RowCodec.decodeOne(Order)(Option.some(drifted))
+      const decoded = SchemaRowCodec.decodeOne(Order)(Option.some(drifted))
       const defect = yield* decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
       assert.isTrue(Schema.isSchemaError(defect))
@@ -65,10 +65,10 @@ describe('RowCodec.decodeOne and decodeMany', () => {
   )
 })
 
-describe('RowCodec.makeInsert', () => {
+describe('SchemaRowCodec.makeInsert', () => {
   it.effect('makes a new record with its defaults and encodes its row', () =>
     Effect.gen(function* () {
-      const { set, row } = yield* RowCodec.makeInsert(Order)({ customerId: order.customerId })
+      const { set, row } = yield* SchemaRowCodec.makeInsert(Order)({ customerId: order.customerId })
 
       assert.isTrue(isUuidV7(set.id))
       assert.deepStrictEqual(
@@ -97,7 +97,7 @@ describe('RowCodec.makeInsert', () => {
 
   it.effect('dies on a value its variant refuses, the defect reading as its message', () =>
     Effect.gen(function* () {
-      const cause = yield* RowCodec.makeInsert(Order)({
+      const cause = yield* SchemaRowCodec.makeInsert(Order)({
         customerId: order.customerId,
         note: Option.some(''),
       }).pipe(Effect.sandbox, Effect.flip)
@@ -111,13 +111,13 @@ describe('RowCodec.makeInsert', () => {
   )
 })
 
-describe('RowCodec.makeUpdate', () => {
+describe('SchemaRowCodec.makeUpdate', () => {
   it.effect.each([
     { name: 'a record as read', input: order },
     { name: 'its fields', input: { id: order.id, status: 'shipped', note: order.note } as const },
   ])('makes the row of $name, keeping its fields and moving updatedAt to now', ({ input }) =>
     Effect.gen(function* () {
-      const { set, row } = yield* RowCodec.makeUpdate(Order)(input)
+      const { set, row } = yield* SchemaRowCodec.makeUpdate(Order)(input)
 
       assert.deepStrictEqual(
         [set, row],
@@ -131,7 +131,10 @@ describe('RowCodec.makeUpdate', () => {
 
   it.effect('leaves a field the input leaves out off the row, though the variant defaults it', () =>
     Effect.gen(function* () {
-      const { set, row } = yield* RowCodec.makeUpdate(Order)({ id: order.id, note: order.note })
+      const { set, row } = yield* SchemaRowCodec.makeUpdate(Order)({
+        id: order.id,
+        note: order.note,
+      })
 
       assert.deepStrictEqual(
         [set, row],
@@ -145,7 +148,7 @@ describe('RowCodec.makeUpdate', () => {
 
   it.effect('leaves a field written once out of the row', () =>
     Effect.gen(function* () {
-      const update = RowCodec.makeUpdate(Order)
+      const update = SchemaRowCodec.makeUpdate(Order)
 
       // @ts-expect-error customerId is written once, by the insert
       const { row } = yield* update({ id: order.id, customerId: order.customerId })
@@ -156,7 +159,7 @@ describe('RowCodec.makeUpdate', () => {
 
   it.effect('dies on a kept field of another type', () =>
     Effect.gen(function* () {
-      const update = RowCodec.makeUpdate(Order)
+      const update = SchemaRowCodec.makeUpdate(Order)
 
       // @ts-expect-error status is kept, so it takes only a status
       const cause = yield* update({ id: order.id, status: 'lost' }).pipe(
@@ -183,7 +186,7 @@ describe('RowCodec.makeUpdate', () => {
         updatedAt: Model.DateTimeUpdateFromDate,
       }) {}
 
-      const { row } = yield* RowCodec.makeUpdate(Counter)({ id: order.id, step: 3 })
+      const { row } = yield* SchemaRowCodec.makeUpdate(Counter)({ id: order.id, step: 3 })
 
       assert.deepStrictEqual(row, { id: order.id, step: 3, updatedAt: new Date(0) })
     }),
@@ -201,7 +204,7 @@ describe('RowCodec.makeUpdate', () => {
         updatedAt: Model.DateTimeUpdateFromDate,
       }) {}
 
-      const { row } = yield* RowCodec.makeUpdate(Task)({ id: order.id, priority: 5 })
+      const { row } = yield* SchemaRowCodec.makeUpdate(Task)({ id: order.id, priority: 5 })
 
       assert.deepStrictEqual(row, { id: order.id, priority: 5, updatedAt: new Date(0) })
     }),

@@ -1,7 +1,7 @@
 import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
 
 import { Where } from '@app-template/kernel/data'
-import { RowCodec } from '@app-template/packages/schema'
+import { SchemaRowCodec } from '@app-template/packages/schema'
 
 import { LlmPriceRepository } from '#usage/data/llm-price.repository'
 import {
@@ -37,7 +37,9 @@ export class LlmPriceStore extends Context.Service<
     const create = Effect.fn('LlmPriceStore.create')(function* (
       created: ReadonlyArray<LlmModelPrice>,
     ) {
-      const made = yield* Effect.forEach(created, (price) => RowCodec.makeInsert(LlmPrice)(price))
+      const made = yield* Effect.forEach(created, (price) =>
+        SchemaRowCodec.makeInsert(LlmPrice)(price),
+      )
 
       if (Arr.isReadonlyArrayNonEmpty(made)) {
         yield* prices.insert(Arr.map(made, ({ row }) => row))
@@ -47,7 +49,7 @@ export class LlmPriceStore extends Context.Service<
 
     const getOne = Effect.fn('LlmPriceStore.getOne')(
       (where: LlmPriceWhere) => prices.selectOne(Where.encode(where)),
-      Effect.flatMap((row) => RowCodec.decodeOne(LlmPrice)(row)),
+      Effect.flatMap((row) => SchemaRowCodec.decodeOne(LlmPrice)(row)),
       (found, where) =>
         Effect.flatMap(found, (price) =>
           Effect.fromOption(price, () => new LlmPriceNotFoundError({ model: where.model })),
@@ -58,7 +60,7 @@ export class LlmPriceStore extends Context.Service<
       Effect.forEach(updated, (price) =>
         Effect.gen(function* () {
           const stored = yield* getOne({ model: price.model })
-          const { set, row } = yield* RowCodec.makeUpdate(LlmPrice)({
+          const { set, row } = yield* SchemaRowCodec.makeUpdate(LlmPrice)({
             id: stored.id,
             ...Struct.pick(price, Struct.keys(LlmTokenPrices.fields)),
           })
@@ -71,7 +73,7 @@ export class LlmPriceStore extends Context.Service<
 
     const list = Effect.fn('LlmPriceStore.list')(
       () => prices.selectMany(),
-      Effect.flatMap((rows) => RowCodec.decodeMany(LlmPrice)(rows)),
+      Effect.flatMap((rows) => SchemaRowCodec.decodeMany(LlmPrice)(rows)),
     )
 
     return { create, update, getOne, list }

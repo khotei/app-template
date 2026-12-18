@@ -349,9 +349,9 @@
                   },
                   {
                     "group": ["@app-template/packages/db"],
-                    "importNamePattern": "Transaction",
+                    "importNamePattern": "DbTransaction",
                     "invertImportNamePattern": true,
-                    "message": "of @app-template/packages/db a module's services take only Transaction, to commit the writes of several statements in one transaction, a savepoint inside a caller's (dependencies-point-one-way)"
+                    "message": "of @app-template/packages/db a module's services take only DbTransaction, to commit the writes of several statements in one transaction, a savepoint inside a caller's (dependencies-point-one-way)"
                   },
                   {
                     "group": ["@app-template/kernel/data"],
@@ -486,9 +486,9 @@
                   },
                   {
                     "group": ["@app-template/packages/db"],
-                    "importNamePattern": "Transaction",
+                    "importNamePattern": "DbTransaction",
                     "invertImportNamePattern": true,
-                    "message": "of @app-template/packages/db a module's services take only Transaction, to commit the writes of several statements in one transaction, a savepoint inside a caller's (dependencies-point-one-way)"
+                    "message": "of @app-template/packages/db a module's services take only DbTransaction, to commit the writes of several statements in one transaction, a savepoint inside a caller's (dependencies-point-one-way)"
                   },
                   {
                     "group": ["@app-template/kernel/data"],
@@ -539,9 +539,9 @@
                   },
                   {
                     "group": ["@app-template/packages/db"],
-                    "importNamePattern": "Transaction",
+                    "importNamePattern": "DbTransaction",
                     "invertImportNamePattern": true,
-                    "message": "of @app-template/packages/db the refresh's test takes only Transaction, the double of the transaction its service commits in (dependencies-point-one-way)"
+                    "message": "of @app-template/packages/db the refresh's test takes only DbTransaction, the double of the transaction its service commits in (dependencies-point-one-way)"
                   },
                   {
                     "group": ["@app-template/kernel/data"],
@@ -585,9 +585,9 @@
                   },
                   {
                     "group": ["@app-template/packages/db"],
-                    "importNamePattern": "Transaction",
+                    "importNamePattern": "DbTransaction",
                     "invertImportNamePattern": true,
-                    "message": "of @app-template/packages/db a module's services take only Transaction, to commit the writes of several statements in one transaction, a savepoint inside a caller's (dependencies-point-one-way)"
+                    "message": "of @app-template/packages/db a module's services take only DbTransaction, to commit the writes of several statements in one transaction, a savepoint inside a caller's (dependencies-point-one-way)"
                   },
                   {
                     "group": ["@app-template/kernel/data"],
@@ -635,9 +635,9 @@
                   },
                   {
                     "group": ["@app-template/packages/db"],
-                    "importNamePattern": "Transaction",
+                    "importNamePattern": "DbTransaction",
                     "invertImportNamePattern": true,
-                    "message": "of @app-template/packages/db a module's services take only Transaction, to commit the writes of several statements in one transaction, a savepoint inside a caller's (dependencies-point-one-way)"
+                    "message": "of @app-template/packages/db a module's services take only DbTransaction, to commit the writes of several statements in one transaction, a savepoint inside a caller's (dependencies-point-one-way)"
                   },
                   {
                     "group": ["@app-template/kernel/data"],
@@ -685,9 +685,9 @@
                   },
                   {
                     "group": ["@app-template/packages/db"],
-                    "importNamePattern": "Transaction",
+                    "importNamePattern": "DbTransaction",
                     "invertImportNamePattern": true,
-                    "message": "of @app-template/packages/db a module's services take only Transaction, to commit the writes of several statements in one transaction, a savepoint inside a caller's (dependencies-point-one-way)"
+                    "message": "of @app-template/packages/db a module's services take only DbTransaction, to commit the writes of several statements in one transaction, a savepoint inside a caller's (dependencies-point-one-way)"
                   },
                   {
                     "group": ["@app-template/kernel/data"],
