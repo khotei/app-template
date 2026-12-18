@@ -1,16 +1,24 @@
 import { DEFAULT_LOCAL_ENDPOINT } from '@alchemy.run/aws/AuthProvider'
 import { FLOCI_REGION } from '@alchemy.run/aws/Local/FlociServices'
 import { dotAlchemyDirectory } from 'alchemy/AlchemyContext'
-import type { Input } from 'alchemy/Input'
 import * as Output from 'alchemy/Output'
 import * as Provider from 'alchemy/Provider'
 import { Resource } from 'alchemy/Resource'
 import { Stage } from 'alchemy/Stage'
-import { writeFileAtomic } from 'alchemy/Util/AtomicFile'
-import { systemdEnvFile } from 'alchemy/Util/envFile'
-import { Array as Arr, Effect, FileSystem, Path, pipe, type Record, type Redacted } from 'effect'
+import {
+  Array as Arr,
+  Effect,
+  FileSystem,
+  Option,
+  Path,
+  pipe,
+  Record as Rec,
+  Redacted,
+} from 'effect'
 
-import { AlchemyStage, AppEnv, type AppEnvKey } from '@app-template/kernel/config'
+import { AlchemyStage, AppEnv } from '@app-template/kernel/config'
+import { type ConfigEntries, ConfigFields } from '@app-template/packages/config'
+import { ConfigWriter } from '@app-template/packages/config/writer'
 
 /** What the stack declared that a process of a tree's stage reaches. */
 interface AppEnvSources {
@@ -19,8 +27,8 @@ interface AppEnvSources {
 }
 
 /**
- * A file of `KEY="value"` lines that `bun --env-file` reads, its owner's alone, as a value may be
- * a password: its path, the comment on its first line, and a value per key.
+ * A dotenv file that `bun --env-file` reads, its owner's alone, as a value may be a password: its
+ * path, the comment on its first line, and a value per key.
  */
 export interface AppEnvFile
   extends Resource<
@@ -28,7 +36,7 @@ export interface AppEnvFile
     {
       readonly path: string
       readonly header: string
-      readonly env: Readonly<Record<string, string | Redacted.Redacted<string>>>
+      readonly env: ConfigEntries
     },
     { path: string }
   > {}
@@ -36,7 +44,7 @@ export interface AppEnvFile
 /**
  * What the stack does with the settings of `.alchemy/app.env`: the ports a tree's processes listen
  * on, and the record of settings it hands them, in a `Command.Dev`'s environment and in the file,
- * a value per `AppEnvKey`.
+ * a value per field of `AppEnv.schema`.
  */
 export class AppEnvResource {
   /**
@@ -46,15 +54,8 @@ export class AppEnvResource {
   static readonly File = Resource<AppEnvFile>('App.EnvFile')
 
   /**
-   * Writes an `AppEnvFile` whole, through a temporary file set to mode 0600 before it takes the
-   * file's place, and removes it on delete; a file already gone is no failure.
-   *
-   * WORKAROUND(no issue): the lines are Alchemy's `systemdEnvFile`, as neither Effect (a reader
-   * alone, `ConfigProvider.fromDotEnv`), nor Bun, nor a package (`envfile`, `dotenv-stringify`,
-   * `@dotenvx/dotenvx`) writes a value Bun reads back unchanged: each leaves `$` unescaped, which
-   * Bun expands. It escapes `"`, `\` and a backtick too, which Bun's reader keeps escaped, so a
-   * value holding one would read back changed; ours hold none, the database's password
-   * percent-encoded in its URL. It goes when a writer quotes for Bun's reader.
+   * Writes an `AppEnvFile` whole through `ConfigWriter`, and removes it on delete; a file already
+   * gone is no failure.
    */
   static readonly provider = () =>
     Provider.effect(
@@ -66,8 +67,13 @@ export class AppEnvResource {
           // Every apply writes it, as the engine cannot see the file changed by hand or removed.
           diff: () => Effect.succeed({ action: 'update' } as const),
           reconcile: Effect.fn('AppEnvResource.provider.reconcile')(function* ({ news }) {
-            const lines = yield* systemdEnvFile(news.env)
-            yield* writeFileAtomic(fs, news.path, `# ${news.header}\n${lines}\n`, 0o600)
+            yield* Effect.gen(function* () {
+              const writer = yield* ConfigWriter
+              yield* writer.write(news.env)
+            }).pipe(
+              Effect.provide(ConfigWriter.layer({ path: news.path, header: news.header })),
+              Effect.provideService(FileSystem.FileSystem, fs),
+            )
             return { path: news.path }
           }),
           delete: ({ output }) => fs.remove(output.path, { force: true }),
@@ -105,29 +111,30 @@ export class AppEnvResource {
     const { resolve } = yield* Path.Path
 
     const ports = AppEnvResource.buildPorts(base)
-    const queueUrls = Arr.map(queues, ({ url }) => url)
     const apiUrl = `http://localhost:${ports.api}`
     const path = resolve(dotAlchemy, AppEnv.fileName)
-    const env = {
-      APP_ENV_FILE: path,
-      AWS_ENDPOINT_URL: DEFAULT_LOCAL_ENDPOINT,
-      AWS_REGION: FLOCI_REGION,
-      AWS_ACCESS_KEY_ID: 'test',
-      AWS_SECRET_ACCESS_KEY: 'test',
-      DATABASE_URL: databases.app.url,
-      QUEUE_URLS: pipe(
-        Output.all(...queueUrls),
-        Output.map((urls: Array<string>) =>
-          pipe(
-            Arr.zipWith(queues, urls, ({ name }, url) => `${name}=${url}`),
-            Arr.join(','),
+    const env = pipe(
+      Output.all(databases.app.url, Output.all(...Arr.map(queues, ({ url }) => url))),
+      Output.mapEffect(([DATABASE_URL, urls]: [Redacted.Redacted<string>, Array<string>]) =>
+        ConfigFields.encode(AppEnv.schema)({
+          APP_ENV_FILE: Option.some(path),
+          AWS_ENDPOINT_URL: DEFAULT_LOCAL_ENDPOINT,
+          AWS_REGION: FLOCI_REGION,
+          AWS_ACCESS_KEY_ID: 'test',
+          AWS_SECRET_ACCESS_KEY: Redacted.make('test'),
+          DATABASE_URL,
+          QUEUE_URLS: Rec.fromEntries(
+            Arr.zip(
+              Arr.map(queues, ({ name }) => name),
+              urls,
+            ),
           ),
-        ),
+          PORT: ports.api,
+          API_PROXY_URL: apiUrl,
+          WEB_PORT: Option.some(ports.web),
+        }),
       ),
-      PORT: `${ports.api}`,
-      API_PROXY_URL: apiUrl,
-      WEB_PORT: `${ports.web}`,
-    } satisfies Record<AppEnvKey, Input<string | Redacted.Redacted<string>>>
+    )
 
     yield* AppEnvResource.File('app-env-file', {
       path,

@@ -1,9 +1,6 @@
-import { Array as Arr, pipe, Record as Rec, String as Str } from 'effect'
+import { Array as Arr, Option, type Redacted } from 'effect'
 
-import type { AlchemyStageKey } from '@app-template/kernel/config'
-
-/** The main tree's secret a worktree's `.env` copies, by its whole line. */
-const isSecret = Str.startsWith('ANTHROPIC_API_KEY=')
+import type { TreeDotEnv } from '#scripts/worktree/worktree.model'
 
 /** What a new worktree's name gives it. */
 export class WorktreeSetup {
@@ -25,24 +22,18 @@ export class WorktreeSetup {
     return findFree(WorktreeSetup.mainPortBase + WorktreeSetup.portStep)
   }
 
-  /** Its `.env`: the main tree's secret, from `mainDotEnv`, then its `stage` and `portBase`. */
-  static readonly buildDotEnv = (
-    mainDotEnv: string,
-    { stage, portBase }: { readonly stage: string; readonly portBase: number },
-  ) =>
-    pipe(
-      mainDotEnv,
-      Str.split('\n'),
-      Arr.filter((line) => isSecret(line)),
-      Arr.appendAll(
-        Rec.collect(
-          { STAGE: `"${stage}"`, PORT_BASE: `${portBase}` } satisfies Partial<
-            Record<AlchemyStageKey, string>
-          >,
-          (key, value) => `${key}=${value}`,
-        ),
-      ),
-      Arr.join('\n'),
-      Str.concat('\n'),
-    )
+  /** Its `.env`: its `stage` and `portBase`, and the main tree's `key`, where it has one. */
+  static readonly buildDotEnv = ({
+    stage,
+    portBase,
+    key,
+  }: {
+    readonly stage: string
+    readonly portBase: number
+    readonly key: Option.Option<Redacted.Redacted<string>>
+  }): typeof TreeDotEnv.Type => ({
+    STAGE: Option.some(stage),
+    PORT_BASE: portBase,
+    ANTHROPIC_API_KEY: key,
+  })
 }

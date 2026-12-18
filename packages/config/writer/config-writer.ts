@@ -1,6 +1,43 @@
-import { Context, Effect, type FileSystem, Layer, type PlatformError } from 'effect'
+import {
+  Array as Arr,
+  Context,
+  Effect,
+  FileSystem,
+  Layer,
+  Order,
+  type PlatformError,
+  pipe,
+  Random,
+  Record as Rec,
+  Redacted,
+  UndefinedOr,
+} from 'effect'
 
 import type { ConfigEntries } from '#config/config-fields'
+
+/** A value every reader of the file takes as it is, unquoted: Bun's, Effect's, a `sed`. */
+const bareValue = /^[A-Za-z0-9_.:/@%?=&,+-]+$/
+
+/**
+ * A value no quoting makes Bun and Effect read back alike.
+ *
+ * WORKAROUND(no issue): no writer of the project's libraries writes such a value both readers read
+ * back. Bun expands `$` even in single quotes and turns `\$` into `$`, which Effect's reader keeps;
+ * both keep `\"` and `\\`; Effect reads an empty value as missing, Bun as `""`. A value in double
+ * quotes, unescaped, reads back alike in both but for these. It goes when Bun and Effect read one
+ * escape alike.
+ */
+const unwritableValue = /^$|[$"\\]/
+
+/** The line of one setting; a value the readers would read back changed dies naming its key alone. */
+const toDotEnvLine = ([key, value]: readonly [string, string | Redacted.Redacted<string>]) => {
+  const text = Redacted.isRedacted(value) ? Redacted.value(value) : value
+  if (unwritableValue.test(text))
+    return Effect.die(`${key}: a value that is empty or holds $, " or \\ reads back changed`)
+  return Effect.succeed(bareValue.test(text) ? `${key}=${text}` : `${key}="${text}"`)
+}
+
+const byKey = Order.mapInput(Order.String, ([key]: readonly [string, unknown]) => key)
 
 /**
  * Writes settings to the file its layer names, as Effect's `ConfigProvider` reads them from the
@@ -24,7 +61,28 @@ export class ConfigWriter extends Context.Service<
     readonly path: string
     readonly header?: string
   }) {
-    return yield* Effect.die(['todo', path, header])
+    const fs = yield* FileSystem.FileSystem
+
+    const write = Effect.fn('ConfigWriter.write')(function* (entries: ConfigEntries) {
+      const sorted = pipe(entries, Rec.toEntries, Arr.sort(byKey))
+      const lines = yield* Effect.forEach(sorted, (entry) => toDotEnvLine(entry))
+      const headerLines = UndefinedOr.match(header, {
+        onUndefined: () => [],
+        onDefined: (comment) => [`# ${comment}`],
+      })
+      const text = Arr.join([...headerLines, ...lines, ''], '\n')
+      // Beside the target, as a rename is atomic within one file system alone.
+      const temporary = `${path}.${(yield* Random.nextInt).toString(36)}.tmp`
+
+      // Created at 0600, so the secret is never readable by others, even before its `chmod`.
+      yield* fs.writeFileString(temporary, text, { mode: 0o600 }).pipe(
+        Effect.andThen(fs.chmod(temporary, 0o600)),
+        Effect.andThen(fs.rename(temporary, path)),
+        Effect.tapError(() => fs.remove(temporary).pipe(Effect.ignore)),
+      )
+    })
+
+    return { write }
   }),
 }) {
   /** The writer of the dotenv file at `path`, `header` its first line's comment where given. */

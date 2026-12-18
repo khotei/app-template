@@ -1,7 +1,13 @@
-import { Data } from 'effect'
+import { Data, Struct } from 'effect'
 import { CliError } from 'effect/cli'
 
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
+
+/** What a script hands Alchemy's `drift` and `dev` on a tree's stage: the mode they plan. */
+export const StageStartEnv = AlchemyStage.schema.mapFields(Struct.pick(['APP_MODE']))
+
+/** What `test-e2e` hands its tests: the stage they deploy the e2e stack to. */
+export const StageE2eEnv = AlchemyStage.schema.mapFields(Struct.pick(['STAGE']))
 
 export class StageMissingError extends Data.TaggedError('StageMissingError') {
   override get [CliError.userMessage]() {

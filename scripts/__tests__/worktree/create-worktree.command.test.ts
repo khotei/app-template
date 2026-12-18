@@ -66,7 +66,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
         assert.strictEqual(yield* fs.readLink(`${folder}/x`), 'agent-1')
         assert.strictEqual(
           yield* fs.readFileString(`${tree}/.env`),
-          'ANTHROPIC_API_KEY="sk-test"\nSTAGE="app_x"\nPORT_BASE=3010\n',
+          'ANTHROPIC_API_KEY=sk-test\nPORT_BASE=3010\nSTAGE=app_x\n',
         )
       }),
   )
@@ -84,8 +84,44 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
       assert.strictEqual(yield* fs.readLink(`${folder}/x`), 'agent-1')
       assert.strictEqual(
         yield* fs.readFileString(`${tree}/.env`),
-        'ANTHROPIC_API_KEY="sk-test"\nSTAGE="app_x"\nPORT_BASE=3010\n',
+        'ANTHROPIC_API_KEY=sk-test\nPORT_BASE=3010\nSTAGE=app_x\n',
       )
+    }),
+  )
+
+  it.effect("leaves the tree's .env readable and writable by its owner alone", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { tree, stdout } = yield* makeWorktree
+      const spawner = yield* recordSpawner(0, stdout)
+
+      yield* runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
+
+      assert.strictEqual((yield* fs.stat(`${tree}/.env`)).mode & 0o777, 0o600)
+    }),
+  )
+
+  it.effect.each([
+    {
+      main: 'an export line',
+      dotEnv: 'export ANTHROPIC_API_KEY="sk-test"\nSTAGE="app_main"\nPORT_BASE=3000\n',
+      written: 'ANTHROPIC_API_KEY=sk-test\nPORT_BASE=3010\nSTAGE=app_x\n',
+    },
+    {
+      main: 'an empty key',
+      dotEnv: 'ANTHROPIC_API_KEY=\nSTAGE="app_main"\nPORT_BASE=3000\n',
+      written: 'PORT_BASE=3010\nSTAGE=app_x\n',
+    },
+  ])("writes the main tree's key as Effect reads it, given $main", ({ dotEnv, written }) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { main, tree, stdout } = yield* makeWorktree
+      yield* fs.writeFileString(`${main}/.env`, dotEnv)
+      const spawner = yield* recordSpawner(0, stdout)
+
+      yield* runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
+
+      assert.strictEqual(yield* fs.readFileString(`${tree}/.env`), written)
     }),
   )
 
@@ -143,7 +179,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
       yield* runCli(['--app', 'app', '--name', 'agent-1']).pipe(Effect.provide(spawner.layer))
 
       assert.sameMembers(yield* fs.readDirectory(folder), ['repo', 'agent-1'])
-      assert.include(yield* fs.readFileString(`${tree}/.env`), 'STAGE="app_agent-1"')
+      assert.include(yield* fs.readFileString(`${tree}/.env`), 'STAGE=app_agent-1')
     }),
   )
 
@@ -223,7 +259,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
       yield* runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
 
       assert.strictEqual(yield* fs.readLink(`${folder}/x`), 'agent-2')
-      assert.include(yield* fs.readFileString(`${tree}/.env`), 'STAGE="app_x"')
+      assert.include(yield* fs.readFileString(`${tree}/.env`), 'STAGE=app_x')
     }),
   )
 

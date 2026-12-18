@@ -389,14 +389,14 @@ Alchemy installed has no image to compare.
   config hook copies (Anthropic's key, `LOG_LEVEL`, the user's limit).
 - **One value's path,** the queues' URLs as the example. `AppQueues` declares a queue per
   queue message; the stack hands their URLs, `queues.<name>.url`, to `AppEnvResource.write`
-  (`runtime/common/app-env.ts`), which builds the record of every `AppEnvKey` (`QUEUE_URLS`, the
-  `<name>=<url>` pairs joined by commas, typed so a key left out, added or misspelt fails
-  typecheck), declares the `AppEnvResource.File` that
-  writes it to `.alchemy/app.env` at mode 0600 on every apply, and in `dev` also passes it as each
+  (`runtime/common/app-env.ts`), which encodes a whole value of `AppEnv.schema` (`QUEUE_URLS`, a
+  record by queue name, encoded as the `<name>=<url>` pairs joined by commas; a field left out,
+  added or misspelt fails typecheck), declares the `AppEnvResource.File` that writes it through
+  `ConfigWriter` to `.alchemy/app.env` at mode 0600 on every apply, and in `dev` also passes it as each
   `Command.Dev`'s environment. The process reads it through `bun --env-file` into its
   environment, and its class's `layerProcess` (`apps/api/api.layer.ts`) reads
   `AppEnv.config.QUEUE_URLS` (`kernel/config/app-env.ts`), a record by queue name, not JSON, as
-  Bun's `--env-file` keeps the `\"` the writer escapes. Before anything else a process's entry
+  the writer refuses a `"`. Before anything else a process's entry
   runs `AppEnv.logSource`, which logs `settings from <path>`, the file's `APP_ENV_FILE`, or
   `no .alchemy/app.env loaded (make app-start writes it); reading the environment`; a missing
   setting's `ConfigError` that follows names its key. The file, its password elided:
@@ -404,16 +404,16 @@ Alchemy installed has no image to compare.
   ```sh
   # Written by the app stack of stage app-template_main; make app-start rewrites it, make reset
   removes it.
-  API_PROXY_URL="http://localhost:3000"
-  APP_ENV_FILE="/<tree>/.alchemy/app.env"
-  AWS_ACCESS_KEY_ID="test"
-  AWS_ENDPOINT_URL="http://localhost:4566"
-  AWS_REGION="us-east-1"
-  AWS_SECRET_ACCESS_KEY="test"
-  DATABASE_URL="postgresql://app:<password>@<cluster>.rds.localhost.floci.io:5432/app_template?sslmode=verify-full"
-  PORT="3000"
-  QUEUE_URLS="user-message-created=https://localhost:4566/000000000000/app-template-user-message-created-app-template-main-<suffix>,message-retried=…,chat-initialized=…"
-  WEB_PORT="3001"
+  API_PROXY_URL=http://localhost:3000
+  APP_ENV_FILE=/<tree>/.alchemy/app.env
+  AWS_ACCESS_KEY_ID=test
+  AWS_ENDPOINT_URL=http://localhost:4566
+  AWS_REGION=us-east-1
+  AWS_SECRET_ACCESS_KEY=test
+  DATABASE_URL=postgresql://app:<password>@<cluster>.rds.localhost.floci.io:5432/app_template?sslmode=verify-full
+  PORT=3000
+  QUEUE_URLS=user-message-created=https://localhost:4566/000000000000/app-template-user-message-created-app-template-main-<suffix>,message-retried=…,chat-initialized=…
+  WEB_PORT=3001
   ```
 
   A process's pool overrides the URL's `sslmode` and leaves the certificate unchecked
@@ -464,12 +464,11 @@ Alchemy installed has no image to compare.
   The stack and the scripts read their own settings where they use them. A `Config` two
   places read is declared once in `@app-template/kernel/config` (`OperatorEnv.config.ANTHROPIC_API_KEY`,
   `logLevel`), and so is each setting the stack hands the processes, a field of `AppEnv.schema`
-  named as its key, read by `AppEnv.config` (`AppEnv.config.DATABASE_URL`), the key a member of
-  `AppEnvKey`, which the stack's record satisfies, and each the scripts and the stack read of
-  `.env`, a field of `AlchemyStage.schema` read by `AlchemyStage.config`
-  (`AlchemyStage.config.PORT_BASE`), over `AlchemyStageKey`; the web's Vite config reads
-  `API_PROXY_URL` and `WEB_PORT` by `WebEnv.config` of `packages/ui`, since the web declares no
-  kernel. A client of ours takes a `Config` its caller names
+  named as its key, read by `AppEnv.config` (`AppEnv.config.DATABASE_URL`), which the stack's
+  record encodes whole, and each the scripts and the stack read of `.env`, a field of
+  `AlchemyStage.schema` read by `AlchemyStage.config` (`AlchemyStage.config.PORT_BASE`); the web's
+  Vite config reads `API_PROXY_URL` and `WEB_PORT` by `WebEnv.config` of `packages/ui`, since the
+  web declares no kernel. A client of ours takes a `Config` its caller names
   (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own but a secret only the
   operator knows, which its construction reads beside a variant that takes the value, for tests
   (`LlmClient.layerClientFromConfig` reads `ANTHROPIC_API_KEY`, `layerClientFromKey` takes it).

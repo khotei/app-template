@@ -4,13 +4,10 @@ import { ConfigFields } from '@app-template/packages/config'
 import { WebEnv } from '@app-template/packages/ui'
 
 /**
- * A key of `.alchemy/app.env`, the settings the stack hands the processes of a tree's stage, in
- * that file and in a `Command.Dev`'s environment: the stack writes a record of every key
- * (`runtime/common/app-env.ts`), an app reads one through `AppEnv`.
+ * The settings the stack hands the processes of a tree's stage, each field named as its key: it
+ * writes a record of every field (`runtime/common/app-env.ts`) to `.alchemy/app.env` and to a
+ * `Command.Dev`'s environment, and a process reads them through `config`.
  */
-export type AppEnvKey = keyof typeof AppEnv.schema.fields
-
-/** The settings a process reads of `.alchemy/app.env`, each field named as its key. */
 export class AppEnv {
   /** The file's name in the tree's `.alchemy/`. */
   static readonly fileName = 'app.env'
@@ -28,7 +25,7 @@ export class AppEnv {
     /**
      * The URL of each queue by its name, as `<name>=<url>` pairs joined by commas: the api's process
      * sends to them and the worker's polls them, the stack deriving the pairs from the queues it
-     * declares. Not JSON: Bun's `--env-file` reader keeps the `\"` the file's writer escapes.
+     * declares. Not JSON, as the file's writer refuses a `"`.
      */
     QUEUE_URLS: Schema.String.pipe(
       Schema.decodeTo(

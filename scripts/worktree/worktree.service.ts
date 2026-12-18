@@ -12,12 +12,15 @@ import {
   String as Str,
 } from 'effect'
 
-import { AlchemyStage } from '@app-template/kernel/config'
+import { AlchemyStage, OperatorEnv } from '@app-template/kernel/config'
+import { ConfigFields } from '@app-template/packages/config'
+import { ConfigWriter } from '@app-template/packages/config/writer'
 
 import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
 import {
   type FlociImageMismatchError,
   type StageInvalidError,
+  TreeDotEnv,
   Worktree,
   type WorktreeCurrentError,
   type WorktreeDirtyError,
@@ -164,9 +167,18 @@ export class WorktreeService extends Context.Service<
 
       if (!keep) yield* programs.run('git', ['branch', '-m', WorktreeSetup.buildBranch(name)])
 
-      yield* fs.writeFileString(
-        path.join(tree, '.env'),
-        WorktreeSetup.buildDotEnv(mainDotEnv, { stage, portBase }),
+      const key = yield* Config.option(OperatorEnv.config.ANTHROPIC_API_KEY)
+        .parse(ConfigProvider.fromDotEnvContents(mainDotEnv))
+        .pipe(Effect.orDie)
+      const entries = yield* ConfigFields.encode(TreeDotEnv)(
+        WorktreeSetup.buildDotEnv({ stage, portBase, key }),
+      )
+      yield* Effect.gen(function* () {
+        const writer = yield* ConfigWriter
+        yield* writer.write(entries)
+      }).pipe(
+        Effect.provide(ConfigWriter.layer({ path: path.join(tree, '.env') })),
+        Effect.provideService(FileSystem.FileSystem, fs),
       )
     })
 

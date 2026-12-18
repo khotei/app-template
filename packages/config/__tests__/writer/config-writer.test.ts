@@ -33,7 +33,7 @@ const write = Effect.fnUntraced(
 
 describe('ConfigWriter', () => {
   describe('write', () => {
-    it.effect.fails(
+    it.effect(
       'writes each value bare or in double quotes, sorted under the header, as Bun and Effect read it back',
       () =>
         Effect.gen(function* () {
@@ -84,28 +84,25 @@ describe('ConfigWriter', () => {
       { name: 'a value holding "', value: 'a"b' },
       { name: 'a value holding \\', value: 'a\\b' },
       { name: 'an empty value', value: '' },
-    ])(
-      'dies on $name, naming its key alone, and writes no file',
-      ({ value }) =>
-        Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem
-          const folder = yield* fs.makeTempDirectoryScoped()
-          const path = `${folder}/app.env`
+    ])('dies on $name, naming its key alone, and writes no file', ({ value }) =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const folder = yield* fs.makeTempDirectoryScoped()
+        const path = `${folder}/app.env`
 
-          const defect = yield* write({ path }, { PORT: '3010', TOKEN: value }).pipe(
-            Effect.catchDefect((defect) => Effect.succeed(defect)),
-          )
+        const defect = yield* write({ path }, { PORT: '3010', TOKEN: value }).pipe(
+          Effect.catchDefect((defect) => Effect.succeed(defect)),
+        )
 
-          assert.strictEqual(
-            defect,
-            'TOKEN: a value that is empty or holds $, " or \\ reads back changed',
-          )
-          assert.deepStrictEqual(yield* fs.readDirectory(folder), [])
-        }).pipe(Effect.provide(BunFileSystem.layer)),
-      { fails: true },
+        assert.strictEqual(
+          defect,
+          'TOKEN: a value that is empty or holds $, " or \\ reads back changed',
+        )
+        assert.deepStrictEqual(yield* fs.readDirectory(folder), [])
+      }).pipe(Effect.provide(BunFileSystem.layer)),
     )
 
-    it.effect.fails('leaves the file readable and writable by its owner alone', () =>
+    it.effect('leaves the file readable and writable by its owner alone', () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
         const path = `${yield* fs.makeTempDirectoryScoped()}/app.env`
@@ -116,7 +113,7 @@ describe('ConfigWriter', () => {
       }).pipe(Effect.provide(BunFileSystem.layer)),
     )
 
-    it.effect.fails('replaces a file whole, keeping neither its lines nor its mode', () =>
+    it.effect('replaces a file whole, keeping neither its lines nor its mode', () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
         const path = `${yield* fs.makeTempDirectoryScoped()}/app.env`

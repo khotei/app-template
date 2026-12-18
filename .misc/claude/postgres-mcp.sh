@@ -6,8 +6,8 @@
 # nothing starts.
 set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd -P)
-# The value is quoted in the file. floci tells a tree's database by the TLS server name on its one
-# port 5432, so TLS stays on; require, not verify-full, as the container trusts no floci CA.
+# The value may be quoted in the file. floci tells a tree's database by the TLS server name on its
+# one port 5432, so TLS stays on; require, not verify-full, as the container trusts no floci CA.
 DATABASE_URI=$(sed -n 's/^DATABASE_URL="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' "$root/.alchemy/app.env" |
   sed 's/sslmode=[a-z-]*/sslmode=require/')
 export DATABASE_URI

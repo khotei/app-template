@@ -15,13 +15,10 @@ export const AppMode = Schema.Literals(['dev', 'local', 'stack'])
 export type AppMode = typeof AppMode.Type
 
 /**
- * A key the scripts and the stack read of the tree's `.env` or the scripts' environment: the
- * scripts write it (`make worktree`, `start-app`), the stack and the scripts read it by
- * `AlchemyStage`.
+ * How this app reads an Alchemy stage: its name, its kind and the settings it runs with, which the
+ * stack and the scripts read of the tree's `.env` or the scripts' environment, and the scripts
+ * write (`make worktree`, `start-app`).
  */
-export type AlchemyStageKey = keyof typeof AlchemyStage.schema.fields
-
-/** How this app reads an Alchemy stage: its name, its kind and the settings it runs with. */
 export class AlchemyStage {
   static readonly schema = Schema.Struct({
     /**
