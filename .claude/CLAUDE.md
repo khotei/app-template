@@ -61,7 +61,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   `.test-fixture` `.test-util` `.test-fake` `.test-layer` `.test-setup`; entries keep `index.ts`,
   `main.ts`, `<app>.layer.ts`, `<app>.main.ts`.
 - A Run is the work of answering one user message (`runs`), never a job or task; Effect's `run*`
-  and `Transaction`'s `run` never take a Run as object. Its status is `queued` or `generating`
+  and `DbTransaction`'s `run` never take a Run as object. Its status is `queued` or `generating`
   (active, one per chat), `done` or `failed`; a chat's state is derived, never stored.
 - A message is what the user or the assistant says in a chat; a queue message, a provider's
   message and an error's `message` keep their qualifier. The user asks, the assistant replies

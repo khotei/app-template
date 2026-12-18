@@ -9,17 +9,18 @@ import {
   UserMessageCreatedQueue,
 } from '#chat/queues/chat.queues'
 
-/** The queues the chat's services send to, whose sends a case doubles. */
+/** A fixture: the queues the chat's services send to, whose sends a case doubles. */
 export const chatQueues = [
   UserMessageCreatedQueue,
   MessageRetriedQueue,
   ChatInitializedQueue,
 ] as const
 
-/** The services of `chatQueues`, their sends. */
 export type ChatQueueServices = QueueServices<typeof chatQueues>
 
-/** The chat's queues, which SQS refuses with "SQS is unavailable", once `before` has run. */
+/**
+ * A stub of the chat's queues, which SQS refuses with "SQS is unavailable", once `before` has run.
+ */
 export const layerRefusingQueueTest = (before: Effect.Effect<void> = Effect.void) =>
   layerMessageQueueTest(chatQueues, () =>
     before.pipe(

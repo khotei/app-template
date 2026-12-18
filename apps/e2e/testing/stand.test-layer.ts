@@ -7,7 +7,7 @@ import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '@app-template/applicati
 import { createQueue, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
 import { AppQueues } from '@app-template/queues'
-import { layerApiClient, StrangerApiClient } from '@app-template/rest-api/testing'
+import { layerApiClientTest, StrangerApiClient } from '@app-template/rest-api/testing'
 import { layerWorkersTest } from '@app-template/workers/testing'
 
 /** What the workers' assistant answers every reply and title in the stand. */
@@ -63,7 +63,7 @@ const Apps = Layer.unwrap(
 )
 
 /** Two browsers on the api: the user's `ApiClient` and a stranger's, each with its own cookies. */
-const Browsers = Layer.mergeAll(layerApiClient(), StrangerApiClient.layer(''))
+const Browsers = Layer.mergeAll(layerApiClientTest(), StrangerApiClient.layer(''))
 
 /**
  * The api and the worker in one runtime over the test's database and queues, the assistant

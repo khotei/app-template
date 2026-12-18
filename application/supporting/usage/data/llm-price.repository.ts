@@ -4,7 +4,6 @@ import { DatabaseClient, type LlmPriceColumns, llmPrices } from '@app-template/k
 import { DbFilter, DbQuery } from '@app-template/packages/db'
 
 import {
-  type LlmPriceEntitySelectWhere,
   type LlmPriceEntitySet,
   type LlmPriceEntityWhere,
   LlmPriceStatement,
@@ -18,7 +17,7 @@ export class LlmPriceRepository extends Context.Service<
     /** Writes the fields of `set` a price may change on its model's row; dies when it writes nothing. */
     readonly update: (set: LlmPriceEntitySet, where: LlmPriceEntityWhere) => Effect.Effect<void>
     readonly selectOne: (
-      where: LlmPriceEntitySelectWhere,
+      where: LlmPriceEntityWhere,
     ) => Effect.Effect<Option.Option<LlmPriceColumns>>
     /** Every row. */
     readonly selectMany: () => Effect.Effect<ReadonlyArray<LlmPriceColumns>>

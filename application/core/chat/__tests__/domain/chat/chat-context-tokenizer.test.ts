@@ -17,19 +17,22 @@ const even = Arr.makeBy(6, (i) =>
   i % 2 === 0 ? userMessageAt(i + 1, chars(100)) : assistantMessageAt(i + 1, chars(100)),
 )
 
-describe('ChatContextTokenizer.usageTokensSize', () => {
+describe('ChatContextTokenizer.buildUsageTokensSize', () => {
   it("counts a usage's prompt tokens and its output's", () => {
-    assert.strictEqual(ChatContextTokenizer.usageTokensSize(runUsage), 135)
+    assert.strictEqual(ChatContextTokenizer.buildUsageTokensSize(runUsage), 135)
   })
 })
 
-describe('ChatContextTokenizer.tokensSize', () => {
+describe('ChatContextTokenizer.buildTokensSize', () => {
   it("counts the prompt's tokens and the reply's of the Run that wrote a message", () => {
-    assert.strictEqual(ChatContextTokenizer.tokensSize(answeredBy(userMessageAt(1, 'Hi'))), 135)
+    assert.strictEqual(
+      ChatContextTokenizer.buildTokensSize(answeredBy(userMessageAt(1, 'Hi'))),
+      135,
+    )
   })
 
   it('counts none for a message no done Run wrote', () => {
-    assert.strictEqual(ChatContextTokenizer.tokensSize(userMessageAt(1, 'Hi')), 0)
+    assert.strictEqual(ChatContextTokenizer.buildTokensSize(userMessageAt(1, 'Hi')), 0)
   })
 })
 
@@ -147,17 +150,17 @@ describe('ChatContextTokenizer.splitToCompact', () => {
   )
 })
 
-describe('ChatContextTokenizer.withContext', () => {
+describe('ChatContextTokenizer.buildWithContext', () => {
   const ofWhat = userMessageAt(3, 'Of what?')
 
   it('sends the messages of an uncut chat as they are', () => {
-    assert.deepStrictEqual(ChatContextTokenizer.withContext(Option.none(), [ofWhat]), [ofWhat])
+    assert.deepStrictEqual(ChatContextTokenizer.buildWithContext(Option.none(), [ofWhat]), [ofWhat])
   })
 
   it("opens a cut chat's messages with the summary its context holds", () => {
     const context = { compacted: 'They spoke of a photo.', headMessageId: ofWhat.id }
 
-    assert.deepStrictEqual(ChatContextTokenizer.withContext(Option.some(context), [ofWhat]), [
+    assert.deepStrictEqual(ChatContextTokenizer.buildWithContext(Option.some(context), [ofWhat]), [
       {
         author: 'user',
         text: 'Earlier messages of this conversation are not shown to you. A summary of them:\n\nThey spoke of a photo.',

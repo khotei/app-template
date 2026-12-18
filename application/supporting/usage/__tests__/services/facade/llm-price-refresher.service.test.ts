@@ -1,9 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
-import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, DateTime, Effect, Exit, Layer, Number as Num, Ref, Result } from 'effect'
 
 import type { LlmPriceColumns } from '@app-template/kernel/data'
-import { Transaction } from '@app-template/packages/db'
+import { DbTransaction } from '@app-template/packages/db'
 import { epoch } from '@app-template/packages/testing'
 
 import { LlmPricePageClient } from '#usage/adapters/llm-price-page.client'
@@ -53,7 +52,7 @@ const refreshOver = (
     Layer.provide([
       LlmPriceStore.layerNoDeps.pipe(Layer.provide(Layer.mock(LlmPriceRepository, prices))),
       Layer.mock(LlmPricePageClient, page),
-      Transaction.layerTest,
+      DbTransaction.layerTest,
     ]),
   )
 
@@ -67,8 +66,8 @@ describe('LlmPriceRefresher.refresh', () => {
 
       const refreshed = yield* service.refresh()
 
-      assertEquals(refreshed.created, [])
-      assertEquals(refreshed.updated, [
+      assert.deepStrictEqual(refreshed.created, [])
+      assert.deepStrictEqual(refreshed.updated, [
         new LlmPrice({
           ...haiku,
           id: haikuId,

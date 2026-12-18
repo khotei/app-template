@@ -62,7 +62,7 @@ describe('UserLlmUsageLimiter', () => {
       }).pipe(
         Effect.provide(
           userLlmUsageLimiterOver(
-            { selectOne: () => Effect.succeedNone, aggregate: () => Effect.succeed(noTotals) },
+            { selectOne: () => Effect.succeedNone, sum: () => Effect.succeed(noTotals) },
             Option.some(oneUsd),
           ),
         ),
@@ -89,7 +89,7 @@ describe('UserLlmUsageLimiter', () => {
             userLlmUsageLimiterOver(
               {
                 selectOne: () => Effect.succeedSome(firstUsage),
-                aggregate: () =>
+                sum: () =>
                   Effect.succeed({
                     calls: 3,
                     inputTokens: 30,

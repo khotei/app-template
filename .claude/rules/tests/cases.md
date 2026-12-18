@@ -83,8 +83,12 @@ paths:
   requirement checked through several routes, keys, inputs or clients takes a row, or a case, for
   each.
 - **Applicability:** every test.
+  - Reads of one stored state through several keys or readers (by id and by number, its owner and
+    a stranger) may be one case setting it once, its reads its act, not one call or a row each.
   - A call that brings about the state the act needs (a row written first, an earlier run of the
-    same command) is part of what the case sets, written before the act.
+    same command) is part of what the case sets, written before the act; so is a double provided
+    to it that records state at a point inside the act (a hook around a transaction), whose
+    record is read in the checks.
   - Where the case is about a race, an interrupt or a delay, the act is the call with the steps
     that place it: the rival calls gathered in one call that runs them at once; the call forked,
     the wait for the point where the test holds it, then its release or its interrupt; the clock

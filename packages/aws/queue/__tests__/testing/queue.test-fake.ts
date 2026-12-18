@@ -21,7 +21,7 @@ export function recordMessages<const Q extends ReadonlyArray<QueueClass>>(queues
  * SQS as a poll reads it, handing out the body `bodies` holds for a queue's URL once, as a message
  * whose id is that URL, then nothing; every hide and delete succeeds.
  */
-export const layerSqsDeliveringOnce = (bodies: ReadonlyMap<string, string>) => {
+export const layerSqsDeliveringOnceTest = (bodies: ReadonlyMap<string, string>) => {
   const pending = new Map(bodies)
   return Layer.mock(SQSService, {
     getQueueAttributes: () => Effect.succeed({ Attributes: {}, $metadata: {} }),

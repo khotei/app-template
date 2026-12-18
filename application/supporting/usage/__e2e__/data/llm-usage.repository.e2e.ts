@@ -122,11 +122,13 @@ describe('LlmUsageRepository', () => {
       Effect.gen(function* () {
         const usages = yield* LlmUsageRepository
         yield* insertUser
-        yield* Effect.forEach([firstInPeriod, laterInPeriod, nextPeriod, strangers], (usage) =>
-          usages.insert(usage),
+        yield* Effect.forEach(
+          [firstInPeriod, laterInPeriod, nextPeriod, strangers],
+          (usage) => usages.insert(usage),
+          { discard: true },
         )
 
-        const totals = yield* usages.aggregate({
+        const totals = yield* usages.sum({
           userId,
           createdAt: { gte: at('2026-12-15T10:00:00.000Z'), lte: at('2026-12-16T10:00:00.000Z') },
         })
@@ -146,11 +148,13 @@ describe('LlmUsageRepository', () => {
     Effect.gen(function* () {
       const usages = yield* LlmUsageRepository
       yield* insertUser
-      yield* Effect.forEach([answered, firstInPeriod, laterInPeriod, strangers], (usage) =>
-        usages.insert(usage),
+      yield* Effect.forEach(
+        [answered, firstInPeriod, laterInPeriod, strangers],
+        (usage) => usages.insert(usage),
+        { discard: true },
       )
 
-      const totals = yield* usages.aggregate({
+      const totals = yield* usages.sum({
         createdAt: { gte: at('2026-12-15T10:00:00.000Z') },
       })
 
@@ -170,7 +174,7 @@ describe('LlmUsageRepository', () => {
       const usages = yield* LlmUsageRepository
       yield* insertUser
 
-      const totals = yield* usages.aggregate({ userId })
+      const totals = yield* usages.sum({ userId })
 
       assert.deepStrictEqual(totals, {
         calls: 0,
@@ -199,8 +203,10 @@ describe('LlmUsageRepository', () => {
     Effect.gen(function* () {
       const usages = yield* LlmUsageRepository
       yield* insertUser
-      yield* Effect.forEach([nextPeriod, laterInPeriod, firstInPeriod], (usage) =>
-        usages.insert(usage),
+      yield* Effect.forEach(
+        [nextPeriod, laterInPeriod, firstInPeriod],
+        (usage) => usages.insert(usage),
+        { discard: true },
       )
 
       const selected = yield* usages.selectOne(
