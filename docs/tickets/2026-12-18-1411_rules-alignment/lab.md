@@ -625,6 +625,13 @@ Under 1 A only:
 
 ### Notes
 
+[N:ai] Reviewed to L2.4 (its fixes are L2.5). Rules: no finding in code or rule, the three
+`Assumed:` lines `decided`, `decided` and `open`. Intent and Hunt: no finding. L2.6 (OWNER) then
+dropped `LlmUsageCreate`; no review read L2.6, which restores five files to their content before
+L2.3 (`git diff 459195ba58~1 HEAD --stat` over them: empty).
+[N:ai] Lesson: a proposal that mends a mistake of mine by adding code goes to the owner first as
+"is it needed at all", with the option of adding nothing.
+
 [N:ai] L2.2 (OWNER): Decision 2 is B, so the rows and cases marked "Under 1 A" are not built and
 Decision 3 falls away. The build is the two rounds the Commits list gives under 1 B: `L2.3` the
 `selectOne` line and the removed type, `L2.4` the rule's detail. The decision of Knowledge to
@@ -713,14 +720,19 @@ Unverified:
   check as lot as we can on meaningful things […] we care about business logic in check".
 - [D] 2026-12-18, `messages_text_check` is `btrim(text) <> ''`, and `chats_title_check` keeps its
   `btrim`, the rule taking "no space at either end" as an example. The owner: "ok".
-- [D] 2026-12-18, the input of `LlmUsageStore.create` narrows its `model` to `LlmModel`, in L2: the
-  Stores' schemas take any string for `model`, and the set is checked above them. The owner: "ok".
+- ~~[D] 2026-12-18, the input of `LlmUsageStore.create` narrows its `model` to `LlmModel`, in L2:
+  the Stores' schemas take any string for `model`, and the set is checked above them. The owner:
+  "ok".~~ → 2026-12-18 below
 - [D] 2026-12-18, L3's skeleton takes `Required<Pick<SQSService.Config, …>>` on
   `layerClientFromConfig` and a static `make` on `ConfigWriter`. The owner: "OK".
 - [D] 2026-12-18, `repository-question-is-a-where` at the price catalogue's `selectMany` ends in
   the rule: a catalogue's one reader that compares it whole against its source reads it with no
   where (L2's Decision 2, B); `selectOne` takes `LlmPriceEntityWhere`. The owner, on "Делаю B
   (строка в правило и однострочная правка типа `selectOne`)?": "2. L2: чтение каталога цен OK".
+- [D] 2026-12-18, `LlmUsageStore.create` keeps `typeof LlmUsage.jsonCreate.Type`: the set of
+  models is checked once, at the billed request's decode in the one caller of `create`, as the
+  comment at `LlmUsage`'s `model` says; the type `LlmUsageCreate` of L2.3 went at L2.6. The owner:
+  "Why we can't use what was before? I don't see need in this type.", and "yes" to removing it.
 
 ## Later
 
