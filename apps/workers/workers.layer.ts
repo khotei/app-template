@@ -50,7 +50,7 @@ export class WorkersApp {
    * the output, as the services' transaction opens on it.
    */
   static readonly layerProcess = WorkersApp.layer.pipe(
-    Layer.provideMerge(DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL)),
+    Layer.provideMerge(DatabaseClient.layerClientFromUrl(AppEnv.config.DATABASE_URL)),
   )
 
   /**

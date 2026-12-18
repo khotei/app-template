@@ -126,7 +126,7 @@ describe('MessageQueue.Class service', () => {
 })
 
 describe('MessageQueue.layerClientFromConfig', () => {
-  it.effect.fails("fails as its settings' config fails, with that config's error", () =>
+  it.effect("fails as its settings' config fails, with that config's error", () =>
     Effect.gen(function* () {
       const refusal = new ConfigProvider.SourceError({ message: 'the settings are unreadable' })
       const config = Config.fail(refusal)

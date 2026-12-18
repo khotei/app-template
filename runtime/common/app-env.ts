@@ -100,7 +100,7 @@ export class AppEnvResource {
     queues,
   }: AppEnvSources) {
     const stage = yield* Stage
-    const base = yield* AlchemyStage.PORT_BASE
+    const base = yield* AlchemyStage.config.PORT_BASE
     const dotAlchemy = yield* dotAlchemyDirectory
     const { resolve } = yield* Path.Path
 

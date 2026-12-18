@@ -15,7 +15,7 @@ Effect.gen(function* () {
   yield* AppEnv.logSource
   return yield* ApiApp.layerProcess.pipe(
     HttpRouter.serve,
-    Layer.provide(BunHttpServer.layerConfig({ port: AppEnv.PORT })),
+    Layer.provide(BunHttpServer.layerConfig({ port: AppEnv.config.PORT })),
     Layer.launch,
   )
 }).pipe(BunRuntime.runMain)

@@ -29,7 +29,7 @@ type AppShape = AppMode | 'deploy'
  */
 const shapeByKind = {
   deploy: Config.succeed('deploy' as const),
-  dev: AlchemyStage.APP_MODE,
+  dev: AlchemyStage.config.APP_MODE,
 } as const satisfies Record<StageKind, Config.Config<AppShape>>
 
 /**

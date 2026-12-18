@@ -49,6 +49,6 @@ export class AppQueueUrls extends Context.Service<
    */
   static readonly layerFromConfig = Layer.effect(
     this,
-    AppQueues.queues.decodeUrls(AppEnv.QUEUE_URLS),
+    AppQueues.queues.decodeUrls(AppEnv.config.QUEUE_URLS),
   )
 }

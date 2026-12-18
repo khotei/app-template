@@ -22,7 +22,11 @@ const buildWebProps = ({ resolve }: Path.Path) =>
  * by default. A glob of `packages/` whole would also hash its `node_modules`, which the lockfile pins.
  */
 const buildWebMemo = ({ resolve }: Path.Path) => ({
-  include: ['**/*', resolve(import.meta.dir, '../../packages/ui/**')],
+  include: [
+    '**/*',
+    resolve(import.meta.dir, '../../packages/ui/**'),
+    resolve(import.meta.dir, '../../packages/config/**'),
+  ],
   lockfile: true,
 })
 
@@ -48,7 +52,7 @@ interface WebProps {
  */
 const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
   const stage = yield* Stage
-  const domain = yield* AlchemyStage.DOMAIN
+  const domain = yield* AlchemyStage.config.DOMAIN
   const path = yield* Path.Path
 
   const router = yield* AWS.Website.Router('router', {
@@ -90,7 +94,7 @@ const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
  * `Set-Cookie`.
  */
 const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
-  const base = yield* AlchemyStage.PORT_BASE
+  const base = yield* AlchemyStage.config.PORT_BASE
   const path = yield* Path.Path
   return yield* AWS.Website.EffectUI('web', {
     ...buildWebProps(path),

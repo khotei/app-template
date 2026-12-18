@@ -1,11 +1,11 @@
 import { Data } from 'effect'
 import { CliError } from 'effect/cli'
 
-import type { StageKind } from '@app-template/kernel/config'
+import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
 export class StageMissingError extends Data.TaggedError('StageMissingError') {
   override get [CliError.userMessage]() {
-    return 'No stage: pass -s <stage>, or write STAGE="<app name>_<tree name>" into the tree\'s .env (make setup and make worktree write it).'
+    return `No stage: pass -s <stage>, or write ${AlchemyStage.key.STAGE}="<app name>_<tree name>" into the tree's .env (make setup and make worktree write it).`
   }
 }
 

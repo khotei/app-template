@@ -1,4 +1,13 @@
-import { Config, Effect, Record as Rec, type Redacted, Schema, SchemaTransformation } from 'effect'
+import {
+  Config,
+  Effect,
+  Option,
+  pipe,
+  Record as Rec,
+  type Redacted,
+  Schema,
+  SchemaTransformation,
+} from 'effect'
 
 /** A setting's codec: what an environment holds of it is one string, a secret, or nothing. */
 export type ConfigField = Schema.Codec<unknown, string | Redacted.Redacted<string> | undefined>
@@ -29,24 +38,32 @@ export class ConfigFields {
 
   /** One `Config` per field, at its key, so a reader reads only the settings it takes. */
   static readonly build = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) =>
-    Rec.map(schema.fields, () =>
-      Config.succeed('todo').pipe(Config.mapEffect(() => Effect.die('todo'))),
-    ) as unknown as {
+    Rec.map(schema.fields, (field, key) => Config.schema(field, key)) as unknown as {
       readonly [K in keyof F]: Config.Config<F[K]['Type']>
     }
 
   /** Each field's key, for a text that names it. */
   static readonly buildKeys = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) =>
-    Rec.map(schema.fields, () => {
-      throw new Error('todo')
-    }) as { readonly [K in keyof F]: K }
+    Rec.map(schema.fields, (_, key) => key) as { readonly [K in keyof F]: K }
 
   /**
    * The entries a whole value of the declaration writes. A value its codecs refuse is a defect: it
    * has the declaration's type, so the refusal is a bug no caller settles.
    */
   static readonly encode = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) => {
+    const encodeValue = Schema.encodeEffect(schema)
+    // The keys `Rec` widens to `string` are restored; the values keep their encoded types.
     return (value: Schema.Struct<F>['Type']): Effect.Effect<ConfigEntriesOf<F>> =>
-      Effect.die(['todo', schema, value])
+      encodeValue(value).pipe(
+        Effect.orDie,
+        Effect.map(
+          (encoded) =>
+            pipe(
+              encoded as Readonly<Record<string, unknown>>,
+              Rec.map((setting) => Option.fromUndefinedOr(setting)),
+              Rec.getSomes,
+            ) as ConfigEntriesOf<F>,
+        ),
+      )
   }
 }

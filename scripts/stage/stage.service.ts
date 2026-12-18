@@ -63,7 +63,7 @@ export class StageService extends Context.Service<
 
     const readTreeStage = fs.readFileString('.env').pipe(
       Effect.map((dotEnv) => ConfigProvider.fromDotEnvContents(dotEnv)),
-      Effect.flatMap((provider) => AlchemyStage.STAGE.parse(provider)),
+      Effect.flatMap((provider) => AlchemyStage.config.STAGE.parse(provider)),
       Effect.flatMap((stage) => Effect.fromOption(stage, () => new StageMissingError())),
       Effect.catchReason('PlatformError', 'NotFound', () => Effect.fail(new StageMissingError())),
     )

@@ -47,22 +47,19 @@ describe('ConfigFields.Port', () => {
     { text: '3.5' },
     { text: ' 80' },
     { text: '0x10' },
-  ])(
-    'reads $text as Config.Port does',
-    ({ text }) =>
-      Effect.gen(function* () {
-        const provider = ConfigProvider.fromUnknown({ PORT: text })
+  ])('reads $text as Config.Port does', ({ text }) =>
+    Effect.gen(function* () {
+      const provider = ConfigProvider.fromUnknown({ PORT: text })
 
-        const read = yield* settings.PORT.parse(provider).pipe(Effect.option)
+      const read = yield* settings.PORT.parse(provider).pipe(Effect.option)
 
-        assert.deepStrictEqual(read, yield* Config.Port('PORT').parse(provider).pipe(Effect.option))
-      }),
-    { fails: true },
+      assert.deepStrictEqual(read, yield* Config.Port('PORT').parse(provider).pipe(Effect.option))
+    }),
   )
 })
 
 describe('ConfigFields.build', () => {
-  it.effect.fails('reads a setting from an environment that holds no other', () =>
+  it.effect('reads a setting from an environment that holds no other', () =>
     Effect.gen(function* () {
       const provider = ConfigProvider.fromUnknown({ PORT: '3010' })
 
@@ -72,7 +69,7 @@ describe('ConfigFields.build', () => {
     }),
   )
 
-  it.effect.fails(
+  it.effect(
     "reads a deploy's settings without its stage's: an absent optional one as none, a required one failing",
     () =>
       Effect.gen(function* () {
@@ -98,7 +95,7 @@ describe('ConfigFields.build', () => {
 })
 
 describe('ConfigFields.buildKeys', () => {
-  it.fails('gives each field its key', () => {
+  it('gives each field its key', () => {
     assert.deepStrictEqual(ConfigFields.buildKeys(Settings), {
       STAGE: 'STAGE',
       PORT: 'PORT',
@@ -109,7 +106,7 @@ describe('ConfigFields.buildKeys', () => {
 })
 
 describe('ConfigFields.encode', () => {
-  it.effect.fails('keeps a secret a secret and writes an absent setting as no key', () =>
+  it.effect('keeps a secret a secret and writes an absent setting as no key', () =>
     Effect.gen(function* () {
       const entries: ConfigEntries = yield* ConfigFields.encode(Settings)(value)
 
@@ -125,15 +122,12 @@ describe('ConfigFields.encode', () => {
   it.effect.each([
     { port: 1, text: '1' },
     { port: 65535, text: '65535' },
-  ])(
-    'encodes the port $port',
-    ({ port, text }) =>
-      Effect.gen(function* () {
-        const entries = yield* ConfigFields.encode(Settings)({ ...value, PORT: port })
+  ])('encodes the port $port', ({ port, text }) =>
+    Effect.gen(function* () {
+      const entries = yield* ConfigFields.encode(Settings)({ ...value, PORT: port })
 
-        assert.strictEqual(entries.PORT, text)
-      }),
-    { fails: true },
+      assert.strictEqual(entries.PORT, text)
+    }),
   )
 
   it.effect.each([{ port: 0 }, { port: 65536 }])(
@@ -155,6 +149,5 @@ describe('ConfigFields.encode', () => {
           [['PORT']],
         )
       }),
-    { fails: true },
   )
 })

@@ -1,6 +1,8 @@
 import { Data, Schema } from 'effect'
 import { CliError } from 'effect/cli'
 
+import { AlchemyStage } from '@app-template/kernel/config'
+
 /** A stage's name as Alchemy's CLI takes it: its own pattern, which it does not export. */
 export const StageName = Schema.String.check(Schema.isPattern(/^[a-z0-9]+([-_a-z0-9]+)*$/i))
 
@@ -24,7 +26,7 @@ export class WorktreeEnvInvalidError extends Data.TaggedError('WorktreeEnvInvali
   readonly path: string
 }> {
   override get [CliError.userMessage]() {
-    return `${this.path} holds a PORT_BASE that is no port, so the tree's ports are unknown: set it to the port its make app-start starts from.`
+    return `${this.path} holds a ${AlchemyStage.key.PORT_BASE} that is no port, so the tree's ports are unknown: set it to the port its make app-start starts from.`
   }
 }
 

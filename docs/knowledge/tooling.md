@@ -395,7 +395,7 @@ Alchemy installed has no image to compare.
   writes it to `.alchemy/app.env` at mode 0600 on every apply, and in `dev` also passes it as each
   `Command.Dev`'s environment. The process reads it through `bun --env-file` into its
   environment, and its class's `layerProcess` (`apps/api/api.layer.ts`) reads
-  `AppEnv.QUEUE_URLS` (`kernel/config/app-env.ts`), a `Config.Record` by queue name, not JSON, as
+  `AppEnv.config.QUEUE_URLS` (`kernel/config/app-env.ts`), a record by queue name, not JSON, as
   Bun's `--env-file` keeps the `\"` the writer escapes; its key is written
   `satisfies AppEnvKey`, so tsc checks the key on both sides. Before anything else a process's
   entry runs `AppEnv.logSource`, which logs `settings from <path>`, the file's `APP_ENV_FILE`, or
@@ -450,9 +450,10 @@ Alchemy installed has no image to compare.
   # the stage that wrote the file against the tree's; another, or no file: make app-start MODE=local
   ```
 
-- **The web's two keys,** `API_PROXY_URL` and `WEB_PORT`, are read by those names in
-  `apps/web/vite.config.ts`, not through `AppEnv`: the web declares no kernel. They are
-  `AppEnvKey`s all the same, so the record the stack writes holds them. Under `make app-start` the
+- **The web's two keys,** `API_PROXY_URL` and `WEB_PORT`, are read by `WebEnv.config` of
+  `@app-template/packages/ui` in `apps/web/vite.config.ts`, not through `AppEnv`: the web declares
+  no kernel. `AppEnv.schema` takes `WebEnv.schema`'s fields, so the record the stack writes holds
+  them. Under `make app-start` the
   stack hands Vite `API_PROXY_URL` and its port itself, as Alchemy picks the port before Vite
   reads its config; `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.
 - **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
@@ -462,13 +463,14 @@ Alchemy installed has no image to compare.
   over Alchemy's bindings, the class's `layerProcess` over the settings the stack writes to
   `.alchemy/app.env`.
   The stack and the scripts read their own settings where they use them. A `Config` two
-  places read is declared once in `@app-template/kernel/config` (`anthropicApiKey`, `logLevel`),
-  and so is each setting the stack hands the processes, a `Config` static of `AppEnv` named as its
-  key (`AppEnv.DATABASE_URL`), the key a member of `AppEnvKey`, which the stack's record satisfies,
-  and each the scripts and the stack read of `.env`, a static of `AlchemyStage`
-  (`AlchemyStage.PORT_BASE`) over `AlchemyStageKey`;
-  the web's Vite config reads `API_PROXY_URL` and `WEB_PORT` by those names itself, since the web
-  declares no kernel. A client of ours takes a `Config` its caller names
+  places read is declared once in `@app-template/kernel/config` (`OperatorEnv.config.ANTHROPIC_API_KEY`,
+  `logLevel`), and so is each setting the stack hands the processes, a field of `AppEnv.schema`
+  named as its key, read by `AppEnv.config` (`AppEnv.config.DATABASE_URL`), the key a member of
+  `AppEnvKey`, which the stack's record satisfies, and each the scripts and the stack read of
+  `.env`, a field of `AlchemyStage.schema` read by `AlchemyStage.config`
+  (`AlchemyStage.config.PORT_BASE`), over `AlchemyStageKey`; the web's Vite config reads
+  `API_PROXY_URL` and `WEB_PORT` by `WebEnv.config` of `packages/ui`, since the web declares no
+  kernel. A client of ours takes a `Config` its caller names
   (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own but a secret only the
   operator knows, which its construction reads beside a variant that takes the value, for tests
   (`LlmClient.layerClientFromConfig` reads `ANTHROPIC_API_KEY`, `layerClientFromKey` takes it).
