@@ -29,18 +29,20 @@ paths:
     named for its own act (`const recordCharge = Effect.fn('PaymentGateway.charge')`).
   - Where its type is stated, it is `Effect.fn.Return<A, E, R>` on its generator, never on the
     variable that holds it.
-  - Its body is a generator, or a lambda over the one call it starts from; it never only wraps
-    and returns `Effect.gen`.
+  - Its body is a generator or, in `Effect.fn` alone, a lambda over the one call it starts from;
+    it never only wraps and returns `Effect.gen`.
   - What serves its whole result is passed as `Effect.fn`'s further arguments, never as `.pipe`
-    on it or around its body. Where the body is a lambda over the one call it starts from, each
-    later step that takes only the result before it and the function's arguments (a decode, an
-    absence turned into a not-found failure, a response's body read and parsed) is a further
-    argument too, in the order they run.
+    on it or around its body; after such a lambda, so is each later step that takes only the
+    result before it and the function's arguments (a decode, an absence turned into a not-found
+    failure, a response's body read and parsed), in the order they run.
 - **Applicability:** Effect 4. Inline effect code that no caller calls by name is `Effect.gen`.
   - An operation whose body only builds its answer, a success or a failure of a value it computes
     from its arguments (`Effect.succeed`, `Effect.fail`, `Effect.fromOption`, mapped as it needs)
     or a die for an operation it never serves, and runs nothing else (no read, no write, no call
     of a service, a reference or a client) is a plain function with no span.
+  - A helper or a construction whose body is one call, alone or piped through `Effect.provide`,
+    is a plain function that returns it, as `Effect.fnUntraced` takes only a generator:
+    `Effect.fnUntraced(function* (id) { return yield* find(id) })` → `(id) => find(id)`.
   - A middleware's operation, which hands on the effect it wraps with a value provided, adds no
     span: the wrapped handler's span shows the call.
   - A combinator, a function whose subject is an effect and whose body pipes that effect through
