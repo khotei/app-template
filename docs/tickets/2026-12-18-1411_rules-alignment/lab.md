@@ -454,7 +454,8 @@ Visible: `make typecheck`, and a tsc probe that saw `selectOne` refuse `{}` and
      "Output.mapEffect" -- runtime`: none.
    - No data-model row.
 4. **Never deferred: none found.** No secret reaches a place it did not reach before:
-   - `DATABASE_URL` stays the only `Redacted` value of the stack's record (shown below).
+   - `DATABASE_URL` and, since L3.8, `AWS_SECRET_ACCESS_KEY` are the `Redacted` values of the
+     stack's record (shown below).
    - A refused value's defect names its key, never its value (shown below).
    - The tree's `.env`, which holds the key, tightens to 0600.
    - No key name a deployed party reads changes.
@@ -829,6 +830,31 @@ form of `ConfigFields.encode`: `Rec.filterMap` takes a `Result` at the pin, so `
 `Rec.getSomes` stays (L3.8's message holds the refusal). The Outside pass found the count of
 the Map's L1 row wrong, 8 for 7, corrected in this round. `make check` at L3.8: exit 0, 498
 unit passed and 7 expected fail, 127 e2e.
+
+[N:ai] Reviewed to L3.11: Intent, Hunt, Rules (three groups) and Outside on the write side. Two
+bugs, both shown by a run and fixed at L3.13. The stack's secret `'test'`, a `Redacted` since
+L3.8, made Alchemy's command redactor replace every "test" in the output of `api-dev` and
+`workers-dev`: the record now holds a distinctive fake value. `ConfigWriter` left its temporary
+file, secrets in it, on an interrupt: the removal runs on any exit, and `.gitignore` names
+`.env.*.tmp`. Also fixed there: the refusal of a key the `.env` cannot hold comes before
+`make worktree`'s first change, through a new static `ConfigWriter.ensureWritable`; the writer
+refuses `\r`; the runtime's comparing case reads through Effect's `FileSystem`, which adds
+`@effect/platform-bun` to `runtime`'s dev dependencies; `Arr.zipWith`; two rows that restated
+`buildDotEnv`; the import bans of `scripts` seen refused by a probe. Declined: `this.schema` in
+a static field initialiser, which `static-calls-static-by-class-name` leaves out in its
+Applicability. The Outside pass read past the range and raised a claim on L6, now a `Later` line.
+
+[N:ai] L3.14 (OWNER): the owner's "1 ok 2 ok" of 2026-12-18. `WebProps.apiUrl` stays narrowed to
+`string | Output.Output<string>`; `buildDotEnv` is folded into `WorktreeService.create`, so the
+Shape's rows that name it describe a unit that is gone.
+
+[N:ai] Seen at L3.14 (`ff35dcc6e3`), by me: `make check` exit 0, 515 unit and 127 e2e passed.
+After `make reset`, `make app-start MODE=dev` applied the stack ("Done: 30 succeeded"), so
+Alchemy resolves the whole-record `Output.mapEffect`; `.alchemy/app.env` holds the ten keys of
+`AppEnv.schema` (read by `cut -d= -f1`) at mode `-rw-------`, no temporary file beside it; the
+web answered 200 and the api answered; the run's output holds no "redacted". Not verified
+still: the browser bundle without `ConfigWriter`; how Alchemy's state stores a `Redacted`
+inside the record; a route of the api that reads the database.
 ## L6 — Rule filters anchored at the root, and the callback sentence's detail
 
 **Output** (rounds L6.1–L6.6): the root-only filters of `tests/checks.md` and
@@ -992,6 +1018,9 @@ unit and 127 e2e.
   arrow names its class at the six places, all L7's; L11 splits into L11a (the source and the
   unit tests) and L11b (the e2e cases); L7 merges first after L3; `renewedKeys` is L9's,
   `db-transaction.ts:28` and the re-export of `Transaction` from `chat.test-layer.ts` L7's.
+- [D] 2026-12-18, L3: `WebProps.apiUrl` is narrowed to `string | Output.Output<string>` rather
+  than cast, and `buildDotEnv` is folded into `WorktreeService.create`. The owner, on "Оставляю?"
+  and "Вливаю?": "1 ok 2 ok".
 
 ## Later
 
@@ -1049,3 +1078,9 @@ unit and 127 e2e.
 - L11: `runMoves` could sit beside `recordRunWrites`, and a third near copy of it stands in a
   test — `application/core/chat/__tests__/testing/chat-repository.test-fake.ts:60`,
   `application/core/chat/__tests__/services/facade/chat-replier.service.test.ts:679` — open
+- L6: the anchored `paths:` (`/Makefile`, `/package.json`, `/*.ts`) were probed in the main tree
+  only; an agent in `.claude/worktrees/<name>/` may not load `check-change-seen-failing` and the
+  comment rules on that tree's root files; the Outside pass's claim, not run —
+  `.claude/rules/tests/checks.md:4`, `.claude/rules/principles/comments.md` — open
+- L3: `ConfigWriter.ensureWritable` has no case of its own; its refusal is tested at `write` and
+  its order at the command — `packages/config/writer/config-writer.ts` — open
