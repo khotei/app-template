@@ -335,7 +335,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | The schema (15 places): the cascade, the pair key, a blank message's check, `LlmUsage`'s `FieldExcept` fields, the parent-delete cases, `init` regenerated; 8 of the 10 places of `invariant-held-by-the-database` ended in the rule · visible: `make test-e2e` | minimal | build | done |
+| L1 | The schema (15 places): the cascade, the pair key, a blank message's check, `LlmUsage`'s `FieldExcept` fields, the parent-delete cases, `init` regenerated; 7 of the 10 places of `invariant-held-by-the-database` ended in the rule · visible: `make test-e2e` | minimal | build | done |
 | L2 | The catalogue's where (6) · visible: `llm-price.repository.e2e.ts` reads by a list and leaves out a stored model not in it | minimal | build | todo |
 | L3 | Settings declared once (the owner's [D]): `one-source-per-fact` at `vite.config.ts:28,45`, `worktree-setup.ts:6` and the 13 `satisfies` places, `setting-read-by-who-knows-it` at `message-queue.ts:97`; reading and writing from one declaration · visible: `make check`, `make worktree NAME=x` writes the tree's `.env` at 0600, `make app-start MODE=local` | minimal | build | in progress |
 | L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6, and the old L3's rest: `worktree-setup.ts:11` against `Makefile:20`, `worktree.model.ts:5`, the three total tables · visible: a git output of one line refused, red before | minimal | build | todo |
@@ -811,6 +811,14 @@ one dropped, the dotenv rows. Not verified:
 - The line counts and the red or green of each case, which come from reading; `make check` was
   not run.
 
+[N:ai] Reviewed to L3.7: Intent, Hunt, Rules (three groups) and Outside on the read side. No bug
+found. Fixed at L3.8: `AWS_SECRET_ACCESS_KEY` read as a `Redacted`, a stale clause of
+`docs/knowledge/tooling.md`, a line of `apps/CLAUDE.md` that retold the code. Declined, the
+form of `ConfigFields.encode`: `Rec.filterMap` takes a `Result` at the pin, so `Rec.map` then
+`Rec.getSomes` stays (L3.8's message holds the refusal). The Outside pass found the count of
+the Map's L1 row wrong, 8 for 7, corrected in this round. `make check` at L3.8: exit 0, 498
+unit passed and 7 expected fail, 127 e2e.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
@@ -885,5 +893,8 @@ one dropped, the dotenv rows. Not verified:
 - [N:ai] Dropped with L1.6, their subject gone: the `model` column as a `check` against a
   `pgEnum`; the two more two-column check names; one builder over the documents' paths; L2's where
   typed by `llmPriceModels`; the UUID pattern copied from Effect.
+- `MessageQueue.layerClientFromConfig`'s success path has no case: only its failing config is
+  tested — `packages/aws/queue/__tests__/message-queue.test.ts` — open
+- `APP_ENV_FILE` is read and not listed in `.env.example` — `.env.example:67-79` — open
 - This tree's stage and each other tree's holds an older `init` and takes one `make reset` before
   its next `make app-start` — `kernel/data/migrations/` — open
