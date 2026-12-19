@@ -987,6 +987,19 @@ Every other finding of the two reviews is applied above:
 
 [N:ai] L14.3 (OWNER): the owner's answers of 2026-12-18. "Вопрос 6. Делаю? OK": Decision 1 is A (the six edits for `effect-module-for-the-shape` are built). Open, their code untouched until answered: Decision 2 (`rebuildTemplate`), on which the owner asked for the diff and the trade-off, and Decision 5 (`makeWorktree`, `makeWorktrees`, `readWithBun`), on which the owner asked whether they are needed at all.
 
+[N:ai] Built at L14.4 and L14.5. Reviewed to L14.5: Intent, Hunt and two Rules groups. No bug and
+no behaviour change. Fixed at L14.6: the recorded line of `spawner.test-fake.ts` is joined by
+`Arr.appendAll`. `make check` at L14.8, the merge of L3 and L5, by me: exit 0, 518 unit and 127
+e2e.
+
+[N:ai] L14.7 and L14.9 (OWNER). On "Вопрос 5. Делаю A?": "OK, apply": `makeWorktree` and
+`makeWorktrees` stay, by the text L10.6 writes into `test-support-lives-with-its-users`, and
+`readWithBun`, which served one case, is inlined (L14.7). On the eight letter-only places: "Do
+all like in rules.": `rebuildTemplate` is `Effect.fnUntraced`, a failed setup no longer carrying
+its span or frame, the cost the owner was shown (L14.9). A Hunt pass read L14.9: no finding.
+`make check` at L14.9, the implementer's: exit 0, 518 unit and 127 e2e. Not verified: the lost
+span on a failing setup, read at the pin and not run.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
@@ -1173,3 +1186,7 @@ Every other finding of the two reviews is applied above:
 - L5: the S3 recorder could type its `Ref` as the SDK's `Delete` input instead of `unknown`; not
   checked whether `@effect-aws/client-s3` re-exports that type (the Design pass, Speculative) —
   `packages/aws/s3/__tests__/s3.client.test.ts` — open
+- L14: whether a native method of an array (`.map`) is a "hand-written equivalent" under
+  `effect-module-for-the-shape`, whose clause names global functions, an append and a spread
+  (the Shape's Assumed L14-h kept them) — `scripts/__tests__/testing/spawner.test-fake.ts:22` —
+  open
