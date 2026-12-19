@@ -8,7 +8,7 @@ paths:
   - "scripts/**/*.ts"
 ---
 
-# TypeScript: where a named function or fixed value lives, how a static reaches its class, overloads
+# TypeScript: where a named function or fixed value lives, how a static reaches its class, overloads, a key order a library reads
 
 ### operations-grouped-by-meaning
 - **Subject:** an exported function that is no service's method, and a single fixed value written
@@ -73,4 +73,26 @@ paths:
 - **Purpose:** the order of overloads decides which signature `ReturnType` reads; the fix
   reorders an intersection's members, aliases by their names, and the lint passes after it,
   while it leaves an object type's call signatures in place.
+- **Tier:** strict.
+
+### read-key-order-is-stated
+- **Subject:** an object literal whose keys a library reads in their order: a sort's priority
+  (Drizzle 1's relational `orderBy`), the order effects run in (Effect 4's `Effect.all` over an
+  object), the setting a failure names first (`Config.all`), the order of a filter's predicates
+  (a relational `where`).
+- **Requirement:** it takes the form of the API that states the order, a tuple or an array,
+  where the API has one: `orderBy: { placedAt: 'desc', id: 'desc' }` →
+  `orderBy: (orders, { desc }) => [desc(orders.placedAt), desc(orders.id)]`,
+  `Effect.all({ order, lines })` → `Effect.all([order, lines])`; where it has none, the object
+  keeps its order, each key the lint reports under
+  `// eslint-disable-next-line sort-keys -- <what reads the order>`.
+- **Applicability:** TypeScript under Bun 1.5's `bun lint` with `sort-keys` on, which accepts
+  keys in code-point order alone, has no fix, and reports each key out of order on its own line,
+  so a disable above an object's first line misses a key on a later one. An object whose keys
+  are read by name alone (a schema's fields, a lookup table), and a file where the lint's
+  configuration turns `sort-keys` off, are outside it.
+- **Purpose:** sorted to quiet the lint, an object whose order is read changes what the code
+  does (rows ordered by `id` first), and no check sees it; a tuple states the order where no
+  lint reorders it, and a disable that names its rule and its reader keeps every other rule on
+  the line, which a bare one silences.
 - **Tier:** strict.
