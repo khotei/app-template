@@ -6,7 +6,7 @@ import { ChatNotFoundError, MessageNotFoundError } from '@app-template/applicati
 import { ChatInitialized } from '@app-template/application/chat/queues'
 import { chatId, firstMessage, owner } from '@app-template/application/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
-import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
+import { recordLogs } from '@app-template/packages/testing'
 
 import { ChatInitializedHandler } from '#queues/chat/chat-initialized.handler'
 
@@ -45,7 +45,7 @@ describe('ChatInitializedHandler.handle', () => {
         Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
         [{ level: 'Info', message: 'title skipped' }],
       )
-      assertSchemaEquals(ChatNotFoundError, logs[0]?.error, error)
+      assert.strictEqual(logs[0]?.error, error)
     }).pipe(Effect.provide([titlingWith(Effect.fail(error)), logger]))
   })
 
@@ -59,7 +59,7 @@ describe('ChatInitializedHandler.handle', () => {
         Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
         [{ level: 'Info', message: 'title skipped' }],
       )
-      assertSchemaEquals(MessageNotFoundError, logs[0]?.error, error)
+      assert.strictEqual(logs[0]?.error, error)
     }).pipe(Effect.provide([titlingWith(Effect.fail(error)), logger]))
   })
 

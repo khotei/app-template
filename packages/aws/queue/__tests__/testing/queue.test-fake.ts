@@ -23,8 +23,9 @@ export function recordMessages<const Q extends ReadonlyArray<QueueClass>>(queues
 }
 
 /**
- * A stub of SQS as a poll reads it: hands out the body `bodies` holds for a queue's URL once, as a
- * message whose id is that URL, then nothing; every hide and delete succeeds.
+ * A scripted sequence standing in for SQS as a poll reads it: hands out the body `bodies` holds for
+ * a queue's URL once, as a message whose id is that URL, then nothing; every hide and delete
+ * succeeds.
  */
 export const layerSqsDeliveringOnceTest = (bodies: ReadonlyMap<string, string>) => {
   const pending = new Map(bodies)

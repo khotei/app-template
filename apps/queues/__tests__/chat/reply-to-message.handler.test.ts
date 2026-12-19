@@ -6,7 +6,7 @@ import { RunNotFoundError, RunStartedError } from '@app-template/application/cha
 import { UserMessageCreated } from '@app-template/application/chat/queues'
 import { chatId, holdCall, owner, queuedRun } from '@app-template/application/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
-import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
+import { recordLogs } from '@app-template/packages/testing'
 
 import { ReplyToMessageHandler } from '#queues/chat/reply-to-message.handler'
 
@@ -70,7 +70,7 @@ describe('ReplyToMessageHandler.handle', () => {
           },
         ],
       )
-      assertSchemaEquals(RunNotFoundError, logs[0]?.error, error)
+      assert.strictEqual(logs[0]?.error, error)
     }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
   })
 
