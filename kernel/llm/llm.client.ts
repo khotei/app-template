@@ -13,7 +13,7 @@ import {
 import type { AiError } from 'effect/ai'
 import { FetchHttpClient, HttpClient } from 'effect/http'
 
-import { OperatorEnv } from '@app-template/kernel/config'
+import { AppEnv } from '@app-template/kernel/config'
 
 import { LlmCall } from '#kernel/llm/llm-call'
 import { LlmRequestUsageRecorder } from '#kernel/llm/llm-request-usage'
@@ -51,7 +51,7 @@ export class LlmClient {
     AnthropicClient.AnthropicClient,
     Config.ConfigError,
     HttpClient.HttpClient
-  > = OperatorEnv.config.ANTHROPIC_API_KEY.pipe(
+  > = AppEnv.config.ANTHROPIC_API_KEY.pipe(
     Effect.map((apiKey) => LlmClient.layerClientFromKey(apiKey)),
     Layer.unwrap,
   )

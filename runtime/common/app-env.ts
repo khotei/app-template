@@ -44,7 +44,7 @@ export interface AppEnvFile
 /**
  * What the stack does with the settings of `.alchemy/app.env`: the ports a tree's processes listen
  * on, and the record of settings it hands them, in a `Command.Dev`'s environment and in the file,
- * a value per field of `AppEnv.schema`.
+ * a value per field of `AppEnv.written`.
  */
 export class AppEnvResource {
   /**
@@ -114,7 +114,7 @@ export class AppEnvResource {
     const env = pipe(
       Output.all(databases.app.url, Output.all(...Arr.map(queues, ({ url }) => url))),
       Output.mapEffect(([DATABASE_URL, urls]: [Redacted.Redacted<string>, Array<string>]) =>
-        ConfigFields.encode(AppEnv.schema)({
+        ConfigFields.encode(AppEnv.written)({
           APP_ENV_FILE: Option.some(path),
           AWS_ENDPOINT_URL: DEFAULT_LOCAL_ENDPOINT,
           AWS_REGION: FLOCI_REGION,
