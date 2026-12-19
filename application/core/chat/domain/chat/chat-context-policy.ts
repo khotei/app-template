@@ -4,6 +4,8 @@ export class ChatContextPolicy {
   static readonly cutShare = 0.8
 
   /** Whether a context of `tokensSize` is over its share of `tokensLimit`, so due a cut. */
-  static readonly isOverLimit = (tokensSize: number, tokensLimit: number): boolean =>
-    tokensSize > ChatContextPolicy.cutShare * tokensLimit
+  static readonly isOverLimit = (
+    tokensSize: number,
+    { tokensLimit }: { readonly tokensLimit: number },
+  ): boolean => tokensSize > ChatContextPolicy.cutShare * tokensLimit
 }

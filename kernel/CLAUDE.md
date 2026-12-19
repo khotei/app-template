@@ -12,9 +12,10 @@ queue's class (`MessageQueue.Class`).
 - A function that fixes this app's numbers or names this app's error over a library's API (a retry
   policy, an error mapping) is in the kernel part of that library; it is a package's once its
   numbers are options and its error the library's own.
-- A `Config` two places read is declared once in `config/`; a value the stack hands a process is a
-  static of `AppEnv` over `AppEnvKey`, read from `.alchemy/app.env`; one the stack and the scripts
-  read of `.env` a static of `AlchemyStage`.
+- A `Config` two places read is declared once in `config/`; a value the stack or the operator
+  writes for every process is a field of `AppEnv.schema`, the stack writing `AppEnv.written` to
+  `.alchemy/app.env` and the operator `ANTHROPIC_API_KEY` to `.env`; one the stack and the scripts
+  read of `.env` a field of `AlchemyStage.schema`; each read by the declaration's `config`.
 - `LlmClient.layerClientFromConfig` reads `ANTHROPIC_API_KEY`, `layerClientFromKey` takes it, for
   tests; `LlmUsageMeter.Class` is the generic meter a module extends under its own key.
 
@@ -26,8 +27,8 @@ queue's class (`MessageQueue.Class`).
   entity and repository sit in the module that writes it. drizzle-kit reads only
   `kernel/data/*/*.table.ts`.
 - The data layer speaks its own types: besides packages, a table imports only tables, never a
-  model. So a `check`'s closed set, limit or pattern, and a JSON column's shape and the checks on
-  its fields, are declared in the table's file.
+  model. So a `check`'s limit or pattern, and a JSON column's shape, are declared in the table's
+  file.
 - The data layer imports no queue: a queue message is an event, and no table holds it.
 - Constraint names `<table>_<columns>_<kind>`: `_check`, `_unique`, `_fk` for a key over a pair,
   `_index`, `_<predicate>_index` for a partial one; a one-column foreign key keeps Drizzle's

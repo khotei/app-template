@@ -12,8 +12,8 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   (`@alchemy.run/<pkg>/<Service>/<File>`) inside a static of a client's or a queue list's class, a
   resource and the type that describes it being that static's argument.
 - From outside, a part is reached as `@app-template/<workspace>/<part>` and its `/domain`,
-  `/queues`, `/testing`, `/testing/e2e` entries; from inside, by `#<part>/…` (`#kernel/<part>/…`
-  in the kernel), its test support by `#testing/<part>/…`.
+  `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; from inside, by `#<part>/…`
+  (`#kernel/<part>/…` in the kernel), its test support by `#testing/<part>/…`.
 - `repos/` holds the vendored libraries' sources, read-only; every other tracked folder is the
   project's own. A worktree is a copy under `.claude/worktrees/<name>/`.
 - Pinned sources: Effect `repos/effect` (start at `LLMS.md`; a v3 name in `migration/v3-to-v4.md`),
@@ -49,9 +49,9 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   beyond them is a rule held by review; a Biome override holds only what its globs name, so a moved
   file or a new kind of folder can leave it unseen.
 - `make review-rules PATHS=<files>` lists the rules that load on those files, which need not exist
-  yet; `BASE=<ref>` lists those that bind the diff from it. `git ls-files ':(glob)<pattern>'`
-  lists the files a `paths:` pattern with a slash matches, as the loader does; one with no slash
-  the loader matches at any depth, git's glob and `make review-rules` at the root alone.
+  yet; `BASE=<ref>` lists those that bind the diff from it. `git ls-files ':(glob)<pattern>'`,
+  a leading `/` dropped, lists the files a `paths:` pattern with a slash matches, as the loader
+  does; one with no slash the loader matches at any depth, git and `make review-rules` at the root.
 
 ## Code
 
@@ -61,7 +61,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   `.test-fixture` `.test-util` `.test-fake` `.test-layer` `.test-setup`; entries keep `index.ts`,
   `main.ts`, `<app>.layer.ts`, `<app>.main.ts`.
 - A Run is the work of answering one user message (`runs`), never a job or task; Effect's `run*`
-  and `Transaction`'s `run` never take a Run as object. Its status is `queued` or `generating`
+  and `DbTransaction`'s `run` never take a Run as object. Its status is `queued` or `generating`
   (active, one per chat), `done` or `failed`; a chat's state is derived, never stored.
 - A message is what the user or the assistant says in a chat; a queue message, a provider's
   message and an error's `message` keep their qualifier. The user asks, the assistant replies

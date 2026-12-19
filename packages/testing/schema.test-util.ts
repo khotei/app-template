@@ -1,10 +1,11 @@
 import { assert } from '@effect/vitest'
-import { Effect, Schema } from 'effect'
+import { Array as Arr, Effect, Schema, SchemaIssue } from 'effect'
 
 import { SchemaCodec } from '@app-template/packages/schema'
 
 /**
- * Asserts that two values encode to the same form through `schema`; compare errors with it.
+ * A helper: asserts that two values encode to the same form through `schema`; compare errors with
+ * it.
  *
  * An `actual` of another class fails with the schema's encode error, not with a diff.
  *
@@ -22,7 +23,19 @@ export const assertSchemaEquals = <S extends Schema.Encoder<unknown>>(
     Schema.encodeSync(schema)(expected),
   )
 
-/** A read that finds `value`, as the row of `model` a repository's `selectOne` returns. */
+/**
+ * A helper: the path of each issue of `error` when it is a `SchemaError`, else `error` itself,
+ * so a failed comparison shows what came instead.
+ */
+export const issuePathsOf = (error: unknown): unknown =>
+  Schema.isSchemaError(error)
+    ? Arr.map(SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues, ({ path }) => path)
+    : error
+
+/**
+ * A stub of a repository's `selectOne`: a read that finds `value`, as the row of `model` it
+ * returns.
+ */
 export const encodeRow =
   <Model extends Schema.Constraint>(model: Model) =>
   (value: Model['Type']) =>

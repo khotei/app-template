@@ -1,12 +1,19 @@
 import { BunFileSystem } from '@effect/platform-bun'
 import { assert, layer } from '@effect/vitest'
-import { Array as Arr, Effect, FileSystem, Layer, Path } from 'effect'
+import { Array as Arr, Effect, FileSystem, Layer, Path, Struct } from 'effect'
 import { Command } from 'effect/cli'
 import { TestConsole } from 'effect/testing'
 
 import { ConfirmationRefusedError, ConfirmationRequiredError } from '#scripts/scripts-confirm'
 import { ChildExitError } from '#scripts/scripts-program.service'
 import { removeWorktree } from '#scripts/worktree/remove-worktree.command'
+import {
+  FlociImageMismatchError,
+  WorktreeCurrentError,
+  WorktreeDirtyError,
+  WorktreeMainError,
+  WorktreeNestedError,
+} from '#scripts/worktree/worktree.model'
 import { WorktreeService } from '#scripts/worktree/worktree.service'
 import { layerCliTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
@@ -19,7 +26,15 @@ const runCli = (argv: ReadonlyArray<string>) =>
   )
 
 const image = 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.3'
+const otherImage = 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.6-jvm'
 const dockerInspect = 'docker inspect --format {{.Config.Image}} alchemy-floci'
+
+type Refusal =
+  | WorktreeMainError
+  | WorktreeDirtyError
+  | FlociImageMismatchError
+  | WorktreeCurrentError
+  | WorktreeNestedError
 
 /**
  * Two linked worktrees, `a` and `b`, in a folder of the real file system, each beside the symlink
@@ -55,10 +70,6 @@ const makeWorktrees = Effect.gen(function* () {
   return { folder, a, stdout }
 })
 
-/** The calls that change something: the stage's reset and the tree's removal. */
-const changes = (calls: ReadonlyArray<ReadonlyArray<string>>) =>
-  Arr.filter(calls, (argv) => argv[0] === 'make' || argv.includes('remove'))
-
 layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktree', (it) => {
   it.effect.each([
     { floci: 'on the image its Alchemy pins', running: `${image}\n` },
@@ -73,10 +84,16 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
 
         yield* runCli(['--dir', `${folder}/a-name`, '--yes']).pipe(Effect.provide(spawner.layer))
 
-        assert.deepStrictEqual(changes(yield* spawner.calls), [
-          ['make', '-C', a, 'reset'],
-          ['git', 'worktree', 'remove', a],
-        ])
+        assert.deepStrictEqual(
+          Arr.filter(
+            yield* spawner.calls,
+            (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+          ),
+          [
+            ['make', '-C', a, 'reset'],
+            ['git', 'worktree', 'remove', a],
+          ],
+        )
         const left = yield* fs.readDirectory(folder)
         assert.sameMembers(left, ['a', 'b', 'b-name'])
         assert.include(String(yield* TestConsole.logLines), 'its branch wt/a stays')
@@ -90,31 +107,36 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
         [`git -C ${a} rev-parse --path-format=absolute --git-dir --git-common-dir`]:
           '/repo/.git\n/repo/.git\n',
       }),
-      tag: 'WorktreeMainError',
+      error: WorktreeMainError,
+      fields: (a: string) => ({ dir: a }),
     },
     {
       refusal: 'a tree with uncommitted work',
       printed: (a: string) => ({ [`git -C ${a} status --porcelain`]: ' M Makefile\n' }),
-      tag: 'WorktreeDirtyError',
+      error: WorktreeDirtyError,
+      fields: (a: string) => ({ dir: a }),
     },
     {
       refusal: 'a tree whose floci image differs from the running one',
-      printed: () => ({ [dockerInspect]: 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.6-jvm\n' }),
-      tag: 'FlociImageMismatchError',
+      printed: () => ({ [dockerInspect]: `${otherImage}\n` }),
+      error: FlociImageMismatchError,
+      fields: (a: string) => ({ dir: a, image, running: otherImage }),
     },
     {
       refusal: 'the tree it runs in',
       printed: (a: string) => ({ 'git rev-parse --show-toplevel': `${a}\n` }),
-      tag: 'WorktreeCurrentError',
+      error: WorktreeCurrentError,
+      fields: (a: string) => ({ dir: a }),
     },
     {
       refusal: 'a tree that holds another worktree',
       printed: (a: string) => ({
         'git worktree list --porcelain': `worktree /repo\nbranch refs/heads/main\n\nworktree ${a}\nbranch refs/heads/wt/a\n\nworktree ${a}/.claude/worktrees/c\nbranch refs/heads/wt/c\n`,
       }),
-      tag: 'WorktreeNestedError',
+      error: WorktreeNestedError,
+      fields: (a: string) => ({ dir: a, worktree: `${a}/.claude/worktrees/c` }),
     },
-  ])('refuses $refusal before its reset, given --yes', ({ printed, tag }) =>
+  ])('refuses $refusal before its reset, given --yes', ({ printed, error, fields }) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
       const { folder, a, stdout } = yield* makeWorktrees
@@ -125,8 +147,16 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
         Effect.flip,
       )
 
-      assert.strictEqual(failure._tag, tag)
-      assert.deepStrictEqual(changes(yield* spawner.calls), [])
+      const expected = fields(a)
+      assert.instanceOf<Refusal>(failure, error)
+      assert.deepStrictEqual(Struct.pick(failure, Struct.keys(expected)), expected)
+      assert.deepStrictEqual(
+        Arr.filter(
+          yield* spawner.calls,
+          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+        ),
+        [],
+      )
       assert.isTrue(yield* fs.exists(`${folder}/a-name`))
     }),
   )
@@ -142,10 +172,16 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
 
       yield* runCli(['--dir', b, '--yes']).pipe(Effect.provide(spawner.layer))
 
-      assert.deepStrictEqual(changes(yield* spawner.calls), [
-        ['make', '-C', b, 'reset'],
-        ['git', 'worktree', 'remove', b],
-      ])
+      assert.deepStrictEqual(
+        Arr.filter(
+          yield* spawner.calls,
+          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+        ),
+        [
+          ['make', '-C', b, 'reset'],
+          ['git', 'worktree', 'remove', b],
+        ],
+      )
     }),
   )
 
@@ -160,19 +196,37 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
       )
 
       assert.instanceOf(failure, ChildExitError)
-      assert.deepStrictEqual(changes(yield* spawner.calls), [])
+      assert.strictEqual(failure.code, 128)
+      assert.deepStrictEqual(
+        Arr.filter(
+          yield* spawner.calls,
+          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+        ),
+        [],
+      )
     }),
   )
 
   it.effect('fails without --yes and without a terminal to ask, before its reset', () =>
     Effect.gen(function* () {
-      const { a, stdout } = yield* makeWorktrees
+      const { folder, a, stdout } = yield* makeWorktrees
       const spawner = yield* recordSpawner(0, stdout)
 
-      const failure = yield* runCli(['--dir', a]).pipe(Effect.provide(spawner.layer), Effect.flip)
+      const failure = yield* runCli(['--dir', `${folder}/a-name`]).pipe(
+        Effect.provide(spawner.layer),
+        Effect.flip,
+      )
 
       assert.instanceOf(failure, ConfirmationRequiredError)
-      assert.deepStrictEqual(changes(yield* spawner.calls), [])
+      // `${a} `: the tree the symlink resolves to, not `${a}-name`, the path as typed
+      assert.include(failure.question, `${a} `)
+      assert.deepStrictEqual(
+        Arr.filter(
+          yield* spawner.calls,
+          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+        ),
+        [],
+      )
     }),
   )
 
@@ -187,7 +241,13 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
       )
 
       assert.instanceOf(failure, ConfirmationRefusedError)
-      assert.deepStrictEqual(changes(yield* spawner.calls), [])
+      assert.deepStrictEqual(
+        Arr.filter(
+          yield* spawner.calls,
+          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+        ),
+        [],
+      )
     }),
   )
 
@@ -200,10 +260,16 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
         Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['return', 'y']))),
       )
 
-      assert.deepStrictEqual(changes(yield* spawner.calls), [
-        ['make', '-C', a, 'reset'],
-        ['git', 'worktree', 'remove', a],
-      ])
+      assert.deepStrictEqual(
+        Arr.filter(
+          yield* spawner.calls,
+          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+        ),
+        [
+          ['make', '-C', a, 'reset'],
+          ['git', 'worktree', 'remove', a],
+        ],
+      )
     }),
   )
 })

@@ -20,15 +20,15 @@ import {
   runUsage,
   sureReply,
   userMessageAt,
+  withNewest,
 } from '#testing/chat/chat.test-fixture'
-import { layerChatTest, Transaction } from '#testing/chat/chat.test-layer'
+import { DbTransaction, layerChatTest } from '#testing/chat/chat.test-layer'
+import { runMoves } from '#testing/chat/chat.test-util'
 import {
   recordChatWrites,
   recordMessageWrites,
   recordRunWrites,
 } from '#testing/chat/chat-repository.test-fake'
-
-const withNewest = (newest: Run) => new Chat({ ...chat, run: Option.some(newest) })
 
 const generating = buildRunAt('generating')
 
@@ -39,10 +39,6 @@ const completion = {
   answered: sureReply,
   cut: Option.some({ compacted: 'A summary.', headMessageId: userMessageAt(3, 'x').id }),
 }
-
-/** Each Run write of `updates` as the status its guard read, then the status it writes. */
-const runMoves = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['updates']>) =>
-  Arr.map(updates, ({ set, where }) => `${String(where.status)} → ${set.status}`)
 
 describe('ChatAggregator', () => {
   describe('createMessage', () => {
@@ -147,7 +143,7 @@ describe('ChatAggregator', () => {
           Effect.provide(
             layerChatTest(
               { chats: chats.mock, messages: messages.mock, runs: runs.mock },
-              { transaction: Transaction.layerTestAround(count) },
+              { transaction: DbTransaction.layerTestAround(count) },
             ),
           ),
         )
@@ -184,7 +180,7 @@ describe('ChatAggregator', () => {
                 // A rival settled the Run, so the guarded write touches no row.
                 runs: { update: () => Effect.die('a rival settled the Run') },
               },
-              { transaction: Transaction.layerTestAround(count) },
+              { transaction: DbTransaction.layerTestAround(count) },
             ),
           ),
         )

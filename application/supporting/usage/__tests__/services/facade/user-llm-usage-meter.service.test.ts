@@ -165,16 +165,12 @@ const sendBilledTo = Effect.fnUntraced(function* (
   return yield* client.createMessage({ payload: request }).pipe(meter.billTo(owner))
 })
 
-/** A row as the case reads it: its id and time are the usage service's, its cost the pricing's. */
-const billedOf = (rows: ReadonlyArray<LlmUsageColumns>) =>
-  Arr.map(rows, (row) => Struct.omit(row, ['id', 'createdAt', 'costNanousd']))
-
 describe('UserLlmUsageMeter', () => {
   describe('billTo', () => {
     it.effect.each<{
       name: string
       respond: Respond
-      expected: ReturnType<typeof billedOf>
+      expected: ReadonlyArray<Omit<LlmUsageColumns, 'id' | 'createdAt' | 'costNanousd'>>
     }>([
       {
         name: 'an answered request with its outcome and counts',
@@ -221,7 +217,13 @@ describe('UserLlmUsageMeter', () => {
             Effect.exit,
           )
 
-          assert.deepStrictEqual(billedOf(yield* Ref.get(rows)), expected)
+          // its id and time are the usage service's, its cost the pricing's
+          assert.deepStrictEqual(
+            Arr.map(yield* Ref.get(rows), (row) =>
+              Struct.omit(row, ['id', 'createdAt', 'costNanousd']),
+            ),
+            expected,
+          )
         }).pipe(Effect.provide(userLlmUsageMeterOver(rows, respond)))
       },
     )
@@ -261,10 +263,17 @@ describe('UserLlmUsageMeter', () => {
             Arr.map(yield* Ref.get(rows), (row) => row.costNanousd),
             [130_000],
           )
-          assert.deepStrictEqual(Arr.map(logs, Arr.take(3)), [
-            ['Warn', 'usage priced by defaults', 'claude-sonnet-5-5'],
-          ])
-          const error = logs[0]?.[3]
+          assert.deepStrictEqual(
+            Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
+            [
+              {
+                level: 'Warn',
+                message: 'usage priced by defaults',
+                annotations: { model: 'claude-sonnet-5-5' },
+              },
+            ],
+          )
+          const error = logs[0]?.error
           assert.instanceOf(error, LlmPriceNotFoundError)
           assert.deepStrictEqual(Struct.pick(error, ['model']), { model: 'claude-sonnet-5-5' })
         }).pipe(Effect.provide([userLlmUsageMeterOver(rows, answered, { prices: [] }), logger]))

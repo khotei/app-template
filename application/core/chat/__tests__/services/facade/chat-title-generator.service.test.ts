@@ -1,5 +1,4 @@
 import { assert, describe, it } from '@effect/vitest'
-import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
 
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
@@ -40,8 +39,8 @@ describe('ChatTitleGenerator', () => {
             where: { id: chatId, userId: owner, title: { isNull: true } },
           },
         ])
-        assertEquals(yield* assistant.texts, ['Plan a weekend in Lisbon'])
-        assertEquals(yield* meter.billed, [
+        assert.deepStrictEqual(yield* assistant.texts, ['Plan a weekend in Lisbon'])
+        assert.deepStrictEqual(yield* meter.billed, [
           {
             owner: { userId: owner, purpose: LlmUsagePurpose.make('title') },
             answer: lisbonWeekend,
@@ -78,7 +77,7 @@ describe('ChatTitleGenerator', () => {
 
         yield* titles.title({ id: long.id, chatId, userId: owner })
 
-        assertEquals(yield* assistant.texts, ['a'.repeat(2_000)])
+        assert.deepStrictEqual(yield* assistant.texts, ['a'.repeat(2_000)])
       }).pipe(
         Effect.provide(
           layerChatTest(
@@ -113,7 +112,7 @@ describe('ChatTitleGenerator', () => {
           assert.deepStrictEqual(yield* Ref.get(reads), [
             { id: firstMessage.id, chatId, userId: stranger },
           ])
-          assertEquals(yield* assistant.texts, [])
+          assert.deepStrictEqual(yield* assistant.texts, [])
         }).pipe(
           Effect.provide(
             layerChatTest(

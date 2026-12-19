@@ -1,5 +1,5 @@
 export {
   layerMessageQueueTest,
-  layerSqsDeliveringOnce,
+  layerSqsDeliveringOnceTest,
   recordMessages,
 } from '#testing/aws/queue/queue.test-fake'

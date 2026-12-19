@@ -1,6 +1,18 @@
 import { assert, describe, it } from '@effect/vitest'
 import { SQSService } from '@effect-aws/client-sqs'
-import { Array as Arr, Cause, Deferred, Effect, Fiber, Layer, pipe, Ref, Result } from 'effect'
+import {
+  Array as Arr,
+  Cause,
+  Deferred,
+  Effect,
+  Exit,
+  Fiber,
+  Layer,
+  pipe,
+  Ref,
+  Result,
+  Struct,
+} from 'effect'
 import { TestClock } from 'effect/testing'
 
 import { recordLogs } from '@app-template/packages/testing'
@@ -17,6 +29,8 @@ const buildConsume =
     )
 
 const queueUrl = 'http://sqs.test/000000000000/pinged-a1b2'
+const receiveRefused = new Cause.TimeoutError('receive refused')
+const deleteRefused = new Cause.TimeoutError('delete refused')
 
 /** A message of the queue whose body is `ping`. */
 const buildMessage = (ping: string) => ({
@@ -33,11 +47,6 @@ interface Asked {
   readonly ids?: ReadonlyArray<string | undefined>
 }
 
-/**
- * SQS handing out `batches` in order, then waiting on the next receive for good, and recording
- * each call in `asked`; a batch of `'fail'` is a receive that fails, a delete of the message
- * `undeletable` fails, and a hide or a delete refuses the entry of the message `refused`.
- */
 /** The entries of a batch call that SQS refuses: the one of the message `refused`. */
 const refuseEntries = (
   Entries: ReadonlyArray<{ Id: string | undefined; ReceiptHandle?: string | undefined }>,
@@ -53,7 +62,13 @@ const refuseEntries = (
       : Result.failVoid,
   )
 
-const layerSqs = (
+/**
+ * A recorder standing in for SQS: hands out `batches` in order, then waits on the next receive for
+ * good, and records each call in `asked`; a batch of `'fail'` is a receive that fails, a delete of
+ * the message `undeletable` fails, and a hide or a delete refuses the entry of the message
+ * `refused`.
+ */
+const layerSqsTest = (
   batches: ReadonlyArray<Array<ReturnType<typeof buildMessage>> | 'fail'>,
   asked: Ref.Ref<ReadonlyArray<Asked>>,
 ) => {
@@ -62,24 +77,20 @@ const layerSqs = (
     getQueueAttributes: () =>
       Effect.succeed({ Attributes: { VisibilityTimeout: '900' }, $metadata: {} }),
     receiveMessage: ({ QueueUrl, VisibilityTimeout }) =>
-      Ref.update(
-        asked,
-        Arr.append<Asked>({ action: 'receive', url: QueueUrl, visibility: VisibilityTimeout }),
+      Ref.update(asked, (all) =>
+        Arr.append(all, { action: 'receive', url: QueueUrl, visibility: VisibilityTimeout }),
       ).pipe(
         Effect.andThen(Ref.modify(left, (all) => [Arr.head(all), Arr.drop(all, 1)])),
         Effect.flatMap((found) => Effect.fromOption(found)),
         Effect.catch(() => Effect.never),
         Effect.flatMap((Messages) =>
-          Messages === 'fail'
-            ? Effect.fail(new Cause.TimeoutError('receive refused'))
-            : Effect.succeed(Messages),
+          Messages === 'fail' ? Effect.fail(receiveRefused) : Effect.succeed(Messages),
         ),
         Effect.map((Messages) => ({ Messages, $metadata: {} })),
       ),
     changeMessageVisibilityBatch: ({ QueueUrl, Entries = [] }) =>
-      Ref.update(
-        asked,
-        Arr.append<Asked>({
+      Ref.update(asked, (all) =>
+        Arr.append(all, {
           action: 'hide',
           url: QueueUrl,
           visibility: Entries[0]?.VisibilityTimeout,
@@ -87,9 +98,8 @@ const layerSqs = (
         }),
       ).pipe(Effect.as({ Successful: [], Failed: refuseEntries(Entries), $metadata: {} })),
     deleteMessageBatch: ({ QueueUrl, Entries = [] }) =>
-      Ref.update(
-        asked,
-        Arr.append<Asked>({
+      Ref.update(asked, (all) =>
+        Arr.append(all, {
           action: 'delete',
           url: QueueUrl,
           ids: Arr.map(Entries, ({ Id }) => Id),
@@ -97,7 +107,7 @@ const layerSqs = (
       ).pipe(
         Effect.andThen(
           Arr.some(Entries, ({ ReceiptHandle }) => ReceiptHandle === 'receipt-undeletable')
-            ? Effect.fail(new Cause.TimeoutError('delete refused'))
+            ? Effect.fail(deleteRefused)
             : Effect.succeed({ Successful: [], Failed: refuseEntries(Entries), $metadata: {} }),
         ),
       ),
@@ -112,7 +122,7 @@ describe('QueuePoll.poll', () => {
       const consume = buildConsume((ping) => Deferred.succeed(handled, ping))
 
       const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
-        Effect.provide(layerSqs([[buildMessage('p1')]], asked)),
+        Effect.provide(layerSqsTest([[buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
       const ping = yield* Deferred.await(handled)
@@ -121,6 +131,27 @@ describe('QueuePoll.poll', () => {
       assert.strictEqual(ping, 'p1')
       const urls = Arr.map(yield* Ref.get(asked), ({ url }) => url)
       assert.deepStrictEqual(Arr.dedupe(urls), [queueUrl])
+    }),
+  )
+
+  it.effect('dies naming the queue when it reports no visibility, before any receive', () =>
+    Effect.gen(function* () {
+      const exit = yield* QueuePoll.poll(
+        queueUrl,
+        buildConsume(() => Effect.void),
+      ).pipe(
+        Effect.provide(
+          Layer.mock(SQSService, {
+            getQueueAttributes: () => Effect.succeed({ Attributes: {}, $metadata: {} }),
+          }),
+        ),
+        Effect.exit,
+      )
+
+      assert.deepStrictEqual(
+        Exit.findDefect(exit),
+        Result.succeed(`${queueUrl} reported no VisibilityTimeout`),
+      )
     }),
   )
 
@@ -133,7 +164,7 @@ describe('QueuePoll.poll', () => {
       )
 
       const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
-        Effect.provide(layerSqs([[buildMessage('slow')], [buildMessage('quick')]], asked)),
+        Effect.provide(layerSqsTest([[buildMessage('slow')], [buildMessage('quick')]], asked)),
         Effect.forkChild,
       )
       const ping = yield* Deferred.await(handled)
@@ -151,7 +182,7 @@ describe('QueuePoll.poll', () => {
         const consume = buildConsume(() => Effect.never)
 
         const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
-          Effect.provide(layerSqs([[buildMessage('slow')]], asked)),
+          Effect.provide(layerSqsTest([[buildMessage('slow')]], asked)),
           Effect.forkChild,
         )
         yield* TestClock.adjust('25 seconds')
@@ -176,7 +207,7 @@ describe('QueuePoll.poll', () => {
       const consume = buildConsume((ping) => Deferred.succeed(handled, ping))
 
       const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
-        Effect.provide(layerSqs(['fail', [buildMessage('p1')]], asked)),
+        Effect.provide(layerSqsTest(['fail', [buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
       yield* TestClock.adjust('5 seconds')
@@ -184,8 +215,11 @@ describe('QueuePoll.poll', () => {
       yield* Fiber.interrupt(polling)
 
       assert.strictEqual(ping, 'p1')
-      assert.deepStrictEqual(Arr.map(logs, Arr.take(2)), [['Warn', 'Receiving again']])
-      assert.instanceOf(logs[0]?.[2], Cause.TimeoutError)
+      assert.deepStrictEqual(
+        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+        [{ level: 'Warn', message: 'Receiving again' }],
+      )
+      assert.strictEqual(logs[0]?.error, receiveRefused)
     }).pipe(Effect.provide(logger))
   })
 
@@ -199,17 +233,18 @@ describe('QueuePoll.poll', () => {
       )
 
       const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
-        Effect.provide(layerSqs([[buildMessage('undeletable')], [buildMessage('p1')]], asked)),
+        Effect.provide(layerSqsTest([[buildMessage('undeletable')], [buildMessage('p1')]], asked)),
         Effect.forkChild,
       )
       const ping = yield* Deferred.await(handled).pipe(Effect.raceFirst(Fiber.join(polling)))
       yield* Fiber.interrupt(polling)
 
       assert.strictEqual(ping, 'p1')
-      assert.deepStrictEqual(Arr.map(logs, Arr.take(2)), [
-        ['Warn', 'The queue delivers the batch again'],
-      ])
-      assert.instanceOf(logs[0]?.[2], Cause.TimeoutError)
+      assert.deepStrictEqual(
+        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+        [{ level: 'Warn', message: 'The queue delivers the batch again' }],
+      )
+      assert.strictEqual(logs[0]?.error, deleteRefused)
     }).pipe(Effect.provide(logger))
   })
 
@@ -227,23 +262,25 @@ describe('QueuePoll.poll', () => {
 
       const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
         Effect.provide(
-          layerSqs([[buildMessage('retried'), buildMessage('p1'), buildMessage('p2')]], asked),
+          layerSqsTest([[buildMessage('retried'), buildMessage('p1'), buildMessage('p2')]], asked),
         ),
         Effect.forkChild,
       )
       const calls = yield* Effect.yieldNow.pipe(
         Effect.andThen(Ref.get(asked)),
-        Effect.repeat({ until: Arr.some(({ action }) => action === 'delete') }),
+        Effect.repeat({ until: (calls) => Arr.some(calls, ({ action }) => action === 'delete') }),
       )
       yield* Fiber.interrupt(polling)
 
       assert.deepStrictEqual(
-        Arr.filterMap(calls, ({ action, ids }) =>
-          action === 'receive' ? Result.failVoid : Result.succeed([action, ids]),
+        Arr.filterMap(calls, (call) =>
+          call.action === 'receive'
+            ? Result.failVoid
+            : Result.succeed(Struct.pick(call, ['action', 'ids'])),
         ),
         [
-          ['hide', ['0']],
-          ['delete', ['0', '1']],
+          { action: 'hide', ids: ['0'] },
+          { action: 'delete', ids: ['0', '1'] },
         ],
       )
     }),
@@ -268,7 +305,7 @@ describe('QueuePoll.poll', () => {
           })
 
         const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
-          Effect.provide(layerSqs([[buildMessage('p1'), buildMessage('refused')]], asked)),
+          Effect.provide(layerSqsTest([[buildMessage('p1'), buildMessage('refused')]], asked)),
           Effect.forkChild,
         )
         yield* Effect.yieldNow.pipe(
@@ -277,7 +314,15 @@ describe('QueuePoll.poll', () => {
         yield* Fiber.interrupt(polling)
 
         assert.deepStrictEqual(logs, [
-          ['Warn', logged, 'refused', 'ReceiptHandleIsInvalid', 'receipt expired'],
+          {
+            level: 'Warn',
+            message: logged,
+            annotations: {
+              queueMessageId: 'refused',
+              code: 'ReceiptHandleIsInvalid',
+              reason: 'receipt expired',
+            },
+          },
         ])
       }).pipe(Effect.provide(logger))
     },

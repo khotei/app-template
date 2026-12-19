@@ -28,10 +28,13 @@ export const unknownChatId = ChatId.make('0192d4e0-7b3a-7c00-8000-000000000038')
 /** A fixture: the user who owns `chat` and each message and Run of this file. */
 export const owner = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
 
-/** An untitled chat of `owner`, created at `epoch`, so a later write shows as a moved `updatedAt`. */
+/**
+ * A fixture: an untitled chat of `owner`, created at `epoch`, so a later write shows as a moved
+ * `updatedAt`.
+ */
 export const chat = new Chat({ id: chatId, userId: owner, createdAt: epoch, updatedAt: epoch })
 
-/** The first message of `chat`, the one its title reads. */
+/** A fixture: the first message of `chat`, the one its title reads. */
 export const firstMessage = new Message({
   author: 'user',
   id: messageId,
@@ -46,7 +49,7 @@ const historyId = (n: number) => MessageId.make(`0192d4e0-7b3a-7c00-8000-0000000
 // A second apart: messages sharing a `createdAt` come back in no defined order.
 const historyAt = (n: number) => DateTime.makeUnsafe(n * 1000)
 
-/** The user's message at place `n` of `chat`'s history. */
+/** A fixture: the user's message at place `n` of `chat`'s history. */
 export const userMessageAt = (n: number, text: string) =>
   new Message({
     author: 'user',
@@ -57,7 +60,7 @@ export const userMessageAt = (n: number, text: string) =>
     createdAt: historyAt(n),
   })
 
-/** The assistant's message at place `n` of `chat`'s history. */
+/** A fixture: the assistant's message at place `n` of `chat`'s history. */
 export const assistantMessageAt = (n: number, text: string) =>
   new Message({
     author: 'assistant',
@@ -68,7 +71,7 @@ export const assistantMessageAt = (n: number, text: string) =>
     createdAt: historyAt(n),
   })
 
-/** The Run an ask of `firstMessage` queues. */
+/** A fixture: the Run an ask of `firstMessage` queues. */
 export const queuedRun = new Run({
   id: RunId.make('0192d4e0-7b3a-7c00-8000-000000000031'),
   chatId,
@@ -78,10 +81,13 @@ export const queuedRun = new Run({
   updatedAt: epoch,
 })
 
-/** `queuedRun` moved to `status`. */
+/** A fixture: `queuedRun` moved to `status`. */
 export const buildRunAt = (status: RunStatus) => new Run({ ...queuedRun, status })
 
-/** A reply's usage whose prompt the cache served in part. */
+/** A fixture: `chat` as read with `newest`, its newest Run. */
+export const withNewest = (newest: Run) => new Chat({ ...chat, run: Option.some(newest) })
+
+/** A fixture: a reply's usage whose prompt the cache served in part. */
 export const runUsage: RunUsage = {
   model: 'claude-sonnet-5-5',
   promptTokens: 130,
@@ -90,7 +96,10 @@ export const runUsage: RunUsage = {
   cacheWriteTokens: 20,
 }
 
-/** `message` as read once a Run of `usage` answered it: a user's newest Run, a reply's own. */
+/**
+ * A fixture: `message` as read once a Run of `usage` answered it: a user's newest Run, a reply's
+ * own.
+ */
 export const answeredBy = (message: Message, usage: RunUsage = runUsage) =>
   new Message({
     ...message,

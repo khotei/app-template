@@ -5,11 +5,23 @@ import { LlmError } from '#kernel/llm/llm.model'
 
 /** This app's policy for a call to a language model: its retries, its errors, its finish. */
 export class LlmCall {
+  /** Whether an answer that ended for each reason is finished: a normal stop alone is. */
+  private static readonly finishes = {
+    stop: true,
+    length: false,
+    'content-filter': false,
+    'tool-calls': false,
+    error: false,
+    pause: false,
+    other: false,
+    unknown: false,
+  } as const satisfies Record<Response.FinishReason, boolean>
+
   private static readonly isFinished = ({
     finishReason,
   }: {
     readonly finishReason: Response.FinishReason
-  }) => finishReason === 'stop'
+  }) => LlmCall.finishes[finishReason]
 
   private static readonly toUnfinishedError = ({
     finishReason,
@@ -19,13 +31,13 @@ export class LlmCall {
 
   private static readonly toLlmError = ({ message }: AiError.AiError) => new LlmError({ message })
 
-  private static readonly retryAfterOf = ({ retryAfter }: AiError.AiError) =>
+  private static readonly getRetryAfter = ({ retryAfter }: AiError.AiError) =>
     retryAfter ?? Duration.zero
 
   /** A `retryAfter` over 30 s, such as a daily token limit's, would outlast the handling. */
   private static readonly isRetryableSoon = (error: AiError.AiError) =>
     error.isRetryable &&
-    Duration.isLessThanOrEqualTo(LlmCall.retryAfterOf(error), Duration.seconds(30))
+    Duration.isLessThanOrEqualTo(LlmCall.getRetryAfter(error), Duration.seconds(30))
 
   /**
    * A request cut on its way, a timeout among them, may have reached the provider, which bills it
@@ -43,7 +55,7 @@ export class LlmCall {
   private static readonly retrySchedule = Schedule.exponential('1 second').pipe(
     Schedule.setInputType<AiError.AiError>(),
     Schedule.modifyDelay(({ input, duration }) =>
-      Effect.succeed(Duration.max(duration, LlmCall.retryAfterOf(input))),
+      Effect.succeed(Duration.max(duration, LlmCall.getRetryAfter(input))),
     ),
   )
 

@@ -15,13 +15,14 @@ import {
   Ref,
   Schema,
   Scope,
+  Struct,
 } from 'effect'
 
-import { recordLogs } from '@app-template/packages/testing'
+import { issuePathsOf, recordLogs } from '@app-template/packages/testing'
 
 import { MessageQueue } from '#aws/queue/message-queue'
 import { HandledQueue, Queues } from '#aws/queue/queues'
-import { layerSqsDeliveringOnce } from '#testing/aws/queue/queue.test-fake'
+import { layerSqsDeliveringOnceTest } from '#testing/aws/queue/queue.test-fake'
 
 const delivery = { visibilityTimeout: Duration.seconds(30), maxReceiveCount: 3 }
 
@@ -44,16 +45,16 @@ const urls = { pinged: 'http://sqs.test/0/pinged', ponged: 'http://sqs.test/0/po
 
 /** A service the handlers read, as a module's services. */
 class Replies extends Context.Service<Replies, { readonly label: string }>()(
-  '@app-template/packages/aws/queue/Replies',
+  '@app-template/packages/aws/queue/__tests__/Replies',
 ) {}
 
 /** A leaf `Replies` reaches, which the host provides, as the database's client. */
 class Database extends Context.Service<Database, { readonly builds: Ref.Ref<number> }>()(
-  '@app-template/packages/aws/queue/Database',
+  '@app-template/packages/aws/queue/__tests__/Database',
 ) {}
 
 /** `Replies` over `Database`, counting its builds. */
-const RepliesLayer = Layer.effect(
+const RepliesTest = Layer.effect(
   Replies,
   Effect.gen(function* () {
     const { builds } = yield* Database
@@ -68,15 +69,6 @@ const IdleHandlers = TestQueues.handle(PingedQueue, () => Effect.void).handle(
   () => Effect.void,
 )
 
-describe('Queues.map', () => {
-  it("gives one value per queue, in the list's order", () => {
-    assert.deepStrictEqual(
-      TestQueues.map((queue) => queue.queueName),
-      ['pinged', 'ponged'],
-    )
-  })
-})
-
 describe('HandledQueue.poll', () => {
   it.effect('polls its queue at the URL given, by its handler, over a build of its services', () =>
     Effect.gen(function* () {
@@ -88,14 +80,14 @@ describe('HandledQueue.poll', () => {
           const { label } = yield* Replies
           yield* Deferred.succeed(seen, `${label} ping ${id}`)
         }),
-        RepliesLayer,
+        RepliesTest,
       )
       const bodies = new Map([[urls.pinged, JSON.stringify({ _tag: 'Pinged', id: 'm1' })]])
 
       const polling = yield* handled
         .poll(urls.pinged)
         .pipe(
-          Effect.provide([layerSqsDeliveringOnce(bodies), Layer.succeed(Database, { builds })]),
+          Effect.provide([layerSqsDeliveringOnceTest(bodies), Layer.succeed(Database, { builds })]),
           Effect.forkChild,
         )
       const seenLabel = yield* Deferred.await(seen)
@@ -110,7 +102,8 @@ describe('HandledQueue.poll', () => {
     const { logs, layer: logger } = recordLogs('queue')
     return Effect.gen(function* () {
       const sqs = Layer.mock(SQSService, {
-        getQueueAttributes: () => Effect.succeed({ Attributes: {}, $metadata: {} }),
+        getQueueAttributes: () =>
+          Effect.succeed({ Attributes: { VisibilityTimeout: '30' }, $metadata: {} }),
         receiveMessage: () => Effect.fail(new Cause.TimeoutError('receive refused')),
       })
       const handled = new HandledQueue(PingedQueue, () => Effect.void, Layer.empty)
@@ -122,7 +115,10 @@ describe('HandledQueue.poll', () => {
       )
       yield* Fiber.interrupt(polling)
 
-      assert.deepStrictEqual(Arr.map(logs, Arr.take(3)), [['Warn', 'Receiving again', 'pinged']])
+      assert.deepStrictEqual(
+        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
+        [{ level: 'Warn', message: 'Receiving again', annotations: { queue: 'pinged' } }],
+      )
     }).pipe(Effect.provide(logger))
   })
 })
@@ -138,6 +134,7 @@ describe('Queues.decodeUrls', () => {
 
       assert.deepStrictEqual(decoded, urls)
       assert.instanceOf(error, Config.ConfigError)
+      assert.deepStrictEqual(issuePathsOf(error.cause), [['ponged']])
     }),
   )
 })
@@ -164,6 +161,7 @@ describe('QueueHandlers.fromConfig', () => {
 
       assert.strictEqual(handled.queue, PongedQueue)
       assert.instanceOf(error, Config.ConfigError)
+      assert.deepStrictEqual(issuePathsOf(error.cause), [['WORKER_QUEUE']])
     }),
   )
 })
@@ -181,7 +179,7 @@ describe('HandledQueue.buildConsume', () => {
           Effect.fnUntraced(function* () {
             const { label } = yield* Replies
             const scope = yield* Effect.scope
-            yield* Ref.update(seen, Arr.append(scope))
+            yield* Ref.update(seen, (all) => Arr.append(all, scope))
             yield* Effect.logInfo(label)
           }),
         )
@@ -213,8 +211,8 @@ describe('HandledQueue.buildConsume', () => {
           [true, true],
         )
         assert.deepStrictEqual(logs, [
-          ['Info', 'reply', '0'],
-          ['Info', 'reply', '1'],
+          { level: 'Info', message: 'reply', annotations: { run: '0' } },
+          { level: 'Info', message: 'reply', annotations: { run: '1' } },
         ])
       }).pipe(Effect.provide(logger))
     },

@@ -7,10 +7,10 @@ import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '@app-template/applicati
 import { createQueue, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
 import { AppQueues } from '@app-template/queues'
-import { layerApiClient, StrangerApiClient } from '@app-template/rest-api/testing'
+import { layerApiClientTest, StrangerApiClient } from '@app-template/rest-api/testing'
 import { layerWorkersTest } from '@app-template/workers/testing'
 
-/** What the workers' assistant answers every reply and title in the stand. */
+/** A fixture: what the workers' assistant answers every reply and title in the stand. */
 export const scriptedAnswers = {
   reply: new AssistantReply({
     text: 'The scripted assistant answering the whole reply at once.',
@@ -37,10 +37,8 @@ const ChatAssistantTest = Layer.mock(ChatAssistant, {
  */
 const Apps = Layer.unwrap(
   Effect.gen(function* () {
-    const created = yield* Effect.all(
-      AppQueues.queues.map((queue) =>
-        createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)),
-      ),
+    const created = yield* Effect.forEach(AppQueues.queues.classes, (queue) =>
+      createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)),
     )
     // Decoded by the list's names, as a process decodes `QUEUE_URLS`.
     const queueUrls = yield* AppQueues.queues.decodeUrls(
@@ -63,12 +61,12 @@ const Apps = Layer.unwrap(
 )
 
 /** Two browsers on the api: the user's `ApiClient` and a stranger's, each with its own cookies. */
-const Browsers = Layer.mergeAll(layerApiClient(), StrangerApiClient.layer(''))
+const Browsers = Layer.mergeAll(layerApiClientTest(), StrangerApiClient.layer(''))
 
 /**
- * The api and the worker in one runtime over the test's database and queues, the assistant
- * scripted, with an `ApiClient` and a stranger's on the api; `SqlClient` stays in context for what
- * the test reads behind the apps.
+ * A helper: the api and the worker in one runtime over the test's database and queues, the
+ * assistant scripted, with an `ApiClient` and a stranger's on the api; `SqlClient` stays in
+ * context for what the test reads behind the apps.
  */
 export const StandTest = Browsers.pipe(
   Layer.provideMerge(Apps),

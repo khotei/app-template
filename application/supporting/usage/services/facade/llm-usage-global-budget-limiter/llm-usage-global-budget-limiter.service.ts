@@ -29,7 +29,7 @@ export class LlmUsageGlobalBudgetLimiter extends Context.Service<
 
           const now = yield* DateTime.now
           const term = LlmUsageGlobalBudgetTermState.buildCurrent(now)
-          const totals = yield* usages.aggregate({ createdAt: { from: term.startedAt } })
+          const totals = yield* usages.sum({ createdAt: { from: term.startedAt } })
 
           yield* LlmUsageTotalsPolicy.ensureBelowBudget(totals, { budget: budget.value, term })
         },

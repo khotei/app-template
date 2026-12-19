@@ -128,7 +128,7 @@ behaviour:
 | the database's pool | one for the process's life, on `DATABASE_URL` | one per invocation, the secret read through `RDS.Connect` first, closed as the invocation settles |
 | the certificate | unchecked | unchecked on floci, checked against the runtime's CA bundle on a deploy |
 | the queues' receive | every queue polled at once over one pool, each pair's `poll` by its loop (`QueuePoll.poll`) over a build of its handler's services, its logs under its queue's name: long polls of 1 s, up to 10 batches at once, each hidden 30 s at a time while it runs, so a stopped process gives its batch back within 30 s | a Lambda per queue, its event source one message per invocation; a failed or killed one comes back after its queue's visibility (15 minutes for a reply, 2 for a title) |
-| a send | the SQS client to the queue's URL, from `QUEUE_URLS` decoded by the list's names, sent to floci's endpoint (`MessageQueue.layerClient`, `useQueueUrlAsEndpoint: false`, a `WORKAROUND`: floci's queue URLs are https, its endpoint http) | `SQS.SendMessage` bound to each queue, which grants `sqs:SendMessage` on it alone |
+| a send | the SQS client to the queue's URL, from `QUEUE_URLS` decoded by the list's names, sent to floci's endpoint (`MessageQueue.layerClientFromConfig(AppEnv.awsClient)`, `useQueueUrlAsEndpoint: false`, a `WORKAROUND`: floci's queue URLs are https, its endpoint http) | `SQS.SendMessage` bound to each queue, which grants `sqs:SendMessage` on it alone |
 | a save of its code | `bun --watch` restarts it, no plan | the stack plans again and swaps the Lambda's code |
 | its logs | the terminal | floci's CloudWatch Logs |
 
@@ -192,7 +192,8 @@ bindings hand the Lambdas.
 One template declares every queue, `SQSQueue(queue)` (`runtime/templates/sqs-queue.template.ts`):
 the queue with a redrive policy to its dead-letter queue, `<name>-dlq`, under flat logical ids, from
 the queue's class. The stack calls it for each queue of the app's list, `AppQueues`
-(`apps/queues/queues.ts`, `AppQueues.queues.map`), in every shape, and outputs each queue's URL
+(`apps/queues/queues.ts`, `Effect.forEach` over `AppQueues.queues.classes`), in every shape, and
+outputs each queue's URL
 with its name, which the processes' `QUEUE_URLS` lists; the api's send binds the resource `SQSQueue`
 declares for each queue (`AppQueues.queues.layerSendFromBinding((queue) => SQSQueue(queue))`), and each
 worker Lambda reads its own, its timeout a minute below its queue's visibility
@@ -281,13 +282,14 @@ reads a queue, a sender, a handler or a URL by a string:
   hands its handler to its queue's event source; each builds its handler's services once; `AppQueues.fromConfig('WORKER_QUEUE')`
   picks the pair of a Lambda's entry.
 - **Create.** `SQSQueue(queue)` in `runtime/` declares the queue and its dead-letter queue, and
-  the stack calls it for each queue of `AppQueues.queues.map`; a binding takes it as a function of its
+  the stack calls it for each queue of `AppQueues.queues.classes`; a binding takes it as a function
+  of its
   queue, `(queue) => SQSQueue(queue)`, so no queue is bound to another's resource.
 
 ```
 module service ──yield* ShipOrderQueue; send(msg)──▶ AppQueues.queues.layerSend… (URL or binding) ──▶ SQS
 SQS ──batch──▶ handled.poll (process) | handled.consume (Lambda) ──▶ ShipOrderHandler.handle
-app.stack ──AppQueues.queues.map((queue) => SQSQueue(queue))──▶ queue + <name>-dlq
+app.stack ──Effect.forEach(AppQueues.queues.classes, (queue) => SQSQueue(queue))──▶ queue + <name>-dlq
 ```
 
 A process decodes `QUEUE_URLS` once, as `AppQueueUrls.layerFromConfig` builds, by the list's names

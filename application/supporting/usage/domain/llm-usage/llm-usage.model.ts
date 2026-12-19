@@ -16,7 +16,6 @@ export type LlmUsagePurpose = typeof LlmUsagePurpose.Type
  * One billed call of a language model, as `llm_usages` holds it: the user it is billed to, what
  * it was asked for, how it ended (Anthropic's `stop_reason`, or `timeout` when no answer came),
  * its tokens and its price. A call with no answer is priced from what it sent, `costEstimated`.
- * `periodStartedAt` names the user's period it is counted in.
  */
 export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
   id: Model.UuidV7Insert(LlmUsageId),
@@ -31,19 +30,19 @@ export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
     'refusal',
     'model_context_window_exceeded',
     'timeout',
-  ]),
+  ]).pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
   /**
    * Text, as stored: a row keeps the model it was billed for after the app stops calling it, so
    * a read never refuses it; the closed `LlmModel` is the billed request's, at the write.
    */
-  model: Schema.String,
+  model: Schema.String.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
   /** The prompt's uncached tokens; the cached ones are apart. */
-  inputTokens: NonNegativeInt,
-  outputTokens: NonNegativeInt,
-  cacheReadTokens: NonNegativeInt,
-  cacheWriteTokens: NonNegativeInt,
-  costNanousd: Nanousd,
-  costEstimated: Schema.Boolean,
+  inputTokens: NonNegativeInt.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  outputTokens: NonNegativeInt.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  cacheReadTokens: NonNegativeInt.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  cacheWriteTokens: NonNegativeInt.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  costNanousd: Nanousd.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  costEstimated: Schema.Boolean.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
   periodStartedAt: Schema.DateTimeUtcFromDate.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
   createdAt: Model.DateTimeInsertFromDate,
 }) {}

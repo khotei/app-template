@@ -63,6 +63,7 @@ describe('UserRepository', () => {
       yield* users.insertCredential({ ...credential('a'), userId: ada.id })
       yield* users.insert(bob)
       yield* users.insertCredential({ ...credential('b'), userId: bob.id })
+
       const selected = yield* users.selectOne({ id: ada.id, credentials: credential('b') })
 
       assert.deepStrictEqual(selected, Option.none())
@@ -84,7 +85,8 @@ describe('UserRepository', () => {
         .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
       assert(SqlError.isSqlError(defect), `expected a SqlError defect, got ${defect}`)
-      assert.strictEqual(defect.reason._tag, 'UniqueViolation')
+      assert.instanceOf(defect.reason, SqlError.UniqueViolation)
+      assert.strictEqual(defect.reason.constraint, 'credentials_pkey')
     }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
   )
 
@@ -108,6 +110,7 @@ describe('UserRepository', () => {
       const ada = user('0192d4e0-7b3a-7c00-8000-000000000012')
 
       yield* users.insert(ada)
+
       const defect = yield* users
         .insertCredential({ hash: 'A'.repeat(64), kind: 'secret', userId: ada.id })
         .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))

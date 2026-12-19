@@ -42,24 +42,22 @@ const failedChat = new Chat({ ...chat, run: Option.some(refusedRun) })
 
 const asked = new Message({ ...firstMessage, text: 'Hello', run: Option.some(queuedRun) })
 
+const limitRenewsAt = '2026-12-16T10:00:00.000Z'
+
+const budgetRenewsAt = '2026-12-17T00:00:00.000Z'
+
 const limitReached = new LlmUsageLimitReachedError({
-  renewsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z'),
+  renewsAt: DateTime.makeUnsafe(limitRenewsAt),
 })
 
 const budgetReached = new LlmUsageGlobalBudgetReachedError({
-  renewsAt: DateTime.makeUnsafe('2026-12-17T00:00:00.000Z'),
+  renewsAt: DateTime.makeUnsafe(budgetRenewsAt),
 })
 
 const runLimitReached = new RunLimitReachedError({ userId: owner })
 
 /** The owner's chat, as the controller reads it before an ask or a retry. */
 const ownersChat = { getOne: () => Effect.succeed(chat) } satisfies ApiServiceMocks['userChats']
-
-const getJson = Effect.fnUntraced(function* (url: string) {
-  const http = yield* HttpClient.HttpClient
-  const response = yield* http.get(url)
-  return yield* response.json
-})
 
 describe('chats', () => {
   it.effect('GET /chats without a cookie is 401 IdentityUnknownError', () =>
@@ -118,19 +116,23 @@ describe('chats', () => {
         assert.strictEqual(response.status, 202)
         assert.deepInclude(message, { id: asked.id, author: 'user', text: 'Hello' })
         assert.deepStrictEqual(calls, [
-          ['getOne', { id: chat.id, userId: owner }],
-          ['ask', chat.id, 'Hello'],
+          { method: 'getOne', where: { id: chat.id, userId: owner } },
+          { method: 'ask', chatId: chat.id, text: 'Hello' },
         ])
       }).pipe(
         Effect.provide(
           asOwner({
             userChats: {
               getOne: (where) =>
-                Effect.sync(() => void calls.push(['getOne', where])).pipe(Effect.as(chat)),
+                Effect.sync(() => void calls.push({ method: 'getOne', where })).pipe(
+                  Effect.as(chat),
+                ),
             },
             messager: {
               ask: (read, text) =>
-                Effect.sync(() => void calls.push(['ask', read.id, text])).pipe(Effect.as(asked)),
+                Effect.sync(() => void calls.push({ method: 'ask', chatId: read.id, text })).pipe(
+                  Effect.as(asked),
+                ),
             },
           }),
         ),
@@ -153,19 +155,23 @@ describe('chats', () => {
         assert.strictEqual(response.status, 202)
         assert.deepInclude(retried, { status: 'queued', userMessageId: firstMessage.id })
         assert.deepStrictEqual(calls, [
-          ['getOne', { id: chat.id, userId: owner }],
-          ['retry', chat.id],
+          { method: 'getOne', where: { id: chat.id, userId: owner } },
+          { method: 'retry', chatId: chat.id },
         ])
       }).pipe(
         Effect.provide(
           asOwner({
             userChats: {
               getOne: (where) =>
-                Effect.sync(() => void calls.push(['getOne', where])).pipe(Effect.as(chat)),
+                Effect.sync(() => void calls.push({ method: 'getOne', where })).pipe(
+                  Effect.as(chat),
+                ),
             },
             messager: {
               retry: (read) =>
-                Effect.sync(() => void calls.push(['retry', read.id])).pipe(Effect.as(queuedRun)),
+                Effect.sync(() => void calls.push({ method: 'retry', chatId: read.id })).pipe(
+                  Effect.as(queuedRun),
+                ),
             },
           }),
         ),
@@ -183,7 +189,7 @@ describe('chats', () => {
         messager: { ask: () => Effect.fail(new RunActiveError({ id: queuedRun.id })) },
       } satisfies ApiServiceMocks,
       status: 409,
-      error: new RunActiveError({ id: queuedRun.id }),
+      wire: { _tag: 'RunActiveError', id: queuedRun.id },
     },
     {
       name: "a retry of a chat the user has not is 404 ChatNotFoundError, before the user's limits",
@@ -194,7 +200,7 @@ describe('chats', () => {
         messager: { retry: () => Effect.fail(limitReached) },
       } satisfies ApiServiceMocks,
       status: 404,
-      error: new ChatNotFoundError({ id: chat.id }),
+      wire: { _tag: 'ChatNotFoundError', id: chat.id },
     },
     {
       name: 'a retry while the newest Run is in work is 409 RunNotRetryableError',
@@ -205,7 +211,7 @@ describe('chats', () => {
         messager: { retry: () => Effect.fail(new RunNotRetryableError()) },
       } satisfies ApiServiceMocks,
       status: 409,
-      error: new RunNotRetryableError(),
+      wire: { _tag: 'RunNotRetryableError' },
     },
     {
       name: 'an ask past the limit is 429 LlmUsageLimitReachedError',
@@ -216,7 +222,7 @@ describe('chats', () => {
         messager: { ask: () => Effect.fail(limitReached) },
       } satisfies ApiServiceMocks,
       status: 429,
-      error: limitReached,
+      wire: { _tag: 'LlmUsageLimitReachedError', renewsAt: limitRenewsAt },
     },
     {
       name: 'a retry past the limit is 429 LlmUsageLimitReachedError',
@@ -227,7 +233,7 @@ describe('chats', () => {
         messager: { retry: () => Effect.fail(limitReached) },
       } satisfies ApiServiceMocks,
       status: 429,
-      error: limitReached,
+      wire: { _tag: 'LlmUsageLimitReachedError', renewsAt: limitRenewsAt },
     },
     {
       name: 'an ask past the global budget is 429 LlmUsageGlobalBudgetReachedError',
@@ -238,7 +244,7 @@ describe('chats', () => {
         messager: { ask: () => Effect.fail(budgetReached) },
       } satisfies ApiServiceMocks,
       status: 429,
-      error: budgetReached,
+      wire: { _tag: 'LlmUsageGlobalBudgetReachedError', renewsAt: budgetRenewsAt },
     },
     {
       name: 'a retry past the global budget is 429 LlmUsageGlobalBudgetReachedError',
@@ -249,7 +255,7 @@ describe('chats', () => {
         messager: { retry: () => Effect.fail(budgetReached) },
       } satisfies ApiServiceMocks,
       status: 429,
-      error: budgetReached,
+      wire: { _tag: 'LlmUsageGlobalBudgetReachedError', renewsAt: budgetRenewsAt },
     },
     {
       name: 'an ask past the active Runs limit is 429 RunLimitReachedError',
@@ -260,7 +266,7 @@ describe('chats', () => {
         messager: { ask: () => Effect.fail(runLimitReached) },
       } satisfies ApiServiceMocks,
       status: 429,
-      error: runLimitReached,
+      wire: { _tag: 'RunLimitReachedError', userId: owner },
     },
     {
       name: 'a retry past the active Runs limit is 429 RunLimitReachedError',
@@ -271,16 +277,16 @@ describe('chats', () => {
         messager: { retry: () => Effect.fail(runLimitReached) },
       } satisfies ApiServiceMocks,
       status: 429,
-      error: runLimitReached,
+      wire: { _tag: 'RunLimitReachedError', userId: owner },
     },
-  ])('$name', ({ path, options, mocks, status, error }) =>
+  ])('$name', ({ path, options, mocks, status, wire }) =>
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
       const response = yield* http.post(path, options)
 
       assert.strictEqual(response.status, status)
-      assert.deepInclude(yield* response.json, { _tag: error._tag })
+      assert.deepStrictEqual(yield* response.json, wire)
     }).pipe(Effect.provide(asOwner(mocks))),
   )
 
@@ -306,11 +312,14 @@ describe('chats', () => {
       const wheres: Array<unknown> = []
       return Effect.gen(function* () {
         const api = yield* ApiClient
+        const http = yield* HttpClient.HttpClient
 
         const listed = yield* api.chats
           .listMessages({ params: { chatId: chat.id } })
           .pipe(Effect.head)
-        const wire = yield* getJson(`/chats/${chat.id}/messages`)
+        const wire = yield* http
+          .get(`/chats/${chat.id}/messages`)
+          .pipe(Effect.flatMap((response) => response.json))
 
         assert.deepInclude(listed, { id: firstMessage.id, author: 'user' })
         assert.deepInclude(Option.getOrThrow(listed.run), { id: refusedRun.id, status: 'failed' })
@@ -339,14 +348,14 @@ describe('chats', () => {
 
       const renamed = yield* api.chats.rename({ params: { chatId: chat.id }, payload: { title } })
 
-      assert.deepStrictEqual(calls, [[{ id: chat.id, userId: owner }, title]])
+      assert.deepStrictEqual(calls, [{ where: { id: chat.id, userId: owner }, title }])
       assert.deepStrictEqual(renamed.title, Option.some(title))
     }).pipe(
       Effect.provide(
         asOwner({
           userChats: {
             rename: (where, title) =>
-              Effect.sync(() => void calls.push([where, title])).pipe(
+              Effect.sync(() => void calls.push({ where, title })).pipe(
                 Effect.as(new Chat({ ...chat, title: Option.some(title) })),
               ),
           },
@@ -355,18 +364,26 @@ describe('chats', () => {
     )
   })
 
-  it.effect('a title or a text holding U+0000 is 400 before a service is asked', () =>
+  it.effect.each([
+    {
+      name: 'PATCH /chats/:chatId with a title',
+      method: 'patch',
+      path: `/chats/${chat.id}`,
+      body: { title: 'a\u0000b' },
+    },
+    {
+      name: 'POST /chats/:chatId/messages with a text',
+      method: 'post',
+      path: `/chats/${chat.id}/messages`,
+      body: { text: 'a\u0000b' },
+    },
+  ] as const)('$name holding U+0000 is 400 before a service is asked', ({ method, path, body }) =>
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
-      const renamed = yield* http.patch(`/chats/${chat.id}`, {
-        body: HttpBody.jsonUnsafe({ title: 'a\u0000b' }),
-      })
-      const askedAgain = yield* http.post(`/chats/${chat.id}/messages`, {
-        body: HttpBody.jsonUnsafe({ text: 'a\u0000b' }),
-      })
+      const response = yield* http[method](path, { body: HttpBody.jsonUnsafe(body) })
 
-      assert.deepStrictEqual([renamed.status, askedAgain.status], [400, 400])
+      assert.strictEqual(response.status, 400)
     }).pipe(Effect.provide(asOwner())),
   )
 
@@ -379,17 +396,20 @@ describe('chats', () => {
         (url) => http.get(url),
       )
 
-      yield* Effect.forEach(responses, (response) =>
-        Effect.gen(function* () {
-          assert.strictEqual(response.status, 404)
-          assertSchemaEquals(
-            ChatNotFoundError,
-            yield* response.json.pipe(
-              Effect.flatMap((body) => Schema.decodeUnknownEffect(ChatNotFoundError)(body)),
-            ),
-            new ChatNotFoundError({ id: chat.id }),
-          )
-        }),
+      yield* Effect.forEach(
+        responses,
+        (response) =>
+          Effect.gen(function* () {
+            assert.strictEqual(response.status, 404)
+            assertSchemaEquals(
+              ChatNotFoundError,
+              yield* response.json.pipe(
+                Effect.flatMap((body) => Schema.decodeUnknownEffect(ChatNotFoundError)(body)),
+              ),
+              new ChatNotFoundError({ id: chat.id }),
+            )
+          }),
+        { discard: true },
       )
     }).pipe(
       Effect.provide(
@@ -453,9 +473,11 @@ describe('chats', () => {
 
   it.effect('a failed Run reaches the wire by its status alone, its chat by its state', () =>
     Effect.gen(function* () {
+      const http = yield* HttpClient.HttpClient
+
       const [wire, chatWire] = yield* Effect.forEach(
         [`/chats/${chat.id}/runs/${refusedRun.id}`, `/chats/${chat.id}`],
-        (path) => getJson(path),
+        (path) => http.get(path).pipe(Effect.flatMap((response) => response.json)),
       )
 
       assert.deepInclude(wire, { status: 'failed', assistantMessageId: null })

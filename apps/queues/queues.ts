@@ -41,7 +41,7 @@ export class AppQueueUrls extends Context.Service<
 >()('@app-template/apps/queues/AppQueueUrls') {
   /** The URLs a test holds, the queues it created. */
   static readonly layerTest = (urls: ByQueue<typeof AppQueues.queues.classes, string>) =>
-    Layer.succeed(this, urls)
+    Layer.succeed(AppQueueUrls, urls)
 
   /**
    * The URLs the stack writes (`QUEUE_URLS`), decoded by the list's names as they are built: a
@@ -49,6 +49,6 @@ export class AppQueueUrls extends Context.Service<
    */
   static readonly layerFromConfig = Layer.effect(
     this,
-    AppQueues.queues.decodeUrls(AppEnv.QUEUE_URLS),
+    AppQueues.queues.decodeUrls(AppEnv.config.QUEUE_URLS),
   )
 }

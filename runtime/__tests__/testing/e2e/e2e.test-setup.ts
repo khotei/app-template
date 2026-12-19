@@ -26,9 +26,11 @@ function buildDatabaseUrl(clusterUrl: Redacted.Redacted<string>, database: strin
   return url.href
 }
 
-// WORKAROUND(no issue): the certificate goes unchecked, as the CA floci signs with reaches only
-// the processes started after the deploy (the tests'), through `NODE_EXTRA_CA_CERTS`
-// (`aws/src/Local/Floci.ts:209-219`), not this one.
+/**
+ * WORKAROUND(no issue): the certificate goes unchecked, as the CA floci signs with reaches only
+ * the processes started after the deploy (the tests'), through `NODE_EXTRA_CA_CERTS`
+ * (`aws/src/Local/Floci.ts:209-219`), not this one.
+ */
 const onDatabase = (clusterUrl: Redacted.Redacted<string>, database: string) =>
   PgClient.layer({
     url: Redacted.make(buildDatabaseUrl(clusterUrl, database)),
@@ -36,7 +38,7 @@ const onDatabase = (clusterUrl: Redacted.Redacted<string>, database: string) =>
   })
 
 /** Drops the template the last run left, then migrates a new one, which each test copies. */
-const rebuildTemplate = Effect.fn('rebuildTemplate')(
+const rebuildTemplate = Effect.fnUntraced(
   function* (clusterUrl: Redacted.Redacted<string>) {
     const admin = yield* PgClient.PgClient
     const previous = yield* admin`SELECT 1 FROM pg_database WHERE datname = ${templateDatabase}`
@@ -68,7 +70,7 @@ const awsEndpoint = `http://localhost:${DEFAULT_FLOCI_PORT}`
  */
 export default async function setup(project: TestProject) {
   const databaseUrl = await Effect.gen(function* () {
-    const stage = yield* AlchemyStage.STAGE
+    const stage = yield* AlchemyStage.config.STAGE
     const options: Core.MakeOptions = {
       providers: AWS.providers(),
       // Its providers target floci; no `Command.Dev` needs the sidecar.

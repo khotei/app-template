@@ -9,12 +9,13 @@ import {
   type PlatformError,
 } from 'effect'
 
-import { AlchemyStage, type AlchemyStageKey, type AppMode } from '@app-template/kernel/config'
+import { AlchemyStage, type AppMode } from '@app-template/kernel/config'
+import { ConfigFields } from '@app-template/packages/config'
 
 import { ScriptsAppEnv } from '#scripts/scripts-app-env'
 import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
 import { AlchemyClient } from '#scripts/stage/alchemy.client'
-import { type StageKindError, StageMissingError } from '#scripts/stage/stage.model'
+import { StageE2eEnv, type StageKindError, StageMissingError } from '#scripts/stage/stage.model'
 import { type AlchemyCommand, StageCommand } from '#scripts/stage/stage-command'
 import { StagePolicy } from '#scripts/stage/stage-policy'
 
@@ -63,7 +64,7 @@ export class StageService extends Context.Service<
 
     const readTreeStage = fs.readFileString('.env').pipe(
       Effect.map((dotEnv) => ConfigProvider.fromDotEnvContents(dotEnv)),
-      Effect.flatMap((provider) => AlchemyStage.STAGE.parse(provider)),
+      Effect.flatMap((provider) => AlchemyStage.config.STAGE.parse(provider)),
       Effect.flatMap((stage) => Effect.fromOption(stage, () => new StageMissingError())),
       Effect.catchReason('PlatformError', 'NotFound', () => Effect.fail(new StageMissingError())),
     )
@@ -87,8 +88,8 @@ export class StageService extends Context.Service<
 
     const start = Effect.fn('StageService.start')(function* (stage: string, mode: AppMode) {
       yield* StagePolicy.ensureKind(stage, 'dev')
-      if (mode === 'stack') yield* removeAppEnv
-      yield* runAll(StageCommand.buildStart(stage, mode))
+      yield* { dev: Effect.void, local: Effect.void, stack: removeAppEnv }[mode]
+      yield* runAll(yield* StageCommand.buildStart(stage, mode))
     })
 
     const deploy = Effect.fn('StageService.deploy')(function* (
@@ -107,9 +108,8 @@ export class StageService extends Context.Service<
 
     const testE2e = Effect.fn('StageService.testE2e')(function* (stage: string) {
       yield* runAll(StageCommand.buildRepairE2e(stage))
-      yield* programs.run('bun', ['--bun', 'vitest', 'run', '--project', 'e2e'], {
-        env: { STAGE: stage } satisfies Partial<Record<AlchemyStageKey, string>>,
-      })
+      const env = yield* ConfigFields.encode(StageE2eEnv)({ STAGE: Option.some(stage) })
+      yield* programs.run('bun', ['--bun', 'vitest', 'run', '--project', 'e2e'], { env })
     })
 
     return { resolve, start, deploy, reset, testE2e }

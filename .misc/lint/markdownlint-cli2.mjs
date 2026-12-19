@@ -98,9 +98,9 @@ const sourcePath = {
 // A rule loads only where its paths: filter matches a file, so a filter that matches none loads it
 // nowhere. git's glob reads * and ** as the harness does and has no braces, so a brace fails too;
 // a filter with no slash it matches at the root alone, where the harness matches it at any depth.
-function matchesNoFile(filter) {
+function matchesNoFile(glob) {
   return (
-    git('ls-files', '--cached', '--others', '--exclude-standard', `:(glob)${filter}`).length === 0
+    git('ls-files', '--cached', '--others', '--exclude-standard', `:(glob)${glob}`).length === 0
   )
 }
 
@@ -112,8 +112,8 @@ const unmatchedFilter = {
   parser: 'none',
   function: (params, onError) => {
     if (!RULE.test(fileOf(params))) return
-    for (const { filter, lineNumber } of filtersOf(params.frontMatterLines))
-      if (matchesNoFile(filter)) onError({ lineNumber, frontMatter: true, detail: filter })
+    for (const { filter, glob, lineNumber } of filtersOf(params.frontMatterLines))
+      if (matchesNoFile(glob)) onError({ lineNumber, frontMatter: true, detail: filter })
   },
 }
 

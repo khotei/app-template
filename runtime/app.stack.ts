@@ -2,7 +2,7 @@ import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
 import * as Command from 'alchemy/Command'
 import * as Output from 'alchemy/Output'
-import { Array as Arr, Config, Effect, Layer, Path, type Record, Redacted } from 'effect'
+import { Array as Arr, Config, Effect, Layer, Path, type Record, Redacted, Schema } from 'effect'
 
 import { AlchemyStage, type AppMode, type StageKind } from '@app-template/kernel/config'
 import { AppQueues } from '@app-template/queues'
@@ -10,9 +10,12 @@ import { AppQueues } from '@app-template/queues'
 import { WebSite } from '#runtime/apps/web.app'
 import { AppEnvResource } from '#runtime/common/app-env'
 import { CurrentStage } from '#runtime/common/current-stage'
-import { ResourceName } from '#runtime/common/resource-name'
+import { projectName } from '#runtime/common/resource-name'
 import { Database } from '#runtime/resources/database.resource'
 import { SQSQueue } from '#runtime/templates/sqs-queue.template'
+
+/** The deployed api's Function URL, decoded as the stack reads it: a deploy that got none dies. */
+const ApiUrl = Schema.String.annotate({ identifier: 'the api URL' })
 
 /** Where a stage's state lives, by its kind: AWS's state store, or this tree's `.alchemy/`. */
 const stateByKind = {
@@ -29,7 +32,7 @@ type AppShape = AppMode | 'deploy'
  */
 const shapeByKind = {
   deploy: Config.succeed('deploy' as const),
-  dev: AlchemyStage.APP_MODE,
+  dev: AlchemyStage.config.APP_MODE,
 } as const satisfies Record<StageKind, Config.Config<AppShape>>
 
 /**
@@ -38,12 +41,8 @@ const shapeByKind = {
  */
 const Resources = Effect.gen(function* () {
   const database = yield* Database
-  const queues = yield* Effect.all(
-    AppQueues.queues.map((queue) =>
-      SQSQueue(queue).pipe(
-        Effect.map(({ queueUrl }) => ({ name: queue.queueName, url: queueUrl })),
-      ),
-    ),
+  const queues = yield* Effect.forEach(AppQueues.queues.classes, (queue) =>
+    SQSQueue(queue).pipe(Effect.map(({ queueUrl }) => ({ name: queue.queueName, url: queueUrl }))),
   )
 
   return {
@@ -129,9 +128,11 @@ const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
   const { default: ApiFunction } = yield* Effect.promise(() => import('#runtime/apps/api.app'))
   const workers = yield* Effect.all(workerFunctions)
   const api = yield* ApiFunction
-  // WORKAROUND(no issue): set, as the api's props ask for a Function URL, which Alchemy types
-  // `string | undefined` whatever the props; the cast goes when the type follows them.
-  const apiUrl = api.functionUrl.as<string>()
+  // WORKAROUND(no issue): decoded, as the api's props ask for a Function URL, which Alchemy types
+  // `string | undefined` whatever the props; the decode goes when the type follows them.
+  const apiUrl = api.functionUrl.pipe(
+    Output.mapEffect((url) => Schema.decodeUnknownEffect(ApiUrl)(url).pipe(Effect.orDie)),
+  )
   const site = yield* WebSite({ apiUrl })
 
   return {
@@ -158,7 +159,7 @@ const appsByShape = {
  * resources, whose props no shape changes, keep their data.
  */
 export default Alchemy.Stack(
-  ResourceName.project,
+  projectName,
   {
     providers: Layer.mergeAll(AWS.providers(), AppEnvResource.provider()),
     /*

@@ -1,10 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Duration, Effect, Layer, Option, Redacted } from 'effect'
-import { Cookies, HttpClient, type HttpClientResponse } from 'effect/http'
+import { Cookies, HttpClient } from 'effect/http'
 
 import { owner } from '@app-template/application/chat/testing'
 import { IdentityClaims, IdentityUnknownError } from '@app-template/application/identity/domain'
-import { ApiClient, layerApiClient } from '@app-template/rest-api/testing'
+import { ApiClient, layerApiClientTest } from '@app-template/rest-api/testing'
 
 import { layerApiServerTest, layerApiTest, ownerCookie } from '#testing/api.test-layer'
 
@@ -13,9 +13,6 @@ const issuedCookie: Cookies.Cookie['options'] = {
   httpOnly: true,
   sameSite: 'lax',
 }
-
-const readUserSecretCookie = (response: HttpClientResponse.HttpClientResponse) =>
-  Cookies.get(response.cookies, 'user_secret')
 
 const claims = new IdentityClaims({ userId: owner })
 
@@ -39,7 +36,7 @@ describe('identity', () => {
 
       const [, response] = yield* api.identity.recognise({ responseMode: 'decoded-and-response' })
 
-      const cookie = readUserSecretCookie(response).pipe(Option.getOrThrow)
+      const cookie = Cookies.get(response.cookies, 'user_secret').pipe(Option.getOrThrow)
       assert.strictEqual(response.status, 201)
       assert.strictEqual(cookie.value, freshSecret)
       assert.deepStrictEqual(cookie.options, issuedCookie)
@@ -52,11 +49,11 @@ describe('identity', () => {
 
       const [, response] = yield* api.identity.recognise({ responseMode: 'decoded-and-response' })
 
-      const cookie = readUserSecretCookie(response).pipe(Option.getOrThrow)
+      const cookie = Cookies.get(response.cookies, 'user_secret').pipe(Option.getOrThrow)
       assert.deepStrictEqual(cookie.options, { ...issuedCookie, secure: true })
     }).pipe(
       Effect.provide(
-        layerApiClient().pipe(
+        layerApiClientTest().pipe(
           Layer.provideMerge(layerApiServerTest({ identity: newcomer }, { secureCookie: true })),
         ),
       ),
@@ -71,7 +68,7 @@ describe('identity', () => {
 
         const [, response] = yield* api.identity.recognise({ responseMode: 'decoded-and-response' })
 
-        const cookie = readUserSecretCookie(response).pipe(Option.getOrThrow)
+        const cookie = Cookies.get(response.cookies, 'user_secret').pipe(Option.getOrThrow)
         assert.strictEqual(yield* response.text, `{"userId":"${owner}"}`)
         assert.strictEqual(
           cookie.value,
@@ -91,7 +88,7 @@ describe('identity', () => {
 
         assert.strictEqual(response.status, 200)
         assert.strictEqual(yield* response.text, `{"userId":"${owner}"}`)
-        assert.isTrue(readUserSecretCookie(response).pipe(Option.isNone))
+        assert.isTrue(Cookies.get(response.cookies, 'user_secret').pipe(Option.isNone))
       }).pipe(Effect.provide(layerApiTest({ identity: known }, ownerCookie))),
   )
 
@@ -109,7 +106,7 @@ describe('identity', () => {
 
         assert.strictEqual(response.status, 401)
         assert.deepStrictEqual(yield* response.json, { _tag: 'IdentityUnknownError' })
-        assert.isTrue(readUserSecretCookie(response).pipe(Option.isNone))
+        assert.isTrue(Cookies.get(response.cookies, 'user_secret').pipe(Option.isNone))
       }).pipe(
         Effect.provide(
           layerApiTest(

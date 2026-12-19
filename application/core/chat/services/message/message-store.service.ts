@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, type Types } from 'effect'
 
 import { Where, type WhereValue } from '@app-template/kernel/data'
-import { RowCodec } from '@app-template/packages/schema'
+import { SchemaRowCodec } from '@app-template/packages/schema'
 
 import { MessageRepository } from '#chat/data/message.repository'
 import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
@@ -34,7 +34,7 @@ export class MessageStore extends Context.Service<
     const create = Effect.fn('MessageStore.create')(function* (
       fields: typeof Message.jsonCreate.Type,
     ) {
-      const { set, row } = yield* RowCodec.makeInsert(Message)(fields)
+      const { set, row } = yield* SchemaRowCodec.makeInsert(Message)(fields)
 
       yield* messages.insert(row)
       return new Message(set)
@@ -42,7 +42,7 @@ export class MessageStore extends Context.Service<
 
     const getOne = Effect.fn('MessageStore.getOne')(
       (where: MessageWhere) => messages.selectOne(Where.encode(where)),
-      Effect.flatMap((row) => RowCodec.decodeOne(Message)(row)),
+      Effect.flatMap((row) => SchemaRowCodec.decodeOne(Message)(row)),
       (found, where) =>
         Effect.flatMap(found, (message) =>
           Effect.fromOption(message, () => new MessageNotFoundError({ id: where.id })),
@@ -51,7 +51,7 @@ export class MessageStore extends Context.Service<
 
     const getMany = Effect.fn('MessageStore.getMany')(
       (where: MessageManyWhere) => messages.selectMany(Where.encode(where)),
-      Effect.flatMap((rows) => RowCodec.decodeMany(Message)(rows)),
+      Effect.flatMap((rows) => SchemaRowCodec.decodeMany(Message)(rows)),
     )
 
     return { create, getOne, getMany }

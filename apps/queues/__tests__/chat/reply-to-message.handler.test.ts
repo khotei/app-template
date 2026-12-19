@@ -1,12 +1,12 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Exit, Fiber, Layer } from 'effect'
+import { Array as Arr, Effect, Exit, Fiber, Layer, Struct } from 'effect'
 
 import { ChatReplier } from '@app-template/application/chat'
 import { RunNotFoundError, RunStartedError } from '@app-template/application/chat/domain'
 import { UserMessageCreated } from '@app-template/application/chat/queues'
 import { chatId, holdCall, owner, queuedRun } from '@app-template/application/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
-import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
+import { recordLogs } from '@app-template/packages/testing'
 
 import { ReplyToMessageHandler } from '#queues/chat/reply-to-message.handler'
 
@@ -17,10 +17,6 @@ const reply = ReplyToMessageHandler.handle(
     userId: queuedRun.userId,
   }),
 )
-
-/** Each log line as its level and message. */
-const levels = (logs: ReadonlyArray<ReadonlyArray<unknown>>) =>
-  Arr.map(logs, (line) => Arr.take(line, 2))
 
 /** The replier answering every reply with `answer`. */
 const replyingWith = (answer: Effect.Effect<void, RunNotFoundError | RunStartedError | LlmError>) =>
@@ -50,8 +46,11 @@ describe('ReplyToMessageHandler.handle', () => {
     return Effect.gen(function* () {
       yield* reply
 
-      assert.deepStrictEqual(levels(logs), [['Warn', 'reply failed']])
-      assert.strictEqual(logs[0]?.[2], error)
+      assert.deepStrictEqual(
+        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+        [{ level: 'Warn', message: 'reply failed' }],
+      )
+      assert.strictEqual(logs[0]?.error, error)
     }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
   })
 
@@ -61,10 +60,17 @@ describe('ReplyToMessageHandler.handle', () => {
     return Effect.gen(function* () {
       yield* reply
 
-      assert.deepStrictEqual(Arr.map(logs, Arr.take(5)), [
-        ['Info', 'reply skipped', queuedRun.userMessageId, chatId, owner],
-      ])
-      assertSchemaEquals(RunNotFoundError, logs[0]?.[5], error)
+      assert.deepStrictEqual(
+        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
+        [
+          {
+            level: 'Info',
+            message: 'reply skipped',
+            annotations: { messageId: queuedRun.userMessageId, chatId, userId: owner },
+          },
+        ],
+      )
+      assert.strictEqual(logs[0]?.error, error)
     }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
   })
 
@@ -74,8 +80,11 @@ describe('ReplyToMessageHandler.handle', () => {
     return Effect.gen(function* () {
       yield* reply
 
-      assert.deepStrictEqual(levels(logs), [['Warn', 'reply failed']])
-      assert.strictEqual(logs[0]?.[2], error)
+      assert.deepStrictEqual(
+        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+        [{ level: 'Warn', message: 'reply failed' }],
+      )
+      assert.strictEqual(logs[0]?.error, error)
     }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
   })
 
@@ -97,7 +106,10 @@ describe('ReplyToMessageHandler.handle', () => {
       yield* held.reached
       yield* Fiber.interrupt(running)
 
-      assert.deepStrictEqual(levels(logs), [['Warn', 'reply interrupted']])
+      assert.deepStrictEqual(
+        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+        [{ level: 'Warn', message: 'reply interrupted' }],
+      )
     }).pipe(Effect.provide([replyingWith(held.hold.pipe(Effect.andThen(Effect.never))), logger]))
   })
 })

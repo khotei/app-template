@@ -92,7 +92,7 @@ Which suite runs where:
 
 | Ring | Suite | Runs on |
 |---|---|---|
-| behaviour | `application/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `Transaction.layerTest` |
+| behaviour | `application/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `DbTransaction.layerTest` |
 | data | `kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in entities |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/adapters/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
@@ -323,8 +323,8 @@ read themselves and pass to Alchemy as `--stage`, a `STAGE=<name>` on make's
 command line winning; `make setup` writes the main tree's. A worktree's `.env` holds the main
 tree's secrets (`ANTHROPIC_API_KEY`), its stage and its port base, `PORT_BASE`, the first port
 whose next port the web listens on under `make app-start`, the two past it the debuggers:
-`make setup` writes the main tree's, 3000, and `make worktree` the first a step of 10 past it that
-no other tree's `.env` holds, so two trees run `make app-start` at once.
+`make setup` writes the main tree's, 3000, and `make worktree` the first, by steps of 10 past it,
+at least 10 away from every other tree's, so two trees run `make app-start` at once.
 
 What two trees share and what each owns, as a run of two showed it, one in `dev` and the other
 in `dev` or `stack` ([research › Two
@@ -389,32 +389,31 @@ Alchemy installed has no image to compare.
   config hook copies (Anthropic's key, `LOG_LEVEL`, the user's limit).
 - **One value's path,** the queues' URLs as the example. `AppQueues` declares a queue per
   queue message; the stack hands their URLs, `queues.<name>.url`, to `AppEnvResource.write`
-  (`runtime/common/app-env.ts`), which builds the record of every `AppEnvKey` (`QUEUE_URLS`, the
-  `<name>=<url>` pairs joined by commas, typed so a key left out, added or misspelt fails
-  typecheck), declares the `AppEnvResource.File` that
-  writes it to `.alchemy/app.env` at mode 0600 on every apply, and in `dev` also passes it as each
+  (`runtime/common/app-env.ts`), which encodes a whole value of `AppEnv.written` (`QUEUE_URLS`, a
+  record by queue name, encoded as the `<name>=<url>` pairs joined by commas; a field left out,
+  added or misspelt fails typecheck), declares the `AppEnvResource.File` that writes it through
+  `ConfigWriter` to `.alchemy/app.env` at mode 0600 on every apply, and in `dev` also passes it as each
   `Command.Dev`'s environment. The process reads it through `bun --env-file` into its
   environment, and its class's `layerProcess` (`apps/api/api.layer.ts`) reads
-  `AppEnv.QUEUE_URLS` (`kernel/config/app-env.ts`), a `Config.Record` by queue name, not JSON, as
-  Bun's `--env-file` keeps the `\"` the writer escapes; its key is written
-  `satisfies AppEnvKey`, so tsc checks the key on both sides. Before anything else a process's
-  entry runs `AppEnv.logSource`, which logs `settings from <path>`, the file's `APP_ENV_FILE`, or
+  `AppEnv.config.QUEUE_URLS` (`kernel/config/app-env.ts`), a record by queue name, not JSON, as
+  the writer refuses a `"`. Before anything else a process's entry
+  runs `AppEnv.logSource`, which logs `settings from <path>`, the file's `APP_ENV_FILE`, or
   `no .alchemy/app.env loaded (make app-start writes it); reading the environment`; a missing
   setting's `ConfigError` that follows names its key. The file, its password elided:
 
   ```sh
   # Written by the app stack of stage app-template_main; make app-start rewrites it, make reset
   removes it.
-  API_PROXY_URL="http://localhost:3000"
-  APP_ENV_FILE="/<tree>/.alchemy/app.env"
-  AWS_ACCESS_KEY_ID="test"
-  AWS_ENDPOINT_URL="http://localhost:4566"
-  AWS_REGION="us-east-1"
-  AWS_SECRET_ACCESS_KEY="test"
-  DATABASE_URL="postgresql://app:<password>@<cluster>.rds.localhost.floci.io:5432/app_template?sslmode=verify-full"
-  PORT="3000"
-  QUEUE_URLS="user-message-created=https://localhost:4566/000000000000/app-template-user-message-created-app-template-main-<suffix>,message-retried=…,chat-initialized=…"
-  WEB_PORT="3001"
+  API_PROXY_URL=http://localhost:3000
+  APP_ENV_FILE=/<tree>/.alchemy/app.env
+  AWS_ACCESS_KEY_ID=test
+  AWS_ENDPOINT_URL=http://localhost:4566
+  AWS_REGION=us-east-1
+  AWS_SECRET_ACCESS_KEY=floci-secret-access-key
+  DATABASE_URL=postgresql://app:<password>@<cluster>.rds.localhost.floci.io:5432/app_template?sslmode=verify-full
+  PORT=3000
+  QUEUE_URLS=user-message-created=https://localhost:4566/000000000000/app-template-user-message-created-app-template-main-<suffix>,message-retried=…,chat-initialized=…
+  WEB_PORT=3001
   ```
 
   A process's pool overrides the URL's `sslmode` and leaves the certificate unchecked
@@ -423,7 +422,7 @@ Alchemy installed has no image to compare.
 
   | Reader | Reads |
   |---|---|
-  | the api's process | `APP_ENV_FILE`, `PORT`, `DATABASE_URL`, `QUEUE_URLS` through `AppEnv`; `AWS_ENDPOINT_URL`, `AWS_REGION` and the key pair through the AWS SDK's own chain; `LOG_LEVEL`, `USER_SPEND_LIMIT_ENABLED`, `USER_SPEND_LIMIT_USD`, `USER_ACTIVE_RUNS_LIMIT_ENABLED`, `USER_ACTIVE_RUNS_LIMIT`, `GLOBAL_BUDGET_PER_DAY_ENABLED` and `GLOBAL_BUDGET_PER_DAY_USD` from `.env`, if set |
+  | the api's process | `APP_ENV_FILE`, `PORT`, `DATABASE_URL`, `QUEUE_URLS`, and `AWS_ENDPOINT_URL`, `AWS_REGION` and the key pair (`AppEnv.awsClient`), through `AppEnv`; `LOG_LEVEL`, `USER_SPEND_LIMIT_ENABLED`, `USER_SPEND_LIMIT_USD`, `USER_ACTIVE_RUNS_LIMIT_ENABLED`, `USER_ACTIVE_RUNS_LIMIT`, `GLOBAL_BUDGET_PER_DAY_ENABLED` and `GLOBAL_BUDGET_PER_DAY_USD` from `.env`, if set |
   | the worker's process | `APP_ENV_FILE`, `DATABASE_URL`, `QUEUE_URLS`, the `AWS_*` alike; `ANTHROPIC_API_KEY` and `LOG_LEVEL` from `.env`, if set |
   | the web's Vite | `API_PROXY_URL`, where it sends `/api`, and `WEB_PORT`, its port |
   | a Lambda | none of the file: the bindings' keys (the cluster's address, the secret's ARN, each bound queue's URL; a worker's `WORKER_QUEUE`), `NODE_EXTRA_CA_CERTS` and `SCHEMA_VERSION` from the database's `lambdaEnv`, and `ANTHROPIC_API_KEY` (the worker's), `USER_SPEND_LIMIT_ENABLED`, `USER_SPEND_LIMIT_USD`, `USER_ACTIVE_RUNS_LIMIT_ENABLED`, `USER_ACTIVE_RUNS_LIMIT`, `GLOBAL_BUDGET_PER_DAY_ENABLED` and `GLOBAL_BUDGET_PER_DAY_USD` (the api's), `LOG_LEVEL` copied from `.env` by Alchemy's config hook ([aws.md › The local stand-in](aws.md#the-local-stand-in)) |
@@ -450,9 +449,10 @@ Alchemy installed has no image to compare.
   # the stage that wrote the file against the tree's; another, or no file: make app-start MODE=local
   ```
 
-- **The web's two keys,** `API_PROXY_URL` and `WEB_PORT`, are read by those names in
-  `apps/web/vite.config.ts`, not through `AppEnv`: the web declares no kernel. They are
-  `AppEnvKey`s all the same, so the record the stack writes holds them. Under `make app-start` the
+- **The web's two keys,** `API_PROXY_URL` and `WEB_PORT`, are read by `WebEnv.config` of
+  `@app-template/packages/ui` in `apps/web/vite.config.ts`, not through `AppEnv`: the web declares
+  no kernel. `AppEnv.schema` takes `WebEnv.schema`'s fields, so the record the stack writes holds
+  them. Under `make app-start` the
   stack hands Vite `API_PROXY_URL` and its port itself, as Alchemy picks the port before Vite
   reads its config; `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.
 - **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
@@ -462,13 +462,14 @@ Alchemy installed has no image to compare.
   over Alchemy's bindings, the class's `layerProcess` over the settings the stack writes to
   `.alchemy/app.env`.
   The stack and the scripts read their own settings where they use them. A `Config` two
-  places read is declared once in `@app-template/kernel/config` (`anthropicApiKey`, `logLevel`),
-  and so is each setting the stack hands the processes, a `Config` static of `AppEnv` named as its
-  key (`AppEnv.DATABASE_URL`), the key a member of `AppEnvKey`, which the stack's record satisfies,
-  and each the scripts and the stack read of `.env`, a static of `AlchemyStage`
-  (`AlchemyStage.PORT_BASE`) over `AlchemyStageKey`;
-  the web's Vite config reads `API_PROXY_URL` and `WEB_PORT` by those names itself, since the web
-  declares no kernel. A client of ours takes a `Config` its caller names
+  places read is declared once in `@app-template/kernel/config` (`logLevel`), and so is each
+  setting a process reads, a field of `AppEnv.schema` named as its key, read by `AppEnv.config`
+  (`AppEnv.config.DATABASE_URL`): the stack's record encodes `AppEnv.written` whole, every field
+  but `ANTHROPIC_API_KEY`, which the operator writes into the tree's `.env`, and each the scripts
+  and the stack read of `.env`, a field of
+  `AlchemyStage.schema` read by `AlchemyStage.config` (`AlchemyStage.config.PORT_BASE`); the web's
+  Vite config reads `API_PROXY_URL` and `WEB_PORT` by `WebEnv.config` of `packages/ui`, since the
+  web declares no kernel. A client of ours takes a `Config` its caller names
   (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own but a secret only the
   operator knows, which its construction reads beside a variant that takes the value, for tests
   (`LlmClient.layerClientFromConfig` reads `ANTHROPIC_API_KEY`, `layerClientFromKey` takes it).

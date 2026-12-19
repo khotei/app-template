@@ -62,7 +62,7 @@ export class LlmUsagePricing {
         outputTokens: 0,
         cacheReadTokens: 0,
         cacheWriteTokens: 0,
-        costNanousd: LlmUsageCost.estimate(unanswered, price),
+        costNanousd: LlmUsageCost.buildEstimated(unanswered, price),
         costEstimated: true,
       }),
     })

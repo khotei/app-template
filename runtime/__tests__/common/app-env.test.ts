@@ -1,22 +1,22 @@
+import { fileURLToPath } from 'node:url'
+
 import * as Test from '@alchemy.run/test/Vitest'
+import { BunFileSystem } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, FileSystem, Path, Redacted } from 'effect'
+
+import { AppEnv } from '@app-template/kernel/config'
 
 import { AppEnvResource } from '#runtime/common/app-env'
 
 const { test } = Test.make({ providers: AppEnvResource.provider() })
 
-/** What `bun --env-file=<path>` reads of `keys`, in their order. */
-const readWithBun = (path: string, keys: ReadonlyArray<string>) =>
-  Effect.sync(() => {
-    const script = `console.log(JSON.stringify(${JSON.stringify(keys)}.map((key) => process.env[key])))`
-    const run = Bun.spawnSync(['bun', `--env-file=${path}`, '-e', script])
-    return JSON.parse(run.stdout.toString()) as ReadonlyArray<string>
-  })
+/** The script that hands the database's URL of `.alchemy/app.env` to the Postgres MCP server. */
+const postgresMcp = fileURLToPath(new URL('../../../.misc/claude/postgres-mcp.sh', import.meta.url))
 
 describe('AppEnvResource.File', () => {
   test.provider(
-    'writes values Bun reads back as they were, $ and # included, for its owner alone',
+    'writes values Bun reads back as they were, # and a space included, for its owner alone',
     (stack) =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
@@ -26,7 +26,7 @@ describe('AppEnvResource.File', () => {
         const file = path.join(folder, 'app.env')
         const databaseUrl =
           'postgresql://app:p%40ss%2Fw%3Ard%23@db.example:5432/app_template?sslmode=verify-full'
-        const password = 'p$a#ss'
+        const password = 'p#a ss'
 
         yield* stack.deploy(
           AppEnvResource.File('env', {
@@ -35,7 +35,11 @@ describe('AppEnvResource.File', () => {
             env: { DATABASE_URL: Redacted.make(databaseUrl), PASSWORD: password },
           }),
         )
-        const read = yield* readWithBun(file, ['DATABASE_URL', 'PASSWORD'])
+        const read = yield* Effect.sync(() => {
+          const script = `console.log(JSON.stringify(['DATABASE_URL', 'PASSWORD'].map((key) => process.env[key])))`
+          const run = Bun.spawnSync(['bun', `--env-file=${file}`, '-e', script])
+          return JSON.parse(run.stdout.toString()) as ReadonlyArray<string>
+        })
         const info = yield* fs.stat(file)
         const text = yield* fs.readFileString(file)
         yield* stack.destroy()
@@ -46,6 +50,18 @@ describe('AppEnvResource.File', () => {
         assert.match(text, /^# Written for stage app_tree\n/)
         assert.isFalse(left)
       }),
+  )
+})
+
+describe('.misc/claude/postgres-mcp.sh', () => {
+  it.effect('reads the database URL of the file by the key AppEnv declares', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+
+      const script = yield* fs.readFileString(postgresMcp)
+
+      assert.include(script, `sed -n 's/^${AppEnv.key.DATABASE_URL}=`)
+    }).pipe(Effect.provide(BunFileSystem.layer)),
   )
 })
 

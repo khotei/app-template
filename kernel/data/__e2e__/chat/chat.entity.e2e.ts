@@ -1,9 +1,11 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect } from 'effect'
+import { eq } from 'drizzle-orm'
+import { Effect, Schema } from 'effect'
 
 import { flipSqlError } from '@app-template/packages/db/testing/e2e'
+import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { chats } from '#kernel/data/chat/chat.table'
+import { ChatColumns, chats } from '#kernel/data/chat/chat.table'
 import { DatabaseClient } from '#kernel/data/database.client'
 import { users } from '#kernel/data/user/user.table'
 import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
@@ -52,6 +54,19 @@ describe('chats', () => {
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), 'chats_user_id_users_id_fkey')
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
+  it.effect("drops a user's chats with the user", () =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+      yield* db.insert(chats).values(chat)
+
+      yield* db.delete(users).where(eq(users.id, userId))
+
+      const rows = yield* db.select().from(chats)
+      assertSchemaEquals(Schema.Array(ChatColumns), rows, [])
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 })

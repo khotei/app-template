@@ -52,7 +52,7 @@ export const runs = snakeCase.table(
     status: runStatus().notNull(),
     failure: jsonb().$type<RunFailure>(),
     /** The assistant's message the Run wrote, once it is done. */
-    assistantMessageId: uuid().references(() => messages.id, { onDelete: 'cascade' }),
+    assistantMessageId: uuid(),
     usage: jsonb().$type<RunUsage>(),
     createdAt: DbColumn.createdAt(),
     updatedAt: DbColumn.updatedAt(),
@@ -76,6 +76,12 @@ export const runs = snakeCase.table(
     foreignKey({
       name: 'runs_user_message_id_chat_id_fk',
       columns: [table.userMessageId, table.chatId],
+      foreignColumns: [messages.id, messages.chatId],
+    }).onDelete('cascade'),
+    // One key over both columns, so the reply can only be a message of the Run's chat.
+    foreignKey({
+      name: 'runs_assistant_message_id_chat_id_fk',
+      columns: [table.assistantMessageId, table.chatId],
       foreignColumns: [messages.id, messages.chatId],
     }).onDelete('cascade'),
     uniqueIndex('runs_chat_id_active_index')

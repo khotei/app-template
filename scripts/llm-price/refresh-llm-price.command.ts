@@ -20,7 +20,7 @@ export const refreshLlmPrice = Command.make('refresh-llm-price', {}, () =>
 
     const LlmPriceRefresherProcess = LlmPriceRefresher.layer.pipe(
       Layer.provide([DatabaseClient.layer, FetchHttpClient.layer]),
-      Layer.provide(DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL)),
+      Layer.provide(DatabaseClient.layerClientFromUrl(AppEnv.config.DATABASE_URL)),
       Layer.provide(ConfigProvider.layer(ConfigProvider.fromDotEnv({ path: ScriptsAppEnv.path }))),
     )
 
@@ -29,8 +29,12 @@ export const refreshLlmPrice = Command.make('refresh-llm-price', {}, () =>
       return yield* prices.refresh()
     }).pipe(Effect.provide(LlmPriceRefresherProcess))
 
-    yield* Effect.forEach(created, (price) => Console.log(`created ${describePrice(price)}`))
-    yield* Effect.forEach(updated, (price) => Console.log(`updated ${describePrice(price)}`))
+    yield* Effect.forEach(created, (price) => Console.log(`created ${describePrice(price)}`), {
+      discard: true,
+    })
+    yield* Effect.forEach(updated, (price) => Console.log(`updated ${describePrice(price)}`), {
+      discard: true,
+    })
     if (created.length + updated.length === 0) yield* Console.log('unchanged')
   }),
 ).pipe(

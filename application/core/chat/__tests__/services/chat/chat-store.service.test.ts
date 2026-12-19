@@ -1,5 +1,4 @@
 import { assert, describe, it } from '@effect/vitest'
-import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
 
 import type { UserId } from '@app-template/application/user/domain'
@@ -81,7 +80,7 @@ describe('ChatStore', () => {
         const created = yield* service.create(owner)
 
         assert.isTrue(isUuidV7(created.id))
-        assertEquals(
+        assert.deepStrictEqual(
           created,
           new Chat({ id: created.id, userId: owner, createdAt: epoch, updatedAt: epoch }),
         )
@@ -110,7 +109,10 @@ describe('ChatStore', () => {
           const updated = yield* service.update(fields, { id: chat.id, userId: owner })
 
           assert.isTrue(DateTime.isGreaterThan(updated.updatedAt, epoch))
-          assertEquals(updated, new Chat({ ...chat, ...fields, updatedAt: updated.updatedAt }))
+          assert.deepStrictEqual(
+            updated,
+            new Chat({ ...chat, ...fields, updatedAt: updated.updatedAt }),
+          )
           assert.deepStrictEqual(yield* chats.updates, [
             {
               set: { id: chat.id, ...row, updatedAt: DateTime.toDateUtc(updated.updatedAt) },
@@ -139,7 +141,7 @@ describe('ChatStore', () => {
             { id: chat.id, title },
           )
 
-          assertEquals(updated.title, Option.some(lisbonWeekend))
+          assert.deepStrictEqual(updated.title, Option.some(lisbonWeekend))
           assert.deepStrictEqual(yield* Ref.get(reads), [{ id: chat.id, title: stored }])
           assert.deepStrictEqual(
             Arr.map(yield* chats.updates, ({ where }) => where),
@@ -156,7 +158,7 @@ describe('ChatStore', () => {
       return Effect.gen(function* () {
         const service = yield* ChatStore
 
-        assertEquals(yield* service.list(owner), [chat])
+        assert.deepStrictEqual(yield* service.list(owner), [chat])
         assert.deepStrictEqual(yield* Ref.get(wheres), [{ userId: owner }])
       }).pipe(
         Effect.provide(

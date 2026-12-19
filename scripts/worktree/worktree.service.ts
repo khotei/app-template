@@ -12,12 +12,15 @@ import {
   String as Str,
 } from 'effect'
 
-import { AlchemyStage } from '@app-template/kernel/config'
+import { AlchemyStage, AppEnv } from '@app-template/kernel/config'
+import { ConfigFields } from '@app-template/packages/config'
+import { ConfigWriter } from '@app-template/packages/config/writer'
 
 import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
 import {
   type FlociImageMismatchError,
   type StageInvalidError,
+  TreeDotEnv,
   Worktree,
   type WorktreeCurrentError,
   type WorktreeDirtyError,
@@ -46,8 +49,8 @@ const flociImageSource = 'runtime/node_modules/@alchemy.run/aws/src/Local/Floci.
 const isLink = (info: FileSystem.File.Info) => info.type === 'SymbolicLink'
 
 /** The port base the `.env` at `path`, holding `dotEnv`, sets, if any; one that is no port fails. */
-const parsePortBase = (dotEnv: string, path: string) =>
-  Config.option(AlchemyStage.PORT_BASE)
+const parsePortBase = (dotEnv: string, { path }: { readonly path: string }) =>
+  Config.option(AlchemyStage.config.PORT_BASE)
     .parse(ConfigProvider.fromDotEnvContents(dotEnv))
     .pipe(Effect.mapError(() => new WorktreeEnvInvalidError({ path })))
 
@@ -60,8 +63,8 @@ export class WorktreeService extends Context.Service<
     /**
      * Sets up the linked worktree git runs in: its branch renamed `wt/<name>` unless `keep`, a
      * symlink `<name>` beside it unless its folder has the name, and its `.env`, the main tree's
-     * key, its stage `<app>_<name>` and a port base no other tree's `.env` holds; every check
-     * comes before the first change.
+     * key, its stage `<app>_<name>` and the first port base past the main tree's whose ports no
+     * other tree's `.env` base overlaps; every check comes before the first change.
      */
     readonly create: (
       worktree: WorktreeCreate,
@@ -98,17 +101,14 @@ export class WorktreeService extends Context.Service<
     const path = yield* Path.Path
     const programs = yield* ProgramService
 
-    const readGit = (tree: string, ...args: ReadonlyArray<string>) =>
+    const readGit = (args: ReadonlyArray<string>, { tree }: { readonly tree: string }) =>
       programs.read('git', ['-C', tree, ...args])
 
     /** The main tree of the linked worktree `tree`, refusing the main tree itself. */
     const getMain = Effect.fnUntraced(function* (tree: string) {
       const dirs = yield* readGit(
-        tree,
-        'rev-parse',
-        '--path-format=absolute',
-        '--git-dir',
-        '--git-common-dir',
+        ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'],
+        { tree },
       ).pipe(Effect.map((printed) => Str.split(printed, '\n')))
       const commonDir = yield* WorktreePolicy.ensureLinked(tree, dirs)
       return path.dirname(commonDir)
@@ -124,7 +124,7 @@ export class WorktreeService extends Context.Service<
       name,
       keep,
     }: WorktreeCreate) {
-      const stage = yield* WorktreePolicy.ensureStage(WorktreeSetup.buildStage(app, name))
+      const stage = yield* WorktreePolicy.ensureStage(WorktreeSetup.buildStage(app, { name }))
 
       const tree = yield* programs.read('git', ['rev-parse', '--show-toplevel'])
       const main = yield* getMain(tree)
@@ -135,6 +135,11 @@ export class WorktreeService extends Context.Service<
             Effect.fail(new WorktreeEnvMissingError({ main })),
           ),
         )
+      const mainPortBase = yield* parsePortBase(mainDotEnv, { path: path.join(main, '.env') }).pipe(
+        Effect.flatMap((portBase) =>
+          Effect.fromOption(portBase, () => new WorktreeEnvMissingError({ main })),
+        ),
+      )
 
       const others = Arr.filter(yield* list(), (other) => other !== tree)
       const otherDotEnvs = yield* Effect.forEach(others, (other) =>
@@ -142,11 +147,20 @@ export class WorktreeService extends Context.Service<
           .readFileString(path.join(other, '.env'))
           .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(''))),
       )
-      const dotEnvs = Arr.zip([main, ...others], [mainDotEnv, ...otherDotEnvs])
+      const dotEnvs = Arr.zip(others, otherDotEnvs)
       const taken = yield* Effect.forEach(dotEnvs, ([dir, dotEnv]) =>
-        parsePortBase(dotEnv, path.join(dir, '.env')),
+        parsePortBase(dotEnv, { path: path.join(dir, '.env') }),
       )
-      const portBase = WorktreeSetup.buildPortBase(Arr.getSomes(taken))
+      const portBase = WorktreeSetup.buildPortBase(Arr.getSomes(taken), { mainPortBase })
+      const key = yield* Config.option(AppEnv.config.ANTHROPIC_API_KEY)
+        .parse(ConfigProvider.fromDotEnvContents(mainDotEnv))
+        .pipe(Effect.orDie)
+      const entries = yield* ConfigFields.encode(TreeDotEnv)({
+        STAGE: Option.some(stage),
+        PORT_BASE: portBase,
+        ANTHROPIC_API_KEY: key,
+      })
+      yield* ConfigWriter.ensureWritable(entries)
 
       const here = path.basename(tree)
       const link = path.join(path.dirname(tree), name)
@@ -164,9 +178,12 @@ export class WorktreeService extends Context.Service<
 
       if (!keep) yield* programs.run('git', ['branch', '-m', WorktreeSetup.buildBranch(name)])
 
-      yield* fs.writeFileString(
-        path.join(tree, '.env'),
-        WorktreeSetup.buildDotEnv(mainDotEnv, { stage, portBase }),
+      yield* Effect.gen(function* () {
+        const writer = yield* ConfigWriter
+        yield* writer.write(entries)
+      }).pipe(
+        Effect.provide(ConfigWriter.layer({ path: path.join(tree, '.env') })),
+        Effect.provideService(FileSystem.FileSystem, fs),
       )
     })
 
@@ -177,8 +194,8 @@ export class WorktreeService extends Context.Service<
       const here = yield* programs.read('git', ['rev-parse', '--show-toplevel'])
       yield* WorktreePolicy.ensureOutside(tree, here)
       yield* WorktreePolicy.ensureHoldsNone(tree, yield* list())
-      const status = yield* readGit(tree, 'status', '--porcelain')
-      yield* WorktreePolicy.ensureClean(tree, status)
+      const status = yield* readGit(['status', '--porcelain'], { tree })
+      yield* WorktreePolicy.ensureClean(tree, { status })
 
       const image = yield* fs.readFileString(path.join(tree, flociImageSource)).pipe(
         Effect.map((source) => WorktreeState.buildFlociImage(source)),
@@ -193,7 +210,7 @@ export class WorktreeService extends Context.Service<
         ])
         yield* WorktreePolicy.ensureFlociImage(tree, { pinned: image.value, running })
       }
-      const branch = yield* readGit(tree, 'branch', '--show-current')
+      const branch = yield* readGit(['branch', '--show-current'], { tree })
 
       return new Worktree({ tree, branch })
     })

@@ -1,5 +1,4 @@
 import { assert, describe, it } from '@effect/vitest'
-import { assertEquals } from '@effect/vitest/utils'
 import { Effect, Option } from 'effect'
 
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
@@ -71,7 +70,7 @@ describe('ChatContextBuilder', () => {
 
         const found = yield* contexts.getMessages(where)
 
-        assertEquals(found, sent)
+        assert.deepStrictEqual(found, sent)
         assert.deepStrictEqual(chatWheres, [{ id: chat.id, userId: owner }])
         assert.deepStrictEqual(messageWheres, [read])
       }).pipe(
@@ -111,10 +110,10 @@ describe('ChatContextBuilder', () => {
 
           const summarised = yield* contexts.summarise(where)
 
-          assertEquals(yield* assistant.summarised, [
+          assert.deepStrictEqual(yield* assistant.summarised, [
             [{ author: 'user', text: `${summaryLead}\n\nA summary.` }, long, longReply],
           ])
-          assertEquals(yield* meter.billed, [
+          assert.deepStrictEqual(yield* meter.billed, [
             {
               owner: { userId: owner, purpose: LlmUsagePurpose.make('summary') },
               answer: 'A newer summary.',
@@ -167,7 +166,7 @@ describe('ChatContextBuilder', () => {
 
           const summarised = yield* contexts.summarise(where)
 
-          assertEquals(yield* assistant.summarised, [[long, answered]])
+          assert.deepStrictEqual(yield* assistant.summarised, [[long, answered]])
           assert.deepStrictEqual(
             summarised,
             Option.some({ compacted: 'A summary.', headMessageId: long.id }),
@@ -191,7 +190,7 @@ describe('ChatContextBuilder', () => {
 
         const summarised = yield* contexts.summarise(where)
 
-        assertEquals(yield* assistant.summarised, [])
+        assert.deepStrictEqual(yield* assistant.summarised, [])
         assert.deepStrictEqual(summarised, Option.none())
       }).pipe(
         Effect.provide(

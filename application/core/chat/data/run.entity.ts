@@ -5,7 +5,7 @@ import type { RequireAtLeastOne } from 'type-fest'
 import type { RunColumns, runs } from '@app-template/kernel/data'
 import type { Keyed } from '@app-template/packages/db'
 
-/** A Run nests nothing, so every read returns its `RunColumns`. A write finds its Run by the key. */
+/** A Run nests nothing, so every read returns its `RunColumns`. */
 export type RunEntityWhere = Keyed<TableFilter<typeof runs>, RunColumns, 'id'>
 
 /** A read finds its Run by the key, by its user message or by its user, narrowed by the rest. */

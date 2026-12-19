@@ -1,8 +1,8 @@
 import { Context, Effect, Layer } from 'effect'
 
 import { Where } from '@app-template/kernel/data'
-import { Transaction } from '@app-template/packages/db'
-import { RowCodec } from '@app-template/packages/schema'
+import { DbTransaction } from '@app-template/packages/db'
+import { SchemaRowCodec } from '@app-template/packages/schema'
 
 import { UserRepository } from '#user/data/user.repository'
 import { User, UserNotFoundError } from '#user/domain/user/user.model'
@@ -30,17 +30,17 @@ export class UserStore extends Context.Service<
 >()('@app-template/application/generic/user/services/facade/UserStore', {
   make: Effect.gen(function* () {
     const users = yield* UserRepository
-    const transaction = yield* Transaction
+    const transaction = yield* DbTransaction
 
     const getOne = Effect.fn('UserStore.getOne')(
       (where: UserWhere) => users.selectOne(Where.encode(where)),
-      Effect.flatMap((row) => RowCodec.decodeOne(User)(row)),
+      Effect.flatMap((row) => SchemaRowCodec.decodeOne(User)(row)),
       Effect.flatMap((found) => Effect.fromOption(found, () => new UserNotFoundError())),
     )
 
     // A user is never stored without its credential, so both commit together.
     const create = Effect.fn('UserStore.create')(function* (credential: UserCredential) {
-      const { set, row } = yield* RowCodec.makeInsert(User)({})
+      const { set, row } = yield* SchemaRowCodec.makeInsert(User)({})
 
       yield* users.insert(row)
       yield* users.insertCredential({ ...credential, userId: set.id })
@@ -52,6 +52,6 @@ export class UserStore extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([UserRepository.layer, Transaction.layer]),
+    Layer.provide([UserRepository.layer, DbTransaction.layer]),
   )
 }

@@ -1,10 +1,11 @@
 import * as AWS from '@alchemy.run/aws'
-import type { Input } from 'alchemy/Input'
+import * as Output from 'alchemy/Output'
 import { Stage } from 'alchemy/Stage'
 import { Effect, Option, Path, Struct } from 'effect'
 
-import { AlchemyStage, type AppEnvKey, type StageKind } from '@app-template/kernel/config'
-import { apiRoute } from '@app-template/packages/ui'
+import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
+import { ConfigFields } from '@app-template/packages/config'
+import { apiRoute, WebEnv } from '@app-template/packages/ui'
 
 import { AppEnvResource } from '#runtime/common/app-env'
 import { CurrentStage } from '#runtime/common/current-stage'
@@ -22,7 +23,11 @@ const buildWebProps = ({ resolve }: Path.Path) =>
  * by default. A glob of `packages/` whole would also hash its `node_modules`, which the lockfile pins.
  */
 const buildWebMemo = ({ resolve }: Path.Path) => ({
-  include: ['**/*', resolve(import.meta.dir, '../../packages/ui/**')],
+  include: [
+    '**/*',
+    resolve(import.meta.dir, '../../packages/ui/**'),
+    resolve(import.meta.dir, '../../packages/config/**'),
+  ],
   lockfile: true,
 })
 
@@ -35,7 +40,7 @@ const apiOrigin = { timeouts: { readTimeout: 60 } } as const
 
 /** What the web's site takes: the api's address, which it sends `/api` to. */
 interface WebProps {
-  readonly apiUrl: Input<string>
+  readonly apiUrl: string | Output.Output<string>
 }
 
 /**
@@ -48,21 +53,25 @@ interface WebProps {
  */
 const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
   const stage = yield* Stage
-  const domain = yield* AlchemyStage.DOMAIN
+  const domain = yield* AlchemyStage.config.DOMAIN
   const path = yield* Path.Path
 
   const router = yield* AWS.Website.Router('router', {
     routes: {
       [apiRoute.pattern]: { url: apiUrl, rewrite: apiRoute.rewrite, origin: apiOrigin },
     },
-    domain: Option.getOrNull(Option.map(domain, (name) => AlchemyStage.buildHostName(stage, name))),
+    domain: Option.getOrNull(
+      Option.map(domain, (name) => AlchemyStage.buildHostName(stage, { domain: name })),
+    ),
   })
   yield* AWS.Website.EffectUI('web', {
     ...buildWebProps(path),
     memo: buildWebMemo(path),
-    // WORKAROUND(alchemy-run/alchemy#4103): the fields a site attached by path alone reads; the
-    // whole Router fails to type under `exactOptionalPropertyTypes`, as its `bindTargets` may hold
-    // an `undefined` certificate. The Router goes whole once its type admits it.
+    /*
+     * WORKAROUND(alchemy-run/alchemy#4103): the fields a site attached by path alone reads; the
+     * whole Router fails to type under `exactOptionalPropertyTypes`, as its `bindTargets` may hold
+     * an `undefined` certificate. The Router goes whole once its type admits it.
+     */
     domain: {
       router: Struct.pick(router, [
         'kvStoreArn',
@@ -77,6 +86,9 @@ const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
   return router
 })
 
+/** What the stack hands Vite's dev server: the api's address, which it proxies `/api` to. */
+const WebDevEnv = WebEnv.schema.mapFields(Struct.pick(['API_PROXY_URL']))
+
 /**
  * The web on a tree's stage: Vite's dev server on the port past the tree's base, which takes the
  * api's address as `API_PROXY_URL` and passes the page's `/api` on to it
@@ -90,16 +102,22 @@ const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
  * `Set-Cookie`.
  */
 const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
-  const base = yield* AlchemyStage.PORT_BASE
+  const base = yield* AlchemyStage.config.PORT_BASE
   const path = yield* Path.Path
   return yield* AWS.Website.EffectUI('web', {
     ...buildWebProps(path),
-    env: { API_PROXY_URL: apiUrl } satisfies Partial<Record<AppEnvKey, Input<string>>>,
-    // WORKAROUND(no issue): the port set here and in Vite's config from WEB_PORT, as a start by
-    // hand sets it: Alchemy picks the port before Vite loads its config, an ephemeral one unless
-    // `dev.port` names it, and hands it to Vite inline, which overrides the config's
-    // (alchemy/Website/Server.ts, frontend-frameworks/vite/Vite.ts). One place once Alchemy reads
-    // the port from Vite's config.
+    env: Output.asOutput(apiUrl).pipe(
+      Output.mapEffect((API_PROXY_URL: string) =>
+        ConfigFields.encode(WebDevEnv)({ API_PROXY_URL }),
+      ),
+    ),
+    /*
+     * WORKAROUND(no issue): the port set here and in Vite's config from WEB_PORT, as a start by
+     * hand sets it: Alchemy picks the port before Vite loads its config, an ephemeral one unless
+     * `dev.port` names it, and hands it to Vite inline, which overrides the config's
+     * (alchemy/Website/Server.ts, frontend-frameworks/vite/Vite.ts). One place once Alchemy reads
+     * the port from Vite's config.
+     */
     dev: { port: AppEnvResource.buildPorts(base).web, strictPort: true },
   })
 })

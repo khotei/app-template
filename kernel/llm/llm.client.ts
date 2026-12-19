@@ -13,14 +13,16 @@ import {
 import type { AiError } from 'effect/ai'
 import { FetchHttpClient, HttpClient } from 'effect/http'
 
-import { anthropicApiKey } from '@app-template/kernel/config'
+import { AppEnv } from '@app-template/kernel/config'
 
 import { LlmCall } from '#kernel/llm/llm-call'
 import { LlmRequestUsageRecorder } from '#kernel/llm/llm-request-usage'
 
-// WORKAROUND(no issue): Bun's `fetch` cuts a request that receives nothing for 360 s, and an answer
-// of 16 000 tokens arrives whole only at the end, so the idle limit is raised to 10 minutes,
-// Anthropic SDK's own; it goes when the answer streams.
+/**
+ * WORKAROUND(no issue): Bun's `fetch` cuts a request that receives nothing for 360 s, and an
+ * answer of 16 000 tokens arrives whole only at the end, so the idle limit is raised to 10
+ * minutes, Anthropic SDK's own; it goes when the answer streams.
+ */
 const answerIdleLimit: BunFetchRequestInit = { timeout: Duration.toMillis(Duration.minutes(10)) }
 
 /** Anthropic's client: a layer per source of its key, each metered. */
@@ -51,7 +53,7 @@ export class LlmClient {
     AnthropicClient.AnthropicClient,
     Config.ConfigError,
     HttpClient.HttpClient
-  > = anthropicApiKey.pipe(
+  > = AppEnv.config.ANTHROPIC_API_KEY.pipe(
     Effect.map((apiKey) => LlmClient.layerClientFromKey(apiKey)),
     Layer.unwrap,
   )

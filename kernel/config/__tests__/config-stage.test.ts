@@ -22,6 +22,6 @@ describe('AlchemyStage.buildHostName', () => {
     { stage: 'prod', hostName: 'example.com' },
     { stage: 'pr-12', hostName: 'pr-12.example.com' },
   ])('$stage serves $hostName', ({ stage, hostName }) => {
-    assert.strictEqual(AlchemyStage.buildHostName(stage, 'example.com'), hostName)
+    assert.strictEqual(AlchemyStage.buildHostName(stage, { domain: 'example.com' }), hostName)
   })
 })

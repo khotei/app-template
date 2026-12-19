@@ -1,12 +1,12 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Layer } from 'effect'
+import { Array as Arr, Effect, Layer, Struct } from 'effect'
 
 import { ChatTitleGenerator } from '@app-template/application/chat'
 import { ChatNotFoundError, MessageNotFoundError } from '@app-template/application/chat/domain'
 import { ChatInitialized } from '@app-template/application/chat/queues'
 import { chatId, firstMessage, owner } from '@app-template/application/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
-import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
+import { recordLogs } from '@app-template/packages/testing'
 
 import { ChatInitializedHandler } from '#queues/chat/chat-initialized.handler'
 
@@ -41,8 +41,11 @@ describe('ChatInitializedHandler.handle', () => {
     return Effect.gen(function* () {
       yield* title
 
-      assert.deepStrictEqual(Arr.map(logs, Arr.take(2)), [['Info', 'title skipped']])
-      assertSchemaEquals(ChatNotFoundError, logs[0]?.[2], error)
+      assert.deepStrictEqual(
+        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+        [{ level: 'Info', message: 'title skipped' }],
+      )
+      assert.strictEqual(logs[0]?.error, error)
     }).pipe(Effect.provide([titlingWith(Effect.fail(error)), logger]))
   })
 
@@ -52,8 +55,11 @@ describe('ChatInitializedHandler.handle', () => {
     return Effect.gen(function* () {
       yield* title
 
-      assert.deepStrictEqual(Arr.map(logs, Arr.take(2)), [['Info', 'title skipped']])
-      assertSchemaEquals(MessageNotFoundError, logs[0]?.[2], error)
+      assert.deepStrictEqual(
+        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+        [{ level: 'Info', message: 'title skipped' }],
+      )
+      assert.strictEqual(logs[0]?.error, error)
     }).pipe(Effect.provide([titlingWith(Effect.fail(error)), logger]))
   })
 
@@ -63,10 +69,17 @@ describe('ChatInitializedHandler.handle', () => {
     return Effect.gen(function* () {
       yield* title
 
-      assert.deepStrictEqual(Arr.map(logs, Arr.take(5)), [
-        ['Warn', 'title skipped', firstMessage.id, chatId, owner],
-      ])
-      assert.strictEqual(logs[0]?.[5], error)
+      assert.deepStrictEqual(
+        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
+        [
+          {
+            level: 'Warn',
+            message: 'title skipped',
+            annotations: { messageId: firstMessage.id, chatId, userId: owner },
+          },
+        ],
+      )
+      assert.strictEqual(logs[0]?.error, error)
     }).pipe(Effect.provide([titlingWith(Effect.fail(error)), logger]))
   })
 })
