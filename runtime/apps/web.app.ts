@@ -67,9 +67,11 @@ const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
   yield* AWS.Website.EffectUI('web', {
     ...buildWebProps(path),
     memo: buildWebMemo(path),
-    // WORKAROUND(alchemy-run/alchemy#4103): the fields a site attached by path alone reads; the
-    // whole Router fails to type under `exactOptionalPropertyTypes`, as its `bindTargets` may hold
-    // an `undefined` certificate. The Router goes whole once its type admits it.
+    /*
+     * WORKAROUND(alchemy-run/alchemy#4103): the fields a site attached by path alone reads; the
+     * whole Router fails to type under `exactOptionalPropertyTypes`, as its `bindTargets` may hold
+     * an `undefined` certificate. The Router goes whole once its type admits it.
+     */
     domain: {
       router: Struct.pick(router, [
         'kvStoreArn',
@@ -109,11 +111,13 @@ const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
         ConfigFields.encode(WebDevEnv)({ API_PROXY_URL }),
       ),
     ),
-    // WORKAROUND(no issue): the port set here and in Vite's config from WEB_PORT, as a start by
-    // hand sets it: Alchemy picks the port before Vite loads its config, an ephemeral one unless
-    // `dev.port` names it, and hands it to Vite inline, which overrides the config's
-    // (alchemy/Website/Server.ts, frontend-frameworks/vite/Vite.ts). One place once Alchemy reads
-    // the port from Vite's config.
+    /*
+     * WORKAROUND(no issue): the port set here and in Vite's config from WEB_PORT, as a start by
+     * hand sets it: Alchemy picks the port before Vite loads its config, an ephemeral one unless
+     * `dev.port` names it, and hands it to Vite inline, which overrides the config's
+     * (alchemy/Website/Server.ts, frontend-frameworks/vite/Vite.ts). One place once Alchemy reads
+     * the port from Vite's config.
+     */
     dev: { port: AppEnvResource.buildPorts(base).web, strictPort: true },
   })
 })

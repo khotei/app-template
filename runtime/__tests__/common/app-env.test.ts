@@ -14,14 +14,6 @@ const { test } = Test.make({ providers: AppEnvResource.provider() })
 /** The script that hands the database's URL of `.alchemy/app.env` to the Postgres MCP server. */
 const postgresMcp = fileURLToPath(new URL('../../../.misc/claude/postgres-mcp.sh', import.meta.url))
 
-/** What `bun --env-file=<path>` reads of `keys`, in their order. */
-const readWithBun = (path: string, keys: ReadonlyArray<string>) =>
-  Effect.sync(() => {
-    const script = `console.log(JSON.stringify(${JSON.stringify(keys)}.map((key) => process.env[key])))`
-    const run = Bun.spawnSync(['bun', `--env-file=${path}`, '-e', script])
-    return JSON.parse(run.stdout.toString()) as ReadonlyArray<string>
-  })
-
 describe('AppEnvResource.File', () => {
   test.provider(
     'writes values Bun reads back as they were, # and a space included, for its owner alone',
@@ -43,7 +35,11 @@ describe('AppEnvResource.File', () => {
             env: { DATABASE_URL: Redacted.make(databaseUrl), PASSWORD: password },
           }),
         )
-        const read = yield* readWithBun(file, ['DATABASE_URL', 'PASSWORD'])
+        const read = yield* Effect.sync(() => {
+          const script = `console.log(JSON.stringify(['DATABASE_URL', 'PASSWORD'].map((key) => process.env[key])))`
+          const run = Bun.spawnSync(['bun', `--env-file=${file}`, '-e', script])
+          return JSON.parse(run.stdout.toString()) as ReadonlyArray<string>
+        })
         const info = yield* fs.stat(file)
         const text = yield* fs.readFileString(file)
         yield* stack.destroy()

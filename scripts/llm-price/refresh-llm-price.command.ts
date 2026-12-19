@@ -29,8 +29,12 @@ export const refreshLlmPrice = Command.make('refresh-llm-price', {}, () =>
       return yield* prices.refresh()
     }).pipe(Effect.provide(LlmPriceRefresherProcess))
 
-    yield* Effect.forEach(created, (price) => Console.log(`created ${describePrice(price)}`))
-    yield* Effect.forEach(updated, (price) => Console.log(`updated ${describePrice(price)}`))
+    yield* Effect.forEach(created, (price) => Console.log(`created ${describePrice(price)}`), {
+      discard: true,
+    })
+    yield* Effect.forEach(updated, (price) => Console.log(`updated ${describePrice(price)}`), {
+      discard: true,
+    })
     if (created.length + updated.length === 0) yield* Console.log('unchanged')
   }),
 ).pipe(

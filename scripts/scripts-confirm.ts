@@ -31,8 +31,8 @@ export class Confirmation {
     question: string,
     { confirmed }: { readonly confirmed: boolean },
   ) {
-    if (confirmed) return
     const { canPrompt } = yield* TerminalCapabilities.TerminalCapabilities
+    if (confirmed) return
     if (!canPrompt) return yield* new ConfirmationRequiredError({ question })
 
     const answer = yield* Prompt.run(Prompt.Confirm({ message: question, initial: false }))

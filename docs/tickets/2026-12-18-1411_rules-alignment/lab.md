@@ -348,7 +348,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L11 | Form, `application/core` (about 108) · visible: as L8 | right | build | done |
 | L12 | Form, `application/supporting` and `application/generic` (about 35) · visible: as L8 | right | build | done |
 | L13 | Form, `apps` (about 71) · visible: as L8 | right | build | done |
-| L14 | Form, `runtime` and `scripts` (about 61) · visible: as L8 | right | build | todo |
+| L14 | Form, `runtime` and `scripts` (about 61) · visible: as L8 | right | build | done |
 | L15 | Later: the items of the open list the owner picks | hard | build | todo |
 
 ## L1 — The schema
@@ -543,6 +543,20 @@ the one place of the form steps where a case's title changes, on the owner's wor
 changed. Reviewed to L13.7 by Intent, Hunt and Rules (fixes at L13.8) and L13.10 with L13.11 by
 Hunt, no finding. Visible: `make check` at L13.13, the merge of L4, L8 and L10, in that round's
 message.
+
+## L14 — Form, `runtime` and `scripts` (about 61)
+
+**Output** (rounds L14.1–L14.12): the form places of `runtime` and `scripts`. `runAsRequestRoot`
+and `rebuildTemplate` are `Effect.fnUntraced` (a failed e2e setup no longer carries
+`rebuildTemplate`'s span or frame, the cost the owner was shown); WORKAROUND notes sit in their
+form; the stack declares a queue per class by `Effect.forEach`; `UndefinedOr.map`,
+`Arr.append`, `Arr.appendAll`, `Rec.toEntries` and `{ discard: true }` for their native forms;
+the scripts' test-support docs open with their role; `renames`, `changes` and `readWithBun` are
+inlined, and `makeWorktree` and `makeWorktrees` stay by the detail L10 wrote into
+`test-support-lives-with-its-users`. No behaviour and no case's title changed. Reviewed to L14.5
+by Intent, Hunt and two Rules groups (a fix at L14.6) and L14.9 by Hunt, no finding. Visible:
+`make check` at L14.11, the merge of the steps before it, in that round's message. Not
+verified: the lost span on a failing setup, read at the pin and not run.
 
 ## Knowledge
 
@@ -767,3 +781,7 @@ message.
   `apps/api/__tests__/testing/api.test-layer.ts:31` — open
 - L13: the asserts of 'a chat not found …' run inside an `Effect.forEach` (`case-reads-whole`) —
   `apps/api/__tests__/chat/chat.handler.test.ts` — open
+- L14: whether a native method of an array (`.map`) is a "hand-written equivalent" under
+  `effect-module-for-the-shape`, whose clause names global functions, an append and a spread
+  (the Shape's Assumed L14-h kept them) — `scripts/__tests__/testing/spawner.test-fake.ts:22` —
+  open

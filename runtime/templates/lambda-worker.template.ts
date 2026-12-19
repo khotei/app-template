@@ -37,9 +37,9 @@ interface LambdaWorkerProps<ROut, E2, RIn, REnv> {
  * The template of the Lambda that runs `handled`'s handler on its queue's event source, one
  * message per invocation, over `leaves`, built with the handler's services once per environment,
  * on the scope of the Lambda's init, called for each element of a list of handlers:
- * `LambdaWorker(handled, props)`. Its logical id is `worker-<queue>`. An invocation is interrupted
- * at `timeout`, a minute below its queue's visibility, and a failed handling's tail runs in the
- * margin, inside that minute, so the queue delivers no message again while its handling runs.
+ * `LambdaWorker(handled, props)`. An invocation is interrupted at `timeout`, a minute below its
+ * queue's visibility, and a failed handling's tail runs in the margin, inside that minute, so the
+ * queue delivers no message again while its handling runs.
  */
 export const LambdaWorker = <
   ROut,

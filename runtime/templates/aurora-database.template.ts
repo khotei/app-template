@@ -4,7 +4,7 @@ import * as SecretsManager from '@alchemy.run/aws/SecretsManager'
 import type { PgClient } from '@effect/sql-pg'
 import * as Output from 'alchemy/Output'
 import * as Random from 'alchemy/Random'
-import { Effect, Option, Redacted, Schema, Struct } from 'effect'
+import { Effect, Redacted, Schema, Struct, UndefinedOr } from 'effect'
 
 import { EffectClass } from '#runtime/common/effect-class'
 
@@ -104,12 +104,10 @@ export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
     })
     const scaling = yield* capacity
     // Applied from this machine at each deploy; drizzle-kit's own history is converted once.
-    const migrationProps = Option.fromUndefinedOr(migrations).pipe(
-      Option.match({
-        onNone: () => ({}),
-        onSome: (folder) => ({ migrations: folder, migrationsTransport: 'direct' as const }),
-      }),
-    )
+    const migrationProps = UndefinedOr.map(migrations, (folder) => ({
+      migrations: folder,
+      migrationsTransport: 'direct' as const,
+    }))
     const password = yield* Random.Random(`${id}-password`)
     const secret = yield* SecretsManager.Secret(`${id}-secret`, {
       secretString: password.text.pipe(

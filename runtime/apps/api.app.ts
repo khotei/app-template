@@ -43,27 +43,27 @@ const ApiAppLambda = ApiApp.layer.pipe(
  * On an unhandled failure `toHandled` sends the failure's response, then fails with its cause,
  * which `HttpMiddleware.logger` inside `handler` has logged.
  */
-const runAsRequestRoot = <E, R>(
+const runAsRequestRoot = Effect.fnUntraced(function* <E, R>(
   handler: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>,
-) =>
-  Effect.gen(function* () {
-    const sent = yield* Deferred.make<HttpServerResponse.HttpServerResponse>()
-    // Interruptible, so the invocation's deadline still ends it: `toHandled` masks interrupts.
-    yield* HttpEffect.toHandled(handler.pipe(Effect.interruptible), (_, response) =>
-      Deferred.succeed(sent, response),
-    ).pipe(Effect.ignoreCause)
-    return yield* Deferred.await(sent)
-  })
+) {
+  const sent = yield* Deferred.make<HttpServerResponse.HttpServerResponse>()
+  // Interruptible, so the invocation's deadline still ends it: `toHandled` masks interrupts.
+  yield* HttpEffect.toHandled(handler.pipe(Effect.interruptible), (_, response) =>
+    Deferred.succeed(sent, response),
+  ).pipe(Effect.ignoreCause)
+  return yield* Deferred.await(sent)
+})
 
 /**
  * The Lambda that serves the api's routes on its Function URL, under `make app-start MODE=stack` in
  * floci and on a deploy on AWS alike. A request is cut at `timeout`, past the 45 s its connection may wait for a database that wakes; at
  * 128 MB, Lambda's default, its init is killed (floci: exit 137). Its props are an Effect for the
  * database's `lambdaEnv`, which orders its update after the migrations.
+ *
+ * WORKAROUND(alchemy-run/alchemy#3753): a `Function`, not a `WebFunction`, as Alchemy's bundle
+ * leaves `@aws-sdk/*` out, which a Web Function's runtime does not provide; a `WebFunction` once
+ * its bundle carries them.
  */
-// WORKAROUND(alchemy-run/alchemy#3753): a `Function`, not a `WebFunction`, as Alchemy's bundle
-// leaves `@aws-sdk/*` out, which a Web Function's runtime does not provide; a `WebFunction` once
-// its bundle carries them.
 export default class ApiFunction extends Lambda.Function<ApiFunction>()(
   'api',
   Effect.gen(function* () {
