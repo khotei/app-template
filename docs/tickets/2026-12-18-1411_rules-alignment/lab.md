@@ -338,7 +338,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L1 | The schema (15 places): the cascade, the pair key, a blank message's check, `LlmUsage`'s `FieldExcept` fields, the parent-delete cases, `init` regenerated; 7 of the 10 places of `invariant-held-by-the-database` ended in the rule · visible: `make test-e2e` | minimal | build | done |
 | L2 | The catalogue's where (6) · visible: `llm-price.repository.e2e.ts` reads by a list and leaves out a stored model not in it | minimal | build | done |
 | L3 | Settings declared once (the owner's [D]): `one-source-per-fact` at `vite.config.ts:28,45`, `worktree-setup.ts:6` and the 13 `satisfies` places, `setting-read-by-who-knows-it` at `message-queue.ts:97`; reading and writing from one declaration · visible: `make check`, `make worktree NAME=x` writes the tree's `.env` at 0600, `make app-start MODE=local` | minimal | build | done |
-| L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6, and the old L3's rest: `worktree-setup.ts:11` against `Makefile:20`, `worktree.model.ts:5`, the three total tables · visible: a git output of one line refused, red before | minimal | build | todo |
+| L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6, and the old L3's rest: `worktree-setup.ts:11` against `Makefile:20`, `worktree.model.ts:5`, the three total tables · visible: a git output of one line refused, red before | minimal | build | done |
 | L5 | The strict test rows: `test-checks-a-requirement` 3, `assertion-sees-what-it-claims` 12 · visible: the cases | minimal | build | done |
 | L6 | The two lint scripts (2) and the anchored `paths:` of two rule files · visible: a probe, an anchored filter matches the root's file and not a nested one | minimal | build | done |
 | L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (12), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | done |
@@ -482,6 +482,27 @@ Intent, Hunt and two Rules groups: five fixes at L5.7, each mutation seen red. V
 `make check` at L5.10, the merge of L3: exit 0, 518 unit and 127 e2e. Not verified: a mutation
 of the e2e assertion; whether floci refuses a `DeleteObjects` of more than 1000 keys.
 
+## L4 — `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6, and the old L3's rest: `worktree-setup.ts:11` against `Makefile:20`, `worktree.model.ts:5`, the three total tables
+
+**Output** (rounds L4.1–L4.20): the strict places of `behaviour-only-as-asked`,
+`absence-spelled-by-its-kind` and `parameters-readable-at-the-call`, the total tables and the main
+tree's port base. Six functions take a value's bound by name. A git output of one line is refused
+where it gave `.`; a queue that reports no `VisibilityTimeout` is a defect; the api's Function URL
+and the cluster's endpoint and port are decoded by a schema where the stack reads them, in place
+of three casts (the group `StackOutput` of L4.7 went at L4.19 on the owner's word). Total tables:
+a start's removal by its mode, `LlmCall`'s finish by `FinishReason`, Vite's server options by
+`command`, its rows functions. The main tree's port base is read from its `.env`, with no constant
+in code; a new worktree's base is free only when no taken base lies within a step of it, a main
+`.env` without `PORT_BASE` is refused with the advice to run `make setup`, and `make setup` writes
+over an empty one. Five places of `behaviour-only-as-asked` stay, stated as asked.
+`one-source-per-fact` takes the detail that a copy of a pattern a library keeps unexported needs
+no comparing test where every drift shows as a refusal at the first run. Reviewed to L4.11 by
+Intent, Hunt, two Rules groups, Design and Outside (fixes at L4.12) and to L4.16 by Hunt (fixes
+at L4.17, each seen red: two trees' port ranges could still overlap). No review read L4.19.
+Visible: `make check` at L4.19, exit 0, 525 unit and 127 e2e. Not verified: a real
+`make worktree` against a main `.env` without `PORT_BASE`; a missing address in a real deploy;
+whether AWS always returns `VisibilityTimeout`.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
@@ -595,6 +616,22 @@ of the e2e assertion; whether floci refuses a `DeleteObjects` of more than 1000 
   and add comments with explanation". A rename of `AppEnv` to a stack's or a runtime's env, which
   the owner raised first, is not made.
 
+- [D] 2026-12-19, the eight places where a rule asks code for its letter alone end as code. The
+  owner: "Do all like in rules." `llm-call.ts` and `vite.config.ts` (L4), `run` and the e2e's
+  `deleteMany([])` (L8), `data-where.ts`'s array guard (L10), the workers' `Effect.forEach` and
+  the U+0000 case (L13), `rebuildTemplate` (L14).
+- [D] 2026-12-19, `deleteBatch` stays one pipe, and `effect-function-form` takes "or one pipe
+  whose every step feeds only the next" (L8.10). The owner, on "Делаю A?": "ok".
+- [D] 2026-12-19, a setup or a read of several calls that several cases of a file repeat stays a
+  function of that file (`test-support-lives-with-its-users`, L10.6); a helper of one call or of
+  one case is inlined. The owner, on "Вопрос 5. Делаю A?": "OK, apply".
+- [D] 2026-12-19, the main tree's port base is read from its `.env`, with no constant in code and
+  no comparing test (L4.16). The owner, on "Вопрос 2. Делаю A?": "OK". No test compares
+  `StageName` with Alchemy's unexported pattern, and `one-source-per-fact` takes that detail
+  (L4.11). The owner: "OK" on "Первый тест добавляю, второй нет (деталь в правило)?".
+- [D] 2026-12-19, L4: the stack's optional addresses are decoded by a schema at each read, and the
+  group `StackOutput` goes. The owner, on PR 141: "Maybe join it with schema, type?", and "ok".
+
 ## Later
 
 - `QueueHandlers.forEach` could narrow to an exposed list of the handled queues, `Effect.forEach`
@@ -668,3 +705,10 @@ of the e2e assertion; whether floci refuses a `DeleteObjects` of more than 1000 
 - L5: the S3 recorder could type its `Ref` as the SDK's `Delete` input instead of `unknown`; not
   checked whether `@effect-aws/client-s3` re-exports that type (the Design pass, Speculative) —
   `packages/aws/s3/__tests__/s3.client.test.ts` — open
+- L4: `WorktreeState.isLinked` destructures two dirs from any array and would answer "linked" for
+  one line if called before `ensureLinked`'s check (the Design pass, Speculative) —
+  `scripts/worktree/worktree-state.ts:8` — open
+- L4: `make setup`'s guards on an empty value: `PORT_BASE=''` still passes the guard, the
+  `STAGE` guard was not checked, and `TREE_PORT_BASE`'s `sed` would print two lines for an empty
+  line followed by the appended one (the implementer's reading, not run) — `Makefile:36-40,116`
+  — open
