@@ -20,13 +20,13 @@ template's code; a lint rule is written only there. The format's configuration i
 `bunfig.toml`, which `bun fmt` reads, the import groups included. `make doc-lint` hands
 `markdownlint-cli2` its config with `--config`, so an editor's markdownlint, which looks for a
 config by name, does not apply the repo's rules; `make sh-lint` hands ShellCheck its config with
-`--rcfile` for the same reason. Biome reads a config only in the folder it starts from and its parents,
-so the root keeps one stub: `biome.json` (`"root": true`) extends `.misc/lint/biome.base.json`.
-Biome resolves a `plugins` path of the extended config from the root, so it reads
-`./.misc/lint/<name>.grit`; the extended config is not named `biome.json`, since Biome's scan
-would load a second one as a nested config. Markdown is markdownlint's alone: `bun fmt` ignores
-`**/*.md`, and Biome's Markdown formatter is off, since Biome 2.6 rewrites a file's frontmatter
-into YAML that no longer parses.
+`--rcfile` for the same reason. Biome reads a config only in the folder it starts from and its
+parents, so the root keeps one stub: `biome.json` (`"root": true`) extends
+`.misc/lint/biome.base.json`. Biome resolves a `plugins` path of the extended config from the root,
+so it reads `./.misc/lint/<name>.grit`; the extended config is not named `biome.json`, since Biome's
+scan would load a second one as a nested config. Markdown is markdownlint's alone: `bun fmt` ignores
+`**/*.md`, and Biome's Markdown formatter is off, since Biome 2.6 rewrites a file's frontmatter into
+YAML that no longer parses.
 
 One unit file, or the tests whose name matches, through vitest itself (`vitest` without `run`
 watches):
@@ -664,7 +664,7 @@ patches the `tsc` binary with the Effect language service (`tsc --version` repor
 
 | Hook | Runs | Why there |
 |---|---|---|
-| `pre-commit` | `bunx biome check --staged --no-errors-on-unmatched`, then `bun fmt --staged --check`, then `make typecheck` | fast checks, the cheapest first; only staged files are linted and format-checked, and nothing is rewritten |
+| `pre-commit` | `bunx biome check --staged --no-errors-on-unmatched`, then `bun fmt --staged --check`, then `make typecheck` | fast checks, the type check last, after the cheaper checks; only staged files are linted and format-checked, and nothing is rewritten |
 | `pre-push` | `make test` | tests are slower, so they run once per push |
 
 Never skip a hook with `--no-verify`. CI runs the same checks, so a skipped hook fails there.
