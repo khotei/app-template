@@ -501,8 +501,8 @@ Biome's editor extension stops formatting on save; whether `sortPackageJson` mov
 - `[N:ai]` The review of L1.2, Intent, Hunt and two Rules: `tooling.md`'s hook row gave "the
   cheapest first" as the order's reason, and `tooling.md:23` was 103 columns, both fixed in
   L1.3; `.claude/CLAUDE.md:46` naming `bun fmt --check`, read two ways beside
-  `check-change-seen-failing`, put to the owner and ended in L1.4; a root `fmt` script, a
-  `Later` line. The Rules pass over the source: none.
+  `check-change-seen-failing`, put to the owner and ended in L1.4; a root `fmt` script,
+  dropped on the owner's word (Knowledge). The Rules pass over the source: none.
 - `[N:ai] Assumed:` (open, the implementer's, unstruck) `tooling.md` says `bun fmt` ignores
   `**/*.md`; its troubleshooting row quotes `bun fmt --check`'s plural message; L1.2 is
   `:wrench:` chore, not `:hammer:`. Decided, 1: the rewraps within 100 columns.
@@ -538,6 +538,10 @@ Biome's editor extension stops formatting on save; whether `sortPackageJson` mov
 - `[D]` 2026-12-19, `.claude/CLAUDE.md`'s line of the checks that refuse code does not name
   `bun fmt --check`; `check-change-seen-failing` stays as it is. The owner, asked "Убираю
   `bun fmt --check` из `.claude/CLAUDE.md:46`?": "1. ok".
+- `[D]` 2026-12-19, no `--no-script` on the `bun fmt` calls: a `fmt` script in the root
+  `package.json`, which Bun 1.5.0 would run in place of the formatter (the Hunt pass of L1.2's
+  review, shown in a scratch repo), is not guarded against, and its `Later` line is dropped. The
+  owner: "\"fmt\": \"make fmt\" don't care, this should not happen".
 - `[N:ai]` Two `Assumed:` lines Fit tags open stand unstruck: `allowInterfaces` for `app-env.ts:33`, roadmap `Later` 1164 left.
 
 ## Later
@@ -550,7 +554,3 @@ Biome's editor extension stops formatting on save; whether `sortPackageJson` mov
   first in a failure changes.
 - `make lint` stops at its first failing tool, so a change with a lint finding and an
   unformatted file shows the second only on the next run; `Makefile:163-171`.
-- A `fmt` script in the root `package.json` would run in place of the formatter, flags passed
-  on, so `bun fmt --check` would pass unread (the Hunt pass, shown in a scratch repo on Bun
-  1.5.0; none exists today); `--no-script` on the three calls; `Makefile:171,174`,
-  `.husky/pre-commit:2`.
