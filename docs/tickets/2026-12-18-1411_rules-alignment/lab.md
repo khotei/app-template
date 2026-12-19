@@ -855,6 +855,11 @@ Alchemy resolves the whole-record `Output.mapEffect`; `.alchemy/app.env` holds t
 web answered 200 and the api answered; the run's output holds no "redacted". Not verified
 still: the browser bundle without `ConfigWriter`; how Alchemy's state stores a `Redacted`
 inside the record; a route of the api that reads the database.
+[N:ai] L3.16 (OWNER): the owner's comment on the step's PR and "YES, and add comments with
+explanation". `ANTHROPIC_API_KEY` is a field of `AppEnv.schema`, `OperatorEnv` is gone, and the
+stack's record encodes `AppEnv.written`, the schema without that field. The Shape's rows that
+name `OperatorEnv` describe a unit that is gone. `make check` at L3.16: exit 0, 515 unit and 127
+e2e. No review read this round.
 ## L6 — Rule filters anchored at the root, and the callback sentence's detail
 
 **Output** (rounds L6.1–L6.6): the root-only filters of `tests/checks.md` and
@@ -1021,6 +1026,11 @@ unit and 127 e2e.
 - [D] 2026-12-18, L3: `WebProps.apiUrl` is narrowed to `string | Output.Output<string>` rather
   than cast, and `buildDotEnv` is folded into `WorktreeService.create`. The owner, on "Оставляю?"
   and "Вливаю?": "1 ok 2 ok".
+- [D] 2026-12-19, L3: every setting a process reads is one declaration, `AppEnv.schema`, the
+  operator's key included; the stack writes the narrower `AppEnv.written`. The owner: "could not
+  merge all envs which we need at once? […] As I understand issue only when write?" and "YES,
+  and add comments with explanation". A rename of `AppEnv` to a stack's or a runtime's env, which
+  the owner raised first, is not made.
 
 ## Later
 
