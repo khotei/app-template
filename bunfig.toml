@@ -9,6 +9,7 @@ ignorePatterns = ["repos/**", "apps/web/shared/api.generated.ts"]
 maxWarnings = 0
 
 [lint.rules]
+"@typescript-eslint/consistent-type-imports" = ["error", { disallowTypeAnnotations = false }]
 "@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
 "@typescript-eslint/no-non-null-assertion" = "error"
 "array-callback-return" = "error"
@@ -26,6 +27,10 @@ maxWarnings = 0
   { patterns = [
     { regex = "^\\.\\.?/", message = "import by the part's alias, #<part>/…, never a relative path" },
   ] },
+]
+"no-restricted-syntax" = [
+  "error",
+  { selector = "ImportExpression > Literal[value=/^[.]/], TSImportType Literal[value=/^[.]/], CallExpression[callee.object.name=vi] > Literal.arguments:first-child[value=/^[.]/]", message = "import by the part's alias, #<part>/…, never a relative path" },
 ]
 "no-self-compare" = "error"
 "no-unreachable" = "error"
