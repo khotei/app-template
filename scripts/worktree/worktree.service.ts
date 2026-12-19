@@ -63,8 +63,8 @@ export class WorktreeService extends Context.Service<
     /**
      * Sets up the linked worktree git runs in: its branch renamed `wt/<name>` unless `keep`, a
      * symlink `<name>` beside it unless its folder has the name, and its `.env`, the main tree's
-     * key, its stage `<app>_<name>` and the first port base past the main tree's that no other
-     * tree's `.env` holds; every check comes before the first change.
+     * key, its stage `<app>_<name>` and the first port base past the main tree's whose ports no
+     * other tree's `.env` base overlaps; every check comes before the first change.
      */
     readonly create: (
       worktree: WorktreeCreate,

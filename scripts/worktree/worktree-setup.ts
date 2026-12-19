@@ -1,4 +1,4 @@
-import { Array as Arr } from 'effect'
+import { Array as Arr, Number as Num } from 'effect'
 
 /** What a new worktree's name gives it. */
 export class WorktreeSetup {
@@ -12,15 +12,23 @@ export class WorktreeSetup {
   static readonly buildBranch = (name: string) => `wt/${name}`
 
   /**
-   * Its port base: the first a step past the main tree's `mainPortBase`, which that tree's `.env`
-   * holds, that none of the other trees' `taken` is.
+   * Its port base: the first, by steps past the main tree's `mainPortBase`, which that tree's
+   * `.env` holds, that is free: at least a step away from each of the other trees' `taken`, so
+   * that no two trees' ports overlap, wherever those bases sit.
    */
   static readonly buildPortBase = (
     taken: ReadonlyArray<number>,
     { mainPortBase }: { readonly mainPortBase: number },
   ) => {
     const findFree = (base: number): number =>
-      Arr.contains(taken, base) ? findFree(base + WorktreeSetup.portStep) : base
+      Arr.some(taken, (other) =>
+        Num.between(other, {
+          minimum: base - WorktreeSetup.portStep + 1,
+          maximum: base + WorktreeSetup.portStep - 1,
+        }),
+      )
+        ? findFree(base + WorktreeSetup.portStep)
+        : base
     return findFree(mainPortBase + WorktreeSetup.portStep)
   }
 }

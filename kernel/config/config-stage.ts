@@ -28,7 +28,7 @@ export class AlchemyStage {
     STAGE: Schema.OptionFromUndefinedOr(Schema.String),
     /**
      * The first of the ports a tree's processes listen on under `make app-start`, from the tree's
-     * `.env`: `make setup` writes the main tree's, `make worktree` one no other tree holds.
+     * `.env`: `make setup` writes the main tree's, `make worktree` one whose ports no other tree's overlap.
      */
     PORT_BASE: ConfigFields.Port,
     /**
