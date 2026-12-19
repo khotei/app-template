@@ -868,6 +868,21 @@ files. Its body states the counts above, the 16 `insertRun` calls among them.
 
 [N:ai] L10.3 (OWNER): of 2026-12-18. Mine, a matter of taste: Decision 3 is A (the queued Run's insert is the act). Open, their code untouched until answered: Decision 1 (`Match.when(Arr.isArray, …)` at `data-where.ts`), on which the owner asked for the diff and the trade-off, and Decision 2 (the five places off the list), on which the owner asked whether they are needed at all.
 
+[N:ai] Built at L10.4. Reviewed to L10.4: Intent, Hunt and Rules. No bug and no behaviour change.
+Fixed at L10.5: three reads that stood as a block of their own now sit above their assertion,
+and two facts of L10.4's message are corrected in L10.5's. `make check` at L10.7, the merge of
+L3 and L5, by me: exit 0, 518 unit and 127 e2e.
+
+[N:ai] L10.6 and L10.8 (OWNER). On "Вопрос 5. Делаю A?" the owner: "OK, apply": a setup or a
+read of several calls that several cases of a file repeat stays a function of that file, and
+`test-support-lives-with-its-users` says so, the new text replacing "however many of them
+repeat it"; `insertMessages` and `selectRuns` stay, and `insertUser`, one call, is inlined
+(told to the owner, who had been told all six stay). On the eight letter-only places: "Do all
+like in rules.": `Match.when`'s array guard is a lambda and `EncodedWhereValue` opens with an arm
+for `unknown` (L10.8). A Hunt pass read L10.8: no finding; an exact-equality probe found the
+type the same for every where a caller passes. `make check` at L10.8, the implementer's: exit
+0, 518 unit and 127 e2e. No review read L10.6.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
@@ -1054,3 +1069,6 @@ files. Its body states the counts above, the 16 `insertRun` calls among them.
 - L5: the S3 recorder could type its `Ref` as the SDK's `Delete` input instead of `unknown`; not
   checked whether `@effect-aws/client-s3` re-exports that type (the Design pass, Speculative) —
   `packages/aws/s3/__tests__/s3.client.test.ts` — open
+- L10: `insertUser` of the usage repository's e2e is one call, which the new text of
+  `test-support-lives-with-its-users` asks inlined (L12's Later line names the same file) —
+  `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts:90` — open
