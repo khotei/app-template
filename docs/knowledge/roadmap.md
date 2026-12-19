@@ -1195,6 +1195,11 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `Schema.decodeUnknownEffect(X)(x).pipe(Effect.orDie)` each; a `SchemaCodec.decodeUnknown` would
   hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts:134`,
   `runtime/templates/aurora-database.template.ts:142,147` — open
+- `messages_text_check` is `btrim(text) <> ''`, and Postgres's `btrim` with one argument strips
+  spaces alone, so a text of tabs or newlines passes the database, where the model's
+  `MessageText.isBlank` refuses it: a write past the model would leave a chat no read decodes (the
+  close's Outside pass, claimed, no query run); the owner asked whether the model's schema can
+  hold it — `kernel/data/chat/message.table.ts:34` — open
 - For `lab-team-harness`, from the close's Outside pass run once with a base alone, claimed, no
   line read against them: the lab skill's Outside pass hands `code-review` a base where the skill
   takes a range (`<base>..<end>`); its brief and the reviewers' carry no limits of
