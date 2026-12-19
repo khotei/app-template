@@ -93,6 +93,17 @@ names its own.
 - `[A:ai]` `[lint.categories] correctness = "error"` turns 15 type-aware rules on in plain
   `bun lint`: 43 errors no fix removes, 32 of them `no-misused-spread` on
   `new AskedMessage({ ...message, run })`, the codebase's own form; 2.5 s against 0.64 s.
+- `[A:ai]` 2026-12-19, corrects the line above, for L6: `typeAware = true` (or `--type-aware`) is
+  another switch than `[lint.categories]` and turns on 23 `@typescript-eslint` rules, 9 as errors
+  and 14 as warnings, which `maxWarnings = 0` also fails; `no-misused-spread` is not among them.
+  On a copy of `377bf6106a` with Fit's `[lint]` they add 17 findings of 6 rules, 14 of them in
+  test files, none removed by `--fix` or `--fix-suggestions`: `no-base-to-string` 6,
+  `restrict-template-expressions` 4, `no-unsafe-argument` 3, `require-await` 2,
+  `no-unsafe-assignment` 1, `no-floating-promises` 1 (`bun lint --type-aware -f unix`). Whole
+  tree 1.22-1.32 s and 993 MB against 0.20 s and 165 MB (`/usr/bin/time -l`); one staged file
+  0.26-0.43 s. It runs TypeScript 7.1.2 (`bun lint --env-info`) beside the catalog's 7.0.2 and
+  reads no Effect diagnostic; `--type-check` adds 17 TS2883 errors where `effect-tsgo -b` exits
+  0. The run: a `researcher`, in a scratch copy of the tree.
 - `[A:ai]` The web boundary loses its only mechanical guard: `apps/web/app/main.ts` importing
   `@app-template/packages/db` passed `make typecheck`, `bun lint` and `vite build` (8
   "externalized for browser compatibility" warnings); Biome refuses it today. A package the
