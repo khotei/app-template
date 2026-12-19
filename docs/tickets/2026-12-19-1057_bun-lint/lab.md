@@ -413,7 +413,7 @@ The minimal size, the key reorder last on the owner's word.
 | L2 | The lint swap, two commits: (a) `[lint]` without the sorting rules, the web's zone, `make lint` and `make fmt` on Bun, `check`'s order, the hook, CI; (b) Biome deleted, with the rule scopes, the `CLAUDE.md` clauses, `reviewer.md` · visible: `bun lint` exits 0, each added ban seen failing and each removed one shown by its probe, `git ls-files \| grep -iE 'biome\|\.grit'` empty | minimal | build | done |
 | L3 | `sort-type-constituents` and `sort-vars` on, `--fix` and 2 hand edits · visible: `bun lint` exits 0, `make check` green | minimal | build | done |
 | L4 | The docs true again: `tooling.md`, Boundary guards and Known gaps, the "Refused by" column, `glossary.md`, `aws.md`, `database.md`, the roadmap's `Later` lines, `build.py` and its two SVGs · visible: `make doc-lint` and `make link-check` green, `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'` lists roadmap entry 38 alone | minimal | build | done |
-| L5 | `sort-keys`, a PR of its own after the others: the reorder of its places alone, with `make api-snapshot`; then `"sort-keys" = "error"` and the tables' override · visible: `bun lint` exits 0, `make check` green, the e2e run included | minimal | build | in progress |
+| L5 | `sort-keys`, a PR of its own after the others: the reorder of its places alone, with `make api-snapshot`; then `"sort-keys" = "error"` and the tables' override · visible: `bun lint` exits 0, `make check` green, the e2e run included | minimal | build | done |
 | L6 | Type-aware rules: `typeAware` on, every finding listed by rule, each rule fixed in the code (by Effect's forms where one serves) or turned off with its reason, on the owner's word a rule; where the rules run (the hook, `check`, CI) by their measured time · visible: `bun lint` with the type-aware rules exits 0, `make check` green | hard | build | planned |
 
 ## L1 — The format on `bun fmt`
@@ -471,272 +471,20 @@ L3 left, L4.5 the owner's answer, L4.6 the step, L4.7 its review.
 
 ## L5 — Sorted object keys
 
-### Shape
-
-Drafted by the `shaper` on HEAD `1a76bc7d54` and revised after the review. Only `lab.md` differs from `b11dce1851`. Every run below was on `/private/tmp/claude-501/s/296360861757/scratchpad/l5-shaper/tree`. That copy was made by `git archive HEAD`, then `bun install --frozen-lockfile`, with no `.env`. It reproduced the probe's reorder byte for byte: `cmp` against `perf-sort` branch `custom` (`e0ceb77c`) found 0 of 196 files differing.
-
-**Already there:**
-- `bunfig.toml:7-46` holds `[lint]` and `[lint.rules]` without `sort-keys`. `[[fmt.overrides]]` is at `bunfig.toml:81`.
-- There is no `[[lint.overrides]]`: `grep -n "^\[" bunfig.toml` lists none.
-- `make api-snapshot` exists (`Makefile:88-90`).
-- `make fmt`'s help (`Makefile:161`) does not mention key order.
-- The `Later` line on `Config.all` already left in L5.1.
-- With today's `bunfig.toml`, the sorted tree passes `bun lint` ("No problems in 361 files") and `bun fmt --check` ("All 397 files are formatted.").
-
-**Decisions:**
-
-1. **Departures**
-   - **The step limit.** Commit 1 is 198 files, +1494 −1493 (`git diff --shortstat`, the copy). That is far past the ~400-line limit of the lab's rail 5. It is Fit's decision 3, on the owner's word, with the Map row "the reorder of its places alone". Two things make it reviewable:
-     - The commit body carries the exact recipe (**Commits** below). The recipe ends with `make api-snapshot`, so its output includes `openapi.json` and `api.generated.ts`. Rerun on the commit's parent, it should differ from the commit only in the three hand-edited comments (rows 3–5). This is a prediction until the commit exists. The implementer runs it on the commit and puts the command and its output in the body.
-     - Per file, the multiset of tokens split on whitespace and commas is equal before and after in 197 of 198 files. The one exception is `apps/queues/chat/reply-to-message.handler.ts`, whose comment is reworded (row 4). Seen in the copy.
-   - **The Intent's No-go "no `eslint-plugin-perfectionist` and no `eslint`".** The owner's `[D]` of L5.1 narrows it: the plugin runs once, outside the working tree. No commit's `package.json`, `bun.lock` or `bunfig.toml` names it, and the visible check shows this.
-   - **`comment-says-why`.** The reorder separates three comments from the keys they cover. Each is fixed by a change of the code (`difference-ends-in-rule-or-code`), and no rule changes. No other rule is departed from.
-2. **First of its kind:** `[[lint.overrides]]`, the first lint override in `bunfig.toml`. Searched with `grep -n "^\[" bunfig.toml`. Its TOML form follows `[[fmt.overrides]]` at `bunfig.toml:81`.
-3. **Data-model rows:** field order only. No field, table or column is added or removed. The probe counts 22 reordered declarations (`l5-probe.md:39`): `Schema.Struct` 10, `Model.Class` 6, `Schema.Class` 5, `MessageQueue.Class` 1. Seen in the copy's diff:
-   - `Model.Class`: `Chat`, `Message`, `Run`, `User`, `LlmUsage`, and `Order` in `packages/schema/__tests__/schema-row-codec.test.ts`.
-   - `Schema.Class`: among them `LlmUsageGlobalBudgetTerm`, `LlmUsagePeriod`, `LlmUsageTotals` and `UserLlmUsage`.
-   - `Schema.Struct`: among them `RunUsage`, `LlmTokenPrices`, `RequestIssue`, `ApiUserLlmUsage`, `AppEnv.schema`, `AlchemyStage.schema` and the Aurora `MasterUser`.
-   - `MessageQueue.Class`: `ChatInitializedQueue`'s options (`application/core/chat/queues/chat.queues.ts:33`). These are queue settings, not encoded fields.
-   - Outside the count: the three chat events, through `const ids` at `application/core/chat/queues/chat.events.ts:9`.
-
-   The tables are not touched: the override excludes them.
-4. **Kinds never deferred: none.** Judged case by case:
-   - *A contract that cannot change once deployed.* No reader in the tree reads JSON member order:
-     - Schema decodes by key.
-     - The web client is regenerated from the snapshot in the same commit.
-     - Alchemy's `DBCluster.ts:487-494` and `ConnectHttp.ts:224` `JSON.parse` the secret and read `.username` and `.password`.
-     - No queue is FIFO: `git grep -niE "fifo|deduplication"` outside `repos/` and `docs/` finds nothing.
-     - Another reorder can undo this one.
-   - *A loss of stored data.*
-     - The tables are excluded.
-     - The `jsonb` columns (`chat.table.ts:30`, `run.table.ts:54,57`) are decoded by key.
-     - Drizzle takes insert and update column order from the table (`repos/drizzle/drizzle-orm/src/pg-core/dialect.ts:166,643`).
-     - The secret keeps the same values.
-5. **What the reorder changes that someone can see** (the owner accepted each):
-
-   | What changes | Seen | Accepted by |
-   |---|---|---|
-   | Encoded JSON key order: API responses, the `RequestIssue` error body, the three chat events on their queues, `RunUsage` written to `runs.usage` | probe C11 (`{"title","chatId"}` → `{"chatId","title"}`) | "Sort." |
-   | `openapi.json` (+89 −89) and `api.generated.ts` (+10 −10), regenerated in commit 1 | the copy: the same bytes as the probe's; `make api-client-check` exit 0 | Knowledge: `make api-snapshot` in the step |
-   | The first missing field a decode error names (`title` → `chatId`). The first setting `Config.all` (`kernel/config/app-env.ts:62`) and `AppEnv.schema` name (`AWS_ENDPOINT_URL` → `AWS_ACCESS_KEY_ID`) | probe C11, C12 | "Sort."; the L5.1 `[A:ai]` |
-   | The Aurora secret's text, `{"password":…,"username":…}` (`runtime/templates/aurora-database.template.ts:31,41-44`) | probe C13 | "Sort." |
-   | `Effect.all` at `packages/aws/s3/s3.client.ts:263`: `blob` now runs before `head` | read | "Don't think this is issue" |
-   | Log annotation order (`packages/db/db.client.ts:23`, the handlers' `annotateLogs`) | read | "Sort." |
-   | The SQL text and `$n` parameter order of multi-key filters, for example `runs.count({ status, userId })` at `chat-messager.service.ts:153`. Rows returned stay the same; the query text in `db.client.ts`'s logs changes | read: `DbFilter.encode` hands the filter to Drizzle's `relationsFilterToSQL`, which walks `Object.entries(filter)` (`repos/drizzle/drizzle-orm/src/relations.ts:2135`). Not run | "Sort." |
-   | A `Data.TaggedError`'s JSON in logs, in the order of its call site (`new StageKindError({ kind, stage })`, `scripts/stage/stage-policy.ts:11`); the stack's printed outputs (`apps: { api, web }`, `runtime/app.stack.ts:103,114`) | the review's `bun` probe for the error; read for the outputs | "Sort." |
-
-   Alchemy compares props after sorting their keys (`repos/alchemy/packages/alchemy/src/Diff.ts:250-256`), so reordered props alone update no resource. The secret's `secretString` text does differ. The next deploy of an existing stage therefore likely writes a new version of the secret with the same values (`SecretsManager/Secret.ts:420-457`). Not run.
-
-   Nothing changes in:
-   - Drizzle's column order;
-   - the `.env` writer, which sorts keys itself (`packages/config/writer/config-writer.ts:70`);
-   - `markdownlint`'s config, which reads `default` before its rules (probe C10).
-6. **Tests:**
-   - Unit: 526 passed after `make api-snapshot` (the copy). `openapi.test.ts` is the only snapshot outside `repos/`: `git grep -lE "toMatch(Inline|File)?Snapshot" -- ':!repos'` lists `apps/rest-api/__tests__/openapi.test.ts` alone.
-   - e2e: I read the 20 `*.e2e.ts` files and found:
-     - no `JSON.stringify`, no snapshot, and no schema-error text;
-     - object comparisons by `assert.deepStrictEqual` and `assert.deepInclude`, whose chai 6.3.0 `objectEqual` sorts both sides' keys (`node_modules/.bun/chai@6.3.0/node_modules/chai/index.js:1306`);
-     - constraint names checked by `assert.include(String(error.reason.cause), '<constraint>')` on inserts whose column order is the table's;
-     - no assertion on SQL text or parameter order.
-
-     So I expect no e2e case to fail. The e2e suite was not run.
-7. **The owner's settled words:**
-   - "1. Плагин на один раз или насовсем? A": the plugin is used once, no dependency lands, native `sort-keys` stays on, and a new key is placed by hand.
-   - "2. Секрет Aurora и схемы. Sort.": nothing is excluded but the tables.
-   - Knowledge: the tables are excluded; the `Effect.all` record is left as sorted ("Don't think this is issue"); there is no comparing script; `make api-snapshot` runs in the step; `make fmt`'s help says key order is the author's.
-   - The plugin's other rules are not run.
-8. **Open:** 8 `Assumed:` lines (below) and no `[Q:ai]`. The form for a future record whose key order is read (a Drizzle `orderBy`, an `Effect.all` record) waits on the owner, outside this Shape.
-
-**Rows** (unit · change · neighbour)
-
-1. **The source, once** (196 files, +1392 −1392) · sorted by the recipe (**Commits**): object keys in code-point order, destructuring left as written, spreads keeping their place · neighbours: `cff206e641` (L3.4) and `ce09ef54d6` (L1.2), each a lint or format tool's output committed with its recipe and counts.
-2. **`apps/rest-api/openapi.json`, `apps/web/shared/api.generated.ts`** · regenerated by `make api-snapshot` · `Makefile:88-90`.
-3. **`kernel/config/app-env.ts:20`** · `/** floci's address and region, and credentials floci takes whatever they are. */` moves one line up, above `AWS_ACCESS_KEY_ID`, so it heads the four `AWS_*` keys again. Once sorted, those keys sit next to each other · neighbour: the group doc of the same struct as it stands, `kernel/config/app-env.ts:20-24`.
-4. **`apps/queues/chat/reply-to-message.handler.ts:20-22`** · `// The Run holds this failure and the assistant's now, so the handling ends.` was written over `RunStartedError` and `LlmError`, which both log `'reply failed'`. The sort puts `LlmError` first, so the comment leaves its line. It goes above `Effect.catchTags({`, reworded to name its two keys:
-   ```ts
-       // On an LlmError or a RunStartedError the Run holds the failure and the assistant's now, so
-       // the handling ends.
-       Effect.catchTags({
-   ```
-   Neighbour: the note on a later stage of the same pipe, `apps/queues/chat/reply-to-message.handler.ts:25-29` (`/* An interrupt skips … */` above `Effect.onErrorIf`).
-5. **`runtime/templates/aurora-database.template.ts:126`** · `// Postgres 18 needs its parameter group's family named, or floci starts its default 16.` moves unchanged from above `engineVersion` to above `parameterGroup`, because `instance` now separates `parameterGroup` from `engineVersion` · neighbour: `:129`, a one-line note over the key it explains (`dataApi`).
-6. **`bunfig.toml`** · gets `"sort-keys" = "error"` between `"no-unreachable"` and `"sort-vars"` (`bunfig.toml:43-44`). The override goes between `[lint.rules]` and `[fmt]` (`bunfig.toml:46-48`), in the form `bun fmt --check` accepts:
-   ```toml
-   [[lint.overrides]]
-   files = ["kernel/data/**/*.table.ts"]
-   rules = { "sort-keys" = "off" }
-   ```
-   Without `sort-keys`, a new key lands in any order, against the Intent's "kept sorted". Without the override, `bun lint` refuses the six tables with 28 findings (`chat` 2, `message` 4, `run` 10, `llm-price` 4, `llm-usage` 7, `user` 1). A table's key order is its column order. Neighbours: `bunfig.toml:44` (`"sort-vars" = "error"`, a native rule on its default options) and `bunfig.toml:81` (`[[fmt.overrides]]`).
-7. **`Makefile:161`** · the help gets the author's key order:
-   ```make
-   fmt: ## Format with bun fmt, apply bun lint's fixes and suggestions, then format again; object keys are placed by hand, as sort-keys has no fix
-   ```
-   Without it, a reader expects `make fmt` to sort keys. Seen: on a planted `{ total: 1, id: 2 }`, `make fmt` left the file as written and exited 2. Neighbour: `Makefile:158` (`lint: ## …`).
-
-Not reached:
-- `.claude/CLAUDE.md`: its line on the checks that refuse code (`:46-50`) already names `bun lint` by the `[lint]` of `bunfig.toml`.
-- `docs/knowledge/roadmap.md` entry 38 (its open question on the sorting rules): the section is cut at the lab's close, as the lab skill's `close` move says.
-- `docs/knowledge/tooling.md` and `architecture.md`: no line in them becomes false.
-- The comments at `e2e.test-setup.ts:78`, `chat-assistant.llm.ts:104` and `apps/web/vite.config.ts:67`: decided by `Assumed:` line 4.
-
-**Commits:** two, each green under `make check`, each by the `implementer`. Each id follows **Rounds**. At HEAD they are L5.4 and L5.5 as L5.2 is this Shape and L5.3 the owner's answer.
-
-1. `:rotating_light: chore(bun-lint): L5.4 Sort object keys by code point`, holding rows 1–5. The recipe, run from the tree's root on a clean tree:
-   ```sh
-   BASE=$(git rev-parse HEAD); TREE=$PWD
-   D=$(mktemp -d); mkdir "$D/tree"; git archive "$BASE" | tar -x -C "$D/tree"
-   cd "$D/tree" && git init -q && git add -A && git -c user.name=probe -c user.email=probe@localhost commit -qm base
-   bun install --frozen-lockfile
-   bun add -d --catalog=tools eslint-plugin-perfectionist@5.14.0   # 82 packages; the copy's package.json and bun.lock only
-   ```
-   Then three insertions in the copy's `bunfig.toml` only, verbatim from the probe's `e0ceb77c`:
-   - after `maxWarnings = 0` in `[lint]`:
-     ```toml
-     plugins = ["eslint-plugin-perfectionist"]
-     ```
-   - after `"no-unreachable" = "error"` in `[lint.rules]`:
-     ```toml
-     "perfectionist/sort-objects" = [
-       "error",
-       { useConfigurationIf = { objectType = "destructured" }, type = "unsorted" },
-       { type = "custom", alphabet = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~", ignoreCase = false, specialCharacters = "keep" },
-     ]
-     "sort-keys" = "error"
-     ```
-   - before `[fmt]`:
-     ```toml
-     [[lint.overrides]]
-     files = ["kernel/data/**/*.table.ts"]
-     rules = { "sort-keys" = "off", "perfectionist/sort-objects" = "off" }
-     ```
-
-   Then:
-   ```sh
-   bun lint --fix      # "Fixed 871 problems in 196 files", then "No problems in 361 files"
-   bun fmt             # "Formatted 0 files, 397 unchanged"
-   git diff --binary -- . ':!bunfig.toml' ':!package.json' ':!bun.lock' > "$D/reorder.patch"   # 196 files, +1392 −1392
-   cd "$TREE" && git apply "$D/reorder.patch"
-   make api-snapshot   # openapi.json +89 −89, api.generated.ts +10 −10
-   ```
-   After that come the three hand edits (rows 3–5), then `make check`, then removing `$D`. Seen in the copy:
-   - before the fix, `bun lint -f json` gave `perfectionist/sort-objects` 1,224 findings and `sort-keys` 1,221, each in 196 files;
-   - after the fix and the snapshot: `effect-tsgo -b` exit 0, unit tests 526 of 526, `make api-client-check` and `make migration-check` exit 0, and `bun lint` and `bun fmt --check` clean.
-
-   The body says:
-   - the reading order: `application/core/chat/domain/chat/chat.model.ts` (one reordered model), then `apps/rest-api/openapi.json`, then the three hand-edited files, then the rest by path;
-   - the recipe and its counts;
-   - the rerun check, run once the commit exists: the recipe through `make api-snapshot` on `HEAD~1`, its `git diff` against `HEAD`, and that output (expected: the three hand-edited comments alone);
-   - the token check below and its output;
-   - a `Decision:` for each of: the plugin used once; nothing but the tables excluded; the size past the step limit;
-   - the visible changes listed in Decisions 5.
-
-   The token check:
-   ```sh
-   git diff --name-only HEAD~1 HEAD | while read -r f; do cmp -s <(git show "HEAD~1:$f" | tr -s ' \n\t,' '\n' | sort) <(git show "HEAD:$f" | tr -s ' \n\t,' '\n' | sort) || echo "$f"; done   # prints reply-to-message.handler.ts alone
-   ```
-2. `:wrench: chore(bun-lint): L5.5 Keep object keys sorted with sort-keys`, holding rows 6–7. The body quotes the probes that `check-change-seen-failing` asks for:
-   - **Planted files:** `packages/probe/probe.ts` (`{ total: 1, id: 2, Zone: 3 }`) and `kernel/data/probe/probe.table.ts` (`{ total: 1, id: 2 }` and `a == b`), then `bun lint packages/probe kernel/data/probe -f unix`:
-     - **With both lines:** exit 1. In `probe.ts`, two findings: `Expected object keys to be in ascending order. 'id' should be before 'total'.` and `'Zone' should be before 'id'. [Error/sort-keys]`. In the table file, `eqeqeq` alone.
-     - **Without `"sort-keys"`:** `eqeqeq` alone.
-     - **Without the override:** the table file's `sort-keys` too.
-     - **`bun lint --staged`**, with both plants staged: only `probe.ts`'s `sort-keys`, so the hook honours the override (seen by the review).
-   - **The override changes one setting and nothing else on the table files:**
-     ```sh
-     diff <(bun lint --print-config kernel/data/chat/chat.table.ts) <(bun lint --print-config kernel/data/data-where.ts)
-     # 462c462
-     # <       0
-     # ---
-     # >       2
-     ```
-     Line 462 is `sort-keys`'s severity. Every other rule's severity and options, `eqeqeq`'s `{"null": "ignore"}` among them, are the same on a table file as on its sibling. Seen in the copy with the final `bunfig.toml`.
-   - The plants are removed by name.
-
-**Examples:**
-
-- **Given** a `.ts` outside `kernel/data/**/*.table.ts` with `{ total: 1, id: 2 }`, **when** `bun lint` runs (the seam: `make lint`, and `bun lint --staged` in the hook), **then** it exits 1 with `'id' should be before 'total'. [Error/sort-keys]`.
-- **Given** a `kernel/data/**/*.table.ts` with unsorted keys and `a == b`, **when** `bun lint` runs (the seam: the `[[lint.overrides]]` of `bunfig.toml`), **then** `sort-keys` reports nothing and `eqeqeq` still refuses the line.
-- **Given** an unsorted object, **when** `make fmt` runs (the seam: the `fmt` recipe), **then** the keys stay as written and `make fmt` exits non-zero on `sort-keys`, as its help says.
-- **Given** the reordered schemas, **when** `make api-snapshot` and then the unit suite run (the seam: `apps/rest-api/__tests__/openapi.test.ts`), **then** the snapshot test passes and `make api-client-check` exits 0.
-
-**Visible check:**
-```sh
-bun lint                                                        # ✓ No problems in 361 files
-git grep -n perfectionist -- package.json bun.lock bunfig.toml  # nothing, at each of the two commits
-git diff <L5.4's parent> HEAD -- package.json bun.lock          # empty
-make check                                                      # exit 0, the e2e run included
-```
-
-**Assumed:**
-
-1. `[N:ai] Assumed:` **Where the one-off fix runs.**
-   - (a) In a copy made by `git archive`, with its patch applied to the tree by `git apply`. The tree's `package.json`, `bun.lock`, `bunfig.toml` and `node_modules` never hold the plugin.
-   - (b) In the tree: `bun add`, the lines, the fix, then `git restore package.json bun.lock bunfig.toml` (the implementer's own edits) and `bun install --frozen-lockfile`. Seen:
-     - `bun remove eslint-plugin-perfectionist` leaves the plugin's catalog entry in `package.json` and `bun.lock` (+1 line each);
-     - the restore brings back both files' shasums (`e2d2936f…`, `917d7529…`);
-     - `node_modules/.bun` keeps 12 `eslint` and `@typescript-eslint` entries, which are untracked.
-
-   Pick (a). No rule is departed from.
-2. `[N:ai] Assumed:` **Where the three hand edits land.**
-   - (a) In L5.4, with the tool's output. The commit is whole, and the recipe's diff against it shows exactly those edits.
-   - (b) In a commit of their own after it. L5.4 would then deliver comments separated from their keys, against "whole" in `one-change-per-commit`.
-
-   Pick (a).
-3. `[N:ai] Assumed:` **The reply handler's comment (row 4).**
-   - (a) Above `catchTags`, naming `LlmError` and `RunStartedError`.
-   - (b) The comment on each of the two keys.
-   - (c) Read as covering `RunStartedError` alone, and left as it is.
-
-   Pick (a), on the verifier's reading that it covered both `'reply failed'` lines.
-4. `[N:ai] Assumed:` **Three comments the sort moves away from a key stay as they are**, because each still reads true where it ends:
-   - `runtime/__tests__/testing/e2e/e2e.test-setup.ts:78` (`// Its providers target floci; no Command.Dev needs the sidecar.`) now heads `dev`, `providers` and `sidecar`, the three keys it speaks of.
-   - `application/core/chat/adapters/chat-assistant.llm.ts:104` (`// The reply's model, as what a cut leaves out …`) sits over the `const summaryModel` statement, not over a key. `model: models.replyModel` is now its second key.
-   - `apps/web/vite.config.ts:67` (`// floci routes a Function URL by its host, so the request carries the target's.`) sits over `changeOrigin`, the key it explains. `target` is now the object's last key.
-
-   The other option: rewrite them. Pick: leave them.
-5. `[N:ai] Assumed:` **The Aurora comment (row 5)** moves unchanged over `parameterGroup`, rather than staying over `engineVersion` reworded. Naming `engineVersion` in it would take the line past 100 columns.
-6. `[N:ai] Assumed:` **No `.claude/CLAUDE.md` clause on overrides.** Fit sketched a clause ("a `[[lint.overrides]]` … replaces, not merges, a rule's options there"), which L2's Shape left "for the step that adds the first override". It is not written. The other option: a clause at `.claude/CLAUDE.md:46-50`. That needs a 121st line in a file at its limit of 120, so another fact would have to move out. Why no clause:
-   - It states a tool's behaviour, which by `line-sits-in-its-layer` belongs in an idiom, not a `CLAUDE.md`.
-   - `check-change-seen-failing` already holds the hazard: it asks a probe for "every ban another configuration holds over the same files". L5.5's `--print-config` diff is that probe.
-   - Seen: an override that sets only a severity (`"eqeqeq" = "error"`) keeps the base options (`[2, "always", {"null": "ignore"}]`); one that gives options replaces them (`["error", "smart"]` → `[2, "smart"]`).
-7. `[N:ai] Assumed:` **No `sort-keys` row in `tooling.md` › Troubleshooting.** The help line was asked for, and the rule's message names the fix. The other option: a row. No rule decides this; it is taste.
-8. `[N:ai] Assumed:` **L5.4's gitmoji and type: `:rotating_light: chore`** (lint), as L3.4 has. Not `:recycle: refactor`: it says "no behaviour change", which is false here (Decisions 5).
-
-**Not checked:**
-- The e2e suite (127 cases at L4) and the whole `make check`: they start containers.
-- `make link-check`, `make doc-lint` and `make sh-lint` on the copy.
-- A deploy to an existing stage.
-- `bunfig.toml` with a `#` comment.
-- The SQL text of a multi-key filter before and after the sort.
-
-**Unverified:**
-- That the e2e run passes. Read, not run: no assertion reads key order, SQL text or a schema error's text.
-- That a deploy rewrites the Aurora secret with the same values and updates no other resource. Read from `Secret.ts:420-457` and `Diff.ts:250-256`, not run.
-- That Postgres's `jsonb` stores keys in its own order whatever the order written. From PostgreSQL's docs, not run; decoding is by key either way.
-- That `s3.client.ts:263` surfaces a different failure when both effects fail. The probe read this from Effect's source; not run.
-- That a multi-key filter's predicates come out in the new key order. Read from `relations.ts:2135`, not run.
-- That the recipe rerun through `make api-snapshot` differs from L5.4 only in the three comments. The commit does not exist yet.
-
-Paths:
-- the copy: `/private/tmp/claude-501/s/296360861757/scratchpad/l5-shaper/tree`
-- its patch: `/private/tmp/claude-501/s/296360861757/scratchpad/l5-shaper/reorder.patch`
-- the final `bunfig.toml`: `/private/tmp/claude-501/s/296360861757/scratchpad/l5-shaper/bunfig.final.toml`
-- the `--print-config` outputs: `/private/tmp/claude-501/s/296360861757/scratchpad/l5-shaper/pc-table.txt` and `pc-where.txt` in the same folder
-- the scanner for comments moved off their keys: `/private/tmp/claude-501/s/296360861757/scratchpad/l5-shaper/groups.py`
-
-The real tree and the probe's copies were not changed.
-
-### Notes
-
-- `[N:ai]` The Shape's review, Rules and Design, ten findings. Fixed in the Shape by the `shaper`: the override's proof is a `--print-config` diff of a table file against its sibling, not a count of rules; the recipe ends with `make api-snapshot`, and the rerun claim is a prediction until the commit exists; a quoted `git grep` needed `-E`; a pick cited a rule that does not bind it; the reading order opens with a model; the schema counts; two rows added to the table of visible changes (the SQL text and parameter order of a multi-key filter, read from `repos/drizzle/drizzle-orm/src/relations.ts:2135`; a tagged error's JSON and the stack's outputs); two more comments the sort moves, named in `Assumed:` 4. The Rules pass tags `Assumed:` 1, 2, 6 and 8 `decided`, 3, 4, 5 and 7 `open`, none `pull` or `against intent`.
-- `[N:ai]` Decided by the owner, (1): the clause lands in L5.5 (Knowledge, 2026-12-19). **`sort-keys` pushes a record whose key order is read into the wrong order.** With the rule on, the only order lint accepts is by code point. Four kinds of record read their order: a Drizzle `orderBy` priority, an `Effect.all` record (it runs in key order), `Config.all` (it names the first missing setting), a relational `where` (its keys set the predicate order). None breaks today: `EntityOrder` (`kernel/data/data-entity-order.ts:3,5`) is `{ createdAt, id }`, already sorted. A later `{ updatedAt: 'desc', id: 'desc' }` would be sorted to `{ id, updatedAt }` and order rows by `id` first, a wrong answer no check catches (claimed, not run). Seen in the shaper's copy: `// eslint-disable-next-line sort-keys -- <reason>` silences the finding, a bare disable is refused by `unicorn/no-abusive-eslint-disable`, and the tree holds no disable line yet. (1) A rule clause, in L5.5: a record whose key order is read takes the form that states the order, a tuple or an array, where the API has one (`orderBy: (t, { desc }) => [desc(t.updatedAt), desc(t.id)]`, `Effect.all([head, blob])`), else a named disable with what reads the order; about six lines of a rule file, its home by `line-sits-in-its-layer`. (2) No clause: each author picks. Recommended: (1); the owner, on order in records: "we should use another struct". **Add the clause in L5.5?**
-- `[N:ai]` After L5.5, by the session's own run: `make check` exit 0 (526 unit, 127 e2e); `git diff 7bd0b35c0a HEAD -- package.json bun.lock` empty; `git grep -n perfectionist -- package.json bun.lock bunfig.toml` nothing. The implementer's `Assumed:` lines: the clause is a rule of its own, `read-key-order-is-stated`, in `typescript/typescript.md`, not `principles/records.md`, where "record" means a stored record; the named disable sits over each key the lint reports, as a disable above a multi-line object's first line is reported unused (its probe).
-- `[N:ai] Reviewed to L5.5`
-- `[N:ai]` The review of L5.4 and L5.5, Intent, Hunt and Rules, each report checked by a second agent: four findings, all confirmed. The Hunt pass also parsed every changed `.ts` file before and after: no key crossed a spread in 197 files, and of 882 reordered runs of keys none holds a duplicate key or a getter. The Rules pass's second finding is a rule finding and is fixed in the `REVIEW` round: `read-key-order-is-stated` says `sort-keys` accepts code-point order, and Bun 1.5.0 compares UTF-16 code units (shown: `{ "｡": 1, "😀": 2 }`, in code-point order, is refused; the reverse passes); L5.5's `Decision:` states the same.
-- `[N:ai]` Decided by the owner, (1), as the code stays (Knowledge, 2026-12-19); L5.7 narrows the rule. **The new rule binds more than was meant, and the tree breaks it.** `read-key-order-is-stated` (strict) asks the tuple form of every object a library reads in key order where the API has one, and exempts none whose order is already the one the code needs or changes no result. Four places are such objects: `packages/aws/s3/s3.client.ts:263` (`Effect.all({ blob, head })`), `kernel/config/app-env.ts:62-63` (`Config.all`), `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:39` (`Effect.all({ model, outcome })`), `kernel/data/data-entity-order.ts:3,5` (`EntityOrder`, an `orderBy`). The next review would raise each as a strict break (the Intent and the Rules pass, each confirmed). (1) An Applicability on the rule: it binds an object whose keys, in the order the code needs, the lint reports; one already in the lint's order, and one whose read order changes no result the code relies on, is outside. No code changes; an `EntityOrder` that gains a key out of order meets the rule then. (2) The four places take the tuple form now: `EntityOrder` is a kernel type its readers pass to `orderBy`, so its form and each reader change. Recommended: (1). **Narrow the rule?**
-- `[N:ai]` Decided by the owner, (1): accepted (Knowledge, 2026-12-19). **One more place where the sort changes the first failure named.** `application/supporting/usage/adapters/llm-price-page.client.ts:18`, `priceColumns`, stood in the page's column order (1, 2, 4, 5) and is read by `Effect.all(Record.map(priceColumns, …))` at `:78`, which the search for `Effect.all({` does not find. With several unreadable cells in a model's row, `LlmPricePage.decode` now dies naming the cache-read cell, where it named the input cell (the Hunt pass, shown by a run on both versions; confirmed). The prices read are the same. (1) Accept it with the kind the owner accepted (the first field a failure names). (2) Put the record back in column order under a named disable on each key the lint reports. Recommended: (1). **Accept it?**
-- `[N:ai]` L5.7, the review's fixes, one commit of the rule file alone: the rule binds only an object whose needed order the lint reports, and says UTF-16 code-unit order; its second example is `Effect.all({ reserve, charge })`, effects whose order a result relies on (the implementer's `Assumed:`); `Config.all` left its Subject. After it, `make check` exit 0 by the session's own run (526 unit, 127 e2e).
-
 ### Output
+
+Object keys are sorted and stay so: `"sort-keys" = "error"` in `[lint.rules]`, the tables
+`kernel/data/**/*.table.ts` left out by a `[[lint.overrides]]`. The reorder of 196 files
+(+1392 −1392) was made by `eslint-plugin-perfectionist`'s `sort-objects`, run once in a copy and
+applied as a patch; no commit's `package.json`, `bun.lock` or `bunfig.toml` names it. The OpenAPI
+snapshot is regenerated, and three comments moved by hand to their keys. A new key is placed by
+hand, as `make fmt`'s help says; `read-key-order-is-stated` says how an object whose key order is
+read is written. What the reorder changed that someone can see, accepted by the owner: the key
+order of encoded JSON, the first field a failure names, the Aurora secret's text, the predicate
+order of multi-key filters. Visible: `bun lint` "No problems in 361 files", `make check` exit 0
+(526 unit, 127 e2e).
+Rounds: L5.1 and L5.3 the owner's answers, L5.2 the Shape, L5.4 the reorder, L5.5 the rule on,
+L5.6 the review, L5.7 its fixes, L5.8 the owner's answer on it.
 
 ## Knowledge
 
@@ -850,6 +598,12 @@ The real tree and the probe's copies were not changed.
   import alone stays; `roadmap.md:936` names the native form of the ban; the implementer wrapped
   the Shape's sentences at 100 columns without rewording. Not seen: the rendered `principles.svg`;
   the cells on `use-cases` are inferred from the manifests, as the folder does not exist.
+- `[N:ai]` L5's `Assumed:` lines, unstruck at its close: the one-off fix ran in a copy, its patch
+  applied to the tree; the hand-moved comments landed with the tool's output; three more comments
+  the sort moved stay, as each reads true where it ends; no `.claude/CLAUDE.md` clause on
+  overrides and no `sort-keys` row in `tooling.md`; the rule's second example is
+  `Effect.all({ reserve, charge })`. Not run: a deploy to an existing stage (the Aurora secret
+  rewritten with the same values, read from Alchemy's code); the SQL text of a multi-key filter.
 
 ## Later
 
