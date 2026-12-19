@@ -97,7 +97,6 @@ describe('runs', () => {
       yield* db.insert(runs).values(queued)
 
       const selected = yield* selectRuns
-
       assertSchemaEquals(Schema.Array(RunColumns), selected, [done, queued])
     }).pipe(Effect.provide(DatabaseClientTest)),
   )

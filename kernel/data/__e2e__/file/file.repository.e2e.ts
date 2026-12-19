@@ -40,7 +40,6 @@ describe('FileRepository on layerS3BucketTest', () => {
             Bucket: bucket,
             Key: `files/${id}`,
           })
-
           assert.strictEqual(size, png.length)
           assert.strictEqual(head.ContentType, 'image/png')
           assert.strictEqual(
@@ -132,7 +131,6 @@ describe('FileRepository on layerS3BucketTest', () => {
           files.selectOne({ id: first }),
           files.selectOne({ id: second }),
         ])
-
         assert.deepStrictEqual(found, [Option.none(), Option.none()])
       }),
     )
