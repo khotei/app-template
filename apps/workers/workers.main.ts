@@ -8,12 +8,10 @@ import { AppQueues, AppQueueUrls } from '@app-template/queues'
 import { WorkersApp } from '#workers/workers.layer'
 
 /**
- * The workers as a process: where their settings come from, logged, then every queue of
- * `AppQueues` polled at once, each by `WorkersApp.pollProcess`, as the stack declares a
- * Lambda for each (`LambdaWorker`), over `layerProcess` built once, the URLs the stack writes and
- * the SQS client, in a scope of the process's life. A program, not a layer: run in the main fiber,
- * a failed poll ends the process. `make app-start` runs it as a `Command.Dev`, `bun run dev` by
- * hand: one file, no branch.
+ * The workers as a process, every queue of `AppQueues` polled at once, as the stack declares a
+ * Lambda for each (`LambdaWorker`). A program, not a layer: run in the main fiber, a failed poll
+ * ends the process. `make app-start` runs it as a `Command.Dev`, `bun run dev` by hand: one file,
+ * no branch.
  */
 Effect.gen(function* () {
   yield* AppEnv.logSource
