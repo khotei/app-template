@@ -1,6 +1,17 @@
 import { assert, describe, it } from '@effect/vitest'
 import { SQSService } from '@effect-aws/client-sqs'
-import { Array as Arr, Cause, Deferred, Effect, Fiber, Layer, pipe, Ref, Result } from 'effect'
+import {
+  Array as Arr,
+  Cause,
+  Deferred,
+  Effect,
+  Exit,
+  Fiber,
+  Layer,
+  pipe,
+  Ref,
+  Result,
+} from 'effect'
 import { TestClock } from 'effect/testing'
 
 import { recordLogs } from '@app-template/packages/testing'
@@ -121,6 +132,27 @@ describe('QueuePoll.poll', () => {
       assert.strictEqual(ping, 'p1')
       const urls = Arr.map(yield* Ref.get(asked), ({ url }) => url)
       assert.deepStrictEqual(Arr.dedupe(urls), [queueUrl])
+    }),
+  )
+
+  it.effect('dies naming the queue when it reports no visibility, before any receive', () =>
+    Effect.gen(function* () {
+      const exit = yield* QueuePoll.poll(
+        queueUrl,
+        buildConsume(() => Effect.void),
+      ).pipe(
+        Effect.provide(
+          Layer.mock(SQSService, {
+            getQueueAttributes: () => Effect.succeed({ Attributes: {}, $metadata: {} }),
+          }),
+        ),
+        Effect.exit,
+      )
+
+      assert.deepStrictEqual(
+        Exit.findDefect(exit),
+        Result.succeed(`${queueUrl} reported no VisibilityTimeout`),
+      )
     }),
   )
 

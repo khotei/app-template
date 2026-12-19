@@ -110,7 +110,8 @@ describe('HandledQueue.poll', () => {
     const { logs, layer: logger } = recordLogs('queue')
     return Effect.gen(function* () {
       const sqs = Layer.mock(SQSService, {
-        getQueueAttributes: () => Effect.succeed({ Attributes: {}, $metadata: {} }),
+        getQueueAttributes: () =>
+          Effect.succeed({ Attributes: { VisibilityTimeout: '30' }, $metadata: {} }),
         receiveMessage: () => Effect.fail(new Cause.TimeoutError('receive refused')),
       })
       const handled = new HandledQueue(PingedQueue, () => Effect.void, Layer.empty)
