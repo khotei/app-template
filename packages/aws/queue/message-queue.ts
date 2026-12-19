@@ -125,10 +125,8 @@ export class MessageQueue {
     const encode = SchemaCodec.encode(buildBodyCodec(queue.message))
     return {
       send: Effect.fn('MessageQueue.send')(
-        function* (message: MessageOf<K>) {
-          const body = yield* encode(message)
-          yield* sendBody(body)
-        },
+        (message: MessageOf<K>) => encode(message),
+        Effect.flatMap((body) => sendBody(body)),
         Effect.tapError((error) => Effect.logError('message not queued', Cause.fail(error))),
         (sent, message) => Effect.annotateLogs(sent, { queue: queue.queueName, ...message }),
       ),
