@@ -30,9 +30,10 @@ interface EncodeWhereValue extends Struct.Lambda {
   readonly '~lambda.out': EncodedWhereValue<this['~lambda.in']>
 }
 
-const isWhereRange = (value: unknown): value is WhereRange<unknown> =>
-  Predicate.isObject(value) &&
-  (Predicate.hasProperty(value, 'from') || Predicate.hasProperty(value, 'to'))
+const isWhereRange = Predicate.and(
+  (value: unknown) => Predicate.isObject(value),
+  (value: unknown) => Predicate.hasProperty(value, 'from') || Predicate.hasProperty(value, 'to'),
+)
 
 // Drizzle's filter on a timestamp takes a `Date`, which a model's `DateTime` is not.
 const encodeWhereBound = (bound: unknown) =>
@@ -40,13 +41,22 @@ const encodeWhereBound = (bound: unknown) =>
 
 const encodeWhereValue = Struct.lambda<EncodeWhereValue>((value) =>
   Match.value(value).pipe(
-    Match.when(Option.isOption, (option) => Option.getOrElse(option, () => ({ isNull: true }))),
-    Match.when(DateTime.isDateTime, (dateTime) => DateTime.toDateUtc(dateTime)),
+    Match.when(
+      (value: unknown) => Option.isOption(value),
+      (option) => Option.getOrElse(option, () => ({ isNull: true })),
+    ),
+    Match.when(
+      (value: unknown) => DateTime.isDateTime(value),
+      (dateTime) => DateTime.toDateUtc(dateTime),
+    ),
     Match.when(Arr.isArray, (values) => ({ in: Arr.copy(values) })),
-    Match.when(isWhereRange, ({ from, to }) => ({
-      ...UndefinedOr.map(from, (gte) => ({ gte: encodeWhereBound(gte) })),
-      ...UndefinedOr.map(to, (lte) => ({ lte: encodeWhereBound(lte) })),
-    })),
+    Match.when(
+      (value: unknown) => isWhereRange(value),
+      ({ from, to }) => ({
+        ...UndefinedOr.map(from, (gte) => ({ gte: encodeWhereBound(gte) })),
+        ...UndefinedOr.map(to, (lte) => ({ lte: encodeWhereBound(lte) })),
+      }),
+    ),
     Match.orElse((other) => other),
   ),
 )
