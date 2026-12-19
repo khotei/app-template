@@ -1,41 +1,19 @@
 import { assert, describe, it, layer } from '@effect/vitest'
-import { Array as Arr, Effect, Option, Order, Schedule } from 'effect'
-import type { HttpClientError } from 'effect/http'
+import { Array as Arr, Duration, Effect, Option, Order, Schedule } from 'effect'
 import { SqlClient } from 'effect/sql'
 
-import { type ChatId, type RunId, RunState } from '@app-template/application/chat/domain'
+import { RunState } from '@app-template/application/chat/domain'
 import { ApiClient, StrangerApiClient } from '@app-template/rest-api/testing'
 
 import { StandTest, scriptedAnswers } from '#testing/stand.test-layer'
 
-const poll = <A, E, R>(self: Effect.Effect<A, E, R>, until: (a: A) => boolean) =>
-  self.pipe(
-    Effect.repeat({ until: (value) => until(value), schedule: Schedule.spaced('100 millis') }),
-    Effect.timeout('15 seconds'),
-  )
+/**
+ * The worker moves a Run and a chat apart from the api, so a case reads them again until they
+ * show, as the browser's polling does.
+ */
+const pollSchedule = Schedule.spaced('100 millis')
 
-/** Reads the Run until the worker has settled it, as the browser's polling does. */
-const pollSettledRun = Effect.fnUntraced(function* (chatId: ChatId, runId: RunId) {
-  const api = yield* ApiClient
-  return yield* poll(
-    api.chats.getRun({ params: { chatId, runId } }),
-    (run) => !RunState.isActive(run),
-  )
-})
-
-const pollTitledChat = Effect.fnUntraced(function* (chatId: ChatId) {
-  const api = yield* ApiClient
-  return yield* poll(api.chats.get({ params: { chatId } }), (chat) => Option.isSome(chat.title))
-})
-
-/** The api responds to a defect, such as a write Postgres refuses, with a bare `500`. */
-const isDefectAnswer = (error: HttpClientError.HttpClientError) =>
-  Option.fromUndefinedOr(error.response).pipe(Option.exists(({ status }) => status === 500))
-
-const selectMessages = Effect.fnUntraced(function* (chatId: ChatId) {
-  const sql = yield* SqlClient.SqlClient
-  return yield* sql`select id, author from messages where chat_id = ${chatId}`
-})
+const pollTimeout = Duration.seconds(15)
 
 describe('the journey over both app layers', { concurrent: false }, () => {
   layer(StandTest, { timeout: '60 seconds', excludeTestServices: true })((it) => {
@@ -49,13 +27,23 @@ describe('the journey over both app layers', { concurrent: false }, () => {
           params: { chatId: chat.id },
           payload: { text: 'Hello' },
         })
+
         const queued = Option.getOrThrow(asked.run)
-        const settled = yield* pollSettledRun(chat.id, queued.id)
-        const titled = yield* pollTitledChat(chat.id)
+        const settled = yield* api.chats
+          .getRun({ params: { chatId: chat.id, runId: queued.id } })
+          .pipe(
+            Effect.repeat({ until: (run) => !RunState.isActive(run), schedule: pollSchedule }),
+            Effect.timeout(pollTimeout),
+          )
+        const titled = yield* api.chats
+          .get({ params: { chatId: chat.id } })
+          .pipe(
+            Effect.repeat({ until: (read) => Option.isSome(read.title), schedule: pollSchedule }),
+            Effect.timeout(pollTimeout),
+          )
         const reply = yield* api.chats.getMessage({
           params: { chatId: chat.id, messageId: Option.getOrThrow(settled.assistantMessageId) },
         })
-
         assert.strictEqual(settled.status, 'done')
         assert.deepInclude(reply, {
           author: 'assistant',
@@ -78,7 +66,12 @@ describe('the journey over both app layers', { concurrent: false }, () => {
             payload: { text: 'Hello' },
           })
           const queued = Option.getOrThrow(asked.run)
-          yield* pollSettledRun(chat.id, queued.id)
+          yield* api.chats
+            .getRun({ params: { chatId: chat.id, runId: queued.id } })
+            .pipe(
+              Effect.repeat({ until: (run) => !RunState.isActive(run), schedule: pollSchedule }),
+              Effect.timeout(pollTimeout),
+            )
 
           const reloaded = yield* api.chats.listMessages({ params: { chatId: chat.id } })
 
@@ -100,6 +93,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
       () =>
         Effect.gen(function* () {
           const api = yield* ApiClient
+          const client = yield* SqlClient.SqlClient
           yield* api.identity.recognise()
           const chat = yield* api.chats.create()
           /*
@@ -116,13 +110,17 @@ describe('the journey over both app layers', { concurrent: false }, () => {
               Effect.as('stored'),
               Effect.catchTag('RunActiveError', () => Effect.succeed('refused')),
               Effect.catchTag('HttpClientError', (error) =>
-                isDefectAnswer(error) ? Effect.succeed('refused') : Effect.fail(error),
+                Option.fromUndefinedOr(error.response).pipe(
+                  Option.exists(({ status }) => status === 500),
+                )
+                  ? Effect.succeed('refused')
+                  : Effect.fail(error),
               ),
             )
 
           const outcomes = yield* Effect.all([ask, ask], { concurrency: 'unbounded' })
-          const messages = yield* selectMessages(chat.id)
 
+          const messages = yield* client`select id, author from messages where chat_id = ${chat.id}`
           assert.deepStrictEqual(Arr.sort(outcomes, Order.String), ['refused', 'stored'])
           // The worker may answer the stored ask before this count, so only the user's count.
           assert.lengthOf(
@@ -172,13 +170,21 @@ describe('a write Postgres refuses, through the api', () => {
         })
         .pipe(
           Effect.as('stored'),
+          // The api responds to a defect, such as a write Postgres refuses, with a bare `500`.
           Effect.catchTag('HttpClientError', (error) =>
-            isDefectAnswer(error) ? Effect.succeed('refused') : Effect.fail(error),
+            Option.fromUndefinedOr(error.response).pipe(
+              Option.exists(({ status }) => status === 500),
+            )
+              ? Effect.succeed('refused')
+              : Effect.fail(error),
           ),
         )
 
       assert.strictEqual(outcome, 'refused')
-      assert.deepStrictEqual(yield* selectMessages(chat.id), [])
+      assert.deepStrictEqual(
+        yield* client`select id, author from messages where chat_id = ${chat.id}`,
+        [],
+      )
       assert.deepStrictEqual(yield* api.chats.get({ params: { chatId: chat.id } }), created)
     }).pipe(Effect.provide(StandTest)),
   )
@@ -200,14 +206,22 @@ describe('a write Postgres refuses, through the api', () => {
           params: { chatId: chat.id },
           payload: { text: 'Hello' },
         })
-        const queued = Option.getOrThrow(asked.run)
-        const settled = yield* pollSettledRun(chat.id, queued.id)
-        const failedChat = yield* api.chats.get({ params: { chatId: chat.id } })
 
+        const queued = Option.getOrThrow(asked.run)
+        const settled = yield* api.chats
+          .getRun({ params: { chatId: chat.id, runId: queued.id } })
+          .pipe(
+            Effect.repeat({ until: (run) => !RunState.isActive(run), schedule: pollSchedule }),
+            Effect.timeout(pollTimeout),
+          )
+        const failedChat = yield* api.chats.get({ params: { chatId: chat.id } })
         assert.strictEqual(settled.status, 'failed')
         assert.deepStrictEqual(settled.assistantMessageId, Option.none())
         assert.strictEqual(failedChat.state, 'failed')
-        assert.strictEqual((yield* selectMessages(chat.id)).length, 1)
+        assert.strictEqual(
+          (yield* client`select id, author from messages where chat_id = ${chat.id}`).length,
+          1,
+        )
       }).pipe(Effect.provide(StandTest)),
     60_000,
   )
@@ -228,14 +242,24 @@ describe('a write Postgres refuses, through the api', () => {
           payload: { text: 'Hello' },
         })
         const queued = Option.getOrThrow(asked.run)
-        yield* pollSettledRun(chat.id, queued.id)
+        yield* api.chats
+          .getRun({ params: { chatId: chat.id, runId: queued.id } })
+          .pipe(
+            Effect.repeat({ until: (run) => !RunState.isActive(run), schedule: pollSchedule }),
+            Effect.timeout(pollTimeout),
+          )
         yield* client.unsafe('ALTER TABLE messages DROP CONSTRAINT refuse_reply').pipe(Effect.orDie)
 
         const retried = yield* api.chats.retryRun({ params: { chatId: chat.id } })
-        const settled = yield* pollSettledRun(chat.id, retried.id)
+
+        const settled = yield* api.chats
+          .getRun({ params: { chatId: chat.id, runId: retried.id } })
+          .pipe(
+            Effect.repeat({ until: (run) => !RunState.isActive(run), schedule: pollSchedule }),
+            Effect.timeout(pollTimeout),
+          )
         const failed = yield* api.chats.getRun({ params: { chatId: chat.id, runId: queued.id } })
         const reloaded = yield* api.chats.listMessages({ params: { chatId: chat.id } })
-
         assert.strictEqual(settled.status, 'done')
         assert.strictEqual(failed.status, 'failed')
         assert.deepStrictEqual(
@@ -264,7 +288,12 @@ describe('a write Postgres refuses, through the api', () => {
           params: { chatId: chat.id },
           payload: { text: 'Hello' },
         })
-        const failed = yield* pollSettledRun(chat.id, Option.getOrThrow(asked.run).id)
+        const failed = yield* api.chats
+          .getRun({ params: { chatId: chat.id, runId: Option.getOrThrow(asked.run).id } })
+          .pipe(
+            Effect.repeat({ until: (run) => !RunState.isActive(run), schedule: pollSchedule }),
+            Effect.timeout(pollTimeout),
+          )
         // The winner's Run then ends done, so a loser that reads it late finds no failed Run.
         yield* client.unsafe('ALTER TABLE messages DROP CONSTRAINT refuse_reply').pipe(Effect.orDie)
         /*
@@ -275,13 +304,17 @@ describe('a write Postgres refuses, through the api', () => {
           Effect.as('queued'),
           Effect.catchTag('RunNotRetryableError', () => Effect.succeed('refused')),
           Effect.catchTag('HttpClientError', (error) =>
-            isDefectAnswer(error) ? Effect.succeed('refused') : Effect.fail(error),
+            Option.fromUndefinedOr(error.response).pipe(
+              Option.exists(({ status }) => status === 500),
+            )
+              ? Effect.succeed('refused')
+              : Effect.fail(error),
           ),
         )
 
         const outcomes = yield* Effect.all([retry, retry], { concurrency: 'unbounded' })
-        const runs = yield* client`select id, status from runs where chat_id = ${chat.id}`
 
+        const runs = yield* client`select id, status from runs where chat_id = ${chat.id}`
         assert.deepStrictEqual(Arr.sort(outcomes, Order.String), ['queued', 'refused'])
         /*
          * The worker may settle the queued Run before this read, so the Runs are counted: the
@@ -309,8 +342,18 @@ describe('a write Postgres refuses, through the api', () => {
       })
       const queued = Option.getOrThrow(asked.run)
       // The worker settles the Run and the title first, so only the delete could move a row.
-      const done = yield* pollSettledRun(chat.id, queued.id)
-      const settled = yield* pollTitledChat(chat.id)
+      const done = yield* api.chats
+        .getRun({ params: { chatId: chat.id, runId: queued.id } })
+        .pipe(
+          Effect.repeat({ until: (run) => !RunState.isActive(run), schedule: pollSchedule }),
+          Effect.timeout(pollTimeout),
+        )
+      const settled = yield* api.chats
+        .get({ params: { chatId: chat.id } })
+        .pipe(
+          Effect.repeat({ until: (read) => Option.isSome(read.title), schedule: pollSchedule }),
+          Effect.timeout(pollTimeout),
+        )
       const stored = yield* api.chats.getMessage({
         params: { chatId: chat.id, messageId: asked.id },
       })
@@ -325,8 +368,11 @@ describe('a write Postgres refuses, through the api', () => {
 
       const outcome = yield* api.chats.delete({ params: { chatId: chat.id } }).pipe(
         Effect.as('deleted'),
+        // The api responds to a defect, such as a write Postgres refuses, with a bare `500`.
         Effect.catchTag('HttpClientError', (error) =>
-          isDefectAnswer(error) ? Effect.succeed('refused') : Effect.fail(error),
+          Option.fromUndefinedOr(error.response).pipe(Option.exists(({ status }) => status === 500))
+            ? Effect.succeed('refused')
+            : Effect.fail(error),
         ),
       )
 
