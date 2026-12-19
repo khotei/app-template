@@ -394,12 +394,37 @@ reading 196 files. Leaves to `Later`: type-aware rules, `--fix-suggestions`.
 
 ## Map
 
-Drawn from the size the owner picks.
+The minimal size, the key reorder last on the owner's word.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
+| L1 | The format, one commit: `[fmt]` and its sections; Biome's `formatter` and `assist` off; `bun fmt --check` in `make lint`, `bun fmt` in `make fmt`, `bun fmt --staged --check` in the hook, the cheap checks before `make typecheck`; the 118-file reformat · visible: `bun fmt --check` says every file is formatted, `make check` green | minimal | build | in progress |
+| L2 | The lint swap, two commits: (a) `[lint]` without the sorting rules, the web's zone, `make lint` and `make fmt` on Bun, `check`'s order, the hook, CI; (b) Biome deleted, with the rule scopes, the `CLAUDE.md` clauses, `reviewer.md` · visible: `bun lint` exits 0, each added ban seen failing and each removed one shown by its probe, `git ls-files \| grep -iE 'biome\|\.grit'` empty | minimal | build | planned |
+| L3 | `sort-type-constituents` and `sort-vars` on, `--fix` and 2 hand edits · visible: `bun lint` exits 0, `make check` green | minimal | build | planned |
+| L4 | The docs true again: `tooling.md`, Boundary guards and Known gaps, the "Refused by" column, `glossary.md`, `aws.md`, `database.md`, the roadmap's `Later` lines, `build.py` and its two SVGs · visible: `make doc-lint` and `make link-check` green, `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'` lists roadmap entry 38 alone | minimal | build | planned |
+| L5 | `sort-keys`, a PR of its own after the others: the reorder of its places alone, with `make api-snapshot`; then `"sort-keys" = "error"` and the tables' override · visible: `bun lint` exits 0, `make check` green, the e2e run included | minimal | build | planned |
 
 ## Knowledge
+
+- `[D]` 2026-12-19, the size: minimal. The owner, shown the three sizes: "Other seems like ok".
+  Type-aware rules, `--fix-suggestions`, `vitest/no-focused-tests` and `make fmt`'s help
+  stay in `Later`.
+- `[D]` 2026-12-19, the web's guard: the `import/no-restricted-paths` zone from `./apps/web`
+  to `./packages` except `./ui`. The owner: "2. Граница apps/web. OK". It departs, for the
+  web alone, from the decision of 2026-12-15 that folders are held by rules and review.
+- `[D]` 2026-12-19, the hook: `bun lint --staged`, `bun fmt --staged --check`, then
+  `make typecheck`. The owner: "3. Порядок в хуке. OK".
+- `[D]` 2026-12-19, the key reorder: no comparing script; `sort-keys` is the last step, a PR of
+  its own. The owner: "4. Проверка перестановки ключей. Just apply as separate PR after
+  others." Read by the session as a step's PR into the lab's branch, which the owner was told.
+- `[D]` 2026-12-19, `Effect.all` over a record at `packages/aws/s3/s3.client.ts:264` is
+  left as it is when its keys are sorted. The owner: "Don't think this is issue".
+- `[D]` 2026-12-19, sorting: no `eslint-plugin-perfectionist`; native `sort-keys` (the tables
+  excluded), `@typescript-eslint/sort-type-constituents`, `sort-vars` and
+  `[fmt] sortPackageJson` on; the import groups by `[fmt.sortImports]`; the two GritQL plugins
+  not ported. The owner's words are quoted in the Intent.
+- `[N:ai]` The three `Assumed:` lines Fit tags open stand unstruck: type-aware rules out of
+  the gate, `allowInterfaces` for `app-env.ts:33`, roadmap `Later` 1164 left.
 
 ## Later
 
