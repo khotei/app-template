@@ -57,6 +57,8 @@ paths:
     unless the reader's type check, or a decode by the source's own definition on the way between
     them, refuses every difference. A check that runs only later, on a value the copy has already
     let through or refused, is no such comparison.
+  - A copy of a pattern a library keeps unexported, whose drift the library's first run on a
+    value the copy let through shows as its refusal, needs no comparing test.
   - A storage constraint that backs a model's rule is no copy, and no test compares it with the
     model's rule; what the storage must declare is outside this rule.
   - A narrower list a lower layer keeps as its own check (the columns a write may set) is no copy.
