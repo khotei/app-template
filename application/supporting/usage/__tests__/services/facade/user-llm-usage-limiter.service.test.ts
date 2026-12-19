@@ -17,12 +17,12 @@ import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service
 
 /** The totals of a period with no usage. */
 const noTotals = {
-  calls: 0,
-  inputTokens: 0,
-  outputTokens: 0,
   cacheReadTokens: 0,
   cacheWriteTokens: 0,
+  calls: 0,
   costNanousd: 0,
+  inputTokens: 0,
+  outputTokens: 0,
 }
 
 /** One dollar, in nanousd. */
@@ -91,12 +91,12 @@ describe('UserLlmUsageLimiter', () => {
                 selectOne: () => Effect.succeedSome(firstUsage),
                 sum: () =>
                   Effect.succeed({
-                    calls: 3,
-                    inputTokens: 30,
-                    outputTokens: 15,
                     cacheReadTokens: 300,
                     cacheWriteTokens: 60,
+                    calls: 3,
                     costNanousd: 1_020_000_000,
+                    inputTokens: 30,
+                    outputTokens: 15,
                   }),
               },
               Option.some(oneUsd),

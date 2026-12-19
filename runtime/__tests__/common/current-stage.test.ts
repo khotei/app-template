@@ -9,8 +9,8 @@ const hostByKind = { deploy: 'aws', dev: 'floci' } as const
 
 describe('CurrentStage.pick', () => {
   it.effect.each([
-    { stage: 'prod', kind: 'deploy', host: 'aws' },
-    { stage: 'app-template_main', kind: 'dev', host: 'floci' },
+    { host: 'aws', kind: 'deploy', stage: 'prod' },
+    { host: 'floci', kind: 'dev', stage: 'app-template_main' },
   ] as const)('picks the $kind row on $stage', ({ stage, host }) =>
     Effect.gen(function* () {
       const picked = yield* CurrentStage.pick(hostByKind)

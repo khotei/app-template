@@ -41,9 +41,14 @@ maxWarnings = 0
 ]
 "no-self-compare" = "error"
 "no-unreachable" = "error"
+"sort-keys" = "error"
 "sort-vars" = "error"
 "unicorn/no-abusive-eslint-disable" = "error"
 "vitest/no-focused-tests" = "error"
+
+[[lint.overrides]]
+files = ["kernel/data/**/*.table.ts"]
+rules = { "sort-keys" = "off" }
 
 [fmt]
 printWidth = 100

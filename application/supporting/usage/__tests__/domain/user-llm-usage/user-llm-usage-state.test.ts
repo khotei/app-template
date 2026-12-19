@@ -8,32 +8,32 @@ import { UserLlmUsageState } from '#usage/domain/user-llm-usage/user-llm-usage-s
 import { UserLlmUsage } from '#usage/domain/user-llm-usage/user-llm-usage.model'
 
 const period = new LlmUsagePeriod({
-  startedAt: DateTime.makeUnsafe('2026-12-16T09:00:00.000Z'),
   endsAt: DateTime.makeUnsafe('2026-12-17T09:00:00.000Z'),
+  startedAt: DateTime.makeUnsafe('2026-12-16T09:00:00.000Z'),
 })
 
 /** The totals of six calls costing $0.0632. */
 const totals = {
-  calls: 6,
-  inputTokens: 5_120,
-  outputTokens: 2_400,
   cacheReadTokens: 0,
   cacheWriteTokens: 0,
+  calls: 6,
   costNanousd: 63_200_000,
+  inputTokens: 5_120,
+  outputTokens: 2_400,
 }
 
 describe('UserLlmUsageState.build', () => {
   it.each([
     {
-      name: 'the spend capped at a limit it passed',
       limit: Option.some(LlmUsageLimit.make(50_000_000)),
+      name: 'the spend capped at a limit it passed',
       spentNanousd: 50_000_000,
     },
-    { name: 'the whole spend under no limit', limit: Option.none(), spentNanousd: 63_200_000 },
+    { limit: Option.none(), name: 'the whole spend under no limit', spentNanousd: 63_200_000 },
   ])('builds $name, the totals as they came', ({ limit, spentNanousd }) => {
     assert.deepStrictEqual(
-      UserLlmUsageState.build(totals, { period, limit }),
-      new UserLlmUsage({ period, totals: new LlmUsageTotals(totals), spentNanousd, limit }),
+      UserLlmUsageState.build(totals, { limit, period }),
+      new UserLlmUsage({ limit, period, spentNanousd, totals: new LlmUsageTotals(totals) }),
     )
   })
 })

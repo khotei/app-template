@@ -15,8 +15,8 @@ import { AuroraDatabase } from '#runtime/templates/aurora-database.template'
  * and the tests), paused after five idle minutes on AWS.
  */
 const capacityByMode = {
-  local: { MinCapacity: 0.5, MaxCapacity: 4 },
-  live: { MinCapacity: 0, MaxCapacity: 4, SecondsUntilAutoPause: 300 },
+  live: { MaxCapacity: 4, MinCapacity: 0, SecondsUntilAutoPause: 300 },
+  local: { MaxCapacity: 4, MinCapacity: 0.5 },
 } as const satisfies Record<ProviderMode, RDS.DBClusterProps['serverlessV2ScalingConfiguration']>
 
 /**
@@ -36,8 +36,8 @@ const sslByKind = {
  * deploy, its capacity by the mode its stage runs in, its certificate checked by the stage's kind.
  */
 export class Database extends AuroraDatabase('database', {
+  capacity: Effect.map(defaultProviderMode, (mode) => capacityByMode[mode]),
   databaseName: 'app_template',
   migrations: migrationsFolder,
-  capacity: Effect.map(defaultProviderMode, (mode) => capacityByMode[mode]),
   ssl: CurrentStage.pick(sslByKind),
 }) {}

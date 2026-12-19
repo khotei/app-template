@@ -25,12 +25,12 @@ export class UserLlmUsageState {
     },
   ) =>
     new UserLlmUsage({
+      limit,
       period: new LlmUsagePeriod(period),
-      totals: new LlmUsageTotals(totals),
       spentNanousd: Option.match(limit, {
         onNone: () => totals.costNanousd,
         onSome: (most) => Num.min(totals.costNanousd, most),
       }),
-      limit,
+      totals: new LlmUsageTotals(totals),
     })
 }

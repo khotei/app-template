@@ -17,8 +17,8 @@ const readLimit = (env: Record<string, string>) => {
 
 describe('UserLlmUsageLimit.layerFromConfig', () => {
   it.effect.each([
-    { name: 'unset', env: {} },
-    { name: 'off', env: { USER_SPEND_LIMIT_ENABLED: 'false', USER_SPEND_LIMIT_USD: 'abc' } },
+    { env: {}, name: 'unset' },
+    { env: { USER_SPEND_LIMIT_ENABLED: 'false', USER_SPEND_LIMIT_USD: 'abc' }, name: 'off' },
   ])('gives none while the toggle is $name, reading no dollars', ({ env }) =>
     Effect.gen(function* () {
       const limit = yield* readLimit(env)
@@ -40,13 +40,13 @@ describe('UserLlmUsageLimit.layerFromConfig', () => {
 
   it.effect.each([
     {
-      name: 'enabled without the dollars',
       env: { USER_SPEND_LIMIT_ENABLED: 'true' },
+      name: 'enabled without the dollars',
       paths: [['USER_SPEND_LIMIT_ENABLED'], ['USER_SPEND_LIMIT_USD']],
     },
     {
-      name: 'on a toggle neither true nor false',
       env: { USER_SPEND_LIMIT_ENABLED: 'yes', USER_SPEND_LIMIT_USD: '5' },
+      name: 'on a toggle neither true nor false',
       paths: [['USER_SPEND_LIMIT_ENABLED'], ['USER_SPEND_LIMIT_ENABLED']],
     },
   ])('fails $name', ({ env, paths }) =>

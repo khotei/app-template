@@ -12,16 +12,17 @@ export class ReplyToMessageHandler {
     function* (event: MessageRetried | UserMessageCreated) {
       const replies = yield* ChatReplier
       return yield* replies.reply({
-        userMessageId: event.messageId,
         chatId: event.chatId,
         userId: event.userId,
+        userMessageId: event.messageId,
       })
     },
+    // On an LlmError or a RunStartedError the Run holds the failure and the assistant's now, so
+    // the handling ends.
     Effect.catchTags({
-      RunNotFoundError: (error) => Effect.logInfo('reply skipped', Cause.fail(error)),
-      // The Run holds this failure and the assistant's now, so the handling ends.
-      RunStartedError: (error) => Effect.logWarning('reply failed', Cause.fail(error)),
       LlmError: (error) => Effect.logWarning('reply failed', Cause.fail(error)),
+      RunNotFoundError: (error) => Effect.logInfo('reply skipped', Cause.fail(error)),
+      RunStartedError: (error) => Effect.logWarning('reply failed', Cause.fail(error)),
     }),
     /*
      * An interrupt skips every catch and tap, the `MessageQueue` consumer's log too; this handler
@@ -34,8 +35,8 @@ export class ReplyToMessageHandler {
     ),
     (reply, event) =>
       Effect.annotateLogs(reply, {
-        messageId: event.messageId,
         chatId: event.chatId,
+        messageId: event.messageId,
         userId: event.userId,
       }),
   )

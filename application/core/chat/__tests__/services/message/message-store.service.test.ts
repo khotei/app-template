@@ -9,7 +9,7 @@ import { MessageStore } from '#chat/services/message/message-store.service'
 import { chat, firstMessage, owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
-const where = { id: firstMessage.id, chatId: chat.id, userId: owner }
+const where = { chatId: chat.id, id: firstMessage.id, userId: owner }
 
 describe('MessageStore', () => {
   describe('getOne', () => {

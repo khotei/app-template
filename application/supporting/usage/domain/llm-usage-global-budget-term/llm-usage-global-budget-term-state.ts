@@ -7,6 +7,6 @@ export class LlmUsageGlobalBudgetTermState {
   /** The UTC day `now` falls in, its end excluded. */
   static readonly buildCurrent = (now: DateTime.Utc) => {
     const startedAt = DateTime.startOf(now, 'day')
-    return new LlmUsageGlobalBudgetTerm({ startedAt, endsAt: DateTime.add(startedAt, { days: 1 }) })
+    return new LlmUsageGlobalBudgetTerm({ endsAt: DateTime.add(startedAt, { days: 1 }), startedAt })
   }
 }

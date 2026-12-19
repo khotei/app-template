@@ -18,12 +18,12 @@ const WorkersAppLambda = WorkersApp.layer.pipe(
 
 /** What every worker Lambda takes: this file as its entry, its leaves and the database's settings. */
 const workerProps = {
-  main: import.meta.url,
-  leaves: WorkersAppLambda,
   env: Effect.gen(function* () {
     const { lambdaEnv } = yield* Database
     return lambdaEnv
   }),
+  leaves: WorkersAppLambda,
+  main: import.meta.url,
 }
 
 /** A worker Lambda per queue of `AppQueues`, each with its handler. */

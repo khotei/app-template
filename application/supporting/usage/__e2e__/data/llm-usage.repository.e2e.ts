@@ -18,32 +18,32 @@ const RepositoryTest = LlmUsageRepository.layer.pipe(Layer.provideMerge(Database
 const userId = '0192d4e0-7b3a-7c00-8000-0000000000c0'
 
 const answered: LlmUsageColumns = {
-  id: '0192d4e0-7b3a-7c00-8000-0000000000c1',
-  userId,
-  purpose: 'title',
-  outcome: 'max_tokens',
-  model: 'claude-haiku-5-5',
-  inputTokens: 10,
-  outputTokens: 20,
   cacheReadTokens: 100,
   cacheWriteTokens: 5,
-  costNanousd: 9_007_199_254_740_991,
   costEstimated: false,
-  periodStartedAt: DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-13T00:00:00.123Z')),
+  costNanousd: 9_007_199_254_740_991,
   createdAt: DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-13T00:00:00.123Z')),
+  id: '0192d4e0-7b3a-7c00-8000-0000000000c1',
+  inputTokens: 10,
+  model: 'claude-haiku-5-5',
+  outcome: 'max_tokens',
+  outputTokens: 20,
+  periodStartedAt: DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-13T00:00:00.123Z')),
+  purpose: 'title',
+  userId,
 }
 
 const timedOut: LlmUsageColumns = {
   ...answered,
-  id: '0192d4e0-7b3a-7c00-8000-0000000000c2',
-  purpose: 'reply',
-  outcome: 'timeout',
-  inputTokens: 0,
-  outputTokens: 0,
   cacheReadTokens: 0,
   cacheWriteTokens: 0,
-  costNanousd: 0,
   costEstimated: true,
+  costNanousd: 0,
+  id: '0192d4e0-7b3a-7c00-8000-0000000000c2',
+  inputTokens: 0,
+  outcome: 'timeout',
+  outputTokens: 0,
+  purpose: 'reply',
 }
 
 const at = (iso: string) => DateTime.toDateUtc(DateTime.makeUnsafe(iso))
@@ -51,31 +51,31 @@ const at = (iso: string) => DateTime.toDateUtc(DateTime.makeUnsafe(iso))
 /** A small row of the period started at 10:00, an hour into it. */
 const laterInPeriod: LlmUsageColumns = {
   ...answered,
-  id: '0192d4e0-7b3a-7c00-8000-0000000000c3',
-  inputTokens: 1,
-  outputTokens: 2,
   cacheReadTokens: 3,
   cacheWriteTokens: 4,
   costNanousd: 1_000,
-  periodStartedAt: at('2026-12-15T10:00:00.000Z'),
   createdAt: at('2026-12-15T11:00:00.000Z'),
+  id: '0192d4e0-7b3a-7c00-8000-0000000000c3',
+  inputTokens: 1,
+  outputTokens: 2,
+  periodStartedAt: at('2026-12-15T10:00:00.000Z'),
 }
 
 /** The first row of that period, at its start. */
 const firstInPeriod: LlmUsageColumns = {
   ...laterInPeriod,
-  id: '0192d4e0-7b3a-7c00-8000-0000000000c4',
   costNanousd: 2_000,
   createdAt: at('2026-12-15T10:00:00.000Z'),
+  id: '0192d4e0-7b3a-7c00-8000-0000000000c4',
 }
 
 /** The first row of the next period, 25 hours after the first began. */
 const nextPeriod: LlmUsageColumns = {
   ...laterInPeriod,
-  id: '0192d4e0-7b3a-7c00-8000-0000000000c5',
   costNanousd: 4_000,
-  periodStartedAt: at('2026-12-16T11:00:00.000Z'),
   createdAt: at('2026-12-16T11:00:00.000Z'),
+  id: '0192d4e0-7b3a-7c00-8000-0000000000c5',
+  periodStartedAt: at('2026-12-16T11:00:00.000Z'),
 }
 
 const strangerId = '0192d4e0-7b3a-7c00-8000-0000000000d0'
@@ -101,8 +101,8 @@ describe('LlmUsageRepository', () => {
       const usages = yield* LlmUsageRepository
       const db = yield* DatabaseClient
       yield* db.insert(users).values([
-        { id: userId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
-        { id: strangerId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
+        { createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)), id: userId },
+        { createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)), id: strangerId },
       ])
 
       yield* usages.insert(usage)
@@ -117,8 +117,8 @@ describe('LlmUsageRepository', () => {
       const usages = yield* LlmUsageRepository
       const db = yield* DatabaseClient
       yield* db.insert(users).values([
-        { id: userId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
-        { id: strangerId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
+        { createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)), id: userId },
+        { createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)), id: strangerId },
       ])
       yield* Effect.forEach(
         [firstInPeriod, laterInPeriod, nextPeriod, strangers],
@@ -127,17 +127,17 @@ describe('LlmUsageRepository', () => {
       )
 
       const totals = yield* usages.sum({
-        userId,
         createdAt: { gte: at('2026-12-15T10:00:00.000Z'), lte: at('2026-12-16T10:00:00.000Z') },
+        userId,
       })
 
       assert.deepStrictEqual(totals, {
-        calls: 2,
-        inputTokens: 2,
-        outputTokens: 4,
         cacheReadTokens: 6,
         cacheWriteTokens: 8,
+        calls: 2,
         costNanousd: 3_000,
+        inputTokens: 2,
+        outputTokens: 4,
       })
     }).pipe(Effect.provide(RepositoryTest)),
   )
@@ -147,8 +147,8 @@ describe('LlmUsageRepository', () => {
       const usages = yield* LlmUsageRepository
       const db = yield* DatabaseClient
       yield* db.insert(users).values([
-        { id: userId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
-        { id: strangerId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
+        { createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)), id: userId },
+        { createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)), id: strangerId },
       ])
       yield* Effect.forEach(
         [answered, firstInPeriod, laterInPeriod, strangers],
@@ -161,12 +161,12 @@ describe('LlmUsageRepository', () => {
       })
 
       assert.deepStrictEqual(totals, {
-        calls: 3,
-        inputTokens: 3,
-        outputTokens: 6,
         cacheReadTokens: 9,
         cacheWriteTokens: 12,
+        calls: 3,
         costNanousd: 4_000,
+        inputTokens: 3,
+        outputTokens: 6,
       })
     }).pipe(Effect.provide(RepositoryTest)),
   )
@@ -176,42 +176,42 @@ describe('LlmUsageRepository', () => {
       const usages = yield* LlmUsageRepository
       const db = yield* DatabaseClient
       yield* db.insert(users).values([
-        { id: userId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
-        { id: strangerId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
+        { createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)), id: userId },
+        { createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)), id: strangerId },
       ])
 
       const totals = yield* usages.sum({ userId })
 
       assert.deepStrictEqual(totals, {
-        calls: 0,
-        inputTokens: 0,
-        outputTokens: 0,
         cacheReadTokens: 0,
         cacheWriteTokens: 0,
+        calls: 0,
         costNanousd: 0,
+        inputTokens: 0,
+        outputTokens: 0,
       })
     }).pipe(Effect.provide(RepositoryTest)),
   )
 
   it.effect.each([
     {
-      name: "the earliest row of the open period, past the earlier period's",
-      from: at('2026-12-15T11:00:00.000Z'),
       first: Option.some(nextPeriod),
+      from: at('2026-12-15T11:00:00.000Z'),
+      name: "the earliest row of the open period, past the earlier period's",
     },
     {
-      name: "the earliest row of a period, past a later one's",
-      from: at('2026-12-15T10:00:00.000Z'),
       first: Option.some(firstInPeriod),
+      from: at('2026-12-15T10:00:00.000Z'),
+      name: "the earliest row of a period, past a later one's",
     },
-    { name: 'none past every row', from: at('2026-12-17T00:00:00.000Z'), first: Option.none() },
+    { first: Option.none(), from: at('2026-12-17T00:00:00.000Z'), name: 'none past every row' },
   ])('selectOne in creation order returns $name', ({ from, first }) =>
     Effect.gen(function* () {
       const usages = yield* LlmUsageRepository
       const db = yield* DatabaseClient
       yield* db.insert(users).values([
-        { id: userId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
-        { id: strangerId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
+        { createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)), id: userId },
+        { createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)), id: strangerId },
       ])
       yield* Effect.forEach(
         [nextPeriod, laterInPeriod, firstInPeriod],
@@ -220,7 +220,7 @@ describe('LlmUsageRepository', () => {
       )
 
       const selected = yield* usages.selectOne(
-        { userId, createdAt: { gte: from }, periodStartedAt: { gte: from } },
+        { createdAt: { gte: from }, periodStartedAt: { gte: from }, userId },
         { orderBy: EntityOrder.inCreationOrder },
       )
 

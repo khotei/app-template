@@ -63,6 +63,7 @@ export class AppEnvResource {
         const fs = yield* FileSystem.FileSystem
 
         return {
+          delete: ({ output }) => fs.remove(output.path, { force: true }),
           // Every apply writes it, as the engine cannot see the file changed by hand or removed.
           diff: () => Effect.succeed({ action: 'update' } as const),
           reconcile: Effect.fn('AppEnvResource.provider.reconcile')(function* ({ news }) {
@@ -70,12 +71,11 @@ export class AppEnvResource {
               const writer = yield* ConfigWriter
               yield* writer.write(news.env)
             }).pipe(
-              Effect.provide(ConfigWriter.layer({ path: news.path, header: news.header })),
+              Effect.provide(ConfigWriter.layer({ header: news.header, path: news.path })),
               Effect.provideService(FileSystem.FileSystem, fs),
             )
             return { path: news.path }
           }),
-          delete: ({ output }) => fs.remove(output.path, { force: true }),
         }
       }),
     )
@@ -87,8 +87,8 @@ export class AppEnvResource {
    */
   static readonly buildPorts = (base: number) => ({
     api: base,
-    web: base + 1,
     apiInspector: base + 2,
+    web: base + 1,
     workersInspector: base + 3,
   })
 
@@ -115,29 +115,29 @@ export class AppEnvResource {
       Output.all(databases.app.url, Output.all(...Arr.map(queues, ({ url }) => url))),
       Output.mapEffect(([DATABASE_URL, urls]: [Redacted.Redacted<string>, Array<string>]) =>
         ConfigFields.encode(AppEnv.written)({
+          API_PROXY_URL: apiUrl,
           APP_ENV_FILE: Option.some(path),
+          AWS_ACCESS_KEY_ID: 'test',
           AWS_ENDPOINT_URL: DEFAULT_LOCAL_ENDPOINT,
           AWS_REGION: FLOCI_REGION,
-          AWS_ACCESS_KEY_ID: 'test',
           // Floci takes any secret; a short or common word would have the redactor of Alchemy's
           // `Command` cut every word holding it out of the api's and the worker's output.
           AWS_SECRET_ACCESS_KEY: Redacted.make('floci-secret-access-key'),
           DATABASE_URL,
+          PORT: ports.api,
           QUEUE_URLS: Rec.fromEntries(
             Arr.zipWith(queues, urls, ({ name }, url) => [name, url] as const),
           ),
-          PORT: ports.api,
-          API_PROXY_URL: apiUrl,
           WEB_PORT: Option.some(ports.web),
         }),
       ),
     )
 
     yield* AppEnvResource.File('app-env-file', {
-      path,
-      header: `Written by the app stack of stage ${stage}; make app-start rewrites it, make reset removes it.`,
       env,
+      header: `Written by the app stack of stage ${stage}; make app-start rewrites it, make reset removes it.`,
+      path,
     })
-    return { env, ports, apiUrl, path }
+    return { apiUrl, env, path, ports }
   })
 }

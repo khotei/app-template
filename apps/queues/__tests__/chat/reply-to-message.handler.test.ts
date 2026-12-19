@@ -12,8 +12,8 @@ import { ReplyToMessageHandler } from '#queues/chat/reply-to-message.handler'
 
 const reply = ReplyToMessageHandler.handle(
   new UserMessageCreated({
-    messageId: queuedRun.userMessageId,
     chatId: queuedRun.chatId,
+    messageId: queuedRun.userMessageId,
     userId: queuedRun.userId,
   }),
 )
@@ -29,7 +29,7 @@ describe('ReplyToMessageHandler.handle', () => {
       yield* reply
 
       assert.deepStrictEqual(asked, [
-        { userMessageId: queuedRun.userMessageId, chatId: queuedRun.chatId, userId: owner },
+        { chatId: queuedRun.chatId, userId: owner, userMessageId: queuedRun.userMessageId },
       ])
     }).pipe(
       Effect.provide(
@@ -64,9 +64,9 @@ describe('ReplyToMessageHandler.handle', () => {
         Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
         [
           {
+            annotations: { chatId, messageId: queuedRun.userMessageId, userId: owner },
             level: 'Info',
             message: 'reply skipped',
-            annotations: { messageId: queuedRun.userMessageId, chatId, userId: owner },
           },
         ],
       )

@@ -20,11 +20,11 @@ export type RunFailure = typeof RunFailure.Type
  * the cache served `cacheReadTokens` and stored `cacheWriteTokens`) and of its text.
  */
 export const RunUsage = Schema.Struct({
-  model: Schema.String,
-  promptTokens: Schema.Int,
-  outputTokens: Schema.Int,
   cacheReadTokens: Schema.Int,
   cacheWriteTokens: Schema.Int,
+  model: Schema.String,
+  outputTokens: Schema.Int,
+  promptTokens: Schema.Int,
 })
 export type RunUsage = typeof RunUsage.Type
 
@@ -81,27 +81,27 @@ export class RunNotRetryableError extends Schema.TaggedError<RunNotRetryableErro
  * `usage`, so the provider's text and the reply's cost never reach the wire.
  */
 export class Run extends Model.Class<Run>('Run')({
-  id: Model.UuidV7Insert(RunId),
-  chatId: ChatId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  /** The owner of the Run's chat. */
-  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  userMessageId: MessageId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  status: RunStatus.pipe(Schema.withConstructorDefault(Effect.succeed('queued' as const))),
-  failure: Schema.OptionFromNullOr(RunFailure).pipe(
-    Schema.withConstructorDefault(Effect.succeedNone),
-    Model.Sensitive,
-  ),
   /** The reply's id, none until the Run is done. */
   assistantMessageId: Schema.OptionFromNullOr(MessageId).pipe(
     Schema.withConstructorDefault(Effect.succeedNone),
   ),
+  chatId: ChatId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  createdAt: Model.DateTimeInsertFromDate,
+  failure: Schema.OptionFromNullOr(RunFailure).pipe(
+    Schema.withConstructorDefault(Effect.succeedNone),
+    Model.Sensitive,
+  ),
+  id: Model.UuidV7Insert(RunId),
+  status: RunStatus.pipe(Schema.withConstructorDefault(Effect.succeed('queued' as const))),
+  updatedAt: Model.DateTimeUpdateFromDate,
   /** What the reply cost, none until the Run is done. */
   usage: Schema.OptionFromNullOr(RunUsage).pipe(
     Schema.withConstructorDefault(Effect.succeedNone),
     Model.Sensitive,
   ),
-  createdAt: Model.DateTimeInsertFromDate,
-  updatedAt: Model.DateTimeUpdateFromDate,
+  /** The owner of the Run's chat. */
+  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  userMessageId: MessageId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
 }) {}
 
 /** A Run's fields: what a move takes, a Run, a spread Run or another shape's. */

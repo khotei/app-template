@@ -42,10 +42,10 @@ const makeWorktree = Effect.gen(function* () {
   )
 
   const stdout = {
-    'git rev-parse --show-toplevel': `${tree}\n`,
     [`git -C ${tree} rev-parse --path-format=absolute --git-dir --git-common-dir`]: `${main}/.git/worktrees/agent-1\n${main}/.git\n`,
+    'git rev-parse --show-toplevel': `${tree}\n`,
   }
-  return { folder, main, tree, stdout }
+  return { folder, main, stdout, tree }
 })
 
 layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktree', (it) => {
@@ -103,13 +103,13 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
 
   it.effect.each([
     {
-      main: 'an export line',
       dotEnv: 'export ANTHROPIC_API_KEY="sk-test"\nSTAGE="app_main"\nPORT_BASE=3000\n',
+      main: 'an export line',
       written: 'ANTHROPIC_API_KEY=sk-test\nPORT_BASE=3010\nSTAGE=app_x\n',
     },
     {
-      main: 'an empty key',
       dotEnv: 'ANTHROPIC_API_KEY=\nSTAGE="app_main"\nPORT_BASE=3000\n',
+      main: 'an empty key',
       written: 'PORT_BASE=3010\nSTAGE=app_x\n',
     },
   ])("writes the main tree's key as Effect reads it, given $main", ({ dotEnv, written }) =>
@@ -284,8 +284,8 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
       const fs = yield* FileSystem.FileSystem
       const { folder, main } = yield* makeWorktree
       const spawner = yield* recordSpawner(0, {
-        'git rev-parse --show-toplevel': `${main}\n`,
         [`git -C ${main} rev-parse --path-format=absolute --git-dir --git-common-dir`]: `${main}/.git\n${main}/.git\n`,
+        'git rev-parse --show-toplevel': `${main}\n`,
       })
 
       const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(

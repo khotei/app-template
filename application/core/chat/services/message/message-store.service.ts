@@ -54,7 +54,7 @@ export class MessageStore extends Context.Service<
       Effect.flatMap((rows) => SchemaRowCodec.decodeMany(Message)(rows)),
     )
 
-    return { create, getOne, getMany }
+    return { create, getMany, getOne }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

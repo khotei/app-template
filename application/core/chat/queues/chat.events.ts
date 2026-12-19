@@ -6,7 +6,7 @@ import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageId } from '#chat/domain/message/message.util'
 
 /** The ids every chat event carries: its chat, the chat's user and the message it is about. */
-const ids = { chatId: ChatId, userId: UserId, messageId: MessageId }
+const ids = { chatId: ChatId, messageId: MessageId, userId: UserId }
 
 /** The user's message `messageId` was stored in the chat `chatId`, of the user `userId`. */
 export class UserMessageCreated extends Schema.TaggedClass<UserMessageCreated>()(

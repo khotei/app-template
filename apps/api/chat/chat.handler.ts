@@ -14,6 +14,11 @@ export const ChatHandler = HttpApiBuilder.group(
     const messager = yield* ChatMessager
 
     return handlers.handleAll({
+      ask: Effect.fn('ChatHandler.ask')(function* ({ params, payload }) {
+        const identity = yield* Identity
+        const chat = yield* userChats.getOne({ id: params.chatId, userId: identity.userId })
+        return yield* messager.ask(chat, payload.text)
+      }),
       create: Effect.fn('ChatHandler.create')(
         function* () {
           const identity = yield* Identity
@@ -21,13 +26,10 @@ export const ChatHandler = HttpApiBuilder.group(
         },
         Effect.map((chat) => ChatMapper.build(chat)),
       ),
-      list: Effect.fn('ChatHandler.list')(
-        function* () {
-          const identity = yield* Identity
-          return yield* userChats.list(identity.userId)
-        },
-        Effect.map((chats) => Arr.map(chats, (chat) => ChatMapper.build(chat))),
-      ),
+      delete: Effect.fn('ChatHandler.delete')(function* ({ params }) {
+        const identity = yield* Identity
+        yield* userChats.delete({ id: params.chatId, userId: identity.userId })
+      }),
       get: Effect.fn('ChatHandler.get')(
         function* ({ params }) {
           const identity = yield* Identity
@@ -35,6 +37,33 @@ export const ChatHandler = HttpApiBuilder.group(
         },
         Effect.map((chat) => ChatMapper.build(chat)),
       ),
+      getMessage: Effect.fn('ChatHandler.getMessage')(function* ({ params }) {
+        const identity = yield* Identity
+        return yield* userChats.getMessage({
+          chatId: params.chatId,
+          id: params.messageId,
+          userId: identity.userId,
+        })
+      }),
+      getRun: Effect.fn('ChatHandler.getRun')(function* ({ params }) {
+        const identity = yield* Identity
+        return yield* userChats.getRun({
+          chatId: params.chatId,
+          id: params.runId,
+          userId: identity.userId,
+        })
+      }),
+      list: Effect.fn('ChatHandler.list')(
+        function* () {
+          const identity = yield* Identity
+          return yield* userChats.list(identity.userId)
+        },
+        Effect.map((chats) => Arr.map(chats, (chat) => ChatMapper.build(chat))),
+      ),
+      listMessages: Effect.fn('ChatHandler.listMessages')(function* ({ params }) {
+        const identity = yield* Identity
+        return yield* userChats.getMessages({ chatId: params.chatId, userId: identity.userId })
+      }),
       rename: Effect.fn('ChatHandler.rename')(
         function* ({ params, payload }) {
           const identity = yield* Identity
@@ -45,39 +74,10 @@ export const ChatHandler = HttpApiBuilder.group(
         },
         Effect.map((chat) => ChatMapper.build(chat)),
       ),
-      delete: Effect.fn('ChatHandler.delete')(function* ({ params }) {
-        const identity = yield* Identity
-        yield* userChats.delete({ id: params.chatId, userId: identity.userId })
-      }),
-      listMessages: Effect.fn('ChatHandler.listMessages')(function* ({ params }) {
-        const identity = yield* Identity
-        return yield* userChats.getMessages({ chatId: params.chatId, userId: identity.userId })
-      }),
-      ask: Effect.fn('ChatHandler.ask')(function* ({ params, payload }) {
-        const identity = yield* Identity
-        const chat = yield* userChats.getOne({ id: params.chatId, userId: identity.userId })
-        return yield* messager.ask(chat, payload.text)
-      }),
       retryRun: Effect.fn('ChatHandler.retryRun')(function* ({ params }) {
         const identity = yield* Identity
         const chat = yield* userChats.getOne({ id: params.chatId, userId: identity.userId })
         return yield* messager.retry(chat)
-      }),
-      getMessage: Effect.fn('ChatHandler.getMessage')(function* ({ params }) {
-        const identity = yield* Identity
-        return yield* userChats.getMessage({
-          id: params.messageId,
-          chatId: params.chatId,
-          userId: identity.userId,
-        })
-      }),
-      getRun: Effect.fn('ChatHandler.getRun')(function* ({ params }) {
-        const identity = yield* Identity
-        return yield* userChats.getRun({
-          id: params.runId,
-          chatId: params.chatId,
-          userId: identity.userId,
-        })
       }),
     })
   }),

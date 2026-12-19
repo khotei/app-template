@@ -43,17 +43,17 @@ describe('UserChatController', () => {
 
   it.effect.each([
     {
-      name: 'getOne',
       call: (users: UserChatController['Service'], where: Chat) => users.getOne(where),
+      name: 'getOne',
     },
     {
-      name: 'rename',
       call: (users: UserChatController['Service'], where: Chat) =>
         users.rename(where, lisbonWeekend),
+      name: 'rename',
     },
     {
-      name: 'delete',
       call: (users: UserChatController['Service'], where: Chat) => users.delete(where),
+      name: 'delete',
     },
   ])(
     '$name with a whole chat as its where reads the chat by its id and owner alone',
@@ -70,12 +70,12 @@ describe('UserChatController', () => {
         Effect.provide(
           layerChatTest({
             chats: {
+              delete: () => Effect.void,
               selectOne: (where) =>
                 Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
                   Effect.andThen(encodeRow(Chat)(titled)),
                 ),
               update: () => Effect.void,
-              delete: () => Effect.void,
             },
           }),
         ),
@@ -131,7 +131,7 @@ describe('UserChatController', () => {
         yield* userChats.getMessage(firstMessage)
 
         assert.deepStrictEqual(yield* Ref.get(wheres), [
-          { id: firstMessage.id, chatId: chat.id, userId: owner },
+          { chatId: chat.id, id: firstMessage.id, userId: owner },
         ])
       }).pipe(
         Effect.provide(
@@ -157,7 +157,7 @@ describe('UserChatController', () => {
         yield* userChats.getRun(queuedRun)
 
         assert.deepStrictEqual(yield* Ref.get(wheres), [
-          { id: queuedRun.id, chatId: chat.id, userId: owner },
+          { chatId: chat.id, id: queuedRun.id, userId: owner },
         ])
       }).pipe(
         Effect.provide(

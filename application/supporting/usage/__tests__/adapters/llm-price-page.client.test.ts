@@ -42,17 +42,17 @@ describe('LlmPricePage.decode', () => {
 
         assert.deepStrictEqual(prices, [
           {
-            model: 'claude-sonnet-5-5',
-            inputNanousd: 2_000,
-            cacheWriteNanousd: 2_500,
             cacheReadNanousd: 100,
+            cacheWriteNanousd: 2_500,
+            inputNanousd: 2_000,
+            model: 'claude-sonnet-5-5',
             outputNanousd: 10_000,
           },
           {
-            model: 'claude-haiku-5-5',
-            inputNanousd: 100,
-            cacheWriteNanousd: 125,
             cacheReadNanousd: 10,
+            cacheWriteNanousd: 125,
+            inputNanousd: 100,
+            model: 'claude-haiku-5-5',
             outputNanousd: 500,
           },
         ])
@@ -71,38 +71,38 @@ describe('LlmPricePage.decode', () => {
 
   it.effect.each([
     {
-      name: 'a price per token',
-      markdown: Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $2 / token |'),
       defect:
         'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$2 / token" of the pricing page',
+      markdown: Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $2 / token |'),
+      name: 'a price per token',
     },
     {
-      name: 'a blank price',
-      markdown: Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $ / MTok |'),
       defect:
         'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$ / MTok" of the pricing page',
+      markdown: Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $ / MTok |'),
+      name: 'a blank price',
     },
     {
-      name: 'a price finer than a nanousd a token',
-      markdown: Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $0.0001 / MTok |'),
       defect:
         'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$0.0001 / MTok" of the pricing page',
+      markdown: Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $0.0001 / MTok |'),
+      name: 'a price finer than a nanousd a token',
     },
     {
-      name: 'a model the first table lacks, though the batch table lists it',
-      markdown: Str.replace(page, /\| Claude Haiku 5\.5 \(for prompts [^\n]*\n/g, ''),
       defect:
         'no row of claude-haiku-5-5 in the first table under "## Model pricing" of the pricing page',
+      markdown: Str.replace(page, /\| Claude Haiku 5\.5 \(for prompts [^\n]*\n/g, ''),
+      name: 'a model the first table lacks, though the batch table lists it',
     },
     {
-      name: 'a pricing section of prose alone, though a later section holds a model table',
+      defect:
+        'no row of claude-sonnet-5-5 in the first table under "## Model pricing" of the pricing page',
       markdown: Str.replace(
         page,
         /(\| Model \| Base Input.*?\n)\n/s,
         '\n## Long context pricing\n\n$1\n',
       ),
-      defect:
-        'no row of claude-sonnet-5-5 in the first table under "## Model pricing" of the pricing page',
+      name: 'a pricing section of prose alone, though a later section holds a model table',
     },
   ])('dies naming what it cannot read: $name', ({ markdown, defect }) =>
     Effect.gen(function* () {

@@ -5,11 +5,11 @@ import { RequestInvalidError, SchemaErrors } from '@app-template/rest-api'
 
 /** Request parts become a `400`; a response that fails to encode stays the built-in `500`. */
 const isRequestPart = {
-  Params: true,
-  Headers: true,
-  Query: true,
-  Payload: true,
   Body: false,
+  Headers: true,
+  Params: true,
+  Payload: true,
+  Query: true,
   ResponseHeaders: false,
 } as const satisfies Record<HttpApiError.HttpApiSchemaError['kind'], boolean>
 
@@ -18,11 +18,11 @@ const formatIssues = SchemaIssue.makeFormatterStandardSchemaV1()
 const toRequestInvalidError = (error: HttpApiError.HttpApiSchemaError) =>
   new RequestInvalidError({
     issues: Arr.map(formatIssues(error.cause.issue).issues, ({ path = [], message }) => ({
+      message,
       path: Arr.map(path, (segment) => {
         const key = Predicate.isObject(segment) ? segment.key : segment
         return Predicate.isNumber(key) ? key : String(key)
       }),
-      message,
     })),
   })
 

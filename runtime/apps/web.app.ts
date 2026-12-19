@@ -16,7 +16,7 @@ import { CurrentStage } from '#runtime/common/current-stage'
  * server entry effect's plugin emits, to run.
  */
 const buildWebProps = ({ resolve }: Path.Path) =>
-  ({ rootDir: resolve(import.meta.dir, '../../apps/web'), output: 'server' }) as const
+  ({ output: 'server', rootDir: resolve(import.meta.dir, '../../apps/web') }) as const
 
 /**
  * What the build's hash reads beside its root, as the stack rebuilds the web only when the hash
@@ -58,16 +58,15 @@ const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
   const path = yield* Path.Path
 
   const router = yield* AWS.Website.Router('router', {
-    routes: {
-      [apiRoute.pattern]: { url: apiUrl, rewrite: apiRoute.rewrite, origin: apiOrigin },
-    },
     domain: Option.getOrNull(
       Option.map(domain, (name) => AlchemyStage.buildHostName(stage, { domain: name })),
     ),
+    routes: {
+      [apiRoute.pattern]: { origin: apiOrigin, rewrite: apiRoute.rewrite, url: apiUrl },
+    },
   })
   yield* AWS.Website.EffectUI('web', {
     ...buildWebProps(path),
-    memo: buildWebMemo(path),
     /*
      * WORKAROUND(alchemy-run/alchemy#4103): the fields a site attached by path alone reads; the
      * whole Router fails to type under `exactOptionalPropertyTypes`, as its `bindTargets` may hold
@@ -82,6 +81,7 @@ const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
         'url',
       ]),
     },
+    memo: buildWebMemo(path),
   })
 
   return router
@@ -107,11 +107,6 @@ const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
   const path = yield* Path.Path
   return yield* AWS.Website.EffectUI('web', {
     ...buildWebProps(path),
-    env: Output.asOutput(apiUrl).pipe(
-      Output.mapEffect((API_PROXY_URL: string) =>
-        ConfigFields.encode(WebDevEnv)({ API_PROXY_URL }),
-      ),
-    ),
     /*
      * WORKAROUND(no issue): the port set here and in Vite's config from WEB_PORT, as a start by
      * hand sets it: Alchemy picks the port before Vite loads its config, an ephemeral one unless
@@ -120,6 +115,11 @@ const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
      * the port from Vite's config.
      */
     dev: { port: AppEnvResource.buildPorts(base).web, strictPort: true },
+    env: Output.asOutput(apiUrl).pipe(
+      Output.mapEffect((API_PROXY_URL: string) =>
+        ConfigFields.encode(WebDevEnv)({ API_PROXY_URL }),
+      ),
+    ),
   })
 })
 

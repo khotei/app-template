@@ -14,10 +14,10 @@ const fileId = (n: number) => `0192d4e0-7b3a-7c00-8000-${String(n).padStart(12, 
 const unknownId = '0192d4e0-7b3a-7c00-8000-000000000029'
 
 const file = (id: string) => ({
-  id,
   content: Stream.make(png),
-  mediaType: 'image/png',
   fileName: 'отчёт (1).png',
+  id,
+  mediaType: 'image/png',
 })
 
 // One bucket for the file's `layer` block: each test writes an id of its own.
@@ -80,8 +80,8 @@ describe('FileRepository on layerS3BucketTest', () => {
           assert.deepStrictEqual(
             Arr.map(found, (stored) => Struct.omit(stored, ['url'])),
             [
-              { id: first, mediaType: 'image/png', fileName: 'отчёт (1).png' },
-              { id: second, mediaType: 'image/png', fileName: 'отчёт (1).png' },
+              { fileName: 'отчёт (1).png', id: first, mediaType: 'image/png' },
+              { fileName: 'отчёт (1).png', id: second, mediaType: 'image/png' },
             ],
           )
         }),
@@ -99,10 +99,10 @@ describe('FileRepository on layerS3BucketTest', () => {
         const missing = yield* files.download({ id: unknownId })
 
         assert.deepStrictEqual(Struct.omit(found, ['url']), {
+          blob: png,
+          fileName: 'отчёт (1).png',
           id,
           mediaType: 'image/png',
-          fileName: 'отчёт (1).png',
-          blob: png,
         })
         assert.deepStrictEqual(missing, Option.none())
       }),

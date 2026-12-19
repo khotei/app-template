@@ -30,9 +30,9 @@ export class LlmUsagePeriodCalculator extends Context.Service<
 
         // The `createdAt` bound keeps the read on the `(user_id, created_at)` index.
         const first = yield* usages.getFirst({
-          userId,
           createdAt: { from: openFrom },
           periodStartedAt: { from: openFrom },
+          userId,
         })
 
         return LlmUsagePeriodState.buildCurrent(

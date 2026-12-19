@@ -57,7 +57,7 @@ function fileOf(params) {
 // Each line with its number, the front matter's included: markdownlint parts them.
 function* linesOf(params) {
   for (const [index, line] of params.frontMatterLines.entries())
-    yield { line, lineNumber: index + 1, frontMatter: true }
+    yield { frontMatter: true, line, lineNumber: index + 1 }
   for (const [index, line] of params.lines.entries()) yield { line, lineNumber: index + 1 }
 }
 
@@ -67,32 +67,32 @@ function* spansOf(params) {
 }
 
 const missingPath = {
-  names: ['missing-path'],
   description: 'A backticked path the repo lacks: fix the path, or cut it',
-  tags: ['paths'],
-  parser: 'none',
   function: (params, onError) => {
     if (fileOf(params) === ROADMAP) return
     for (const { text, lineNumber, frontMatter } of spansOf(params)) {
       const path = text.replace(/ › .*/, '')
       if (PATH.test(path) && !ABSENT.includes(path) && !existsSync(resolve(root, path)))
-        onError({ lineNumber, frontMatter, detail: path })
+        onError({ detail: path, frontMatter, lineNumber })
     }
   },
+  names: ['missing-path'],
+  parser: 'none',
+  tags: ['paths'],
 }
 
 const sourcePath = {
-  names: ['source-path'],
   description:
     'An instruction file names a source file: write a <placeholder> pattern or the package specifier',
-  tags: ['paths'],
-  parser: 'none',
   function: (params, onError) => {
     if (!INSTRUCTION.test(fileOf(params))) return
     for (const { text, lineNumber, frontMatter } of spansOf(params))
       if (SOURCE_PATH.test(text) && !/^@[a-z0-9-]+\//.test(text))
-        onError({ lineNumber, frontMatter, detail: text })
+        onError({ detail: text, frontMatter, lineNumber })
   },
+  names: ['source-path'],
+  parser: 'none',
+  tags: ['paths'],
 }
 
 // A rule loads only where its paths: filter matches a file, so a filter that matches none loads it
@@ -105,24 +105,21 @@ function matchesNoFile(glob) {
 }
 
 const unmatchedFilter = {
-  names: ['unmatched-filter'],
   description:
     'A rule filter matches no file: point it at a folder that exists, with * and ** only',
-  tags: ['rules'],
-  parser: 'none',
   function: (params, onError) => {
     if (!RULE.test(fileOf(params))) return
     for (const { filter, glob, lineNumber } of filtersOf(params.frontMatterLines))
-      if (matchesNoFile(glob)) onError({ lineNumber, frontMatter: true, detail: filter })
+      if (matchesNoFile(glob)) onError({ detail: filter, frontMatter: true, lineNumber })
   },
+  names: ['unmatched-filter'],
+  parser: 'none',
+  tags: ['rules'],
 }
 
 const overLimit = {
-  names: ['over-limit'],
   description:
     'Over its limit: cut what line-earns-its-place refuses, else split as instruction-file-within-its-limit asks',
-  tags: ['rules'],
-  parser: 'none',
   function: (params, onError) => {
     const file = fileOf(params)
     const limit = /(^|\/)CLAUDE[.]md$/.test(file) ? claudeMdLimit : RULE.test(file) ? ruleLimit : 0
@@ -130,30 +127,33 @@ const overLimit = {
     const length = lines.at(-1) === '' ? lines.length - 1 : lines.length
     if (limit && length > limit)
       onError({
-        lineNumber: limit + 1 - params.frontMatterLines.length,
         detail: `${length} lines, over ${limit}`,
+        lineNumber: limit + 1 - params.frontMatterLines.length,
       })
   },
+  names: ['over-limit'],
+  parser: 'none',
+  tags: ['rules'],
 }
 
 export default {
-  globs: ['*.md', ...folders.map((folder) => `${folder}/**/*.md`)],
-  ignores: ['docs/tickets/**', 'repos/**'],
+  config: {
+    // A prose line wraps at 100, as bun fmt's printWidth does the code; a line with no space past
+    // 100 (a lone link or code span) passes.
+    MD013: { code_blocks: false, headings: false, line_length: 100, tables: false },
+    default: false,
+    'missing-path': true,
+    'over-limit': true,
+    'source-path': true,
+    'unmatched-filter': true,
+  },
+  customRules: [missingPath, sourcePath, unmatchedFilter, overLimit],
   // The root file only: `true` searches the whole tree for .gitignore files, half of a run, and
   // the repo's other ones are all in repos/.
   gitignore: '.gitignore',
+  globs: ['*.md', ...folders.map((folder) => `${folder}/**/*.md`)],
+  ignores: ['docs/tickets/**', 'repos/**'],
   noBanner: true,
-  noProgress: true,
   noInlineConfig: true,
-  customRules: [missingPath, sourcePath, unmatchedFilter, overLimit],
-  config: {
-    default: false,
-    // A prose line wraps at 100, as bun fmt's printWidth does the code; a line with no space past
-    // 100 (a lone link or code span) passes.
-    MD013: { line_length: 100, code_blocks: false, tables: false, headings: false },
-    'missing-path': true,
-    'source-path': true,
-    'unmatched-filter': true,
-    'over-limit': true,
-  },
+  noProgress: true,
 }

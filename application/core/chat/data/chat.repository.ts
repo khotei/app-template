@@ -33,8 +33,29 @@ export class ChatRepository extends Context.Service<
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
     return {
+      delete: Effect.fn('ChatRepository.delete')(
+        (where) =>
+          db.delete(chats).where(DbFilter.encode(chats, where)).returning({ id: chats.id }),
+        Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
+        Effect.asVoid,
+        DbQuery.orDie,
+      ),
       insert: Effect.fn('ChatRepository.insert')(
         (chat) => db.insert(chats).values(chat),
+        DbQuery.orDie,
+      ),
+      selectMany: Effect.fn('ChatRepository.selectMany')(
+        (where) =>
+          db.query.chats.findMany({
+            orderBy: EntityOrder.newestFirst,
+            where,
+            with: withNewestRun,
+          }),
+        DbQuery.orDie,
+      ),
+      selectOne: Effect.fn('ChatRepository.selectOne')(
+        (where) => db.query.chats.findFirst({ where, with: withNewestRun }),
+        Effect.map((row) => Option.fromUndefinedOr(row)),
         DbQuery.orDie,
       ),
       update: Effect.fn('ChatRepository.update')(
@@ -44,27 +65,6 @@ export class ChatRepository extends Context.Service<
             .set(Struct.pick(set, ChatStatement.setColumns))
             .where(DbFilter.encode(chats, where))
             .returning({ id: chats.id }),
-        Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
-        Effect.asVoid,
-        DbQuery.orDie,
-      ),
-      selectOne: Effect.fn('ChatRepository.selectOne')(
-        (where) => db.query.chats.findFirst({ where, with: withNewestRun }),
-        Effect.map((row) => Option.fromUndefinedOr(row)),
-        DbQuery.orDie,
-      ),
-      selectMany: Effect.fn('ChatRepository.selectMany')(
-        (where) =>
-          db.query.chats.findMany({
-            where,
-            with: withNewestRun,
-            orderBy: EntityOrder.newestFirst,
-          }),
-        DbQuery.orDie,
-      ),
-      delete: Effect.fn('ChatRepository.delete')(
-        (where) =>
-          db.delete(chats).where(DbFilter.encode(chats, where)).returning({ id: chats.id }),
         Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
         Effect.asVoid,
         DbQuery.orDie,

@@ -31,8 +31,8 @@ const sonnetRow = new LlmPrice({
 /** Sonnet's row as the table holds it. */
 const sonnetEntity: LlmPriceColumns = {
   ...sonnet,
-  id: sonnetRow.id,
   createdAt: DateTime.toDateUtc(createdAt),
+  id: sonnetRow.id,
   updatedAt: DateTime.toDateUtc(createdAt),
 }
 
@@ -57,13 +57,13 @@ describe('LlmPriceStore', () => {
         )
         assert.deepStrictEqual(yield* Ref.get(inserts), [
           Arr.map(created, (price) => ({
-            id: price.id,
-            model: price.model,
-            inputNanousd: price.inputNanousd,
-            cacheWriteNanousd: price.cacheWriteNanousd,
             cacheReadNanousd: price.cacheReadNanousd,
-            outputNanousd: price.outputNanousd,
+            cacheWriteNanousd: price.cacheWriteNanousd,
             createdAt: DateTime.toDateUtc(epoch),
+            id: price.id,
+            inputNanousd: price.inputNanousd,
+            model: price.model,
+            outputNanousd: price.outputNanousd,
             updatedAt: DateTime.toDateUtc(epoch),
           })),
         ])
@@ -112,10 +112,10 @@ describe('LlmPriceStore', () => {
             yield* Ref.get(updates),
             Arr.map(moved, (updatedAt) => ({
               set: {
+                cacheReadNanousd: 100,
+                cacheWriteNanousd: 2_500,
                 id: sonnetRow.id,
                 inputNanousd: 2_000,
-                cacheWriteNanousd: 2_500,
-                cacheReadNanousd: 100,
                 outputNanousd: 12_000,
                 updatedAt: DateTime.toDateUtc(updatedAt),
               },

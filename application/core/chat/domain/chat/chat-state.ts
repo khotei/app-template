@@ -5,10 +5,10 @@ import type { Run, RunStatus } from '#chat/domain/run/run.model'
 
 /** What a chat's newest Run makes of it. */
 const chatStates = {
-  queued: 'queued',
-  generating: 'queued',
   done: 'idle',
   failed: 'failed',
+  generating: 'queued',
+  queued: 'queued',
 } as const satisfies Record<RunStatus, typeof ChatState.values.Type>
 
 /** What a chat's newest Run says of it, for any shape that holds that Run. */

@@ -29,9 +29,9 @@ export function recordLogs(...keys: ReadonlyArray<string>) {
   const logs: Array<LogLine> = []
   const logger = Logger.make<unknown, void>(({ logLevel, message, cause, fiber }) => {
     const line: LogLine = {
+      annotations: Struct.pick(fiber.getRef(References.CurrentLogAnnotations), keys),
       level: logLevel,
       message: Arr.isArray(message) ? message[0] : message,
-      annotations: Struct.pick(fiber.getRef(References.CurrentLogAnnotations), keys),
     }
     logs.push(
       Cause.findErrorOption(cause).pipe(
@@ -39,5 +39,5 @@ export function recordLogs(...keys: ReadonlyArray<string>) {
       ),
     )
   })
-  return { logs, layer: Logger.layer([logger]) }
+  return { layer: Logger.layer([logger]), logs }
 }

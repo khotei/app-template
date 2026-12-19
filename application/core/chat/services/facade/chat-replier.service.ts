@@ -54,8 +54,8 @@ export class ChatReplier extends Context.Service<
       const context = yield* contexts.getMessages(where)
       const answered = yield* assistant.reply(context).pipe(
         meter.billTo({
-          userId: where.userId,
           purpose: LlmUsagePurpose.make('reply' satisfies ChatAssistantPurpose),
+          userId: where.userId,
         }),
       )
 

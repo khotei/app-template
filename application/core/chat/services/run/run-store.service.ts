@@ -75,7 +75,7 @@ export class RunStore extends Context.Service<
       runs.count(Where.encode(where)),
     )
 
-    return { create, getOne, update, count }
+    return { count, create, getOne, update }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

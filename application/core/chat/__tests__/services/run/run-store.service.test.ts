@@ -30,18 +30,18 @@ const moves: ReadonlyArray<{
   readonly to: RunStatus
   readonly move: (run: Run) => Effect.Effect<Run>
 }> = [
-  { name: 'start', from: 'queued', to: 'generating', move: RunMove.start },
+  { from: 'queued', move: RunMove.start, name: 'start', to: 'generating' },
   {
-    name: 'complete',
     from: 'generating',
-    to: 'done',
     move: (run) => RunMove.complete(run, assistantMessageAt(1, 'Sure.').id, runUsage),
+    name: 'complete',
+    to: 'done',
   },
   {
-    name: 'fail',
     from: 'queued',
-    to: 'failed',
     move: (run) => RunMove.fail(run, Cause.fail('SQS is unavailable')),
+    name: 'fail',
+    to: 'failed',
   },
 ]
 
@@ -52,19 +52,19 @@ const reads: ReadonlyArray<{
   readonly key: RunNotFoundError['where']
 }> = [
   {
-    name: 'id',
-    where: { id: queuedRun.id, chatId: queuedRun.chatId, userId: queuedRun.userId },
     key: { id: queuedRun.id },
+    name: 'id',
+    where: { chatId: queuedRun.chatId, id: queuedRun.id, userId: queuedRun.userId },
   },
   {
+    key: { userMessageId: queuedRun.userMessageId },
     name: 'user message',
     where: {
-      userMessageId: queuedRun.userMessageId,
       chatId: queuedRun.chatId,
-      userId: queuedRun.userId,
       status: activeRunStatuses,
+      userId: queuedRun.userId,
+      userMessageId: queuedRun.userMessageId,
     },
-    key: { userMessageId: queuedRun.userMessageId },
   },
 ]
 
@@ -138,8 +138,8 @@ describe('RunStore', () => {
           ),
           [
             {
-              status: 'failed',
               failure: Option.getOrThrow(failed.failure),
+              status: 'failed',
               updatedAt: DateTime.toDateUtc(epoch),
             },
           ],
@@ -162,7 +162,7 @@ describe('RunStore', () => {
       return Effect.gen(function* () {
         const service = yield* RunStore
 
-        yield* service.getOne({ id: queuedRun.id, chatId: queuedRun.chatId, userId: owner })
+        yield* service.getOne({ chatId: queuedRun.chatId, id: queuedRun.id, userId: owner })
 
         assert.deepStrictEqual(
           Arr.map(yield* Ref.get(filters), ({ userId }) => userId),

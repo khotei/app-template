@@ -27,5 +27,5 @@ export function recordRemovals(content: string) {
     readFileString: () => Effect.succeed(content),
     remove: (path) => Ref.update(removed, (paths) => Arr.append(paths, path)),
   })
-  return { removed: Ref.get(removed), layer }
+  return { layer, removed: Ref.get(removed) }
 }

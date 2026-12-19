@@ -47,7 +47,7 @@ const Resources = Effect.gen(function* () {
   )
 
   return {
-    databases: { app: { url: database.url, endpoint: database.cluster.endpoint } },
+    databases: { app: { endpoint: database.cluster.endpoint, url: database.url } },
     queues,
   }
 })
@@ -62,11 +62,11 @@ type AppDatabase = Resources['databases']['app']
  * master password never reaches its outputs or CI's log.
  */
 const databaseOutputByKind = {
-  dev: ({ url, endpoint }: AppDatabase) => ({
-    url: url.pipe(Output.map(Redacted.value)),
-    endpoint,
-  }),
   deploy: ({ endpoint }: AppDatabase) => ({ endpoint }),
+  dev: ({ url, endpoint }: AppDatabase) => ({
+    endpoint,
+    url: url.pipe(Output.map(Redacted.value)),
+  }),
 } as const satisfies Record<StageKind, (database: AppDatabase) => unknown>
 
 /**
@@ -90,8 +90,8 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
   yield* Command.Dev('api-dev', {
     command: `${bun} --inspect=localhost:${ports.apiInspector}/api api.main.ts`,
     cwd: resolve(import.meta.dir, '../apps/api'),
-    port: ports.api,
     env,
+    port: ports.api,
   })
   yield* Command.Dev('workers-dev', {
     command: `${bun} --inspect=localhost:${ports.workersInspector}/workers workers.main.ts`,
@@ -100,7 +100,7 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
   })
   const site = yield* WebSite({ apiUrl })
 
-  return { apps: { web: { url: site.url }, api: { url: apiUrl } }, files: { appEnv: { path } } }
+  return { apps: { api: { url: apiUrl }, web: { url: site.url } }, files: { appEnv: { path } } }
 })
 
 /**
@@ -111,7 +111,7 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
 const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
   const { ports, apiUrl, path } = yield* AppEnvResource.write(resources)
   return {
-    apps: { web: { url: `http://localhost:${ports.web}/` }, api: { url: apiUrl } },
+    apps: { api: { url: apiUrl }, web: { url: `http://localhost:${ports.web}/` } },
     files: { appEnv: { path } },
   }
 })
@@ -138,8 +138,8 @@ const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
 
   return {
     apps: {
-      web: { url: site.url },
       api: { url: apiUrl },
+      web: { url: site.url },
       workers: Arr.map(workers, ({ functionName }) => functionName),
     },
   }
@@ -147,10 +147,10 @@ const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
 
 /** The apps by the shape the stage runs. */
 const appsByShape = {
+  deploy: AppsLambda,
   dev: AppsDev,
   local: AppsLocal,
   stack: AppsLambda,
-  deploy: AppsLambda,
 } as const satisfies Record<AppShape, unknown>
 
 /**

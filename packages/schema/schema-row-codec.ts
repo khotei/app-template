@@ -64,7 +64,7 @@ const makeRowWith = <Variant extends Schema.Top>(variant: Variant) =>
     function* (input: Variant['~type.make.in']) {
       const set = yield* variant.makeEffect(input)
       const row = yield* SchemaCodec.encode(variant)(set)
-      return { set, row }
+      return { row, set }
     },
     Effect.mapError((issue) => new Schema.SchemaError(issue)),
     Effect.orDie,
@@ -118,7 +118,7 @@ export class SchemaRowCodec {
     ) {
       const { set, row } = yield* make(Struct.omit(input, renewed))
       const keep = keepWritten(input, renewed)
-      return { set: keep(set), row: keep(row) }
+      return { row: keep(row), set: keep(set) }
     })
   }
 }

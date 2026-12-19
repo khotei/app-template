@@ -158,7 +158,7 @@ review-rules: ## List the rules that bind the diff from BASE (default HEAD), or 
 lint: ## Lint with bun lint, GitHub's annotations in CI, then check the format with bun fmt
 	@bun lint $(if $(GITHUB_ACTIONS),-f github); status=$$?; bun fmt --check && exit $$status
 
-fmt: ## Format with bun fmt, apply bun lint's fixes and suggestions, then format again
+fmt: ## Format with bun fmt, apply bun lint's fixes and suggestions, then format again; object keys are placed by hand, as sort-keys has no fix
 	bun fmt; bun lint --fix --fix-suggestions; status=$$?; bun fmt && exit $$status
 
 # The Effect compiler by its own path, so the gate holds on an install whose prepare did not patch

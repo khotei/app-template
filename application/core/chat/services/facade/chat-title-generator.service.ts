@@ -41,15 +41,15 @@ export class ChatTitleGenerator extends Context.Service<
       const first = yield* messages.getOne(where)
       const proposed = yield* assistant.proposeTitle(MessageText.buildOpening(first.text)).pipe(
         meter.billTo({
-          userId: where.userId,
           purpose: LlmUsagePurpose.make('title' satisfies ChatAssistantPurpose),
+          userId: where.userId,
         }),
       )
 
       // Only the user's untitled chat takes the title, so a rename by the user always wins.
       yield* chats.update(
         { title: Option.some(proposed) },
-        { id: where.chatId, userId: where.userId, title: Option.none() },
+        { id: where.chatId, title: Option.none(), userId: where.userId },
       )
     })
 

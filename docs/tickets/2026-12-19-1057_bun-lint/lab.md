@@ -413,7 +413,7 @@ The minimal size, the key reorder last on the owner's word.
 | L2 | The lint swap, two commits: (a) `[lint]` without the sorting rules, the web's zone, `make lint` and `make fmt` on Bun, `check`'s order, the hook, CI; (b) Biome deleted, with the rule scopes, the `CLAUDE.md` clauses, `reviewer.md` · visible: `bun lint` exits 0, each added ban seen failing and each removed one shown by its probe, `git ls-files \| grep -iE 'biome\|\.grit'` empty | minimal | build | done |
 | L3 | `sort-type-constituents` and `sort-vars` on, `--fix` and 2 hand edits · visible: `bun lint` exits 0, `make check` green | minimal | build | done |
 | L4 | The docs true again: `tooling.md`, Boundary guards and Known gaps, the "Refused by" column, `glossary.md`, `aws.md`, `database.md`, the roadmap's `Later` lines, `build.py` and its two SVGs · visible: `make doc-lint` and `make link-check` green, `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'` lists roadmap entry 38 alone | minimal | build | done |
-| L5 | `sort-keys`, a PR of its own after the others: the reorder of its places alone, with `make api-snapshot`; then `"sort-keys" = "error"` and the tables' override · visible: `bun lint` exits 0, `make check` green, the e2e run included | minimal | build | planned |
+| L5 | `sort-keys`, a PR of its own after the others: the reorder of its places alone, with `make api-snapshot`; then `"sort-keys" = "error"` and the tables' override · visible: `bun lint` exits 0, `make check` green, the e2e run included | minimal | build | done |
 | L6 | Type-aware rules: `typeAware` on, every finding listed by rule, each rule fixed in the code (by Effect's forms where one serves) or turned off with its reason, on the owner's word a rule; where the rules run (the hook, `check`, CI) by their measured time · visible: `bun lint` with the type-aware rules exits 0, `make check` green | hard | build | planned |
 
 ## L1 — The format on `bun fmt`
@@ -468,6 +468,23 @@ SVGs it prints. Visible: `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!do
 11 lines, all of roadmap entry 38; `make check` exit 0 (526 unit, 127 e2e, `link-check` 0 errors).
 Rounds: L4.1 the first Shape, L4.2 and L4.4 the merges, L4.3 the Shape redrawn on the tree L2 and
 L3 left, L4.5 the owner's answer, L4.6 the step, L4.7 its review.
+
+## L5 — Sorted object keys
+
+### Output
+
+Object keys are sorted and stay so: `"sort-keys" = "error"` in `[lint.rules]`, the tables
+`kernel/data/**/*.table.ts` left out by a `[[lint.overrides]]`. The reorder of 196 files
+(+1392 −1392) was made by `eslint-plugin-perfectionist`'s `sort-objects`, run once in a copy and
+applied as a patch; no commit's `package.json`, `bun.lock` or `bunfig.toml` names it. The OpenAPI
+snapshot is regenerated, and three comments moved by hand to their keys. A new key is placed by
+hand, as `make fmt`'s help says; `read-key-order-is-stated` says how an object whose key order is
+read is written. What the reorder changed that someone can see, accepted by the owner: the key
+order of encoded JSON, the first field a failure names, the Aurora secret's text, the predicate
+order of multi-key filters. Visible: `bun lint` "No problems in 361 files", `make check` exit 0
+(526 unit, 127 e2e).
+Rounds: L5.1 and L5.3 the owner's answers, L5.2 the Shape, L5.4 the reorder, L5.5 the rule on,
+L5.6 the review, L5.7 its fixes, L5.8 the owner's answer on it.
 
 ## Knowledge
 
@@ -536,6 +553,37 @@ L3 left, L4.5 the owner's answer, L4.6 the step, L4.7 its review.
 - `[D]` 2026-12-19, L4 takes the `Later` line on `tooling.md`'s troubleshooting row of a relative
   path: the row quotes `no-restricted-syntax`'s message beside the declaration ban's (the Shape's
   `Assumed:` (g)). The owner, asked "Закрываю в L4?": "ok".
+- `[D]` 2026-12-19, the key reorder is made by a tool used once: `eslint-plugin-perfectionist`'s
+  `perfectionist/sort-objects`, loaded by `bun lint`, sorts the keys and is then removed; native
+  `sort-keys`, which has no fix in Bun 1.5.0, stays on, and a new key is placed by hand. The
+  plugin's other rules are not run. The owner: "Lets install run perfectionsit with all sorts in
+  order to skip manuall work, and then remove it", then, shown the probe and asked one-off (A) or
+  for good (B): "A". It narrows the decision above against the plugin: no dependency lands.
+- `[D]` 2026-12-19, nothing is left out of the sort but the tables: the Aurora master-user secret
+  (`runtime/templates/aurora-database.template.ts:31`) and the schemas are sorted like the rest,
+  though the secret's JSON text, the key order of encoded API responses and queue messages, and
+  the field a decode error or `Config.all` names first then change. The owner, asked whether to
+  exclude the secret alone: "Sort."
+- `[A:ai]` 2026-12-19, the probe of the reorder (a `researcher` on a copy, each of its 18 claims
+  rerun by a second agent): the plugin at 5.14.0 with a code-point alphabet fixed all 1,221
+  native findings in 196 files, +1392 −1392, native `sort-keys` then 0 and a second run changing
+  nothing; `effect-tsgo -b` exit 0; the OpenAPI snapshot test fails until `make api-snapshot`
+  (`openapi.json` +89 −89), then 526 unit tests pass; the e2e run was not run. `Config.all` at
+  `kernel/config/app-env.ts:62`: the values are equal, the setting named first in a failure
+  changes (`AWS_ENDPOINT_URL` → `AWS_ACCESS_KEY_ID`), which answers its `Later` line. A comment
+  over a group of keys ends over another key in at least three places.
+- `[D]` 2026-12-19, a record whose key order is read is written in a form that states the order,
+  a tuple or an array, where the API has one, else under a named
+  `// eslint-disable-next-line sort-keys -- <what reads the order>`; a rule clause says so, written
+  with `sort-keys` in L5.5. The owner, on order in records: "as I know for sorted keys we should
+  use another struct", and asked "Добавляю?": "ok".
+- `[D]` 2026-12-19, the records the sort reordered or left that a library reads in key order stay
+  as they are after the format (`s3.client.ts:263`, `app-env.ts:62-63`,
+  `user-llm-usage-meter.service.ts:39`, `data-entity-order.ts:3,5`, and `priceColumns` at
+  `llm-price-page.client.ts:18`, where the first unreadable cell a failure names changed); the
+  rule `read-key-order-is-stated` is narrowed to an object whose needed order the lint reports.
+  The owner, asked to narrow the rule or rewrite the places, and to accept `priceColumns`: "I
+  don't see any issue, leave it sorted as it is after format".
 - `[N:ai]` L1's `Assumed:` lines, unstruck at its close: in `make lint`, `bun fmt --check` runs
   after Biome; `biome.base.json` keeps its dead `formatter` options until L2 deletes the file;
   `tooling.md` says `bun fmt` ignores `**/*.md` and quotes `bun fmt --check`'s plural message.
@@ -550,13 +598,14 @@ L3 left, L4.5 the owner's answer, L4.6 the step, L4.7 its review.
   import alone stays; `roadmap.md:936` names the native form of the ban; the implementer wrapped
   the Shape's sentences at 100 columns without rewording. Not seen: the rendered `principles.svg`;
   the cells on `use-cases` are inferred from the manifests, as the folder does not exist.
+- `[N:ai]` L5's `Assumed:` lines, unstruck at its close: the one-off fix ran in a copy, its patch
+  applied to the tree; the hand-moved comments landed with the tool's output; three more comments
+  the sort moved stay, as each reads true where it ends; no `.claude/CLAUDE.md` clause on
+  overrides and no `sort-keys` row in `tooling.md`; the rule's second example is
+  `Effect.all({ reserve, charge })`. Not run: a deploy to an existing stage (the Aurora secret
+  rewritten with the same values, read from Alchemy's code); the SQL text of a multi-key filter.
 
 ## Later
 
-- `make fmt`'s help text saying that key order is the author's, as `sort-keys` has no fix (taken by the owner, L2.3, for L5);
-  `Makefile:173`.
-- The Design pass's claim that sorted keys change behaviour where `Config.all` takes a record
-  (`kernel/config/app-env.ts:62`): claimed, not run; the guess is that only the setting named
-  first in a failure changes.
 - `make fmt` still rewrites `x == undefined` and `x == void 0` to `===`, as `eqeqeq` ignores `null` alone (the Hunt pass of L2.9's review, shown); written `== null`, both values match; `bunfig.toml`, `Makefile`, the `fmt` recipe.
 - The fix of `consistent-type-imports` turns an import used only as a type into `import type`, which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported for its side effect and named only in a type would lose it: claimed, not run; the tree has 0 findings; `bunfig.toml`.

@@ -33,7 +33,7 @@ export class ConfigFields {
   /** A port, 1 to 65535, as `Config.Port` reads one; `Schema.Port` would take 0. */
   static readonly Port = Schema.String.check(Schema.isStringFinite()).pipe(
     Schema.decodeTo(
-      Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65535 })),
+      Schema.Int.check(Schema.isBetween({ maximum: 65535, minimum: 1 })),
       SchemaTransformation.numberFromString,
     ),
   )

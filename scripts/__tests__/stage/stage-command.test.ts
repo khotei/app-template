@@ -17,8 +17,8 @@ describe('StageCommand.buildStart', () => {
         const commands = yield* StageCommand.buildStart(stage, 'local')
 
         assert.deepStrictEqual(commands, [
-          { args: ['drift', '--repair', ...appStack], stage, env },
-          { args: ['dev', ...appStack], stage, env },
+          { args: ['drift', '--repair', ...appStack], env, stage },
+          { args: ['dev', ...appStack], env, stage },
         ])
       }),
   )
@@ -26,8 +26,8 @@ describe('StageCommand.buildStart', () => {
 
 describe('StageCommand.buildDeploy', () => {
   it.each([
-    { yes: false, args: ['deploy', ...appStack] },
-    { yes: true, args: ['deploy', ...appStack, '--yes'] },
+    { args: ['deploy', ...appStack], yes: false },
+    { args: ['deploy', ...appStack, '--yes'], yes: true },
   ])('deploys the app stack on the stage, --yes $yes, as $args', ({ yes, args }) => {
     assert.deepStrictEqual(StageCommand.buildDeploy('prod', { yes }), [{ args, stage: 'prod' }])
   })

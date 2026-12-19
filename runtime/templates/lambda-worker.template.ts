@@ -57,12 +57,12 @@ export const LambdaWorker = <
     Effect.gen(function* () {
       const settings = yield* env
       return {
-        main,
+        env: { ...settings, [workerQueueKey]: handled.queue.queueName },
         functionUrl: false,
+        main,
         memorySize: 256,
         timeout: Duration.subtract(handled.queue.visibilityTimeout, Duration.minutes(1)),
         timeoutMargin: Duration.seconds(10),
-        env: { ...settings, [workerQueueKey]: handled.queue.queueName },
       }
     }),
     handled

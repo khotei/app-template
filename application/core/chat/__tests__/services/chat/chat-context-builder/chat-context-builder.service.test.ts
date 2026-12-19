@@ -51,14 +51,14 @@ describe('ChatContextBuilder', () => {
   describe('getMessages', () => {
     it.effect.each([
       {
-        name: 'an uncut chat, every message',
         asked: chat,
+        name: 'an uncut chat, every message',
         read: { chatId: chat.id },
         sent: [firstMessage],
       },
       {
-        name: 'a cut chat, those from the start its context stores, opened by its summary',
         asked: cut,
+        name: 'a cut chat, those from the start its context stores, opened by its summary',
         read: { chatId: chat.id, id: { gte: firstMessage.id } },
         sent: [{ author: 'user' as const, text: `${summaryLead}\n\nA summary.` }, firstMessage],
       },
@@ -115,8 +115,8 @@ describe('ChatContextBuilder', () => {
           ])
           assert.deepStrictEqual(yield* meter.billed, [
             {
-              owner: { userId: owner, purpose: LlmUsagePurpose.make('summary') },
               answer: 'A newer summary.',
+              owner: { purpose: LlmUsagePurpose.make('summary'), userId: owner },
             },
           ])
           assert.deepStrictEqual(
@@ -127,8 +127,8 @@ describe('ChatContextBuilder', () => {
           Effect.provide(
             layerChatTest(holding(cut, [long, longReply, short]), {
               assistant: assistant.layer,
-              meter: meter.layer,
               chatContextTokensLimit: 150,
+              meter: meter.layer,
             }),
           ),
         )
@@ -149,8 +149,8 @@ describe('ChatContextBuilder', () => {
         Effect.provide(
           layerChatTest(holding(chat, [long, longReply, short]), {
             assistant: assistant.layer,
-            meter: recordBilledOwners().layer,
             chatContextTokensLimit: 150,
+            meter: recordBilledOwners().layer,
           }),
         ),
       )
@@ -175,8 +175,8 @@ describe('ChatContextBuilder', () => {
           Effect.provide(
             layerChatTest(holding(chat, [long, answered]), {
               assistant: assistant.layer,
-              meter: recordBilledOwners().layer,
               chatContextTokensLimit: 1000,
+              meter: recordBilledOwners().layer,
             }),
           ),
         )

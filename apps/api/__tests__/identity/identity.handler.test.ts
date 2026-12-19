@@ -9,8 +9,8 @@ import { ApiClient, layerApiClientTest } from '@app-template/rest-api/testing'
 import { layerApiServerTest, layerApiTest, ownerCookie } from '#testing/api.test-layer'
 
 const issuedCookie: Cookies.Cookie['options'] = {
-  maxAge: Duration.seconds(31_536_000),
   httpOnly: true,
+  maxAge: Duration.seconds(31_536_000),
   sameSite: 'lax',
 }
 
@@ -25,8 +25,8 @@ const newcomer = {
 
 /** An `IdentityAuthenticator` that recognises and authenticates any secret as `owner`'s. */
 const known = {
-  recognise: (secret: Redacted.Redacted<string>) => Effect.succeed({ claims, secret }),
   authenticate: () => Effect.succeed(claims),
+  recognise: (secret: Redacted.Redacted<string>) => Effect.succeed({ claims, secret }),
 }
 
 describe('identity', () => {
@@ -93,8 +93,8 @@ describe('identity', () => {
   )
 
   it.effect.each([
-    { name: 'a forged cookie', cookies: Cookies.fromSetCookie('user_secret=forged') },
-    { name: 'no cookie', cookies: Cookies.empty },
+    { cookies: Cookies.fromSetCookie('user_secret=forged'), name: 'a forged cookie' },
+    { cookies: Cookies.empty, name: 'no cookie' },
   ])(
     'GET /identity with $name is 401 IdentityUnknownError, recognising none and setting no cookie',
     ({ cookies }) =>

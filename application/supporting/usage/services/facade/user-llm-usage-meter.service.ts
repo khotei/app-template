@@ -52,9 +52,9 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
               Effect.map((decoded) => ({
                 _tag: 'Unanswered' as const,
                 ...owner,
-                model: decoded,
                 bytes,
                 maxTokens,
+                model: decoded,
               })),
             ),
         }).pipe(

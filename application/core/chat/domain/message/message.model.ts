@@ -22,11 +22,15 @@ export class MessageNotFoundError extends Schema.TaggedError<MessageNotFoundErro
 
 /** A message as `messages` holds it, read with its Run; a message is never changed. */
 export class Message extends Model.Class<Message>('Message')({
-  id: Model.UuidV7Insert(MessageId),
-  chatId: ChatId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  /** The owner of the message's chat. */
-  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
   author: MessageAuthor.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  chatId: ChatId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  createdAt: Model.DateTimeInsertFromDate,
+  id: Model.UuidV7Insert(MessageId),
+  /** A user's newest Run, an assistant's own; read with the message, never written. */
+  run: Schema.OptionFromNullOr(Run).pipe(
+    Schema.withConstructorDefault(Effect.succeedNone),
+    Model.FieldOnly(['select']),
+  ),
   /** Finished text: a user's as asked, an assistant's as the Run that wrote it settled it. */
   text: Schema.String.check(
     Schema.isPattern(textPattern),
@@ -34,12 +38,8 @@ export class Message extends Model.Class<Message>('Message')({
       expected: 'a string with a non-whitespace character',
     }),
   ),
-  createdAt: Model.DateTimeInsertFromDate,
-  /** A user's newest Run, an assistant's own; read with the message, never written. */
-  run: Schema.OptionFromNullOr(Run).pipe(
-    Schema.withConstructorDefault(Effect.succeedNone),
-    Model.FieldOnly(['select']),
-  ),
+  /** The owner of the message's chat. */
+  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
 }) {}
 
 /**

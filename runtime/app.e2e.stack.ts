@@ -13,8 +13,8 @@ import { AuroraDatabase } from '#runtime/templates/aurora-database.template'
  * test copies its own database from.
  */
 class E2eDatabase extends AuroraDatabase('database', {
-  databaseName: Database.databaseName,
   capacity: Database.capacity,
+  databaseName: Database.databaseName,
   ssl: Database.ssl,
 }) {}
 

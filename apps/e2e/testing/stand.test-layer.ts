@@ -15,19 +15,19 @@ export const scriptedAnswers = {
   reply: new AssistantReply({
     text: 'The scripted assistant answering the whole reply at once.',
     usage: {
-      model: 'claude-sonnet-5-5',
-      promptTokens: 130,
-      outputTokens: 5,
       cacheReadTokens: 100,
       cacheWriteTokens: 20,
+      model: 'claude-sonnet-5-5',
+      outputTokens: 5,
+      promptTokens: 130,
     },
   }),
   title: ChatTitle.make('Scripted chat title'),
 }
 
 const ChatAssistantTest = Layer.mock(ChatAssistant, {
-  reply: () => Effect.succeed(scriptedAnswers.reply),
   proposeTitle: () => Effect.succeed(scriptedAnswers.title),
+  reply: () => Effect.succeed(scriptedAnswers.reply),
 })
 
 /**

@@ -22,16 +22,6 @@ export type AppMode = typeof AppMode.Type
 export class AlchemyStage {
   static readonly schema = Schema.Struct({
     /**
-     * The tree's Alchemy stage, `<app name>_<tree name>`, which the scripts read from the tree's
-     * `.env` and hand the e2e run; absent on a deploy, where the CLI names the stage.
-     */
-    STAGE: Schema.OptionFromUndefinedOr(Schema.String),
-    /**
-     * The first of the ports a tree's processes listen on under `make app-start`, from the tree's
-     * `.env`: `make setup` writes the main tree's, `make worktree` one whose ports no other tree's overlap.
-     */
-    PORT_BASE: ConfigFields.Port,
-    /**
      * How the stack runs a tree's stage, which the scripts set; `dev` unless set. A deploy's stage
      * runs its own shape whatever it holds.
      */
@@ -41,6 +31,16 @@ export class AlchemyStage {
      * a deploy serves it on its CloudFront domain alone.
      */
     DOMAIN: Schema.OptionFromUndefinedOr(Schema.String),
+    /**
+     * The first of the ports a tree's processes listen on under `make app-start`, from the tree's
+     * `.env`: `make setup` writes the main tree's, `make worktree` one whose ports no other tree's overlap.
+     */
+    PORT_BASE: ConfigFields.Port,
+    /**
+     * The tree's Alchemy stage, `<app name>_<tree name>`, which the scripts read from the tree's
+     * `.env` and hand the e2e run; absent on a deploy, where the CLI names the stage.
+     */
+    STAGE: Schema.OptionFromUndefinedOr(Schema.String),
   })
 
   static readonly config = ConfigFields.build(this.schema)

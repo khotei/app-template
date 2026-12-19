@@ -9,7 +9,7 @@ import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/queue
  * beta.88 caps one at 900 s; AWS allows 1,800 s), as a reply may take minutes, and a message the
  * reply failed three times waits in the dead-letter queue.
  */
-const replyDelivery = { visibilityTimeout: Duration.minutes(15), maxReceiveCount: 3 }
+const replyDelivery = { maxReceiveCount: 3, visibilityTimeout: Duration.minutes(15) }
 
 export class UserMessageCreatedQueue extends MessageQueue.Class<UserMessageCreatedQueue>()(
   'user-message-created',
@@ -30,5 +30,5 @@ export class MessageRetriedQueue extends MessageQueue.Class<MessageRetriedQueue>
 /** A title takes seconds, so its queue delivers a stuck one again after two minutes. */
 export class ChatInitializedQueue extends MessageQueue.Class<ChatInitializedQueue>()(
   'chat-initialized',
-  { message: ChatInitialized, visibilityTimeout: Duration.minutes(2), maxReceiveCount: 3 },
+  { maxReceiveCount: 3, message: ChatInitialized, visibilityTimeout: Duration.minutes(2) },
 ) {}

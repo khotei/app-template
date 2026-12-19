@@ -11,10 +11,10 @@ import {
 
 /** Where a Run may move from each status; `done` and `failed` end it. */
 const moveRunRules = {
-  queued: ['generating', 'failed'],
-  generating: ['done', 'failed'],
   done: [],
   failed: [],
+  generating: ['done', 'failed'],
+  queued: ['generating', 'failed'],
 } as const satisfies Record<RunStatus, ReadonlyArray<RunStatus>>
 
 /** A move the table refuses dies: every caller moves a Run it has just read or moved. */
@@ -23,7 +23,7 @@ const ensureRunMove = Effect.fnUntraced(function* (
   to: RunStatus,
 ) {
   if (!Arr.contains(moveRunRules[run.status], to)) {
-    return yield* new RunStatusInvalidError({ id: run.id, from: run.status, to })
+    return yield* new RunStatusInvalidError({ from: run.status, id: run.id, to })
   }
 }, Effect.orDie)
 

@@ -27,11 +27,11 @@ export class UserLlmUsageCalculator extends Context.Service<
 
         const period = yield* periods.getCurrent(userId)
         const totals = yield* usages.sum({
-          userId,
           createdAt: { from: period.startedAt, to: period.endsAt },
+          userId,
         })
 
-        return UserLlmUsageState.build(totals, { period, limit })
+        return UserLlmUsageState.build(totals, { limit, period })
       })
 
       return { getCurrent }

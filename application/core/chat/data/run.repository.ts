@@ -28,8 +28,19 @@ export class RunRepository extends Context.Service<
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
     return {
+      count: Effect.fn('RunRepository.count')(
+        (where) => db.select({ count: count() }).from(runs).where(DbFilter.encode(runs, where)),
+        // A count with no `GROUP BY` returns one row.
+        Effect.map((rows) => Arr.getUnsafe(rows, 0).count),
+        DbQuery.orDie,
+      ),
       insert: Effect.fn('RunRepository.insert')(
         (run) => db.insert(runs).values(run),
+        DbQuery.orDie,
+      ),
+      selectOne: Effect.fn('RunRepository.selectOne')(
+        (where) => db.select().from(runs).where(DbFilter.encode(runs, where)).limit(1),
+        Effect.map((rows) => Arr.head(rows)),
         DbQuery.orDie,
       ),
       update: Effect.fn('RunRepository.update')(
@@ -41,17 +52,6 @@ export class RunRepository extends Context.Service<
             .returning({ id: runs.id }),
         Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
         Effect.asVoid,
-        DbQuery.orDie,
-      ),
-      selectOne: Effect.fn('RunRepository.selectOne')(
-        (where) => db.select().from(runs).where(DbFilter.encode(runs, where)).limit(1),
-        Effect.map((rows) => Arr.head(rows)),
-        DbQuery.orDie,
-      ),
-      count: Effect.fn('RunRepository.count')(
-        (where) => db.select({ count: count() }).from(runs).where(DbFilter.encode(runs, where)),
-        // A count with no `GROUP BY` returns one row.
-        Effect.map((rows) => Arr.getUnsafe(rows, 0).count),
         DbQuery.orDie,
       ),
     }

@@ -33,7 +33,7 @@ export class DbFilter {
      * takes no plain value, so no filter of a table is assignable to it.
      */
     UndefinedOr.match(relationsFilterToSQL(table, filter as AnyTableFilter).sql, {
-      onUndefined: () => sql`false`,
       onDefined: (chunks) => new SQL(chunks),
+      onUndefined: () => sql`false`,
     })
 }

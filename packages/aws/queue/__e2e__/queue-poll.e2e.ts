@@ -15,7 +15,7 @@ import type { SqsEvent } from '#aws/queue/sqs-event'
 const createQueue = Effect.gen(function* () {
   const sqs = yield* SQSService
   const { QueueUrl } = yield* Effect.acquireRelease(
-    sqs.createQueue({ QueueName: generateStage(), Attributes: { VisibilityTimeout: '0' } }),
+    sqs.createQueue({ Attributes: { VisibilityTimeout: '0' }, QueueName: generateStage() }),
     ({ QueueUrl }) => sqs.deleteQueue({ QueueUrl }).pipe(Effect.orDie),
   )
   return yield* Effect.fromNullishOr(QueueUrl)
@@ -34,9 +34,9 @@ describe('QueuePoll.poll', () => {
       yield* QueuePoll.poll(url, (event) =>
         EffectQueue.offer(batches, event).pipe(Effect.as({ batchItemFailures: [] })),
       ).pipe(Effect.orDie, Effect.forkScoped)
-      yield* sqs.sendMessage({ QueueUrl: url, MessageBody: 'first' })
+      yield* sqs.sendMessage({ MessageBody: 'first', QueueUrl: url })
       const first = yield* EffectQueue.take(batches)
-      yield* sqs.sendMessage({ QueueUrl: url, MessageBody: 'second' })
+      yield* sqs.sendMessage({ MessageBody: 'second', QueueUrl: url })
       const second = yield* EffectQueue.take(batches)
 
       assert.deepStrictEqual([readBodies(first), readBodies(second)], [['first'], ['second']])
@@ -60,7 +60,7 @@ describe('QueuePoll.poll', () => {
           })),
         ),
       ).pipe(Effect.orDie, Effect.forkScoped)
-      yield* sqs.sendMessage({ QueueUrl: url, MessageBody: 'flaky' })
+      yield* sqs.sendMessage({ MessageBody: 'flaky', QueueUrl: url })
       const first = yield* EffectQueue.take(batches)
       const second = yield* EffectQueue.take(batches)
 

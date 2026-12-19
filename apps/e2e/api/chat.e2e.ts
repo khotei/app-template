@@ -16,7 +16,7 @@ const pollSchedule = Schedule.spaced('100 millis')
 const pollTimeout = Duration.seconds(15)
 
 describe('the journey over both app layers', { concurrent: false }, () => {
-  layer(StandTest, { timeout: '60 seconds', excludeTestServices: true })((it) => {
+  layer(StandTest, { excludeTestServices: true, timeout: '60 seconds' })((it) => {
     it.effect("a user's message is answered and titled by the worker", () =>
       Effect.gen(function* () {
         const api = yield* ApiClient
@@ -32,13 +32,13 @@ describe('the journey over both app layers', { concurrent: false }, () => {
         const settled = yield* api.chats
           .getRun({ params: { chatId: chat.id, runId: queued.id } })
           .pipe(
-            Effect.repeat({ until: (run) => !RunState.isActive(run), schedule: pollSchedule }),
+            Effect.repeat({ schedule: pollSchedule, until: (run) => !RunState.isActive(run) }),
             Effect.timeout(pollTimeout),
           )
         const titled = yield* api.chats
           .get({ params: { chatId: chat.id } })
           .pipe(
-            Effect.repeat({ until: (read) => Option.isSome(read.title), schedule: pollSchedule }),
+            Effect.repeat({ schedule: pollSchedule, until: (read) => Option.isSome(read.title) }),
             Effect.timeout(pollTimeout),
           )
         const reply = yield* api.chats.getMessage({
@@ -69,7 +69,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
           yield* api.chats
             .getRun({ params: { chatId: chat.id, runId: queued.id } })
             .pipe(
-              Effect.repeat({ until: (run) => !RunState.isActive(run), schedule: pollSchedule }),
+              Effect.repeat({ schedule: pollSchedule, until: (run) => !RunState.isActive(run) }),
               Effect.timeout(pollTimeout),
             )
 
@@ -211,7 +211,7 @@ describe('a write Postgres refuses, through the api', () => {
         const settled = yield* api.chats
           .getRun({ params: { chatId: chat.id, runId: queued.id } })
           .pipe(
-            Effect.repeat({ until: (run) => !RunState.isActive(run), schedule: pollSchedule }),
+            Effect.repeat({ schedule: pollSchedule, until: (run) => !RunState.isActive(run) }),
             Effect.timeout(pollTimeout),
           )
         const failedChat = yield* api.chats.get({ params: { chatId: chat.id } })
@@ -245,7 +245,7 @@ describe('a write Postgres refuses, through the api', () => {
         yield* api.chats
           .getRun({ params: { chatId: chat.id, runId: queued.id } })
           .pipe(
-            Effect.repeat({ until: (run) => !RunState.isActive(run), schedule: pollSchedule }),
+            Effect.repeat({ schedule: pollSchedule, until: (run) => !RunState.isActive(run) }),
             Effect.timeout(pollTimeout),
           )
         yield* client.unsafe('ALTER TABLE messages DROP CONSTRAINT refuse_reply').pipe(Effect.orDie)
@@ -255,7 +255,7 @@ describe('a write Postgres refuses, through the api', () => {
         const settled = yield* api.chats
           .getRun({ params: { chatId: chat.id, runId: retried.id } })
           .pipe(
-            Effect.repeat({ until: (run) => !RunState.isActive(run), schedule: pollSchedule }),
+            Effect.repeat({ schedule: pollSchedule, until: (run) => !RunState.isActive(run) }),
             Effect.timeout(pollTimeout),
           )
         const failed = yield* api.chats.getRun({ params: { chatId: chat.id, runId: queued.id } })
@@ -291,7 +291,7 @@ describe('a write Postgres refuses, through the api', () => {
         const failed = yield* api.chats
           .getRun({ params: { chatId: chat.id, runId: Option.getOrThrow(asked.run).id } })
           .pipe(
-            Effect.repeat({ until: (run) => !RunState.isActive(run), schedule: pollSchedule }),
+            Effect.repeat({ schedule: pollSchedule, until: (run) => !RunState.isActive(run) }),
             Effect.timeout(pollTimeout),
           )
         // The winner's Run then ends done, so a loser that reads it late finds no failed Run.
@@ -345,13 +345,13 @@ describe('a write Postgres refuses, through the api', () => {
       const done = yield* api.chats
         .getRun({ params: { chatId: chat.id, runId: queued.id } })
         .pipe(
-          Effect.repeat({ until: (run) => !RunState.isActive(run), schedule: pollSchedule }),
+          Effect.repeat({ schedule: pollSchedule, until: (run) => !RunState.isActive(run) }),
           Effect.timeout(pollTimeout),
         )
       const settled = yield* api.chats
         .get({ params: { chatId: chat.id } })
         .pipe(
-          Effect.repeat({ until: (read) => Option.isSome(read.title), schedule: pollSchedule }),
+          Effect.repeat({ schedule: pollSchedule, until: (read) => Option.isSome(read.title) }),
           Effect.timeout(pollTimeout),
         )
       const stored = yield* api.chats.getMessage({

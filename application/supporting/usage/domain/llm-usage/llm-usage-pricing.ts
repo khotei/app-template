@@ -51,19 +51,19 @@ export class LlmUsagePricing {
           'cacheReadTokens',
           'cacheWriteTokens',
         ]),
-        costNanousd: LlmUsageCost.build(answered, price),
         costEstimated: false,
+        costNanousd: LlmUsageCost.build(answered, price),
       }),
       // No answer came, so no tokens are known: the usage holds the estimate's cost alone.
       Unanswered: (unanswered) => ({
         ...Struct.pick(unanswered, ['userId', 'periodStartedAt', 'purpose', 'model']),
-        outcome: 'timeout' as const,
-        inputTokens: 0,
-        outputTokens: 0,
         cacheReadTokens: 0,
         cacheWriteTokens: 0,
-        costNanousd: LlmUsageCost.buildEstimated(unanswered, price),
         costEstimated: true,
+        costNanousd: LlmUsageCost.buildEstimated(unanswered, price),
+        inputTokens: 0,
+        outcome: 'timeout' as const,
+        outputTokens: 0,
       }),
     })
 }

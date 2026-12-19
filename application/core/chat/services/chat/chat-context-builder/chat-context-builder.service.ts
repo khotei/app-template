@@ -89,8 +89,8 @@ export class ChatContextBuilder extends Context.Service<
         .summarise(ChatContextTokenizer.buildWithContext(chat.context, toSummarise))
         .pipe(
           meter.billTo({
-            userId,
             purpose: LlmUsagePurpose.make('summary' satisfies ChatAssistantPurpose),
+            userId,
           }),
         )
       return Option.some({ compacted, headMessageId: Arr.headNonEmpty(remain).id })
