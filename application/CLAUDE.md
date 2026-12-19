@@ -8,13 +8,15 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   per model, `<model>/`: `.model` with its errors, `.util` with its id and value schemas, which
   imports `effect`, `@app-template/packages/schema` and other `.util` files, never a model, rule
   groups `<model>-<kind>.ts`, ports `.port.ts`), `services/facade/` (what `index.ts`, its entry,
-  exports) and `services/<model>/`, `data/` (entities and repositories of the tables it writes),
+  exports; the entry imports no workspace and no `@effect/*` package) and `services/<model>/`,
+  `data/` (entities and repositories of the tables it writes),
   `queues/` (`<module>.events.ts`, `<module>.queues.ts`; entry `/queues`) and `adapters/` (all I/O);
   `__tests__/` mirrors it, its support entry `/testing`. Only an entry is an `index.ts`.
 - Inside a module, `domain/` and `data/` import none of its other folders; `queues/` and
   `adapters/` import its `domain/`, never `services/`; `services/` import `domain/` and `data/`,
-  and `queues/` or `adapters/` only in a role service a process provides one for, each by a Biome
-  override naming its file.
+  and `queues/` or `adapters/` only in a role service a process provides one for. Only `data/`
+  imports `drizzle-orm`; of `@app-template/kernel/data` a service takes the tables and the bucket
+  alone.
 - `domain/` imports `effect`, another module's model entry, `@app-template/packages/schema` and
   `type-fest` for types, nothing else; never the kernel, so a value its table declares (a limit,
   an enum's values) the model declares again.
@@ -26,7 +28,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   it.
 - `user` holds the user's model and id and imports no module; `identity` imports `user`.
 - The first use case creates `application/use-cases/<module>/<verb>-<object>.use-case.ts`, its
-  manifest lines and its Biome override; none exists yet.
+  manifest lines; none exists yet.
 
 ## Roles and rules
 
@@ -63,7 +65,8 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 ## Writes and messages
 
 - A transaction opens only through `DbTransaction.run` (`packages/db`), piped on the writes or as
-  the `Effect.fn`'s last argument; a `run` inside a `run` is a savepoint of the outer one.
+  the `Effect.fn`'s last argument; a `run` inside a `run` is a savepoint of the outer one. Of
+  `@app-template/packages/db` a service takes `DbTransaction` alone.
 - A service codes rows only through `SchemaRowCodec` (`packages/schema`: `decodeOne`, `decodeMany`,
   `makeInsert`, `makeUpdate`, which renews `updatedAt`); `SchemaCodec` is never called at a
   service.

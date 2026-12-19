@@ -22,13 +22,13 @@ jobs:
       fail-fast: false
       matrix:
         gate:
+          - lint
           - api-client-check
           - typecheck
           - link-check
           - migration-check
           - sh-lint
           - doc-lint
-          - lint BIOME=ci
           - test-unit
     steps:
       - uses: actions/checkout@v7

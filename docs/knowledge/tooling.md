@@ -15,8 +15,9 @@ none.
 `Makefile`. `make check` runs every gate, in the order its recipe lists, before every commit and
 step report.
 
-The lint configuration lives in `.misc/lint/`, the folder for what serves the repo and not the
-template's code; a lint rule is written only there. The format's configuration is the `[fmt]` of
+The code's lint configuration is the `[lint]` of `bunfig.toml`, which `bun lint` reads; a lint
+rule is written only there. `.misc/lint/` keeps markdownlint's and ShellCheck's configs, for what
+serves the repo and not the template's code. The format's configuration is the `[fmt]` of
 `bunfig.toml`, which `bun fmt` reads, the import groups included. `make doc-lint` hands
 `markdownlint-cli2` its config with `--config`, so an editor's markdownlint, which looks for a
 config by name, does not apply the repo's rules; `make sh-lint` hands ShellCheck its config with
@@ -44,7 +45,7 @@ rebuild each other's template database. A bare `vitest --project e2e` deploys to
 runner, which ignores the vitest projects and their setup.
 
 Scripts live only where `make` calls them: the root `package.json` holds `prepare` (`make lint`
-and `make fmt` call Biome and `bun fmt` themselves); each process app (`api`, `workers`, `web`)
+and `make fmt` call `bun lint` and `bun fmt` themselves); each process app (`api`, `workers`, `web`)
 holds `dev`; `apps/e2e` and the other workspaces hold none.
 
 ## Tests
@@ -664,7 +665,7 @@ patches the `tsc` binary with the Effect language service (`tsc --version` repor
 
 | Hook | Runs | Why there |
 |---|---|---|
-| `pre-commit` | `bunx biome check --staged --no-errors-on-unmatched`, then `bun fmt --staged --check`, then `make typecheck` | fast checks, the type check last, after the cheaper checks; only staged files are linted and format-checked, and nothing is rewritten |
+| `pre-commit` | `bun lint --staged`, then `bun fmt --staged --check`, then `make typecheck` | fast checks, the type check last, after the cheaper checks; only staged files are linted and format-checked, and nothing is rewritten |
 | `pre-push` | `make test` | tests are slower, so they run once per push |
 
 Never skip a hook with `--no-verify`. CI runs the same checks, so a skipped hook fails there.
@@ -673,7 +674,7 @@ CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `mai
 
 each gate of `make check` is a job of its own, run in parallel, so one CI run reports every red
 gate and none waits behind another: `make test-e2e` in one, the rest by a matrix that lists
-`check`'s gates (`lint` with `BIOME=ci`, `test-unit` for `test`), each after
+`check`'s gates (`lint` first, `test-unit` for `test`), each after
 `bun install --frozen-lockfile` on the Bun that `packageManager` pins. A new gate in `check` needs
 its line in that matrix. The e2e job pulls floci's image and `postgres:18-alpine` in the
 background from its first steps, while Bun installs, and logs how long the pull took.
@@ -684,12 +685,11 @@ background from its first steps, while Bun installs, and logs how long the pull 
 |---|---|---|
 | `TS2307: Cannot find module '@app-template/<name>'` from `make typecheck`, or `Cannot find module` at runtime | the workspace is not declared in this workspace's `package.json`: a missing declaration, or an import the rings refuse (a module in the kernel, the kernel in a package, one app in another) | if [architecture.md › Dependency rules](architecture.md#dependency-rules) allows it, add `"@app-template/<name>": "workspace:*"` and a `tsconfig.json` reference, then `bun install`; else move the code down a ring |
 | `TS6059 … is not under 'rootDir'` and `TS6307 … is not listed within the file list of project` | a relative path reaches into another workspace that is not referenced | import it as `@app-template/<name>/…`; relative paths are banned anyway |
-| Biome `lint/style/noRestrictedImports`: `… (<rule-id>)` | the import points outward or across a ring or layer, or a module's `domain/` imports an `@effect/*` package | read the named rule in `.claude/rules/`; move the shared code down a layer, or receive it as an argument; in a module's `domain/`, use an `effect` module; see [architecture.md](architecture.md#dependency-rules) |
-| Biome `plugin`: `… never a relative path` | a `./` or `../` import inside a workspace | use `#<part>/<path>` |
-| Biome `plugin`: `a part reaches its own files …` | a file of another module, kernel part or package, through its `#…` alias | import that part's entry, `@app-template/<folder>/<part>`, or its `/testing` |
-| Biome `lint/suspicious/noImportCycles`: `This import is part of a cycle` | two files import each other, typically two aggregates' models through their ids | import the other aggregate's id from its `<aggregate>.util.ts`, never its model |
+| `bun lint` `import/no-restricted-paths`: `Unexpected path "<specifier>" imported in restricted zone. the web ships to the browser: …` | a file of `apps/web` imports a `packages` folder other than `packages/ui` | import only `@app-template/packages/ui` in the web; a folder the web must import joins the zone's `except`, as [apps/CLAUDE.md](../../apps/CLAUDE.md) says |
+| `bun lint` `@typescript-eslint/no-restricted-imports`: `'<path>' import is restricted from being used by a pattern. … never a relative path` | a `./` or `../` import inside a workspace | use `#<part>/<path>` |
+| `bun lint` `import/no-cycle`: `Dependency cycle detected.` | two files import each other, typically two aggregates' models through their ids | import the other aggregate's id from its `<aggregate>.util.ts`, never its model |
 | `bun fmt --check`: `<n> files need formatting. Run bun fmt to fix them.` | a file's format differs from `bun fmt`'s, its import groups out of order or without blank lines between them included | `make fmt` |
-| a commit is rejected after Biome, `bun fmt` or `tsc` output | the `pre-commit` hook failed | fix the reported error, `git add`, and commit again |
+| a commit is rejected after `bun lint`, `bun fmt` or `tsc` output | the `pre-commit` hook failed | fix the reported error, `git add`, and commit again |
 | a push is rejected after test output | the `pre-push` hook failed | fix the tests; never use `--no-verify` |
 | `<file>:<line> - error TS377001: … effect(floatingEffect)`, or another `effect(<rule>)` | the Effect language service flags a misuse; the name in parentheses is the rule | fix the code (here: yield or assign the Effect). A rule's severity is set in the plugin's `diagnosticSeverity` in `tsconfig.base.json` |
 | CI `Install`: `lockfile had changes, but lockfile is frozen` | `package.json` or a catalog changed without `bun install` | run `bun install` locally and commit `bun.lock` |
