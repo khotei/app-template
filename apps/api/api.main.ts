@@ -7,8 +7,7 @@ import { AppEnv } from '@app-template/kernel/config'
 import { ApiApp } from '#api/api.layer'
 
 /**
- * The api as a process: where its settings come from, logged, then Bun's server on `PORT` over
- * `ApiApp.layerProcess`. `make app-start` runs it as a `Command.Dev`, `bun run dev` by hand: one
+ * The api as a process, which `make app-start` runs as a `Command.Dev`, `bun run dev` by hand: one
  * file, no branch.
  */
 Effect.gen(function* () {
