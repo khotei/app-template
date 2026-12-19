@@ -44,7 +44,7 @@ graph LR
 | 33 | [`security-hardening`](#33-security-hardening) | `fix` | — | planned |
 | 35 | [`identity-cost`](#35-identity-cost) | `feat` | — (9 for the edge rules and Cognito) | planned |
 | 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | upstream fixes | planned: waits on upstream |
-| 38 | [`bun-lint`](#38-bun-lint) | `chore` | — | planned |
+| 38 | [`bun-lint`](#38-bun-lint) | `chore` | — | [in the lab](../tickets/2026-12-19-1057_bun-lint/lab.md) |
 | 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | — | planned |
 
 ### 7. `web-app`
