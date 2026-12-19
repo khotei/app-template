@@ -94,11 +94,10 @@ export class AppEnvResource {
 
   /**
    * Declares the `File` that holds the record of settings in `.alchemy/app.env`, written on every
-   * apply and removed when a shape declares it no more, and returns the record, the ports, the
-   * api's address and the file's path. The record holds the file's path, which a process logs at
-   * its start, floci's address and region for the AWS SDK, credentials floci takes whatever they
-   * are, the database's URL, each queue's URL by its name, and the ports and the address the web's Vite proxies
-   * `/api` to.
+   * apply and removed when a shape declares it no more. The record holds the file's path, which a
+   * process logs at its start, floci's address and region for the AWS SDK, credentials floci takes
+   * whatever they are, the database's URL, each queue's URL by its name, and the ports and the
+   * address the web's Vite proxies `/api` to.
    */
   static readonly write = Effect.fn('AppEnvResource.write')(function* ({
     databases,
