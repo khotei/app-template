@@ -34,8 +34,8 @@ with the host's `bun` 1.5.0. The repository was not changed by either.
 
 ## What we use in Biome, and whether we need it
 
-Our setup: `biome.json` → `.misc/lint/biome.base.json` (777 lines, 21 path overrides),
-`.misc/lint/biome-imports.grit` (166) and `.misc/lint/biome-effect.grit` (133), run by
+Our setup: `biome.json` → `biome.base.json` (777 lines, 21 path overrides),
+`biome-imports.grit` (166) and `biome-effect.grit` (133), run by
 `make lint` and `make fmt`. Verdicts: **keep** (lint keeps it), **rules** (moves to
 `.claude/rules/`, held by review), **drop** (nothing needs it).
 
@@ -173,7 +173,7 @@ dropped `Effect.log`, a dropped Promise and `const n: number = 'x'`:
 TS2883 in the apps' layers (17 once `node_modules/.cache/tsc` exists), so they are the newer
 compiler's and will meet `@effect/tsgo` when it moves to 7.1.
 
-**The formatter.** The settings that match `.misc/lint/biome.base.json`, and the groups chosen:
+**The formatter.** The settings that match `biome.base.json`, and the groups chosen:
 
 ```toml
 [fmt]

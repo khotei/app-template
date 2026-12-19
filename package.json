@@ -17,7 +17,6 @@
     "prepare": "husky && effect-tsgo patch"
   },
   "devDependencies": {
-    "@biomejs/biome": "catalog:tools",
     "@effect/tsgo": "catalog:typescript",
     "@types/bun": "catalog:runtime",
     "drizzle-kit": "catalog:drizzle",
@@ -29,7 +28,6 @@
   "packageManager": "bun@1.5.0",
   "catalogs": {
     "tools": {
-      "@biomejs/biome": "2.6.8",
       "husky": "9.1.7",
       "markdownlint-cli2": "0.24.2",
       "vite": "8.3.4",

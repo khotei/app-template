@@ -15,19 +15,13 @@ none.
 `Makefile`. `make check` runs every gate, in the order its recipe lists, before every commit and
 step report.
 
-The code's lint configuration is the `[lint]` of `bunfig.toml`, which `bun lint` reads; a lint
-rule is written only there. `.misc/lint/` keeps markdownlint's and ShellCheck's configs, for what
-serves the repo and not the template's code. The format's configuration is the `[fmt]` of
-`bunfig.toml`, which `bun fmt` reads, the import groups included. `make doc-lint` hands
-`markdownlint-cli2` its config with `--config`, so an editor's markdownlint, which looks for a
-config by name, does not apply the repo's rules; `make sh-lint` hands ShellCheck its config with
-`--rcfile` for the same reason. Biome reads a config only in the folder it starts from and its
-parents, so the root keeps one stub: `biome.json` (`"root": true`) extends
-`.misc/lint/biome.base.json`. Biome resolves a `plugins` path of the extended config from the root,
-so it reads `./.misc/lint/<name>.grit`; the extended config is not named `biome.json`, since Biome's
-scan would load a second one as a nested config. Markdown is markdownlint's alone: `bun fmt` ignores
-`**/*.md`, and Biome's Markdown formatter is off, since Biome 2.6 rewrites a file's frontmatter into
-YAML that no longer parses.
+The code's lint and format configuration is the `[lint]` and the `[fmt]` of `bunfig.toml`, read
+by `bun lint` and `bun fmt`, the import groups included; a lint rule is written only there.
+`.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
+the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
+`--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
+repo's rules; `make sh-lint` hands ShellCheck its config with `--rcfile` for the same reason.
+Markdown is markdownlint's alone: `bun fmt` ignores `**/*.md`.
 
 One unit file, or the tests whose name matches, through vitest itself (`vitest` without `run`
 watches):

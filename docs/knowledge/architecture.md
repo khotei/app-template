@@ -624,19 +624,12 @@ Rule: [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain
    `./<module>/queues` (`queues/index.ts`) and its queues in the app's list, `apps/queues`
    ([aws.md › Adding a resource](aws.md#adding-a-resource)). The folder's one `tsconfig.json`
    project already includes it, and `bun install` links nothing new.
-3. **No Biome override.** The overrides and the plugin already match a new module; a layer of a
-   new name passes every ban but the plugin's
-   ([Boundary guards](#boundary-guards)). One exception: a
-   service that sends on its module's queues or asks its `.llm` file gets an override of its own,
-   its path excluded from the services' override (`.misc/lint/biome.base.json`), as the chat's
-   messager, replier, context builder and title generator have.
-4. **The guards** already cover both entries: the `application/*/*/index.ts` and
-   `application/*/*/domain/index.ts` overrides, and the plugin's rule that another module takes
-   it only through them
+3. **No lint entry.** A new module adds no line to `bunfig.toml`: `tsc -b` and review hold its
+   imports ([Boundary guards](#boundary-guards)).
+4. **Review holds both entries**
    ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
 5. **The workspaces that import it** declare `@app-template/application` in their `package.json`;
-   the browser is none: the `apps/web/**` override and its manifest refuse the module with no
-   edit.
+   the browser is none: the web's manifest refuses the module (TS2307) with no edit.
 6. **The docs.** The glossary gains the module's words.
 
 ## Boundary guards
@@ -651,9 +644,9 @@ for a handler).
 
 | Guard | Catches | Reports |
 |---|---|---|
-| Biome `noRestrictedImports`, one `overrides` entry per layer in `.misc/lint/biome.base.json`, covering the layer's tests (the services' and the domain's tests: one each) | the ✗ of each row whose *Refused by* names its glob, by part and by imported name, test support aside in the tests; a layer that points outward inside a module; any workspace in an entry of `application/`; the rule named in the message | `make lint`, `pre-commit`, CI |
-| the GritQL plugin `biome-imports.grit`, which reads the part (`application/<type>/<module>`, `kernel/<part>`, `packages/<package>`), the ring (`apps/<app>`, `runtime`) and the api's folder (`apps/api/<folder>`) from the file's path | another module's subpath but its entry, `/domain` and, in tests, `/testing`; in an api folder, `apps/api/<folder>/`, another folder's files, a root file, another module's entry or its `/domain`; another part's `#<part>/…`, `#kernel/<part>/…` or `#testing/<part>/…` file, in an import, an `export … from`, an `import()` in code or in a type, a `require()`, a `require.resolve()` or `import.meta.resolve()`, or a `vi` loader (`vi.mock`, `vi.importActual`, …), a template literal included; any relative path; the workspaces the rows whose *Refused by* names it refuse, even when the manifest declares them | the same |
-| Biome `noImportCycles` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
+| `bun lint` `no-restricted-imports`, one `regex` pattern in the `[lint.rules]` of `bunfig.toml` | any `./` or `../` path | `make lint`, `pre-commit`, CI |
+| `bun lint` `import/no-cycle` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
+| `bun lint` `import/no-restricted-paths`, one zone | in `apps/web`, a file of `packages/` other than `packages/ui`, by `import`, `export … from`, `export *` and `import()` | the same |
 | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
 | `composite` project references (`rootDir: "."`), one project per workspace | a path that reaches into an unreferenced workspace's files; a cycle of references between workspaces | TS6059 / TS6307 / TS6202 in `make typecheck` |
 
