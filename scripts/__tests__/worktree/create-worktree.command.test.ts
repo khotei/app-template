@@ -48,10 +48,6 @@ const makeWorktree = Effect.gen(function* () {
   return { folder, main, tree, stdout }
 })
 
-/** The calls that rename a branch. */
-const renames = (calls: ReadonlyArray<ReadonlyArray<string>>) =>
-  Arr.filter(calls, (argv) => argv.includes('-m'))
-
 layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktree', (it) => {
   it.effect(
     "renames the branch wt/<name>, links <name> to the tree and writes its .env: the main tree's key, its stage and its port base",
@@ -63,7 +59,10 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
 
         yield* runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
 
-        assert.deepStrictEqual(renames(yield* spawner.calls), [['git', 'branch', '-m', 'wt/x']])
+        assert.deepStrictEqual(
+          Arr.filter(yield* spawner.calls, (argv) => Arr.contains(argv, '-m')),
+          [['git', 'branch', '-m', 'wt/x']],
+        )
         assert.strictEqual(yield* fs.readLink(`${folder}/x`), 'agent-1')
         assert.strictEqual(
           yield* fs.readFileString(`${tree}/.env`),
@@ -78,8 +77,8 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
       const { folder, tree, stdout } = yield* makeWorktree
       const spawner = yield* recordSpawner(0, stdout)
       const create = runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
-
       yield* create
+
       yield* create
 
       assert.strictEqual(yield* fs.readLink(`${folder}/x`), 'agent-1')
@@ -165,7 +164,10 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
 
         assert.instanceOf(failure, WorktreeEnvInvalidError)
         assert.strictEqual(failure.path, `${other}/.env`)
-        assert.deepStrictEqual(renames(yield* spawner.calls), [])
+        assert.deepStrictEqual(
+          Arr.filter(yield* spawner.calls, (argv) => Arr.contains(argv, '-m')),
+          [],
+        )
         assert.isFalse(yield* fs.exists(`${folder}/x`))
         assert.isFalse(yield* fs.exists(`${tree}/.env`))
       }),
@@ -191,7 +193,10 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
 
       yield* runCli(['--app', 'app', '--name', 'x', '--keep']).pipe(Effect.provide(spawner.layer))
 
-      assert.deepStrictEqual(renames(yield* spawner.calls), [])
+      assert.deepStrictEqual(
+        Arr.filter(yield* spawner.calls, (argv) => Arr.contains(argv, '-m')),
+        [],
+      )
     }),
   )
 
@@ -205,7 +210,10 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
         Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['x', 'return']))),
       )
 
-      assert.deepStrictEqual(renames(yield* spawner.calls), [['git', 'branch', '-m', 'wt/x']])
+      assert.deepStrictEqual(
+        Arr.filter(yield* spawner.calls, (argv) => Arr.contains(argv, '-m')),
+        [['git', 'branch', '-m', 'wt/x']],
+      )
       assert.strictEqual(yield* fs.readLink(`${folder}/x`), 'agent-1')
     }),
   )
@@ -226,7 +234,10 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
 
       assert.instanceOf(failure, WorktreeMainError)
       assert.strictEqual(failure.dir, main)
-      assert.deepStrictEqual(renames(yield* spawner.calls), [])
+      assert.deepStrictEqual(
+        Arr.filter(yield* spawner.calls, (argv) => Arr.contains(argv, '-m')),
+        [],
+      )
       assert.isFalse(yield* fs.exists(`${folder}/x`))
       assert.include(yield* fs.readFileString(`${main}/.env`), 'STAGE="app_main"')
     }),
@@ -245,7 +256,10 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
 
       assert.instanceOf(failure, StageInvalidError)
       assert.strictEqual(failure.stage, 'app_my.feature')
-      assert.deepStrictEqual(renames(yield* spawner.calls), [])
+      assert.deepStrictEqual(
+        Arr.filter(yield* spawner.calls, (argv) => Arr.contains(argv, '-m')),
+        [],
+      )
       assert.isFalse(yield* fs.exists(`${folder}/my.feature`))
       assert.isFalse(yield* fs.exists(`${tree}/.env`))
     }),
@@ -279,7 +293,10 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
 
       assert.instanceOf(failure, WorktreeNameTakenError)
       assert.strictEqual(failure.path, `${folder}/x`)
-      assert.deepStrictEqual(renames(yield* spawner.calls), [])
+      assert.deepStrictEqual(
+        Arr.filter(yield* spawner.calls, (argv) => Arr.contains(argv, '-m')),
+        [],
+      )
       assert.deepStrictEqual(yield* fs.readDirectory(`${folder}/x`), [])
     }),
   )
@@ -298,7 +315,10 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
 
       assert.instanceOf(failure, WorktreeEnvMissingError)
       assert.strictEqual(failure.main, main)
-      assert.deepStrictEqual(renames(yield* spawner.calls), [])
+      assert.deepStrictEqual(
+        Arr.filter(yield* spawner.calls, (argv) => Arr.contains(argv, '-m')),
+        [],
+      )
       assert.isFalse(yield* fs.exists(`${folder}/x`))
       assert.isFalse(yield* fs.exists(`${tree}/.env`))
     }),
@@ -320,7 +340,10 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
         defect,
         'ANTHROPIC_API_KEY: a value that is empty or holds $, ", \\ or a carriage return reads back changed',
       )
-      assert.deepStrictEqual(renames(yield* spawner.calls), [])
+      assert.deepStrictEqual(
+        Arr.filter(yield* spawner.calls, (argv) => Arr.contains(argv, '-m')),
+        [],
+      )
       assert.isFalse(yield* fs.exists(`${folder}/x`))
       assert.isFalse(yield* fs.exists(`${tree}/.env`))
     }),

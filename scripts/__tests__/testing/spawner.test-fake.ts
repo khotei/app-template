@@ -1,11 +1,11 @@
-import { Effect, Layer, Ref, Sink, Stream } from 'effect'
+import { Array as Arr, Effect, Layer, Record as Rec, Ref, Sink, Stream } from 'effect'
 import { ChildProcessSpawner } from 'effect/process'
 
 /**
- * A spawner that runs nothing: it records each command's argv, in order, after the variables it
- * sets as a shell line writes them (`STAGE=<stage>`), prints on its stdout what `stdout` holds
- * under its argv joined by spaces (nothing when it holds none), and ends every child with
- * `exitCode`.
+ * A recorder standing in for ChildProcessSpawner that runs nothing: it records each command's
+ * argv, in order, after the variables it sets as a shell line writes them (`STAGE=<stage>`),
+ * prints on its stdout what `stdout` holds under its argv joined by spaces (nothing when it holds
+ * none), and ends every child with `exitCode`.
  */
 export const recordSpawner = Effect.fnUntraced(function* (
   exitCode = 0,
@@ -18,13 +18,12 @@ export const recordSpawner = Effect.fnUntraced(function* (
     const argv = [command.command, ...command.args.map((arg) => String(arg))]
     const printed = Stream.encodeText(Stream.make(stdout[argv.join(' ')] ?? ''))
 
-    return Ref.update(calls, (recorded) => [
-      ...recorded,
-      [
-        ...Object.entries(command.options.env ?? {}).map(([name, value]) => `${name}=${value}`),
+    return Ref.update(calls, (recorded) =>
+      Arr.append(recorded, [
+        ...Rec.toEntries(command.options.env ?? {}).map(([name, value]) => `${name}=${value}`),
         ...argv,
-      ],
-    ]).pipe(
+      ]),
+    ).pipe(
       Effect.as(
         ChildProcessSpawner.makeHandle({
           pid: ChildProcessSpawner.ProcessId(1),

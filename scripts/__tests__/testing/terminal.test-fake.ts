@@ -8,7 +8,10 @@ const capabilities = (canPrompt: boolean) =>
     canPrompt,
   })
 
-/** A terminal at which a person presses `keys` in order, each by its name (`y`, `down`, `return`). */
+/**
+ * A scripted sequence for the terminal: a person presses `keys` in order, each by its name (`y`,
+ * `down`, `return`).
+ */
 export const layerTerminalTest = (keys: ReadonlyArray<string>) =>
   Layer.mergeAll(
     capabilities(true),
@@ -35,5 +38,8 @@ export const layerTerminalTest = (keys: ReadonlyArray<string>) =>
     ),
   )
 
-/** No terminal, as under CI or a pipe: nothing may be asked. */
+/**
+ * A stub of the terminal's capabilities: no terminal, as under CI or a pipe, so nothing may be
+ * asked.
+ */
 export const NoTerminalTest = capabilities(false)
