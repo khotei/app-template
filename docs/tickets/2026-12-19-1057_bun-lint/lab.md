@@ -465,7 +465,7 @@ Drafted by the `shaper` on a copy of the tree at `377bf6106a`; reviewed by a Rul
 - **`bunfig.toml`** · adds `[lint]` and `[lint.rules]` before `[fmt]`, as written below · neighbour `bunfig.toml:7-18` (`[fmt]` and its `ignorePatterns` form)
 - **`Makefile`**
   - Deletes `:158-161`, the plugin-error comment and `BIOME = check`.
-  - `lint` (`:163-171`) becomes `@bun lint` then `@bun fmt --check`.
+  - `lint` (`:163-171`) becomes `@bun lint $(if $(GITHUB_ACTIONS),-f github); status=$$?; bun fmt --check && exit $$status`: both tools run and the first failure's status is kept, as `fmt` keeps it, and in CI `bun lint` prints GitHub's annotations (`-f github` seen printing `::error file=…,title=eqeqeq::…` by the Design pass) · L2.3
   - `fmt` (`:173-174`) becomes `bun fmt; bun lint --fix --fix-suggestions; status=$$?; bun fmt && exit $$status`, L1's form for keeping the fixer's status · L2.2
   - `check` (`:130`) puts `lint` first.
   - Neighbour: `Makefile:173-174`.
@@ -545,7 +545,10 @@ maxWarnings = 0
 ]
 "no-self-compare" = "error"
 "no-unreachable" = "error"
+"vitest/no-focused-tests" = "error"
 ```
+
+`vitest/no-focused-tests` is the owner's of L2.3, from `Later`: Options saw it refuse `describe.only` and `it.only`, miss `it.effect.only` and find 0 on the tree; its probe is run again in this step, as a row of Bans added.
 
 Seen on Fit's variant of this config, with `kernel/data/migrations/**` still in `ignorePatterns`:
 - `bun lint` printed "No problems in 361 files" and exited 0.
@@ -615,7 +618,7 @@ Effect plugin, detail: of the sort probes, a subtraction comparator `(a, b) => a
 
 ```
 bunfig.toml [lint] ──read by──▶ bun lint   exit 0 clean | 1 a finding or a warning | 2 a bad config
-make lint  : bun lint ──then──▶ bun fmt --check                    (0.26 s on the tree)
+make lint  : bun lint ──status kept──▶ bun fmt --check             (0.26 s on the tree)
 make fmt   : bun fmt ──▶ bun lint --fix --fix-suggestions ──status kept──▶ bun fmt
 make check : lint → api-client-check → typecheck → link-check → migration-check → sh-lint → doc-lint → test
 pre-commit : bun lint --staged → bun fmt --staged --check → make typecheck   (read-only)
@@ -756,6 +759,11 @@ Probes ran in `/private/tmp/claude-501/s/296360861757/scratchpad/L2-copy`, which
   there and rewritten in L4. The owner: "1 a".
 - `[D]` 2026-12-19, `make fmt` runs `bun fmt`, then `bun lint --fix --fix-suggestions`, then
   `bun fmt`, the lint's status kept. The owner, asked "Ставлю формат первым?": "2 ok".
+- `[D]` 2026-12-19, five `Later` lines are taken, the owner quoting them: "OK too". L2: `make lint`
+  runs both tools and keeps the first failure's status, `bun lint -f github` in CI,
+  `vitest/no-focused-tests`. L3: `caseSensitive = true` for `sort-type-constituents`. L4: Known
+  gaps folded into the `apps/web` paragraph, and steps 3 and 4 of adding a module made one. L5:
+  `make fmt`'s help saying key order is the author's.
 - `[N:ai]` L1's `Assumed:` lines, unstruck at its close: in `make lint`, `bun fmt --check` runs
   after Biome; `biome.base.json` keeps its dead `formatter` options until L2 deletes the file;
   `tooling.md` says `bun fmt` ignores `**/*.md` and quotes `bun fmt --check`'s plural message.
@@ -763,13 +771,8 @@ Probes ran in `/private/tmp/claude-501/s/296360861757/scratchpad/L2-copy`, which
 
 ## Later
 
-- `vitest/no-focused-tests`, which misses `it.effect.only`; `bunfig.toml`.
-- `make fmt`'s help text saying that key order is the author's, as `sort-keys` has no fix;
+- `make fmt`'s help text saying that key order is the author's, as `sort-keys` has no fix (taken by the owner, L2.3, for L5);
   `Makefile:173`.
 - The Design pass's claim that sorted keys change behaviour where `Config.all` takes a record
   (`kernel/config/app-env.ts:62`): claimed, not run; the guess is that only the setting named
   first in a failure changes.
-- `make lint` stops at its first failing tool, so a change with a lint finding and an
-  unformatted file shows the second only on the next run; `Makefile:163-171`.
-- `make lint` could keep the first tool's status and run the second, as `make fmt` does (`@bun lint; status=$$?; bun fmt --check && exit $$status`): the Design pass of L2's Shape, `Worth exploring`; it would close the line above.
-- `bun lint -f github` in CI for inline annotations (`@bun lint $(if $(GITHUB_ACTIONS),-f github)`): Biome's `ci` reporter gave them (claimed), and `bun lint`'s default format under `GITHUB_ACTIONS=true` was its plain one in one shell and its agent one in another; `Makefile`, the `lint` recipe.
