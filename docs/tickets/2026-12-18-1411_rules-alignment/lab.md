@@ -339,7 +339,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L2 | The catalogue's where (6) · visible: `llm-price.repository.e2e.ts` reads by a list and leaves out a stored model not in it | minimal | build | done |
 | L3 | Settings declared once (the owner's [D]): `one-source-per-fact` at `vite.config.ts:28,45`, `worktree-setup.ts:6` and the 13 `satisfies` places, `setting-read-by-who-knows-it` at `message-queue.ts:97`; reading and writing from one declaration · visible: `make check`, `make worktree NAME=x` writes the tree's `.env` at 0600, `make app-start MODE=local` | minimal | build | done |
 | L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6, and the old L3's rest: `worktree-setup.ts:11` against `Makefile:20`, `worktree.model.ts:5`, the three total tables · visible: a git output of one line refused, red before | minimal | build | todo |
-| L5 | The strict test rows: `test-checks-a-requirement` 3, `assertion-sees-what-it-claims` 12 · visible: the cases | minimal | build | todo |
+| L5 | The strict test rows: `test-checks-a-requirement` 3, `assertion-sees-what-it-claims` 12 · visible: the cases | minimal | build | done |
 | L6 | The two lint scripts (2) and the anchored `paths:` of two rule files · visible: a probe, an anchored filter matches the root's file and not a nested one | minimal | build | done |
 | L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (12), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | done |
 | L8 | Form, `packages/testing` and `packages/aws` (about 76 places), `recordLogs`' named fields first · visible: `make check`, no case's name changed | right | build | todo |
@@ -467,6 +467,21 @@ wrong facts of the messages corrected in its body. That L11.3 and L11.4 are each
 rests on their messages. Visible: `make check` at L11.9, the merge of L12 and L0.7, exit 0, 480
 unit and 127 e2e.
 
+## L5 — The strict test rows: limits at both edges, failures compared whole
+
+**Output** (rounds L5.1–L5.11): the 15 strict rows of `test-checks-a-requirement` and
+`assertion-sees-what-it-claims` end in tests, and no case turned red, so the step showed no bug
+in the source. A new unit test of `S3Client.deleteMany` sends 1000 keys as one request and 1001
+as two, its recorder keeping each whole input; failures are compared whole or by their typed
+fields (`issuePathsOf` of `packages/testing` for a schema's refusal, a unique violation by its
+`constraint`), a body read off the wire to a literal, and the confirmation's question by the
+path it names. Two rule details on the owner's word: `assertion-sees-what-it-claims` compares a
+text the code writes around values by those values alone, and `effect-test-comparators` compares
+a body read off the wire, an error's `_tag` in it included, to a literal. Reviewed to L5.6 by
+Intent, Hunt and two Rules groups: five fixes at L5.7, each mutation seen red. Visible:
+`make check` at L5.10, the merge of L3: exit 0, 518 unit and 127 e2e. Not verified: a mutation
+of the e2e assertion; whether floci refuses a `DeleteObjects` of more than 1000 keys.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
@@ -524,6 +539,17 @@ unit and 127 e2e.
   models is checked once, at the billed request's decode in the one caller of `create`, as the
   comment at `LlmUsage`'s `model` says; the type `LlmUsageCreate` of L2.3 went at L2.6. The owner:
   "Why we can't use what was before? I don't see need in this type.", and "yes" to removing it.
+- [D] 2026-12-18, `assertion-sees-what-it-claims` takes a detail: in a case about where the work
+  stops, a field holding text the code writes is compared by the values the code computes into it
+  (L5's Decision 2, B). The owner: "Вопрос 1 (L5) … B."
+- [D] 2026-12-18, `effect-test-comparators` takes a detail: a body read off the wire is plain
+  data, its `_tag` included, so a handler's case compares it to a literal (L5's Decision 3, A).
+  The owner: "Вопрос 2 (L5) … A".
+- [D] 2026-12-18, the S3 limit is checked by a unit test over `Layer.mock(S3Service)` that sees
+  requests of 1000 keys and of 1 (L5's Q1, C). The owner: "3. L5: удаление из S3 пачками по 1000
+  OK".
+- [D] 2026-12-18, Biome leaves the project, so no step spends work on it: its filter, its config
+  and its plugins stay as they are. The owner: "forget about biome we will remove it."
 - [D] 2026-12-18, the detail of `effect-module-for-the-shape` stays as "5. ok" picked it (L6's
   Decision 3, A): the sentence binds the argument written at the call, a named predicate's body
   stays under the clause. The owner, asked again after L1.6: "4. ok".
@@ -631,3 +657,14 @@ unit and 127 e2e.
   `.claude/rules/tests/checks.md:4`, `.claude/rules/principles/comments.md` — open
 - L3: `ConfigWriter.ensureWritable` has no case of its own; its refusal is tested at `write` and
   its order at the command — `packages/config/writer/config-writer.ts` — open
+- L5: `LlmError` compared by part of its message with no class check, in a table of three asks;
+  whether the rule's "text a person reads" case covers it —
+  `application/core/chat/__tests__/adapters/chat-assistant.llm.test.ts:300` — open
+- L5: L3.4's local `formatIssue` and its two ternaries could read `issuePathsOf`
+  (`test-support-lives-with-its-users`) —
+  `packages/config/__tests__/config-fields.test.ts:29-30,87-95,147-155` — open
+- L5: the `limitedError` helper could take milliseconds as a number (the Design pass,
+  Speculative) — `kernel/llm/__tests__/llm-call.test.ts:21` — open
+- L5: the S3 recorder could type its `Ref` as the SDK's `Delete` input instead of `unknown`; not
+  checked whether `@effect-aws/client-s3` re-exports that type (the Design pass, Speculative) —
+  `packages/aws/s3/__tests__/s3.client.test.ts` — open

@@ -8,6 +8,7 @@ import {
   StageInvalidError,
   WorktreeEnvInvalidError,
   WorktreeEnvMissingError,
+  WorktreeMainError,
   WorktreeNameTakenError,
 } from '#scripts/worktree/worktree.model'
 import { WorktreeService } from '#scripts/worktree/worktree.service'
@@ -223,7 +224,8 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
         Effect.flip,
       )
 
-      assert.strictEqual(failure._tag, 'WorktreeMainError')
+      assert.instanceOf(failure, WorktreeMainError)
+      assert.strictEqual(failure.dir, main)
       assert.deepStrictEqual(renames(yield* spawner.calls), [])
       assert.isFalse(yield* fs.exists(`${folder}/x`))
       assert.include(yield* fs.readFileString(`${main}/.env`), 'STAGE="app_main"')

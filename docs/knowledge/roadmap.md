@@ -855,7 +855,6 @@ Left open by the lab, each with its place:
   `chat-context-builder.service.test.ts:42`, `chat-replier.service.test.ts:93`
 - `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` —
   `application/core/chat/__tests__/domain/chat/chat.model.test.ts:16` (an upstream draft candidate)
-- retryAfter limit checked at 31 s only — `kernel/llm/__tests__/llm-call.test.ts:65`
 - `summarise` has no case showing it goes through `LlmCall.ask` — `chat-assistant.llm.test.ts:214`
 - recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
   (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`

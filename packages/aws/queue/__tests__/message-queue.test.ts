@@ -13,7 +13,7 @@ import {
   Schema,
 } from 'effect'
 
-import { recordLogs } from '@app-template/packages/testing'
+import { issuePathsOf, recordLogs } from '@app-template/packages/testing'
 
 import { MessageQueue } from '#aws/queue/message-queue'
 import { QueueError } from '#aws/queue/queue-error'
@@ -190,9 +190,9 @@ describe('MessageQueue.buildConsume', () => {
           message,
           queue,
           queueMessageId,
-          Schema.isSchemaError(error),
+          issuePathsOf(error),
         ]),
-        [['Error', 'queue message does not decode', 'pinged', 'a', true]],
+        [['Error', 'queue message does not decode', 'pinged', 'a', [['chatId']]]],
       )
     }).pipe(Effect.provide(logger))
   })
