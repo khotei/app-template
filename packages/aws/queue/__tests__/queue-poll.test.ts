@@ -5,6 +5,7 @@ import {
   Cause,
   Deferred,
   Effect,
+  Exit,
   Fiber,
   Layer,
   pipe,
@@ -130,6 +131,27 @@ describe('QueuePoll.poll', () => {
       assert.strictEqual(ping, 'p1')
       const urls = Arr.map(yield* Ref.get(asked), ({ url }) => url)
       assert.deepStrictEqual(Arr.dedupe(urls), [queueUrl])
+    }),
+  )
+
+  it.effect('dies naming the queue when it reports no visibility, before any receive', () =>
+    Effect.gen(function* () {
+      const exit = yield* QueuePoll.poll(
+        queueUrl,
+        buildConsume(() => Effect.void),
+      ).pipe(
+        Effect.provide(
+          Layer.mock(SQSService, {
+            getQueueAttributes: () => Effect.succeed({ Attributes: {}, $metadata: {} }),
+          }),
+        ),
+        Effect.exit,
+      )
+
+      assert.deepStrictEqual(
+        Exit.findDefect(exit),
+        Result.succeed(`${queueUrl} reported no VisibilityTimeout`),
+      )
     }),
   )
 

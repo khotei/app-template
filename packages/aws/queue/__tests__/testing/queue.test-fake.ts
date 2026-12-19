@@ -30,7 +30,8 @@ export function recordMessages<const Q extends ReadonlyArray<QueueClass>>(queues
 export const layerSqsDeliveringOnceTest = (bodies: ReadonlyMap<string, string>) => {
   const pending = new Map(bodies)
   return Layer.mock(SQSService, {
-    getQueueAttributes: () => Effect.succeed({ Attributes: {}, $metadata: {} }),
+    getQueueAttributes: () =>
+      Effect.succeed({ Attributes: { VisibilityTimeout: '30' }, $metadata: {} }),
     receiveMessage: ({ QueueUrl = '' }) => {
       const Body = pending.get(QueueUrl)
       pending.delete(QueueUrl)

@@ -60,7 +60,9 @@ const WebDeploy = Effect.fn('WebDeploy')(function* ({ apiUrl }: WebProps) {
     routes: {
       [apiRoute.pattern]: { url: apiUrl, rewrite: apiRoute.rewrite, origin: apiOrigin },
     },
-    domain: Option.getOrNull(Option.map(domain, (name) => AlchemyStage.buildHostName(stage, name))),
+    domain: Option.getOrNull(
+      Option.map(domain, (name) => AlchemyStage.buildHostName(stage, { domain: name })),
+    ),
   })
   yield* AWS.Website.EffectUI('web', {
     ...buildWebProps(path),

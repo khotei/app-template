@@ -323,8 +323,8 @@ read themselves and pass to Alchemy as `--stage`, a `STAGE=<name>` on make's
 command line winning; `make setup` writes the main tree's. A worktree's `.env` holds the main
 tree's secrets (`ANTHROPIC_API_KEY`), its stage and its port base, `PORT_BASE`, the first port
 whose next port the web listens on under `make app-start`, the two past it the debuggers:
-`make setup` writes the main tree's, 3000, and `make worktree` the first a step of 10 past it that
-no other tree's `.env` holds, so two trees run `make app-start` at once.
+`make setup` writes the main tree's, 3000, and `make worktree` the first, by steps of 10 past it,
+at least 10 away from every other tree's, so two trees run `make app-start` at once.
 
 What two trees share and what each owns, as a run of two showed it, one in `dev` and the other
 in `dev` or `stack` ([research › Two
