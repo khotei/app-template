@@ -1021,6 +1021,30 @@ One-word swaps of `effect-module-for-the-shape`: 0.
 
 [N:ai] L4.3 (OWNER): the owner's answers of 2026-12-18. "2. L4: четыре изменения поведения OK": Decision 3 is A (`StackOutput.ensureDefined`), 4 is B (a missing visibility is a defect), 5 is A (no `GitDirs`), 6 is B (the table over `mode`). "Вопрос 3 … OK": Decision 7 is B (the `MAIN_PORT_BASE` case) and Decision 8 is A (no test of `StageName` against Alchemy's pattern; `one-source-per-fact` takes a detail). Open, their code untouched until answered: Decisions 1 and 2 (`llm-call.ts`'s `finishReason === 'stop'`, `vite.config.ts`'s `command === 'serve'`), on which the owner asked for the diff and the trade-off.
 
+[N:ai] Built at L4.4–L4.11. Reviewed to L4.11: Intent, Hunt, two Rules groups, Design and
+Outside. No bug. Fixed at L4.12: the Makefile's port base matched by its whole line (a
+substring let `30000` through), the detail of `one-source-per-fact` covering both directions of
+a drift, a comment's form in `queue-poll.ts`, and L4.5's count of the places left as asked,
+five. Declined: the Outside pass read the owner's "OK" as Decision 8 B; the question was
+"Первый тест добавляю, второй нет (деталь в правило)?", so A stands. `make check` at L4.13, the
+merge of L3 and L5, by me: exit 0, 523 unit and 127 e2e.
+
+[N:ai] L4.14–L4.16 (OWNER), 2026-12-19. On the eight letter-only places: "Do all like in
+rules.": `LlmCall` reads a total table over `FinishReason` (L4.14) and Vite's server options a
+table of functions over `command` (L4.15). On "Вопрос 2. Делаю A?" (the main tree's port base
+read from its `.env`, no constant in code): "OK": `buildPortBase(taken, { mainPortBase })`,
+`WorktreeSetup.mainPortBase` and L4.10's comparing case gone, a main `.env` without `PORT_BASE`
+refused with the advice to run `make setup` (L4.16).
+
+[N:ai] Reviewed to L4.16: a Hunt pass on L4.14–L4.16. Fixed at L4.17, each seen red: a base is
+free only when no taken base lies within a step of it, so two trees' ranges cannot overlap
+(L4.16 had kept the equality for the other trees); `make setup` writes `PORT_BASE` over an empty
+one, which the scripts read as missing; a case for a main `PORT_BASE` that is no port.
+`make check` at L4.17, the implementer's: exit 0, 527 unit and 127 e2e. Not verified: a real
+`make worktree` against a main `.env` without `PORT_BASE`; a defect of
+`StackOutput.ensureDefined` in a real plan or deploy, seen through `Output.evaluate` alone;
+whether AWS always returns `VisibilityTimeout`.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
@@ -1134,6 +1158,20 @@ One-word swaps of `effect-module-for-the-shape`: 0.
   and add comments with explanation". A rename of `AppEnv` to a stack's or a runtime's env, which
   the owner raised first, is not made.
 
+- [D] 2026-12-19, the eight places where a rule asks code for its letter alone end as code. The
+  owner: "Do all like in rules." `llm-call.ts` and `vite.config.ts` (L4), `run` and the e2e's
+  `deleteMany([])` (L8), `data-where.ts`'s array guard (L10), the workers' `Effect.forEach` and
+  the U+0000 case (L13), `rebuildTemplate` (L14).
+- [D] 2026-12-19, `deleteBatch` stays one pipe, and `effect-function-form` takes "or one pipe
+  whose every step feeds only the next" (L8.10). The owner, on "Делаю A?": "ok".
+- [D] 2026-12-19, a setup or a read of several calls that several cases of a file repeat stays a
+  function of that file (`test-support-lives-with-its-users`, L10.6); a helper of one call or of
+  one case is inlined. The owner, on "Вопрос 5. Делаю A?": "OK, apply".
+- [D] 2026-12-19, the main tree's port base is read from its `.env`, with no constant in code and
+  no comparing test (L4.16). The owner, on "Вопрос 2. Делаю A?": "OK". No test compares
+  `StageName` with Alchemy's unexported pattern, and `one-source-per-fact` takes that detail
+  (L4.11). The owner: "OK" on "Первый тест добавляю, второй нет (деталь в правило)?".
+
 ## Later
 
 - `QueueHandlers.forEach` could narrow to an exposed list of the handled queues, `Effect.forEach`
@@ -1207,3 +1245,13 @@ One-word swaps of `effect-module-for-the-shape`: 0.
 - L5: the S3 recorder could type its `Ref` as the SDK's `Delete` input instead of `unknown`; not
   checked whether `@effect-aws/client-s3` re-exports that type (the Design pass, Speculative) —
   `packages/aws/s3/__tests__/s3.client.test.ts` — open
+- L4: `StackOutput` reads a resource's Outputs, while `app.stack.ts` calls the stack's own
+  result "the stack's outputs"; `ResourceOutput` would name it (the Design pass, Worth exploring)
+  — `runtime/common/stack-output.ts:5` — open
+- L4: `WorktreeState.isLinked` destructures two dirs from any array and would answer "linked" for
+  one line if called before `ensureLinked`'s check (the Design pass, Speculative) —
+  `scripts/worktree/worktree-state.ts:8` — open
+- L4: `make setup`'s guards on an empty value: `PORT_BASE=''` still passes the guard, the
+  `STAGE` guard was not checked, and `TREE_PORT_BASE`'s `sed` would print two lines for an empty
+  line followed by the appended one (the implementer's reading, not run) — `Makefile:36-40,116`
+  — open
