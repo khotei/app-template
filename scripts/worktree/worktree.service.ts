@@ -12,7 +12,7 @@ import {
   String as Str,
 } from 'effect'
 
-import { AlchemyStage, OperatorEnv } from '@app-template/kernel/config'
+import { AlchemyStage, AppEnv } from '@app-template/kernel/config'
 import { ConfigFields } from '@app-template/packages/config'
 import { ConfigWriter } from '@app-template/packages/config/writer'
 
@@ -147,7 +147,7 @@ export class WorktreeService extends Context.Service<
         parsePortBase(dotEnv, { path: path.join(dir, '.env') }),
       )
       const portBase = WorktreeSetup.buildPortBase(Arr.getSomes(taken))
-      const key = yield* Config.option(OperatorEnv.config.ANTHROPIC_API_KEY)
+      const key = yield* Config.option(AppEnv.config.ANTHROPIC_API_KEY)
         .parse(ConfigProvider.fromDotEnvContents(mainDotEnv))
         .pipe(Effect.orDie)
       const entries = yield* ConfigFields.encode(TreeDotEnv)({

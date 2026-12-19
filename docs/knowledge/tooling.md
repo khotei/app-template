@@ -389,7 +389,7 @@ Alchemy installed has no image to compare.
   config hook copies (Anthropic's key, `LOG_LEVEL`, the user's limit).
 - **One value's path,** the queues' URLs as the example. `AppQueues` declares a queue per
   queue message; the stack hands their URLs, `queues.<name>.url`, to `AppEnvResource.write`
-  (`runtime/common/app-env.ts`), which encodes a whole value of `AppEnv.schema` (`QUEUE_URLS`, a
+  (`runtime/common/app-env.ts`), which encodes a whole value of `AppEnv.written` (`QUEUE_URLS`, a
   record by queue name, encoded as the `<name>=<url>` pairs joined by commas; a field left out,
   added or misspelt fails typecheck), declares the `AppEnvResource.File` that writes it through
   `ConfigWriter` to `.alchemy/app.env` at mode 0600 on every apply, and in `dev` also passes it as each
@@ -462,10 +462,11 @@ Alchemy installed has no image to compare.
   over Alchemy's bindings, the class's `layerProcess` over the settings the stack writes to
   `.alchemy/app.env`.
   The stack and the scripts read their own settings where they use them. A `Config` two
-  places read is declared once in `@app-template/kernel/config` (`OperatorEnv.config.ANTHROPIC_API_KEY`,
-  `logLevel`), and so is each setting the stack hands the processes, a field of `AppEnv.schema`
-  named as its key, read by `AppEnv.config` (`AppEnv.config.DATABASE_URL`), which the stack's
-  record encodes whole, and each the scripts and the stack read of `.env`, a field of
+  places read is declared once in `@app-template/kernel/config` (`logLevel`), and so is each
+  setting a process reads, a field of `AppEnv.schema` named as its key, read by `AppEnv.config`
+  (`AppEnv.config.DATABASE_URL`): the stack's record encodes `AppEnv.written` whole, every field
+  but `ANTHROPIC_API_KEY`, which the operator writes into the tree's `.env`, and each the scripts
+  and the stack read of `.env`, a field of
   `AlchemyStage.schema` read by `AlchemyStage.config` (`AlchemyStage.config.PORT_BASE`); the web's
   Vite config reads `API_PROXY_URL` and `WEB_PORT` by `WebEnv.config` of `packages/ui`, since the
   web declares no kernel. A client of ours takes a `Config` its caller names
