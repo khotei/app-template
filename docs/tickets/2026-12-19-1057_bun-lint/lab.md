@@ -467,10 +467,10 @@ Drafted by the `shaper` on a copy of the tree at `377bf6106a`; reviewed by a Rul
   - Deletes `:158-161`, the plugin-error comment and `BIOME = check`.
   - `lint` (`:163-171`) becomes `@bun lint $(if $(GITHUB_ACTIONS),-f github); status=$$?; bun fmt --check && exit $$status`: both tools run and the first failure's status is kept, as `fmt` keeps it, and in CI `bun lint` prints GitHub's annotations (`-f github` seen printing `::error file=…,title=eqeqeq::…` by the Design pass) · L2.3
   - `fmt` (`:173-174`) becomes `bun fmt; bun lint --fix --fix-suggestions; status=$$?; bun fmt && exit $$status`, L1's form for keeping the fixer's status · L2.2
-  - `check` (`:130`) puts `lint` first.
+  - `check` (`:130`) runs `lint` second, after `api-client-check`, the cheaper (0.14 s against 0.24 s) · L2.9
   - Neighbour: `Makefile:173-174`.
 - **`.husky/pre-commit:1`** · `bunx biome check --staged --no-errors-on-unmatched` → `bun lint --staged` · neighbour `.husky/pre-commit:2`
-- **`.github/workflows/ci.yml`** · `- lint BIOME=ci` (`:31`) goes, and `- lint` opens the matrix before `api-client-check` (`:25`), as the comment at `:16` says the list follows `check` · neighbour `ci.yml:25-32`
+- **`.github/workflows/ci.yml`** · `- lint BIOME=ci` (`:31`) goes, and `- lint` follows `api-client-check` (`:25`) · L2.9;, as the comment at `:16` says the list follows `check` · neighbour `ci.yml:25-32`
 - **`.claude/rules/tests/checks.md:3`, `.claude/rules/principles/comments.md:13`** · decision 1 · neighbour `"/Makefile"` in each file (`checks.md:4`, `comments.md:10`)
 - **`.claude/CLAUDE.md:46-50`** · the same five lines, keeping the file at 120 (the second line names `bun lint` in Biome's place):
   > The checks that refuse code: `package.json` `exports`, Bun's isolated linker, `tsc -b` references, `bun lint` by the `[lint]` of `bunfig.toml`, the Effect language service's overrides in `tsconfig.base.json`, and `make check`'s `migration-check` and `api-client-check`. A constraint beyond them is a rule held by review; the zone of `import/no-restricted-paths` holds only the folders its paths name, so a moved folder leaves it unseen.
@@ -517,7 +517,7 @@ Drafted by the `shaper` on a copy of the tree at `377bf6106a`; reviewed by a Rul
 
 #### The config
 
-As it goes into `bunfig.toml`, between `[install]` and `[fmt]`:
+As it stands in `bunfig.toml` after L2.11, between `[install]` and `[fmt]` (`eqeqeq`'s option and `unicorn/no-abusive-eslint-disable` are L2.9's, `consistent-type-imports` and `no-restricted-syntax` L2.10's, the selector's fit L2.11's):
 
 ```toml
 [lint]
@@ -525,10 +525,11 @@ ignorePatterns = ["repos/**", "apps/web/shared/api.generated.ts"]
 maxWarnings = 0
 
 [lint.rules]
+"@typescript-eslint/consistent-type-imports" = ["error", { disallowTypeAnnotations = false }]
 "@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
 "@typescript-eslint/no-non-null-assertion" = "error"
 "array-callback-return" = "error"
-"eqeqeq" = "error"
+"eqeqeq" = ["error", "always", { null = "ignore" }]
 "import/no-commonjs" = "error"
 "import/no-cycle" = "error"
 "import/no-restricted-paths" = [
@@ -543,8 +544,19 @@ maxWarnings = 0
     { regex = "^\\.\\.?/", message = "import by the part's alias, #<part>/…, never a relative path" },
   ] },
 ]
+"no-restricted-syntax" = [
+  "error",
+  { selector = """\
+    ImportExpression > Literal[value=/^[.]/], \
+    ImportExpression > TemplateLiteral > TemplateElement:first-child[value.raw=/^[.]/], \
+    TSImportType > Literal[value=/^[.]/], \
+    CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > Literal.arguments:first-child[value=/^[.]/], \
+    CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > TemplateLiteral.arguments:first-child > TemplateElement:first-child[value.raw=/^[.]/]\
+    """, message = "import by the part's alias, #<part>/…, never a relative path" },
+]
 "no-self-compare" = "error"
 "no-unreachable" = "error"
+"unicorn/no-abusive-eslint-disable" = "error"
 "vitest/no-focused-tests" = "error"
 ```
 
@@ -620,7 +632,7 @@ Effect plugin, detail: of the sort probes, a subtraction comparator `(a, b) => a
 bunfig.toml [lint] ──read by──▶ bun lint   exit 0 clean | 1 a finding or a warning | 2 a bad config
 make lint  : bun lint ──status kept──▶ bun fmt --check             (0.26 s on the tree)
 make fmt   : bun fmt ──▶ bun lint --fix --fix-suggestions ──status kept──▶ bun fmt
-make check : lint → api-client-check → typecheck → link-check → migration-check → sh-lint → doc-lint → test
+make check : api-client-check → lint → typecheck → link-check → migration-check → sh-lint → doc-lint → test
 pre-commit : bun lint --staged → bun fmt --staged --check → make typecheck   (read-only)
 CI matrix  : lint, then check's order (test as test-unit; test-e2e its own job)
 ```
@@ -722,9 +734,11 @@ Probes ran in `/private/tmp/claude-501/s/296360861757/scratchpad/L2-copy`, which
 - `[N:ai] Reviewed to L2.6`
 - `[N:ai]` The review of L2.5 and L2.6, Intent, Hunt and two Rules, each finding then checked by a second agent (11 confirmed, 1 refuted). Fixed in L2.7: `application/CLAUDE.md:18` said a service takes the tables and the bucket alone of `kernel/data`, false of six store services (the Shape's row, from Fit, redrawn above); Biome's lists of what `services/` and `data/` import had no home; `apps/CLAUDE.md`'s api ring caught `__tests__`; `tooling.md:19` held a requirement; four false facts of the two messages, corrected in L2.7's. Refuted: the zone passing `import('@app-template/packages/aws')`, a specifier that does not resolve and `tsc` refuses.
 - `[N:ai] Assumed:` (the implementer's) the api ring is a bullet of its own; three troubleshooting rows for Biome's four; "no `Database…` name", as Biome's pattern was unanchored; no exception of `kernel/config` for the replier and the context builder, stricter than Biome, as no service imports it today; `/llm/model` admitted for every service, looser than Biome for the messager and the title generator.
-- `[D:ai]` **`make fmt` rewrites `== null`.** `bun lint --fix --fix-suggestions` turns `x == null` into `x === null` (`x: string | undefined`), and the lint then passes; plain `--fix` leaves it; Biome let `== null` through. Shown by the Hunt pass and its verifier on a probe; the tree has no `==` today. (1) `"eqeqeq" = ["error", "always", { null = "ignore" }]`, seen reporting `y == 1` alone. (2) Drop `--fix-suggestions`, against the owner's `[D]`. (3) As it is. Recommended: (1). **Allow `== null`?**
-- `[D:ai]` **An inline `eslint-disable` comment silences any rule, unasked for a reason.** `/* eslint-disable */` silenced every rule below it and `// eslint-disable-next-line no-restricted-imports` the relative-path ban (shown); no such comment is tracked. (1) `"unicorn/no-abusive-eslint-disable" = "error"`, seen refusing the blanket form. (2) `--no-inline-config` in `make lint` and the hook, seen reporting all. (3) A `Later` line. Recommended: (1). **Turn the rule on?**
-- `[D:ai]` **`check` runs `lint` first, which is not the cheapest.** `.claude/CLAUDE.md:33` says "the cheapest first"; `make lint` took 0.24 s and `make api-client-check` 0.13 s, warm, three runs each by the Rules pass and its verifier. (1) `lint` second, in `Makefile:130` and the CI matrix. (2) As the Shape has it. Recommended: (1). **Move `lint` after `api-client-check`?**
+- `[N:ai]` Applied in L2.9, the owner's "ok": `"eqeqeq" = ["error", "always", { null = "ignore" }]`, as `make fmt`'s `--fix-suggestions` rewrote `x == null` to `x === null`.
+- `[N:ai]` Applied in L2.9, the owner's "ok": `unicorn/no-abusive-eslint-disable`, so an `eslint-disable` comment names its rule.
+- `[N:ai]` Applied in L2.9, the owner's "ok": `api-client-check` before `lint` in `check` and the CI matrix.
+- `[N:ai]` L2.10, the owner's "Pick what is important and fix, what is not skip" over the open `Later` lines: the relative-path ban's three other forms by `no-restricted-syntax`, and `@typescript-eslint/consistent-type-imports` (`disallowTypeAnnotations = false`) for a class imported only as a type; four stale links of `apps/web/node_modules/@app-template/` removed by the session, after which the web importing `@app-template/kernel/config` gets TS2307 in the main checkout. Skipped as L5's: `make fmt`'s help on key order, the `Config.all` claim.
+- `[N:ai]` The review of L2.9 and L2.10, Hunt and Rules, each finding checked by a second agent. Fixed in L2.11: the selector refused a type argument `'./a'` and `vi.stubEnv('.FOO', …)`, and passed a relative path in a template literal and under `vitest.`; 13 relative forms refused and 12 others passing on its probe. These lines of `lab.md`, which the two rounds left behind, are this round's. Two findings are `Later` lines.
 
 ### Output
 
@@ -771,6 +785,12 @@ Probes ran in `/private/tmp/claude-501/s/296360861757/scratchpad/L2-copy`, which
   `vitest/no-focused-tests`. L3: `caseSensitive = true` for `sort-type-constituents`. L4: Known
   gaps folded into the `apps/web` paragraph, and steps 3 and 4 of adding a module made one. L5:
   `make fmt`'s help saying key order is the author's.
+- `[D]` 2026-12-19, L2's review: `== null` stays allowed (`eqeqeq` with `null = "ignore"`),
+  `unicorn/no-abusive-eslint-disable` is on, and `check` and CI run `api-client-check` before
+  `lint`. The owner, asked the three with their recommendations: "ok".
+- `[D]` 2026-12-19, of the open `Later` lines the owner leaves the pick to the session: "Pick
+  what is important and fix, what is not skip". Taken into L2: the relative-path ban's
+  `import()`, type and `vi.mock` forms, a class imported only as a type, the web's stale links.
 - `[N:ai]` L1's `Assumed:` lines, unstruck at its close: in `make lint`, `bun fmt --check` runs
   after Biome; `biome.base.json` keeps its dead `formatter` options until L2 deletes the file;
   `tooling.md` says `bun fmt` ignores `**/*.md` and quotes `bun fmt --check`'s plural message.
@@ -783,6 +803,6 @@ Probes ran in `/private/tmp/claude-501/s/296360861757/scratchpad/L2-copy`, which
 - The Design pass's claim that sorted keys change behaviour where `Config.all` takes a record
   (`kernel/config/app-env.ts:62`): claimed, not run; the guess is that only the setting named
   first in a failure changes.
-- The relative-path ban reads import and export declarations alone: `import('./b')`, the type `import('./b').T` and `vi.mock('./b')` pass, which `biome-imports.grit` refused (the Shape's Bans removed: review). A `no-restricted-syntax` selector, `ImportExpression > Literal[value=/^[.]/], TSImportType Literal[value=/^[.]/], CallExpression[callee.object.name=vi] > Literal.arguments:first-child[value=/^[.]/]`, refused all three by `--rule` (the Hunt pass of L2's review, its verifier); `bunfig.toml`.
-- A class imported without `type` and used only as a type is refused by nothing, where Biome's `useImportType` refused it; a type so imported is TS1484 (the implementer of L2, on a probe).
-- `apps/web/node_modules/@app-template/{kernel,config,http-api,api-client}` in the main checkout are links of earlier installs, so the web importing `@app-template/kernel/config` gets no TS2307 there, as a fresh install gives; a reinstall on the owner's word.
+- `make fmt` still rewrites `x == undefined` and `x == void 0` to `===`, as `eqeqeq` ignores `null` alone (the Hunt pass of L2.9's review, shown); written `== null`, both values match; `bunfig.toml`, `Makefile`, the `fmt` recipe.
+- The fix of `consistent-type-imports` turns an import used only as a type into `import type`, which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported for its side effect and named only in a type would lose it: claimed, not run; the tree has 0 findings; `bunfig.toml`.
+- `docs/knowledge/tooling.md:684`, the troubleshooting row of a relative path, quotes the declaration ban's message alone, not `no-restricted-syntax`'s.
