@@ -561,12 +561,12 @@ verified: the lost span on a failing setup, read at the pin and not run.
 ## L15 — Later: the lines the code confirms
 
 **Output** (rounds L15.1–L15.2): the owner asked for the open list read and decided for them. Of
-its 34 lines, six are applied at L15.1, each small and asked by a rule's text: `Queues.map`
+its 35 lines, six are applied at L15.1, each small and asked by a rule's text: `Queues.map`
 removed with its case, the recorded sends as named fields, `issuePathsOf` for a local formatter,
 `insertUser` written in its cases, a WORKAROUND note wrapped, `APP_ENV_FILE` in `.env.example`.
 Ten are dropped: four whose subject is gone or recorded elsewhere, four the Design pass marked
 Speculative, `ApiServiceMocks`' doc, which names its role, and floci's `VisibilityTimeout`, which
-the e2e run shows (a poll dies without it, and 127 cases pass). The 18 left stay in `Later` and
+the e2e run shows (a poll dies without it, and 127 cases pass). The 19 left stay in `Later` and
 move to the roadmap at the lab's close: each needs a decision of its own or a run nobody made.
 Visible: `make check` at L15.1, exit 0, 526 unit and 127 e2e. No review read L15.1.
 
