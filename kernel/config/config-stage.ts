@@ -28,7 +28,7 @@ export class AlchemyStage {
     STAGE: Schema.OptionFromUndefinedOr(Schema.String),
     /**
      * The first of the ports a tree's processes listen on under `make app-start`, from the tree's
-     * `.env`: `make setup` writes the main tree's, `make worktree` one no other tree holds.
+     * `.env`: `make setup` writes the main tree's, `make worktree` one whose ports no other tree's overlap.
      */
     PORT_BASE: ConfigFields.Port,
     /**
@@ -55,6 +55,6 @@ export class AlchemyStage {
     /^(prod|pr-\d+)$/.test(stage) ? 'deploy' : 'dev'
 
   /** The host a deploy stage serves the app on in `domain`: `prod` the domain, `pr-<n>` below it. */
-  static readonly buildHostName = (stage: string, domain: string) =>
+  static readonly buildHostName = (stage: string, { domain }: { readonly domain: string }) =>
     stage === 'prod' ? domain : `${stage}.${domain}`
 }

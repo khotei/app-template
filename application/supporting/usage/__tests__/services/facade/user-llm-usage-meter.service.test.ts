@@ -263,10 +263,17 @@ describe('UserLlmUsageMeter', () => {
             Arr.map(yield* Ref.get(rows), (row) => row.costNanousd),
             [130_000],
           )
-          assert.deepStrictEqual(Arr.map(logs, Arr.take(3)), [
-            ['Warn', 'usage priced by defaults', 'claude-sonnet-5-5'],
-          ])
-          const error = logs[0]?.[3]
+          assert.deepStrictEqual(
+            Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
+            [
+              {
+                level: 'Warn',
+                message: 'usage priced by defaults',
+                annotations: { model: 'claude-sonnet-5-5' },
+              },
+            ],
+          )
+          const error = logs[0]?.error
           assert.instanceOf(error, LlmPriceNotFoundError)
           assert.deepStrictEqual(Struct.pick(error, ['model']), { model: 'claude-sonnet-5-5' })
         }).pipe(Effect.provide([userLlmUsageMeterOver(rows, answered, { prices: [] }), logger]))

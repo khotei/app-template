@@ -15,8 +15,9 @@ DRIZZLE_CONFIG = kernel/data/drizzle.config.ts
 # passed as -s and wins. One from the environment is not: a shell that loaded another tree's .env
 # would reset, or run, that tree's stage.
 APP_NAME = app-template
-# The main tree's first port under make app-start; make worktree gives each worktree one a step of 10
-# past it that no other tree's .env holds (scripts/worktree/worktree-setup.ts).
+# The main tree's first port under make app-start, which make setup writes into its .env; make
+# worktree reads it there and gives each worktree one, by steps of 10 past it, whose 10 ports no
+# other tree's .env base overlaps (scripts/worktree/worktree-setup.ts).
 MAIN_PORT_BASE = 3000
 STAGE_ARG = $(if $(filter command line,$(origin STAGE)),$(if $(STAGE),-s $(STAGE)))
 
@@ -26,7 +27,9 @@ help: ## List all targets
 		| awk 'BEGIN { FS = ":.*## " } { printf "  %-16s %s\n", $$1, $$2 }'
 
 # Claude Code fetches a plugin from an outside source only when user settings enable it, so setup
-# installs mattpocock-skills, whose skills /lab calls; a machine without claude skips it.
+# installs mattpocock-skills, whose skills /lab calls; a machine without claude skips it. An empty
+# PORT_BASE= or PORT_BASE="" reads as absent to make worktree, so the base is appended after it: the
+# dotenv reader of Effect keeps a key's last line.
 setup: ## Install dependencies and the Claude Code plugins, create .env from .env.example if missing, with the main tree's stage and port base
 	bun install
 	@if command -v claude >/dev/null; then \
@@ -36,7 +39,7 @@ setup: ## Install dependencies and the Claude Code plugins, create .env from .en
 		grep -q '^STAGE=' .env || \
 		{ echo 'STAGE="$(APP_NAME)_main"' >> .env && echo 'wrote STAGE="$(APP_NAME)_main" into .env'; }
 	@[ "$$(git rev-parse --git-dir)" != "$$(git rev-parse --git-common-dir)" ] || \
-		grep -q '^PORT_BASE=' .env || \
+		grep -qE '^PORT_BASE="?[^"#[:space:]]' .env || \
 		{ echo 'PORT_BASE=$(MAIN_PORT_BASE)' >> .env && echo 'wrote PORT_BASE=$(MAIN_PORT_BASE) into .env'; }
 
 # floci, which every tree shares, stays: a destroy of its container wipes every tree's stage.

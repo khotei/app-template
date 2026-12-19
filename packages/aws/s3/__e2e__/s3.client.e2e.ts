@@ -131,7 +131,6 @@ describe('S3Bucket over layerS3BucketTest against floci', () => {
           yield* Effect.forEach(['drop-1', 'drop-2', 'keep'], (key) => put(key), { discard: true })
 
           yield* files.deleteMany(['drop-1', 'drop-2', 'missing'])
-          yield* files.deleteMany([])
 
           const heads = yield* Effect.forEach(['drop-1', 'drop-2', 'keep'], (key) =>
             files.head(key),

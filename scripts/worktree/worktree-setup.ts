@@ -1,22 +1,34 @@
-import { Array as Arr } from 'effect'
+import { Array as Arr, Number as Num } from 'effect'
 
 /** What a new worktree's name gives it. */
 export class WorktreeSetup {
-  /** The main tree's port base, which `make setup` writes; each worktree's is a step past another. */
-  static readonly mainPortBase = 3000
-
   /** The ports between two trees' bases, room for every process a tree runs. */
   static readonly portStep = 10
 
-  static readonly buildStage = (app: string, name: string) => `${app}_${name}`
+  static readonly buildStage = (app: string, { name }: { readonly name: string }) =>
+    `${app}_${name}`
 
   /** The branch it is renamed to, unless it keeps its own. */
   static readonly buildBranch = (name: string) => `wt/${name}`
 
-  /** Its port base: the first past the main tree's that none of the other trees' `taken` is. */
-  static readonly buildPortBase = (taken: ReadonlyArray<number>) => {
+  /**
+   * Its port base: the first, by steps past the main tree's `mainPortBase`, which that tree's
+   * `.env` holds, that is free: at least a step away from each of the other trees' `taken`, so
+   * that no two trees' ports overlap, wherever those bases sit.
+   */
+  static readonly buildPortBase = (
+    taken: ReadonlyArray<number>,
+    { mainPortBase }: { readonly mainPortBase: number },
+  ) => {
     const findFree = (base: number): number =>
-      Arr.contains(taken, base) ? findFree(base + WorktreeSetup.portStep) : base
-    return findFree(WorktreeSetup.mainPortBase + WorktreeSetup.portStep)
+      Arr.some(taken, (other) =>
+        Num.between(other, {
+          minimum: base - WorktreeSetup.portStep + 1,
+          maximum: base + WorktreeSetup.portStep - 1,
+        }),
+      )
+        ? findFree(base + WorktreeSetup.portStep)
+        : base
+    return findFree(mainPortBase + WorktreeSetup.portStep)
   }
 }

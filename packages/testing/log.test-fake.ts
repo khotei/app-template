@@ -1,24 +1,43 @@
-import { Array as Arr, Cause, Logger, Option, References } from 'effect'
-
-/** A recorded log line: `[level, message, ...annotations, error?]`. */
-export type LogLine = ReadonlyArray<unknown>
+import {
+  Array as Arr,
+  Cause,
+  Logger,
+  type LogLevel,
+  Option,
+  type Record,
+  References,
+  Struct,
+} from 'effect'
 
 /**
- * Records each log line as its level, its first message part, the values of the named
- * annotations, then the error its cause fails with, if any, so a test asserts the level with the
- * message.
+ * A log line as the recorder `recordLogs` holds it; `error` is there only where the line's cause
+ * fails with one.
  */
-export function recordLogs(...annotations: ReadonlyArray<string>) {
+export interface LogLine {
+  readonly level: LogLevel.LogLevel
+  readonly message: unknown
+  readonly annotations: Record.ReadonlyRecord<string, unknown>
+  readonly error?: unknown
+}
+
+/**
+ * A recorder standing in for the logger: each log line as its level, its first message part, the
+ * annotations of `keys` it carries, and the error its cause fails with, so a test asserts the
+ * level with the message.
+ */
+export function recordLogs(...keys: ReadonlyArray<string>) {
   const logs: Array<LogLine> = []
   const logger = Logger.make<unknown, void>(({ logLevel, message, cause, fiber }) => {
-    const first = Array.isArray(message) ? message[0] : message
-    const values = fiber.getRef(References.CurrentLogAnnotations)
-    logs.push([
-      logLevel,
-      first,
-      ...Arr.map(annotations, (key) => values[key]),
-      ...Option.toArray(Cause.findErrorOption(cause)),
-    ])
+    const line: LogLine = {
+      level: logLevel,
+      message: Arr.isArray(message) ? message[0] : message,
+      annotations: Struct.pick(fiber.getRef(References.CurrentLogAnnotations), keys),
+    }
+    logs.push(
+      Cause.findErrorOption(cause).pipe(
+        Option.match({ onNone: () => line, onSome: (error) => ({ ...line, error }) }),
+      ),
+    )
   })
   return { logs, layer: Logger.layer([logger]) }
 }
