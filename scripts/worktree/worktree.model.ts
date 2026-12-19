@@ -24,7 +24,7 @@ export class WorktreeEnvMissingError extends Data.TaggedError('WorktreeEnvMissin
   readonly main: string
 }> {
   override get [CliError.userMessage]() {
-    return `${this.main} has no .env to copy the key from: run make setup there first.`
+    return `${this.main} has no .env with a ${AlchemyStage.key.PORT_BASE}, which a worktree's ports start past: run make setup there first.`
   }
 }
 

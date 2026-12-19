@@ -8,6 +8,14 @@ import { Effect, Redacted, Schema, Struct, UndefinedOr } from 'effect'
 
 import { EffectClass } from '#runtime/common/effect-class'
 
+/**
+ * A cluster's address, which Alchemy types optional and sets once the cluster is available: decoded
+ * as the stack reads them, so a deploy that got none dies naming it and never builds a URL of
+ * `undefined`.
+ */
+const ClusterEndpoint = Schema.String.annotate({ identifier: 'the cluster endpoint' })
+const ClusterPort = Schema.Number.annotate({ identifier: 'the cluster port' })
+
 /** The name of a cluster's master user. */
 const masterUsername = 'app'
 
@@ -127,11 +135,18 @@ export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
     /*
      * Read through the writer, which applies the migrations as it is made, so a reader of `url`
      * waits for them: the cluster alone is ready seconds before its writer on a fresh stage.
-     * Set: a cluster AWS or floci reports as available has its address.
      */
     const url = Output.all(
-      aurora.cluster.endpoint.as<string>(),
-      aurora.cluster.port.as<number>(),
+      aurora.cluster.endpoint.pipe(
+        Output.mapEffect((endpoint) =>
+          Schema.decodeUnknownEffect(ClusterEndpoint)(endpoint).pipe(Effect.orDie),
+        ),
+      ),
+      aurora.cluster.port.pipe(
+        Output.mapEffect((port) =>
+          Schema.decodeUnknownEffect(ClusterPort)(port).pipe(Effect.orDie),
+        ),
+      ),
       password.text,
       aurora.writer.migrationsHashes,
     ).pipe(

@@ -5,7 +5,7 @@ import { PgClientTest } from '@app-template/packages/db/testing/e2e'
 import { DatabaseClient } from '#kernel/data/database.client'
 
 /**
- * Publishes `PgClient` too, so a test can open transactions on the connection `DatabaseClient`
- * uses.
+ * A test client: `DatabaseClient` over `PgClientTest`, publishing its `PgClient` too, so a test
+ * can open transactions on the connection `DatabaseClient` uses.
  */
 export const DatabaseClientTest = DatabaseClient.layer.pipe(Layer.provideMerge(PgClientTest))

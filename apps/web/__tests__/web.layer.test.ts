@@ -6,20 +6,21 @@ import { HtmlServer } from 'effect/ui/html'
 import { WebApp } from '#web/web.layer'
 
 /** `routes`' handler: one app for every request it answers. */
-const serveRoutes = <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) =>
-  routes.pipe(
-    HttpRouter.toHttpEffect,
-    Effect.map(
-      (app) => (request: Request) =>
-        app.pipe(
-          Effect.provideService(
-            HttpServerRequest.HttpServerRequest,
-            HttpServerRequest.fromWeb(request),
-          ),
-          Effect.map((response) => HttpServerResponse.toWeb(response)),
+const serveRoutes = Effect.fnUntraced(
+  function* <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) {
+    return yield* HttpRouter.toHttpEffect(routes)
+  },
+  Effect.map(
+    (app) => (request: Request) =>
+      app.pipe(
+        Effect.provideService(
+          HttpServerRequest.HttpServerRequest,
+          HttpServerRequest.fromWeb(request),
         ),
-    ),
-  )
+        Effect.map((response) => HttpServerResponse.toWeb(response)),
+      ),
+  ),
+)
 
 describe('WebApp.layer', () => {
   it.effect('fills the page into the document it is given', () =>

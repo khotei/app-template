@@ -1,5 +1,4 @@
 import { assert, describe, it } from '@effect/vitest'
-import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, Clock, Duration, Effect, Fiber, Ref } from 'effect'
 import { AiError, type Response } from 'effect/ai'
 import { TestClock } from 'effect/testing'
@@ -82,7 +81,7 @@ describe('LlmCall.retry', () => {
       const { answer, sentAt } = yield* sendScripted(replies, (request) => LlmCall.retry(request))
 
       yield* answer
-      assertEquals(sentAt, expected.sentAt)
+      assert.deepStrictEqual(sentAt, expected.sentAt)
     }),
   )
 
@@ -123,7 +122,7 @@ describe('LlmCall.retry', () => {
       )
 
       const failure = yield* answer.pipe(Effect.flip)
-      assertEquals(sentAt, expected.sentAt)
+      assert.deepStrictEqual(sentAt, expected.sentAt)
       assert.strictEqual(failure, error)
     }),
   )
@@ -147,7 +146,7 @@ describe('LlmCall.ensureFinished', () => {
         Effect.succeed({ finishReason: 'stop' as const }),
       )
 
-      assertEquals(answer, { finishReason: 'stop' })
+      assert.deepStrictEqual(answer, { finishReason: 'stop' })
     }),
   )
 
@@ -169,7 +168,7 @@ describe('LlmCall.ask', () => {
       )
 
       yield* answer
-      assertEquals(sentAt, [0, 1_000])
+      assert.deepStrictEqual(sentAt, [0, 1_000])
     }),
   )
 
@@ -196,7 +195,7 @@ describe('LlmCall.ask', () => {
       const { answer, sentAt } = yield* sendScripted(replies, (request) => LlmCall.ask(request))
 
       const error = yield* answer.pipe(Effect.flip)
-      assertEquals(sentAt, expected.sentAt)
+      assert.deepStrictEqual(sentAt, expected.sentAt)
       assert.instanceOf(error, LlmError)
       assert.strictEqual(error.message, expected.message)
     }),

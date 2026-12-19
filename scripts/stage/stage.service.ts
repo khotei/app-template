@@ -88,7 +88,7 @@ export class StageService extends Context.Service<
 
     const start = Effect.fn('StageService.start')(function* (stage: string, mode: AppMode) {
       yield* StagePolicy.ensureKind(stage, 'dev')
-      if (mode === 'stack') yield* removeAppEnv
+      yield* { dev: Effect.void, local: Effect.void, stack: removeAppEnv }[mode]
       yield* runAll(yield* StageCommand.buildStart(stage, mode))
     })
 

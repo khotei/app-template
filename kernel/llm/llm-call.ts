@@ -5,11 +5,23 @@ import { LlmError } from '#kernel/llm/llm.model'
 
 /** This app's policy for a call to a language model: its retries, its errors, its finish. */
 export class LlmCall {
+  /** Whether an answer that ended for each reason is finished: a normal stop alone is. */
+  private static readonly finishes = {
+    stop: true,
+    length: false,
+    'content-filter': false,
+    'tool-calls': false,
+    error: false,
+    pause: false,
+    other: false,
+    unknown: false,
+  } as const satisfies Record<Response.FinishReason, boolean>
+
   private static readonly isFinished = ({
     finishReason,
   }: {
     readonly finishReason: Response.FinishReason
-  }) => finishReason === 'stop'
+  }) => LlmCall.finishes[finishReason]
 
   private static readonly toUnfinishedError = ({
     finishReason,

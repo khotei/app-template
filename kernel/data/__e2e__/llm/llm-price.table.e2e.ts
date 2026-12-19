@@ -18,11 +18,6 @@ const sonnet: LlmPriceColumns = {
   updatedAt: new Date('2026-12-14T00:00:00.123Z'),
 }
 
-const insertPrice = Effect.fnUntraced(function* (row: LlmPriceColumns) {
-  const db = yield* DatabaseClient
-  return yield* db.insert(llmPrices).values(row)
-})
-
 describe('llm_prices', () => {
   it.effect.each([
     { name: 'a negative input price', row: { inputNanousd: -1 }, check: 'input_nanousd' },
@@ -39,7 +34,9 @@ describe('llm_prices', () => {
     { name: 'a negative output price', row: { outputNanousd: -1 }, check: 'output_nanousd' },
   ] as const)('refuses $name through its check on $check', ({ row, check }) =>
     Effect.gen(function* () {
-      const error = yield* flipSqlError(insertPrice({ ...sonnet, ...row }))
+      const db = yield* DatabaseClient
+
+      const error = yield* flipSqlError(db.insert(llmPrices).values({ ...sonnet, ...row }))
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), `llm_prices_${check}_check`)
@@ -48,10 +45,11 @@ describe('llm_prices', () => {
 
   it.effect('refuses a second row of a model through its unique index', () =>
     Effect.gen(function* () {
-      yield* insertPrice(sonnet)
+      const db = yield* DatabaseClient
+      yield* db.insert(llmPrices).values(sonnet)
 
       const error = yield* flipSqlError(
-        insertPrice({ ...sonnet, id: '0192d4e0-7b3a-7c00-8000-0000000000d2' }),
+        db.insert(llmPrices).values({ ...sonnet, id: '0192d4e0-7b3a-7c00-8000-0000000000d2' }),
       )
 
       assert.strictEqual(error.reason._tag, 'UniqueViolation')
