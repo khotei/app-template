@@ -335,10 +335,10 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | The schema (15 places): the cascade, the pair key, a blank message's check, `LlmUsage`'s `FieldExcept` fields, the parent-delete cases, `init` regenerated; 8 of the 10 places of `invariant-held-by-the-database` ended in the rule · visible: `make test-e2e` | minimal | build | done |
+| L1 | The schema (15 places): the cascade, the pair key, a blank message's check, `LlmUsage`'s `FieldExcept` fields, the parent-delete cases, `init` regenerated; 7 of the 10 places of `invariant-held-by-the-database` ended in the rule · visible: `make test-e2e` | minimal | build | done |
 | L2 | The catalogue's where (6) · visible: `llm-price.repository.e2e.ts` reads by a list and leaves out a stored model not in it | minimal | build | done |
-| L3 | `one-source-per-fact` 4, `setting-read-by-who-knows-it` 1 with its layer's name, the total tables 3 · visible: the comparing tests, `make check`, `make app-start MODE=local` | minimal | build | todo |
-| L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6 · visible: a git output of one line refused, red before | minimal | build | todo |
+| L3 | Settings declared once (the owner's [D]): `one-source-per-fact` at `vite.config.ts:28,45`, `worktree-setup.ts:6` and the 13 `satisfies` places, `setting-read-by-who-knows-it` at `message-queue.ts:97`; reading and writing from one declaration · visible: `make check`, `make worktree NAME=x` writes the tree's `.env` at 0600, `make app-start MODE=local` | minimal | build | done |
+| L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6, and the old L3's rest: `worktree-setup.ts:11` against `Makefile:20`, `worktree.model.ts:5`, the three total tables · visible: a git output of one line refused, red before | minimal | build | todo |
 | L5 | The strict test rows: `test-checks-a-requirement` 3, `assertion-sees-what-it-claims` 12 · visible: the cases | minimal | build | todo |
 | L6 | The two lint scripts (2) and the anchored `paths:` of two rule files · visible: a probe, an anchored filter matches the root's file and not a nested one | minimal | build | done |
 | L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (12), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | done |
@@ -372,6 +372,30 @@ compares a catalogue whole against its source reads it with no where. `LlmUsageS
 keeps its input type: the type `LlmUsageCreate` of L2.3 went at L2.6 on the owner's word.
 Visible: `make typecheck`, and a tsc probe that saw `selectOne` refuse `{}` and
 `{ model: { isNotNull: true } }`.
+
+## L3 — Settings declared once: read and written from the declaration
+
+**Output** (rounds L3.1–L3.18): a setting is declared once and read and written from that
+declaration. A new part `packages/config` holds `ConfigFields` (`build`, `buildKeys`, `encode`,
+`Port`) and, at its `/writer` entry, the service `ConfigWriter`, which writes a `.env` file whole,
+atomically, at mode 0600, a safe value bare and another in double quotes, and refuses an empty
+value and `$`, `"`, `\`, `\r` by a defect naming the key alone (`ensureWritable` gives the
+refusal before a caller's first change). `AppEnv.schema` declares every setting a process reads,
+the operator's `ANTHROPIC_API_KEY` among them, and the stack's record encodes `AppEnv.written`,
+the schema without it; `AlchemyStage.schema` declares what the stack and the scripts read of
+`.env`, `WebEnv.schema` of `packages/ui` the web's two keys. The key types, the 13 `satisfies`
+and the per-key statics are gone. `MessageQueue.layerClientFromConfig(AppEnv.awsClient)` takes
+the SQS client's address, region and credentials from the stack's record, the secret a
+`Redacted`. `make worktree` writes the tree's `.env` through the writer, the key re-encoded and
+an `export` line read; `buildDotEnv` is folded into `WorktreeService.create` and `WebProps.apiUrl`
+narrowed, on the owner's word. Reviewed to L3.7 and to L3.11 by Intent, Hunt, three Rules groups
+and Outside: two bugs shown by a run and fixed at L3.13 (a stack secret `'test'` that made
+Alchemy redact every "test" in the processes' output; the writer's temporary file left on an
+interrupt). No review read L3.14 and L3.16, the owner's two changes. Visible: `make check` at
+L3.16, exit 0, 515 unit and 127 e2e; at L3.14, `make app-start MODE=dev` after `make reset`
+applied the stack ("Done: 30 succeeded"), `.alchemy/app.env` held ten keys at mode `-rw-------`
+and the web answered 200. Not verified: `make app-start` after L3.16; that the browser bundle
+holds no `ConfigWriter`; how Alchemy's state stores a `Redacted` inside the record.
 
 ## L6 — Rule filters anchored at the root, and the callback sentence's detail
 
@@ -472,6 +496,13 @@ unit and 127 e2e.
   docker. You could clean all in docker if you need."
   [N:ai] Used as `make reset` of this tree's stage alone: the `alchemy-floci` container, which
   every tree shares (`Makefile:41`), and other projects' containers stay.
+- [D] 2026-12-18, L3's Shape is settled as drawn. The owner answered "ok" to seven questions,
+  each put so that yes took the recommendation: a draft PR for L1; a child's environment and the
+  stack's Outputs are encodes, not writes ((S-d), A); the writer writes a safe value bare, another
+  in double quotes, and refuses an empty one and `$`, `"`, `\` ((S-e)); `ConfigFields` and
+  `ConfigWriter` sit in a new part `packages/config` with two entries; a key is its field's name
+  in CONSTANT_CASE; a narrower write declares its own struct and `buildStart` returns an `Effect`
+  ((S-f)); one step in three commits, the skeleton shown first.
 - [D] 2026-12-18, a `check` holds a business rule, not the model's form: L1's document checks,
   the whitespace and length checks and the two `model` checks are removed, and
   `invariant-held-by-the-database` says so. The owner, on the PR and in chat: "I don't care, we
@@ -529,6 +560,14 @@ unit and 127 e2e.
   arrow names its class at the six places, all L7's; L11 splits into L11a (the source and the
   unit tests) and L11b (the e2e cases); L7 merges first after L3; `renewedKeys` is L9's,
   `db-transaction.ts:28` and the re-export of `Transaction` from `chat.test-layer.ts` L7's.
+- [D] 2026-12-18, L3: `WebProps.apiUrl` is narrowed to `string | Output.Output<string>` rather
+  than cast, and `buildDotEnv` is folded into `WorktreeService.create`. The owner, on "Оставляю?"
+  and "Вливаю?": "1 ok 2 ok".
+- [D] 2026-12-19, L3: every setting a process reads is one declaration, `AppEnv.schema`, the
+  operator's key included; the stack writes the narrower `AppEnv.written`. The owner: "could not
+  merge all envs which we need at once? […] As I understand issue only when write?" and "YES,
+  and add comments with explanation". A rename of `AppEnv` to a stack's or a runtime's env, which
+  the owner raised first, is not made.
 
 ## Later
 
@@ -536,15 +575,28 @@ unit and 127 e2e.
   kept at the caller (speculative) — `packages/aws/queue/queues.ts:253` — open
 - `one-source-per-fact` against a key's name checked by `satisfies` against a union, Decision 4:
   the unions become values, or the rule takes a detail —
-  `kernel/config/config-stage.ts:28` and 12 more places — the settings step, by the owner's [D]
+  `kernel/config/config-stage.ts:28` and 12 more places — L3, by the owner's [D]
 - Whether floci always returns `VisibilityTimeout`, by a run —
   `packages/aws/queue/queue-poll.ts:111` — open
 - The lint plugin refuses any call as a combinator's subject, where `flow-reads-in-run-order`'s
   Applicability admits a pure function's value there: the rule's text or the plugin changes
   (`difference-ends-in-rule-or-code`) — `.misc/lint/biome-effect.grit:114-117` — open
+- The writer provided once at the scripts' root, so a test stands in a recording writer
+  (`layerTest`) where the cases now read a temporary folder; the Rules pass objects that the root
+  provide writes the main tree's `.env` ((S-c)) —
+  `scripts/worktree/worktree.service.ts:167`, `scripts/main.ts` — Worth exploring
+- Whether the browser bundle drops `ConfigWriter`, and whether a record `Output` keeps a
+  `Redacted` value encrypted in state; both claimed, not run —
+  `packages/ui/ui-web-env.ts`, `runtime/common/app-env.ts` — open
+- `.env.example` copies key names in another language and no test compares them; it also lists
+  settings no declaration holds (`USER_SPEND_LIMIT_*`, `LOG_LEVEL`), so a comparison waits for
+  every setting to be declared — `.env.example` — open
 - [N:ai] Dropped with L1.6, their subject gone: the `model` column as a `check` against a
   `pgEnum`; the two more two-column check names; one builder over the documents' paths; L2's where
   typed by `llmPriceModels`; the UUID pattern copied from Effect.
+- `MessageQueue.layerClientFromConfig`'s success path has no case: only its failing config is
+  tested — `packages/aws/queue/__tests__/message-queue.test.ts` — open
+- `APP_ENV_FILE` is read and not listed in `.env.example` — `.env.example:67-79` — open
 - This tree's stage and each other tree's holds an older `init` and takes one `make reset` before
   its next `make app-start` — `kernel/data/migrations/` — open
 - L6: a `paths:` filter that is `/` alone gets an empty glob and passes `unmatched-filter`,
@@ -573,3 +625,9 @@ unit and 127 e2e.
 - L11: `runMoves` could sit beside `recordRunWrites`, and a third near copy of it stands in a
   test — `application/core/chat/__tests__/testing/chat-repository.test-fake.ts:60`,
   `application/core/chat/__tests__/services/facade/chat-replier.service.test.ts:679` — open
+- L6: the anchored `paths:` (`/Makefile`, `/package.json`, `/*.ts`) were probed in the main tree
+  only; an agent in `.claude/worktrees/<name>/` may not load `check-change-seen-failing` and the
+  comment rules on that tree's root files; the Outside pass's claim, not run —
+  `.claude/rules/tests/checks.md:4`, `.claude/rules/principles/comments.md` — open
+- L3: `ConfigWriter.ensureWritable` has no case of its own; its refusal is tested at `write` and
+  its order at the command — `packages/config/writer/config-writer.ts` — open

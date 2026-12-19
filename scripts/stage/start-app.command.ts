@@ -1,14 +1,14 @@
 import { Effect } from 'effect'
 import { Command, Flag } from 'effect/cli'
 
-import { AppMode } from '@app-template/kernel/config'
+import { AlchemyStage, AppMode } from '@app-template/kernel/config'
 
 import { stage } from '#scripts/stage/stage'
 import { StageService } from '#scripts/stage/stage.service'
 
 const treeStage = stage.pipe(
   Flag.withDescription(
-    "A tree's Alchemy stage, on floci; prod and pr-<n> are make app-deploy's. Default: STAGE in the tree's .env",
+    `A tree's Alchemy stage, on floci; prod and pr-<n> are make app-deploy's. Default: ${AlchemyStage.key.STAGE} in the tree's .env`,
   ),
 )
 

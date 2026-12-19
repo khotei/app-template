@@ -7,5 +7,3 @@ import { Config, Layer, References } from 'effect'
 export const logLevel = Config.LogLevel('LOG_LEVEL').pipe(Config.withDefault('Info' as const))
 
 export const MinimumLogLevelFromConfig = Layer.effect(References.MinimumLogLevel, logLevel)
-
-export const anthropicApiKey = Config.Redacted('ANTHROPIC_API_KEY')
