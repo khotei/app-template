@@ -411,7 +411,7 @@ The minimal size, the key reorder last on the owner's word.
 |---|---|---|---|---|
 | L1 | The format, one commit: `[fmt]` and its sections; Biome's `formatter` and `assist` off; `bun fmt --check` in `make lint`, `bun fmt` in `make fmt`, `bun fmt --staged --check` in the hook, the cheap checks before `make typecheck`; the 118-file reformat · visible: `bun fmt --check` says every file is formatted, `make check` green | minimal | build | done |
 | L2 | The lint swap, two commits: (a) `[lint]` without the sorting rules, the web's zone, `make lint` and `make fmt` on Bun, `check`'s order, the hook, CI; (b) Biome deleted, with the rule scopes, the `CLAUDE.md` clauses, `reviewer.md` · visible: `bun lint` exits 0, each added ban seen failing and each removed one shown by its probe, `git ls-files \| grep -iE 'biome\|\.grit'` empty | minimal | build | in progress |
-| L3 | `sort-type-constituents` and `sort-vars` on, `--fix` and 2 hand edits · visible: `bun lint` exits 0, `make check` green | minimal | build | planned |
+| L3 | `sort-type-constituents` and `sort-vars` on, `--fix` and 2 hand edits · visible: `bun lint` exits 0, `make check` green | minimal | build | in progress |
 | L4 | The docs true again: `tooling.md`, Boundary guards and Known gaps, the "Refused by" column, `glossary.md`, `aws.md`, `database.md`, the roadmap's `Later` lines, `build.py` and its two SVGs · visible: `make doc-lint` and `make link-check` green, `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'` lists roadmap entry 38 alone | minimal | build | planned |
 | L5 | `sort-keys`, a PR of its own after the others: the reorder of its places alone, with `make api-snapshot`; then `"sort-keys" = "error"` and the tables' override · visible: `bun lint` exits 0, `make check` green, the e2e run included | minimal | build | planned |
 | L6 | Type-aware rules: `typeAware` on, every finding listed by rule, each rule fixed in the code (by Effect's forms where one serves) or turned off with its reason, on the owner's word a rule; where the rules run (the hook, `check`, CI) by their measured time · visible: `bun lint` with the type-aware rules exits 0, `make check` green | hard | build | planned |
@@ -712,6 +712,56 @@ Probes ran in `/private/tmp/claude-501/s/296360861757/scratchpad/L2-copy`, which
 
 ### Output
 
+## L3 — Sorted union and intersection members
+
+### Shape
+
+Drafted by the `shaper` on a copy of the tree at `377bf6106a`; reviewed by a Rules and a Design pass.
+
+Every `path:line` and count below comes from a copy of `HEAD` (`377bf6106a`). Before drawing anything I added Fit's `[lint]`, `[lint.rules]` and `[[lint.overrides]]` to that copy, without `sort-keys`, `sort-vars` or `sort-type-constituents`, to stand in for the tree L2 leaves. L2 does not exist yet, so **recheck each `path:line` and count when the step runs**. On that L2 state `bun lint` printed "No problems in 361 files" and `bun fmt --check` printed "All 399 files are formatted."
+
+Already there: nothing finds a `sort-vars` case in today's tree. With the rule on, `bun lint -f unix` reported 80 findings, all of them `sort-type-constituents` (72 unions, 8 intersections) in 45 files. No hand edit is needed: L2's `make fmt` (`bun lint --fix --fix-suggestions`, then `bun fmt`) sorts all 80 (see `Assumed:` 1).
+
+Decisions:
+1. Rules departed from or changed: none. The step changes 46 files, +97 −95, well under the ~400-line step limit. After L2 moves the `paths:` of `check-change-seen-failing` (decision 2 in Fit) to `bunfig.toml`, that rule loads here. Each ban this step adds was planted in a probe and seen refused (see `Examples:`).
+2. First of its kind, or a data-model row: none. Both `[lint.rules]` lines follow the L2 lines next to them, and the code change is a tool's output, committed as L1.2 committed the formatter's.
+3. Kinds that are never deferred: none. Every reordered member is a type, and a type is erased at run time. A `Bun.Transpiler` (`loader: 'ts'`) comparison of each changed file against its parent gave `same 45 / 45`. The OpenAPI snapshot test in the unit run passed, `make api-client-check` exited 0, and no file under `apps/rest-api` or `apps/web`, and no snapshot file, changed (`git diff HEAD~2 HEAD --stat -- apps/rest-api apps/web` printed nothing). An error union's order changes only in a signature as it is written and shown, e.g. `Effect.Effect<void, ChatAssistantError | RunNotFoundError | RunStartedError>`.
+4. Fit was wrong about the two places `--fix` leaves. Fit said comments sit between their members; they do not. Each union is followed by a doc comment on the next declaration, and Bun 1.5.0 then refuses plain `--fix`. A probe showed this: `type R =\n  | B\n  | A` followed by `/** doc */` stayed reported under `--fix`, and the same file without the doc comment was fixed.
+5. `Assumed:` lines: 2; the Rules pass tags the first `open`, the second `decided` (`comment-says-why`).
+
+**Rows** (unit · change · neighbour)
+
+- `bunfig.toml` `[lint.rules]` · adds `"@typescript-eslint/sort-type-constituents" = "error"` after `no-non-null-assertion` and `"sort-vars" = "error"` after `no-unreachable`, with default options (`bun lint --explain`: `caseSensitive = false`, unions and intersections both checked, named types first, `null`/`undefined`/`void` last) · the rule lines of L2 next to them: `bunfig.toml:13` (`no-non-null-assertion`) and `bunfig.toml:32` (`no-unreachable`) in the copy. After `bun fmt` they sit at `:14` and `:33`, and `bun fmt --check bunfig.toml` passes.
+- Source, once · `make fmt` sorts the members of 80 unions and intersections in 45 files, +95 −95 (32 source files, 13 test or e2e files). The modules touched are `application/` 28, `packages/` 7, `apps/` 3, `kernel/` 3, `scripts/` 3 and `runtime/` 1. The largest change is `packages/aws/queue/queues.ts`, with 10 findings, e.g. `S | ROut` → `ROut | S` and `K & Admitted<Q, H, K>` → `Admitted<Q, H, K> & K`. The two places plain `--fix` leaves are `application/core/chat/services/run/run-store.service.ts:14` (`RunWhere`: its two `Types.Simplify<…>` members swap, its inner `Pick` keys are sorted) and `scripts/__tests__/worktree/remove-worktree.command.test.ts:32` (`Refusal`: `FlociImageMismatchError | WorktreeCurrentError | WorktreeDirtyError | WorktreeMainError | WorktreeNestedError`) · L1.2 (`ce09ef54d6`, "Format the tree with bun fmt"), a tool's output committed whole.
+
+**Commit**: one, `:rotating_light: chore(bun-lint): L3.2 Sort union and intersection members`. It holds `bunfig.toml` and the 45 files `make fmt` rewrites. Its body gives the reading order (`bunfig.toml`, then `packages/aws/queue/queues.ts`, then the rest by path) and states what the two rules add: without them, a new union or a new multi-variable declaration lands in any order, against the Intent's "kept sorted"; then `Refs: docs/tickets/2026-12-19-1057_bun-lint/`. `sort-vars` finds no case today, so the subject names no declaration.
+
+**Examples:**
+- Given `export type Status = 'open' | 'closed'` and `export type Both = { b: 1 } & { a: 1 }` in a planted `packages/probe/probe.ts`, when `bun lint packages/probe -f unix` runs, then it exits 1 with two `[Error/@typescript-eslint/sort-type-constituents]` findings. Without the two new lines the same probe printed "No problems in 1 file" and exited 0. Seam: `bun lint` on the probe, which is removed afterwards.
+- Given `const b = 1, a = 2` in the same probe, when `bun lint` runs, then it reports `[Error/sort-vars]` "Variables within the same declaration block should be sorted alphabetically". It passed without the line. Seam: the same.
+- Given `RunWhere`'s unsorted union followed by `/** A user's Runs … */`, when `make fmt` runs, then the members are sorted, the doc comment stays, and a second `make fmt` changes nothing. Seen with the commands `make fmt` runs: `bun lint --fix --fix-suggestions` then `bun fmt` (6 files formatted). The result was byte for byte the hand-edited tree (`git diff HEAD` empty), and a second pass of both commands printed "No problems in 361 files" and "Formatted 0 files, 399 unchanged". Seam: `make fmt` over the tree.
+
+**Visible check:** `bun lint` exits 0 ("No problems in 361 files", seen), and `make check` is green, the e2e run included. In the copy I ran these pieces: `effect-tsgo -b` exit 0, `bun --bun vitest run --project unit` 526 passed in 83 files, `make api-client-check` 0, `bun fmt --check` "All 399 files are formatted.", `bun lint` 0.
+
+**Assumed:**
+- `[N:ai] Assumed:` open. How are the two places plain `--fix` leaves sorted? (a) By two hand edits at `run-store.service.ts:14` and `remove-worktree.command.test.ts:32`, as the goal says. (b) By L2's `make fmt`, whose `--fix-suggestions` sorts them and keeps the doc comment. Both give the same bytes, as seen. Pick: (b). It departs from no rule, only from the goal's wording.
+- `[N:ai] Assumed:` open. `RunWhere`'s doc (`run-store.service.ts:9-13`) names the read by id first, while the sorted union now lists the read by statuses first. (a) Leave the doc. (b) Swap its two clauses. Pick: (a). The doc is still true, so `comment-says-why` does not ask for a change.
+
+Not checked: `make check` as a whole: `doc-lint`, `link-check`, `migration-check`, `sh-lint` and the e2e run (needs Docker).
+
+Unverified:
+- `RunWhere`'s new order: the rule compares the source text with its line breaks (the Design pass, shown: a union `bun fmt` joins onto one line is reported after `bun lint --fix` then `bun fmt`), so a reflow can flip an order; L2's decision on `make fmt`'s order answers it.
+- Whether Bun has an upstream issue for "a doc comment after the union blocks `--fix`" was not searched.
+- Whether L2 lands `make fmt` exactly as `bun lint --fix --fix-suggestions` then `bun fmt` is taken from Knowledge (2026-12-19), not seen. The copy ran those two commands directly.
+
+The copy is `/private/tmp/claude-501/s/296360861757/scratchpad/L3-copy`. Its working tree matches its last commit, which holds the L3 result.
+
+### Notes
+
+- `[N:ai]` The Shape's review, Rules and Design, each fixed in the Shape: the commit's subject (no declaration is sorted, 8 intersections are), its `Refs:` paragraph, the second `Assumed:` line's citation. Seen by the passes: the tables' `sort-keys` override does not drop the two new rules on a `*.table.ts` file; `Admitted<Q, H, K> & K` (`packages/aws/queue/queues.ts:217,302`) refuses in both orders under `tsc` 7.0.2.
+
+### Output
+
 ## Knowledge
 
 - `[D]` 2026-12-19, the size: minimal. The owner, shown the three sizes: "Other seems like ok".
@@ -762,3 +812,4 @@ Probes ran in `/private/tmp/claude-501/s/296360861757/scratchpad/L2-copy`, which
   unformatted file shows the second only on the next run; `Makefile:163-171`.
 - `make lint` could keep the first tool's status and run the second, as `make fmt` does (`@bun lint; status=$$?; bun fmt --check && exit $$status`): the Design pass of L2's Shape, `Worth exploring`; it would close the line above.
 - `bun lint -f github` in CI for inline annotations (`@bun lint $(if $(GITHUB_ACTIONS),-f github)`): Biome's `ci` reporter gave them (claimed), and `bun lint`'s default format under `GITHUB_ACTIONS=true` was its plain one in one shell and its agent one in another; `Makefile`, the `lint` recipe.
+- `sort-type-constituents` sorts without case (`caseSensitive = false`) where `sort-vars` and `[fmt.sortImports]` sort with it; `caseSensitive = true` moves one union, `packages/aws/queue/queue-poll.ts:107`: the Design pass of L3's Shape, `Speculative`; `bunfig.toml`.
