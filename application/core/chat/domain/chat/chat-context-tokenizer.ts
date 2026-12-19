@@ -21,7 +21,7 @@ export class ChatContextTokenizer {
   static readonly buildUsageTokensSize = ({
     promptTokens,
     outputTokens,
-  }: Types.Simplify<Pick<RunUsage, 'promptTokens' | 'outputTokens'>>): number =>
+  }: Types.Simplify<Pick<RunUsage, 'outputTokens' | 'promptTokens'>>): number =>
     promptTokens + outputTokens
 
   /**
@@ -80,9 +80,9 @@ export class ChatContextTokenizer {
   static readonly buildWithContext = <M extends ContextMessage>(
     context: Option.Option<ChatContext>,
     messages: ReadonlyArray<M>,
-  ): ReadonlyArray<M | ContextMessage> =>
+  ): ReadonlyArray<ContextMessage | M> =>
     Option.match(context, {
-      onNone: (): ReadonlyArray<M | ContextMessage> => messages,
+      onNone: (): ReadonlyArray<ContextMessage | M> => messages,
       onSome: ({ compacted }) =>
         Arr.prepend(messages, {
           author: 'user',

@@ -16,7 +16,7 @@ const title = ChatInitializedHandler.handle(chatInitialized)
 
 /** The title generator answering every title with `answer`. */
 const titlingWith = (
-  answer: Effect.Effect<void, MessageNotFoundError | ChatNotFoundError | LlmError>,
+  answer: Effect.Effect<void, ChatNotFoundError | LlmError | MessageNotFoundError>,
 ) => Layer.mock(ChatTitleGenerator, { title: () => answer })
 
 describe('ChatInitializedHandler.handle', () => {

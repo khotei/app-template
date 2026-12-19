@@ -14,7 +14,7 @@ import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
  * call on a user's behalf requires the owner, so none reaches another's.
  */
 export type ChatWhere = Types.Simplify<
-  SetOptional<Pick<Chat, 'id' | 'userId' | 'title'>, 'userId' | 'title'>
+  SetOptional<Pick<Chat, 'id' | 'title' | 'userId'>, 'title' | 'userId'>
 >
 
 export class ChatStore extends Context.Service<
@@ -32,7 +32,7 @@ export class ChatStore extends Context.Service<
      * finds and moves its `updatedAt`.
      */
     readonly update: (
-      fields: Partial<Pick<Chat, 'title' | 'context'>>,
+      fields: Partial<Pick<Chat, 'context' | 'title'>>,
       where: ChatWhere,
     ) => Effect.Effect<Chat, ChatNotFoundError>
     /** Removes the chat of the user `where` names, with its messages and Runs; another's is not found. */
@@ -66,7 +66,7 @@ export class ChatStore extends Context.Service<
     )
 
     const update = Effect.fn('ChatStore.update')(function* (
-      fields: Partial<Pick<Chat, 'title' | 'context'>>,
+      fields: Partial<Pick<Chat, 'context' | 'title'>>,
       where: ChatWhere,
     ) {
       const chat = yield* getOne(where)

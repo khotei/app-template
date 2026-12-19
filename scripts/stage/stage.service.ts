@@ -31,7 +31,7 @@ export class StageService extends Context.Service<
      */
     readonly resolve: (
       flag: Option.Option<string>,
-    ) => Effect.Effect<string, StageMissingError | Config.ConfigError | PlatformError.PlatformError>
+    ) => Effect.Effect<string, Config.ConfigError | PlatformError.PlatformError | StageMissingError>
     /**
      * Repairs a tree's stage on floci, then deploys and watches it, the apps run as `mode` says;
      * in `stack` it first removes the tree's env file. Refuses `prod` and `pr-<n>`.
@@ -39,17 +39,17 @@ export class StageService extends Context.Service<
     readonly start: (
       stage: string,
       mode: AppMode,
-    ) => Effect.Effect<void, StageKindError | ProgramError>
+    ) => Effect.Effect<void, ProgramError | StageKindError>
     /** Deploys `prod` or `pr-<n>` to AWS, `yes` approving its plan; refuses a tree's stage. */
     readonly deploy: (
       stage: string,
       options: { readonly yes: boolean },
-    ) => Effect.Effect<void, StageKindError | ProgramError>
+    ) => Effect.Effect<void, ProgramError | StageKindError>
     /**
      * Destroys a tree's stage, its app stack then the e2e run's database, then removes the tree's
      * env file; refuses `prod` and `pr-<n>`.
      */
-    readonly reset: (stage: string) => Effect.Effect<void, StageKindError | ProgramError>
+    readonly reset: (stage: string) => Effect.Effect<void, ProgramError | StageKindError>
     /**
      * Repairs the stage's e2e stack, then runs the e2e tests on it, which deploy the stack
      * themselves (their `globalSetup`), reading the stage from `STAGE`.

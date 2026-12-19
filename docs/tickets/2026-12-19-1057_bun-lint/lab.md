@@ -411,7 +411,7 @@ The minimal size, the key reorder last on the owner's word.
 |---|---|---|---|---|
 | L1 | The format, one commit: `[fmt]` and its sections; Biome's `formatter` and `assist` off; `bun fmt --check` in `make lint`, `bun fmt` in `make fmt`, `bun fmt --staged --check` in the hook, the cheap checks before `make typecheck`; the 118-file reformat · visible: `bun fmt --check` says every file is formatted, `make check` green | minimal | build | done |
 | L2 | The lint swap, two commits: (a) `[lint]` without the sorting rules, the web's zone, `make lint` and `make fmt` on Bun, `check`'s order, the hook, CI; (b) Biome deleted, with the rule scopes, the `CLAUDE.md` clauses, `reviewer.md` · visible: `bun lint` exits 0, each added ban seen failing and each removed one shown by its probe, `git ls-files \| grep -iE 'biome\|\.grit'` empty | minimal | build | done |
-| L3 | `sort-type-constituents` and `sort-vars` on, `--fix` and 2 hand edits · visible: `bun lint` exits 0, `make check` green | minimal | build | planned |
+| L3 | `sort-type-constituents` and `sort-vars` on, `--fix` and 2 hand edits · visible: `bun lint` exits 0, `make check` green | minimal | build | done |
 | L4 | The docs true again: `tooling.md`, Boundary guards and Known gaps, the "Refused by" column, `glossary.md`, `aws.md`, `database.md`, the roadmap's `Later` lines, `build.py` and its two SVGs · visible: `make doc-lint` and `make link-check` green, `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'` lists roadmap entry 38 alone | minimal | build | planned |
 | L5 | `sort-keys`, a PR of its own after the others: the reorder of its places alone, with `make api-snapshot`; then `"sort-keys" = "error"` and the tables' override · visible: `bun lint` exits 0, `make check` green, the e2e run included | minimal | build | planned |
 | L6 | Type-aware rules: `typeAware` on, every finding listed by rule, each rule fixed in the code (by Effect's forms where one serves) or turned off with its reason, on the owner's word a rule; where the rules run (the hook, `check`, CI) by their measured time · visible: `bun lint` with the type-aware rules exits 0, `make check` green | hard | build | planned |
@@ -439,6 +439,21 @@ fixes, formats; the hook and CI call the same. The web is held by a zone of
 `git ls-files | grep -iE 'biome|\.grit'` lists `docs/research/biome-to-bun.md` alone.
 Rounds: L2.1 the Shape, L2.2 and L2.3 the owner's answers, L2.5 the swap, L2.6 Biome removed,
 L2.7 and L2.11 the reviews' fixes, L2.9 and L2.10 the owner's rounds, L2.4, L2.8 and L2.12
+`lab.md`.
+
+## L3 — Sorted union and intersection members
+
+### Output
+
+The members of a union and an intersection are sorted and stay so:
+`@typescript-eslint/sort-type-constituents` (`caseSensitive = true`) and `sort-vars` in
+`[lint.rules]`; `make fmt` sorted 80 places in 45 files, and no hand edit was needed. Two rule
+lines cover what the fix breaks unseen: a union's comment sits above its declaration
+(`comment-says-why`), and overloads are call signatures of one object type
+(`overloads-are-call-signatures`). Visible: `bun lint` "No problems in 361 files", `make check`
+exit 0 (526 unit, 127 e2e).
+Rounds: L3.1 the Shape, L3.2 and L3.8 the merges of L2, L3.3 the owner's option, L3.4 the step,
+L3.5 its review, L3.6 and L3.7 the owner's two rules, read by a Rules pass with no finding, L3.9
 `lab.md`.
 
 ## Knowledge
@@ -496,10 +511,24 @@ L2.7 and L2.11 the reviews' fixes, L2.9 and L2.10 the owner's rounds, L2.4, L2.8
   exception for the replier and the context builder (stricter than Biome), and `kernel/llm/model`
   is admitted for every service (looser than Biome for the messager and the title generator);
   `consistent-type-imports` with `disallowTypeAnnotations = false`.
+- `[D]` 2026-12-19, a comment on a union or an intersection sits above its declaration; `make fmt`
+  keeps `--fix-suggestions` for every rule, though its sort deletes a comment between members. The
+  owner, offered the rule taken out of the suggestions, or multi-line comments: "No, put comments
+  undre type declaration." L3.6 writes it into `comment-says-why`.
+- `[D]` 2026-12-19, intersections stay sorted (`checkIntersections` at its default), and a
+  function's overloads are written as call signatures of one object type, never an intersection
+  of function types. The owner, asked A (`checkIntersections = false`) or B: "B". L3.7 writes
+  the rule `overloads-are-call-signatures`. Accepted with it: an intersection of aliases is
+  reordered by name and no lint reports it, so the rule and review hold that case.
 - `[N:ai]` L1's `Assumed:` lines, unstruck at its close: in `make lint`, `bun fmt --check` runs
   after Biome; `biome.base.json` keeps its dead `formatter` options until L2 deletes the file;
   `tooling.md` says `bun fmt` ignores `**/*.md` and quotes `bun fmt --check`'s plural message.
 - `[N:ai]` Two `Assumed:` lines Fit tags open stand unstruck: `allowInterfaces` for `app-env.ts:33`, roadmap `Later` 1164 left.
+- `[N:ai]` L3's `Assumed:` lines, unstruck at its close: the two places plain `--fix` leaves are
+  sorted by `make fmt`, not by hand; `RunWhere`'s doc keeps its order of clauses;
+  `overloads-are-call-signatures` is strict; the comment rule's example is `OrderStatus`. The
+  Rules pass over L3.6 and L3.7 noted, as no break, that neither example's wrong side is one the
+  fix would reorder: each shows the forbidden form.
 
 ## Later
 

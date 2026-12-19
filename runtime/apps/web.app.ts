@@ -41,7 +41,7 @@ const apiOrigin = { timeouts: { readTimeout: 60 } } as const
 
 /** What the web's site takes: the api's address, which it sends `/api` to. */
 interface WebProps {
-  readonly apiUrl: string | Output.Output<string>
+  readonly apiUrl: Output.Output<string> | string
 }
 
 /**

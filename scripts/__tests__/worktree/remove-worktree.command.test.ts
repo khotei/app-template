@@ -30,10 +30,10 @@ const otherImage = 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.6-jvm'
 const dockerInspect = 'docker inspect --format {{.Config.Image}} alchemy-floci'
 
 type Refusal =
-  | WorktreeMainError
-  | WorktreeDirtyError
   | FlociImageMismatchError
   | WorktreeCurrentError
+  | WorktreeDirtyError
+  | WorktreeMainError
   | WorktreeNestedError
 
 /**

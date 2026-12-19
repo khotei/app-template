@@ -15,7 +15,7 @@ import { ChatContextTokensLimit } from '#chat/services/chat/chat-context-builder
  * The user message a reply answers, by its id, in the chat `chatId` names, of the user `userId`
  * names.
  */
-export type ReplyChatWhere = Types.Simplify<Pick<Run, 'userMessageId' | 'chatId' | 'userId'>>
+export type ReplyChatWhere = Types.Simplify<Pick<Run, 'chatId' | 'userId' | 'userMessageId'>>
 
 /** The assistant's failures, named through it, as a service imports no part of the kernel that calls out. */
 type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['reply']>>
@@ -33,7 +33,7 @@ export class ChatReplier extends Context.Service<
      */
     readonly reply: (
       where: ReplyChatWhere,
-    ) => Effect.Effect<void, RunNotFoundError | RunStartedError | ChatAssistantError>
+    ) => Effect.Effect<void, ChatAssistantError | RunNotFoundError | RunStartedError>
   }
 >()('@app-template/application/core/chat/services/facade/ChatReplier', {
   make: Effect.gen(function* () {

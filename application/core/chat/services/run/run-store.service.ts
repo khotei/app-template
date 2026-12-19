@@ -12,12 +12,12 @@ import { Run, RunNotFoundError, type RunStatus } from '#chat/domain/run/run.mode
  * reads.
  */
 export type RunWhere =
-  | Types.Simplify<Pick<Run, 'id' | 'chatId' | 'userId'>>
   | Types.Simplify<
-      Pick<Run, 'userMessageId' | 'chatId' | 'userId'> & {
+      Pick<Run, 'chatId' | 'userId' | 'userMessageId'> & {
         readonly status: ReadonlyArray<RunStatus>
       }
     >
+  | Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
 
 /** A user's Runs in one of the statuses `status` lists, as a count reads them. */
 export type RunCountWhere = Types.Simplify<

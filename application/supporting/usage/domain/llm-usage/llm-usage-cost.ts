@@ -7,7 +7,7 @@ import type { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
 export class LlmUsageCost {
   static readonly build = (
     usage: Types.Simplify<
-      Pick<LlmUsage, 'inputTokens' | 'outputTokens' | 'cacheReadTokens' | 'cacheWriteTokens'>
+      Pick<LlmUsage, 'cacheReadTokens' | 'cacheWriteTokens' | 'inputTokens' | 'outputTokens'>
     >,
     price: LlmTokenPrices,
   ) =>

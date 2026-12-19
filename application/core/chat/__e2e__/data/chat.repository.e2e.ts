@@ -51,7 +51,7 @@ const run = (
   {
     status = 'queued',
     seconds = 0,
-  }: Partial<{ status: 'queued' | 'failed'; seconds: number }> = {},
+  }: Partial<{ status: 'failed' | 'queued'; seconds: number }> = {},
 ) =>
   ({
     id,

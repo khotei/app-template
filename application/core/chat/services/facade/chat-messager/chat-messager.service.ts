@@ -46,9 +46,9 @@ export class ChatMessager extends Context.Service<
       text: string,
     ) => Effect.Effect<
       Message,
-      | RunActiveError
-      | LlmUsageLimitReachedError
       | LlmUsageGlobalBudgetReachedError
+      | LlmUsageLimitReachedError
+      | RunActiveError
       | RunLimitReachedError
     >
     /**
@@ -59,10 +59,10 @@ export class ChatMessager extends Context.Service<
       chat: Chat,
     ) => Effect.Effect<
       Run,
-      | RunNotRetryableError
-      | LlmUsageLimitReachedError
       | LlmUsageGlobalBudgetReachedError
+      | LlmUsageLimitReachedError
       | RunLimitReachedError
+      | RunNotRetryableError
     >
   }
 >()('@app-template/application/core/chat/services/facade/chat-messager/ChatMessager', {

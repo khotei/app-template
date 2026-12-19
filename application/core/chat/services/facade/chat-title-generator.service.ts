@@ -11,7 +11,7 @@ import { ChatStore } from '#chat/services/chat/chat-store.service'
 import { MessageStore } from '#chat/services/message/message-store.service'
 
 /** The chat's first message, by its id, in the chat `chatId` names, of the user `userId` names. */
-export type TitleChatWhere = Types.Simplify<Pick<Message, 'id' | 'chatId' | 'userId'>>
+export type TitleChatWhere = Types.Simplify<Pick<Message, 'chatId' | 'id' | 'userId'>>
 
 /** The assistant's failures, named through it, as a service imports no part of the kernel. */
 type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['proposeTitle']>>
@@ -28,7 +28,7 @@ export class ChatTitleGenerator extends Context.Service<
      */
     readonly title: (
       where: TitleChatWhere,
-    ) => Effect.Effect<void, MessageNotFoundError | ChatNotFoundError | ChatAssistantError>
+    ) => Effect.Effect<void, ChatAssistantError | ChatNotFoundError | MessageNotFoundError>
   }
 >()('@app-template/application/core/chat/services/facade/ChatTitleGenerator', {
   make: Effect.gen(function* () {

@@ -13,18 +13,18 @@ export type LlmBilledRequest = Data.TaggedEnum<{
   Answered: Types.Simplify<
     Pick<
       LlmUsage,
-      | 'userId'
-      | 'periodStartedAt'
-      | 'purpose'
-      | 'outcome'
-      | 'inputTokens'
-      | 'outputTokens'
       | 'cacheReadTokens'
       | 'cacheWriteTokens'
+      | 'inputTokens'
+      | 'outcome'
+      | 'outputTokens'
+      | 'periodStartedAt'
+      | 'purpose'
+      | 'userId'
     > & { readonly model: LlmModel }
   >
   Unanswered: Types.Simplify<
-    Pick<LlmUsage, 'userId' | 'periodStartedAt' | 'purpose'> & {
+    Pick<LlmUsage, 'periodStartedAt' | 'purpose' | 'userId'> & {
       readonly model: LlmModel
       readonly bytes: number
       readonly maxTokens: number

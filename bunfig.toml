@@ -12,6 +12,7 @@ maxWarnings = 0
 "@typescript-eslint/consistent-type-imports" = ["error", { disallowTypeAnnotations = false }]
 "@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
 "@typescript-eslint/no-non-null-assertion" = "error"
+"@typescript-eslint/sort-type-constituents" = ["error", { caseSensitive = true }]
 "array-callback-return" = "error"
 "eqeqeq" = ["error", "always", { null = "ignore" }]
 "import/no-commonjs" = "error"
@@ -40,6 +41,7 @@ maxWarnings = 0
 ]
 "no-self-compare" = "error"
 "no-unreachable" = "error"
+"sort-vars" = "error"
 "unicorn/no-abusive-eslint-disable" = "error"
 "vitest/no-focused-tests" = "error"
 

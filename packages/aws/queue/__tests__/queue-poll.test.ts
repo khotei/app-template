@@ -42,7 +42,7 @@ const buildMessage = (ping: string) => ({
 
 /** A call SQS took: its action, the queue's URL, the visibility it asked for, its entries' ids. */
 interface Asked {
-  readonly action: 'receive' | 'delete' | 'hide'
+  readonly action: 'delete' | 'hide' | 'receive'
   readonly url: string | undefined
   readonly visibility?: number | undefined
   readonly ids?: ReadonlyArray<string | undefined>

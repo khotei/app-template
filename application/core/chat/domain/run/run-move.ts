@@ -30,7 +30,7 @@ const ensureRunMove = Effect.fnUntraced(function* (
 const move = Effect.fnUntraced(function* (
   run: RunFields,
   to: Exclude<RunStatus, 'queued'>,
-  fields: Partial<Pick<Run, 'failure' | 'assistantMessageId' | 'usage'>> = {},
+  fields: Partial<Pick<Run, 'assistantMessageId' | 'failure' | 'usage'>> = {},
 ) {
   yield* ensureRunMove(run, to)
   return new Run({ ...run, ...fields, status: to })
