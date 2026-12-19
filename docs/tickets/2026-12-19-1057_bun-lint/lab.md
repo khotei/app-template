@@ -403,6 +403,7 @@ The minimal size, the key reorder last on the owner's word.
 | L3 | `sort-type-constituents` and `sort-vars` on, `--fix` and 2 hand edits · visible: `bun lint` exits 0, `make check` green | minimal | build | planned |
 | L4 | The docs true again: `tooling.md`, Boundary guards and Known gaps, the "Refused by" column, `glossary.md`, `aws.md`, `database.md`, the roadmap's `Later` lines, `build.py` and its two SVGs · visible: `make doc-lint` and `make link-check` green, `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'` lists roadmap entry 38 alone | minimal | build | planned |
 | L5 | `sort-keys`, a PR of its own after the others: the reorder of its places alone, with `make api-snapshot`; then `"sort-keys" = "error"` and the tables' override · visible: `bun lint` exits 0, `make check` green, the e2e run included | minimal | build | planned |
+| L6 | Type-aware rules: `typeAware` on, every finding listed by rule, each rule fixed in the code (by Effect's forms where one serves) or turned off with its reason, on the owner's word a rule; where the rules run (the hook, `check`, CI) by their measured time · visible: `bun lint` with the type-aware rules exits 0, `make check` green | hard | build | planned |
 
 ## Knowledge
 
@@ -423,13 +424,17 @@ The minimal size, the key reorder last on the owner's word.
   excluded), `@typescript-eslint/sort-type-constituents`, `sort-vars` and
   `[fmt] sortPackageJson` on; the import groups by `[fmt.sortImports]`; the two GritQL plugins
   not ported. The owner's words are quoted in the Intent.
-- `[N:ai]` The three `Assumed:` lines Fit tags open stand unstruck: type-aware rules out of
-  the gate, `allowInterfaces` for `app-env.ts:33`, roadmap `Later` 1164 left.
+- `[D]` 2026-12-19, type-aware rules: a step of this lab, after the others. The owner: "Lets
+  apply all, track it and will see, something we will fix(with Effect primitives), soemthing
+  disable". It strikes Fit's `Assumed:` line that kept them out of the gate; each rule's end
+  (fixed or off, with its reason) is put to the owner in that step.
+- `[Q:ai]` `--fix-suggestions` in `make fmt`: the owner, told it deletes an import used only
+  in a JSDoc `{@link}`, "if impornt not used we should delete it", then "--fix-suggestions
+  -OK". Read by the session as on, and asked back; L2 holds it.
+- `[N:ai]` Two `Assumed:` lines Fit tags open stand unstruck: `allowInterfaces` for `app-env.ts:33`, roadmap `Later` 1164 left.
 
 ## Later
 
-- Type-aware rules in the gate (`typeAware`), once their findings are fixed and
-  `no-misused-spread` is off for the codebase's own spread form; `bunfig.toml`.
 - `make fmt` with `--fix-suggestions`, which today deletes an import used only in a JSDoc
   `{@link}`; `Makefile:173`.
 - `vitest/no-focused-tests`, which misses `it.effect.only`; `bunfig.toml`.
