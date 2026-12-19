@@ -1,5 +1,6 @@
-import { Context, Effect, Layer, type Types } from 'effect'
 import type { SetOptional, SetRequired } from 'type-fest'
+
+import { Context, Effect, Layer, type Types } from 'effect'
 
 import type { UserId } from '@app-template/application/user/domain'
 import { Where } from '@app-template/kernel/data'

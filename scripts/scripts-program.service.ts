@@ -5,8 +5,8 @@ import {
   Layer,
   type PlatformError,
   Runtime,
-  String as Str,
   Stream,
+  String as Str,
 } from 'effect'
 import { ChildProcess, ChildProcessSpawner } from 'effect/process'
 

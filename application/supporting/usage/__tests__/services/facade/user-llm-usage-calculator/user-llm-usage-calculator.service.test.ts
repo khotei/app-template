@@ -10,8 +10,8 @@ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.
 import { UserLlmUsage } from '#usage/domain/user-llm-usage/user-llm-usage.model'
 import { UserLlmUsageCalculator } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service'
 import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'
-import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
+import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 
 /** The open period `firstUsage` started, ten hours before the test clock's now. */
 const period = new LlmUsagePeriod({

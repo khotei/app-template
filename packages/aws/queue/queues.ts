@@ -1,8 +1,5 @@
-import type { Queue as SqsQueue } from '@alchemy.run/aws/SQS/Queue'
-import { consumeQueueMessages } from '@alchemy.run/aws/SQS/QueueEventSource'
-import { SendMessage } from '@alchemy.run/aws/SQS/SendMessage'
-import { SendMessageHttp } from '@alchemy.run/aws/SQS/SendMessageHttp'
 import { SQSService } from '@effect-aws/client-sqs'
+
 import {
   Array as Arr,
   Config,
@@ -13,6 +10,11 @@ import {
   type Record,
   Schema,
 } from 'effect'
+
+import type { Queue as SqsQueue } from '@alchemy.run/aws/SQS/Queue'
+import { consumeQueueMessages } from '@alchemy.run/aws/SQS/QueueEventSource'
+import { SendMessage } from '@alchemy.run/aws/SQS/SendMessage'
+import { SendMessageHttp } from '@alchemy.run/aws/SQS/SendMessageHttp'
 
 import { type MessageOf, MessageQueue, type QueueClass } from '#aws/queue/message-queue'
 import { QueueError } from '#aws/queue/queue-error'

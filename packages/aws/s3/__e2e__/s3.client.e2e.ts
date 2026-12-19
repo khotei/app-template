@@ -1,5 +1,6 @@
-import { assert, describe, layer } from '@effect/vitest'
 import { S3Service } from '@effect-aws/client-s3'
+
+import { assert, describe, layer } from '@effect/vitest'
 import { Array as Arr, Bytes, Deferred, Effect, Fiber, Option, Stream } from 'effect'
 
 import { generateStage, layerS3BucketTest } from '@app-template/packages/aws/testing/e2e'

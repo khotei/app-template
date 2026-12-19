@@ -2,6 +2,7 @@
 /// <reference types="vite/client" />
 
 import { document } from 'virtual:effect/ui/document'
+
 import { Layer, UndefinedOr } from 'effect'
 import { HttpMiddleware, HttpRouter } from 'effect/http'
 

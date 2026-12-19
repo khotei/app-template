@@ -1,10 +1,3 @@
-import { DEFAULT_LOCAL_ENDPOINT } from '@alchemy.run/aws/AuthProvider'
-import { FLOCI_REGION } from '@alchemy.run/aws/Local/FlociServices'
-import { dotAlchemyDirectory } from 'alchemy/AlchemyContext'
-import * as Output from 'alchemy/Output'
-import * as Provider from 'alchemy/Provider'
-import { Resource } from 'alchemy/Resource'
-import { Stage } from 'alchemy/Stage'
 import {
   Array as Arr,
   Effect,
@@ -15,6 +8,14 @@ import {
   Record as Rec,
   Redacted,
 } from 'effect'
+
+import { DEFAULT_LOCAL_ENDPOINT } from '@alchemy.run/aws/AuthProvider'
+import { FLOCI_REGION } from '@alchemy.run/aws/Local/FlociServices'
+import { dotAlchemyDirectory } from 'alchemy/AlchemyContext'
+import * as Output from 'alchemy/Output'
+import * as Provider from 'alchemy/Provider'
+import { Resource } from 'alchemy/Resource'
+import { Stage } from 'alchemy/Stage'
 
 import { AlchemyStage, AppEnv, appEnvFileName } from '@app-template/kernel/config'
 import { type ConfigEntries, ConfigFields } from '@app-template/packages/config'
@@ -30,16 +31,15 @@ interface AppEnvSources {
  * A dotenv file that `bun --env-file` reads, its owner's alone, as a value may be a password: its
  * path, the comment on its first line, and a value per key.
  */
-export interface AppEnvFile
-  extends Resource<
-    'App.EnvFile',
-    {
-      readonly path: string
-      readonly header: string
-      readonly env: ConfigEntries
-    },
-    { path: string }
-  > {}
+export interface AppEnvFile extends Resource<
+  'App.EnvFile',
+  {
+    readonly path: string
+    readonly header: string
+    readonly env: ConfigEntries
+  },
+  { path: string }
+> {}
 
 /**
  * What the stack does with the settings of `.alchemy/app.env`: the ports a tree's processes listen

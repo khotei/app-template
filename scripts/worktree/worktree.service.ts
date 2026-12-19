@@ -17,6 +17,9 @@ import { ConfigFields } from '@app-template/packages/config'
 import { ConfigWriter } from '@app-template/packages/config/writer'
 
 import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
+import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
+import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
+import { WorktreeState } from '#scripts/worktree/worktree-state'
 import {
   type FlociImageMismatchError,
   type StageInvalidError,
@@ -30,9 +33,6 @@ import {
   WorktreeNameTakenError,
   type WorktreeNestedError,
 } from '#scripts/worktree/worktree.model'
-import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
-import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
-import { WorktreeState } from '#scripts/worktree/worktree-state'
 
 type ProgramError = ChildExitError | PlatformError.PlatformError
 

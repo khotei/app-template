@@ -1,5 +1,6 @@
-import * as SQS from '@alchemy.run/aws/SQS'
 import { Effect } from 'effect'
+
+import * as SQS from '@alchemy.run/aws/SQS'
 
 import type { QueueClass } from '@app-template/packages/aws/queue'
 

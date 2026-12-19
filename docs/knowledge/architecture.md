@@ -277,13 +277,17 @@ cycle between modules.
 Every import line says where its code lives:
 
 ```ts
-import { readFileSync } from 'node:fs'                      // Bun and Node built-ins
+import { readFileSync } from 'node:fs'                      // Bun and Node built-ins, `bun` too
 
-import { Effect } from 'effect'                             // external packages
+import { drizzle } from 'drizzle-orm/node-postgres'         // other packages
+
+import { Effect } from 'effect'                             // `effect` and `@effect/*`
+
+import * as AWS from '@alchemy.run/aws'                     // Alchemy
 
 import { ChatStore } from '@app-template/application/chat'  // another part
 
-import { ChatMapper } from '#api/chat/chat.mapper'            // this part
+import { ChatMapper } from '#api/chat/chat.mapper'          // this part
 ```
 
 - **`@app-template/<folder>`** reaches another part through its workspace's `exports`, each
@@ -308,7 +312,8 @@ import { ChatMapper } from '#api/chat/chat.mapper'            // this part
   of a module keeps its name in the path (`#chat/services/…`), so a layer's Biome override
   matches the others by glob (`#*/services/**`). Relative `./` and `../` paths are banned, by
   `biome-imports.grit`. A bare `#/` prefix would be shorter, but the pinned Bun cannot resolve it.
-- **Order** is the four groups above, separated by blank lines. `make fmt` sorts them.
+- **Order** is the six groups above, separated by blank lines, as `[fmt.sortImports]` of
+  `bunfig.toml` lists them. `make fmt` sorts them; `make lint` refuses another order.
 
 ## Where things live
 

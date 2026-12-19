@@ -1,6 +1,7 @@
+import { type ConfigEnv, defineConfig, type Plugin, type ServerOptions } from 'vite'
+
 import { Config, ConfigProvider, Effect, Option } from 'effect'
 import { plugin } from 'effect/ui/html/HtmlServerVite'
-import { type ConfigEnv, defineConfig, type Plugin, type ServerOptions } from 'vite'
 
 import { apiRoute, WebEnv } from '@app-template/packages/ui'
 

@@ -1,4 +1,5 @@
 import { SQSService } from '@effect-aws/client-sqs'
+
 import { Array as Arr, Effect, Layer, pipe, Ref } from 'effect'
 
 import { type MessageOf, MessageQueue, type QueueClass } from '#aws/queue/message-queue'

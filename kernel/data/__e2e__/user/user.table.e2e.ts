@@ -1,5 +1,6 @@
-import { describe, it } from '@effect/vitest'
 import { eq } from 'drizzle-orm'
+
+import { describe, it } from '@effect/vitest'
 import { Effect, Schema } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'

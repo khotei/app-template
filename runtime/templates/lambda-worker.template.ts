@@ -1,7 +1,8 @@
+import { type Config, Duration, Effect, type Layer } from 'effect'
+
 import * as Lambda from '@alchemy.run/aws/Lambda'
 import type { QueueEventSource } from '@alchemy.run/aws/SQS/QueueEventSource'
 import type { PlatformServices } from 'alchemy/Platform'
-import { type Config, Duration, Effect, type Layer } from 'effect'
 
 import type { QueueClass } from '@app-template/packages/aws/queue'
 

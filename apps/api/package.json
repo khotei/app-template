@@ -2,16 +2,16 @@
   "name": "@app-template/api",
   "private": true,
   "type": "module",
-  "scripts": {
-    "dev": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:${INSPECT_PORT:-0}/api --watch api.main.ts"
+  "imports": {
+    "#api/*": "./*.ts",
+    "#testing/*": "./__tests__/testing/*.ts"
   },
   "exports": {
     ".": "./api.layer.ts",
     "./testing": "./__tests__/testing/index.ts"
   },
-  "imports": {
-    "#api/*": "./*.ts",
-    "#testing/*": "./__tests__/testing/*.ts"
+  "scripts": {
+    "dev": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:${INSPECT_PORT:-0}/api --watch api.main.ts"
   },
   "dependencies": {
     "@app-template/application": "workspace:*",

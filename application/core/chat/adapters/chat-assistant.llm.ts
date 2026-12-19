@@ -36,8 +36,7 @@ class ChatAssistantPrompt {
     'Write in the language of the conversation, addressing no one, in at most 600 words.',
   ].join('\n')
 
-  static readonly title =
-    `Write a title of at most ${maxTitleLength} characters, in the language of the next message, for a chat that opens with it.`
+  static readonly title = `Write a title of at most ${maxTitleLength} characters, in the language of the next message, for a chat that opens with it.`
 
   static readonly buildMessage = ({ author, text }: ContextMessage): Prompt.MessageEncoded => ({
     role: author,

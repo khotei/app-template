@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect } from 'effect'
 
-import { StageKindError } from '#scripts/stage/stage.model'
 import { StagePolicy } from '#scripts/stage/stage-policy'
+import { StageKindError } from '#scripts/stage/stage.model'
 
 describe('StagePolicy.ensureKind', () => {
   it.effect.each([

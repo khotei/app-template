@@ -1,8 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
 import { DateTime } from 'effect'
 
-import { LlmUsageGlobalBudgetTerm } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term.model'
 import { LlmUsageGlobalBudgetTermState } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term-state'
+import { LlmUsageGlobalBudgetTerm } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term.model'
 
 describe('LlmUsageGlobalBudgetTermState.buildCurrent', () => {
   it("builds the UTC day of now's last millisecond, ending at the next midnight", () => {

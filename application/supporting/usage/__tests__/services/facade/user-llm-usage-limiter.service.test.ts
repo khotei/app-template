@@ -12,8 +12,8 @@ import {
 import { UserLlmUsageCalculator } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service'
 import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'
 import { UserLlmUsageLimiter } from '#usage/services/facade/user-llm-usage-limiter.service'
-import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
+import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 
 /** The totals of a period with no usage. */
 const noTotals = {

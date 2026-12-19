@@ -1,8 +1,9 @@
 import { fileURLToPath } from 'node:url'
 
+import { createServer } from 'vite'
+
 import { assert, describe, it, vi } from '@effect/vitest'
 import { Effect } from 'effect'
-import { createServer } from 'vite'
 
 const webRoot = fileURLToPath(new URL('..', import.meta.url))
 

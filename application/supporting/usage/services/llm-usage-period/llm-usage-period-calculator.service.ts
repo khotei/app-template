@@ -2,8 +2,8 @@ import { Context, DateTime, Effect, Layer, Option } from 'effect'
 
 import type { UserId } from '@app-template/application/user/domain'
 
-import type { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
 import { LlmUsagePeriodState } from '#usage/domain/llm-usage-period/llm-usage-period-state'
+import type { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
 import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 
 /** A user's periods, as their usages open them. */

@@ -1,7 +1,8 @@
+import { Effect, Option, Path, Struct } from 'effect'
+
 import * as AWS from '@alchemy.run/aws'
 import * as Output from 'alchemy/Output'
 import { Stage } from 'alchemy/Stage'
-import { Effect, Option, Path, Struct } from 'effect'
 
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 import { ConfigFields } from '@app-template/packages/config'

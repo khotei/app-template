@@ -7,8 +7,8 @@ import { firstUsage, startedAt, user } from '#testing/usage/llm-usage.test-fixtu
 import type { LlmUsageEntitySelectWhere } from '#usage/data/llm-usage.entity'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
-import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
+import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 
 /** The service over the usages' store and a repository that implements only what the case gives. */
 const llmUsagePeriodCalculatorOver = (

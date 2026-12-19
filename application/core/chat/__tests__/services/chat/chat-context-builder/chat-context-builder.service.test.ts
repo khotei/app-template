@@ -11,6 +11,7 @@ import type { MessageEntityWhere } from '#chat/data/message.entity'
 import { Chat } from '#chat/domain/chat/chat.model'
 import { Message } from '#chat/domain/message/message.model'
 import { ChatContextBuilder } from '#chat/services/chat/chat-context-builder/chat-context-builder.service'
+import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import {
   answeredBy,
   assistantMessageAt,
@@ -21,7 +22,6 @@ import {
   userMessageAt,
 } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
-import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 
 const where = { chatId: chat.id, userId: owner }
 

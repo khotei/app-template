@@ -1,11 +1,6 @@
 {
   "name": "app-template",
   "private": true,
-  "type": "module",
-  "packageManager": "bun@1.5.0",
-  "imports": {
-    "#lint/*": "./.misc/lint/*.mjs"
-  },
   "workspaces": [
     "application",
     "kernel",
@@ -14,9 +9,24 @@
     "runtime",
     "scripts"
   ],
+  "type": "module",
+  "imports": {
+    "#lint/*": "./.misc/lint/*.mjs"
+  },
   "scripts": {
     "prepare": "husky && effect-tsgo patch"
   },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:tools",
+    "@effect/tsgo": "catalog:typescript",
+    "@types/bun": "catalog:runtime",
+    "drizzle-kit": "catalog:drizzle",
+    "husky": "catalog:tools",
+    "markdownlint-cli2": "catalog:tools",
+    "typescript": "catalog:typescript",
+    "vitest": "catalog:tools"
+  },
+  "packageManager": "bun@1.5.0",
   "catalogs": {
     "tools": {
       "@biomejs/biome": "2.6.8",
@@ -59,15 +69,5 @@
       "alchemy": "2.0.0-beta.88",
       "pg": "8.23.1"
     }
-  },
-  "devDependencies": {
-    "@biomejs/biome": "catalog:tools",
-    "@effect/tsgo": "catalog:typescript",
-    "@types/bun": "catalog:runtime",
-    "drizzle-kit": "catalog:drizzle",
-    "husky": "catalog:tools",
-    "markdownlint-cli2": "catalog:tools",
-    "typescript": "catalog:typescript",
-    "vitest": "catalog:tools"
   }
 }

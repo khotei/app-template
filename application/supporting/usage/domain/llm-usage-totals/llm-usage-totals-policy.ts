@@ -1,7 +1,7 @@
 import { Effect, type Types } from 'effect'
 
-import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
 import type { LlmUsageGlobalBudgetTerm } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term.model'
+import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
 import {
   type LlmUsageLimit,
   LlmUsageLimitReachedError,

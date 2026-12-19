@@ -1,9 +1,11 @@
+import type { TestProject } from 'vitest/node'
+
+import { PgClient } from '@effect/sql-pg'
+import { Effect, Option, Redacted } from 'effect'
+
 import * as AWS from '@alchemy.run/aws'
 import { DEFAULT_FLOCI_PORT } from '@alchemy.run/aws/Local/Floci'
 import * as Core from '@alchemy.run/test/Core'
-import { PgClient } from '@effect/sql-pg'
-import { Effect, Option, Redacted } from 'effect'
-import type { TestProject } from 'vitest/node'
 
 import { AlchemyStage } from '@app-template/kernel/config'
 import { migrationsFolder } from '@app-template/kernel/data'

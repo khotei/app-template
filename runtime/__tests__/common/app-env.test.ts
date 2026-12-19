@@ -1,9 +1,10 @@
 import { fileURLToPath } from 'node:url'
 
-import * as Test from '@alchemy.run/test/Vitest'
 import { BunFileSystem } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, FileSystem, Path, Redacted } from 'effect'
+
+import * as Test from '@alchemy.run/test/Vitest'
 
 import { AppEnv } from '@app-template/kernel/config'
 

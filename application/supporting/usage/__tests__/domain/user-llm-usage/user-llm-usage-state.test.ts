@@ -4,8 +4,8 @@ import { DateTime, Option } from 'effect'
 import { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
 import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
-import { UserLlmUsage } from '#usage/domain/user-llm-usage/user-llm-usage.model'
 import { UserLlmUsageState } from '#usage/domain/user-llm-usage/user-llm-usage-state'
+import { UserLlmUsage } from '#usage/domain/user-llm-usage/user-llm-usage.model'
 
 const period = new LlmUsagePeriod({
   startedAt: DateTime.makeUnsafe('2026-12-16T09:00:00.000Z'),

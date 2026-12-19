@@ -1,4 +1,5 @@
 import { S3Service } from '@effect-aws/client-s3'
+
 import {
   Array as Arr,
   Bytes,
@@ -12,8 +13,8 @@ import {
   Option,
   pipe,
   Sink,
-  String as Str,
   Stream,
+  String as Str,
 } from 'effect'
 
 export interface PutOptions {
@@ -58,12 +59,10 @@ class ObjectMetadata {
     readonly ContentDisposition?: string | undefined
   }) =>
     Effect.fromNullishOr(ContentType).pipe(
-      Effect.map(
-        (contentType): ObjectHead => ({
-          contentType,
-          fileName: ObjectMetadata.buildInlineFileName(ContentDisposition),
-        }),
-      ),
+      Effect.map((contentType): ObjectHead => ({
+        contentType,
+        fileName: ObjectMetadata.buildInlineFileName(ContentDisposition),
+      })),
     )
 
   static readonly build = ({ contentType, fileName }: PutOptions) => ({

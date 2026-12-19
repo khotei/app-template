@@ -17,8 +17,8 @@ import { Api } from '@app-template/rest-api'
 
 import { ChatHandler } from '#api/chat/chat.handler'
 import { HealthHandler } from '#api/health/health.handler'
-import { IdentityHandler, SecureCookie } from '#api/identity/identity.handler'
 import { IdentityMiddlewareLayer } from '#api/identity/identity-middleware.layer'
+import { IdentityHandler, SecureCookie } from '#api/identity/identity.handler'
 import { SchemaErrorsLayer } from '#api/request/request-middleware.layer'
 import { UsageHandler } from '#api/usage/usage.handler'
 

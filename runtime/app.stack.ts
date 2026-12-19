@@ -1,8 +1,9 @@
+import { Array as Arr, Config, Effect, Layer, Path, type Record, Redacted, Schema } from 'effect'
+
 import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
 import * as Command from 'alchemy/Command'
 import * as Output from 'alchemy/Output'
-import { Array as Arr, Config, Effect, Layer, Path, type Record, Redacted, Schema } from 'effect'
 
 import { AlchemyStage, type AppMode, type StageKind } from '@app-template/kernel/config'
 import { AppQueues } from '@app-template/queues'

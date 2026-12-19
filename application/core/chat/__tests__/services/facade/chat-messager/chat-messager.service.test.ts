@@ -1,3 +1,5 @@
+import type { SetRequired } from 'type-fest'
+
 import { assert, describe, it } from '@effect/vitest'
 import {
   Array as Arr,
@@ -10,7 +12,6 @@ import {
   Struct,
   type Types,
 } from 'effect'
-import type { SetRequired } from 'type-fest'
 
 import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
 import {
@@ -25,11 +26,13 @@ import { assertSchemaEquals, epoch, isUuidV7, recordLogs } from '@app-template/p
 import type { RunEntitySelectWhere } from '#chat/data/run.entity'
 import type { Chat } from '#chat/domain/chat/chat.model'
 import { Message } from '#chat/domain/message/message.model'
-import { Run } from '#chat/domain/run/run.model'
 import { RunLimit, RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+import { Run } from '#chat/domain/run/run.model'
 import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/queues/chat.events'
 import { ChatMessager } from '#chat/services/facade/chat-messager/chat-messager.service'
 import { UserRunLimit } from '#chat/services/facade/chat-messager/user-run-limit'
+import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
+import { recordMessageWrites, recordRunWrites } from '#testing/chat/chat-repository.test-fake'
 import {
   assistantMessageAt,
   chat,
@@ -45,8 +48,6 @@ import {
   layerChatTest,
 } from '#testing/chat/chat.test-layer'
 import { holdCall, interruptWhileHeld } from '#testing/chat/chat.test-util'
-import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
-import { recordMessageWrites, recordRunWrites } from '#testing/chat/chat-repository.test-fake'
 
 const failedRun = new Run({
   ...queuedRun,

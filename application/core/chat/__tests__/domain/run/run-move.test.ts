@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Cause, Effect, Option, Struct } from 'effect'
 
 import { MessageId } from '#chat/domain/message/message.util'
+import { RunMove } from '#chat/domain/run/run-move'
 import {
   activeRunStatuses,
   Run,
@@ -9,7 +10,6 @@ import {
   RunStatus,
   RunStatusInvalidError,
 } from '#chat/domain/run/run.model'
-import { RunMove } from '#chat/domain/run/run-move'
 import { buildRunAt, queuedRun, runUsage } from '#testing/chat/chat.test-fixture'
 
 const replyId = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000004')

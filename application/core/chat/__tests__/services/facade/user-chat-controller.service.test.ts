@@ -11,9 +11,9 @@ import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model
 import { Message } from '#chat/domain/message/message.model'
 import { Run } from '#chat/domain/run/run.model'
 import { UserChatController } from '#chat/services/facade/user-chat-controller.service'
+import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
 import { chat, firstMessage, owner, queuedRun } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
-import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
 
 const lisbonWeekend = ChatTitle.make('Lisbon weekend')
 

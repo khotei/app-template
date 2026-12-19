@@ -1,4 +1,5 @@
 import { SQSService } from '@effect-aws/client-sqs'
+
 import { Cause, type Config, Context, type Duration, Effect, Layer, Schema } from 'effect'
 
 import { SchemaCodec } from '@app-template/packages/schema'
@@ -30,8 +31,10 @@ export interface QueueSend<A> {
 export type SendBody = (body: string) => Effect.Effect<void, QueueError>
 
 /** The statics a queue's class carries beside its key, as `MessageQueue.Class` builds them. */
-export interface QueueStatics<Name extends string, S extends QueueMessageSchema>
-  extends QueueDelivery {
+export interface QueueStatics<
+  Name extends string,
+  S extends QueueMessageSchema,
+> extends QueueDelivery {
   readonly queueName: Name
   readonly message: S
 }

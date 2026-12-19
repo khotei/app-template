@@ -1,6 +1,7 @@
+import { Effect } from 'effect'
+
 import * as AWS from '@alchemy.run/aws'
 import * as Alchemy from 'alchemy'
-import { Effect } from 'effect'
 
 import { projectName } from '#runtime/common/resource-name'
 import { Database } from '#runtime/resources/database.resource'

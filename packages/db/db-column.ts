@@ -9,7 +9,10 @@ import { timestamp, uuid } from 'drizzle-orm/pg-core'
  * the first name.
  */
 export class DbColumn {
-  static readonly id = () => uuid().primaryKey().default(sql`uuidv7()`)
+  static readonly id = () =>
+    uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`)
 
   static readonly createdAt = () => timestamp({ withTimezone: true }).notNull()
 
