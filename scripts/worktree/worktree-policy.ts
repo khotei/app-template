@@ -49,7 +49,10 @@ export class WorktreePolicy {
   })
 
   /** `tree` holds no uncommitted work: its `git status --porcelain` printed nothing. */
-  static readonly ensureClean = Effect.fnUntraced(function* (tree: string, status: string) {
+  static readonly ensureClean = Effect.fnUntraced(function* (
+    tree: string,
+    { status }: { readonly status: string },
+  ) {
     if (!Str.isEmpty(status)) return yield* new WorktreeDirtyError({ dir: tree })
   })
 

@@ -55,11 +55,15 @@ describe('WorktreePolicy', () => {
     }),
   )
 
-  it.effect('passes a tree whose status is empty', () => WorktreePolicy.ensureClean('/trees/a', ''))
+  it.effect('passes a tree whose status is empty', () =>
+    WorktreePolicy.ensureClean('/trees/a', { status: '' }),
+  )
 
   it.effect('refuses a tree with uncommitted work', () =>
     Effect.gen(function* () {
-      const error = yield* WorktreePolicy.ensureClean('/trees/a', ' M Makefile').pipe(Effect.flip)
+      const error = yield* WorktreePolicy.ensureClean('/trees/a', { status: ' M Makefile' }).pipe(
+        Effect.flip,
+      )
 
       assert.instanceOf(error, WorktreeDirtyError)
       assert.strictEqual(error.dir, '/trees/a')

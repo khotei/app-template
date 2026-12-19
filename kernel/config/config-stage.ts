@@ -55,6 +55,6 @@ export class AlchemyStage {
     /^(prod|pr-\d+)$/.test(stage) ? 'deploy' : 'dev'
 
   /** The host a deploy stage serves the app on in `domain`: `prod` the domain, `pr-<n>` below it. */
-  static readonly buildHostName = (stage: string, domain: string) =>
+  static readonly buildHostName = (stage: string, { domain }: { readonly domain: string }) =>
     stage === 'prod' ? domain : `${stage}.${domain}`
 }

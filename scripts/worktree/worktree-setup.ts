@@ -8,7 +8,8 @@ export class WorktreeSetup {
   /** The ports between two trees' bases, room for every process a tree runs. */
   static readonly portStep = 10
 
-  static readonly buildStage = (app: string, name: string) => `${app}_${name}`
+  static readonly buildStage = (app: string, { name }: { readonly name: string }) =>
+    `${app}_${name}`
 
   /** The branch it is renamed to, unless it keeps its own. */
   static readonly buildBranch = (name: string) => `wt/${name}`

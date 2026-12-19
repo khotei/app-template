@@ -13,7 +13,7 @@ const makefile = fileURLToPath(new URL('../../../Makefile', import.meta.url))
 
 describe('WorktreeSetup', () => {
   it('builds the stage <app>_<name>', () => {
-    assert.strictEqual(WorktreeSetup.buildStage('app', 'x'), 'app_x')
+    assert.strictEqual(WorktreeSetup.buildStage('app', { name: 'x' }), 'app_x')
   })
 
   it('builds the branch wt/<name>', () => {
