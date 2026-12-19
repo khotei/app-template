@@ -21,15 +21,16 @@ export class WorktreePolicy {
 
   /**
    * `tree` is a linked worktree, by its git dirs `[gitDir, commonDir]`; hands back the common dir,
-   * whose folder is the main tree.
+   * whose folder is the main tree. Dirs with no common dir are a defect: no caller settles them.
    */
   static readonly ensureLinked = Effect.fnUntraced(function* (
     tree: string,
     dirs: ReadonlyArray<string>,
   ) {
+    const commonDir = Arr.get(dirs, 1)
+    if (Option.isNone(commonDir)) return yield* Effect.die(`git printed no common dir of ${tree}`)
     if (!WorktreeState.isLinked(dirs)) return yield* new WorktreeMainError({ dir: tree })
-    const [, commonDir = ''] = dirs
-    return commonDir
+    return commonDir.value
   })
 
   /** The command runs outside `tree`: `here`, the tree it runs in, is another one. */

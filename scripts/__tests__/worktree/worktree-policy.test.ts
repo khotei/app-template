@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect } from 'effect'
+import { Effect, Exit, Result } from 'effect'
 
 import {
   FlociImageMismatchError,
@@ -52,6 +52,17 @@ describe('WorktreePolicy', () => {
 
       assert.instanceOf(error, WorktreeMainError)
       assert.strictEqual(error.dir, '/repo')
+    }),
+  )
+
+  it.effect('refuses git dirs of one line', () =>
+    Effect.gen(function* () {
+      const exit = yield* WorktreePolicy.ensureLinked('/trees/a', ['/repo/.git']).pipe(Effect.exit)
+
+      assert.deepStrictEqual(
+        Exit.findDefect(exit),
+        Result.succeed('git printed no common dir of /trees/a'),
+      )
     }),
   )
 
