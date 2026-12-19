@@ -1,5 +1,5 @@
 import { SQSService } from '@effect-aws/client-sqs'
-import { Cause, Context, type Duration, Effect, Layer, Schema } from 'effect'
+import { Cause, type Config, Context, type Duration, Effect, Layer, Schema } from 'effect'
 
 import { SchemaCodec } from '@app-template/packages/schema'
 
@@ -88,13 +88,19 @@ export class MessageQueue {
   }
 
   /**
-   * The SQS client a process sends and polls over, which reads its address, region and
-   * credentials from the environment.
+   * The SQS client a process sends and polls over, at the address, region and credentials of
+   * `config`, read as it is built.
    *
    * WORKAROUND(no issue): floci's queue URLs are https and its endpoint http, so the client sends
    * to the endpoint, not the URL's host; it goes when floci's URLs name its endpoint.
    */
-  static readonly layerClient = SQSService.layer({ useQueueUrlAsEndpoint: false })
+  static readonly layerClientFromConfig = (
+    config: Config.Config<Required<Pick<SQSService.Config, 'endpoint' | 'region' | 'credentials'>>>,
+  ): Layer.Layer<SQSService, Config.ConfigError> =>
+    config.pipe(
+      Effect.map((settings) => SQSService.layer({ ...settings, useQueueUrlAsEndpoint: false })),
+      Layer.unwrap,
+    )
 
   /**
    * The services of `queues`, each built by `build`, one context entry per queue under its class's

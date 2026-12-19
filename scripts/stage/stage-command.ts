@@ -1,4 +1,9 @@
-import type { AlchemyStageKey, AppMode } from '@app-template/kernel/config'
+import { Effect } from 'effect'
+
+import type { AppMode } from '@app-template/kernel/config'
+import { ConfigFields } from '@app-template/packages/config'
+
+import { StageStartEnv } from '#scripts/stage/stage.model'
 
 /**
  * The apps' one stack, by the file that declares it, as Alchemy's CLI takes it: a tree's stage and
@@ -33,13 +38,16 @@ export class StageCommand {
    * floci restart lost, which `dev` does not; it goes at the release that carries both PRs, the
    * second fixing a repair that recreates from stale stored props (alchemy-run/alchemy#4080).
    */
-  static readonly buildStart = (stage: string, mode: AppMode): ReadonlyArray<AlchemyCommand> => {
-    const env = { APP_MODE: mode } satisfies Partial<Record<AlchemyStageKey, string>>
-    return [
-      { args: ['drift', '--repair', ...appStack], stage, env },
-      { args: ['dev', ...appStack], stage, env },
-    ]
-  }
+  static readonly buildStart = (
+    stage: string,
+    mode: AppMode,
+  ): Effect.Effect<ReadonlyArray<AlchemyCommand>> =>
+    ConfigFields.encode(StageStartEnv)({ APP_MODE: mode }).pipe(
+      Effect.map((env) => [
+        { args: ['drift', '--repair', ...appStack], stage, env },
+        { args: ['dev', ...appStack], stage, env },
+      ]),
+    )
 
   /** `deploy-app`'s, on `prod` or `pr-<n>`: `yes` approves its plan. */
   static readonly buildDeploy = (
