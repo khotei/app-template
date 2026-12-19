@@ -18,12 +18,12 @@ export const recordSpawner = Effect.fnUntraced(function* (
     const argv = [command.command, ...command.args.map((arg) => String(arg))]
     const printed = Stream.encodeText(Stream.make(stdout[argv.join(' ')] ?? ''))
 
-    return Ref.update(calls, (recorded) =>
-      Arr.append(recorded, [
-        ...Rec.toEntries(command.options.env ?? {}).map(([name, value]) => `${name}=${value}`),
-        ...argv,
-      ]),
-    ).pipe(
+    const variables = Rec.toEntries(command.options.env ?? {}).map(
+      ([name, value]) => `${name}=${value}`,
+    )
+    const line = Arr.appendAll(variables, argv)
+
+    return Ref.update(calls, (recorded) => Arr.append(recorded, line)).pipe(
       Effect.as(
         ChildProcessSpawner.makeHandle({
           pid: ChildProcessSpawner.ProcessId(1),
