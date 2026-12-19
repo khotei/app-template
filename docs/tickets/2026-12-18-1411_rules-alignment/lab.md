@@ -1763,6 +1763,8 @@ files. Its body states the counts above, the 16 `insertRun` calls among them.
 
 ### Notes
 
+[N:ai] L10.3 (OWNER): of 2026-12-18. Mine, a matter of taste: Decision 3 is A (the queued Run's insert is the act). Open, their code untouched until answered: Decision 1 (`Match.when(Arr.isArray, …)` at `data-where.ts`), on which the owner asked for the diff and the trade-off, and Decision 2 (the five places off the list), on which the owner asked whether they are needed at all.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
