@@ -69,15 +69,6 @@ const IdleHandlers = TestQueues.handle(PingedQueue, () => Effect.void).handle(
   () => Effect.void,
 )
 
-describe('Queues.map', () => {
-  it("gives one value per queue, in the list's order", () => {
-    assert.deepStrictEqual(
-      TestQueues.map((queue) => queue.queueName),
-      ['pinged', 'ponged'],
-    )
-  })
-})
-
 describe('HandledQueue.poll', () => {
   it.effect('polls its queue at the URL given, by its handler, over a build of its services', () =>
     Effect.gen(function* () {

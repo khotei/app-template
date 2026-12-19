@@ -1,16 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
-import {
-  Array as Arr,
-  Config,
-  ConfigProvider,
-  Effect,
-  Option,
-  pipe,
-  Record as Rec,
-  Redacted,
-  Schema,
-  SchemaIssue,
-} from 'effect'
+import { Config, ConfigProvider, Effect, Option, Record as Rec, Redacted, Schema } from 'effect'
+
+import { issuePathsOf } from '@app-template/packages/testing'
 
 import { type ConfigEntries, ConfigFields } from '#config/config-fields'
 
@@ -25,9 +16,6 @@ const Settings = Schema.Struct({
 })
 
 const settings = ConfigFields.build(Settings)
-
-/** Reads a refusal's issues as Standard Schema's, each with the path of the field refused. */
-const formatIssue = SchemaIssue.makeFormatterStandardSchemaV1()
 
 /** A whole value of `Settings`, with no stage. */
 const value: typeof Settings.Type = {
@@ -81,15 +69,7 @@ describe('ConfigFields.build', () => {
 
         assert.deepStrictEqual([domain, stage], [Option.some('app.example'), Option.none()])
         assert.instanceOf(port, Config.ConfigError)
-        assert.deepStrictEqual(
-          Schema.isSchemaError(port.cause)
-            ? pipe(
-                formatIssue(port.cause.issue).issues,
-                Arr.map(({ path }) => path),
-              )
-            : port.cause,
-          [['PORT']],
-        )
+        assert.deepStrictEqual(issuePathsOf(port.cause), [['PORT']])
       }),
   )
 })
@@ -139,15 +119,7 @@ describe('ConfigFields.encode', () => {
         const defect = yield* encoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
         assert.isTrue(Schema.isSchemaError(defect))
-        assert.deepStrictEqual(
-          Schema.isSchemaError(defect)
-            ? pipe(
-                formatIssue(defect.issue).issues,
-                Arr.map(({ path }) => path),
-              )
-            : defect,
-          [['PORT']],
-        )
+        assert.deepStrictEqual(issuePathsOf(defect), [['PORT']])
       }),
   )
 })
