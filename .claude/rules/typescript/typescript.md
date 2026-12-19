@@ -76,21 +76,23 @@ paths:
 - **Tier:** strict.
 
 ### read-key-order-is-stated
-- **Subject:** an object literal whose keys a library reads in their order: a sort's priority
-  (Drizzle 1's relational `orderBy`), the order effects run in (Effect 4's `Effect.all` over an
-  object), the setting a failure names first (`Config.all`), the order of a filter's predicates
-  (a relational `where`).
+- **Subject:** an object literal whose keys a library reads in their order (a sort's priority in
+  Drizzle 1's relational `orderBy`, the order Effect 4's `Effect.all` runs effects in over an
+  object, the order of a relational `where`'s predicates), where a result the code relies on
+  needs the keys in an order the lint reports, not in the lint's own.
 - **Requirement:** it takes the form of the API that states the order, a tuple or an array,
   where the API has one: `orderBy: { placedAt: 'desc', id: 'desc' }` →
   `orderBy: (orders, { desc }) => [desc(orders.placedAt), desc(orders.id)]`,
-  `Effect.all({ order, lines })` → `Effect.all([order, lines])`; where it has none, the object
-  keeps its order, each key the lint reports under
+  `Effect.all({ reserve, charge })` → `Effect.all([reserve, charge])`; where it has none, the
+  object keeps its order, each key the lint reports under
   `// eslint-disable-next-line sort-keys -- <what reads the order>`.
 - **Applicability:** TypeScript under Bun 1.5's `bun lint` with `sort-keys` on, which accepts
-  keys in code-point order alone, has no fix, and reports each key out of order on its own line,
-  so a disable above an object's first line misses a key on a later one. An object whose keys
-  are read by name alone (a schema's fields, a lookup table), and a file where the lint's
-  configuration turns `sort-keys` off, are outside it.
+  keys in ascending UTF-16 code-unit order alone (for ASCII keys, code-point order), has no fix,
+  and reports each key out of order on its own line, so a disable above an object's first line
+  misses a key on a later one. Outside it: an object already in the lint's order; one whose read
+  order changes no result the code relies on (which of several failures a read names first,
+  effects that do not depend on each other); one whose keys are read by name alone (a schema's
+  fields, a lookup table); a file where the lint's configuration turns `sort-keys` off.
 - **Purpose:** sorted to quiet the lint, an object whose order is read changes what the code
   does (rows ordered by `id` first), and no check sees it; a tuple states the order where no
   lint reorders it, and a disable that names its rule and its reader keeps every other rule on
