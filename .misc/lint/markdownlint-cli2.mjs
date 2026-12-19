@@ -148,8 +148,8 @@ export default {
   customRules: [missingPath, sourcePath, unmatchedFilter, overLimit],
   config: {
     default: false,
-    // A prose line wraps at 100, as Biome's lineWidth does the code; a line with no space past 100
-    // (a lone link or code span) passes.
+    // A prose line wraps at 100, as bun fmt's printWidth does the code; a line with no space past
+    // 100 (a lone link or code span) passes.
     MD013: { line_length: 100, code_blocks: false, tables: false, headings: false },
     'missing-path': true,
     'source-path': true,

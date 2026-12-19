@@ -10,9 +10,9 @@ import {
 } from 'effect/http'
 import { TestClock } from 'effect/testing'
 
-import { LlmClient } from '#kernel/llm/llm.client'
 import type { LlmRequestUsage } from '#kernel/llm/llm-request-usage'
 import { LlmUsageMeter } from '#kernel/llm/llm-usage-meter'
+import { LlmClient } from '#kernel/llm/llm.client'
 
 type Respond = (
   request: HttpClientRequest.HttpClientRequest,

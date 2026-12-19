@@ -1,5 +1,6 @@
-import { assert, describe, it } from '@effect/vitest'
 import { S3Service } from '@effect-aws/client-s3'
+
+import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Layer, Ref } from 'effect'
 
 import { S3Bucket } from '#aws/s3/s3.client'

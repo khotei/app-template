@@ -1,10 +1,12 @@
+import type * as PgDrizzle from 'drizzle-orm/effect-postgres'
+
+import { PgClient } from '@effect/sql-pg'
+import { Config, Context, Duration, Effect, Layer, type Redacted } from 'effect'
+
 import { Connect, type ConnectResource } from '@alchemy.run/aws/RDS/Connect'
 import { ConnectHttp } from '@alchemy.run/aws/RDS/ConnectHttp'
 import type { Secret } from '@alchemy.run/aws/SecretsManager/Secret'
 import { PostgresLayer } from '@alchemy.run/sql/Postgres'
-import { PgClient } from '@effect/sql-pg'
-import type * as PgDrizzle from 'drizzle-orm/effect-postgres'
-import { Config, Context, Duration, Effect, Layer, type Redacted } from 'effect'
 
 import { DbClient } from '@app-template/packages/db'
 

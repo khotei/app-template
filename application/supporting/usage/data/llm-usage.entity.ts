@@ -1,6 +1,7 @@
 import type { TableFilter } from 'drizzle-orm'
-import type { Types } from 'effect'
 import type { SetRequired } from 'type-fest'
+
+import type { Types } from 'effect'
 
 import type { LlmUsageColumns, llmUsages } from '@app-template/kernel/data'
 

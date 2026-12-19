@@ -5,7 +5,7 @@ import { SqlClient } from 'effect/sql'
 import { RunState } from '@app-template/application/chat/domain'
 import { ApiClient, StrangerApiClient } from '@app-template/rest-api/testing'
 
-import { StandTest, scriptedAnswers } from '#testing/stand.test-layer'
+import { scriptedAnswers, StandTest } from '#testing/stand.test-layer'
 
 /**
  * The worker moves a Run and a chat apart from the api, so a case reads them again until they

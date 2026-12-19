@@ -1,7 +1,8 @@
-import { assert, describe, it } from '@effect/vitest'
 import { defineRelations, sql } from 'drizzle-orm'
 import type * as PgDrizzle from 'drizzle-orm/effect-postgres'
 import { integer, pgTable } from 'drizzle-orm/pg-core'
+
+import { assert, describe, it } from '@effect/vitest'
 import { Context, Effect, Layer, type LogLevel, References } from 'effect'
 
 import { type LogLine, recordLogs } from '@app-template/packages/testing'

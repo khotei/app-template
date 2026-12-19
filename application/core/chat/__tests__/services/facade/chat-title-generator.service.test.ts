@@ -10,10 +10,10 @@ import type { MessageEntityWhere } from '#chat/data/message.entity'
 import { Chat, ChatTitle } from '#chat/domain/chat/chat.model'
 import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
 import { ChatTitleGenerator } from '#chat/services/facade/chat-title-generator.service'
-import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
-import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
+import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
+import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
 

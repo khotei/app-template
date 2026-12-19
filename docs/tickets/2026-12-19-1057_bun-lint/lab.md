@@ -398,12 +398,23 @@ The minimal size, the key reorder last on the owner's word.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | The format, one commit: `[fmt]` and its sections; Biome's `formatter` and `assist` off; `bun fmt --check` in `make lint`, `bun fmt` in `make fmt`, `bun fmt --staged --check` in the hook, the cheap checks before `make typecheck`; the 118-file reformat · visible: `bun fmt --check` says every file is formatted, `make check` green | minimal | build | in progress |
+| L1 | The format, one commit: `[fmt]` and its sections; Biome's `formatter` and `assist` off; `bun fmt --check` in `make lint`, `bun fmt` in `make fmt`, `bun fmt --staged --check` in the hook, the cheap checks before `make typecheck`; the 118-file reformat · visible: `bun fmt --check` says every file is formatted, `make check` green | minimal | build | done |
 | L2 | The lint swap, two commits: (a) `[lint]` without the sorting rules, the web's zone, `make lint` and `make fmt` on Bun, `check`'s order, the hook, CI; (b) Biome deleted, with the rule scopes, the `CLAUDE.md` clauses, `reviewer.md` · visible: `bun lint` exits 0, each added ban seen failing and each removed one shown by its probe, `git ls-files \| grep -iE 'biome\|\.grit'` empty | minimal | build | planned |
 | L3 | `sort-type-constituents` and `sort-vars` on, `--fix` and 2 hand edits · visible: `bun lint` exits 0, `make check` green | minimal | build | planned |
 | L4 | The docs true again: `tooling.md`, Boundary guards and Known gaps, the "Refused by" column, `glossary.md`, `aws.md`, `database.md`, the roadmap's `Later` lines, `build.py` and its two SVGs · visible: `make doc-lint` and `make link-check` green, `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'` lists roadmap entry 38 alone | minimal | build | planned |
 | L5 | `sort-keys`, a PR of its own after the others: the reorder of its places alone, with `make api-snapshot`; then `"sort-keys" = "error"` and the tables' override · visible: `bun lint` exits 0, `make check` green, the e2e run included | minimal | build | planned |
 | L6 | Type-aware rules: `typeAware` on, every finding listed by rule, each rule fixed in the code (by Effect's forms where one serves) or turned off with its reason, on the owner's word a rule; where the rules run (the hook, `check`, CI) by their measured time · visible: `bun lint` with the type-aware rules exits 0, `make check` green | hard | build | planned |
+
+## L1 — The format on `bun fmt`
+
+### Output
+
+The format runs on `bun fmt` by `[fmt]` of `bunfig.toml`; Biome's formatter and import organiser
+are off and Biome stays the linter until L2. `make lint` checks the format after Biome,
+`make fmt` formats and keeps Biome's status, the hook checks staged files before
+`make typecheck`. Visible: `bun fmt --check` "All 399 files are formatted.", `make check` exit 0.
+Rounds: L1.1 the Shape, L1.2 the step, L1.3 its review's fixes, L1.4 and L1.6 the owner's
+decisions, L1.5 the review's record.
 
 ## Knowledge
 
@@ -428,18 +439,28 @@ The minimal size, the key reorder last on the owner's word.
   apply all, track it and will see, something we will fix(with Effect primitives), soemthing
   disable". It strikes Fit's `Assumed:` line that kept them out of the gate; each rule's end
   (fixed or off, with its reason) is put to the owner in that step.
-- `[Q:ai]` `--fix-suggestions` in `make fmt`: the owner, told it deletes an import used only
-  in a JSDoc `{@link}`, "if impornt not used we should delete it", then "--fix-suggestions
-  -OK". Read by the session as on, and asked back; L2 holds it.
+- `[D]` 2026-12-19, `make fmt` runs `bun lint --fix --fix-suggestions`: an import nothing but a
+  JSDoc `{@link}` reads is deleted. The owner: "if impornt not used we should delete it", and
+  asked "Включаю `--fix-suggestions` в `make fmt`?", "1. yes". L2 holds it.
+- `[D]` 2026-12-19, `.claude/CLAUDE.md`'s line of the checks that refuse code does not name
+  `bun fmt --check`; `check-change-seen-failing` stays as it is. The owner, asked "Убираю
+  `bun fmt --check` из `.claude/CLAUDE.md:46`?": "1. ok".
+- `[D]` 2026-12-19, no `--no-script` on the `bun fmt` calls: a `fmt` script in the root
+  `package.json`, which Bun 1.5.0 would run in place of the formatter (the Hunt pass of L1.2's
+  review, shown in a scratch repo), is not guarded against, and its `Later` line is dropped. The
+  owner: "\"fmt\": \"make fmt\" don't care, this should not happen".
+- `[N:ai]` L1's `Assumed:` lines, unstruck at its close: in `make lint`, `bun fmt --check` runs
+  after Biome; `biome.base.json` keeps its dead `formatter` options until L2 deletes the file;
+  `tooling.md` says `bun fmt` ignores `**/*.md` and quotes `bun fmt --check`'s plural message.
 - `[N:ai]` Two `Assumed:` lines Fit tags open stand unstruck: `allowInterfaces` for `app-env.ts:33`, roadmap `Later` 1164 left.
 
 ## Later
 
-- `make fmt` with `--fix-suggestions`, which today deletes an import used only in a JSDoc
-  `{@link}`; `Makefile:173`.
 - `vitest/no-focused-tests`, which misses `it.effect.only`; `bunfig.toml`.
 - `make fmt`'s help text saying that key order is the author's, as `sort-keys` has no fix;
   `Makefile:173`.
 - The Design pass's claim that sorted keys change behaviour where `Config.all` takes a record
   (`kernel/config/app-env.ts:62`): claimed, not run; the guess is that only the setting named
   first in a failure changes.
+- `make lint` stops at its first failing tool, so a change with a lint finding and an
+  unformatted file shows the second only on the next run; `Makefile:163-171`.

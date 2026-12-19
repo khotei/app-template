@@ -160,7 +160,7 @@ review-rules: ## List the rules that bind the diff from BASE (default HEAD), or 
 # also quotes source lines. CI runs `make lint BIOME=ci`.
 BIOME = check
 
-lint: ## Lint and format-check with Biome and its plugins, failing on a plugin that errored
+lint: ## Lint with Biome and its plugins, failing on a plugin that errored, then check the format with bun fmt
 	@out=$$(bunx biome $(BIOME) --colors=off --error-on-warnings 2>&1); status=$$?; \
 	printf '%s\n' "$$out"; \
 	if printf '%s\n' "$$out" | grep -qE '^  i [^ ]+ errored: '; then \
@@ -168,9 +168,10 @@ lint: ## Lint and format-check with Biome and its plugins, failing on a plugin t
 		exit 2; \
 	fi; \
 	exit $$status
+	@bun fmt --check
 
-fmt: ## Apply Biome formatting and safe fixes
-	bunx biome check --write
+fmt: ## Apply Biome's safe fixes, then format with bun fmt
+	bunx biome check --write; status=$$?; bun fmt && exit $$status
 
 # The Effect compiler by its own path, so the gate holds on an install whose prepare did not patch
 # tsc; not bun check, which ignores tsconfig plugins and so misses every Effect diagnostic.

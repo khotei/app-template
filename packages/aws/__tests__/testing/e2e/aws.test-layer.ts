@@ -1,7 +1,8 @@
 import { S3Service } from '@effect-aws/client-s3'
 import { SQSService } from '@effect-aws/client-sqs'
-import { Layer } from 'effect'
 import { inject } from 'vitest'
+
+import { Layer } from 'effect'
 
 import { e2eRegion } from '#testing/aws/e2e/aws.test-util'
 

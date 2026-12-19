@@ -16,15 +16,17 @@ none.
 step report.
 
 The lint configuration lives in `.misc/lint/`, the folder for what serves the repo and not the
-template's code; a lint rule is written only there. `make doc-lint` hands `markdownlint-cli2` its
-config with `--config`, so an editor's markdownlint, which looks for a config by name, does not
-apply the repo's rules; `make sh-lint` hands ShellCheck its config with `--rcfile` for the same
-reason. Biome reads a config only in the folder it starts from and its parents,
-so the root keeps one stub: `biome.json` (`"root": true`) extends `.misc/lint/biome.base.json`.
-Biome resolves a `plugins` path of the extended config from the root, so it reads
-`./.misc/lint/<name>.grit`; the extended config is not named `biome.json`, since Biome's scan
-would load a second one as a nested config. Markdown is markdownlint's alone: Biome's Markdown
-formatter is off, since Biome 2.6 rewrites a file's frontmatter into YAML that no longer parses.
+template's code; a lint rule is written only there. The format's configuration is the `[fmt]` of
+`bunfig.toml`, which `bun fmt` reads, the import groups included. `make doc-lint` hands
+`markdownlint-cli2` its config with `--config`, so an editor's markdownlint, which looks for a
+config by name, does not apply the repo's rules; `make sh-lint` hands ShellCheck its config with
+`--rcfile` for the same reason. Biome reads a config only in the folder it starts from and its
+parents, so the root keeps one stub: `biome.json` (`"root": true`) extends
+`.misc/lint/biome.base.json`. Biome resolves a `plugins` path of the extended config from the root,
+so it reads `./.misc/lint/<name>.grit`; the extended config is not named `biome.json`, since Biome's
+scan would load a second one as a nested config. Markdown is markdownlint's alone: `bun fmt` ignores
+`**/*.md`, and Biome's Markdown formatter is off, since Biome 2.6 rewrites a file's frontmatter into
+YAML that no longer parses.
 
 One unit file, or the tests whose name matches, through vitest itself (`vitest` without `run`
 watches):
@@ -42,8 +44,8 @@ rebuild each other's template database. A bare `vitest --project e2e` deploys to
 runner, which ignores the vitest projects and their setup.
 
 Scripts live only where `make` calls them: the root `package.json` holds `prepare` (`make lint`
-and `make fmt` call Biome themselves); each process app (`api`, `workers`, `web`) holds
-`dev`; `apps/e2e` and the other workspaces hold none.
+and `make fmt` call Biome and `bun fmt` themselves); each process app (`api`, `workers`, `web`)
+holds `dev`; `apps/e2e` and the other workspaces hold none.
 
 ## Tests
 
@@ -662,7 +664,7 @@ patches the `tsc` binary with the Effect language service (`tsc --version` repor
 
 | Hook | Runs | Why there |
 |---|---|---|
-| `pre-commit` | `make typecheck`, then `bunx biome check --staged --no-errors-on-unmatched` | fast checks; only staged files are linted, and nothing is rewritten |
+| `pre-commit` | `bunx biome check --staged --no-errors-on-unmatched`, then `bun fmt --staged --check`, then `make typecheck` | fast checks, the type check last, after the cheaper checks; only staged files are linted and format-checked, and nothing is rewritten |
 | `pre-push` | `make test` | tests are slower, so they run once per push |
 
 Never skip a hook with `--no-verify`. CI runs the same checks, so a skipped hook fails there.
@@ -686,8 +688,8 @@ background from its first steps, while Bun installs, and logs how long the pull 
 | Biome `plugin`: `… never a relative path` | a `./` or `../` import inside a workspace | use `#<part>/<path>` |
 | Biome `plugin`: `a part reaches its own files …` | a file of another module, kernel part or package, through its `#…` alias | import that part's entry, `@app-template/<folder>/<part>`, or its `/testing` |
 | Biome `lint/suspicious/noImportCycles`: `This import is part of a cycle` | two files import each other, typically two aggregates' models through their ids | import the other aggregate's id from its `<aggregate>.util.ts`, never its model |
-| Biome `assist/source/organizeImports`: `Sort these imports.` | import groups out of order or without blank lines between them | `make fmt` |
-| a commit is rejected after `tsc` or Biome output | the `pre-commit` hook failed | fix the reported error, `git add`, and commit again |
+| `bun fmt --check`: `<n> files need formatting. Run bun fmt to fix them.` | a file's format differs from `bun fmt`'s, its import groups out of order or without blank lines between them included | `make fmt` |
+| a commit is rejected after Biome, `bun fmt` or `tsc` output | the `pre-commit` hook failed | fix the reported error, `git add`, and commit again |
 | a push is rejected after test output | the `pre-push` hook failed | fix the tests; never use `--no-verify` |
 | `<file>:<line> - error TS377001: … effect(floatingEffect)`, or another `effect(<rule>)` | the Effect language service flags a misuse; the name in parentheses is the rule | fix the code (here: yield or assign the Effect). A rule's severity is set in the plugin's `diagnosticSeverity` in `tsconfig.base.json` |
 | CI `Install`: `lockfile had changes, but lockfile is frozen` | `package.json` or a catalog changed without `bun install` | run `bun install` locally and commit `bun.lock` |

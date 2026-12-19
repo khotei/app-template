@@ -3,8 +3,8 @@ import { Array as Arr, Clock, Duration, Effect, Fiber, Ref } from 'effect'
 import { AiError, type Response } from 'effect/ai'
 import { TestClock } from 'effect/testing'
 
-import { LlmError } from '#kernel/llm/llm.model'
 import { LlmCall } from '#kernel/llm/llm-call'
+import { LlmError } from '#kernel/llm/llm.model'
 
 type Answer = { readonly finishReason: Response.FinishReason }
 

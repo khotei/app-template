@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { createSelectSchema } from 'drizzle-orm/effect-schema'
 import { check, index, jsonb, snakeCase, text, unique, uuid } from 'drizzle-orm/pg-core'
+
 import { Schema } from 'effect'
 
 import { DbColumn } from '@app-template/packages/db'

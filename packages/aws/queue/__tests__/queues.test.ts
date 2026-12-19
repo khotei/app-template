@@ -1,5 +1,6 @@
-import { assert, describe, it } from '@effect/vitest'
 import { SQSService } from '@effect-aws/client-sqs'
+
+import { assert, describe, it } from '@effect/vitest'
 import {
   Array as Arr,
   Cause,

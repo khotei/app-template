@@ -15,9 +15,9 @@ import { ConfigFields } from '@app-template/packages/config'
 import { ScriptsAppEnv } from '#scripts/scripts-app-env'
 import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
 import { AlchemyClient } from '#scripts/stage/alchemy.client'
-import { StageE2eEnv, type StageKindError, StageMissingError } from '#scripts/stage/stage.model'
 import { type AlchemyCommand, StageCommand } from '#scripts/stage/stage-command'
 import { StagePolicy } from '#scripts/stage/stage-policy'
+import { StageE2eEnv, type StageKindError, StageMissingError } from '#scripts/stage/stage.model'
 
 type ProgramError = ChildExitError | PlatformError.PlatformError
 

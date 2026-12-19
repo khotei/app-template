@@ -6,8 +6,8 @@ import {
   Exit,
   Fiber,
   Option,
-  Predicate,
   pipe,
+  Predicate,
   Ref,
   Schema,
   Struct,
@@ -27,6 +27,12 @@ import { Message } from '#chat/domain/message/message.model'
 import { Run, RunNotFoundError, RunStartedError } from '#chat/domain/run/run.model'
 import { RunId } from '#chat/domain/run/run.util'
 import { ChatReplier } from '#chat/services/facade/chat-replier.service'
+import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
+import {
+  recordChatWrites,
+  recordMessageWrites,
+  recordRunWrites,
+} from '#testing/chat/chat-repository.test-fake'
 import {
   answeredBy,
   assistantMessageAt,
@@ -47,12 +53,6 @@ import {
   layerChatTest,
 } from '#testing/chat/chat.test-layer'
 import { holdCall, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-util'
-import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
-import {
-  recordChatWrites,
-  recordMessageWrites,
-  recordRunWrites,
-} from '#testing/chat/chat-repository.test-fake'
 
 const at = (millis: number) => DateTime.makeUnsafe(millis)
 

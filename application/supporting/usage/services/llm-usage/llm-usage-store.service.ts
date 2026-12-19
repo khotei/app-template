@@ -1,12 +1,13 @@
-import { Context, Effect, Layer, type Option, type Types } from 'effect'
 import type { SetRequired } from 'type-fest'
+
+import { Context, Effect, Layer, type Option, type Types } from 'effect'
 
 import { EntityOrder, Where, type WhereRange } from '@app-template/kernel/data'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
-import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
 
 /** Usages, one user's, or every user's created from a time. */
 export type LlmUsageWhere = Types.Simplify<

@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Stage } from 'alchemy/Stage'
 import { Effect } from 'effect'
+
+import { Stage } from 'alchemy/Stage'
 
 import { CurrentStage } from '#runtime/common/current-stage'
 

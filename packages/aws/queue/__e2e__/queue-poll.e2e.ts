@@ -1,5 +1,6 @@
-import { assert, describe, it } from '@effect/vitest'
 import { SQSService } from '@effect-aws/client-sqs'
+
+import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Queue as EffectQueue, Ref } from 'effect'
 
 import { generateStage, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
