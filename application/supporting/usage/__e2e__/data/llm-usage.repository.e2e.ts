@@ -112,39 +112,37 @@ describe('LlmUsageRepository', () => {
     }).pipe(Effect.provide(RepositoryTest)),
   )
 
-  it.effect(
-    "aggregate totals the user's rows the where's range selects, past another period's",
-    () =>
-      Effect.gen(function* () {
-        const usages = yield* LlmUsageRepository
-        const db = yield* DatabaseClient
-        yield* db.insert(users).values([
-          { id: userId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
-          { id: strangerId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
-        ])
-        yield* Effect.forEach(
-          [firstInPeriod, laterInPeriod, nextPeriod, strangers],
-          (usage) => usages.insert(usage),
-          { discard: true },
-        )
+  it.effect("sum totals the user's rows the where's range selects, past another period's", () =>
+    Effect.gen(function* () {
+      const usages = yield* LlmUsageRepository
+      const db = yield* DatabaseClient
+      yield* db.insert(users).values([
+        { id: userId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
+        { id: strangerId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
+      ])
+      yield* Effect.forEach(
+        [firstInPeriod, laterInPeriod, nextPeriod, strangers],
+        (usage) => usages.insert(usage),
+        { discard: true },
+      )
 
-        const totals = yield* usages.sum({
-          userId,
-          createdAt: { gte: at('2026-12-15T10:00:00.000Z'), lte: at('2026-12-16T10:00:00.000Z') },
-        })
+      const totals = yield* usages.sum({
+        userId,
+        createdAt: { gte: at('2026-12-15T10:00:00.000Z'), lte: at('2026-12-16T10:00:00.000Z') },
+      })
 
-        assert.deepStrictEqual(totals, {
-          calls: 2,
-          inputTokens: 2,
-          outputTokens: 4,
-          cacheReadTokens: 6,
-          cacheWriteTokens: 8,
-          costNanousd: 3_000,
-        })
-      }).pipe(Effect.provide(RepositoryTest)),
+      assert.deepStrictEqual(totals, {
+        calls: 2,
+        inputTokens: 2,
+        outputTokens: 4,
+        cacheReadTokens: 6,
+        cacheWriteTokens: 8,
+        costNanousd: 3_000,
+      })
+    }).pipe(Effect.provide(RepositoryTest)),
   )
 
-  it.effect("aggregate totals every user's rows created since a time, past an earlier row", () =>
+  it.effect("sum totals every user's rows created since a time, past an earlier row", () =>
     Effect.gen(function* () {
       const usages = yield* LlmUsageRepository
       const db = yield* DatabaseClient
@@ -173,7 +171,7 @@ describe('LlmUsageRepository', () => {
     }).pipe(Effect.provide(RepositoryTest)),
   )
 
-  it.effect('aggregate of no rows is zero of each total', () =>
+  it.effect('sum of no rows is zero of each total', () =>
     Effect.gen(function* () {
       const usages = yield* LlmUsageRepository
       const db = yield* DatabaseClient

@@ -46,7 +46,6 @@ graph LR
 | 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | upstream fixes | planned: waits on upstream |
 | 38 | [`bun-lint`](#38-bun-lint) | `chore` | Bun on canary | planned: not now, waits on the move to canary Bun |
 | 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | — | planned |
-| 40 | [`rules-alignment`](#40-rules-alignment) | `refactor` | `rules-cleanup` merged | in progress: [docs/tickets/2026-12-18-1411_rules-alignment/](../tickets/2026-12-18-1411_rules-alignment/lab.md) |
 
 ### 7. `web-app`
 
@@ -525,7 +524,7 @@ graph LR
   - **The gaps reviews found in today's guards,** each closed by the rule line that replaces its
     guard (`.misc/lint/biome.base.json` and its GritQL plugins):
     - the override of a module's `services/` admits all of `@app-template/packages/schema`, "for
-      the codecs", where a service codes its rows through `RowCodec` alone; left on the owner's
+      the codecs", where a service codes its rows through `SchemaRowCodec` alone; left on the owner's
       word, no guard before the harm;
     - a domain's source may import test support through the `#testing/<module>/*` alias, and a
       module's `queues/` and `adapters/` have no override that refuses test support (claimed by a
@@ -594,27 +593,6 @@ graph LR
   (https://platform.claude.com/docs/en/managed-agents/budgets), and the workspace's rate limits
   bound the load. The service's daily budget went back to `spend-limits` as its L7.
 - **Status.** Planned.
-
-### 40. `rules-alignment`
-
-- **Goal.** The code says what the rule set installed by `rules-cleanup` asks: each place where
-  the code and a rule differ ends as a change of the code, or, where the place shows the rule asks
-  for the wrong thing, as a detail or a change of the rule on the owner's word
-  (`difference-ends-in-rule-or-code`). Check: the list below is empty and `make check` passes.
-- **Scope.** The 459 places of
-  [alignment.md](../tickets/2026-12-16-1949_rules-cleanup/research/final/alignment.md), under 28
-  rules, 441 distinct `path:line` (18 listed under two rules): 62 against a strict clause, 397
-  against a form clause. The largest groups: `comment-says-why` 136, `effect-test-comparators` 46,
-  `case-reads-whole` 44, `assertion-sees-what-it-claims` 34, `effect-function-form` 33,
-  `effect-module-for-the-shape` 27, `callback-is-a-lambda` 27, `test-support-lives-with-its-users`
-  27. The strict places first, each with a test that fails before its change where the rule's
-  break is a behaviour.
-- **Out of scope.** A rule's new text, unless a place shows the rule wrong; new behaviour.
-- **Open questions for its Shape.** One branch or one per rule file; how the 397 form places are
-  sliced into steps a reviewer reads at once; which places the code has changed since the list
-  was made (2026-12-17, at `fc554c4f7a`).
-- **Status.** In progress:
-  [docs/tickets/2026-12-18-1411_rules-alignment/](../tickets/2026-12-18-1411_rules-alignment/lab.md).
 
 ## Later
 
@@ -1047,14 +1025,14 @@ The chat and usage code:
 - Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting (`newestRun`,
   `replyOf`) leaves the kernel — `kernel/data/relations.ts:8-22`;
   `repos/drizzle/drizzle-orm/src/relations.ts:1878`.
-- `LlmUsageCost.estimate`, a verb outside `verb-marks-the-kind-of-work`'s list and a builder over no
-  field of the model (`business-rule-is-pure`, judgement) —
+- `LlmUsageCost.buildEstimated`, a builder over no field of the model (`business-rule-is-pure`,
+  judgement) —
   `application/supporting/usage/domain/llm-usage/llm-usage-cost.ts:24`.
 - `LlmUsage`'s fields the insert alone writes (`model`, `outcome`, the counts, the cost) without
   `Model.FieldExcept(['update', 'jsonUpdate'])` (`effect-model-variants`, judgement) —
   `application/supporting/usage/domain/llm-usage/llm-usage.model.ts:25-46`.
-- Older than the lab, from L1's Shape review: `retryAfterOf`, `toUnfinishedError`, `toLlmError`
-  not verb-first by the list (`kernel/llm/llm-call.ts:14,20,22`); a predicate inline in
+- Older than the lab, from L1's Shape review: `toUnfinishedError`, `toLlmError` not verb-first by
+  the list (`kernel/llm/llm-call.ts:26,32`); a predicate inline in
   `filterOrFail` (`application/core/chat/adapters/chat-assistant.llm.ts:159`); `ApiLeavesLayer`
   outside `ApiApp` (`apps/api/api.layer.ts:49`), two rule lines apart (the workers' leaves now
   sit in `WorkersApp.layer`); a failed Run's text keeps an `AiError`'s message alone, not its kind
@@ -1108,11 +1086,6 @@ The `research/` paths below are in `docs/tickets/2026-12-16-1949_rules-cleanup/`
 - The review procedure sends findings to `Later` or to the owner by construction (a `judgement`
   finding, up to four review occasions a step) — research/merged.md, root cause 6 — open, for
   `lab-team-harness`
-- The rules' totals verb is `sum` (`verb-marks-the-kind-of-work`, the `Store` and `Repository`
-  rows of `name-carries-its-role`), the code's `aggregate`: `LlmUsageRepository.aggregate`,
-  `LlmUsageStore.aggregate`, their callers and the e2e tests (`git grep -n -w aggregate --
-  application`); no `CLAUDE.md` line names the verb, so the code changes — the L3.1 and L5.1
-  reports — open
 - `comment-says-why` names a test-support export's role in the doubles' words (a stub, a
   recorder, a scripted sequence), while the code's docs say fake or mock and 9 files carry the
   `.test-fake` suffix the root `CLAUDE.md` lists: the words and the suffix change together — the
@@ -1151,6 +1124,83 @@ The `research/` paths below are in `docs/tickets/2026-12-16-1949_rules-cleanup/`
 - `screen-ranks-its-elements` was written in L6.1 from the memory `design-hierarchy-and-reach`, an
   option the research left to the owner (research/consolidated/allocation.md, P13): the owner
   keeps it, or it goes with its file — open
+
+### From `rules-alignment`
+
+The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+
+- The lint plugin refuses any call as a combinator's subject, where `flow-reads-in-run-order`'s
+  Applicability admits a pure function's value there: the rule's text or the plugin changes
+  (`difference-ends-in-rule-or-code`) — `.misc/lint/biome-effect.grit:114-117` — open
+- The writer provided once at the scripts' root, so a test stands in a recording writer
+  (`layerTest`) where the cases now read a temporary folder; the Rules pass objects that the root
+  provide writes the main tree's `.env` ((S-c)) —
+  `scripts/worktree/worktree.service.ts:167`, `scripts/main.ts` — Worth exploring
+- Whether the browser bundle drops `ConfigWriter`, and whether a record `Output` keeps a
+  `Redacted` value encrypted in state; both claimed, not run —
+  `packages/ui/ui-web-env.ts`, `runtime/common/app-env.ts` — open
+- `.env.example` copies key names in another language and no test compares them; it also lists
+  settings no declaration holds (`USER_SPEND_LIMIT_*`, `LOG_LEVEL`), so a comparison waits for
+  every setting to be declared — `.env.example` — open
+- `MessageQueue.layerClientFromConfig`'s success path has no case: only its failing config is
+  tested — `packages/aws/queue/__tests__/message-queue.test.ts` — open
+- L6: a `paths:` filter that is `/` alone gets an empty glob and passes `unmatched-filter`,
+  matching every file; the globs, not the filters, would be filtered for emptiness —
+  `.misc/lint/rule-filters.mjs:29-30` — the Hunt pass, shown on a scratch repo
+- L6: the loader's reading of a leading `/` as the root is seen on Claude Code 2.1.345 and written
+  in no document of it that a web search found; a later version that reads it otherwise stops
+  `tests/checks.md` and `principles/comments.md` loading on the root's files, and no gate sees it
+  — `.claude/rules/tests/checks.md`, `.claude/rules/principles/comments.md`
+- L7: `chat.test-layer.ts` re-exports `DbTransaction`, a name `@app-template/packages/db` already
+  exports (`module-publishes-a-small-surface`); it goes once Biome's override for a module's
+  services' tests is gone — `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open
+- L12: helpers of two e2e files that read a table back for their cases (`insertUser`,
+  `selectUsages`, `selectPrices`), and the read-back in 'inserts $name', left as the Shape's
+  Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,
+  `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:37` — open
+- L12: a union alias wrapped whole in `Types.Simplify`, where `effect-module-for-the-shape`
+  wraps each member — `application/supporting/usage/data/llm-usage.entity.ts:16` — open
+- L12: a case with no blank line before its act, not on the list —
+  `application/generic/user/__e2e__/data/user.repository.e2e.ts:92-102` — open
+- L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer
+  beside it replacing it; the Shape's claim, not run — `packages/db/db.client.ts:14` — open
+- L6: the anchored `paths:` (`/Makefile`, `/package.json`, `/*.ts`) were probed in the main tree
+  only; an agent in `.claude/worktrees/<name>/` may not load `check-change-seen-failing` and the
+  comment rules on that tree's root files; the Outside pass's claim, not run —
+  `.claude/rules/tests/checks.md:4`, `.claude/rules/principles/comments.md` — open
+- L3: `ConfigWriter.ensureWritable` has no case of its own; its refusal is tested at `write` and
+  its order at the command — `packages/config/writer/config-writer.ts` — open
+- L5: `LlmError` compared by part of its message with no class check, in a table of three asks;
+  whether the rule's "text a person reads" case covers it —
+  `application/core/chat/__tests__/adapters/chat-assistant.llm.test.ts:300` — open
+- L4: `make setup`'s guards on an empty value: `PORT_BASE=''` still passes the guard, the
+  `STAGE` guard was not checked, and `TREE_PORT_BASE`'s `sed` would print two lines for an empty
+  line followed by the appended one (the implementer's reading, not run) — `Makefile:36-40,116`
+  — open
+- L13: the asserts of 'a chat not found …' run inside an `Effect.forEach` (`case-reads-whole`) —
+  `apps/api/__tests__/chat/chat.handler.test.ts` — open
+- L14: whether a native method of an array (`.map`) is a "hand-written equivalent" under
+  `effect-module-for-the-shape`, whose clause names global functions, an append and a spread
+  (the Shape's Assumed L14-h kept them) — `scripts/__tests__/testing/spawner.test-fake.ts:22` —
+  open
+- `Effect.all(workerFunctions)` runs `Effect.all` over a list mapped to effects in another file,
+  where its two neighbours read `Effect.forEach` since L13 and L14
+  (`effect-module-for-the-shape`); whether the `Output`-typed results allow it was not checked
+  (the close's Intent pass) — `runtime/app.stack.ts:129`, `runtime/apps/workers.app.ts:30` — open
+- Both callers of `ConfigWriter` repeat the same six lines (yield the writer, `write`, provide its
+  layer for a path known only at the call): one static `writeFile(options, entries)` would hold
+  them, and no test provides another writer (the close's Design pass, Worth exploring) —
+  `runtime/common/app-env.ts:69-75`, `scripts/worktree/worktree.service.ts:181-187` — open
+- The three decodes of the stack's optional addresses spell
+  `Schema.decodeUnknownEffect(X)(x).pipe(Effect.orDie)` each; a `SchemaCodec.decodeUnknown` would
+  hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts:134`,
+  `runtime/templates/aurora-database.template.ts:142,147` — open
+- For `lab-team-harness`, from the close's Outside pass run once with a base alone, claimed, no
+  line read against them: the lab skill's Outside pass hands `code-review` a base where the skill
+  takes a range (`<base>..<end>`); its brief and the reviewers' carry no limits of
+  `destroy-or-expose-only-on-the-owners-word`; whether a skeleton's bodies get the Outside pass
+  reads two ways; rail 3's cap of rounds counts merges forward; the implementer's skeleton body
+  `Effect.die('todo')` does not type-check in a function that returns no Effect — open
 
 ## Ideas to weigh
 
@@ -1302,7 +1352,7 @@ stays the idea here.
 - **What the trial found.** A table's row is declared three times: the Drizzle table
   (`kernel/data/chat/run.table.ts`), the entity beside it (`run.entity.ts`: the nested read, the
   `where` types, the columns an update may write) and the domain model
-  (`application/core/chat/domain/run/run.model.ts`), with `RowCodec` between them in every service.
+  (`application/core/chat/domain/run/run.model.ts`), with `SchemaRowCodec` between them in every service.
   Most of what a version on Effect alone removed sat on those seams, not in Drizzle's queries.
 - **The two versions to build and compare,** each on Message and Run first, each proved by the
   journeys in `apps/e2e/` passing unchanged:
