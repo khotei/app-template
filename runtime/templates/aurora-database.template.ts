@@ -7,7 +7,14 @@ import * as Random from 'alchemy/Random'
 import { Effect, Option, Redacted, Schema, Struct } from 'effect'
 
 import { EffectClass } from '#runtime/common/effect-class'
-import { StackOutput } from '#runtime/common/stack-output'
+
+/**
+ * A cluster's address, which Alchemy types optional and sets once the cluster is available: decoded
+ * as the stack reads them, so a deploy that got none dies naming it and never builds a URL of
+ * `undefined`.
+ */
+const ClusterEndpoint = Schema.String.annotate({ identifier: 'the cluster endpoint' })
+const ClusterPort = Schema.Number.annotate({ identifier: 'the cluster port' })
 
 /** The name of a cluster's master user. */
 const masterUsername = 'app'
@@ -132,8 +139,16 @@ export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
      * waits for them: the cluster alone is ready seconds before its writer on a fresh stage.
      */
     const url = Output.all(
-      aurora.cluster.endpoint.pipe(StackOutput.ensureDefined('the cluster endpoint')),
-      aurora.cluster.port.pipe(StackOutput.ensureDefined('the cluster port')),
+      aurora.cluster.endpoint.pipe(
+        Output.mapEffect((endpoint) =>
+          Schema.decodeUnknownEffect(ClusterEndpoint)(endpoint).pipe(Effect.orDie),
+        ),
+      ),
+      aurora.cluster.port.pipe(
+        Output.mapEffect((port) =>
+          Schema.decodeUnknownEffect(ClusterPort)(port).pipe(Effect.orDie),
+        ),
+      ),
       password.text,
       aurora.writer.migrationsHashes,
     ).pipe(
