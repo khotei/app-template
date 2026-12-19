@@ -669,7 +669,7 @@ CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `mai
 
 each gate of `make check` is a job of its own, run in parallel, so one CI run reports every red
 gate and none waits behind another: `make test-e2e` in one, the rest by a matrix that lists
-`check`'s gates (`lint` first, `test-unit` for `test`), each after
+`check`'s gates (`test-unit` for `test`), each after
 `bun install --frozen-lockfile` on the Bun that `packageManager` pins. A new gate in `check` needs
 its line in that matrix. The e2e job pulls floci's image and `postgres:18-alpine` in the
 background from its first steps, while Bun installs, and logs how long the pull took.

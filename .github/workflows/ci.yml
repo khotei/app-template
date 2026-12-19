@@ -22,8 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         gate:
-          - lint
           - api-client-check
+          - lint
           - typecheck
           - link-check
           - migration-check

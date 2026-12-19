@@ -12,7 +12,7 @@ maxWarnings = 0
 "@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
 "@typescript-eslint/no-non-null-assertion" = "error"
 "array-callback-return" = "error"
-"eqeqeq" = "error"
+"eqeqeq" = ["error", "always", { null = "ignore" }]
 "import/no-commonjs" = "error"
 "import/no-cycle" = "error"
 "import/no-restricted-paths" = [
@@ -29,6 +29,7 @@ maxWarnings = 0
 ]
 "no-self-compare" = "error"
 "no-unreachable" = "error"
+"unicorn/no-abusive-eslint-disable" = "error"
 "vitest/no-focused-tests" = "error"
 
 [fmt]

@@ -127,7 +127,7 @@ workers-dev: ## Run the workers as a process by hand, on the settings make app-s
 web-dev: ## Run the web's Vite by hand on the port past the tree's base, /api to the api's process
 	cd apps/web && bun run dev
 
-check: lint api-client-check typecheck link-check migration-check sh-lint doc-lint test ## Run every gate, the cheapest first
+check: api-client-check lint typecheck link-check migration-check sh-lint doc-lint test ## Run every gate, the cheapest first
 
 # Its scope and rules are .misc/lint/markdownlint-cli2.mjs; a reworded limits line stops it with 2.
 doc-lint: ## Lint the Markdown outside docs/tickets: width, paths, rule filters, file limits
