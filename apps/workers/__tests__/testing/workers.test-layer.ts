@@ -14,8 +14,9 @@ import { WorkersApp } from '#workers/workers.layer'
  */
 export const layerWorkersTest = (queueUrls: ByQueue<typeof AppQueues.queues.classes, string>) =>
   Layer.effectDiscard(
-    Effect.all(
-      AppQueues.map((handled) => WorkersApp.pollProcess(handled)),
+    Effect.forEach(
+      AppQueues.map((handled) => handled),
+      (handled) => WorkersApp.pollProcess(handled),
       { concurrency: 'unbounded', discard: true },
     ).pipe(
       Effect.provide([AppQueueUrls.layerTest(queueUrls), DatabaseClient.layer]),

@@ -15,8 +15,9 @@ import { WorkersApp } from '#workers/workers.layer'
  */
 Effect.gen(function* () {
   yield* AppEnv.logSource
-  return yield* Effect.all(
-    AppQueues.map((handled) => WorkersApp.pollProcess(handled)),
+  return yield* Effect.forEach(
+    AppQueues.map((handled) => handled),
+    (handled) => WorkersApp.pollProcess(handled),
     { concurrency: 'unbounded', discard: true },
   ).pipe(
     Effect.provide([
