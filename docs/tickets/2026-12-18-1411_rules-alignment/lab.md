@@ -1042,6 +1042,23 @@ vitest.
 
 [N:ai] L8.3 (OWNER): the owner's answers of 2026-12-18. "Вопрос 4. Делаю? OK": Decision 3.1 is B (the double's failure compared by identity at `queue-poll.test.ts`), 3.2 is A. "Вопрос 6. Делаю? OK": the one-word swaps for `effect-module-for-the-shape` are built. Mine, a matter of cut: the 12 places of `apps/queues/__tests__/chat/` are this step's (L13's Decision 3, A). Open, their code untouched until answered: Decisions 1 (`run`, `deleteBatch`) and 2 (the e2e's `deleteMany([])`), on which the owner asked for the diff and the trade-off.
 
+[N:ai] Built at L8.4 and L8.5. Reviewed to L8.5: Intent, Hunt and two Rules groups. No bug and no
+behaviour change. Fixed at L8.6: three logged failures of `apps/queues` compared by identity with
+the instance the case handed its double (one seen red under a fresh equal instance), and the
+role of `layerSqsDeliveringOnceTest`'s doc, a scripted sequence. `make check` at L8.7, the merge
+of L3 and L5, by me: exit 0, 518 unit and 127 e2e.
+
+[N:ai] L8.8–L8.10 (OWNER), 2026-12-19. On the eight places where a rule asks code for its letter
+alone: "Do all like in rules." `run` of `message-queue.ts` is an `Effect.fnUntraced` generator
+(L8.8), and the e2e's `deleteMany([])` is a unit row that sees no request sent, red under a
+planted request (L8.9). On `deleteBatch`, where `effect-generator-form` and
+`effect-function-form` pull apart: "ok" to the code as it is and the detail L8.10 writes into
+`effect-function-form`, "or one pipe whose every step feeds only the next"; the file stays at
+120 lines by dropping the clause "as `Effect.fnUntraced` takes generators", which the owner was
+shown. A Hunt pass read L8.8 and L8.9: no finding; at the pin the further arguments of
+`fnUntraced` wrap the whole run, so a defect is still a batch item failure. `make check` at
+L8.9, the implementer's: exit 0, 519 unit and 127 e2e. No review read L8.10.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
@@ -1228,3 +1245,10 @@ vitest.
 - L5: the S3 recorder could type its `Ref` as the SDK's `Delete` input instead of `unknown`; not
   checked whether `@effect-aws/client-s3` re-exports that type (the Design pass, Speculative) —
   `packages/aws/s3/__tests__/s3.client.test.ts` — open
+- L8: `Sent`, the recorded sends, is still a tuple `[url, body]`, the form break of
+  `assertion-sees-what-it-claims` the step ended for log lines, not on the list —
+  `packages/aws/queue/__tests__/message-queue.test.ts` — open
+- L8: a WORKAROUND doc line over 100 characters — `packages/aws/queue/queues.ts:186` — open
+- L8, L14: `Queues.map` keeps only its own case as a caller after L13 and L14, and its doc ("as a
+  stack declares a resource for each") is stale: remove it with its case, or rewrite the doc —
+  `packages/aws/queue/queues.ts:305-309` — open
