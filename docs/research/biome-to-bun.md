@@ -133,7 +133,20 @@ decision of 2026-12-15 already implied. Import order is `[fmt.sortImports]` with
 Effect, Alchemy, the workspace and the `#` aliases, not the `eslint-plugin-perfectionist`
 package: the plugin runs under `bun lint` as JavaScript and reproduces Biome's order with no
 file changed, but `bun add` installs `eslint` as its peer unless `[install] peer = false` is
-set for the whole project.
+set for the whole project. The package is not installed; where Bun has a counterpart of one of
+its rules, that is used:
+
+| perfectionist rule | In Bun 1.5.0 | On our tree |
+|---|---|---|
+| `sort-imports`, `sort-named-imports` | `[fmt.sortImports]`, which also merges duplicates | 108 files change once |
+| (none: `package.json` keys) | `[fmt] sortPackageJson` | accepted, not run |
+| `sort-union-types` | `typescript/sort-type-constituents` | 80 findings in 45 files |
+| `sort-objects` | `eslint/sort-keys` | 1,249 findings in 202 files |
+| `sort-exports`, `sort-classes`, `sort-modules`, `sort-interfaces` | none | — |
+
+The first two rows are taken. The next two are open: a union of literals often has an order
+that means something (a Run's statuses), and `sort-keys` reorders the columns of every
+`*.table.ts` and the fields of `Schema` classes, most of its findings being in tests.
 
 **Everything fits in `bunfig.toml`.** `[lint]` takes `[lint.rules]` with options,
 `[lint.categories]`, `[[lint.overrides]]` (`files`, `excludeFiles`, `rules`, `globals`,
@@ -306,8 +319,6 @@ maxWarnings = 0
 
 - That `exports` alone gives TS2307 on a module's deep subpath (read from the table in
   architecture.md, not probed).
-- That `oven-sh/setup-bun@v2` with `bun-version-file: package.json` reads `packageManager`
-  at 1.5.0; the CI run of the pin's bump shows it.
 - Whether `import/no-cycle` counts a cycle of type imports as Biome's `noImportCycles` does.
 - `--fix` on the whole tree with a final rule set: one candidate set's `--fix` broke a file
   ([On stable 1.5.0](#on-stable-150)).

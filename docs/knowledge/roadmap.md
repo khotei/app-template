@@ -557,7 +557,8 @@ graph LR
   [the research › Open questions](../research/biome-to-bun.md#open-questions): the Effect idiom
   checks in lint or in a rule; `import/no-cycle` kept; the part-subpath import and the web
   boundary on review alone; the editor without a language server; a pre-commit hook that fixes
-  or only checks; `typeAware` in the gate after its 17 findings.
+  or only checks; `typeAware` in the gate after its 17 findings; the two native sorting rules
+  beyond imports (`eslint/sort-keys`, `typescript/sort-type-constituents`).
 - **Facts (2026-12-19).** Stable Bun 1.5.0 has both commands. On a copy of the tree at
   `b90981661c`: `biome check` 4.6–9.8 s, `bun lint` with `import/no-cycle` 0.3–0.5 s,
   `bun fmt --check` under 0.05 s; with Biome's three format options and no import sorting
