@@ -579,9 +579,9 @@ Not reached:
 - `docs/knowledge/tooling.md` and `architecture.md`: no line in them becomes false.
 - The comments at `e2e.test-setup.ts:78`, `chat-assistant.llm.ts:104` and `apps/web/vite.config.ts:67`: decided by `Assumed:` line 4.
 
-**Commits:** two, each green under `make check`, each by the `implementer`. Each id follows **Rounds**. At HEAD they are L5.3 and L5.4 if this Shape lands as L5.2.
+**Commits:** two, each green under `make check`, each by the `implementer`. Each id follows **Rounds**. At HEAD they are L5.4 and L5.5 as L5.2 is this Shape and L5.3 the owner's answer.
 
-1. `:rotating_light: chore(bun-lint): L5.3 Sort object keys by code point`, holding rows 1–5. The recipe, run from the tree's root on a clean tree:
+1. `:rotating_light: chore(bun-lint): L5.4 Sort object keys by code point`, holding rows 1–5. The recipe, run from the tree's root on a clean tree:
    ```sh
    BASE=$(git rev-parse HEAD); TREE=$PWD
    D=$(mktemp -d); mkdir "$D/tree"; git archive "$BASE" | tar -x -C "$D/tree"
@@ -634,7 +634,7 @@ Not reached:
    ```sh
    git diff --name-only HEAD~1 HEAD | while read -r f; do cmp -s <(git show "HEAD~1:$f" | tr -s ' \n\t,' '\n' | sort) <(git show "HEAD:$f" | tr -s ' \n\t,' '\n' | sort) || echo "$f"; done   # prints reply-to-message.handler.ts alone
    ```
-2. `:wrench: chore(bun-lint): L5.4 Keep object keys sorted with sort-keys`, holding rows 6–7. The body quotes the probes that `check-change-seen-failing` asks for:
+2. `:wrench: chore(bun-lint): L5.5 Keep object keys sorted with sort-keys`, holding rows 6–7. The body quotes the probes that `check-change-seen-failing` asks for:
    - **Planted files:** `packages/probe/probe.ts` (`{ total: 1, id: 2, Zone: 3 }`) and `kernel/data/probe/probe.table.ts` (`{ total: 1, id: 2 }` and `a == b`), then `bun lint packages/probe kernel/data/probe -f unix`:
      - **With both lines:** exit 1. In `probe.ts`, two findings: `Expected object keys to be in ascending order. 'id' should be before 'total'.` and `'Zone' should be before 'id'. [Error/sort-keys]`. In the table file, `eqeqeq` alone.
      - **Without `"sort-keys"`:** `eqeqeq` alone.
@@ -662,7 +662,7 @@ Not reached:
 ```sh
 bun lint                                                        # ✓ No problems in 361 files
 git grep -n perfectionist -- package.json bun.lock bunfig.toml  # nothing, at each of the two commits
-git diff <L5.3's parent> HEAD -- package.json bun.lock          # empty
+git diff <L5.4's parent> HEAD -- package.json bun.lock          # empty
 make check                                                      # exit 0, the e2e run included
 ```
 
@@ -677,8 +677,8 @@ make check                                                      # exit 0, the e2
 
    Pick (a). No rule is departed from.
 2. `[N:ai] Assumed:` **Where the three hand edits land.**
-   - (a) In L5.3, with the tool's output. The commit is whole, and the recipe's diff against it shows exactly those edits.
-   - (b) In a commit of their own after it. L5.3 would then deliver comments separated from their keys, against "whole" in `one-change-per-commit`.
+   - (a) In L5.4, with the tool's output. The commit is whole, and the recipe's diff against it shows exactly those edits.
+   - (b) In a commit of their own after it. L5.4 would then deliver comments separated from their keys, against "whole" in `one-change-per-commit`.
 
    Pick (a).
 3. `[N:ai] Assumed:` **The reply handler's comment (row 4).**
@@ -696,10 +696,10 @@ make check                                                      # exit 0, the e2
 5. `[N:ai] Assumed:` **The Aurora comment (row 5)** moves unchanged over `parameterGroup`, rather than staying over `engineVersion` reworded. Naming `engineVersion` in it would take the line past 100 columns.
 6. `[N:ai] Assumed:` **No `.claude/CLAUDE.md` clause on overrides.** Fit sketched a clause ("a `[[lint.overrides]]` … replaces, not merges, a rule's options there"), which L2's Shape left "for the step that adds the first override". It is not written. The other option: a clause at `.claude/CLAUDE.md:46-50`. That needs a 121st line in a file at its limit of 120, so another fact would have to move out. Why no clause:
    - It states a tool's behaviour, which by `line-sits-in-its-layer` belongs in an idiom, not a `CLAUDE.md`.
-   - `check-change-seen-failing` already holds the hazard: it asks a probe for "every ban another configuration holds over the same files". L5.4's `--print-config` diff is that probe.
+   - `check-change-seen-failing` already holds the hazard: it asks a probe for "every ban another configuration holds over the same files". L5.5's `--print-config` diff is that probe.
    - Seen: an override that sets only a severity (`"eqeqeq" = "error"`) keeps the base options (`[2, "always", {"null": "ignore"}]`); one that gives options replaces them (`["error", "smart"]` → `[2, "smart"]`).
 7. `[N:ai] Assumed:` **No `sort-keys` row in `tooling.md` › Troubleshooting.** The help line was asked for, and the rule's message names the fix. The other option: a row. No rule decides this; it is taste.
-8. `[N:ai] Assumed:` **L5.3's gitmoji and type: `:rotating_light: chore`** (lint), as L3.4 has. Not `:recycle: refactor`: it says "no behaviour change", which is false here (Decisions 5).
+8. `[N:ai] Assumed:` **L5.4's gitmoji and type: `:rotating_light: chore`** (lint), as L3.4 has. Not `:recycle: refactor`: it says "no behaviour change", which is false here (Decisions 5).
 
 **Not checked:**
 - The e2e suite (127 cases at L4) and the whole `make check`: they start containers.
@@ -714,7 +714,7 @@ make check                                                      # exit 0, the e2
 - That Postgres's `jsonb` stores keys in its own order whatever the order written. From PostgreSQL's docs, not run; decoding is by key either way.
 - That `s3.client.ts:263` surfaces a different failure when both effects fail. The probe read this from Effect's source; not run.
 - That a multi-key filter's predicates come out in the new key order. Read from `relations.ts:2135`, not run.
-- That the recipe rerun through `make api-snapshot` differs from L5.3 only in the three comments. The commit does not exist yet.
+- That the recipe rerun through `make api-snapshot` differs from L5.4 only in the three comments. The commit does not exist yet.
 
 Paths:
 - the copy: `/private/tmp/claude-501/s/296360861757/scratchpad/l5-shaper/tree`
@@ -728,7 +728,7 @@ The real tree and the probe's copies were not changed.
 ### Notes
 
 - `[N:ai]` The Shape's review, Rules and Design, ten findings. Fixed in the Shape by the `shaper`: the override's proof is a `--print-config` diff of a table file against its sibling, not a count of rules; the recipe ends with `make api-snapshot`, and the rerun claim is a prediction until the commit exists; a quoted `git grep` needed `-E`; a pick cited a rule that does not bind it; the reading order opens with a model; the schema counts; two rows added to the table of visible changes (the SQL text and parameter order of a multi-key filter, read from `repos/drizzle/drizzle-orm/src/relations.ts:2135`; a tagged error's JSON and the stack's outputs); two more comments the sort moves, named in `Assumed:` 4. The Rules pass tags `Assumed:` 1, 2, 6 and 8 `decided`, 3, 4, 5 and 7 `open`, none `pull` or `against intent`.
-- `[D:ai]` **`sort-keys` pushes a record whose key order is read into the wrong order.** With the rule on, the only order lint accepts is by code point. Four kinds of record read their order: a Drizzle `orderBy` priority, an `Effect.all` record (it runs in key order), `Config.all` (it names the first missing setting), a relational `where` (its keys set the predicate order). None breaks today: `EntityOrder` (`kernel/data/data-entity-order.ts:3,5`) is `{ createdAt, id }`, already sorted. A later `{ updatedAt: 'desc', id: 'desc' }` would be sorted to `{ id, updatedAt }` and order rows by `id` first, a wrong answer no check catches (claimed, not run). Seen in the shaper's copy: `// eslint-disable-next-line sort-keys -- <reason>` silences the finding, a bare disable is refused by `unicorn/no-abusive-eslint-disable`, and the tree holds no disable line yet. (1) A rule clause, in L5.4: a record whose key order is read takes the form that states the order, a tuple or an array, where the API has one (`orderBy: (t, { desc }) => [desc(t.updatedAt), desc(t.id)]`, `Effect.all([head, blob])`), else a named disable with what reads the order; about six lines of a rule file, its home by `line-sits-in-its-layer`. (2) No clause: each author picks. Recommended: (1); the owner, on order in records: "we should use another struct". **Add the clause in L5.4?**
+- `[N:ai]` Decided by the owner, (1): the clause lands in L5.5 (Knowledge, 2026-12-19). **`sort-keys` pushes a record whose key order is read into the wrong order.** With the rule on, the only order lint accepts is by code point. Four kinds of record read their order: a Drizzle `orderBy` priority, an `Effect.all` record (it runs in key order), `Config.all` (it names the first missing setting), a relational `where` (its keys set the predicate order). None breaks today: `EntityOrder` (`kernel/data/data-entity-order.ts:3,5`) is `{ createdAt, id }`, already sorted. A later `{ updatedAt: 'desc', id: 'desc' }` would be sorted to `{ id, updatedAt }` and order rows by `id` first, a wrong answer no check catches (claimed, not run). Seen in the shaper's copy: `// eslint-disable-next-line sort-keys -- <reason>` silences the finding, a bare disable is refused by `unicorn/no-abusive-eslint-disable`, and the tree holds no disable line yet. (1) A rule clause, in L5.5: a record whose key order is read takes the form that states the order, a tuple or an array, where the API has one (`orderBy: (t, { desc }) => [desc(t.updatedAt), desc(t.id)]`, `Effect.all([head, blob])`), else a named disable with what reads the order; about six lines of a rule file, its home by `line-sits-in-its-layer`. (2) No clause: each author picks. Recommended: (1); the owner, on order in records: "we should use another struct". **Add the clause in L5.5?**
 
 ### Output
 
@@ -818,6 +818,11 @@ The real tree and the probe's copies were not changed.
   `kernel/config/app-env.ts:62`: the values are equal, the setting named first in a failure
   changes (`AWS_ENDPOINT_URL` → `AWS_ACCESS_KEY_ID`), which answers its `Later` line. A comment
   over a group of keys ends over another key in at least three places.
+- `[D]` 2026-12-19, a record whose key order is read is written in a form that states the order,
+  a tuple or an array, where the API has one, else under a named
+  `// eslint-disable-next-line sort-keys -- <what reads the order>`; a rule clause says so, written
+  with `sort-keys` in L5.5. The owner, on order in records: "as I know for sorted keys we should
+  use another struct", and asked "Добавляю?": "ok".
 - `[N:ai]` L1's `Assumed:` lines, unstruck at its close: in `make lint`, `bun fmt --check` runs
   after Biome; `biome.base.json` keeps its dead `formatter` options until L2 deletes the file;
   `tooling.md` says `bun fmt` ignores `**/*.md` and quotes `bun fmt --check`'s plural message.
