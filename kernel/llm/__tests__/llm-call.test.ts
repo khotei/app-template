@@ -18,8 +18,8 @@ const overloadedError = errorOf(new AiError.InternalProviderError({ description:
 
 const overloaded: Reply = Effect.fail(overloadedError)
 
-const limitedError = (seconds: number) =>
-  errorOf(new AiError.RateLimitError({ retryAfter: Duration.seconds(seconds) }))
+const limitedError = (retryAfter: Duration.Duration) =>
+  errorOf(new AiError.RateLimitError({ retryAfter }))
 
 const unauthorisedError = errorOf(new AiError.AuthenticationError({ kind: 'InvalidKey' }))
 
@@ -69,8 +69,13 @@ describe('LlmCall.retry', () => {
     },
     {
       name: 'a retryAfter longer than the backoff is waited out',
-      replies: [Effect.fail(limitedError(5)), finished],
+      replies: [Effect.fail(limitedError(Duration.seconds(5))), finished],
       sentAt: [0, 5_000],
+    },
+    {
+      name: 'a retryAfter of 30 s, the longest waited, is waited out',
+      replies: [Effect.fail(limitedError(Duration.seconds(30))), finished],
+      sentAt: [0, 30_000],
     },
   ])('$name, then answered', ({ replies, ...expected }) =>
     Effect.gen(function* () {
@@ -88,8 +93,8 @@ describe('LlmCall.retry', () => {
     sentAt: ReadonlyArray<number>
   }>([
     {
-      name: 'a retryAfter past 30 s is not asked again',
-      error: limitedError(31),
+      name: 'a retryAfter past 30 s, of 30.001 s, is not asked again',
+      error: limitedError(Duration.millis(30_001)),
       replies: [],
       sentAt: [0],
     },

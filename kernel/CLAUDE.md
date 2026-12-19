@@ -13,8 +13,8 @@ queue's class (`MessageQueue.Class`).
   policy, an error mapping) is in the kernel part of that library; it is a package's once its
   numbers are options and its error the library's own.
 - A `Config` two places read is declared once in `config/`; a value the stack hands a process is a
-  static of `AppEnv` over `AppEnvKey`, read from `.alchemy/app.env`; one the stack and the scripts
-  read of `.env` a static of `AlchemyStage`.
+  field of `AppEnv.schema`, read from `.alchemy/app.env`; one the stack and the scripts read of
+  `.env` a field of `AlchemyStage.schema`; each read by the declaration's `config`.
 - `LlmClient.layerClientFromConfig` reads `ANTHROPIC_API_KEY`, `layerClientFromKey` takes it, for
   tests; `LlmUsageMeter.Class` is the generic meter a module extends under its own key.
 

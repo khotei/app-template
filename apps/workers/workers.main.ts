@@ -24,7 +24,7 @@ Effect.gen(function* () {
     Effect.provide([
       WorkersApp.layerProcess,
       AppQueueUrls.layerFromConfig,
-      MessageQueue.layerClient,
+      MessageQueue.layerClientFromConfig(AppEnv.awsClient),
     ]),
   )
 }).pipe(Effect.scoped, BunRuntime.runMain)

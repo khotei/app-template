@@ -1,13 +1,15 @@
 import { Effect } from 'effect'
 import { Command, Flag } from 'effect/cli'
 
+import { AlchemyStage } from '@app-template/kernel/config'
+
 import { yes } from '#scripts/scripts-confirm'
 import { stage } from '#scripts/stage/stage'
 import { StageService } from '#scripts/stage/stage.service'
 
 const deployStage = stage.pipe(
   Flag.withDescription(
-    "The Alchemy stage on AWS, prod or a pull request's pr-<n>; a tree's is make app-start's. Default: STAGE in the tree's .env",
+    `The Alchemy stage on AWS, prod or a pull request's pr-<n>; a tree's is make app-start's. Default: ${AlchemyStage.key.STAGE} in the tree's .env`,
   ),
 )
 

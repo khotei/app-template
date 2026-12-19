@@ -5,7 +5,7 @@ import { HttpClient, HttpClientResponse } from 'effect/http'
 import { TestClock } from 'effect/testing'
 
 import { LlmClient } from '@app-template/kernel/llm'
-import { type LlmError, type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
+import { LlmError, type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
 
 import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
@@ -218,7 +218,8 @@ describe('ChatAssistant', () => {
       return Effect.gen(function* () {
         const error = yield* summarise(hi).pipe(Effect.flip)
 
-        assert.strictEqual(error._tag, 'LlmError')
+        assert.instanceOf(error, LlmError)
+        assert.strictEqual(error.message, 'a blank summary')
       }).pipe(Effect.provide(layer))
     })
   })
