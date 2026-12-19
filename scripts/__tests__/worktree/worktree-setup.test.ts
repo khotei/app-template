@@ -51,9 +51,9 @@ describe('Makefile', () => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
 
-      assert.include(
+      assert.match(
         yield* fs.readFileString(makefile),
-        `MAIN_PORT_BASE = ${WorktreeSetup.mainPortBase}`,
+        new RegExp(`^MAIN_PORT_BASE = ${WorktreeSetup.mainPortBase}$`, 'm'),
       )
     }).pipe(Effect.provide(BunFileSystem.layer)),
   )

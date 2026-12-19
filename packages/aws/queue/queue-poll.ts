@@ -95,8 +95,9 @@ export class QueuePoll {
    * `receiveRetry`, a failed delete logged, and each message SQS refuses to delete or to hide for
    * the queue's visibility logged with SQS's reason; a refusal to hide a batch again while it is
    * handled is not logged, as the final hide or the batch's redelivery shows it. A refused read of
-   * the queue's visibility, or one with no visibility, is a defect. It receives the next batch while earlier ones are handled,
-   * up to `batchesInFlight`; its end interrupts those still running.
+   * the queue's visibility, or one with no visibility, is a defect. It receives the next batch
+   * while earlier ones are handled, up to `batchesInFlight`; its end interrupts those still
+   * running.
    */
   static readonly poll = Effect.fnUntraced(function* <R>(
     queueUrl: string,
@@ -104,8 +105,8 @@ export class QueuePoll {
   ): Effect.fn.Return<void, never, SQSService | Scope.Scope | R> {
     const sqs = yield* SQSService
     const inFlight = yield* Semaphore.make(QueuePoll.batchesInFlight)
-    // SQS's refusal to read the queue, or an answer with no visibility, is a defect: no caller
-    // settles it, and the process ends.
+    /* SQS's refusal to read the queue, or an answer with no visibility, is a defect: no caller
+       settles it, and the process ends. */
     const { Attributes } = yield* sqs
       .getQueueAttributes({ QueueUrl: queueUrl, AttributeNames: ['VisibilityTimeout'] })
       .pipe(Effect.orDie)
