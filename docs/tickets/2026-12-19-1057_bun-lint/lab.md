@@ -453,8 +453,8 @@ Drafted by the `shaper` on a copy of the tree at `377bf6106a`; reviewed by a Rul
    - `docs/research/biome-to-bun.md:37,38,176`
 
    With each `.misc/lint/<file>` span written as `<file>`, `make doc-lint` exits 0. These six spans are the docs lines `one-change-per-commit` (green) forbids leaving to L4.
-8. `[D:ai]` **The three doc paragraphs commit (b) must touch are written once, there** (the Design pass of L4, `Strong`). `missing-path` refuses `tooling.md:25` and `architecture.md:631,654` once the files go, so (b) edits them anyway. (1) (b) drops the folder from each span and L4 rewrites the paragraphs: three lines written twice. (2) (b) writes the final text of `tooling.md:18-29`, `architecture.md:627-638` and `:652-656` as L4's Shape draws it, and L4 loses those rows; the three spans of `docs/research/biome-to-bun.md` lose their folder in (b) either way. Recommended: (2). **Write them once, in L2(b)?**
-9. `[D:ai]` **`make fmt`'s order** (the Design pass of L3, shown). `sort-type-constituents` compares a union's source text with its line breaks, so `bun lint --fix` before `bun fmt` can leave a union that `make lint` then refuses: a probe union `bun fmt` joined onto one line was reported after `make fmt`'s two commands; today's tree has no such place. (1) `bun lint --fix --fix-suggestions`, then `bun fmt`. (2) `bun fmt; bun lint --fix --fix-suggestions; bun fmt`, the lint's status kept. Recommended: (2), one line in a recipe this step rewrites. **Format first, then fix, then format?**
+8. Commit (b) writes the final text of `tooling.md:18-29`, `architecture.md:627-638` and `:652-656`, once (the owner, L2.2: "1 a"); the three spans of `docs/research/biome-to-bun.md` lose their folder.
+9. `make fmt` formats, fixes, then formats (the owner, L2.2: "2 ok"): `sort-type-constituents` reads a union's line breaks, so a fix before the format can leave a union `make lint` refuses.
 10. The clauses that take the place of Biome's bans in `application/CLAUDE.md` (`:10`, `:14-17`, `:65`) and `apps/CLAUDE.md` (the `rest-api` bullet, the api folders' ring): each states what Biome refused until now, so review can hold it (the Intent: "held by `tsc`, the instructions and review").
 11. **Assumed lines:** 6; the Rules pass tags 1, 2, 4, 5, 6 `decided` and 3 `open` (below).
 
@@ -466,7 +466,7 @@ Drafted by the `shaper` on a copy of the tree at `377bf6106a`; reviewed by a Rul
 - **`Makefile`**
   - Deletes `:158-161`, the plugin-error comment and `BIOME = check`.
   - `lint` (`:163-171`) becomes `@bun lint` then `@bun fmt --check`.
-  - `fmt` (`:173-174`) becomes `bun lint --fix --fix-suggestions; status=$$?; bun fmt && exit $$status`, L1's form for keeping the fixer's status.
+  - `fmt` (`:173-174`) becomes `bun fmt; bun lint --fix --fix-suggestions; status=$$?; bun fmt && exit $$status`, L1's form for keeping the fixer's status · L2.2
   - `check` (`:130`) puts `lint` first.
   - Neighbour: `Makefile:173-174`.
 - **`.husky/pre-commit:1`** · `bunx biome check --staged --no-errors-on-unmatched` → `bun lint --staged` · neighbour `.husky/pre-commit:2`
@@ -504,10 +504,16 @@ Drafted by the `shaper` on a copy of the tree at `377bf6106a`; reviewed by a Rul
   - `bun remove @biomejs/biome` drops `package.json:20` and 23 lines of `bun.lock`. It leaves the catalog entry (`package.json:32`, `bun.lock:225`), which is deleted by hand, then `bun install`.
   - Seen: `grep -c biome package.json bun.lock` 0 and 0; `bun install --frozen-lockfile` "no changes".
   - Neighbour: `package.json:32-37` (the `tools` catalog).
-- **`docs/knowledge/architecture.md:631,654`, `docs/knowledge/tooling.md:23-29`, `docs/research/biome-to-bun.md:37,38,176`**
-  - Each deleted path's span is written without its folder (decision 7).
-  - `tooling.md:23-29` (Biome's stub, its plugin path, its Markdown formatter) is cut. Its `:25` span is one of the seven doc-lint errors, and the paragraph describes files that no longer exist.
-  - The rest of `docs/knowledge/` is L4's.
+- **`docs/research/biome-to-bun.md:37,38,176`** · each deleted path's span is written without its folder, as `missing-path` refuses it otherwise · L2.2
+- `docs/knowledge/tooling.md:18-29` · The code's lint and format config is `[lint]` and `[fmt]` of `bunfig.toml`, read by `bun lint` and `bun fmt`, and a lint rule is written only there. `.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves the repo. The paragraph about the Biome stub, extends and plugins (`:23-27`) goes. `:27-29` becomes "Markdown is markdownlint's alone: `bun fmt` ignores `**/*.md`." · `tooling.md:19-20` · L2.2
+- `docs/knowledge/architecture.md:627-638`, adding a module, steps 3–5 · Step 3 becomes "**No lint entry.** A new module adds no line to `bunfig.toml`: `tsc -b` and review hold its imports"; its exception for role services goes, because `application/CLAUDE.md` holds it after L2. Step 4: "Review holds both entries ([module-publishes-a-small-surface](…))". Step 5: "the web's manifest refuses the module (TS2307) with no edit" · `architecture.md:622-626` · L2.2
+- `docs/knowledge/architecture.md:652-656`, the Boundary guards table · The three Biome rows become three `bun lint` rows, each reported by `make lint`, `pre-commit` and CI:
+  - `no-restricted-imports`, one `regex` pattern in `[lint.rules]` of `bunfig.toml`: any `./` or `../` path.
+  - `import/no-cycle`: a cycle of value imports (the old row's examples).
+  - `import/no-restricted-paths`, one zone: in `apps/web`, a file of `packages/` other than `packages/ui`, by `import`, `export … from`, `export *` and `import()`.
+  - The two tsc rows, the paragraph after the table and the paragraph on `apps/web` stay.
+  - Neighbour: `architecture.md:657`
+  - L2.2. The rest of `docs/knowledge/` is L4's.
 
 #### The config
 
@@ -610,7 +616,7 @@ Effect plugin, detail: of the sort probes, a subtraction comparator `(a, b) => a
 ```
 bunfig.toml [lint] ──read by──▶ bun lint   exit 0 clean | 1 a finding or a warning | 2 a bad config
 make lint  : bun lint ──then──▶ bun fmt --check                    (0.26 s on the tree)
-make fmt   : bun lint --fix --fix-suggestions ──status kept──▶ bun fmt
+make fmt   : bun fmt ──▶ bun lint --fix --fix-suggestions ──status kept──▶ bun fmt
 make check : lint → api-client-check → typecheck → link-check → migration-check → sh-lint → doc-lint → test
 pre-commit : bun lint --staged → bun fmt --staged --check → make typecheck   (read-only)
 CI matrix  : lint, then check's order (test as test-unit; test-e2e its own job)
@@ -745,6 +751,11 @@ Probes ran in `/private/tmp/claude-501/s/296360861757/scratchpad/L2-copy`, which
   `package.json`, which Bun 1.5.0 would run in place of the formatter (the Hunt pass of L1.2's
   review, shown in a scratch repo), is not guarded against, and its `Later` line is dropped. The
   owner: "\"fmt\": \"make fmt\" don't care, this should not happen".
+- `[D]` 2026-12-19, the doc paragraphs the deletion of Biome's files breaks (`tooling.md:18-29`,
+  `architecture.md:627-638`, `:652-656`) are written once, in L2's second commit, not stubbed
+  there and rewritten in L4. The owner: "1 a".
+- `[D]` 2026-12-19, `make fmt` runs `bun fmt`, then `bun lint --fix --fix-suggestions`, then
+  `bun fmt`, the lint's status kept. The owner, asked "Ставлю формат первым?": "2 ok".
 - `[N:ai]` L1's `Assumed:` lines, unstruck at its close: in `make lint`, `bun fmt --check` runs
   after Biome; `biome.base.json` keeps its dead `formatter` options until L2 deletes the file;
   `tooling.md` says `bun fmt` ignores `**/*.md` and quotes `bun fmt --check`'s plural message.
