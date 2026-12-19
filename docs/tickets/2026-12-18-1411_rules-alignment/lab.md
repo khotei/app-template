@@ -1882,6 +1882,8 @@ Every other finding of the two reviews is applied above:
 
 ### Notes
 
+[N:ai] L14.3 (OWNER): the owner's answers of 2026-12-18. "Вопрос 6. Делаю? OK": Decision 1 is A (the six edits for `effect-module-for-the-shape` are built). Open, their code untouched until answered: Decision 2 (`rebuildTemplate`), on which the owner asked for the diff and the trade-off, and Decision 5 (`makeWorktree`, `makeWorktrees`, `readWithBun`), on which the owner asked whether they are needed at all.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
