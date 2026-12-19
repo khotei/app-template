@@ -1,4 +1,5 @@
 import { type Column, count, type SQL, sql, sum } from 'drizzle-orm'
+
 import { Array as Arr, Context, Effect, Layer, Option } from 'effect'
 
 import {
@@ -16,12 +17,12 @@ const sumOrZero = (column: Column): SQL<number> => sql`coalesce(${sum(column)}, 
 
 /** The totals `sum` reads, one row whatever it selects. */
 const totals = {
-  calls: count(),
-  inputTokens: sumOrZero(llmUsages.inputTokens),
-  outputTokens: sumOrZero(llmUsages.outputTokens),
   cacheReadTokens: sumOrZero(llmUsages.cacheReadTokens),
   cacheWriteTokens: sumOrZero(llmUsages.cacheWriteTokens),
+  calls: count(),
   costNanousd: sumOrZero(llmUsages.costNanousd),
+  inputTokens: sumOrZero(llmUsages.inputTokens),
+  outputTokens: sumOrZero(llmUsages.outputTokens),
 }
 
 export class LlmUsageRepository extends Context.Service<
@@ -48,15 +49,15 @@ export class LlmUsageRepository extends Context.Service<
         (usage) => db.insert(llmUsages).values(usage),
         DbQuery.orDie,
       ),
+      selectOne: Effect.fn('LlmUsageRepository.selectOne')(
+        (where, { orderBy }) => db.query.llmUsages.findFirst({ orderBy, where }),
+        Effect.map((row) => Option.fromUndefinedOr(row)),
+        DbQuery.orDie,
+      ),
       sum: Effect.fn('LlmUsageRepository.sum')(
         (where) => db.select(totals).from(llmUsages).where(DbFilter.encode(llmUsages, where)),
         // An aggregate with no `GROUP BY` returns one row, whatever it selects.
         Effect.map((rows) => Arr.getUnsafe(rows, 0)),
-        DbQuery.orDie,
-      ),
-      selectOne: Effect.fn('LlmUsageRepository.selectOne')(
-        (where, { orderBy }) => db.query.llmUsages.findFirst({ where, orderBy }),
-        Effect.map((row) => Option.fromUndefinedOr(row)),
         DbQuery.orDie,
       ),
     }

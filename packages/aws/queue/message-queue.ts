@@ -1,4 +1,5 @@
 import { SQSService } from '@effect-aws/client-sqs'
+
 import { Cause, type Config, Context, type Duration, Effect, Layer, Schema } from 'effect'
 
 import { SchemaCodec } from '@app-template/packages/schema'
@@ -30,8 +31,10 @@ export interface QueueSend<A> {
 export type SendBody = (body: string) => Effect.Effect<void, QueueError>
 
 /** The statics a queue's class carries beside its key, as `MessageQueue.Class` builds them. */
-export interface QueueStatics<Name extends string, S extends QueueMessageSchema>
-  extends QueueDelivery {
+export interface QueueStatics<
+  Name extends string,
+  S extends QueueMessageSchema,
+> extends QueueDelivery {
   readonly queueName: Name
   readonly message: S
 }
@@ -77,13 +80,13 @@ export class MessageQueue {
     return <const Name extends string, S extends QueueMessageSchema>(
       // A `string` name is refused: a list tells its queues apart by their names' literals.
       name: string extends Name ? never : Name,
-      { message, ...delivery }: { readonly message: S } & QueueDelivery,
+      { message, ...delivery }: QueueDelivery & { readonly message: S },
     ) =>
       Object.assign(
         Context.Service<Self, QueueSend<S['Type']>>()(
           `@app-template/packages/aws/queue/MessageQueue/${name}`,
         ),
-        { queueName: name, message, ...delivery } satisfies QueueStatics<Name, S>,
+        { message, queueName: name, ...delivery } satisfies QueueStatics<Name, S>,
       )
   }
 
@@ -95,7 +98,7 @@ export class MessageQueue {
    * to the endpoint, not the URL's host; it goes when floci's URLs name its endpoint.
    */
   static readonly layerClientFromConfig = (
-    config: Config.Config<Required<Pick<SQSService.Config, 'endpoint' | 'region' | 'credentials'>>>,
+    config: Config.Config<Required<Pick<SQSService.Config, 'credentials' | 'endpoint' | 'region'>>>,
   ): Layer.Layer<SQSService, Config.ConfigError> =>
     config.pipe(
       Effect.map((settings) => SQSService.layer({ ...settings, useQueueUrlAsEndpoint: false })),

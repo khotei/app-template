@@ -7,17 +7,17 @@ import type {
 } from '@app-template/application/usage/domain'
 import type { UserId } from '@app-template/application/user/domain'
 
-import type { Chat } from '#chat/domain/chat/chat.model'
 import { ChatState } from '#chat/domain/chat/chat-state'
+import type { Chat } from '#chat/domain/chat/chat.model'
 import { Message } from '#chat/domain/message/message.model'
+import { RunLimitPolicy } from '#chat/domain/run-limit/run-limit-policy'
+import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
 import {
   activeRunStatuses,
   type Run,
   type RunActiveError,
   type RunNotRetryableError,
 } from '#chat/domain/run/run.model'
-import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
-import { RunLimitPolicy } from '#chat/domain/run-limit/run-limit-policy'
 import { ChatInitialized, MessageRetried, UserMessageCreated } from '#chat/queues/chat.events'
 import {
   ChatInitializedQueue,
@@ -46,9 +46,9 @@ export class ChatMessager extends Context.Service<
       text: string,
     ) => Effect.Effect<
       Message,
-      | RunActiveError
-      | LlmUsageLimitReachedError
       | LlmUsageGlobalBudgetReachedError
+      | LlmUsageLimitReachedError
+      | RunActiveError
       | RunLimitReachedError
     >
     /**
@@ -59,10 +59,10 @@ export class ChatMessager extends Context.Service<
       chat: Chat,
     ) => Effect.Effect<
       Run,
-      | RunNotRetryableError
-      | LlmUsageLimitReachedError
       | LlmUsageGlobalBudgetReachedError
+      | LlmUsageLimitReachedError
       | RunLimitReachedError
+      | RunNotRetryableError
     >
   }
 >()('@app-template/application/core/chat/services/facade/chat-messager/ChatMessager', {
@@ -150,9 +150,9 @@ export class ChatMessager extends Context.Service<
          * Parallel asks may overshoot this count, by one Run each; an exact limit is roadmap 39
          * (`active-runs-hardening`).
          */
-        const active = yield* runs.count({ userId, status: activeRunStatuses })
+        const active = yield* runs.count({ status: activeRunStatuses, userId })
 
-        yield* RunLimitPolicy.ensureBelow(active, { userId, limit: limit.value })
+        yield* RunLimitPolicy.ensureBelow(active, { limit: limit.value, userId })
       })
 
       const ask = Effect.fnUntraced(function* (chat: Chat, text: string) {

@@ -1,5 +1,6 @@
-import { assert, describe, it } from '@effect/vitest'
 import { eq } from 'drizzle-orm'
+
+import { assert, describe, it } from '@effect/vitest'
 import { Effect, Schema, type Types } from 'effect'
 
 import { flipSqlError } from '@app-template/packages/db/testing/e2e'
@@ -23,11 +24,11 @@ const otherChatId = '0192d4e0-7b3a-7c00-8000-00000000009a'
 const replyId = '0192d4e0-7b3a-7c00-8000-00000000009b'
 
 const usage = {
-  model: 'claude-sonnet-5-5',
-  promptTokens: 130,
-  outputTokens: 5,
   cacheReadTokens: 100,
   cacheWriteTokens: 20,
+  model: 'claude-sonnet-5-5',
+  outputTokens: 5,
+  promptTokens: 130,
 } as const
 
 type RunRow = RunColumns
@@ -36,20 +37,20 @@ const run = (
   id: string,
   fields: Types.Simplify<
     Partial<
-      Pick<RunRow, 'chatId' | 'userId' | 'status' | 'failure' | 'assistantMessageId' | 'usage'>
+      Pick<RunRow, 'assistantMessageId' | 'chatId' | 'failure' | 'status' | 'usage' | 'userId'>
     >
   > = {},
 ): RunRow => ({
-  id,
+  assistantMessageId: null,
   chatId,
+  createdAt,
+  failure: null,
+  id,
+  status: 'queued',
+  updatedAt,
+  usage: null,
   userId,
   userMessageId,
-  status: 'queued',
-  failure: null,
-  assistantMessageId: null,
-  usage: null,
-  createdAt,
-  updatedAt,
   ...fields,
 })
 
@@ -61,16 +62,16 @@ const insertMessages = Effect.gen(function* () {
   const db = yield* DatabaseClient
 
   yield* db.insert(users).values([
-    { id: userId, createdAt: new Date(0) },
-    { id: strangerId, createdAt: new Date(0) },
+    { createdAt: new Date(0), id: userId },
+    { createdAt: new Date(0), id: strangerId },
   ])
   yield* db.insert(chats).values([
-    { id: chatId, userId, title: null, createdAt, updatedAt },
-    { id: otherChatId, userId, title: null, createdAt, updatedAt },
+    { createdAt, id: chatId, title: null, updatedAt, userId },
+    { createdAt, id: otherChatId, title: null, updatedAt, userId },
   ])
   yield* db.insert(messages).values([
-    { id: userMessageId, chatId, userId, author: 'user', text: 'Hi', createdAt },
-    { id: replyId, chatId, userId, author: 'assistant', text: 'Hello', createdAt },
+    { author: 'user', chatId, createdAt, id: userMessageId, text: 'Hi', userId },
+    { author: 'assistant', chatId, createdAt, id: replyId, text: 'Hello', userId },
   ])
 })
 
@@ -84,8 +85,8 @@ describe('runs', () => {
   it.effect('reads back a queued Run beside a done one of the same message', () =>
     Effect.gen(function* () {
       const done = run('0192d4e0-7b3a-7c00-8000-000000000093', {
-        status: 'done',
         assistantMessageId: replyId,
+        status: 'done',
         usage,
       })
       const queued = run('0192d4e0-7b3a-7c00-8000-000000000094')
@@ -120,29 +121,29 @@ describe('runs', () => {
 
   it.effect.each([
     {
+      check: 'runs_assistant_message_id_check',
       name: 'a done Run without its reply',
       row: { status: 'done', usage },
-      check: 'runs_assistant_message_id_check',
     },
     {
+      check: 'runs_assistant_message_id_check',
       name: 'a queued Run naming a reply',
       row: { assistantMessageId: replyId },
-      check: 'runs_assistant_message_id_check',
     },
     {
-      name: 'a done Run without its usage',
-      row: { status: 'done', assistantMessageId: replyId },
       check: 'runs_usage_check',
+      name: 'a done Run without its usage',
+      row: { assistantMessageId: replyId, status: 'done' },
     },
     {
+      check: 'runs_usage_check',
       name: 'a queued Run holding a usage',
       row: { usage },
-      check: 'runs_usage_check',
     },
     {
+      check: 'runs_failure_check',
       name: 'a failed Run without its failure',
       row: { status: 'failed' },
-      check: 'runs_failure_check',
     },
   ] as const)('refuses $name through $check', ({ row, check }) =>
     Effect.gen(function* () {
@@ -160,7 +161,7 @@ describe('runs', () => {
   it.effect('refuses a second Run naming the same reply', () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
-      const done = { status: 'done', assistantMessageId: replyId, usage } as const
+      const done = { assistantMessageId: replyId, status: 'done', usage } as const
       yield* insertMessages
       yield* db.insert(runs).values(run('0192d4e0-7b3a-7c00-8000-000000000098', done))
 
@@ -227,19 +228,19 @@ describe('runs', () => {
       const otherReplyId = '0192d4e0-7b3a-7c00-8000-0000000000a4'
       yield* insertMessages
       yield* db.insert(messages).values({
-        id: otherReplyId,
-        chatId: otherChatId,
-        userId,
         author: 'assistant',
-        text: 'Hello',
+        chatId: otherChatId,
         createdAt,
+        id: otherReplyId,
+        text: 'Hello',
+        userId,
       })
 
       const error = yield* flipSqlError(
         db.insert(runs).values(
           run('0192d4e0-7b3a-7c00-8000-0000000000a5', {
-            status: 'done',
             assistantMessageId: otherReplyId,
+            status: 'done',
             usage,
           }),
         ),
@@ -258,8 +259,8 @@ describe('runs', () => {
       const error = yield* flipSqlError(
         db.insert(runs).values(
           run('0192d4e0-7b3a-7c00-8000-00000000009e', {
-            status: 'done',
             assistantMessageId: '0192d4e0-7b3a-7c00-8000-0000000000a0',
+            status: 'done',
             usage,
           }),
         ),
@@ -276,8 +277,8 @@ describe('runs', () => {
       yield* insertMessages
       yield* db.insert(runs).values(
         run('0192d4e0-7b3a-7c00-8000-0000000000a6', {
-          status: 'done',
           assistantMessageId: replyId,
+          status: 'done',
           usage,
         }),
       )
@@ -306,8 +307,8 @@ describe('runs', () => {
       yield* insertMessages
       yield* db.insert(runs).values(
         run('0192d4e0-7b3a-7c00-8000-0000000000a7', {
-          status: 'done',
           assistantMessageId: replyId,
+          status: 'done',
           usage,
         }),
       )

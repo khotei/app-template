@@ -1,21 +1,22 @@
-import { Context, Effect, Layer, type Option, type Types } from 'effect'
 import type { SetRequired } from 'type-fest'
+
+import { Context, Effect, Layer, type Option, type Types } from 'effect'
 
 import { EntityOrder, Where, type WhereRange } from '@app-template/kernel/data'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
-import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
 
 /** Usages, one user's, or every user's created from a time. */
 export type LlmUsageWhere = Types.Simplify<
-  | (Pick<LlmUsage, 'userId'> & {
-      readonly createdAt?: WhereRange<LlmUsage['createdAt']>
-      readonly periodStartedAt?: WhereRange<LlmUsage['periodStartedAt']>
-    })
   | (Partial<Pick<LlmUsage, 'userId'>> & {
       readonly createdAt: SetRequired<WhereRange<LlmUsage['createdAt']>, 'from'>
+      readonly periodStartedAt?: WhereRange<LlmUsage['periodStartedAt']>
+    })
+  | (Pick<LlmUsage, 'userId'> & {
+      readonly createdAt?: WhereRange<LlmUsage['createdAt']>
       readonly periodStartedAt?: WhereRange<LlmUsage['periodStartedAt']>
     })
 >
@@ -55,7 +56,7 @@ export class LlmUsageStore extends Context.Service<
       Effect.flatMap((row) => SchemaRowCodec.decodeOne(LlmUsage)(row)),
     )
 
-    return { create, sum, getFirst }
+    return { create, getFirst, sum }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

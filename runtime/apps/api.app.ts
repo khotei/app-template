@@ -1,7 +1,8 @@
-import * as Lambda from '@alchemy.run/aws/Lambda'
-import * as Http from 'alchemy/Http'
 import { Deferred, Duration, Effect, Layer } from 'effect'
 import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
+
+import * as Lambda from '@alchemy.run/aws/Lambda'
+import * as Http from 'alchemy/Http'
 
 import { ApiApp, SecureCookie } from '@app-template/api'
 import type { StageKind } from '@app-template/kernel/config'
@@ -69,12 +70,12 @@ export default class ApiFunction extends Lambda.Function<ApiFunction>()(
   Effect.gen(function* () {
     const { lambdaEnv } = yield* Database
     return {
-      main: import.meta.url,
+      env: lambdaEnv,
       // Public: the api checks its callers itself.
       functionUrl: true,
+      main: import.meta.url,
       memorySize: 256,
       timeout: Duration.seconds(60),
-      env: lambdaEnv,
     }
   }),
   Effect.gen(function* () {

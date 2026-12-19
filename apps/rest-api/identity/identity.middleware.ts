@@ -15,6 +15,6 @@ export class IdentityMiddleware extends HttpApiMiddleware.Service<
   IdentityMiddleware,
   { provides: Identity }
 >()('@app-template/apps/rest-api/identity/IdentityMiddleware', {
-  security: { cookie: HttpApiSecurity.apiKey({ key: 'user_secret', in: 'cookie' }) },
   error: IdentityUnknownError,
+  security: { cookie: HttpApiSecurity.apiKey({ in: 'cookie', key: 'user_secret' }) },
 }) {}

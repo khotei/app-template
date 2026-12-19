@@ -1,7 +1,7 @@
 import { Effect, Option, type Types } from 'effect'
 
-import { type Run, RunActiveError } from '#chat/domain/run/run.model'
 import { RunState } from '#chat/domain/run/run-state'
+import { type Run, RunActiveError } from '#chat/domain/run/run.model'
 
 /** The checks a chat passes before an ask. */
 export class ChatPolicy {

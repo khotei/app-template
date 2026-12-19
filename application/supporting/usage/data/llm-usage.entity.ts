@@ -1,6 +1,7 @@
 import type { TableFilter } from 'drizzle-orm'
-import type { Types } from 'effect'
 import type { SetRequired } from 'type-fest'
+
+import type { Types } from 'effect'
 
 import type { LlmUsageColumns, llmUsages } from '@app-template/kernel/data'
 
@@ -20,8 +21,8 @@ export type LlmUsageEntitySelectWhere = Types.Simplify<
 
 /** The totals of the rows a read selects: their count and the sum of each count and the cost. */
 export type LlmUsageEntityTotals = Types.Simplify<
-  { readonly calls: number } & Pick<
+  Pick<
     LlmUsageColumns,
-    'inputTokens' | 'outputTokens' | 'cacheReadTokens' | 'cacheWriteTokens' | 'costNanousd'
-  >
+    'cacheReadTokens' | 'cacheWriteTokens' | 'costNanousd' | 'inputTokens' | 'outputTokens'
+  > & { readonly calls: number }
 >

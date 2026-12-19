@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Cause, Effect, Option, Struct } from 'effect'
 
 import { MessageId } from '#chat/domain/message/message.util'
+import { RunMove } from '#chat/domain/run/run-move'
 import {
   activeRunStatuses,
   Run,
@@ -9,7 +10,6 @@ import {
   RunStatus,
   RunStatusInvalidError,
 } from '#chat/domain/run/run.model'
-import { RunMove } from '#chat/domain/run/run-move'
 import { buildRunAt, queuedRun, runUsage } from '#testing/chat/chat.test-fixture'
 
 const replyId = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000004')
@@ -21,17 +21,17 @@ const moves: ReadonlyArray<{
   readonly move: (run: RunFields) => Effect.Effect<Run>
 }> = [
   // The move passed as a value, as a caller's combinator takes it.
-  { to: 'generating', from: ['queued'], move: RunMove.start },
-  { to: 'done', from: ['generating'], move: (run) => RunMove.complete(run, replyId, runUsage) },
+  { from: ['queued'], move: RunMove.start, to: 'generating' },
+  { from: ['generating'], move: (run) => RunMove.complete(run, replyId, runUsage), to: 'done' },
   {
-    to: 'failed',
     from: activeRunStatuses,
     move: (run) => RunMove.fail(run, Cause.fail('529 overloaded')),
+    to: 'failed',
   },
 ]
 
 const cases = Arr.flatMap(moves, ({ to, from, move }) =>
-  Arr.map(RunStatus.literals, (status) => ({ to, status, move, allowed: from.includes(status) })),
+  Arr.map(RunStatus.literals, (status) => ({ allowed: from.includes(status), move, status, to })),
 )
 
 it.effect.each(Arr.filter(cases, (move) => move.allowed))(
@@ -54,8 +54,8 @@ it.effect.each(Arr.filter(cases, (move) => !move.allowed))(
 
       assert.instanceOf(defect, RunStatusInvalidError)
       assert.deepStrictEqual(Struct.pick(defect, ['id', 'from', 'to']), {
-        id: queuedRun.id,
         from: status,
+        id: queuedRun.id,
         to,
       })
       assert.strictEqual(defect.message, `Run ${queuedRun.id} cannot move from ${status} to ${to}`)

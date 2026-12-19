@@ -12,17 +12,17 @@ import {
 import { UserLlmUsageCalculator } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service'
 import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'
 import { UserLlmUsageLimiter } from '#usage/services/facade/user-llm-usage-limiter.service'
-import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
+import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 
 /** The totals of a period with no usage. */
 const noTotals = {
-  calls: 0,
-  inputTokens: 0,
-  outputTokens: 0,
   cacheReadTokens: 0,
   cacheWriteTokens: 0,
+  calls: 0,
   costNanousd: 0,
+  inputTokens: 0,
+  outputTokens: 0,
 }
 
 /** One dollar, in nanousd. */
@@ -91,12 +91,12 @@ describe('UserLlmUsageLimiter', () => {
                 selectOne: () => Effect.succeedSome(firstUsage),
                 sum: () =>
                   Effect.succeed({
-                    calls: 3,
-                    inputTokens: 30,
-                    outputTokens: 15,
                     cacheReadTokens: 300,
                     cacheWriteTokens: 60,
+                    calls: 3,
                     costNanousd: 1_020_000_000,
+                    inputTokens: 30,
+                    outputTokens: 15,
                   }),
               },
               Option.some(oneUsd),

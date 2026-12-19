@@ -44,7 +44,7 @@ graph LR
 | 33 | [`security-hardening`](#33-security-hardening) | `fix` | — | planned |
 | 35 | [`identity-cost`](#35-identity-cost) | `feat` | — (9 for the edge rules and Cognito) | planned |
 | 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | upstream fixes | planned: waits on upstream |
-| 38 | [`bun-lint`](#38-bun-lint) | `chore` | Bun on canary | planned: not now, waits on the move to canary Bun |
+| 38 | [`bun-lint`](#38-bun-lint) | `chore` | — | [in the lab](../tickets/2026-12-19-1057_bun-lint/lab.md) |
 | 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | — | planned |
 
 ### 7. `web-app`
@@ -91,7 +91,7 @@ graph LR
   the user cookie the api's `IdentityMiddleware` reads to provide the request's
   `IdentityClaims` under `Identity`.
 - **What the browser's bundle holds** is this ticket's to check: `make check` reads no bundle,
-  and only the `apps/web/**` override and the web's manifest hold the browser's imports (the
+  and only the web's lint zone and its manifest hold the browser's imports (the
   owner's word, 2026-11-25: [Later › From `pure-models`](#from-pure-models)).
 - **Decided by the owner (2026-12-02).** The chat UI on `effect/ui`, TanStack Start the
   fallback. The web already renders on it, since `alchemy-move`: its Lambda renders the
@@ -507,12 +507,19 @@ graph LR
   with no Biome or GritQL file left, and each import constraint biome.base.json held is a rule
   line.
 - **Scope.**
-  - **Bun on canary first:** the ticket starts with the pin moved to a canary Bun that has
-    `bun lint` (2026-12-15: 1.5.0-canary.1), and is tested on it, `make check` and the e2e
-    included, as the owner decided on 2026-12-15; not before.
-  - **Format:** `bun fmt` (stable since 1.4.4), reformatting the tree once in its own commit.
-  - **Lint:** `bun lint`, on the canary that has it until stable 1.5.0; no oxlint between (the
-    `Decision:` of commit `9135a5a6bd`).
+  - **Bun 1.5.0:** the pin is at stable 1.5.0, the first with `bun lint`; it replaced the
+    canary the owner chose on 2026-12-15.
+  - **Config:** `[lint]` and `[fmt]` of `bunfig.toml`, no other linter config file, as #131
+    asks; both ignore `repos/`, without which `bun lint` exits 2.
+  - **Format:** `bun fmt`, reformatting the tree once in its own commit; import order by
+    `[fmt.sortImports]` with groups for Effect, Alchemy, the workspace and the `#` aliases, as
+    the owner chose on 2026-12-19 over the `eslint-plugin-perfectionist` package (108 files
+    change once).
+  - **Lint:** `bun lint`; no oxlint (the `Decision:` of commit `9135a5a6bd`). The two GritQL
+    plugins are not ported (the owner, 2026-12-19).
+  - **Fix:** `make fmt` as `bun lint --fix --fix-suggestions` then `bun fmt`, which matched
+    `biome check --write --unsafe` on a planted file, with the three traps
+    [the research](../research/biome-to-bun.md#on-stable-150) names.
   - **Guards to rules:** the 15 path overrides and the ring, part and api-folder checks of
     `.misc/lint/biome-imports.grit` become rule lines; the ones with no rule yet are listed in
     [the research](../research/biome-to-bun.md#what-we-use-in-biome-and-whether-we-need-it).
@@ -543,19 +550,21 @@ graph LR
       `application/use-cases`, which does not exist yet;
     - the imports plugin keeps six loader forms no file uses (the design audit of 2026-11-19, not
       verified).
-- **Out of scope.** Markdown, which stays with markdownlint-cli2; type-aware lint, a later
-  choice; new checks (`vitest/no-focused-tests`).
+- **Out of scope.** Markdown, which stays with markdownlint-cli2; the type gate, which stays
+  `make typecheck`, as `bun check` and `bun lint --type-check` miss every Effect diagnostic;
+  new checks (`vitest/no-focused-tests`).
 - **Open questions for its Shape.** In
   [the research › Open questions](../research/biome-to-bun.md#open-questions): the Effect idiom
   checks in lint or in a rule; `import/no-cycle` kept; the part-subpath import and the web
-  boundary on review alone; the editor without a language server.
-- **Facts (2026-12-15).** Stable Bun 1.4.5 has `bun fmt`, not `bun lint` (compiled out of
-  release builds); canary 1.5.0-canary.1 has it. Homebrew offers 1.4.5 at most (`brew info bun`,
-  the `oven-sh/bun` tap up to `bun@1.4.5`) and no canary formula, so canary comes by
-  `bun upgrade --canary` or the `canary` release's zip until 1.5.0 ships. One `.oxlintrc.json`
-  gave the same findings under oxlint 1.98 and canary `bun lint`. `bun fmt` changes 33
-  Biome-formatted files, 27 by import order alone.
-- **Status.** Planned: not now; it waits on the move to canary Bun.
+  boundary on review alone; the editor without a language server; a pre-commit hook that fixes
+  or only checks; `typeAware` in the gate after its 17 findings; the two native sorting rules
+  beyond imports (`eslint/sort-keys`, `typescript/sort-type-constituents`).
+- **Facts (2026-12-19).** Stable Bun 1.5.0 has both commands. On a copy of the tree at
+  `b90981661c`: `biome check` 4.6–9.8 s, `bun lint` with `import/no-cycle` 0.3–0.5 s,
+  `bun fmt --check` under 0.05 s; with Biome's three format options and no import sorting
+  `bun fmt` changes 6 files. The rest, with its runs, is in
+  [the research › On stable 1.5.0](../research/biome-to-bun.md#on-stable-150).
+- **Status.** Planned.
 
 ### 39. `active-runs-hardening`
 
@@ -924,8 +933,9 @@ row, the first three below.
   `createMessageStream` only) — `kernel/llm/llm.client.ts:79-80`.
 - A host can still build an unmetered client from the library's `AnthropicClient.layer` and bill
   with no row written; only the workers' manifest, which lacks `@effect/ai-anthropic`
-  (`apps/workers/package.json`), stops it today; a Biome ban on `AnthropicClient` outside
-  `kernel/llm` would refuse it (Hunt of the recut, shown) — `apps/workers/workers.layer.ts:40-43`.
+  (`apps/workers/package.json`), stops it today; a ban on `AnthropicClient` outside `kernel/llm`
+  by `no-restricted-imports`' `importNames` in the `[lint]` of `bunfig.toml` would refuse it
+  (Hunt of the recut, shown) — `apps/workers/workers.layer.ts:40-43`.
 - `LlmRequestUsage.stopReason` carries the wire's `null` into code; an `Option` per
   `absence-spelled-by-its-kind` (judgement) — `kernel/llm/llm-request-usage.ts:17`.
 - `LlmUsageStore.create` returns the `LlmUsage` it wrote, which the meter's `void` record never
@@ -1016,7 +1026,8 @@ The chat and usage code:
   types — `application/core/chat/services/facade/chat-replier.service.ts:21,36`,
   `chat-title-generator.service.ts:17,31`.
 - `ChatMessager.layerNoDeps` is exported, so code inside `chat` can build a Messager with no
-  limits; outside the module Biome keeps `ChatStore` unexported (Hunt) —
+  limits; outside the module only review keeps `ChatStore` out of its entry, and TS2307 refuses
+  its file (Hunt) —
   `chat-messager.service.ts:129`.
 - `RunEntitySelectWhere` keyed by `userId` lets `selectOne({ userId })` compile, an unordered
   `.limit(1)` — `application/core/chat/data/run.entity.ts:12-16`.
@@ -1129,9 +1140,6 @@ The `research/` paths below are in `docs/tickets/2026-12-16-1949_rules-cleanup/`
 
 The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
 
-- The lint plugin refuses any call as a combinator's subject, where `flow-reads-in-run-order`'s
-  Applicability admits a pure function's value there: the rule's text or the plugin changes
-  (`difference-ends-in-rule-or-code`) — `.misc/lint/biome-effect.grit:114-117` — open
 - The writer provided once at the scripts' root, so a test stands in a recording writer
   (`layerTest`) where the cases now read a temporary folder; the Rules pass objects that the root
   provide writes the main tree's `.env` ((S-c)) —
@@ -1152,8 +1160,9 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `tests/checks.md` and `principles/comments.md` loading on the root's files, and no gate sees it
   — `.claude/rules/tests/checks.md`, `.claude/rules/principles/comments.md`
 - L7: `chat.test-layer.ts` re-exports `DbTransaction`, a name `@app-template/packages/db` already
-  exports (`module-publishes-a-small-surface`); it goes once Biome's override for a module's
-  services' tests is gone — `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open
+  exports (`module-publishes-a-small-surface`); it can go now, as the lint override over a
+  module's services' tests that kept it went with `bun-lint` —
+  `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open
 - L12: helpers of two e2e files that read a table back for their cases (`insertUser`,
   `selectUsages`, `selectPrices`), and the read-back in 'inserts $name', left as the Shape's
   Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,

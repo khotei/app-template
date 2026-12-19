@@ -15,9 +15,9 @@ import { ConfigFields } from '@app-template/packages/config'
 import { ScriptsAppEnv } from '#scripts/scripts-app-env'
 import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
 import { AlchemyClient } from '#scripts/stage/alchemy.client'
-import { StageE2eEnv, type StageKindError, StageMissingError } from '#scripts/stage/stage.model'
 import { type AlchemyCommand, StageCommand } from '#scripts/stage/stage-command'
 import { StagePolicy } from '#scripts/stage/stage-policy'
+import { StageE2eEnv, type StageKindError, StageMissingError } from '#scripts/stage/stage.model'
 
 type ProgramError = ChildExitError | PlatformError.PlatformError
 
@@ -31,7 +31,7 @@ export class StageService extends Context.Service<
      */
     readonly resolve: (
       flag: Option.Option<string>,
-    ) => Effect.Effect<string, StageMissingError | Config.ConfigError | PlatformError.PlatformError>
+    ) => Effect.Effect<string, Config.ConfigError | PlatformError.PlatformError | StageMissingError>
     /**
      * Repairs a tree's stage on floci, then deploys and watches it, the apps run as `mode` says;
      * in `stack` it first removes the tree's env file. Refuses `prod` and `pr-<n>`.
@@ -39,17 +39,17 @@ export class StageService extends Context.Service<
     readonly start: (
       stage: string,
       mode: AppMode,
-    ) => Effect.Effect<void, StageKindError | ProgramError>
+    ) => Effect.Effect<void, ProgramError | StageKindError>
     /** Deploys `prod` or `pr-<n>` to AWS, `yes` approving its plan; refuses a tree's stage. */
     readonly deploy: (
       stage: string,
       options: { readonly yes: boolean },
-    ) => Effect.Effect<void, StageKindError | ProgramError>
+    ) => Effect.Effect<void, ProgramError | StageKindError>
     /**
      * Destroys a tree's stage, its app stack then the e2e run's database, then removes the tree's
      * env file; refuses `prod` and `pr-<n>`.
      */
-    readonly reset: (stage: string) => Effect.Effect<void, StageKindError | ProgramError>
+    readonly reset: (stage: string) => Effect.Effect<void, ProgramError | StageKindError>
     /**
      * Repairs the stage's e2e stack, then runs the e2e tests on it, which deploy the stack
      * themselves (their `globalSetup`), reading the stage from `STAGE`.
@@ -112,7 +112,7 @@ export class StageService extends Context.Service<
       yield* programs.run('bun', ['--bun', 'vitest', 'run', '--project', 'e2e'], { env })
     })
 
-    return { resolve, start, deploy, reset, testE2e }
+    return { deploy, reset, resolve, start, testE2e }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

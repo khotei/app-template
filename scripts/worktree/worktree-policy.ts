@@ -1,5 +1,6 @@
 import { Array as Arr, Effect, Option, Schema, String as Str } from 'effect'
 
+import { WorktreeState } from '#scripts/worktree/worktree-state'
 import {
   FlociImageMismatchError,
   StageInvalidError,
@@ -9,7 +10,6 @@ import {
   WorktreeMainError,
   WorktreeNestedError,
 } from '#scripts/worktree/worktree.model'
-import { WorktreeState } from '#scripts/worktree/worktree-state'
 
 /** The checks a worktree passes before the scripts change it; each fails or hands its value back. */
 export class WorktreePolicy {

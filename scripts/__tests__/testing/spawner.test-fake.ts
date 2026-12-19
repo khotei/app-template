@@ -26,20 +26,20 @@ export const recordSpawner = Effect.fnUntraced(function* (
     return Ref.update(calls, (recorded) => Arr.append(recorded, line)).pipe(
       Effect.as(
         ChildProcessSpawner.makeHandle({
-          pid: ChildProcessSpawner.ProcessId(1),
+          all: printed,
           exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(exitCode)),
           exitStatus: Effect.succeed({
             _tag: 'Exited',
             code: ChildProcessSpawner.ExitCode(exitCode),
           }),
-          isRunning: Effect.succeed(false),
-          kill: () => Effect.void,
-          stdin: Sink.drain,
-          stdout: printed,
-          stderr: Stream.empty,
-          all: printed,
           getInputFd: () => Sink.drain,
           getOutputFd: () => Stream.empty,
+          isRunning: Effect.succeed(false),
+          kill: () => Effect.void,
+          pid: ChildProcessSpawner.ProcessId(1),
+          stderr: Stream.empty,
+          stdin: Sink.drain,
+          stdout: printed,
           unref: Effect.succeed(Effect.void),
         }),
       ),

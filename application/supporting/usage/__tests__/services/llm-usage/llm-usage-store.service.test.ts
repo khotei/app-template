@@ -7,9 +7,9 @@ import { epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import type { LlmUsageEntitySelectWhere } from '#usage/data/llm-usage.entity'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
+import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
 import { LlmUsageId } from '#usage/domain/llm-usage/llm-usage.util'
-import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 
 /** The service over a repository that implements only the methods the case gives; any other dies. */
@@ -24,25 +24,25 @@ const periodEndsAt = DateTime.makeUnsafe('2026-12-16T10:00:00.000Z')
 
 /** An answered request's usage, as its meter priced it. */
 const usage: typeof LlmUsage.jsonCreate.Type = {
-  userId: user,
-  purpose: LlmUsagePurpose.make('reply'),
+  cacheReadTokens: 100,
+  cacheWriteTokens: 20,
+  costEstimated: false,
+  costNanousd: 130_000,
+  inputTokens: 10,
   model: 'claude-sonnet-5-5',
   outcome: 'end_turn',
-  inputTokens: 10,
-  cacheWriteTokens: 20,
-  cacheReadTokens: 100,
   outputTokens: 5,
-  costNanousd: 130_000,
-  costEstimated: false,
   periodStartedAt,
+  purpose: LlmUsagePurpose.make('reply'),
+  userId: user,
 }
 
 /** That usage as the table holds it. */
 const usageRow: LlmUsageColumns = {
   ...usage,
+  createdAt: DateTime.toDateUtc(periodStartedAt),
   id: '0192d4e0-7b3a-7c00-8000-0000000000c1',
   periodStartedAt: DateTime.toDateUtc(periodStartedAt),
-  createdAt: DateTime.toDateUtc(periodStartedAt),
 }
 
 describe('LlmUsageStore', () => {
@@ -63,8 +63,8 @@ describe('LlmUsageStore', () => {
           {
             id: created.id,
             ...usage,
-            periodStartedAt: DateTime.toDateUtc(periodStartedAt),
             createdAt: DateTime.toDateUtc(epoch),
+            periodStartedAt: DateTime.toDateUtc(periodStartedAt),
           },
         ])
       }).pipe(
@@ -81,29 +81,29 @@ describe('LlmUsageStore', () => {
     it.effect("reads the totals of the where's rows, its times as dates", () => {
       const wheres: Array<LlmUsageEntitySelectWhere> = []
       const totals = {
-        calls: 2,
-        inputTokens: 20,
-        outputTokens: 10,
         cacheReadTokens: 200,
         cacheWriteTokens: 40,
+        calls: 2,
         costNanousd: 260_000,
+        inputTokens: 20,
+        outputTokens: 10,
       }
       return Effect.gen(function* () {
         const service = yield* LlmUsageStore
 
         const summed = yield* service.sum({
-          userId: user,
           createdAt: { from: periodStartedAt, to: periodEndsAt },
+          userId: user,
         })
 
         assert.deepStrictEqual(summed, new LlmUsageTotals(totals))
         assert.deepStrictEqual(wheres, [
           {
-            userId: user,
             createdAt: {
               gte: DateTime.toDateUtc(periodStartedAt),
               lte: DateTime.toDateUtc(periodEndsAt),
             },
+            userId: user,
           },
         ])
       }).pipe(
@@ -119,29 +119,29 @@ describe('LlmUsageStore', () => {
   describe('getFirst', () => {
     it.effect.each([
       {
+        first: Option.some(
+          new LlmUsage({
+            ...usage,
+            createdAt: periodStartedAt,
+            id: LlmUsageId.make(usageRow.id),
+          }),
+        ),
         name: 'the earliest usage the where selects',
         row: Option.some(usageRow),
-        first: Option.some(
-          new LlmUsage({
-            ...usage,
-            id: LlmUsageId.make(usageRow.id),
-            createdAt: periodStartedAt,
-          }),
-        ),
       },
       {
-        name: 'a usage of a model the app no longer calls, its model as stored',
-        row: Option.some({ ...usageRow, model: 'claude-sonnet-4-5' }),
         first: Option.some(
           new LlmUsage({
             ...usage,
-            model: 'claude-sonnet-4-5',
-            id: LlmUsageId.make(usageRow.id),
             createdAt: periodStartedAt,
+            id: LlmUsageId.make(usageRow.id),
+            model: 'claude-sonnet-4-5',
           }),
         ),
+        name: 'a usage of a model the app no longer calls, its model as stored',
+        row: Option.some({ ...usageRow, model: 'claude-sonnet-4-5' }),
       },
-      { name: 'none where it selects none', row: Option.none(), first: Option.none() },
+      { first: Option.none(), name: 'none where it selects none', row: Option.none() },
     ])('returns $name, read in creation order', ({ row, first }) => {
       const reads = Ref.makeUnsafe<
         ReadonlyArray<{ where: LlmUsageEntitySelectWhere; options: SelectOptionsOf<'llmUsages'> }>
@@ -149,20 +149,20 @@ describe('LlmUsageStore', () => {
       return Effect.gen(function* () {
         const service = yield* LlmUsageStore
 
-        const found = yield* service.getFirst({ userId: user, periodStartedAt: { from: epoch } })
+        const found = yield* service.getFirst({ periodStartedAt: { from: epoch }, userId: user })
 
         assert.deepStrictEqual(found, first)
         assert.deepStrictEqual(yield* Ref.get(reads), [
           {
-            where: { userId: user, periodStartedAt: { gte: DateTime.toDateUtc(epoch) } },
             options: { orderBy: EntityOrder.inCreationOrder },
+            where: { periodStartedAt: { gte: DateTime.toDateUtc(epoch) }, userId: user },
           },
         ])
       }).pipe(
         Effect.provide(
           llmUsageServiceOver({
             selectOne: (where, options) =>
-              Ref.update(reads, (all) => Arr.append(all, { where, options })).pipe(Effect.as(row)),
+              Ref.update(reads, (all) => Arr.append(all, { options, where })).pipe(Effect.as(row)),
           }),
         ),
       )

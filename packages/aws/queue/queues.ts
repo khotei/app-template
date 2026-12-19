@@ -1,8 +1,5 @@
-import type { Queue as SqsQueue } from '@alchemy.run/aws/SQS/Queue'
-import { consumeQueueMessages } from '@alchemy.run/aws/SQS/QueueEventSource'
-import { SendMessage } from '@alchemy.run/aws/SQS/SendMessage'
-import { SendMessageHttp } from '@alchemy.run/aws/SQS/SendMessageHttp'
 import { SQSService } from '@effect-aws/client-sqs'
+
 import {
   Array as Arr,
   Config,
@@ -13,6 +10,11 @@ import {
   type Record,
   Schema,
 } from 'effect'
+
+import type { Queue as SqsQueue } from '@alchemy.run/aws/SQS/Queue'
+import { consumeQueueMessages } from '@alchemy.run/aws/SQS/QueueEventSource'
+import { SendMessage } from '@alchemy.run/aws/SQS/SendMessage'
+import { SendMessageHttp } from '@alchemy.run/aws/SQS/SendMessageHttp'
 
 import { type MessageOf, MessageQueue, type QueueClass } from '#aws/queue/message-queue'
 import { QueueError } from '#aws/queue/queue-error'
@@ -37,7 +39,7 @@ type Repeated<L extends ReadonlyArray<unknown>> = L extends readonly [
   infer First,
   ...infer Rest extends ReadonlyArray<unknown>,
 ]
-  ? (First extends Rest[number] ? First : never) | Repeated<Rest>
+  ? Repeated<Rest> | (First extends Rest[number] ? First : never)
   : never
 
 type SharedNames<Q extends ReadonlyArray<QueueClass>> = Repeated<{
@@ -102,8 +104,8 @@ const buildContext = Effect.fnUntraced(function* <S, E, R>(services: Layer.Layer
  * open, so the handler is typed again by a cast.
  */
 const provideHandle = <A, S, R, ROut, RIn>(
-  handle: (message: A) => Effect.Effect<unknown, never, S | R>,
-) => handle as (message: A) => Effect.Effect<unknown, never, S | ROut | Exclude<R, ROut> | RIn>
+  handle: (message: A) => Effect.Effect<unknown, never, R | S>,
+) => handle as (message: A) => Effect.Effect<unknown, never, Exclude<R, ROut> | RIn | ROut | S>
 
 /**
  * A queue and its one handler, over the services every handler of its list reads, `services`,
@@ -112,7 +114,7 @@ const provideHandle = <A, S, R, ROut, RIn>(
 export class HandledQueue<K extends QueueClass, E, R, S> {
   constructor(
     readonly queue: K,
-    readonly handle: (message: MessageOf<K>) => Effect.Effect<unknown, never, S | R>,
+    readonly handle: (message: MessageOf<K>) => Effect.Effect<unknown, never, R | S>,
     readonly services: Layer.Layer<S, E, R>,
   ) {}
 
@@ -120,7 +122,7 @@ export class HandledQueue<K extends QueueClass, E, R, S> {
    * The run of the handler on each batch, over `context`, the services' build: each batch runs in
    * its run's own scope, log annotations and span, never the build's.
    */
-  buildConsume(context: Context.Context<S | R>) {
+  buildConsume(context: Context.Context<R | S>) {
     return MessageQueue.buildConsume(this.queue, (message: MessageOf<K>) =>
       this.handle(message).pipe(
         Effect.updateContext((run: Context.Context<never>) => Context.merge(context, run)),
@@ -130,7 +132,7 @@ export class HandledQueue<K extends QueueClass, E, R, S> {
 
   /** The handler over `layer` too, built with the services. */
   provide<ROut, E2, RIn>(layer: Layer.Layer<ROut, E2, RIn>) {
-    return new HandledQueue<K, E | E2, Exclude<R, ROut> | RIn, S | ROut>(
+    return new HandledQueue<K, E | E2, Exclude<R, ROut> | RIn, ROut | S>(
       this.queue,
       provideHandle<MessageOf<K>, S, R, ROut, RIn>(this.handle),
       this.services.pipe(Layer.provideMerge(layer)),
@@ -212,7 +214,7 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
 
   /** Adds `queue`'s handler: a queue of the list, not yet handled, of its own message. */
   handle<K extends QueueClass, RH>(
-    queue: K & Admitted<Q, H, K>,
+    queue: Admitted<Q, H, K> & K,
     handle: (message: MessageOf<K>) => Effect.Effect<unknown, never, RH>,
   ): QueueHandlers<Q, H | K['queueName'], E, R | RH, S> {
     const added = new HandledQueue<K, E, R | RH, S>(queue, handle, this.services)
@@ -233,12 +235,12 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
    */
   provide<ROut, E2, RIn>(layer: Layer.Layer<ROut, E2, RIn>) {
     const services = this.services.pipe(Layer.provideMerge(layer))
-    return new QueueHandlers<Q, H, E | E2, Exclude<R, ROut> | RIn, S | ROut>(
+    return new QueueHandlers<Q, H, E | E2, Exclude<R, ROut> | RIn, ROut | S>(
       this.queues,
       Arr.map(
         this.handled,
         (handled) =>
-          new HandledQueue<Q[number], E | E2, Exclude<R, ROut> | RIn, S | ROut>(
+          new HandledQueue<Q[number], E | E2, Exclude<R, ROut> | RIn, ROut | S>(
             handled.queue,
             provideHandle<MessageOf<Q[number]>, S, R, ROut, RIn>(handled.handle),
             services,
@@ -297,7 +299,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
 
   /** The handlers, the first one `queue`'s; `QueueHandlers.handle` adds the rest. */
   handle<K extends QueueClass, RH>(
-    queue: K & Admitted<Q, never, K>,
+    queue: Admitted<Q, never, K> & K,
     handle: (message: MessageOf<K>) => Effect.Effect<unknown, never, RH>,
   ): QueueHandlers<Q, K['queueName'], never, RH, never> {
     return new QueueHandlers<Q, never, never, never, never>(this, [], Layer.empty).handle(
@@ -351,7 +353,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
       Effect.fnUntraced(function* (queue) {
         const sqs = yield* SQSService
         const QueueUrl = urls[getQueueName(queue)]
-        return (MessageBody: string) => sqs.sendMessage({ QueueUrl, MessageBody })
+        return (MessageBody: string) => sqs.sendMessage({ MessageBody, QueueUrl })
       }),
     )
   }

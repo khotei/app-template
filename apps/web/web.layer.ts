@@ -11,5 +11,5 @@ export class WebApp {
     document,
   }: {
     readonly document: (rendered: HtmlServer.Rendered<unknown>) => string
-  }) => layerHttp(WebPage, { routes: WebRoute, document })
+  }) => layerHttp(WebPage, { document, routes: WebRoute })
 }

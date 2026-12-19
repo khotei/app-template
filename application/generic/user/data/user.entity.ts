@@ -1,4 +1,5 @@
 import { createSelectSchema } from 'drizzle-orm/effect-schema'
+
 import type { Types } from 'effect'
 
 import { type CredentialColumns, type FilterOf, users } from '@app-template/kernel/data'
@@ -8,11 +9,11 @@ export const UserEntity = createSelectSchema(users)
 
 export type UserEntity = typeof UserEntity.Type
 
-export type UserEntityCredential = Types.Simplify<Pick<CredentialColumns, 'kind' | 'hash'>>
+export type UserEntityCredential = Types.Simplify<Pick<CredentialColumns, 'hash' | 'kind'>>
 
 /** A user by the key or by `credentials`, which matches any credential the user holds. */
 export type UserEntityWhere = Keyed<
   FilterOf<'users'>,
   UserEntity & { readonly credentials: UserEntityCredential },
-  'id' | 'credentials'
+  'credentials' | 'id'
 >

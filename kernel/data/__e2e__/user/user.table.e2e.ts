@@ -1,5 +1,6 @@
-import { describe, it } from '@effect/vitest'
 import { eq } from 'drizzle-orm'
+
+import { describe, it } from '@effect/vitest'
 import { Effect, Schema } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
@@ -20,7 +21,7 @@ describe('credentials', () => {
   it.effect("drops a user's credentials with the user", () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
-      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+      yield* db.insert(users).values({ createdAt: new Date(0), id: userId })
       yield* db.insert(credentials).values(credential)
 
       yield* db.delete(users).where(eq(users.id, userId))

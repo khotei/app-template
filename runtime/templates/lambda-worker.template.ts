@@ -1,7 +1,8 @@
+import { type Config, Duration, Effect, type Layer } from 'effect'
+
 import * as Lambda from '@alchemy.run/aws/Lambda'
 import type { QueueEventSource } from '@alchemy.run/aws/SQS/QueueEventSource'
 import type { PlatformServices } from 'alchemy/Platform'
-import { type Config, Duration, Effect, type Layer } from 'effect'
 
 import type { QueueClass } from '@app-template/packages/aws/queue'
 
@@ -56,12 +57,12 @@ export const LambdaWorker = <
     Effect.gen(function* () {
       const settings = yield* env
       return {
-        main,
+        env: { ...settings, [workerQueueKey]: handled.queue.queueName },
         functionUrl: false,
+        main,
         memorySize: 256,
         timeout: Duration.subtract(handled.queue.visibilityTimeout, Duration.minutes(1)),
         timeoutMargin: Duration.seconds(10),
-        env: { ...settings, [workerQueueKey]: handled.queue.queueName },
       }
     }),
     handled

@@ -5,8 +5,8 @@ import { WorktreeState } from '#scripts/worktree/worktree-state'
 
 describe('WorktreeState', () => {
   it.each([
-    { tree: 'a linked worktree', dirs: ['/repo/.git/worktrees/a', '/repo/.git'], linked: true },
-    { tree: 'the main tree', dirs: ['/repo/.git', '/repo/.git'], linked: false },
+    { dirs: ['/repo/.git/worktrees/a', '/repo/.git'], linked: true, tree: 'a linked worktree' },
+    { dirs: ['/repo/.git', '/repo/.git'], linked: false, tree: 'the main tree' },
   ])('tells $tree by its git dirs', ({ dirs, linked }) => {
     assert.strictEqual(WorktreeState.isLinked(dirs), linked)
   })
@@ -20,11 +20,11 @@ describe('WorktreeState', () => {
 
   it.each([
     {
+      image: Option.some('ghcr.io/alchemy-run/floci:2.4.0-alchemy.3'),
       source: 'a pin',
       text: 'export const DEFAULT_FLOCI_IMAGE = "ghcr.io/alchemy-run/floci:2.4.0-alchemy.3";\n',
-      image: Option.some('ghcr.io/alchemy-run/floci:2.4.0-alchemy.3'),
     },
-    { source: 'no pin', text: 'export const other = "x";\n', image: Option.none() },
+    { image: Option.none(), source: 'no pin', text: 'export const other = "x";\n' },
   ])("builds the floci image a tree's Alchemy pins, given $source", ({ text, image }) => {
     assert.deepStrictEqual(WorktreeState.buildFlociImage(text), image)
   })

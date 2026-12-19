@@ -85,8 +85,6 @@
       "Bash(git push * --prune*)",
       "Bash(git push * main)",
       "Bash(git push *:main)",
-      "Bash(gh pr create*)",
-      "Bash(gh pr merge*)",
       "Bash(gh repo create*)",
       "Bash(git reset --hard*)",
       "Bash(git clean*)",

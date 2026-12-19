@@ -44,8 +44,8 @@ export class StageCommand {
   ): Effect.Effect<ReadonlyArray<AlchemyCommand>> =>
     ConfigFields.encode(StageStartEnv)({ APP_MODE: mode }).pipe(
       Effect.map((env) => [
-        { args: ['drift', '--repair', ...appStack], stage, env },
-        { args: ['dev', ...appStack], stage, env },
+        { args: ['drift', '--repair', ...appStack], env, stage },
+        { args: ['dev', ...appStack], env, stage },
       ]),
     )
 

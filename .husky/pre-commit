@@ -1,2 +1,3 @@
+bun lint --staged
+bun fmt --staged --check
 make typecheck
-bunx biome check --staged --no-errors-on-unmatched

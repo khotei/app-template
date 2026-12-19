@@ -28,21 +28,21 @@ describe('AppEnv.config', () => {
 describe('AppEnv.logSource', () => {
   it.effect.each([
     {
-      source: 'the file',
       env: { APP_ENV_FILE: '/tree/.alchemy/app.env' },
       message: 'settings from /tree/.alchemy/app.env',
+      source: 'the file',
     },
     {
-      source: 'the environment alone',
       env: {},
       message: 'no .alchemy/app.env loaded (make app-start writes it); reading the environment',
+      source: 'the environment alone',
     },
   ])('logs that the settings come from $source', ({ env, message }) => {
     const { logs, layer: logger } = recordLogs()
     return Effect.gen(function* () {
       yield* AppEnv.logSource
 
-      assert.deepStrictEqual(logs, [{ level: 'Info', message, annotations: {} }])
+      assert.deepStrictEqual(logs, [{ annotations: {}, level: 'Info', message }])
     }).pipe(Effect.provide([logger, ConfigProvider.layer(ConfigProvider.fromUnknown(env))]))
   })
 })

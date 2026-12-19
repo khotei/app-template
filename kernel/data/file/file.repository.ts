@@ -18,9 +18,9 @@ const buildFileEntity = (
   { contentType, fileName }: ObjectHead,
   { id, url }: { readonly id: string; readonly url: URL },
 ): FileEntity => ({
+  fileName: Option.getOrThrowWith(fileName, () => new Error(`file ${id} has no name`)),
   id,
   mediaType: contentType,
-  fileName: Option.getOrThrowWith(fileName, () => new Error(`file ${id} has no name`)),
   url,
 })
 
@@ -80,20 +80,6 @@ export class FileRepository extends Context.Service<
     const selectMany = readEach((id) => headFile(id))
 
     return {
-      insert: Effect.fn('FileRepository.insert')(
-        <E>({ id, content, mediaType, fileName }: FileEntityInsert<E>) =>
-          bucket.put(FileObject.buildKey(id), content, { contentType: mediaType, fileName }),
-      ),
-      selectOne: Effect.fn('FileRepository.selectOne')(
-        (where: FileEntityWhere) => selectMany(where),
-        Effect.map((files) => Arr.head(files)),
-      ),
-      selectMany: Effect.fn('FileRepository.selectMany')((where: FileEntityWhere) =>
-        selectMany(where),
-      ),
-      download: Effect.fn('FileRepository.download')(({ id }: FileEntityDownloadWhere) =>
-        downloadFile(id),
-      ),
       delete: Effect.fn('FileRepository.delete')(({ id }: FileEntityWhere) =>
         pipe(
           id,
@@ -101,6 +87,20 @@ export class FileRepository extends Context.Service<
           Arr.map((one) => FileObject.buildKey(one)),
           bucket.deleteMany,
         ),
+      ),
+      download: Effect.fn('FileRepository.download')(({ id }: FileEntityDownloadWhere) =>
+        downloadFile(id),
+      ),
+      insert: Effect.fn('FileRepository.insert')(
+        <E>({ id, content, mediaType, fileName }: FileEntityInsert<E>) =>
+          bucket.put(FileObject.buildKey(id), content, { contentType: mediaType, fileName }),
+      ),
+      selectMany: Effect.fn('FileRepository.selectMany')((where: FileEntityWhere) =>
+        selectMany(where),
+      ),
+      selectOne: Effect.fn('FileRepository.selectOne')(
+        (where: FileEntityWhere) => selectMany(where),
+        Effect.map((files) => Arr.head(files)),
       ),
     }
   }),

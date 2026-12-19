@@ -10,7 +10,7 @@ paths:
   - "/Makefile"
   - "/tsconfig.base.json"
   - ".misc/**/*.mjs"
-  - ".misc/**/*.grit"
+  - "/bunfig.toml"
   - ".misc/**/*.py"
   - ".misc/**/*.sh"
   - ".husky/**"
@@ -44,12 +44,18 @@ paths:
   - A test-support export's doc names its role (a test client, a stub, a recorder, a scripted
     sequence, a fixture, a helper) and what it stands in for or builds, which a test's writer
     cannot get from its name.
+  - Where a lint fix sorts the members of a type (Bun 1.5's `bun lint --fix-suggestions` with
+    `@typescript-eslint/sort-type-constituents`), a comment on a union or an intersection sits on
+    its declaration, above it, never before or between its members:
+    `type OrderStatus = 'draft' /* not sent yet */ | 'sent'` →
+    `/** A draft is not sent yet. */ type OrderStatus = 'draft' | 'sent'`.
   - Linter and compiler directives are code, not comments. A comment a change makes wrong was
     restating code: it goes.
   - The upstream reference a workaround names is no ticket id and no history of the change.
 - **Purpose:** a comment that restates code goes stale with it and is acted on with full
   confidence, while a "why" does not; every workaround is found by one search and removed at the
-  release that fixes it.
+  release that fixes it. The fix that sorts a type's members deletes a comment between them, or
+  leaves one that stood before the first member before another, and the lint passes after it.
 - **Tier:** form
 
 ```diff

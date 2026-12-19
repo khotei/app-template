@@ -19,7 +19,7 @@ const mode = Flag.Literals('mode', AppMode.literals).pipe(
   Flag.withDefault('dev' as const),
 )
 
-export const startApp = Command.make('start-app', { stage: treeStage, mode }, (flags) =>
+export const startApp = Command.make('start-app', { mode, stage: treeStage }, (flags) =>
   Effect.gen(function* () {
     const stages = yield* StageService
 

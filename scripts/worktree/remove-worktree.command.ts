@@ -9,8 +9,8 @@ const pickWorktree = Effect.gen(function* () {
 
   const paths = yield* worktrees.list()
   return Prompt.Select({
-    message: 'Worktree to remove',
     choices: Arr.map(paths, (path) => ({ title: path, value: path })),
+    message: 'Worktree to remove',
   })
 }).pipe(
   Effect.orDie,

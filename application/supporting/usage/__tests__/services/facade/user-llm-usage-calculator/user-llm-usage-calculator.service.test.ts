@@ -10,23 +10,23 @@ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.
 import { UserLlmUsage } from '#usage/domain/user-llm-usage/user-llm-usage.model'
 import { UserLlmUsageCalculator } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service'
 import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'
-import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
+import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 
 /** The open period `firstUsage` started, ten hours before the test clock's now. */
 const period = new LlmUsagePeriod({
-  startedAt,
   endsAt: DateTime.makeUnsafe('1970-01-01T14:00:00.000Z'),
+  startedAt,
 })
 
 /** The totals of three calls costing $0.51. */
 const totals = {
-  calls: 3,
-  inputTokens: 30,
-  outputTokens: 15,
   cacheReadTokens: 300,
   cacheWriteTokens: 60,
+  calls: 3,
   costNanousd: 510_000_000,
+  inputTokens: 30,
+  outputTokens: 15,
 }
 
 /** The service over the period and usages' services and a repository that implements only what the case gives. */
@@ -46,8 +46,8 @@ const userLlmUsageCalculatorOver = (
 describe('UserLlmUsageCalculator', () => {
   describe('getCurrent', () => {
     it.effect.each([
-      { name: 'under a limit of $1', limit: Option.some(LlmUsageLimit.make(1_000_000_000)) },
-      { name: 'with the limit off', limit: Option.none() },
+      { limit: Option.some(LlmUsageLimit.make(1_000_000_000)), name: 'under a limit of $1' },
+      { limit: Option.none(), name: 'with the limit off' },
     ])("is the user's open period and the totals read over its range, $name", ({ limit }) => {
       const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageEntitySelectWhere>>([])
       return Effect.gen(function* () {
@@ -58,19 +58,19 @@ describe('UserLlmUsageCalculator', () => {
         assert.deepStrictEqual(
           usage,
           new UserLlmUsage({
-            period,
-            totals: new LlmUsageTotals(totals),
-            spentNanousd: 510_000_000,
             limit,
+            period,
+            spentNanousd: 510_000_000,
+            totals: new LlmUsageTotals(totals),
           }),
         )
         assert.deepStrictEqual(yield* Ref.get(wheres), [
           {
-            userId: user,
             createdAt: {
               gte: DateTime.toDateUtc(period.startedAt),
               lte: DateTime.toDateUtc(period.endsAt),
             },
+            userId: user,
           },
         ])
       }).pipe(

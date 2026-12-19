@@ -13,11 +13,11 @@ import {
  * fields, as a `Schema.Class` has no `json` and the model entry exports neither.
  */
 export const ApiUserLlmUsage = Schema.Struct({
-  period: Schema.Struct(UserLlmUsage.fields.period.fields),
-  totals: Schema.Struct(UserLlmUsage.fields.totals.fields).mapFields(Struct.omit(['costNanousd'])),
-  spentNanousd: NanousdFromUsd,
   limit: Schema.OptionFromNullOr(LlmUsageLimitFromUsd),
+  period: Schema.Struct(UserLlmUsage.fields.period.fields),
+  spentNanousd: NanousdFromUsd,
+  totals: Schema.Struct(UserLlmUsage.fields.totals.fields).mapFields(Struct.omit(['costNanousd'])),
 }).pipe(
-  Schema.encodeKeys({ spentNanousd: 'spentUsd', limit: 'limitUsd' }),
+  Schema.encodeKeys({ limit: 'limitUsd', spentNanousd: 'spentUsd' }),
   Schema.annotateEncoded({ identifier: 'ApiUserLlmUsage' }),
 )

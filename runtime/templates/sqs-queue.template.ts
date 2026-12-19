@@ -1,5 +1,6 @@
-import * as SQS from '@alchemy.run/aws/SQS'
 import { Effect } from 'effect'
+
+import * as SQS from '@alchemy.run/aws/SQS'
 
 import type { QueueClass } from '@app-template/packages/aws/queue'
 
@@ -20,8 +21,8 @@ export const SQSQueue = ({ queueName, visibilityTimeout, maxReceiveCount }: Queu
   const queue = Effect.gen(function* () {
     const deadLetter = yield* SQS.Queue(ResourceName.buildDeadLetter(queueName), {})
     return yield* SQS.Queue(queueName, {
-      visibilityTimeout,
       redrivePolicy: { deadLetterTargetArn: deadLetter.queueArn, maxReceiveCount },
+      visibilityTimeout,
     })
   })
 

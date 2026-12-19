@@ -6,10 +6,10 @@ import { type LlmModel, Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
 
 /** What a token of each kind costs, in billionths of a dollar: what a usage is priced by. */
 export const LlmTokenPrices = Schema.Struct({
-  inputNanousd: Nanousd,
+  cacheReadNanousd: Nanousd,
   /** The 5-minute cache write, the only one the app asks for. */
   cacheWriteNanousd: Nanousd,
-  cacheReadNanousd: Nanousd,
+  inputNanousd: Nanousd,
   outputNanousd: Nanousd,
 })
 export type LlmTokenPrices = typeof LlmTokenPrices.Type
@@ -30,7 +30,7 @@ export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
 
 /** A model the app calls and its four token prices: a price as its import holds it and writes it. */
 export type LlmModelPrice = Types.Simplify<
-  { readonly model: LlmModel } & Pick<LlmPrice, keyof LlmTokenPrices>
+  Pick<LlmPrice, keyof LlmTokenPrices> & { readonly model: LlmModel }
 >
 
 export class LlmPriceNotFoundError extends Data.TaggedError('LlmPriceNotFoundError')<{
@@ -46,16 +46,16 @@ export class LlmPriceNotFoundError extends Data.TaggedError('LlmPriceNotFoundErr
  * a usage is priced by while `llm_prices` holds no row of its model.
  */
 export const llmPriceDefaults = {
-  'claude-sonnet-5-5': {
-    inputNanousd: 2_000,
-    cacheWriteNanousd: 2_500,
-    cacheReadNanousd: 100,
-    outputNanousd: 10_000,
-  },
   'claude-haiku-5-5': {
-    inputNanousd: 100,
-    cacheWriteNanousd: 125,
     cacheReadNanousd: 10,
+    cacheWriteNanousd: 125,
+    inputNanousd: 100,
     outputNanousd: 500,
+  },
+  'claude-sonnet-5-5': {
+    cacheReadNanousd: 100,
+    cacheWriteNanousd: 2_500,
+    inputNanousd: 2_000,
+    outputNanousd: 10_000,
   },
 } as const satisfies Readonly<Record<LlmModel, LlmTokenPrices>>

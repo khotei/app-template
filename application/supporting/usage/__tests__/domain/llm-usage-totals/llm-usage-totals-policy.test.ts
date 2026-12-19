@@ -23,8 +23,8 @@ describe('LlmUsageTotalsPolicy.ensureBelow', () => {
   )
 
   it.effect.each([
-    { name: 'a spend at the limit', costNanousd: 1_000_000_000 },
-    { name: 'a spend past it', costNanousd: 1_020_000_000 },
+    { costNanousd: 1_000_000_000, name: 'a spend at the limit' },
+    { costNanousd: 1_020_000_000, name: 'a spend past it' },
   ])(
     "fails $name with LlmUsageLimitReachedError, renewing at the period's end",
     ({ costNanousd }) =>

@@ -64,8 +64,8 @@ so.
   or a merge of units is a candidate only as `minimal-inside-each-unit` asks it proposed. Judge
   each by cohesion and coupling, and rate it `Strong` (its cost is already
   in the diff), `Worth exploring` (the next step pays it) or `Speculative` (only a guess about
-  later code pays it). None on import direction, which Biome and the Rules pass own. Each
-  candidate is a heading with its rating, its `path:line`,
+  later code pays it). None on import direction, which `tsc`, `bun lint` and the Rules pass own.
+  Each candidate is a heading with its rating, its `path:line`,
   and a before and an after snippet; one that breaks a rule quotes that rule's Requirement and
   Purpose. At `init`, after the findings: minimal, medium and full, each with what it builds, its
   trade-offs and its risks.

@@ -11,6 +11,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
+
 import { Schema } from 'effect'
 
 import { DbColumn } from '@app-template/packages/db'

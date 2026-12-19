@@ -1,6 +1,7 @@
+import { inject } from 'vitest'
+
 import { PgClient } from '@effect/sql-pg'
 import { Clock, Effect, Layer, Redacted } from 'effect'
-import { inject } from 'vitest'
 
 declare module 'vitest' {
   export interface ProvidedContext {

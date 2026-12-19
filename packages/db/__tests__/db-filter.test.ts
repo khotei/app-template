@@ -1,5 +1,6 @@
-import { assert, describe, it } from '@effect/vitest'
 import { pgTable, QueryBuilder, text } from 'drizzle-orm/pg-core'
+
+import { assert, describe, it } from '@effect/vitest'
 
 import { DbColumn } from '#db/db-column'
 import { DbFilter } from '#db/db-filter'
@@ -12,8 +13,8 @@ describe('DbFilter.encode', () => {
 
   it('renders the conditions of a filter', () => {
     assert.deepStrictEqual(render({ id: 'a' }), {
-      sql: 'select "id", "note" from "orders" where "orders"."id" = $1',
       params: ['a'],
+      sql: 'select "id", "note" from "orders" where "orders"."id" = $1',
     })
   })
 

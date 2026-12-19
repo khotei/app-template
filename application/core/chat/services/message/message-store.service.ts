@@ -7,7 +7,7 @@ import { MessageRepository } from '#chat/data/message.repository'
 import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
 
 /** A message by id in its chat, of the user `userId` names, so none reads another's. */
-export type MessageWhere = Types.Simplify<Pick<Message, 'id' | 'chatId' | 'userId'>>
+export type MessageWhere = Types.Simplify<Pick<Message, 'chatId' | 'id' | 'userId'>>
 
 /**
  * A chat's messages, those `id` names when given: one, a list or a range of ids; of the user
@@ -54,7 +54,7 @@ export class MessageStore extends Context.Service<
       Effect.flatMap((rows) => SchemaRowCodec.decodeMany(Message)(rows)),
     )
 
-    return { create, getOne, getMany }
+    return { create, getMany, getOne }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

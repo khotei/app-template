@@ -18,7 +18,7 @@ export function recordBilledOwners() {
     UserLlmUsageMeter.of({
       billTo: (owner) => (calls) =>
         calls.pipe(
-          Effect.tap((answer) => Ref.update(billed, (all) => Arr.append(all, { owner, answer }))),
+          Effect.tap((answer) => Ref.update(billed, (all) => Arr.append(all, { answer, owner }))),
         ),
     }),
   )

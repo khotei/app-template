@@ -8,7 +8,7 @@ import { StageKindError } from '#scripts/stage/stage.model'
 export class StagePolicy {
   /** A command runs a stage of its own `kind` alone: a tree's on floci, or `prod` and `pr-<n>`. */
   static readonly ensureKind = Effect.fnUntraced(function* (stage: string, kind: StageKind) {
-    if (AlchemyStage.buildKind(stage) !== kind) return yield* new StageKindError({ stage, kind })
+    if (AlchemyStage.buildKind(stage) !== kind) return yield* new StageKindError({ kind, stage })
     return stage
   })
 }

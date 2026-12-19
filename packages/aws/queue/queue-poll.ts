@@ -1,4 +1,5 @@
 import { SQSService } from '@effect-aws/client-sqs'
+
 import {
   Array as Arr,
   Cause,
@@ -51,12 +52,12 @@ const logRefused = (
     ({ Id, Code, Message }) =>
       Effect.logWarning(message).pipe(
         Effect.annotateLogs({
+          code: Code,
           queueMessageId: pipe(
             Arr.get(messages, Number(Id)),
             Option.map(({ MessageId }) => MessageId),
             Option.getOrUndefined,
           ),
-          code: Code,
           reason: Message,
         }),
       ),
@@ -103,13 +104,13 @@ export class QueuePoll {
   static readonly poll = Effect.fnUntraced(function* <R>(
     queueUrl: string,
     consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>,
-  ): Effect.fn.Return<void, never, SQSService | Scope.Scope | R> {
+  ): Effect.fn.Return<void, never, R | SQSService | Scope.Scope> {
     const sqs = yield* SQSService
     const inFlight = yield* Semaphore.make(QueuePoll.batchesInFlight)
     /* SQS's refusal to read the queue, or an answer with no visibility, is a defect: no caller
        settles it, and the process ends. */
     const { Attributes } = yield* sqs
-      .getQueueAttributes({ QueueUrl: queueUrl, AttributeNames: ['VisibilityTimeout'] })
+      .getQueueAttributes({ AttributeNames: ['VisibilityTimeout'], QueueUrl: queueUrl })
       .pipe(Effect.orDie)
     const visibility = Option.fromUndefinedOr(Attributes?.VisibilityTimeout)
     if (Option.isNone(visibility)) {
@@ -119,19 +120,19 @@ export class QueuePoll {
 
     const hide = (Messages: ReadonlyArray<ReceivedMessage>, seconds: number) =>
       sqs.changeMessageVisibilityBatch({
-        QueueUrl: queueUrl,
         Entries: pipe(
           Messages,
           buildBatchEntries,
           Arr.map((entry) => ({ ...entry, VisibilityTimeout: seconds })),
         ),
+        QueueUrl: queueUrl,
       })
 
     const handleBatch = Effect.fnUntraced(function* (Messages: ReadonlyArray<ReceivedMessage>) {
       const event = yield* decodeEvent({
         Records: Arr.map(Messages, (message) => ({
-          messageId: message.MessageId,
           body: message.Body,
+          messageId: message.MessageId,
         })),
       }).pipe(Effect.orDie)
       const keepHidden = hide(Messages, QueuePoll.visibilitySeconds).pipe(
@@ -153,7 +154,7 @@ export class QueuePoll {
       }
       if (Arr.isReadonlyArrayEmpty(done)) return
       yield* sqs
-        .deleteMessageBatch({ QueueUrl: queueUrl, Entries: buildBatchEntries(done) })
+        .deleteMessageBatch({ Entries: buildBatchEntries(done), QueueUrl: queueUrl })
         .pipe(Effect.tap((response) => logRefused('message not deleted', done, response)))
     })
 
@@ -162,10 +163,10 @@ export class QueuePoll {
       yield* inFlight.take(1)
       const { Messages = [] } = yield* sqs
         .receiveMessage({
-          QueueUrl: queueUrl,
           MaxNumberOfMessages: 10,
-          WaitTimeSeconds: 1,
+          QueueUrl: queueUrl,
           VisibilityTimeout: QueuePoll.visibilitySeconds,
+          WaitTimeSeconds: 1,
         })
         .pipe(
           Effect.tapError((error) => Effect.logWarning('Receiving again', Cause.fail(error))),

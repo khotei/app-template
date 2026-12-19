@@ -10,30 +10,30 @@ import {
 } from 'effect/http'
 import { TestClock } from 'effect/testing'
 
-import { LlmClient } from '#kernel/llm/llm.client'
 import type { LlmRequestUsage } from '#kernel/llm/llm-request-usage'
 import { LlmUsageMeter } from '#kernel/llm/llm-usage-meter'
+import { LlmClient } from '#kernel/llm/llm.client'
 
 type Respond = (
   request: HttpClientRequest.HttpClientRequest,
 ) => Effect.Effect<Response, HttpClientError.HttpClientError>
 
 const payload = {
-  model: 'claude-sonnet-5-5',
   max_tokens: 16_000,
-  messages: [{ role: 'user', content: 'Hi' }],
+  messages: [{ content: 'Hi', role: 'user' }],
+  model: 'claude-sonnet-5-5',
 } satisfies typeof Generated.BetaCreateMessageParams.Encoded
 
 /** A Messages API response, its usage the four counts a call is billed by. */
 const answered = () =>
   Response.json({
+    content: [{ text: 'Hello', type: 'text' }],
     id: 'msg_test',
-    type: 'message',
-    role: 'assistant',
     model: 'claude-sonnet-5-5',
-    content: [{ type: 'text', text: 'Hello' }],
+    role: 'assistant',
     stop_reason: 'end_turn',
     stop_sequence: null,
+    type: 'message',
     usage: {
       cache_creation: null,
       cache_creation_input_tokens: 20,
@@ -46,7 +46,7 @@ const answered = () =>
 
 const overloaded = () =>
   Response.json(
-    { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' }, request_id: null },
+    { error: { message: 'Overloaded', type: 'overloaded_error' }, request_id: null, type: 'error' },
     { status: 529 },
   )
 
@@ -54,8 +54,8 @@ const timedOut: Respond = (request) =>
   Effect.fail(
     new HttpClientError.HttpClientError({
       reason: new HttpClientError.TransportError({
-        request,
         description: 'The operation timed out.',
+        request,
       }),
     }),
   )
@@ -103,8 +103,8 @@ const askMetered = Effect.fnUntraced(function* (
 
   return {
     exit: yield* Fiber.await(asking),
-    usages: yield* Ref.get(recorded),
     sentBytes: yield* Ref.get(sentBytes),
+    usages: yield* Ref.get(recorded),
   }
 })
 
@@ -119,13 +119,13 @@ describe('LlmClient.layerClientFromKey', () => {
           {
             _tag: 'Answered',
             model: 'claude-sonnet-5-5',
+            stopReason: 'end_turn',
             usage: {
-              inputTokens: 10,
-              outputTokens: 5,
               cacheReadTokens: 100,
               cacheWriteTokens: 20,
+              inputTokens: 10,
+              outputTokens: 5,
             },
-            stopReason: 'end_turn',
           },
         ])
       }),
@@ -155,9 +155,9 @@ describe('LlmClient.layerClientFromKey', () => {
         assert.deepStrictEqual(usages, [
           {
             _tag: 'Unanswered',
-            model: 'claude-sonnet-5-5',
             bytes: sentBytes[0] ?? assert.fail('no request sent'),
             maxTokens: 16_000,
+            model: 'claude-sonnet-5-5',
           },
         ])
       }),

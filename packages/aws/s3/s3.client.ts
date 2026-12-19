@@ -1,4 +1,5 @@
 import { S3Service } from '@effect-aws/client-s3'
+
 import {
   Array as Arr,
   Bytes,
@@ -12,8 +13,8 @@ import {
   Option,
   pipe,
   Sink,
-  String as Str,
   Stream,
+  String as Str,
 } from 'effect'
 
 export interface PutOptions {
@@ -58,20 +59,18 @@ class ObjectMetadata {
     readonly ContentDisposition?: string | undefined
   }) =>
     Effect.fromNullishOr(ContentType).pipe(
-      Effect.map(
-        (contentType): ObjectHead => ({
-          contentType,
-          fileName: ObjectMetadata.buildInlineFileName(ContentDisposition),
-        }),
-      ),
+      Effect.map((contentType): ObjectHead => ({
+        contentType,
+        fileName: ObjectMetadata.buildInlineFileName(ContentDisposition),
+      })),
     )
 
   static readonly build = ({ contentType, fileName }: PutOptions) => ({
-    ContentType: contentType,
     ContentDisposition: Option.fromNullishOr(fileName).pipe(
       Option.map((name) => ObjectMetadata.buildInlineDisposition(name)),
       Option.getOrUndefined,
     ),
+    ContentType: contentType,
   })
 }
 
@@ -90,9 +89,9 @@ class ObjectUpload {
 
   static readonly initialState: UploadState = {
     held: Option.none(),
-    uploadId: Option.none(),
     parts: [],
     size: 0,
+    uploadId: Option.none(),
   }
 
   static readonly countBytes = (chunks: ReadonlyArray<Uint8Array>) =>
@@ -203,14 +202,14 @@ export class S3Bucket extends Context.Service<
         const PartNumber = state.parts.length + 1
         const { ETag } = yield* s3.uploadPart({
           ...ref,
-          UploadId: uploadId,
-          PartNumber,
           Body: bytes,
+          PartNumber,
+          UploadId: uploadId,
         })
         return {
           ...state,
+          parts: Arr.append(state.parts, { ETag, PartNumber }),
           uploadId: Option.some(uploadId),
-          parts: Arr.append(state.parts, { PartNumber, ETag }),
         }
       })
 
@@ -233,13 +232,13 @@ export class S3Bucket extends Context.Service<
         const sent = yield* sendPart(state, last)
         yield* s3.completeMultipartUpload({
           ...ref,
-          UploadId: state.uploadId.value,
           MultipartUpload: { Parts: Arr.copy(sent.parts) },
+          UploadId: state.uploadId.value,
         })
         return state.size
       }, Effect.orDie)
 
-      return { receivePart, finishUpload }
+      return { finishUpload, receivePart }
     }
 
     const put = Effect.fn('S3Bucket.put')(function* <E>(
@@ -261,7 +260,7 @@ export class S3Bucket extends Context.Service<
     const download = Effect.fn('S3Bucket.download')(
       (key: string) => s3.getObject(buildObjectRef(key)),
       Effect.flatMap((object) =>
-        Effect.all({ head: ObjectMetadata.decode(object), blob: readBody(object) }),
+        Effect.all({ blob: readBody(object), head: ObjectMetadata.decode(object) }),
       ),
       Effect.asSome,
       Effect.catchTag('NoSuchKey', () => Effect.succeedNone),
@@ -282,8 +281,8 @@ export class S3Bucket extends Context.Service<
     ) {
       const now = yield* DateTime.nowAsDate
       const signed = yield* s3.getObject(buildObjectRef(key), {
-        presigned: true,
         expiresIn: Duration.toSeconds(lifetime),
+        presigned: true,
         signingDate: now,
       })
       return new URL(signed)
@@ -312,7 +311,7 @@ export class S3Bucket extends Context.Service<
       ),
     )
 
-    return { put, download, head, signUrl, deleteMany }
+    return { deleteMany, download, head, put, signUrl }
   }),
 }) {
   static readonly layer = (options: {

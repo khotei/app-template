@@ -1,5 +1,6 @@
-import { assert, describe, it } from '@effect/vitest'
 import { eq } from 'drizzle-orm'
+
+import { assert, describe, it } from '@effect/vitest'
 import { Effect, Schema } from 'effect'
 
 import { flipSqlError } from '@app-template/packages/db/testing/e2e'
@@ -18,12 +19,12 @@ const strangerId = '0192d4e0-7b3a-7c00-8000-000000000073'
 const chatId = '0192d4e0-7b3a-7c00-8000-000000000071'
 
 const message = {
-  id: '0192d4e0-7b3a-7c00-8000-000000000070',
-  chatId,
-  userId,
   author: 'user',
-  text: 'Hi',
+  chatId,
   createdAt,
+  id: '0192d4e0-7b3a-7c00-8000-000000000070',
+  text: 'Hi',
+  userId,
 } satisfies MessageColumns
 
 describe('messages', () => {
@@ -33,10 +34,10 @@ describe('messages', () => {
   ])('refuses a text that is $name through its check', ({ text }) =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
-      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+      yield* db.insert(users).values({ createdAt: new Date(0), id: userId })
       yield* db
         .insert(chats)
-        .values({ id: chatId, userId, title: null, createdAt, updatedAt: createdAt })
+        .values({ createdAt, id: chatId, title: null, updatedAt: createdAt, userId })
 
       const error = yield* flipSqlError(db.insert(messages).values({ ...message, text }))
 
@@ -48,10 +49,10 @@ describe('messages', () => {
   it.effect("drops a chat's messages with the chat", () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
-      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+      yield* db.insert(users).values({ createdAt: new Date(0), id: userId })
       yield* db
         .insert(chats)
-        .values({ id: chatId, userId, title: null, createdAt, updatedAt: createdAt })
+        .values({ createdAt, id: chatId, title: null, updatedAt: createdAt, userId })
       yield* db.insert(messages).values(message)
 
       yield* db.delete(chats).where(eq(chats.id, chatId))
@@ -76,12 +77,12 @@ describe('messages', () => {
     Effect.gen(function* () {
       const db = yield* DatabaseClient
       yield* db.insert(users).values([
-        { id: userId, createdAt: new Date(0) },
-        { id: strangerId, createdAt: new Date(0) },
+        { createdAt: new Date(0), id: userId },
+        { createdAt: new Date(0), id: strangerId },
       ])
       yield* db
         .insert(chats)
-        .values({ id: chatId, userId, title: null, createdAt, updatedAt: createdAt })
+        .values({ createdAt, id: chatId, title: null, updatedAt: createdAt, userId })
 
       const error = yield* flipSqlError(
         db.insert(messages).values({ ...message, userId: strangerId }),

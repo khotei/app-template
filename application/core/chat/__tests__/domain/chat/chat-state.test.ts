@@ -10,10 +10,10 @@ describe('ChatState.build', () => {
   })
 
   it.each([
-    { status: 'queued', state: 'queued' },
-    { status: 'generating', state: 'queued' },
-    { status: 'done', state: 'idle' },
-    { status: 'failed', state: 'failed' },
+    { state: 'queued', status: 'queued' },
+    { state: 'queued', status: 'generating' },
+    { state: 'idle', status: 'done' },
+    { state: 'failed', status: 'failed' },
   ] as const)('reads a chat whose newest Run is $status as $state', ({ status, state }) => {
     assert.strictEqual(ChatState.build(Option.some({ status })), state)
   })

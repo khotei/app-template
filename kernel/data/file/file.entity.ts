@@ -17,7 +17,7 @@ export interface DownloadedFileEntity extends FileEntity {
 }
 
 export interface FileEntityWhere {
-  readonly id: string | ReadonlyArray<string>
+  readonly id: ReadonlyArray<string> | string
 }
 
 export interface FileEntityDownloadWhere {

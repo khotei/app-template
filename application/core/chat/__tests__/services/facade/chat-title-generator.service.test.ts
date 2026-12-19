@@ -10,10 +10,10 @@ import type { MessageEntityWhere } from '#chat/data/message.entity'
 import { Chat, ChatTitle } from '#chat/domain/chat/chat.model'
 import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
 import { ChatTitleGenerator } from '#chat/services/facade/chat-title-generator.service'
-import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
-import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
+import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
+import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
 
@@ -28,22 +28,22 @@ describe('ChatTitleGenerator', () => {
       const chats = recordChatWrites({ selectOne: encodeRow(Chat)(chat) })
       return Effect.gen(function* () {
         const titles = yield* ChatTitleGenerator
-        yield* titles.title({ id: firstMessage.id, chatId, userId: owner })
+        yield* titles.title({ chatId, id: firstMessage.id, userId: owner })
 
         assert.deepStrictEqual(yield* Ref.get(reads), [
-          { id: firstMessage.id, chatId, userId: owner },
+          { chatId, id: firstMessage.id, userId: owner },
         ])
         assert.deepStrictEqual(yield* chats.updates, [
           {
             set: { id: chatId, title: lisbonWeekend, updatedAt: DateTime.toDateUtc(epoch) },
-            where: { id: chatId, userId: owner, title: { isNull: true } },
+            where: { id: chatId, title: { isNull: true }, userId: owner },
           },
         ])
         assert.deepStrictEqual(yield* assistant.texts, ['Plan a weekend in Lisbon'])
         assert.deepStrictEqual(yield* meter.billed, [
           {
-            owner: { userId: owner, purpose: LlmUsagePurpose.make('title') },
             answer: lisbonWeekend,
+            owner: { purpose: LlmUsagePurpose.make('title'), userId: owner },
           },
         ])
         assert.deepStrictEqual(logs, [])
@@ -51,13 +51,13 @@ describe('ChatTitleGenerator', () => {
         Effect.provide([
           layerChatTest(
             {
+              chats: chats.mock,
               messages: {
                 selectOne: (where) =>
                   Ref.update(reads, (all) => Arr.append(all, where)).pipe(
                     Effect.andThen(encodeRow(Message)(firstMessage)),
                   ),
               },
-              chats: chats.mock,
             },
             { assistant: assistant.layer, meter: meter.layer },
           ),
@@ -75,15 +75,15 @@ describe('ChatTitleGenerator', () => {
       return Effect.gen(function* () {
         const titles = yield* ChatTitleGenerator
 
-        yield* titles.title({ id: long.id, chatId, userId: owner })
+        yield* titles.title({ chatId, id: long.id, userId: owner })
 
         assert.deepStrictEqual(yield* assistant.texts, ['a'.repeat(2_000)])
       }).pipe(
         Effect.provide(
           layerChatTest(
             {
-              messages: { selectOne: encodeRow(Message)(long) },
               chats: recordChatWrites({ selectOne: encodeRow(Chat)(chat) }).mock,
+              messages: { selectOne: encodeRow(Message)(long) },
             },
             { assistant: assistant.layer, meter: recordBilledOwners().layer },
           ),
@@ -101,7 +101,7 @@ describe('ChatTitleGenerator', () => {
         return Effect.gen(function* () {
           const titles = yield* ChatTitleGenerator
           const error = yield* titles
-            .title({ id: firstMessage.id, chatId, userId: stranger })
+            .title({ chatId, id: firstMessage.id, userId: stranger })
             .pipe(Effect.flip)
 
           assertSchemaEquals(
@@ -110,7 +110,7 @@ describe('ChatTitleGenerator', () => {
             new MessageNotFoundError({ id: firstMessage.id }),
           )
           assert.deepStrictEqual(yield* Ref.get(reads), [
-            { id: firstMessage.id, chatId, userId: stranger },
+            { chatId, id: firstMessage.id, userId: stranger },
           ])
           assert.deepStrictEqual(yield* assistant.texts, [])
         }).pipe(

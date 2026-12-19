@@ -2,7 +2,7 @@ import { Schema } from 'effect'
 
 /** The event an SQS event source mapping invokes a function with, as far as the worker reads it. */
 export const SqsEvent = Schema.Struct({
-  Records: Schema.Array(Schema.Struct({ messageId: Schema.String, body: Schema.String })),
+  Records: Schema.Array(Schema.Struct({ body: Schema.String, messageId: Schema.String })),
 })
 
 export type SqsEvent = typeof SqsEvent.Type

@@ -16,7 +16,7 @@ export class LlmPricePolicy {
    */
   static readonly diff = (
     prices: ReadonlyArray<LlmModelPrice>,
-    current: ReadonlyArray<Types.Simplify<Pick<LlmPrice, 'model' | keyof LlmTokenPrices>>>,
+    current: ReadonlyArray<Types.Simplify<Pick<LlmPrice, keyof LlmTokenPrices | 'model'>>>,
   ) => {
     const [update, create] = pipe(
       prices,

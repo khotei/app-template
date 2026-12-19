@@ -26,23 +26,23 @@ const at = (seconds: number) =>
   DateTime.toDateUtc(DateTime.makeUnsafe(createdAt.getTime() + seconds * 1000))
 
 const chat = (id: string, userId: string): ChatEntity => ({
-  id,
-  userId,
-  title: null,
   context: null,
   createdAt,
-  updatedAt: createdAt,
+  id,
   run: null,
+  title: null,
+  updatedAt: createdAt,
+  userId,
 })
 
 const question = (id: string, asked: ChatEntity): MessageEntity => ({
-  id,
-  chatId: asked.id,
-  userId: asked.userId,
   author: 'user',
-  text: 'Hi',
+  chatId: asked.id,
   createdAt,
+  id,
   run: null,
+  text: 'Hi',
+  userId: asked.userId,
 })
 
 const run = (
@@ -51,18 +51,18 @@ const run = (
   {
     status = 'queued',
     seconds = 0,
-  }: Partial<{ status: 'queued' | 'failed'; seconds: number }> = {},
+  }: Partial<{ status: 'failed' | 'queued'; seconds: number }> = {},
 ) =>
   ({
     id,
     ...Struct.pick(answered, ['chatId', 'userId']),
-    userMessageId: answered.id,
-    status,
-    failure: status === 'failed' ? { cause: '529 overloaded' } : null,
     assistantMessageId: null,
-    usage: null,
     createdAt: at(seconds),
+    failure: status === 'failed' ? { cause: '529 overloaded' } : null,
+    status,
     updatedAt: at(seconds),
+    usage: null,
+    userMessageId: answered.id,
   }) satisfies RunColumns
 
 const SelectedChat = Schema.Option(ChatEntity)
@@ -81,7 +81,7 @@ describe('ChatRepository', () => {
         title: 'Trip',
         updatedAt: DateTime.toDateUtc(DateTime.makeUnsafe('2026-10-18T00:00:01.456Z')),
       }
-      yield* db.insert(users).values({ id: ada, createdAt: userCreatedAt })
+      yield* db.insert(users).values({ createdAt: userCreatedAt, id: ada })
 
       yield* chats.insert(untitled)
       yield* chats.insert(titled)
@@ -107,8 +107,8 @@ describe('ChatRepository', () => {
       const bob = '0192d4e0-7b3a-7c00-8000-000000000011'
       const stored = chat('0192d4e0-7b3a-7c00-8000-00000000003d', ada)
       yield* db.insert(users).values([
-        { id: ada, createdAt: userCreatedAt },
-        { id: bob, createdAt: userCreatedAt },
+        { createdAt: userCreatedAt, id: ada },
+        { createdAt: userCreatedAt, id: bob },
       ])
       yield* chats.insert(stored)
 
@@ -129,7 +129,7 @@ describe('ChatRepository', () => {
         ...chat('0192d4e0-7b3a-7c00-8000-00000000003b', hal),
         title: 'Trip',
       }
-      yield* db.insert(users).values({ id: hal, createdAt: userCreatedAt })
+      yield* db.insert(users).values({ createdAt: userCreatedAt, id: hal })
       yield* chats.insert(titled)
 
       assert.deepStrictEqual(
@@ -155,8 +155,8 @@ describe('ChatRepository', () => {
         updatedAt: at(1),
       }
       yield* db.insert(users).values([
-        { id: ada, createdAt: userCreatedAt },
-        { id: bob, createdAt: userCreatedAt },
+        { createdAt: userCreatedAt, id: ada },
+        { createdAt: userCreatedAt, id: bob },
       ])
       yield* Effect.forEach(
         [renamed, newer, chat('0192d4e0-7b3a-7c00-8000-000000000032', bob)],
@@ -178,7 +178,7 @@ describe('ChatRepository', () => {
       const ada = '0192d4e0-7b3a-7c00-8000-000000000010'
       const lesser = chat('0192d4e0-7b3a-7c00-8000-000000000030', ada)
       const greater = chat('0192d4e0-7b3a-7c00-8000-000000000031', ada)
-      yield* db.insert(users).values({ id: ada, createdAt: userCreatedAt })
+      yield* db.insert(users).values({ createdAt: userCreatedAt, id: ada })
       yield* Effect.forEach([lesser, greater], (chat) => chats.insert(chat), { discard: true })
 
       assertSchemaEquals(Schema.Array(ChatEntity), yield* chats.selectMany({ userId: ada }), [
@@ -199,7 +199,7 @@ describe('ChatRepository', () => {
       const first = question('0192d4e0-7b3a-7c00-8000-000000000050', asked)
       const older = run('0192d4e0-7b3a-7c00-8000-000000000060', first, { status: 'failed' })
       const newer = run('0192d4e0-7b3a-7c00-8000-000000000061', first, { seconds: 1 })
-      yield* db.insert(users).values({ id: ada, createdAt: userCreatedAt })
+      yield* db.insert(users).values({ createdAt: userCreatedAt, id: ada })
       yield* chats.insert(asked)
       yield* messages.insert(first)
       yield* Effect.forEach([newer, older], (run) => runs.insert(run), { discard: true })
@@ -224,7 +224,7 @@ describe('ChatRepository', () => {
       const keptQuestion = question('0192d4e0-7b3a-7c00-8000-000000000050', kept)
       const deletedQuestion = question('0192d4e0-7b3a-7c00-8000-000000000051', deleted)
       const deletedRun = run('0192d4e0-7b3a-7c00-8000-000000000060', deletedQuestion)
-      yield* db.insert(users).values({ id: cy, createdAt: userCreatedAt })
+      yield* db.insert(users).values({ createdAt: userCreatedAt, id: cy })
       yield* Effect.forEach([kept, deleted], (chat) => chats.insert(chat), { discard: true })
       yield* Effect.forEach(
         [keptQuestion, deletedQuestion],
@@ -251,8 +251,8 @@ describe('ChatRepository', () => {
       const stranger = '0192d4e0-7b3a-7c00-8000-000000000016'
       const stored = chat('0192d4e0-7b3a-7c00-8000-00000000003e', dan)
       yield* db.insert(users).values([
-        { id: dan, createdAt: userCreatedAt },
-        { id: stranger, createdAt: userCreatedAt },
+        { createdAt: userCreatedAt, id: dan },
+        { createdAt: userCreatedAt, id: stranger },
       ])
       yield* chats.insert(stored)
 
@@ -277,7 +277,7 @@ describe('ChatRepository', () => {
       const fay = '0192d4e0-7b3a-7c00-8000-000000000015'
       const stored = chat('0192d4e0-7b3a-7c00-8000-000000000038', fay)
       const touchedAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-10-18T00:00:05.789Z'))
-      yield* db.insert(users).values({ id: fay, createdAt: userCreatedAt })
+      yield* db.insert(users).values({ createdAt: userCreatedAt, id: fay })
       yield* chats.insert(stored)
       yield* chats.update({ title: 'Trip' }, { id: stored.id })
 
@@ -301,7 +301,7 @@ describe('ChatRepository', () => {
         compacted: 'They spoke of a photo.',
         headMessageId: '0192d4e0-7b3a-7c00-8000-00000000003a',
       }
-      yield* db.insert(users).values({ id: gus, createdAt: userCreatedAt })
+      yield* db.insert(users).values({ createdAt: userCreatedAt, id: gus })
       yield* chats.insert(stored)
       yield* chats.update({ title: 'Trip' }, { id: stored.id })
 
@@ -310,7 +310,7 @@ describe('ChatRepository', () => {
       assertSchemaEquals(
         SelectedChat,
         yield* chats.selectOne({ id: stored.id }),
-        Option.some({ ...stored, title: 'Trip', context }),
+        Option.some({ ...stored, context, title: 'Trip' }),
       )
     }).pipe(Effect.provide(RepositoriesTest)),
   )
@@ -324,7 +324,7 @@ describe('ChatRepository', () => {
         ...chat('0192d4e0-7b3a-7c00-8000-000000000039', gus),
         title: 'Trip',
       }
-      yield* db.insert(users).values({ id: gus, createdAt: userCreatedAt })
+      yield* db.insert(users).values({ createdAt: userCreatedAt, id: gus })
       yield* chats.insert(titled)
 
       const exit = yield* chats
@@ -347,8 +347,8 @@ describe('ChatRepository', () => {
       const hal = '0192d4e0-7b3a-7c00-8000-000000000017'
       const stored = chat('0192d4e0-7b3a-7c00-8000-00000000003a', hal)
       const later = DateTime.toDateUtc(DateTime.makeUnsafe('2026-10-18T00:00:09.000Z'))
-      const whole: ChatEntity = { ...stored, title: 'Trip', createdAt: later, updatedAt: later }
-      yield* db.insert(users).values({ id: hal, createdAt: userCreatedAt })
+      const whole: ChatEntity = { ...stored, createdAt: later, title: 'Trip', updatedAt: later }
+      yield* db.insert(users).values({ createdAt: userCreatedAt, id: hal })
       yield* chats.insert(stored)
 
       yield* chats.update(whole, { id: stored.id })
@@ -368,7 +368,7 @@ describe('ChatRepository', () => {
       const dee = '0192d4e0-7b3a-7c00-8000-000000000013'
       const existing = chat('0192d4e0-7b3a-7c00-8000-000000000035', dee)
       const unknown = chat('0192d4e0-7b3a-7c00-8000-000000000036', dee)
-      yield* db.insert(users).values({ id: dee, createdAt: userCreatedAt })
+      yield* db.insert(users).values({ createdAt: userCreatedAt, id: dee })
       yield* chats.insert(existing)
 
       yield* chats.update({ title: 'Trip' }, { id: existing.id })

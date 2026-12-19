@@ -30,6 +30,15 @@ export class LlmPriceRepository extends Context.Service<
         (prices) => db.insert(llmPrices).values(Arr.copy(prices)),
         DbQuery.orDie,
       ),
+      selectMany: Effect.fn('LlmPriceRepository.selectMany')(
+        () => db.select().from(llmPrices),
+        DbQuery.orDie,
+      ),
+      selectOne: Effect.fn('LlmPriceRepository.selectOne')(
+        (where) => db.select().from(llmPrices).where(DbFilter.encode(llmPrices, where)).limit(1),
+        Effect.map((rows) => Arr.head(rows)),
+        DbQuery.orDie,
+      ),
       update: Effect.fn('LlmPriceRepository.update')(
         (set, where) =>
           db
@@ -39,15 +48,6 @@ export class LlmPriceRepository extends Context.Service<
             .returning({ id: llmPrices.id }),
         Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
         Effect.asVoid,
-        DbQuery.orDie,
-      ),
-      selectOne: Effect.fn('LlmPriceRepository.selectOne')(
-        (where) => db.select().from(llmPrices).where(DbFilter.encode(llmPrices, where)).limit(1),
-        Effect.map((rows) => Arr.head(rows)),
-        DbQuery.orDie,
-      ),
-      selectMany: Effect.fn('LlmPriceRepository.selectMany')(
-        () => db.select().from(llmPrices),
         DbQuery.orDie,
       ),
     }

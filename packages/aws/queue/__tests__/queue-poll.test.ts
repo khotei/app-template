@@ -1,5 +1,6 @@
-import { assert, describe, it } from '@effect/vitest'
 import { SQSService } from '@effect-aws/client-sqs'
+
+import { assert, describe, it } from '@effect/vitest'
 import {
   Array as Arr,
   Cause,
@@ -34,14 +35,14 @@ const deleteRefused = new Cause.TimeoutError('delete refused')
 
 /** A message of the queue whose body is `ping`. */
 const buildMessage = (ping: string) => ({
+  Body: ping,
   MessageId: ping,
   ReceiptHandle: `receipt-${ping}`,
-  Body: ping,
 })
 
 /** A call SQS took: its action, the queue's URL, the visibility it asked for, its entries' ids. */
 interface Asked {
-  readonly action: 'receive' | 'delete' | 'hide'
+  readonly action: 'delete' | 'hide' | 'receive'
   readonly url: string | undefined
   readonly visibility?: number | undefined
   readonly ids?: ReadonlyArray<string | undefined>
@@ -54,10 +55,10 @@ const refuseEntries = (
   Arr.filterMap(Entries, ({ Id, ReceiptHandle }) =>
     ReceiptHandle === 'receipt-refused'
       ? Result.succeed({
-          Id,
-          SenderFault: true,
           Code: 'ReceiptHandleIsInvalid',
+          Id,
           Message: 'receipt expired',
+          SenderFault: true,
         })
       : Result.failVoid,
   )
@@ -74,8 +75,31 @@ const layerSqsTest = (
 ) => {
   const left = Ref.makeUnsafe(batches)
   return Layer.mock(SQSService, {
+    changeMessageVisibilityBatch: ({ QueueUrl, Entries = [] }) =>
+      Ref.update(asked, (all) =>
+        Arr.append(all, {
+          action: 'hide',
+          ids: Arr.map(Entries, ({ Id }) => Id),
+          url: QueueUrl,
+          visibility: Entries[0]?.VisibilityTimeout,
+        }),
+      ).pipe(Effect.as({ $metadata: {}, Failed: refuseEntries(Entries), Successful: [] })),
+    deleteMessageBatch: ({ QueueUrl, Entries = [] }) =>
+      Ref.update(asked, (all) =>
+        Arr.append(all, {
+          action: 'delete',
+          ids: Arr.map(Entries, ({ Id }) => Id),
+          url: QueueUrl,
+        }),
+      ).pipe(
+        Effect.andThen(
+          Arr.some(Entries, ({ ReceiptHandle }) => ReceiptHandle === 'receipt-undeletable')
+            ? Effect.fail(deleteRefused)
+            : Effect.succeed({ $metadata: {}, Failed: refuseEntries(Entries), Successful: [] }),
+        ),
+      ),
     getQueueAttributes: () =>
-      Effect.succeed({ Attributes: { VisibilityTimeout: '900' }, $metadata: {} }),
+      Effect.succeed({ $metadata: {}, Attributes: { VisibilityTimeout: '900' } }),
     receiveMessage: ({ QueueUrl, VisibilityTimeout }) =>
       Ref.update(asked, (all) =>
         Arr.append(all, { action: 'receive', url: QueueUrl, visibility: VisibilityTimeout }),
@@ -86,30 +110,7 @@ const layerSqsTest = (
         Effect.flatMap((Messages) =>
           Messages === 'fail' ? Effect.fail(receiveRefused) : Effect.succeed(Messages),
         ),
-        Effect.map((Messages) => ({ Messages, $metadata: {} })),
-      ),
-    changeMessageVisibilityBatch: ({ QueueUrl, Entries = [] }) =>
-      Ref.update(asked, (all) =>
-        Arr.append(all, {
-          action: 'hide',
-          url: QueueUrl,
-          visibility: Entries[0]?.VisibilityTimeout,
-          ids: Arr.map(Entries, ({ Id }) => Id),
-        }),
-      ).pipe(Effect.as({ Successful: [], Failed: refuseEntries(Entries), $metadata: {} })),
-    deleteMessageBatch: ({ QueueUrl, Entries = [] }) =>
-      Ref.update(asked, (all) =>
-        Arr.append(all, {
-          action: 'delete',
-          url: QueueUrl,
-          ids: Arr.map(Entries, ({ Id }) => Id),
-        }),
-      ).pipe(
-        Effect.andThen(
-          Arr.some(Entries, ({ ReceiptHandle }) => ReceiptHandle === 'receipt-undeletable')
-            ? Effect.fail(deleteRefused)
-            : Effect.succeed({ Successful: [], Failed: refuseEntries(Entries), $metadata: {} }),
-        ),
+        Effect.map((Messages) => ({ $metadata: {}, Messages })),
       ),
   })
 }
@@ -142,7 +143,7 @@ describe('QueuePoll.poll', () => {
       ).pipe(
         Effect.provide(
           Layer.mock(SQSService, {
-            getQueueAttributes: () => Effect.succeed({ Attributes: {}, $metadata: {} }),
+            getQueueAttributes: () => Effect.succeed({ $metadata: {}, Attributes: {} }),
           }),
         ),
         Effect.exit,
@@ -287,8 +288,8 @@ describe('QueuePoll.poll', () => {
   )
 
   it.effect.each([
-    { call: 'delete', retried: [], logged: 'message not deleted' },
-    { call: "hide for the queue's visibility", retried: ['refused'], logged: 'message not hidden' },
+    { call: 'delete', logged: 'message not deleted', retried: [] },
+    { call: "hide for the queue's visibility", logged: 'message not hidden', retried: ['refused'] },
   ])(
     'logs each message whose $call SQS refuses, with its id, the code and the reason',
     ({ retried, logged }) => {
@@ -315,13 +316,13 @@ describe('QueuePoll.poll', () => {
 
         assert.deepStrictEqual(logs, [
           {
-            level: 'Warn',
-            message: logged,
             annotations: {
-              queueMessageId: 'refused',
               code: 'ReceiptHandleIsInvalid',
+              queueMessageId: 'refused',
               reason: 'receipt expired',
             },
+            level: 'Warn',
+            message: logged,
           },
         ])
       }).pipe(Effect.provide(logger))

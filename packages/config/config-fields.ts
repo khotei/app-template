@@ -12,7 +12,7 @@ import {
 import { SchemaCodec } from '@app-template/packages/schema'
 
 /** A setting's codec: what an environment holds of it is one string, a secret, or nothing. */
-export type ConfigField = Schema.Codec<unknown, string | Redacted.Redacted<string> | undefined>
+export type ConfigField = Schema.Codec<unknown, Redacted.Redacted<string> | string | undefined>
 
 /** A declaration's fields, each named by the key an environment holds it under. */
 export type ConfigFieldsOf = { readonly [key: string]: ConfigField }
@@ -22,7 +22,7 @@ export type ConfigEntriesOf<F extends ConfigFieldsOf> = {
   readonly [K in keyof F]?: Exclude<Schema.Codec.Encoded<F[K]>, undefined>
 }
 
-export type ConfigEntries = { readonly [key: string]: string | Redacted.Redacted<string> }
+export type ConfigEntries = { readonly [key: string]: Redacted.Redacted<string> | string }
 
 /**
  * Settings declared once, as a struct whose fields are named by their keys: read by one `Config`
@@ -33,7 +33,7 @@ export class ConfigFields {
   /** A port, 1 to 65535, as `Config.Port` reads one; `Schema.Port` would take 0. */
   static readonly Port = Schema.String.check(Schema.isStringFinite()).pipe(
     Schema.decodeTo(
-      Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65535 })),
+      Schema.Int.check(Schema.isBetween({ maximum: 65535, minimum: 1 })),
       SchemaTransformation.numberFromString,
     ),
   )

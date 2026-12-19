@@ -5,6 +5,6 @@ import { Schema } from 'effect'
  * hours later; every usage billed in it is counted against the limit.
  */
 export class LlmUsagePeriod extends Schema.Class<LlmUsagePeriod>('LlmUsagePeriod')({
-  startedAt: Schema.DateTimeUtc,
   endsAt: Schema.DateTimeUtc,
+  startedAt: Schema.DateTimeUtc,
 }) {}

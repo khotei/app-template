@@ -1,7 +1,8 @@
-import { assert, describe, it } from '@effect/vitest'
 import { defineRelations, sql } from 'drizzle-orm'
 import type * as PgDrizzle from 'drizzle-orm/effect-postgres'
 import { integer, pgTable } from 'drizzle-orm/pg-core'
+
+import { assert, describe, it } from '@effect/vitest'
 import { Context, Effect, Layer, type LogLevel, References } from 'effect'
 
 import { type LogLine, recordLogs } from '@app-template/packages/testing'
@@ -31,16 +32,16 @@ const greet = Effect.gen(function* () {
 describe('DbClient.create', () => {
   it.effect.each<{ level: LogLevel.LogLevel; expected: ReadonlyArray<LogLine> }>([
     {
-      level: 'Debug',
       expected: [
         {
+          annotations: { params: ['hello'], query: 'select $1::text as greeting' },
           level: 'Debug',
           message: 'sql',
-          annotations: { query: 'select $1::text as greeting', params: ['hello'] },
         },
       ],
+      level: 'Debug',
     },
-    { level: 'Info', expected: [] },
+    { expected: [], level: 'Info' },
   ])('logs a statement with its parameters at $level', ({ level, expected }) => {
     const { logs, layer: recordedLogs } = recordLogs('query', 'params')
     return greet.pipe(

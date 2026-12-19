@@ -1,9 +1,10 @@
 import { fileURLToPath } from 'node:url'
 
-import * as Test from '@alchemy.run/test/Vitest'
 import { BunFileSystem } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, FileSystem, Path, Redacted } from 'effect'
+
+import * as Test from '@alchemy.run/test/Vitest'
 
 import { AppEnv } from '@app-template/kernel/config'
 
@@ -30,9 +31,9 @@ describe('AppEnvResource.File', () => {
 
         yield* stack.deploy(
           AppEnvResource.File('env', {
-            path: file,
-            header: 'Written for stage app_tree',
             env: { DATABASE_URL: Redacted.make(databaseUrl), PASSWORD: password },
+            header: 'Written for stage app_tree',
+            path: file,
           }),
         )
         const read = yield* Effect.sync(() => {
@@ -69,8 +70,8 @@ describe('AppEnvResource.buildPorts', () => {
   it("gives a tree's api, web and the two processes' inspectors the four ports from its base", () => {
     assert.deepStrictEqual(AppEnvResource.buildPorts(3030), {
       api: 3030,
-      web: 3031,
       apiInspector: 3032,
+      web: 3031,
       workersInspector: 3033,
     })
   })

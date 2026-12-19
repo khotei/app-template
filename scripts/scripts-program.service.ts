@@ -5,8 +5,8 @@ import {
   Layer,
   type PlatformError,
   Runtime,
-  String as Str,
   Stream,
+  String as Str,
 } from 'effect'
 import { ChildProcess, ChildProcessSpawner } from 'effect/process'
 
@@ -73,13 +73,13 @@ export class ProgramService extends Context.Service<
       ) =>
         spawner.exitCode(
           ChildProcess.make(command, args, {
+            detached: false,
+            env,
+            extendEnv: true,
+            killSignal: 'SIGINT',
+            stderr: 'inherit',
             stdin: 'inherit',
             stdout: 'inherit',
-            stderr: 'inherit',
-            detached: false,
-            killSignal: 'SIGINT',
-            extendEnv: true,
-            env,
           }),
         ),
       ensureSuccess,
@@ -104,7 +104,7 @@ export class ProgramService extends Context.Service<
       Effect.map((printed) => Str.trim(printed)),
     )
 
-    return { run, read, readUnchecked }
+    return { read, readUnchecked, run }
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make)

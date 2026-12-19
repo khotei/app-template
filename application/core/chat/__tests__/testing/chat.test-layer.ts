@@ -22,7 +22,7 @@ import { ChatTitleGenerator } from '#chat/services/facade/chat-title-generator.s
 import { UserChatController } from '#chat/services/facade/user-chat-controller.service'
 import { MessageStore } from '#chat/services/message/message-store.service'
 import { RunStore } from '#chat/services/run/run-store.service'
-import { type ChatQueueServices, chatQueues } from '#testing/chat/chat-queue.test-fake'
+import { chatQueues, type ChatQueueServices } from '#testing/chat/chat-queue.test-fake'
 
 /**
  * For a case that reads what a transaction holds (`DbTransaction.layerTestAround`): a service's test
