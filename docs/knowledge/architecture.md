@@ -84,22 +84,22 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 
 | From ↓ / may import → | another module | a model entry | `use-cases` | `kernel/data` | rest of `kernel` | `packages/*` | Refused by |
 |---|---|---|---|---|---|---|---|
-| a module's `domain/` | ✗; `/testing` in its tests only | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | `application/*/*/domain/**`; its tests, `application/*/*/__tests__/domain/**` |
-| a module's `services/` | ✗; another module's entry only | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `DbTransaction` alone | `application/*/*/services/**`; the chat's messager, `application/core/chat/services/facade/chat-messager/chat-messager.service.ts`; its replier and context builder, `application/core/chat/services/facade/chat-replier.service.ts`, `application/core/chat/services/chat/chat-context-builder/chat-context-builder.service.ts`; its title generator, `application/core/chat/services/facade/chat-title-generator.service.ts`; the usage's refresher of the prices, `application/supporting/usage/services/facade/llm-price-refresher.service.ts` |
-| a module's `queues/` and `adapters/` | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `application/*/*/queues/**`, `application/*/*/adapters/**`; its own entry, `use-cases`: `noImportCycles` on a cycle, else review |
-| a module's `domain/index.ts` | ✗; of its module only a model folder's `.model`, `-state` and `.util` files, never a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | `application/*/*/domain/index.ts` |
-| a module's `index.ts`, its entry | ✗; of its module only a file of `services/facade/`, a service's or a setting's, and its assistant (`adapters/*.llm`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | `application/*/*/index.ts` |
-| `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | `application/use-cases/**`, `/llm/model` by name, added with the folder; review, `/testing` and `kernel/data` |
-| `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | `kernel/data/**` |
-| rest of `kernel` | ✗ | ✗ | ✗ | ✓ | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; a part above or beside it: `noImportCycles` on a cycle, else review |
-| `packages/*` | ✗ | ✗ | ✗ | ✗ | ✗ | ✓, the ones below it | `biome-imports.grit` and TS2307, any workspace; a package above it: `noImportCycles` on a cycle, else review |
-| `apps/api` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓; and `apps/rest-api`, `apps/queues` | `biome-imports.grit`, another app but the two contracts, and `runtime`; review, the data |
-| the API contract, `apps/rest-api`, its tests aside | ✗, but its model entry | ✓ | ✗ | ✗ | ✗ | ✗; no app | `apps/rest-api/**`; `biome-imports.grit`, an app in its tests too |
-| an api folder, `apps/api/<folder>/`: a module's; `health/`, `request/`, which are none | its own module's entry only | its own module's | ✗, until the first use case admits its own | as `apps/api` | as `apps/api` | as `apps/api` | `biome-imports.grit`, another folder's files, a root file, another module's entry or `/domain`, a subpath but `/domain` |
-| `apps/queues`, the app's queues with their handlers | ✓, a module's entry and `/queues` | ✓ | ✗ | ✗ | `/config` only | `aws/queue` only; no app | TS2307, a module's files; `biome-imports.grit`, an app; review, the rest of the ✗ |
-| `apps/workers` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓; and `apps/queues` | `biome-imports.grit`, another app but `apps/queues`, and `runtime`; review, the data |
-| `apps/web` | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `apps/web/**`; TS2307, any workspace but `packages` |
-| `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts` | its entry, by `import type` only | ✗ | ✗ | `/migrations` only | `/config`: the settings | `ui`; `aws/queue`; of the apps `apps/queues` alone | `biome-imports.grit`, any workspace but these, another part, an app's or a module's subpath and `use-cases`; review, the rest of the ✗ |
+| a module's `domain/` | ✗; `/testing` in its tests only | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | review |
+| a module's `services/` | ✗; another module's entry only | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, and `db`'s `DbTransaction` alone | review |
+| a module's `queues/` and `adapters/` | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `import/no-cycle` on a cycle, else review |
+| a module's `domain/index.ts` | ✗; of its module only a model folder's `.model`, `-state` and `.util` files, never a policy or a move group | ✗ | ✗ | ✗ | ✗ | `schema` only | review |
+| a module's `index.ts`, its entry | ✗; of its module only a file of `services/facade/`, a service's or a setting's, and its assistant (`adapters/*.llm`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | review |
+| `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | review |
+| `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | TS2307, a module, `use-cases`; a part of the kernel: `import/no-cycle` on a cycle, else review |
+| rest of `kernel` | ✗ | ✗ | ✗ | ✓ | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; a part above or beside it: `import/no-cycle` on a cycle, else review |
+| `packages/*` | ✗ | ✗ | ✗ | ✗ | ✗ | ✓, the ones below it | TS2307, any workspace; a package above it: `import/no-cycle` on a cycle, else review |
+| `apps/api` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓; and `apps/rest-api`, `apps/queues` | TS2307, another app but the two contracts, and `runtime`; review, the data |
+| the API contract, `apps/rest-api`, its tests aside | ✗, but its model entry | ✓ | ✗ | ✗ | ✗ | ✗; no app | TS2307, any workspace but `application`, an app in its tests too; review, the rest of the ✗ |
+| an api folder, `apps/api/<folder>/`: a module's; `health/`, `request/`, which are none | its own module's entry only | its own module's | ✗, until the first use case admits its own | as `apps/api` | as `apps/api` | as `apps/api` | as `apps/api`; review, another folder's files, a root file, another module's entry or `/domain`, a subpath but `/domain` |
+| `apps/queues`, the app's queues with their handlers | ✓, a module's entry and `/queues` | ✓ | ✗ | ✗ | `/config` only | `aws/queue` only; no app | TS2307, a module's files, an app; review, the rest of the ✗ |
+| `apps/workers` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓; and `apps/queues` | TS2307, another app but `apps/queues`, and `runtime`; review, the data |
+| `apps/web` | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `import/no-restricted-paths`, a package but `ui`; TS2307, any workspace but `packages` |
+| `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts` | its entry, by `import type` only | ✗ | ✗ | `/migrations` only | `/config`: the settings | `ui`; `aws/queue`; of the apps `apps/queues` alone | TS2307, an undeclared workspace and a subpath an entry's `exports` lack; review, the rest of the ✗ |
 | `runtime`, a Lambda's entry: `runtime/apps/api.app.ts`, `runtime/apps/workers.app.ts` | its entry only | ✓, through a module's entry only | ✗ | `DatabaseClient` | `/config` | ✓; and `apps/queues`, the entries of `apps/api` and `apps/workers`, their `layer.ts`, never another Lambda's class | the same; review, the kernel's names |
 | `apps/e2e` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and `apps/rest-api`'s and the api's `./testing`, `apps/queues` | the apps' `exports`, their `./testing` only |
 | `scripts` | `usage`'s entry, lazily in the command that refreshes the prices alone | `usage`'s, for its types | ✗ | `DatabaseClient`, lazily in that command alone | `/config` only | ✓ | TS2307, any workspace but `application`, the kernel and `packages`; review, the rest of the ✗ |
@@ -114,8 +114,8 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   declares, the send of its queue's class (`<Message>Queue`), or, in the workers' services, the
   assistant that does
   the queues' work, and a module reaches its own files through `#<module>/…`, never its entry. A
-  module's `domain/` takes another module only through its model entry, which Biome holds; its
-  other layers take the names of another module's entry or model entry, which the plugin holds
+  module's `domain/` takes another module only through its model entry, and its other layers take
+  the names of another module's entry or model entry; review holds both
   ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
 - **The apps** never import each other or `runtime`, but the app's contracts, `apps/rest-api` in the
   api and `apps/queues` in the api and the workers:
@@ -148,10 +148,10 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
   `package.json`, or the isolated linker and `tsc -b` refuse it. A package imports only the
   packages below it.
 - **The kernel's parts are ordered.** `/config` and `/data` are at the bottom, and `/data`
-  imports no other part. `/llm` sits above them and imports `/config` through its entry. Biome
-  refuses a part reaching another part's files (`biome-imports.grit`) and `kernel/data`'s source
-  importing any part (its override); a part importing one beside it, a new part the `/llm` entry
-  say, passes Biome unless the two form a cycle, and review alone refuses it
+  imports no other part. `/llm` sits above them and imports `/config` through its entry.
+  `bun lint`'s `import/no-cycle` refuses a cycle of parts; review alone refuses a part reaching
+  another part's files, `kernel/data`'s source importing any part, or a part importing one beside
+  it, a new part the `/llm` entry say
   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way)).
 - **Tests** and the support they may import: [tooling.md › Tests](tooling.md#tests).
 
@@ -309,9 +309,9 @@ import { ChatMapper } from '#api/chat/chat.mapper'          // this part
 - **`#<part>/<path>`** reaches a file of the same part, through the `imports` map in its
   workspace's `package.json` (`"#chat/*": "./chat/*.ts"`, `"#api/*": "./*.ts"`); a kernel part,
   a package or a module reaches another through that one's entry, never its files. Each layer
-  of a module keeps its name in the path (`#chat/services/…`), so a layer's Biome override
-  matches the others by glob (`#*/services/**`). Relative `./` and `../` paths are banned, by
-  `biome-imports.grit`. A bare `#/` prefix would be shorter, but the pinned Bun cannot resolve it.
+  of a module keeps its name in the path (`#chat/services/…`). Relative `./` and `../` paths are
+  banned, by `bun lint`'s `no-restricted-imports` and `no-restricted-syntax`. A bare `#/` prefix
+  would be shorter, but the pinned Bun cannot resolve it.
 - **Order** is the six groups above, separated by blank lines, as `[fmt.sortImports]` of
   `bunfig.toml` lists them. `make fmt` sorts them; `make lint` refuses another order.
 
@@ -419,12 +419,8 @@ module's services, with their transaction and their sends, is that module's serv
 role
 ([wrap-or-compose-by-who-needs-it](../../.claude/rules/principles/units.md#wrap-or-compose-by-who-needs-it)).
 None runs today, so the folder does not exist: the first use case creates
-`application/use-cases/<module>/` with its export
-and alias in `application/package.json` (`./use-cases`, `#use-cases/*`), its Biome override
-(`application/use-cases/**`, the row of [Dependency rules](#dependency-rules)), the bans of
-`@app-template/application/use-cases` in the overrides of a module's layers, and its folder beside
-`app` in the plugin's rule of a module's entries. When a flow becomes one and how it orders its
-writes:
+`application/use-cases/<module>/` with its export and alias in `application/package.json`
+(`./use-cases`, `#use-cases/*`). When a flow becomes one and how it orders its writes:
 [cross-module-flow-is-one-use-case](../../.claude/rules/principles/module-flows.md#cross-module-flow-is-one-use-case)
 and
 [flow-commits-whole-or-writes-nothing](../../.claude/rules/principles/writes.md#flow-commits-whole-or-writes-nothing).
@@ -625,12 +621,11 @@ Rule: [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain
    ([aws.md › Adding a resource](aws.md#adding-a-resource)). The folder's one `tsconfig.json`
    project already includes it, and `bun install` links nothing new.
 3. **No lint entry.** A new module adds no line to `bunfig.toml`: `tsc -b` and review hold its
-   imports ([Boundary guards](#boundary-guards)).
-4. **Review holds both entries**
+   imports ([Boundary guards](#boundary-guards)), and review holds both entries
    ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
-5. **The workspaces that import it** declare `@app-template/application` in their `package.json`;
+4. **The workspaces that import it** declare `@app-template/application` in their `package.json`;
    the browser is none: the web's manifest refuses the module (TS2307) with no edit.
-6. **The docs.** The glossary gains the module's words.
+5. **The docs.** The glossary gains the module's words.
 
 ## Boundary guards
 
@@ -644,7 +639,7 @@ for a handler).
 
 | Guard | Catches | Reports |
 |---|---|---|
-| `bun lint` `no-restricted-imports`, one `regex` pattern in the `[lint.rules]` of `bunfig.toml` | any `./` or `../` path | `make lint`, `pre-commit`, CI |
+| `bun lint` `no-restricted-imports` and `no-restricted-syntax`, in the `[lint.rules]` of `bunfig.toml` | a `./` or `../` path: in `import` and `export … from` (the first); in `import()`, a type's `import('…')`, `vi.mock` and its kin (the second) | `make lint`, `pre-commit`, CI |
 | `bun lint` `import/no-cycle` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
 | `bun lint` `import/no-restricted-paths`, one zone | in `apps/web`, a file of `packages/` other than `packages/ui`, by `import`, `export … from`, `export *` and `import()` | the same |
 | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
@@ -652,41 +647,15 @@ for a handler).
 
 Every guard is configuration of a tool the repo has, never test code of its own: a fitness test
 is code to keep, and drifts, and a rule held once, by the one tool that can see it, stays read.
-Symptoms and fixes:
+Beside them, `make typecheck` refuses `Date.now`, `new Date`, `crypto.randomUUID`, `fetch` and
+`process.env` anywhere in `application/`, `apps/rest-api/` and `apps/queues/`. Symptoms and fixes:
 [tooling.md › Troubleshooting](tooling.md#troubleshooting).
 
 `apps/web` imports only `packages/ui` and its generated client, which imports only `effect`,
 so a server import reaches the browser only through `packages/ui` growing one, which no guard
-sees: a check of what the browser's bundle holds is the web framework's work.
-
-### Known gaps
-
-The import forms below break an import rule and pass every import guard, so only review refuses
-them:
-
-- **A type import inside an expression in web client code.** `export type X =
-  import('@app-template/packages/db').DbTransaction` in `app/`, `features/` or
-  `shared/` passes Biome's `noRestrictedImports`, which does not see `import()` inside a type,
-  and `tsc -b`, because web declares `@app-template/packages` for `ui`. The type is erased, so
-  nothing reaches the browser, but the client then depends on the shape of server code.
-- **A namespace import of an entry.** `import * as Data from '@app-template/kernel/data'` where
-  only its tables and the bucket are allowed passes every ban by name (`importNamePattern` sees no
-  name); `Data.<Name>` then reaches what the names were refused for.
-- **A runtime module or third-party package in a module's `domain/`.** `node:crypto` or any npm
-  package passes the domain guard, which bans only workspaces and `@effect/*`. `Bun.env` passes
-  too; `make typecheck` refuses `Date.now`, `new Date`, `crypto.randomUUID`, `fetch` and
-  `process.env` anywhere in `application/`.
-- **A test's needs in a layer's source, a test file outside a layer.** A layer's override covers
-  its tests, save the services' and the domain's, whose tests have one each, so `@effect/vitest`
-  and a `/testing` entry pass in the source of every other layer too. A module's test support
-  (`application/<type>/<module>/__tests__/testing/`) serves several layers and keeps no list, and the
-  data layer's tests and e2e sit outside its override, so `@app-template/kernel/llm` passes
-  there; `tsc -b` too, as the folder's manifest declares the kernel.
-- **A specifier the plugin cannot read.** `biome-imports.grit` reads a literal in the forms
-  [Boundary guards](#boundary-guards) lists; one built at runtime (`import(name)`, a string
-  joined at runtime) or handed to another loader passes it. In `packages/` it then reaches any
-  workspace the one manifest declares, elsewhere another part's file.
-- **A checkout under a folder named as a ring.** Grit gives the plugin only the absolute path, so
-  it names the part by the last `application/`, `kernel/` or `packages/` folder on it: a folder of
-  that name inside a part misreads its files, and a checkout under one (`~/packages/<repo>/`)
-  misreads every file outside the three folders, refusing an app's own `#<app>/…`.
+sees: a check of what the browser's bundle holds is the web framework's work. A type of server
+code named inside an expression in the web's code, `export type X =
+import('@app-template/packages/db').DbTransaction`, passes the web's zone, which does not see
+`import()` inside a type, and `tsc -b`, as the web declares `@app-template/packages` for `ui`:
+the type is erased, so nothing reaches the browser, but the client then depends on the shape of
+server code, and only review refuses it.

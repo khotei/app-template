@@ -381,14 +381,14 @@ def infrastructure():
 
 
 # ==========================================================================================
-# 3. Architecture: the three rings, imports point inward, the guards refuse the rest
+# 3. Architecture: the three rings, imports point inward, a few guards and review refuse the rest
 # ==========================================================================================
 def architecture():
     f = Fig("architecture", "Three rings, imports point inward",
             "The boundary (apps, the kernel's clients, a module's queues and adapters) imports the "
             "behaviour (the use cases, a module's services, domain and contract), which imports "
-            "the data, kernel/data. Biome, its GritQL plugin and the isolated linker with tsc -b "
-            "refuse an import that points the wrong way.")
+            "the data, kernel/data. The isolated linker with tsc -b and bun lint refuse some "
+            "imports that point the wrong way; review refuses the rest.")
     f.text(28, 42, "Three rings, every import points inward", "h")
     # rings
     f.rect(28, 66, 560, 486, "box k-bnd")
@@ -426,9 +426,9 @@ def architecture():
     gx, gw = 612, 320
     f.text(gx, 92, "What refuses a wrong import", "b")
     rows = [
-        ("Biome `noRestrictedImports`", "an import across a ring, or outward between a module's layers"),
-        ("`biome-imports.grit`", "another part's file, a relative path"),
-        ("Biome `noImportCycles`", "a cycle of imports"),
+        ("`bun lint` `no-restricted-imports`, `no-restricted-syntax`", "a relative path"),
+        ("`bun lint` `import/no-cycle`", "a cycle of imports"),
+        ("`bun lint` `import/no-restricted-paths`", "in `apps/web`, a package but `packages/ui`"),
         ("isolated linker, `tsc -b`", "a workspace its `package.json` does not declare"),
     ]
     y = 110
@@ -638,8 +638,8 @@ def principles():
          "A new purpose is a new unit that wraps or composes the old one; minimal means the plainest form in each unit, never fewer units.",
          "`principles/units.md`, `principles/simplicity.md`"),
         ("Rules held by review, a few guards in the build",
-         "Biome, its GritQL plugin and `tsc -b` refuse the boundaries they already hold before anyone reads the code; a new constraint is a rule a reviewer holds.",
-         "`.claude/rules/`, `.misc/lint/`"),
+         "`bun lint`, the isolated linker and `tsc -b` refuse the boundaries they already hold before anyone reads the code; a new constraint is a rule a reviewer holds.",
+         "`.claude/rules/`, `bunfig.toml`"),
         ("One source of truth for data",
          "`kernel/data` declares every table; a module's domain imports none of it and declares its own values, which a service holds in step with the tables'.",
          "`principles/records.md`, `data/tables.md`"),
