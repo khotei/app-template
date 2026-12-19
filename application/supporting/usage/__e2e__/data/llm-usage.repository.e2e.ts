@@ -87,14 +87,6 @@ const strangers: LlmUsageColumns = {
   userId: strangerId,
 }
 
-const insertUser = Effect.gen(function* () {
-  const db = yield* DatabaseClient
-  yield* db.insert(users).values([
-    { id: userId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
-    { id: strangerId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
-  ])
-})
-
 const selectUsages = Effect.gen(function* () {
   const db = yield* DatabaseClient
   return yield* db.select().from(llmUsages)
@@ -107,7 +99,11 @@ describe('LlmUsageRepository', () => {
   ])('inserts $name, each column as written', ({ usage }) =>
     Effect.gen(function* () {
       const usages = yield* LlmUsageRepository
-      yield* insertUser
+      const db = yield* DatabaseClient
+      yield* db.insert(users).values([
+        { id: userId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
+        { id: strangerId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
+      ])
 
       yield* usages.insert(usage)
       const selected = yield* selectUsages
@@ -121,7 +117,11 @@ describe('LlmUsageRepository', () => {
     () =>
       Effect.gen(function* () {
         const usages = yield* LlmUsageRepository
-        yield* insertUser
+        const db = yield* DatabaseClient
+        yield* db.insert(users).values([
+          { id: userId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
+          { id: strangerId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
+        ])
         yield* Effect.forEach(
           [firstInPeriod, laterInPeriod, nextPeriod, strangers],
           (usage) => usages.insert(usage),
@@ -147,7 +147,11 @@ describe('LlmUsageRepository', () => {
   it.effect("aggregate totals every user's rows created since a time, past an earlier row", () =>
     Effect.gen(function* () {
       const usages = yield* LlmUsageRepository
-      yield* insertUser
+      const db = yield* DatabaseClient
+      yield* db.insert(users).values([
+        { id: userId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
+        { id: strangerId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
+      ])
       yield* Effect.forEach(
         [answered, firstInPeriod, laterInPeriod, strangers],
         (usage) => usages.insert(usage),
@@ -172,7 +176,11 @@ describe('LlmUsageRepository', () => {
   it.effect('aggregate of no rows is zero of each total', () =>
     Effect.gen(function* () {
       const usages = yield* LlmUsageRepository
-      yield* insertUser
+      const db = yield* DatabaseClient
+      yield* db.insert(users).values([
+        { id: userId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
+        { id: strangerId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
+      ])
 
       const totals = yield* usages.sum({ userId })
 
@@ -202,7 +210,11 @@ describe('LlmUsageRepository', () => {
   ])('selectOne in creation order returns $name', ({ from, first }) =>
     Effect.gen(function* () {
       const usages = yield* LlmUsageRepository
-      yield* insertUser
+      const db = yield* DatabaseClient
+      yield* db.insert(users).values([
+        { id: userId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
+        { id: strangerId, createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)) },
+      ])
       yield* Effect.forEach(
         [nextPeriod, laterInPeriod, firstInPeriod],
         (usage) => usages.insert(usage),

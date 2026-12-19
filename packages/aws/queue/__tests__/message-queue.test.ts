@@ -53,13 +53,13 @@ const buildRecord = (messageId: string, body: string) => ({ messageId, body })
 const buildPinged = (messageId: string) =>
   JSON.stringify({ _tag: 'Pinged', chatId: 'c1', messageId })
 
-type Sent = ReadonlyArray<readonly [string | undefined, string | undefined]>
+type Sent = ReadonlyArray<{ readonly url: string | undefined; readonly body: string | undefined }>
 
 /** SQS recording the URL and the body of each message sent in `sent`. */
 const layerSqsSendsTest = (sent: Ref.Ref<Sent>) =>
   Layer.mock(SQSService, {
     sendMessage: ({ QueueUrl, MessageBody }) =>
-      Ref.update(sent, (all) => Arr.append(all, [QueueUrl, MessageBody] as const)).pipe(
+      Ref.update(sent, (all) => Arr.append(all, { url: QueueUrl, body: MessageBody })).pipe(
         Effect.as({ $metadata: {} }),
       ),
   })
@@ -85,8 +85,8 @@ describe('MessageQueue.Class service', () => {
       )
 
       assert.deepStrictEqual(yield* Ref.get(sent), [
-        [urls.pinged, '{"_tag":"Pinged","chatId":"c1","messageId":"m1"}'],
-        [urls.ponged, '{"_tag":"Ponged","ping":"p1"}'],
+        { url: urls.pinged, body: '{"_tag":"Pinged","chatId":"c1","messageId":"m1"}' },
+        { url: urls.ponged, body: '{"_tag":"Ponged","ping":"p1"}' },
       ])
     }),
   )

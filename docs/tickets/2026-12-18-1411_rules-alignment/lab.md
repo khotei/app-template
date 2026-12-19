@@ -349,7 +349,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L12 | Form, `application/supporting` and `application/generic` (about 35) · visible: as L8 | right | build | done |
 | L13 | Form, `apps` (about 71) · visible: as L8 | right | build | done |
 | L14 | Form, `runtime` and `scripts` (about 61) · visible: as L8 | right | build | done |
-| L15 | Later: the items of the open list the owner picks | hard | build | todo |
+| L15 | Later: the items of the open list the owner picks | hard | build | done |
 
 ## L1 — The schema
 
@@ -558,6 +558,18 @@ by Intent, Hunt and two Rules groups (a fix at L14.6) and L14.9 by Hunt, no find
 `make check` at L14.11, the merge of the steps before it, in that round's message. Not
 verified: the lost span on a failing setup, read at the pin and not run.
 
+## L15 — Later: the lines the code confirms
+
+**Output** (rounds L15.1–L15.2): the owner asked for the open list read and decided for them. Of
+its 35 lines, six are applied at L15.1, each small and asked by a rule's text: `Queues.map`
+removed with its case, the recorded sends as named fields, `issuePathsOf` for a local formatter,
+`insertUser` written in its cases, a WORKAROUND note wrapped, `APP_ENV_FILE` in `.env.example`.
+Ten are dropped: four whose subject is gone or recorded elsewhere, four the Design pass marked
+Speculative, `ApiServiceMocks`' doc, which names its role, and floci's `VisibilityTimeout`, which
+the e2e run shows (a poll dies without it, and 127 cases pass). The 19 left stay in `Later` and
+move to the roadmap at the lab's close: each needs a decision of its own or a run nobody made.
+Visible: `make check` at L15.1, exit 0, 526 unit and 127 e2e. No review read L15.1.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
@@ -689,13 +701,6 @@ verified: the lost span on a failing setup, read at the pin and not run.
 
 ## Later
 
-- `QueueHandlers.forEach` could narrow to an exposed list of the handled queues, `Effect.forEach`
-  kept at the caller (speculative) — `packages/aws/queue/queues.ts:253` — open
-- `one-source-per-fact` against a key's name checked by `satisfies` against a union, Decision 4:
-  the unions become values, or the rule takes a detail —
-  `kernel/config/config-stage.ts:28` and 12 more places — L3, by the owner's [D]
-- Whether floci always returns `VisibilityTimeout`, by a run —
-  `packages/aws/queue/queue-poll.ts:111` — open
 - The lint plugin refuses any call as a combinator's subject, where `flow-reads-in-run-order`'s
   Applicability admits a pure function's value there: the rule's text or the plugin changes
   (`difference-ends-in-rule-or-code`) — `.misc/lint/biome-effect.grit:114-117` — open
@@ -709,14 +714,8 @@ verified: the lost span on a failing setup, read at the pin and not run.
 - `.env.example` copies key names in another language and no test compares them; it also lists
   settings no declaration holds (`USER_SPEND_LIMIT_*`, `LOG_LEVEL`), so a comparison waits for
   every setting to be declared — `.env.example` — open
-- [N:ai] Dropped with L1.6, their subject gone: the `model` column as a `check` against a
-  `pgEnum`; the two more two-column check names; one builder over the documents' paths; L2's where
-  typed by `llmPriceModels`; the UUID pattern copied from Effect.
 - `MessageQueue.layerClientFromConfig`'s success path has no case: only its failing config is
   tested — `packages/aws/queue/__tests__/message-queue.test.ts` — open
-- `APP_ENV_FILE` is read and not listed in `.env.example` — `.env.example:67-79` — open
-- This tree's stage and each other tree's holds an older `init` and takes one `make reset` before
-  its next `make app-start` — `kernel/data/migrations/` — open
 - L6: a `paths:` filter that is `/` alone gets an empty glob and passes `unmatched-filter`,
   matching every file; the globs, not the filters, would be filtered for emptiness —
   `.misc/lint/rule-filters.mjs:29-30` — the Hunt pass, shown on a scratch repo
@@ -740,9 +739,6 @@ verified: the lost span on a failing setup, read at the pin and not run.
   `application/generic/user/__e2e__/data/user.repository.e2e.ts:92-102` — open
 - L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer
   beside it replacing it; the Shape's claim, not run — `packages/db/db.client.ts:14` — open
-- L11: `runMoves` could sit beside `recordRunWrites`, and a third near copy of it stands in a
-  test — `application/core/chat/__tests__/testing/chat-repository.test-fake.ts:60`,
-  `application/core/chat/__tests__/services/facade/chat-replier.service.test.ts:679` — open
 - L6: the anchored `paths:` (`/Makefile`, `/package.json`, `/*.ts`) were probed in the main tree
   only; an agent in `.claude/worktrees/<name>/` may not load `check-change-seen-failing` and the
   comment rules on that tree's root files; the Outside pass's claim, not run —
@@ -752,33 +748,10 @@ verified: the lost span on a failing setup, read at the pin and not run.
 - L5: `LlmError` compared by part of its message with no class check, in a table of three asks;
   whether the rule's "text a person reads" case covers it —
   `application/core/chat/__tests__/adapters/chat-assistant.llm.test.ts:300` — open
-- L5: L3.4's local `formatIssue` and its two ternaries could read `issuePathsOf`
-  (`test-support-lives-with-its-users`) —
-  `packages/config/__tests__/config-fields.test.ts:29-30,87-95,147-155` — open
-- L5: the `limitedError` helper could take milliseconds as a number (the Design pass,
-  Speculative) — `kernel/llm/__tests__/llm-call.test.ts:21` — open
-- L5: the S3 recorder could type its `Ref` as the SDK's `Delete` input instead of `unknown`; not
-  checked whether `@effect-aws/client-s3` re-exports that type (the Design pass, Speculative) —
-  `packages/aws/s3/__tests__/s3.client.test.ts` — open
-- L4: `WorktreeState.isLinked` destructures two dirs from any array and would answer "linked" for
-  one line if called before `ensureLinked`'s check (the Design pass, Speculative) —
-  `scripts/worktree/worktree-state.ts:8` — open
 - L4: `make setup`'s guards on an empty value: `PORT_BASE=''` still passes the guard, the
   `STAGE` guard was not checked, and `TREE_PORT_BASE`'s `sed` would print two lines for an empty
   line followed by the appended one (the implementer's reading, not run) — `Makefile:36-40,116`
   — open
-- L8: `Sent`, the recorded sends, is still a tuple `[url, body]`, the form break of
-  `assertion-sees-what-it-claims` the step ended for log lines, not on the list —
-  `packages/aws/queue/__tests__/message-queue.test.ts` — open
-- L8: a WORKAROUND doc line over 100 characters — `packages/aws/queue/queues.ts:186` — open
-- L8, L14: `Queues.map` keeps only its own case as a caller after L13 and L14, and its doc ("as a
-  stack declares a resource for each") is stale: remove it with its case, or rewrite the doc —
-  `packages/aws/queue/queues.ts:305-309` — open
-- L10: `insertUser` of the usage repository's e2e is one call, which the new text of
-  `test-support-lives-with-its-users` asks inlined (L12's Later line names the same file) —
-  `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts:90` — open
-- L13: `ApiServiceMocks`' doc names no role (`comment-says-why`) —
-  `apps/api/__tests__/testing/api.test-layer.ts:31` — open
 - L13: the asserts of 'a chat not found …' run inside an `Effect.forEach` (`case-reads-whole`) —
   `apps/api/__tests__/chat/chat.handler.test.ts` — open
 - L14: whether a native method of an array (`.map`) is a "hand-written equivalent" under

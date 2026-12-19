@@ -183,8 +183,9 @@ const toHandledOf = <Q extends ReadonlyArray<QueueClass>, E, R, S>(
 ) => handled as unknown as HandledOf<Q, E, R, S>
 
 /**
- * WORKAROUND(no issue): `Complete<Q, H, E, R, S>` is `QueueHandlers<Q, QueueNames<Q>, E, R, S>` whenever a call on
- * it typechecks; tsc cannot resolve the conditional while `H` is open inside the class.
+ * WORKAROUND(no issue): `Complete<Q, H, E, R, S>` is `QueueHandlers<Q, QueueNames<Q>, E, R, S>`
+ * whenever a call on it typechecks; tsc cannot resolve the conditional while `H` is open inside
+ * the class.
  */
 const toQueueHandlers = <Q extends ReadonlyArray<QueueClass>, H extends string, E, R, S>(
   handlers: Complete<Q, H, E, R, S>,
@@ -303,12 +304,6 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
       queue,
       handle,
     )
-  }
-
-  /** `f` of each queue, in the list's order, as a stack declares a resource for each. */
-  map<X>(f: (queue: Q[number]) => X) {
-    const list: ReadonlyArray<Q[number]> = this.classes
-    return Arr.map(list, (queue) => f(queue))
   }
 
   /**
