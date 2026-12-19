@@ -17,7 +17,7 @@ import {
   Scope,
 } from 'effect'
 
-import { recordLogs } from '@app-template/packages/testing'
+import { issuePathsOf, recordLogs } from '@app-template/packages/testing'
 
 import { MessageQueue } from '#aws/queue/message-queue'
 import { HandledQueue, Queues } from '#aws/queue/queues'
@@ -138,6 +138,7 @@ describe('Queues.decodeUrls', () => {
 
       assert.deepStrictEqual(decoded, urls)
       assert.instanceOf(error, Config.ConfigError)
+      assert.deepStrictEqual(issuePathsOf(error.cause), [['ponged']])
     }),
   )
 })
@@ -164,6 +165,7 @@ describe('QueueHandlers.fromConfig', () => {
 
       assert.strictEqual(handled.queue, PongedQueue)
       assert.instanceOf(error, Config.ConfigError)
+      assert.deepStrictEqual(issuePathsOf(error.cause), [['WORKER_QUEUE']])
     }),
   )
 })

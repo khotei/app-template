@@ -69,11 +69,9 @@ export class ApiApp {
 
   /**
    * `layer` in a process, over the settings the stack writes (`AppEnv`): each queue's send at its
-   * URL (`AppQueueUrls`), one
-   * pool for the process's life, the cookie not `Secure`, as the page is served over http. The SQS
-   * client reads floci's address, region and credentials from the environment itself. It leaves
-   * open the HTTP server, which the process's entry gives: here it would join every Lambda's
-   * bundle, which imports this file.
+   * URL (`AppQueueUrls`), one pool for the process's life, the cookie not `Secure`, as the page is
+   * served over http. It leaves open the HTTP server, which the process's entry gives: here it
+   * would join every Lambda's bundle, which imports this file.
    */
   static readonly layerProcess = ApiApp.layer.pipe(
     Layer.provide([
@@ -83,10 +81,10 @@ export class ApiApp {
           return AppQueues.queues.layerSendFromUrls(urls)
         }),
       ).pipe(Layer.provide(AppQueueUrls.layerFromConfig)),
-      DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL),
+      DatabaseClient.layerClientFromUrl(AppEnv.config.DATABASE_URL),
       Layer.succeed(SecureCookie, false),
     ]),
-    Layer.provide(MessageQueue.layerClient),
+    Layer.provide(MessageQueue.layerClientFromConfig(AppEnv.awsClient)),
   )
 }
 

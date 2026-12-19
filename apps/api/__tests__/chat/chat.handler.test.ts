@@ -42,12 +42,16 @@ const failedChat = new Chat({ ...chat, run: Option.some(refusedRun) })
 
 const asked = new Message({ ...firstMessage, text: 'Hello', run: Option.some(queuedRun) })
 
+const limitRenewsAt = '2026-12-16T10:00:00.000Z'
+
+const budgetRenewsAt = '2026-12-17T00:00:00.000Z'
+
 const limitReached = new LlmUsageLimitReachedError({
-  renewsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z'),
+  renewsAt: DateTime.makeUnsafe(limitRenewsAt),
 })
 
 const budgetReached = new LlmUsageGlobalBudgetReachedError({
-  renewsAt: DateTime.makeUnsafe('2026-12-17T00:00:00.000Z'),
+  renewsAt: DateTime.makeUnsafe(budgetRenewsAt),
 })
 
 const runLimitReached = new RunLimitReachedError({ userId: owner })
@@ -183,7 +187,7 @@ describe('chats', () => {
         messager: { ask: () => Effect.fail(new RunActiveError({ id: queuedRun.id })) },
       } satisfies ApiServiceMocks,
       status: 409,
-      error: new RunActiveError({ id: queuedRun.id }),
+      wire: { _tag: 'RunActiveError', id: queuedRun.id },
     },
     {
       name: "a retry of a chat the user has not is 404 ChatNotFoundError, before the user's limits",
@@ -194,7 +198,7 @@ describe('chats', () => {
         messager: { retry: () => Effect.fail(limitReached) },
       } satisfies ApiServiceMocks,
       status: 404,
-      error: new ChatNotFoundError({ id: chat.id }),
+      wire: { _tag: 'ChatNotFoundError', id: chat.id },
     },
     {
       name: 'a retry while the newest Run is in work is 409 RunNotRetryableError',
@@ -205,7 +209,7 @@ describe('chats', () => {
         messager: { retry: () => Effect.fail(new RunNotRetryableError()) },
       } satisfies ApiServiceMocks,
       status: 409,
-      error: new RunNotRetryableError(),
+      wire: { _tag: 'RunNotRetryableError' },
     },
     {
       name: 'an ask past the limit is 429 LlmUsageLimitReachedError',
@@ -216,7 +220,7 @@ describe('chats', () => {
         messager: { ask: () => Effect.fail(limitReached) },
       } satisfies ApiServiceMocks,
       status: 429,
-      error: limitReached,
+      wire: { _tag: 'LlmUsageLimitReachedError', renewsAt: limitRenewsAt },
     },
     {
       name: 'a retry past the limit is 429 LlmUsageLimitReachedError',
@@ -227,7 +231,7 @@ describe('chats', () => {
         messager: { retry: () => Effect.fail(limitReached) },
       } satisfies ApiServiceMocks,
       status: 429,
-      error: limitReached,
+      wire: { _tag: 'LlmUsageLimitReachedError', renewsAt: limitRenewsAt },
     },
     {
       name: 'an ask past the global budget is 429 LlmUsageGlobalBudgetReachedError',
@@ -238,7 +242,7 @@ describe('chats', () => {
         messager: { ask: () => Effect.fail(budgetReached) },
       } satisfies ApiServiceMocks,
       status: 429,
-      error: budgetReached,
+      wire: { _tag: 'LlmUsageGlobalBudgetReachedError', renewsAt: budgetRenewsAt },
     },
     {
       name: 'a retry past the global budget is 429 LlmUsageGlobalBudgetReachedError',
@@ -249,7 +253,7 @@ describe('chats', () => {
         messager: { retry: () => Effect.fail(budgetReached) },
       } satisfies ApiServiceMocks,
       status: 429,
-      error: budgetReached,
+      wire: { _tag: 'LlmUsageGlobalBudgetReachedError', renewsAt: budgetRenewsAt },
     },
     {
       name: 'an ask past the active Runs limit is 429 RunLimitReachedError',
@@ -260,7 +264,7 @@ describe('chats', () => {
         messager: { ask: () => Effect.fail(runLimitReached) },
       } satisfies ApiServiceMocks,
       status: 429,
-      error: runLimitReached,
+      wire: { _tag: 'RunLimitReachedError', userId: owner },
     },
     {
       name: 'a retry past the active Runs limit is 429 RunLimitReachedError',
@@ -271,16 +275,16 @@ describe('chats', () => {
         messager: { retry: () => Effect.fail(runLimitReached) },
       } satisfies ApiServiceMocks,
       status: 429,
-      error: runLimitReached,
+      wire: { _tag: 'RunLimitReachedError', userId: owner },
     },
-  ])('$name', ({ path, options, mocks, status, error }) =>
+  ])('$name', ({ path, options, mocks, status, wire }) =>
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
       const response = yield* http.post(path, options)
 
       assert.strictEqual(response.status, status)
-      assert.deepInclude(yield* response.json, { _tag: error._tag })
+      assert.deepStrictEqual(yield* response.json, wire)
     }).pipe(Effect.provide(asOwner(mocks))),
   )
 
