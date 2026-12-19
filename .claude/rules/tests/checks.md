@@ -1,6 +1,6 @@
 ---
 paths:
-  - "biome.json"
+  - "/bunfig.toml"
   - "/Makefile"
   - ".misc/lint/**"
   - "/package.json"

@@ -23,12 +23,12 @@ jobs:
       matrix:
         gate:
           - api-client-check
+          - lint
           - typecheck
           - link-check
           - migration-check
           - sh-lint
           - doc-lint
-          - lint BIOME=ci
           - test-unit
     steps:
       - uses: actions/checkout@v7

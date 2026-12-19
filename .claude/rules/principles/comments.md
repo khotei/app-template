@@ -10,7 +10,7 @@ paths:
   - "/Makefile"
   - "/tsconfig.base.json"
   - ".misc/**/*.mjs"
-  - ".misc/**/*.grit"
+  - "/bunfig.toml"
   - ".misc/**/*.py"
   - ".misc/**/*.sh"
   - ".husky/**"

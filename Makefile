@@ -127,7 +127,7 @@ workers-dev: ## Run the workers as a process by hand, on the settings make app-s
 web-dev: ## Run the web's Vite by hand on the port past the tree's base, /api to the api's process
 	cd apps/web && bun run dev
 
-check: api-client-check typecheck link-check migration-check sh-lint doc-lint lint test ## Run every gate, the cheapest first
+check: api-client-check lint typecheck link-check migration-check sh-lint doc-lint test ## Run every gate, the cheapest first
 
 # Its scope and rules are .misc/lint/markdownlint-cli2.mjs; a reworded limits line stops it with 2.
 doc-lint: ## Lint the Markdown outside docs/tickets: width, paths, rule filters, file limits
@@ -155,23 +155,11 @@ BASE = HEAD
 review-rules: ## List the rules that bind the diff from BASE (default HEAD), or the files of PATHS: no paths: filter, or one they match
 	@bun .misc/lint/rule-filters.mjs $(if $(PATHS),--paths $(PATHS),'$(BASE)')
 
-# A plugin that errors on a file is skipped there with a notice, `  i <plugin> errored: <reason>`,
-# and Biome still exits 0: that line stops the lint with 2. The pattern is anchored, as the output
-# also quotes source lines. CI runs `make lint BIOME=ci`.
-BIOME = check
+lint: ## Lint with bun lint, GitHub's annotations in CI, then check the format with bun fmt
+	@bun lint $(if $(GITHUB_ACTIONS),-f github); status=$$?; bun fmt --check && exit $$status
 
-lint: ## Lint with Biome and its plugins, failing on a plugin that errored, then check the format with bun fmt
-	@out=$$(bunx biome $(BIOME) --colors=off --error-on-warnings 2>&1); status=$$?; \
-	printf '%s\n' "$$out"; \
-	if printf '%s\n' "$$out" | grep -qE '^  i [^ ]+ errored: '; then \
-		echo 'lint: a Biome plugin errored and checked nothing in that file: fix the plugin.' >&2; \
-		exit 2; \
-	fi; \
-	exit $$status
-	@bun fmt --check
-
-fmt: ## Apply Biome's safe fixes, then format with bun fmt
-	bunx biome check --write; status=$$?; bun fmt && exit $$status
+fmt: ## Format with bun fmt, apply bun lint's fixes and suggestions, then format again
+	bun fmt; bun lint --fix --fix-suggestions; status=$$?; bun fmt && exit $$status
 
 # The Effect compiler by its own path, so the gate holds on an install whose prepare did not patch
 # tsc; not bun check, which ignores tsconfig plugins and so misses every Effect diagnostic.

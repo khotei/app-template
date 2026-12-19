@@ -453,8 +453,8 @@ Drafted by the `shaper` on a copy of the tree at `377bf6106a`; reviewed by a Rul
    - `docs/research/biome-to-bun.md:37,38,176`
 
    With each `.misc/lint/<file>` span written as `<file>`, `make doc-lint` exits 0. These six spans are the docs lines `one-change-per-commit` (green) forbids leaving to L4.
-8. `[D:ai]` **The three doc paragraphs commit (b) must touch are written once, there** (the Design pass of L4, `Strong`). `missing-path` refuses `tooling.md:25` and `architecture.md:631,654` once the files go, so (b) edits them anyway. (1) (b) drops the folder from each span and L4 rewrites the paragraphs: three lines written twice. (2) (b) writes the final text of `tooling.md:18-29`, `architecture.md:627-638` and `:652-656` as L4's Shape draws it, and L4 loses those rows; the three spans of `docs/research/biome-to-bun.md` lose their folder in (b) either way. Recommended: (2). **Write them once, in L2(b)?**
-9. `[D:ai]` **`make fmt`'s order** (the Design pass of L3, shown). `sort-type-constituents` compares a union's source text with its line breaks, so `bun lint --fix` before `bun fmt` can leave a union that `make lint` then refuses: a probe union `bun fmt` joined onto one line was reported after `make fmt`'s two commands; today's tree has no such place. (1) `bun lint --fix --fix-suggestions`, then `bun fmt`. (2) `bun fmt; bun lint --fix --fix-suggestions; bun fmt`, the lint's status kept. Recommended: (2), one line in a recipe this step rewrites. **Format first, then fix, then format?**
+8. Commit (b) writes the final text of `tooling.md:18-29`, `architecture.md:627-638` and `:652-656`, once (the owner, L2.2: "1 a"); the three spans of `docs/research/biome-to-bun.md` lose their folder.
+9. `make fmt` formats, fixes, then formats (the owner, L2.2: "2 ok"): `sort-type-constituents` reads a union's line breaks, so a fix before the format can leave a union `make lint` refuses.
 10. The clauses that take the place of Biome's bans in `application/CLAUDE.md` (`:10`, `:14-17`, `:65`) and `apps/CLAUDE.md` (the `rest-api` bullet, the api folders' ring): each states what Biome refused until now, so review can hold it (the Intent: "held by `tsc`, the instructions and review").
 11. **Assumed lines:** 6; the Rules pass tags 1, 2, 4, 5, 6 `decided` and 3 `open` (below).
 
@@ -465,12 +465,12 @@ Drafted by the `shaper` on a copy of the tree at `377bf6106a`; reviewed by a Rul
 - **`bunfig.toml`** · adds `[lint]` and `[lint.rules]` before `[fmt]`, as written below · neighbour `bunfig.toml:7-18` (`[fmt]` and its `ignorePatterns` form)
 - **`Makefile`**
   - Deletes `:158-161`, the plugin-error comment and `BIOME = check`.
-  - `lint` (`:163-171`) becomes `@bun lint` then `@bun fmt --check`.
-  - `fmt` (`:173-174`) becomes `bun lint --fix --fix-suggestions; status=$$?; bun fmt && exit $$status`, L1's form for keeping the fixer's status.
-  - `check` (`:130`) puts `lint` first.
+  - `lint` (`:163-171`) becomes `@bun lint $(if $(GITHUB_ACTIONS),-f github); status=$$?; bun fmt --check && exit $$status`: both tools run and the first failure's status is kept, as `fmt` keeps it, and in CI `bun lint` prints GitHub's annotations (`-f github` seen printing `::error file=…,title=eqeqeq::…` by the Design pass) · L2.3
+  - `fmt` (`:173-174`) becomes `bun fmt; bun lint --fix --fix-suggestions; status=$$?; bun fmt && exit $$status`, L1's form for keeping the fixer's status · L2.2
+  - `check` (`:130`) runs `lint` second, after `api-client-check`, the cheaper (0.14 s against 0.24 s) · L2.9
   - Neighbour: `Makefile:173-174`.
 - **`.husky/pre-commit:1`** · `bunx biome check --staged --no-errors-on-unmatched` → `bun lint --staged` · neighbour `.husky/pre-commit:2`
-- **`.github/workflows/ci.yml`** · `- lint BIOME=ci` (`:31`) goes, and `- lint` opens the matrix before `api-client-check` (`:25`), as the comment at `:16` says the list follows `check` · neighbour `ci.yml:25-32`
+- **`.github/workflows/ci.yml`** · `- lint BIOME=ci` (`:31`) goes, and `- lint` follows `api-client-check` (`:25`) · L2.9;, as the comment at `:16` says the list follows `check` · neighbour `ci.yml:25-32`
 - **`.claude/rules/tests/checks.md:3`, `.claude/rules/principles/comments.md:13`** · decision 1 · neighbour `"/Makefile"` in each file (`checks.md:4`, `comments.md:10`)
 - **`.claude/CLAUDE.md:46-50`** · the same five lines, keeping the file at 120 (the second line names `bun lint` in Biome's place):
   > The checks that refuse code: `package.json` `exports`, Bun's isolated linker, `tsc -b` references, `bun lint` by the `[lint]` of `bunfig.toml`, the Effect language service's overrides in `tsconfig.base.json`, and `make check`'s `migration-check` and `api-client-check`. A constraint beyond them is a rule held by review; the zone of `import/no-restricted-paths` holds only the folders its paths name, so a moved folder leaves it unseen.
@@ -480,7 +480,7 @@ Drafted by the `shaper` on a copy of the tree at `377bf6106a`; reviewed by a Rul
   - Neighbour: the line itself.
 - **`application/CLAUDE.md`** · clauses, no new bullet · neighbour `application/CLAUDE.md:18-20`
   - `:10`: the entry `index.ts` imports no workspace and no `@effect/*` package.
-  - `:14-17`: drop "each by a Biome override naming its file". Add: only `data/` imports `drizzle-orm`; of `@app-template/kernel/data` a service takes the tables and the bucket alone.
+  - `:14-19`: drop "each by a Biome override naming its file". Only `data/` imports `drizzle-orm`, and of the workspaces only `@app-template/kernel/data` and `@app-template/packages/{db,schema}`, no `@effect/*`; `services/` import no `@effect/*`, of `@app-template/kernel/llm` only `/llm/model`, neither `@app-template/kernel/config` nor `@app-template/packages/aws/queue`, and of `@app-template/kernel/data` no `Database…` name, `relations` or `migrationsFolder` · L2.7
   - `:29`: drop "and its Biome override".
   - `:65`: of `@app-template/packages/db` a service takes `DbTransaction` alone.
 - **`apps/CLAUDE.md`** · neighbour `apps/CLAUDE.md:28`
@@ -504,14 +504,20 @@ Drafted by the `shaper` on a copy of the tree at `377bf6106a`; reviewed by a Rul
   - `bun remove @biomejs/biome` drops `package.json:20` and 23 lines of `bun.lock`. It leaves the catalog entry (`package.json:32`, `bun.lock:225`), which is deleted by hand, then `bun install`.
   - Seen: `grep -c biome package.json bun.lock` 0 and 0; `bun install --frozen-lockfile` "no changes".
   - Neighbour: `package.json:32-37` (the `tools` catalog).
-- **`docs/knowledge/architecture.md:631,654`, `docs/knowledge/tooling.md:23-29`, `docs/research/biome-to-bun.md:37,38,176`**
-  - Each deleted path's span is written without its folder (decision 7).
-  - `tooling.md:23-29` (Biome's stub, its plugin path, its Markdown formatter) is cut. Its `:25` span is one of the seven doc-lint errors, and the paragraph describes files that no longer exist.
-  - The rest of `docs/knowledge/` is L4's.
+- **`docs/research/biome-to-bun.md:37,38,176`** · each deleted path's span is written without its folder, as `missing-path` refuses it otherwise · L2.2
+- `docs/knowledge/tooling.md:18-29` · The code's lint and format config is `[lint]` and `[fmt]` of `bunfig.toml`, read by `bun lint` and `bun fmt`, and a lint rule is written only there. `.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves the repo. The paragraph about the Biome stub, extends and plugins (`:23-27`) goes. `:27-29` becomes "Markdown is markdownlint's alone: `bun fmt` ignores `**/*.md`." · `tooling.md:19-20` · L2.2
+- `docs/knowledge/architecture.md:627-638`, adding a module, steps 3–5 · Step 3 becomes "**No lint entry.** A new module adds no line to `bunfig.toml`: `tsc -b` and review hold its imports"; its exception for role services goes, because `application/CLAUDE.md` holds it after L2. Step 4: "Review holds both entries (`module-publishes-a-small-surface`, linked as the step's line 4 links it today)". Step 5: "the web's manifest refuses the module (TS2307) with no edit" · `architecture.md:622-626` · L2.2
+- `docs/knowledge/architecture.md:652-656`, the Boundary guards table · The three Biome rows become three `bun lint` rows, each reported by `make lint`, `pre-commit` and CI:
+  - `no-restricted-imports`, one `regex` pattern in `[lint.rules]` of `bunfig.toml`: any `./` or `../` path.
+  - `import/no-cycle`: a cycle of value imports (the old row's examples).
+  - `import/no-restricted-paths`, one zone: in `apps/web`, a file of `packages/` other than `packages/ui`, by `import`, `export … from`, `export *` and `import()`.
+  - The two tsc rows, the paragraph after the table and the paragraph on `apps/web` stay.
+  - Neighbour: `architecture.md:657`
+  - L2.2. The rest of `docs/knowledge/` is L4's.
 
 #### The config
 
-As it goes into `bunfig.toml`, between `[install]` and `[fmt]`:
+As it stands in `bunfig.toml` after L2.11, between `[install]` and `[fmt]` (`eqeqeq`'s option and `unicorn/no-abusive-eslint-disable` are L2.9's, `consistent-type-imports` and `no-restricted-syntax` L2.10's, the selector's fit L2.11's):
 
 ```toml
 [lint]
@@ -519,10 +525,11 @@ ignorePatterns = ["repos/**", "apps/web/shared/api.generated.ts"]
 maxWarnings = 0
 
 [lint.rules]
+"@typescript-eslint/consistent-type-imports" = ["error", { disallowTypeAnnotations = false }]
 "@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
 "@typescript-eslint/no-non-null-assertion" = "error"
 "array-callback-return" = "error"
-"eqeqeq" = "error"
+"eqeqeq" = ["error", "always", { null = "ignore" }]
 "import/no-commonjs" = "error"
 "import/no-cycle" = "error"
 "import/no-restricted-paths" = [
@@ -537,9 +544,23 @@ maxWarnings = 0
     { regex = "^\\.\\.?/", message = "import by the part's alias, #<part>/…, never a relative path" },
   ] },
 ]
+"no-restricted-syntax" = [
+  "error",
+  { selector = """\
+    ImportExpression > Literal[value=/^[.]/], \
+    ImportExpression > TemplateLiteral > TemplateElement:first-child[value.raw=/^[.]/], \
+    TSImportType > Literal[value=/^[.]/], \
+    CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > Literal.arguments:first-child[value=/^[.]/], \
+    CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > TemplateLiteral.arguments:first-child > TemplateElement:first-child[value.raw=/^[.]/]\
+    """, message = "import by the part's alias, #<part>/…, never a relative path" },
+]
 "no-self-compare" = "error"
 "no-unreachable" = "error"
+"unicorn/no-abusive-eslint-disable" = "error"
+"vitest/no-focused-tests" = "error"
 ```
+
+`vitest/no-focused-tests` is the owner's of L2.3, from `Later`: Options saw it refuse `describe.only` and `it.only`, miss `it.effect.only` and find 0 on the tree; its probe is run again in this step, as a row of Bans added.
 
 Seen on Fit's variant of this config, with `kernel/data/migrations/**` still in `ignorePatterns`:
 - `bun lint` printed "No problems in 361 files" and exited 0.
@@ -609,9 +630,9 @@ Effect plugin, detail: of the sort probes, a subtraction comparator `(a, b) => a
 
 ```
 bunfig.toml [lint] ──read by──▶ bun lint   exit 0 clean | 1 a finding or a warning | 2 a bad config
-make lint  : bun lint ──then──▶ bun fmt --check                    (0.26 s on the tree)
-make fmt   : bun lint --fix --fix-suggestions ──status kept──▶ bun fmt
-make check : lint → api-client-check → typecheck → link-check → migration-check → sh-lint → doc-lint → test
+make lint  : bun lint ──status kept──▶ bun fmt --check             (0.26 s on the tree)
+make fmt   : bun fmt ──▶ bun lint --fix --fix-suggestions ──status kept──▶ bun fmt
+make check : api-client-check → lint → typecheck → link-check → migration-check → sh-lint → doc-lint → test
 pre-commit : bun lint --staged → bun fmt --staged --check → make typecheck   (read-only)
 CI matrix  : lint, then check's order (test as test-unit; test-e2e its own job)
 ```
@@ -710,6 +731,15 @@ Probes ran in `/private/tmp/claude-501/s/296360861757/scratchpad/L2-copy`, which
 
 - `[N:ai]` The Shape's review, Rules and Design, each fixed in the Shape: the web's other workspaces as a row of Bans removed; `.claude/CLAUDE.md`'s clause on a moved folder kept, for the zone; `apps/CLAUDE.md:20-21` not repeating the new bullet; (a)'s message naming `one-change-per-commit` and the docs left to L4; the new `CLAUDE.md` clauses named in Decisions. `[lint]`'s `ignorePatterns` sits first and on one line where `[fmt]`'s is a list after the options: `bun fmt` prints `bunfig.toml`, so the tool decides.
 
+- `[N:ai] Reviewed to L2.6`
+- `[N:ai]` The review of L2.5 and L2.6, Intent, Hunt and two Rules, each finding then checked by a second agent (11 confirmed, 1 refuted). Fixed in L2.7: `application/CLAUDE.md:18` said a service takes the tables and the bucket alone of `kernel/data`, false of six store services (the Shape's row, from Fit, redrawn above); Biome's lists of what `services/` and `data/` import had no home; `apps/CLAUDE.md`'s api ring caught `__tests__`; `tooling.md:19` held a requirement; four false facts of the two messages, corrected in L2.7's. Refuted: the zone passing `import('@app-template/packages/aws')`, a specifier that does not resolve and `tsc` refuses.
+- `[N:ai] Assumed:` (the implementer's) the api ring is a bullet of its own; three troubleshooting rows for Biome's four; "no `Database…` name", as Biome's pattern was unanchored; no exception of `kernel/config` for the replier and the context builder, stricter than Biome, as no service imports it today; `/llm/model` admitted for every service, looser than Biome for the messager and the title generator.
+- `[N:ai]` Applied in L2.9, the owner's "ok": `"eqeqeq" = ["error", "always", { null = "ignore" }]`, as `make fmt`'s `--fix-suggestions` rewrote `x == null` to `x === null`.
+- `[N:ai]` Applied in L2.9, the owner's "ok": `unicorn/no-abusive-eslint-disable`, so an `eslint-disable` comment names its rule.
+- `[N:ai]` Applied in L2.9, the owner's "ok": `api-client-check` before `lint` in `check` and the CI matrix.
+- `[N:ai]` L2.10, the owner's "Pick what is important and fix, what is not skip" over the open `Later` lines: the relative-path ban's three other forms by `no-restricted-syntax`, and `@typescript-eslint/consistent-type-imports` (`disallowTypeAnnotations = false`) for a class imported only as a type; four stale links of `apps/web/node_modules/@app-template/` removed by the session, after which the web importing `@app-template/kernel/config` gets TS2307 in the main checkout. Skipped as L5's: `make fmt`'s help on key order, the `Config.all` claim.
+- `[N:ai]` The review of L2.9 and L2.10, Hunt and Rules, each finding checked by a second agent. Fixed in L2.11: the selector refused a type argument `'./a'` and `vi.stubEnv('.FOO', …)`, and passed a relative path in a template literal and under `vitest.`; 13 relative forms refused and 12 others passing on its probe. These lines of `lab.md`, which the two rounds left behind, are this round's. Two findings are `Later` lines.
+
 ### Output
 
 ## L3 — Sorted union and intersection members
@@ -795,6 +825,22 @@ The copy is `/private/tmp/claude-501/s/296360861757/scratchpad/L3-copy`. Its wor
   `package.json`, which Bun 1.5.0 would run in place of the formatter (the Hunt pass of L1.2's
   review, shown in a scratch repo), is not guarded against, and its `Later` line is dropped. The
   owner: "\"fmt\": \"make fmt\" don't care, this should not happen".
+- `[D]` 2026-12-19, the doc paragraphs the deletion of Biome's files breaks (`tooling.md:18-29`,
+  `architecture.md:627-638`, `:652-656`) are written once, in L2's second commit, not stubbed
+  there and rewritten in L4. The owner: "1 a".
+- `[D]` 2026-12-19, `make fmt` runs `bun fmt`, then `bun lint --fix --fix-suggestions`, then
+  `bun fmt`, the lint's status kept. The owner, asked "Ставлю формат первым?": "2 ok".
+- `[D]` 2026-12-19, five `Later` lines are taken, the owner quoting them: "OK too". L2: `make lint`
+  runs both tools and keeps the first failure's status, `bun lint -f github` in CI,
+  `vitest/no-focused-tests`. L3: `caseSensitive = true` for `sort-type-constituents`. L4: Known
+  gaps folded into the `apps/web` paragraph, and steps 3 and 4 of adding a module made one. L5:
+  `make fmt`'s help saying key order is the author's.
+- `[D]` 2026-12-19, L2's review: `== null` stays allowed (`eqeqeq` with `null = "ignore"`),
+  `unicorn/no-abusive-eslint-disable` is on, and `check` and CI run `api-client-check` before
+  `lint`. The owner, asked the three with their recommendations: "ok".
+- `[D]` 2026-12-19, of the open `Later` lines the owner leaves the pick to the session: "Pick
+  what is important and fix, what is not skip". Taken into L2: the relative-path ban's
+  `import()`, type and `vi.mock` forms, a class imported only as a type, the web's stale links.
 - `[N:ai]` L1's `Assumed:` lines, unstruck at its close: in `make lint`, `bun fmt --check` runs
   after Biome; `biome.base.json` keeps its dead `formatter` options until L2 deletes the file;
   `tooling.md` says `bun fmt` ignores `**/*.md` and quotes `bun fmt --check`'s plural message.
@@ -802,14 +848,11 @@ The copy is `/private/tmp/claude-501/s/296360861757/scratchpad/L3-copy`. Its wor
 
 ## Later
 
-- `vitest/no-focused-tests`, which misses `it.effect.only`; `bunfig.toml`.
-- `make fmt`'s help text saying that key order is the author's, as `sort-keys` has no fix;
+- `make fmt`'s help text saying that key order is the author's, as `sort-keys` has no fix (taken by the owner, L2.3, for L5);
   `Makefile:173`.
 - The Design pass's claim that sorted keys change behaviour where `Config.all` takes a record
   (`kernel/config/app-env.ts:62`): claimed, not run; the guess is that only the setting named
   first in a failure changes.
-- `make lint` stops at its first failing tool, so a change with a lint finding and an
-  unformatted file shows the second only on the next run; `Makefile:163-171`.
-- `make lint` could keep the first tool's status and run the second, as `make fmt` does (`@bun lint; status=$$?; bun fmt --check && exit $$status`): the Design pass of L2's Shape, `Worth exploring`; it would close the line above.
-- `bun lint -f github` in CI for inline annotations (`@bun lint $(if $(GITHUB_ACTIONS),-f github)`): Biome's `ci` reporter gave them (claimed), and `bun lint`'s default format under `GITHUB_ACTIONS=true` was its plain one in one shell and its agent one in another; `Makefile`, the `lint` recipe.
-- `sort-type-constituents` sorts without case (`caseSensitive = false`) where `sort-vars` and `[fmt.sortImports]` sort with it; `caseSensitive = true` moves one union, `packages/aws/queue/queue-poll.ts:107`: the Design pass of L3's Shape, `Speculative`; `bunfig.toml`.
+- `make fmt` still rewrites `x == undefined` and `x == void 0` to `===`, as `eqeqeq` ignores `null` alone (the Hunt pass of L2.9's review, shown); written `== null`, both values match; `bunfig.toml`, `Makefile`, the `fmt` recipe.
+- The fix of `consistent-type-imports` turns an import used only as a type into `import type`, which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported for its side effect and named only in a type would lose it: claimed, not run; the tree has 0 findings; `bunfig.toml`.
+- `docs/knowledge/tooling.md:684`, the troubleshooting row of a relative path, quotes the declaration ban's message alone, not `no-restricted-syntax`'s.
