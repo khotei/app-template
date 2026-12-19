@@ -28,8 +28,8 @@ const storedAt = DateTime.makeUnsafe('2026-12-01T00:00:00.000Z')
 /** A model's row as the table holds it, written at `storedAt`. */
 const rowOf = (id: LlmPriceId, price: LlmModelPrice): LlmPriceColumns => ({
   ...price,
-  id,
   createdAt: DateTime.toDateUtc(storedAt),
+  id,
   updatedAt: DateTime.toDateUtc(storedAt),
 })
 
@@ -70,18 +70,18 @@ describe('LlmPriceRefresher.refresh', () => {
       assert.deepStrictEqual(refreshed.updated, [
         new LlmPrice({
           ...haiku,
-          id: haikuId,
           createdAt: storedAt,
+          id: haikuId,
           updatedAt: epoch,
         }),
       ])
       assert.deepStrictEqual(yield* Ref.get(updates), [
         {
           set: {
+            cacheReadNanousd: 10,
+            cacheWriteNanousd: 125,
             id: haikuId,
             inputNanousd: 100,
-            cacheWriteNanousd: 125,
-            cacheReadNanousd: 10,
             outputNanousd: 500,
             updatedAt: DateTime.toDateUtc(epoch),
           },
@@ -115,6 +115,7 @@ describe('LlmPriceRefresher.refresh', () => {
       Effect.provide(
         refreshOver(
           {
+            insert: () => Ref.update(writes, (count) => Num.increment(count)),
             selectMany: () =>
               Effect.succeed([
                 sonnetRow,
@@ -125,7 +126,6 @@ describe('LlmPriceRefresher.refresh', () => {
                   model: 'claude-opus-4-1',
                 },
               ]),
-            insert: () => Ref.update(writes, (count) => Num.increment(count)),
             update: () => Ref.update(writes, (count) => Num.increment(count)),
           },
           { read: () => Effect.succeed([sonnet, haiku]) },
@@ -147,8 +147,8 @@ describe('LlmPriceRefresher.refresh', () => {
       Effect.provide(
         refreshOver(
           {
-            selectMany: () => Effect.succeed([]),
             insert: () => Ref.update(writes, (count) => Num.increment(count)),
+            selectMany: () => Effect.succeed([]),
             update: () => Ref.update(writes, (count) => Num.increment(count)),
           },
           { read: () => Effect.die('the page is gone') },

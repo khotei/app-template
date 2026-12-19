@@ -85,15 +85,15 @@ export class ChatAggregator extends Context.Service<
        */
       return yield* Effect.gen(function* () {
         const message = yield* messages.create({
-          chatId: chat.id,
-          userId: chat.userId,
-          text,
           author: 'user',
+          chatId: chat.id,
+          text,
+          userId: chat.userId,
         })
         const run = yield* runs.create({
           ...Struct.pick(message, ['chatId', 'userId']),
-          userMessageId: message.id,
           status: 'queued',
+          userMessageId: message.id,
         })
         return new AskedMessage({ ...message, run })
       }).pipe(transaction.run)
@@ -139,13 +139,13 @@ export class ChatAggregator extends Context.Service<
       )
       const message = yield* messages.create({
         ...Struct.pick(started, ['chatId', 'userId']),
-        text,
         author: 'assistant',
+        text,
       })
       yield* runs.update(started, yield* RunMove.complete(started, message.id, usage))
     }, transaction.run)
 
-    return { createMessage, retry, start, complete, fail }
+    return { complete, createMessage, fail, retry, start }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

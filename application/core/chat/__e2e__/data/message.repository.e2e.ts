@@ -25,13 +25,13 @@ const userId = '0192d4e0-7b3a-7c00-8000-000000000010'
 
 const userMessage = (id: string, { chatId, seconds = 0 }: { chatId: string; seconds?: number }) =>
   ({
-    id,
-    chatId,
-    userId,
     author: 'user',
-    text: 'Hi',
+    chatId,
     createdAt: at(seconds),
+    id,
     run: null,
+    text: 'Hi',
+    userId,
   }) satisfies MessageEntity
 
 const run = (
@@ -45,18 +45,18 @@ const run = (
   ({
     id,
     ...Struct.pick(answered, ['chatId', 'userId']),
-    userMessageId: answered.id,
-    status,
+    assistantMessageId: null,
+    createdAt: at(seconds),
     failure: (
       {
-        queued: null,
         failed: { cause: '529 overloaded' },
+        queued: null,
       } as const
     )[status],
-    assistantMessageId: null,
-    usage: null,
-    createdAt: at(seconds),
+    status,
     updatedAt: at(seconds),
+    usage: null,
+    userMessageId: answered.id,
   }) satisfies RunColumns
 
 const Messages = Schema.Array(MessageEntity)
@@ -72,10 +72,10 @@ describe('MessageRepository', () => {
       const other = '0192d4e0-7b3a-7c00-8000-000000000041'
       const question = userMessage('0192d4e0-7b3a-7c00-8000-000000000052', { chatId })
       const followUp = userMessage('0192d4e0-7b3a-7c00-8000-000000000051', { chatId, seconds: 1 })
-      yield* db.insert(users).values({ id: userId, createdAt: parentCreatedAt })
+      yield* db.insert(users).values({ createdAt: parentCreatedAt, id: userId })
       yield* db.insert(chats).values([
-        { id: chatId, userId, title: null, createdAt: parentCreatedAt, updatedAt: parentCreatedAt },
-        { id: other, userId, title: null, createdAt: parentCreatedAt, updatedAt: parentCreatedAt },
+        { createdAt: parentCreatedAt, id: chatId, title: null, updatedAt: parentCreatedAt, userId },
+        { createdAt: parentCreatedAt, id: other, title: null, updatedAt: parentCreatedAt, userId },
       ])
       yield* Effect.forEach(
         [
@@ -101,13 +101,13 @@ describe('MessageRepository', () => {
         const first = userMessage('0192d4e0-7b3a-7c00-8000-000000000053', { chatId })
         const second = userMessage('0192d4e0-7b3a-7c00-8000-000000000054', { chatId, seconds: 1 })
         const third = userMessage('0192d4e0-7b3a-7c00-8000-000000000055', { chatId, seconds: 2 })
-        yield* db.insert(users).values({ id: userId, createdAt: parentCreatedAt })
+        yield* db.insert(users).values({ createdAt: parentCreatedAt, id: userId })
         yield* db.insert(chats).values({
-          id: chatId,
-          userId,
-          title: null,
           createdAt: parentCreatedAt,
+          id: chatId,
+          title: null,
           updatedAt: parentCreatedAt,
+          userId,
         })
         const fourth = userMessage('0192d4e0-7b3a-7c00-8000-000000000056', { chatId, seconds: 3 })
         yield* Effect.forEach([first, second, third, fourth], (each) => messages.insert(each), {
@@ -131,15 +131,15 @@ describe('MessageRepository', () => {
       const other = '0192d4e0-7b3a-7c00-8000-00000000004d'
       const strangerId = '0192d4e0-7b3a-7c00-8000-000000000011'
       const question = userMessage('0192d4e0-7b3a-7c00-8000-00000000005e', { chatId })
-      yield* db.insert(users).values({ id: userId, createdAt: parentCreatedAt })
+      yield* db.insert(users).values({ createdAt: parentCreatedAt, id: userId })
       yield* db.insert(chats).values([
-        { id: chatId, userId, title: null, createdAt: parentCreatedAt, updatedAt: parentCreatedAt },
-        { id: other, userId, title: null, createdAt: parentCreatedAt, updatedAt: parentCreatedAt },
+        { createdAt: parentCreatedAt, id: chatId, title: null, updatedAt: parentCreatedAt, userId },
+        { createdAt: parentCreatedAt, id: other, title: null, updatedAt: parentCreatedAt, userId },
       ])
       yield* messages.insert(question)
 
-      const owned = yield* messages.selectOne({ id: question.id, chatId, userId })
-      const elsewhere = yield* messages.selectOne({ id: question.id, chatId: other })
+      const owned = yield* messages.selectOne({ chatId, id: question.id, userId })
+      const elsewhere = yield* messages.selectOne({ chatId: other, id: question.id })
       const foreign = yield* messages.selectOne({ id: question.id, userId: strangerId })
 
       assertSchemaEquals(SelectedMessage, owned, Option.some(question))
@@ -154,10 +154,10 @@ describe('MessageRepository', () => {
       const chatId = '0192d4e0-7b3a-7c00-8000-00000000004a'
       const empty = '0192d4e0-7b3a-7c00-8000-00000000004b'
       const first = userMessage('0192d4e0-7b3a-7c00-8000-00000000005f', { chatId })
-      yield* db.insert(users).values({ id: userId, createdAt: parentCreatedAt })
+      yield* db.insert(users).values({ createdAt: parentCreatedAt, id: userId })
       yield* db.insert(chats).values([
-        { id: chatId, userId, title: null, createdAt: parentCreatedAt, updatedAt: parentCreatedAt },
-        { id: empty, userId, title: null, createdAt: parentCreatedAt, updatedAt: parentCreatedAt },
+        { createdAt: parentCreatedAt, id: chatId, title: null, updatedAt: parentCreatedAt, userId },
+        { createdAt: parentCreatedAt, id: empty, title: null, updatedAt: parentCreatedAt, userId },
       ])
       yield* messages.insert(
         userMessage('0192d4e0-7b3a-7c00-8000-00000000005d', { chatId, seconds: 1 }),
@@ -187,23 +187,23 @@ describe('MessageRepository', () => {
         const retry = run('0192d4e0-7b3a-7c00-8000-000000000071', question, { seconds: 1 })
         const done = {
           ...retry,
-          status: 'done',
           assistantMessageId: reply.id,
+          status: 'done',
           usage: {
-            model: 'claude-sonnet-5-5',
-            promptTokens: 130,
-            outputTokens: 5,
             cacheReadTokens: 100,
             cacheWriteTokens: 20,
+            model: 'claude-sonnet-5-5',
+            outputTokens: 5,
+            promptTokens: 130,
           },
         } as const
-        yield* db.insert(users).values({ id: userId, createdAt: parentCreatedAt })
+        yield* db.insert(users).values({ createdAt: parentCreatedAt, id: userId })
         yield* db.insert(chats).values({
-          id: chatId,
-          userId,
-          title: null,
           createdAt: parentCreatedAt,
+          id: chatId,
+          title: null,
           updatedAt: parentCreatedAt,
+          userId,
         })
         yield* messages.insert(question)
         yield* Effect.forEach([failed, retry], (run) => runs.insert(run), { discard: true })

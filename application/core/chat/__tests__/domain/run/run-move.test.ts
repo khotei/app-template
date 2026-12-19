@@ -21,17 +21,17 @@ const moves: ReadonlyArray<{
   readonly move: (run: RunFields) => Effect.Effect<Run>
 }> = [
   // The move passed as a value, as a caller's combinator takes it.
-  { to: 'generating', from: ['queued'], move: RunMove.start },
-  { to: 'done', from: ['generating'], move: (run) => RunMove.complete(run, replyId, runUsage) },
+  { from: ['queued'], move: RunMove.start, to: 'generating' },
+  { from: ['generating'], move: (run) => RunMove.complete(run, replyId, runUsage), to: 'done' },
   {
-    to: 'failed',
     from: activeRunStatuses,
     move: (run) => RunMove.fail(run, Cause.fail('529 overloaded')),
+    to: 'failed',
   },
 ]
 
 const cases = Arr.flatMap(moves, ({ to, from, move }) =>
-  Arr.map(RunStatus.literals, (status) => ({ to, status, move, allowed: from.includes(status) })),
+  Arr.map(RunStatus.literals, (status) => ({ allowed: from.includes(status), move, status, to })),
 )
 
 it.effect.each(Arr.filter(cases, (move) => move.allowed))(
@@ -54,8 +54,8 @@ it.effect.each(Arr.filter(cases, (move) => !move.allowed))(
 
       assert.instanceOf(defect, RunStatusInvalidError)
       assert.deepStrictEqual(Struct.pick(defect, ['id', 'from', 'to']), {
-        id: queuedRun.id,
         from: status,
+        id: queuedRun.id,
         to,
       })
       assert.strictEqual(defect.message, `Run ${queuedRun.id} cannot move from ${status} to ${to}`)

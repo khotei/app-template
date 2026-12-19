@@ -9,7 +9,7 @@ const webRoot = fileURLToPath(new URL('..', import.meta.url))
 
 /** A port no process listens on now. */
 const findFreePort = () => {
-  const probe = Bun.serve({ port: 0, fetch: () => new Response() })
+  const probe = Bun.serve({ fetch: () => new Response(), port: 0 })
   const { port } = probe
   probe.stop(true)
   return port
@@ -29,12 +29,12 @@ describe('vite.config', () => {
         const api = yield* Effect.acquireRelease(
           Effect.sync(() =>
             Bun.serve({
-              port: 0,
               fetch: (request) => {
                 const url = new URL(request.url)
                 reached.push(url.pathname + url.search)
                 return new Response('api')
               },
+              port: 0,
             }),
           ),
           (server) => Effect.promise(() => server.stop(true)),
@@ -44,7 +44,7 @@ describe('vite.config', () => {
         vi.stubEnv('WEB_PORT', `${port}`)
         const web = yield* Effect.acquireRelease(
           Effect.promise(() =>
-            createServer({ root: webRoot, logLevel: 'silent' }).then((server) => server.listen()),
+            createServer({ logLevel: 'silent', root: webRoot }).then((server) => server.listen()),
           ),
           (server) => Effect.promise(() => server.close()),
         )
@@ -71,8 +71,8 @@ describe('vite.config', () => {
             Bun.spawn(['bun', '--bun', 'vite'], {
               cwd: webRoot,
               env: { PATH: process.env.PATH ?? '' },
-              stdout: 'pipe',
               stderr: 'pipe',
+              stdout: 'pipe',
             }),
           ),
           (process) => Effect.sync(() => process.kill()),

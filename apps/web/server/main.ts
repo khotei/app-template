@@ -22,8 +22,8 @@ export default Layer.mergeAll(
    * `production` in `make app-start`'s Vite process.
    */
   UndefinedOr.match(import.meta.hot, {
-    onUndefined: () => Layer.empty,
     onDefined: () => HttpRouter.middleware(HttpMiddleware.logger, { global: true }),
+    onUndefined: () => Layer.empty,
   }),
 )
 

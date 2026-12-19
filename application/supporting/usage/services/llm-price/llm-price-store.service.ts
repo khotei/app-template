@@ -76,7 +76,7 @@ export class LlmPriceStore extends Context.Service<
       Effect.flatMap((rows) => SchemaRowCodec.decodeMany(LlmPrice)(rows)),
     )
 
-    return { create, update, getOne, list }
+    return { create, getOne, list, update }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

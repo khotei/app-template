@@ -12,21 +12,21 @@ export class ChatInitializedHandler {
     function* (event: ChatInitialized) {
       const titles = yield* ChatTitleGenerator
       return yield* titles.title({
-        id: event.messageId,
         chatId: event.chatId,
+        id: event.messageId,
         userId: event.userId,
       })
     },
     Effect.catchTags({
-      MessageNotFoundError: (error) => Effect.logInfo('title skipped', Cause.fail(error)),
       // The chat was deleted, or its user titled it meanwhile.
       ChatNotFoundError: (error) => Effect.logInfo('title skipped', Cause.fail(error)),
       LlmError: (error) => Effect.logWarning('title skipped', Cause.fail(error)),
+      MessageNotFoundError: (error) => Effect.logInfo('title skipped', Cause.fail(error)),
     }),
     (title, event) =>
       Effect.annotateLogs(title, {
-        messageId: event.messageId,
         chatId: event.chatId,
+        messageId: event.messageId,
         userId: event.userId,
       }),
   )

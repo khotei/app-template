@@ -43,19 +43,19 @@ export class ChatNotFoundError extends Schema.TaggedError<ChatNotFoundError>()(
  * and `updatedAt`; no json variant holds `context`.
  */
 export class Chat extends Model.Class<Chat>('Chat')({
-  id: Model.UuidV7Insert(ChatId),
-  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  title: Schema.OptionFromNullOr(ChatTitle).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
   /** None until the chat's context is cut: a reply then sends every message. */
   context: Schema.OptionFromNullOr(ChatContext).pipe(
     Schema.withConstructorDefault(Effect.succeedNone),
     Model.Sensitive,
   ),
   createdAt: Model.DateTimeInsertFromDate,
-  updatedAt: Model.DateTimeUpdateFromDate,
+  id: Model.UuidV7Insert(ChatId),
   /** The newest Run, read with the chat and never written; none before its first ask. */
   run: Schema.OptionFromNullOr(Run).pipe(
     Schema.withConstructorDefault(Effect.succeedNone),
     Model.FieldOnly(['select']),
   ),
+  title: Schema.OptionFromNullOr(ChatTitle).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
+  updatedAt: Model.DateTimeUpdateFromDate,
+  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
 }) {}

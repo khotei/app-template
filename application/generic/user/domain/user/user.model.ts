@@ -4,8 +4,8 @@ import { Model } from 'effect/schema'
 import { UserId } from '#user/domain/user/user.util'
 
 export class User extends Model.Class<User>('User')({
-  id: Model.UuidV7Insert(UserId),
   createdAt: Model.DateTimeInsertFromDate,
+  id: Model.UuidV7Insert(UserId),
 }) {}
 
 // No key: the read's key is a secret's hash, which a log or a failed record must not carry.

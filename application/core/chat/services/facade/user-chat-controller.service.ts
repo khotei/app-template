@@ -85,22 +85,22 @@ export class UserChatController extends Context.Service<
     })
 
     const getMessage = Effect.fn('UserChatController.getMessage')((where: UserMessageWhere) =>
-      messages.getOne({ id: where.id, chatId: where.chatId, userId: where.userId }),
+      messages.getOne({ chatId: where.chatId, id: where.id, userId: where.userId }),
     )
 
     const getRun = Effect.fn('UserChatController.getRun')((where: UserRunWhere) =>
-      runs.getOne({ id: where.id, chatId: where.chatId, userId: where.userId }),
+      runs.getOne({ chatId: where.chatId, id: where.id, userId: where.userId }),
     )
 
     return {
       create,
-      list,
-      getOne,
-      rename,
       delete: remove,
-      getMessages,
       getMessage,
+      getMessages,
+      getOne,
       getRun,
+      list,
+      rename,
     }
   }),
 }) {

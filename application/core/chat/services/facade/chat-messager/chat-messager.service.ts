@@ -150,9 +150,9 @@ export class ChatMessager extends Context.Service<
          * Parallel asks may overshoot this count, by one Run each; an exact limit is roadmap 39
          * (`active-runs-hardening`).
          */
-        const active = yield* runs.count({ userId, status: activeRunStatuses })
+        const active = yield* runs.count({ status: activeRunStatuses, userId })
 
-        yield* RunLimitPolicy.ensureBelow(active, { userId, limit: limit.value })
+        yield* RunLimitPolicy.ensureBelow(active, { limit: limit.value, userId })
       })
 
       const ask = Effect.fnUntraced(function* (chat: Chat, text: string) {

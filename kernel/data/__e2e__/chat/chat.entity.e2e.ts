@@ -14,12 +14,12 @@ import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
 const userId = '0192d4e0-7b3a-7c00-8000-000000000060'
 
 const chat = {
-  id: '0192d4e0-7b3a-7c00-8000-000000000061',
-  userId,
-  title: null,
   context: null,
   createdAt: new Date('2026-10-18T00:00:00.123Z'),
+  id: '0192d4e0-7b3a-7c00-8000-000000000061',
+  title: null,
   updatedAt: new Date('2026-10-18T00:00:01.456Z'),
+  userId,
 } satisfies typeof chats.$inferInsert
 
 describe('chats', () => {
@@ -27,7 +27,7 @@ describe('chats', () => {
     Effect.gen(function* () {
       const db = yield* DatabaseClient
 
-      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+      yield* db.insert(users).values({ createdAt: new Date(0), id: userId })
       yield* db.insert(chats).values({ ...chat, title: 'Trip' })
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
@@ -39,7 +39,7 @@ describe('chats', () => {
     Effect.gen(function* () {
       const db = yield* DatabaseClient
 
-      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+      yield* db.insert(users).values({ createdAt: new Date(0), id: userId })
       const error = yield* flipSqlError(db.insert(chats).values({ ...chat, title }))
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
@@ -61,7 +61,7 @@ describe('chats', () => {
   it.effect("drops a user's chats with the user", () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
-      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+      yield* db.insert(users).values({ createdAt: new Date(0), id: userId })
       yield* db.insert(chats).values(chat)
 
       yield* db.delete(users).where(eq(users.id, userId))

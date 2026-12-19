@@ -32,10 +32,10 @@ const updateFields: ReadonlyArray<{
   readonly fields: Partial<Pick<Chat, 'context' | 'title'>>
   readonly row: Partial<Pick<ChatEntitySet, 'context' | 'title'>>
 }> = [
-  { name: 'title', fields: { title: Option.some(trip) }, row: { title: 'Trip' } },
+  { fields: { title: Option.some(trip) }, name: 'title', row: { title: 'Trip' } },
   {
-    name: 'context',
     fields: { context: Option.some(cut) },
+    name: 'context',
     row: { context: { compacted: 'A summary.', headMessageId: firstMessage.id } },
   },
 ]
@@ -47,13 +47,13 @@ type ChatCall = (
 ) => Effect.Effect<unknown, ChatNotFoundError>
 
 const chatCalls: ReadonlyArray<{ readonly name: string; readonly call: ChatCall }> = [
-  { name: 'getOne', call: (service, userId, chatId) => service.getOne({ id: chatId, userId }) },
+  { call: (service, userId, chatId) => service.getOne({ id: chatId, userId }), name: 'getOne' },
   {
-    name: 'update',
     call: (service, userId, chatId) =>
       service.update({ title: Option.some(trip) }, { id: chatId, userId }),
+    name: 'update',
   },
-  { name: 'delete', call: (service, userId, chatId) => service.delete({ id: chatId, userId }) },
+  { call: (service, userId, chatId) => service.delete({ id: chatId, userId }), name: 'delete' },
 ]
 
 /** A title a where names, and what the repository's filter holds for it. */
@@ -62,8 +62,8 @@ const titleWheres: ReadonlyArray<{
   readonly title: Chat['title']
   readonly stored: Required<ChatEntityWhere>['title']
 }> = [
-  { name: 'none', title: Option.none(), stored: { isNull: true } },
-  { name: 'some', title: Option.some(trip), stored: 'Trip' },
+  { name: 'none', stored: { isNull: true }, title: Option.none() },
+  { name: 'some', stored: 'Trip', title: Option.some(trip) },
 ]
 
 describe('ChatStore', () => {
@@ -82,16 +82,16 @@ describe('ChatStore', () => {
         assert.isTrue(isUuidV7(created.id))
         assert.deepStrictEqual(
           created,
-          new Chat({ id: created.id, userId: owner, createdAt: epoch, updatedAt: epoch }),
+          new Chat({ createdAt: epoch, id: created.id, updatedAt: epoch, userId: owner }),
         )
         assert.deepStrictEqual(yield* chats.inserts, [
           {
-            id: created.id,
-            userId: owner,
-            title: null,
             context: null,
             createdAt: DateTime.toDateUtc(epoch),
+            id: created.id,
+            title: null,
             updatedAt: DateTime.toDateUtc(epoch),
+            userId: owner,
           },
         ])
       }).pipe(Effect.provide(chatServiceOver({ chats: chats.mock })))

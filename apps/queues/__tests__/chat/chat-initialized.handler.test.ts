@@ -10,7 +10,7 @@ import { recordLogs } from '@app-template/packages/testing'
 
 import { ChatInitializedHandler } from '#queues/chat/chat-initialized.handler'
 
-const chatInitialized = new ChatInitialized({ messageId: firstMessage.id, chatId, userId: owner })
+const chatInitialized = new ChatInitialized({ chatId, messageId: firstMessage.id, userId: owner })
 
 const title = ChatInitializedHandler.handle(chatInitialized)
 
@@ -25,7 +25,7 @@ describe('ChatInitializedHandler.handle', () => {
     return Effect.gen(function* () {
       yield* title
 
-      assert.deepStrictEqual(asked, [{ id: firstMessage.id, chatId, userId: owner }])
+      assert.deepStrictEqual(asked, [{ chatId, id: firstMessage.id, userId: owner }])
     }).pipe(
       Effect.provide(
         Layer.mock(ChatTitleGenerator, {
@@ -73,9 +73,9 @@ describe('ChatInitializedHandler.handle', () => {
         Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
         [
           {
+            annotations: { chatId, messageId: firstMessage.id, userId: owner },
             level: 'Warn',
             message: 'title skipped',
-            annotations: { messageId: firstMessage.id, chatId, userId: owner },
           },
         ],
       )

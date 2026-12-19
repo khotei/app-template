@@ -32,16 +32,16 @@ export const owner = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
  * A fixture: an untitled chat of `owner`, created at `epoch`, so a later write shows as a moved
  * `updatedAt`.
  */
-export const chat = new Chat({ id: chatId, userId: owner, createdAt: epoch, updatedAt: epoch })
+export const chat = new Chat({ createdAt: epoch, id: chatId, updatedAt: epoch, userId: owner })
 
 /** A fixture: the first message of `chat`, the one its title reads. */
 export const firstMessage = new Message({
   author: 'user',
-  id: messageId,
   chatId,
-  userId: owner,
-  text: 'Plan a weekend in Lisbon',
   createdAt: epoch,
+  id: messageId,
+  text: 'Plan a weekend in Lisbon',
+  userId: owner,
 })
 
 const historyId = (n: number) => MessageId.make(`0192d4e0-7b3a-7c00-8000-00000000005${n}`)
@@ -53,32 +53,32 @@ const historyAt = (n: number) => DateTime.makeUnsafe(n * 1000)
 export const userMessageAt = (n: number, text: string) =>
   new Message({
     author: 'user',
-    id: historyId(n),
     chatId,
-    userId: owner,
-    text,
     createdAt: historyAt(n),
+    id: historyId(n),
+    text,
+    userId: owner,
   })
 
 /** A fixture: the assistant's message at place `n` of `chat`'s history. */
 export const assistantMessageAt = (n: number, text: string) =>
   new Message({
     author: 'assistant',
-    id: historyId(n),
     chatId,
-    userId: owner,
-    text,
     createdAt: historyAt(n),
+    id: historyId(n),
+    text,
+    userId: owner,
   })
 
 /** A fixture: the Run an ask of `firstMessage` queues. */
 export const queuedRun = new Run({
-  id: RunId.make('0192d4e0-7b3a-7c00-8000-000000000031'),
   chatId,
+  createdAt: epoch,
+  id: RunId.make('0192d4e0-7b3a-7c00-8000-000000000031'),
+  updatedAt: epoch,
   userId: owner,
   userMessageId: firstMessage.id,
-  createdAt: epoch,
-  updatedAt: epoch,
 })
 
 /** A fixture: `queuedRun` moved to `status`. */
@@ -89,11 +89,11 @@ export const withNewest = (newest: Run) => new Chat({ ...chat, run: Option.some(
 
 /** A fixture: a reply's usage whose prompt the cache served in part. */
 export const runUsage: RunUsage = {
-  model: 'claude-sonnet-5-5',
-  promptTokens: 130,
-  outputTokens: 5,
   cacheReadTokens: 100,
   cacheWriteTokens: 20,
+  model: 'claude-sonnet-5-5',
+  outputTokens: 5,
+  promptTokens: 130,
 }
 
 /**

@@ -20,7 +20,7 @@ export class DbClient {
            */
           Layer.succeed(PgDrizzle.EffectLogger, {
             logQuery: (query, params) =>
-              Effect.logDebug('sql').pipe(Effect.annotateLogs({ query, params })),
+              Effect.logDebug('sql').pipe(Effect.annotateLogs({ params, query })),
           }),
         ),
       ),

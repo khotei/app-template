@@ -15,9 +15,9 @@ declare module 'vitest' {
 const credentials = { accessKeyId: 'test', secretAccessKey: 'test' } as const
 
 const buildClientOptions = () => ({
+  credentials,
   endpoint: inject('awsEndpoint'),
   region: e2eRegion,
-  credentials,
 })
 
 /** A test client: SQS on the e2e run's floci. */

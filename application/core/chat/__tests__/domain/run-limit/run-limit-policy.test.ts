@@ -14,16 +14,16 @@ const limit = RunLimit.make(10)
 describe('RunLimitPolicy.ensureBelow', () => {
   it.effect('passes a user with fewer active Runs than the limit', () =>
     Effect.gen(function* () {
-      yield* RunLimitPolicy.ensureBelow(9, { userId, limit })
+      yield* RunLimitPolicy.ensureBelow(9, { limit, userId })
     }),
   )
 
   it.effect.each([
-    { name: 'as many active Runs as the limit', active: 10 },
-    { name: 'more', active: 11 },
+    { active: 10, name: 'as many active Runs as the limit' },
+    { active: 11, name: 'more' },
   ])('refuses a user with $name with RunLimitReachedError, naming the user', ({ active }) =>
     Effect.gen(function* () {
-      const error = yield* RunLimitPolicy.ensureBelow(active, { userId, limit }).pipe(Effect.flip)
+      const error = yield* RunLimitPolicy.ensureBelow(active, { limit, userId }).pipe(Effect.flip)
 
       assertSchemaEquals(RunLimitReachedError, error, new RunLimitReachedError({ userId }))
     }),

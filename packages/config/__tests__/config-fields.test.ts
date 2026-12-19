@@ -9,20 +9,20 @@ const databaseUrl = 'postgresql://app:0af3@db.example:5432/app?sslmode=verify-fu
 
 /** A declaration as a stage's and a process's are made: optional, required and secret fields. */
 const Settings = Schema.Struct({
-  STAGE: Schema.OptionFromUndefinedOr(Schema.String),
-  PORT: ConfigFields.Port,
   DATABASE_URL: Schema.Redacted(Schema.String),
   DOMAIN: Schema.OptionFromUndefinedOr(Schema.String),
+  PORT: ConfigFields.Port,
+  STAGE: Schema.OptionFromUndefinedOr(Schema.String),
 })
 
 const settings = ConfigFields.build(Settings)
 
 /** A whole value of `Settings`, with no stage. */
 const value: typeof Settings.Type = {
-  STAGE: Option.none(),
-  PORT: 3010,
   DATABASE_URL: Redacted.make(databaseUrl),
   DOMAIN: Option.some('app.example'),
+  PORT: 3010,
+  STAGE: Option.none(),
 }
 
 describe('ConfigFields.Port', () => {
@@ -77,10 +77,10 @@ describe('ConfigFields.build', () => {
 describe('ConfigFields.buildKeys', () => {
   it('gives each field its key', () => {
     assert.deepStrictEqual(ConfigFields.buildKeys(Settings), {
-      STAGE: 'STAGE',
-      PORT: 'PORT',
       DATABASE_URL: 'DATABASE_URL',
       DOMAIN: 'DOMAIN',
+      PORT: 'PORT',
+      STAGE: 'STAGE',
     })
   })
 })
@@ -94,7 +94,7 @@ describe('ConfigFields.encode', () => {
         Rec.map(entries, (setting) =>
           Redacted.isRedacted(setting) ? { secret: Redacted.value(setting) } : setting,
         ),
-        { PORT: '3010', DATABASE_URL: { secret: databaseUrl }, DOMAIN: 'app.example' },
+        { DATABASE_URL: { secret: databaseUrl }, DOMAIN: 'app.example', PORT: '3010' },
       )
     }),
   )

@@ -49,8 +49,8 @@ describe('deploy-app', () => {
   )
 
   it.effect.each([
-    { name: "the .env's", argv: [] },
-    { name: 'a flag naming', argv: ['-s', 'app-template_flag'] },
+    { argv: [], name: "the .env's" },
+    { argv: ['-s', 'app-template_flag'], name: 'a flag naming' },
   ])("refuses $name tree's stage, naming make app-start, and runs nothing", ({ argv }) =>
     Effect.gen(function* () {
       const spawner = yield* recordSpawner()

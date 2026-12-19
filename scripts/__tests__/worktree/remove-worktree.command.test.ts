@@ -60,14 +60,14 @@ const makeWorktrees = Effect.gen(function* () {
   yield* fs.symlink('b', path.join(folder, 'b-name'))
 
   const stdout = {
-    'git worktree list --porcelain': `worktree /repo\nbranch refs/heads/main\n\nworktree ${a}\nbranch refs/heads/wt/a\n\nworktree ${b}\nbranch refs/heads/wt/b\n`,
+    [`git -C ${a} branch --show-current`]: 'wt/a\n',
     [`git -C ${a} rev-parse --path-format=absolute --git-dir --git-common-dir`]: `/repo/.git/worktrees/a\n/repo/.git\n`,
     [`git -C ${a} status --porcelain`]: '',
-    [`git -C ${a} branch --show-current`]: 'wt/a\n',
-    'git rev-parse --show-toplevel': '/repo\n',
     [dockerInspect]: `${image}\n`,
+    'git rev-parse --show-toplevel': '/repo\n',
+    'git worktree list --porcelain': `worktree /repo\nbranch refs/heads/main\n\nworktree ${a}\nbranch refs/heads/wt/a\n\nworktree ${b}\nbranch refs/heads/wt/b\n`,
   }
-  return { folder, a, stdout }
+  return { a, folder, stdout }
 })
 
 layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktree', (it) => {
@@ -102,39 +102,39 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
 
   it.effect.each([
     {
-      refusal: 'the main tree',
+      error: WorktreeMainError,
+      fields: (a: string) => ({ dir: a }),
       printed: (a: string) => ({
         [`git -C ${a} rev-parse --path-format=absolute --git-dir --git-common-dir`]:
           '/repo/.git\n/repo/.git\n',
       }),
-      error: WorktreeMainError,
-      fields: (a: string) => ({ dir: a }),
+      refusal: 'the main tree',
     },
     {
-      refusal: 'a tree with uncommitted work',
-      printed: (a: string) => ({ [`git -C ${a} status --porcelain`]: ' M Makefile\n' }),
       error: WorktreeDirtyError,
       fields: (a: string) => ({ dir: a }),
+      printed: (a: string) => ({ [`git -C ${a} status --porcelain`]: ' M Makefile\n' }),
+      refusal: 'a tree with uncommitted work',
     },
     {
-      refusal: 'a tree whose floci image differs from the running one',
-      printed: () => ({ [dockerInspect]: `${otherImage}\n` }),
       error: FlociImageMismatchError,
       fields: (a: string) => ({ dir: a, image, running: otherImage }),
+      printed: () => ({ [dockerInspect]: `${otherImage}\n` }),
+      refusal: 'a tree whose floci image differs from the running one',
     },
     {
-      refusal: 'the tree it runs in',
-      printed: (a: string) => ({ 'git rev-parse --show-toplevel': `${a}\n` }),
       error: WorktreeCurrentError,
       fields: (a: string) => ({ dir: a }),
+      printed: (a: string) => ({ 'git rev-parse --show-toplevel': `${a}\n` }),
+      refusal: 'the tree it runs in',
     },
     {
-      refusal: 'a tree that holds another worktree',
+      error: WorktreeNestedError,
+      fields: (a: string) => ({ dir: a, worktree: `${a}/.claude/worktrees/c` }),
       printed: (a: string) => ({
         'git worktree list --porcelain': `worktree /repo\nbranch refs/heads/main\n\nworktree ${a}\nbranch refs/heads/wt/a\n\nworktree ${a}/.claude/worktrees/c\nbranch refs/heads/wt/c\n`,
       }),
-      error: WorktreeNestedError,
-      fields: (a: string) => ({ dir: a, worktree: `${a}/.claude/worktrees/c` }),
+      refusal: 'a tree that holds another worktree',
     },
   ])('refuses $refusal before its reset, given --yes', ({ printed, error, fields }) =>
     Effect.gen(function* () {

@@ -10,11 +10,11 @@ import { UserRepository } from '#user/data/user.repository'
 
 const createdAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-10-18T00:00:00.123Z'))
 
-const user = (id: string): UserEntity => ({ id, createdAt })
+const user = (id: string): UserEntity => ({ createdAt, id })
 
 const credential = (hex: string): UserEntityCredential => ({
-  kind: 'secret',
   hash: hex.repeat(64),
+  kind: 'secret',
 })
 
 const SelectedUser = Schema.Option(UserEntity)
@@ -64,7 +64,7 @@ describe('UserRepository', () => {
       yield* users.insert(bob)
       yield* users.insertCredential({ ...credential('b'), userId: bob.id })
 
-      const selected = yield* users.selectOne({ id: ada.id, credentials: credential('b') })
+      const selected = yield* users.selectOne({ credentials: credential('b'), id: ada.id })
 
       assert.deepStrictEqual(selected, Option.none())
     }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
@@ -97,8 +97,8 @@ describe('UserRepository', () => {
 
       yield* users.insert(ada)
       yield* users.insertCredential({
-        kind: 'secret',
         hash: '0123456789abcdef'.repeat(4),
+        kind: 'secret',
         userId: ada.id,
       })
     }).pipe(Effect.provide(UserRepositoryDatabaseTest)),

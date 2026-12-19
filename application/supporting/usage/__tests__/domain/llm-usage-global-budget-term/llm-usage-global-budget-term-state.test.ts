@@ -9,8 +9,8 @@ describe('LlmUsageGlobalBudgetTermState.buildCurrent', () => {
     assert.deepStrictEqual(
       LlmUsageGlobalBudgetTermState.buildCurrent(DateTime.makeUnsafe('2026-12-16T23:59:59.999Z')),
       new LlmUsageGlobalBudgetTerm({
-        startedAt: DateTime.makeUnsafe('2026-12-16T00:00:00.000Z'),
         endsAt: DateTime.makeUnsafe('2026-12-17T00:00:00.000Z'),
+        startedAt: DateTime.makeUnsafe('2026-12-16T00:00:00.000Z'),
       }),
     )
   })

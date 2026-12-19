@@ -46,7 +46,7 @@ export class DatabaseClient extends Context.Service<
    * goes when a process trusts floci's CA without that file.
    */
   static readonly layerClientFromUrl = (url: Config.Config<Redacted.Redacted<string>>) =>
-    PgClient.layerConfig({ url, ssl: Config.succeed({ rejectUnauthorized: false }) })
+    PgClient.layerConfig({ ssl: Config.succeed({ rejectUnauthorized: false }), url })
 
   /**
    * A Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` binding to the cluster
@@ -61,12 +61,12 @@ export class DatabaseClient extends Context.Service<
       Effect.gen(function* () {
         const { cluster, secret } = yield* aurora
         const ssl = yield* aurora.ssl
-        const connect = yield* Connect(cluster, { secret, database: aurora.databaseName })
+        const connect = yield* Connect(cluster, { database: aurora.databaseName, secret })
 
         return PostgresLayer({
-          url: Effect.map(connect, (connection) => connection.url),
-          ssl,
           connectTimeout: Duration.seconds(45),
+          ssl,
+          url: Effect.map(connect, (connection) => connection.url),
         })
       }),
     ).pipe(Layer.provide(ConnectHttp))

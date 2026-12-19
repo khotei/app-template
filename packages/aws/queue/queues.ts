@@ -353,7 +353,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
       Effect.fnUntraced(function* (queue) {
         const sqs = yield* SQSService
         const QueueUrl = urls[getQueueName(queue)]
-        return (MessageBody: string) => sqs.sendMessage({ QueueUrl, MessageBody })
+        return (MessageBody: string) => sqs.sendMessage({ MessageBody, QueueUrl })
       }),
     )
   }

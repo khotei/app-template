@@ -16,9 +16,9 @@ import { type LlmModel, llmModels } from '#usage/domain/llm-usage/llm-usage.util
 
 /** The column of each token price in the page's model table, its first column the model's name. */
 const priceColumns = {
-  inputNanousd: 1,
-  cacheWriteNanousd: 2,
   cacheReadNanousd: 4,
+  cacheWriteNanousd: 2,
+  inputNanousd: 1,
   outputNanousd: 5,
 } as const satisfies Record<keyof LlmTokenPrices, number>
 

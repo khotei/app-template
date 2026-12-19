@@ -26,17 +26,17 @@ const deleteMany = Effect.fnUntraced(function* (deleted: ReadonlyArray<string>) 
 describe('S3Bucket', () => {
   describe('deleteMany', () => {
     it.effect.each([
-      { name: 'no key in none', deleted: [], requests: [] },
+      { deleted: [], name: 'no key in none', requests: [] },
       {
-        name: '1000 keys in one request',
         deleted: Arr.take(keys, 1000),
+        name: '1000 keys in one request',
         requests: [
           { Bucket: bucket, Delete: { Objects: toObjects(Arr.take(keys, 1000)), Quiet: true } },
         ],
       },
       {
-        name: '1001 keys in two, the last alone',
         deleted: keys,
+        name: '1001 keys in two, the last alone',
         requests: [
           { Bucket: bucket, Delete: { Objects: toObjects(Arr.take(keys, 1000)), Quiet: true } },
           { Bucket: bucket, Delete: { Objects: [{ Key: 'k1000' }], Quiet: true } },

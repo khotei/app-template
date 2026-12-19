@@ -25,7 +25,7 @@ import { MessageQueue } from '#aws/queue/message-queue'
 import { HandledQueue, Queues } from '#aws/queue/queues'
 import { layerSqsDeliveringOnceTest } from '#testing/aws/queue/queue.test-fake'
 
-const delivery = { visibilityTimeout: Duration.seconds(30), maxReceiveCount: 3 }
+const delivery = { maxReceiveCount: 3, visibilityTimeout: Duration.seconds(30) }
 
 class Pinged extends Schema.TaggedClass<Pinged>()('Pinged', { id: Schema.String }) {}
 class Ponged extends Schema.TaggedClass<Ponged>()('Ponged', { id: Schema.String }) {}
@@ -104,7 +104,7 @@ describe('HandledQueue.poll', () => {
     return Effect.gen(function* () {
       const sqs = Layer.mock(SQSService, {
         getQueueAttributes: () =>
-          Effect.succeed({ Attributes: { VisibilityTimeout: '30' }, $metadata: {} }),
+          Effect.succeed({ $metadata: {}, Attributes: { VisibilityTimeout: '30' } }),
         receiveMessage: () => Effect.fail(new Cause.TimeoutError('receive refused')),
       })
       const handled = new HandledQueue(PingedQueue, () => Effect.void, Layer.empty)
@@ -118,7 +118,7 @@ describe('HandledQueue.poll', () => {
 
       assert.deepStrictEqual(
         Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
-        [{ level: 'Warn', message: 'Receiving again', annotations: { queue: 'pinged' } }],
+        [{ annotations: { queue: 'pinged' }, level: 'Warn', message: 'Receiving again' }],
       )
     }).pipe(Effect.provide(logger))
   })
@@ -197,7 +197,7 @@ describe('HandledQueue.buildConsume', () => {
               runs,
               (scope, run) =>
                 consume({
-                  Records: [{ messageId: 'a', body: JSON.stringify({ _tag: 'Pinged', id: 'm1' }) }],
+                  Records: [{ body: JSON.stringify({ _tag: 'Pinged', id: 'm1' }), messageId: 'a' }],
                 }).pipe(
                   Effect.provideService(Scope.Scope, scope),
                   Effect.annotateLogs({ run: String(run) }),
@@ -212,8 +212,8 @@ describe('HandledQueue.buildConsume', () => {
           [true, true],
         )
         assert.deepStrictEqual(logs, [
-          { level: 'Info', message: 'reply', annotations: { run: '0' } },
-          { level: 'Info', message: 'reply', annotations: { run: '1' } },
+          { annotations: { run: '0' }, level: 'Info', message: 'reply' },
+          { annotations: { run: '1' }, level: 'Info', message: 'reply' },
         ])
       }).pipe(Effect.provide(logger))
     },

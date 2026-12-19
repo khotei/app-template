@@ -11,8 +11,8 @@ import { IdentityAuthenticator } from '#identity/services/facade/identity-authen
 import { layerIdentityTest } from '#testing/identity/identity.test-layer'
 
 const storedUser = new User({
-  id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000010'),
   createdAt: epoch,
+  id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000010'),
 })
 
 const unknownSecret = Redacted.make('q3Jx0V8m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jK4')
@@ -29,7 +29,7 @@ describe('IdentityAuthenticator', () => {
         const claims = yield* service.authenticate(unknownSecret)
 
         assert.deepStrictEqual(wheres, [
-          { credentials: { kind: 'secret', hash: unknownSecretHash } },
+          { credentials: { hash: unknownSecretHash, kind: 'secret' } },
         ])
         assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
       }).pipe(
@@ -86,14 +86,14 @@ describe('IdentityAuthenticator', () => {
             Result.succeed(32),
           )
           assert.deepStrictEqual(creates, [
-            { kind: 'secret', hash: Hex.encode(new Uint8Array(digest)) },
+            { hash: Hex.encode(new Uint8Array(digest)), kind: 'secret' },
           ])
         }).pipe(
           Effect.provide(
             layerIdentityTest({
-              getOne: () => Effect.fail(new UserNotFoundError()),
               create: (credential) =>
                 Effect.sync(() => creates.push(credential)).pipe(Effect.as(storedUser)),
+              getOne: () => Effect.fail(new UserNotFoundError()),
             }),
           ),
         )

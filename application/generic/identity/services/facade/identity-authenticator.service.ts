@@ -34,7 +34,7 @@ export class IdentityAuthenticator extends Context.Service<
 
     const hashSecret = Effect.fnUntraced(function* (secret: UserSecret) {
       const hash = yield* digest.digestHex(Digest.sha256, UserSecretBytes.build(secret))
-      return { kind: 'secret', hash } as const
+      return { hash, kind: 'secret' } as const
     })
 
     const authenticate = Effect.fn('IdentityAuthenticator.authenticate')(
@@ -62,7 +62,7 @@ export class IdentityAuthenticator extends Context.Service<
       Effect.catchTag('IdentityUnknownError', () => register()),
     )
 
-    return { recognise, authenticate }
+    return { authenticate, recognise }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

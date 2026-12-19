@@ -70,8 +70,8 @@ export class ConfigWriter extends Context.Service<
       const sorted = pipe(entries, Rec.toEntries, Arr.sort(byKey))
       const lines = yield* Effect.forEach(sorted, (entry) => toDotEnvLine(entry))
       const headerLines = UndefinedOr.match(header, {
-        onUndefined: () => [],
         onDefined: (comment) => [`# ${comment}`],
+        onUndefined: () => [],
       })
       const text = Arr.join([...headerLines, ...lines, ''], '\n')
       // Beside the target, as a rename is atomic within one file system alone.

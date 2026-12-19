@@ -22,16 +22,16 @@ export function recordChatWrites(
   >([])
   const deletes = Ref.makeUnsafe<ReadonlyArray<ChatEntityWhere>>([])
   return {
-    inserts: Ref.get(inserts),
-    updates: Ref.get(updates),
     deletes: Ref.get(deletes),
+    inserts: Ref.get(inserts),
     mock: {
       ...reads,
+      delete: (where: ChatEntityWhere) => Ref.update(deletes, (all) => Arr.append(all, where)),
       insert: (row: ChatColumns) => Ref.update(inserts, (all) => Arr.append(all, row)),
       update: (set: ChatEntitySet, where: ChatEntityWhere) =>
         Ref.update(updates, (all) => Arr.append(all, { set, where })),
-      delete: (where: ChatEntityWhere) => Ref.update(deletes, (all) => Arr.append(all, where)),
     },
+    updates: Ref.get(updates),
   }
 }
 
@@ -67,12 +67,12 @@ export function recordRunWrites(
   >([])
   return {
     inserts: Ref.get(inserts),
-    updates: Ref.get(updates),
     mock: {
       ...reads,
       insert: (row: RunColumns) => Ref.update(inserts, (all) => Arr.append(all, row)),
       update: (set: RunEntitySet, where: RunEntityWhere) =>
         Ref.update(updates, (all) => Arr.append(all, { set, where })),
     },
+    updates: Ref.get(updates),
   }
 }

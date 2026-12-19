@@ -6,9 +6,9 @@ import { StageKindError } from '#scripts/stage/stage.model'
 
 describe('StagePolicy.ensureKind', () => {
   it.effect.each([
-    { stage: 'app-template_main', kind: 'dev' },
-    { stage: 'prod', kind: 'deploy' },
-    { stage: 'pr-12', kind: 'deploy' },
+    { kind: 'dev', stage: 'app-template_main' },
+    { kind: 'deploy', stage: 'prod' },
+    { kind: 'deploy', stage: 'pr-12' },
   ] as const)('passes $stage to a $kind command', ({ stage, kind }) =>
     Effect.gen(function* () {
       assert.strictEqual(yield* StagePolicy.ensureKind(stage, kind), stage)
@@ -16,15 +16,15 @@ describe('StagePolicy.ensureKind', () => {
   )
 
   it.effect.each([
-    { stage: 'prod', kind: 'dev' },
-    { stage: 'pr-12', kind: 'dev' },
-    { stage: 'app-template_main', kind: 'deploy' },
+    { kind: 'dev', stage: 'prod' },
+    { kind: 'dev', stage: 'pr-12' },
+    { kind: 'deploy', stage: 'app-template_main' },
   ] as const)('refuses $stage to a $kind command', ({ stage, kind }) =>
     Effect.gen(function* () {
       const error = yield* StagePolicy.ensureKind(stage, kind).pipe(Effect.flip)
 
       assert.instanceOf(error, StageKindError)
-      assert.deepStrictEqual({ stage: error.stage, kind: error.kind }, { stage, kind })
+      assert.deepStrictEqual({ kind: error.kind, stage: error.stage }, { kind, stage })
     }),
   )
 })

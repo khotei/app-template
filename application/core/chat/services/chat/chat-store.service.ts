@@ -86,7 +86,7 @@ export class ChatStore extends Context.Service<
       yield* chats.delete(Where.encode(where))
     })
 
-    return { create, list, getOne, update, delete: remove }
+    return { create, delete: remove, getOne, list, update }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

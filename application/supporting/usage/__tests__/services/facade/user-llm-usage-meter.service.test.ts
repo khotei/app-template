@@ -33,60 +33,60 @@ const user = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
 
 /** Sonnet's row, priced apart from the code's defaults so a cost shows which it took. */
 const sonnetPrice: LlmPriceColumns = {
-  id: '0192d4e0-7b3a-7c00-8000-0000000000e1',
-  model: 'claude-sonnet-5-5',
-  inputNanousd: 3_000,
-  cacheWriteNanousd: 3_750,
   cacheReadNanousd: 300,
-  outputNanousd: 15_000,
+  cacheWriteNanousd: 3_750,
   createdAt: DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-01T00:00:00.000Z')),
+  id: '0192d4e0-7b3a-7c00-8000-0000000000e1',
+  inputNanousd: 3_000,
+  model: 'claude-sonnet-5-5',
+  outputNanousd: 15_000,
   updatedAt: DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-01T00:00:00.000Z')),
 }
 
 /** Haiku's row, priced apart from the code's defaults and from Sonnet's row. */
 const haikuPrice: LlmPriceColumns = {
   ...sonnetPrice,
-  id: '0192d4e0-7b3a-7c00-8000-0000000000e2',
-  model: 'claude-haiku-5-5',
-  inputNanousd: 200,
-  cacheWriteNanousd: 250,
   cacheReadNanousd: 20,
+  cacheWriteNanousd: 250,
+  id: '0192d4e0-7b3a-7c00-8000-0000000000e2',
+  inputNanousd: 200,
+  model: 'claude-haiku-5-5',
   outputNanousd: 1_000,
 }
 
 /** A usage of the user, billed earlier in a period; the case sets its times. */
 const sonnetUsage: LlmUsageColumns = {
-  id: '0192d4e0-7b3a-7c00-8000-0000000000c1',
-  userId: user,
-  purpose: 'reply',
-  outcome: 'end_turn',
-  model: 'claude-sonnet-5-5',
-  inputTokens: 10,
-  outputTokens: 5,
   cacheReadTokens: 100,
   cacheWriteTokens: 20,
-  costNanousd: 2_000_000_000,
   costEstimated: false,
-  periodStartedAt: DateTime.toDateUtc(epoch),
+  costNanousd: 2_000_000_000,
   createdAt: DateTime.toDateUtc(epoch),
+  id: '0192d4e0-7b3a-7c00-8000-0000000000c1',
+  inputTokens: 10,
+  model: 'claude-sonnet-5-5',
+  outcome: 'end_turn',
+  outputTokens: 5,
+  periodStartedAt: DateTime.toDateUtc(epoch),
+  purpose: 'reply',
+  userId: user,
 }
 
 const payload = {
-  model: 'claude-sonnet-5-5',
   max_tokens: 16_000,
-  messages: [{ role: 'user', content: 'Hi' }],
+  messages: [{ content: 'Hi', role: 'user' }],
+  model: 'claude-sonnet-5-5',
 } satisfies typeof Generated.BetaCreateMessageParams.Encoded
 
 /** A Messages API response, its usage the four counts a request is billed by. */
 const message = (stopReason: string | null = 'end_turn') =>
   Response.json({
+    content: [{ text: 'Hello', type: 'text' }],
     id: 'msg_test',
-    type: 'message',
-    role: 'assistant',
     model: 'claude-sonnet-5-5',
-    content: [{ type: 'text', text: 'Hello' }],
+    role: 'assistant',
     stop_reason: stopReason,
     stop_sequence: null,
+    type: 'message',
     usage: {
       cache_creation: null,
       cache_creation_input_tokens: 20,
@@ -103,8 +103,8 @@ const timedOut: Respond = (request) =>
   Effect.fail(
     new HttpClientError.HttpClientError({
       reason: new HttpClientError.TransportError({
-        request,
         description: 'The operation timed out.',
+        request,
       }),
     }),
   )
@@ -173,47 +173,47 @@ describe('UserLlmUsageMeter', () => {
       expected: ReadonlyArray<Omit<LlmUsageColumns, 'costNanousd' | 'createdAt' | 'id'>>
     }>([
       {
-        name: 'an answered request with its outcome and counts',
-        respond: answered,
         expected: [
           {
-            userId: user,
-            purpose: LlmUsagePurpose.make('reply'),
-            model: 'claude-sonnet-5-5',
-            outcome: 'end_turn',
-            inputTokens: 10,
-            outputTokens: 5,
             cacheReadTokens: 100,
             cacheWriteTokens: 20,
             costEstimated: false,
+            inputTokens: 10,
+            model: 'claude-sonnet-5-5',
+            outcome: 'end_turn',
+            outputTokens: 5,
             periodStartedAt: DateTime.toDateUtc(epoch),
+            purpose: LlmUsagePurpose.make('reply'),
+            userId: user,
           },
         ],
+        name: 'an answered request with its outcome and counts',
+        respond: answered,
       },
       {
-        name: 'a request cut by a timeout as an estimated timeout',
-        respond: timedOut,
         expected: [
           {
-            userId: user,
-            purpose: LlmUsagePurpose.make('reply'),
-            model: 'claude-sonnet-5-5',
-            outcome: 'timeout',
-            inputTokens: 0,
-            outputTokens: 0,
             cacheReadTokens: 0,
             cacheWriteTokens: 0,
             costEstimated: true,
+            inputTokens: 0,
+            model: 'claude-sonnet-5-5',
+            outcome: 'timeout',
+            outputTokens: 0,
             periodStartedAt: DateTime.toDateUtc(epoch),
+            purpose: LlmUsagePurpose.make('reply'),
+            userId: user,
           },
         ],
+        name: 'a request cut by a timeout as an estimated timeout',
+        respond: timedOut,
       },
     ])(
       "of the client's request writes $name, billed to its owner in a period starting now",
       ({ respond, expected }) => {
         const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
         return Effect.gen(function* () {
-          yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('reply') }).pipe(
+          yield* sendBilledTo({ purpose: LlmUsagePurpose.make('reply'), userId: user }).pipe(
             Effect.exit,
           )
 
@@ -229,8 +229,8 @@ describe('UserLlmUsageMeter', () => {
     )
 
     it.effect.each([
-      { model: 'claude-sonnet-5-5', cost: 210_000 },
-      { model: 'claude-haiku-5-5', cost: 14_000 },
+      { cost: 210_000, model: 'claude-sonnet-5-5' },
+      { cost: 14_000, model: 'claude-haiku-5-5' },
     ] as const)(
       "of an answered request of $model writes its cost at its model's row",
       ({ model, cost }) => {
@@ -238,7 +238,7 @@ describe('UserLlmUsageMeter', () => {
         const { logs, layer: logger } = recordLogs()
         return Effect.gen(function* () {
           yield* sendBilledTo(
-            { userId: user, purpose: LlmUsagePurpose.make('reply') },
+            { purpose: LlmUsagePurpose.make('reply'), userId: user },
             { ...payload, model },
           )
 
@@ -257,7 +257,7 @@ describe('UserLlmUsageMeter', () => {
         const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
         const { logs, layer: logger } = recordLogs('model')
         return Effect.gen(function* () {
-          yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('reply') })
+          yield* sendBilledTo({ purpose: LlmUsagePurpose.make('reply'), userId: user })
 
           assert.deepStrictEqual(
             Arr.map(yield* Ref.get(rows), (row) => row.costNanousd),
@@ -267,9 +267,9 @@ describe('UserLlmUsageMeter', () => {
             Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
             [
               {
+                annotations: { model: 'claude-sonnet-5-5' },
                 level: 'Warn',
                 message: 'usage priced by defaults',
-                annotations: { model: 'claude-sonnet-5-5' },
               },
             ],
           )
@@ -290,8 +290,8 @@ describe('UserLlmUsageMeter', () => {
           yield* Effect.gen(function* () {
             const client = yield* AnthropicClient.AnthropicClient
             yield* client.createMessage({ payload })
-            yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('summary') })
-          }).pipe(meter.billTo({ userId: user, purpose: LlmUsagePurpose.make('reply') }))
+            yield* sendBilledTo({ purpose: LlmUsagePurpose.make('summary'), userId: user })
+          }).pipe(meter.billTo({ purpose: LlmUsagePurpose.make('reply'), userId: user }))
 
           assert.deepStrictEqual(
             Arr.map(yield* Ref.get(rows), ({ purpose }) => purpose),
@@ -305,8 +305,8 @@ describe('UserLlmUsageMeter', () => {
       const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
       return Effect.gen(function* () {
         const defect = yield* sendBilledTo({
-          userId: user,
           purpose: LlmUsagePurpose.make('reply'),
+          userId: user,
         }).pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
         assert.include(String(defect), 'a request of claude-sonnet-5-5 a usage cannot hold')
@@ -317,9 +317,9 @@ describe('UserLlmUsageMeter', () => {
     it.effect('of a user with an open period writes the request in it', () => {
       const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
       const startedAt = DateTime.toDateUtc(DateTime.makeUnsafe('1969-12-31T14:00:00.000Z'))
-      const open = { ...sonnetUsage, periodStartedAt: startedAt, createdAt: startedAt }
+      const open = { ...sonnetUsage, createdAt: startedAt, periodStartedAt: startedAt }
       return Effect.gen(function* () {
-        yield* sendBilledTo({ userId: user, purpose: LlmUsagePurpose.make('title') })
+        yield* sendBilledTo({ purpose: LlmUsagePurpose.make('title'), userId: user })
 
         assert.deepStrictEqual(
           Arr.map(yield* Ref.get(rows), ({ periodStartedAt }) => periodStartedAt),

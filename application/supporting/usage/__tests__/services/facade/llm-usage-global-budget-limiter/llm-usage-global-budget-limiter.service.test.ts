@@ -54,12 +54,12 @@ describe('LlmUsageGlobalBudgetLimiter', () => {
               sum: (where) =>
                 Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
                   Effect.as({
-                    calls: 0,
-                    inputTokens: 0,
-                    outputTokens: 0,
                     cacheReadTokens: 0,
                     cacheWriteTokens: 0,
+                    calls: 0,
                     costNanousd: 0,
+                    inputTokens: 0,
+                    outputTokens: 0,
                   }),
                 ),
             },

@@ -30,6 +30,6 @@ export class MessageStatement {
     ...message
   }: MessageRead): MessageEntity => ({
     ...message,
-    run: { user: newestRun, assistant: replyOf }[message.author],
+    run: { assistant: replyOf, user: newestRun }[message.author],
   })
 }

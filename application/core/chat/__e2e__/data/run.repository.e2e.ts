@@ -29,12 +29,12 @@ const chatId = '0192d4e0-7b3a-7c00-8000-0000000000a1'
 const userMessageId = '0192d4e0-7b3a-7c00-8000-0000000000a2'
 
 const userMessage = {
-  id: userMessageId,
-  chatId,
-  userId,
   author: 'user',
-  text: 'Hi',
+  chatId,
   createdAt,
+  id: userMessageId,
+  text: 'Hi',
+  userId,
 } satisfies MessageColumns
 
 type RunRow = RunColumns
@@ -45,16 +45,16 @@ const run = (
     Partial<Pick<RunRow, 'assistantMessageId' | 'failure' | 'status' | 'usage'>>
   > = {},
 ): RunRow => ({
-  id,
+  assistantMessageId: null,
   chatId,
+  createdAt,
+  failure: null,
+  id,
+  status: 'queued',
+  updatedAt,
+  usage: null,
   userId,
   userMessageId,
-  status: 'queued',
-  failure: null,
-  assistantMessageId: null,
-  usage: null,
-  createdAt,
-  updatedAt,
   ...fields,
 })
 
@@ -63,8 +63,8 @@ const SelectedRun = Schema.Option(RunColumns)
 /** The user, the chat and the user message a Run answers. */
 const insertUserMessage = Effect.gen(function* () {
   const db = yield* DatabaseClient
-  yield* db.insert(users).values({ id: userId, createdAt: userCreatedAt })
-  yield* db.insert(chats).values({ id: chatId, userId, title: null, createdAt, updatedAt })
+  yield* db.insert(users).values({ createdAt: userCreatedAt, id: userId })
+  yield* db.insert(chats).values({ createdAt, id: chatId, title: null, updatedAt, userId })
   yield* db.insert(messageTable).values(userMessage)
 })
 
@@ -114,10 +114,10 @@ describe('RunRepository', () => {
       yield* insertUserMessage
       yield* runs.insert(queued)
 
-      const own = yield* runs.selectOne({ userMessageId, status: { in: ['queued', 'generating'] } })
+      const own = yield* runs.selectOne({ status: { in: ['queued', 'generating'] }, userMessageId })
       const other = yield* runs.selectOne({
-        userMessageId: otherMessageId,
         status: { in: ['queued', 'generating'] },
+        userMessageId: otherMessageId,
       })
 
       assertSchemaEquals(SelectedRun, own, Option.some(queued))
@@ -134,7 +134,7 @@ describe('RunRepository', () => {
       yield* insertUserMessage
       yield* runs.insert(queued)
 
-      yield* runs.update({ status: 'failed', failure }, { id: queued.id, status: 'queued' })
+      yield* runs.update({ failure, status: 'failed' }, { id: queued.id, status: 'queued' })
       const exit = yield* runs
         .update({ status: 'generating' }, { id: queued.id, status: 'queued' })
         .pipe(Effect.exit)
@@ -143,7 +143,7 @@ describe('RunRepository', () => {
       assertSchemaEquals(
         SelectedRun,
         yield* runs.selectOne({ id: queued.id }),
-        Option.some(run(queued.id, { status: 'failed', failure })),
+        Option.some(run(queued.id, { failure, status: 'failed' })),
       )
     }).pipe(Effect.provide(RepositoryTest)),
   )
@@ -156,8 +156,8 @@ describe('RunRepository', () => {
       const queued = run('0192d4e0-7b3a-7c00-8000-0000000000a8')
       const reply = {
         ...userMessage,
-        id: '0192d4e0-7b3a-7c00-8000-0000000000a9',
         author: 'assistant',
+        id: '0192d4e0-7b3a-7c00-8000-0000000000a9',
         text: 'Hello',
       } satisfies MessageColumns
       yield* insertUserMessage
@@ -165,14 +165,14 @@ describe('RunRepository', () => {
 
       yield* messages.insert(reply)
       const done = {
-        status: 'done',
         assistantMessageId: reply.id,
+        status: 'done',
         usage: {
-          model: 'claude-sonnet-5-5',
-          promptTokens: 130,
-          outputTokens: 5,
           cacheReadTokens: 100,
           cacheWriteTokens: 20,
+          model: 'claude-sonnet-5-5',
+          outputTokens: 5,
+          promptTokens: 130,
         },
       } as const
       yield* runs.update(done, { id: queued.id, status: 'queued' })
@@ -193,25 +193,25 @@ describe('RunRepository', () => {
       const secondChat = { id: '0192d4e0-7b3a-7c00-8000-0000000000b1', userId }
       const strangersChat = { id: '0192d4e0-7b3a-7c00-8000-0000000000b2', userId: strangerId }
       const messageIn = (chat: { readonly id: string; readonly userId: string }, id: string) =>
-        ({ ...userMessage, id, chatId: chat.id, userId: chat.userId }) satisfies MessageColumns
+        ({ ...userMessage, chatId: chat.id, id, userId: chat.userId }) satisfies MessageColumns
       const secondMessage = messageIn(secondChat, '0192d4e0-7b3a-7c00-8000-0000000000c1')
       const strangersMessage = messageIn(strangersChat, '0192d4e0-7b3a-7c00-8000-0000000000c2')
       const runOf = (message: MessageColumns, id: string, status: RunRow['status']) => ({
         ...run(
           id,
-          status === 'failed' ? { status, failure: { cause: '529 overloaded' } } : { status },
+          status === 'failed' ? { failure: { cause: '529 overloaded' }, status } : { status },
         ),
         ...Struct.pick(message, ['chatId', 'userId']),
         userMessageId: message.id,
       })
       yield* db.insert(users).values([
-        { id: userId, createdAt: userCreatedAt },
-        { id: strangerId, createdAt },
+        { createdAt: userCreatedAt, id: userId },
+        { createdAt, id: strangerId },
       ])
       yield* db.insert(chats).values([
-        { id: chatId, userId, title: null, createdAt, updatedAt },
-        { ...secondChat, title: null, createdAt, updatedAt },
-        { ...strangersChat, title: null, createdAt, updatedAt },
+        { createdAt, id: chatId, title: null, updatedAt, userId },
+        { ...secondChat, createdAt, title: null, updatedAt },
+        { ...strangersChat, createdAt, title: null, updatedAt },
       ])
       yield* db.insert(messageTable).values([userMessage, secondMessage, strangersMessage])
       yield* Effect.forEach(
@@ -225,7 +225,7 @@ describe('RunRepository', () => {
         { discard: true },
       )
 
-      const active = yield* runs.count({ userId, status: { in: ['queued', 'generating'] } })
+      const active = yield* runs.count({ status: { in: ['queued', 'generating'] }, userId })
 
       assert.strictEqual(active, 2)
     }).pipe(Effect.provide(RepositoryTest)),

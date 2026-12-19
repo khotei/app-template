@@ -156,9 +156,9 @@ export class WorktreeService extends Context.Service<
         .parse(ConfigProvider.fromDotEnvContents(mainDotEnv))
         .pipe(Effect.orDie)
       const entries = yield* ConfigFields.encode(TreeDotEnv)({
-        STAGE: Option.some(stage),
-        PORT_BASE: portBase,
         ANTHROPIC_API_KEY: key,
+        PORT_BASE: portBase,
+        STAGE: Option.some(stage),
       })
       yield* ConfigWriter.ensureWritable(entries)
 
@@ -212,7 +212,7 @@ export class WorktreeService extends Context.Service<
       }
       const branch = yield* readGit(['branch', '--show-current'], { tree })
 
-      return new Worktree({ tree, branch })
+      return new Worktree({ branch, tree })
     })
 
     const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: Worktree) {
@@ -233,7 +233,7 @@ export class WorktreeService extends Context.Service<
       yield* Effect.forEach(links, (link) => fs.remove(link), { discard: true })
     })
 
-    return { list, create, getRemovable, remove }
+    return { create, getRemovable, list, remove }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

@@ -3,8 +3,8 @@ import { TerminalCapabilities } from 'effect/cli'
 
 const capabilities = (canPrompt: boolean) =>
   Layer.succeed(TerminalCapabilities.TerminalCapabilities, {
-    canColor: false,
     canAnimate: false,
+    canColor: false,
     canPrompt,
   })
 
@@ -23,16 +23,16 @@ export const layerTerminalTest = (keys: ReadonlyArray<string>) =>
           input,
           keys.map((name) => ({
             input: Option.some(name),
-            key: { name, ctrl: false, meta: false, shift: false },
+            key: { ctrl: false, meta: false, name, shift: false },
           })),
         )
         return Terminal.make({
           columns: Effect.succeed(80),
+          display: () => Effect.void,
+          readInput: Effect.succeed(input),
+          readLine: Effect.succeed(''),
           rows: Effect.succeed(24),
           size: Effect.die('a prompt reads no size'),
-          readLine: Effect.succeed(''),
-          readInput: Effect.succeed(input),
-          display: () => Effect.void,
         })
       }),
     ),

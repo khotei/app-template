@@ -31,9 +31,9 @@ describe('AppEnvResource.File', () => {
 
         yield* stack.deploy(
           AppEnvResource.File('env', {
-            path: file,
-            header: 'Written for stage app_tree',
             env: { DATABASE_URL: Redacted.make(databaseUrl), PASSWORD: password },
+            header: 'Written for stage app_tree',
+            path: file,
           }),
         )
         const read = yield* Effect.sync(() => {
@@ -70,8 +70,8 @@ describe('AppEnvResource.buildPorts', () => {
   it("gives a tree's api, web and the two processes' inspectors the four ports from its base", () => {
     assert.deepStrictEqual(AppEnvResource.buildPorts(3030), {
       api: 3030,
-      web: 3031,
       apiInspector: 3032,
+      web: 3031,
       workersInspector: 3033,
     })
   })

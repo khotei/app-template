@@ -79,38 +79,38 @@ export class LlmClient {
     client: AnthropicClient.Service,
   ): AnthropicClient.Service => ({
     client: client.client,
-    streamRequest: client.streamRequest,
     createMessage: Effect.fnUntraced(function* ({ payload, params }) {
       const record = yield* LlmRequestUsageRecorder
-      return yield* client.createMessage({ payload, params }).pipe(
+      return yield* client.createMessage({ params, payload }).pipe(
         Effect.onExit((exit) =>
           Exit.match(exit, {
-            onSuccess: ([message]) =>
-              record({
-                _tag: 'Answered',
-                model: payload.model,
-                usage: {
-                  inputTokens: message.usage.input_tokens,
-                  outputTokens: message.usage.output_tokens,
-                  cacheReadTokens: message.usage.cache_read_input_tokens ?? 0,
-                  cacheWriteTokens: message.usage.cache_creation_input_tokens ?? 0,
-                },
-                stopReason: message.stop_reason,
-              }),
             onFailure: (cause) =>
               LlmClient.isUnanswered(cause)
                 ? record({
                     _tag: 'Unanswered',
-                    model: payload.model,
                     bytes: new TextEncoder().encode(JSON.stringify(payload)).byteLength,
                     maxTokens: payload.max_tokens,
+                    model: payload.model,
                   })
                 : Effect.void,
+            onSuccess: ([message]) =>
+              record({
+                _tag: 'Answered',
+                model: payload.model,
+                stopReason: message.stop_reason,
+                usage: {
+                  cacheReadTokens: message.usage.cache_read_input_tokens ?? 0,
+                  cacheWriteTokens: message.usage.cache_creation_input_tokens ?? 0,
+                  inputTokens: message.usage.input_tokens,
+                  outputTokens: message.usage.output_tokens,
+                },
+              }),
           }),
         ),
       )
     }),
     createMessageStream: () =>
       Effect.die('LlmClient.recordRequests records no request of a streamed message'),
+    streamRequest: client.streamRequest,
   })
 }

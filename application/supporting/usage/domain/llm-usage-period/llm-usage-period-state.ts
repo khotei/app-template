@@ -25,8 +25,8 @@ export class LlmUsagePeriodState {
       Option.getOrElse(() => now),
     )
     return new LlmUsagePeriod({
-      startedAt,
       endsAt: DateTime.addDuration(startedAt, LlmUsagePeriodState.duration),
+      startedAt,
     })
   }
 }

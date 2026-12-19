@@ -43,10 +43,10 @@ const readPartCount = Effect.fnUntraced(function* (key: string) {
 describe('S3Bucket over layerS3BucketTest against floci', () => {
   layer(layerS3BucketTest(bucket), { timeout: '60 seconds' })((it) => {
     it.effect.each([
-      { name: '0 bytes', key: 'empty', size: 0, parts: Option.none() },
-      { name: 'exactly 5 MiB', key: 'one-part', size: partSize, parts: Option.none() },
-      { name: '5 MiB + 1', key: 'two-parts', size: partSize + 1, parts: Option.some(2) },
-      { name: '12 MiB', key: 'three-parts', size: 12 * mebibyte, parts: Option.some(3) },
+      { key: 'empty', name: '0 bytes', parts: Option.none(), size: 0 },
+      { key: 'one-part', name: 'exactly 5 MiB', parts: Option.none(), size: partSize },
+      { key: 'two-parts', name: '5 MiB + 1', parts: Option.some(2), size: partSize + 1 },
+      { key: 'three-parts', name: '12 MiB', parts: Option.some(3), size: 12 * mebibyte },
     ])('puts $name and reads it back', ({ key, size, parts }) =>
       Effect.gen(function* () {
         const files = yield* S3Bucket
@@ -79,9 +79,9 @@ describe('S3Bucket over layerS3BucketTest against floci', () => {
      * sent, so a put that took the failure for the end would store it alone.
      */
     it.effect.each([
-      { name: 'after a part is sent', key: 'broken-multipart', size: 11 * mebibyte },
-      { name: 'after two whole parts', key: 'broken-two', size: 2 * partSize },
-      { name: 'after one whole part', key: 'broken-single', size: partSize },
+      { key: 'broken-multipart', name: 'after a part is sent', size: 11 * mebibyte },
+      { key: 'broken-two', name: 'after two whole parts', size: 2 * partSize },
+      { key: 'broken-single', name: 'after one whole part', size: partSize },
     ])('fails the put of a stream that breaks $name, leaving no object', ({ key, size }) =>
       Effect.gen(function* () {
         const s3 = yield* S3Service
@@ -144,9 +144,9 @@ describe('S3Bucket over layerS3BucketTest against floci', () => {
     )
 
     it.effect.each([
-      { name: 'with a name', key: 'named', fileName: Option.some('отчёт (1).png') },
-      { name: 'with an empty name', key: 'empty-name', fileName: Option.some('') },
-      { name: 'without a name', key: 'nameless', fileName: Option.none() },
+      { fileName: Option.some('отчёт (1).png'), key: 'named', name: 'with a name' },
+      { fileName: Option.some(''), key: 'empty-name', name: 'with an empty name' },
+      { fileName: Option.none(), key: 'nameless', name: 'without a name' },
     ])(
       'head returns the media type and the file name of an object put $name',
       ({ key, fileName }) =>

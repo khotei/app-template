@@ -12,15 +12,15 @@ const OrderId = SchemaId.build('OrderId')
 const CustomerId = SchemaId.build('CustomerId')
 
 class Order extends Model.Class<Order>('Order')({
-  id: Model.UuidV7Insert(OrderId),
+  createdAt: Model.DateTimeInsertFromDate,
   customerId: CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  status: Schema.Literals(['placed', 'shipped']).pipe(
-    Schema.withConstructorDefault(Effect.succeed('placed' as const)),
-  ),
+  id: Model.UuidV7Insert(OrderId),
   note: Schema.OptionFromNullOr(Schema.String.check(Schema.isNonEmpty())).pipe(
     Schema.withConstructorDefault(Effect.succeedNone),
   ),
-  createdAt: Model.DateTimeInsertFromDate,
+  status: Schema.Literals(['placed', 'shipped']).pipe(
+    Schema.withConstructorDefault(Effect.succeed('placed' as const)),
+  ),
   updatedAt: Model.DateTimeUpdateFromDate,
 }) {}
 
@@ -28,11 +28,11 @@ const readAt = DateTime.makeUnsafe('2026-11-09T00:00:00.000Z')
 
 /** A shipped order as a read returns it, its `updatedAt` older than the test clock's now. */
 const order = new Order({
-  id: OrderId.make('0192d4e0-7b3a-7c00-8000-000000000001'),
-  customerId: CustomerId.make('0192d4e0-7b3a-7c00-8000-000000000002'),
-  status: 'shipped',
-  note: Option.some('fragile'),
   createdAt: readAt,
+  customerId: CustomerId.make('0192d4e0-7b3a-7c00-8000-000000000002'),
+  id: OrderId.make('0192d4e0-7b3a-7c00-8000-000000000001'),
+  note: Option.some('fragile'),
+  status: 'shipped',
   updatedAt: readAt,
 })
 
@@ -75,19 +75,19 @@ describe('SchemaRowCodec.makeInsert', () => {
         [set, row],
         [
           {
-            id: set.id,
-            customerId: order.customerId,
-            status: 'placed',
-            note: Option.none(),
             createdAt: epoch,
+            customerId: order.customerId,
+            id: set.id,
+            note: Option.none(),
+            status: 'placed',
             updatedAt: epoch,
           },
           {
-            id: set.id,
-            customerId: order.customerId,
-            status: 'placed',
-            note: null,
             createdAt: new Date(0),
+            customerId: order.customerId,
+            id: set.id,
+            note: null,
+            status: 'placed',
             updatedAt: new Date(0),
           },
         ],
@@ -113,8 +113,8 @@ describe('SchemaRowCodec.makeInsert', () => {
 
 describe('SchemaRowCodec.makeUpdate', () => {
   it.effect.each([
-    { name: 'a record as read', input: order },
-    { name: 'its fields', input: { id: order.id, status: 'shipped', note: order.note } as const },
+    { input: order, name: 'a record as read' },
+    { input: { id: order.id, note: order.note, status: 'shipped' } as const, name: 'its fields' },
   ])('makes the row of $name, keeping its fields and moving updatedAt to now', ({ input }) =>
     Effect.gen(function* () {
       const { set, row } = yield* SchemaRowCodec.makeUpdate(Order)(input)
@@ -122,8 +122,8 @@ describe('SchemaRowCodec.makeUpdate', () => {
       assert.deepStrictEqual(
         [set, row],
         [
-          { id: order.id, status: 'shipped', note: order.note, updatedAt: epoch },
-          { id: order.id, status: 'shipped', note: 'fragile', updatedAt: new Date(0) },
+          { id: order.id, note: order.note, status: 'shipped', updatedAt: epoch },
+          { id: order.id, note: 'fragile', status: 'shipped', updatedAt: new Date(0) },
         ],
       )
     }),
@@ -151,7 +151,7 @@ describe('SchemaRowCodec.makeUpdate', () => {
       const update = SchemaRowCodec.makeUpdate(Order)
 
       // @ts-expect-error customerId is written once, by the insert
-      const { row } = yield* update({ id: order.id, customerId: order.customerId })
+      const { row } = yield* update({ customerId: order.customerId, id: order.id })
 
       assert.deepStrictEqual(row, { id: order.id, updatedAt: new Date(0) })
     }),
@@ -197,8 +197,8 @@ describe('SchemaRowCodec.makeUpdate', () => {
       class Task extends Model.Class<Task>('Task')({
         id: Model.UuidV7Insert(OrderId),
         priority: Model.Field({
-          select: Schema.Number,
           insert: Schema.Number,
+          select: Schema.Number,
           update: Schema.Number.pipe(Schema.withConstructorDefault(Effect.succeed(0))),
         }),
         updatedAt: Model.DateTimeUpdateFromDate,

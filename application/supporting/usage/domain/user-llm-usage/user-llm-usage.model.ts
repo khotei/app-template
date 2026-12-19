@@ -7,8 +7,8 @@ import { Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
 
 /** What a user spent in their current period, and their limit; the period's end is the renewal. */
 export class UserLlmUsage extends Schema.Class<UserLlmUsage>('UserLlmUsage')({
-  period: LlmUsagePeriod,
-  totals: LlmUsageTotals,
-  spentNanousd: Nanousd,
   limit: Schema.OptionFromNullOr(LlmUsageLimit),
+  period: LlmUsagePeriod,
+  spentNanousd: Nanousd,
+  totals: LlmUsageTotals,
 }) {}

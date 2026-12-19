@@ -56,7 +56,7 @@ export class LlmUsageStore extends Context.Service<
       Effect.flatMap((row) => SchemaRowCodec.decodeOne(LlmUsage)(row)),
     )
 
-    return { create, sum, getFirst }
+    return { create, getFirst, sum }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

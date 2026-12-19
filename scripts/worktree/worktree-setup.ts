@@ -23,8 +23,8 @@ export class WorktreeSetup {
     const findFree = (base: number): number =>
       Arr.some(taken, (other) =>
         Num.between(other, {
-          minimum: base - WorktreeSetup.portStep + 1,
           maximum: base + WorktreeSetup.portStep - 1,
+          minimum: base - WorktreeSetup.portStep + 1,
         }),
       )
         ? findFree(base + WorktreeSetup.portStep)

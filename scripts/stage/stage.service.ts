@@ -112,7 +112,7 @@ export class StageService extends Context.Service<
       yield* programs.run('bun', ['--bun', 'vitest', 'run', '--project', 'e2e'], { env })
     })
 
-    return { resolve, start, deploy, reset, testE2e }
+    return { deploy, reset, resolve, start, testE2e }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

@@ -13,8 +13,8 @@ describe('DbFilter.encode', () => {
 
   it('renders the conditions of a filter', () => {
     assert.deepStrictEqual(render({ id: 'a' }), {
-      sql: 'select "id", "note" from "orders" where "orders"."id" = $1',
       params: ['a'],
+      sql: 'select "id", "note" from "orders" where "orders"."id" = $1',
     })
   })
 
