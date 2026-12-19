@@ -410,7 +410,7 @@ The minimal size, the key reorder last on the owner's word.
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | The format, one commit: `[fmt]` and its sections; Biome's `formatter` and `assist` off; `bun fmt --check` in `make lint`, `bun fmt` in `make fmt`, `bun fmt --staged --check` in the hook, the cheap checks before `make typecheck`; the 118-file reformat · visible: `bun fmt --check` says every file is formatted, `make check` green | minimal | build | done |
-| L2 | The lint swap, two commits: (a) `[lint]` without the sorting rules, the web's zone, `make lint` and `make fmt` on Bun, `check`'s order, the hook, CI; (b) Biome deleted, with the rule scopes, the `CLAUDE.md` clauses, `reviewer.md` · visible: `bun lint` exits 0, each added ban seen failing and each removed one shown by its probe, `git ls-files \| grep -iE 'biome\|\.grit'` empty | minimal | build | planned |
+| L2 | The lint swap, two commits: (a) `[lint]` without the sorting rules, the web's zone, `make lint` and `make fmt` on Bun, `check`'s order, the hook, CI; (b) Biome deleted, with the rule scopes, the `CLAUDE.md` clauses, `reviewer.md` · visible: `bun lint` exits 0, each added ban seen failing and each removed one shown by its probe, `git ls-files \| grep -iE 'biome\|\.grit'` empty | minimal | build | done |
 | L3 | `sort-type-constituents` and `sort-vars` on, `--fix` and 2 hand edits · visible: `bun lint` exits 0, `make check` green | minimal | build | planned |
 | L4 | The docs true again: `tooling.md`, Boundary guards and Known gaps, the "Refused by" column, `glossary.md`, `aws.md`, `database.md`, the roadmap's `Later` lines, `build.py` and its two SVGs · visible: `make doc-lint` and `make link-check` green, `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'` lists roadmap entry 38 alone | minimal | build | planned |
 | L5 | `sort-keys`, a PR of its own after the others: the reorder of its places alone, with `make api-snapshot`; then `"sort-keys" = "error"` and the tables' override · visible: `bun lint` exits 0, `make check` green, the e2e run included | minimal | build | planned |
@@ -426,6 +426,20 @@ are off and Biome stays the linter until L2. `make lint` checks the format after
 `make typecheck`. Visible: `bun fmt --check` "All 399 files are formatted.", `make check` exit 0.
 Rounds: L1.1 the Shape, L1.2 the step, L1.3 its review's fixes, L1.4 and L1.6 the owner's
 decisions, L1.5 the review's record.
+
+## L2 — The lint swap
+
+### Output
+
+Lint runs on `bun lint` by `[lint]` of `bunfig.toml`, and Biome is gone: its four config files and
+the dependency. `make lint` runs both tools and keeps the first failure; `make fmt` formats,
+fixes, formats; the hook and CI call the same. The web is held by a zone of
+`import/no-restricted-paths`; the bans only Biome held are clauses of `application/CLAUDE.md` and
+`apps/CLAUDE.md`, for review. Visible: `bun lint` "No problems in 361 files", `make check` exit 0,
+`git ls-files | grep -iE 'biome|\.grit'` lists `docs/research/biome-to-bun.md` alone.
+Rounds: L2.1 the Shape, L2.2 and L2.3 the owner's answers, L2.5 the swap, L2.6 Biome removed,
+L2.7 and L2.11 the reviews' fixes, L2.9 and L2.10 the owner's rounds, L2.4, L2.8 and L2.12
+`lab.md`.
 
 ## Knowledge
 
@@ -460,6 +474,28 @@ decisions, L1.5 the review's record.
   `package.json`, which Bun 1.5.0 would run in place of the formatter (the Hunt pass of L1.2's
   review, shown in a scratch repo), is not guarded against, and its `Later` line is dropped. The
   owner: "\"fmt\": \"make fmt\" don't care, this should not happen".
+- `[D]` 2026-12-19, the doc paragraphs the deletion of Biome's files breaks (`tooling.md:18-29`,
+  `architecture.md:627-638`, `:652-656`) are written once, in L2's second commit, not stubbed
+  there and rewritten in L4. The owner: "1 a".
+- `[D]` 2026-12-19, `make fmt` runs `bun fmt`, then `bun lint --fix --fix-suggestions`, then
+  `bun fmt`, the lint's status kept. The owner, asked "Ставлю формат первым?": "2 ok".
+- `[D]` 2026-12-19, five `Later` lines are taken, the owner quoting them: "OK too". L2: `make lint`
+  runs both tools and keeps the first failure's status, `bun lint -f github` in CI,
+  `vitest/no-focused-tests`. L3: `caseSensitive = true` for `sort-type-constituents`. L4: Known
+  gaps folded into the `apps/web` paragraph, and steps 3 and 4 of adding a module made one. L5:
+  `make fmt`'s help saying key order is the author's.
+- `[D]` 2026-12-19, L2's review: `== null` stays allowed (`eqeqeq` with `null = "ignore"`),
+  `unicorn/no-abusive-eslint-disable` is on, and `check` and CI run `api-client-check` before
+  `lint`. The owner, asked the three with their recommendations: "ok".
+- `[D]` 2026-12-19, of the open `Later` lines the owner leaves the pick to the session: "Pick
+  what is important and fix, what is not skip". Taken into L2: the relative-path ban's
+  `import()`, type and `vi.mock` forms, a class imported only as a type, the web's stale links.
+- `[N:ai]` L2's `Assumed:` lines, unstruck at its close: `allowInterfaces = "with-single-extends"`
+  for `runtime/common/app-env.ts`; `[lint]` ignores `repos/**` and `api.generated.ts` alone; the
+  api folders' ring is a bullet of `apps/CLAUDE.md`; `services/` take no `kernel/config`, with no
+  exception for the replier and the context builder (stricter than Biome), and `kernel/llm/model`
+  is admitted for every service (looser than Biome for the messager and the title generator);
+  `consistent-type-imports` with `disallowTypeAnnotations = false`.
 - `[N:ai]` L1's `Assumed:` lines, unstruck at its close: in `make lint`, `bun fmt --check` runs
   after Biome; `biome.base.json` keeps its dead `formatter` options until L2 deletes the file;
   `tooling.md` says `bun fmt` ignores `**/*.md` and quotes `bun fmt --check`'s plural message.
@@ -467,11 +503,11 @@ decisions, L1.5 the review's record.
 
 ## Later
 
-- `vitest/no-focused-tests`, which misses `it.effect.only`; `bunfig.toml`.
-- `make fmt`'s help text saying that key order is the author's, as `sort-keys` has no fix;
+- `make fmt`'s help text saying that key order is the author's, as `sort-keys` has no fix (taken by the owner, L2.3, for L5);
   `Makefile:173`.
 - The Design pass's claim that sorted keys change behaviour where `Config.all` takes a record
   (`kernel/config/app-env.ts:62`): claimed, not run; the guess is that only the setting named
   first in a failure changes.
-- `make lint` stops at its first failing tool, so a change with a lint finding and an
-  unformatted file shows the second only on the next run; `Makefile:163-171`.
+- `make fmt` still rewrites `x == undefined` and `x == void 0` to `===`, as `eqeqeq` ignores `null` alone (the Hunt pass of L2.9's review, shown); written `== null`, both values match; `bunfig.toml`, `Makefile`, the `fmt` recipe.
+- The fix of `consistent-type-imports` turns an import used only as a type into `import type`, which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported for its side effect and named only in a type would lose it: claimed, not run; the tree has 0 findings; `bunfig.toml`.
+- `docs/knowledge/tooling.md:684`, the troubleshooting row of a relative path, quotes the declaration ban's message alone, not `no-restricted-syntax`'s.

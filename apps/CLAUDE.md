@@ -18,7 +18,7 @@ the services those read), which run as no process; and `e2e`, a test app.
 - An app class's statics are bundled whole into every Lambda, so the class holds no host-only
   import (Bun's server).
 - A middleware's layer is a constant `<Name>Layer` in `<folder>-middleware.layer.ts` of the api's
-  folder, as the contract's check refuses the module entry it reads.
+  folder, as the layer reads the module's entry.
 - Dev reload, from a save in a process under `make app-start` to the change shown, is near
   0.35 s, and its limit is a rise below 0.15 s; `@alchemy.run/aws` imported whole cost about 1 s
   in one measure, not repeated.
@@ -30,6 +30,12 @@ the services those read), which run as no process; and `e2e`, a test app.
   error class, and a model goes on the wire only as its `<Model>.json` (an unstored
   `Schema.Class` model as `Schema.Struct(<Model>.fields)`), never the class, with
   `.mapFields(…)` where the wire adds or swaps a field, named by an `identifier` (`Api<Model>`).
+- `rest-api` imports only `effect`, a module's model entry
+  (`@app-template/application/<module>/domain`) and its own files, its tests aside; never a
+  module's entry, which loads its services and the data layer.
+- An api folder, `apps/api/<folder>/`, reads of the api only its own files, the contract through
+  `@app-template/rest-api`, and of the modules only its own module's entry and `/domain`, its
+  tests aside.
 - A group whose every endpoint needs a user joins `Api`'s first `.add(…)`; otherwise the second,
   with `.middleware(IdentityMiddleware)` per endpoint: a middleware reaches only groups added
   before it.
@@ -37,8 +43,8 @@ the services those read), which run as no process; and `e2e`, a test app.
 ## The web
 
 - The web declares no workspace of the app but `packages`, and of it imports only
-  `@app-template/packages/ui`: a `packages` folder it starts to import also joins the
-  `apps/web/**` Biome override's allowed imports, and the `memo` of the web's build in `runtime`,
+  `@app-template/packages/ui`: a `packages` folder it starts to import also joins the `except` of
+  the web's zone in the `[lint]` of `bunfig.toml`, and the `memo` of the web's build in `runtime`,
   or a deploy keeps the old web.
 - Its client is generated from the API contract's OpenAPI snapshot, which it reads by path, and
   checked in; `make api-snapshot` rewrites both.
