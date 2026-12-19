@@ -15,8 +15,9 @@ DRIZZLE_CONFIG = kernel/data/drizzle.config.ts
 # passed as -s and wins. One from the environment is not: a shell that loaded another tree's .env
 # would reset, or run, that tree's stage.
 APP_NAME = app-template
-# The main tree's first port under make app-start; make worktree gives each worktree one a step of 10
-# past it that no other tree's .env holds (scripts/worktree/worktree-setup.ts).
+# The main tree's first port under make app-start, which make setup writes into its .env; make
+# worktree reads it there and gives each worktree one a step of 10 past it that no other tree's .env
+# holds (scripts/worktree/worktree-setup.ts).
 MAIN_PORT_BASE = 3000
 STAGE_ARG = $(if $(filter command line,$(origin STAGE)),$(if $(STAGE),-s $(STAGE)))
 

@@ -27,7 +27,7 @@ describe('WorktreeSetup', () => {
   ])(
     "builds the port base past the main tree's that no tree in $taken holds",
     ({ taken, built }) => {
-      assert.strictEqual(WorktreeSetup.buildPortBase(taken), built)
+      assert.strictEqual(WorktreeSetup.buildPortBase(taken, { mainPortBase: 3000 }), built)
     },
   )
 })
@@ -44,17 +44,6 @@ describe('Makefile', () => {
       const fs = yield* FileSystem.FileSystem
 
       assert.include(yield* fs.readFileString(makefile), text)
-    }).pipe(Effect.provide(BunFileSystem.layer)),
-  )
-
-  it.effect("sets the main tree's port base WorktreeSetup builds past", () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem
-
-      assert.match(
-        yield* fs.readFileString(makefile),
-        new RegExp(`^MAIN_PORT_BASE = ${WorktreeSetup.mainPortBase}$`, 'm'),
-      )
     }).pipe(Effect.provide(BunFileSystem.layer)),
   )
 })

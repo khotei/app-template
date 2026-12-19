@@ -63,8 +63,8 @@ export class WorktreeService extends Context.Service<
     /**
      * Sets up the linked worktree git runs in: its branch renamed `wt/<name>` unless `keep`, a
      * symlink `<name>` beside it unless its folder has the name, and its `.env`, the main tree's
-     * key, its stage `<app>_<name>` and a port base no other tree's `.env` holds; every check
-     * comes before the first change.
+     * key, its stage `<app>_<name>` and the first port base past the main tree's that no other
+     * tree's `.env` holds; every check comes before the first change.
      */
     readonly create: (
       worktree: WorktreeCreate,
@@ -135,6 +135,11 @@ export class WorktreeService extends Context.Service<
             Effect.fail(new WorktreeEnvMissingError({ main })),
           ),
         )
+      const mainPortBase = yield* parsePortBase(mainDotEnv, { path: path.join(main, '.env') }).pipe(
+        Effect.flatMap((portBase) =>
+          Effect.fromOption(portBase, () => new WorktreeEnvMissingError({ main })),
+        ),
+      )
 
       const others = Arr.filter(yield* list(), (other) => other !== tree)
       const otherDotEnvs = yield* Effect.forEach(others, (other) =>
@@ -142,11 +147,11 @@ export class WorktreeService extends Context.Service<
           .readFileString(path.join(other, '.env'))
           .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(''))),
       )
-      const dotEnvs = Arr.zip([main, ...others], [mainDotEnv, ...otherDotEnvs])
+      const dotEnvs = Arr.zip(others, otherDotEnvs)
       const taken = yield* Effect.forEach(dotEnvs, ([dir, dotEnv]) =>
         parsePortBase(dotEnv, { path: path.join(dir, '.env') }),
       )
-      const portBase = WorktreeSetup.buildPortBase(Arr.getSomes(taken))
+      const portBase = WorktreeSetup.buildPortBase(Arr.getSomes(taken), { mainPortBase })
       const key = yield* Config.option(AppEnv.config.ANTHROPIC_API_KEY)
         .parse(ConfigProvider.fromDotEnvContents(mainDotEnv))
         .pipe(Effect.orDie)
