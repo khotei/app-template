@@ -46,4 +46,15 @@ describe('Makefile', () => {
       assert.include(yield* fs.readFileString(makefile), text)
     }).pipe(Effect.provide(BunFileSystem.layer)),
   )
+
+  it.effect("sets the main tree's port base WorktreeSetup builds past", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+
+      assert.include(
+        yield* fs.readFileString(makefile),
+        `MAIN_PORT_BASE = ${WorktreeSetup.mainPortBase}`,
+      )
+    }).pipe(Effect.provide(BunFileSystem.layer)),
+  )
 })
