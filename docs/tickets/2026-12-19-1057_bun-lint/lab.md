@@ -610,6 +610,9 @@ Unverified:
 
 - `[N:ai]` The first Shape, drawn at `377bf6106a` before L2 and L3 existed, is replaced whole by this redraw (L4.3): L2 had written several of its rows, and its lines had moved. The first Shape's review, Rules and Design, was each fixed in it.
 - `[N:ai]` The redraw's review, a facts pass and a coverage and Rules pass, seven findings, each fixed in the Shape by the `shaper`: `database.md:21` still named a module's `data/` override (a row added); the API contract's cell left out a module's other entries; the README's alt text miscounted `bun lint`'s rules; the `make typecheck` sentence named one of the three folders its override covers; a `tooling.md` row restated a requirement whose home is `apps/CLAUDE.md` (`one-home-per-requirement`; it links the homes now); `build.py:384`'s comment; the CI paragraph's line numbers.
+- `[N:ai] Reviewed to L4.6`
+- `[N:ai]` The review of L4.6, Intent and Rules, the Rules report checked by a second agent. Intent: none; it reran the relative-path probe, three TS2307 cells (`apps/rest-api` on `@app-template/packages/db`, `apps/queues` on `@app-template/api`, `kernel/data` on `@app-template/application/chat`), the web's type import, and `build.py` (seven SVGs byte for byte). Rules: one, confirmed (`claim-only-what-was-seen`): L4.6's message says each "Refused by" cell names what refuses the import today and names two probes only. It ends as that rule's Applicability says, by a statement in the next commit's message, L4.7, and in the PR's body; the doc lines stand.
+- `[N:ai]` After L4.6, `make check` exit 0 by the session's own run (526 unit, 127 e2e, `link-check` 0 errors); the `biome` search lists 11 lines, all of roadmap entry 38.
 
 ### Output
 
