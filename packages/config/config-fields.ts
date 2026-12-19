@@ -9,6 +9,8 @@ import {
   SchemaTransformation,
 } from 'effect'
 
+import { SchemaCodec } from '@app-template/packages/schema'
+
 /** A setting's codec: what an environment holds of it is one string, a secret, or nothing. */
 export type ConfigField = Schema.Codec<unknown, string | Redacted.Redacted<string> | undefined>
 
@@ -51,11 +53,10 @@ export class ConfigFields {
    * has the declaration's type, so the refusal is a bug no caller settles.
    */
   static readonly encode = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) => {
-    const encodeValue = Schema.encodeEffect(schema)
+    const encodeValue = SchemaCodec.encode(schema)
     // The keys `Rec` widens to `string` are restored; the values keep their encoded types.
     return (value: Schema.Struct<F>['Type']): Effect.Effect<ConfigEntriesOf<F>> =>
       encodeValue(value).pipe(
-        Effect.orDie,
         Effect.map(
           (encoded) =>
             pipe(
