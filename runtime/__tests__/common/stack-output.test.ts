@@ -12,7 +12,7 @@ const evaluate = <A>(value: A | undefined) =>
   )
 
 describe('StackOutput.ensureDefined', () => {
-  it.effect.fails('dies naming what is missing', () =>
+  it.effect('dies naming what is missing', () =>
     Effect.gen(function* () {
       const exit = yield* evaluate<string>(undefined).pipe(Effect.exit)
 
@@ -20,7 +20,7 @@ describe('StackOutput.ensureDefined', () => {
     }),
   )
 
-  it.effect.fails('passes a value that is set', () =>
+  it.effect('passes a value that is set', () =>
     Effect.gen(function* () {
       const url = yield* evaluate('https://x')
 

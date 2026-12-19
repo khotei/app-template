@@ -11,6 +11,7 @@ import { WebSite } from '#runtime/apps/web.app'
 import { AppEnvResource } from '#runtime/common/app-env'
 import { CurrentStage } from '#runtime/common/current-stage'
 import { projectName } from '#runtime/common/resource-name'
+import { StackOutput } from '#runtime/common/stack-output'
 import { Database } from '#runtime/resources/database.resource'
 import { SQSQueue } from '#runtime/templates/sqs-queue.template'
 
@@ -129,9 +130,9 @@ const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
   const { default: ApiFunction } = yield* Effect.promise(() => import('#runtime/apps/api.app'))
   const workers = yield* Effect.all(workerFunctions)
   const api = yield* ApiFunction
-  // WORKAROUND(no issue): set, as the api's props ask for a Function URL, which Alchemy types
-  // `string | undefined` whatever the props; the cast goes when the type follows them.
-  const apiUrl = api.functionUrl.as<string>()
+  // WORKAROUND(no issue): checked, as the api's props ask for a Function URL, which Alchemy types
+  // `string | undefined` whatever the props; the check goes when the type follows them.
+  const apiUrl = api.functionUrl.pipe(StackOutput.ensureDefined('the api URL'))
   const site = yield* WebSite({ apiUrl })
 
   return {

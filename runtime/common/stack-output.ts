@@ -1,5 +1,5 @@
 import * as Output from 'alchemy/Output'
-import { Effect } from 'effect'
+import { Effect, Option } from 'effect'
 
 /** What a deploy reads of a resource's Outputs. */
 export class StackOutput {
@@ -10,5 +10,14 @@ export class StackOutput {
   static readonly ensureDefined =
     (what: string) =>
     <A, Req>(output: Output.Output<A | undefined, Req>) =>
-      output.pipe(Output.mapEffect(() => Effect.die(['todo', what])))
+      output.pipe(
+        Output.mapEffect((value: A | undefined) =>
+          Option.fromUndefinedOr(value).pipe(
+            Option.match({
+              onNone: () => Effect.die(`${what} is missing`),
+              onSome: (defined) => Effect.succeed(defined),
+            }),
+          ),
+        ),
+      )
 }

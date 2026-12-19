@@ -7,6 +7,7 @@ import * as Random from 'alchemy/Random'
 import { Effect, Option, Redacted, Schema, Struct } from 'effect'
 
 import { EffectClass } from '#runtime/common/effect-class'
+import { StackOutput } from '#runtime/common/stack-output'
 
 /** The name of a cluster's master user. */
 const masterUsername = 'app'
@@ -129,11 +130,10 @@ export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
     /*
      * Read through the writer, which applies the migrations as it is made, so a reader of `url`
      * waits for them: the cluster alone is ready seconds before its writer on a fresh stage.
-     * Set: a cluster AWS or floci reports as available has its address.
      */
     const url = Output.all(
-      aurora.cluster.endpoint.as<string>(),
-      aurora.cluster.port.as<number>(),
+      aurora.cluster.endpoint.pipe(StackOutput.ensureDefined('the cluster endpoint')),
+      aurora.cluster.port.pipe(StackOutput.ensureDefined('the cluster port')),
       password.text,
       aurora.writer.migrationsHashes,
     ).pipe(
