@@ -550,7 +550,7 @@ Decisions:
 - `build.py:641-642` · New text: "`bun lint`, the isolated linker and `tsc -b` refuse the boundaries they already hold before anyone reads the code; a new constraint is a rule a reviewer holds." The source cell becomes "`.claude/rules/`, `bunfig.toml`" · `build.py:645`
 - `.misc/readme/architecture.svg`, `.misc/readme/principles.svg` · Printed by `python3 .misc/readme/build.py`, never edited by hand · the five other SVGs it prints
 
-**Commits:** one, `:memo: docs(bun-lint): L4.4 Name bun lint in the docs`, holding every row above. Reading order:
+**Commits:** one, `:memo: docs(bun-lint): L4.6 Name bun lint in the docs`, holding every row above. Reading order:
 1. `architecture.md`: the column, then the bullets at `:117` and `:150`, the import paths, use cases, adding a module, then Boundary guards and the web's paragraph.
 2. `database.md:21`, `tooling.md`, `glossary.md`, `aws.md`, `database.md:404`, `roadmap.md`, `README.md`.
 3. `build.py` and its two SVGs.
@@ -677,6 +677,9 @@ Unverified:
   of function types. The owner, asked A (`checkIntersections = false`) or B: "B". L3.7 writes
   the rule `overloads-are-call-signatures`. Accepted with it: an intersection of aliases is
   reordered by name and no lint reports it, so the rule and review hold that case.
+- `[D]` 2026-12-19, L4 takes the `Later` line on `tooling.md`'s troubleshooting row of a relative
+  path: the row quotes `no-restricted-syntax`'s message beside the declaration ban's (the Shape's
+  `Assumed:` (g)). The owner, asked "Закрываю в L4?": "ok".
 - `[N:ai]` L1's `Assumed:` lines, unstruck at its close: in `make lint`, `bun fmt --check` runs
   after Biome; `biome.base.json` keeps its dead `formatter` options until L2 deletes the file;
   `tooling.md` says `bun fmt` ignores `**/*.md` and quotes `bun fmt --check`'s plural message.
@@ -696,4 +699,3 @@ Unverified:
   first in a failure changes.
 - `make fmt` still rewrites `x == undefined` and `x == void 0` to `===`, as `eqeqeq` ignores `null` alone (the Hunt pass of L2.9's review, shown); written `== null`, both values match; `bunfig.toml`, `Makefile`, the `fmt` recipe.
 - The fix of `consistent-type-imports` turns an import used only as a type into `import type`, which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported for its side effect and named only in a type would lose it: claimed, not run; the tree has 0 findings; `bunfig.toml`.
-- `docs/knowledge/tooling.md:684`, the troubleshooting row of a relative path, quotes the declaration ban's message alone, not `no-restricted-syntax`'s.
