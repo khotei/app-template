@@ -125,10 +125,8 @@ export class MessageQueue {
     const encode = SchemaCodec.encode(buildBodyCodec(queue.message))
     return {
       send: Effect.fn('MessageQueue.send')(
-        function* (message: MessageOf<K>) {
-          const body = yield* encode(message)
-          yield* sendBody(body)
-        },
+        (message: MessageOf<K>) => encode(message),
+        Effect.flatMap((body) => sendBody(body)),
         Effect.tapError((error) => Effect.logError('message not queued', Cause.fail(error))),
         (sent, message) => Effect.annotateLogs(sent, { queue: queue.queueName, ...message }),
       ),
@@ -147,20 +145,24 @@ export class MessageQueue {
   ) => {
     const decode = Schema.decodeEffect(buildBodyCodec(queue.message))
     // A defect becomes a failure, so its record is reported as an undecoded body's is.
-    const run = (record: SqsEvent['Records'][number]) =>
-      decode(record.body).pipe(
-        Effect.tapError((error) =>
-          Effect.logError('queue message does not decode', Cause.fail(error)),
-        ),
-        Effect.flatMap((message) =>
-          handle(message).pipe(
-            Effect.tapCause((cause) => Effect.logError('queue message failed', cause)),
-            Effect.sandbox,
+    const run = Effect.fnUntraced(
+      function* (record: SqsEvent['Records'][number]) {
+        const message = yield* decode(record.body).pipe(
+          Effect.tapError((error) =>
+            Effect.logError('queue message does not decode', Cause.fail(error)),
           ),
+        )
+        return yield* handle(message).pipe(
+          Effect.tapCause((cause) => Effect.logError('queue message failed', cause)),
+          Effect.sandbox,
+        )
+      },
+      (handled, record) =>
+        handled.pipe(
+          Effect.mapError(() => ({ itemIdentifier: record.messageId })),
+          Effect.annotateLogs({ queueMessageId: record.messageId }),
         ),
-        Effect.mapError(() => ({ itemIdentifier: record.messageId })),
-        Effect.annotateLogs({ queueMessageId: record.messageId }),
-      )
+    )
 
     return (event: SqsEvent): Effect.Effect<SqsBatchResponse, never, R> =>
       Effect.partition(event.Records, (record) => run(record), { concurrency: 'unbounded' }).pipe(

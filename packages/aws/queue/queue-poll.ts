@@ -5,7 +5,6 @@ import {
   Effect,
   FiberSet,
   Option,
-  Predicate,
   pipe,
   Schedule,
   Schema,
@@ -42,25 +41,27 @@ const buildBatchEntries = (messages: ReadonlyArray<ReceivedMessage>) =>
  * Logs as a warning `message`, once per entry of a batch call's response that SQS refused, under
  * the id of the message the entry names, of `messages`, SQS's code and its reason.
  */
-const logRefused =
-  (message: string, messages: ReadonlyArray<ReceivedMessage>) =>
-  ({ Failed = [] }: { readonly Failed?: ReadonlyArray<RefusedEntry> | undefined }) =>
-    Effect.forEach(
-      Failed,
-      ({ Id, Code, Message }) =>
-        Effect.logWarning(message).pipe(
-          Effect.annotateLogs({
-            queueMessageId: pipe(
-              Arr.get(messages, Number(Id)),
-              Option.map(({ MessageId }) => MessageId),
-              Option.getOrUndefined,
-            ),
-            code: Code,
-            reason: Message,
-          }),
-        ),
-      { discard: true },
-    )
+const logRefused = (
+  message: string,
+  messages: ReadonlyArray<ReceivedMessage>,
+  { Failed = [] }: { readonly Failed?: ReadonlyArray<RefusedEntry> | undefined },
+) =>
+  Effect.forEach(
+    Failed,
+    ({ Id, Code, Message }) =>
+      Effect.logWarning(message).pipe(
+        Effect.annotateLogs({
+          queueMessageId: pipe(
+            Arr.get(messages, Number(Id)),
+            Option.map(({ MessageId }) => MessageId),
+            Option.getOrUndefined,
+          ),
+          code: Code,
+          reason: Message,
+        }),
+      ),
+    { discard: true },
+  )
 
 /** A queue's long poll in a process, as a Lambda's event source hands it batches. */
 export class QueuePoll {
@@ -142,18 +143,18 @@ export class QueuePoll {
       const { batchItemFailures } = yield* consume(event).pipe(Effect.raceFirst(keepHidden))
       const failed = Arr.map(batchItemFailures, ({ itemIdentifier }) => itemIdentifier)
       const isFailed = ({ MessageId }: ReceivedMessage) => Arr.contains(failed, MessageId)
-      const retried = Arr.filter(Messages, isFailed)
-      const done = Arr.filter(Messages, Predicate.not(isFailed))
+      const retried = Arr.filter(Messages, (message) => isFailed(message))
+      const done = Arr.filter(Messages, (message) => !isFailed(message))
       // SQS refuses a batch call of no entries.
       if (Arr.isReadonlyArrayNonEmpty(retried)) {
         yield* hide(retried, queueVisibility).pipe(
-          Effect.tap(logRefused('message not hidden', retried)),
+          Effect.tap((response) => logRefused('message not hidden', retried, response)),
         )
       }
       if (Arr.isReadonlyArrayEmpty(done)) return
       yield* sqs
         .deleteMessageBatch({ QueueUrl: queueUrl, Entries: buildBatchEntries(done) })
-        .pipe(Effect.tap(logRefused('message not deleted', done)))
+        .pipe(Effect.tap((response) => logRefused('message not deleted', done, response)))
     })
 
     const handling = yield* FiberSet.make<void, never>()

@@ -15,6 +15,7 @@ import {
   Ref,
   Schema,
   Scope,
+  Struct,
 } from 'effect'
 
 import { issuePathsOf, recordLogs } from '@app-template/packages/testing'
@@ -123,7 +124,10 @@ describe('HandledQueue.poll', () => {
       )
       yield* Fiber.interrupt(polling)
 
-      assert.deepStrictEqual(Arr.map(logs, Arr.take(3)), [['Warn', 'Receiving again', 'pinged']])
+      assert.deepStrictEqual(
+        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
+        [{ level: 'Warn', message: 'Receiving again', annotations: { queue: 'pinged' } }],
+      )
     }).pipe(Effect.provide(logger))
   })
 })
@@ -184,7 +188,7 @@ describe('HandledQueue.buildConsume', () => {
           Effect.fnUntraced(function* () {
             const { label } = yield* Replies
             const scope = yield* Effect.scope
-            yield* Ref.update(seen, Arr.append(scope))
+            yield* Ref.update(seen, (all) => Arr.append(all, scope))
             yield* Effect.logInfo(label)
           }),
         )
@@ -216,8 +220,8 @@ describe('HandledQueue.buildConsume', () => {
           [true, true],
         )
         assert.deepStrictEqual(logs, [
-          ['Info', 'reply', '0'],
-          ['Info', 'reply', '1'],
+          { level: 'Info', message: 'reply', annotations: { run: '0' } },
+          { level: 'Info', message: 'reply', annotations: { run: '1' } },
         ])
       }).pipe(Effect.provide(logger))
     },

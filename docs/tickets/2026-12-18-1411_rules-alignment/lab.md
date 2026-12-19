@@ -342,7 +342,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L5 | The strict test rows: `test-checks-a-requirement` 3, `assertion-sees-what-it-claims` 12 · visible: the cases | minimal | build | done |
 | L6 | The two lint scripts (2) and the anchored `paths:` of two rule files · visible: a probe, an anchored filter matches the root's file and not a nested one | minimal | build | done |
 | L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (12), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | done |
-| L8 | Form, `packages/testing` and `packages/aws` (about 76 places), `recordLogs`' named fields first · visible: `make check`, no case's name changed | right | build | todo |
+| L8 | Form, `packages/testing` and `packages/aws` (about 76 places), `recordLogs`' named fields first · visible: `make check`, no case's name changed | right | build | done |
 | L9 | Form, `packages/db` and `packages/schema` (about 16) · visible: as L8 | right | build | done |
 | L10 | Form, `kernel` (about 45) · visible: as L8 | right | build | todo |
 | L11 | Form, `application/core` (about 108) · visible: as L8 | right | build | done |
@@ -502,6 +502,21 @@ at L4.17, each seen red: two trees' port ranges could still overlap). No review 
 Visible: `make check` at L4.19, exit 0, 525 unit and 127 e2e. Not verified: a real
 `make worktree` against a main `.env` without `PORT_BASE`; a missing address in a real deploy;
 whether AWS always returns `VisibilityTimeout`.
+
+## L8 — Form, `packages/testing` and `packages/aws` (about 76 places), `recordLogs`' named fields first
+
+**Output** (rounds L8.1–L8.13): the form places of `packages/testing` and `packages/aws`, and the
+readers of `recordLogs` in other folders. A recorded log line is `{ level, message, annotations,
+error? }` and every reader names the fields it compares; a failure a unit passes on from a
+double is compared by identity (`queue-poll.test.ts`, the two handlers of `apps/queues`); `run`
+of the queue's consume is an `Effect.fnUntraced` generator and `send` one pipe; functions passed
+by name are lambdas; test-support docs open with their role; the e2e's `deleteMany([])` is a unit
+row that sees no request sent. `deleteBatch` stays one pipe, and `effect-function-form` takes "or
+one pipe whose every step feeds only the next", on the owner's word, which ends its pull with
+`effect-generator-form`. The 12 places L7 ended and the 2 L3 ended were found done. No behaviour
+changed. Reviewed to L8.5 by Intent, Hunt and two Rules groups (fixes at L8.6) and L8.8 with
+L8.9 by Hunt, no finding; no review read L8.10, the rule's detail. Visible: `make check` at
+L8.12, the merge of L4, in that round's message.
 
 ## Knowledge
 
@@ -712,3 +727,10 @@ whether AWS always returns `VisibilityTimeout`.
   `STAGE` guard was not checked, and `TREE_PORT_BASE`'s `sed` would print two lines for an empty
   line followed by the appended one (the implementer's reading, not run) — `Makefile:36-40,116`
   — open
+- L8: `Sent`, the recorded sends, is still a tuple `[url, body]`, the form break of
+  `assertion-sees-what-it-claims` the step ended for log lines, not on the list —
+  `packages/aws/queue/__tests__/message-queue.test.ts` — open
+- L8: a WORKAROUND doc line over 100 characters — `packages/aws/queue/queues.ts:186` — open
+- L8, L14: `Queues.map` keeps only its own case as a caller after L13 and L14, and its doc ("as a
+  stack declares a resource for each") is stale: remove it with its case, or rewrite the doc —
+  `packages/aws/queue/queues.ts:305-309` — open
