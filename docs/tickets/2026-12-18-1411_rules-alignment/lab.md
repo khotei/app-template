@@ -1937,6 +1937,8 @@ vitest.
 
 ### Notes
 
+[N:ai] L8.3 (OWNER): the owner's answers of 2026-12-18. "Вопрос 4. Делаю? OK": Decision 3.1 is B (the double's failure compared by identity at `queue-poll.test.ts`), 3.2 is A. "Вопрос 6. Делаю? OK": the one-word swaps for `effect-module-for-the-shape` are built. Mine, a matter of cut: the 12 places of `apps/queues/__tests__/chat/` are this step's (L13's Decision 3, A). Open, their code untouched until answered: Decisions 1 (`run`, `deleteBatch`) and 2 (the e2e's `deleteMany([])`), on which the owner asked for the diff and the trade-off.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
