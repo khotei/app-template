@@ -1926,6 +1926,8 @@ Under Decision 1 A or 2 A, each rule line goes into a commit of its own:
 
 ### Notes
 
+[N:ai] L13.3 (OWNER): of 2026-12-18. Mine, a matter of cut: Decision 3 is A (L8 draws the 12 places of `apps/queues/__tests__/chat/`; this step edits neither file). Open, their code untouched until answered: Decisions 1 (`Effect.all` over `AppQueues.map`) and 2 (the U+0000 case through two routes), on which the owner asked for the diff and the trade-off.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
