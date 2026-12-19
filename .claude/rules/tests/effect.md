@@ -90,11 +90,13 @@ paths:
   - a row or rows a storage read returns, in a test over a real backend: the actual and the
     expected encoded through the read's shape (`Schema.Array(OrderEntity)`,
     `Schema.Option(OrderEntity)`), compared as an error of a `Schema` class is;
-  - a model or plain data built in the test, returned by the unit or recorded by a double:
+  - a model or plain data built in the test, returned by the unit or recorded by a double, and a
+    body read off the wire, an error's `_tag` in it included, compared to a literal:
     `assert.deepStrictEqual`, or `assert.deepInclude` for the fields a case is about.
 
   Never `Equal.equals` (`assertEquals`) on an error, `assert.deepStrictEqual` on an `Error`
-  itself, or the `_tag` string of an error class the codebase declares.
+  itself, or the `_tag` string of an error class the codebase declares outside a body read off
+  the wire.
 - **Applicability:** Effect 4 tests asserted with Vitest 5's chai `assert`. A library failure's
   own tag for its kind (the reason a driver gives for a refusal) is compared together with every
   part of the failure the code's own declarations decide, never alone. Which parts of a value an
@@ -108,6 +110,8 @@ paths:
   - `Struct.pick` copies only a value's own enumerable keys, and an `Error`'s `message` is not one;
   - a row and its expected value encoded through one schema differ only where their stored values
     differ;
+  - a body read off the wire compared to a literal fails when the schema renames a field its
+    callers read, which an expected value encoded through that schema would follow;
   - one comparator per kind of value leaves an implementer and a reviewer no choice to differ on.
 - **Tier:** strict: never `assert.deepStrictEqual` on an `Error` itself; form: which comparator
   each kind of value takes.

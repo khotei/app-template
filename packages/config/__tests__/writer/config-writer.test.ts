@@ -1,6 +1,17 @@
 import { BunFileSystem } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
-import { Config, ConfigProvider, Effect, FileSystem, Record as Rec, Redacted, Struct } from 'effect'
+import {
+  Config,
+  ConfigProvider,
+  Deferred,
+  Effect,
+  Fiber,
+  FileSystem,
+  Layer,
+  Record as Rec,
+  Redacted,
+  Struct,
+} from 'effect'
 
 import type { ConfigEntries } from '#config/config-fields'
 import { ConfigWriter } from '#config/writer/config-writer'
@@ -83,6 +94,7 @@ describe('ConfigWriter', () => {
       { name: 'a value holding $', value: 'a$b' },
       { name: 'a value holding "', value: 'a"b' },
       { name: 'a value holding \\', value: 'a\\b' },
+      { name: 'a value holding a carriage return', value: 'a\rb' },
       { name: 'an empty value', value: '' },
     ])('dies on $name, naming its key alone, and writes no file', ({ value }) =>
       Effect.gen(function* () {
@@ -96,8 +108,35 @@ describe('ConfigWriter', () => {
 
         assert.strictEqual(
           defect,
-          'TOKEN: a value that is empty or holds $, " or \\ reads back changed',
+          'TOKEN: a value that is empty or holds $, ", \\ or a carriage return reads back changed',
         )
+        assert.deepStrictEqual(yield* fs.readDirectory(folder), [])
+      }).pipe(Effect.provide(BunFileSystem.layer)),
+    )
+
+    it.effect('leaves no file behind when interrupted while it writes', () =>
+      Effect.gen(function* () {
+        const reached = yield* Deferred.make<void>()
+        const holdingChmod = Layer.effect(
+          FileSystem.FileSystem,
+          Effect.gen(function* () {
+            const fs = yield* FileSystem.FileSystem
+            return FileSystem.FileSystem.of({
+              ...fs,
+              chmod: () => Deferred.succeed(reached, undefined).pipe(Effect.andThen(Effect.never)),
+            })
+          }),
+        ).pipe(Layer.provide(BunFileSystem.layer))
+        const fs = yield* FileSystem.FileSystem
+        const folder = yield* fs.makeTempDirectoryScoped()
+
+        const writing = yield* write({ path: `${folder}/app.env` }, { PORT: '3010' }).pipe(
+          Effect.provide(holdingChmod),
+          Effect.forkChild,
+        )
+        yield* Deferred.await(reached)
+        yield* Fiber.interrupt(writing)
+
         assert.deepStrictEqual(yield* fs.readDirectory(folder), [])
       }).pipe(Effect.provide(BunFileSystem.layer)),
     )

@@ -8,6 +8,7 @@ import {
   StageInvalidError,
   WorktreeEnvInvalidError,
   WorktreeEnvMissingError,
+  WorktreeMainError,
   WorktreeNameTakenError,
 } from '#scripts/worktree/worktree.model'
 import { WorktreeService } from '#scripts/worktree/worktree.service'
@@ -223,7 +224,8 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
         Effect.flip,
       )
 
-      assert.strictEqual(failure._tag, 'WorktreeMainError')
+      assert.instanceOf(failure, WorktreeMainError)
+      assert.strictEqual(failure.dir, main)
       assert.deepStrictEqual(renames(yield* spawner.calls), [])
       assert.isFalse(yield* fs.exists(`${folder}/x`))
       assert.include(yield* fs.readFileString(`${main}/.env`), 'STAGE="app_main"')
@@ -296,6 +298,28 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
 
       assert.instanceOf(failure, WorktreeEnvMissingError)
       assert.strictEqual(failure.main, main)
+      assert.deepStrictEqual(renames(yield* spawner.calls), [])
+      assert.isFalse(yield* fs.exists(`${folder}/x`))
+      assert.isFalse(yield* fs.exists(`${tree}/.env`))
+    }),
+  )
+
+  it.effect("dies on a main tree's key the .env cannot hold, before it changes anything", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { folder, main, tree, stdout } = yield* makeWorktree
+      yield* fs.writeFileString(`${main}/.env`, "ANTHROPIC_API_KEY='sk-$x'\nPORT_BASE=3000\n")
+      const spawner = yield* recordSpawner(0, stdout)
+
+      const defect = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+        Effect.provide(spawner.layer),
+        Effect.catchDefect((defect) => Effect.succeed(defect)),
+      )
+
+      assert.strictEqual(
+        defect,
+        'ANTHROPIC_API_KEY: a value that is empty or holds $, ", \\ or a carriage return reads back changed',
+      )
       assert.deepStrictEqual(renames(yield* spawner.calls), [])
       assert.isFalse(yield* fs.exists(`${folder}/x`))
       assert.isFalse(yield* fs.exists(`${tree}/.env`))

@@ -54,8 +54,7 @@ export class AppEnvResource {
   static readonly File = Resource<AppEnvFile>('App.EnvFile')
 
   /**
-   * Writes an `AppEnvFile` whole through `ConfigWriter`, and removes it on delete; a file already
-   * gone is no failure.
+   * Writes an `AppEnvFile` whole, and removes it on delete; a file already gone is no failure.
    */
   static readonly provider = () =>
     Provider.effect(
@@ -121,13 +120,12 @@ export class AppEnvResource {
           AWS_ENDPOINT_URL: DEFAULT_LOCAL_ENDPOINT,
           AWS_REGION: FLOCI_REGION,
           AWS_ACCESS_KEY_ID: 'test',
-          AWS_SECRET_ACCESS_KEY: Redacted.make('test'),
+          // Floci takes any secret; a short or common word would have the redactor of Alchemy's
+          // `Command` cut every word holding it out of the api's and the worker's output.
+          AWS_SECRET_ACCESS_KEY: Redacted.make('floci-secret-access-key'),
           DATABASE_URL,
           QUEUE_URLS: Rec.fromEntries(
-            Arr.zip(
-              Arr.map(queues, ({ name }) => name),
-              urls,
-            ),
+            Arr.zipWith(queues, urls, ({ name }, url) => [name, url] as const),
           ),
           PORT: ports.api,
           API_PROXY_URL: apiUrl,

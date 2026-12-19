@@ -20,6 +20,8 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .env.test.local
 .env.production.local
 .env.local
+# The writer's temporary copy of a tree's .env, which a killed write leaves behind
+.env.*.tmp
 
 # caches (tsc -b writes declarations to node_modules/.cache/tsc)
 .eslintcache

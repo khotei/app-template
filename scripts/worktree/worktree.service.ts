@@ -150,6 +150,15 @@ export class WorktreeService extends Context.Service<
         parsePortBase(dotEnv, path.join(dir, '.env')),
       )
       const portBase = WorktreeSetup.buildPortBase(Arr.getSomes(taken))
+      const key = yield* Config.option(OperatorEnv.config.ANTHROPIC_API_KEY)
+        .parse(ConfigProvider.fromDotEnvContents(mainDotEnv))
+        .pipe(Effect.orDie)
+      const entries = yield* ConfigFields.encode(TreeDotEnv)({
+        STAGE: Option.some(stage),
+        PORT_BASE: portBase,
+        ANTHROPIC_API_KEY: key,
+      })
+      yield* ConfigWriter.ensureWritable(entries)
 
       const here = path.basename(tree)
       const link = path.join(path.dirname(tree), name)
@@ -167,12 +176,6 @@ export class WorktreeService extends Context.Service<
 
       if (!keep) yield* programs.run('git', ['branch', '-m', WorktreeSetup.buildBranch(name)])
 
-      const key = yield* Config.option(OperatorEnv.config.ANTHROPIC_API_KEY)
-        .parse(ConfigProvider.fromDotEnvContents(mainDotEnv))
-        .pipe(Effect.orDie)
-      const entries = yield* ConfigFields.encode(TreeDotEnv)(
-        WorktreeSetup.buildDotEnv({ stage, portBase, key }),
-      )
       yield* Effect.gen(function* () {
         const writer = yield* ConfigWriter
         yield* writer.write(entries)
