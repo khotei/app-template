@@ -27,11 +27,6 @@ const answered: LlmUsageColumns = {
   createdAt: new Date('2026-12-13T00:00:00.123Z'),
 }
 
-const insertUser = Effect.gen(function* () {
-  const db = yield* DatabaseClient
-  yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
-})
-
 describe('llm_usages', () => {
   it.effect.each([
     { name: 'a negative input count', row: { inputTokens: -1 }, check: 'input_tokens' },
@@ -57,7 +52,8 @@ describe('llm_usages', () => {
   ] as const)('refuses $name through its check on $check', ({ row, check }) =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
-      yield* insertUser
+      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+
       const error = yield* flipSqlError(db.insert(llmUsages).values({ ...answered, ...row }))
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
@@ -79,7 +75,7 @@ describe('llm_usages', () => {
   it.effect("refuses a user's delete while a usage names them through its key", () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
-      yield* insertUser
+      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
       yield* db.insert(llmUsages).values(answered)
 
       const error = yield* flipSqlError(db.delete(users).where(eq(users.id, userId)))
@@ -92,7 +88,7 @@ describe('llm_usages', () => {
   it.effect('takes a purpose its caller names, which no list of the database holds', () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
-      yield* insertUser
+      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
 
       yield* db.insert(llmUsages).values({ ...answered, purpose: 'translation' })
 
