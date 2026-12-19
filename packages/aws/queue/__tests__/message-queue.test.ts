@@ -11,6 +11,7 @@ import {
   Order,
   Ref,
   Schema,
+  Struct,
 } from 'effect'
 
 import { issuePathsOf, recordLogs } from '@app-template/packages/testing'
@@ -58,7 +59,7 @@ type Sent = ReadonlyArray<readonly [string | undefined, string | undefined]>
 const layerSqsSendsTest = (sent: Ref.Ref<Sent>) =>
   Layer.mock(SQSService, {
     sendMessage: ({ QueueUrl, MessageBody }) =>
-      Ref.update(sent, Arr.append([QueueUrl, MessageBody] as const)).pipe(
+      Ref.update(sent, (all) => Arr.append(all, [QueueUrl, MessageBody] as const)).pipe(
         Effect.as({ $metadata: {} }),
       ),
   })
@@ -110,16 +111,16 @@ describe('MessageQueue.Class service', () => {
         assert.instanceOf(error, QueueError)
         assert.strictEqual(error.cause, refusal)
         assert.deepStrictEqual(
-          Arr.map(logs, ([level, message, queue, chatId, messageId, logged]) => [
-            level,
-            message,
-            queue,
-            chatId,
-            messageId,
-            logged === error,
-          ]),
-          [['Error', 'message not queued', 'pinged', 'c1', 'm1', true]],
+          Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
+          [
+            {
+              level: 'Error',
+              message: 'message not queued',
+              annotations: { queue: 'pinged', chatId: 'c1', messageId: 'm1' },
+            },
+          ],
         )
+        assert.strictEqual(logs[0]?.error, error)
       }).pipe(Effect.provide(logger))
     },
   )
@@ -144,7 +145,7 @@ describe('MessageQueue.buildConsume', () => {
     Effect.gen(function* () {
       const seen = yield* Ref.make<ReadonlyArray<string>>([])
       const consume = MessageQueue.buildConsume(PingedQueue, ({ messageId }) =>
-        Ref.update(seen, Arr.append(messageId)).pipe(
+        Ref.update(seen, (all) => Arr.append(all, messageId)).pipe(
           Effect.andThen(messageId === 'boom' ? Effect.die('boom') : Effect.void),
         ),
       )
@@ -170,7 +171,13 @@ describe('MessageQueue.buildConsume', () => {
       })
 
       assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'a' }] })
-      assert.deepStrictEqual(logs, [['Error', 'queue message failed', 'pinged', 'a']])
+      assert.deepStrictEqual(logs, [
+        {
+          level: 'Error',
+          message: 'queue message failed',
+          annotations: { queue: 'pinged', queueMessageId: 'a' },
+        },
+      ])
     }).pipe(Effect.provide(logger))
   })
 
@@ -185,14 +192,20 @@ describe('MessageQueue.buildConsume', () => {
 
       assert.deepStrictEqual(response, { batchItemFailures: [{ itemIdentifier: 'a' }] })
       assert.deepStrictEqual(
-        Arr.map(logs, ([level, message, queue, queueMessageId, error]) => [
+        Arr.map(logs, ({ level, message, annotations, error }) => ({
           level,
           message,
-          queue,
-          queueMessageId,
-          issuePathsOf(error),
-        ]),
-        [['Error', 'queue message does not decode', 'pinged', 'a', [['chatId']]]],
+          annotations,
+          error: issuePathsOf(error),
+        })),
+        [
+          {
+            level: 'Error',
+            message: 'queue message does not decode',
+            annotations: { queue: 'pinged', queueMessageId: 'a' },
+            error: [['chatId']],
+          },
+        ],
       )
     }).pipe(Effect.provide(logger))
   })

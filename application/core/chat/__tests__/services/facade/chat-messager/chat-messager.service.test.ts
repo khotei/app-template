@@ -302,8 +302,8 @@ describe('ChatMessager', () => {
         yield* ask('Plan a weekend in Lisbon', chat)
 
         assert.deepInclude(
-          Arr.map(logs, (line) => Arr.take(line, 2)),
-          ['Info', 'chat initialization skipped'],
+          Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+          { level: 'Info', message: 'chat initialization skipped' },
         )
       }).pipe(
         Effect.provide([
