@@ -15,8 +15,11 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 - Inside a module, `domain/` and `data/` import none of its other folders; `queues/` and
   `adapters/` import its `domain/`, never `services/`; `services/` import `domain/` and `data/`,
   and `queues/` or `adapters/` only in a role service a process provides one for. Only `data/`
-  imports `drizzle-orm`; of `@app-template/kernel/data` a service takes the tables and the bucket
-  alone.
+  imports `drizzle-orm`; of the workspaces it imports only `@app-template/kernel/data` and
+  `@app-template/packages/{db,schema}`, and no `@effect/*` package. `services/` import no
+  `@effect/*` package, of `@app-template/kernel/llm` only `/llm/model`, neither
+  `@app-template/kernel/config` nor `@app-template/packages/aws/queue`, and of
+  `@app-template/kernel/data` no `Database…` name, `relations` or `migrationsFolder`.
 - `domain/` imports `effect`, another module's model entry, `@app-template/packages/schema` and
   `type-fest` for types, nothing else; never the kernel, so a value its table declares (a limit,
   an enum's values) the model declares again.

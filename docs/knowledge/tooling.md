@@ -16,7 +16,8 @@ none.
 step report.
 
 The code's lint and format configuration is the `[lint]` and the `[fmt]` of `bunfig.toml`, read
-by `bun lint` and `bun fmt`, the import groups included; a lint rule is written only there.
+by `bun lint` and `bun fmt`, the import groups included; the code's lint rules are the
+`[lint.rules]` of `bunfig.toml`.
 `.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
 the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
 `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
