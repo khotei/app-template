@@ -27,16 +27,6 @@ const answered: LlmUsageColumns = {
   createdAt: new Date('2026-12-13T00:00:00.123Z'),
 }
 
-const insertUser = Effect.gen(function* () {
-  const db = yield* DatabaseClient
-  yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
-})
-
-const insertUsage = Effect.fnUntraced(function* (row: LlmUsageColumns) {
-  const db = yield* DatabaseClient
-  return yield* db.insert(llmUsages).values(row)
-})
-
 describe('llm_usages', () => {
   it.effect.each([
     { name: 'a negative input count', row: { inputTokens: -1 }, check: 'input_tokens' },
@@ -61,8 +51,10 @@ describe('llm_usages', () => {
     { name: 'an empty purpose', row: { purpose: '' }, check: 'purpose' },
   ] as const)('refuses $name through its check on $check', ({ row, check }) =>
     Effect.gen(function* () {
-      yield* insertUser
-      const error = yield* flipSqlError(insertUsage({ ...answered, ...row }))
+      const db = yield* DatabaseClient
+      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+
+      const error = yield* flipSqlError(db.insert(llmUsages).values({ ...answered, ...row }))
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), `llm_usages_${check}_check`)
@@ -71,7 +63,9 @@ describe('llm_usages', () => {
 
   it.effect('refuses a usage of a user no row holds through its key', () =>
     Effect.gen(function* () {
-      const error = yield* flipSqlError(insertUsage(answered))
+      const db = yield* DatabaseClient
+
+      const error = yield* flipSqlError(db.insert(llmUsages).values(answered))
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), 'llm_usages_user_id_users_id_fkey')
@@ -81,8 +75,8 @@ describe('llm_usages', () => {
   it.effect("refuses a user's delete while a usage names them through its key", () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
-      yield* insertUser
-      yield* insertUsage(answered)
+      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+      yield* db.insert(llmUsages).values(answered)
 
       const error = yield* flipSqlError(db.delete(users).where(eq(users.id, userId)))
 
@@ -93,10 +87,11 @@ describe('llm_usages', () => {
 
   it.effect('takes a purpose its caller names, which no list of the database holds', () =>
     Effect.gen(function* () {
-      yield* insertUser
-      yield* insertUsage({ ...answered, purpose: 'translation' })
-
       const db = yield* DatabaseClient
+      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+
+      yield* db.insert(llmUsages).values({ ...answered, purpose: 'translation' })
+
       const [stored] = yield* db.select({ purpose: llmUsages.purpose }).from(llmUsages)
       assert.strictEqual(stored?.purpose, 'translation')
     }).pipe(Effect.provide(DatabaseClientTest)),

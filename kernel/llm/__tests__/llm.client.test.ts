@@ -1,6 +1,5 @@
 import { AnthropicClient, type Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
-import { assertEquals } from '@effect/vitest/utils'
 import { Array as Arr, Effect, Fiber, Layer, Redacted, Ref } from 'effect'
 import type { AiError } from 'effect/ai'
 import {
@@ -116,7 +115,7 @@ describe('LlmClient.layerClientFromKey', () => {
       Effect.gen(function* () {
         const { usages } = yield* askMetered(() => Effect.succeed(answered()), createMessage)
 
-        assertEquals(usages, [
+        assert.deepStrictEqual(usages, [
           {
             _tag: 'Answered',
             model: 'claude-sonnet-5-5',
@@ -140,7 +139,7 @@ describe('LlmClient.layerClientFromKey', () => {
       )
 
       assert.strictEqual(sentBytes.length, 1)
-      assertEquals(usages, [])
+      assert.deepStrictEqual(usages, [])
     }),
   )
 
@@ -153,7 +152,7 @@ describe('LlmClient.layerClientFromKey', () => {
       Effect.gen(function* () {
         const { usages, sentBytes } = yield* askMetered(respond, createMessage)
 
-        assertEquals(usages, [
+        assert.deepStrictEqual(usages, [
           {
             _tag: 'Unanswered',
             model: 'claude-sonnet-5-5',
@@ -175,7 +174,7 @@ describe('LlmClient.layerClientFromKey', () => {
         defect,
         'LlmClient.recordRequests records no request of a streamed message',
       )
-      assertEquals(sentBytes, [])
+      assert.deepStrictEqual(sentBytes, [])
     }),
   )
 })

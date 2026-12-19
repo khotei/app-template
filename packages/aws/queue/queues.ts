@@ -88,12 +88,11 @@ export type Handled<T> =
  * The context the handlers read: `services` built in the caller's scope, over the caller's own
  * context, which holds what `services` leaves open.
  */
-const buildContext = <S, E, R>(services: Layer.Layer<S, E, R>) =>
-  Effect.gen(function* () {
-    const built = yield* Layer.build(services)
-    const caller = yield* Effect.context<R>()
-    return Context.merge(caller, built)
-  })
+const buildContext = Effect.fnUntraced(function* <S, E, R>(services: Layer.Layer<S, E, R>) {
+  const built = yield* Layer.build(services)
+  const caller = yield* Effect.context<R>()
+  return Context.merge(caller, built)
+})
 
 /**
  * `handle` over the services `layer` adds: its requirements are `S | R` before and `S | ROut |
@@ -218,8 +217,10 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
     const added = new HandledQueue<K, E, R | RH, S>(queue, handle, this.services)
     return new QueueHandlers<Q, H | K['queueName'], E, R | RH, S>(
       this.queues,
-      // WORKAROUND(no issue): `K` is a queue of `Q` whenever the call typechecks (`Admitted`), which
-      // tsc cannot see while `K` is open, so the pair is typed as the list's by a cast.
+      /*
+       * WORKAROUND(no issue): `K` is a queue of `Q` whenever the call typechecks (`Admitted`),
+       * which tsc cannot see while `K` is open, so the pair is typed as the list's by a cast.
+       */
       Arr.append(this.handled, added as unknown as HandledQueue<Q[number], E, R | RH, S>),
       this.services,
     )
@@ -286,8 +287,10 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
   private constructor(readonly classes: Q) {}
 
   static make<const Q extends ReadonlyArray<QueueClass>>(...queues: OneQueueEach<Q>): Queues<Q> {
-    // WORKAROUND(no issue): `OneQueueEach<Q>` is `Q` whenever the call typechecks, which tsc
-    // cannot see while `Q` is open.
+    /*
+     * WORKAROUND(no issue): `OneQueueEach<Q>` is `Q` whenever the call typechecks, which tsc
+     * cannot see while `Q` is open.
+     */
     return new Queues(queues as Q)
   }
 

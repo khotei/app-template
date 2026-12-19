@@ -338,13 +338,13 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L1 | The schema (15 places): the cascade, the pair key, a blank message's check, `LlmUsage`'s `FieldExcept` fields, the parent-delete cases, `init` regenerated; 7 of the 10 places of `invariant-held-by-the-database` ended in the rule · visible: `make test-e2e` | minimal | build | done |
 | L2 | The catalogue's where (6) · visible: `llm-price.repository.e2e.ts` reads by a list and leaves out a stored model not in it | minimal | build | done |
 | L3 | Settings declared once (the owner's [D]): `one-source-per-fact` at `vite.config.ts:28,45`, `worktree-setup.ts:6` and the 13 `satisfies` places, `setting-read-by-who-knows-it` at `message-queue.ts:97`; reading and writing from one declaration · visible: `make check`, `make worktree NAME=x` writes the tree's `.env` at 0600, `make app-start MODE=local` | minimal | build | done |
-| L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6, and the old L3's rest: `worktree-setup.ts:11` against `Makefile:20`, `worktree.model.ts:5`, the three total tables · visible: a git output of one line refused, red before | minimal | build | todo |
+| L4 | `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6, and the old L3's rest: `worktree-setup.ts:11` against `Makefile:20`, `worktree.model.ts:5`, the three total tables · visible: a git output of one line refused, red before | minimal | build | done |
 | L5 | The strict test rows: `test-checks-a-requirement` 3, `assertion-sees-what-it-claims` 12 · visible: the cases | minimal | build | done |
 | L6 | The two lint scripts (2) and the anchored `paths:` of two rule files · visible: a probe, an anchored filter matches the root's file and not a nested one | minimal | build | done |
 | L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (12), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | done |
-| L8 | Form, `packages/testing` and `packages/aws` (about 76 places), `recordLogs`' named fields first · visible: `make check`, no case's name changed | right | build | todo |
+| L8 | Form, `packages/testing` and `packages/aws` (about 76 places), `recordLogs`' named fields first · visible: `make check`, no case's name changed | right | build | done |
 | L9 | Form, `packages/db` and `packages/schema` (about 16) · visible: as L8 | right | build | done |
-| L10 | Form, `kernel` (about 45) · visible: as L8 | right | build | todo |
+| L10 | Form, `kernel` (about 45) · visible: as L8 | right | build | done |
 | L11 | Form, `application/core` (about 108) · visible: as L8 | right | build | done |
 | L12 | Form, `application/supporting` and `application/generic` (about 35) · visible: as L8 | right | build | done |
 | L13 | Form, `apps` (about 71) · visible: as L8 | right | build | in progress |
@@ -481,6 +481,56 @@ a body read off the wire, an error's `_tag` in it included, to a literal. Review
 Intent, Hunt and two Rules groups: five fixes at L5.7, each mutation seen red. Visible:
 `make check` at L5.10, the merge of L3: exit 0, 518 unit and 127 e2e. Not verified: a mutation
 of the e2e assertion; whether floci refuses a `DeleteObjects` of more than 1000 keys.
+
+## L4 — `behaviour-only-as-asked` 7, `absence-spelled-by-its-kind` 3, `parameters-readable-at-the-call` 6, and the old L3's rest: `worktree-setup.ts:11` against `Makefile:20`, `worktree.model.ts:5`, the three total tables
+
+**Output** (rounds L4.1–L4.20): the strict places of `behaviour-only-as-asked`,
+`absence-spelled-by-its-kind` and `parameters-readable-at-the-call`, the total tables and the main
+tree's port base. Six functions take a value's bound by name. A git output of one line is refused
+where it gave `.`; a queue that reports no `VisibilityTimeout` is a defect; the api's Function URL
+and the cluster's endpoint and port are decoded by a schema where the stack reads them, in place
+of three casts (the group `StackOutput` of L4.7 went at L4.19 on the owner's word). Total tables:
+a start's removal by its mode, `LlmCall`'s finish by `FinishReason`, Vite's server options by
+`command`, its rows functions. The main tree's port base is read from its `.env`, with no constant
+in code; a new worktree's base is free only when no taken base lies within a step of it, a main
+`.env` without `PORT_BASE` is refused with the advice to run `make setup`, and `make setup` writes
+over an empty one. Five places of `behaviour-only-as-asked` stay, stated as asked.
+`one-source-per-fact` takes the detail that a copy of a pattern a library keeps unexported needs
+no comparing test where every drift shows as a refusal at the first run. Reviewed to L4.11 by
+Intent, Hunt, two Rules groups, Design and Outside (fixes at L4.12) and to L4.16 by Hunt (fixes
+at L4.17, each seen red: two trees' port ranges could still overlap). No review read L4.19.
+Visible: `make check` at L4.19, exit 0, 525 unit and 127 e2e. Not verified: a real
+`make worktree` against a main `.env` without `PORT_BASE`; a missing address in a real deploy;
+whether AWS always returns `VisibilityTimeout`.
+
+## L8 — Form, `packages/testing` and `packages/aws` (about 76 places), `recordLogs`' named fields first
+
+**Output** (rounds L8.1–L8.13): the form places of `packages/testing` and `packages/aws`, and the
+readers of `recordLogs` in other folders. A recorded log line is `{ level, message, annotations,
+error? }` and every reader names the fields it compares; a failure a unit passes on from a
+double is compared by identity (`queue-poll.test.ts`, the two handlers of `apps/queues`); `run`
+of the queue's consume is an `Effect.fnUntraced` generator and `send` one pipe; functions passed
+by name are lambdas; test-support docs open with their role; the e2e's `deleteMany([])` is a unit
+row that sees no request sent. `deleteBatch` stays one pipe, and `effect-function-form` takes "or
+one pipe whose every step feeds only the next", on the owner's word, which ends its pull with
+`effect-generator-form`. The 12 places L7 ended and the 2 L3 ended were found done. No behaviour
+changed. Reviewed to L8.5 by Intent, Hunt and two Rules groups (fixes at L8.6) and L8.8 with
+L8.9 by Hunt, no finding; no review read L8.10, the rule's detail. Visible: `make check` at
+L8.12, the merge of L4, in that round's message.
+
+## L10 — Form, `kernel` (about 45)
+
+**Output** (rounds L10.1–L10.11): the form places of `kernel`. `data-where.ts` reads
+`Predicate.and` and hands `Match.when` its guards as lambdas, the array guard's lambda needing
+an arm of `EncodedWhereValue` for `unknown`; `assert.deepStrictEqual` for `assertEquals`;
+helpers of one call inlined (`insertUser` among them); a read written above its assertion in
+the e2e cases; a WORKAROUND note and a test layer's doc in their form.
+`test-support-lives-with-its-users` takes the owner's detail: a setup or a read of several calls
+that several cases of a file repeat stays a function of that file, so `insertMessages` and
+`selectRuns` stay. No behaviour and no case's title changed. Reviewed to L10.4 by Intent, Hunt
+and Rules (fixes at L10.5) and L10.8 by Hunt, no finding: an exact-equality probe found
+`Where.encode`'s type the same for every where a caller passes. No review read L10.6. Visible:
+`make check` at L10.10, the merge of L4 and L8, in that round's message.
 
 ## L13 — Form, `apps` (about 71)
 
@@ -1156,6 +1206,22 @@ e2e.
   and add comments with explanation". A rename of `AppEnv` to a stack's or a runtime's env, which
   the owner raised first, is not made.
 
+- [D] 2026-12-19, the eight places where a rule asks code for its letter alone end as code. The
+  owner: "Do all like in rules." `llm-call.ts` and `vite.config.ts` (L4), `run` and the e2e's
+  `deleteMany([])` (L8), `data-where.ts`'s array guard (L10), the workers' `Effect.forEach` and
+  the U+0000 case (L13), `rebuildTemplate` (L14).
+- [D] 2026-12-19, `deleteBatch` stays one pipe, and `effect-function-form` takes "or one pipe
+  whose every step feeds only the next" (L8.10). The owner, on "Делаю A?": "ok".
+- [D] 2026-12-19, a setup or a read of several calls that several cases of a file repeat stays a
+  function of that file (`test-support-lives-with-its-users`, L10.6); a helper of one call or of
+  one case is inlined. The owner, on "Вопрос 5. Делаю A?": "OK, apply".
+- [D] 2026-12-19, the main tree's port base is read from its `.env`, with no constant in code and
+  no comparing test (L4.16). The owner, on "Вопрос 2. Делаю A?": "OK". No test compares
+  `StageName` with Alchemy's unexported pattern, and `one-source-per-fact` takes that detail
+  (L4.11). The owner: "OK" on "Первый тест добавляю, второй нет (деталь в правило)?".
+- [D] 2026-12-19, L4: the stack's optional addresses are decoded by a schema at each read, and the
+  group `StackOutput` goes. The owner, on PR 141: "Maybe join it with schema, type?", and "ok".
+
 ## Later
 
 - `QueueHandlers.forEach` could narrow to an exposed list of the handled queues, `Effect.forEach`
@@ -1229,6 +1295,23 @@ e2e.
 - L5: the S3 recorder could type its `Ref` as the SDK's `Delete` input instead of `unknown`; not
   checked whether `@effect-aws/client-s3` re-exports that type (the Design pass, Speculative) —
   `packages/aws/s3/__tests__/s3.client.test.ts` — open
+- L4: `WorktreeState.isLinked` destructures two dirs from any array and would answer "linked" for
+  one line if called before `ensureLinked`'s check (the Design pass, Speculative) —
+  `scripts/worktree/worktree-state.ts:8` — open
+- L4: `make setup`'s guards on an empty value: `PORT_BASE=''` still passes the guard, the
+  `STAGE` guard was not checked, and `TREE_PORT_BASE`'s `sed` would print two lines for an empty
+  line followed by the appended one (the implementer's reading, not run) — `Makefile:36-40,116`
+  — open
+- L8: `Sent`, the recorded sends, is still a tuple `[url, body]`, the form break of
+  `assertion-sees-what-it-claims` the step ended for log lines, not on the list —
+  `packages/aws/queue/__tests__/message-queue.test.ts` — open
+- L8: a WORKAROUND doc line over 100 characters — `packages/aws/queue/queues.ts:186` — open
+- L8, L14: `Queues.map` keeps only its own case as a caller after L13 and L14, and its doc ("as a
+  stack declares a resource for each") is stale: remove it with its case, or rewrite the doc —
+  `packages/aws/queue/queues.ts:305-309` — open
+- L10: `insertUser` of the usage repository's e2e is one call, which the new text of
+  `test-support-lives-with-its-users` asks inlined (L12's Later line names the same file) —
+  `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts:90` — open
 - L13: `ApiServiceMocks`' doc names no role (`comment-says-why`) —
   `apps/api/__tests__/testing/api.test-layer.ts:31` — open
 - L13: the asserts of 'a chat not found …' run inside an `Effect.forEach` (`case-reads-whole`) —

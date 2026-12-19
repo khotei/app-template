@@ -65,14 +65,17 @@ paths:
   - A helper (a function or an effect value test code declares to set up, act or read for its
     cases) is written only where the cases of two or more test files would each repeat its steps
     without it, and then once, in the shared test support the project's instructions name. The
-    cases of one file write those steps in their own text, however many of them repeat it.
+    cases of one file write a step of one call in their own text, however many of them repeat
+    it; a setup or a read of several calls that several cases of the file repeat stays one
+    function or effect value of that file.
   - A test file declares for its own cases alone only its constants, its fixtures and fixture
     variants (a function that builds one, or a case's expected value from the file's fixtures,
-    included), its doubles, and, for each operation of the unit under test, one function that
-    builds or runs the unit over a case's doubles (one that sends its input through the client
-    the operation wraps included); a function or an effect value that does a step of a case
-    (writes a parent row, polls, reads a recorder into another shape) is a helper. When a second
-    file needs one of these, it moves, once, to the shared support nearest both files.
+    included), its doubles, for each operation of the unit under test, one function that builds
+    or runs the unit over a case's doubles (one that sends its input through the client the
+    operation wraps included), and a setup or a read of several calls its cases share; a
+    function or an effect value that does one call of a case (writes a parent row, polls, reads
+    a recorder into another shape), or serves one case alone, is a helper. When a second file
+    needs one of these, it moves, once, to the shared support nearest both files.
   - The shared support is searched before any helper, double or fixture is written.
 - **Applicability:** test code. A library's own test helpers are not the project's test support.
   Which code may import test support is not covered here. A double declared in the file of the

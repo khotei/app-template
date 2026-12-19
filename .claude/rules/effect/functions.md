@@ -41,8 +41,8 @@ paths:
     or a die for an operation it never serves, and runs nothing else (no read, no write, no call
     of a service, a reference or a client) is a plain function with no span.
   - A helper, a test's helper or a construction whose body is one call, alone or piped through
-    what it provides (an `Effect.gen` only so piped), is a plain function returning it, as
-    `Effect.fnUntraced` takes generators: `function* () { return yield* f() }` → `() => f()`.
+    what it provides (an `Effect.gen` only so piped), or one pipe whose every step feeds only the
+    next, is a plain function returning it: `function* () { return yield* f() }` → `() => f()`.
   - A middleware's operation, which hands on the effect it wraps with a value provided, adds no
     span: the wrapped handler's span shows the call.
   - A combinator, a function whose subject is an effect and whose body pipes that effect through

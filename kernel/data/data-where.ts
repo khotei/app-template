@@ -9,30 +9,36 @@ export type WhereValue<A> = A | ReadonlyArray<A> | WhereRange<A>
 type EncodedWhereBound<A> = A extends DateTime.DateTime ? Date : A
 
 type EncodedWhereValue<Value> =
-  // An optional key's `undefined` stays itself, not a range of no bounds.
-  Value extends undefined
+  // `Struct.lambda` types the encoder's own result by this over `unknown`, which its match returns.
+  unknown extends Value
     ? Value
-    : Value extends Option.Option<infer A>
-      ? A | { isNull: true }
-      : Value extends DateTime.DateTime
-        ? Date
-        : Value extends ReadonlyArray<infer A>
-          ? { in: Array<A> }
-          : [keyof Value] extends ['from' | 'to']
-            ? // Mapped over the range's own keys, so a bound it requires stays required.
-              {
-                [K in keyof Value as K extends 'from' ? 'gte' : 'lte']: EncodedWhereBound<Value[K]>
-              }
-            : Value
+    : // An optional key's `undefined` stays itself, not a range of no bounds.
+      Value extends undefined
+      ? Value
+      : Value extends Option.Option<infer A>
+        ? A | { isNull: true }
+        : Value extends DateTime.DateTime
+          ? Date
+          : Value extends ReadonlyArray<infer A>
+            ? { in: Array<A> }
+            : [keyof Value] extends ['from' | 'to']
+              ? // Mapped over the range's own keys, so a bound it requires stays required.
+                {
+                  [K in keyof Value as K extends 'from' ? 'gte' : 'lte']: EncodedWhereBound<
+                    Value[K]
+                  >
+                }
+              : Value
 
 interface EncodeWhereValue extends Struct.Lambda {
   <Value>(value: Value): EncodedWhereValue<Value>
   readonly '~lambda.out': EncodedWhereValue<this['~lambda.in']>
 }
 
-const isWhereRange = (value: unknown): value is WhereRange<unknown> =>
-  Predicate.isObject(value) &&
-  (Predicate.hasProperty(value, 'from') || Predicate.hasProperty(value, 'to'))
+const isWhereRange = Predicate.and(
+  (value: unknown) => Predicate.isObject(value),
+  (value: unknown) => Predicate.hasProperty(value, 'from') || Predicate.hasProperty(value, 'to'),
+)
 
 // Drizzle's filter on a timestamp takes a `Date`, which a model's `DateTime` is not.
 const encodeWhereBound = (bound: unknown) =>
@@ -40,13 +46,25 @@ const encodeWhereBound = (bound: unknown) =>
 
 const encodeWhereValue = Struct.lambda<EncodeWhereValue>((value) =>
   Match.value(value).pipe(
-    Match.when(Option.isOption, (option) => Option.getOrElse(option, () => ({ isNull: true }))),
-    Match.when(DateTime.isDateTime, (dateTime) => DateTime.toDateUtc(dateTime)),
-    Match.when(Arr.isArray, (values) => ({ in: Arr.copy(values) })),
-    Match.when(isWhereRange, ({ from, to }) => ({
-      ...UndefinedOr.map(from, (gte) => ({ gte: encodeWhereBound(gte) })),
-      ...UndefinedOr.map(to, (lte) => ({ lte: encodeWhereBound(lte) })),
-    })),
+    Match.when(
+      (value: unknown) => Option.isOption(value),
+      (option) => Option.getOrElse(option, () => ({ isNull: true })),
+    ),
+    Match.when(
+      (value: unknown) => DateTime.isDateTime(value),
+      (dateTime) => DateTime.toDateUtc(dateTime),
+    ),
+    Match.when(
+      (value: unknown) => Arr.isArray(value),
+      (values) => ({ in: Arr.copy(values) }),
+    ),
+    Match.when(
+      (value: unknown) => isWhereRange(value),
+      ({ from, to }) => ({
+        ...UndefinedOr.map(from, (gte) => ({ gte: encodeWhereBound(gte) })),
+        ...UndefinedOr.map(to, (lte) => ({ lte: encodeWhereBound(lte) })),
+      }),
+    ),
     Match.orElse((other) => other),
   ),
 )

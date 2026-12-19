@@ -42,7 +42,7 @@ describe('AppEnv.logSource', () => {
     return Effect.gen(function* () {
       yield* AppEnv.logSource
 
-      assert.deepStrictEqual(logs, [['Info', message]])
+      assert.deepStrictEqual(logs, [{ level: 'Info', message, annotations: {} }])
     }).pipe(Effect.provide([logger, ConfigProvider.layer(ConfigProvider.fromUnknown(env))]))
   })
 })

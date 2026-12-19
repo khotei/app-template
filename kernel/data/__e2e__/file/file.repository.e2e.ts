@@ -35,11 +35,11 @@ describe('FileRepository on layerS3BucketTest', () => {
           const id = fileId(1)
 
           const size = yield* files.insert(file(id))
+
           const head = yield* s3.headObject({
             Bucket: bucket,
             Key: `files/${id}`,
           })
-
           assert.strictEqual(size, png.length)
           assert.strictEqual(head.ContentType, 'image/png')
           assert.strictEqual(
@@ -126,11 +126,11 @@ describe('FileRepository on layerS3BucketTest', () => {
         yield* files.insert(file(second))
 
         yield* files.delete({ id: [first, second, unknownId] })
+
         const found = yield* Effect.all([
           files.selectOne({ id: first }),
           files.selectOne({ id: second }),
         ])
-
         assert.deepStrictEqual(found, [Option.none(), Option.none()])
       }),
     )

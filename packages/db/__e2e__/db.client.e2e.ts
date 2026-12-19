@@ -4,7 +4,7 @@ import type * as PgDrizzle from 'drizzle-orm/effect-postgres'
 import { integer, pgTable } from 'drizzle-orm/pg-core'
 import { Context, Effect, Layer, type LogLevel, References } from 'effect'
 
-import { recordLogs } from '@app-template/packages/testing'
+import { type LogLine, recordLogs } from '@app-template/packages/testing'
 
 import { DbClient } from '#db/db.client'
 import { PgClientTest } from '#testing/db/e2e/postgres.test-layer'
@@ -29,10 +29,16 @@ const greet = Effect.gen(function* () {
 })
 
 describe('DbClient.create', () => {
-  it.effect.each<{ level: LogLevel.LogLevel; expected: ReadonlyArray<ReadonlyArray<unknown>> }>([
+  it.effect.each<{ level: LogLevel.LogLevel; expected: ReadonlyArray<LogLine> }>([
     {
       level: 'Debug',
-      expected: [['Debug', 'sql', 'select $1::text as greeting', ['hello']]],
+      expected: [
+        {
+          level: 'Debug',
+          message: 'sql',
+          annotations: { query: 'select $1::text as greeting', params: ['hello'] },
+        },
+      ],
     },
     { level: 'Info', expected: [] },
   ])('logs a statement with its parameters at $level', ({ level, expected }) => {

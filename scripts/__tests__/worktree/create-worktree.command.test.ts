@@ -144,6 +144,61 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
     }),
   )
 
+  it.effect("gives the tree a port base a step past the one the main tree's .env holds", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { main, tree, stdout } = yield* makeWorktree
+      yield* fs.writeFileString(`${main}/.env`, 'STAGE="app_main"\nPORT_BASE=3005\n')
+      const spawner = yield* recordSpawner(0, stdout)
+
+      yield* runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
+
+      assert.include(yield* fs.readFileString(`${tree}/.env`), 'PORT_BASE=3015')
+    }),
+  )
+
+  it.effect('refuses a main tree whose .env holds no port base, before it changes anything', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { folder, main, tree, stdout } = yield* makeWorktree
+      yield* fs.writeFileString(`${main}/.env`, 'ANTHROPIC_API_KEY="sk-test"\nSTAGE="app_main"\n')
+      const spawner = yield* recordSpawner(0, stdout)
+
+      const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+        Effect.provide(spawner.layer),
+        Effect.flip,
+      )
+
+      assert.instanceOf(failure, WorktreeEnvMissingError)
+      assert.strictEqual(failure.main, main)
+      assert.deepStrictEqual(renames(yield* spawner.calls), [])
+      assert.isFalse(yield* fs.exists(`${folder}/x`))
+      assert.isFalse(yield* fs.exists(`${tree}/.env`))
+    }),
+  )
+
+  it.effect(
+    'refuses a main tree whose .env holds a port base that is no port, before it changes anything',
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const { folder, main, tree, stdout } = yield* makeWorktree
+        yield* fs.writeFileString(`${main}/.env`, 'STAGE="app_main"\nPORT_BASE=abc\n')
+        const spawner = yield* recordSpawner(0, stdout)
+
+        const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+          Effect.provide(spawner.layer),
+          Effect.flip,
+        )
+
+        assert.instanceOf(failure, WorktreeEnvInvalidError)
+        assert.strictEqual(failure.path, `${main}/.env`)
+        assert.deepStrictEqual(renames(yield* spawner.calls), [])
+        assert.isFalse(yield* fs.exists(`${folder}/x`))
+        assert.isFalse(yield* fs.exists(`${tree}/.env`))
+      }),
+  )
+
   it.effect(
     "refuses another tree's .env whose port base is no port, before it changes anything",
     () =>
