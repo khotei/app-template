@@ -480,7 +480,7 @@ Drafted by the `shaper` on a copy of the tree at `377bf6106a`; reviewed by a Rul
   - Neighbour: the line itself.
 - **`application/CLAUDE.md`** · clauses, no new bullet · neighbour `application/CLAUDE.md:18-20`
   - `:10`: the entry `index.ts` imports no workspace and no `@effect/*` package.
-  - `:14-17`: drop "each by a Biome override naming its file". Add: only `data/` imports `drizzle-orm`; of `@app-template/kernel/data` a service takes the tables and the bucket alone.
+  - `:14-19`: drop "each by a Biome override naming its file". Only `data/` imports `drizzle-orm`, and of the workspaces only `@app-template/kernel/data` and `@app-template/packages/{db,schema}`, no `@effect/*`; `services/` import no `@effect/*`, of `@app-template/kernel/llm` only `/llm/model`, neither `@app-template/kernel/config` nor `@app-template/packages/aws/queue`, and of `@app-template/kernel/data` no `Database…` name, `relations` or `migrationsFolder` · L2.7
   - `:29`: drop "and its Biome override".
   - `:65`: of `@app-template/packages/db` a service takes `DbTransaction` alone.
 - **`apps/CLAUDE.md`** · neighbour `apps/CLAUDE.md:28`
@@ -719,6 +719,13 @@ Probes ran in `/private/tmp/claude-501/s/296360861757/scratchpad/L2-copy`, which
 
 - `[N:ai]` The Shape's review, Rules and Design, each fixed in the Shape: the web's other workspaces as a row of Bans removed; `.claude/CLAUDE.md`'s clause on a moved folder kept, for the zone; `apps/CLAUDE.md:20-21` not repeating the new bullet; (a)'s message naming `one-change-per-commit` and the docs left to L4; the new `CLAUDE.md` clauses named in Decisions. `[lint]`'s `ignorePatterns` sits first and on one line where `[fmt]`'s is a list after the options: `bun fmt` prints `bunfig.toml`, so the tool decides.
 
+- `[N:ai] Reviewed to L2.6`
+- `[N:ai]` The review of L2.5 and L2.6, Intent, Hunt and two Rules, each finding then checked by a second agent (11 confirmed, 1 refuted). Fixed in L2.7: `application/CLAUDE.md:18` said a service takes the tables and the bucket alone of `kernel/data`, false of six store services (the Shape's row, from Fit, redrawn above); Biome's lists of what `services/` and `data/` import had no home; `apps/CLAUDE.md`'s api ring caught `__tests__`; `tooling.md:19` held a requirement; four false facts of the two messages, corrected in L2.7's. Refuted: the zone passing `import('@app-template/packages/aws')`, a specifier that does not resolve and `tsc` refuses.
+- `[N:ai] Assumed:` (the implementer's) the api ring is a bullet of its own; three troubleshooting rows for Biome's four; "no `Database…` name", as Biome's pattern was unanchored; no exception of `kernel/config` for the replier and the context builder, stricter than Biome, as no service imports it today; `/llm/model` admitted for every service, looser than Biome for the messager and the title generator.
+- `[D:ai]` **`make fmt` rewrites `== null`.** `bun lint --fix --fix-suggestions` turns `x == null` into `x === null` (`x: string | undefined`), and the lint then passes; plain `--fix` leaves it; Biome let `== null` through. Shown by the Hunt pass and its verifier on a probe; the tree has no `==` today. (1) `"eqeqeq" = ["error", "always", { null = "ignore" }]`, seen reporting `y == 1` alone. (2) Drop `--fix-suggestions`, against the owner's `[D]`. (3) As it is. Recommended: (1). **Allow `== null`?**
+- `[D:ai]` **An inline `eslint-disable` comment silences any rule, unasked for a reason.** `/* eslint-disable */` silenced every rule below it and `// eslint-disable-next-line no-restricted-imports` the relative-path ban (shown); no such comment is tracked. (1) `"unicorn/no-abusive-eslint-disable" = "error"`, seen refusing the blanket form. (2) `--no-inline-config` in `make lint` and the hook, seen reporting all. (3) A `Later` line. Recommended: (1). **Turn the rule on?**
+- `[D:ai]` **`check` runs `lint` first, which is not the cheapest.** `.claude/CLAUDE.md:33` says "the cheapest first"; `make lint` took 0.24 s and `make api-client-check` 0.13 s, warm, three runs each by the Rules pass and its verifier. (1) `lint` second, in `Makefile:130` and the CI matrix. (2) As the Shape has it. Recommended: (1). **Move `lint` after `api-client-check`?**
+
 ### Output
 
 ## Knowledge
@@ -776,3 +783,6 @@ Probes ran in `/private/tmp/claude-501/s/296360861757/scratchpad/L2-copy`, which
 - The Design pass's claim that sorted keys change behaviour where `Config.all` takes a record
   (`kernel/config/app-env.ts:62`): claimed, not run; the guess is that only the setting named
   first in a failure changes.
+- The relative-path ban reads import and export declarations alone: `import('./b')`, the type `import('./b').T` and `vi.mock('./b')` pass, which `biome-imports.grit` refused (the Shape's Bans removed: review). A `no-restricted-syntax` selector, `ImportExpression > Literal[value=/^[.]/], TSImportType Literal[value=/^[.]/], CallExpression[callee.object.name=vi] > Literal.arguments:first-child[value=/^[.]/]`, refused all three by `--rule` (the Hunt pass of L2's review, its verifier); `bunfig.toml`.
+- A class imported without `type` and used only as a type is refused by nothing, where Biome's `useImportType` refused it; a type so imported is TS1484 (the implementer of L2, on a probe).
+- `apps/web/node_modules/@app-template/{kernel,config,http-api,api-client}` in the main checkout are links of earlier installs, so the web importing `@app-template/kernel/config` gets no TS2307 there, as a fresh install gives; a reinstall on the owner's word.
