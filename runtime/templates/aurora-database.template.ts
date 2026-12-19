@@ -9,11 +9,12 @@ import { Effect, Redacted, Schema, Struct, UndefinedOr } from 'effect'
 import { EffectClass } from '#runtime/common/effect-class'
 
 /**
- * A cluster's address, which Alchemy types optional and sets once the cluster is available: decoded
- * as the stack reads them, so a deploy that got none dies naming it and never builds a URL of
+ * A cluster's host, which Alchemy types optional and sets once the cluster is available: decoded
+ * as the stack reads it, so a deploy that got none dies naming it and never builds a URL of
  * `undefined`.
  */
 const ClusterEndpoint = Schema.String.annotate({ identifier: 'the cluster endpoint' })
+/** A cluster's port, optional and decoded as its host is. */
 const ClusterPort = Schema.Number.annotate({ identifier: 'the cluster port' })
 
 /** The name of a cluster's master user. */

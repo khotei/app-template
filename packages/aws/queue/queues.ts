@@ -202,7 +202,7 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends 
   constructor(
     /**
      * The list the handlers were made from, its queues without their handlers: what a stack
-     * creates, a sender sends to and a process reads the URLs of (`queues.map`,
+     * creates, a sender sends to and a process reads the URLs of (`queues.classes`,
      * `queues.decodeUrls`, `queues.layerSendFromUrls`).
      */
     readonly queues: Queues<Q>,

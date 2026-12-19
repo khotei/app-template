@@ -60,16 +60,22 @@ const run = (
 
 const SelectedRun = Schema.Option(RunColumns)
 
+/** The user, the chat and the user message a Run answers. */
+const insertUserMessage = Effect.gen(function* () {
+  const db = yield* DatabaseClient
+  yield* db.insert(users).values({ id: userId, createdAt: userCreatedAt })
+  yield* db.insert(chats).values({ id: chatId, userId, title: null, createdAt, updatedAt })
+  yield* db.insert(messageTable).values(userMessage)
+})
+
 describe('RunRepository', () => {
   it.effect('selects a Run by id for its owner, none for a stranger', () =>
     Effect.gen(function* () {
-      const db = yield* DatabaseClient
+      const _db = yield* DatabaseClient
       const runs = yield* RunRepository
       const queued = run('0192d4e0-7b3a-7c00-8000-0000000000a3')
       const strangerId = '0192d4e0-7b3a-7c00-8000-0000000000af'
-      yield* db.insert(users).values({ id: userId, createdAt: userCreatedAt })
-      yield* db.insert(chats).values({ id: chatId, userId, title: null, createdAt, updatedAt })
-      yield* db.insert(messageTable).values(userMessage)
+      yield* insertUserMessage
       yield* runs.insert(queued)
 
       const owned = yield* runs.selectOne({ id: queued.id, userId })
@@ -82,12 +88,10 @@ describe('RunRepository', () => {
 
   it.effect('selects a Run in one of the statuses its where names, none in another', () =>
     Effect.gen(function* () {
-      const db = yield* DatabaseClient
+      const _db = yield* DatabaseClient
       const runs = yield* RunRepository
       const queued = run('0192d4e0-7b3a-7c00-8000-0000000000a4')
-      yield* db.insert(users).values({ id: userId, createdAt: userCreatedAt })
-      yield* db.insert(chats).values({ id: chatId, userId, title: null, createdAt, updatedAt })
-      yield* db.insert(messageTable).values(userMessage)
+      yield* insertUserMessage
       yield* runs.insert(queued)
 
       const active = yield* runs.selectOne({
@@ -103,13 +107,11 @@ describe('RunRepository', () => {
 
   it.effect('selects the Run of the user message its where names, none of another', () =>
     Effect.gen(function* () {
-      const db = yield* DatabaseClient
+      const _db = yield* DatabaseClient
       const runs = yield* RunRepository
       const queued = run('0192d4e0-7b3a-7c00-8000-0000000000a5')
       const otherMessageId = '0192d4e0-7b3a-7c00-8000-0000000000ae'
-      yield* db.insert(users).values({ id: userId, createdAt: userCreatedAt })
-      yield* db.insert(chats).values({ id: chatId, userId, title: null, createdAt, updatedAt })
-      yield* db.insert(messageTable).values(userMessage)
+      yield* insertUserMessage
       yield* runs.insert(queued)
 
       const own = yield* runs.selectOne({ userMessageId, status: { in: ['queued', 'generating'] } })
@@ -125,13 +127,11 @@ describe('RunRepository', () => {
 
   it.effect('update moves a Run under its old status, and dies once that no longer holds', () =>
     Effect.gen(function* () {
-      const db = yield* DatabaseClient
+      const _db = yield* DatabaseClient
       const runs = yield* RunRepository
       const queued = run('0192d4e0-7b3a-7c00-8000-0000000000a7')
       const failure = { cause: '529 overloaded' } as const
-      yield* db.insert(users).values({ id: userId, createdAt: userCreatedAt })
-      yield* db.insert(chats).values({ id: chatId, userId, title: null, createdAt, updatedAt })
-      yield* db.insert(messageTable).values(userMessage)
+      yield* insertUserMessage
       yield* runs.insert(queued)
 
       yield* runs.update({ status: 'failed', failure }, { id: queued.id, status: 'queued' })
@@ -150,7 +150,7 @@ describe('RunRepository', () => {
 
   it.effect('selectOne returns a done Run naming its reply', () =>
     Effect.gen(function* () {
-      const db = yield* DatabaseClient
+      const _db = yield* DatabaseClient
       const runs = yield* RunRepository
       const messages = yield* MessageRepository
       const queued = run('0192d4e0-7b3a-7c00-8000-0000000000a8')
@@ -160,9 +160,7 @@ describe('RunRepository', () => {
         author: 'assistant',
         text: 'Hello',
       } satisfies MessageColumns
-      yield* db.insert(users).values({ id: userId, createdAt: userCreatedAt })
-      yield* db.insert(chats).values({ id: chatId, userId, title: null, createdAt, updatedAt })
-      yield* db.insert(messageTable).values(userMessage)
+      yield* insertUserMessage
       yield* runs.insert(queued)
 
       yield* messages.insert(reply)

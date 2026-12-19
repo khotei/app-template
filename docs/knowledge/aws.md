@@ -192,7 +192,8 @@ bindings hand the Lambdas.
 One template declares every queue, `SQSQueue(queue)` (`runtime/templates/sqs-queue.template.ts`):
 the queue with a redrive policy to its dead-letter queue, `<name>-dlq`, under flat logical ids, from
 the queue's class. The stack calls it for each queue of the app's list, `AppQueues`
-(`apps/queues/queues.ts`, `AppQueues.queues.map`), in every shape, and outputs each queue's URL
+(`apps/queues/queues.ts`, `Effect.forEach` over `AppQueues.queues.classes`), in every shape, and
+outputs each queue's URL
 with its name, which the processes' `QUEUE_URLS` lists; the api's send binds the resource `SQSQueue`
 declares for each queue (`AppQueues.queues.layerSendFromBinding((queue) => SQSQueue(queue))`), and each
 worker Lambda reads its own, its timeout a minute below its queue's visibility
@@ -281,13 +282,14 @@ reads a queue, a sender, a handler or a URL by a string:
   hands its handler to its queue's event source; each builds its handler's services once; `AppQueues.fromConfig('WORKER_QUEUE')`
   picks the pair of a Lambda's entry.
 - **Create.** `SQSQueue(queue)` in `runtime/` declares the queue and its dead-letter queue, and
-  the stack calls it for each queue of `AppQueues.queues.map`; a binding takes it as a function of its
+  the stack calls it for each queue of `AppQueues.queues.classes`; a binding takes it as a function
+  of its
   queue, `(queue) => SQSQueue(queue)`, so no queue is bound to another's resource.
 
 ```
 module service ──yield* ShipOrderQueue; send(msg)──▶ AppQueues.queues.layerSend… (URL or binding) ──▶ SQS
 SQS ──batch──▶ handled.poll (process) | handled.consume (Lambda) ──▶ ShipOrderHandler.handle
-app.stack ──AppQueues.queues.map((queue) => SQSQueue(queue))──▶ queue + <name>-dlq
+app.stack ──Effect.forEach(AppQueues.queues.classes, (queue) => SQSQueue(queue))──▶ queue + <name>-dlq
 ```
 
 A process decodes `QUEUE_URLS` once, as `AppQueueUrls.layerFromConfig` builds, by the list's names
