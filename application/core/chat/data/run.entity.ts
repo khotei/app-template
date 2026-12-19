@@ -13,7 +13,7 @@ export type RunEntityWhere = Keyed<TableFilter<typeof runs>, RunColumns, 'id'>
 export type RunEntitySelectWhere = Keyed<
   TableFilter<typeof runs>,
   RunColumns,
-  'id' | 'userMessageId' | 'userId'
+  'id' | 'userId' | 'userMessageId'
 >
 
 /** What `RunRepository` builds its statements from. */

@@ -19,7 +19,7 @@ const reply = ReplyToMessageHandler.handle(
 )
 
 /** The replier answering every reply with `answer`. */
-const replyingWith = (answer: Effect.Effect<void, RunNotFoundError | RunStartedError | LlmError>) =>
+const replyingWith = (answer: Effect.Effect<void, LlmError | RunNotFoundError | RunStartedError>) =>
   Layer.mock(ChatReplier, { reply: () => answer })
 
 describe('ReplyToMessageHandler.handle', () => {

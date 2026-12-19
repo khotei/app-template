@@ -30,7 +30,7 @@ export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
 
 /** A model the app calls and its four token prices: a price as its import holds it and writes it. */
 export type LlmModelPrice = Types.Simplify<
-  { readonly model: LlmModel } & Pick<LlmPrice, keyof LlmTokenPrices>
+  Pick<LlmPrice, keyof LlmTokenPrices> & { readonly model: LlmModel }
 >
 
 export class LlmPriceNotFoundError extends Data.TaggedError('LlmPriceNotFoundError')<{

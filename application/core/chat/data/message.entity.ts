@@ -15,7 +15,7 @@ export const MessageEntity = Schema.Struct({
 export type MessageEntity = typeof MessageEntity.Type
 
 /** A read finds a message by the key or a chat's by `chatId`, narrowed by the rest. */
-export type MessageEntityWhere = Keyed<FilterOf<'messages'>, MessageColumns, 'id' | 'chatId'>
+export type MessageEntityWhere = Keyed<FilterOf<'messages'>, MessageColumns, 'chatId' | 'id'>
 
 interface MessageRead extends Omit<MessageEntity, 'run'> {
   readonly newestRun: RunColumns | null

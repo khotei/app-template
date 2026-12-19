@@ -31,7 +31,7 @@ describe('Where.encode', () => {
   })
 
   it('turns a list into any of its values, as a copy', () => {
-    const statuses: ReadonlyArray<'placed' | 'paid'> = ['placed', 'paid']
+    const statuses: ReadonlyArray<'paid' | 'placed'> = ['placed', 'paid']
 
     const filter = Where.encode({ id: 'a', status: statuses })
 

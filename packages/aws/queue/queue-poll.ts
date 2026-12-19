@@ -104,7 +104,7 @@ export class QueuePoll {
   static readonly poll = Effect.fnUntraced(function* <R>(
     queueUrl: string,
     consume: (event: SqsEvent) => Effect.Effect<SqsBatchResponse, never, R>,
-  ): Effect.fn.Return<void, never, SQSService | Scope.Scope | R> {
+  ): Effect.fn.Return<void, never, R | SQSService | Scope.Scope> {
     const sqs = yield* SQSService
     const inFlight = yield* Semaphore.make(QueuePoll.batchesInFlight)
     /* SQS's refusal to read the queue, or an answer with no visibility, is a defect: no caller

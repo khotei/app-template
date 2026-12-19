@@ -170,7 +170,7 @@ describe('UserLlmUsageMeter', () => {
     it.effect.each<{
       name: string
       respond: Respond
-      expected: ReadonlyArray<Omit<LlmUsageColumns, 'id' | 'createdAt' | 'costNanousd'>>
+      expected: ReadonlyArray<Omit<LlmUsageColumns, 'costNanousd' | 'createdAt' | 'id'>>
     }>([
       {
         name: 'an answered request with its outcome and counts',

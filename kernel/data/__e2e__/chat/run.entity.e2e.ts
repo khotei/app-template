@@ -37,7 +37,7 @@ const run = (
   id: string,
   fields: Types.Simplify<
     Partial<
-      Pick<RunRow, 'chatId' | 'userId' | 'status' | 'failure' | 'assistantMessageId' | 'usage'>
+      Pick<RunRow, 'assistantMessageId' | 'chatId' | 'failure' | 'status' | 'usage' | 'userId'>
     >
   > = {},
 ): RunRow => ({

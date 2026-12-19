@@ -70,12 +70,12 @@ export class WorktreeService extends Context.Service<
       worktree: WorktreeCreate,
     ) => Effect.Effect<
       void,
-      | StageInvalidError
-      | WorktreeMainError
-      | WorktreeEnvMissingError
-      | WorktreeEnvInvalidError
-      | WorktreeNameTakenError
       | ProgramError
+      | StageInvalidError
+      | WorktreeEnvInvalidError
+      | WorktreeEnvMissingError
+      | WorktreeMainError
+      | WorktreeNameTakenError
     >
     /**
      * The linked worktree at `dir`, a removal may take: not the tree the command runs in, holding
@@ -85,12 +85,12 @@ export class WorktreeService extends Context.Service<
       dir: string,
     ) => Effect.Effect<
       Worktree,
-      | WorktreeMainError
-      | WorktreeCurrentError
-      | WorktreeNestedError
-      | WorktreeDirtyError
       | FlociImageMismatchError
       | ProgramError
+      | WorktreeCurrentError
+      | WorktreeDirtyError
+      | WorktreeMainError
+      | WorktreeNestedError
     >
     /** Destroys the worktree's stage, removes it and the symlinks naming it; its branch stays. */
     readonly remove: (worktree: Worktree) => Effect.Effect<void, ProgramError>

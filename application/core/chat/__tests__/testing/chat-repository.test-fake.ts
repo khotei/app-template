@@ -14,7 +14,7 @@ import type { RunRepository } from '#chat/data/run.repository'
  * its first call.
  */
 export function recordChatWrites(
-  reads: Layer.PartialEffectful<Pick<ChatRepository['Service'], 'selectOne' | 'selectMany'>> = {},
+  reads: Layer.PartialEffectful<Pick<ChatRepository['Service'], 'selectMany' | 'selectOne'>> = {},
 ) {
   const inserts = Ref.makeUnsafe<ReadonlyArray<ChatColumns>>([])
   const updates = Ref.makeUnsafe<
@@ -41,7 +41,7 @@ export function recordChatWrites(
  */
 export function recordMessageWrites(
   reads: Layer.PartialEffectful<
-    Pick<MessageRepository['Service'], 'selectOne' | 'selectMany'>
+    Pick<MessageRepository['Service'], 'selectMany' | 'selectOne'>
   > = {},
 ) {
   const inserts = Ref.makeUnsafe<ReadonlyArray<MessageColumns>>([])
@@ -59,7 +59,7 @@ export function recordMessageWrites(
  * insert and the set and where of each update; a read left out dies on its first call.
  */
 export function recordRunWrites(
-  reads: Layer.PartialEffectful<Pick<RunRepository['Service'], 'selectOne' | 'count'>> = {},
+  reads: Layer.PartialEffectful<Pick<RunRepository['Service'], 'count' | 'selectOne'>> = {},
 ) {
   const inserts = Ref.makeUnsafe<ReadonlyArray<RunColumns>>([])
   const updates = Ref.makeUnsafe<

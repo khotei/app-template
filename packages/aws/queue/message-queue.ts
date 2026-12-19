@@ -80,7 +80,7 @@ export class MessageQueue {
     return <const Name extends string, S extends QueueMessageSchema>(
       // A `string` name is refused: a list tells its queues apart by their names' literals.
       name: string extends Name ? never : Name,
-      { message, ...delivery }: { readonly message: S } & QueueDelivery,
+      { message, ...delivery }: QueueDelivery & { readonly message: S },
     ) =>
       Object.assign(
         Context.Service<Self, QueueSend<S['Type']>>()(
@@ -98,7 +98,7 @@ export class MessageQueue {
    * to the endpoint, not the URL's host; it goes when floci's URLs name its endpoint.
    */
   static readonly layerClientFromConfig = (
-    config: Config.Config<Required<Pick<SQSService.Config, 'endpoint' | 'region' | 'credentials'>>>,
+    config: Config.Config<Required<Pick<SQSService.Config, 'credentials' | 'endpoint' | 'region'>>>,
   ): Layer.Layer<SQSService, Config.ConfigError> =>
     config.pipe(
       Effect.map((settings) => SQSService.layer({ ...settings, useQueueUrlAsEndpoint: false })),

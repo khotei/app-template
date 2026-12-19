@@ -11,7 +11,7 @@ import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-u
 import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 
 /** Whom a language model's calls are billed to, a user, and what for. */
-export type UserLlmUsageOwner = Types.Simplify<Pick<LlmUsage, 'userId' | 'purpose'>>
+export type UserLlmUsageOwner = Types.Simplify<Pick<LlmUsage, 'purpose' | 'userId'>>
 
 /**
  * Bills each request the language model's calls under `billTo` send to a user, for a purpose, as a

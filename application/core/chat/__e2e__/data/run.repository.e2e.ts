@@ -42,7 +42,7 @@ type RunRow = RunColumns
 const run = (
   id: string,
   fields: Types.Simplify<
-    Partial<Pick<RunRow, 'status' | 'failure' | 'assistantMessageId' | 'usage'>>
+    Partial<Pick<RunRow, 'assistantMessageId' | 'failure' | 'status' | 'usage'>>
   > = {},
 ): RunRow => ({
   id,
