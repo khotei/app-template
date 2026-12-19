@@ -17,8 +17,9 @@ const serveTest = <A, E, R>(app: Layer.Layer<A, E, R>) =>
   HttpRouter.serve(app).pipe(Layer.provideMerge(BunHttpServer.layerTest))
 
 /**
- * The api on an ephemeral TCP port over Postgres's repositories, its cookie not `Secure`, leaving
- * the database's client and the `Queue` to the e2e stand that runs it beside the worker.
+ * A helper: the api on an ephemeral TCP port over Postgres's repositories, its cookie not
+ * `Secure`, leaving the database's client and the `Queue` to the e2e stand that runs it beside the
+ * worker.
  */
 export const ApiServerTest = serveTest(
   ApiRoutesLayer.pipe(
@@ -37,8 +38,8 @@ export interface ApiServiceMocks {
 }
 
 /**
- * The api on an ephemeral TCP port, its routes over `Layer.mock` of each service they read, its
- * cookie not `Secure` unless `secureCookie`. Its `HttpClient` targets that TCP port.
+ * A helper: the api on an ephemeral TCP port, its routes over `Layer.mock` of each service they
+ * read, its cookie not `Secure` unless `secureCookie`. Its `HttpClient` targets that TCP port.
  *
  * A real server, not `HttpApiTest`: its client takes no cookie jar, and a defect is no response
  * there.
@@ -56,16 +57,18 @@ export const layerApiServerTest = (
     ]),
   )
 
-/** The cookie of a browser that signed in before, as `owner`, whom `signedIn` finds. */
+/** A fixture: the cookie of a browser that signed in before, as `owner`, whom `signedIn` finds. */
 export const ownerCookie = Cookies.fromSetCookie(
   'user_secret=q3Jx0V8m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jK4',
 )
 
-/** An `IdentityAuthenticator` that authenticates any secret as `owner`. */
+/** A stub of `IdentityAuthenticator`: it authenticates any secret as `owner`. */
 export const signedIn = {
   authenticate: () => Effect.succeed(new IdentityClaims({ userId: owner })),
 } satisfies ApiServiceMocks['identity']
 
-/** One browser, starting from `cookies`, on an api of the test's own over `mocks`. */
+/**
+ * A test client: one browser, starting from `cookies`, on an api of the test's own over `mocks`.
+ */
 export const layerApiTest = (mocks: ApiServiceMocks = {}, cookies = Cookies.empty) =>
   layerApiClientTest('', cookies).pipe(Layer.provideMerge(layerApiServerTest(mocks)))

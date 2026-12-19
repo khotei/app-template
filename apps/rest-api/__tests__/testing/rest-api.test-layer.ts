@@ -4,7 +4,10 @@ import { HttpApiClient } from 'effect/http-api'
 
 import { Api } from '#rest-api/api.http'
 
-/** The api's own client, decoding into the domain's models and errors, for its tests and the e2e. */
+/**
+ * A test client: the api's own client, decoding into the domain's models and errors, for its tests
+ * and the e2e.
+ */
 export class ApiClient extends Context.Service<ApiClient, HttpApiClient.ForApi<typeof Api>>()(
   '@app-template/apps/rest-api/__tests__/testing/ApiClient',
 ) {
@@ -16,9 +19,9 @@ export class ApiClient extends Context.Service<ApiClient, HttpApiClient.ForApi<t
 const testServerUrl = 'http://127.0.0.1'
 
 /**
- * An `ApiClient` on `baseUrl` with a cookie jar of its own that starts from `cookies`, set by the
- * test server's host, as a browser's would, over the `HttpClient` in context; the `HttpClient` it
- * puts in context sends through the same jar.
+ * A test client: an `ApiClient` on `baseUrl` with a cookie jar of its own that starts from
+ * `cookies`, set by the test server's host, as a browser's would, over the `HttpClient` in
+ * context; the `HttpClient` it puts in context sends through the same jar.
  */
 export const layerApiClientTest = (baseUrl = '', cookies = Cookies.empty) =>
   ApiClient.layer(baseUrl).pipe(
@@ -36,7 +39,10 @@ export const layerApiClientTest = (baseUrl = '', cookies = Cookies.empty) =>
     ),
   )
 
-/** Another user's browser on the same api: an `ApiClient` with a cookie jar of its own. */
+/**
+ * A test client: another user's browser on the same api, an `ApiClient` with a cookie jar of its
+ * own.
+ */
 export class StrangerApiClient extends Context.Service<
   StrangerApiClient,
   HttpApiClient.ForApi<typeof Api>

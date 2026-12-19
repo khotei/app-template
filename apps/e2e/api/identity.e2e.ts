@@ -10,8 +10,8 @@ describe('identity, through the api', () => {
   it.live('get answers the identity recognise gave', () =>
     Effect.gen(function* () {
       const api = yield* ApiClient
-
       const recognised = yield* api.identity.recognise()
+
       const answered = yield* api.identity.get()
 
       assert.strictEqual(answered.userId, recognised.userId)

@@ -26,17 +26,19 @@ export class WorkersApp {
    * invocation.
    */
   static readonly layer = Layer.mergeAll(
-    // The assistant the workers' handlers ask, over Anthropic's client with the key of
-    // `ANTHROPIC_API_KEY`, read as it is built, which is metered: each request is handed to the
-    // recorder its caller provides, the chat's usage meter in the handlers. The title's model
-    // must accept `thinking: { type: 'disabled' }`, which Sonnet 5.5 rejects
-    // (`docs/knowledge/ai.md`).
-    //
-    // WORKAROUND(no issue): its `HttpClient` is the runtime's `fetch`, on Lambda's Node as on
-    // Bun. Node's `fetch` cuts an answer at 300 s, which a reply fits for now; undici's client
-    // waits longer, but fails every call under Bun ("dispatcher.request is not a function"),
-    // where a process and a Lambda's init at the plan run. It goes, for undici's client on the
-    // Lambda, when that client runs under Bun.
+    /*
+     * The assistant the workers' handlers ask, over Anthropic's client with the key of
+     * `ANTHROPIC_API_KEY`, read as it is built, which is metered: each request is handed to the
+     * recorder its caller provides, the chat's usage meter in the handlers. The title's model
+     * must accept `thinking: { type: 'disabled' }`, which Sonnet 5.5 rejects
+     * (`docs/knowledge/ai.md`).
+     *
+     * WORKAROUND(no issue): its `HttpClient` is the runtime's `fetch`, on Lambda's Node as on
+     * Bun. Node's `fetch` cuts an answer at 300 s, which a reply fits for now; undici's client
+     * waits longer, but fails every call under Bun ("dispatcher.request is not a function"),
+     * where a process and a Lambda's init at the plan run. It goes, for undici's client on the
+     * Lambda, when that client runs under Bun.
+     */
     ChatAssistant.layer({
       replyModel: 'claude-sonnet-5-5',
       titleModel: 'claude-haiku-5-5',
@@ -59,9 +61,10 @@ export class WorkersApp {
    * entry runs it for each queue of `AppQueues`, over `layerProcess` built once, so the
    * queues share one pool, and over the settings the stack writes; the e2e over its own.
    */
-  static readonly pollProcess = <A, E, R>(handled: WorkersHandled<A, E, R>) =>
-    Effect.gen(function* () {
-      const urls = yield* AppQueueUrls
-      return yield* handled.poll(urls[handled.queue.queueName])
-    })
+  static readonly pollProcess = Effect.fnUntraced(function* <A, E, R>(
+    handled: WorkersHandled<A, E, R>,
+  ) {
+    const urls = yield* AppQueueUrls
+    return yield* handled.poll(urls[handled.queue.queueName])
+  })
 }

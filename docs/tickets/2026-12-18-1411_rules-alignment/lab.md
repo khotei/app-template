@@ -347,7 +347,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L10 | Form, `kernel` (about 45) · visible: as L8 | right | build | done |
 | L11 | Form, `application/core` (about 108) · visible: as L8 | right | build | done |
 | L12 | Form, `application/supporting` and `application/generic` (about 35) · visible: as L8 | right | build | done |
-| L13 | Form, `apps` (about 71) · visible: as L8 | right | build | todo |
+| L13 | Form, `apps` (about 71) · visible: as L8 | right | build | done |
 | L14 | Form, `runtime` and `scripts` (about 61) · visible: as L8 | right | build | todo |
 | L15 | Later: the items of the open list the owner picks | hard | build | todo |
 
@@ -531,6 +531,18 @@ that several cases of a file repeat stays a function of that file, so `insertMes
 and Rules (fixes at L10.5) and L10.8 by Hunt, no finding: an exact-equality probe found
 `Where.encode`'s type the same for every where a caller passes. No review read L10.6. Visible:
 `make check` at L10.10, the merge of L4 and L8, in that round's message.
+
+## L13 — Form, `apps` (about 71)
+
+**Output** (rounds L13.1–L13.14): the form places of `apps`. The workers poll the queues by
+`Effect.forEach` over `AppQueues.map((handled) => handled)`, which keeps `map`'s completeness
+check; the docs of the two entries and of the test support say their role and their why;
+helpers of one case are inlined and recorded calls take named fields; `serveRoutes` is one pipe;
+the case that sent U+0000 through two routes is a table of two rows, each titled by its route,
+the one place of the form steps where a case's title changes, on the owner's word. No behaviour
+changed. Reviewed to L13.7 by Intent, Hunt and Rules (fixes at L13.8) and L13.10 with L13.11 by
+Hunt, no finding. Visible: `make check` at L13.13, the merge of L4, L8 and L10, in that round's
+message.
 
 ## Knowledge
 
@@ -751,3 +763,7 @@ and Rules (fixes at L10.5) and L10.8 by Hunt, no finding: an exact-equality prob
 - L10: `insertUser` of the usage repository's e2e is one call, which the new text of
   `test-support-lives-with-its-users` asks inlined (L12's Later line names the same file) —
   `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts:90` — open
+- L13: `ApiServiceMocks`' doc names no role (`comment-says-why`) —
+  `apps/api/__tests__/testing/api.test-layer.ts:31` — open
+- L13: the asserts of 'a chat not found …' run inside an `Effect.forEach` (`case-reads-whole`) —
+  `apps/api/__tests__/chat/chat.handler.test.ts` — open
