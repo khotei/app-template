@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 610" role="img" aria-labelledby="title desc">
 <title id="title">Three rings, imports point inward</title>
-<desc id="desc">The boundary (apps, the kernel's clients, a module's queues and adapters) imports the behaviour (the use cases, a module's services, domain and contract), which imports the data, kernel/data. Biome, its GritQL plugin and the isolated linker with tsc -b refuse an import that points the wrong way.</desc>
+<desc id="desc">The boundary (apps, the kernel's clients, a module's queues and adapters) imports the behaviour (the use cases, a module's services, domain and contract), which imports the data, kernel/data. The isolated linker with tsc -b and bun lint refuse some imports that point the wrong way; review refuses the rest.</desc>
 <style>
 svg { --bg: #ffffff; --frame: #d1d9e0; --ink: #1f2328; --muted: #59636e; --line: #6e7781;
   --bnd: #0969da; --bnd-f: #ddf4ff; --beh: #8250df; --beh-f: #fbefff;
@@ -67,20 +67,20 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <rect x="322.275" y="318.1" width="72.7246" height="16.1" class="p-beh"/>
 <text x="392" y="330" class="m" text-anchor="end" xml:space="preserve">✗ refused</text>
 <text x="612" y="92" class="b" xml:space="preserve">What refuses a wrong import</text>
-<rect x="612" y="110" width="320" height="81" rx="8" class="box k-neu"/>
-<text x="624" y="134" class="b" xml:space="preserve">Biome <tspan class="code">noRestrictedImports</tspan></text>
-<text x="624" y="154" xml:space="preserve">an import across a ring, or outward</text>
-<text x="624" y="174" xml:space="preserve">between a module's layers</text>
-<rect x="612" y="203" width="320" height="61" rx="8" class="box k-neu"/>
-<text x="624" y="227" class="b" xml:space="preserve"><tspan class="code">biome-imports.grit</tspan></text>
-<text x="624" y="247" xml:space="preserve">another part's file, a relative path</text>
-<rect x="612" y="276" width="320" height="61" rx="8" class="box k-neu"/>
-<text x="624" y="300" class="b" xml:space="preserve">Biome <tspan class="code">noImportCycles</tspan></text>
-<text x="624" y="320" xml:space="preserve">a cycle of imports</text>
-<rect x="612" y="349" width="320" height="81" rx="8" class="box k-neu"/>
-<text x="624" y="373" class="b" xml:space="preserve">isolated linker, <tspan class="code">tsc -b</tspan></text>
-<text x="624" y="393" xml:space="preserve">a workspace its <tspan class="code">package.json</tspan> does not</text>
-<text x="624" y="413" xml:space="preserve">declare</text>
-<text x="612" y="456" class="m" xml:space="preserve">what no tool sees, review refuses</text>
+<rect x="612" y="110" width="320" height="82" rx="8" class="box k-neu"/>
+<text x="624" y="134" class="b" xml:space="preserve"><tspan class="code">bun lint</tspan> <tspan class="code">no-restricted-imports</tspan>,</text>
+<text x="624" y="155" class="b" xml:space="preserve"><tspan class="code">no-restricted-syntax</tspan></text>
+<text x="624" y="175" xml:space="preserve">a relative path</text>
+<rect x="612" y="204" width="320" height="61" rx="8" class="box k-neu"/>
+<text x="624" y="228" class="b" xml:space="preserve"><tspan class="code">bun lint</tspan> <tspan class="code">import/no-cycle</tspan></text>
+<text x="624" y="248" xml:space="preserve">a cycle of imports</text>
+<rect x="612" y="277" width="320" height="61" rx="8" class="box k-neu"/>
+<text x="624" y="301" class="b" xml:space="preserve"><tspan class="code">bun lint</tspan> <tspan class="code">import/no-restricted-paths</tspan></text>
+<text x="624" y="321" xml:space="preserve">in <tspan class="code">apps/web</tspan>, a package but <tspan class="code">packages/ui</tspan></text>
+<rect x="612" y="350" width="320" height="81" rx="8" class="box k-neu"/>
+<text x="624" y="374" class="b" xml:space="preserve">isolated linker, <tspan class="code">tsc -b</tspan></text>
+<text x="624" y="394" xml:space="preserve">a workspace its <tspan class="code">package.json</tspan> does not</text>
+<text x="624" y="414" xml:space="preserve">declare</text>
+<text x="612" y="457" class="m" xml:space="preserve">what no tool sees, review refuses</text>
 <text x="28" y="580" class="m" xml:space="preserve"><tspan class="code">packages/*</tspan> (generic tools) and <tspan class="code">runtime/</tspan> sit outside the rings.</text>
 </svg>

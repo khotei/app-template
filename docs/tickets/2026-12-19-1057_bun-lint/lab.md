@@ -412,7 +412,7 @@ The minimal size, the key reorder last on the owner's word.
 | L1 | The format, one commit: `[fmt]` and its sections; Biome's `formatter` and `assist` off; `bun fmt --check` in `make lint`, `bun fmt` in `make fmt`, `bun fmt --staged --check` in the hook, the cheap checks before `make typecheck`; the 118-file reformat · visible: `bun fmt --check` says every file is formatted, `make check` green | minimal | build | done |
 | L2 | The lint swap, two commits: (a) `[lint]` without the sorting rules, the web's zone, `make lint` and `make fmt` on Bun, `check`'s order, the hook, CI; (b) Biome deleted, with the rule scopes, the `CLAUDE.md` clauses, `reviewer.md` · visible: `bun lint` exits 0, each added ban seen failing and each removed one shown by its probe, `git ls-files \| grep -iE 'biome\|\.grit'` empty | minimal | build | done |
 | L3 | `sort-type-constituents` and `sort-vars` on, `--fix` and 2 hand edits · visible: `bun lint` exits 0, `make check` green | minimal | build | done |
-| L4 | The docs true again: `tooling.md`, Boundary guards and Known gaps, the "Refused by" column, `glossary.md`, `aws.md`, `database.md`, the roadmap's `Later` lines, `build.py` and its two SVGs · visible: `make doc-lint` and `make link-check` green, `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'` lists roadmap entry 38 alone | minimal | build | planned |
+| L4 | The docs true again: `tooling.md`, Boundary guards and Known gaps, the "Refused by" column, `glossary.md`, `aws.md`, `database.md`, the roadmap's `Later` lines, `build.py` and its two SVGs · visible: `make doc-lint` and `make link-check` green, `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'` lists roadmap entry 38 alone | minimal | build | done |
 | L5 | `sort-keys`, a PR of its own after the others: the reorder of its places alone, with `make api-snapshot`; then `"sort-keys" = "error"` and the tables' override · visible: `bun lint` exits 0, `make check` green, the e2e run included | minimal | build | planned |
 | L6 | Type-aware rules: `typeAware` on, every finding listed by rule, each rule fixed in the code (by Effect's forms where one serves) or turned off with its reason, on the owner's word a rule; where the rules run (the hook, `check`, CI) by their measured time · visible: `bun lint` with the type-aware rules exits 0, `make check` green | hard | build | planned |
 
@@ -455,6 +455,19 @@ exit 0 (526 unit, 127 e2e).
 Rounds: L3.1 the Shape, L3.2 and L3.8 the merges of L2, L3.3 the owner's option, L3.4 the step,
 L3.5 its review, L3.6 and L3.7 the owner's two rules, read by a Rules pass with no finding, L3.9
 `lab.md`.
+
+## L4 — The docs true again
+
+### Output
+
+The docs name what holds each boundary now that Biome is gone: the "Refused by" column of
+`architecture.md`, Boundary guards, the steps of adding a module (3 and 4 made one), Known gaps
+folded into the `apps/web` paragraph, a line or two each in `tooling.md`, `glossary.md`, `aws.md`,
+`database.md` and `roadmap.md`, `README.md`'s sentence and alt text, and `build.py` with the two
+SVGs it prints. Visible: `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'` lists
+11 lines, all of roadmap entry 38; `make check` exit 0 (526 unit, 127 e2e, `link-check` 0 errors).
+Rounds: L4.1 the first Shape, L4.2 and L4.4 the merges, L4.3 the Shape redrawn on the tree L2 and
+L3 left, L4.5 the owner's answer, L4.6 the step, L4.7 its review.
 
 ## Knowledge
 
@@ -520,6 +533,9 @@ L3.5 its review, L3.6 and L3.7 the owner's two rules, read by a Rules pass with 
   of function types. The owner, asked A (`checkIntersections = false`) or B: "B". L3.7 writes
   the rule `overloads-are-call-signatures`. Accepted with it: an intersection of aliases is
   reordered by name and no lint reports it, so the rule and review hold that case.
+- `[D]` 2026-12-19, L4 takes the `Later` line on `tooling.md`'s troubleshooting row of a relative
+  path: the row quotes `no-restricted-syntax`'s message beside the declaration ban's (the Shape's
+  `Assumed:` (g)). The owner, asked "Закрываю в L4?": "ok".
 - `[N:ai]` L1's `Assumed:` lines, unstruck at its close: in `make lint`, `bun fmt --check` runs
   after Biome; `biome.base.json` keeps its dead `formatter` options until L2 deletes the file;
   `tooling.md` says `bun fmt` ignores `**/*.md` and quotes `bun fmt --check`'s plural message.
@@ -529,6 +545,11 @@ L3.5 its review, L3.6 and L3.7 the owner's two rules, read by a Rules pass with 
   `overloads-are-call-signatures` is strict; the comment rule's example is `OrderStatus`. The
   Rules pass over L3.6 and L3.7 noted, as no break, that neither example's wrong side is one the
   fix would reorder: each shows the forbidden form.
+- `[N:ai]` L4's `Assumed:` lines, unstruck at its close: the roadmap's `Later` item on the Effect
+  plugin is dropped; `roadmap.md:94` says "the web's lint zone"; of Known gaps the web's type
+  import alone stays; `roadmap.md:936` names the native form of the ban; the implementer wrapped
+  the Shape's sentences at 100 columns without rewording. Not seen: the rendered `principles.svg`;
+  the cells on `use-cases` are inferred from the manifests, as the folder does not exist.
 
 ## Later
 
@@ -539,4 +560,3 @@ L3.5 its review, L3.6 and L3.7 the owner's two rules, read by a Rules pass with 
   first in a failure changes.
 - `make fmt` still rewrites `x == undefined` and `x == void 0` to `===`, as `eqeqeq` ignores `null` alone (the Hunt pass of L2.9's review, shown); written `== null`, both values match; `bunfig.toml`, `Makefile`, the `fmt` recipe.
 - The fix of `consistent-type-imports` turns an import used only as a type into `import type`, which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported for its side effect and named only in a type would lose it: claimed, not run; the tree has 0 findings; `bunfig.toml`.
-- `docs/knowledge/tooling.md:684`, the troubleshooting row of a relative path, quotes the declaration ban's message alone, not `no-restricted-syntax`'s.

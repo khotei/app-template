@@ -18,7 +18,8 @@ The data layer, `kernel/data/<topic>/`, declares each table in `<name>.table.ts`
 columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a neighbour's entity nests
 it; its entities, the schemas read from it, sit in `<name>.entity.ts` in the `data/` of the module
 that writes the table; what each may import:
-[kernel/CLAUDE.md](../../kernel/CLAUDE.md), and a module's `data/` override.
+[kernel/CLAUDE.md](../../kernel/CLAUDE.md), and for a module's `data/`,
+[application/CLAUDE.md](../../application/CLAUDE.md).
 The tables form a DAG and import no entity, so an entity nests a neighbour's `<Name>Columns`
 from the table file without a cycle: `ChatEntity` and `MessageEntity` nest `RunColumns`. A Run
 nests nothing, so its reads return `RunColumns` itself and its messages are the ids it holds.
@@ -401,8 +402,9 @@ at the pinned version: `repos/drizzle/drizzle-kit/skills/drizzle/migrations.md`.
   Alchemy's `__alchemy_migrations`, which converts drizzle-kit's ledger once; the tests' setup
   applies them with `DbMigration.apply(folder)` to a template database it rebuilds on every e2e
   run.
-- Biome skips `kernel/data/migrations/`: the files are drizzle-kit's output, and a
-  reformatted snapshot would differ from the next one it writes.
+- `bun fmt` skips `kernel/data/migrations/` (an `ignorePatterns` entry of the `[fmt]` of
+  `bunfig.toml`): the files are drizzle-kit's output, and a reformatted snapshot would differ
+  from the next one it writes.
 
 ## The local database
 
