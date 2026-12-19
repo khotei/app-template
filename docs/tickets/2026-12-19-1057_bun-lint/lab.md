@@ -490,8 +490,10 @@ The copy is `/private/tmp/claude-501/s/296360861757/scratchpad/L3-copy`. Its wor
 - `[N:ai]` The Shape's review, Rules and Design, each fixed in the Shape: the commit's subject (no declaration is sorted, 8 intersections are), its `Refs:` paragraph, the second `Assumed:` line's citation. Seen by the passes: the tables' `sort-keys` override does not drop the two new rules on a `*.table.ts` file; `Admitted<Q, H, K> & K` (`packages/aws/queue/queues.ts:217,302`) refuses in both orders under `tsc` 7.0.2.
 - `[N:ai] Reviewed to L3.4`
 - `[N:ai]` The review of L3.4, Intent, Hunt and Rules, each report checked by a second agent: Intent and Rules none; Hunt two, both confirmed, neither changing a line of the range (no reordered intersection holds overloads; no comment line is deleted). In this tree `queue-poll.ts:107` was reported under both settings of `caseSensitive`, which changed its order alone.
-- `[D:ai]` **The rule reorders an intersection of function types, which are overloads.** `((b: 'x') => 'specific') & ((a: string) => 'general')` is rewritten by `bun lint --fix` with its members swapped, and `ReturnType<…>` changes; the file compiled before and fails after (`effect-tsgo --noEmit --strict` on a probe, twice). (1) `checkIntersections = false`, seen leaving the probe and still reporting unions; the 8 intersections sorted in L3.4 stay as they are. (2) As it is. Recommended: (1). **Leave intersections unsorted?**
-- `[D:ai]` **`make fmt` deletes the comments inside a union.** A union with a comment between its members is reported with a suggestion, "Sort constituents of type (removes all comments)", and `--fix-suggestions` applies it: `'z' /* zz */ | 'a'` became `'a' | 'z'`, a member's doc comment moved to another member, exit 0. Plain `--fix` leaves such a union reported. (1) `make fmt` applies suggestions with this one rule off, then plain `--fix`: `bun lint --fix --fix-suggestions --rule '@typescript-eslint/sort-type-constituents: off'`, then `bun lint --fix` (the `--rule` form is in `bun lint --help`; the pair is not yet run). (2) Drop `--fix-suggestions`, against the owner's `[D]` on unused imports. (3) As it is. Recommended: (1). **Keep comments, the union then sorted by hand?**
+- `[N:ai]` The review's two `[D:ai]`, both decided by the owner, each a rule line and no change of `bunfig.toml` or `Makefile` (Knowledge, 2026-12-19). Intersections stay sorted: L3.7 adds `overloads-are-call-signatures`, so several signatures are call signatures of one object type, which the fix leaves in place (probe: the inline intersection and the alias pair `Specific & General` both swapped by `bun lint --fix`, `ReturnType` then the other signature's, `effect-tsgo` exit 0 before and 1 after; the three calls on `'x'` kept their type, so the review's claim about a call's result did not hold). `make fmt` stays: L3.6 adds to `comment-says-why` that a union's comment sits above its declaration (probe: a comment between members deleted, of two docs one deleted and one left before another member, a doc above the declaration kept; a multi-line doc comment fares the same). The tree holds neither form (360 `.ts` files searched).
+- `[N:ai] Assumed:` (the implementer, L3.7) `overloads-are-call-signatures` is strict, not form: a reordered overload changes an inferred type and the lint passes after it. The brief named no tier.
+- `[N:ai] Assumed:` (the implementer, L3.6) the rule's example is `OrderStatus`, not `Status`, as the project's Run has a status.
+- `[N:ai]` After L3.7, `make check` exit 0 by the session's own run: `bun lint` "No problems in 361 files", 526 unit and 127 e2e tests passed. L3.8 merges the lab's branch, `lab.md` alone.
 
 ### Output
 
@@ -550,6 +552,15 @@ The copy is `/private/tmp/claude-501/s/296360861757/scratchpad/L3-copy`. Its wor
   exception for the replier and the context builder (stricter than Biome), and `kernel/llm/model`
   is admitted for every service (looser than Biome for the messager and the title generator);
   `consistent-type-imports` with `disallowTypeAnnotations = false`.
+- `[D]` 2026-12-19, a comment on a union or an intersection sits above its declaration; `make fmt`
+  keeps `--fix-suggestions` for every rule, though its sort deletes a comment between members. The
+  owner, offered the rule taken out of the suggestions, or multi-line comments: "No, put comments
+  undre type declaration." L3.6 writes it into `comment-says-why`.
+- `[D]` 2026-12-19, intersections stay sorted (`checkIntersections` at its default), and a
+  function's overloads are written as call signatures of one object type, never an intersection
+  of function types. The owner, asked A (`checkIntersections = false`) or B: "B". L3.7 writes
+  the rule `overloads-are-call-signatures`. Accepted with it: an intersection of aliases is
+  reordered by name and no lint reports it, so the rule and review hold that case.
 - `[N:ai]` L1's `Assumed:` lines, unstruck at its close: in `make lint`, `bun fmt --check` runs
   after Biome; `biome.base.json` keeps its dead `formatter` options until L2 deletes the file;
   `tooling.md` says `bun fmt` ignores `**/*.md` and quotes `bun fmt --check`'s plural message.
