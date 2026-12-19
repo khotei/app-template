@@ -364,18 +364,26 @@ describe('chats', () => {
     )
   })
 
-  it.effect('a title or a text holding U+0000 is 400 before a service is asked', () =>
+  it.effect.each([
+    {
+      name: 'PATCH /chats/:chatId with a title',
+      method: 'patch',
+      path: `/chats/${chat.id}`,
+      body: { title: 'a\u0000b' },
+    },
+    {
+      name: 'POST /chats/:chatId/messages with a text',
+      method: 'post',
+      path: `/chats/${chat.id}/messages`,
+      body: { text: 'a\u0000b' },
+    },
+  ] as const)('$name holding U+0000 is 400 before a service is asked', ({ method, path, body }) =>
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
-      const renamed = yield* http.patch(`/chats/${chat.id}`, {
-        body: HttpBody.jsonUnsafe({ title: 'a\u0000b' }),
-      })
-      const askedAgain = yield* http.post(`/chats/${chat.id}/messages`, {
-        body: HttpBody.jsonUnsafe({ text: 'a\u0000b' }),
-      })
+      const response = yield* http[method](path, { body: HttpBody.jsonUnsafe(body) })
 
-      assert.deepStrictEqual([renamed.status, askedAgain.status], [400, 400])
+      assert.strictEqual(response.status, 400)
     }).pipe(Effect.provide(asOwner())),
   )
 
