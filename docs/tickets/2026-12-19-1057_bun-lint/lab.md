@@ -412,7 +412,7 @@ The minimal size, the key reorder last on the owner's word.
 | L1 | The format, one commit: `[fmt]` and its sections; Biome's `formatter` and `assist` off; `bun fmt --check` in `make lint`, `bun fmt` in `make fmt`, `bun fmt --staged --check` in the hook, the cheap checks before `make typecheck`; the 118-file reformat · visible: `bun fmt --check` says every file is formatted, `make check` green | minimal | build | done |
 | L2 | The lint swap, two commits: (a) `[lint]` without the sorting rules, the web's zone, `make lint` and `make fmt` on Bun, `check`'s order, the hook, CI; (b) Biome deleted, with the rule scopes, the `CLAUDE.md` clauses, `reviewer.md` · visible: `bun lint` exits 0, each added ban seen failing and each removed one shown by its probe, `git ls-files \| grep -iE 'biome\|\.grit'` empty | minimal | build | done |
 | L3 | `sort-type-constituents` and `sort-vars` on, `--fix` and 2 hand edits · visible: `bun lint` exits 0, `make check` green | minimal | build | done |
-| L4 | The docs true again: `tooling.md`, Boundary guards and Known gaps, the "Refused by" column, `glossary.md`, `aws.md`, `database.md`, the roadmap's `Later` lines, `build.py` and its two SVGs · visible: `make doc-lint` and `make link-check` green, `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'` lists roadmap entry 38 alone | minimal | build | in progress |
+| L4 | The docs true again: `tooling.md`, Boundary guards and Known gaps, the "Refused by" column, `glossary.md`, `aws.md`, `database.md`, the roadmap's `Later` lines, `build.py` and its two SVGs · visible: `make doc-lint` and `make link-check` green, `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'` lists roadmap entry 38 alone | minimal | build | done |
 | L5 | `sort-keys`, a PR of its own after the others: the reorder of its places alone, with `make api-snapshot`; then `"sort-keys" = "error"` and the tables' override · visible: `bun lint` exits 0, `make check` green, the e2e run included | minimal | build | planned |
 | L6 | Type-aware rules: `typeAware` on, every finding listed by rule, each rule fixed in the code (by Effect's forms where one serves) or turned off with its reason, on the owner's word a rule; where the rules run (the hook, `check`, CI) by their measured time · visible: `bun lint` with the type-aware rules exits 0, `make check` green | hard | build | planned |
 
@@ -458,163 +458,16 @@ L3.5 its review, L3.6 and L3.7 the owner's two rules, read by a Rules pass with 
 
 ## L4 — The docs true again
 
-### Shape
-
-Redrawn by the `shaper` on HEAD `674217d30f`, after L2 and L3 landed. Every `path:line` below was read at that HEAD. The probes ran in a scratch copy of HEAD (`git archive`, then `bun install --frozen-lockfile`, Bun 1.5.0).
-- Lint messages are quoted as `bun lint -f unix` printed them for planted files, with the rule in the bracket.
-- Each TS2307 claim comes from a `make typecheck` command run on planted files (`"$(bunx effect-tsgo get-exe-path)" -b`, written `effect-tsgo -b` below). One run reported 23 errors, every one of them from a plant.
-
-Already there (L1 and L2 wrote these, and they are true):
-- `tooling.md:18-25` (the config paragraph), `:42-43` (`make lint` and `make fmt` call `bun lint` and `bun fmt`) and the hook row at `:663`.
-- The CI paragraph at `tooling.md:668-675`.
-- The troubleshooting rows `tooling.md:683-687`: three `bun lint` rows, a `bun fmt` row and the hook row.
-- `architecture.md:315-316` (`[fmt.sortImports]`).
-- Steps 3 and 4 of adding a module at `architecture.md:627-630`. Their text is true; only their merge is this step's.
-- The Boundary guards rows `architecture.md:648-651`. Seen in the copy:
-  - `import/no-cycle` refused a cycle of three files through `@app-template/application/chat`, the module's own entry.
-  - The zone refused `export *`, `export … from` and `import()` of `packages/aws/queue`, `db` and `config`.
-- Nothing under `.claude/` names `biome` or `grit`.
-
-Searched:
-- `git grep -niE 'biome|grit' -- ':!repos' ':!docs/tickets' ':!docs/research'` (46 lines at HEAD).
-- `git grep -nEi 'plugin|override|guard|refuse|ban|lint'` over `docs/knowledge/` and `README.md`.
-- `git grep -n -i -E 'override|plugin|grit' -- docs/knowledge README.md .misc/readme/build.py '*CLAUDE.md'`. Past the rows below, it finds only lines that are not Biome's: the Effect language service's overrides, Claude Code's and Vite's plugins, and `sslmode`.
-
-Decisions:
-1. Rules departed from or changed: none. The step edits docs and the script that draws the README images. It adds no behaviour, so `behaviour-only-as-asked` has nothing to weigh, and it adds no unit.
-   - The rules that load on its files (`make review-rules`) are `always/*`, `principles/comments.md` and `workflow/*`.
-   - No `CLAUDE.md` sits above `docs/knowledge/` or `.misc/readme/`.
-   - `one-home-per-requirement` holds for the doc lines that touch a requirement: where `apps/CLAUDE.md`, `packages/CLAUDE.md` or `application/CLAUDE.md` is the home, the doc links to it and does not restate it (rows `database.md:21` and `tooling.md:530-534`).
-2. First of its kind: none. Data model: none. Cases of a kind never deferred: none.
-3. The owner's decisions, settled:
-   - `README.md:146-153`: "3 ok" to option (2). The sentence and the alt text are rewritten to what holds: the linker, `tsc -b` and `bun lint` refuse some imports, and review refuses the rest.
-   - "OK too": Known gaps folds into the `apps/web` paragraph above it, and steps 3 and 4 of adding a module become one. No link outside `docs/tickets/` names `#known-gaps`: `git grep -n -i 'known-gaps'` found it nowhere else.
-   - `Assumed:` lines (a), (b), (c) and (f) stand as picked, and (d) stands.
-4. `docs/knowledge/roadmap.md` entry 38 (`:501-567`) and `docs/research/` are left unchanged.
-5. `Assumed:` lines: 6, below. The owner settled (a), (b), (c) and (f). L2 built (d). (g) is new.
-
-**Rows** (unit · change · neighbour)
-
-- `docs/knowledge/architecture.md:87-102`, the "Refused by" column. Each cell names what refuses the row's ✗ now. The ✓ and ✗ cells stay. Neighbour: `architecture.md:105`.
-  - `:87` (domain), `:88` (services), `:90` (`domain/index.ts`), `:91` (`index.ts`) and `:92` (`use-cases`): "review". The override globs and the role-service paths go. Seen: a domain file importing `@app-template/kernel/data` and a service importing `@app-template/kernel/config` both passed `effect-tsgo -b` and `bun lint`.
-  - `:89` (`queues/`, `adapters/`): "`import/no-cycle` on a cycle, else review".
-  - `:93` (`kernel/data`): "TS2307, a module, `use-cases`; a part of the kernel: `import/no-cycle` on a cycle, else review". Seen: TS2307 on `@app-template/application/chat`; `@app-template/kernel/llm` passed both tools.
-  - `:94` (rest of `kernel`): `noImportCycles` becomes `import/no-cycle`. Seen: TS2307 from `kernel/llm` on `@app-template/application/chat`.
-  - `:95` (`packages/*`): "TS2307, any workspace; a package above it: `import/no-cycle` on a cycle, else review". Seen: TS2307 on `@app-template/kernel/config`; `packages/schema` importing `@app-template/packages/db` passed both tools.
-  - `:96` (`apps/api`): "TS2307, another app but the two contracts, and `runtime`; review, the data". Seen: TS2307 on `@app-template/workers`, `@app-template/runtime` and `@app-template/web`.
-  - `:97` (the API contract): "TS2307, any workspace but `application`, an app in its tests too; review, the rest of the ✗". This takes the form of the cells at `:99` and `:102`.
-    - Seen: TS2307 on `@app-template/packages/db`, `drizzle-orm`, `@app-template/kernel/data` and `@app-template/api`, and in `__tests__/` on `@app-template/api` and `@app-template/queues`.
-    - Seen: `@app-template/application/chat` and `@app-template/application/chat/queues` passed both tools.
-  - `:98` (an api folder): "as `apps/api`; review, another folder's files, a root file, another module's entry or `/domain`, a subpath but `/domain`".
-  - `:99` (`apps/queues`): "TS2307, a module's files, an app; review, the rest of the ✗". Seen: TS2307 on `@app-template/application/chat/services/chat/chat-store.service` and `@app-template/api`; `/chat/domain` passed.
-  - `:100` (`apps/workers`): "TS2307, another app but `apps/queues`, and `runtime`; review, the data". Seen: TS2307 on `@app-template/api`, `@app-template/runtime` and `@app-template/rest-api`.
-  - `:101` (`apps/web`): "`import/no-restricted-paths`, a package but `ui`; TS2307, any workspace but `packages`". Seen: TS2307 on `@app-template/kernel/config` and `@app-template/application/chat`. The zone's message is in the troubleshooting row at `tooling.md:683`.
-  - `:102` (`runtime`, the static graph): "TS2307, an undeclared workspace and a subpath an entry's `exports` lack; review, the rest of the ✗". Seen: TS2307 on `@app-template/rest-api`, `@app-template/workers/workers.layer` and the chat-store subpath; `@app-template/workers/testing` passed.
-- `architecture.md:117-118` · "which Biome holds" and "which the plugin holds" become one clause, "review holds both". It goes before the existing link to `module-publishes-a-small-surface` · `architecture.md:144-146`
-- `architecture.md:150-155` · New text: "`/config` and `/data` are at the bottom, and `/data` imports no other part. `/llm` sits above them and imports `/config` through its entry. `bun lint`'s `import/no-cycle` refuses a cycle of parts; review alone refuses a part reaching another part's files, `kernel/data`'s source importing any part, or a part importing one beside it, a new part the `/llm` entry say". The link to `dependencies-point-one-way` stays · `architecture.md:147-149`
-- `architecture.md:311-314` · "Each layer of a module keeps its name in the path (`#chat/services/…`)." stays, and its "so a layer's Biome override …" clause goes. Then: "Relative `./` and `../` paths are banned, by `bun lint`'s `no-restricted-imports` and `no-restricted-syntax`." The `#/` sentence stays · `architecture.md:315-316`
-- `architecture.md:421-426` · New text: "the first use case creates `application/use-cases/<module>/` with its export and alias in `application/package.json` (`./use-cases`, `#use-cases/*`)." The override, the bans and the plugin's rule go. "When a flow becomes one …" stays · `architecture.md:620-622`
-- `architecture.md:627-633`, adding a module · Steps 3 and 4 become one step 3, and steps 5 and 6 become 4 and 5. The new step 3 reads: "**No lint entry.** A new module adds no line to `bunfig.toml`: `tsc -b` and review hold its imports (Boundary guards), and review holds both entries (`module-publishes-a-small-surface`)". Both existing links stay · `architecture.md:631-632`
-- `architecture.md:647`, the Boundary guards row of a relative path. Today the row says `no-restricted-imports` catches any relative path. In the copy it caught only `import`, `export … from` and `export * from`, while `no-restricted-syntax` caught ``import(`./b`)``, `import('./b').B`, `vi.mock('./b')`, `vi.doMock('./b')` and ``vi.importActual(`./b`)``. So:
-  - Guard cell: "`bun lint` `no-restricted-imports` and `no-restricted-syntax`, in the `[lint.rules]` of `bunfig.toml`".
-  - Catches cell: "a `./` or `../` path: in `import` and `export … from` (the first); in `import()`, a type's `import('…')`, `vi.mock` and its kin (the second)".
-  - Neighbour: `architecture.md:649`.
-- `architecture.md:653-656` · Before "Symptoms and fixes:", add: "Beside them, `make typecheck` refuses `Date.now`, `new Date`, `crypto.randomUUID`, `fetch` and `process.env` anywhere in `application/`, `apps/rest-api/` and `apps/queues/`." The sentence moves here from Known gaps, as (c) says, and takes the three folders of the override at `tsconfig.base.json:55`. Seen: TS377066, TS377068, TS377078, TS377061 and TS377076 on a planted domain file · `architecture.md:637-643`
-- `architecture.md:658-692`, Known gaps folded into the `apps/web` paragraph (owner, "OK too") · The heading `### Known gaps`, its intro (`:664-665`) and items `:672-692` go. `:658-660` stays as it is and gains one sentence: "A type of server code named inside an expression in the web's code, `export type X = import('@app-template/packages/db').DbTransaction`, passes the web's zone, which does not see `import()` inside a type, and `tsc -b`, as the web declares `@app-template/packages` for `ui`: the type is erased, so nothing reaches the browser, but the client then depends on the shape of server code, and only review refuses it." Seen: the plant `apps/web/app/probe.ts` passed `bun lint` and `effect-tsgo -b` · `architecture.md:658-660`
-- `docs/knowledge/database.md:21` · ", and a module's `data/` override." becomes ", and for a module's `data/`, application/CLAUDE.md (a link to `../../application/CLAUDE.md`)." The override went with Biome in L2, and `application/CLAUDE.md:15-18` holds what `data/` imports. Neighbour: the same sentence's link to `kernel/CLAUDE.md`, `database.md:21`.
-- `docs/knowledge/tooling.md:530-534` · New text: "Code the browser imports is a package, a folder of `packages/`, never a workspace of its own, since the web declares no workspace of the app but `packages`. What such a package may hold is in packages/CLAUDE.md (a link to `../../packages/CLAUDE.md`), and what it adds to the web's lint zone and its build in apps/CLAUDE.md (a link to `../../apps/CLAUDE.md`); a new module, kernel part or other package adds nothing there (Boundary guards (a link to `architecture.md#boundary-guards`))." The paragraph restates neither home's requirement (`packages/CLAUDE.md:10-11`, `apps/CLAUDE.md:45-48`) · neighbour: `tooling.md:683`, which links `apps/CLAUDE.md` the same way.
-- `tooling.md:571-573` · New text: "Each is a `composite` project that references what it imports; inside `kernel/`, `packages/` and `application/` one project holds every part, and review tells the parts apart". It links Boundary guards (`architecture.md#boundary-guards`) · `tooling.md:574-579`
-- `tooling.md:684`, by (g). The fix cell stays.
-  - Symptom cell: "`bun lint` `@typescript-eslint/no-restricted-imports`: `'<path>' import is restricted from being used by a pattern. … never a relative path`, or `no-restricted-syntax`: `import by the part's alias, #<part>/…, never a relative path`".
-  - Cause cell: "a `./` or `../` path inside a workspace, in an import, an `import()`, a type's `import('…')` or `vi.mock`".
-  - Neighbour: `tooling.md:683`.
-- `docs/knowledge/glossary.md:458-459` · New text: "A check by configuration that refuses code: `exports`, the isolated linker, `tsc -b` and `bun lint` with the `[lint]` of `bunfig.toml`". The Boundary guards link stays · `glossary.md:460`
-- `docs/knowledge/aws.md:301-302` · New text: "…(`WorkersApp.pollProcess`, `runtime/apps/workers.app.ts`): TS2307 refuses another app in the api but the contracts, and in `runtime` a subpath of the workers their `exports` lack, while review refuses their `/testing` there; the stack's static graph loads …". Seen: the api importing `@app-template/workers` and runtime importing `/workers.layer` gave TS2307; runtime importing `/testing` passed · `aws.md:303-306`
-- `docs/knowledge/database.md:404-405` · New text: "`bun fmt` skips `kernel/data/migrations/` (an `ignorePatterns` entry of the `[fmt]` of `bunfig.toml`): the files are drizzle-kit's output, and …", the reason unchanged.
-  - Seen: with the entry removed, `bun fmt --check kernel/data/migrations` printed "1 file needs formatting" for `snapshot.json`.
-  - `[lint]` does not ignore the folder, which holds only `.sql` and `.json`.
-  - Neighbour: `database.md:399-403`.
-- `docs/knowledge/roadmap.md:94`, by (b) · "only the web's lint zone and its manifest hold the browser's imports", keeping the same line count · `roadmap.md:93`
-- `roadmap.md:936-937`, by (f) · New text: "a ban on `AnthropicClient` outside `kernel/llm` by `no-restricted-imports`' `importNames` in the `[lint]` of `bunfig.toml` would refuse it". Seen: with `paths = [{ name = "@effect/ai-anthropic", importNames = ["AnthropicClient"] }]` and a `[[lint.overrides]]` for `kernel/llm/**`, a plant in `apps/workers` printed `'AnthropicClient' import from '@effect/ai-anthropic' is restricted.`, and `kernel/llm` passed · `roadmap.md:931-933`
-- `roadmap.md:1028` · New text: "outside the module only review keeps `ChatStore` out of its entry, and TS2307 refuses its file (Hunt)". Seen: `apps/api` importing `…/chat/services/chat/chat-store.service` gave TS2307 · `roadmap.md:1024-1026`
-- `roadmap.md:1141-1143` · The item about `biome-effect.grit` goes, by (a) · `roadmap.md:1144-1147`
-- `roadmap.md:1163-1165` · New text: "…already exports (`module-publishes-a-small-surface`); it can go now, as the lint override over a module's services' tests that kept it went with `bun-lint` — `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open" · `roadmap.md:1166-1169`
-- `README.md:147-149`, the alt text · New text: "…(kernel/data); beside them the four guards, three of bun lint and the isolated linker with tsc -b, that refuse some wrong imports, and review, which refuses the rest". The figure's three `bun lint` boxes hold four rules · `README.md:207-209`
-- `README.md:152-153` · New text: "`kernel/data` is the one source of truth over the database and the bucket. The isolated linker, `tsc -b` and `bun lint` refuse some wrong imports before a review, and review refuses the rest. The rules a change most often breaks:" · `README.md:144`
-- `.misc/readme/build.py:384` and `:390-391`.
-  - The section comment `:384` becomes `# 3. Architecture: the three rings, imports point inward, a few guards and review refuse the rest`.
-  - The caption becomes `"the data, kernel/data. The isolated linker with tsc -b and bun lint refuse some "` then `"imports that point the wrong way; review refuses the rest.")`.
-  - The comment prints nothing into an SVG.
-  - Neighbour: `build.py:632-634`.
-- `build.py:429-431` · The rows become `("`bun lint` `no-restricted-imports`, `no-restricted-syntax`", "a relative path")`, `("`bun lint` `import/no-cycle`", "a cycle of imports")` and `("`bun lint` `import/no-restricted-paths`", "in `apps/web`, a package but `packages/ui`")` · `build.py:432`
-- `build.py:641-642` · New text: "`bun lint`, the isolated linker and `tsc -b` refuse the boundaries they already hold before anyone reads the code; a new constraint is a rule a reviewer holds." The source cell becomes "`.claude/rules/`, `bunfig.toml`" · `build.py:645`
-- `.misc/readme/architecture.svg`, `.misc/readme/principles.svg` · Printed by `python3 .misc/readme/build.py`, never edited by hand · the five other SVGs it prints
-
-**Commits:** one, `:memo: docs(bun-lint): L4.6 Name bun lint in the docs`, holding every row above. Reading order:
-1. `architecture.md`: the column, then the bullets at `:117` and `:150`, the import paths, use cases, adding a module, then Boundary guards and the web's paragraph.
-2. `database.md:21`, `tooling.md`, `glossary.md`, `aws.md`, `database.md:404`, `roadmap.md`, `README.md`.
-3. `build.py` and its two SVGs.
-
-Its `Decision:` paragraphs carry (a), (c) and (g). In the copy, the `build.py` strings alone changed 14 lines in `build.py`, 32 in `architecture.svg` and 4 in `principles.svg`. The `:384` comment adds one line to `build.py` and none to an SVG.
-
-**Examples:**
-- Given the step's commit, when `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'` runs, then it lists 11 lines of `docs/knowledge/roadmap.md` and nothing else. All 11 sit inside entry 38 (`:503`, `:507`, `:521`, `:522`, `:524`, `:525`, `:532`, `:557`, `:563`, `:564`, `:566` at HEAD). Seam: `git grep`. The list is the HEAD output minus the rows above.
-- Given `build.py`'s new strings, when `python3 .misc/readme/build.py` runs, then:
-  - it exits 0;
-  - only `architecture.svg` and `principles.svg` differ from HEAD's;
-  - no SVG holds `biome` or `grit`;
-  - a second run changes nothing.
-
-  Seen in the copy: exit 0, the other five SVGs byte for byte as tracked, and the second run identical by `cmp`. The QuickLook render of `architecture.svg` showed four guard boxes, the first title wrapped to two lines. Seam: `build.py`'s layout checks, which exit when a label leaves its box, two texts overlap or a text leaves the image.
-- Given two planted files:
-  - `packages/probe/a.ts` with `import { b } from './b'`, `vi.mock('./b')` and `export type T = import('./b').B`;
-  - `apps/web/app/probe.ts` with `export type X = import('@app-template/packages/db').DbTransaction`.
-
-  When `bun lint -f unix` runs, then the first file gets one `@typescript-eslint/no-restricted-imports` error and two `no-restricted-syntax` errors, and the web file passes. The messages are the ones the troubleshooting row and Boundary guards quote. Seam: `bun lint` by the `[lint.rules]` of `bunfig.toml`.
-
-**Visible check:** `make doc-lint && make link-check && git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'`.
-- `link-check` needs Docker.
-- The grep lists exactly the 11 entry-38 lines of `docs/knowledge/roadmap.md` named in the first example, and no other file. Their numbers hold if the `:94` row keeps its line count.
-- Then `python3 .misc/readme/build.py && git status --short .misc/readme`, which shows nothing after the commit.
-
-**Assumed:**
-- `[N:ai] Assumed:` (a) Roadmap `Later` `:1141-1143`, the effect plugin against `flow-reads-in-run-order`. (1) Drop it: L2 deleted the plugin and the No-gos forbid porting it, so the difference ends as a change of the code. (2) Keep it marked closed. Touches `roadmap.md`. Pick: (1), named in the commit's `Decision:`. Departs from no rule. Settled by the owner.
-- `[N:ai] Assumed:` (b) `roadmap.md:94` names "the `apps/web/**` override", which is false after L2. (1) Say "the web's lint zone". (2) Leave it. Pick: (1). Departs from no rule. Settled by the owner.
-- `[N:ai] Assumed:` (c) Known gaps. (1) Keep only the web's type import, folded into the `apps/web` paragraph, and move the `make typecheck` sentence after the Boundary guards table: the other five items describe forms that pass a guard that is gone. (2) Keep all six with "review" written in. Touches `architecture.md`. Pick: (1). Departs from no rule. Settled by the owner, the fold included.
-- `[N:ai] Assumed:` (d) Troubleshooting. (1) Three `bun lint` rows, one per import guard. (2) Also a generic `bun lint` row. Pick: (1), which L2 built (`tooling.md:683-685`), so this step adds no row. Departs from no rule. Settled by the owner.
-- `[N:ai] Assumed:` (f) `roadmap.md:936` names the native form of the ban (`no-restricted-imports` with `importNames`) rather than "a lint ban". Seen in the copy, as the row says. Departs from no rule. Settled by the owner.
-- `[N:ai] Assumed:` (g) The lab's `Later` line: `tooling.md:684` quotes the declaration ban's message alone, so a reader who meets `no-restricted-syntax`'s message (from `import()`, a type's `import('…')` or `vi.mock`) finds no row. (1) Fix it in this step: one cell each for the symptom and the cause, with both messages as printed. (2) Leave it in `Later`. Touches `tooling.md` and the `Later` list of `lab.md`. Pick: (1). Boundary guards `:647` changes in this step for the same split of the ban, and the probe that printed both messages already ran. Its `Later` line is then dropped. Departs from no rule.
-
-Not checked:
-- `make doc-lint` on the edited docs. The rows' sentences are not yet wrapped to 100 columns; `make doc-lint` on the unchanged copy passed.
-- `make link-check`, including the two new links to `application/CLAUDE.md` and `packages/CLAUDE.md`.
-- The rendered look of `principles.svg`.
-- `README.md`'s alt text against the image, beyond counting four boxes.
-
----
-
-Unverified:
-- TS2307 for `use-cases` in the `kernel/data`, `kernel` and API contract cells is inferred from the manifests, not planted, because the folder does not exist. `kernel` declares `packages` alone, and `application` exports no `./use-cases`.
-- These "review" parts rest on Fit's "Bans removed" table, not on a rerun:
-  - the api folder's cell (`:98`);
-  - the cell of `queues/` and `adapters/` (`:89`);
-  - a kernel part reaching another part's files by `#kernel/…`.
-- The API contract cell's "the rest of the ✗" covers a module's `/testing` outside the tests by the manifest (`application` exports `./chat/testing`); only `/queues` was planted.
-- `import/no-cycle` prints `Dependency cycle detected.` for a cycle of two files but `Dependency cycle via <specifier>:<line>` for three, both seen. `tooling.md:685` quotes the first, with the cause "two files import each other", which is true, so no row changes it.
-- The probe copy is `/private/tmp/claude-501/s/296360861757/scratchpad/L4r`.
-  - Its `build.py` and SVGs hold the earlier `build.py` edits, without the `:384` comment. They are committed into a scratch `git init` there, so that `make doc-lint` could resolve paths.
-  - Every planted file was removed, the last being `apps/rest-api/probe-q.ts`, and `bunfig.toml` was restored, checked by `cmp` against the tree.
-  - No container was started, and nothing in `/Users/v/lab/app-template` was written.
-
-### Notes
-
-- `[N:ai]` The first Shape, drawn at `377bf6106a` before L2 and L3 existed, is replaced whole by this redraw (L4.3): L2 had written several of its rows, and its lines had moved. The first Shape's review, Rules and Design, was each fixed in it.
-- `[N:ai]` The redraw's review, a facts pass and a coverage and Rules pass, seven findings, each fixed in the Shape by the `shaper`: `database.md:21` still named a module's `data/` override (a row added); the API contract's cell left out a module's other entries; the README's alt text miscounted `bun lint`'s rules; the `make typecheck` sentence named one of the three folders its override covers; a `tooling.md` row restated a requirement whose home is `apps/CLAUDE.md` (`one-home-per-requirement`; it links the homes now); `build.py:384`'s comment; the CI paragraph's line numbers.
-- `[N:ai] Reviewed to L4.6`
-- `[N:ai]` The review of L4.6, Intent and Rules, the Rules report checked by a second agent. Intent: none; it reran the relative-path probe, three TS2307 cells (`apps/rest-api` on `@app-template/packages/db`, `apps/queues` on `@app-template/api`, `kernel/data` on `@app-template/application/chat`), the web's type import, and `build.py` (seven SVGs byte for byte). Rules: one, confirmed (`claim-only-what-was-seen`): L4.6's message says each "Refused by" cell names what refuses the import today and names two probes only. It ends as that rule's Applicability says, by a statement in the next commit's message, L4.7, and in the PR's body; the doc lines stand.
-- `[N:ai]` After L4.6, `make check` exit 0 by the session's own run (526 unit, 127 e2e, `link-check` 0 errors); the `biome` search lists 11 lines, all of roadmap entry 38.
-
 ### Output
+
+The docs name what holds each boundary now that Biome is gone: the "Refused by" column of
+`architecture.md`, Boundary guards, the steps of adding a module (3 and 4 made one), Known gaps
+folded into the `apps/web` paragraph, a line or two each in `tooling.md`, `glossary.md`, `aws.md`,
+`database.md` and `roadmap.md`, `README.md`'s sentence and alt text, and `build.py` with the two
+SVGs it prints. Visible: `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'` lists
+11 lines, all of roadmap entry 38; `make check` exit 0 (526 unit, 127 e2e, `link-check` 0 errors).
+Rounds: L4.1 the first Shape, L4.2 and L4.4 the merges, L4.3 the Shape redrawn on the tree L2 and
+L3 left, L4.5 the owner's answer, L4.6 the step, L4.7 its review.
 
 ## Knowledge
 
@@ -692,6 +545,11 @@ Unverified:
   `overloads-are-call-signatures` is strict; the comment rule's example is `OrderStatus`. The
   Rules pass over L3.6 and L3.7 noted, as no break, that neither example's wrong side is one the
   fix would reorder: each shows the forbidden form.
+- `[N:ai]` L4's `Assumed:` lines, unstruck at its close: the roadmap's `Later` item on the Effect
+  plugin is dropped; `roadmap.md:94` says "the web's lint zone"; of Known gaps the web's type
+  import alone stays; `roadmap.md:936` names the native form of the ban; the implementer wrapped
+  the Shape's sentences at 100 columns without rewording. Not seen: the rendered `principles.svg`;
+  the cells on `use-cases` are inferred from the manifests, as the folder does not exist.
 
 ## Later
 
