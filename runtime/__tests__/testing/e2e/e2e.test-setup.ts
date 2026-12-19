@@ -38,7 +38,7 @@ const onDatabase = (clusterUrl: Redacted.Redacted<string>, database: string) =>
   })
 
 /** Drops the template the last run left, then migrates a new one, which each test copies. */
-const rebuildTemplate = Effect.fn('rebuildTemplate')(
+const rebuildTemplate = Effect.fnUntraced(
   function* (clusterUrl: Redacted.Redacted<string>) {
     const admin = yield* PgClient.PgClient
     const previous = yield* admin`SELECT 1 FROM pg_database WHERE datname = ${templateDatabase}`
