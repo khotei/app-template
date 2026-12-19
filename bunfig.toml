@@ -30,7 +30,13 @@ maxWarnings = 0
 ]
 "no-restricted-syntax" = [
   "error",
-  { selector = "ImportExpression > Literal[value=/^[.]/], TSImportType Literal[value=/^[.]/], CallExpression[callee.object.name=vi] > Literal.arguments:first-child[value=/^[.]/]", message = "import by the part's alias, #<part>/…, never a relative path" },
+  { selector = """\
+    ImportExpression > Literal[value=/^[.]/], \
+    ImportExpression > TemplateLiteral > TemplateElement:first-child[value.raw=/^[.]/], \
+    TSImportType > Literal[value=/^[.]/], \
+    CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > Literal.arguments:first-child[value=/^[.]/], \
+    CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > TemplateLiteral.arguments:first-child > TemplateElement:first-child[value.raw=/^[.]/]\
+    """, message = "import by the part's alias, #<part>/…, never a relative path" },
 ]
 "no-self-compare" = "error"
 "no-unreachable" = "error"
