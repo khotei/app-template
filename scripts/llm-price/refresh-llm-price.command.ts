@@ -20,7 +20,7 @@ export const refreshLlmPrice = Command.make('refresh-llm-price', {}, () =>
 
     const LlmPriceRefresherProcess = LlmPriceRefresher.layer.pipe(
       Layer.provide([DatabaseClient.layer, FetchHttpClient.layer]),
-      Layer.provide(DatabaseClient.layerClientFromUrl(AppEnv.DATABASE_URL)),
+      Layer.provide(DatabaseClient.layerClientFromUrl(AppEnv.config.DATABASE_URL)),
       Layer.provide(ConfigProvider.layer(ConfigProvider.fromDotEnv({ path: ScriptsAppEnv.path }))),
     )
 

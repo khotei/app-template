@@ -8,14 +8,16 @@ one entry: a target maps its variables to flags and leaves an empty one out.
 - A command reads its flags, calls a service and reports, as a handler does: the values and the
   refusals they raise sit in `<topic>.model.ts`, their rules in a class of statics per kind beside
   them, and every effect (Alchemy, git, docker, make, the files) behind a service whose layer
-  `main.ts` provides.
-- `scripts` imports `@app-template/kernel/config` and, for types, a module's model entry. A
-  command that runs a module's service imports that service's entry and
-  `@app-template/kernel/data` by a lazy `import()` in its handler, so no other command loads the
-  data layer, and provides their layers there, the database's client on the `DATABASE_URL` of
-  `.alchemy/app.env`. It imports no `runtime`, which loads every app's layer: a script runs
-  Alchemy's CLI as a child process. Nothing imports `scripts`. Its manifest and TS2307 refuse
-  another workspace; review alone holds the rest, as any part of a listed workspace resolves.
+  `main.ts` provides, but the writer of a file of settings, whose layer the service that computes
+  the file's path provides.
+- `scripts` imports `@app-template/kernel/config`, `@app-template/packages/config` and its
+  `/writer`, and, for types, a module's model entry. A command that runs a module's service
+  imports that service's entry and `@app-template/kernel/data` by a lazy `import()` in its
+  handler, so no other command loads the data layer, and provides their layers there, the
+  database's client on the `DATABASE_URL` of `.alchemy/app.env`. It imports no `runtime`, which
+  loads every app's layer: a script runs Alchemy's CLI as a child process. Nothing imports
+  `scripts`. Its manifest and TS2307 refuse a workspace other than `application`, `kernel` and
+  `packages`; review alone holds the rest, as any part of a listed workspace resolves.
 - A setting comes from a `Config` of the kernel's config, read from the tree's `.env` through
   `ConfigProvider.fromDotEnvContents` by the service that needs it; a flag given wins.
 - A child that holds the terminal (`alchemy dev`) runs in the foreground: `detached: false`, so
