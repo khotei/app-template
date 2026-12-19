@@ -344,7 +344,7 @@ A form step's places are counted from the list by its paths and drawn at its Sha
 | L7 | The exported names: the verbs of `verb-marks-the-kind-of-work` (12), `Transaction` → `DbTransaction`, `RowCodec` → `SchemaRowCodec`, the layers' names · visible: `git grep -w` of each old name empty | right | build | done |
 | L8 | Form, `packages/testing` and `packages/aws` (about 76 places), `recordLogs`' named fields first · visible: `make check`, no case's name changed | right | build | done |
 | L9 | Form, `packages/db` and `packages/schema` (about 16) · visible: as L8 | right | build | done |
-| L10 | Form, `kernel` (about 45) · visible: as L8 | right | build | todo |
+| L10 | Form, `kernel` (about 45) · visible: as L8 | right | build | done |
 | L11 | Form, `application/core` (about 108) · visible: as L8 | right | build | done |
 | L12 | Form, `application/supporting` and `application/generic` (about 35) · visible: as L8 | right | build | done |
 | L13 | Form, `apps` (about 71) · visible: as L8 | right | build | todo |
@@ -517,6 +517,20 @@ one pipe whose every step feeds only the next", on the owner's word, which ends 
 changed. Reviewed to L8.5 by Intent, Hunt and two Rules groups (fixes at L8.6) and L8.8 with
 L8.9 by Hunt, no finding; no review read L8.10, the rule's detail. Visible: `make check` at
 L8.12, the merge of L4, in that round's message.
+
+## L10 — Form, `kernel` (about 45)
+
+**Output** (rounds L10.1–L10.11): the form places of `kernel`. `data-where.ts` reads
+`Predicate.and` and hands `Match.when` its guards as lambdas, the array guard's lambda needing
+an arm of `EncodedWhereValue` for `unknown`; `assert.deepStrictEqual` for `assertEquals`;
+helpers of one call inlined (`insertUser` among them); a read written above its assertion in
+the e2e cases; a WORKAROUND note and a test layer's doc in their form.
+`test-support-lives-with-its-users` takes the owner's detail: a setup or a read of several calls
+that several cases of a file repeat stays a function of that file, so `insertMessages` and
+`selectRuns` stay. No behaviour and no case's title changed. Reviewed to L10.4 by Intent, Hunt
+and Rules (fixes at L10.5) and L10.8 by Hunt, no finding: an exact-equality probe found
+`Where.encode`'s type the same for every where a caller passes. No review read L10.6. Visible:
+`make check` at L10.10, the merge of L4 and L8, in that round's message.
 
 ## Knowledge
 
@@ -734,3 +748,6 @@ L8.12, the merge of L4, in that round's message.
 - L8, L14: `Queues.map` keeps only its own case as a caller after L13 and L14, and its doc ("as a
   stack declares a resource for each") is stale: remove it with its case, or rewrite the doc —
   `packages/aws/queue/queues.ts:305-309` — open
+- L10: `insertUser` of the usage repository's e2e is one call, which the new text of
+  `test-support-lives-with-its-users` asks inlined (L12's Later line names the same file) —
+  `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts:90` — open
