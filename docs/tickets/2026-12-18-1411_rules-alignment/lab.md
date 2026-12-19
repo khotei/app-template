@@ -1031,6 +1031,18 @@ Under Decision 1 A or 2 A, each rule line goes into a commit of its own:
 
 [N:ai] L13.3 (OWNER): of 2026-12-18. Mine, a matter of cut: Decision 3 is A (L8 draws the 12 places of `apps/queues/__tests__/chat/`; this step edits neither file). Open, their code untouched until answered: Decisions 1 (`Effect.all` over `AppQueues.map`) and 2 (the U+0000 case through two routes), on which the owner asked for the diff and the trade-off.
 
+[N:ai] Built at L13.4–L13.7. Reviewed to L13.7: Intent, Hunt and Rules. No bug and no behaviour
+change. Fixed at L13.8: `serveRoutes` is one pipe in `Effect.fnUntraced`'s further argument
+(`effect-generator-form`), and a doc rewrapped at 100. `make check` at L13.9, the merge of L3 and
+L5, by me: exit 0, 518 unit and 127 e2e.
+
+[N:ai] L13.10 and L13.11 (OWNER), 2026-12-19: "Do all like in rules." The workers poll the
+queues by `Effect.forEach` over `AppQueues.map((handled) => handled)`, which keeps `map`'s
+completeness check (L13.10); the U+0000 case is a table of two rows, each titled by its route,
+the one place where a case's title changes, seen red under an expected 201 (L13.11). A Hunt
+pass read both: no finding. `make check` at L13.11, the implementer's: exit 0, 519 unit and 127
+e2e.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
@@ -1217,3 +1229,7 @@ Under Decision 1 A or 2 A, each rule line goes into a commit of its own:
 - L5: the S3 recorder could type its `Ref` as the SDK's `Delete` input instead of `unknown`; not
   checked whether `@effect-aws/client-s3` re-exports that type (the Design pass, Speculative) —
   `packages/aws/s3/__tests__/s3.client.test.ts` — open
+- L13: `ApiServiceMocks`' doc names no role (`comment-says-why`) —
+  `apps/api/__tests__/testing/api.test-layer.ts:31` — open
+- L13: the asserts of 'a chat not found …' run inside an `Effect.forEach` (`case-reads-whole`) —
+  `apps/api/__tests__/chat/chat.handler.test.ts` — open
