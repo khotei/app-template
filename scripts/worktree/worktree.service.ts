@@ -12,12 +12,15 @@ import {
   String as Str,
 } from 'effect'
 
-import { AlchemyStage } from '@app-template/kernel/config'
+import { AlchemyStage, OperatorEnv } from '@app-template/kernel/config'
+import { ConfigFields } from '@app-template/packages/config'
+import { ConfigWriter } from '@app-template/packages/config/writer'
 
 import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
 import {
   type FlociImageMismatchError,
   type StageInvalidError,
+  TreeDotEnv,
   Worktree,
   type WorktreeCurrentError,
   type WorktreeDirtyError,
@@ -47,7 +50,7 @@ const isLink = (info: FileSystem.File.Info) => info.type === 'SymbolicLink'
 
 /** The port base the `.env` at `path`, holding `dotEnv`, sets, if any; one that is no port fails. */
 const parsePortBase = (dotEnv: string, path: string) =>
-  Config.option(AlchemyStage.PORT_BASE)
+  Config.option(AlchemyStage.config.PORT_BASE)
     .parse(ConfigProvider.fromDotEnvContents(dotEnv))
     .pipe(Effect.mapError(() => new WorktreeEnvInvalidError({ path })))
 
@@ -147,6 +150,15 @@ export class WorktreeService extends Context.Service<
         parsePortBase(dotEnv, path.join(dir, '.env')),
       )
       const portBase = WorktreeSetup.buildPortBase(Arr.getSomes(taken))
+      const key = yield* Config.option(OperatorEnv.config.ANTHROPIC_API_KEY)
+        .parse(ConfigProvider.fromDotEnvContents(mainDotEnv))
+        .pipe(Effect.orDie)
+      const entries = yield* ConfigFields.encode(TreeDotEnv)({
+        STAGE: Option.some(stage),
+        PORT_BASE: portBase,
+        ANTHROPIC_API_KEY: key,
+      })
+      yield* ConfigWriter.ensureWritable(entries)
 
       const here = path.basename(tree)
       const link = path.join(path.dirname(tree), name)
@@ -164,9 +176,12 @@ export class WorktreeService extends Context.Service<
 
       if (!keep) yield* programs.run('git', ['branch', '-m', WorktreeSetup.buildBranch(name)])
 
-      yield* fs.writeFileString(
-        path.join(tree, '.env'),
-        WorktreeSetup.buildDotEnv(mainDotEnv, { stage, portBase }),
+      yield* Effect.gen(function* () {
+        const writer = yield* ConfigWriter
+        yield* writer.write(entries)
+      }).pipe(
+        Effect.provide(ConfigWriter.layer({ path: path.join(tree, '.env') })),
+        Effect.provideService(FileSystem.FileSystem, fs),
       )
     })
 

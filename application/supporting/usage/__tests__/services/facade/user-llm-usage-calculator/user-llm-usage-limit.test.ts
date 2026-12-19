@@ -1,6 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Config, ConfigProvider, Effect, Layer, Option } from 'effect'
 
+import { issuePathsOf } from '@app-template/packages/testing'
+
 import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'
 
 /** The limit `layerFromConfig` gives over the environment `env`. */
@@ -37,16 +39,22 @@ describe('UserLlmUsageLimit.layerFromConfig', () => {
   )
 
   it.effect.each([
-    { name: 'enabled without the dollars', env: { USER_SPEND_LIMIT_ENABLED: 'true' } },
+    {
+      name: 'enabled without the dollars',
+      env: { USER_SPEND_LIMIT_ENABLED: 'true' },
+      paths: [['USER_SPEND_LIMIT_ENABLED'], ['USER_SPEND_LIMIT_USD']],
+    },
     {
       name: 'on a toggle neither true nor false',
       env: { USER_SPEND_LIMIT_ENABLED: 'yes', USER_SPEND_LIMIT_USD: '5' },
+      paths: [['USER_SPEND_LIMIT_ENABLED'], ['USER_SPEND_LIMIT_ENABLED']],
     },
-  ])('fails $name', ({ env }) =>
+  ])('fails $name', ({ env, paths }) =>
     Effect.gen(function* () {
       const error = yield* readLimit(env).pipe(Effect.flip)
 
       assert.instanceOf(error, Config.ConfigError)
+      assert.deepStrictEqual(issuePathsOf(error.cause), paths)
     }),
   )
 })

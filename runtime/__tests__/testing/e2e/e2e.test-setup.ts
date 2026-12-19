@@ -68,7 +68,7 @@ const awsEndpoint = `http://localhost:${DEFAULT_FLOCI_PORT}`
  */
 export default async function setup(project: TestProject) {
   const databaseUrl = await Effect.gen(function* () {
-    const stage = yield* AlchemyStage.STAGE
+    const stage = yield* AlchemyStage.config.STAGE
     const options: Core.MakeOptions = {
       providers: AWS.providers(),
       // Its providers target floci; no `Command.Dev` needs the sidecar.
