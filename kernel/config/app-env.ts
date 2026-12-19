@@ -1,4 +1,4 @@
-import { Config, Effect, Option, Redacted, Schema, SchemaTransformation } from 'effect'
+import { Config, Effect, Option, Redacted, Schema, SchemaTransformation, Struct } from 'effect'
 
 import { ConfigFields } from '@app-template/packages/config'
 import { WebEnv } from '@app-template/packages/ui'
@@ -7,9 +7,11 @@ import { WebEnv } from '@app-template/packages/ui'
 export const appEnvFileName = 'app.env'
 
 /**
- * The settings the stack hands the processes of a tree's stage, each field named as its key: it
- * writes a record of every field (`runtime/common/app-env.ts`) to `.alchemy/app.env` and to a
- * `Command.Dev`'s environment, and a process reads them through `config`.
+ * The settings the processes of a tree's stage read, each field named as its key and read through
+ * `config`. They reach a process from two files Bun loads together: `.alchemy/app.env`, which the
+ * stack writes (`runtime/common/app-env.ts`, also the record of a `Command.Dev`'s environment), and
+ * the tree's `.env`, which the operator writes. One declaration serves both, as a reader takes a
+ * key wherever it came from; only the stack's write tells them apart, by `written`.
  */
 export class AppEnv {
   static readonly schema = Schema.Struct({
@@ -36,7 +38,18 @@ export class AppEnv {
     /** The port the api's process listens on. */
     PORT: ConfigFields.Port,
     ...WebEnv.schema.fields,
+    /**
+     * Anthropic's key, the one setting only the operator knows: it sits in the tree's `.env`, and
+     * the stack never holds or writes it.
+     */
+    ANTHROPIC_API_KEY: Schema.Redacted(Schema.String),
   })
+
+  /**
+   * The part of `schema` the stack writes, every field but the operator's: `ConfigFields.encode`
+   * asks a value for each field of the struct it is given, and the stack has no key to give.
+   */
+  static readonly written = this.schema.mapFields(Struct.omit(['ANTHROPIC_API_KEY']))
 
   static readonly config = ConfigFields.build(this.schema)
 
