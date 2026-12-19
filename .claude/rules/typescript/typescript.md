@@ -8,7 +8,7 @@ paths:
   - "scripts/**/*.ts"
 ---
 
-# TypeScript: where a named function or fixed value lives, how a static reaches its class
+# TypeScript: where a named function or fixed value lives, how a static reaches its class, overloads
 
 ### operations-grouped-by-meaning
 - **Subject:** an exported function that is no service's method, and a single fixed value written
@@ -60,3 +60,17 @@ paths:
 - **Tier:** strict: a static written as a method, a `function` or a generator never names `this`
   (held as a value, it fails at the call and the compiler accepts it); form: a static arrow that
   names `this`, which keeps `this` bound to the class.
+
+### overloads-are-call-signatures
+- **Subject:** the type of a function with more than one signature (its overloads).
+- **Requirement:** it is the call signatures of one object type, or a function's overload
+  declarations; never an intersection of function types, written inline or by their aliases:
+  `((id: OrderId) => Order) & ((id: string) => unknown)` →
+  `{ (id: OrderId): Order; (id: string): unknown }`.
+- **Applicability:** TypeScript 7, where a lint fix sorts the members of a type (Bun 1.5's
+  `bun lint --fix` with `@typescript-eslint/sort-type-constituents`); an intersection whose
+  members hold no call signature, or one alone, is outside it.
+- **Purpose:** the order of overloads decides which signature `ReturnType` reads; the fix
+  reorders an intersection's members, aliases by their names, and the lint passes after it,
+  while it leaves an object type's call signatures in place.
+- **Tier:** strict.

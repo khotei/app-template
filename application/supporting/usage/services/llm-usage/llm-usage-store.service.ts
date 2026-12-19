@@ -11,12 +11,12 @@ import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
 
 /** Usages, one user's, or every user's created from a time. */
 export type LlmUsageWhere = Types.Simplify<
-  | (Pick<LlmUsage, 'userId'> & {
-      readonly createdAt?: WhereRange<LlmUsage['createdAt']>
-      readonly periodStartedAt?: WhereRange<LlmUsage['periodStartedAt']>
-    })
   | (Partial<Pick<LlmUsage, 'userId'>> & {
       readonly createdAt: SetRequired<WhereRange<LlmUsage['createdAt']>, 'from'>
+      readonly periodStartedAt?: WhereRange<LlmUsage['periodStartedAt']>
+    })
+  | (Pick<LlmUsage, 'userId'> & {
+      readonly createdAt?: WhereRange<LlmUsage['createdAt']>
       readonly periodStartedAt?: WhereRange<LlmUsage['periodStartedAt']>
     })
 >

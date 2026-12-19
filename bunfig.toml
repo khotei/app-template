@@ -4,6 +4,47 @@ env = false
 exact = true
 linker = "isolated"
 
+[lint]
+ignorePatterns = ["repos/**", "apps/web/shared/api.generated.ts"]
+maxWarnings = 0
+
+[lint.rules]
+"@typescript-eslint/consistent-type-imports" = ["error", { disallowTypeAnnotations = false }]
+"@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
+"@typescript-eslint/no-non-null-assertion" = "error"
+"@typescript-eslint/sort-type-constituents" = ["error", { caseSensitive = true }]
+"array-callback-return" = "error"
+"eqeqeq" = ["error", "always", { null = "ignore" }]
+"import/no-commonjs" = "error"
+"import/no-cycle" = "error"
+"import/no-restricted-paths" = [
+  "error",
+  { zones = [
+    { target = "./apps/web", from = "./packages", except = ["./ui"], message = "the web ships to the browser: of the workspace it imports packages/ui alone" },
+  ] },
+]
+"no-restricted-imports" = [
+  "error",
+  { patterns = [
+    { regex = "^\\.\\.?/", message = "import by the part's alias, #<part>/…, never a relative path" },
+  ] },
+]
+"no-restricted-syntax" = [
+  "error",
+  { selector = """\
+    ImportExpression > Literal[value=/^[.]/], \
+    ImportExpression > TemplateLiteral > TemplateElement:first-child[value.raw=/^[.]/], \
+    TSImportType > Literal[value=/^[.]/], \
+    CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > Literal.arguments:first-child[value=/^[.]/], \
+    CallExpression[callee.object.name=/^vi(test)?$/][callee.property.name=/^(mock|doMock|unmock|doUnmock|importActual|importMock)$/] > TemplateLiteral.arguments:first-child > TemplateElement:first-child[value.raw=/^[.]/]\
+    """, message = "import by the part's alias, #<part>/…, never a relative path" },
+]
+"no-self-compare" = "error"
+"no-unreachable" = "error"
+"sort-vars" = "error"
+"unicorn/no-abusive-eslint-disable" = "error"
+"vitest/no-focused-tests" = "error"
+
 [fmt]
 printWidth = 100
 semi = false

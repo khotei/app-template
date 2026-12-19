@@ -13,10 +13,10 @@ import { RunStore } from '#chat/services/run/run-store.service'
 export type UserChatWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
 
 /** A message by its id in its chat, of the user `userId` names, so none reads another's. */
-export type UserMessageWhere = Types.Simplify<Pick<Message, 'id' | 'chatId' | 'userId'>>
+export type UserMessageWhere = Types.Simplify<Pick<Message, 'chatId' | 'id' | 'userId'>>
 
 /** A Run by its id in its chat, of the user `userId` names, so none reads another's. */
-export type UserRunWhere = Types.Simplify<Pick<Run, 'id' | 'chatId' | 'userId'>>
+export type UserRunWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
 
 /**
  * A user's chats, their messages and Runs, as their owner sees them: another user's chat, message

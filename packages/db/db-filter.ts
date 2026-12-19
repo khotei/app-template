@@ -14,8 +14,8 @@ import { type Types, UndefinedOr } from 'effect'
  * takes one key, and a read that finds by either of several takes them all, one of which the
  * where must name.
  */
-export type Keyed<Filter, Row, Key extends keyof Row & keyof Filter> = Key extends unknown
-  ? Types.Simplify<Pick<Row, Key> & Omit<Filter, Key>>
+export type Keyed<Filter, Row, Key extends keyof Filter & keyof Row> = Key extends unknown
+  ? Types.Simplify<Omit<Filter, Key> & Pick<Row, Key>>
   : never
 
 export class DbFilter {

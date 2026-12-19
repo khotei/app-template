@@ -9,7 +9,7 @@ export class ReplyToMessageHandler {
    * but a bug, logging each end but a defect, which the queue's `MessageQueue` consumer logs.
    */
   static readonly handle = Effect.fn('ReplyToMessageHandler.handle')(
-    function* (event: UserMessageCreated | MessageRetried) {
+    function* (event: MessageRetried | UserMessageCreated) {
       const replies = yield* ChatReplier
       return yield* replies.reply({
         userMessageId: event.messageId,

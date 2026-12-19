@@ -102,7 +102,7 @@ const layerWithLimitsTest = (
     userRunLimit,
     ...leaves
   }: Types.Simplify<
-    SetRequired<ChatLeaves, 'usages' | 'budgets'> & {
+    SetRequired<ChatLeaves, 'budgets' | 'usages'> & {
       readonly userRunLimit: Option.Option<RunLimit>
     }
   >,

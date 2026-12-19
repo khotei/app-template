@@ -29,8 +29,8 @@ const cut = { compacted: 'A summary.', headMessageId: firstMessage.id }
 /** A chat's two writes, a user's rename and a reply's cut, and the row each hands the repository. */
 const updateFields: ReadonlyArray<{
   readonly name: string
-  readonly fields: Partial<Pick<Chat, 'title' | 'context'>>
-  readonly row: Partial<Pick<ChatEntitySet, 'title' | 'context'>>
+  readonly fields: Partial<Pick<Chat, 'context' | 'title'>>
+  readonly row: Partial<Pick<ChatEntitySet, 'context' | 'title'>>
 }> = [
   { name: 'title', fields: { title: Option.some(trip) }, row: { title: 'Trip' } },
   {

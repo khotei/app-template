@@ -21,7 +21,7 @@ import { MessageStore } from '#chat/services/message/message-store.service'
 import { RunStore } from '#chat/services/run/run-store.service'
 
 /** The user message a Run answers, by its id, in the chat `chatId` names, of the user `userId` names. */
-export type AggregateChatWhere = Types.Simplify<Pick<Run, 'userMessageId' | 'chatId' | 'userId'>>
+export type AggregateChatWhere = Types.Simplify<Pick<Run, 'chatId' | 'userId' | 'userMessageId'>>
 
 /** What a Run's end stores: the assistant's reply and, when its chat's context was cut, the cut. */
 export type AggregateChatComplete = {
