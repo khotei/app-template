@@ -1916,6 +1916,8 @@ One-word swaps of `effect-module-for-the-shape`: 0.
 
 ### Notes
 
+[N:ai] L4.3 (OWNER): the owner's answers of 2026-12-18. "2. L4: четыре изменения поведения OK": Decision 3 is A (`StackOutput.ensureDefined`), 4 is B (a missing visibility is a defect), 5 is A (no `GitDirs`), 6 is B (the table over `mode`). "Вопрос 3 … OK": Decision 7 is B (the `MAIN_PORT_BASE` case) and Decision 8 is A (no test of `StageName` against Alchemy's pattern; `one-source-per-fact` takes a detail). Open, their code untouched until answered: Decisions 1 and 2 (`llm-call.ts`'s `finishReason === 'stop'`, `vite.config.ts`'s `command === 'serve'`), on which the owner asked for the diff and the trade-off.
+
 ## Knowledge
 
 - [D] 2026-12-18, the form places are cut by folder, the strict steps by rule. The owner, on
