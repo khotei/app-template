@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 628" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 693" role="img" aria-labelledby="title desc">
 <title id="title">How a module is cut</title>
-<desc id="desc">From a handler down: the module's role-named services, its &lt;Model&gt;Store over the data layer's repositories, and its models' rules and moves; a change that is no fix wraps or composes a unit instead of editing it.</desc>
+<desc id="desc">From a handler down: the module's controller and use cases, their groups over the data layer's repositories, and its models' rules and factories; a change that is no fix wraps or composes a unit instead of editing it.</desc>
 <style>
 svg { --bg: #ffffff; --frame: #d1d9e0; --ink: #1f2328; --muted: #59636e; --line: #6e7781;
   --bnd: #0969da; --bnd-f: #ddf4ff; --beh: #8250df; --beh-f: #fbefff;
@@ -33,7 +33,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 .hd { fill: var(--line); } .hd-bad { fill: var(--bad); }
 .lbg { fill: var(--bg); } .p-bnd { fill: var(--bnd-f); } .p-beh { fill: var(--beh-f); }
 </style>
-<rect x="0.5" y="0.5" width="959" height="627" rx="12" class="panel"/>
+<rect x="0.5" y="0.5" width="959" height="692" rx="12" class="panel"/>
 <text x="28" y="42" class="h" xml:space="preserve">How a module is cut, in <tspan class="code">chat</tspan></text>
 <rect x="28" y="66" width="400" height="118" rx="8" class="box k-bnd"/>
 <text x="40" y="90" class="b a-bnd" xml:space="preserve">handler · <tspan class="code">apps/</tspan></text>
@@ -41,55 +41,59 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="40" y="129" class="m" xml:space="preserve">calls one method, at most after the user's record's read</text>
 <text x="40" y="148" class="m" xml:space="preserve">an event's ends its handling in one tail: what it skips and</text>
 <text x="40" y="167" class="m" xml:space="preserve">logs</text>
-<rect x="28" y="218" width="400" height="101" rx="8" class="box k-beh"/>
-<text x="40" y="242" class="b a-beh" xml:space="preserve">a service by its role · <tspan class="code">services/</tspan></text>
-<text x="40" y="262" xml:space="preserve"><tspan class="code">UserChatController.ask</tspan> over <tspan class="code">ChatMessager</tspan></text>
-<text x="40" y="282" xml:space="preserve"><tspan class="code">ChatReplier.reply</tspan></text>
-<text x="40" y="302" xml:space="preserve"><tspan class="code">ChatTitleGenerator.title</tspan></text>
-<rect x="28" y="353" width="400" height="101" rx="8" class="box k-beh"/>
-<text x="40" y="377" class="b a-beh" xml:space="preserve"><tspan class="code">&lt;Model&gt;Store</tspan> · <tspan class="code">services/</tspan></text>
-<text x="40" y="397" xml:space="preserve"><tspan class="code">ChatStore</tspan> <tspan class="code">MessageStore</tspan> <tspan class="code">RunStore</tspan></text>
-<text x="40" y="417" xml:space="preserve"><tspan class="code">create</tspan> <tspan class="code">getOne(where)</tspan> <tspan class="code">update(to, where)</tspan></text>
-<text x="40" y="437" xml:space="preserve"><tspan class="code">RunStore.update(from, to)</tspan>: under the status read</text>
-<rect x="28" y="488" width="400" height="100" rx="8" class="box k-beh"/>
-<text x="40" y="512" class="b a-beh" xml:space="preserve">rules and moves · <tspan class="code">domain/</tspan></text>
-<text x="40" y="532" xml:space="preserve"><tspan class="code">ChatPolicy</tspan> <tspan class="code">RunPolicy</tspan> <tspan class="code">RunMove</tspan></text>
-<text x="40" y="552" xml:space="preserve"><tspan class="code">ChatState</tspan> <tspan class="code">RunState</tspan></text>
-<text x="40" y="571" class="m" xml:space="preserve">a class of statics per kind, in its model's folder</text>
+<rect x="28" y="218" width="400" height="142" rx="8" class="box k-beh"/>
+<text x="40" y="242" class="b a-beh" xml:space="preserve">a controller or use case · <tspan class="code">controllers/</tspan></text>
+<text x="40" y="263" class="b a-beh" xml:space="preserve"><tspan class="code">use-cases/</tspan></text>
+<text x="40" y="283" xml:space="preserve"><tspan class="code">UserChatController.askMessage</tspan> over</text>
+<text x="40" y="303" xml:space="preserve"><tspan class="code">AskMessageUseCase</tspan></text>
+<text x="40" y="323" xml:space="preserve"><tspan class="code">ReplyToMessageUseCase.reply</tspan></text>
+<text x="40" y="343" xml:space="preserve"><tspan class="code">TitleChatUseCase.title</tspan></text>
+<rect x="28" y="394" width="400" height="141" rx="8" class="box k-beh"/>
+<text x="40" y="418" class="b a-beh" xml:space="preserve">the use cases' groups · <tspan class="code">use-cases/</tspan></text>
+<text x="40" y="438" xml:space="preserve"><tspan class="code">ChatRead</tspan> <tspan class="code">RunWrite</tspan></text>
+<text x="40" y="458" xml:space="preserve"><tspan class="code">getChat(chats, where)</tspan></text>
+<text x="40" y="478" xml:space="preserve"><tspan class="code">getMessage(messages, where)</tspan></text>
+<text x="40" y="498" xml:space="preserve"><tspan class="code">RunWrite.move(runs, { from, to })</tspan>: under the</text>
+<text x="40" y="518" xml:space="preserve">status read</text>
+<rect x="28" y="569" width="400" height="100" rx="8" class="box k-beh"/>
+<text x="40" y="593" class="b a-beh" xml:space="preserve">rules and factories · <tspan class="code">domain/</tspan></text>
+<text x="40" y="613" xml:space="preserve"><tspan class="code">ChatPolicy</tspan> <tspan class="code">RunPolicy</tspan> <tspan class="code">RunFactory</tspan></text>
+<text x="40" y="633" xml:space="preserve"><tspan class="code">RunStart</tspan> <tspan class="code">RunRetry</tspan> <tspan class="code">MessageAsk</tspan></text>
+<text x="40" y="652" class="m" xml:space="preserve">a class of statics per kind, in its model's folder</text>
 <polyline points="88,184 88,209" class="ln"/>
 <polygon points="88,218 83,208 93,208" class="hd"/>
 <rect x="93" y="194.1" width="36.24" height="16.1" class="lbg"/>
 <text x="96" y="206" class="m" xml:space="preserve">calls</text>
-<polyline points="88,319 88,344" class="ln"/>
-<polygon points="88,353 83,343 93,343" class="hd"/>
-<rect x="93" y="329.1" width="36.24" height="16.1" class="lbg"/>
-<text x="96" y="341" class="m" xml:space="preserve">calls</text>
-<polyline points="88,454 88,479" class="ln"/>
-<polygon points="88,488 83,478 93,478" class="hd"/>
-<rect x="93" y="464.1" width="53.9002" height="16.1" class="lbg"/>
-<text x="96" y="476" class="m" xml:space="preserve">applies</text>
+<polyline points="88,360 88,385" class="ln"/>
+<polygon points="88,394 83,384 93,384" class="hd"/>
+<rect x="93" y="370.1" width="36.24" height="16.1" class="lbg"/>
+<text x="96" y="382" class="m" xml:space="preserve">calls</text>
+<polyline points="88,535 88,560" class="ln"/>
+<polygon points="88,569 83,559 93,559" class="hd"/>
+<rect x="93" y="545.1" width="53.9002" height="16.1" class="lbg"/>
+<text x="96" y="557" class="m" xml:space="preserve">applies</text>
 <rect x="478" y="210" width="172" height="81" rx="8" class="box k-bnd"/>
 <text x="490" y="234" class="b a-bnd" xml:space="preserve"><tspan class="code">queues/</tspan>, <tspan class="code">adapters/</tspan></text>
 <text x="490" y="254" xml:space="preserve"><tspan class="code">&lt;Message&gt;Queue</tspan></text>
 <text x="490" y="274" xml:space="preserve"><tspan class="code">ChatAssistant</tspan></text>
-<polyline points="428,268.5 469,268.5" class="ln"/>
-<polygon points="478,268.5 468,273.5 468,263.5" class="hd"/>
-<rect x="434.88" y="248.6" width="36.24" height="16.1" class="lbg"/>
-<text x="453" y="260.5" class="m" text-anchor="middle" xml:space="preserve">calls</text>
-<rect x="478" y="349" width="172" height="101" rx="8" class="box k-dat"/>
-<text x="490" y="373" class="b a-dat" xml:space="preserve"><tspan class="code">kernel/data</tspan></text>
-<text x="490" y="393" xml:space="preserve"><tspan class="code">ChatRepository</tspan></text>
-<text x="490" y="413" xml:space="preserve"><tspan class="code">MessageRepository</tspan></text>
-<text x="490" y="433" xml:space="preserve"><tspan class="code">RunRepository</tspan></text>
-<polyline points="428,403.5 469,403.5" class="ln"/>
-<polygon points="478,403.5 468,408.5 468,398.5" class="hd"/>
-<rect x="434.88" y="383.6" width="36.24" height="16.1" class="lbg"/>
-<text x="453" y="395.5" class="m" text-anchor="middle" xml:space="preserve">calls</text>
-<rect x="478" y="462" width="172" height="96" rx="8" class="box k-neu"/>
-<text x="490" y="484" class="m" xml:space="preserve">and <tspan class="code">DbTransaction</tspan>,</text>
-<text x="490" y="503" class="m" xml:space="preserve">from <tspan class="code">packages/db</tspan>,</text>
-<text x="490" y="522" class="m" xml:space="preserve">for the writes that</text>
-<text x="490" y="541" class="m" xml:space="preserve">commit together</text>
+<polyline points="428,289 469,289" class="ln"/>
+<polygon points="478,289 468,294 468,284" class="hd"/>
+<rect x="434.88" y="269.1" width="36.24" height="16.1" class="lbg"/>
+<text x="453" y="281" class="m" text-anchor="middle" xml:space="preserve">calls</text>
+<rect x="478" y="390" width="172" height="101" rx="8" class="box k-dat"/>
+<text x="490" y="414" class="b a-dat" xml:space="preserve"><tspan class="code">kernel/data</tspan></text>
+<text x="490" y="434" xml:space="preserve"><tspan class="code">ChatRepository</tspan></text>
+<text x="490" y="454" xml:space="preserve"><tspan class="code">MessageRepository</tspan></text>
+<text x="490" y="474" xml:space="preserve"><tspan class="code">RunRepository</tspan></text>
+<polyline points="428,464.5 469,464.5" class="ln"/>
+<polygon points="478,464.5 468,469.5 468,459.5" class="hd"/>
+<rect x="434.88" y="444.6" width="36.24" height="16.1" class="lbg"/>
+<text x="453" y="456.5" class="m" text-anchor="middle" xml:space="preserve">calls</text>
+<rect x="478" y="503" width="172" height="96" rx="8" class="box k-neu"/>
+<text x="490" y="525" class="m" xml:space="preserve">and <tspan class="code">DbTransaction</tspan>,</text>
+<text x="490" y="544" class="m" xml:space="preserve">from <tspan class="code">packages/db</tspan>,</text>
+<text x="490" y="563" class="m" xml:space="preserve">for the writes that</text>
+<text x="490" y="582" class="m" xml:space="preserve">commit together</text>
 <text x="672" y="90" class="b" xml:space="preserve">Where a change goes</text>
 <text x="672" y="112" class="m" xml:space="preserve">ask in order; the first yes decides</text>
 <rect x="672" y="128" width="260" height="61" rx="8" class="box k-neu"/>

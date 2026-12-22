@@ -106,11 +106,9 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 
 - **Inside a module** the layers point inward too: `domain/` imports none of
   `#<module>/services/*`, `#<module>/queues/*` and `#<module>/adapters/*`, `services/` neither
-  `queues/` nor `adapters/` but, in the chat's messager, its `queues/`, which the services'
-  tests may read too, and, in its replier, context builder and title generator, the assistant's
-  `.llm` file of `adapters/`, in the usage's refresh of the prices and its test, the pricing page's
-  client (`llm-price-page.client.ts`), and `queues/` and `adapters/` not `#<module>/services/*`; a
-  service reaches the outside world only through a port its `domain/`
+  `queues/` nor `adapters/` but, in the usage's refresh of the prices and its test, the pricing
+  page's client (`llm-price-page.client.ts`), and `queues/` and `adapters/` not
+  `#<module>/services/*`; a service reaches the outside world only through a port its `domain/`
   declares, the send of its queue's class (`<Message>Queue`), or, in the workers' services, the
   assistant that does
   the queues' work, and a module reaches its own files through `#<module>/…`, never its entry. A
@@ -230,7 +228,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
 
 | Module | Aggregate, root first | Its invariants | The one way in for its writes |
 |---|---|---|---|
-| `chat` | `Chat`, with `Message` and `Run` | one active Run per chat; a user message never stored without its Run; a Run `completed` only with its reply | `ChatAggregator` writes Message and Run; `ChatStore` the chat's own fields |
+| `chat` | `Chat`, with `Message` and `Run` | one active Run per chat; a user message never stored without its Run; a Run `completed` only with its reply | `AskMessageUseCase`, `RetryMessageUseCase` and `ReplyToMessageUseCase` write Message and Run, a Run's move by `RunWrite.move`; `UserChatController`, `TitleChatUseCase` and the reply's cut the chat's own fields |
 | `user` | `User`, with its credential | a user never stored without its credential | `UserStore.create` |
 | `usage` | each `LlmUsage`, each `LlmPrice` | none across rows: a usage is appended alone | the meter, through `LlmUsageStore.create`; the price refresh |
 
@@ -239,12 +237,11 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
 | Value object | a brand, a struct, literals, an unstored `Schema.Class` | `domain/<model>/<model>.model.ts`, an id in `<model>.util.ts` |
 | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
 | Aggregate | the models of the table above, written through its one way in | `domain/` and `services/` |
-| Domain service, pure | a rule group: `<Model>Policy`, `<Model>Move`, `<Model>State`, a group named for a calculation | `domain/` |
+| Domain service, pure | a rule group: `<Model>Policy`, `<Model>Factory`, `<Model>State`, a group named for a calculation | `domain/` |
 | Domain service, one that reads to decide | a service composed over `<Model>Store`s (a `Calculator`, a `Builder`) | `services/<model>/`, or `services/facade/` once another part calls it |
 | Repository | `<Model>Store` (our `Repository` is a DAO of one table) | `services/`, over `data/` |
-| Factory | a `build` static of a rule group, or the model's insert variant | `domain/` |
-| Application service | a service of a role its entry exports (a `Controller`, a `Messager`, a `Replier`) | `services/facade/` |
-| Aggregate service (ours) | `<Root>Aggregator`, the one way in for an aggregate's writes | `services/<model>/`, not exported |
+| Factory | a static of `<Model>Factory` (`RunFactory.queue`), or the model's insert variant | `domain/` |
+| Application service | a service of a role its entry exports (a `Controller`, a `Meter`), or a use case | `services/facade/`, `controllers/`, `use-cases/` |
 | Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `queues/<module>.events.ts` |
 | Read model | a `Schema.Class` a service's totals read builds | `domain/` |
 | Anti-corruption layer | an adapter that calls out, or a service that decodes what a client hands over | `adapters/`, `services/` |
@@ -285,7 +282,7 @@ import { Effect } from 'effect'                             // `effect` and `@ef
 
 import * as AWS from '@alchemy.run/aws'                     // Alchemy
 
-import { ChatStore } from '@app-template/application/chat'  // another part
+import { UserChatController } from '@app-template/application/chat'  // another part
 
 import { ChatHandler } from '#api/chat/chat.handler'        // this part
 ```
@@ -343,7 +340,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | a module's wire shapes; the request's | `apps/rest-api/chat/chat-api.model.ts`; `apps/rest-api/request/request-api.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
 | the API contract: the groups assembled, the middlewares' definitions with the keys they provide; its entry, what the api reads; its snapshot; the client its tests and the e2e send with | `apps/rest-api/api.http.ts`, `apps/rest-api/identity/identity.middleware.ts`, `apps/rest-api/request/request.middleware.ts`; `apps/rest-api/index.ts`; `apps/rest-api/openapi.json`; `apps/rest-api/__tests__/testing/rest-api.test-layer.ts` | `Api`; `IdentityMiddleware`, which provides identity's `IdentityClaims` under the key `Identity`; `SchemaErrors`; `ApiClient`, `StrangerApiClient`, `layerApiClientTest` |
 | a middleware's layer, in the api's folder named as the contract's that holds the definition | `apps/api/identity/identity-middleware.layer.ts`, `apps/api/request/request-middleware.layer.ts` | `IdentityMiddlewareLayer`, `SchemaErrorsLayer` |
-| a module's service another module takes through its entry, one operation that hides the module's inner shape; here a kernel's generic tag extended with the module's owner type | `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts` | `UserLlmUsageMeter`, `LlmUsageMeter.Class` over `UserLlmUsageOwner` (`{ userId, purpose }`), implemented by `LlmUsageMeter.make` over `LlmUsageStore`, which the chat's services bill through |
+| a module's service another module takes through its entry, one operation that hides the module's inner shape; here a kernel's generic tag extended with the module's owner type | `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts` | `UserLlmUsageMeter`, `LlmUsageMeter.Class` over `UserLlmUsageOwner` (`{ userId, purpose }`), implemented by `LlmUsageMeter.make` over `LlmUsageStore`, which the chat's use cases bill through |
 | api handler | `apps/api/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
 | a stack, the composition root, the file the scripts hand the CLI | `runtime/app.stack.ts`, `runtime/app.e2e.stack.ts` | the stack `app-template`, one file for `make app-start` and `make app-deploy`: its state store by the stage's kind (the tree's `.alchemy/` or AWS's), the database, a queue per queue of `AppQueues` (`SQSQueue`), then the apps by the shape (`appsByShape`): in `dev` the processes' `Command.Dev`s and `WebSite`, in `local` none, in `stack` and a deploy `workerFunctions`, `ApiFunction` and `WebSite` over the api's Function URL, and in `dev` and `local` `AppEnvResource.write`, the processes' settings in `.alchemy/app.env`; the stack `app-template-e2e`, the e2e run's cluster, `E2eDatabase`, an `AuroraDatabase` of the app's database name with no migrations |
 | a template, what knows no app and no module: a kind of resource, named `<Tech><Kind>`, a class factory whose instance is `class <Name> extends <Template>(id, props) {}`, the resource's Effect, its statics what a consumer connects with; the class it builds on | `runtime/templates/aurora-database.template.ts`, `sqs-queue.template.ts`, `lambda-worker.template.ts`; `runtime/common/effect-class.ts` | `SQSQueue(queue)`, a queue with its dead-letter queue, from the queue's class, which the stack and a binding call for each queue of `AppQueues`; `LambdaWorker(handled, { main, leaves, env })`, the Lambda `worker-<queue>` that runs a queue's handler on its event source, one message per invocation, its timeout a minute below the queue's visibility, called for each pair of a list of handlers, its queue's name in `WORKER_QUEUE` (`workerQueueKey`), by which its entry picks it; `AuroraDatabase(id, props)`, an Aurora cluster with its network and its master user's secret, the password an `Alchemy.Random` (`AuroraMasterUser.buildSecretString`), returning `url`, the master user's URL (`AuroraMasterUser.buildDatabaseUrl`), and `lambdaEnv`, what a Lambda that connects sets; its instance gives `capacity` and `ssl`, the certificate check, as effects (`runtime/resources/database.resource.ts`: by the stage's mode and kind), and its statics keep `databaseName`, `capacity` and `ssl`, which `DatabaseClient.layerClientFromAurora` reads; `EffectClass`, a class that is an Effect and holds statics, by `Effectable.Prototype`, as Alchemy's `Lambda.Function` class is |

@@ -156,7 +156,7 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
 
 `LlmCall.retry` asks again in place only what the provider marks retryable but a transport error,
 and `LlmCall.failAsLlmError` lets out of either assistant only a final failure, as one `LlmError`;
-the chat's services turn it into a failed Run, which keeps the error's full text, or an untitled
+the chat's use cases turn it into a failed Run, which keeps the error's full text, or an untitled
 chat. A queue message is never retried ([aws.md › Queues](aws.md#queues)).
 
 | Failure | Asked again |

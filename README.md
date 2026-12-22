@@ -165,8 +165,8 @@ The rules a change most often breaks:
 From a model's rules up to a handler, each kind of code is built on the ones before it:
 
 <img src=".misc/readme/module-design.svg"
-  alt="The cut of chat: handler, a service by its role, a Model store over the data
-  layer's repositories, and the models' rules and moves; beside it, where a change goes:
+  alt="The cut of chat: handler, a controller or use case, their groups over the data
+  layer's repositories, and the models' rules and factories; beside it, where a change goes:
   edit, wrap, compose or a role-named service"
   width="830">
 
@@ -252,8 +252,8 @@ Each addition has a checklist, written from the data outward and test first:
 - a dependency or a workspace: [tooling.md › Dependencies](docs/knowledge/tooling.md#dependencies).
 
 <img src=".misc/readme/patterns.svg"
-  alt="Six shapes from chat: a guarded move through RunStore.update, a rule keyed by a table, the
-  writes in one transaction with the sends after it, errors handled once at a flow's end,
+  alt="Six shapes from chat: a guarded move through RunWrite.move, a move typed by its source and
+  target, the writes in one transaction with the sends after it, errors handled once at a flow's end,
   a method uninterruptible but for its answer, and Layer.mock of the repositories in unit
   suites"
   width="830">

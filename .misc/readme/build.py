@@ -257,7 +257,7 @@ def how_it_works():
         f.box(xs[0], y1, bw, "neu", "1 · The browser asks",
               ["`POST /chats/:chatId/messages`", "with `{ \"text\": \"Hello\" }`", ("m", "the cookie names the user")], h=126),
         f.box(xs[1], y1, bw, "bnd", "2 · One transaction",
-              ["`ChatMessager.ask` stores the user's message and its `queued` Run together"], h=126),
+              ["`AskMessageUseCase.ask` stores the user's message and its `queued` Run together"], h=126),
         f.box(xs[2], y1, bw, "bnd", "3 · After the commit",
               ["sends `UserMessageCreated` to SQS, and `ChatInitialized` on a chat's first message",
                "responds `202` with the message"], h=126),
@@ -268,9 +268,9 @@ def how_it_works():
     f.text(28, 258, "In the worker, one handling per message", "b", accent="bnd")
     y2 = 296
     f.box(xs[0], y2, bw, "neu", "4 · SQS invokes the worker",
-          ["the worker's Lambda gets one message and runs its event's handlers", ("m", "`ChatInitialized` goes to `ChatTitleGenerator`")], h=140)
+          ["the worker's Lambda gets one message and runs its event's handlers", ("m", "`ChatInitialized` goes to `TitleChatUseCase`")], h=140)
     f.box(xs[1], y2, bw, "bnd", "5 · Start, then ask",
-          ["`ChatReplier.reply` moves the Run to `started`, then asks the language model with the chat's history"], h=140)
+          ["`ReplyToMessageUseCase.reply` moves the Run to `started`, then asks the language model with the chat's history"], h=140)
     f.box(xs[2], y2, bw, "bnd", "6 · One transaction, or failed",
           ["the assistant's message and the Run `completed`;", "on any other end, the Run `failed`",
            ("m", "its text stays in the row, off the wire")], h=140)
@@ -298,16 +298,16 @@ def how_it_works():
     pill("failed", "bad")
     cy = ys + ph / 2
     f.arrow([(px["queued"] + pw, cy), (px["started"], cy)])
-    f.label((px["queued"] + pw + px["started"]) / 2, cy - 8, "`RunMove.start`")
+    f.label((px["queued"] + pw + px["started"]) / 2, cy - 8, "`RunFactory.start`")
     f.arrow([(px["started"] + pw, cy), (px["completed"], cy)])
-    f.label((px["started"] + pw + px["completed"]) / 2, cy - 8, "`RunMove.complete`")
+    f.label((px["started"] + pw + px["completed"]) / 2, cy - 8, "`RunFactory.complete`")
     fy = py["failed"] + ph / 2
     f.arrow([(px["started"] + pw / 2, ys + ph), (px["started"] + pw / 2, fy), (px["failed"], fy)])
-    f.label(px["started"] + pw / 2 + 12, fy - 8, "`RunMove.fail`: any other end", anchor="start")
+    f.label(px["started"] + pw / 2 + 12, fy - 8, "`RunFactory.fail`: any other end", anchor="start")
     qy = fy + 44
     fx = px["failed"] + pw / 2
     f.arrow([(px["queued"] + pw / 2, ys + ph), (px["queued"] + pw / 2, qy), (fx, qy), (fx, py["failed"] + ph)])
-    f.label(px["queued"] + pw / 2 + 12, qy + 5, "`RunMove.fail`: SQS refused the send", anchor="start")
+    f.label(px["queued"] + pw / 2 + 12, qy + 5, "`RunFactory.fail`: SQS refused the send", anchor="start")
     # retry
     rx = px["failed"] + pw
     ry = qy + 40
@@ -445,17 +445,17 @@ def architecture():
 # ==========================================================================================
 def module_design():
     f = Fig("module-design", "How a module is cut",
-            "From a handler down: the module's role-named services, its <Model>Store "
-            "over the data layer's repositories, and its models' rules and moves; a change that "
+            "From a handler down: the module's controller and use cases, their groups over the "
+            "data layer's repositories, and its models' rules and factories; a change that "
             "is no fix wraps or composes a unit instead of editing it.")
     f.text(28, 42, "How a module is cut, in `chat`", "h")
     sx, sw = 28, 400
     side_x, side_w = 478, 172
     rows = [
         ("bnd", "handler · `apps/`", ["`ChatHandler` of the api and the worker", ("m", "calls one method, at most after the user's record's read"), ("m", "an event's ends its handling in one tail: what it skips and logs")]),
-        ("beh", "a service by its role · `services/`", ["`UserChatController.ask` over `ChatMessager`", "`ChatReplier.reply`", "`ChatTitleGenerator.title`"]),
-        ("beh", "`<Model>Store` · `services/`", ["`ChatStore` `MessageStore` `RunStore`", "`create` `getOne(where)` `update(to, where)`", "`RunStore.update(from, to)`: under the status read"]),
-        ("beh", "rules and moves · `domain/`", ["`ChatPolicy` `RunPolicy` `RunMove`", "`ChatState` `RunState`", ("m", "a class of statics per kind, in its model's folder")]),
+        ("beh", "a controller or use case · `controllers/` `use-cases/`", ["`UserChatController.askMessage` over `AskMessageUseCase`", "`ReplyToMessageUseCase.reply`", "`TitleChatUseCase.title`"]),
+        ("beh", "the use cases' groups · `use-cases/`", ["`ChatRead` `RunWrite`", "`getChat(chats, where)` `getMessage(messages, where)`", "`RunWrite.move(runs, { from, to })`: under the status read"]),
+        ("beh", "rules and factories · `domain/`", ["`ChatPolicy` `RunPolicy` `RunFactory`", "`RunStart` `RunRetry` `MessageAsk`", ("m", "a class of statics per kind, in its model's folder")]),
     ]
     y = 66
     tops = []
@@ -532,12 +532,12 @@ def rules_and_style():
         "5  One concept has one word and one form",
     ], title_accent=False) + 12
     y += f.box(rx, y, rw, "neu", "File names: `names.md`", [
-        "`<name>.<role>.ts`: `run.model.ts` `chat-messager.service.ts` `chat.http.ts`",
+        "`<name>.<role>.ts`: `run.model.ts` `ask-message.use-case.ts` `chat.http.ts`",
         "`<owner>-<what>.ts`: `llm-call.ts` `schema-codec.ts`",
     ], title_accent=False) + 12
     cw = (rw - 16) / 2
     wire = ["`Schema.TaggedError`", "`RunActiveError` → `409`", "`RunNotFoundError` → `404`", ("m", "the api serves it as it is")]
-    inner = ["`Data.TaggedError`", "`RunStatusInvalidError`", "`RunStartedError`", ("m", "never reaches a response")]
+    inner = ["`Data.TaggedError`", "`RunStartedError`", ("m", "never reaches a response")]
     f.box(rx, y, cw, "bnd", "on the wire: `effect/errors.md`", wire)
     f.box(rx + cw + 16, y, cw, "beh", "inside the process", inner)
     return f
@@ -548,7 +548,7 @@ def rules_and_style():
 # ==========================================================================================
 def patterns():
     f = Fig("patterns", "Patterns the code repeats",
-            "Six shapes from chat: a guarded move, a rule keyed by a table, the writes in one "
+            "Six shapes from chat: a guarded move, a move typed by its source and target, the writes in one "
             "transaction with the sends after it, errors handled once at a flow's end, "
             "a method uninterruptible but for its answer, and real services over mocked "
             "repositories.")
@@ -557,27 +557,28 @@ def patterns():
     xs = [28, 28 + tw + gap]
     tiles = [
         ("A guarded move", [
-            "runs.update(run, yield* RunMove.start(run))",
-            "// RunStore.update(from, to):",
+            "RunWrite.move(runs,",
+            "  { from: queued, to: RunFactory.start(queued) })",
+            "// RunWrite.move(runs, { from, to }):",
             "const { row } =",
-            "  yield* SchemaRowCodec.makeUpdate(Run)(to)",
+            "  yield* SchemaRowCodec.makeUpdate(StartedRun)(…)",
             "runs.update(row, Where.encode(",
             "  { id: from.id, status: from.status }))",
         ], "the write carries the status the Run was read in, so a Run moved since dies"),
-        ("A rule keyed by a table", [
-            "const moveRunRules = {",
-            "  queued: ['started', 'failed'],",
-            "  started: ['completed', 'failed'],",
-            "  completed: [], failed: [],",
-            "} as const satisfies Record<RunStatus, …>",
-        ], "a new status fails typecheck until its row exists"),
+        ("A move typed by its source and target", [
+            "type RunMove =",
+            "  | { from: Pick<QueuedRun, 'id' | 'status'>",
+            "      to: StartedRun | FailedRun }",
+            "  | { from: Pick<StartedRun, 'id' | 'status'>",
+            "      to: CompletedRun | FailedRun }",
+        ], "a move the life cycle has no arrow for fails typecheck"),
         ("The writes in one transaction, sends after it", [
-            "const { message, run } = yield* Effect.gen(…",
-            "  … messages.create, then runs.create …",
+            "const { asked } = yield* Effect.gen(…",
+            "  … messages.insert, then runs.insert …",
             "}).pipe(transaction.run)",
-            "const sent = yield* userMessageCreated",
+            "const sent = yield* userMessages",
             "  .send(event)",
-            "  .pipe(failRunOnRefusal(run))",
+            "  .pipe(RunWrite.failOnRefusal(runs, asked.run))",
         ], "a delivery always finds the Run it names"),
         ("Errors handled once, at the flow's end", [
             "replies.reply(event.messageId).pipe(",
@@ -587,17 +588,18 @@ def patterns():
             "  Effect.onErrorIf(Cause.hasInterrupts, log))",
         ], "the main path reads as if nothing fails"),
         ("Uninterruptible but for the answer", [
-            "Effect.fn('ChatReplier.reply')(",
+            "Effect.fn('ReplyToMessageUseCase.reply')(",
             "  function* (where) {",
             "    …",
-            "    const started =",
-            "      yield* aggregates.start(where)",
-            "    yield* Effect.interruptible(answer(started))",
-            "      .pipe(Effect.onError((cause) =>",
-            "        aggregates.fail(started, cause)))",
+            "    const started = yield* start(where)",
+            "    yield* answer(started).pipe(…,",
+            "      Effect.onError((cause) =>",
+            "        RunWrite.move(runs, { from: started,",
+            "          to: RunFactory.fail(started, cause)",
+            "        })))",
             "  },",
             "  Effect.uninterruptible)",
-        ], "an interrupt waits for the Run to start; the answer alone can stop, and `aggregates.fail` fails the Run it started"),
+        ], "an interrupt waits for the Run to start; the answer alone can stop, and `RunFactory.fail` fails the Run it started"),
         ("Real services over mocked leaves", [
             "Layer.mock(ChatRepository, chats),",
             "Layer.mock(MessageRepository, messages),",
