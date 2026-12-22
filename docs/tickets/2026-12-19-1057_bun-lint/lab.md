@@ -635,7 +635,4 @@ diagnostics.
 
 ## Later
 
-- `make fmt` still rewrites `x == undefined` and `x == void 0` to `===`, as `eqeqeq` ignores `null` alone (the Hunt pass of L2.9's review, shown); written `== null`, both values match; `bunfig.toml`, `Makefile`, the `fmt` recipe.
-- The fix of `consistent-type-imports` turns an import used only as a type into `import type`, which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported for its side effect and named only in a type would lose it: claimed, not run; the tree has 0 findings; `bunfig.toml`.
-- Effect diagnostics left as they are, with their findings in the tree at L6 (`@effect/tsgo` 0.77.1): `missingConcurrencyOption` 46 (19 outside tests, `application/supporting/llm-price` among them), `unnecessaryEffectGen` 6 (all in tests), `lazyEffect` 6 (all outside tests). Each is a choice of form to make before it is turned on.
-- `// @effect-diagnostics-next-line <name>:off` silences an Effect diagnostic for one line (a verifier's and the implementer's probes on `strictBooleanExpressions`, L6.9), and no gate or rule holds such a comment; the tree has none (`git grep effect-diagnostics`). The pinned README names the directive only as an editor snippet.
+Each line moved to the roadmap's `Later`, section "From `bun-lint`", at the lab's close (L0.6).

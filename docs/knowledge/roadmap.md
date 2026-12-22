@@ -44,7 +44,7 @@ graph LR
 | 33 | [`security-hardening`](#33-security-hardening) | `fix` | — | planned |
 | 35 | [`identity-cost`](#35-identity-cost) | `feat` | — (9 for the edge rules and Cognito) | planned |
 | 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | upstream fixes | planned: waits on upstream |
-| 38 | [`bun-lint`](#38-bun-lint) | `chore` | — | [in the lab](../tickets/2026-12-19-1057_bun-lint/lab.md) |
+| 38 | `bun-lint` | `chore` | — | done: [docs/tickets/2026-12-19-1057_bun-lint/](../tickets/2026-12-19-1057_bun-lint/lab.md) |
 | 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | — | planned |
 
 ### 7. `web-app`
@@ -497,74 +497,6 @@ graph LR
 - **Facts (2026-12-04).** `npm view alchemy dist-tags` gives `latest` `2.0.0-beta.88`; Alchemy
   pins floci `ghcr.io/alchemy-run/floci:2.4.0-alchemy.6`.
 - **Status.** Planned: waits on upstream.
-
-### 38. `bun-lint`
-
-- **Goal.** Lint and format run on Bun's built-in `bun lint` and `bun fmt`, and `@biomejs/biome`
-  leaves the catalog. Lint holds only the shape of code (format, generic correctness, import
-  cycles, relative imports, Effect idioms if kept); which folder may import which is held by
-  `.claude/rules/` and review, as the owner decided on 2026-12-15. Check: `make check` passes
-  with no Biome or GritQL file left, and each import constraint biome.base.json held is a rule
-  line.
-- **Scope.**
-  - **Bun 1.5.0:** the pin is at stable 1.5.0, the first with `bun lint`; it replaced the
-    canary the owner chose on 2026-12-15.
-  - **Config:** `[lint]` and `[fmt]` of `bunfig.toml`, no other linter config file, as #131
-    asks; both ignore `repos/`, without which `bun lint` exits 2.
-  - **Format:** `bun fmt`, reformatting the tree once in its own commit; import order by
-    `[fmt.sortImports]` with groups for Effect, Alchemy, the workspace and the `#` aliases, as
-    the owner chose on 2026-12-19 over the `eslint-plugin-perfectionist` package (108 files
-    change once).
-  - **Lint:** `bun lint`; no oxlint (the `Decision:` of commit `9135a5a6bd`). The two GritQL
-    plugins are not ported (the owner, 2026-12-19).
-  - **Fix:** `make fmt` as `bun lint --fix --fix-suggestions` then `bun fmt`, which matched
-    `biome check --write --unsafe` on a planted file, with the three traps
-    [the research](../research/biome-to-bun.md#on-stable-150) names.
-  - **Guards to rules:** the 15 path overrides and the ring, part and api-folder checks of
-    `.misc/lint/biome-imports.grit` become rule lines; the ones with no rule yet are listed in
-    [the research](../research/biome-to-bun.md#what-we-use-in-biome-and-whether-we-need-it).
-    [Boundary guards](architecture.md#boundary-guards) is
-    rewritten.
-  - **Dropped:** what TypeScript or our rules already hold (`useImportType`, `noCommonJs`, the
-    two outer rings, a module's deep subpaths), `noStaticOnlyClass` and the `=== undefined`
-    check.
-  - **The gaps reviews found in today's guards,** each closed by the rule line that replaces its
-    guard (`.misc/lint/biome.base.json` and its GritQL plugins):
-    - the override of a module's `services/` admits all of `@app-template/packages/schema`, "for
-      the codecs", where a service codes its rows through `SchemaRowCodec` alone; left on the owner's
-      word, no guard before the harm;
-    - a domain's source may import test support through the `#testing/<module>/*` alias, and a
-      module's `queues/` and `adapters/` have no override that refuses test support (claimed by a
-      review, not probed);
-    - a module folder outside `core/`, `supporting/` and `generic/` gets none of the layer bans,
-      as the overrides match `application/*/*/`;
-    - an import past a module's entry through a file with a dot in its name passes the imports
-      plugin's regex (tsc refuses it, as no `exports` names such a path);
-    - a module's `queues/index.ts` and a barrel inside `services/facade/` have no guard of their
-      own; the ban on importing another app does not cover `apps/e2e`; no guard holds which
-      module entries `apps/queues` imports;
-    - the facade guard judges the path, not the name: any file in `services/facade/` passes, and
-      `RunStore` and `Transaction` stay admitted in the Messager's and the title generator's
-      overrides, so nothing guards that only `ChatAggregator` writes Message and Run (Hunt, shown);
-    - eight services overrides' messages say "no use case", though no override bans
-      `application/use-cases`, which does not exist yet;
-    - the imports plugin keeps six loader forms no file uses (the design audit of 2026-11-19, not
-      verified).
-- **Out of scope.** Markdown, which stays with markdownlint-cli2; the type gate, which stays
-  `make typecheck`, as `bun check` and `bun lint --type-check` miss every Effect diagnostic;
-  new checks (`vitest/no-focused-tests`).
-- **Open questions for its Shape.** In
-  [the research › Open questions](../research/biome-to-bun.md#open-questions): the Effect idiom
-  checks in lint or in a rule; `import/no-cycle` kept; the part-subpath import and the web
-  boundary on review alone; the editor without a language server; a pre-commit hook that fixes
-  or only checks; `typeAware` in the gate after its 17 findings; the two native sorting rules
-  beyond imports (`eslint/sort-keys`, `typescript/sort-type-constituents`).
-- **Facts (2026-12-19).** Stable Bun 1.5.0 has both commands. On a copy of the tree at
-  `b90981661c`: `biome check` 4.6–9.8 s, `bun lint` with `import/no-cycle` 0.3–0.5 s,
-  `bun fmt --check` under 0.05 s; with Biome's three format options and no import sorting
-  `bun fmt` changes 6 files. The rest, with its runs, is in
-  [the research › On stable 1.5.0](../research/biome-to-bun.md#on-stable-150).
-- **Status.** Planned.
 
 ### 39. `active-runs-hardening`
 
@@ -1210,6 +1142,28 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `destroy-or-expose-only-on-the-owners-word`; whether a skeleton's bodies get the Outside pass
   reads two ways; rail 3's cap of rounds counts merges forward; the implementer's skeleton body
   `Effect.die('todo')` does not type-check in a function that returns no Effect — open
+
+### From `bun-lint`
+
+The lab's folder is `docs/tickets/2026-12-19-1057_bun-lint/`.
+
+- `make fmt` rewrites `x == undefined` and `x == void 0` to `===`, as `eqeqeq` ignores `null`
+  alone; written `== null`, both values match (the Hunt pass of the lab's L2.9, shown) —
+  `bunfig.toml`, the `fmt` recipe of the `Makefile`.
+- The fix of `consistent-type-imports` turns an import used only as a type into `import type`,
+  which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported
+  for its side effect and named only in a type would lose it. Claimed, not run; the tree has 0
+  findings — `bunfig.toml`.
+- Effect diagnostics left off, with their findings in the tree at the lab's L6 (`@effect/tsgo`
+  0.77.1): `missingConcurrencyOption` 46 (19 outside tests), `unnecessaryEffectGen` 6 (all in
+  tests), `lazyEffect` 6 (all outside tests). Each is a choice of form to make before it is
+  turned on — `tsconfig.base.json`.
+- `// @effect-diagnostics-next-line <name>:off` silences an Effect diagnostic for one line
+  (probes on `strictBooleanExpressions`, the lab's L6.9), and no gate or rule holds such a
+  comment; the tree has none (`git grep effect-diagnostics`) — `tsconfig.base.json`.
+- Not run in the lab's L5: a deploy to an existing stage, where the Aurora master-user secret is
+  rewritten with the same values in another key order (read from Alchemy's code); the SQL text
+  of a multi-key relational filter before and after the key sort.
 
 ## Ideas to weigh
 

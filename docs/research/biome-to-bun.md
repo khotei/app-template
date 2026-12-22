@@ -2,7 +2,7 @@
 
 **What moving lint and format off Biome to Bun's built-in `bun lint` and `bun fmt` keeps,
 loses and drops, checked on 2026-12-15 and again on stable Bun 1.5.0 on 2026-12-19; the ticket
-that acts on it is [roadmap › 38 `bun-lint`](../knowledge/roadmap.md#38-bun-lint).** The owner
+that acts on it is [the lab `bun-lint`](../tickets/2026-12-19-1057_bun-lint/lab.md).** The owner
 decided the direction on 2026-12-15: Bun's linter and formatter, and architecture constraints
 held by `.claude/rules/` and review, not by lint configuration. What the second check found is
 in [On stable 1.5.0](#on-stable-150); where it differs from a line of the first, that line says
