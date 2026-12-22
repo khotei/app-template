@@ -725,6 +725,7 @@ None of the 23 rules sees an Effect that is never run. A statement `Effect.log('
 ### Notes
 
 - `[N:ai]` The Shape's review, Rules and Design, seven findings, each fixed in the Shape by the `shaper`: the recorder's decode as drafted dropped keys its schema does not declare, so a test's comparison would miss them (`assertion-sees-what-it-claims`; it decodes with `onExcessProperty: 'error'` now, seen refusing a planted key); a search quoted as 0 hits had one; `no-misused-spread`, 32 findings, is a row for the owner, not a pick; the first commit's body lists the 17 findings with their edits; `unbound-method` refuses the destructure of a method an Effect service declares by signature (seen on `Random.Random`), named in its row; in CI a warning-level finding is annotated as a warning on a failed job (seen); none of the 23 rules sees an Effect never run, which `make typecheck` refuses.
+- `[N:ai]` The owner's answer to the Shape's rows (Knowledge, 2026-12-22) leaves the pick of what is unhelpful or at odds with Effect to the session. The session's picks, each open to the owner's word: **fixed**, as the Shape's rows say: `no-base-to-string` (with `Redacted` in its `ignoredTypeNames`), `restrict-template-expressions`, `no-unsafe-argument`, `no-unsafe-assignment`, `no-floating-promises`; **off**: `require-await` (the tree's three `async` functions are test stubs of `fetch`, where `async () => answer()` is the plain form, and Effect code writes no `async`; its two rows leave commit 1), `unbound-method` (it refuses the destructure of a method an Effect service declares by signature, a form Effect's services are made for; 0 findings today), `no-misused-spread` (it refuses `new X({ ...x, … })` on a Schema class, the codebase's form; it stays as the key leaves it, unnamed in `bunfig.toml`). The key sits in `[lint]`, so the hook, `make lint`, `make fmt` and CI all read it.
 
 ### Output
 
@@ -826,6 +827,11 @@ None of the 23 rules sees an Effect that is never run. A statement `Effect.log('
   rule `read-key-order-is-stated` is narrowed to an object whose needed order the lint reports.
   The owner, asked to narrow the rule or rewrite the places, and to accept `priceColumns`: "I
   don't see any issue, leave it sorted as it is after format".
+- `[D]` 2026-12-22, the type-aware rules: the owner, shown a row per rule with findings, the
+  `Redacted` option, `no-misused-spread` and where the rules run: "ok, apply what is meaningfull
+  and disable what is not helpfull or conflics with Effect, maybe look could we run lint with
+  ts-go from effect and will it bring value". The picks under it are the session's, in L6's
+  Notes; the question on Effect's `tsgo` goes to a `researcher`.
 - `[N:ai]` L1's `Assumed:` lines, unstruck at its close: in `make lint`, `bun fmt --check` runs
   after Biome; `biome.base.json` keeps its dead `formatter` options until L2 deletes the file;
   `tooling.md` says `bun fmt` ignores `**/*.md` and quotes `bun fmt --check`'s plural message.
