@@ -1,5 +1,6 @@
-import { Array as Arr, Deferred, Effect, Fiber } from 'effect'
+import { Array as Arr, Deferred, Effect, Fiber, Schema } from 'effect'
 
+import { RunStatus } from '#chat/domain/run/run.model'
 import type { recordRunWrites } from '#testing/chat/chat-repository.test-fake'
 
 /**
@@ -40,4 +41,7 @@ export const interruptWhileHeld = Effect.fnUntraced(function* <R>(
  * A helper: each Run write of `updates` as the status its guard read, then the status it writes.
  */
 export const runMoves = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['updates']>) =>
-  Arr.map(updates, ({ set, where }) => `${String(where.status)} → ${set.status}`)
+  Arr.map(
+    updates,
+    ({ set, where }) => `${Schema.decodeUnknownSync(RunStatus)(where.status)} → ${set.status}`,
+  )

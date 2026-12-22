@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { DateTime, Effect, Layer, Option, Schema } from 'effect'
+import { DateTime, Effect, Formatter, Layer, Option, Schema } from 'effect'
 import { SqlError } from 'effect/sql'
 
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
@@ -84,7 +84,10 @@ describe('UserRepository', () => {
         .insertCredential({ ...credential('a'), userId: bob.id })
         .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
-      assert(SqlError.isSqlError(defect), `expected a SqlError defect, got ${defect}`)
+      assert(
+        SqlError.isSqlError(defect),
+        `expected a SqlError defect, got ${Formatter.format(defect)}`,
+      )
       assert.instanceOf(defect.reason, SqlError.UniqueViolation)
       assert.strictEqual(defect.reason.constraint, 'credentials_pkey')
     }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
@@ -115,7 +118,10 @@ describe('UserRepository', () => {
         .insertCredential({ hash: 'A'.repeat(64), kind: 'secret', userId: ada.id })
         .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
-      assert(SqlError.isSqlError(defect), `expected a SqlError defect, got ${defect}`)
+      assert(
+        SqlError.isSqlError(defect),
+        `expected a SqlError defect, got ${Formatter.format(defect)}`,
+      )
       assert.strictEqual(defect.reason._tag, 'ConstraintError')
       assert.include(String(defect.reason.cause), 'credentials_hash_check')
     }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
@@ -129,7 +135,10 @@ describe('UserRepository', () => {
         .insertCredential({ ...credential('a'), userId: '0192d4e0-7b3a-7c00-8000-000000000017' })
         .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
-      assert(SqlError.isSqlError(defect), `expected a SqlError defect, got ${defect}`)
+      assert(
+        SqlError.isSqlError(defect),
+        `expected a SqlError defect, got ${Formatter.format(defect)}`,
+      )
       assert.strictEqual(defect.reason._tag, 'ConstraintError')
       assert.include(String(defect.reason.cause), 'credentials_user_id_users_id_fkey')
     }).pipe(Effect.provide(UserRepositoryDatabaseTest)),

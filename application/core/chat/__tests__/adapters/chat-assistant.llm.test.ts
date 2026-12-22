@@ -1,6 +1,6 @@
-import type { Generated } from '@effect/ai-anthropic'
+import { Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Clock, Effect, Fiber, Layer, Redacted, Ref } from 'effect'
+import { Array as Arr, Clock, Effect, Fiber, Layer, Redacted, Ref, Schema } from 'effect'
 import { HttpClient, HttpClientResponse } from 'effect/http'
 import { TestClock } from 'effect/testing'
 
@@ -13,7 +13,8 @@ import { ChatTitle } from '#chat/domain/chat/chat.model'
 import type { ContextMessage } from '#chat/domain/message/message.model'
 import { assistantMessageAt, runUsage, userMessageAt } from '#testing/chat/chat.test-fixture'
 
-type RequestBody = typeof Generated.BetaCreateMessageParams.Encoded
+const RequestBody = Schema.fromJsonString(Schema.toEncoded(Generated.BetaCreateMessageParams))
+type RequestBody = typeof RequestBody.Type
 
 /**
  * The chat's assistant over the metered client a key builds and an `HttpClient` that keeps each
@@ -26,9 +27,11 @@ function recordAnthropic(respond: (sentBefore: number) => Response) {
   >([])
   const recorded = Ref.makeUnsafe<ReadonlyArray<LlmRequestUsage>>([])
   const httpClient = HttpClient.make((request) => {
-    const body: RequestBody =
+    const body =
       request.body._tag === 'Uint8Array'
-        ? JSON.parse(new TextDecoder().decode(request.body.body))
+        ? Schema.decodeUnknownSync(RequestBody, { onExcessProperty: 'error' })(
+            new TextDecoder().decode(request.body.body),
+          )
         : assert.fail(`a request body of ${request.body._tag}`)
     return Clock.currentTimeMillis.pipe(
       Effect.flatMap((at) => Ref.getAndUpdate(requests, (all) => Arr.append(all, { at, body }))),

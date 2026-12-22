@@ -18,6 +18,12 @@ step report.
 The code's lint and format configuration is the `[lint]` and the `[fmt]` of `bunfig.toml`, read
 by `bun lint` and `bun fmt`, the import groups included; the code's lint rules are the
 `[lint.rules]` of `bunfig.toml`.
+`typeAware = true` adds Bun's type-aware `@typescript-eslint` rules, which build their own
+TypeScript program apart from `make typecheck`: about 1 s more on the whole tree and 0.2 s on a
+few staged files. A type-aware rule named in `[lint.rules]` builds it even without the key, and
+those of the key's rules that refuse Effect's forms or find nothing useful in the tree are turned
+off there, each with its reason. These rules see Promises; an Effect left unrun stays the Effect
+language service's, in `make typecheck`.
 `.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
 the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
 `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
@@ -586,6 +592,15 @@ version.
   `effect/Number` names (a clamp of nested `Math.min` and `Math.max`, a callback that adds 1,
   a sum, a range check) fails `tsc -b` (TS377230), and the message names the call to write
   instead. Its default is `off`.
+- **The base `diagnosticSeverity` map refuses code that steps around Effect inside Effect code,**
+  tests included: a global timer, `console` or `Math.random()`, a `try`/`catch`, an
+  `Effect.run*`, a sync decode or a `Promise.all` inside an Effect, a channel narrowed by a cast,
+  among others, each an `effect(<name>)` error of `tsc -b`; the same calls in plain code pass.
+  `strictBooleanExpressions` holds in all code, Effect or not, in every workspace: a condition
+  (an `if`, a `while`, a `!`, a ternary's test, each side of `&&` inside one) takes a boolean, so
+  `s ? 1 : 0` over a string fails (TS377029) and is written as a comparison, as the tree writes
+  `root === null` and `modules.length > 0`; `s || 'x'` as a value passes. An `overrides` entry
+  adds to the base map for its files; it does not replace it.
 - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
@@ -683,6 +698,8 @@ background from its first steps, while Bun installs, and logs how long the pull 
 | `bun lint` `import/no-restricted-paths`: `Unexpected path "<specifier>" imported in restricted zone. the web ships to the browser: …` | a file of `apps/web` imports a `packages` folder other than `packages/ui` | import only `@app-template/packages/ui` in the web; a folder the web must import joins the zone's `except`, as [apps/CLAUDE.md](../../apps/CLAUDE.md) says |
 | `bun lint` `@typescript-eslint/no-restricted-imports`: `'<path>' import is restricted from being used by a pattern. … never a relative path`, or `no-restricted-syntax`: `import by the part's alias, #<part>/…, never a relative path` | a `./` or `../` path inside a workspace, in an import, an `import()`, a type's `import('…')` or `vi.mock` | use `#<part>/<path>` |
 | `bun lint` `import/no-cycle`: `Dependency cycle detected.` | two files import each other, typically two aggregates' models through their ids | import the other aggregate's id from its `<aggregate>.util.ts`, never its model |
+| `bun lint` `@typescript-eslint/restrict-template-expressions`: `Invalid type "Redacted<string>" of template literal expression.` | an Effect `Redacted` sits in a template, which would print `<redacted>` | `Redacted.value(x)` where the value is meant, `String(x)` where `<redacted>` is |
+| CI's `lint` job is red but shows only `::warning` annotations | `maxWarnings = 0` in `bunfig.toml` fails warnings too | fix each finding as an error |
 | `bun fmt --check`: `<n> files need formatting. Run bun fmt to fix them.` | a file's format differs from `bun fmt`'s, its import groups out of order or without blank lines between them included | `make fmt` |
 | a commit is rejected after `bun lint`, `bun fmt` or `tsc` output | the `pre-commit` hook failed | fix the reported error, `git add`, and commit again |
 | a push is rejected after test output | the `pre-push` hook failed | fix the tests; never use `--no-verify` |

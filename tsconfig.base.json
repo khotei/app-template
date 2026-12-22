@@ -43,7 +43,22 @@
           "unstableApiUsage": "suggestion",
           "experimentalApiUsage": "suggestion",
           "anyUnknownInErrorContext": "error",
-          "preferEffectNumber": "error"
+          "preferEffectNumber": "error",
+          "strictBooleanExpressions": "error",
+          "tryCatchInEffectGen": "error",
+          "returnEffectInGen": "error",
+          "runEffectInsideEffect": "error",
+          "catchUnfailableEffect": "error",
+          "effectTryWithoutCatch": "error",
+          "unsafeEffectTypeAssertion": "error",
+          "promiseAllInEffect": "error",
+          "promiseRaceInEffect": "error",
+          "leakingRequirements": "error",
+          "schemaSyncInEffect": "error",
+          "nestedEffectGenYield": "error",
+          "globalTimersInEffect": "error",
+          "globalRandomInEffect": "error",
+          "globalConsoleInEffect": "error"
         },
         "includeSuggestionsInTsc": false,
         "overrides": [

@@ -414,7 +414,7 @@ The minimal size, the key reorder last on the owner's word.
 | L3 | `sort-type-constituents` and `sort-vars` on, `--fix` and 2 hand edits · visible: `bun lint` exits 0, `make check` green | minimal | build | done |
 | L4 | The docs true again: `tooling.md`, Boundary guards and Known gaps, the "Refused by" column, `glossary.md`, `aws.md`, `database.md`, the roadmap's `Later` lines, `build.py` and its two SVGs · visible: `make doc-lint` and `make link-check` green, `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'` lists roadmap entry 38 alone | minimal | build | done |
 | L5 | `sort-keys`, a PR of its own after the others: the reorder of its places alone, with `make api-snapshot`; then `"sort-keys" = "error"` and the tables' override · visible: `bun lint` exits 0, `make check` green, the e2e run included | minimal | build | done |
-| L6 | Type-aware rules: `typeAware` on, every finding listed by rule, each rule fixed in the code (by Effect's forms where one serves) or turned off with its reason, on the owner's word a rule; where the rules run (the hook, `check`, CI) by their measured time · visible: `bun lint` with the type-aware rules exits 0, `make check` green | hard | build | planned |
+| L6 | Type-aware rules: `typeAware` on, every finding listed by rule, each rule fixed in the code (by Effect's forms where one serves) or turned off with its reason, on the owner's word a rule; where the rules run (the hook, `check`, CI) by their measured time · visible: `bun lint` with the type-aware rules exits 0, `make check` green | hard | build | done |
 
 ## L1 — The format on `bun fmt`
 
@@ -485,6 +485,27 @@ order of multi-key filters. Visible: `bun lint` "No problems in 361 files", `mak
 (526 unit, 127 e2e).
 Rounds: L5.1 and L5.3 the owner's answers, L5.2 the Shape, L5.4 the reorder, L5.5 the rule on,
 L5.6 the review, L5.7 its fixes, L5.8 the owner's answer on it.
+
+## L6 — Type-aware rules
+
+### Output
+
+Bun's type-aware rules run wherever `bun lint` runs: `typeAware = true` in the `[lint]` of
+`bunfig.toml` turns on 23 `@typescript-eslint` rules, read by the hook, `make lint`, `make fmt`
+and CI with no other edit. Their 17 findings ended so: 12 fixed in 8 files (11 in tests and their
+support, one in `apps/web/app/main.ts`), 3 passed by `Redacted` in `no-base-to-string`'s
+`ignoredTypeNames`, 2 by `require-await` turned off; `unbound-method` is off as it refuses the
+destructure of an Effect service's method, each `off` with its reason above its line;
+`no-misused-spread` stays off as the key leaves it. The cost: `bun lint` on the whole tree about
+1.2 s and 900 MB, from 0.2 s and 160 MB. On the owner's question, `bun lint` cannot take
+effect-tsgo as its type engine, and Oxlint is not taken; instead 15 more Effect diagnostics are
+errors in the base `diagnosticSeverity` map of `tsconfig.base.json`, refused by `make typecheck`
+with 0 findings in the tree, `strictBooleanExpressions` among them, which binds every condition
+in any code. Visible: `bun lint` "No problems in 361 files", `make check` exit 0 (526 unit,
+127 e2e) at L6.9.
+Rounds: L6.1 the Shape, L6.2 and L6.7 the owner's answers, L6.3 the fixes, L6.4 the key on, L6.5
+and L6.9 the reviews' fixes, L6.6 and L6.10 the reviews and the research, L6.8 the Effect
+diagnostics.
 
 ## Knowledge
 
@@ -584,6 +605,11 @@ L5.6 the review, L5.7 its fixes, L5.8 the owner's answer on it.
   rule `read-key-order-is-stated` is narrowed to an object whose needed order the lint reports.
   The owner, asked to narrow the rule or rewrite the places, and to accept `priceColumns`: "I
   don't see any issue, leave it sorted as it is after format".
+- `[D]` 2026-12-22, the type-aware rules: the owner, shown a row per rule with findings, the
+  `Redacted` option, `no-misused-spread` and where the rules run: "ok, apply what is meaningfull
+  and disable what is not helpfull or conflics with Effect, maybe look could we run lint with
+  ts-go from effect and will it bring value". The picks under it are the session's, in L6's
+  Notes; the question on Effect's `tsgo` goes to a `researcher`.
 - `[N:ai]` L1's `Assumed:` lines, unstruck at its close: in `make lint`, `bun fmt --check` runs
   after Biome; `biome.base.json` keeps its dead `formatter` options until L2 deletes the file;
   `tooling.md` says `bun fmt` ignores `**/*.md` and quotes `bun fmt --check`'s plural message.
@@ -604,8 +630,12 @@ L5.6 the review, L5.7 its fixes, L5.8 the owner's answer on it.
   overrides and no `sort-keys` row in `tooling.md`; the rule's second example is
   `Effect.all({ reserve, charge })`. Not run: a deploy to an existing stage (the Aurora secret
   rewritten with the same values, read from Alchemy's code); the SQL text of a multi-key filter.
+- `[D]` 2026-12-22, on the session's question "turn on the 15 Effect diagnostics with 0 findings as error, as one more round of L6?": "ok". The 15 are named in L6's Notes; `missingConcurrencyOption`, `unnecessaryEffectGen` and `lazyEffect` go to `Later`.
+- `[D]` 2026-12-22, on the option of running the lint on Oxlint with effect-tsgo's preset: "ok lets leave as it is. bun lint format typecheck". No Oxlint; the tools stay `bun lint`, `bun fmt` and `make typecheck`.
 
 ## Later
 
 - `make fmt` still rewrites `x == undefined` and `x == void 0` to `===`, as `eqeqeq` ignores `null` alone (the Hunt pass of L2.9's review, shown); written `== null`, both values match; `bunfig.toml`, `Makefile`, the `fmt` recipe.
 - The fix of `consistent-type-imports` turns an import used only as a type into `import type`, which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported for its side effect and named only in a type would lose it: claimed, not run; the tree has 0 findings; `bunfig.toml`.
+- Effect diagnostics left as they are, with their findings in the tree at L6 (`@effect/tsgo` 0.77.1): `missingConcurrencyOption` 46 (19 outside tests, `application/supporting/llm-price` among them), `unnecessaryEffectGen` 6 (all in tests), `lazyEffect` 6 (all outside tests). Each is a choice of form to make before it is turned on.
+- `// @effect-diagnostics-next-line <name>:off` silences an Effect diagnostic for one line (a verifier's and the implementer's probes on `strictBooleanExpressions`, L6.9), and no gate or rule holds such a comment; the tree has none (`git grep effect-diagnostics`). The pinned README names the directive only as an editor snippet.

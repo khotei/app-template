@@ -1,5 +1,5 @@
 import { Effect, Layer } from 'effect'
-import { Router } from 'effect/ui'
+import { type Renderer, Router } from 'effect/ui'
 import { BrowserRouter, HtmlHydrate } from 'effect/ui/html'
 
 import { rootId, stateId, WebPage } from '#web/app/web-page'
@@ -10,8 +10,9 @@ const state = document.getElementById(stateId)
 if (root === null || state === null)
   throw new Error(`#${rootId} or #${stateId} is missing from the server-rendered page`)
 
-HtmlHydrate.hydrate(WebPage, Router.props(WebRoute), root, JSON.parse(state.textContent)).pipe(
-  Layer.provide(BrowserRouter.layer({ routes: WebRoute })),
-  Layer.launch,
-  Effect.runFork,
-)
+HtmlHydrate.hydrate(
+  WebPage,
+  Router.props(WebRoute),
+  root,
+  JSON.parse(state.textContent) as Renderer.State,
+).pipe(Layer.provide(BrowserRouter.layer({ routes: WebRoute })), Layer.launch, Effect.runFork)

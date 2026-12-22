@@ -8,7 +8,7 @@ import { ChildProcessSpawner } from 'effect/process'
  * none), and ends every child with `exitCode`.
  */
 export const recordSpawner = Effect.fnUntraced(function* (
-  exitCode = 0,
+  exitCode: number = 0,
   stdout: Readonly<Record<string, string>> = {},
 ) {
   const calls = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([])
@@ -19,7 +19,7 @@ export const recordSpawner = Effect.fnUntraced(function* (
     const printed = Stream.encodeText(Stream.make(stdout[argv.join(' ')] ?? ''))
 
     const variables = Rec.toEntries(command.options.env ?? {}).map(
-      ([name, value]) => `${name}=${value}`,
+      ([name, value]) => `${name}=${String(value)}`,
     )
     const line = Arr.appendAll(variables, argv)
 

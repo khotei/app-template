@@ -7,12 +7,22 @@ linker = "isolated"
 [lint]
 ignorePatterns = ["repos/**", "apps/web/shared/api.generated.ts"]
 maxWarnings = 0
+typeAware = true
 
 [lint.rules]
 "@typescript-eslint/consistent-type-imports" = ["error", { disallowTypeAnnotations = false }]
+# Effect's Redacted prints <redacted> by its own toString; a template still refuses it.
+"@typescript-eslint/no-base-to-string" = [
+  "error",
+  { ignoredTypeNames = ["Error", "RegExp", "URL", "URLSearchParams", "Redacted"] },
+]
 "@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
 "@typescript-eslint/no-non-null-assertion" = "error"
+# The tree's async functions that await nothing are test stubs of fetch, and Effect code writes no async.
+"@typescript-eslint/require-await" = "off"
 "@typescript-eslint/sort-type-constituents" = ["error", { caseSensitive = true }]
+# It refuses the destructure of a method an Effect service declares by signature.
+"@typescript-eslint/unbound-method" = "off"
 "array-callback-return" = "error"
 "eqeqeq" = ["error", "always", { null = "ignore" }]
 "import/no-commonjs" = "error"
