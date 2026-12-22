@@ -562,7 +562,7 @@ moves it into its own `Later` and deletes it here.
   ask with `RunActiveError`, by any of four causes
   ([database.md › Stuck Runs](database.md#stuck-runs)):
   - the database is unavailable under a reply's handling: the handler can neither run nor write
-    the Run's failure (`RunWrite.move` and `RunFactory.fail` in
+    the Run's failure (`RunRepository.move` and `RunFactory.fail` in
     `application/core/chat/use-cases/reply-to-message.use-case.ts`), so after
     three deliveries the record goes to the dead-letter queue;
   - nothing reads a dead-letter queue: a record that failed `maxReceiveCount` deliveries
@@ -909,7 +909,7 @@ Prices:
 - The refresh kills `update`'s error by `Effect.orDie`, which would also kill any typed error a
   later change adds; `Effect.catchTag('LlmPriceNotFoundError', Effect.die)` in the tail names it
   (`failures-handled-once-in-a-tail`, judgement; as
-  `application/core/chat/use-cases/reply-to-message.use-case.ts:158`) —
+  `application/core/chat/use-cases/reply-to-message.use-case.ts:131`) —
   `application/supporting/usage/services/facade/llm-price-refresher.service.ts:44`.
 - The page client's helpers `read*` (`readModelRows`, `readModelId`, `readNanousd`, `readPrice`)
   are pure parses beside `read`, a fetch (`name-and-body-say-one-thing`, a pun), each used once
@@ -931,7 +931,7 @@ Limits:
   line asked of L7, is L6's `UserLlmUsageCalculator.getCurrent`.
 - One usage check for chat: a facade `ensureWithinLimits` in usage that runs the user's spend and
   the global budget as one call, in place of the two `RunLimiter.ensureWithinLimits` makes today
-  (`application/core/chat/services/run-limiter.ts:38-40`; the
+  (`application/core/chat/services/run-limiter.ts:37-39`; the
   owner, 2026-12-16).
 - The global budget's own brand: `LlmUsageGlobalBudget` holds the user's `LlmUsageLimit`
   (`application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts:18-20`),
@@ -957,16 +957,14 @@ Limits:
 The chat and usage code:
 
 - `LlmError` crosses `ReplyToMessageUseCase` and `TitleChatUseCase`, against the facade's check on
-  its types — `application/core/chat/use-cases/reply-to-message.use-case.ts:43,58`,
-  `title-chat.use-case.ts:21,35`.
+  its types — `application/core/chat/use-cases/reply-to-message.use-case.ts:31,46`,
+  `title-chat.use-case.ts:20,34`.
 - `AskMessageUseCase.layerNoDeps` is exported, so code inside `chat` can build an ask with no
   limits; outside the module only review keeps `AskMessageUseCase` out of its entry, and TS2307
   refuses its file (Hunt) —
-  `ask-message.use-case.ts:101`.
-- `RunEntitySelectWhere` keyed by `userId` lets `selectOne({ userId })` compile, an unordered
-  `.limit(1)` — `application/core/chat/infra/data/run.repository.ts:15`.
+  `ask-message.use-case.ts:92`.
 - `db.$count` in place of `select({ count: count() })` —
-  `application/core/chat/infra/data/run.repository.ts:58`.
+  `application/core/chat/infra/data/run.repository.ts:123`.
 - Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting (`newestRun`,
   `replyOf`) leaves the kernel — `kernel/data/relations.ts:8-22`;
   `repos/drizzle/drizzle-orm/src/relations.ts:1878`.

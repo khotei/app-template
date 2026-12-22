@@ -1,17 +1,17 @@
 import type { SetRequired } from 'type-fest'
 
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Option, Ref, Struct, type Types } from 'effect'
+import { Array as Arr, DateTime, Effect, Layer, Option, Ref, type Types } from 'effect'
 
 import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
 import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
-import { SchemaCodec } from '@app-template/packages/schema'
-import { assertSchemaEquals, encodeRow, isUuidV7 } from '@app-template/packages/testing'
+import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { Chat } from '#chat/domain/chat/chat.model'
+import type { Chat } from '#chat/domain/chat/chat.model'
 import type { RunLimit } from '#chat/domain/run-limit/run-limit.model'
-import { QueuedRun, Run, RunNotRetryableError } from '#chat/domain/run/run.model'
+import { QueuedRun, type Run, RunNotRetryableError } from '#chat/domain/run/run.model'
+import { RunId } from '#chat/domain/run/run.util'
 import { MessageRetried } from '#chat/infra/queues/chat.events'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
 import { RunLimiter } from '#chat/services/run-limiter'
@@ -28,6 +28,7 @@ import {
   failedRun,
   messageId,
   owner,
+  queuedRun,
   withNewest,
 } from '#testing/chat/chat.test-fixture'
 import {
@@ -36,10 +37,16 @@ import {
   DbTransaction,
   layerChatTest,
 } from '#testing/chat/chat.test-layer'
-import { holdCall, interruptWhileHeld } from '#testing/chat/chat.test-util'
+import { holdCall, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-util'
 
 /** The chat a retry is for: its newest Run failed. */
 const retriableChat = withNewest(failedRun)
+
+/** The Run a retry of `retriableChat` stores, queued for `failedRun`'s message. */
+const retriedRun = new QueuedRun({
+  ...queuedRun,
+  id: RunId.make('0192d4e0-7b3a-7c00-8000-000000000033'),
+})
 
 const limitReached = new LlmUsageLimitReachedError({
   renewsAt: DateTime.makeUnsafe('2026-12-16T10:00:00.000Z'),
@@ -56,7 +63,9 @@ const budgetsPassing = Layer.mock(LlmUsageGlobalBudgetLimiter, {
 })
 
 /** The chats' repository reading `read` for the chat the retry names. */
-const chatsReading = (read: Chat) => ({ selectOne: encodeRow(Chat)(read) })
+const chatsReading = (read: Chat) => ({
+  getOne: () => Effect.succeed(read),
+})
 
 /** The use case through its wrap of the limits, over the case's doubles and its limits. */
 const layerWithLimitsTest = (
@@ -95,7 +104,7 @@ describe('RetryMessageUseCase', () => {
       () => {
         const chats = recordChatReads(retriableChat)
         const messages = recordMessageWrites()
-        const runs = recordRunWrites()
+        const runs = recordRunWrites({}, { inserted: retriedRun })
         const events = recordMessages(chatQueues)
         // Counted at the transaction's open, and at its close once its write succeeds.
         const counted = Ref.makeUnsafe<ReadonlyArray<Record<string, number>>>([])
@@ -107,24 +116,16 @@ describe('RetryMessageUseCase', () => {
         return Effect.gen(function* () {
           const retried = yield* retry()
 
-          assert.isTrue(isUuidV7(retried.id))
-          assert.deepStrictEqual(
-            retried,
-            new QueuedRun({
-              ...Struct.pick(retried, ['createdAt', 'id', 'updatedAt']),
-              chatId: chat.id,
-              status: 'queued',
-              userId: owner,
-              userMessageId: messageId,
-            }),
-          )
+          assert.deepStrictEqual(retried, retriedRun)
           assert.deepStrictEqual(yield* Ref.get(counted), [
             { chatReads: 0, runWrites: 0 },
             { chatReads: 1, runWrites: 1 },
           ])
-          assert.deepStrictEqual(yield* runs.inserts, [yield* SchemaCodec.encode(Run)(retried)])
+          assert.deepStrictEqual(yield* runs.inserts, [
+            { chatId: chat.id, userId: owner, userMessageId: messageId },
+          ])
           assert.deepStrictEqual(yield* messages.inserts, [])
-          assert.deepStrictEqual(yield* events.sent, [new MessageRetried(idsOf(retried))])
+          assert.deepStrictEqual(yield* events.sent, [new MessageRetried(idsOf(retriedRun))])
         }).pipe(
           Effect.provide(
             layerChatTest(
@@ -160,19 +161,21 @@ describe('RetryMessageUseCase', () => {
       },
     )
 
-    it.effect('a refused send fails the Run it stored, by its id, reading no Run', () => {
-      // No `selectOne` of Runs: a read of the message's active Run, a later retry's, would die on it.
-      const runs = recordRunWrites()
+    it.effect('a refused send fails the Run it stored, as stored, reading no Run', () => {
+      // No read of Runs: a read of the message's active Run, a later retry's, would die on it.
+      const runs = recordRunWrites({}, { inserted: retriedRun })
       return Effect.gen(function* () {
         const sent = yield* retry()
 
+        const moves = yield* runs.moves
+        assert.deepStrictEqual(runMoves(moves), ['queued → failed'])
         assert.deepStrictEqual(
-          Arr.map(yield* runs.updates, ({ set, where }) => ({ status: set.status, where })),
-          [{ status: 'failed', where: { id: sent.id, status: 'queued' } }],
+          Arr.map(moves, ({ from }) => from),
+          [retriedRun],
         )
         assert.deepStrictEqual(
-          { status: sent.status, stored: Arr.map(yield* runs.inserts, ({ id }) => id) },
-          { status: 'failed', stored: [sent.id] },
+          { id: sent.id, status: sent.status },
+          { id: retriedRun.id, status: 'failed' },
         )
       }).pipe(
         Effect.provide(
@@ -197,7 +200,7 @@ describe('RetryMessageUseCase', () => {
 
           assert.strictEqual(defect, unwritten)
           assert.deepStrictEqual(
-            Arr.map(yield* runs.updates, ({ where }) => where.status),
+            Arr.map(yield* runs.moves, ({ from }) => from.status),
             ['queued'],
           )
         }).pipe(
@@ -208,8 +211,7 @@ describe('RetryMessageUseCase', () => {
                 runs: {
                   ...runs.mock,
                   // The Run stored is no longer queued, so the guarded write touches no row.
-                  update: (set, where) =>
-                    runs.mock.update(set, where).pipe(Effect.andThen(Effect.die(unwritten))),
+                  move: (move) => runs.mock.move(move).pipe(Effect.andThen(Effect.die(unwritten))),
                 },
               },
               { queue: layerRefusingQueueTest() },
@@ -232,7 +234,10 @@ describe('RetryMessageUseCase', () => {
       }).pipe(
         Effect.provide(
           layerChatTest(
-            { chats: chatsReading(retriableChat), runs: { insert: () => held.hold } },
+            {
+              chats: chatsReading(retriableChat),
+              runs: { insert: () => held.hold.pipe(Effect.as(queuedRun)) },
+            },
             { queue: events.layer },
           ),
         ),
@@ -253,7 +258,9 @@ describe('RetryMessageUseCase', () => {
           layerWithLimitsTest(
             {
               chats: chatsReading(retriableChat),
-              runs: { insert: () => record('Run inserted') },
+              runs: {
+                insert: () => record('Run inserted').pipe(Effect.as(queuedRun)),
+              },
             },
             {
               budgets: budgetsPassing,

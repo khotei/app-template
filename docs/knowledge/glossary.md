@@ -56,7 +56,9 @@ _Avoid_: Context (below), log, transcript
 What a chat's reply sends the language model: the chat's messages from a stored head, which a
 cut moves to a later message once the last prompt and its reply pass a share of the tokens
 limit, opened by the summary the cut wrote of the messages before it. Its rules are
-`ChatContextPolicy` and `ChatContextTokenizer`; the model's context window is written whole. Not
+`ChatContextPolicy` and `ChatContextBuilder`; `ChatContextReader` reads it once per reply, and
+`ChatContextSummariser` writes the cut's summary from that read; the model's context window is
+written whole. Not
 Effect's `Context` module (`Context.Service`), which every service file imports.
 _Avoid_: History (above), window (the model's), prompt
 
@@ -265,10 +267,11 @@ _Avoid_: Repository (the data layer's access), DAO, manager
 
 **Entity**:
 A record as the data layer reads and writes it, derived from its table in the data layer's own
-types (`ChatEntity`, with its `Where` and `Set`): the one shape every read of its table
+types (`UserEntity`, with its `Where`): the one shape every read of its table
 returns, nesting a neighbour's `<Name>Columns` one level deep. Where a read's shape differs, the
 entity is built from the read in the entity file, or in its repository's file when that
 repository alone builds it. Never a model; it is a model's encoded side, which the model decodes.
+The chat module declares none: its repositories take and answer its models.
 _Avoid_: Model, row type, record class, DTO
 
 **Data layer**:
@@ -440,8 +443,8 @@ _Avoid_: Guard (a check by configuration), validator
 **Move**:
 A record's change of status to an allowed next one: a pure transition, a static of the model's
 factory named for the act (`RunFactory.start`, `RunFactory.complete`, `RunFactory.fail`), which
-`RunWrite.move` writes under the status the record was read in
-(`RunWrite.move(runs, { from: queued, to: RunFactory.start(queued) })`). A move the type `RunMove`
+`RunRepository.move` writes under the status the record was read in
+(`runs.move({ from: queued, to: RunFactory.start(queued) })`). A move the type `RunMove`
 does not allow fails typecheck.
 _Avoid_: Transition (the move's pure half), state change
 
@@ -494,7 +497,9 @@ _Avoid_: Manager, helper, application service, business logic, service layer
 **Repository**:
 `<Name>Repository`, one table's or the bucket's access to one kind of record, in entities, a
 method per verb, in the module's `data/` (the bucket's in `kernel/data/file/`): DDD's data access
-object (DAO), never DDD's repository, which is a `<Model>Store`.
+object (DAO), never DDD's repository, which is a `<Model>Store`. Chat's, in its `infra/data/`, take
+and answer its models, with no Store above them: `getOne` answers the model or its not-found, and
+a write answers what it wrote.
 _Avoid_: DAO, gateway, Store (a module's service over it)
 
 **Read model**:

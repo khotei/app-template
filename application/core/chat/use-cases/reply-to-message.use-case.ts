@@ -1,44 +1,31 @@
-import { Context, Effect, Layer, Match, Option, Struct, type Types } from 'effect'
+import { Context, Effect, Layer, Match, Option, Struct } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
-import { Where } from '@app-template/kernel/data'
 import { DbTransaction } from '@app-template/packages/db'
-import { SchemaRowCodec } from '@app-template/packages/schema'
 
 import type { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
+import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
 import { ChatContextPolicy } from '#chat/domain/chat-context/chat-context-policy'
-import { ChatContextTokenizer } from '#chat/domain/chat-context/chat-context-tokenizer'
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
-import { Chat } from '#chat/domain/chat/chat.model'
 import { MessageFactory } from '#chat/domain/message/message-factory'
 import { MessageReply } from '#chat/domain/message/message-reply'
-import { AssistantMessage } from '#chat/domain/message/message.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import { RunStart } from '#chat/domain/run/run-start'
-import {
-  type ActiveRun,
-  activeRunStatuses,
-  RunNotFoundError,
-  type RunStartedError,
-  type StartedRun,
-} from '#chat/domain/run/run.model'
+import type { RunNotFoundError, RunStartedError, StartedRun } from '#chat/domain/run/run.model'
 import { ChatAssistant, type ChatAssistantPurpose } from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
-import { RunRowMapper } from '#chat/infra/data/run-row.mapper'
-import { RunRepository } from '#chat/infra/data/run.repository'
+import { type ActiveRunWhere, RunRepository } from '#chat/infra/data/run.repository'
 import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
-import { ChatContextBuilder } from '#chat/use-cases/chat-context-builder'
-import { RunWrite } from '#chat/use-cases/run-write'
+import { ChatContextReader } from '#chat/services/chat-context-reader'
+import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
 
 /**
  * The user message a reply answers, by its id, in the chat `chatId` names, of the user `userId`
- * names.
+ * names: the where of its active Run.
  */
-export type ReplyMessageWhere = Types.Simplify<
-  Pick<ActiveRun, 'chatId' | 'userId' | 'userMessageId'>
->
+export type ReplyMessageWhere = ActiveRunWhere
 
 /** The assistant's failures, named through it, as a service imports no part of the kernel that calls out. */
 type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['reply']>>
@@ -64,48 +51,43 @@ export class ReplyToMessageUseCase extends Context.Service<
     const messages = yield* MessageRepository
     const runs = yield* RunRepository
     const transaction = yield* DbTransaction
-    const contexts = yield* ChatContextBuilder
+    const contexts = yield* ChatContextReader
+    const summariser = yield* ChatContextSummariser
     const assistant = yield* ChatAssistant
     const meter = yield* UserLlmUsageMeter
     const chatContextTokensLimit = yield* ChatContextTokensLimit
 
     /** The Run `where` names, as active, moved to `started`; one a worker left started fails. */
     const start = Effect.fnUntraced(function* (where: ReplyMessageWhere) {
-      const active = yield* runs
-        .selectOne(Where.encode({ ...where, status: activeRunStatuses }))
-        .pipe(
-          Effect.flatMap((row) => RunRowMapper.toActiveRun(row)),
-          Effect.flatMap((found) =>
-            Effect.fromOption(
-              found,
-              () => new RunNotFoundError({ where: { userMessageId: where.userMessageId } }),
-            ),
-          ),
-        )
+      const active = yield* runs.getActive(where)
 
       return yield* Match.valueTags(RunStart.decide(active), {
         Abandoned: ({ error, from, to }) =>
-          RunWrite.move(runs, { from, to }).pipe(Effect.andThen(Effect.fail(error))),
-        Started: ({ from, to }) => RunWrite.move(runs, { from, to }).pipe(Effect.as(to)),
+          runs.move({ from, to }).pipe(Effect.andThen(Effect.fail(error))),
+        Started: ({ from, to }) => runs.move({ from, to }).pipe(Effect.as(to)),
       })
     })
 
-    /** The assistant's answer to the chat of `started`, with the cut its size calls for. */
+    /**
+     * The assistant's answer to the chat of `started`, its stored context read once and built as
+     * the reply sends it; with the cut its size calls for, summarised from that same context.
+     */
     const answer = Effect.fnUntraced(function* (started: StartedRun) {
-      const where = Struct.pick(started, ['chatId', 'userId'])
-      const context = yield* contexts.getMessages(where)
-      const answered = yield* assistant.reply(context).pipe(
-        meter.billTo({
-          purpose: LlmUsagePurpose.make('reply' satisfies ChatAssistantPurpose),
-          userId: where.userId,
-        }),
-      )
-      const tokensSize = ChatContextTokenizer.buildUsageTokensSize(answered.usage)
+      const current = yield* contexts.read(Struct.pick(started, ['chatId', 'userId']))
+      const answered = yield* assistant
+        .reply(ChatContextBuilder.build(current.context, current.messages))
+        .pipe(
+          meter.billTo({
+            purpose: LlmUsagePurpose.make('reply' satisfies ChatAssistantPurpose),
+            userId: started.userId,
+          }),
+        )
+      const tokensSize = ChatContextBuilder.buildUsageTokensSize(answered.usage)
       if (!ChatContextPolicy.isOverLimit(tokensSize, { tokensLimit: chatContextTokensLimit })) {
         return { answered, cut: Option.none<ChatContext>() }
       }
 
-      return { answered, cut: yield* contexts.summarise(where) }
+      return { answered, cut: yield* summariser.summarise(started.userId, current) }
     }, Effect.interruptible)
 
     const complete = Effect.fnUntraced(function* (
@@ -117,26 +99,16 @@ export class ReplyToMessageUseCase extends Context.Service<
     ) {
       yield* Effect.transposeOption(
         Option.map(cut, (context) =>
-          SchemaRowCodec.makeUpdate(Chat)({
-            context: Option.some(context),
-            id: started.chatId,
-          }).pipe(
-            Effect.flatMap(({ row }) =>
-              chats.update(row, Where.encode({ id: started.chatId, userId: started.userId })),
-            ),
+          chats.update(
+            { context: Option.some(context) },
+            { id: started.chatId, userId: started.userId },
           ),
         ),
       )
-      const message = yield* SchemaRowCodec.makeInsert(AssistantMessage)(
-        MessageFactory.reply(started, answered.text),
-      )
-      const replied = MessageReply.complete(started, {
-        message: message.set,
-        usage: answered.usage,
-      })
+      const message = yield* messages.insert(MessageFactory.reply(started, answered.text))
+      const replied = MessageReply.complete(started, { message, usage: answered.usage })
 
-      yield* messages.insert(message.row)
-      yield* RunWrite.move(runs, { from: started, to: replied.run })
+      yield* runs.move({ from: started, to: replied.run })
     }, transaction.run)
 
     /**
@@ -151,7 +123,7 @@ export class ReplyToMessageUseCase extends Context.Service<
         yield* answer(started).pipe(
           Effect.flatMap((answered) => complete(started, answered)),
           Effect.onError((cause) =>
-            RunWrite.move(runs, { from: started, to: RunFactory.fail(started, cause) }),
+            runs.move({ from: started, to: RunFactory.fail(started, cause) }),
           ),
         )
       },
@@ -166,7 +138,8 @@ export class ReplyToMessageUseCase extends Context.Service<
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
     Layer.provide([
-      ChatContextBuilder.layer,
+      ChatContextReader.layer,
+      ChatContextSummariser.layer,
       ChatRepository.layer,
       MessageRepository.layer,
       RunRepository.layer,

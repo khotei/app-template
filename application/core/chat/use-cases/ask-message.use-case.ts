@@ -5,23 +5,21 @@ import type {
   LlmUsageLimitReachedError,
 } from '@app-template/application/usage/domain'
 import { DbTransaction } from '@app-template/packages/db'
-import { SchemaRowCodec } from '@app-template/packages/schema'
 
 import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { MessageAsk } from '#chat/domain/message/message-ask'
-import { MessageFactory } from '#chat/domain/message/message-factory'
 import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
-import { QueuedRun, type RunActiveError } from '#chat/domain/run/run.model'
+import { RunFactory } from '#chat/domain/run/run-factory'
+import type { RunActiveError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { ChatInitializedQueue, UserMessageCreatedQueue } from '#chat/infra/queues/chat.queues'
 import { RunLimiter } from '#chat/services/run-limiter'
-import { ChatRead } from '#chat/use-cases/chat-read'
-import { RunWrite } from '#chat/use-cases/run-write'
+import { RunSend } from '#chat/services/run-send'
 
 /** The chat the user asks in, by its id, of the user `userId` names. */
 export type AskMessageWhere = Types.Simplify<Pick<UserMessage, 'chatId' | 'userId'>>
@@ -66,25 +64,18 @@ export class AskMessageUseCase extends Context.Service<
       text: string,
     ) {
       const { asked, isNew } = yield* Effect.gen(function* () {
-        const chat = yield* ChatRead.getChat(chats, { id: where.chatId, userId: where.userId })
-        const message = yield* SchemaRowCodec.makeInsert(UserMessage)(
-          MessageFactory.ask(chat, text),
-        )
-        const queued = yield* Effect.fromResult(MessageAsk.decide(chat, message.set))
-        const run = yield* SchemaRowCodec.makeInsert(QueuedRun)(queued)
+        const chat = yield* chats.getOne({ id: where.chatId, userId: where.userId })
+        const input = yield* Effect.fromResult(MessageAsk.decide(chat, text))
 
-        yield* messages.insert(message.row)
-        yield* runs.insert(run.row)
-        return {
-          asked: new AskedMessage({ ...message.set, run: new QueuedRun(run.set) }),
-          isNew: ChatPolicy.isNew(chat),
-        }
+        const message = yield* messages.insert(input)
+        const run = yield* runs.insert(RunFactory.queue(message))
+        return { asked: new AskedMessage({ ...message, run }), isNew: ChatPolicy.isNew(chat) }
       }).pipe(transaction.run)
 
       const ids = { ...Struct.pick(asked, ['chatId', 'userId']), messageId: asked.id }
       const sent = yield* userMessages
         .send(new UserMessageCreated(ids))
-        .pipe(RunWrite.failOnRefusal(runs, asked.run))
+        .pipe(RunSend.failOnRefusal(runs, asked.run))
       const message = new UserMessage({ ...asked, run: sent })
       if (!isNew) return message
 

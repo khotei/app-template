@@ -1,15 +1,15 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
+import { Array as Arr, Effect, Option, Ref } from 'effect'
 
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
 import { UserId } from '@app-template/application/user/domain'
-import { assertSchemaEquals, encodeRow, epoch, recordLogs } from '@app-template/packages/testing'
+import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
 
-import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
-import { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
-import type { ChatEntitySelectWhere } from '#chat/infra/data/chat.repository'
-import type { MessageEntityWhere } from '#chat/infra/data/message.repository'
+import { ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
+import { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+import type { ChatKeyWhere } from '#chat/infra/data/chat.repository'
+import type { MessageKeyWhere } from '#chat/infra/data/message.repository'
 import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
@@ -27,13 +27,11 @@ describe('TitleChatUseCase', () => {
         const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
         const meter = recordBilledOwners()
         const { logs, layer: logger } = recordLogs()
-        const reads = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
-        const chatReads = Ref.makeUnsafe<ReadonlyArray<ChatEntitySelectWhere>>([])
+        const reads = Ref.makeUnsafe<ReadonlyArray<MessageKeyWhere>>([])
+        const chatReads = Ref.makeUnsafe<ReadonlyArray<ChatKeyWhere>>([])
         const chats = recordChatWrites({
-          selectOne: (where) =>
-            Ref.update(chatReads, (all) => Arr.append(all, where)).pipe(
-              Effect.andThen(encodeRow(Chat)(chat)),
-            ),
+          getOne: (where) =>
+            Ref.update(chatReads, (all) => Arr.append(all, where)).pipe(Effect.as(chat)),
         })
         return Effect.gen(function* () {
           const titles = yield* TitleChatUseCase
@@ -43,12 +41,12 @@ describe('TitleChatUseCase', () => {
             { chatId, id: firstMessage.id, userId: owner },
           ])
           assert.deepStrictEqual(yield* Ref.get(chatReads), [
-            { id: chatId, title: { isNull: true }, userId: owner },
+            { id: chatId, title: Option.none(), userId: owner },
           ])
           assert.deepStrictEqual(yield* chats.updates, [
             {
-              set: { id: chatId, title: lisbonWeekend, updatedAt: DateTime.toDateUtc(epoch) },
-              where: { id: chatId, title: { isNull: true }, userId: owner },
+              set: { title: Option.some(lisbonWeekend) },
+              where: { id: chatId, title: Option.none(), userId: owner },
             },
           ])
           assert.deepStrictEqual(yield* assistant.texts, ['Plan a weekend in Lisbon'])
@@ -65,9 +63,9 @@ describe('TitleChatUseCase', () => {
               {
                 chats: chats.mock,
                 messages: {
-                  selectOne: (where) =>
+                  getOne: (where) =>
                     Ref.update(reads, (all) => Arr.append(all, where)).pipe(
-                      Effect.andThen(encodeRow(Message)(firstMessage)),
+                      Effect.as(firstMessage),
                     ),
                 },
               },
@@ -95,8 +93,8 @@ describe('TitleChatUseCase', () => {
         Effect.provide(
           layerChatTest(
             {
-              chats: recordChatWrites({ selectOne: encodeRow(Chat)(chat) }).mock,
-              messages: { selectOne: encodeRow(Message)(long) },
+              chats: recordChatWrites({ getOne: () => Effect.succeed(chat) }).mock,
+              messages: { getOne: () => Effect.succeed(long) },
             },
             { assistant: assistant.layer, meter: recordBilledOwners().layer },
           ),
@@ -105,12 +103,12 @@ describe('TitleChatUseCase', () => {
     })
 
     it.effect(
-      "of ids whose message the database finds none of, another user's, fails MessageNotFoundError, without asking",
+      "of ids whose message its read finds none of, another user's, fails MessageNotFoundError, without asking",
       () => {
         const assistant = recordChatAssistant({
           title: Effect.succeed(ChatTitle.make('Lisbon weekend')),
         })
-        const reads = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
+        const reads = Ref.makeUnsafe<ReadonlyArray<MessageKeyWhere>>([])
         return Effect.gen(function* () {
           const titles = yield* TitleChatUseCase
           const error = yield* titles
@@ -131,9 +129,9 @@ describe('TitleChatUseCase', () => {
             layerChatTest(
               {
                 messages: {
-                  selectOne: (where) =>
+                  getOne: (where) =>
                     Ref.update(reads, (all) => Arr.append(all, where)).pipe(
-                      Effect.as(Option.none()),
+                      Effect.andThen(Effect.fail(new MessageNotFoundError({ id: where.id }))),
                     ),
                 },
               },
@@ -150,7 +148,9 @@ describe('TitleChatUseCase', () => {
         const lisbonWeekend = ChatTitle.make('Lisbon weekend')
         const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
         const meter = recordBilledOwners()
-        const chats = recordChatWrites({ selectOne: () => Effect.succeedNone })
+        const chats = recordChatWrites({
+          getOne: (where) => Effect.fail(new ChatNotFoundError({ id: where.id })),
+        })
         return Effect.gen(function* () {
           const titles = yield* TitleChatUseCase
           const error = yield* titles
@@ -169,7 +169,7 @@ describe('TitleChatUseCase', () => {
         }).pipe(
           Effect.provide(
             layerChatTest(
-              { chats: chats.mock, messages: { selectOne: encodeRow(Message)(firstMessage) } },
+              { chats: chats.mock, messages: { getOne: () => Effect.succeed(firstMessage) } },
               { assistant: assistant.layer, meter: meter.layer },
             ),
           ),

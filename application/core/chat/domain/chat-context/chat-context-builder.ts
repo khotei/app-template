@@ -9,7 +9,7 @@ import { Run, type RunUsage } from '#chat/domain/run/run.model'
  * token itself: the usage of the last completed Run that wrote a message is spread over the messages
  * like their characters.
  */
-export class ChatContextTokenizer {
+export class ChatContextBuilder {
   /** A cut leaves this share of the limit, so the next cut is many replies away. */
   static readonly keepShare = 0.3
 
@@ -30,10 +30,10 @@ export class ChatContextTokenizer {
    */
   static readonly buildTokensSize = (message: Message): number =>
     Message.match(message, {
-      assistant: ({ run }) => ChatContextTokenizer.buildUsageTokensSize(run.usage),
+      assistant: ({ run }) => ChatContextBuilder.buildUsageTokensSize(run.usage),
       user: ({ run }) =>
         Run.match(run, {
-          completed: ({ usage }) => ChatContextTokenizer.buildUsageTokensSize(usage),
+          completed: ({ usage }) => ChatContextBuilder.buildUsageTokensSize(usage),
           failed: () => 0,
           queued: () => 0,
           started: () => 0,
@@ -53,15 +53,14 @@ export class ChatContextTokenizer {
   ): { readonly dropped: ReadonlyArray<Message>; readonly remain: ReadonlyArray<Message> } => {
     const tokensSize = pipe(
       messages,
-      Arr.map((message) => ChatContextTokenizer.buildTokensSize(message)),
+      Arr.map((message) => ChatContextBuilder.buildTokensSize(message)),
       Arr.findLast((size) => size > 0),
       Option.getOrElse(() => 0),
     )
     if (tokensSize === 0) return { dropped: [], remain: messages }
 
     const chars = Arr.map(messages, ({ text }) => text.length)
-    const keptChars =
-      (Num.sumAll(chars) * ChatContextTokenizer.keepShare * tokensLimit) / tokensSize
+    const keptChars = (Num.sumAll(chars) * ChatContextBuilder.keepShare * tokensLimit) / tokensSize
     // tails[i]: the characters of messages[i] and of every message after it.
     const tails = Arr.scanRight(chars, 0, (tail, length) => tail + length)
     const last = messages.length - 1
@@ -82,7 +81,7 @@ export class ChatContextTokenizer {
     messages: ReadonlyArray<Message>,
     tokensLimit: number,
   ): { readonly remain: ReadonlyArray<Message>; readonly summarised: ReadonlyArray<Message> } => {
-    const { dropped, remain } = ChatContextTokenizer.splitToCompact(messages, tokensLimit)
+    const { dropped, remain } = ChatContextBuilder.splitToCompact(messages, tokensLimit)
 
     return {
       remain,
@@ -95,7 +94,7 @@ export class ChatContextTokenizer {
    * message that holds the context's summary. The messages themselves while the chat holds no
    * context.
    */
-  static readonly buildWithContext = <M extends ContextMessage>(
+  static readonly build = <M extends ContextMessage>(
     context: Option.Option<ChatContext>,
     messages: ReadonlyArray<M>,
   ): ReadonlyArray<ContextMessage | M> =>
@@ -104,7 +103,7 @@ export class ChatContextTokenizer {
       onSome: ({ compacted }) =>
         Arr.prepend(messages, {
           author: 'user',
-          text: `${ChatContextTokenizer.summaryLead}\n\n${compacted}`,
+          text: `${ChatContextBuilder.summaryLead}\n\n${compacted}`,
         }),
     })
 }

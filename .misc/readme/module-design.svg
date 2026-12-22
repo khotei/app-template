@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 693" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 713" role="img" aria-labelledby="title desc">
 <title id="title">How a module is cut</title>
-<desc id="desc">From a handler down: the module's controller and use cases, their groups over the data layer's repositories, and its models' rules and factories; a change that is no fix wraps or composes a unit instead of editing it.</desc>
+<desc id="desc">From a handler down: the module's controller and use cases, the services they call over its repositories, and its models' rules and factories; a change that is no fix wraps or composes a unit instead of editing it.</desc>
 <style>
 svg { --bg: #ffffff; --frame: #d1d9e0; --ink: #1f2328; --muted: #59636e; --line: #6e7781;
   --bnd: #0969da; --bnd-f: #ddf4ff; --beh: #8250df; --beh-f: #fbefff;
@@ -33,7 +33,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 .hd { fill: var(--line); } .hd-bad { fill: var(--bad); }
 .lbg { fill: var(--bg); } .p-bnd { fill: var(--bnd-f); } .p-beh { fill: var(--beh-f); }
 </style>
-<rect x="0.5" y="0.5" width="959" height="692" rx="12" class="panel"/>
+<rect x="0.5" y="0.5" width="959" height="712" rx="12" class="panel"/>
 <text x="28" y="42" class="h" xml:space="preserve">How a module is cut, in <tspan class="code">chat</tspan></text>
 <rect x="28" y="66" width="400" height="118" rx="8" class="box k-bnd"/>
 <text x="40" y="90" class="b a-bnd" xml:space="preserve">handler · <tspan class="code">apps/</tspan></text>
@@ -48,18 +48,19 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="40" y="303" xml:space="preserve"><tspan class="code">AskMessageUseCase</tspan></text>
 <text x="40" y="323" xml:space="preserve"><tspan class="code">ReplyToMessageUseCase.reply</tspan></text>
 <text x="40" y="343" xml:space="preserve"><tspan class="code">TitleChatUseCase.title</tspan></text>
-<rect x="28" y="394" width="400" height="141" rx="8" class="box k-beh"/>
-<text x="40" y="418" class="b a-beh" xml:space="preserve">the use cases' groups · <tspan class="code">use-cases/</tspan></text>
-<text x="40" y="438" xml:space="preserve"><tspan class="code">ChatRead</tspan> <tspan class="code">RunWrite</tspan></text>
-<text x="40" y="458" xml:space="preserve"><tspan class="code">getChat(chats, where)</tspan></text>
-<text x="40" y="478" xml:space="preserve"><tspan class="code">getMessage(messages, where)</tspan></text>
-<text x="40" y="498" xml:space="preserve"><tspan class="code">RunWrite.move(runs, { from, to })</tspan>: under the</text>
-<text x="40" y="518" xml:space="preserve">status read</text>
-<rect x="28" y="569" width="400" height="100" rx="8" class="box k-beh"/>
-<text x="40" y="593" class="b a-beh" xml:space="preserve">rules and factories · <tspan class="code">domain/</tspan></text>
-<text x="40" y="613" xml:space="preserve"><tspan class="code">ChatPolicy</tspan> <tspan class="code">RunPolicy</tspan> <tspan class="code">RunFactory</tspan></text>
-<text x="40" y="633" xml:space="preserve"><tspan class="code">RunStart</tspan> <tspan class="code">RunRetry</tspan> <tspan class="code">MessageAsk</tspan></text>
-<text x="40" y="652" class="m" xml:space="preserve">a class of statics per kind, in its model's folder</text>
+<rect x="28" y="394" width="400" height="161" rx="8" class="box k-beh"/>
+<text x="40" y="418" class="b a-beh" xml:space="preserve">classes with I/O the use cases call · <tspan class="code">services/</tspan></text>
+<text x="40" y="438" xml:space="preserve"><tspan class="code">RunLimiter</tspan> <tspan class="code">ChatContextReader</tspan></text>
+<text x="40" y="458" xml:space="preserve"><tspan class="code">ChatContextSummariser</tspan></text>
+<text x="40" y="478" xml:space="preserve"><tspan class="code">contexts.read(where)</tspan>: the stored context, read</text>
+<text x="40" y="498" xml:space="preserve">once</text>
+<text x="40" y="518" xml:space="preserve"><tspan class="code">RunSend.failOnRefusal(runs, queued)</tspan>: a refused</text>
+<text x="40" y="538" xml:space="preserve">send fails the Run</text>
+<rect x="28" y="589" width="400" height="100" rx="8" class="box k-beh"/>
+<text x="40" y="613" class="b a-beh" xml:space="preserve">rules and factories · <tspan class="code">domain/</tspan></text>
+<text x="40" y="633" xml:space="preserve"><tspan class="code">ChatPolicy</tspan> <tspan class="code">RunPolicy</tspan> <tspan class="code">RunFactory</tspan></text>
+<text x="40" y="653" xml:space="preserve"><tspan class="code">RunStart</tspan> <tspan class="code">RunRetry</tspan> <tspan class="code">MessageAsk</tspan></text>
+<text x="40" y="672" class="m" xml:space="preserve">a class of statics per kind, in its model's folder</text>
 <polyline points="88,184 88,209" class="ln"/>
 <polygon points="88,218 83,208 93,208" class="hd"/>
 <rect x="93" y="194.1" width="36.24" height="16.1" class="lbg"/>
@@ -68,10 +69,10 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <polygon points="88,394 83,384 93,384" class="hd"/>
 <rect x="93" y="370.1" width="36.24" height="16.1" class="lbg"/>
 <text x="96" y="382" class="m" xml:space="preserve">calls</text>
-<polyline points="88,535 88,560" class="ln"/>
-<polygon points="88,569 83,559 93,559" class="hd"/>
-<rect x="93" y="545.1" width="53.9002" height="16.1" class="lbg"/>
-<text x="96" y="557" class="m" xml:space="preserve">applies</text>
+<polyline points="88,555 88,580" class="ln"/>
+<polygon points="88,589 83,579 93,579" class="hd"/>
+<rect x="93" y="565.1" width="53.9002" height="16.1" class="lbg"/>
+<text x="96" y="577" class="m" xml:space="preserve">applies</text>
 <rect x="478" y="210" width="172" height="81" rx="8" class="box k-bnd"/>
 <text x="490" y="234" class="b a-bnd" xml:space="preserve"><tspan class="code">queues/</tspan>, <tspan class="code">adapters/</tspan></text>
 <text x="490" y="254" xml:space="preserve"><tspan class="code">&lt;Message&gt;Queue</tspan></text>
@@ -85,10 +86,10 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="490" y="434" xml:space="preserve"><tspan class="code">ChatRepository</tspan></text>
 <text x="490" y="454" xml:space="preserve"><tspan class="code">MessageRepository</tspan></text>
 <text x="490" y="474" xml:space="preserve"><tspan class="code">RunRepository</tspan></text>
-<polyline points="428,464.5 469,464.5" class="ln"/>
-<polygon points="478,464.5 468,469.5 468,459.5" class="hd"/>
-<rect x="434.88" y="444.6" width="36.24" height="16.1" class="lbg"/>
-<text x="453" y="456.5" class="m" text-anchor="middle" xml:space="preserve">calls</text>
+<polyline points="428,474.5 469,474.5" class="ln"/>
+<polygon points="478,474.5 468,479.5 468,469.5" class="hd"/>
+<rect x="434.88" y="454.6" width="36.24" height="16.1" class="lbg"/>
+<text x="453" y="466.5" class="m" text-anchor="middle" xml:space="preserve">calls</text>
 <rect x="478" y="503" width="172" height="96" rx="8" class="box k-neu"/>
 <text x="490" y="525" class="m" xml:space="preserve">and <tspan class="code">DbTransaction</tspan>,</text>
 <text x="490" y="544" class="m" xml:space="preserve">from <tspan class="code">packages/db</tspan>,</text>

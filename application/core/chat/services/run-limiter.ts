@@ -6,7 +6,6 @@ import type {
   LlmUsageLimitReachedError,
 } from '@app-template/application/usage/domain'
 import type { UserId } from '@app-template/application/user/domain'
-import { Where } from '@app-template/kernel/data'
 
 import { RunLimitPolicy } from '#chat/domain/run-limit/run-limit-policy'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
@@ -44,7 +43,7 @@ export class RunLimiter extends Context.Service<
        * Parallel asks may overshoot this count, by one Run each; an exact limit is roadmap 39
        * (`active-runs-hardening`).
        */
-      const active = yield* runs.count(Where.encode({ status: activeRunStatuses, userId }))
+      const active = yield* runs.count({ status: activeRunStatuses, userId })
 
       yield* RunLimitPolicy.ensureBelow(active, { limit: limit.value, userId })
     })

@@ -1,243 +1,312 @@
 import { assert, describe, it } from '@effect/vitest'
-import { DateTime, Effect, Exit, Layer, Option, Schema, Struct, type Types } from 'effect'
+import { DateTime, Effect, Exit, Layer, Struct } from 'effect'
+import { TestClock } from 'effect/testing'
 
+import { UserId } from '@app-template/application/user/domain'
 import {
   chats,
   DatabaseClient,
   type MessageColumns,
   messages as messageTable,
-  RunColumns,
+  runs as runTable,
   users,
 } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
-import { assertSchemaEquals } from '@app-template/packages/testing'
+import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
 
-import { MessageRepository } from '#chat/infra/data/message.repository'
+import { ChatId } from '#chat/domain/chat/chat.util'
+import { MessageId } from '#chat/domain/message/message.util'
+import { RunFactory, type RunMove } from '#chat/domain/run/run-factory'
+import { FailedRun, type QueuedRun, RunNotFoundError, StartedRun } from '#chat/domain/run/run.model'
 import { RunRepository } from '#chat/infra/data/run.repository'
 
-const RepositoryTest = Layer.mergeAll(RunRepository.layer, MessageRepository.layer).pipe(
-  Layer.provideMerge(DatabaseClientTest),
-)
+const RepositoryTest = RunRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
 
-const createdAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-11-09T00:00:00.123Z'))
-const updatedAt = createdAt
+const seededAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-11-09T00:00:00.123Z'))
 
-const userCreatedAt = DateTime.toDateUtc(DateTime.makeUnsafe(0))
-
-const userId = '0192d4e0-7b3a-7c00-8000-0000000000a0'
-const chatId = '0192d4e0-7b3a-7c00-8000-0000000000a1'
-const userMessageId = '0192d4e0-7b3a-7c00-8000-0000000000a2'
+const userId = UserId.make('0192d4e0-7b3a-7c00-8000-0000000000a0')
+const strangerId = UserId.make('0192d4e0-7b3a-7c00-8000-0000000000af')
+const chatId = ChatId.make('0192d4e0-7b3a-7c00-8000-0000000000a1')
+const userMessageId = MessageId.make('0192d4e0-7b3a-7c00-8000-0000000000a2')
+const replyId = MessageId.make('0192d4e0-7b3a-7c00-8000-0000000000a9')
 
 const userMessage = {
   author: 'user',
   chatId,
-  createdAt,
+  createdAt: seededAt,
   id: userMessageId,
   text: 'Hi',
   userId,
 } satisfies MessageColumns
 
-type RunRow = RunColumns
+/** What a Run of `userMessage` is made of. */
+const input = { chatId, userId, userMessageId }
 
-const run = (
-  id: string,
-  fields: Types.Simplify<
-    Partial<Pick<RunRow, 'assistantMessageId' | 'failure' | 'status' | 'usage'>>
-  > = {},
-): RunRow => ({
-  assistantMessageId: null,
-  chatId,
-  createdAt,
-  failure: null,
-  id,
-  status: 'queued',
-  updatedAt,
-  usage: null,
-  userId,
-  userMessageId,
-  ...fields,
-})
+const usage = {
+  cacheReadTokens: 100,
+  cacheWriteTokens: 20,
+  model: 'claude-sonnet-5-5',
+  outputTokens: 5,
+  promptTokens: 130,
+}
 
-const SelectedRun = Schema.Option(RunColumns)
-
-/** The user, the chat and the user message a Run answers. */
-const insertUserMessage = Effect.gen(function* () {
+/** The user, the chat, the user message a Run answers, and the assistant's reply to it. */
+const seed = Effect.gen(function* () {
   const db = yield* DatabaseClient
-  yield* db.insert(users).values({ createdAt: userCreatedAt, id: userId })
-  yield* db.insert(chats).values({ createdAt, id: chatId, title: null, updatedAt, userId })
-  yield* db.insert(messageTable).values(userMessage)
+  yield* db.insert(users).values({ createdAt: seededAt, id: userId })
+  yield* db.insert(chats).values({
+    createdAt: seededAt,
+    id: chatId,
+    title: null,
+    updatedAt: seededAt,
+    userId,
+  })
+  yield* db
+    .insert(messageTable)
+    .values([userMessage, { ...userMessage, author: 'assistant', id: replyId, text: 'Hello' }])
 })
+
+/** The row the database holds for the Run `id`, its columns as stored. */
+const rowOf = Effect.fnUntraced(function* (id: string) {
+  const db = yield* DatabaseClient
+  return yield* db.query.runs.findFirst({ where: { id } })
+})
+
+/** One row per arrow: the move, from the Run as read, and the columns its target fills. */
+const arrows: ReadonlyArray<{
+  readonly name: string
+  readonly move: (queued: QueuedRun) => RunMove
+}> = [
+  {
+    move: (queued) => ({ from: queued, to: RunFactory.start(queued) }),
+    name: 'queued → started',
+  },
+  {
+    move: (queued) => ({
+      from: queued,
+      to: new FailedRun({
+        ...queued,
+        failure: { cause: '529 overloaded' },
+        status: 'failed',
+      }),
+    }),
+    name: 'queued → failed',
+  },
+  {
+    move: (queued) => {
+      const started = new StartedRun({ ...queued, status: 'started' })
+      return {
+        from: started,
+        to: RunFactory.complete(started, {
+          assistantMessageId: replyId,
+          usage,
+        }),
+      }
+    },
+    name: 'started → completed',
+  },
+  {
+    move: (queued) => {
+      const started = new StartedRun({ ...queued, status: 'started' })
+      return {
+        from: started,
+        to: new FailedRun({
+          ...started,
+          failure: { cause: '529 overloaded' },
+          status: 'failed',
+        }),
+      }
+    },
+    name: 'started → failed',
+  },
+]
+
+/** The Run `queued` names, read back under its chat and user. */
+const keyOf = (queued: QueuedRun) => ({ chatId, id: queued.id, userId })
+
+/** The failed Run of `queued`, as a refused send writes it. */
+const failedOf = (queued: QueuedRun) =>
+  new FailedRun({ ...queued, failure: { cause: '529 overloaded' }, status: 'failed' })
 
 describe('RunRepository', () => {
-  it.effect('selects a Run by id for its owner, none for a stranger', () =>
-    Effect.gen(function* () {
-      const _db = yield* DatabaseClient
-      const runs = yield* RunRepository
-      const queued = run('0192d4e0-7b3a-7c00-8000-0000000000a3')
-      const strangerId = '0192d4e0-7b3a-7c00-8000-0000000000af'
-      yield* insertUserMessage
-      yield* runs.insert(queued)
+  describe('insert', () => {
+    it.effect(
+      'mints the id and the times, stores the three columns a queued Run never fills as null, and returns the Run getOne reads',
+      () =>
+        Effect.gen(function* () {
+          const runs = yield* RunRepository
+          yield* seed
 
-      const owned = yield* runs.selectOne({ id: queued.id, userId })
-      const foreign = yield* runs.selectOne({ id: queued.id, userId: strangerId })
+          const queued = yield* runs.insert(input)
 
-      assertSchemaEquals(SelectedRun, owned, Option.some(queued))
-      assert.deepStrictEqual(foreign, Option.none())
-    }).pipe(Effect.provide(RepositoryTest)),
-  )
+          assert.isTrue(isUuidV7(queued.id))
+          assert.deepStrictEqual(
+            Struct.pick(queued, [
+              'chatId',
+              'createdAt',
+              'status',
+              'updatedAt',
+              'userId',
+              'userMessageId',
+            ]),
+            { ...input, createdAt: epoch, status: 'queued', updatedAt: epoch },
+          )
+          assert.deepStrictEqual(yield* runs.getOne(keyOf(queued)), queued)
+          const row = yield* rowOf(queued.id)
+          assert.deepStrictEqual(
+            row && Struct.pick(row, ['assistantMessageId', 'failure', 'usage']),
+            { assistantMessageId: null, failure: null, usage: null },
+          )
+        }).pipe(Effect.provide(RepositoryTest)),
+    )
 
-  it.effect('selects a Run in one of the statuses its where names, none in another', () =>
-    Effect.gen(function* () {
-      const _db = yield* DatabaseClient
-      const runs = yield* RunRepository
-      const queued = run('0192d4e0-7b3a-7c00-8000-0000000000a4')
-      yield* insertUserMessage
-      yield* runs.insert(queued)
+    it.effect('dies on a second active Run of one chat, storing none', () =>
+      Effect.gen(function* () {
+        const runs = yield* RunRepository
+        yield* seed
+        yield* runs.insert(input)
 
-      const active = yield* runs.selectOne({
-        id: queued.id,
-        status: { in: ['queued', 'started'] },
-        userId,
-      })
-      const settled = yield* runs.selectOne({
-        id: queued.id,
-        status: { in: ['completed', 'failed'] },
-        userId,
-      })
+        const exit = yield* runs.insert(input).pipe(Effect.exit)
 
-      assertSchemaEquals(SelectedRun, active, Option.some(queued))
-      assert.deepStrictEqual(settled, Option.none())
-    }).pipe(Effect.provide(RepositoryTest)),
-  )
+        assert.isTrue(Exit.hasDies(exit))
+        assert.strictEqual(yield* runs.count({ userId }), 1)
+      }).pipe(Effect.provide(RepositoryTest)),
+    )
+  })
 
-  it.effect('selects the Run of the user message its where names, none of another', () =>
-    Effect.gen(function* () {
-      const _db = yield* DatabaseClient
-      const runs = yield* RunRepository
-      const queued = run('0192d4e0-7b3a-7c00-8000-0000000000a5')
-      const otherMessageId = '0192d4e0-7b3a-7c00-8000-0000000000ae'
-      yield* insertUserMessage
-      yield* runs.insert(queued)
+  describe('getOne', () => {
+    it.effect(
+      "reads a Run by its id in its chat for its owner, and fails RunNotFoundError by its id alone for a stranger's",
+      () =>
+        Effect.gen(function* () {
+          const runs = yield* RunRepository
+          yield* seed
+          const queued = yield* runs.insert(input)
 
-      const own = yield* runs.selectOne({
-        status: { in: ['queued', 'started'] },
-        userId,
-        userMessageId,
-      })
-      const other = yield* runs.selectOne({
-        status: { in: ['queued', 'started'] },
-        userId,
-        userMessageId: otherMessageId,
-      })
+          const owned = yield* runs.getOne(keyOf(queued))
+          const foreign = yield* runs
+            .getOne({ ...keyOf(queued), userId: strangerId })
+            .pipe(Effect.flip)
 
-      assertSchemaEquals(SelectedRun, own, Option.some(queued))
-      assert.deepStrictEqual(other, Option.none())
-    }).pipe(Effect.provide(RepositoryTest)),
-  )
+          assert.deepStrictEqual(owned, queued)
+          assertSchemaEquals(
+            RunNotFoundError,
+            foreign,
+            new RunNotFoundError({ where: { id: queued.id } }),
+          )
+        }).pipe(Effect.provide(RepositoryTest)),
+    )
+  })
 
-  it.effect('update moves a Run under its old status, and dies once that no longer holds', () =>
-    Effect.gen(function* () {
-      const _db = yield* DatabaseClient
-      const runs = yield* RunRepository
-      const queued = run('0192d4e0-7b3a-7c00-8000-0000000000a7')
-      const failure = { cause: '529 overloaded' } as const
-      yield* insertUserMessage
-      yield* runs.insert(queued)
+  describe('getActive', () => {
+    it.effect(
+      "reads the user message's queued Run, and fails RunNotFoundError by the message for another message's or once it is settled",
+      () =>
+        Effect.gen(function* () {
+          const runs = yield* RunRepository
+          yield* seed
+          const queued = yield* runs.insert(input)
+          const otherMessageId = MessageId.make('0192d4e0-7b3a-7c00-8000-0000000000ae')
 
-      yield* runs.update({ failure, status: 'failed' }, { id: queued.id, status: 'queued' })
-      const exit = yield* runs
-        .update({ status: 'started' }, { id: queued.id, status: 'queued' })
-        .pipe(Effect.exit)
+          const own = yield* runs.getActive(input)
+          const other = yield* runs
+            .getActive({ ...input, userMessageId: otherMessageId })
+            .pipe(Effect.flip)
+          yield* runs.move({ from: queued, to: failedOf(queued) })
+          const settled = yield* runs.getActive(input).pipe(Effect.flip)
 
-      assert.isTrue(Exit.hasDies(exit))
-      assertSchemaEquals(
-        SelectedRun,
-        yield* runs.selectOne({ id: queued.id, userId }),
-        Option.some(run(queued.id, { failure, status: 'failed' })),
-      )
-    }).pipe(Effect.provide(RepositoryTest)),
-  )
+          assert.deepStrictEqual(own, queued)
+          assertSchemaEquals(
+            RunNotFoundError,
+            other,
+            new RunNotFoundError({ where: { userMessageId: otherMessageId } }),
+          )
+          assertSchemaEquals(
+            RunNotFoundError,
+            settled,
+            new RunNotFoundError({ where: { userMessageId } }),
+          )
+        }).pipe(Effect.provide(RepositoryTest)),
+    )
+  })
 
-  it.effect('selectOne returns a completed Run naming its reply', () =>
-    Effect.gen(function* () {
-      const _db = yield* DatabaseClient
-      const runs = yield* RunRepository
-      const messages = yield* MessageRepository
-      const queued = run('0192d4e0-7b3a-7c00-8000-0000000000a8')
-      const reply = {
-        ...userMessage,
-        author: 'assistant',
-        id: '0192d4e0-7b3a-7c00-8000-0000000000a9',
-        text: 'Hello',
-      } satisfies MessageColumns
-      yield* insertUserMessage
-      yield* runs.insert(queued)
+  describe('move', () => {
+    it.effect.each(arrows)(
+      "$name writes the target's own columns with updatedAt moved to now under the status it was read in, leaving the id and the rest as stored",
+      ({ move }) =>
+        Effect.gen(function* () {
+          const db = yield* DatabaseClient
+          const runs = yield* RunRepository
+          yield* seed
+          const queued = yield* runs.insert(input)
+          const runMove = move(queued)
+          // A Run moved from started is stored started first, as a worker's start leaves it.
+          if (runMove.from.status === 'started') {
+            yield* db.update(runTable).set({ status: 'started' })
+          }
+          yield* TestClock.adjust('1 second')
 
-      yield* messages.insert(reply)
-      const completed = {
-        assistantMessageId: reply.id,
-        status: 'completed',
-        usage: {
-          cacheReadTokens: 100,
-          cacheWriteTokens: 20,
-          model: 'claude-sonnet-5-5',
-          outputTokens: 5,
-          promptTokens: 130,
-        },
-      } as const
-      yield* runs.update(completed, { id: queued.id, status: 'queued' })
+          yield* runs.move(runMove)
 
-      assertSchemaEquals(
-        SelectedRun,
-        yield* runs.selectOne({ id: queued.id, userId }),
-        Option.some(run(queued.id, completed)),
-      )
-    }).pipe(Effect.provide(RepositoryTest)),
-  )
+          const moved = yield* runs.getOne(keyOf(queued))
+          assert.deepStrictEqual(
+            Struct.omit(moved, ['updatedAt']),
+            Struct.omit(runMove.to, ['updatedAt']),
+          )
+          assert.deepStrictEqual(moved.updatedAt, DateTime.makeUnsafe(1000))
+        }).pipe(Effect.provide(RepositoryTest)),
+    )
 
-  it.effect("counts the one user's Runs in the statuses its where lists, no other's", () =>
-    Effect.gen(function* () {
-      const db = yield* DatabaseClient
-      const runs = yield* RunRepository
-      const strangerId = '0192d4e0-7b3a-7c00-8000-0000000000bf'
-      const secondChat = { id: '0192d4e0-7b3a-7c00-8000-0000000000b1', userId }
-      const strangersChat = { id: '0192d4e0-7b3a-7c00-8000-0000000000b2', userId: strangerId }
-      const messageIn = (chat: { readonly id: string; readonly userId: string }, id: string) =>
-        ({ ...userMessage, chatId: chat.id, id, userId: chat.userId }) satisfies MessageColumns
-      const secondMessage = messageIn(secondChat, '0192d4e0-7b3a-7c00-8000-0000000000c1')
-      const strangersMessage = messageIn(strangersChat, '0192d4e0-7b3a-7c00-8000-0000000000c2')
-      const runOf = (message: MessageColumns, id: string, status: RunRow['status']) => ({
-        ...run(
-          id,
-          status === 'failed' ? { failure: { cause: '529 overloaded' }, status } : { status },
-        ),
-        ...Struct.pick(message, ['chatId', 'userId']),
-        userMessageId: message.id,
-      })
-      yield* db.insert(users).values([
-        { createdAt: userCreatedAt, id: userId },
-        { createdAt, id: strangerId },
-      ])
-      yield* db.insert(chats).values([
-        { createdAt, id: chatId, title: null, updatedAt, userId },
-        { ...secondChat, createdAt, title: null, updatedAt },
-        { ...strangersChat, createdAt, title: null, updatedAt },
-      ])
-      yield* db.insert(messageTable).values([userMessage, secondMessage, strangersMessage])
-      yield* Effect.forEach(
-        [
-          runOf(userMessage, '0192d4e0-7b3a-7c00-8000-0000000000d1', 'failed'),
-          runOf(userMessage, '0192d4e0-7b3a-7c00-8000-0000000000d2', 'queued'),
-          runOf(secondMessage, '0192d4e0-7b3a-7c00-8000-0000000000d3', 'started'),
-          runOf(strangersMessage, '0192d4e0-7b3a-7c00-8000-0000000000d4', 'queued'),
-        ],
-        (row) => runs.insert(row),
-        { discard: true },
-      )
+    it.effect('dies once the status it was read in no longer holds, writing nothing', () =>
+      Effect.gen(function* () {
+        const runs = yield* RunRepository
+        yield* seed
+        const queued = yield* runs.insert(input)
+        yield* runs.move({ from: queued, to: failedOf(queued) })
 
-      const active = yield* runs.count({ status: { in: ['queued', 'started'] }, userId })
+        const exit = yield* runs
+          .move({ from: queued, to: RunFactory.start(queued) })
+          .pipe(Effect.exit)
 
-      assert.strictEqual(active, 2)
-    }).pipe(Effect.provide(RepositoryTest)),
-  )
+        assert.isTrue(Exit.hasDies(exit))
+        assert.deepStrictEqual(yield* runs.getOne(keyOf(queued)), failedOf(queued))
+      }).pipe(Effect.provide(RepositoryTest)),
+    )
+
+    it.effect('to completed stores the reply and its usage, read back as the completed Run', () =>
+      Effect.gen(function* () {
+        const runs = yield* RunRepository
+        yield* seed
+        const queued = yield* runs.insert(input)
+        const started = RunFactory.start(queued)
+        yield* runs.move({ from: queued, to: started })
+        const completed = RunFactory.complete(started, { assistantMessageId: replyId, usage })
+
+        yield* runs.move({ from: started, to: completed })
+
+        const row = yield* rowOf(queued.id)
+        assert.deepStrictEqual(
+          row && Struct.pick(row, ['assistantMessageId', 'failure', 'status', 'usage']),
+          { assistantMessageId: replyId, failure: null, status: 'completed', usage },
+        )
+        assert.deepStrictEqual(yield* runs.getOne(keyOf(queued)), completed)
+      }).pipe(Effect.provide(RepositoryTest)),
+    )
+  })
+
+  describe('count', () => {
+    it.effect("counts the one user's Runs in the statuses its where lists, no other's", () =>
+      Effect.gen(function* () {
+        const runs = yield* RunRepository
+        yield* seed
+        yield* runs.insert(input)
+
+        const active = yield* runs.count({ status: ['queued', 'started'], userId })
+        const settled = yield* runs.count({ status: ['completed', 'failed'], userId })
+        const strangers = yield* runs.count({ status: ['queued', 'started'], userId: strangerId })
+
+        assert.deepStrictEqual([active, settled, strangers], [1, 0, 0])
+      }).pipe(Effect.provide(RepositoryTest)),
+    )
+  })
 })

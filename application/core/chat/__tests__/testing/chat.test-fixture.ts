@@ -1,4 +1,4 @@
-import { DateTime, Option } from 'effect'
+import { DateTime, Option, Struct } from 'effect'
 
 import { UserId } from '@app-template/application/user/domain'
 import { LlmError } from '@app-template/kernel/llm/model'
@@ -86,6 +86,23 @@ export const firstMessage = new UserMessage({
   text: 'Plan a weekend in Lisbon',
   userId: owner,
 })
+
+/** A fixture: `firstMessage` as its insert stores it, before its first Run. */
+export const firstMessageStored = Struct.omit(firstMessage, ['run'])
+
+/** A fixture: the assistant's message `completedRun` names, of `sureReply`'s text. */
+export const sureMessage = new AssistantMessage({
+  author: 'assistant',
+  chatId,
+  createdAt: epoch,
+  id: completedRun.assistantMessageId,
+  run: completedRun,
+  text: 'Sure.',
+  userId: owner,
+})
+
+/** A fixture: `sureMessage` as its insert stores it, before the Run it completes. */
+export const sureMessageStored = Struct.omit(sureMessage, ['run'])
 
 const historyId = (n: number) => MessageId.make(`0192d4e0-7b3a-7c00-8000-00000000005${n}`)
 

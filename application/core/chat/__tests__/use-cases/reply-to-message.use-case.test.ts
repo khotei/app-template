@@ -2,7 +2,6 @@ import { assert, describe, it } from '@effect/vitest'
 import {
   Array as Arr,
   Cause,
-  DateTime,
   Effect,
   Exit,
   Fiber,
@@ -13,34 +12,30 @@ import {
   Schema,
   Struct,
 } from 'effect'
-import { Model } from 'effect/schema'
 import { TestClock } from 'effect/testing'
 
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
-import { SchemaCodec } from '@app-template/packages/schema'
-import { assertSchemaEquals, encodeRow, epoch, recordLogs } from '@app-template/packages/testing'
+import { assertSchemaEquals, epoch, recordLogs } from '@app-template/packages/testing'
 
 import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import { AssistantMessage, Message } from '#chat/domain/message/message.model'
+import type { Message } from '#chat/domain/message/message.model'
+import type { RunMove } from '#chat/domain/run/run-factory'
 import {
-  CompletedRun,
+  type ActiveRun,
   QueuedRun,
-  Run,
+  type Run,
   RunNotFoundError,
   RunStartedError,
   StartedRun,
 } from '#chat/domain/run/run.model'
 import { RunId } from '#chat/domain/run/run.util'
-import type { ChatEntitySet } from '#chat/infra/data/chat.repository'
-import type {
-  RunEntitySelectWhere,
-  RunEntitySet,
-  RunEntityWhere,
-} from '#chat/infra/data/run.repository'
+import type { ChatSet } from '#chat/infra/data/chat.repository'
+import type { ActiveRunWhere } from '#chat/infra/data/run.repository'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import {
+  recordChatReads,
   recordChatWrites,
   recordMessageWrites,
   recordRunWrites,
@@ -51,10 +46,10 @@ import {
   assistantOverloaded,
   chat,
   chatId,
+  completedRun,
   firstMessage,
   owner,
   queuedRun,
-  runUsage,
   startedRun,
   sureReply as sure,
   userMessageAt,
@@ -65,8 +60,6 @@ import {
   layerChatTest,
 } from '#testing/chat/chat.test-layer'
 import { holdCall, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-util'
-
-const at = (millis: number) => DateTime.makeUnsafe(millis)
 
 /** The defect the assistant's double dies with. */
 const providerExploded = 'provider exploded'
@@ -99,12 +92,12 @@ const retried = new QueuedRun({
 })
 
 /**
- * The repositories a reply reads, each write kept: its Run read through `runs`, finding
- * `queuedRun` unless a case gives the read, and `asked`, `chat` unless a case gives one, holding
- * `history`.
+ * The repositories a reply reads, each write and each chat read kept: its Run read through
+ * `runs`, finding `queuedRun` unless a case gives the read, and `asked`, `chat` unless a case gives
+ * one, holding `history`.
  */
 function replyRepositories({
-  runs = { selectOne: encodeRow(Run)(queuedRun) },
+  runs = { getActive: () => Effect.succeed(queuedRun) },
   history = [firstMessage],
   asked = chat,
 }: {
@@ -113,11 +106,13 @@ function replyRepositories({
   readonly asked?: Chat
 } = {}) {
   const runWrites = recordRunWrites(runs)
-  const chatWrites = recordChatWrites({ selectOne: encodeRow(Chat)(asked) })
+  const chatReads = recordChatReads(asked)
+  const chatWrites = recordChatWrites(chatReads.mock)
   const messageWrites = recordMessageWrites({
-    selectMany: () => Effect.forEach(history, (message) => SchemaCodec.encode(Message)(message)),
+    selectMany: () => Effect.succeed(history),
   })
   return {
+    chatReads,
     chats: chatWrites,
     messages: messageWrites,
     mocks: { chats: chatWrites.mock, messages: messageWrites.mock, runs: runWrites.mock },
@@ -135,10 +130,10 @@ function rivalWriter(runs: ReturnType<typeof recordRunWrites>) {
   return {
     runs: {
       ...runs.mock,
-      update: (set: RunEntitySet, where: RunEntityWhere) =>
+      move: (move: RunMove) =>
         Ref.get(settled).pipe(
           Effect.flatMap((isSettled) =>
-            isSettled ? Effect.die(rivalMoved) : runs.mock.update(set, where),
+            isSettled ? Effect.die(rivalMoved) : runs.mock.move(move),
           ),
         ),
     },
@@ -156,6 +151,19 @@ const defectsOf = (exit: Exit.Exit<unknown, unknown>) =>
     }),
     Arr.map((reason) => reason.defect),
   )
+
+/** The failure the last of `moves` writes, its text empty unless that move fails the Run. */
+const lastFailureOf = (moves: ReadonlyArray<RunMove>) =>
+  pipe(
+    moves,
+    Arr.last,
+    Option.map(({ to }) => (to.status === 'failed' ? to.failure.cause : '')),
+    Option.getOrElse(() => ''),
+  )
+
+/** Each of `moves` by the Run's id and the status its guard read. */
+const guardsOf = (moves: ReadonlyArray<RunMove>) =>
+  Arr.map(moves, ({ from }) => Struct.pick(from, ['id', 'status']))
 
 /** What the event of `run` names: its user message, chat and user. */
 const eventOf = (run: Run) => Struct.pick(run, ['userMessageId', 'chatId', 'userId'])
@@ -178,48 +186,22 @@ describe('ReplyToMessageUseCase', () => {
         return Effect.gen(function* () {
           const running = yield* Effect.forkChild(reply)
           yield* held.reached
-          const asked = yield* repositories.runs.updates
+          const asked = yield* repositories.runs.moves
           yield* held.release
           yield* TestClock.adjust('500 millis')
-          const halfway = runMoves(yield* repositories.runs.updates)
+          const halfway = runMoves(yield* repositories.runs.moves)
           yield* TestClock.adjust('500 millis')
           yield* Fiber.join(running)
 
           assert.deepStrictEqual(runMoves(asked), ['queued → started'])
-          assert.deepStrictEqual(
-            Arr.map(asked, ({ where }) => where),
-            [{ id: queuedRun.id, status: 'queued' }],
-          )
+          assert.deepStrictEqual(guardsOf(asked), [{ id: queuedRun.id, status: 'queued' }])
           assert.deepStrictEqual(halfway, ['queued → started'])
-          const inserts = yield* repositories.messages.inserts
-          const stored = yield* SchemaCodec.decode(Schema.Array(Message.insert))(inserts).pipe(
-            Effect.head,
-          )
-          assert.deepStrictEqual(inserts, [
-            // An explicit time enters the insert variant marked as an override of its default.
-            yield* SchemaCodec.encode(AssistantMessage.insert)({
-              author: 'assistant',
-              chatId,
-              createdAt: Model.Override(at(1000)),
-              id: stored.id,
-              text: 'Sure.',
-              userId: owner,
-            }),
+          assert.deepStrictEqual(yield* repositories.messages.inserts, [
+            { author: 'assistant', chatId, text: 'Sure.', userId: owner },
           ])
-          const completed = new CompletedRun({
-            ...queuedRun,
-            assistantMessageId: stored.id,
-            status: 'completed',
-            updatedAt: at(1000),
-            usage: runUsage,
-          })
-          assert.deepStrictEqual((yield* repositories.runs.updates).at(-1), {
-            // An explicit time enters the update variant marked as an override of its default.
-            set: yield* SchemaCodec.encode(CompletedRun.update)({
-              ...completed,
-              updatedAt: Model.Override(completed.updatedAt),
-            }),
-            where: { id: queuedRun.id, status: 'started' },
+          assert.deepStrictEqual((yield* repositories.runs.moves).at(-1), {
+            from: startedRun,
+            to: completedRun,
           })
           assert.deepStrictEqual(yield* repositories.chats.updates, [])
           assert.deepStrictEqual(logs, [])
@@ -241,13 +223,10 @@ describe('ReplyToMessageUseCase', () => {
       return Effect.gen(function* () {
         const exit = yield* reply.pipe(Effect.exit)
 
-        const updates = yield* repositories.runs.updates
+        const moves = yield* repositories.runs.moves
         assert.deepStrictEqual(defectsOf(exit), [providerExploded])
-        assert.deepStrictEqual(runMoves(updates), ['queued → started', 'started → failed'])
-        assert.include(
-          pipe(updates, Arr.last, Option.getOrThrow).set.failure?.cause,
-          providerExploded,
-        )
+        assert.deepStrictEqual(runMoves(moves), ['queued → started', 'started → failed'])
+        assert.include(lastFailureOf(moves), providerExploded)
       }).pipe(
         Effect.provide(
           layerChatTest(repositories.mocks, {
@@ -268,7 +247,7 @@ describe('ReplyToMessageUseCase', () => {
         yield* Fiber.interrupt(running)
 
         assert.strictEqual(
-          pipe(yield* repositories.runs.updates, runMoves, Arr.last, Option.getOrThrow),
+          pipe(yield* repositories.runs.moves, runMoves, Arr.last, Option.getOrThrow),
           'started → failed',
         )
       }).pipe(
@@ -284,12 +263,14 @@ describe('ReplyToMessageUseCase', () => {
     it.effect('interrupted while it reads its Run still starts it, then fails it', () => {
       const held = holdCall()
       const repositories = replyRepositories({
-        runs: { selectOne: () => held.hold.pipe(Effect.andThen(encodeRow(Run)(queuedRun)())) },
+        runs: {
+          getActive: () => held.hold.pipe(Effect.as(queuedRun)),
+        },
       })
       return Effect.gen(function* () {
         yield* interruptWhileHeld(held, reply)
 
-        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+        assert.deepStrictEqual(runMoves(yield* repositories.runs.moves), [
           'queued → started',
           'started → failed',
         ])
@@ -306,11 +287,14 @@ describe('ReplyToMessageUseCase', () => {
       const held = holdCall()
       const repositories = replyRepositories()
       // The reply's write waits here, inside the transaction that ends the Run.
-      const messages = { ...repositories.mocks.messages, insert: () => held.hold }
+      const messages = recordMessageWrites(
+        { selectMany: () => Effect.succeed([firstMessage]) },
+        { before: held.hold },
+      ).mock
       return Effect.gen(function* () {
         yield* interruptWhileHeld(held, reply)
 
-        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+        assert.deepStrictEqual(runMoves(yield* repositories.runs.moves), [
           'queued → started',
           'started → completed',
         ])
@@ -329,7 +313,9 @@ describe('ReplyToMessageUseCase', () => {
 
     it.effect('of a Run some worker started asks no assistant', () => {
       const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
-      const repositories = replyRepositories({ runs: { selectOne: encodeRow(Run)(startedRun) } })
+      const repositories = replyRepositories({
+        runs: { getActive: () => Effect.succeed(startedRun) },
+      })
       return Effect.gen(function* () {
         yield* reply.pipe(Effect.flip)
 
@@ -340,20 +326,21 @@ describe('ReplyToMessageUseCase', () => {
     it.effect(
       'of a Run some worker started fails RunStartedError, failing the Run with its full text as its worker stopped',
       () => {
-        const repositories = replyRepositories({ runs: { selectOne: encodeRow(Run)(startedRun) } })
+        const repositories = replyRepositories({
+          runs: { getActive: () => Effect.succeed(startedRun) },
+        })
         return Effect.gen(function* () {
           const error = yield* reply.pipe(Effect.flip)
 
-          const updates = yield* repositories.runs.updates
+          const moves = yield* repositories.runs.moves
           assert.instanceOf(error, RunStartedError)
-          assert.deepStrictEqual(Struct.pick(error, ['id']), { id: startedRun.id })
-          assert.deepStrictEqual(runMoves(updates), ['started → failed'])
-          assert.deepStrictEqual(
-            Arr.map(updates, ({ where }) => where),
-            [{ id: startedRun.id, status: 'started' }],
-          )
+          assert.deepStrictEqual(Struct.pick(error, ['id']), {
+            id: startedRun.id,
+          })
+          assert.deepStrictEqual(runMoves(moves), ['started → failed'])
+          assert.deepStrictEqual(guardsOf(moves), [{ id: startedRun.id, status: 'started' }])
           assert.match(
-            pipe(updates, Arr.last, Option.getOrThrow).set.failure?.cause ?? '',
+            lastFailureOf(moves),
             new RegExp(
               `^RunStartedError: Run ${startedRun.id} was started by a worker that stopped before it ended(\n|$)`,
             ),
@@ -370,20 +357,23 @@ describe('ReplyToMessageUseCase', () => {
         return Effect.gen(function* () {
           const exit = yield* reply.pipe(Effect.exit)
 
-          const updates = yield* repositories.runs.updates
+          const moves = yield* repositories.runs.moves
           assertSchemaEquals(Schema.Array(ChatNotFoundError), defectsOf(exit), [
             new ChatNotFoundError({ id: chatId }),
           ])
-          assert.deepStrictEqual(runMoves(updates), ['queued → started', 'started → failed'])
+          assert.deepStrictEqual(runMoves(moves), ['queued → started', 'started → failed'])
           assert.match(
-            pipe(updates, Arr.last, Option.getOrThrow).set.failure?.cause ?? '',
+            lastFailureOf(moves),
             new RegExp(`^ChatNotFoundError: no chat ${chatId} of the user(\n|$)`),
           )
           assert.deepStrictEqual(yield* assistant.contexts, [])
         }).pipe(
           Effect.provide(
             layerChatTest(
-              { ...repositories.mocks, chats: { selectOne: () => Effect.succeedNone } },
+              {
+                ...repositories.mocks,
+                chats: { getOne: (where) => Effect.fail(new ChatNotFoundError({ id: where.id })) },
+              },
               { assistant: assistant.layer },
             ),
           ),
@@ -405,15 +395,20 @@ describe('ReplyToMessageUseCase', () => {
           assert.deepStrictEqual(yield* repositories.chats.updates, [
             {
               set: {
-                context: { compacted: 'A summary.', headMessageId: short.id },
-                id: chatId,
-                updatedAt: DateTime.toDateUtc(epoch),
+                context: Option.some({
+                  compacted: 'A summary.',
+                  headMessageId: short.id,
+                }),
               },
               where: { id: chatId, userId: owner },
             },
           ])
           assert.deepStrictEqual(yield* assistant.summarised, [[long, longReply]])
-          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+          // The summary is built from the context the reply read, not from a read of its own.
+          assert.deepStrictEqual(yield* repositories.chatReads.reads, [
+            { id: chatId, userId: owner },
+          ])
+          assert.deepStrictEqual(runMoves(yield* repositories.runs.moves), [
             'queued → started',
             'started → completed',
           ])
@@ -449,7 +444,7 @@ describe('ReplyToMessageUseCase', () => {
           { answers: 1, summaries: 1 }, // at the transaction's open
           { answers: 1, summaries: 1 }, // at its close
         ])
-        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+        assert.deepStrictEqual(runMoves(yield* repositories.runs.moves), [
           'queued → started',
           'started → completed',
         ])
@@ -477,7 +472,7 @@ describe('ReplyToMessageUseCase', () => {
         const count = Effect.gen(function* () {
           const chatWrites = (yield* repositories.chats.updates).length
           const messageWrites = (yield* repositories.messages.inserts).length
-          const runWrites = (yield* repositories.runs.updates).length
+          const runWrites = (yield* repositories.runs.moves).length
           counted.push({ chatWrites, messageWrites, runWrites })
         })
         return Effect.gen(function* () {
@@ -487,7 +482,7 @@ describe('ReplyToMessageUseCase', () => {
             { chatWrites: 0, messageWrites: 0, runWrites: 1 }, // at the transaction's open
             { chatWrites: 1, messageWrites: 1, runWrites: 2 }, // at its close
           ])
-          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+          assert.deepStrictEqual(runMoves(yield* repositories.runs.moves), [
             'queued → started',
             'started → completed',
           ])
@@ -561,7 +556,7 @@ describe('ReplyToMessageUseCase', () => {
         return Effect.gen(function* () {
           const error = yield* reply.pipe(Effect.flip)
 
-          const updates = yield* repositories.runs.updates
+          const moves = yield* repositories.runs.moves
           assert.strictEqual(error, assistantOverloaded)
           assert.deepStrictEqual(yield* assistant.summarised, [
             [
@@ -575,14 +570,8 @@ describe('ReplyToMessageUseCase', () => {
           ])
           assert.deepStrictEqual(yield* repositories.chats.updates, [])
           assert.deepStrictEqual(yield* repositories.messages.inserts, [])
-          assert.strictEqual(
-            pipe(updates, runMoves, Arr.last, Option.getOrThrow),
-            'started → failed',
-          )
-          assert.include(
-            pipe(updates, Arr.last, Option.getOrThrow).set.failure?.cause,
-            assistantOverloaded.message,
-          )
+          assert.strictEqual(pipe(moves, runMoves, Arr.last, Option.getOrThrow), 'started → failed')
+          assert.include(lastFailureOf(moves), assistantOverloaded.message)
         }).pipe(
           Effect.provide(
             layerChatTest(repositories.mocks, {
@@ -605,7 +594,7 @@ describe('ReplyToMessageUseCase', () => {
         const exit = yield* reply.pipe(Effect.exit)
 
         assert.deepStrictEqual(defectsOf(exit), [providerExploded])
-        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+        assert.deepStrictEqual(runMoves(yield* repositories.runs.moves), [
           'queued → started',
           'started → failed',
         ])
@@ -632,30 +621,28 @@ describe('ReplyToMessageUseCase', () => {
         const answered = answeredBy(short)
         const history = [long, longReply, answered]
         // The repositories' chat and messages: a chat write is kept, and a read bounded by an id holds to it.
-        let written: Partial<ChatEntitySet> = {}
+        let written: Partial<ChatSet> = {}
         const repositories: ChatRepositoryMocks = {
           chats: {
-            selectOne: () =>
-              SchemaCodec.encode(Chat)(chat).pipe(
-                Effect.map((row) => Option.some({ ...row, ...written })),
-              ),
+            getOne: () => Effect.sync(() => new Chat({ ...chat, ...written })),
             update: (set) =>
               Effect.sync(() => {
                 written = set
+                return { updatedAt: epoch }
               }),
           },
           messages: {
-            insert: () => Effect.void,
+            ...recordMessageWrites().mock,
             selectMany: ({ id }) =>
-              pipe(
-                history,
-                Arr.filter((message) =>
-                  Predicate.hasProperty(id, 'gte') ? message.id >= String(id.gte) : true,
+              Effect.succeed(
+                Arr.filter(history, (message) =>
+                  Predicate.hasProperty(id, 'from') ? message.id >= String(id.from) : true,
                 ),
-                Effect.forEach((message) => SchemaCodec.encode(Message)(message)),
               ),
           },
-          runs: recordRunWrites({ selectOne: encodeRow(Run)(queuedRun) }).mock,
+          runs: recordRunWrites({
+            getActive: () => Effect.succeed(queuedRun),
+          }).mock,
         }
         return Effect.gen(function* () {
           yield* reply
@@ -684,12 +671,72 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
+    it.effect(
+      'whose chat is deleted after the reply and before its summary asks and bills the summary, then dies on the cut and on failing the Run, both gone',
+      () => {
+        // Once the chat is deleted, a read of it finds none, and a write that names it, or the Run
+        // it took along, finds no row.
+        const chatGone = 'the chat was deleted'
+        const runGone = 'the Run went with its chat'
+        const deleted = Ref.makeUnsafe(false)
+        // The user deletes the chat while the assistant replies.
+        const assistant = recordChatAssistant({
+          reply: Ref.set(deleted, true).pipe(Effect.as(sure)),
+          summary: Effect.succeed('A summary.'),
+        })
+        const meter = recordBilledOwners()
+        const repositories = replyRepositories({ history: [long, longReply, short] })
+        return Effect.gen(function* () {
+          const exit = yield* reply.pipe(Effect.exit)
+
+          assert.deepStrictEqual(defectsOf(exit), [chatGone, runGone])
+          assert.deepStrictEqual(
+            Arr.map(yield* meter.billed, ({ owner }) => owner.purpose),
+            [LlmUsagePurpose.make('reply'), LlmUsagePurpose.make('summary')],
+          )
+          assert.lengthOf(yield* assistant.summarised, 1)
+          assert.deepStrictEqual(runMoves(yield* repositories.runs.moves), ['queued → started'])
+          assert.deepStrictEqual(yield* repositories.messages.inserts, [])
+        }).pipe(
+          Effect.provide(
+            layerChatTest(
+              {
+                ...repositories.mocks,
+                chats: {
+                  ...repositories.mocks.chats,
+                  getOne: (where) =>
+                    Ref.get(deleted).pipe(
+                      Effect.flatMap((isDeleted) =>
+                        isDeleted
+                          ? Effect.fail(new ChatNotFoundError({ id: where.id }))
+                          : repositories.chatReads.mock.getOne(where),
+                      ),
+                    ),
+                  update: () => Effect.die(chatGone),
+                },
+                runs: {
+                  ...repositories.mocks.runs,
+                  move: (move: RunMove) =>
+                    Ref.get(deleted).pipe(
+                      Effect.flatMap((isDeleted) =>
+                        isDeleted ? Effect.die(runGone) : repositories.mocks.runs.move(move),
+                      ),
+                    ),
+                },
+              },
+              { assistant: assistant.layer, chatContextTokensLimit: 150, meter: meter.layer },
+            ),
+          ),
+        )
+      },
+    )
+
     it.effect("prompts with the chat's messages in order, billed to the Run's user", () => {
       const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
       const meter = recordBilledOwners()
       const repositories = replyRepositories({
         history: [whatIsThis, aPhoto, andAgain, andNow],
-        runs: { selectOne: encodeRow(Run)(lastRun) },
+        runs: { getActive: () => Effect.succeed(lastRun) },
       })
       return Effect.gen(function* () {
         const replies = yield* ReplyToMessageUseCase
@@ -722,7 +769,7 @@ describe('ReplyToMessageUseCase', () => {
           const exit = yield* Fiber.join(running)
 
           assert.include(defectsOf(exit), rivalMoved)
-          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
+          assert.deepStrictEqual(runMoves(yield* repositories.runs.moves), ['queued → started'])
           assert.deepStrictEqual(logs, [])
         }).pipe(
           Effect.provide([
@@ -752,7 +799,10 @@ describe('ReplyToMessageUseCase', () => {
               {
                 ...repositories.mocks,
                 // The rival started the Run right after this reply read it queued.
-                runs: { ...repositories.runs.mock, update: () => Effect.die(rivalMoved) },
+                runs: {
+                  ...repositories.runs.mock,
+                  move: () => Effect.die(rivalMoved),
+                },
               },
               { assistant: assistant.layer },
             ),
@@ -767,10 +817,10 @@ describe('ReplyToMessageUseCase', () => {
         const held = holdCall()
         const assistant = recordChatAssistant({ reply: held.hold.pipe(Effect.as(sure)) })
         // The Run the message's event finds: the retry's, queued until the first delivery starts it.
-        const found = Ref.makeUnsafe<Run>(retried)
+        const found = Ref.makeUnsafe<ActiveRun>(retried)
         const repositories = replyRepositories({
           runs: {
-            selectOne: () => Ref.get(found).pipe(Effect.flatMap((run) => encodeRow(Run)(run)())),
+            getActive: () => Ref.get(found),
           },
         })
         // The retry's own delivery, which fails the Run the first one started.
@@ -786,14 +836,14 @@ describe('ReplyToMessageUseCase', () => {
           yield* held.release
           const againExit = yield* Fiber.join(again)
 
-          const updates = yield* repositories.runs.updates
+          const moves = yield* repositories.runs.moves
           assert.instanceOf(ownError, RunStartedError)
           assert.deepStrictEqual(Struct.pick(ownError, ['id']), { id: retried.id })
           assert.include(defectsOf(againExit), rivalMoved)
           assert.deepStrictEqual(
-            Arr.map(updates, ({ set, where }) => ({
-              id: where.id,
-              move: `${where.status} → ${set.status}`,
+            Arr.map(moves, ({ from, to }) => ({
+              id: from.id,
+              move: `${from.status} → ${to.status}`,
             })),
             [
               { id: retried.id, move: 'queued → started' },
@@ -801,7 +851,7 @@ describe('ReplyToMessageUseCase', () => {
             ],
           )
           assert.match(
-            pipe(updates, Arr.last, Option.getOrThrow).set.failure?.cause ?? '',
+            lastFailureOf(moves),
             new RegExp(
               `^RunStartedError: Run ${retried.id} was started by a worker that stopped before it ended(\n|$)`,
             ),
@@ -832,7 +882,7 @@ describe('ReplyToMessageUseCase', () => {
         const exit = yield* Fiber.join(running)
 
         assert.include(defectsOf(exit), rivalMoved)
-        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
+        assert.deepStrictEqual(runMoves(yield* repositories.runs.moves), ['queued → started'])
       }).pipe(
         Effect.provide(
           layerChatTest(
@@ -844,14 +894,20 @@ describe('ReplyToMessageUseCase', () => {
     })
 
     it.effect(
-      "of a message with no active Run in the event's chat of its user fails RunNotFoundError, writing nothing and asking no assistant",
+      "of a message whose active Run its read finds none of in the event's chat of its user fails RunNotFoundError, writing nothing and asking no assistant",
       () => {
         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
-        const reads = Ref.makeUnsafe<ReadonlyArray<RunEntitySelectWhere>>([])
+        const reads = Ref.makeUnsafe<ReadonlyArray<ActiveRunWhere>>([])
         const repositories = replyRepositories({
           runs: {
-            selectOne: (where) =>
-              Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(Option.none())),
+            getActive: (where) =>
+              Ref.update(reads, (all) => Arr.append(all, where)).pipe(
+                Effect.andThen(
+                  Effect.fail(
+                    new RunNotFoundError({ where: { userMessageId: where.userMessageId } }),
+                  ),
+                ),
+              ),
           },
         })
         return Effect.gen(function* () {
@@ -862,10 +918,8 @@ describe('ReplyToMessageUseCase', () => {
             error,
             new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
           )
-          assert.deepStrictEqual(yield* Ref.get(reads), [
-            { ...eventOf(queuedRun), status: { in: ['queued', 'started'] } },
-          ])
-          assert.deepStrictEqual(yield* repositories.runs.updates, [])
+          assert.deepStrictEqual(yield* Ref.get(reads), [eventOf(queuedRun)])
+          assert.deepStrictEqual(yield* repositories.runs.moves, [])
           assert.deepStrictEqual(yield* repositories.chats.updates, [])
           assert.deepStrictEqual(yield* repositories.messages.inserts, [])
           assert.deepStrictEqual(yield* assistant.contexts, [])

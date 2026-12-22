@@ -37,13 +37,13 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="28" y="42" class="h" xml:space="preserve">Patterns the code repeats</text>
 <rect x="28" y="66" width="444" height="227" rx="8" class="box k-neu"/>
 <text x="40" y="90" class="b" xml:space="preserve">A guarded move</text>
-<text x="40" y="110" xml:space="preserve"><tspan class="code">RunWrite.move(runs,</tspan></text>
+<text x="40" y="110" xml:space="preserve"><tspan class="code">runs.move(</tspan></text>
 <text x="40" y="130" xml:space="preserve"><tspan class="code">  { from: queued, to: RunFactory.start(queued) })</tspan></text>
-<text x="40" y="150" xml:space="preserve"><tspan class="code">// RunWrite.move(runs, { from, to }):</tspan></text>
+<text x="40" y="150" xml:space="preserve"><tspan class="code">// in RunStatement.move({ from, to }):</tspan></text>
 <text x="40" y="170" xml:space="preserve"><tspan class="code">const { row } =</tspan></text>
 <text x="40" y="190" xml:space="preserve"><tspan class="code">  yield* SchemaRowCodec.makeUpdate(StartedRun)(…)</tspan></text>
-<text x="40" y="210" xml:space="preserve"><tspan class="code">runs.update(row, Where.encode(</tspan></text>
-<text x="40" y="230" xml:space="preserve"><tspan class="code">  { id: from.id, status: from.status }))</tspan></text>
+<text x="40" y="210" xml:space="preserve"><tspan class="code">db.update(runs).set(Struct.pick(row, setColumns))</tspan></text>
+<text x="40" y="230" xml:space="preserve"><tspan class="code">  .where({ id: from.id, status: from.status })</tspan></text>
 <text x="40" y="257" class="m" xml:space="preserve">the write carries the status the Run was read in, so a Run</text>
 <text x="40" y="276" class="m" xml:space="preserve">moved since dies</text>
 <rect x="488" y="66" width="444" height="227" rx="8" class="box k-neu"/>
@@ -61,7 +61,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="40" y="391" xml:space="preserve"><tspan class="code">}).pipe(transaction.run)</tspan></text>
 <text x="40" y="411" xml:space="preserve"><tspan class="code">const sent = yield* userMessages</tspan></text>
 <text x="40" y="431" xml:space="preserve"><tspan class="code">  .send(event)</tspan></text>
-<text x="40" y="451" xml:space="preserve"><tspan class="code">  .pipe(RunWrite.failOnRefusal(runs, asked.run))</tspan></text>
+<text x="40" y="451" xml:space="preserve"><tspan class="code">  .pipe(RunSend.failOnRefusal(runs, asked.run))</tspan></text>
 <text x="40" y="478" class="m" xml:space="preserve">a delivery always finds the Run it names</text>
 <rect x="488" y="307" width="444" height="188" rx="8" class="box k-neu"/>
 <text x="500" y="331" class="b" xml:space="preserve">Errors handled once, at the flow's end</text>
@@ -79,7 +79,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="40" y="613" xml:space="preserve"><tspan class="code">    const started = yield* start(where)</tspan></text>
 <text x="40" y="633" xml:space="preserve"><tspan class="code">    yield* answer(started).pipe(…,</tspan></text>
 <text x="40" y="653" xml:space="preserve"><tspan class="code">      Effect.onError((cause) =&gt;</tspan></text>
-<text x="40" y="673" xml:space="preserve"><tspan class="code">        RunWrite.move(runs, { from: started,</tspan></text>
+<text x="40" y="673" xml:space="preserve"><tspan class="code">        runs.move({ from: started,</tspan></text>
 <text x="40" y="693" xml:space="preserve"><tspan class="code">          to: RunFactory.fail(started, cause)</tspan></text>
 <text x="40" y="713" xml:space="preserve"><tspan class="code">        })))</tspan></text>
 <text x="40" y="733" xml:space="preserve"><tspan class="code">  },</tspan></text>

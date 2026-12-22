@@ -445,8 +445,8 @@ def architecture():
 # ==========================================================================================
 def module_design():
     f = Fig("module-design", "How a module is cut",
-            "From a handler down: the module's controller and use cases, their groups over the "
-            "data layer's repositories, and its models' rules and factories; a change that "
+            "From a handler down: the module's controller and use cases, the services they call "
+            "over its repositories, and its models' rules and factories; a change that "
             "is no fix wraps or composes a unit instead of editing it.")
     f.text(28, 42, "How a module is cut, in `chat`", "h")
     sx, sw = 28, 400
@@ -454,7 +454,7 @@ def module_design():
     rows = [
         ("bnd", "handler · `apps/`", ["`ChatHandler` of the api and the worker", ("m", "calls one method, at most after the user's record's read"), ("m", "an event's ends its handling in one tail: what it skips and logs")]),
         ("beh", "a controller or use case · `controllers/` `use-cases/`", ["`UserChatController.askMessage` over `AskMessageUseCase`", "`ReplyToMessageUseCase.reply`", "`TitleChatUseCase.title`"]),
-        ("beh", "the use cases' groups · `use-cases/`", ["`ChatRead` `RunWrite`", "`getChat(chats, where)` `getMessage(messages, where)`", "`RunWrite.move(runs, { from, to })`: under the status read"]),
+        ("beh", "classes with I/O the use cases call · `services/`", ["`RunLimiter` `ChatContextReader` `ChatContextSummariser`", "`contexts.read(where)`: the stored context, read once", "`RunSend.failOnRefusal(runs, queued)`: a refused send fails the Run"]),
         ("beh", "rules and factories · `domain/`", ["`ChatPolicy` `RunPolicy` `RunFactory`", "`RunStart` `RunRetry` `MessageAsk`", ("m", "a class of statics per kind, in its model's folder")]),
     ]
     y = 66
@@ -557,13 +557,13 @@ def patterns():
     xs = [28, 28 + tw + gap]
     tiles = [
         ("A guarded move", [
-            "RunWrite.move(runs,",
+            "runs.move(",
             "  { from: queued, to: RunFactory.start(queued) })",
-            "// RunWrite.move(runs, { from, to }):",
+            "// in RunStatement.move({ from, to }):",
             "const { row } =",
             "  yield* SchemaRowCodec.makeUpdate(StartedRun)(…)",
-            "runs.update(row, Where.encode(",
-            "  { id: from.id, status: from.status }))",
+            "db.update(runs).set(Struct.pick(row, setColumns))",
+            "  .where({ id: from.id, status: from.status })",
         ], "the write carries the status the Run was read in, so a Run moved since dies"),
         ("A move typed by its source and target", [
             "type RunMove =",
@@ -578,7 +578,7 @@ def patterns():
             "}).pipe(transaction.run)",
             "const sent = yield* userMessages",
             "  .send(event)",
-            "  .pipe(RunWrite.failOnRefusal(runs, asked.run))",
+            "  .pipe(RunSend.failOnRefusal(runs, asked.run))",
         ], "a delivery always finds the Run it names"),
         ("Errors handled once, at the flow's end", [
             "replies.reply(event.messageId).pipe(",
@@ -594,7 +594,7 @@ def patterns():
             "    const started = yield* start(where)",
             "    yield* answer(started).pipe(…,",
             "      Effect.onError((cause) =>",
-            "        RunWrite.move(runs, { from: started,",
+            "        runs.move({ from: started,",
             "          to: RunFactory.fail(started, cause)",
             "        })))",
             "  },",

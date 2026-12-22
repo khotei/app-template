@@ -52,10 +52,10 @@ graph LR
 
 ## The context and its cut
 
-A chat's context is what its reply sends the language model, read by
-`ChatContextBuilder.getMessages`: the chat's messages from the start the chat stores
-(`messages.getMany` with `id: { from }`), opened by the latest summary of those before it, which
-`ChatContextTokenizer.buildWithContext` puts first as a user message. The assistant takes that
+A chat's context is what its reply sends the language model, read once per reply by
+`ChatContextReader.read`: the chat, then its messages from the start the chat stores
+(`messages.selectMany` with `id: { from }`), opened by the latest summary of those before it,
+which `ChatContextBuilder.build` puts first as a user message. The assistant takes that
 list ready and only encode it. The history, every message of the chat, stays in the database and
 in the chat's list. Inside each reply's Run, after the answer and before it is stored, the chat's
 replier asks `ChatContextPolicy.isOverLimit` whether the context is due a cut, by the answer's usage:
@@ -63,13 +63,16 @@ replier asks `ChatContextPolicy.isOverLimit` whether the context is due a cut, b
 - while the prompt's tokens and the answer's fit 0.8 of `ChatContextTokensLimit` (a
   `Context.Reference`, 1 000 000 by default, which a test provides lower), the
   context stays as it is, and the chat is not written;
-- past that, it calls `ChatContextBuilder.summarise`: the chat and its messages are read again, the
-  user's question last among them, and `ChatContextTokenizer.splitToCompact` takes the usage of
-  the last message a completed Run wrote, the previous reply, as the context's size, and keeps the
+- past that, it calls `ChatContextSummariser.summarise` with the context the reply read, not read
+  again, the user's question last among them, and `ChatContextBuilder.splitToCompact` takes the
+  usage of the last message a completed Run wrote, the previous reply, as the context's size, and
+  keeps the
   messages from the oldest whose tail holds at most 0.3 of the limit, a user's or the
   assistant's, the tokens taken as spread over the messages like their characters; the rest are
   summarised, and the summary comes back with the first message kept, unwritten, for the reply to
-  store on the chat (`chats.context`: `compacted`, `headMessageId`).
+  store on the chat (`chats.context`: `compacted`, `headMessageId`). A chat the user deletes while
+  the assistant replies still has its summary asked and billed, and the reply's write then dies on
+  the missing chat.
 
 The cut is rare and large on purpose: the provider's cache matches a prefix, so each cut rewrites
 the cache once, and between two cuts a chat's next request starts with its last one, which a case

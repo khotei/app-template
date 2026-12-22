@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Option, Schema } from 'effect'
 
-import { ChatContextTokenizer } from '#chat/domain/chat-context/chat-context-tokenizer'
+import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
 import { AssistantMessage, Message } from '#chat/domain/message/message.model'
 import { CompletedRun } from '#chat/domain/run/run.model'
 import {
@@ -21,22 +21,19 @@ const even = Arr.makeBy(6, (i) =>
 /** Six messages of 100 characters each, all the user's, each with its Run still queued. */
 const asked = Arr.makeBy(6, (i) => userMessageAt(i + 1, chars(100)))
 
-describe('ChatContextTokenizer.buildUsageTokensSize', () => {
+describe('ChatContextBuilder.buildUsageTokensSize', () => {
   it("counts a usage's prompt tokens and its output's", () => {
-    assert.strictEqual(ChatContextTokenizer.buildUsageTokensSize(runUsage), 135)
+    assert.strictEqual(ChatContextBuilder.buildUsageTokensSize(runUsage), 135)
   })
 })
 
-describe('ChatContextTokenizer.buildTokensSize', () => {
+describe('ChatContextBuilder.buildTokensSize', () => {
   it("counts the prompt's tokens and the reply's of the Run that wrote a message", () => {
-    assert.strictEqual(
-      ChatContextTokenizer.buildTokensSize(answeredBy(userMessageAt(1, 'Hi'))),
-      135,
-    )
+    assert.strictEqual(ChatContextBuilder.buildTokensSize(answeredBy(userMessageAt(1, 'Hi'))), 135)
   })
 
   it('counts none for a message no completed Run wrote', () => {
-    assert.strictEqual(ChatContextTokenizer.buildTokensSize(userMessageAt(1, 'Hi')), 0)
+    assert.strictEqual(ChatContextBuilder.buildTokensSize(userMessageAt(1, 'Hi')), 0)
   })
 })
 
@@ -63,15 +60,12 @@ const splitAt = (messages: ReadonlyArray<Message>, index: number) => ({
   remain: Arr.drop(messages, index),
 })
 
-describe('ChatContextTokenizer.splitToCompact', () => {
+describe('ChatContextBuilder.splitToCompact', () => {
   it('drops the messages before the oldest whose tail holds at most 0.3 of the limit', () => {
     // 900 tokens over 600 characters: 300 tokens are 200 characters, the last two messages.
     const messages = sized(even, 900)
 
-    assert.deepStrictEqual(
-      ChatContextTokenizer.splitToCompact(messages, 1000),
-      splitAt(messages, 4),
-    )
+    assert.deepStrictEqual(ChatContextBuilder.splitToCompact(messages, 1000), splitAt(messages, 4))
   })
 
   it("starts what remains at an assistant's message when its tail is the oldest that fits", () => {
@@ -88,10 +82,7 @@ describe('ChatContextTokenizer.splitToCompact', () => {
     )
 
     // 900 tokens over 900 characters: 300 characters fit, the last three messages.
-    assert.deepStrictEqual(
-      ChatContextTokenizer.splitToCompact(messages, 1000),
-      splitAt(messages, 3),
-    )
+    assert.deepStrictEqual(ChatContextBuilder.splitToCompact(messages, 1000), splitAt(messages, 3))
   })
 
   it('leaves the last message alone when not even its tail fits', () => {
@@ -106,7 +97,7 @@ describe('ChatContextTokenizer.splitToCompact', () => {
     )
 
     assert.deepStrictEqual(
-      ChatContextTokenizer.splitToCompact(messages, 10_000),
+      ChatContextBuilder.splitToCompact(messages, 10_000),
       splitAt(messages, 3),
     )
   })
@@ -114,38 +105,29 @@ describe('ChatContextTokenizer.splitToCompact', () => {
   it('drops none when the whole context fits 0.3 of the limit', () => {
     const messages = sized(even, 300)
 
-    assert.deepStrictEqual(
-      ChatContextTokenizer.splitToCompact(messages, 1000),
-      splitAt(messages, 0),
-    )
+    assert.deepStrictEqual(ChatContextBuilder.splitToCompact(messages, 1000), splitAt(messages, 0))
   })
 
   it('splits a context between 0.3 and 0.8 of the limit too, as its caller asks the policy', () => {
     // 500 tokens over 600 characters: 300 tokens are 360 characters, the last three messages.
     const messages = sized(even, 500)
 
-    assert.deepStrictEqual(
-      ChatContextTokenizer.splitToCompact(messages, 1000),
-      splitAt(messages, 3),
-    )
+    assert.deepStrictEqual(ChatContextBuilder.splitToCompact(messages, 1000), splitAt(messages, 3))
   })
 
   it('reads the size from the last message a completed Run wrote, a later one holding none', () => {
     // As a compaction reads them: the last answered question, then the one not yet answered.
     const messages = [...sized(Arr.take(even, 5), 900), userMessageAt(6, chars(100))]
 
-    assert.deepStrictEqual(
-      ChatContextTokenizer.splitToCompact(messages, 1000),
-      splitAt(messages, 4),
-    )
+    assert.deepStrictEqual(ChatContextBuilder.splitToCompact(messages, 1000), splitAt(messages, 4))
   })
 
   it('drops none when no completed Run wrote a message', () => {
-    assert.deepStrictEqual(ChatContextTokenizer.splitToCompact(asked, 1000), splitAt(asked, 0))
+    assert.deepStrictEqual(ChatContextBuilder.splitToCompact(asked, 1000), splitAt(asked, 0))
   })
 
   it('splits no messages into none dropped and none that remain', () => {
-    assert.deepStrictEqual(ChatContextTokenizer.splitToCompact([], 1000), splitAt([], 0))
+    assert.deepStrictEqual(ChatContextBuilder.splitToCompact([], 1000), splitAt([], 0))
   })
 
   it.prop(
@@ -155,7 +137,7 @@ describe('ChatContextTokenizer.splitToCompact', () => {
       messages: Schema.Array(Message).check(Schema.isBetweenLength(1, 8)),
     },
     ({ messages, limit }) => {
-      const { dropped, remain } = ChatContextTokenizer.splitToCompact(messages, limit)
+      const { dropped, remain } = ChatContextBuilder.splitToCompact(messages, limit)
 
       assert.deepStrictEqual([...dropped, ...remain], messages)
       assert.isNotEmpty(remain)
@@ -163,11 +145,11 @@ describe('ChatContextTokenizer.splitToCompact', () => {
   )
 })
 
-describe('ChatContextTokenizer.splitToSummarise', () => {
+describe('ChatContextBuilder.splitToSummarise', () => {
   it('summarises the messages the split drops', () => {
     const messages = sized(even, 900)
 
-    assert.deepStrictEqual(ChatContextTokenizer.splitToSummarise(messages, 1000), {
+    assert.deepStrictEqual(ChatContextBuilder.splitToSummarise(messages, 1000), {
       remain: Arr.drop(messages, 4),
       summarised: Arr.take(messages, 4),
     })
@@ -176,24 +158,24 @@ describe('ChatContextTokenizer.splitToSummarise', () => {
   it('summarises those that remain when the split drops none', () => {
     const messages = sized(even, 300)
 
-    assert.deepStrictEqual(ChatContextTokenizer.splitToSummarise(messages, 1000), {
+    assert.deepStrictEqual(ChatContextBuilder.splitToSummarise(messages, 1000), {
       remain: messages,
       summarised: messages,
     })
   })
 })
 
-describe('ChatContextTokenizer.buildWithContext', () => {
+describe('ChatContextBuilder.build', () => {
   const ofWhat = userMessageAt(3, 'Of what?')
 
   it('sends the messages of an uncut chat as they are', () => {
-    assert.deepStrictEqual(ChatContextTokenizer.buildWithContext(Option.none(), [ofWhat]), [ofWhat])
+    assert.deepStrictEqual(ChatContextBuilder.build(Option.none(), [ofWhat]), [ofWhat])
   })
 
   it("opens a cut chat's messages with the summary its context holds", () => {
     const context = { compacted: 'They spoke of a photo.', headMessageId: ofWhat.id }
 
-    assert.deepStrictEqual(ChatContextTokenizer.buildWithContext(Option.some(context), [ofWhat]), [
+    assert.deepStrictEqual(ChatContextBuilder.build(Option.some(context), [ofWhat]), [
       {
         author: 'user',
         text: 'Earlier messages of this conversation are not shown to you. A summary of them:\n\nThey spoke of a photo.',

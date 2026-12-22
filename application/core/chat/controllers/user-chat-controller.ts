@@ -5,29 +5,23 @@ import type {
   LlmUsageLimitReachedError,
 } from '@app-template/application/usage/domain'
 import type { UserId } from '@app-template/application/user/domain'
-import { Where } from '@app-template/kernel/data'
-import { SchemaRowCodec } from '@app-template/packages/schema'
 
 import { Chat, type ChatNotFoundError, type ChatTitle } from '#chat/domain/chat/chat.model'
 import type { ChatId } from '#chat/domain/chat/chat.util'
 import type { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import type { MessageId } from '#chat/domain/message/message.util'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
-import {
-  type Run,
-  type RunActiveError,
+import type {
+  Run,
+  RunActiveError,
   RunNotFoundError,
-  type RunNotRetryableError,
+  RunNotRetryableError,
 } from '#chat/domain/run/run.model'
 import type { RunId } from '#chat/domain/run/run.util'
-import { ChatRowMapper } from '#chat/infra/data/chat-row.mapper'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
-import { MessageRowMapper } from '#chat/infra/data/message-row.mapper'
 import { MessageRepository } from '#chat/infra/data/message.repository'
-import { RunRowMapper } from '#chat/infra/data/run-row.mapper'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
-import { ChatRead } from '#chat/use-cases/chat-read'
 import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
 
 /** The limits on an ask, each a refusal of a new Run. */
@@ -94,22 +88,18 @@ export class UserChatController extends Context.Service<
     const retries = yield* RetryMessageUseCase
 
     const createChat = Effect.fn('UserChatController.createChat')(function* (userId: UserId) {
-      const { row, set } = yield* SchemaRowCodec.makeInsert(Chat)({ userId })
-
-      yield* chats.insert(row)
-      return new Chat(set)
+      return yield* chats.insert({ userId })
     })
 
-    const listChats = Effect.fn('UserChatController.listChats')(
-      (userId: UserId) => chats.selectMany(Where.encode({ userId })),
-      Effect.flatMap((rows) => ChatRowMapper.toChats(rows)),
-    )
+    const listChats = Effect.fn('UserChatController.listChats')(function* (userId: UserId) {
+      return yield* chats.selectMany({ userId })
+    })
 
     const getChat = Effect.fn('UserChatController.getChat')(function* (
       userId: UserId,
       chatId: ChatId,
     ) {
-      return yield* ChatRead.getChat(chats, { id: chatId, userId })
+      return yield* chats.getOne({ id: chatId, userId })
     })
 
     const renameChat = Effect.fn('UserChatController.renameChat')(function* (
@@ -117,32 +107,27 @@ export class UserChatController extends Context.Service<
       chatId: ChatId,
       title: ChatTitle,
     ) {
-      const chat = yield* ChatRead.getChat(chats, { id: chatId, userId })
-      const { row, set } = yield* SchemaRowCodec.makeUpdate(Chat)({
-        id: chat.id,
-        title: Option.some(title),
-      })
-
-      yield* chats.update(row, Where.encode({ id: chat.id, userId }))
-      return new Chat({ ...chat, ...set })
+      const chat = yield* chats.getOne({ id: chatId, userId })
+      const renamed = { title: Option.some(title) }
+      const { updatedAt } = yield* chats.update(renamed, { id: chat.id, userId })
+      return new Chat({ ...chat, ...renamed, updatedAt })
     })
 
     const deleteChat = Effect.fn('UserChatController.deleteChat')(function* (
       userId: UserId,
       chatId: ChatId,
     ) {
-      const chat = yield* ChatRead.getChat(chats, { id: chatId, userId })
+      const chat = yield* chats.getOne({ id: chatId, userId })
 
-      yield* chats.delete(Where.encode({ id: chat.id, userId }))
+      yield* chats.delete({ id: chat.id, userId })
     })
 
     const listMessages = Effect.fn('UserChatController.listMessages')(function* (
       userId: UserId,
       chatId: ChatId,
     ) {
-      const chat = yield* ChatRead.getChat(chats, { id: chatId, userId })
-      const rows = yield* messages.selectMany(Where.encode({ chatId: chat.id, userId }))
-      return yield* MessageRowMapper.toMessages(rows)
+      const chat = yield* chats.getOne({ id: chatId, userId })
+      return yield* messages.selectMany({ chatId: chat.id, userId })
     })
 
     const getMessage = Effect.fn('UserChatController.getMessage')(function* (
@@ -150,7 +135,7 @@ export class UserChatController extends Context.Service<
       chatId: ChatId,
       messageId: MessageId,
     ) {
-      return yield* ChatRead.getMessage(messages, { chatId, id: messageId, userId })
+      return yield* messages.getOne({ chatId, id: messageId, userId })
     })
 
     const getRun = Effect.fn('UserChatController.getRun')(function* (
@@ -158,9 +143,7 @@ export class UserChatController extends Context.Service<
       chatId: ChatId,
       runId: RunId,
     ) {
-      const row = yield* runs.selectOne(Where.encode({ chatId, id: runId, userId }))
-      const found = yield* RunRowMapper.toRun(row)
-      return yield* Effect.fromOption(found, () => new RunNotFoundError({ where: { id: runId } }))
+      return yield* runs.getOne({ chatId, id: runId, userId })
     })
 
     const askMessage = Effect.fn('UserChatController.askMessage')(function* (
@@ -168,7 +151,7 @@ export class UserChatController extends Context.Service<
       chatId: ChatId,
       text: string,
     ) {
-      const chat = yield* ChatRead.getChat(chats, { id: chatId, userId })
+      const chat = yield* chats.getOne({ id: chatId, userId })
       return yield* asks.ask({ chatId: chat.id, userId }, text)
     })
 
@@ -176,7 +159,7 @@ export class UserChatController extends Context.Service<
       userId: UserId,
       chatId: ChatId,
     ) {
-      const chat = yield* ChatRead.getChat(chats, { id: chatId, userId })
+      const chat = yield* chats.getOne({ id: chatId, userId })
       return yield* retries.retry({ id: chat.id, userId })
     })
 

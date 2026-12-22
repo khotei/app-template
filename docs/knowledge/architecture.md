@@ -26,7 +26,8 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   ([A use case](#a-use-case)). A module's `domain/` holds its models, pure
   rules and the utils they share, errors and the ports that reach outside; its `services/` the
   domain services, each model's `<Model>Store` over the data layer's repositories and the
-  services composed over it, each named for its role; once it reaches the environment, its `queues/`
+  services composed over it, each named for its role (`chat`'s, with no Store, the classes with
+  I/O any of its use cases may call, over its repositories); once it reaches the environment, its `queues/`
   its events and its ports to the queues, a queue's class per event, and its `adapters/` the
   services a use case or the chat's
   worker services call over a client (the chat's assistant) and the adapters of its ports
@@ -228,7 +229,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
 
 | Module | Aggregate, root first | Its invariants | The one way in for its writes |
 |---|---|---|---|
-| `chat` | `Chat`, with `Message` and `Run` | one active Run per chat; a user message never stored without its Run; a Run `completed` only with its reply | `AskMessageUseCase`, `RetryMessageUseCase` and `ReplyToMessageUseCase` write Message and Run, a Run's move by `RunWrite.move`; `UserChatController`, `TitleChatUseCase` and the reply's cut the chat's own fields |
+| `chat` | `Chat`, with `Message` and `Run` | one active Run per chat; a user message never stored without its Run; a Run `completed` only with its reply | `AskMessageUseCase`, `RetryMessageUseCase` and `ReplyToMessageUseCase` write Message and Run, a Run's move by `RunRepository.move`; `UserChatController`, `TitleChatUseCase` and the reply's cut the chat's own fields |
 | `user` | `User`, with its credential | a user never stored without its credential | `UserStore.create` |
 | `usage` | each `LlmUsage`, each `LlmPrice` | none across rows: a usage is appended alone | the meter, through `LlmUsageStore.create`; the price refresh |
 
@@ -239,7 +240,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
 | Aggregate | the models of the table above, written through its one way in | `domain/` and `services/` |
 | Domain service, pure | a rule group: `<Model>Policy`, `<Model>Factory`, `<Model>State`, a group named for a calculation | `domain/` |
 | Domain service, one that reads to decide | a service composed over `<Model>Store`s (a `Calculator`, a `Builder`) | `services/<model>/`, or `services/facade/` once another part calls it |
-| Repository | `<Model>Store` (our `Repository` is a DAO of one table) | `services/`, over `data/` |
+| Repository | `<Model>Store` (our `Repository` is a DAO of one table); in `chat`, which has no Store, its `<Name>Repository`, which takes and answers models | `services/`, over `data/`; `infra/data/` in `chat` |
 | Factory | a static of `<Model>Factory` (`RunFactory.queue`), or the model's insert variant | `domain/` |
 | Application service | a service of a role its entry exports (a `Controller`, a `Meter`), or a use case | `services/facade/`, `controllers/`, `use-cases/` |
 | Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `queues/<module>.events.ts` |
@@ -329,7 +330,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | the app's queues and their handlers | `apps/queues/queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
 | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/core/chat/infra/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's `AssistantReply`; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
 | service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, which dies on a cell or a model it cannot read |
-| tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its reads return, with the types its repository's verbs take ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/chat.table.ts`, `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/relations.ts` | `chats`, `ChatEntity`, in its repository's file, `relations` |
+| tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its reads return, with the types its repository's verbs take ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/chat.table.ts`, `application/generic/user/data/user.entity.ts`; `kernel/data/relations.ts` | `chats`, `UserEntity`, `relations` |
 | repository and entity, in the module that writes the table; the bucket's in the kernel | `application/generic/user/data/user.repository.ts`, `user.entity.ts`; `application/supporting/usage/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
 | database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
 | database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `Keyed`, `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
@@ -479,7 +480,7 @@ export class PlaceOrderUseCase extends Context.Service<
 
 ## Add a new entity
 
-An entity is the data layer's record; its model is the module's. Follow the files of `chat` from the
+An entity is the data layer's record; its model is the module's. Follow the files of `user` from the
 data outward, write each test before its code and run `make check` after each step. `<entity>` is
 the kebab name (`document`), `<Name>` the Pascal one of the data layer's names, `<Model>` the
 model's. A new module starts with its entry ([Add a module](#add-a-module)), which the model's

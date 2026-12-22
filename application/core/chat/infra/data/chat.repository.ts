@@ -1,45 +1,48 @@
-import type { TableFilter } from 'drizzle-orm'
 import type { RequireAtLeastOne } from 'type-fest'
 
-import { Array as Arr, Context, Effect, Layer, Option, Schema, Struct, type Types } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
 
-import {
-  ChatColumns,
-  chats,
-  DatabaseClient,
-  EntityOrder,
-  type FilterOf,
-  RunColumns,
-} from '@app-template/kernel/data'
-import { DbFilter, DbQuery, type Keyed } from '@app-template/packages/db'
+import { chats, DatabaseClient, EntityOrder, Where } from '@app-template/kernel/data'
+import { DbFilter, DbQuery } from '@app-template/packages/db'
+import { SchemaRowCodec } from '@app-template/packages/schema'
 
-/** A chat with its newest Run, flat, none before its first ask: every read nests it. */
-export const ChatEntity = Schema.Struct({
-  ...ChatColumns.fields,
-  run: Schema.NullOr(RunColumns),
-})
-export type ChatEntity = typeof ChatEntity.Type
+import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 
-/** A read names the user whose chats it reads, narrowed by the rest. */
-export type ChatEntitySelectWhere = Keyed<FilterOf<'chats'>, ChatColumns, 'userId'>
+/** A read of many names the user whose chats it reads. */
+export type ChatWhere = Types.Simplify<Pick<Chat, 'userId'>>
 
-/** A write names its chat and the chat's user, narrowed by the rest. */
-export type ChatEntityWhere = Keyed<
-  Keyed<TableFilter<typeof chats>, ChatColumns, 'id'>,
-  ChatColumns,
-  'userId'
+/** A chat by its id, of its user, narrowed by the rest. */
+export type ChatKeyWhere = Types.Simplify<
+  Partial<Pick<Chat, 'title'>> & Pick<Chat, 'id' | 'userId'>
 >
 
-/** The columns an update may write. */
-const setColumns = ['title', 'context', 'updatedAt'] as const satisfies ReadonlyArray<
-  keyof ChatColumns
->
+/** What an update writes: the fields of a chat it changes, never its id, which the where names. */
+export type ChatSet = RequireAtLeastOne<Pick<Chat, 'context' | 'title'>>
 
-/** What an update is handed: the columns it writes, and the row's key it leaves as it is. */
-export type ChatEntitySet = Types.Simplify<
-  Partial<Pick<ChatColumns, 'id'>> &
-    RequireAtLeastOne<Pick<ChatColumns, (typeof setColumns)[number]>>
->
+/** What `ChatRepository` builds its statements from. */
+export class ChatStatement {
+  /** The columns an update may write. */
+  static readonly setColumns = ['title', 'context', 'updatedAt'] as const satisfies ReadonlyArray<
+    keyof typeof chats.$inferInsert
+  >
+
+  /**
+   * The columns the update of `set` on the chat `where` names writes: its fields and `updatedAt`
+   * moved to now, never its id; `updatedAt` as the model holds it.
+   */
+  static readonly update: (
+    set: ChatSet,
+    where: Pick<Chat, 'id'>,
+  ) => Effect.Effect<{
+    readonly set: Partial<
+      Pick<typeof chats.$inferInsert, (typeof ChatStatement.setColumns)[number]>
+    >
+    readonly updatedAt: Chat['updatedAt']
+  }> = Effect.fnUntraced(function* (set, where) {
+    const made = yield* SchemaRowCodec.makeUpdate(Chat)({ ...set, id: where.id })
+    return { set: Struct.pick(made.row, ChatStatement.setColumns), updatedAt: made.set.updatedAt }
+  })
+}
 
 /** Every read nests the chat's newest Run. */
 const withNewestRun = { run: { orderBy: EntityOrder.newestFirst } } as const
@@ -47,17 +50,22 @@ const withNewestRun = { run: { orderBy: EntityOrder.newestFirst } } as const
 export class ChatRepository extends Context.Service<
   ChatRepository,
   {
-    readonly insert: (chat: ChatColumns) => Effect.Effect<void>
-    /** Writes the fields of `set` a chat may change on the chat `where` finds; dies when it writes nothing. */
-    readonly update: (set: ChatEntitySet, where: ChatEntityWhere) => Effect.Effect<void>
-    readonly selectOne: (where: ChatEntitySelectWhere) => Effect.Effect<Option.Option<ChatEntity>>
-    /** Rows where `where` holds, the newest created first, then the greater id. */
-    readonly selectMany: (where: ChatEntitySelectWhere) => Effect.Effect<ReadonlyArray<ChatEntity>>
+    /** Stores a new untitled chat of `chat`'s user, its id and times minted here, and returns it. */
+    readonly insert: (chat: Pick<Chat, 'userId'>) => Effect.Effect<Chat>
     /**
-     * Removes the chat `where` finds with its messages and Runs, in one statement; dies when it
+     * Writes `set` on the chat `where` names, `updatedAt` moved to now, and returns that time;
+     * dies when it writes nothing.
+     */
+    readonly update: (set: ChatSet, where: ChatKeyWhere) => Effect.Effect<Pick<Chat, 'updatedAt'>>
+    /** The chat `where` names, with its newest Run. */
+    readonly getOne: (where: ChatKeyWhere) => Effect.Effect<Chat, ChatNotFoundError>
+    /** The chats `where` finds, the newest created first, then the greater id. */
+    readonly selectMany: (where: ChatWhere) => Effect.Effect<ReadonlyArray<Chat>>
+    /**
+     * Removes the chat `where` names with its messages and Runs, in one statement; dies when it
      * removes nothing.
      */
-    readonly delete: (where: ChatEntityWhere) => Effect.Effect<void>
+    readonly delete: (where: ChatKeyWhere) => Effect.Effect<void>
   }
 >()('@app-template/application/core/chat/infra/data/ChatRepository', {
   make: Effect.gen(function* () {
@@ -65,40 +73,51 @@ export class ChatRepository extends Context.Service<
     return {
       delete: Effect.fn('ChatRepository.delete')(
         (where) =>
-          db.delete(chats).where(DbFilter.encode(chats, where)).returning({ id: chats.id }),
-        Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
-        Effect.asVoid,
-        DbQuery.orDie,
-      ),
-      insert: Effect.fn('ChatRepository.insert')(
-        (chat) => db.insert(chats).values(chat),
-        DbQuery.orDie,
-      ),
-      selectMany: Effect.fn('ChatRepository.selectMany')(
-        (where) =>
-          db.query.chats.findMany({
-            orderBy: EntityOrder.newestFirst,
-            where,
-            with: withNewestRun,
-          }),
-        DbQuery.orDie,
-      ),
-      selectOne: Effect.fn('ChatRepository.selectOne')(
-        (where) => db.query.chats.findFirst({ where, with: withNewestRun }),
-        Effect.map((row) => Option.fromUndefinedOr(row)),
-        DbQuery.orDie,
-      ),
-      update: Effect.fn('ChatRepository.update')(
-        (set, where) =>
           db
-            .update(chats)
-            .set(Struct.pick(set, setColumns))
-            .where(DbFilter.encode(chats, where))
+            .delete(chats)
+            .where(DbFilter.encode(chats, Where.encode(where)))
             .returning({ id: chats.id }),
         Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
         Effect.asVoid,
         DbQuery.orDie,
       ),
+      getOne: Effect.fn('ChatRepository.getOne')(function* (where) {
+        const row = yield* DbQuery.orDie(
+          db.query.chats.findFirst({ where: Where.encode(where), with: withNewestRun }),
+        )
+        const found = yield* SchemaRowCodec.decodeUnknownOne(Chat)(Option.fromUndefinedOr(row))
+        return yield* Effect.fromOption(found, () => new ChatNotFoundError({ id: where.id }))
+      }),
+      insert: Effect.fn('ChatRepository.insert')(function* (chat) {
+        const { row, set } = yield* SchemaRowCodec.makeInsert(Chat)(chat)
+
+        yield* DbQuery.orDie(db.insert(chats).values(row))
+        return new Chat(set)
+      }),
+      selectMany: Effect.fn('ChatRepository.selectMany')(
+        (where) =>
+          db.query.chats.findMany({
+            orderBy: EntityOrder.newestFirst,
+            where: Where.encode(where),
+            with: withNewestRun,
+          }),
+        DbQuery.orDie,
+        Effect.flatMap((rows) => SchemaRowCodec.decodeUnknownMany(Chat)(rows)),
+      ),
+      update: Effect.fn('ChatRepository.update')(function* (set, where) {
+        const statement = yield* ChatStatement.update(set, where)
+
+        yield* db
+          .update(chats)
+          .set(statement.set)
+          .where(DbFilter.encode(chats, Where.encode(where)))
+          .returning({ id: chats.id })
+          .pipe(
+            Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
+            DbQuery.orDie,
+          )
+        return { updatedAt: statement.updatedAt }
+      }),
     }
   }),
 }) {

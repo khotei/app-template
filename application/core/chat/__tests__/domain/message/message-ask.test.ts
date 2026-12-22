@@ -9,19 +9,20 @@ import { chat, firstMessage, queuedRun, withNewest } from '#testing/chat/chat.te
 
 describe('MessageAsk', () => {
   describe('decide', () => {
-    it("queues the first Run of the user's message in a chat with no Run", () => {
+    it("makes the user's new message in a chat with no Run", () => {
       assert.deepStrictEqual(
-        MessageAsk.decide(chat, firstMessage),
+        MessageAsk.decide(chat, firstMessage.text),
         Result.succeed({
-          chatId: firstMessage.chatId,
-          userId: firstMessage.userId,
-          userMessageId: firstMessage.id,
+          author: 'user',
+          chatId: chat.id,
+          text: firstMessage.text,
+          userId: chat.userId,
         }),
       )
     })
 
     it('refuses a chat whose newest Run is active with RunActiveError, naming it', () => {
-      const refused = MessageAsk.decide(withNewest(queuedRun), firstMessage)
+      const refused = MessageAsk.decide(withNewest(queuedRun), firstMessage.text)
 
       assertSchemaEquals(
         RunActiveError,

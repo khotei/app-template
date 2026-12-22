@@ -5,19 +5,17 @@ import type {
   LlmUsageLimitReachedError,
 } from '@app-template/application/usage/domain'
 import { DbTransaction } from '@app-template/packages/db'
-import { SchemaRowCodec } from '@app-template/packages/schema'
 
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
 import { RunRetry } from '#chat/domain/run/run-retry'
-import { QueuedRun, type Run, type RunNotRetryableError } from '#chat/domain/run/run.model'
+import type { Run, RunNotRetryableError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { MessageRetried } from '#chat/infra/queues/chat.events'
 import { MessageRetriedQueue } from '#chat/infra/queues/chat.queues'
 import { RunLimiter } from '#chat/services/run-limiter'
-import { ChatRead } from '#chat/use-cases/chat-read'
-import { RunWrite } from '#chat/use-cases/run-write'
+import { RunSend } from '#chat/services/run-send'
 
 /** The chat whose failed newest Run the user retries, by its id, of the user `userId` names. */
 export type RetryMessageWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
@@ -51,19 +49,17 @@ export class RetryMessageUseCase extends Context.Service<
 
     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
       const queued = yield* Effect.gen(function* () {
-        const chat = yield* ChatRead.getChat(chats, where)
+        const chat = yield* chats.getOne(where)
         const input = yield* Effect.fromResult(RunRetry.decide(chat))
-        const run = yield* SchemaRowCodec.makeInsert(QueuedRun)(input)
 
-        yield* runs.insert(run.row)
-        return new QueuedRun(run.set)
+        return yield* runs.insert(input)
       }).pipe(transaction.run)
 
       const event = new MessageRetried({
         ...Struct.pick(queued, ['chatId', 'userId']),
         messageId: queued.userMessageId,
       })
-      return yield* retries.send(event).pipe(RunWrite.failOnRefusal(runs, queued))
+      return yield* retries.send(event).pipe(RunSend.failOnRefusal(runs, queued))
     }, Effect.uninterruptible)
 
     return { retry }

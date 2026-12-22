@@ -9,7 +9,7 @@ import {
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { RunLimit, RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
-import { type RunEntitySelectWhere, RunRepository } from '#chat/infra/data/run.repository'
+import { RunRepository, type RunWhere } from '#chat/infra/data/run.repository'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
 import { RunLimiter } from '#chat/services/run-limiter'
 import { owner } from '#testing/chat/chat.test-fixture'
@@ -146,12 +146,12 @@ describe('RunLimiter', () => {
     )
 
     it.effect("counts the user's active Runs, passing under the limit", () => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<RunEntitySelectWhere>>([])
+      const wheres = Ref.makeUnsafe<ReadonlyArray<RunWhere>>([])
       return Effect.gen(function* () {
         yield* ensureWithinLimits()
 
         assert.deepStrictEqual(yield* Ref.get(wheres), [
-          { status: { in: ['queued', 'started'] }, userId: owner },
+          { status: ['queued', 'started'], userId: owner },
         ])
       }).pipe(
         Effect.provide(
