@@ -1019,7 +1019,7 @@ Each rule is tested once, at its lowest unit; a caller's case keeps only what th
 | E11 wire per status | a Run's JSON has no `failure` or `usage`, and `assistantMessageId` only when completed; a chat carries `run` and no `state`; a message's run has no `failure` | `apps/api/__tests__/chat/chat.handler.test.ts` | S (green at S) |
 | E12 factories | `RunFactory.start` keeps id, chatId and userMessageId; `RunFactory.complete` holds the reply's id and usage, `failure` none; `RunFactory.fail` holds `Cause.pretty(cause)`, `assistantMessageId` and `usage` none | `run-factory.test.ts` | G1 |
 | E13 not found before limits | a chat the user has none of, every limiter a `Layer.mock` that dies when called → `askMessage` and `retryMessage` fail `ChatNotFoundError`. Probe: red with the controller's read removed (`UnimplementedError … ensureBelowLimit`), green with it | `user-chat-controller.test.ts` over `Layer.fresh(UserChatController.layerNoDeps)` and the limits wrap | G3 |
-| E14 a union's decode | `decodeUnknownOne(<union>)` of a row of each member gives that member; a row of no member dies | `packages/schema/__tests__/schema-row-codec.test.ts` | G2 |
+| E14 a union's decode | `decodeUnknownOne(<union>)` of a row of each member gives that member; a row of no member dies; `decodeUnknownMany` of a row of each member gives the members in order (added at L2.8) | `packages/schema/__tests__/schema-row-codec.test.ts` | G2 |
 | E15 a move | a row per arrow (4): `RunWrite.move` hands the repository the target variant's own update columns (`keys.D.out`) with `updatedAt` moved, under `{id, status: from.status}`. The die on a guard that changes no row is the repository's, already at `__e2e__/infra/data/run.repository.e2e.ts:128` | `__tests__/use-cases/run-write.test.ts` | G3 |
 | E16 the retry's wrap order | through `RetryMessageUseCase.layerWithLimitsNoDeps`, a user's retry of a failed chat → one recorded sequence shows the limiter called with the owner, then the Run's insert. Red if the wrap drops `ensureBelowLimits`. It is a row beside the ask's in the wrap-order table (today `chat-messager.use-case.test.ts:445`, ask only) | `retry-message.use-case.test.ts` | G3 |
 | E17 the table under the new values | today's kernel cases, their literals renamed: the partial unique index refuses a second active Run (`'started'`), and each `check` refuses its row (a completed Run without its reply, without its usage; a queued Run naming a reply or holding a usage; a failed Run without its failure) | `kernel/data/__e2e__/chat/run.entity.e2e.ts` (renamed, no case added) | S |
@@ -1056,7 +1056,7 @@ Counts are case declarations per file, by `grep -cE "^\s*it(\.[a-z]+)*[(<]" <fil
 
 | Today (count) | L2 home | Group |
 |---|---|---|
-| `domain/run/run.model.test.ts` (1) | stays, its round trip over the union; plus "`activeRunStatuses` equals the kernel's", from `run-store` | G1 |
+| `domain/run/run.model.test.ts` (1) | stays, its round trip over the union; plus "`activeRunStatuses` equals the kernel's", from `run-store`, and since L2.8 "`Run.discriminants` equals the kernel's `runStatuses`" (and in `message.model.test.ts`, `Message.discriminants` against `messageAuthors`), the tie the row's type gave before the mappers took `unknown` | G1 |
 | `domain/run/run-state.test.ts` (1, a table) | dies with `RunState`; its rows reappear in `chat-policy.test.ts` (E1), `run-policy.test.ts` (E3) and `run-start.test.ts` (E5) | S |
 | `domain/chat/chat-state.test.ts` (4) | `build` ×2 die with `ChatState` (E11 asserts the wire's `run`); `isNew` ×2 → `chat-policy.test.ts` | S, G1 |
 | `domain/run/run-move.test.ts` (5) | allowed table → `run-factory.test.ts`, a row per factory; refused table dies (the types refuse it; part 7: "dont need it"; the tsc probe above stands for it); full text of the cause → `RunFactory.fail`; names the reply and holds its usage → `RunFactory.complete`; "takes a spread Run" dies (factories take variants) | G1 |
@@ -1099,7 +1099,7 @@ What dies, and how S stays green:
 - **Dying bodies**, in the placeholder forms above: factories, policies, acts, the tokenizer's two statics, the mappers, `decodeUnknownOne` and `decodeUnknownMany`, `RunWrite`, `ChatRead`, `UserRunLimiter`, the use cases, the builder and the controller.
 - **Marked `.fails`:** each Example's test, every kept test that reaches a dying body, and every `chat.e2e.ts` case.
 - **A case whose expected end is a die never passes on the placeholder.** The placeholder dies too, so a case that asserts only `Exit.hasDies` would pass in S without its body and go red under `.fails`. Each such case compares the defect, as `assertion-sees-what-it-claims` asks of a failure a library writes:
-  - a decode's die (E9's three rows whose columns disagree with their status and its `toActiveRun` of a completed row, E10's two, E14's row of no member, the `cancelled` status): the defect caught by `Effect.catchDefect` is a `Schema.isSchemaError`, as the neighbour `packages/schema/__tests__/schema-row-codec.test.ts:60-62` does, and names the path refused (`["failure"]`, `["usage"]`, `["status"]`, `["run"]`);
+  - a decode's die (E9's three rows whose columns disagree with their status and its `toActiveRun` of a completed row, E10's two, E14's row of no member, the `cancelled` status): the defect caught by `Effect.catchDefect` is a `Schema.isSchemaError`, as the neighbour `packages/schema/__tests__/schema-row-codec.test.ts:60-62` does, and names the path refused as the codec's one form gives it, under the `Option`'s `value` (`["value", "failure"]`, `["value", "usage"]`, `["value", "run"]`). A row its union refuses whole (the `cancelled` status, `toActiveRun` of a completed row) is refused at `["value"]` with no column named, so its case compares the whole issue, the union's statuses in its message (`~~["status"]~~`, redrawn as the code stands at L2.8);
   - a die a double makes (E7's `rivalWriter`, E13's limiters): by the defect the double throws, by identity.
 - **A table holds rows of one end.** `it.effect.each` takes `fails` for the whole table alone, so E9 is two tables (the rows that decode, the rows that die), and E10 and E14 likewise.
 - **Passing as they are:** the handler tests (they mock the controller), the repository e2e, and the kernel e2e under the new values.
@@ -1116,6 +1116,8 @@ The apps test files that do not compile in the probe are exactly what S rewrites
 **D, the docs round** (Decision 4): after G3, one commit of docs alone, the names of removed and renamed units in the docs for people and the README's images.
 
 **Merge order:** S, then G1 and G2 in either order, then G3, then D.
+
+**As it runs:** S is `L2.6`, its review's fixes `L2.8`. G1 is `L2.10` on `refactor/chat-domain-unions-L2-domain`, G2 `L2.11` on `refactor/chat-domain-unions-L2-infra`, each in a worktree of its own under `.claude/worktrees/`. G3 works on `refactor/chat-domain-unions-L2-use-cases`: it merges the two as `L2.12` once both hold their round, and its bodies are `L2.13`. The step's branch then takes G3's by a fast-forward. D is `L2.14`. The reset of the main tree's stage (part 57) moves from "after S" to after `L2.13`: until then every new body dies, so the started app answers nothing, and no gate needs the reset.
 
 #### Rules met by the shape
 
@@ -1345,6 +1347,10 @@ One form departure has no owner cover: `one-concept-one-form`, as `RunLimitPolic
 - **The three name proposals** (`RetryRunUseCase`, `RunToQueue`, `Claimed`). The owner decides.
 - **`RunMove` does not tie `to` to `from`**: `RunWrite.move(runs, { from: queuedA, to: RunFactory.fail(queuedB, cause) })` compiles, writes B's failure under A's id and returns B (the Design review, speculative: every caller today takes its `to` from its `from` through a factory). A move made whole by its factory, as `RunStart.decide` returns `{from, to}`, would close it. Open.
 - **`.claude/CLAUDE.md:64-65` names `generating` and `done` to every agent for the length of L2**, so each brief of L2 states the four statuses; the line changes in L3.
+- **`RunWrite.move` returns `RunMove['to']`, the union of three variants, whatever arrow it is given** (`use-cases/run-write.ts:13-16`), so the reply's start keeps the Run it built and not the one written, whose `updatedAt` differs (the Design review of the skeleton, speculative: `reply` returns nothing today). A signature generic over the move would return the written variant. Open.
+- **The builder's case "of a context whose split drops none…"** (`__tests__/use-cases/reply-to-message/chat-context-builder.test.ts:164`) restates what `splitToSummarise`'s new case holds at the domain (`rule-tested-once-at-its-lowest-unit`, form). The Shape keeps the builder's five cases; G3, which rewrites them, keeps there only what the builder adds.
+- **E14's row of no member pins the member Effect 4.2.1 reports** (`["value", "status"]`, `Order`'s refusal), so a bump of `effect` may move the path.
+- **`make test-e2e`'s setup failed once** under the skeleton's first `make check`: `XX000 tuple concurrently updated`, then "No test files found". It did not recur in the next three runs (two of the implementer's, one of the main session's). Not looked into.
 - **A bump of `effect` re-runs the decode, keys and wire probes**, as the Run rests on a module marked unstable with no example of this use in the library. Open.
 - **A decode drops a key the model does not declare**, so a column added to `runs` and not to `baseRunFields` would decode with no error (a researcher's probe). Whether E9 should refuse it (`onExcessProperty: 'error'`) is open.
 
@@ -1420,6 +1426,33 @@ Unverified:
   - Design found no failure in the base Run's writes, no missing arrow, and no change of outcome
     in the two races of `chat.e2e.ts` (reasoned from the code, not run).
 - [N:ai] Reviewed to L2.1 (the Shape, as a plan).
+- [N:ai] The skeleton, `L2.6` (an `implementer`, `opus high`, 190,814 tokens, with five agents
+  of its own at the default effort, 1,092,517 tokens; the brief for the bodies asks a model and
+  an effort on each such spawn): 110 files. `make check` run by the main session on it: exit 0,
+  unit 396 passed and 131 expected to fail, e2e 118 passed and 9 expected to fail.
+- [N:ai] Its review (Rules in three groups by top folder and Design, `opus high` but the apps'
+  group at `medium`; then one verifier a reviewer, `opus medium`; run `wf_1a0eebe2-5c0`,
+  1,081,506 tokens): seven findings, each given a verdict by its verifier.
+  - Fixed in `L2.8 (REVIEW)`: two decode cases claimed a column and compared the row's root
+    (`assertion-sees-what-it-claims`, strict; the issue holds no refused value, so each case is
+    retitled and compares the whole issue); the retry's table restated E3's rows; a value of the
+    fixture restated; `decodeUnknownMany` with no case to go red; `architecture.md:327` naming a
+    use case a domain service (it names `LlmUsageStore` now); and the tie between the tables'
+    lists and the unions, lost when the mappers took `unknown`, held again by two cases.
+  - Beyond the review, the same implementer: E14's row of no member is refused at
+    `["value", "status"]`, not `["value"]`.
+  - Declined, each a `Later` line: `RunWrite.move` generic over its move (speculative); the
+    builder's case that restates the tokenizer's (the Shape keeps it; G3 rewrites it).
+  - The implementer's two `Assumed:` lines, tagged `decided`: a decode's die names its path
+    under `value`, the codec's one form (`one-concept-one-form`); the row of
+    `architecture.md:327` (Decision 4). The Shape's paths are redrawn to it.
+  - No finding: the table and the regenerated migration against the four variants; the OpenAPI
+    document and the client against the API models; the layers and the wheres.
+- [N:ai] Reviewed to L2.8.
+- [N:ai] The three groups are merged into the step's branch by the main session's `git merge`,
+  with no PR of their own: the owner set three worktrees and no stop for him (parts 27 to 41),
+  and the PR his word waits on is the step's. `.claude/CLAUDE.md`'s "every commit made on that
+  branch or on one merged into it by a PR" is read as the step's PR into the lab's branch.
 - [N:ai] The course the owner set (parts 27 to 41, 57): the skeleton and its review, the reset of
   the main tree's local database by the main session, the three groups' bodies with no stop,
   the wire's and the races' checks first, one review split by the three groups, L3's draft
