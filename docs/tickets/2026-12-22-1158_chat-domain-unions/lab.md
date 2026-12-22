@@ -1624,6 +1624,38 @@ Unverified:
 - [N:ai] The redraw of the Shape for parts 64 to 72 runs (`wf_0bf69e0f-936`: a `shaper`, then a
   Rules and a Design `reviewer`, `opus high`), briefed before parts 73 to 77: its rows on the
   context's class and on where the shared classes sit are redrawn after its review.
+- [N:ai] `L2.23 (OWNER)`, the same `implementer` (`opus medium`, 212,294 tokens in all its
+  rounds): `UserRunLimiter` in the module's new `services/`, its key following. `make check`
+  on it, run by the main session: exit 0, unit 89 files and 534 passed, e2e 20 files and 127
+  passed. Left for L3: `application/CLAUDE.md:8-19` describes `services/` in the other modules'
+  layout.
+- [N:ai] The redraw's first draft (`shape-L2-redraw/shape-L2-redraw-1.md` under the scratchpad,
+  its probe `shape-L2-redraw/tree/`; 515,569 tokens with its two reviews): the whole tree
+  type-checks, lints clean and passes 523 unit cases (534 at its base, each removed case listed
+  with its new place); the three repository e2e files compile and were not run. Size: production
+  18 files +429 −555, unit tests and support 23 files +820 −1017, repository e2e 3 files +730
+  −803. `selectOne` goes from all three repositories, as no caller takes an absence.
+- [N:ai] Its review (Rules and Design, each one `reviewer`, `opus high`), each finding decided:
+  - redrawn: the context's class as two services and `UserRunLimiter`'s new path (the owner's
+    parts 73 to 77 and `L2.23`, later than the brief); `selectFirst` took `object`, so a where
+    with a wrong column compiled (Design, Strong, shown): it takes the table's filter;
+    `getActive`'s doc said a settled Run dies where it fails `RunNotFoundError`; two wheres of
+    the use cases declared again beside the repository's are aliases; the departure from
+    `name-carries-its-role`'s Repository verbs (`getOne`, `getActive`, `move`) listed;
+  - behaviour (Design, Strong, claimed, and the draft's own question): with `move` answering
+    nothing, the 202 body after a refused send would show the Run's `updatedAt` as read, not as
+    written. The Intent keeps behaviour, so a write answers what it wrote: `move` the Run as
+    written, the chat's `update` its `updatedAt`. It departs from `write-names-its-rows`' form
+    clause "returns nothing", which three neighbour repositories follow: put to the owner with
+    the other option, a re-read;
+  - tried in the probe before the owner is asked: one `insert` for both authors' messages
+    (`repository-question-is-a-where`, form), which needs the input to say its author;
+  - put to the owner: `RunStatement` and `ChatStatement` as statics of the repository files,
+    which reverses item 8 of the Shape's "fix back" list and keeps the columns a move and an
+    update write proven by unit tests;
+  - a `Later` line: a read's row reaches the decode as `unknown` (Speculative).
+  A second pass revises the draft and has the delta reviewed (`wf_231a91dd-5fc`: a `shaper`
+  `opus high`, a Rules `reviewer` `opus medium`, a Design `reviewer` `opus high`).
 - [N:ai] `L2.16 (REVIEW)` and `L2.17 (OWNER)`, one `implementer` (`opus medium`, 181,159 tokens):
   the three fixes of the bodies' review, each new case seen red on the code broken for a moment
   (the implementer's claim), with a recorder `recordChatReads` in the module's test support;
@@ -1836,3 +1868,8 @@ Unverified:
   `llm-usage-global-budget.ts`), where the chat's now sit in `infra/settings/` (part 68);
   `application/CLAUDE.md:65` states the old place. The line ends in L3; usage's move goes to the
   roadmap's Later with its remodel. Open.
+- A read's row reaches `SchemaRowCodec.decodeUnknownOne` as `unknown` once the repositories
+  decode themselves, so a change of a relation's nesting fails at decode, which the repository
+  e2e alone shows; design C of the comparison kept a private decode typed by the row
+  (`repo-models/C-reads-only/` under the scratchpad). Speculative, from the redraw's Design
+  review. Open.

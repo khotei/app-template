@@ -1177,3 +1177,21 @@ the name "application service"; B, a folder `services/` beside `use-cases/`; C, 
 another word. It recommended A.
 
 > B — своя папка services/
+
+## Part 78 — the owner asks for the ticket's state and whether all that was planned is applied (verbatim)
+
+It answered the main session's note that the shared classes get a folder `services/`, with two
+defaults named (no `.service` suffix; `RunWrite.failOnRefusal` moves there too if it stays a
+file).
+
+> ok.
+>
+> What is the state of ticket? Do we apply everyting which did we plan and talk around?
+
+## Part 79 — the owner lets the work go on (verbatim)
+
+It answered the report of the ticket's state: what is in the code, what is decided and not yet
+in it (the repositories in models, the context's names, the folder `services/`), what is left
+of the plan.
+
+> ok continue step by step, or run in parallel if there are no conflics after will be.
