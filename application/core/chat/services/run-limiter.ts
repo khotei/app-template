@@ -15,24 +15,24 @@ import { RunRepository } from '#chat/infra/data/run.repository'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
 
 /** Refuses a user's new Run past any limit on an ask: the user's spend, the budget, the Runs in flight. */
-export class UserRunLimiter extends Context.Service<
-  UserRunLimiter,
+export class RunLimiter extends Context.Service<
+  RunLimiter,
   {
-    readonly ensureBelowLimits: (
+    readonly ensureWithinLimits: (
       userId: UserId,
     ) => Effect.Effect<
       void,
       LlmUsageGlobalBudgetReachedError | LlmUsageLimitReachedError | RunLimitReachedError
     >
   }
->()('@app-template/application/core/chat/services/UserRunLimiter', {
+>()('@app-template/application/core/chat/services/RunLimiter', {
   make: Effect.gen(function* () {
     const usages = yield* UserLlmUsageLimiter
     const budgets = yield* LlmUsageGlobalBudgetLimiter
     const runs = yield* RunRepository
     const limit = yield* UserRunLimit
 
-    const ensureBelowLimits = Effect.fn('UserRunLimiter.ensureBelowLimits')(function* (
+    const ensureWithinLimits = Effect.fn('RunLimiter.ensureWithinLimits')(function* (
       userId: UserId,
     ) {
       yield* usages.ensureBelowLimit(userId)
@@ -49,7 +49,7 @@ export class UserRunLimiter extends Context.Service<
       yield* RunLimitPolicy.ensureBelow(active, { limit: limit.value, userId })
     })
 
-    return { ensureBelowLimits }
+    return { ensureWithinLimits }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

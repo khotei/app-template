@@ -508,7 +508,7 @@ graph LR
 - **Scope.**
   - **A user's limit, exact.** A per-user `pg_advisory_xact_lock`, then the count, then the
     insert, in the transaction that creates the Run, `ask` and `retry` both taking the same key;
-    the count moves from `UserRunLimiter` into `AskMessageUseCase` and `RetryMessageUseCase`,
+    the count moves from `RunLimiter` into `AskMessageUseCase` and `RetryMessageUseCase`,
     inside their transactions; the limit reaches them as an
     argument or a `Context.Reference` off by default, as the chat's context's limit does.
     Research: [research-active-runs-limit.md](../tickets/2026-12-13-1450_spend-limits/research-active-runs-limit.md)
@@ -929,9 +929,9 @@ Limits:
   `application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.ts:28-32`;
   the one method that returns the period and its totals for the check and the route, which the
   line asked of L7, is L6's `UserLlmUsageCalculator.getCurrent`.
-- One usage check for chat: a facade `ensureBelowLimits` in usage that runs the user's spend and
-  the global budget as one call, in place of the two `UserRunLimiter.ensureBelowLimits` makes today
-  (`application/core/chat/services/user-run-limiter.ts:38-40`; the
+- One usage check for chat: a facade `ensureWithinLimits` in usage that runs the user's spend and
+  the global budget as one call, in place of the two `RunLimiter.ensureWithinLimits` makes today
+  (`application/core/chat/services/run-limiter.ts:38-40`; the
   owner, 2026-12-16).
 - The global budget's own brand: `LlmUsageGlobalBudget` holds the user's `LlmUsageLimit`
   (`application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts:18-20`),

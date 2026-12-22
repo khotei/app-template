@@ -11,7 +11,7 @@ import { assertSchemaEquals } from '@app-template/packages/testing'
 import { RunLimit, RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
 import { type RunEntitySelectWhere, RunRepository } from '#chat/infra/data/run.repository'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
-import { UserRunLimiter } from '#chat/services/user-run-limiter'
+import { RunLimiter } from '#chat/services/run-limiter'
 import { owner } from '#testing/chat/chat.test-fixture'
 
 const limitReached = new LlmUsageLimitReachedError({
@@ -43,7 +43,7 @@ const budgetsRefusing = Layer.mock(LlmUsageGlobalBudgetLimiter, {
 const oneRun = Option.some(RunLimit.make(1))
 
 /** The limiter over usage's two limiters, the Runs' repository and the user's Run limit. */
-const layerUserRunLimiterTest = ({
+const layerRunLimiterTest = ({
   budgets,
   runs,
   usages,
@@ -54,7 +54,7 @@ const layerUserRunLimiterTest = ({
   readonly usages: Layer.Layer<UserLlmUsageLimiter>
   readonly userRunLimit: Option.Option<RunLimit>
 }) =>
-  UserRunLimiter.layerNoDeps.pipe(
+  RunLimiter.layerNoDeps.pipe(
     Layer.provide([
       usages,
       budgets,
@@ -63,21 +63,21 @@ const layerUserRunLimiterTest = ({
     ]),
   )
 
-const ensureBelowLimits = Effect.fnUntraced(function* () {
-  const limiter = yield* UserRunLimiter
-  return yield* limiter.ensureBelowLimits(owner)
+const ensureWithinLimits = Effect.fnUntraced(function* () {
+  const limiter = yield* RunLimiter
+  return yield* limiter.ensureWithinLimits(owner)
 })
 
-describe('UserRunLimiter', () => {
-  describe('ensureBelowLimits', () => {
+describe('RunLimiter', () => {
+  describe('ensureWithinLimits', () => {
     it.effect('of a user past their spend fails with LlmUsageLimitReachedError', () =>
       Effect.gen(function* () {
-        const error = yield* ensureBelowLimits().pipe(Effect.flip)
+        const error = yield* ensureWithinLimits().pipe(Effect.flip)
 
         assert.strictEqual(error, limitReached)
       }).pipe(
         Effect.provide(
-          layerUserRunLimiterTest({
+          layerRunLimiterTest({
             budgets: budgetsPassing,
             runs: { count: () => Effect.succeed(0) },
             usages: usagesRefusing,
@@ -89,12 +89,12 @@ describe('UserRunLimiter', () => {
 
     it.effect('past the global budget fails with LlmUsageGlobalBudgetReachedError', () =>
       Effect.gen(function* () {
-        const error = yield* ensureBelowLimits().pipe(Effect.flip)
+        const error = yield* ensureWithinLimits().pipe(Effect.flip)
 
         assert.strictEqual(error, budgetReached)
       }).pipe(
         Effect.provide(
-          layerUserRunLimiterTest({
+          layerRunLimiterTest({
             budgets: budgetsRefusing,
             runs: { count: () => Effect.succeed(0) },
             usages: usagesPassing,
@@ -108,7 +108,7 @@ describe('UserRunLimiter', () => {
       'of a user with as many active Runs as their limit fails with RunLimitReachedError',
       () =>
         Effect.gen(function* () {
-          const error = yield* ensureBelowLimits().pipe(Effect.flip)
+          const error = yield* ensureWithinLimits().pipe(Effect.flip)
 
           assertSchemaEquals(
             RunLimitReachedError,
@@ -117,7 +117,7 @@ describe('UserRunLimiter', () => {
           )
         }).pipe(
           Effect.provide(
-            layerUserRunLimiterTest({
+            layerRunLimiterTest({
               budgets: budgetsPassing,
               runs: { count: () => Effect.succeed(1) },
               usages: usagesPassing,
@@ -129,12 +129,12 @@ describe('UserRunLimiter', () => {
 
     it.effect('of a user with no Run limit reads no count', () =>
       Effect.gen(function* () {
-        const exit = yield* ensureBelowLimits().pipe(Effect.exit)
+        const exit = yield* ensureWithinLimits().pipe(Effect.exit)
 
         assert.isTrue(Exit.isSuccess(exit))
       }).pipe(
         Effect.provide(
-          layerUserRunLimiterTest({
+          layerRunLimiterTest({
             budgets: budgetsPassing,
             // No `count`: a read of the user's active Runs would die on it.
             runs: {},
@@ -148,14 +148,14 @@ describe('UserRunLimiter', () => {
     it.effect("counts the user's active Runs, passing under the limit", () => {
       const wheres = Ref.makeUnsafe<ReadonlyArray<RunEntitySelectWhere>>([])
       return Effect.gen(function* () {
-        yield* ensureBelowLimits()
+        yield* ensureWithinLimits()
 
         assert.deepStrictEqual(yield* Ref.get(wheres), [
           { status: { in: ['queued', 'started'] }, userId: owner },
         ])
       }).pipe(
         Effect.provide(
-          layerUserRunLimiterTest({
+          layerRunLimiterTest({
             budgets: budgetsPassing,
             runs: {
               count: (where) =>

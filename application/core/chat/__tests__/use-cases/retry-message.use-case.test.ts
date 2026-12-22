@@ -14,7 +14,7 @@ import type { RunLimit } from '#chat/domain/run-limit/run-limit.model'
 import { QueuedRun, Run, RunNotRetryableError } from '#chat/domain/run/run.model'
 import { MessageRetried } from '#chat/infra/queues/chat.events'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
-import { UserRunLimiter } from '#chat/services/user-run-limiter'
+import { RunLimiter } from '#chat/services/run-limiter'
 import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
 import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
 import {
@@ -71,7 +71,7 @@ const layerWithLimitsTest = (
   >,
 ) =>
   RetryMessageUseCase.layerWithLimitsNoDeps.pipe(
-    Layer.provide(UserRunLimiter.layerNoDeps),
+    Layer.provide(RunLimiter.layerNoDeps),
     Layer.provide(layerChatTest(mocks, leaves)),
     Layer.provide(Layer.succeed(UserRunLimit, userRunLimit)),
   )

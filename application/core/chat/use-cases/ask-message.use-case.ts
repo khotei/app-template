@@ -19,7 +19,7 @@ import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { ChatInitializedQueue, UserMessageCreatedQueue } from '#chat/infra/queues/chat.queues'
-import { UserRunLimiter } from '#chat/services/user-run-limiter'
+import { RunLimiter } from '#chat/services/run-limiter'
 import { ChatRead } from '#chat/use-cases/chat-read'
 import { RunWrite } from '#chat/use-cases/run-write'
 
@@ -105,10 +105,10 @@ export class AskMessageUseCase extends Context.Service<
     this,
     Effect.gen(function* () {
       const inner = yield* AskMessageUseCase
-      const limiter = yield* UserRunLimiter
+      const limiter = yield* RunLimiter
 
       const ask = Effect.fnUntraced(function* (where: AskMessageWhere, text: string) {
-        yield* limiter.ensureBelowLimits(where.userId)
+        yield* limiter.ensureWithinLimits(where.userId)
         return yield* inner.ask(where, text)
       })
 
@@ -120,7 +120,7 @@ export class AskMessageUseCase extends Context.Service<
   /** The api's ask, its only closed layer: no host asks past a limit. */
   static readonly layerWithLimits = this.layerWithLimitsNoDeps.pipe(
     Layer.provide([
-      UserRunLimiter.layer,
+      RunLimiter.layer,
       ChatRepository.layer,
       MessageRepository.layer,
       RunRepository.layer,

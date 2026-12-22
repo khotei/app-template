@@ -15,7 +15,7 @@ import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { MessageRetried } from '#chat/infra/queues/chat.events'
 import { MessageRetriedQueue } from '#chat/infra/queues/chat.queues'
-import { UserRunLimiter } from '#chat/services/user-run-limiter'
+import { RunLimiter } from '#chat/services/run-limiter'
 import { ChatRead } from '#chat/use-cases/chat-read'
 import { RunWrite } from '#chat/use-cases/run-write'
 
@@ -76,10 +76,10 @@ export class RetryMessageUseCase extends Context.Service<
     this,
     Effect.gen(function* () {
       const inner = yield* RetryMessageUseCase
-      const limiter = yield* UserRunLimiter
+      const limiter = yield* RunLimiter
 
       const retry = Effect.fnUntraced(function* (where: RetryMessageWhere) {
-        yield* limiter.ensureBelowLimits(where.userId)
+        yield* limiter.ensureWithinLimits(where.userId)
         return yield* inner.retry(where)
       })
 
@@ -91,7 +91,7 @@ export class RetryMessageUseCase extends Context.Service<
   /** The api's retry, its only closed layer: no host retries past a limit. */
   static readonly layerWithLimits = this.layerWithLimitsNoDeps.pipe(
     Layer.provide([
-      UserRunLimiter.layer,
+      RunLimiter.layer,
       ChatRepository.layer,
       RunRepository.layer,
       DbTransaction.layer,
