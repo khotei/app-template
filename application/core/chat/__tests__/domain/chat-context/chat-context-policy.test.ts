@@ -11,12 +11,14 @@ describe('ChatContextPolicy.buildUsageTokensSize', () => {
 
 describe('ChatContextPolicy.isOverLimit', () => {
   it.each([
-    { over: false, tokens: 0, usage: { outputTokens: 0, promptTokens: 0 } },
-    { over: false, tokens: 800, usage: { outputTokens: 300, promptTokens: 500 } },
-    { over: true, tokens: 801, usage: { outputTokens: 301, promptTokens: 500 } },
+    { over: false, tokens: 0 },
+    { over: false, tokens: 800 },
+    { over: true, tokens: 801 },
   ])(
-    'is $over of a reply whose prompt and output hold $tokens tokens under a limit of 1000, cut past 0.8 of it',
-    ({ usage, over }) => {
+    'is $over of a reply whose prompt held $tokens tokens under a limit of 1000, cut past 0.8 of it',
+    ({ tokens, over }) => {
+      const usage = { outputTokens: 0, promptTokens: tokens }
+
       assert.strictEqual(ChatContextPolicy.isOverLimit(usage, { tokensLimit: 1000 }), over)
     },
   )
