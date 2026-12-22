@@ -737,3 +737,13 @@ own properties, the key absent outside `done`; one handler test changes its expe
 ## Part 36 — the owner states the idea of the variants (verbatim)
 
 > So ideas was that models, for example like mesasge and run, when we design them with unious they have only properties and values specific for this specific variant. So we split variants of model, and life cycles.
+
+## Part 37 — the owner closes L1, declines the replays, asks where the course stands (verbatim)
+
+The main session had asked: 1. close L1? (recommended yes); 2. run the replays after the five rule
+files' `paths:` changed? (recommended no).
+
+> 1 ok 2 no
+> --
+>
+> Do we finish with shape,audit,plan?
