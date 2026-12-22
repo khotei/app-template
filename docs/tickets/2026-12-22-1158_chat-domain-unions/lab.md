@@ -4,23 +4,25 @@ Flow: lab
 
 ## Intent
 
-[N:ai] Proposed at `init`; the owner rewrites it.
+[N:ai] Rewritten by the main session on the owner's word (`request.md`, part 55), from his parts
+1 to 54, a later part over an earlier one.
 
-The chat module states its rules in its types:
-- A Run is one of four variants, each holding only what its status allows.
-- A message is one of two variants, by author.
-- Factories make each variant. A group per act (`MessageAsk`, `RunRetry`, `RunStart`, `MessageReply`) accepts a model, has a policy ensure it, and has a factory make the next variant, with total matches.
+The chat module states its rules in its types and tells its flows in the business's words:
+- A Run is one of four variants by its stored status (`queued`, the in-flight word, `completed`, `failed`). Each spreads one base list of the Run's columns: a column its status fills holds its value, one it never fills is always none.
+- A message is one of two variants, by author, each with its Run: a user message its newest Run, an assistant message the completed Run that wrote it. A chat stays one model with its newest Run, if any.
+- Each arrow of the life cycle is a factory named by the business's verb (`queue`, `retry`, `start`, `complete`, `fail` for a Run; `ask`, `reply` for a message). An act (`MessageAsk`, `RunRetry`, `RunStart`, `MessageReply`) has a policy ensure the model and a factory make what comes next.
+- Code branches by a total match over a union, or reads a field of a variant known by type. A write of a Run takes a move the life cycle allows; any other does not compile.
 - Every pure unit sits in `domain/`.
-- The use cases in `use-cases/` (`AskMessageUseCase`, `RetryMessageUseCase`, `ReplyToMessageUseCase`, `TitleChatUseCase`) load, stamp, decide, write in one transaction and send their events after the commit.
+- The use cases in `use-cases/`, one per intention (`AskMessageUseCase`, `RetryMessageUseCase`, `ReplyToMessageUseCase`, `TitleChatUseCase`), load the chat inside their transaction, decide, write, and send their events after the commit.
 - `UserChatController` in `controllers/` is the user's one way in.
-- Repositories and row mappers, the queues and the adapter sit in `infra/`.
-- The stores, `ChatAggregator`, `ChatState` and `services/` go.
+- Repositories that answer in rows, a row mapper per record, the queues and the adapter sit in `infra/`.
+- The stores, `ChatAggregator`, `ChatState`, `RunState`, the table of moves, the entity files and `services/` go.
 
-Users and operators see one change: a chat on the wire carries its newest Run in place of `state`, and the UI derives the state from it. The routes, queues, refusals, rows and each Run's served values stay the same.
+Users and operators see three changes. A chat on the wire carries its newest Run in place of `state`, and the UI derives the state from it. A Run serves only its variant's own keys: `assistantMessageId` when completed, never `failure` or `usage`. The status words change, `done` to `completed` and `generating` to a word that fits any table of asynchronous work. The routes, the queues and their names, the refusals and their order, the limits and the stored text of a failure stay the same.
 
 > "Move from field checks + Option/if to explicit DDD-style discriminated unions, factories, and exhaustive pattern matching so illegal states are unrepresentable. Preserve existing policies and behavior."
 
-No-gos: No chat union; no message variants by status, and no `DraftMessage`. No events in the domain, no event sourcing, no port. No table or migration change. No other module. No tests of types alone. No chat examples in the rules. No wire change beyond `ApiChat`'s newest Run.
+No-gos: No chat union; no message variants by status, and no `DraftMessage`. No events in the domain, no event sourcing, no port. No new table or column: the one change of the schema is the values of the Run's status, with its checks and the one `init` migration regenerated. No generic table of asynchronous work in this lab. No other module remodelled; a file outside the chat module changes only where the remodel needs it. No tests of types alone. No edit of a rule or a `CLAUDE.md` line before the code is accepted. No chat examples in the rules.
 
 ## Context
 
@@ -475,8 +477,8 @@ review of `L1.2` found nothing against the code. The owner closed it and decline
 - [D] 2026-12-22 (parts 38, 41): once the owner has read and accepted L2's Shape, its skeleton and
   bodies run without a stop for him; L3's draft is written while L2's code is audited, one audit
   reads both, and the rules enter the branch only after his "the code is good".
-- [D] 2026-12-22 (part 38): no push to `origin` until the owner says so in plain words; the
-  branches stay local and no PR opens.
+- ~~[D] 2026-12-22 (part 38): no push to `origin` until the owner says so in plain words; the
+  branches stay local and no PR opens.~~ → 2026-12-22 (part 55) below.
 - [D] 2026-12-22 (part 44): the wire stays a union by its discriminator with no `null` key; a
   flat record of nullable fields is the other whole form, and only a mix of the two is refused.
 - [D] 2026-12-22 (part 45): the Shape lists each rule the unions, the matching and the grouping
@@ -496,6 +498,13 @@ review of `L1.2` found nothing against the code. The owner closed it and decline
   ("runned (think about this)") is open until he picks it.
 - [D] 2026-12-22 (part 52): every review and every research is an agent's, outside a lab too;
   the main session runs neither by its own commands.
+- [D] 2026-12-22 (part 54): the word in place of `generating` names a stage any asynchronous
+  work passes, not what the chat's worker does; the four statuses are meant for every table of
+  asynchronous work, which a generic table, or a generic object a table is built from, will give
+  other domains later.
+- [D] 2026-12-22 (part 55): the push to `origin` is allowed, so the branches are pushed and the
+  PRs open as the lab's flow has them, each merge still on his word; the Intent is rewritten by
+  the main session.
 - ~~[D] 2026-12-22 (part 22, "other ok"): the Run union first; `ChatMessager` renamed
   `ChatAsker`.~~ → parts 23 and 27 above.
 
@@ -585,3 +594,8 @@ review of `L1.2` found nothing against the code. The owner closed it and decline
   `Context.Service` (it would be a store again); one where shape for the Run's two guarded
   writes in place of two; `activeRunStatuses` declared in the table and derived again in the
   model. Open.
+- A generic table of asynchronous work, or a generic object other domains build theirs from,
+  with the Run's four statuses (the owner, part 54: "in future"). Not built in this lab; L2 only
+  picks status words that fit it. To weigh then: where it lives (`packages/db` beside `DbColumn`,
+  or `kernel/data`), the name of the Postgres enum type `run_status`, and
+  `domain-lives-in-modules` (a shared part holds no model). Open, to the roadmap's Later.

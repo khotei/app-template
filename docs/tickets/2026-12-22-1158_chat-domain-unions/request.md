@@ -859,3 +859,18 @@ Said while the main session was listing the places of part 51's rename by its ow
 ## Part 53 — the owner asks for the ticket's state to be saved (verbatim)
 
 > return compact for saving current state of the ticket
+
+## Part 54 — the owner on why `generating` goes (verbatim)
+
+Said after the state of the ticket was saved, while the research on part 51's word was running.
+
+> generating I don't like it because it is spesific to domain, but I  want it to be generall to any async table  in future.
+> I think we will create generic table, or create generic object of table which we will use in other domains.
+
+## Part 55 — the owner allows the push and the Intent's rewrite (verbatim)
+
+He quotes two of the three items the main session had listed as waiting for him, each followed
+by his answer.
+
+> 3. git push по-прежнему не разрешён, поэтому ветки локальные и PR нет. allow it.
+> 2. Intent в lab.md всё ещё «предложенный», и части 22–51 сделали некоторые его фразы неверными. Переписать его можете только Вы. allow it.
