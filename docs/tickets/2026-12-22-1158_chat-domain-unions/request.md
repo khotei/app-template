@@ -934,3 +934,46 @@ answered for `RunFactory.queue`. He quoted the question and answered.
 
 > Вопрос 1. MessageFactory.ask и reply возвращают не готовое сообщение, а данные для вставки; само сообщение создаёт makeInsert(UserMessage). Для RunFactory.queue Вы это приняли в части 50, но про сообщения вопрос тогда не стоял. Причина та же: id и время создаются только при вставке. Скелет рисует так; если ответите «нет», это один раунд правки сигнатур. Оставляю так же, как для Run?
 > YES
+
+## Part 63 — the owner keeps the abandoned Run's failure text as it is (verbatim)
+
+The main session had reported the review of L2's bodies and put one decision: the stored
+`failure.cause` of a Run a worker found already started keeps its first line and loses the span
+lines that named `RunPolicy.ensureUnstarted` and `ChatAggregator.start`, since `RunStart.decide`
+now builds the cause (`Cause.fail(error)`). Option A: leave it; option B: build the cause in the
+use case, `Abandoned` losing its `to`. Recommended: A, asked as "Оставляю как есть (вариант A)?".
+
+> ok
+
+## Part 64 — the owner turns the repositories to models (verbatim)
+
+It came after L2's bodies were written and reviewed, while the docs round ran. Knowledge held the
+opposite as decided: the repositories answer in rows, and a row mapper per record under
+`infra/data/` decodes them.
+
+> Lets repository returns models, and thing what they should exept.
+
+## Part 65 — the owner on the chat's context, the user's Run limit and `ChatRead` (verbatim)
+
+One message with a screenshot of `domain/chat/` showing `chat-context-policy.ts` and
+`chat-context-tokenizer.ts` (kept outside the repository at
+`/Users/v/Library/Caches/com.vorssaint.utils/Copied Screenshots/Screenshot 2026-12-22 at 18.35.08.png`).
+It came while three designs of repositories that return models (part 64) were being drafted.
+
+> [Image #10]
+> Move to own domain model like run limit.
+> ---
+>
+> /Users/v/lab/app-template/application/core/chat/use-cases/user-run-limit.ts I believe it is Value Object, looks like? Should we move it to domain?
+> What could you propose?
+>
+> ---
+>
+> ChatRead why do we need it? Maybe move to repository? Just give repository get metonds (like require value to return or error)?
+> What could you propose?
+
+## Part 66 — the owner asks whether the repositories leave `infra/` (verbatim)
+
+It interrupted the main session's reading for part 65's answer.
+
+> ok, should be move out repositories from infra?

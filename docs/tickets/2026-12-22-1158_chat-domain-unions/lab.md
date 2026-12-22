@@ -1465,6 +1465,79 @@ Unverified:
 - [Q:ai] `MessageFactory.ask` and `reply` return the insert's input, as `RunFactory.queue` does
   (Decision 5). Recommended: yes, for the same reason. Asked in chat; the work does not wait.
 - [A] The owner (part 62): "YES". It is a `[D]` line of Knowledge.
+- [N:ai] The bodies, by three `implementer`s, each in a worktree of its own: `L2.10` the domain
+  (G1, `opus medium`, 282,427 tokens), `L2.11` the mappers and the codec (G2, `opus medium`,
+  224,707), `L2.12` the merge of the two and `L2.13` the use cases and the controller (G3,
+  `opus high`, 220,278). What each did past its brief: G1 added `message-factory.test.ts`; G2
+  unmarked two round-trip cases of G1's model tests and added `chat-row.mapper.test.ts`; G3
+  removed the builder's case that restated the tokenizer's (the `Later` line allowed it), reads
+  the chat in the controller through `ChatRead.getChat`, and decodes in `TitleChatUseCase`
+  through `ChatRowMapper.toChat`. `make check` run by the main session on `L2.13`: exit 0, lint
+  "No problems in 369 files", unit 89 files and 533 passed, e2e 20 files and 127 passed; no
+  `.fails` and no `fails: true` is left under `application`, `apps`, `packages` or `kernel`, and
+  the searches of `Visible check` print nothing. G3's three e2e runs, each 127 passed, are its
+  claim, not rerun apart from that one.
+- [N:ai] Their review (Intent, Hunt in two, Rules by the three groups, Outside by the
+  `code-review` skill at `high`, then two verifiers; `opus high` but the Rules of G1 and G2 at
+  `medium`; run `wf_b396d860-8af`, nine agents, 1,360,743 tokens): five findings, each with a
+  verdict. No difference of behaviour from the code before the remodel was found in the ask,
+  the retry, the reply, the title, the limits and their order, the two races, the owner filter
+  or the events after the commit.
+  - To fix, as one `(REVIEW)` round: no case reaches the title use case's not-found branch
+    (`behaviour-lands-with-its-failing-test`, strict), and `L2.13`'s third `Decision:` claims
+    more than the code does, since a rename between the read and the update still dies; no case
+    sees that the ask and the retry read the chat inside the transaction (part 22);
+    `UserChatController.listChats` is a generator whose steps each feed the next
+    (`effect-generator-form`'s Applicability, form). The half of that finding on `getRun` is
+    refuted: its last step reads an argument beside the step before it, which the same
+    Applicability exempts.
+  - Refuted by its verifier's probe: Outside's claim that `deepStrictEqual` cannot tell a
+    `Model.Class` instance from a plain object (`for … in` walks the inherited `toString` and
+    `pipe`, so the comparison fails; `review-L2-bodies/verify-o1/` under the scratchpad).
+  - Put to the owner: the stored `failure.cause` of a Run a worker found already started lost
+    its span lines, since `RunStart.decide` builds the cause. He keeps it (part 63).
+- [N:ai] Reviewed to L2.13.
+- [N:ai] The docs round D, `L2.14` (an `implementer`, `opus medium`, 265,456 tokens): twelve
+  files of `docs/knowledge/`, the README and `.misc/readme/`. Its message cites the roadmap's
+  open item on the README image at `:986` and `:989`; at that commit the lines are `:988` and
+  `:991` (`git grep -n ChatMessager -- docs/knowledge/roadmap.md`, run by the main session).
+  `make check` on it, with this round's lines, run by the main session: exit 0,
+  unit 89 files and 533 passed, e2e 20 files and 127 passed.
+- [N:ai] L3's Shape is drafted (a `shaper`, `opus high`, 215,153 tokens), outside the tree at
+  `shaper-L3/shape-L3-draft-1.md` under the scratchpad: 23 rule edits, 13 `CLAUDE.md` lines,
+  three docs. It was written before parts 64 to 66, so its rows on the row mappers, the
+  not-found read and the codec are redrawn once the owner settles them; no review of it runs
+  before.
+- [N:ai] Parts 64 to 66 came after the bodies' review, so each is a change the owner asks after
+  the review of the step's last round built:
+  - part 64 reverses "repositories answer in rows": three `shaper`s each draft and compile one
+    design in a probe copy (models in and out with the move inside the repository; an insert
+    that takes the factory's input and answers the made model; reads alone), and a Design and a
+    Rules `reviewer` compare them (run `wf_4f856d6d-176`, all `opus high`). It changes what the
+    Shape's rows state, so it is big: the pick goes to the owner, then the Shape is redrawn and
+    reviewed before its code;
+  - part 65's first paragraph, an instruction: the chat's context gets a folder of its own under
+    `domain/`, as the Run limit has (`domain/chat-context/`: the model, the policy, the
+    tokenizer). A move, small.
+- [Q] (part 65) Is `UserRunLimit` a value object, and does it move to `domain/`?
+- [A:ai] The value object is `RunLimit`, already in `domain/run-limit/run-limit.model.ts`.
+  `UserRunLimit` is a per-stage setting: a `Context.Service` whose `layerFromConfig` reads two
+  environment variables (`use-cases/user-run-limit.ts:9-29`), which `application/CLAUDE.md:65`
+  places beside the unit that reads it, `UserRunLimiter`. Recommended: it stays. Asked in chat.
+- [Q] (part 65) Why `ChatRead`; may the repositories hold `get` methods that return the value or
+  fail?
+- [A:ai] `ChatRead` stands where the stores turned an absence into a not-found. Each of the
+  module's five reads of one record fails its caller on an absence
+  (`git grep -n "selectOne(" -- application/core/chat` outside tests and `infra/`). Recommended:
+  `getOne` on the three repositories, failing with the record's not-found, `selectOne` and
+  `chat-read.ts` gone; `not-found-is-a-value-below-its-reader` then gains a line in L3 (the
+  repository is the record's owner where no store stands). Asked in chat.
+- [Q] (part 66) Do the repositories leave `infra/`?
+- [A:ai] Recommended: no. A repository's file holds Drizzle queries and the kernel's tables; its
+  `Context.Service` class is already the interface the use cases and the tests' `Layer.mock`
+  see, in the model's words after part 64. A port in `domain/` with its implementation in
+  `infra/` would be the first `*.port.ts` of the repository and departs from
+  `layers-are-statics-of-their-service`. Asked in chat.
 
 ## Knowledge
 
@@ -1472,13 +1545,16 @@ Unverified:
   union on `status`; the message a union by author, its Run required; the chat one model; matches
   total and the union's own; no tests of types alone.
 - [D] 2026-12-22 (parts 7, 13, 16, 17, 20): factories make the variants; a group per act named for
-  what it yields, pure; repositories answer in rows, entities inlined, stores gone; the events are
-  built and sent by the use case after the commit; an ask yields one record, `AskedMessage`.
+  what it yields, pure; entities inlined, stores gone; the events are built and sent by the use
+  case after the commit; an ask yields one record, `AskedMessage`.
+- ~~[D] 2026-12-22 (parts 7, 13): repositories answer in rows.~~ → 2026-12-22 (part 64) below.
 - [D] 2026-12-22 (part 8): the rules and `CLAUDE.md` lines are edited after the code is accepted;
   until then a departure is a `Later` line.
-- [D] 2026-12-22 (part 22, "other ok"): size medium; a row becomes a variant in a row mapper under
-  `infra/data/`; the rule `paths:` globs are re-pointed in the step that moves the folders; a
-  refusal is a `Result`; the chat is loaded inside the transaction.
+- [D] 2026-12-22 (part 22, "other ok"): size medium; the rule `paths:` globs are re-pointed in the
+  step that moves the folders; a refusal is a `Result`; the chat is loaded inside the
+  transaction.
+- ~~[D] 2026-12-22 (part 22, "other ok"): a row becomes a variant in a row mapper under
+  `infra/data/`.~~ → 2026-12-22 (part 64) below.
 - [D] 2026-12-22 (part 22): `ChatState` goes, the UI derives a chat's state from its newest Run;
   every pure unit sits in `domain/`; no `.service` suffix; the module's folders are `domain/`,
   `use-cases/`, `controllers/`, `infra/`.
@@ -1539,6 +1615,13 @@ Unverified:
 - [D] 2026-12-22 (part 62): `MessageFactory.ask` and `MessageFactory.reply` return the insert's
   input, and `makeInsert(UserMessage)` or `makeInsert(AssistantMessage)` makes the message, as
   part 50 set for `RunFactory.queue`: "YES".
+- [D] 2026-12-22 (part 63): the stored `failure.cause` of a Run a worker found already started
+  keeps its first line alone; `RunStart.decide` builds the cause, and the span lines the
+  aggregator's effect gave are not brought back: "ok".
+- [D] 2026-12-22 (part 64): the repositories return models; what each accepts is drawn and put
+  to him before the code changes.
+- [D] 2026-12-22 (part 65): the chat's context is a domain model of its own, in its own folder
+  under `domain/`, as the Run limit is.
 
 ## Later
 
@@ -1631,3 +1714,11 @@ Unverified:
   picks status words that fit it. To weigh then: where it lives (`packages/db` beside `DbColumn`,
   or `kernel/data`), the name of the Postgres enum type `run_status`, and
   `domain-lives-in-modules` (a shared part holds no model). Open, to the roadmap's Later.
+- Found by the docs round D, left as they stand: `docs/knowledge/database.md:261` says a read's
+  `RunEntitySelectWhere` "takes the id or the user's message under a status", and the type is
+  keyed on `userId` alone (`application/core/chat/infra/data/run.repository.ts:15`); the
+  `kernel/data` box of `.misc/readme/build.py`'s architecture image lists the three chat
+  repositories, which sit in the module's `infra/data/`. Both change again with part 64. Open.
+- Roadmap items the remodel makes moot or partly so, kept as written by the round D:
+  `docs/knowledge/roadmap.md:592-597`, `:621-624`, `:793-798`, `:957-959`, `:988-992`. Open, the
+  owner's at the lab's close.
