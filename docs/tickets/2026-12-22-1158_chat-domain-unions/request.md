@@ -905,3 +905,10 @@ second came after the draft PR of L1 was opened, its merge waiting for his word.
 > And for models and unions did u run research in repos to look how to sovle issues and current goal?
 
 > 160 PR OK
+
+## Part 59 — the owner asks for the results of the libraries' research (verbatim)
+
+It came after the Shape of L2 was committed as `L2.1`, while its two reviews ran; the main session
+answered with the research's findings.
+
+> what about union research? What is are results?
