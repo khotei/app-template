@@ -2036,6 +2036,29 @@ The rows above stand as the second draft wrote them but for these, which the cod
   (part 92) and took the main session's reading of it (part 93). The change adds a unit, so it
   is big: built as a round of its own, its review gathered with the changes after it and asked
   at the step's close.
+- [N:ai] `L2.29 (REVIEW)`, the implementer of `L2.27` (`opus high`, 167,829 tokens for this round
+  and the next): five of the review's six findings fixed. The `getActive` case moves its Run to
+  `started` and reads it back, seen red with the read narrowed to `queued` (the implementer's
+  `make test-e2e`: 1 failed, 129 passed, `RunNotFoundError`); the delete case compares the kept
+  messages whole; the cut case's double answers by script and the case asserts the second
+  read's where (that double predates `L2.27`, and ends the roadmap's line on it, cut in this
+  round's records); `rowOf(schema)` and `defectOf` are declared once in the shared support; the
+  message's `insert` picks its variant by `Match.discriminatorsExhaustive('author')`, no cast.
+  Kept: `ChatStatement.update` states its type on the static, as the type checker refuses it on
+  the generator too (`chat.repository.ts(33,19): error TS2883`, type-fest's
+  `_RequireAtLeastOneOfOne` unnameable): a departure from `effect-function-form` (form) that
+  L3 ends, as a detail of the clause or by a set type the checker can name.
+- [N:ai] `L2.30 (OWNER)`, the same implementer: the domain's class split in three as the owner
+  took it (parts 91 to 93): `ChatContextBuilder` (`summaryLead`, `build`), `ChatContextCutter`
+  (`keepShare`, `buildTokensSize`, `splitToCompact`, `cut`), `ChatContextPolicy` (`cutShare`,
+  `buildUsageTokensSize`, `isOverLimit` over the usage). Their cases: 19 before (16 and 3), 19
+  after (2, 13 and 4). No rule refused `cut` or `Cutter`. No review read this round yet: it is
+  listed at the step's close.
+- [N:ai] `make check` on `L2.30`, run by the main session: exit 0, lint clean on 368 files, unit
+  89 files and 525 passed, e2e 20 files and 130 passed.
+- [N:ai] The main tree's stage was reset once by the main session (`make reset`, exit 0: 20
+  resources removed), as part 57 allows, after the repositories' rewrite and before the owner
+  plays the app; `make app-start` follows it.
 - [N:ai] `L2.16 (REVIEW)` and `L2.17 (OWNER)`, one `implementer` (`opus medium`, 181,159 tokens):
   the three fixes of the bodies' review, each new case seen red on the code broken for a moment
   (the implementer's claim), with a recorder `recordChatReads` in the module's test support;

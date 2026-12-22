@@ -770,8 +770,6 @@ comes; each waits for its own.
 
 Left open by the lab, each with its place:
 
-- reply-chat's "reply after a cut" keeps its own memory chats and messages interpreting `id.gte` —
-  `application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts:626`
 - `selectMany` rows encoded by hand; `encodeRow` covers one row —
   `chat-context-cutter.test.ts:35`, `reply-to-message.use-case.test.ts:118`
 - `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` —
