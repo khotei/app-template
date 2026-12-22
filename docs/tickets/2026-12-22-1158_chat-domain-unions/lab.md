@@ -370,8 +370,8 @@ review of `L1.2` found nothing against the code. The owner closed it and decline
 ### Notes
 
 - [N:ai] State on 2026-12-22, saved a second time on the owner's word (`request.md`, part 53).
-  The step's branch is not cut yet: it is cut from `refactor/chat-domain-unions-L1` (closed,
-  local, not merged into the lab's branch, as no push and so no PR is allowed yet). The Shape is
+  The step's branch is not cut yet: it is cut from the lab's branch, which holds L1 since its
+  PR #160 merged on the owner's word (part 58), CI green on its head. The Shape is
   not in this file yet. What exists, all outside the tree under the scratchpad named below:
   - `shape-L2-draft-3.md` (784 lines), the newest draft saved: life cycle, a matching inventory
     of 23 places, units by three groups (G1 `domain/`; G2 `infra/`, `apps/`, `packages/schema`;
@@ -391,6 +391,13 @@ review of `L1.2` found nothing against the code. The owner closed it and decline
   table, its checks, the one `init` migration regenerated, the docs that name a status), the
   in-flight word left as `generating` until the owner picks it. If the agent is lost, a fresh
   `shaper` starts from draft-3 and `request.md` parts 46 to 51.
+- [N:ai] A research the owner asked about (part 58), run `wf_8d377bd4-002`: three researchers
+  read `repos/effect`, `repos/alchemy` and `repos/drizzle` for how the libraries' own code
+  models a record with a lifecycle as a union (shared fields, a field a variant never has, the
+  decode by a discriminator, typed transitions, what Drizzle's side could carry), and a fourth
+  holds their findings against draft-4. Until then the library facts in Context are the API
+  read at the pin and the probes' output, not a precedent. Its confirmed findings go to the
+  `shaper` before the Shape is written here.
 - [N:ai] Nothing is open with the owner. The reset of the main tree's local database is allowed
   (part 57) and waits for the skeleton's regenerated migration: a database that applied the old
   `init` refuses the next deploy (a researcher's reading of

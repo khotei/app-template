@@ -894,3 +894,14 @@ main session's second question of that turn and answers it.
 > report me about current state
 
 > Последствие: локальная база, которая уже применила старую init, откажется от следующего деплоя, пока её не пересоздать (make reset && make app-start).- this is ok, reset it
+
+## Part 58 — the owner asks whether the libraries were searched, and accepts L1's PR (verbatim)
+
+Two messages. The first came after the report of the state; the main session answered that the
+libraries' API was read at the pin and every form compiled in probes, but that no search had
+looked for how the libraries' own code models a record with a lifecycle, and started one. The
+second came after the draft PR of L1 was opened, its merge waiting for his word.
+
+> And for models and unions did u run research in repos to look how to sovle issues and current goal?
+
+> 160 PR OK
