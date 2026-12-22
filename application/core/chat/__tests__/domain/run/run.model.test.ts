@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Arbitrary, Effect, Option } from 'effect'
 
-import { activeRunStatuses as indexedRunStatuses } from '@app-template/kernel/data'
+import { activeRunStatuses as indexedRunStatuses, runStatuses } from '@app-template/kernel/data'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 import { encodeRow } from '@app-template/packages/testing'
 
@@ -21,6 +21,12 @@ describe('Run', () => {
       }),
     { fails: true },
   )
+})
+
+describe('Run.discriminants', () => {
+  it('names the statuses the runs table holds', () => {
+    assert.deepStrictEqual(Run.discriminants, runStatuses)
+  })
 })
 
 describe('activeRunStatuses', () => {

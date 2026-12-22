@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Cause, DateTime, Effect, Equal, Option, Schema } from 'effect'
 import { Model } from 'effect/schema'
 
-import { epoch, issuePathsOf, isUuidV7 } from '@app-template/packages/testing'
+import { epoch, issuesOf, isUuidV7 } from '@app-template/packages/testing'
 
 import { SchemaCodec } from '#schema/schema-codec'
 import { SchemaId } from '#schema/schema-id'
@@ -103,7 +103,7 @@ describe('SchemaRowCodec.decodeUnknownOne', () => {
     { fails: true },
   )
 
-  it.effect.fails('dies on a row of no member, naming the union refused', () =>
+  it.effect.fails('dies on a row of no member, refusing its status', () =>
     Effect.gen(function* () {
       const row = yield* SchemaCodec.encode(Entry)(order)
 
@@ -113,7 +113,22 @@ describe('SchemaRowCodec.decodeUnknownOne', () => {
       const defect = yield* decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
       assert.isTrue(Schema.isSchemaError(defect))
-      assert.deepStrictEqual(issuePathsOf(defect), [['value']])
+      assert.deepStrictEqual(issuesOf(defect), [
+        { message: 'Expected "placed" | "shipped"', path: ['value', 'status'] },
+      ])
+    }),
+  )
+})
+
+describe('SchemaRowCodec.decodeUnknownMany', () => {
+  it.effect.fails('decodes the rows of each member of the union into their members, in order', () =>
+    Effect.gen(function* () {
+      const rows = yield* SchemaCodec.encode(Schema.Array(Entry))([refund, order])
+
+      const decoded = yield* SchemaRowCodec.decodeUnknownMany(Entry)(rows)
+
+      // A strict deep equality compares prototypes too, so each row's member is checked with it.
+      assert.deepStrictEqual(decoded, [refund, order])
     }),
   )
 })

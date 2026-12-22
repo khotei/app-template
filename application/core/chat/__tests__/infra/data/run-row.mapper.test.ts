@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, Option, Schema } from 'effect'
 
-import { encodeRow, issuePathsOf } from '@app-template/packages/testing'
+import { encodeRow, issuePathsOf, issuesOf } from '@app-template/packages/testing'
 
 import { Run } from '#chat/domain/run/run.model'
 import { RunRowMapper } from '#chat/infra/data/run-row.mapper'
@@ -14,7 +14,15 @@ import {
 } from '#testing/chat/chat.test-fixture'
 
 /** A failure as the `runs` table holds it, on a row whose status holds none. */
-const failure = { cause: 'LlmError: 529 overloaded' }
+const failure = failedRun.failure
+
+/** What `Run`'s union expects of a row no Run of it decodes: one of its four statuses. */
+const noRunOfItsUnion =
+  'Expected { readonly "status": "queued", ... } | { readonly "status": "started", ... } | { readonly "status": "completed", ... } | { readonly "status": "failed", ... }'
+
+/** What `ActiveRun`'s union expects of a row no active Run decodes: one of its two statuses. */
+const noActiveRun =
+  'Expected { readonly "status": "queued", ... } | { readonly "status": "started", ... }'
 
 /** The row of `run` as a read finds it, its columns overwritten by `columns`. */
 const rowOf = (run: Run, columns: object = {}) =>
@@ -65,12 +73,6 @@ describe('RunRowMapper', () => {
         path: ['value', 'failure'],
         run: completedRun,
       },
-      {
-        columns: { status: 'cancelled' },
-        name: 'a row of a status no Run has',
-        path: ['value'],
-        run: queuedRun,
-      },
     ])(
       'dies on $name, naming the column refused',
       ({ columns, path, run }) =>
@@ -84,17 +86,29 @@ describe('RunRowMapper', () => {
         }),
       { fails: true },
     )
+
+    // The union refuses the row whole and keeps no input, so the refused status is not read back.
+    it.effect.fails('dies on a row of a status no Run has, refused as no Run of its union', () =>
+      Effect.gen(function* () {
+        const row = yield* rowOf(queuedRun, { status: 'cancelled' })
+
+        const defect = yield* defectOf(RunRowMapper.toRun(row))
+
+        assert.isTrue(Schema.isSchemaError(defect))
+        assert.deepStrictEqual(issuesOf(defect), [{ message: noRunOfItsUnion, path: ['value'] }])
+      }),
+    )
   })
 
   describe('toActiveRun', () => {
-    it.effect.fails('dies on a completed row, naming its status refused', () =>
+    it.effect.fails('dies on a completed row, refused as no Run of the active union', () =>
       Effect.gen(function* () {
         const row = yield* rowOf(completedRun)
 
         const defect = yield* defectOf(RunRowMapper.toActiveRun(row))
 
         assert.isTrue(Schema.isSchemaError(defect))
-        assert.deepStrictEqual(issuePathsOf(defect), [['value']])
+        assert.deepStrictEqual(issuesOf(defect), [{ message: noActiveRun, path: ['value'] }])
       }),
     )
   })

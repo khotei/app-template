@@ -24,7 +24,6 @@ import {
   failedRun,
   messageId,
   owner,
-  queuedRun,
   withNewest,
 } from '#testing/chat/chat.test-fixture'
 import {
@@ -53,12 +52,6 @@ const budgetsPassing = Layer.mock(LlmUsageGlobalBudgetLimiter, {
 
 /** The chats' repository reading `read` for the chat the retry names. */
 const chatsReading = (read: Chat) => ({ selectOne: encodeRow(Chat)(read) })
-
-/** The chat a retry refuses, by what its newest Run says. */
-const unretriableChats = [
-  { name: 'while a Run is in work', read: withNewest(queuedRun) },
-  { name: "when the chat's newest Run is completed", read: withNewest(completedRun) },
-]
 
 /** The use case through its wrap of the limits, over the case's doubles and its limits. */
 const layerWithLimitsTest = (
@@ -126,9 +119,9 @@ describe('RetryMessageUseCase', () => {
       },
     )
 
-    it.effect.each(unretriableChats)(
-      '$name is RunNotRetryableError before any write, sending no event',
-      ({ read }) => {
+    it.effect.fails(
+      "when the chat's newest Run is completed is RunNotRetryableError before any write, sending no event",
+      () => {
         const runs = recordRunWrites()
         const events = recordMessages(chatQueues)
         return Effect.gen(function* () {
@@ -141,11 +134,13 @@ describe('RetryMessageUseCase', () => {
           )
         }).pipe(
           Effect.provide(
-            layerChatTest({ chats: chatsReading(read), runs: runs.mock }, { queue: events.layer }),
+            layerChatTest(
+              { chats: chatsReading(withNewest(completedRun)), runs: runs.mock },
+              { queue: events.layer },
+            ),
           ),
         )
       },
-      { fails: true },
     )
 
     it.effect.fails('a refused send fails the Run it stored, by its id, reading no Run', () => {

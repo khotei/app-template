@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Arbitrary, Effect, Option, Schema } from 'effect'
 
+import { messageAuthors } from '@app-template/kernel/data'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 import { encodeRow } from '@app-template/packages/testing'
 
@@ -34,4 +35,10 @@ describe('Message', () => {
       }),
     { fails: true },
   )
+})
+
+describe('Message.discriminants', () => {
+  it('names the authors the messages table holds', () => {
+    assert.deepStrictEqual(Message.discriminants, messageAuthors)
+  })
 })
