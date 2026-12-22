@@ -18,7 +18,7 @@ typeAware = true
 ]
 "@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
 "@typescript-eslint/no-non-null-assertion" = "error"
-# The tree's async functions are test stubs of fetch, and Effect code writes no async.
+# The tree's async functions that await nothing are test stubs of fetch, and Effect code writes no async.
 "@typescript-eslint/require-await" = "off"
 "@typescript-eslint/sort-type-constituents" = ["error", { caseSensitive = true }]
 # It refuses the destructure of a method an Effect service declares by signature.

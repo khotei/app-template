@@ -21,9 +21,9 @@ by `bun lint` and `bun fmt`, the import groups included; the code's lint rules a
 `typeAware = true` adds Bun's type-aware `@typescript-eslint` rules, which build their own
 TypeScript program apart from `make typecheck`: about 1 s more on the whole tree and 0.2 s on a
 few staged files. A type-aware rule named in `[lint.rules]` builds it even without the key, and
-those of the key's rules that refuse Effect's own forms are turned off there, each with its
-reason. These rules see Promises; an Effect left unrun stays the Effect language service's, in
-`make typecheck`.
+those of the key's rules that refuse Effect's forms or find nothing useful in the tree are turned
+off there, each with its reason. These rules see Promises; an Effect left unrun stays the Effect
+language service's, in `make typecheck`.
 `.misc/lint/` keeps markdownlint's and ShellCheck's configs and the rule filter, for what serves
 the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
 `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
