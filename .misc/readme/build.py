@@ -454,7 +454,7 @@ def module_design():
     rows = [
         ("bnd", "handler · `apps/`", ["`ChatHandler` of the api and the worker", ("m", "calls one method, at most after the user's record's read"), ("m", "an event's ends its handling in one tail: what it skips and logs")]),
         ("beh", "a controller or use case · `controllers/` `use-cases/`", ["`UserChatController.askMessage` over `AskMessageUseCase`", "`ReplyToMessageUseCase.reply`", "`TitleChatUseCase.title`"]),
-        ("beh", "classes with I/O the use cases call · `services/`", ["`RunLimiter` `ChatContextReader` `ChatContextSummariser`", "`contexts.read(where)`: the stored context, read once", "`RunSend.failOnRefusal(runs, queued)`: a refused send fails the Run"]),
+        ("beh", "classes with I/O the use cases call · `services/`", ["`RunLimiter` `RunSend` `ChatContextReader` `ChatContextSummariser`", "`contexts.read(where)`: the stored context, read once", "`runSend.failOnRefusal(queued)`: a refused send fails the Run"]),
         ("beh", "rules and factories · `domain/`", ["`ChatPolicy` `RunPolicy` `RunFactory`", "`RunStart` `RunRetry` `MessageAsk`", ("m", "a class of statics per kind, in its model's folder")]),
     ]
     y = 66
@@ -578,7 +578,7 @@ def patterns():
             "}).pipe(transaction.run)",
             "const sent = yield* userMessages",
             "  .send(event)",
-            "  .pipe(RunSend.failOnRefusal(runs, asked.run))",
+            "  .pipe(runSend.failOnRefusal(asked.run))",
         ], "a delivery always finds the Run it names"),
         ("Errors handled once, at the flow's end", [
             "replies.reply(event.messageId).pipe(",

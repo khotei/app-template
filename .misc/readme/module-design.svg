@@ -50,12 +50,12 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="40" y="343" xml:space="preserve"><tspan class="code">TitleChatUseCase.title</tspan></text>
 <rect x="28" y="394" width="400" height="161" rx="8" class="box k-beh"/>
 <text x="40" y="418" class="b a-beh" xml:space="preserve">classes with I/O the use cases call · <tspan class="code">services/</tspan></text>
-<text x="40" y="438" xml:space="preserve"><tspan class="code">RunLimiter</tspan> <tspan class="code">ChatContextReader</tspan></text>
+<text x="40" y="438" xml:space="preserve"><tspan class="code">RunLimiter</tspan> <tspan class="code">RunSend</tspan> <tspan class="code">ChatContextReader</tspan></text>
 <text x="40" y="458" xml:space="preserve"><tspan class="code">ChatContextSummariser</tspan></text>
 <text x="40" y="478" xml:space="preserve"><tspan class="code">contexts.read(where)</tspan>: the stored context, read</text>
 <text x="40" y="498" xml:space="preserve">once</text>
-<text x="40" y="518" xml:space="preserve"><tspan class="code">RunSend.failOnRefusal(runs, queued)</tspan>: a refused</text>
-<text x="40" y="538" xml:space="preserve">send fails the Run</text>
+<text x="40" y="518" xml:space="preserve"><tspan class="code">runSend.failOnRefusal(queued)</tspan>: a refused send</text>
+<text x="40" y="538" xml:space="preserve">fails the Run</text>
 <rect x="28" y="589" width="400" height="100" rx="8" class="box k-beh"/>
 <text x="40" y="613" class="b a-beh" xml:space="preserve">rules and factories · <tspan class="code">domain/</tspan></text>
 <text x="40" y="633" xml:space="preserve"><tspan class="code">ChatPolicy</tspan> <tspan class="code">RunPolicy</tspan> <tspan class="code">RunFactory</tspan></text>

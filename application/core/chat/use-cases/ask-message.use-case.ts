@@ -51,6 +51,7 @@ export class AskMessageUseCase extends Context.Service<
     const chats = yield* ChatRepository
     const messages = yield* MessageRepository
     const runs = yield* RunRepository
+    const runSend = yield* RunSend
     const transaction = yield* DbTransaction
     const userMessages = yield* UserMessageCreatedQueue
     const initializations = yield* ChatInitializedQueue
@@ -75,7 +76,7 @@ export class AskMessageUseCase extends Context.Service<
       const ids = { ...Struct.pick(asked, ['chatId', 'userId']), messageId: asked.id }
       const sent = yield* userMessages
         .send(new UserMessageCreated(ids))
-        .pipe(RunSend.failOnRefusal(runs, asked.run))
+        .pipe(runSend.failOnRefusal(asked.run))
       const message = new UserMessage({ ...asked, run: sent })
       if (!isNew) return message
 
@@ -112,6 +113,7 @@ export class AskMessageUseCase extends Context.Service<
   static readonly layerWithLimits = this.layerWithLimitsNoDeps.pipe(
     Layer.provide([
       RunLimiter.layer,
+      RunSend.layer,
       ChatRepository.layer,
       MessageRepository.layer,
       RunRepository.layer,

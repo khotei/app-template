@@ -44,6 +44,7 @@ export class RetryMessageUseCase extends Context.Service<
   make: Effect.gen(function* () {
     const chats = yield* ChatRepository
     const runs = yield* RunRepository
+    const runSend = yield* RunSend
     const transaction = yield* DbTransaction
     const retries = yield* MessageRetriedQueue
 
@@ -59,7 +60,7 @@ export class RetryMessageUseCase extends Context.Service<
         ...Struct.pick(queued, ['chatId', 'userId']),
         messageId: queued.userMessageId,
       })
-      return yield* retries.send(event).pipe(RunSend.failOnRefusal(runs, queued))
+      return yield* retries.send(event).pipe(runSend.failOnRefusal(queued))
     }, Effect.uninterruptible)
 
     return { retry }
@@ -88,6 +89,7 @@ export class RetryMessageUseCase extends Context.Service<
   static readonly layerWithLimits = this.layerWithLimitsNoDeps.pipe(
     Layer.provide([
       RunLimiter.layer,
+      RunSend.layer,
       ChatRepository.layer,
       RunRepository.layer,
       DbTransaction.layer,
