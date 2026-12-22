@@ -1,6 +1,6 @@
 import { Array as Arr, Number as Num, Option, pipe, type Types } from 'effect'
 
-import type { ChatContext } from '#chat/domain/chat/chat.model'
+import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
 import { type ContextMessage, Message } from '#chat/domain/message/message.model'
 import { Run, type RunUsage } from '#chat/domain/run/run.model'
 

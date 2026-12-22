@@ -3,8 +3,9 @@ import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
 
+import { ChatContext } from '#chat/domain/chat-context/chat-context.model'
 import { ChatId } from '#chat/domain/chat/chat.util'
-import { MessageId, textPattern } from '#chat/domain/message/message.util'
+import { textPattern } from '#chat/domain/message/message.util'
 import { Run } from '#chat/domain/run/run.model'
 
 export const maxTitleLength = 120
@@ -17,16 +18,6 @@ export const ChatTitle = Schema.String.check(
   Schema.isPattern(textPattern),
 ).pipe(Schema.brand('ChatTitle'))
 export type ChatTitle = typeof ChatTitle.Type
-
-/**
- * What a chat keeps of its context once compacted: `compacted`, the latest summary of the
- * messages a reply no longer sends, and its head, the message its replies send from.
- */
-export const ChatContext = Schema.Struct({
-  compacted: Schema.String,
-  headMessageId: MessageId,
-})
-export type ChatContext = typeof ChatContext.Type
 
 export class ChatNotFoundError extends Schema.TaggedError<ChatNotFoundError>()(
   'ChatNotFoundError',

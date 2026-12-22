@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Option, Schema } from 'effect'
 
-import { ChatContextTokenizer } from '#chat/domain/chat/chat-context-tokenizer'
+import { ChatContextTokenizer } from '#chat/domain/chat-context/chat-context-tokenizer'
 import { AssistantMessage, Message } from '#chat/domain/message/message.model'
 import { CompletedRun } from '#chat/domain/run/run.model'
 import {

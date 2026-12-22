@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 
-import { ChatContextPolicy } from '#chat/domain/chat/chat-context-policy'
+import { ChatContextPolicy } from '#chat/domain/chat-context/chat-context-policy'
 
 describe('ChatContextPolicy.isOverLimit', () => {
   it.each([
