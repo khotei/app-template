@@ -1195,3 +1195,80 @@ in it (the repositories in models, the context's names, the folder `services/`),
 of the plan.
 
 > ok continue step by step, or run in parallel if there are no conflics after will be.
+
+## Part 80 — the owner asks for a name of `UserRunLimiter` in the business's language (verbatim)
+
+It came while the second pass of the Shape's redraw ran, after the main session put two
+decisions (a write answers what it wrote; `RunStatement` and `ChatStatement` back), which he has
+not answered yet.
+
+> UserRunLimiter -> RunLimiter? Or what name will be good as from DDD perspective to talk in business language? Like when you try to charge in bank or etc?
+
+## Part 81 — the owner proposes `RunBudget` (verbatim)
+
+It answered the main session's four names for `UserRunLimiter` (`RunAdmission`, recommended;
+`RunAuthorization`; `RunAllowance`; `RunLimiter`).
+
+> RunBudget?
+
+## Part 82 — the owner takes both decisions on the repositories' writes (verbatim)
+
+He quoted the two questions the main session had left open and answered them together; the name
+in place of `UserRunLimiter` (`RunAdmission` or `RunLimiter`, `RunBudget` argued against) he
+left unanswered.
+
+> 1. Запись возвращает то, что записала (move — Run, update — updatedAt), вариант A?
+> 2. Возвращаю RunStatement и ChatStatement в файлы репозиториев, чтобы колонки записи проверял модульный тест?
+> OK
+
+## Part 83 — the owner on `RunAdmission`: a guard, where he wants a charge (verbatim)
+
+It came after he took the two decisions on the repositories' writes, on the name still open.
+
+> RunAdmission.ensureAdmitted(userId) I like it, but this is more like "guard" but I want something like "charge" when you have charge and could go belove banance
+
+## Part 84 — the owner drops the charge and returns to `RunLimiter` with a more business-like name (verbatim)
+
+It answered the main session's two options: `RunAdmission` now with the taking of a place left
+to the roadmap's `active-runs-hardening`, or the place taken inside the ask's transaction in this
+ticket.
+
+> charge it was like example. I don't think we will charge, we have limits and from 0 to limit.
+> Maybe return RunLimiter but give better name more business oriented
+
+## Part 85 — the owner picks the limiter's method name (verbatim)
+
+It answered the main session's three names for the method of `RunLimiter` (`ensureCanStart`,
+recommended; `ensureWithinLimits`; `ensureBelowLimits` as it stands).
+
+> limiter.ensureWithinLimits
+
+## Part 86 — the owner proposes `RunTransition` for `RunWrite` (verbatim)
+
+It came after the rename of `UserRunLimiter` to `RunLimiter` landed (L2.25), while the second
+pass of the Shape's redraw ran.
+
+> RunWrite RunTransition??
+
+## Part 87 — the owner on `RunWrite.move` being a static that takes a repository (verbatim)
+
+It came after the main session showed that `RunWrite` goes (its `move` into the repository, its
+`failOnRefusal` to `services/run-send.ts` as a static of `RunSend`); he quoted a line of
+`use-cases/run-write.ts` as it stands.
+
+>   static readonly move = Effect.fn('RunWrite.move')(function* (
+>  why static if use repository??? this should be like service
+
+## Part 88 — the owner's "Ok" (verbatim)
+
+It arrived before the main session answered part 87; the question open in the message before it
+was "Оставляю слово «move» и `RunSend.failOnRefusal`, без `RunTransition`?", which the main
+session takes it to answer.
+
+> Ok
+
+## Part 89 — the owner puts the question of `RunSend` off until the repositories' step is done (verbatim)
+
+It answered the main session's plan to make `failOnRefusal` a service `RunSend` in `services/`.
+
+> lets wait for repository step and think after

@@ -1378,6 +1378,331 @@ Unverified:
   - that part 9 covers `ActiveRun`;
   - that `update-writes-only-what-it-changes` asks the always-none column off `update`.
 
+#### Redraw for parts 63 to 77: the repositories speak in models, the context is read once
+
+Redrawn from the code at `45d97cfd62` (L2.23) and proved in a probe: `shape-L2-redraw/tree/` under the scratchpad, its own scratch git. Branch `redraw2` (`a39543be`) sits on `base45` (`ad16667b`), whose tracked files match `45d97cfd62` outside `repos/` (`git ls-tree -r` of both, compared: only 268 lines under `repos/` differ, ignored by the probe's git). Only what the redraw changes is here; every other row of L2's Shape stands. Each row says which row of `lab.md` it replaces (`lab.md:<line>` at `42e580be50`, the lines L2.22 and L2.23 left in place). Marks: **built** (in the code at `45d97cfd62`, not redrawn), **changed (parts 63–77)**, **to build**.
+
+**Built, not redrawn:** `infra/settings/` (L2.19), `use-cases/reply-to-message/` unwrapped (L2.20), `domain/chat-context/` (L2.17), the L2.16 fixes, part 63, `services/user-run-limiter.ts` (L2.23).
+
+##### Already there
+
+- **`getOne` that answers the model or the record's not-found:** `application/generic/user/services/facade/user-store.service.ts:35` (`UserStore.getOne`), `application/supporting/usage/services/llm-price/llm-price-store.service.ts:50`. Both are record owners over a `selectOne`. The redraw gives the same shape to the repository itself, because the chat module has no record owner (part 3).
+- **`<Name>Statement` with `setColumns`:** `application/supporting/usage/data/llm-price.entity.ts:13` (`LlmPriceStatement`), the form that `application/CLAUDE.md:88-92` names.
+- **A class with I/O in the chat module's `services/`:** `application/core/chat/services/user-run-limiter.ts` (L2.23), its key `.../chat/services/UserRunLimiter`, its `layerNoDeps` and `layer`. The two context services and `RunSend` follow it.
+- **The where encoder:** `Where.encode` (`kernel/data/data-where.ts`): an `Option` none becomes `{ isNull: true }`, a list becomes `{ in }`, a `WhereRange { from, to }` becomes `{ gte, lte }`. `DbFilter.encode(table, filter: TableFilter<TTable>)` (`packages/db/db-filter.ts:27-29`) and `DbQuery.orDie` come from `packages/db`.
+- **`Struct.pick` keeps only the keys its input has.** It iterates `self`'s own keys (`repos/effect/packages/effect/src/Struct.ts:231-235`), so a move to `started` sets no `failure` key at all, not `failure: undefined`.
+- **`SchemaRowCodec.makeUpdate` keeps every key it is handed** and adds a renewed `updatedAt` (`packages/schema/schema-row-codec.ts:126-138`). Handed an `id`, it puts the id into the SET (design B's flaw). The statements below pick `setColumns` from its row, so the id never reaches the SET.
+
+##### Decisions
+
+In the lab skill's order: the rules the step departs from or changes, the first-of-its-kind rows, then the `Assumed:` lines by their tag.
+
+**Departures that END:**
+
+| Rule (tier) | Was (`lab.md` row) | Now |
+|---|---|---|
+| `storage-crossed-in-one-place` (strict: "no code above the crossing encodes a row, decodes one or writes a storage operator") | `:1142`, `:920-931`: encoding spread over 4 use cases, the controller and `RunWrite.move` | `SchemaRowCodec`, `Where.encode`, `DbFilter` and `$inferInsert` appear only in `infra/data/*.repository.ts` (probe: `grep -rlE 'SchemaRowCodec\|Where\.encode\|DbFilter\|\$inferInsert' application/core/chat \| grep -v __` lists those three files alone, run by the Rules review on draft 1; the redraw adds no such call outside them). What remains is two decode pairs in the codec (`decodeOne`, `decodeUnknownOne`), the part 9/10 departure |
+| `one-owner-per-record` (strict: one unit codes each record) | `:1138`, first half | each record is coded by its repository alone. The second half (no record owner, no aggregate writer) stays, under parts 3, 12, 22 |
+| `not-found-is-a-value-below-its-reader` (form) | `:1200`: `ChatRead` turned absence into not-found with no record owner | the repository's `getOne` turns it into one failure that carries the record key alone, as the clause asks of a record owner |
+| `dependencies-point-one-way` | `:1144`: the mappers import `domain/` | the mappers go; the repositories import `domain/` (part 69 A). The L3 fact line `application/CLAUDE.md:15-22` still has to be rewritten |
+| `one-source-per-fact` | `:1173`: `ChatRead.getChat` and `getMessage`; the context's read written twice at `45d97cfd62` (`use-cases/chat-context-builder.ts:69-77` and `:79-84`, each reading the chat, then its messages) | `getOne` of each repository; the context's read once, in `ChatContextReader.read`; `ReplyMessageWhere` and `TitleChatWhere` are aliases of `ActiveRunWhere` and `MessageKeyWhere`, not second declarations (Design review D4) |
+
+**Departures that BEGIN** (the commit names each line):
+
+| Rule (tier), clause | Row | Covered by | Cost | L3 end |
+|---|---|---|---|---|
+| `repository-question-is-a-where` (strict): "the whole row on insert" | the inserts take the factory's input (`QueuedRunInput`, `UserMessageInput`, `AssistantMessageInput`, `Pick<Chat,'userId'>`) and mint the id and times | the owner, parts 72, 73 ([D]: "an insert takes the factory's input") | the always-none columns (`assistantMessageId`, `failure`, `usage` on a queued Run) are seen only in the repository e2e (E20) | rule edit: an insert may take a variant's input |
+| same rule (form): "one method per kind of statement" | `getOne` + `getActive` (two select-one methods); `move` beside `update` | `getOne`: part 67. `getActive`, `move`: no owner part; design A as the main session's brief settled it | 2 methods past the list | detail: a select-one per answer type; a guarded move is an update |
+| `write-names-its-rows` (form): "it returns nothing" | `move` answers the Run as written; chat `update` answers `Pick<Chat,'updatedAt'>`; an insert answers the made model | inserts: parts 72, 73. `move`, `update`: **no owner part; `[Q:ai]` 1** | the three neighbour repository updates at `42e580be50` return `void` (Rules review R2) | rule edit: a write answers what it wrote |
+| `name-carries-its-role` (form), the Repository row: verbs `selectOne`, `selectMany`, `insert`, `update`, `delete`, `count`, `sum` | `getOne` on all three repositories; `getActive` and `move` on `RunRepository` | `getOne`: part 67. `getActive`, `move`: none | a reader of the role table expects a DAO's verbs; `get…` is the Store's verb and `move` an act's | edit of the Repository row's verbs (`getOne`, a select-one by its answer, a guarded move), or the Store role for these repositories |
+| `one-owner-per-record`, its definition: "a repository … typed from the table and never the domain model" | every repository signature is in model types | part 64 | none in a run | rule edit |
+| `unit-test-doubles-only-its-boundaries` | ids and times are minted inside the repository, so a use case's test sees the recorder's canned model | parts 72, 73 | the always-none nulls, the minted ids and times, and the columns an update writes are proved in repository e2e and statement tests, not in a use case's test | none |
+
+The earlier `insert<Variant>` departure is gone: the message repository has one `insert` (first of its kind, below).
+
+**First of its kind** (searched):
+- **A function's overload declarations** (`overloads-are-call-signatures`: "the call signatures of one object type, or a function's overload declarations"): `MessageRepository.insert` (`infra/data/message.repository.ts:80-86` in the probe) and the recorder's `insert`. Searched: `git grep -nE "^\s*(export )?function \w+\(.*\): .*[^{]$" 45d97cfd62 -- application kernel packages apps` prints nothing; `git grep -nE "^\s+\(\w+: [A-Za-z<>]+\): Effect" 45d97cfd62 -- application kernel packages` prints nothing.
+- **A unit test of a `<Name>Statement`:** `git ls-files | grep -i statement | grep -v '^repos/'` printed nothing (Rules review).
+- **An insert that answers its row as a model:** `git grep -n "readonly insert" 42e580be50 -- 'application/**/*.repository.ts'` shows only `Effect<void>` (Rules review).
+- **Data model:** no table or column changes. `UserMessageInput` and `AssistantMessageInput` gain `author` (below).
+
+**`[Q:ai]` 1. Each write answers what it wrote, so no answer of the api changes?** (pull: `write-names-its-rows`' form clause against the Intent's "Preserve existing policies and behavior")
+- **The gap:** the clause says a write "returns nothing", and the three neighbour updates follow it (`git grep -n 'readonly update' 42e580be50 -- 'application/**/*.repository.ts'`: chat, run and llm-price, each `Effect<void>`). No owner part names what `move` or the chat's `update` answer.
+- **What depends on it:** `RunSend.failOnRefusal` answers the failed Run in the `202` body of an ask or a retry whose send SQS refused; at `45d97cfd62` that Run carries the renewed `updatedAt` (`use-cases/run-write.ts:38`, `new FailedRun({ ...failed, ...set })`). `renameChat` serves the chat with the time it wrote.
+- **Options:**
+  - (a) **answers what it wrote** (picked): `move` answers `M['to']` with `updatedAt` renewed, the chat's `update` `Pick<Chat,'updatedAt'>`. No extra read; departs from the form clause.
+  - (b) answers nothing; the caller re-reads by `getOne` after the write: one more read per rename and per refused send, and the refused send's re-read sits outside the ask's transaction.
+  - (c) answers nothing, no re-read: the `202` body after a refused send shows the queue time as `updatedAt`, and `renameChat` serves the read's stale time. A wire change against the Intent.
+- **Built:** (a), in the probe; `RunStatement.move` returns the written variant beside its set (E15, 4 rows).
+
+**`[Q:ai]` 2. A chat deleted while the assistant replies: the summary is now asked and billed.**
+- **Today (`45d97cfd62`, shown by a unit case run on `base45`, `evidence/base45-reply-deleted-chat.test.ts`):** the reply is billed (`reply`); `ChatContextBuilder.summarise` reads the chat again and fails `ChatNotFoundError` before the summary, so **no summary is asked or billed**; `onError` tries `started → failed`, which finds no row (the Run is deleted with its chat, `kernel/data/chat/run.table.ts:75`, `onDelete('cascade')`) and dies; the exit holds `Die(ChatNotFoundError)` and `Die(<the move's miss>)` (printed: `[ 'Die(ChatNotFoundError)', 'Die(the Run went with its chat)' ]`, billed `[ 'reply' ]`, summaries `0`).
+- **Redraw (case "whose chat is deleted after the reply and before its summary…", reply test, passing):** the reader's value is passed in, so the summary **is asked and billed** (`[reply, summary]`); the transaction's first write, the chat's `update` of the cut, finds no row and dies; `onError`'s move dies the same way; the exit holds both defects, no message is stored.
+- **Same in both:** no Run remains (deleted with the chat, so neither ends `failed`); the handler is handed a defect, `MessageQueue` logs `queue message failed` and reports the record in `batchItemFailures` (`packages/aws/queue/message-queue.ts:139-160`), SQS delivers it again, and that delivery's `getActive` fails `RunNotFoundError`, logged `reply skipped` and acknowledged (`apps/queues/chat/reply-to-message.handler.ts:22-26`).
+- **Options:** (a) accept it (picked): one summary call billed to a user who deleted the chat during the reply, a window as long as the reply; the owner's parts 73, 74 put the read once. (b) the summariser checks the chat again before asking: a read in a class the owner gave none (part 74), the base's behaviour back.
+
+**`[N:ai] Assumed:` (open) `RunStatement` and `ChatStatement` are statics in the repository files.** This reverses item 8 of the Shape's "fix back" list (`lab.md:1258`), which declined `<Name>Statement`.
+- **Gain:** the columns a move and an update write, and the move's guard, stay proven by unit tests (`__tests__/infra/data/run.repository.test.ts`, 4 rows; `chat.repository.test.ts`, 2 rows), not by the repository e2e alone.
+- **Options:** (a) the statics, following `llm-price.entity.ts:13` (picked); (b) private functions of the repository, that proof in the repository e2e only.
+- No `*.entity.ts` comes back: each statement lives in its repository's file.
+
+**`[N:ai] Assumed:` (open) `move` is generic, `<M extends RunMove>(move: M) => Effect<M['to']>`, with no cast.**
+- **Seen:** it compiles (`"$(bunx effect-tsgo get-exe-path)" -b` exit 0). tsgo accepts the match's `RunMove['to']` value where `M['to']` is due (`run.repository.ts:81`, `const written: M['to'] = moved`), so a branch that built the wrong variant would compile too; E15's 4 rows pin each arrow's answer.
+- **Gain:** the reply's `Started` branch answers `runs.move({ from, to })` itself as a `StartedRun`, its `updatedAt` renewed.
+- **Other option:** answer `RunMove['to']`. Callers lose the variant: the reply's start must answer its own `to` (`Effect.as(to)`, the read time), and `RunSend` is unchanged (it answers `Run`).
+
+**`[N:ai] Assumed:` (open) one `insert` on `MessageRepository`, by overload declarations.**
+- **Tried first, refused:** the property typed by two call signatures and implemented by one `Effect.fn` over the union fails with TS2322 at `message.repository.ts(65,3)`: "The types returned by 'insert(...)' are incompatible … Type '"assistant"' is not assignable to type '"user"'" (`evidence/insert-one-fn-error.txt`).
+- **Built:** `function insert` with two overload declarations and an implementation over the union whose return is annotated as the union (without it, TS2394 "This overload signature is not compatible with its implementation signature"); it forwards to `Effect.fn('MessageRepository.insert')`, which picks `makeInsert(UserMessage)` or `(AssistantMessage)` by `message.author`. No cast, no assertion. As with `move`, tsgo checks the declarations against the implementation only loosely, so a wrong branch would compile; the message e2e's insert cases hold it.
+- **Needs:** `UserMessageInput` and `AssistantMessageInput` carry `author` (`MessageFactory.ask` sets `'user'`, `reply` `'assistant'`): without it the two inputs are one structure (`chatId`, `text`, `userId`) and the first overload takes both.
+- **Other option:** `insertUserMessage` and `insertAssistantMessage`, departing from "one method per kind of statement" and from the Repository row (`insert<Variant>` is no child table).
+
+**`[N:ai] Assumed:` (open) `failOnRefusal` is `RunSend.failOnRefusal` in `services/run-send.ts`.**
+- **Why services/:** ask and retry both call it and it writes through `runs.move` (parts 75, 77).
+- **Name:** the group now holds one function, piped on the send of a queued Run's event, so it is named for that send: `send(event).pipe(RunSend.failOnRefusal(runs, queued))`. `RunWrite` no longer fits (its own write, `move`, left for the repository). A plain exported function would depart from the static groups beside it (`RunFactory`, `ChatContextBuilder`).
+- **Other options:** `services/run-write.ts` keeping `RunWrite`; inlining it in both use cases (the refusal written twice, `one-source-per-fact`).
+
+**`[N:ai] Assumed:` (decided, the owner's parts 73, 74, 77) the context's classes:** `ChatContextReader.read(where)` reads the chat, then its messages from the context's head, once, and answers `StoredChatContext` `{ context, messages }`, building nothing; `ChatContextSummariser.summarise(userId, current)` splits it by `ChatContextBuilder`, asks the summary, bills it, and answers the new `ChatContext` or none, holding no repository. `ChatContextBuilder.build` is called by whoever sends to the language model: the reply before `assistant.reply`, the summariser before `assistant.summarise`. `CutChatContextUseCase` is not built.
+
+**Decided by the reviews (3):** `getActive` beside `getOne` (each decodes its own union and fails by its own key); the message read by `chatId` alone goes (no caller since L2.16, `minimal-inside-each-unit`); the summariser takes what the reader read (`one-source-per-fact`).
+
+**Correction to the brief (draft 1, stands).** "`selectOne` stays only where a caller takes absence as an answer" leaves none. The reply's active-Run read turns absence into `RunNotFoundError({ where: { userMessageId } })` (`use-cases/reply-to-message.use-case.ts:81` at `42e580be50`). So `selectOne` goes from all three repositories.
+
+**Rest:** read for this pass: `repositories.md`, `names.md`, `typescript.md` (`overloads-are-call-signatures`), `simplicity.md`, `always.md`; the Rules review of draft 1 read the other files of the 39 that `make review-rules` lists over the redraw's files and found no row of theirs changed. This pass's new files (`services/chat-context-reader.ts`, `chat-context-summariser.ts`, `run-send.ts`) load the same 39 (`make review-rules PATHS=…` over them and the changed files, run in the repository).
+
+##### Units
+
+**G2 `infra/data/`, redrawn.** It replaces `lab.md:833-837` (the three repositories' rows and the mappers' row). The codec's row at `:837` stands.
+
+| Unit (file) | Signature as compiled | Neighbour |
+|---|---|---|
+| `RunWhere`, `RunKeyWhere`, `ActiveRunWhere` (`infra/data/run.repository.ts`) | `Simplify<Pick<Run,'userId'> & { readonly status?: WhereValue<Run['status']> }>`; `Simplify<Pick<Run,'chatId'\|'id'\|'userId'>>`; `Simplify<Pick<ActiveRun,'chatId'\|'userId'\|'userMessageId'>>` | `user-store.service.ts` `UserWhere` |
+| `RunStatement` (same file, `:35`) | `static setColumns = ['status','failure','assistantMessageId','usage','updatedAt'] as const satisfies ReadonlyArray<keyof typeof runs.$inferInsert>`; `static move: <M extends RunMove>({from,to}: M) => Effect<{ moved: M['to']; set; where }>`: a total `MovedRun.match(to, …)` over `toTaggedUnion('status')(Union([StartedRun, CompletedRun, FailedRun]))`, each branch `makeUpdate(<Variant>)(Struct.pick(to, <own keys>+'id'))` and `moved: new <Variant>({ ...to, updatedAt })`; `set: Struct.pick(row, setColumns)` (no `id`), `where: Where.encode({ id: from.id, status: from.status })` | `llm-price.entity.ts:13` |
+| `RunRepository` | `insert(run: QueuedRunInput): Effect<QueuedRun>`; `move<M extends RunMove>(move: M): Effect<M['to']>` (the Run as written; dies on a guard that touches no row); `getOne(where: RunKeyWhere): Effect<Run, RunNotFoundError>` (`{ where: { id } }`); `getActive(where: ActiveRunWhere): Effect<ActiveRun, RunNotFoundError>` (`{ where: { userMessageId } }`, statuses from `ActiveRun.discriminants`; doc: "a Run settled or missing fails `RunNotFoundError`", D2/R5); `count(where: RunWhere): Effect<number>`; private `selectFirst(filter: TableFilter<typeof runs>)`, its callers passing `Where.encode(where)` (D1: a where with a wrong column or value no longer compiles, TS2345 in the Design review's probe) | `user-store.service.ts:35` |
+| `ChatWhere`, `ChatKeyWhere`, `ChatSet` (`infra/data/chat.repository.ts`) | `Simplify<Pick<Chat,'userId'>>`; `Simplify<Partial<Pick<Chat,'title'>> & Pick<Chat,'id'\|'userId'>>`; `RequireAtLeastOne<Pick<Chat,'context'\|'title'>>` (type-fest) | as above |
+| `ChatStatement` (`:23`) | `static setColumns = ['title','context','updatedAt']`; `static update: (set: ChatSet, where: Pick<Chat,'id'>) => Effect<{ set: Partial<Pick<typeof chats.$inferInsert, …>>; updatedAt: Chat['updatedAt'] }>` (annotated: tsgo TS2883 refused the inferred type, which names type-fest's internal `_RequireAtLeastOneOfOne`) | `llm-price.entity.ts:13` |
+| `ChatRepository` | `insert(chat: Pick<Chat,'userId'>): Effect<Chat>`; `update(set: ChatSet, where: ChatKeyWhere): Effect<Pick<Chat,'updatedAt'>>` (`[Q:ai]` 1); `getOne(where: ChatKeyWhere): Effect<Chat, ChatNotFoundError>` (with its newest Run); `selectMany(where: ChatWhere): Effect<ReadonlyArray<Chat>>`; `delete(where: ChatKeyWhere): Effect<void>` | as above |
+| `MessageWhere`, `MessageKeyWhere` (`infra/data/message.repository.ts`) | `Simplify<Pick<Message,'chatId'\|'userId'> & { readonly id?: WhereRange<Message['id']> }>`; `Simplify<Pick<Message,'chatId'\|'id'\|'userId'>>` | as above |
+| `MessageRepository` | `insert: { (message: UserMessageInput): Effect<Omit<UserMessage,'run'>>; (message: AssistantMessageInput): Effect<Omit<AssistantMessage,'run'>> }`, implemented by overload declarations (`:80-86`); `getOne(where: MessageKeyWhere): Effect<Message, MessageNotFoundError>`; `selectMany(where: MessageWhere): Effect<ReadonlyArray<Message>>`; private `toRow` and `read` stay | `user.repository.ts:17-18` (one method per statement); overload declarations first of their kind |
+
+All entity and row-typed types go: `ChatEntity`, `MessageEntity`, `*EntityWhere`, `*EntitySelectWhere`, `*EntitySet`, `ChatChange`.
+
+**Domain.** This replaces the tokenizer's row at `lab.md:756` and E2's signature.
+- `ChatContextBuilder` (`domain/chat-context/chat-context-builder.ts`, renamed whole from `chat-context-tokenizer.ts`): `build(context, messages)` (was `buildWithContext`). The other statics keep their names: `keepShare`, `summaryLead`, `buildUsageTokensSize`, `buildTokensSize`, `splitToCompact`, `splitToSummarise`.
+- `UserMessageInput = Simplify<Pick<UserMessage,'author'|'chatId'|'text'|'userId'>>`, `AssistantMessageInput` the same over `AssistantMessage` (`domain/message/message-factory.ts`); `MessageFactory.ask` answers `author: 'user'`, `reply` `author: 'assistant'`.
+- `MessageAsk.decide(chat: Pick<Chat,'id'|'run'|'userId'>, text: string): Result<UserMessageInput, RunActiveError>` (`domain/message/message-ask.ts`). It was `(chat: Pick<Chat,'run'>, message) → Result<QueuedRunInput, …>`.
+- Arrow-table rows that change: `ask` is now `decide → UserMessageInput → messages.insert → RunFactory.queue(message) → runs.insert`.
+
+**G3 `services/`, `use-cases/`, `controllers/`.** This replaces `lab.md:888, 889, 892, 894, 895`. `services/` imports `domain/` and `infra/` (and a type of its own folder), never `use-cases/` or `controllers/` (`git grep -n "#chat/use-cases\|#chat/controllers" -- application/core/chat/services application/core/chat/infra application/core/chat/domain` prints nothing in the probe).
+
+| Unit (file) | Change | Neighbour |
+|---|---|---|
+| `ChatContextReader` (`services/chat-context-reader.ts`, new) | `read(where: ContextChatWhere): Effect<StoredChatContext, ChatNotFoundError>`; `ContextChatWhere = Simplify<Pick<Chat,'userId'> & Pick<Message,'chatId'>>` (the base's name); `interface StoredChatContext { context: Option<ChatContext>; messages: ReadonlyArray<Message> }`; key `'@app-template/application/core/chat/services/ChatContextReader'`; `layerNoDeps`, `layer` (chat and message repositories) | `services/user-run-limiter.ts` |
+| `ChatContextSummariser` (`services/chat-context-summariser.ts`, new) | `summarise(userId: Chat['userId'], current: StoredChatContext): Effect<Option<ChatContext>, ChatAssistantError>`; key `…/services/ChatContextSummariser`; `layerNoDeps`, `layer` (the meter) | `services/user-run-limiter.ts` |
+| `RunSend` (`services/run-send.ts`, from `use-cases/run-write.ts`) | only `failOnRefusal(runs, queued) => <E>(sent: Effect<void,E>) => Effect<Run>`, answering `runs.move(…)`, the failed Run as written; `RunWrite.move` leaves for `RunRepository.move` | itself |
+| `ChatRead` (`use-cases/chat-read.ts`) | **deleted**, with its test | — |
+| `ChatContextBuilder` (`use-cases/chat-context-builder.ts`) | **deleted**, with its test; its cases' homes below | — |
+| `ReplyToMessageUseCase` | `ReplyMessageWhere = ActiveRunWhere`; `start` answers `runs.move({ from, to })`; `answer` reads `contexts.read(Struct.pick(started, ['chatId','userId']))` once, sends `ChatContextBuilder.build(current.context, current.messages)`, and past the limit `summariser.summarise(started.userId, current)`; `complete` writes `messages.insert(MessageFactory.reply(…))`; the `ChatNotFoundError` → die stays (the reader can fail it); layer provides `ChatContextReader.layer`, `ChatContextSummariser.layer` | itself |
+| `TitleChatUseCase` | `TitleChatWhere = MessageKeyWhere`; `getOne` and the chat's `update` | itself |
+| `AskMessageUseCase`, `RetryMessageUseCase` | `getOne`, the new inserts, `RunSend.failOnRefusal` | themselves |
+| `UserRunLimiter` (`services/user-run-limiter.ts`, built) | `runs.count` with a `RunWhere` | itself |
+| `UserChatController` | `getOne` for every read; `renameChat` builds `new Chat({ ...chat, ...renamed, updatedAt })` | itself |
+
+**Files.**
+- **Deleted:** `infra/data/{run,chat,message}-row.mapper.ts`, `use-cases/chat-read.ts`, `use-cases/chat-context-builder.ts`, `use-cases/run-write.ts`, and their tests.
+- **Renamed:** `domain/chat-context/chat-context-tokenizer.ts` → `chat-context-builder.ts`, and its test.
+- **New:** `services/chat-context-reader.ts`, `services/chat-context-summariser.ts`, `services/run-send.ts`; `__tests__/services/{chat-context-reader,chat-context-summariser,run-send}.test.ts`; `__tests__/infra/data/run.repository.test.ts`, `chat.repository.test.ts`.
+- **Test support** (`__tests__/testing/`):
+  - `chat-repository.test-fake.ts`: `recordChatWrites(reads, { inserted })` (update answers `{ updatedAt: epoch }`), `recordChatReads(found)` on `getOne`, `recordMessageWrites(reads, { assistant, before, user })` whose `insert` is two overload declarations answering by `author` after running `before`, `recordRunWrites(reads, { inserted })` whose generic `move` answers its `to` as handed.
+  - `chat.test-fixture.ts`: `+firstMessageStored`, `sureMessage`, `sureMessageStored`.
+  - `chat.test-util.ts`: `runMoves(moves)`.
+  - `chat.test-layer.ts`: provides `ChatContextReader.layerNoDeps` and `ChatContextSummariser.layerNoDeps`.
+
+##### The stories as code (probe)
+
+```ts
+// ask (use-cases/ask-message.use-case.ts), inside transaction.run
+const chat = yield* chats.getOne({ id: where.chatId, userId: where.userId })
+const input = yield* Effect.fromResult(MessageAsk.decide(chat, text))   // refusal before any write
+const message = yield* messages.insert(input)                           // a user message, by author
+const run = yield* runs.insert(RunFactory.queue(message))
+// after commit: send(...).pipe(RunSend.failOnRefusal(runs, asked.run)) → the failed Run as written
+
+// retry
+const chat = yield* chats.getOne(where)
+const input = yield* Effect.fromResult(RunRetry.decide(chat))
+return yield* runs.insert(input)   // then send + RunSend.failOnRefusal
+
+// reply: start
+const active = yield* runs.getActive(where)            // RunNotFoundError passes through
+Match.valueTags(RunStart.decide(active), {
+  Abandoned: ({ error, from, to }) => runs.move({ from, to }).pipe(Effect.andThen(Effect.fail(error))),
+  Started: ({ from, to }) => runs.move({ from, to }),   // a StartedRun, updatedAt renewed
+})
+// answer, interruptible
+const current = yield* contexts.read(Struct.pick(started, ['chatId', 'userId']))   // once
+const answered = yield* assistant.reply(ChatContextBuilder.build(current.context, current.messages)).pipe(meter.billTo(…'reply'…))
+return isOverLimit ? { answered, cut: yield* summariser.summarise(started.userId, current) } : { answered, cut: Option.none() }
+// complete, in transaction.run
+yield* Option.match(cut, { onSome: (context) => chats.update({ context: Option.some(context) }, { id: started.chatId, userId: started.userId }) … })
+const message = yield* messages.insert(MessageFactory.reply(started, answered.text))   // an assistant message
+yield* runs.move({ from: started, to: MessageReply.complete(started, { message, usage: answered.usage }).run })
+// error tail
+Effect.onError((cause) => runs.move({ from: started, to: RunFactory.fail(started, cause) }))
+// ChatNotFoundError → die; uninterruptible as before
+
+// summariser (services/chat-context-summariser.ts)
+const { remain, summarised } = ChatContextBuilder.splitToSummarise(current.messages, chatContextTokensLimit)
+if (!Arr.isReadonlyArrayNonEmpty(remain)) return Option.none()
+const compacted = yield* assistant.summarise(ChatContextBuilder.build(current.context, summarised)).pipe(meter.billTo(…'summary', userId…))
+return Option.some({ compacted, headMessageId: Arr.headNonEmpty(remain).id })
+
+// title
+const first = yield* messages.getOne(where)
+// … billed proposal …
+const untitled = { id: where.chatId, title: Option.none(), userId: where.userId }
+yield* chats.getOne(untitled)                                   // ChatNotFoundError once titled
+yield* chats.update({ title: Option.some(proposed) }, untitled)
+```
+
+##### Examples
+
+These change their seam or their expectation. Every other E-id stands.
+- **E2:** `MessageAsk.decide(chat with no run, 'text')` → `{ author: 'user', chatId, text, userId }`; `queuedRun` → `RunActiveError`. File `message-ask.test.ts`; `message-factory.test.ts` expects `author` on both.
+- **E2u:** the ask's recorder sees `insert({ author: 'user', chatId, text, userId })`, then `insert({ chatId, userId, userMessageId: firstMessageStored.id })`, and the answer is `new UserMessage({ ...firstMessageStored, run: queuedRun })`. The `null` columns leave this case for E20.
+- **E9, E10 (mapper decode):** the cases move into the model tests (`run.model.test.ts` +5, `message.model.test.ts` +2, through `decodeUnknownOne`). The rows that decode now go through the repository e2e (`getOne`, `selectMany`).
+- **E13:** the double's `getOne` fails `ChatNotFoundError`.
+- **E15 (a move):** `RunStatement.move` per arrow → `{ moved: new <Variant>({ ...to, updatedAt: epoch }), set: <own columns> + updatedAt, no id, where: { id: from.id, status: from.status } }`. File `__tests__/infra/data/run.repository.test.ts`, 4 rows. It was `RunWrite.move` in `run-write.test.ts`.
+- **E15c:** `ChatStatement.update` of a title, and of a context → `{ set: { <column>, updatedAt }, updatedAt }`, never `id`. File `__tests__/infra/data/chat.repository.test.ts`, 2 rows.
+- **E15r (new):** `RunSend.failOnRefusal` on a refused send moves the queued Run to failed with the text of its cause and answers what `move` answered. File `__tests__/services/run-send.test.ts`, 1 case.
+- **E18 `getOne` not found:** each repository fails its record's not-found by its key alone: `ChatNotFoundError({ id })` for a stranger's chat and for an untitled where on a titled chat; `MessageNotFoundError({ id })` for another chat's or another user's message; `RunNotFoundError({ where: { id } })` for a stranger's Run; `getActive` → `RunNotFoundError({ where: { userMessageId } })` for another message, and once settled. Repository e2e cases (they compile; not run).
+- **E19 insert answers the made model:** `runs.insert(input)` → a UUIDv7 id, `createdAt = updatedAt = epoch`, equal to `getOne`'s read; likewise `chats.insert({ userId })` and `messages.insert({ author: 'user', … })`. Repository e2e cases.
+- **E20 (repository e2e holding proofs that leave unit tests):** a queued Run's `assistantMessageId`, `failure` and `usage` stored `null`; `move` per arrow writes the target's columns, `updatedAt` moved, leaving the id and the rest (4 rows); a move under a status a rival left dies and writes nothing; the chat update writes only its columns, keeps a title written since the read, and answers the time it wrote; an update under `title: Option.none()` dies on a titled chat.
+- **E21 (new) the reader:** reads the chat by `{ id: chatId, userId }`, then the messages by `{ chatId, userId }` for an uncut chat or `{ chatId, id: { from: headMessageId }, userId }` for a cut one, and answers `{ context: chat.context, messages }` (2 rows); a chat not found fails `ChatNotFoundError({ id: chatId })` and reads no message. File `__tests__/services/chat-context-reader.test.ts`, 3 cases.
+- **E22 (moved) the summariser:** from `{ context: <cut>, messages: [long, longReply, short] }` under a limit of 150 it asks the summary of `[<summary lead>, long, longReply]`, billed `summary` to the user, and answers `{ compacted: 'A newer summary.', headMessageId: short.id }`, no repository mocked; a failed summary fails as the assistant did; no message → no summary, none. File `__tests__/services/chat-context-summariser.test.ts`, 3 cases.
+- **E23 (new) a chat deleted during the reply:** `[Q:ai]` 2's case, reply test: defects `[chat gone, Run gone]`, billed `[reply, summary]`, one summary asked, moves `['queued → started']`, no message stored.
+- **Reply test:** the not-found case's double fails `RunNotFoundError` itself; the two read-where cases of draft 1 move to E21.
+
+**Today's tests, their homes** (replaces `lab.md:1069, 1070, 1074, 1075`). Unit project: `534 → 525` (`bun --bun vitest run --project unit` in the probe: `base45` 89 files, 534 passed; `redraw2` 88 files, 525 passed).
+- `run-row.mapper.test.ts` (9): 3 refusals, the union refusal and the active refusal → `run.model.test.ts` (+5); 4 per-status decodes → one model round trip, plus run e2e `getOne` per arrow.
+- `message-row.mapper.test.ts` (5): 2 refusals → `message.model.test.ts` (+2); 2 decodes and `toMessages`' order → message e2e `selectMany`.
+- `chat-row.mapper.test.ts` (2): the newest Run and the order with a chat with no Run → chat e2e `getOne` and `selectMany`.
+- `chat-read.test.ts` (3) → the not-found and owner-filter cases in the chat and message e2e (E18).
+- `run-write.test.ts`: 4 move rows → E15; `failOnRefusal` (1) → `run-send.test.ts` (E15r).
+- `use-cases/chat-context-builder.test.ts` (5):
+  - `getMessages` "an uncut chat, every message" → reader test, uncut row (the reads and the answer); the context it sent → `ChatContextBuilder.build` "sends the messages of an uncut chat as they are" (domain test).
+  - `getMessages` "a cut chat, those from the start its context stores, opened by its summary" → reader test, cut row (the head's where); the summary opening → `ChatContextBuilder.build` "opens a cut chat's messages with the summary its context holds"; end to end → reply test "after a cut prompts with the summary and the chat's messages from the start it stored".
+  - `summarise` "summarises the messages a cut leaves out…", "whose summary fails…", "of a chat with no message…" → summariser test, 3 cases (E22).
+- Controller (16 → 15): "getRun of a Run the database finds none of" → run e2e `getOne` (E18).
+- Repository e2e cases: chat 13 → 11 (the three `selectOne` cases merge into `getOne`'s two, and "update given a whole chat" goes); message 5 → 5 (the first-by-`chatId` case goes, one insert case is added; `describe('insert')`); run 6 → 8.
+
+##### Visible check
+
+In the probe, on `redraw2`:
+- `"$(bunx effect-tsgo get-exe-path)" -b`: exit 0, no output (the three repository e2e files included).
+- `bun lint`: `✓ No problems in 366 files`.
+- `bun --bun vitest run --project unit`: `Test Files 88 passed (88)`, `Tests 525 passed (525)`.
+
+##### Rounds
+
+**Measured** in the probe: `git diff -M --shortstat base45 redraw2 -- <paths>` (draft 1's `git diff --cached -M --shortstat base` failed: `base` is a commit's message, not a ref):
+
+| Part (paths under `application/core/chat/`) | Files | +/− |
+|---|---|---|
+| all | 50 | +2239 / −2436 |
+| production (`.` without `__tests__`, `__e2e__`) | 21 | +553 / −598 |
+| unit tests and support (`__tests__`) | 26 | +948 / −1035 |
+| repository e2e (`__e2e__`) | 3 | +738 / −803 |
+| *by folder:* `domain/` and its tests | 8 | +183 / −72 |
+| *by folder:* `infra/`, its tests and e2e | 14 | +1145 / −1239 |
+| *by folder:* `services/`, `use-cases/`, `controllers/`, their tests and support | 28 | +911 / −1125 |
+
+**Recommended: one implementer, two commits, in this order.**
+1. **"Repositories return models"**: the repositories, their statements, tests and e2e; `ChatRead` and the mappers deleted; `MessageFactory`'s inputs with `author`; `RunWrite.failOnRefusal` → `services/run-send.ts`; the use cases, the controller and the test support over the new signatures. `use-cases/chat-context-builder.ts` keeps its two methods, its body over `getOne` and `selectMany`. A repository's new signature breaks each caller and test in the same build, so no split by folder compiles alone (`one-change-per-commit`, strict: green).
+2. **"The context read once, summarised apart"**: `ChatContextTokenizer` → `ChatContextBuilder` (`buildWithContext` → `build`) with its callers; `use-cases/chat-context-builder.ts` → `services/chat-context-reader.ts` and `services/chat-context-summariser.ts`; the reply over them; the tests (E21, E22, E23). The rename cannot go first or alone: the domain's new name collides with the class it replaces, and tsgo refuses it (probe branch `split1`: 155 error lines, among them TS2440 "Import declaration conflicts with local declaration of 'ChatContextBuilder'" at `use-cases/chat-context-builder.ts(7,10)`).
+
+The state after commit 2 is the probe's `redraw2`, green (Visible check). The alternative is one commit for all 50 files: one larger diff, and the behaviour change of `[Q:ai]` 2 no longer in a commit of its own.
+
+**Docs made false, round D after commit 2** (lines at `45d97cfd62`):
+- `docs/knowledge/database.md`: `:17-25`, `:94-107` (entities, `ChatEntity`, `toRow` → "the repository's file holds the read's row shape and `toRow`; its surface is models"); `:109-126` ("a service codes a row through `SchemaRowCodec`", `selectOne` → "only a repository calls the codec", `getOne`'s body); `:183-197` (`ChatRead.getChat`'s `Pick`, "a service hands a repository Drizzle's filter" → "a repository takes the model's where and encodes it"); `:219-223` (`<Name>EntitySet/Where/SelectWhere` → `<Name>KeyWhere`, `<Name>Set`, `<Name>Statement`); `:256-262`, `:324`, `:331`, `:365-366` (`RunWrite.move`, `RunWrite.failOnRefusal` → `RunRepository.move`, `RunSend.failOnRefusal`); `:291` (`ChatEntityWhere` → `ChatKeyWhere`).
+- `docs/knowledge/glossary.md`: `:59` (`ChatContextTokenizer` → `ChatContextBuilder`, with `ChatContextReader` and `ChatContextSummariser`); `:268` (`ChatEntity` with its `Where` and `Set`); `:443-444` (`RunWrite.move(runs, …)` → `runs.move({ from, to })`).
+- `docs/knowledge/ai.md`: `:56` (`ChatContextBuilder.getMessages` → `ChatContextReader.read`); `:58`, `:67` (`ChatContextTokenizer.buildWithContext`, `.splitToCompact` → `ChatContextBuilder.build`, `.splitToCompact`); `:66` (`ChatContextBuilder.summarise`, "read again" → `ChatContextSummariser.summarise`, "not read again", and what a chat deleted meanwhile costs, `[Q:ai]` 2).
+- `docs/knowledge/architecture.md`: `:332-333`, `:490` ("repository and entity", `<entity>.entity.ts`: the chat module holds no entity file; user and usage still do); the chat module's `services/` (`:27`, `:88`, `:239-248` describe a module's `services/` as the record-owner layer, which the chat's `services/` is not: L3's folder line decides the words).
+- `docs/knowledge/roadmap.md`: `:565` (`RunWrite.move`); `:966`: the Later item "`RunEntitySelectWhere` keyed by `userId` lets `selectOne({ userId })` compile" **ends** (`userId` required, no `selectOne`).
+- `docs/knowledge/testing.md:64`: an example double on `selectOne` (generic `Order`; it may stay).
+- `README.md:255`, `.misc/readme/build.py:457, 560, 562, 581, 597`, `module-design.svg:53, 56`, `patterns.svg:40, 42, 64, 82`: `ChatRead`, `RunWrite.move(runs, …)`, `RunWrite.failOnRefusal` → `getOne`, `runs.move({ from, to })`, `RunSend.failOnRefusal`.
+
+**Instruction lines, L3's (listed only):** `application/CLAUDE.md:12` ("`data/` (entities and repositories…)"); `:15-22` (the import order: `infra/` imports all of `domain/`, `services/` imports `domain/` and `infra/`); `:51-54`, `:57-58` (the aggregate writer); `:73-75` ("a service codes rows only through `SchemaRowCodec`"); `:88-92` (`<Name>Entity`, never a model); `:93-97` ("a repository's where is Drizzle's filter"); `kernel/CLAUDE.md:26-27`. The rules: `repository-question-is-a-where`, `write-names-its-rows`, the definition in `one-owner-per-record`, `not-found-is-a-value-below-its-reader` (the record owner's clause, now the repository's), and the Repository row of `name-carries-its-role`.
+
+##### Later
+
+- `one-owner-per-record`'s second half (no record owner) and the rule edits above → L3.
+- The decode pair in `SchemaRowCodec` (`decodeOne` beside `decodeUnknownOne`) stays a departure (unchanged).
+- (Speculative, Design review D7) A read's row reaches `decodeUnknownOne` as `unknown` (`chat.repository.ts`, `run.repository.ts`, `message.repository.ts` reads), where `ChatEntity` and `RunColumns` typed it at the base (the codec's doc, `schema-row-codec.ts:103-106`, counts on the caller's type). A change of a relation's nesting then fails at decode, seen only by the repository e2e. Design C kept a private decode typed by the row. Open, to weigh in L3.
+- `move`'s generic answer and `insert`'s overloads are checked by tsgo only against their union, so a wrong variant in one branch compiles; E15 and the message e2e hold them. Open.
+- A chat deleted during a reply bills its summary, if `[Q:ai]` 2 is answered (a). Open.
+
+##### Unverified
+
+- **The three repository e2e files compile** (tsgo exit 0) and were **never run**: E18, E19, E20, `getOne` with its newest Run, the order cases, `messages.insert` by author. A wrong SQL (a `{ in }` of `ActiveRun.discriminants`, a `{ gte, lte }` range) would show only there.
+- **Commit 1 green alone** was not built: its interim `use-cases/chat-context-builder.ts` over `getOne` was not written in the probe. Commit 2's end state is green.
+- **D1's refusal** (a wrong column in a run where fails TS2345) is the Design review's probe; this probe compiled the typed form, not the refused one.
+- **The deleted-chat runs** are unit cases with doubles (the chat's `update` and the Run's `move` dying as a missing row makes them); the cascade, the redelivery and the handler's logs are read from the code, not run.
+- **`make check`**: its other gates were not run (`migration-check`, `api-client-check`, `doc-lint`, the e2e).
+
+##### Changed since draft 1
+
+- The context's class: `CutChatContextUseCase` (option A) → `ChatContextReader` and `ChatContextSummariser` in `services/`, the reader's value passed to the summariser (R1; parts 70, 73, 74, 77).
+- `services/` beside `use-cases/` for classes with I/O any use case calls; the base moved to `45d97cfd62`, `UserRunLimiter` under `services/` (parts 75, 77; D6).
+- `failOnRefusal` → `RunSend.failOnRefusal` in `services/run-send.ts`, an `Assumed:` line on the name (brief item 2; R1's "against intent").
+- `move` answers the Run as written, generic over its move; `[Q:ai]` 1 (was: `move` answers nothing, option (a) recommended) is now "each write answers what it wrote", listed as a departure from `write-names-its-rows`' form clause with its neighbours; the claim that parts 63–72 cover it is dropped (R2, D3).
+- One `insert` on `MessageRepository` by overload declarations, the inputs carrying `author`; the call-signature form's TS2322 recorded (R3).
+- `name-carries-its-role`'s Repository row listed as a departure (`getOne`, `getActive`, `move`), with what covers each and its L3 end; the 'Rest' line rewritten (R4, D5).
+- `getActive`'s doc: a Run settled or missing fails `RunNotFoundError` (R5, D2).
+- `selectFirst` takes `TableFilter<typeof runs>`, its callers `Where.encode(where)` (D1).
+- `ReplyMessageWhere` and `TitleChatWhere` are aliases (D4); `one-source-per-fact` added to the departures that end.
+- The `decodeUnknownOne` row typing as a Speculative `Later` line (D7).
+- `RunStatement`/`ChatStatement` stay an `Assumed:` line tagged open, its gain stated (brief item 8; Rules review "open").
+- `[Q:ai]` 2 new: the deleted-chat scenario, today against the redraw, from unit cases on both bases.
+- Size command corrected and measured again: 50 files, +2239/−2436 (was 44, +1979/−2375) (Rules review "reran").
+- Rounds: two commits reordered (models first, then the rename with the split); the rename alone shown not to compile (was "domain rename first", unmeasured).
+- Unit count 534 → 525 (was 523): +1 reader not-found case, +1 deleted-chat case.
+
+##### Decided on the redraw's second review, and by the owner since (parts 80 to 89)
+
+The rows above stand as the second draft wrote them but for these, which the code's round takes:
+
+- **The base is `55b68141c7`.** `UserRunLimiter` is `RunLimiter`, its file `services/run-limiter.ts`, its
+  method `ensureWithinLimits` (the owner, parts 84 and 85; `L2.25`); every row above that names the old
+  ones reads so.
+- **`[Q:ai]` 1 is answered** (the owner, part 82): a write answers what it wrote, option (a).
+- **`RunStatement` and `ChatStatement` stay** as statics of the repository files (the owner, part 82),
+  which ends "fix back" item 8's refusal of a `<Name>Statement`.
+- **`move` is not generic** (Design, Strong): `move: (move: RunMove) => Effect<RunMove['to']>`. The
+  generic form's one gain, a started Run with a renewed `updatedAt`, is read by nothing, and it cost a
+  line the type checker does not check and generic test doubles; the reply's `Started` branch keeps
+  `runs.move({ from, to }).pipe(Effect.as(to))`.
+- **One commit for the code**, its docs for people with it (Rules, strict, `one-change-per-commit`): the
+  two-commit split was never built green, and the rename alone fails the type check.
+- **A case pins that the context is read once** (Design, Strong, shown: a second read before the
+  summary passed every test): E23's double fails `getOne` with `ChatNotFoundError` once the chat is
+  deleted, and the cut's case asserts one chat read.
+- **Two claims corrected** (Design, shown): with `selectFirst` typed by the table's filter a wrong
+  *value* no longer compiles, an unknown *key* still does and dies in Drizzle at run time, seen by the
+  repository e2e alone; a wrong branch or declaration of the one `insert` does not compile, so only
+  `move`'s match is "checked loosely".
+- **Two departures added to the table above** (Rules): the roles `Reader` and `Summariser` and the verb
+  `read` against `name-carries-its-role` and `verb-marks-the-kind-of-work` (form; the owner, part 74;
+  L3 adds both roles to `application/CLAUDE.md:38-50`); the variable `insertMade` that the overload
+  declarations forward to, against `effect-function-form`'s "the variable that holds the function takes
+  the same name" (form; first of its kind; L3 adds the case to the clause's exceptions).
+- **`RunSend.failOnRefusal` stays a static** that takes the repository, in `services/run-send.ts`, for
+  this round: the owner asked why a unit that uses a repository is a static (part 87) and put the
+  question off until the repositories' step is done (part 89). The word for a status change stays
+  "move" (parts 86, 88).
+- **`[Q:ai]` 2 is open** with the owner: a chat deleted while the assistant replies now has its summary
+  asked and billed before the write dies. Built as drawn meanwhile.
+
 ### Notes
 
 - [N:ai] The Shape above was drawn in five drafts by one `shaper` (agent `ac9edf9d25770eb16`,
@@ -1656,6 +1981,23 @@ Unverified:
   - a `Later` line: a read's row reaches the decode as `unknown` (Speculative).
   A second pass revises the draft and has the delta reviewed (`wf_231a91dd-5fc`: a `shaper`
   `opus high`, a Rules `reviewer` `opus medium`, a Design `reviewer` `opus high`).
+- [N:ai] `L2.25 (OWNER)`, the same `implementer` (`opus medium`, 222,350 tokens in all its
+  rounds): `UserRunLimiter.ensureBelowLimits` → `RunLimiter.ensureWithinLimits`, its file and
+  key following. `make check` on it, run by the main session: exit 0, unit 89 files and 534
+  passed, e2e 20 files and 127 passed. Past its brief by the main session's own check line: the
+  roadmap's proposed usage facade `ensureBelowLimits` reads `ensureWithinLimits` too.
+- [N:ai] The redraw's second draft and the review of its delta (`wf_231a91dd-5fc`, 588,532
+  tokens): the probe on the tree of `45d97cfd62` type-checks whole, lints clean and passes 525
+  unit cases (534 at its base); size 50 files +2239 −2436, production 21 files +553 −598. It is
+  written into the Shape above as its Redraw, with what the second review and the owner's
+  parts 80 to 89 decide under it. Ten findings: nine end as lines of that list; the tenth, the
+  form of `RunSend`, waits for the owner after the step (part 89).
+- [N:ai] Reviewed to L2.25 (the redraw, as a plan).
+- [Q:ai] A chat deleted while the assistant replies: the summary is now asked and billed before
+  the write dies, where today the summary's second read fails first and nothing more is billed
+  (shown by a unit case on each side, `shape-L2-redraw/evidence/` under the scratchpad).
+  Options: accept; or the reply's use case reads the chat again before the summary, one read a
+  cut. Recommended: accept. Asked in chat; the code is built as drawn meanwhile.
 - [N:ai] `L2.16 (REVIEW)` and `L2.17 (OWNER)`, one `implementer` (`opus medium`, 181,159 tokens):
   the three fixes of the bodies' review, each new case seen red on the code broken for a moment
   (the implementer's claim), with a recorder `recordChatReads` in the module's test support;
@@ -1763,6 +2105,14 @@ Unverified:
   any use case may call is a service and sits in the module's `services/`, beside
   `use-cases/`: "B — своя папка services/". A domain service is a pure function over several
   models and sits in `domain/`. Part 22's "no `.service` suffix" stands until he says otherwise.
+- [D] 2026-12-22 (part 82): a write answers what it wrote (an insert the made model, `move` the
+  Run as written, the chat's `update` its `updatedAt`); `RunStatement` and `ChatStatement` sit
+  in the repository files, so the columns a write sets are proven by unit tests: "OK".
+- [D] 2026-12-22 (parts 80 to 85): the class that refuses a new Run past a limit is `RunLimiter`,
+  its method `ensureWithinLimits`; no charge is modelled, a limit runs from zero to its bound.
+- [D] 2026-12-22 (parts 86 to 89): a status change stays a "move", no `RunTransition`. A unit
+  that uses a repository is a service, not a static that takes it as an argument: "this should
+  be like service"; what that makes of `failOnRefusal` is decided after the repositories' step.
 
 ## Later
 
