@@ -937,7 +937,7 @@ Limits:
   (`application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts:18-20`),
   so a budget and a user's limit pass for each other (the owner, 2026-12-16).
 - The toggle's union and its read into an `Option` have three copies (L4, L5, L7; Design):
-  `user-llm-usage-limit.ts`, `use-cases/user-run-limit.ts`, `llm-usage-global-budget.ts`, each
+  `user-llm-usage-limit.ts`, `infra/settings/user-run-limit.ts`, `llm-usage-global-budget.ts`, each
   provided in `apps/api/api.layer.ts:62-66`.
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
   OpenFeature) or an own admin page, raised by the owner 2026-12-13. Research of 2026-12-13: when

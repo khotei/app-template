@@ -16,7 +16,7 @@ const UserRunLimitEnv = Schema.Union([
 
 /** How many Runs a user may have active at once: none bounds nothing. */
 export class UserRunLimit extends Context.Service<UserRunLimit, Option.Option<RunLimit>>()(
-  '@app-template/application/core/chat/use-cases/UserRunLimit',
+  '@app-template/application/core/chat/infra/settings/UserRunLimit',
 ) {
   /** None unless `USER_ACTIVE_RUNS_LIMIT_ENABLED` is `true`, then `USER_ACTIVE_RUNS_LIMIT`. */
   static readonly layerFromConfig = Layer.effect(

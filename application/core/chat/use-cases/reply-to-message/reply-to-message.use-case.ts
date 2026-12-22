@@ -28,8 +28,8 @@ import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRowMapper } from '#chat/infra/data/run-row.mapper'
 import { RunRepository } from '#chat/infra/data/run.repository'
+import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
 import { ChatContextBuilder } from '#chat/use-cases/reply-to-message/chat-context-builder'
-import { ChatContextTokensLimit } from '#chat/use-cases/reply-to-message/chat-context-tokens-limit'
 import { RunWrite } from '#chat/use-cases/run-write'
 
 /**

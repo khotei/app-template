@@ -12,7 +12,7 @@ import { RunLimitPolicy } from '#chat/domain/run-limit/run-limit-policy'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
 import { activeRunStatuses } from '#chat/domain/run/run.model'
 import { RunRepository } from '#chat/infra/data/run.repository'
-import { UserRunLimit } from '#chat/use-cases/user-run-limit'
+import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
 
 /** Refuses a user's new Run past any limit on an ask: the user's spend, the budget, the Runs in flight. */
 export class UserRunLimiter extends Context.Service<

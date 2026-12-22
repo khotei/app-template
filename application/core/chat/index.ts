@@ -5,4 +5,4 @@ export {
   ReplyToMessageUseCase,
 } from '#chat/use-cases/reply-to-message/reply-to-message.use-case'
 export { type TitleChatWhere, TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
-export { UserRunLimit } from '#chat/use-cases/user-run-limit'
+export { UserRunLimit } from '#chat/infra/settings/user-run-limit'

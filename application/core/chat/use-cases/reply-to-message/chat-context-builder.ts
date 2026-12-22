@@ -12,8 +12,8 @@ import { ChatAssistant, type ChatAssistantPurpose } from '#chat/infra/adapters/c
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRowMapper } from '#chat/infra/data/message-row.mapper'
 import { MessageRepository } from '#chat/infra/data/message.repository'
+import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
 import { ChatRead } from '#chat/use-cases/chat-read'
-import { ChatContextTokensLimit } from '#chat/use-cases/reply-to-message/chat-context-tokens-limit'
 
 /** The assistant's failures, named through it, as a service imports no part of the kernel that calls out. */
 type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['summarise']>>

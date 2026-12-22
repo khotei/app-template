@@ -10,7 +10,7 @@ import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { RunLimit, RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
 import { type RunEntitySelectWhere, RunRepository } from '#chat/infra/data/run.repository'
-import { UserRunLimit } from '#chat/use-cases/user-run-limit'
+import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
 import { UserRunLimiter } from '#chat/use-cases/user-run-limiter'
 import { owner } from '#testing/chat/chat.test-fixture'
 
