@@ -348,7 +348,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
 | L1 | The move alone: `adapters/`, `data/`, `queues/` → `infra/`; the published services → `use-cases/` and `controllers/` without `.service`, class names kept; imports, the export, 11 `Context.Service` keys, the test mirrors and `testing/` imports, 11 rule globs; no behaviour, no new unit · visible: `make review-rules PATHS=application/core/chat/infra/data/run.repository.ts` lists `.claude/rules/data/repositories.md`; `git diff -M --name-status main...HEAD -- application/core/chat \| grep -c '^R'` counts the renames; `make check`; then ask the owner about replays (rule files changed) | minimal | build | done |
-| L2 | The remodel in its final form, a skeleton round then its bodies: unions, factories, policies, acts, row mappers, inlined repositories, the four use cases, the controller as the one way in, `ChatState` out and the wire derived; the stores and `ChatAggregator` deleted · visible: `bun --bun vitest run --project unit application/core/chat/__tests__/infra/data` (a decode case per status and per author, from `runs.$inferSelect` and `messages.$inferSelect`); `bun --bun vitest run --project unit application/core/chat/__tests__/use-cases` (can ask, busy, can retry, not retryable, the start's two ends, the reply written, a rival settles the Run); `bun --bun vitest run --project unit application/core/chat/__tests__/controllers` (another user's chat not found); `make api-snapshot && make api-client-check`; `make test-e2e` (`chat.e2e.ts:92`, `:277`); `git ls-files 'application/core/chat/services/**' 'application/core/chat/**/*.entity.ts' 'application/core/chat/**/*.service.ts'` and `git grep -n "ChatState\|RunState\|ChatAggregator\|ChatMessager\|ChatMapper" -- application apps` print nothing | minimal | build | todo |
+| L2 | The remodel in its final form, a skeleton round then its bodies by three groups: the Run's and the message's unions over a base list of columns, factories, policies, acts, row mappers, inlined repositories, the four use cases, the controller as the one way in, the statuses renamed and the `init` migration regenerated; the stores, `ChatAggregator` and `ChatState` gone, the wire derived · visible: the commands of its Shape's `Visible check` (the unit runs of `domain`, `infra/data`, `use-cases` and `controllers`; `make migration-check`; `make api-snapshot && make api-client-check`; `make test-e2e`; five searches that print nothing) | minimal | build | in progress |
 | L3 | The rules, the `CLAUDE.md` lines, `architecture.md` and the glossary, after the code is accepted · visible: `make doc-lint`; `make review-rules BASE=main`; then ask the owner about replays | minimal | build | todo |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
@@ -365,98 +365,1030 @@ review's notes. Seen: `make check` exit 0 in `L1.2` (unit 526, e2e 127, by its i
 review of `L1.2` found nothing against the code. The owner closed it and declined the replays
 (`request.md`, part 37).
 
-## L2 — The remodel of the chat module, whole
+## L2 — The remodel: variants, factories, acts, row mappers, use cases, the controller
+
+### Shape
+
+The `shaper`'s fifth draft, written here by the main session; a later line of `request.md` holds over it.
+
+**Output.** The chat module states its life cycle in types and its flows in the business's words:
+- A Run is one of four variants over one base list of its columns, and a message one of two.
+- Each arrow of the life cycle is a factory named for the business's verb (`queue`, `start`, `complete`, `fail`, `retry`).
+- A write takes a move whose source and target the life cycle allows. A write that skips an arrow, or starts from a settled Run, does not compile.
+- Code branches by a total `match`, or reads a field of a variant known by type.
+- These are gone: the stores, `ChatAggregator`, `ChatState`, `RunState`, `RunMove`'s table, the `*.entity.ts` files and `ChatMapper`.
+- The wire serves the models' unions, and each nested Run and each message variant is a reference in the OpenAPI document.
+- The stored statuses are `queued`, `started`, `completed` and `failed`, with the one `init` migration regenerated.
+
+**How the step runs.**
+1. One skeleton round (**S**), which the owner reads.
+2. The main session resets the main tree's local database once (Decision 8).
+3. Three groups write the bodies in parallel worktrees:
+   - **G1:** `domain/` and its tests.
+   - **G2:** `infra/`, `apps/` and `packages/schema`, with their tests.
+   - **G3:** `use-cases/`, `controllers/` and their tests, plus `__tests__/testing/`.
+4. One review, split by the same groups.
+
+#### Life cycle (part 33)
+
+**Run:** one `Model.Class` per status. Each spreads `baseRunFields`, every column of `runs`, and narrows the columns its status fills (part 46). `Run` is a `Model.Union` plus `Schema.toTaggedUnion('status')`, and `ActiveRun` is the same over queued and started.
+
+| Property | `QueuedRun` | `StartedRun` | `CompletedRun` | `FailedRun` |
+|---|---|---|---|---|
+| `id`, `chatId`, `userId`, `userMessageId`, `createdAt`, `updatedAt` | yes | yes | yes | yes |
+| `status` | `'queued'` | `'started'` | `'completed'` | `'failed'` |
+| `assistantMessageId` | none | none | `MessageId` | none |
+| `usage` | none | none | `RunUsage`, `Model.Sensitive` | none |
+| `failure` | none | none | none | `RunFailure`, `Model.Sensitive` |
+| keys on the wire | the 6 + `status` | the 6 + `status` | + `assistantMessageId` | the 6 + `status` |
+| insert | all 10 columns, the three "none" as `null` | — | — | — |
+| update (a move to it) | — | `id, status, updatedAt` | `assistantMessageId, id, status, updatedAt, usage` | `failure, id, status, updatedAt` |
+
+"None" is `alwaysNone`, typed `Option<never>`: `Option.none()` in the model, `null` in the row, absent from every update and json variant. The update and json keys above are each variant's own, printed by `shaper-L2b/keys.D.out`. The rename changes no key.
+
+**Arrows.** The allowed moves are the type `RunMove`:
+- `{ from: Pick<QueuedRun,'id'|'status'>; to: StartedRun | FailedRun }`
+- `{ from: Pick<StartedRun,'id'|'status'>; to: CompletedRun | FailedRun }`
+
+Each move's factory returns its target variant. `RunFactory.queue` and `RunFactory.retry` return the insert's input (`QueuedRunInput`) instead; `makeInsert(QueuedRun)` turns that input into the Run after the act decides (part 50, Decision 5).
+
+| Arrow | Factory, inside its act | Caller | Write |
+|---|---|---|---|
+| user message → queued | `RunFactory.queue(message)` in `MessageAsk.decide`, then `makeInsert(QueuedRun)` | `AskMessageUseCase.ask` | insert |
+| failed → a new queued Run | `RunFactory.retry(failed: FailedRun)` in `RunRetry.decide`, then `makeInsert(QueuedRun)` | `RetryMessageUseCase.retry` | insert |
+| queued → started | `RunFactory.start(queued)`; `RunStart.decide` gives `Started {from, to}` | the reply's `start` | `RunWrite.move(runs, {from, to})` |
+| started → failed (found started) | `RunFactory.fail(started, Cause.fail(RunStartedError))`; `RunStart.decide` gives `Abandoned {error, from, to}` | the reply's `start` | `RunWrite.move` |
+| started → completed | `RunFactory.complete(started, …)` in `MessageReply.complete` | the reply's `complete`, in the transaction | `RunWrite.move(runs, {from: started, to: replied.run})` |
+| started → failed | `RunFactory.fail(started, cause)` | the reply's `onError` tail | `RunWrite.move` |
+| queued → failed (send refused) | `RunFactory.fail(queued, Cause.fail(error))` | `RunWrite.failOnRefusal` (ask and retry) | `RunWrite.move` |
+
+**What the compiler refuses.** The probe file is `shaper-L2c/move.probe.F.ts.txt`, checked by `tsc -b application`. The four allowed pairs compile; these are refused:
+
+```
+(19) RunWrite.move(runs, { from: queuedRun, to: completedRun })
+     error TS2345: Argument of type '{ from: QueuedRun; to: CompletedRun; }' is not assignable to parameter of type 'RunMove'.
+(20) RunWrite.move(runs, { from: completedRun, to: failedRun })
+     error TS2322: Type 'CompletedRun' is not assignable to type 'Pick<QueuedRun, "id" | "status"> | Pick<StartedRun, "id" | "status">'.
+(21) RunWrite.move(runs, { from: startedRun, to: startedRun })
+     error TS2345: Argument of type '{ from: StartedRun; to: StartedRun; }' is not assignable to parameter of type 'RunMove'.
+(23) runs.update({ status: 'failed' }, Where.encode({ id, status: 'completed' }))
+     error TS2345: … Types of property 'status' are incompatible … Type '"completed"' is not assignable to type '"queued" | "started"'.
+```
+
+A `QueuedRun` built with `failure: Option.some(…)` is refused by tsc (draft-4's `base.probe`; it was not rerun after the rename, since that probe names no status word).
+
+**Message:** a union on `author`. Every column of `messages` is filled for both authors (`kernel/data/chat/message.table.ts:25-31`, all `notNull`), so no message variant has an always-none column.
+
+| Property | `UserMessage` | `AssistantMessage` |
+|---|---|---|
+| `id`, `chatId`, `userId`, `text`, `createdAt` | yes | yes |
+| `author` | `Schema.tag('user')` | `Schema.tag('assistant')` |
+| `run` (`Model.FieldOnly(['select'])`: never inserted, not in `.json`) | `Run`: its newest, read from `newestRun` | `CompletedRun`: the Run that wrote it, read from `replyOf` |
+| on the wire (re-typed in `rest-api`) | `ApiUserMessage`, its `run` an `ApiRun` | `ApiAssistantMessage`, its `run` an `ApiCompletedRun` |
+| made by | `MessageFactory.ask(chat, text)` → `makeInsert(UserMessage)` | `MessageFactory.reply(started, text)` → `makeInsert(AssistantMessage)`; then `MessageReply.complete` |
+
+- **`AskedMessage`** is `UserMessage`'s fields without `run`, plus `run: QueuedRun.pipe(Model.FieldOnly(['select']))`. Only the ask makes it, inside its transaction.
+- **`Chat`** is unchanged from HEAD and is one model, not a union (No-go). Its nullable `title` and `context` are `Option`s any chat may hold, not columns a variant never fills.
+  - `run: Schema.OptionFromNullOr(Run)`, with a default of none and `Model.FieldOnly(['select'])`;
+  - on the wire, `rest-api` gives it `Schema.OptionFromNullOr(ApiRun)`;
+  - `ChatPolicy.isNew` is `Option.isNone(chat.run)`.
+
+#### The stories
+
+Each story is told in the glossary's words, then by the lines of the probe's use case that tell it.
+
+**The user asks.** The user asks in one of their chats. If the chat's newest Run is still queued or started, the ask is refused. Otherwise the message is stored with a Run queued for it, and an event announces it. If the queue refuses that event, the Run fails.
+
+```ts
+// use-cases/ask-message.use-case.ts, AskMessageUseCase.ask, in one transaction, then the send
+const chat = yield* ChatRead.getChat(chats, { id: where.chatId, userId: where.userId })
+const message = yield* SchemaRowCodec.makeInsert(UserMessage)(MessageFactory.ask(chat, text))
+const queued = yield* Effect.fromResult(MessageAsk.decide(chat, message.set))  // ChatPolicy.ensureNoActiveRun(chat.run), then RunFactory.queue(message)
+const run = yield* SchemaRowCodec.makeInsert(QueuedRun)(queued)
+yield* messages.insert(message.row)
+yield* runs.insert(run.row)
+const sent = yield* userMessages.send(new UserMessageCreated(ids)).pipe(RunWrite.failOnRefusal(runs, asked.run))
+```
+
+**The assistant replies.** A worker starts the message's queued Run. If the worker finds the Run already started, an earlier worker started it and stopped: the Run fails and the reply ends. Otherwise the assistant replies, and the reply completes the Run. If anything fails after the start, the Run fails with what ended it.
+
+```ts
+// use-cases/reply-to-message/reply-to-message.use-case.ts, ReplyToMessageUseCase.reply
+return yield* Match.valueTags(RunStart.decide(active), {
+  Abandoned: ({ error, from, to }) => RunWrite.move(runs, { from, to }).pipe(Effect.andThen(Effect.fail(error))),
+  Started: ({ from, to }) => RunWrite.move(runs, { from, to }).pipe(Effect.as(to)),
+})
+// complete, in one transaction:
+const message = yield* SchemaRowCodec.makeInsert(AssistantMessage)(MessageFactory.reply(started, answered.text))
+const replied = MessageReply.complete(started, { message: message.set, usage: answered.usage })  // RunFactory.complete(started, …)
+yield* messages.insert(message.row)
+yield* RunWrite.move(runs, { from: started, to: replied.run })
+// the tail:
+Effect.onError((cause) => RunWrite.move(runs, { from: started, to: RunFactory.fail(started, cause) }))
+```
+
+**The user retries.** The user retries a chat whose newest Run failed; any other chat refuses the retry. A new Run is queued for the same message, and an event announces it. If the queue refuses that event, the new Run fails.
+
+```ts
+// use-cases/retry-message.use-case.ts, RetryMessageUseCase.retry, in one transaction, then the send
+const chat = yield* ChatRead.getChat(chats, where)
+const input = yield* Effect.fromResult(RunRetry.decide(chat))  // RunPolicy.ensureRetryable(chat.run), then RunFactory.retry(failed)
+const run = yield* SchemaRowCodec.makeInsert(QueuedRun)(input)
+yield* runs.insert(run.row)
+return yield* retries.send(event).pipe(RunWrite.failOnRefusal(runs, queued))
+```
+
+**Where one word now names two things.** I read each story aloud after the rename and found one place: `RunStart.decide`.
+
+```ts
+// domain/run/run-start.ts, as the probe compiles it
+ActiveRun.match(run, {
+  queued: (queued) => RunStartOutcome.Started({ from: queued, to: RunFactory.start(queued) }),   // to: StartedRun
+  started: (started) => { const error = new RunStartedError({ id: started.id })
+    return RunStartOutcome.Abandoned({ error, from: started, to: RunFactory.fail(started, Cause.fail(error)) }) },
+})
+```
+
+- In the `queued` arm, the outcome `Started` means "this worker started it", and it carries the `StartedRun` it made.
+- In the `started` arm, the word means "an earlier worker started it", and the outcome is `Abandoned`.
+- So the arm `started` yields `Abandoned`, and the arm `queued` yields `Started`.
+- Read as sentences, both are true: "a queued Run is started" and "a Run found started is abandoned". `RunStartedError` now names the status the Run was found in ("Run … was started by a worker that stopped before it ended").
+
+**Proposal, not made:** `Claimed | Abandoned` in place of `Started | Abandoned`. "Claims" is the word `delivery-is-safe-to-repeat` uses for the conditional write that takes the work (`pending → charging`). Its cost is a synonym: the act would be "claim" in the outcome and "start" in `RunFactory.start` and the reply's private step `start`. `one-concept-one-form` refuses such a synonym. **I would keep `Started`.**
+
+The other words read as one thing each:
+- `complete` names the act in `RunFactory.complete`, `MessageReply.complete` and the reply's step, and `completed` names its status.
+- The reply's local `started` is the `StartedRun` that `start` returns.
+
+#### Matching inventory
+
+This lists every branch on `status`, on `author`, or on whether `run`, `failure`, `usage`, `assistantMessageId`, `title` or `context` is present. Paths are as L1 left them. The forms:
+- **(a)** a total match of a union;
+- **(b)** a parameter typed as one variant, so the field is read directly;
+- **(c)** an `Option` or `Arr` combinator, because no variant is involved.
+
+| # | Today | L2 form | Group |
+|---|---|---|---|
+| 1 | `domain/chat/chat-policy.ts:15-16` | (a) `Option.match(newestRun, {onNone, onSome: (run) => Run.match(run, {started, queued → Result.fail(RunActiveError{id}), completed, failed → Result.void})})` | G1 |
+| 2 | `domain/run/run-policy.ts:12` | (a) `ActiveRun.match` in `RunStart.decide`; `ensureUnstarted` is dropped | G1 |
+| 2b | new: the reply's `start` over `RunStartOutcome` | (a) `Match.valueTags(RunStart.decide(active), {Abandoned, Started})`, as `llm-usage-pricing.ts:41` and `user-llm-usage-meter.service.ts:37` do. It is a `Data.TaggedEnum`, not a model union | G3 |
+| 3 | `domain/run/run-policy.ts:25-26` | (a) `Option.match(newestRun, {…, onSome: (run) => Run.match(run, {…})})` gives `Result<FailedRun, …>`, then (b) `RunFactory.retry(failed)` | G1 |
+| 4 | `domain/run/run-move.ts:12-51` | (b) a factory per arrow, and the `RunMove` pair at the write; the file is deleted | S deletes; G1 |
+| 5 | `domain/run/run-state.ts:7-16`, `domain/chat/chat-state.ts:12-27` | deleted; their readers are rows 1–3, `ChatPolicy.isNew` and the wire's `run` | S |
+| 6 | `domain/chat/chat-context-tokenizer.ts:31-38` | (a) `Message.match(message, {assistant: run.usage, user: ({run}) => Run.match(run, {completed: usage, failed, started, queued: 0})})` | G1 |
+| 7 | `chat-context-tokenizer.ts:56`, `:68`, `:84` | (c): list searches, and `Chat.context` (No-go: no chat union) | unchanged |
+| 7b | `chat-context-builder.ts:83` `Arr.match(dropped)` | moves to the domain as `ChatContextTokenizer.splitToSummarise` (part 22: "every pure unit sits in domain/"); the builder calls it | G1, G3 |
+| 8 | `infra/data/message.entity.ts:33` | a total table by author over the raw row, moved into `message.repository.ts`'s `toRow` | S |
+| 9 | `chat.repository.ts:58`, `message.repository.ts:51-52` | (c): Drizzle's `undefined` at the boundary | unchanged |
+| 10 | `services/run/run-store.service.ts:70` | (b) `RunWrite.move(runs, move: RunMove)`; the guard's status comes from `from` | G3 |
+| 11 | `use-cases/chat-messager.use-case.ts:81` | (b) `RunWrite.failOnRefusal(runs, queued: QueuedRun)` | G3 |
+| 12 | `chat-messager.use-case.ts:103` | (c) `if (isNew)`: whether a Run exists, not which one | G3 |
+| 13 | `chat-messager.use-case.ts:147` | (c): an optional setting, in `UserRunLimiter` | G3 |
+| 14 | `services/chat/chat-aggregator.service.ts:132-138` | (c) `Effect.transposeOption(Option.map(cut, …))` | G3 |
+| 15 | `chat-context-builder.ts:54` | (c), as row 7 | G3 |
+| 16 | `use-cases/user-run-limit.ts:26`; `infra/adapters/chat-assistant.llm.ts:41-43`, `:133` | (c), or no branch | unchanged |
+| 17 | `apps/api/chat/chat.mapper.ts:9`; `apps/rest-api/chat/chat-api.model.ts:7` | deleted; `ApiChat = Chat.json.mapFields(… run: Schema.OptionFromNullOr(ApiRun))` | S |
+| 18 | `apps/e2e/api/chat.e2e.ts:35`, `:72`, `:214`, `:248`, `:258`, `:294`, `:348` | (a) one file-level `isSettled = ApiRun.match({completed, failed: true; started, queued: false})`; `ApiRun` imported from `@app-template/apps/rest-api`'s entry | S writes it; G3 removes `.fails` |
+| 19 | `chat.e2e.ts:31`, `:210`, `:244`, `:290`, `:343`, `:81`, `:266` | (b): `run` is required on a message | S |
+| 20 | `chat.e2e.ts:45`, `:53`, `:219-220` | (a) `ApiRun.match(settled, {completed: ({assistantMessageId}) => …, others: Effect.die})` | S |
+| 21 | `chat.e2e.ts:127`, `:326` | (c): raw SQL rows; their status literals renamed by hand (Decision 8) | S |
+
+No `Match.orElse`, `matchOrElse` or catch-all arm appears anywhere, and no partial match is passed as a callback. An always-none column is never branched on: its type, `Option<never>`, has no value to read.
+
+#### Already there
+
+- `AskedMessage` (`domain/message/message.model.ts:49`).
+- `Data.TaggedEnum` with `Match.valueTags` (`kernel/llm/llm-request-usage.ts:8`, `llm-usage-pricing.ts:41`).
+- `Where.encode` and `Keyed` (`packages/db/db-filter.ts:17`).
+- The test helper `encodeRow` (`packages/testing/schema.test-util.ts:39`).
+- The guarded update that dies on zero rows (`infra/data/run.repository.ts:44-53`), proven by `__e2e__/infra/data/run.repository.e2e.ts:128`.
+- In `kernel/data/chat/run.table.ts`:
+  - the enum `run_status` over `runStatuses` (`:41`, `:43`);
+  - the checks that tie the columns to the status (`:62-67`);
+  - the partial unique index (`:88-90`) over `activeRunStatuses` (`:98`).
+  
+  L2 changes their values only (Decision 8).
+- The one `init` migration and its regeneration: `make migration` (`Makefile:70-72`) and `make migration-check` (`:76-82`).
+- The e2e run's template database, rebuilt each run (`runtime/__tests__/testing/e2e/e2e.test-setup.ts:50-60`), on an e2e cluster "with no migrations" (`runtime/app.e2e.stack.ts:12`).
+- The limiters (`user-llm-usage-limiter.service.ts:18`, `llm-usage-global-budget-limiter.service.ts:17`).
+- Today's re-typing of the nested Run in `rest-api` (`chat-api.model.ts:17-18`).
+- `Chat` itself, which L2 leaves as it is.
+
+#### Decisions
+
+**What departs, and its cost:**
+
+1. **Rules.** Seven strict clauses depart, each covered by an owner decision quoted in `Rules met by the shape`. The form clauses the owner's words bend are listed there with their parts, for the commit message, as `two-rules-pull-apart` step 1 asks.
+2. **For the owner: the skeleton writes the wiring bodies whole.** This bends `implementer.md:45-46`: "A changed signature of an existing unit keeps its body and lands with the bodies."
+   - The old bodies cannot stand, since the stores they call are deleted.
+   - S writes these bodies whole: the handlers (one controller call each), `queues.ts`, `api.layer.ts`, every `layer`, the repositories (bodies as today, new where types), the API models and the test support.
+   - Cost: the skeleton's review reads those bodies, and they land with no red test first.
+3. **Files outside `application/core/chat`.** The owner's words (part 3): "For now play only with chat core module"; part 47 allows a change outside "if needed". The step touches:
+   - `packages/schema/schema-row-codec.ts` (+15 lines: `decodeUnknownOne`, `decodeUnknownMany`), and its test, which gains cases;
+   - `apps/api/chat/chat.handler.ts` and `apps/api/api.layer.ts`; `apps/api/chat/chat.mapper.ts` is deleted;
+   - `apps/api/__tests__/chat/chat.handler.test.ts` and `apps/api/__tests__/testing/api.test-layer.ts`;
+   - `apps/queues/queues.ts`, both `apps/queues/chat/*.handler.ts` and their tests;
+   - `apps/rest-api/chat/chat-api.model.ts`, `chat.http.ts`, `apps/rest-api/index.ts` (exports `ApiRun`, for the e2e), and `openapi.json` (regenerated);
+   - `apps/web/shared/api.generated.ts` (regenerated); `tsc -b apps/web` found no error;
+   - `apps/e2e/api/chat.e2e.ts`;
+   - **the data model (Decision 8):**
+     - `kernel/data/chat/run.table.ts`;
+     - `kernel/data/migrations/`, deleted and regenerated;
+     - `kernel/data/__e2e__/chat/run.entity.e2e.ts`;
+   - **the docs and images that name a status (Decision 4):**
+     - `docs/knowledge/glossary.md`, `database.md`, `ai.md`, `architecture.md`, `roadmap.md`;
+     - `README.md`;
+     - `.misc/readme/build.py` and the two SVGs it rewrites;
+     - `.env.example`;
+   - `docs/knowledge/architecture.md:290`, `:325`, `:327`, `:328`, `:335` (Decision 4).
+
+   Each is forced: by the contract, by the callers of the deleted units, by the codec for a union, or by the statuses' new values. No `kernel/` file beyond the table, its migration and its e2e changes: the base Run needs none, and `RunEntityWhere` only imports the kernel's `activeRunStatuses` type.
+4. **For the owner: the docs of the new shape come after the code.** This bends `one-change-per-commit` ("its tests and docs with it").
+   - S edits in place, minimally, each doc line that names a deleted path or a deleted import:
+     - `architecture.md:290` (the `#api/chat/chat.mapper` import in its example);
+     - `:325` (`run-move.ts`, `chat-state.ts`);
+     - `:327` and `:328` (`chat-store.service.ts`, `chat-replier.use-case.ts`);
+     - `:335` (the entities).
+   - S also edits each status word in the docs for people and the README's images, since a value left there would be false. Decision 8 lists the lines.
+   - The prose that names removed classes stays for L3, where the owner set the docs of the new shape after the code. This includes `:233`'s `ChatAggregator`, `ChatStore` and the `RunMove.*` labels of `database.md:333-338`.
+   - Cost: for the length of L2, the map names units that no longer exist.
+5. **Decided by the owner (part 50): who makes a new queued Run.** The act yields the insert's input, `RunFactory.queue` and `RunFactory.retry` return it, and `makeInsert(QueuedRun)` makes the Run after the act decides. Nothing in `packages/schema` changes for it.
+   - It departs from Knowledge [D] "factories make the variants", and from Fit `lab.md:288`: "the insert variants mint the ids and times, which the factories and acts receive as values".
+   - Why: the variants mint ids and times only inside a whole insert's make. `Model.UuidV7Insert`'s insert is a constructor default (`repos/effect/packages/effect/src/schema/Model.ts:919`), and `DateTimeInsertFromDate`'s insert is `Overrideable` (`:499`). A retry learns the message's id only from the decision.
+6. **Decided by the owner (part 46): the base Run.**
+   - `baseRunFields` holds every column of `runs`; each variant spreads it and narrows the columns its status fills.
+   - A column a status never fills is `alwaysNone`, an always-none `Option`: `null` in the row a read decodes and the insert writes, absent from every update and json variant.
+   - It is off json because the wire serves only a variant's own keys (parts 34, 35, 44).
+   - It is off update by my reading of `update-writes-only-what-it-changes`: a move writes only `status`, its own keys and `updatedAt`.
+   - Cost: none found by the probe. The wire bytes and the OpenAPI document differ from draft-3's only by the status words of part 56.
+   - Gain: a row whose columns disagree with its status now dies on decode, where draft-3 decoded it.
+   - Why a spread and not `Model.Class`'s `extend`: an extended class's instance type is intersected with its base's, so a variant that narrows a column would type it as both (a researcher's probe: a field `string & Option<string>` assigned to `Option<string>` with no error; the library's own warning at `repos/effect/packages/effect/src/schema/VariantSchema.ts:335-340`, "the caller must ensure replacements preserve the base class contract").
+7. **Decided by the owner (parts 48–50, 56): names in the business's voice.**
+   - The factories and acts are named for the arrow they draw or the decision they make: `RunFactory.queue`, `retry`, `start`, `complete`, `fail`; `MessageFactory.ask`, `reply`; `MessageAsk`, `RunRetry`, `RunStart` `.decide`; `MessageReply.complete`.
+   - Each arrow's verb now matches its target status (part 56).
+   - This bends `verb-marks-the-kind-of-work`, whose list gives `build` to a pure function that derives a domain value.
+   - Cost: a reader can no longer tell a pure function by its verb alone. The group's name (`RunFactory`, an act's group) and its result type (a variant, a `Result`, an outcome) now carry that.
+8. **Decided by the owner (parts 51, 54, 56, 57): the stored statuses.**
+   - **The four words are `queued`, `started`, `completed` and `failed`, chosen to fit any table of asynchronous work** (part 54: "generall to any async table in future"). The enum type keeps its name `run_status` in L2.
+   - No shared enum, shared column set or new file is drawn for that future. It stays the `Later` line already in `lab.md` (where it would live, the type's name, `domain-lives-in-modules`).
+   - **The table, `kernel/data/chat/run.table.ts`:**
+
+     ```diff
+     - export const runStatuses = ['queued', 'generating', 'done', 'failed'] as const        // :41
+     + export const runStatuses = ['queued', 'started', 'completed', 'failed'] as const
+     - sql`(${table.status} = 'done') = (${table.assistantMessageId} is not null)`            // :65
+     + sql`(${table.status} = 'completed') = (${table.assistantMessageId} is not null)`
+     - check('runs_usage_check', sql`(${table.status} = 'done') = (${table.usage} is not null)`)       // :67
+     + check('runs_usage_check', sql`(${table.status} = 'completed') = (${table.usage} is not null)`)
+     - export const activeRunStatuses = ['queued', 'generating'] as const                     // :98
+     + export const activeRunStatuses = ['queued', 'started'] as const
+     ```
+
+     - `pgEnum('run_status', …)` (`:43`), `runs_failure_check` (`:62`, it names only `failed`) and the index's name `runs_chat_id_active_index` (`:88`) stay.
+     - The index's predicate reads `activeRunStatuses` (`:90`), so it follows.
+     - The doc at `:55`, "once it is done", becomes "once it is completed".
+   - **The migration, in S's worktree.** Nothing here runs in the main tree before S lands.
+     1. Delete `kernel/data/migrations/20261218142557_init/`, the one folder under `kernel/data/migrations/`.
+     2. Run `make migration NAME=init` (`Makefile:70-72`: `bunx drizzle-kit generate --config kernel/data/drizzle.config.ts --name init`). It needs no database and writes a new `<timestamp>_init/`.
+     3. Run `make migration-check` (`Makefile:76-82`), which passes only on `"status":"no_changes"`.
+
+     In the probe:
+     - before step 1, the dry run printed `"status":"ok"` with the SQL drizzle-kit would add as a second migration: `ALTER COLUMN "status" SET DATA TYPE text; DROP TYPE "run_status"; CREATE TYPE … ; … USING "status"::"run_status"`, and the two checks re-added;
+     - after the three steps it printed `no_changes`;
+     - the new `migration.sql` differs from HEAD's on line 2 (the enum), lines 39–40 (the two checks) and line 95 (the index's predicate). The new `snapshot.json` differs in its `id` and the same five values.
+     
+     A second migration is refused for two reasons. `database.md:392-398` keeps one `init` until a deployed database holds data. And the cast in that SQL would fail on any row still holding `done` or `generating`.
+   - **`deployed-name-renamed-by-migration`: a plain rename.**
+     - No environment that must keep its data has deployed the statuses. `docs/knowledge/roadmap.md:144` reads "Built, never run on AWS", and `database.md:392-398` keeps one `init` "until a deployed database holds data".
+     - No queue name, message tag or event name holds a status word: `git grep -n -i -E "generat|done|complet|started" -- application/core/chat/infra/queues` printed nothing.
+     - The wire's only caller is `apps/web`, whose generated client S regenerates in the same commit.
+   - **The main tree's local database (part 57).**
+     - Why it breaks: the main tree's stage applied the old `init` under its folder's name. Alchemy treats "a recorded name with no local file" as a hard `RewrittenMigrationHistoryError` (`repos/alchemy/packages/sql/src/Migrations/AlchemyFormat.ts:340-345`). So that stage's next `make app-start` refuses the new folder.
+     - What the main session does: it alone runs `make reset && make app-start` in the main tree, once, after S's commit lands and before any manual play of the app.
+     - **No agent's round runs `make reset`, `make app-start`, or any other command that removes or recreates a stage, a container or a database.**
+     - Why the groups are safe: each works in a fresh worktree made by `make worktree NAME=<name>`. `Makefile:57-59` runs `bun install` and `create-worktree`. Its `WorktreeService.create` (`scripts/worktree/worktree.service.ts:122-211`) does three things only: it writes the tree's `.env` with its own `STAGE` `<app>_<name>` and port base (`:155-162`), adds the symlink, and checks the running floci's image (`:200-211`). It deploys nothing and creates no database. So a group's worktree holds no database that applied the old `init`, as long as its name is new to this lab (a removed worktree's stage is destroyed by `worktree-remove`, `:218-219`).
+     - Why the e2e is safe: `make test-e2e` needs no reset. Its setup drops and recreates the template database and applies the folder it finds (`e2e.test-setup.ts:50-60`), on an e2e cluster "with no migrations" (`runtime/app.e2e.stack.ts:12`).
+   - **Every status literal is S's.** Every group compiles against the enum, so S renames each literal (`git grep -c -w` over the chat module, `apps/e2e`, `apps/api`, `apps/queues`, `apps/rest-api/chat` and `kernel/data` counts 147 status words in 24 files at HEAD, one an English "done" in a prompt). Most are in files S deletes or rewrites. The rest S renames by hand:
+     - the kernel e2e (19 words), whose stale literals `tsc -b kernel` refused in the probe (8 errors over its 9 `'done'` literals; a table's rows reported at its one call);
+     - the module's repository e2e (`__e2e__/infra/data/run.repository.e2e.ts`, 12 words; `message.repository.e2e.ts`, 5);
+     - `chat.e2e.ts`, whose raw SQL `CHECK (status <> 'done')` (`:202`) and raw-row filter (`:326`) no type check sees;
+     - local names and test titles that hold the word ("a done Run", `const done`).
+   - **The wire.** The literals change in `apps/rest-api/openapi.json:1151-1152` and `apps/web/shared/api.generated.ts:20`, `:22`, and `ApiDoneRun` becomes `ApiCompletedRun`. Nothing in `apps/web` reads a Run's status: over every tracked file but the generated client, `git grep -n -i "status"` found only the health panel's `status: 'ok'`, and the status words matched nothing.
+   - **The docs for people and the images: S edits each status word now**, since a value left there would be false:
+     - **`docs/knowledge/glossary.md`:** `:66`, `:82`, `:84-85`, `:101`, `:105-106`, `:109`, `:113-114`, `:124`. At `:109` the `_Avoid_` list holds `completed` and `in-progress`: `completed` leaves the list, and `generating` and `done` join it;
+     - **`database.md`:** `:268`, `:272`, `:314`, `:326`, and the state names of the Mermaid diagram at `:333-338`. Its `RunMove.*` labels wait for L3;
+     - **`ai.md`:** `:68`, `:89`;
+     - **`architecture.md`:** `:233` (the word `done` only);
+     - **`roadmap.md`:** `:551` (it quotes the e2e test title S renames), `:561`, `:678`;
+     - **`README.md`:** `:34`, `:114`;
+     - **`.misc/readme/build.py`** (18 lines), then `python3 .misc/readme/build.py`, which rewrites `how-it-works.svg` and `patterns.svg`;
+     - **`.env.example:35`.**
+   - **What waits:**
+     - `.claude/CLAUDE.md:64-65` is an instruction line and waits for L3 (part 8), as the `Later` line in `lab.md` already says.
+     - `docs/research/` and `docs/tickets/` are records of what was true when written (`one-home-per-requirement` › Applicability) and stay.
+9. **For the owner: size.** Measured in the probe, production code is **+1,028 / −1,407 lines over 53 files**.
+   - Measured by `git diff --no-index --numstat`, HEAD against the probe, over the 126 paths in `shaper-L2b/prodfiles.txt`, which leave out tests, `openapi.json`, `api.generated.ts` and the migration; `apps/e2e` is also left out of the sum. The output is `shaper-L2c/size5.txt`.
+   - The probe's lines are denser than the lint's.
+   - Deleted test files: 2,319 lines (`wc -l` of the ten files the table below deletes). Added tests: an **estimate** of 2,000–2,400 lines.
+   - Each group's round passes the implementer's "~400 changed lines" mark; the three groups are the split.
+
+**First of their kind** (each searched):
+- `Model.Union` + `toTaggedUnion`: `git grep -n "Model.Union\|toTaggedUnion" -- application kernel packages apps` found none;
+- `alwaysNone`, a column as `Option<never>`: `git grep -n "Schema.Never" -- application kernel packages apps` found only two web error schemas, no column;
+- a variant spread over a base list;
+- a policy's `Result` with `Effect.fromResult`;
+- `*-factory.ts`;
+- the acts and their `decide`;
+- the application's row mappers;
+- the `RunMove` pair;
+- the use-case groups `RunWrite` and `ChatRead`;
+- `SchemaRowCodec.decodeUnknownOne` and `decodeUnknownMany`;
+- a nested `Keyed`.
+
+The libraries hold no precedent either: `git grep -n "Model\.Union(" -- repos/effect` prints nothing, and three researchers found no union of `Model.Class` variants, no `toTaggedUnion` over a model and no move typed by its source and target in `repos/effect` or `repos/alchemy` (the closest, Alchemy's stored `ResourceState`, is a TypeScript union keyed by `status` over a base of optional fields, read with no schema). `Model.ts` carries 57 `@stability unstable` marks and no stable one, as `effect-model-variants` already says of the module.
+
+**Cases never deferred:**
+- the owner filter, required by type on every chat, message and Run where;
+- the nested Run kept off the wire's `failure` and `usage`;
+- the guarded move, typed by `RunMove` and `RunEntityWhere`;
+- a row whose columns disagree with its status dies on decode;
+- the wire as settled (parts 34–35);
+- not found before any limit, as today (E13);
+- the limits on both the ask and the retry (E16, and the moved tables);
+- the table's checks and its partial index under the new values (the kernel e2e, renamed).
+
+**The course** (was `[Q:ai]` 1, A picked): G3 writes in parallel with G1 and G2, and proves its tests after merging them. This is the owner's course: a skeleton, then three groups in parallel. No `[Q:ai]` remains open.
+
+**Assumed:** six lines; five tagged `decided` by the rules review, one new.
+
+#### Units
+
+Signatures are as the probe compiles them, by the `tsc -b` command above this Shape.
+
+A dying body in the skeleton names every parameter it leaves unused, so the signature line stays unchanged in the bodies' diff:
+- an effect: `Effect.die(['todo', <params>])`;
+- a pure static: `throw new Error('todo', { cause: [<params>] })`. One such file compiled and passed `bun lint` in the probe (before the renames):
+
+  ```ts
+  static readonly start = (queued: QueuedRun): StartedRun => {
+    throw new Error('todo', { cause: [queued] })
+  }
+  ```
+
+**G1, `domain/`.** S writes the declarations; G1 writes the bodies.
+
+| Unit | File | Neighbour |
+|---|---|---|
+| `RunFailure`, `RunUsage`, `RunNotFoundError`, `RunStartedError`, `RunActiveError`, `RunNotRetryableError`, **with their `message` getters and docs exactly as today** (`run.model.ts:14-75`; `RunActiveError`'s doc reads "queued or started"); `alwaysNone`, `baseRunFields`, the variants, `Run`, `ActiveRun`, `activeRunStatuses`. Dropped: `RunStatus`, `RunStatusInvalidError`, `RunFields`, `class Run` | `domain/run/run.model.ts` | itself, `:83` |
+| `MessageNotFoundError`, with its getter as today (`message.model.ts:18-20`); `UserMessage`, `AssistantMessage`, `Message`, `AskedMessage`, `ContextMessage`. Dropped: `MessageAuthor` | `domain/message/message.model.ts` | `:24`, `:49` |
+| `ChatNotFoundError` and `Chat`: no change | `domain/chat/chat.model.ts` | itself |
+| `AssistantReply.text` from `AssistantMessage.fields.text` | `domain/assistant-reply/assistant-reply.model.ts` | itself |
+| `RunFactory`, `QueuedRunInput`, `RunMove` | `domain/run/run-factory.ts` | first of its kind; statics as `run-move.ts:41` |
+| `RunPolicy.ensureRetryable` | `domain/run/run-policy.ts` | `:22`, its parameter as `:25` |
+| `ChatPolicy.ensureNoActiveRun`, `isNew` | `domain/chat/chat-policy.ts` | `:12`, its parameter as `:14`; `chat-state.ts:26` |
+| `RunStart`, `RunStartOutcome` | `domain/run/run-start.ts` | `kernel/llm/llm-request-usage.ts:8` |
+| `RunRetry`, `MessageAsk`, `MessageReply` (acts); `MessageFactory` | `domain/run/run-retry.ts`, `domain/message/message-ask.ts`, `message-reply.ts`, `message-factory.ts` | first of their kind |
+| `ChatContextTokenizer.buildTokensSize`, `splitToSummarise` | `domain/chat/chat-context-tokenizer.ts` | `:31`, `splitToCompact` |
+
+```ts
+/** A column a Run's status never fills: always none in the model, `null` in the row the insert writes and the read
+ *  decodes, so a row that fills it under that status dies on decode. No update writes it and no wire shape holds it. */
+const alwaysNone = Schema.OptionFromNullOr(Schema.Never).pipe(Schema.withConstructorDefault(Effect.succeedNone), Model.FieldOnly(['select', 'insert']))
+const runFields = { chatId: ChatId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])), createdAt: Model.DateTimeInsertFromDate,
+  id: Model.UuidV7Insert(RunId), updatedAt: Model.DateTimeUpdateFromDate,
+  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])), userMessageId: MessageId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])) }
+/** Every column of `runs`: each status's variant spreads them and narrows those its status fills. */
+const baseRunFields = { ...runFields, assistantMessageId: alwaysNone, failure: alwaysNone, usage: alwaysNone }
+class QueuedRun    { ...baseRunFields, status: Schema.tag('queued') }
+class StartedRun   { ...baseRunFields, status: Schema.tag('started') }
+class CompletedRun { ...baseRunFields, assistantMessageId: MessageId, status: Schema.tag('completed'), usage: RunUsage.pipe(Model.Sensitive) }
+class FailedRun    { ...baseRunFields, failure: RunFailure.pipe(Model.Sensitive), status: Schema.tag('failed') }
+export const Run = Object.assign(runVariants, Schema.toTaggedUnion('status')(runVariants))           // runVariants = Model.Union([...4])
+export const ActiveRun = Object.assign(activeRunVariants, Schema.toTaggedUnion('status')(activeRunVariants))
+export const activeRunStatuses = ActiveRun.discriminants                                             // readonly ['queued', 'started']
+class UserMessage      { ...messageFields, author: Schema.tag('user'),      run: Run.pipe(Model.FieldOnly(['select'])) }
+class AssistantMessage { ...messageFields, author: Schema.tag('assistant'), run: CompletedRun.pipe(Model.FieldOnly(['select'])) }
+export const Message = Object.assign(messageVariants, Schema.toTaggedUnion('author')(messageVariants))
+class AskedMessage { ...Struct.omit(Model.fields(UserMessage), ['run']), run: QueuedRun.pipe(Model.FieldOnly(['select'])) }
+
+export type QueuedRunInput = Types.Simplify<Pick<QueuedRun, 'chatId' | 'userId' | 'userMessageId'>>
+export type UserMessageInput = Types.Simplify<Pick<UserMessage, 'chatId' | 'text' | 'userId'>>
+export type AssistantMessageInput = Types.Simplify<Pick<AssistantMessage, 'chatId' | 'text' | 'userId'>>
+export type RunMove =
+  | { readonly from: Pick<QueuedRun, 'id' | 'status'>; readonly to: StartedRun | FailedRun }
+  | { readonly from: Pick<StartedRun, 'id' | 'status'>; readonly to: CompletedRun | FailedRun }
+RunFactory.queue(message: Pick<UserMessage, 'chatId' | 'id' | 'userId'>): QueuedRunInput
+RunFactory.retry(failed: FailedRun): QueuedRunInput
+RunFactory.start(queued: QueuedRun): StartedRun                                           // new StartedRun({ ...queued, status })
+RunFactory.complete(started: StartedRun, reply: { assistantMessageId: MessageId; usage: RunUsage }): CompletedRun
+RunFactory.fail(active: ActiveRun, cause: Cause.Cause<unknown>): FailedRun                // failure: { cause: Cause.pretty(cause) }
+RunPolicy.ensureRetryable(newestRun: Option.Option<Run>): Result.Result<FailedRun, RunNotRetryableError>
+ChatPolicy.ensureNoActiveRun(newestRun: Option.Option<Run>): Result.Result<void, RunActiveError>
+ChatPolicy.isNew(chat: Pick<Chat, 'run'>): boolean
+export type RunStartOutcome = Data.TaggedEnum<{
+  Abandoned: { readonly error: RunStartedError; readonly from: StartedRun; readonly to: FailedRun }
+  Started: { readonly from: QueuedRun; readonly to: StartedRun } }>
+RunStart.decide(run: ActiveRun): RunStartOutcome
+RunRetry.decide(chat: Pick<Chat, 'run'>): Result.Result<QueuedRunInput, RunNotRetryableError>               // RunPolicy.ensureRetryable(chat.run)
+MessageAsk.decide(chat: Pick<Chat, 'run'>, message: Pick<UserMessage, 'chatId' | 'id' | 'userId'>): Result.Result<QueuedRunInput, RunActiveError>  // ensureNoActiveRun(chat.run)
+MessageFactory.ask(chat: Pick<Chat, 'id' | 'userId'>, text: string): UserMessageInput
+MessageFactory.reply(started: Pick<StartedRun, 'chatId' | 'userId'>, text: string): AssistantMessageInput
+MessageReply.complete(started: StartedRun, reply: { message: Omit<AssistantMessage, 'run'>; usage: RunUsage }): AssistantMessage
+ChatContextTokenizer.buildTokensSize(message: Message): number
+ChatContextTokenizer.splitToSummarise(messages: ReadonlyArray<Message>, tokensLimit: number): { remain; summarised }
+```
+
+The JSON key order stays as draft-3's because `runFields` comes before the three `alwaysNone` columns, so a variant's override keeps its place.
+
+`Schema.toTaggedUnion` adds its helpers to the union it is given and returns that same object (`repos/effect/packages/effect/src/Schema.ts:6514`), so `Run` is one object; the `Object.assign` only keeps `.insert`, `.update` and `.json` in its type, which `toTaggedUnion`'s declared return type drops.
+
+**What the probes showed of these declarations:**
+- **`status.probe.F.ts.txt`, run with `bun`:**
+  - `activeRunStatuses` printed `["queued","started"]`;
+  - a row with `status: 'cancelled'` dies on `RunRowMapper.toRun`;
+  - an abandoned Run stores `"RunStartedError: Run <id> was started by a worker that stopped before it ended\n    at …"`, today's full text.
+- **`decode.F.out`, from `decode.probe.F.ts.txt` run with `bun`:**
+
+  ```
+  started, failure null          Success StartedRun
+  started, failure {cause}       Failure die=true
+  queued, usage filled           Failure die=true
+  completed, failure {cause}     Failure die=true
+  completed, as the table holds it Success CompletedRun
+  ```
+
+- **The always-none field is required on decode.** A row decoded without the `failure` key fails with "Missing key at ["assistantMessageId"]", as seen when draft-3's status probe ran against the base Run. Every `runs` row carries all ten keys.
+
+**`domain/index.ts`** adds `AssistantMessage`, `CompletedRun` and `UserMessage`, the names that `apps/rest-api/chat/chat-api.model.ts` imports. It drops `ChatState`, `RunState`, `RunStatus` and `MessageAuthor`. The probe's grep found no reader outside the module of `ActiveRun`, `AskedMessage`, `FailedRun`, `StartedRun` or `QueuedRun`.
+
+**G2: `infra/`, `apps/`, `packages/schema`.**
+
+| Unit | File | Neighbour |
+|---|---|---|
+| `RunRepository`, with `RunEntitySelectWhere`, `RunEntityWhere` and `RunEntitySet` inlined | `infra/data/run.repository.ts` | `:15` |
+| `ChatRepository`, `ChatEntity`, `ChatEntitySelectWhere`, `ChatEntityWhere`, `ChatEntitySet` | `infra/data/chat.repository.ts` | `:17` |
+| `MessageRepository`, `MessageEntity`, `MessageEntityWhere`, `toRow` | `infra/data/message.repository.ts` | `:23` |
+| `RunRowMapper`, `ChatRowMapper`, `MessageRowMapper` (decode only) | `infra/data/*-row.mapper.ts` | first of their kind |
+| `SchemaRowCodec.decodeUnknownOne`, `decodeUnknownMany`, **added**. `decodeOne`, `decodeMany` and the test's `@ts-expect-error` (`schema-row-codec.test.ts:59`) stay as today | `packages/schema/schema-row-codec.ts:96-100` | `decodeOne` |
+| `ApiRun`, `ApiCompletedRun`, `ApiChat`, `ApiUserMessage`, `ApiAssistantMessage`, `ApiMessage` | `apps/rest-api/chat/chat-api.model.ts` | itself, `:17-18` |
+| the entry's `ApiRun` | `apps/rest-api/index.ts` | itself (`ApiChat`) |
+| the ask's payload from `UserMessage.fields.text` | `apps/rest-api/chat/chat.http.ts:8`, `:59` | itself |
+| `ChatHandler`, one controller call per route, no read | `apps/api/chat/chat.handler.ts` | itself |
+| `api.layer.ts` drops `ChatMessager.layerWithLimits` (`:5`, `:40`) | `apps/api/api.layer.ts` | itself |
+| `ReplyToMessageUseCase`, `TitleChatUseCase` wired in | `apps/queues/queues.ts:3`, `:32`; both chat handlers | itself |
+
+```ts
+export type RunEntitySelectWhere = Keyed<TableFilter<typeof runs>, RunColumns, 'userId'>
+export type RunEntityWhere = Keyed<Keyed<TableFilter<typeof runs>, RunColumns, 'id'>, { readonly status: (typeof activeRunStatuses)[number] }, 'status'>  // the kernel's
+export type RunEntitySet = Types.Simplify<Partial<Pick<RunColumns, 'id'>> & RequireAtLeastOne<Pick<RunColumns, (typeof setColumns)[number]>>>
+RunRepository { insert(run: RunColumns); update(set: RunEntitySet, where: RunEntityWhere); selectOne(where: RunEntitySelectWhere): Effect<Option<RunColumns>>; count(where) }
+export const ChatEntity = Schema.Struct({ ...ChatColumns.fields, run: Schema.NullOr(RunColumns) })
+export type ChatEntitySelectWhere = Keyed<FilterOf<'chats'>, ChatColumns, 'userId'>
+export type ChatEntityWhere = Keyed<Keyed<TableFilter<typeof chats>, ChatColumns, 'id'>, ChatColumns, 'userId'>
+export const MessageEntity = Schema.Struct({ ...MessageColumns.fields, run: Schema.NullOr(RunColumns) })
+export type MessageEntityWhere = Keyed<Keyed<FilterOf<'messages'>, MessageColumns, 'chatId'>, MessageColumns, 'userId'>
+RunRowMapper.toRun(row: Option<RunColumns>): Effect<Option<Run>>
+RunRowMapper.toActiveRun(row: Option<RunColumns>): Effect<Option<ActiveRun>>            // dies on a settled row
+ChatRowMapper.toChat(row: Option<ChatEntity>); toChats(rows: ReadonlyArray<ChatEntity>)
+MessageRowMapper.toMessage(row: Option<MessageEntity>); toMessages(rows: ReadonlyArray<MessageEntity>)
+SchemaRowCodec.decodeUnknownOne = <S extends Schema.Top & { readonly DecodingServices: never }>(model: S) => (row: Option<unknown>) => Effect<Option<S['Type']>>   // orDie
+SchemaRowCodec.decodeUnknownMany = <S …>(model: S) => (rows: ReadonlyArray<unknown>) => Effect<ReadonlyArray<S['Type']>>
+export const ApiRun = Schema.toTaggedUnion('status')(Run.json.annotate({ identifier: 'ApiRun' }))
+export const ApiCompletedRun = CompletedRun.json.annotate({ identifier: 'ApiCompletedRun' })
+export const ApiChat = Chat.json.mapFields((fields) => Struct.assign(fields, { run: Schema.OptionFromNullOr(ApiRun) })).annotate({ identifier: 'ApiChat' })
+export const ApiUserMessage = UserMessage.json.mapFields((fields) => Struct.assign(fields, { run: ApiRun })).annotate({ identifier: 'ApiUserMessage' })
+export const ApiAssistantMessage = AssistantMessage.json.mapFields((fields) => Struct.assign(fields, { run: ApiCompletedRun })).annotate({ identifier: 'ApiAssistantMessage' })
+export const ApiMessage = Schema.Union([ApiUserMessage, ApiAssistantMessage]).annotate({ identifier: 'ApiMessage' })
+```
+
+**The nested `Keyed` wheres.** `shaper-L2b/keyed.probe.ts.txt`, compiled by `tsc -b application` before the rename, showed:
+- `ChatEntityWhere` and `MessageEntityWhere` are equal, both ways, to the hand-built `Types.Simplify<Omit<…> & Pick<…>>`.
+- `{ id, status: 'queued' }` passes as a `RunEntityWhere`.
+- A settled status, `{ id }` without a status, and a `ChatEntityWhere` without `userId` are each refused.
+
+After the rename, the move probe's line 23 shows `{ id, status: 'completed' }` refused under `"queued" | "started"`.
+
+**Why `decodeUnknownOne` stays with the base Run.** A probe calling `SchemaRowCodec.decodeOne` on today's row types refused twice:
+- `decodeOne(Run)`: "Argument of type 'Union<…> & Variants<…> & … TaggedUnionUtils<…>' is not assignable to parameter of type 'Any'". A `Model.Union` is no `Model.Any`.
+- `decodeOne(<one variant>)(row)`: "Argument of type 'Option<{ … status: …4 statuses; failure: { … } | null; … }>' is not assignable to parameter of type 'Option<{ … assistantMessageId: null; failure: null; usage: null; … }>'". A row's columns are wider than any one variant's, since the variants now differ by narrowing, not by missing keys.
+
+So the row reaches the union's decode as `unknown`, the library's own form: `SqlSchema.findAll` takes rows as `ReadonlyArray<unknown>` and decodes them by `Schema.decodeUnknownEffect` (`repos/effect/packages/effect/src/sql/SqlSchema.ts:39-43`). The row's type is still checked twice. First, by the mapper's parameter (`Option<RunColumns>`, `ChatEntity`, `MessageEntity`), so a repository that returns another shape fails at the mapper's call. Second, value by value, by the decode, which also refuses columns that disagree with the status. `decodeOne` and `decodeMany` keep their typed row for the other modules (`user-store.service.ts:37`, `llm-price-store.service.ts:52`, `:76`, `llm-usage-store.service.ts:56`).
+
+**The handlers' calls** are as in draft-1: `create → createChat(identity.userId)` … `retryRun → retryMessage(userId, chatId)`. No handler makes a resolving read now: the controller reads the chat.
+
+**G3: `use-cases/` and `controllers/`.** Every key is `'@app-template/application/core/chat/<folder>/<Class>'`.
+
+| Unit | File | Neighbour |
+|---|---|---|
+| `RunWrite` (two statics; encodes the Run's update) | `use-cases/run-write.ts` | `chat-messager.use-case.ts:81`; `run-store.service.ts:70` |
+| `ChatRead` (`getChat`, `getMessage`) | `use-cases/chat-read.ts` | `chat-store.service.ts:64`, `message-store.service.ts:48` |
+| `UserRunLimiter` | `use-cases/user-run-limiter.ts` | `chat-messager.use-case.ts:141`; the names `UserLlmUsageLimiter`, `LlmUsageGlobalBudgetLimiter` |
+| `AskMessageUseCase`, `RetryMessageUseCase` | `use-cases/ask-message.use-case.ts`, `retry-message.use-case.ts` | `chat-messager.use-case.ts:35` |
+| `ReplyToMessageUseCase` | `use-cases/reply-to-message/reply-to-message.use-case.ts` | `chat-replier.use-case.ts:24` |
+| `TitleChatUseCase` | `use-cases/title-chat.use-case.ts` | `chat-title-generator.use-case.ts:20` |
+| `ChatContextBuilder` | `use-cases/reply-to-message/chat-context-builder.ts` | `:21` |
+| `UserChatController` | `controllers/user-chat-controller.ts` | `:25` |
+
+```ts
+RunWrite.move = Effect.fn('RunWrite.move')(function* (runs: RunRepository['Service'], { from, to }: RunMove): Effect.fn.Return<RunMove['to']>)
+  // MovedRun.match(to, {completed, failed, started}): makeUpdate(<Variant>)(Struct.pick(to, [<own>, 'id', 'status'])) → { row, run };
+  // runs.update(row, Where.encode({ id: from.id, status: from.status })); return run
+RunWrite.failOnRefusal(runs, queued: QueuedRun): <E>(sent: Effect<void, E>) => Effect<Run>   // RunWrite.move(runs, { from: queued, to: RunFactory.fail(queued, Cause.fail(error)) })
+ChatRead.getChat(chats: ChatRepository['Service'], where: Pick<Chat, 'id' | 'userId'>): Effect<Chat, ChatNotFoundError>
+ChatRead.getMessage(messages: MessageRepository['Service'], where: Pick<Message, 'chatId' | 'id' | 'userId'>): Effect<Message, MessageNotFoundError>
+UserRunLimiter { ensureBelowLimits(userId): Effect<void, LlmUsageGlobalBudgetReachedError | LlmUsageLimitReachedError | RunLimitReachedError> }   // UserRunLimit left open
+AskMessageUseCase { ask(where: AskMessageWhere /* Pick<UserMessage,'chatId'|'userId'> */, text): Effect<UserMessage, ChatNotFoundError | …limits | RunActiveError> }
+  // the story above; layerNoDeps; layerWithLimitsNoDeps (the wrap); layerWithLimits = provide([UserRunLimiter.layer, Chat/Message/RunRepository.layer, DbTransaction.layer])
+RetryMessageUseCase { retry(where: RetryMessageWhere /* Pick<Chat,'id'|'userId'> */): Effect<Run, ChatNotFoundError | …limits | RunNotRetryableError> }   // the same three layers
+export type ReplyMessageWhere = Types.Simplify<Pick<ActiveRun, 'chatId' | 'userId' | 'userMessageId'>>
+ReplyToMessageUseCase { reply(where): Effect<void, ChatAssistantError | RunNotFoundError | RunStartedError> }
+  // start: selectOne({...where, status: activeRunStatuses}) → toActiveRun → RunNotFoundError({where: {userMessageId}}) → the story above;
+  // answer(started) interruptible; complete(started, answered) in transaction.run (the cut by makeUpdate(Chat) first); onError the tail
+TitleChatUseCase { title(where: Pick<Message,'chatId'|'id'|'userId'>) }   // ChatRead.getMessage; its own read and write under {id, title: none, userId}
+ChatContextBuilder { getMessages(where); summarise(where) }   // ChatRead.getChat; splitToSummarise from the domain
+UserChatController { createChat; listChats; getChat = ChatRead.getChat; renameChat; deleteChat; listMessages; getMessage = ChatRead.getMessage; getRun;
+  askMessage = Effect.fn(function* (userId, chatId, text) { yield* getChat(userId, chatId); return yield* asks.ask({ chatId, userId }, text) })
+  retryMessage = Effect.fn(function* (userId, chatId) { yield* getChat(userId, chatId); return yield* retries.retry({ id: chatId, userId }) }) }
+  // layer = provide([AskMessageUseCase.layerWithLimits, RetryMessageUseCase.layerWithLimits, Chat/Message/RunRepository.layer])
+```
+
+**Where rows are crossed** (B5):
+- **Decoding:** only in the three row mappers, through the codec's decode statics.
+- **Encoding:** through `makeInsert` and `makeUpdate` in these units:
+
+  | Unit | What it encodes |
+  |---|---|
+  | `AskMessageUseCase` | inserts of `UserMessage` and `QueuedRun` (all ten columns) |
+  | `RetryMessageUseCase` | insert of `QueuedRun` |
+  | `ReplyToMessageUseCase` | insert of `AssistantMessage`; update of `Chat` (the cut) |
+  | `TitleChatUseCase` | update of `Chat` |
+  | `UserChatController` | insert of `Chat`; update of `Chat` |
+  | `RunWrite.move` | every update of a Run, by the target variant's own update keys |
+
+**Chat reads in an ask or a retry** (B2):
+- Today: one, the handler's `getOne` before the messager.
+- After L2: two. The controller's `ChatRead.getChat` runs before the limits, then the use case reads the chat inside its transaction (Knowledge [D], part 22: "the chat is loaded inside the transaction").
+- Cost: one more indexed read per ask and per retry. In return, a missing or foreign chat answers `ChatNotFoundError` before any limit, as today.
+
+**Entry `./chat`:** `ChatAssistant`, `UserChatController`, `type ReplyMessageWhere`, `ReplyToMessageUseCase`, `type TitleChatWhere`, `TitleChatUseCase`, `UserRunLimit`.
+
+**Test support.** S writes it whole; after that only G3 edits it, and only by adding. It compiles in the probe, and the three probe test files ran over it.
+
+- **`layerChatTest(mocks: ChatRepositoryMocks, leaves: ChatLeaves)`.** Both interfaces keep today's shape. It provides, all over `Layer.mock` repositories and the leaves:
+  - `UserChatController.layerNoDeps`;
+  - **`AskMessageUseCase.layerNoDeps` and `RetryMessageUseCase.layerNoDeps`**, without limits;
+  - `ReplyToMessageUseCase.layerNoDeps`, `TitleChatUseCase.layerNoDeps` and `ChatContextBuilder.layerNoDeps`.
+- **Limit cases** build their own layer, as today (`chat-messager.use-case.test.ts:99-112`):
+
+  ```ts
+  AskMessageUseCase.layerWithLimitsNoDeps.pipe(          // or RetryMessageUseCase's
+    Layer.provide(UserRunLimiter.layerNoDeps),
+    Layer.provide(layerChatTest(mocks, { budgets, usages })),
+    Layer.provide(Layer.succeed(UserRunLimit, limit)),
+  )
+  ```
+
+  A case that builds the controller over the limits starts from `Layer.fresh(UserChatController.layerNoDeps)`. Without `fresh`, Effect reuses the controller that `layerChatTest` already built over the ask without limits: the probe's E13 then passed with the controller's read deleted.
+- **The fakes** `record{Chat,Message,Run}Writes` keep their shapes, with types from the repository files.
+- **Fixtures:**
+  - `queuedRun`, `startedRun`, `completedRun`, `failedRun`, each built by its class from `queuedRun`;
+  - `firstMessage: UserMessage` (its run is `queuedRun`);
+  - `userMessageAt(n, text, run = a queued Run of it)`;
+  - `assistantMessageAt(n, text, usage = runUsage)`;
+  - `withNewest(run)`;
+  - `answeredBy(message: UserMessage, usage = runUsage)`.
+- **Rows:** today's `encodeRow` from `packages/testing` (`schema.test-util.ts:39`), as the controller's tests already use it.
+  - Now that every variant holds every column, `encodeRow(Run)`, `encodeRow(Chat)` and `encodeRow(Message)` type as the repositories' rows (`shaper-L2b/enc.probe.ts.txt`, compiled with no error).
+  - No chat-specific row helper is added; `chat.test-util.ts` keeps `runMoves` (`` `${where.status} → ${set.status}` ``) and `holdCall`.
+- **Table-driven cases** carry the variant fixture in each row, never a lookup by status.
+
+**Deleted by S:**
+- `services/` whole;
+- `domain/chat/chat-state.ts`, `domain/run/run-state.ts`, `domain/run/run-move.ts`;
+- `infra/data/*.entity.ts`;
+- `use-cases/chat-messager.use-case.ts`, `chat-title-generator.use-case.ts`, `reply-to-message/chat-replier.use-case.ts`;
+- `apps/api/chat/chat.mapper.ts`;
+- `kernel/data/migrations/20261218142557_init/`, replaced by the regenerated `init`;
+- the tests of all of these.
+
+#### Seams between the groups
+
+```
+G3 use cases ──factories, acts, policies, RunMove──▶ G1 domain (bodies)
+G3 use cases ──toChat, toMessage, toActiveRun, repository types──▶ G2 infra/data (bodies)
+G2 mappers ──decodeUnknownOne/Many──▶ G2 packages/schema (same group)
+G2 handlers ──one call each──▶ G3 controller   (handler tests mock it: no seam in G2's tests)
+apps/e2e ──HTTP──▶ all three   (green only once all three land)
+all three ──compile against──▶ S's run_status values   (frozen)
+G1 ✕ G2: none
+```
+
+G3's tests run G1's and G2's bodies for real (`unit-test-doubles-only-its-boundaries`). So G3 writes in parallel and proves its tests after merging G1 and G2.
+
+**Frozen after S:**
+- `domain/index.ts`, `index.ts`, `application/package.json`;
+- `apps/rest-api/chat/*`, `apps/rest-api/index.ts`, `apps/rest-api/openapi.json`, `apps/web/shared/api.generated.ts`;
+- `kernel/data/chat/run.table.ts` and `kernel/data/migrations/`;
+- `__tests__/testing/*`, which G3 may only add to.
+
+A group that needs a frozen signature changed stops and reports.
+
+#### Examples
+
+Each rule is tested once, at its lowest unit; a caller's case keeps only what the caller adds.
+
+| # | Given / When / Then | Seam, test file | Group |
+|---|---|---|---|
+| E1 can ask, busy | rows: `newestRun` none, `completedRun`, `failedRun` → `Result.void`; `queuedRun`, `startedRun` → `RunActiveError({id})` | `__tests__/domain/chat/chat-policy.test.ts` (today's rows, re-typed) | G1 |
+| E2 the ask's decision | `MessageAsk.decide(chat with no run, message)` → `{chatId, userId, userMessageId: message.id}`; one case of `queuedRun` → `RunActiveError` passed through | `__tests__/domain/message/message-ask.test.ts` | G1 |
+| E2u the ask | the owner's chat → the message and a queued Run inserted in one transaction, the Run's row with `assistantMessageId`, `failure` and `usage` `null`; `UserMessageCreated` sent; the returned run `'queued'` (probe: passed). One refused case (`startedRun`) → `RunActiveError`, nothing inserted, nothing sent | `__tests__/use-cases/ask-message.use-case.test.ts` | G3 |
+| E3 can retry, not retryable | rows: `failedRun` → `Result.succeed(failedRun)`; none, `queuedRun`, `startedRun`, `completedRun` → `RunNotRetryableError` | `run-policy.test.ts` (today's rows, re-typed) | G1 |
+| E4 the retry's decision, the retry | `RunRetry.decide(chat with failedRun)` → its `chatId`, `userId`, `userMessageId`; one case of `completedRun` → `RunNotRetryableError` passed through. Use case: inserts a queued Run and sends `MessageRetried` | `run-retry.test.ts`; `retry-message.use-case.test.ts` | G1, G3 |
+| E5 start, two ends | `RunStart.decide(queuedRun)` → `Started {from: queuedRun, to}`, `to` started with the same id; `RunStart.decide(startedRun)` → `Abandoned`. Use case: the update's where is `{id, status: 'queued'}`; a started row → `reply` fails `RunStartedError`, `runMoves` is `['started → failed']`, and the stored `failure.cause` **matches today's regex** `^RunStartedError: Run ${id} was started by a worker that stopped before it ended(\n\|$)` (`chat-replier.use-case.test.ts:697`; probe: passed) | `run-start.test.ts`; `reply-to-message.use-case.test.ts` | G1, G3 |
+| E6 reply written | `MessageReply.complete` gives the assistant message whose run is completed. Use case: the message inserted; the Run moved to completed with `assistantMessageId` and `usage`, under `{id, status: 'started'}`, in the transaction | `message-reply.test.ts`; `reply-to-message.use-case.test.ts` | G1, G3 |
+| E7 a rival settles the Run | the unit fake `rivalWriter` (today at `chat-replier.use-case.test.ts:114`) passes each update until the case `settles`, then dies, as a lost guard does. The case "a reply that dies once its Run was failed elsewhere fails no Run" (today `:711`) moves as it is; `runMoves` stays `['queued → started']` (probe: passed). The backend's own races are separate e2e cases: `chat.e2e.ts:91` (two concurrent asks of one chat) and `:276` (two concurrent retries of one failed chat) | `reply-to-message.use-case.test.ts` | G3 |
+| E8 another user's chat | `renameChat`, `deleteChat`, `listMessages` of a stranger → `ChatNotFoundError`, writing nothing; the recorded where holds `userId: stranger` | `__tests__/controllers/user-chat-controller.test.ts`; `chat.e2e.ts:133` | G3 |
+| E9 decode per status | a `runs.$inferSelect` row per status, as the table holds it → `toRun` gives that class; a started row with a filled `failure`, a queued row with a filled `usage`, and a completed row with a filled `failure` → die (probe `decode.F.out`); `toActiveRun` of a completed row dies | `__tests__/infra/data/run-row.mapper.test.ts` | G2 |
+| E10 decode per author | user + failed run → `UserMessage`; assistant + completed run → `AssistantMessage`; user + null run → dies; assistant + failed run → dies | `message-row.mapper.test.ts` | G2 |
+| E11 wire per status | a Run's JSON has no `failure` or `usage`, and `assistantMessageId` only when completed; a chat carries `run` and no `state`; a message's run has no `failure` | `apps/api/__tests__/chat/chat.handler.test.ts` | S (green at S) |
+| E12 factories | `RunFactory.start` keeps id, chatId and userMessageId; `RunFactory.complete` holds the reply's id and usage, `failure` none; `RunFactory.fail` holds `Cause.pretty(cause)`, `assistantMessageId` and `usage` none | `run-factory.test.ts` | G1 |
+| E13 not found before limits | a chat the user has none of, every limiter a `Layer.mock` that dies when called → `askMessage` and `retryMessage` fail `ChatNotFoundError`. Probe: red with the controller's read removed (`UnimplementedError … ensureBelowLimit`), green with it | `user-chat-controller.test.ts` over `Layer.fresh(UserChatController.layerNoDeps)` and the limits wrap | G3 |
+| E14 a union's decode | `decodeUnknownOne(<union>)` of a row of each member gives that member; a row of no member dies | `packages/schema/__tests__/schema-row-codec.test.ts` | G2 |
+| E15 a move | a row per arrow (4): `RunWrite.move` hands the repository the target variant's own update columns (`keys.D.out`) with `updatedAt` moved, under `{id, status: from.status}`. The die on a guard that changes no row is the repository's, already at `__e2e__/infra/data/run.repository.e2e.ts:128` | `__tests__/use-cases/run-write.test.ts` | G3 |
+| E16 the retry's wrap order | through `RetryMessageUseCase.layerWithLimitsNoDeps`, a user's retry of a failed chat → one recorded sequence shows the limiter called with the owner, then the Run's insert. Red if the wrap drops `ensureBelowLimits`. It is a row beside the ask's in the wrap-order table (today `chat-messager.use-case.test.ts:445`, ask only) | `retry-message.use-case.test.ts` | G3 |
+| E17 the table under the new values | today's kernel cases, their literals renamed: the partial unique index refuses a second active Run (`'started'`), and each `check` refuses its row (a completed Run without its reply, without its usage; a queued Run naming a reply or holding a usage; a failed Run without its failure) | `kernel/data/__e2e__/chat/run.entity.e2e.ts` (renamed, no case added) | S |
+
+E9 and E10 do not restate the codec. The row reaches the decode as `unknown`, so they are the only check that a real `runs` or `messages` row decodes into each variant, and that a row whose columns disagree with its status dies. E14 covers the row of no member. E17 adds no case: the rename changes values, and `backend-behaviour-proven-on-the-backend` is already met by today's cases.
+
+**Wire probe** (`shaper-L2c/wire.probe.F.ts.txt`, run through the `rest-api` schemas with `bun`; ids shown as `0`). The output `wire.F.out` (3,125 bytes) equals draft-4's `wire.D.out` once its words `generating` and `done` are replaced by `started` and `completed`:
+- `ApiRun` queued: `{"chatId","createdAt","id","updatedAt","userId","userMessageId","status":"queued"}`. Started and failed have the same keys.
+- Completed adds `"assistantMessageId":"ffffffff-…"` before `status`.
+- `ApiChat` failed: `"run":{…,"status":"failed"}`, with no `failure`.
+- `ApiChat` with no Run: `"run":null`.
+- `ApiMessage` user: `"run":{…,"status":"failed"}`. Assistant: `"run":{…,"assistantMessageId":…,"status":"completed"}`.
+
+**The OpenAPI document** (`shaper-L2c/openapi.F.json`, 50,019 bytes; `bun --bun vitest run --project unit apps/rest-api/__tests__/openapi.test.ts` failed without `-u`, then passed with it):
+- Its schemas include `ApiAssistantMessage`, `ApiChat`, `ApiCompletedRun`, `ApiMessage`, `ApiRun` and `ApiUserMessage`.
+- `ApiMessage` is `{"anyOf":[{"$ref":"#/components/schemas/ApiUserMessage"},{"$ref":"#/components/schemas/ApiAssistantMessage"}]}`.
+- `ApiChat.run` is `anyOf [$ref ApiRun, null]`, and `ApiRun` is `anyOf` of 4.
+- Against draft-4's document the diff is `"generating"` → `"started"`, `"done"` → `"completed"` (twice), and `ApiDoneRun` → `ApiCompletedRun` in its `$ref`, its key and its title `CompletedRun.json`.
+
+**The generated client** (`shaper-L2c/api.generated.F.ts`, by the Makefile's `openapigen` line, 46,997 bytes):
+
+```
+export type ApiRun = { …, readonly "status": "queued" } | … (4 members: queued, started, completed, failed)
+export type ApiChat = { …, readonly "run": ApiRun | null }
+export type ApiUserMessage = { …, readonly "author": "user", readonly "run": ApiRun }
+export type ApiCompletedRun = { …, readonly "assistantMessageId": string, readonly "status": "completed" }
+export type ApiAssistantMessage = { …, readonly "author": "assistant", readonly "run": ApiCompletedRun }
+export type ApiMessage = ApiUserMessage | ApiAssistantMessage
+```
+
+#### Today's tests: one home for each case
+
+Counts are case declarations per file, by `grep -cE "^\s*it(\.[a-z]+)*[(<]" <file>` over `git ls-files 'application/core/chat/__tests__/**/*.test.ts'`, a table counted once. Today's total is **125**.
+
+| Today (count) | L2 home | Group |
+|---|---|---|
+| `domain/run/run.model.test.ts` (1) | stays, its round trip over the union; plus "`activeRunStatuses` equals the kernel's", from `run-store` | G1 |
+| `domain/run/run-state.test.ts` (1, a table) | dies with `RunState`; its rows reappear in `chat-policy.test.ts` (E1), `run-policy.test.ts` (E3) and `run-start.test.ts` (E5) | S |
+| `domain/chat/chat-state.test.ts` (4) | `build` ×2 die with `ChatState` (E11 asserts the wire's `run`); `isNew` ×2 → `chat-policy.test.ts` | S, G1 |
+| `domain/run/run-move.test.ts` (5) | allowed table → `run-factory.test.ts`, a row per factory; refused table dies (the types refuse it; part 7: "dont need it"; the tsc probe above stands for it); full text of the cause → `RunFactory.fail`; names the reply and holds its usage → `RunFactory.complete`; "takes a spread Run" dies (factories take variants) | G1 |
+| `domain/run/run-policy.test.ts` (4) | `ensureUnstarted` ×2 → `run-start.test.ts`; `ensureRetryable` ×2 stay (E3) | G1 |
+| `chat-policy` (3), `message.model` (4), `chat.model` (3), `assistant-reply.model` (3), `chat-context-policy` (1), `message.util` (1), `run-limit-policy` (2) | stay | G1 |
+| `chat-context-tokenizer.test.ts` (14) | stays; sizes re-stated where an assistant message had no usage | G1 |
+| `infra/adapters/chat-assistant.llm.test.ts` (8) | stays; fixtures become variants | G2 |
+| `services/chat/chat-aggregator.service.test.ts` (7) | `createMessage` refused → ask (E2u's refused case); returns `AskedMessage` → ask (E2u); `retry` table → its status rows are E3's, its write → retry (E4); `start` → reply (E5); `complete` ×2 → reply; `fail` → `run-write.test.ts` (E15) | G3 |
+| `services/chat/chat-store.service.test.ts` (6) | `create` → controller `createChat`. `update` table: `title` row → controller `renameChat`, `context` row → the reply's cut case (today `chat-replier.use-case.test.ts:376`). `titleWheres`: `none` row → `title-chat`, `some` row dies (no unit writes under a set title). `list` → `listChats`; `delete` → `deleteChat`. "$name … ChatNotFoundError, writing nothing": `getOne` row → `chat-read.test.ts`, `update` and `delete` rows → the controller's E8 table | G3 |
+| `services/message/message-store.service.test.ts` (2) | owner filter and not-found → `chat-read.test.ts` (`getMessage`) | G3 |
+| `services/run/run-store.service.test.ts` (6) | active statuses → `run.model.test.ts`. The moves table and "updatedAt moved" → `run-write.test.ts` (E15). "Moved since read dies" dies as a unit case: its one home is `run.repository.e2e.ts:128`. `getOne` owner filter → controller `getRun`. "Fails RunNotFoundError by its key alone": `id` row → controller `getRun`; `userMessageId` row → the reply's case today at `chat-replier.use-case.test.ts:737`, which already asserts it whole | G3 |
+| `use-cases/chat-messager.use-case.test.ts` (18) | the nine ask cases (`:134` to `:300`) → `ask-message.use-case.test.ts`; `retry` (`:325`, `:344`, `:376`) → `retry-message.use-case.test.ts`; the two tables (`:409` interrupted, `:432` refused) split by row between those two files. The wrap's order (`:445`) → ask, and E16 adds its retry row. The three limit tables, each with an ask and a retry row: `:473` (spend), `:496` (global budget) and `:574` (Run count). Which limit refuses → `user-run-limiter.test.ts`, one case per limit; "storing nothing" → one refused case in each wrap, ask and retry. `:526`, `:547` → `user-run-limiter.test.ts` | G3 |
+| `use-cases/chat-title-generator.use-case.test.ts` (3) | → `title-chat.use-case.test.ts` (3) | G3 |
+| `use-cases/reply-to-message/chat-replier.use-case.test.ts` (18) | → `reply-to-message.use-case.test.ts` (18, plus the aggregator's 3 above) | G3 |
+| `chat-context-builder.test.ts` (5), `controllers/user-chat-controller.test.ts` (6) | stay, rewritten; the controller gains the store rows, E8 and E13 | G3 |
+| `__e2e__/infra/data/*.repository.e2e.ts` | imports re-pointed; `userId` added where now required; status literals renamed | S, G2 |
+| `kernel/data/__e2e__/chat/run.entity.e2e.ts` (outside the count) | status literals renamed (E17) | S |
+
+The atomicity that the aggregator's unit tests showed stays proven on the backend by `chat.e2e.ts:154` (an ask whose Run is refused leaves no message) and `:192` (a refused move to completed keeps no reply; its raw SQL renamed by hand).
+
+**Expectations the wire changes** (S makes all of them):
+- `chat.handler.test.ts:474-487`, plus its controller mocks at `:60`, `:131`, `:170`, `:186`, `:459-466`;
+- `openapi.json`: 40,489 → 50,019 bytes;
+- `api.generated.ts`, regenerated;
+- `chat.e2e.ts` inventory rows 18–21;
+- `api.test-layer.ts` and both queue handler tests compile against the new names.
+
+#### Rounds
+
+**S, the skeleton** (one commit, green under `make check`):
+- every declaration above whole;
+- the repositories with today's bodies and the new where types;
+- the data model (Decision 8): the table's values, the old `init` deleted, `make migration NAME=init`, `make migration-check`, and every status literal in tests and e2e;
+- the wire, the entry's `ApiRun`, `make api-snapshot` and the client;
+- the apps' wiring, the layers and the test support;
+- the deletions;
+- the five `architecture.md` lines, and the status words in the docs, the README's images (`python3 .misc/readme/build.py`) and `.env.example:35` (Decision 4, Decision 8).
+
+What dies, and how S stays green:
+- **Dying bodies**, in the placeholder forms above: factories, policies, acts, the tokenizer's two statics, the mappers, `decodeUnknownOne` and `decodeUnknownMany`, `RunWrite`, `ChatRead`, `UserRunLimiter`, the use cases, the builder and the controller.
+- **Marked `.fails`:** each Example's test, every kept test that reaches a dying body, and every `chat.e2e.ts` case.
+- **Passing as they are:** the handler tests (they mock the controller), the repository e2e, and the kernel e2e under the new values.
+
+The apps test files that do not compile in the probe are exactly what S rewrites, all under the `tsc -b` command above: `chat.handler.test.ts` (37 errors), `api.test-layer.ts` (1), and the two queue handler tests (2 each). `chat.e2e.ts` adds 33 under `tsc -b apps/e2e`; the kernel e2e adds 8 until its literals are renamed.
+
+**After S lands** (part 57): the main session runs `make reset && make app-start` in the main tree, once, before any manual play of the app. No agent's round runs it or any other command that removes or recreates a stage, a container or a database.
+
+**Bodies:** each group works in a fresh worktree made by `make worktree NAME=<name>` from S's commit.
+- **G1:** the domain bodies, plus E1–E5 and E12's domain halves.
+- **G2:** the mappers, the codec's two statics, E9, E10 and E14.
+- **G3:** merges G1 and G2 first, then its units, the moved cases, E13, E15 and E16, and removes `.fails` from `chat.e2e.ts`.
+
+**Merge order:** S, then G1 and G2 in either order, then G3.
+
+#### Rules met by the shape
+
+**Scope.**
+- The rules come from `make review-rules PATHS="<every file the rows name>"` (41 rule files), plus `application/CLAUDE.md`, `apps/CLAUDE.md`, `packages/CLAUDE.md`, `kernel/CLAUDE.md`, `scripts/CLAUDE.md` and `.claude/CLAUDE.md`, each read in its file.
+- The three families the owner named in part 45 (unions, matching, grouping) were searched on purpose.
+- Three rules passes reviewed draft-2.
+
+**How each row ends:**
+- **L3 detail:** an Applicability or detail added to the rule, where its Purpose is not at stake.
+- **L3 rule edit:** a change of the rule's text.
+- **L3 fact line:** a `CLAUDE.md` line.
+
+**Strict departures, each covered by an owner decision.** The commit message names the line bent and its cost (`two-rules-pull-apart` step 1).
+
+| Rule id | Row, unit | Owner cover | Purpose at stake? Cost | End |
+|---|---|---|---|---|
+| `one-owner-per-record` | the use cases, the controller, `ChatRead` and `RunWrite` reach the repositories; no record owner and no single aggregate writer | part 3: "remove 'stores' and leave with repositories"; part 7: "inline Entities with Repositories and remove miscs"; part 12: "use cases like ChatMessanger … with infrastructure thinkgs (repositoies, queues)"; part 22: "Сервисы — порядок в ask - This is use cases" | Yes: a new check on a write lands in each writer. Run inserts: ask and retry. Every Run move: `RunWrite.move` (one place). Messages: ask and reply. Chats: the controller, title and the reply's cut. `ChatRead` holds the not-found reads in one place | L3 rule edit |
+| `module-flow-in-its-own-service` | the use cases compose over repositories, not record owners | parts 12, 22, 23 | as above | L3 rule edit |
+| `status-move-is-a-checked-transition` | the table of moves is the type `RunMove`, and a refused move is a compile error, not a defect | part 7: "We will have fabrics and them use them in transtiosn pure." | No: the write still takes the Run as read, guarded on its status, and the tsc probe refuses a skipped arrow and a settled source | L3 detail ("the table may be the type of the write's argument") |
+| `effect-model-variants` | a stored record as a `Model.Union` of `Model.Class` variants over one base list | part 9: "do it with Schmea.union or something like that for Models"; part 10: "Model.Class - Yes"; part 46: "create model as BaseRun and spread it" | No: each variant has `.insert`, `.update` and `.json`; ids and times come from the variants; `Sensitive` stays off every json | L3 detail |
+| `storage-crossed-in-one-place` | two decode functions for one direction: the codec keeps `decodeOne` and `decodeMany` and gains `decodeUnknownOne` and `decodeUnknownMany` | parts 9 and 10 (a union of `Model.Class`), with part 3 ("For now play only with chat core module"), so the other modules' typed `decodeOne` stays | No: both live in the one codec file with the same `orDie`; the row's shape is still checked by the mapper's parameter type and by E9 and E10 | L3 fact line `application/CLAUDE.md:73-74` |
+| `business-rule-is-pure` ("a state … never in … the model") | `ActiveRun` and `activeRunStatuses` in `run.model.ts`: "active" is a state, today the group `RunState` | part 9: "Think which unions align with domain and DDD" | No: no write binds to it; it is the union of two of the model's own variants, and its decode holds the subset | L3 detail ("a union of a model's own variants is its schema's set", with `invariant-lives-in-the-schema`) |
+| `dependencies-point-one-way` (the order at `application/CLAUDE.md:15`) | `infra/data/*-row.mapper.ts` import `domain/` | part 22: "other ok", over "a row mapper per record in `infra/data/`" | No cycle: `domain/` imports none of the others | L3 fact line `:15-22` |
+
+**The base Run against the four rules the brief named** (part 46):
+- **`stored-record-declared-once`:** met. One list, `baseRunFields`, states every column once. Each variant narrows a field and declares no shape by hand, and the insert's ten columns come from the list (`keys.D.out`).
+- **`effect-model-variants`:** what remains of the departure is the row above, a union of variants.
+  - `alwaysNone` uses a helper the rule lists, `Model.FieldOnly`, for a kind it does not list ("a column a status never fills").
+  - The kind joins the L3 detail.
+- **`absence-spelled-by-its-kind`:** met. The always-none value is an `Option` in the model and `null` only in the row; no model field is typed `null`.
+- **`invariant-held-by-the-database`:** met. The checks at `run.table.ts:62-67` stay as the backstop for a writer past the code, under the new values (E17).
+  - The model's decode now checks the same relation (`decode.F.out`).
+  - The clause "a relation … though the model checks no such relation" then reads two ways: does the check stay once the model checks it? L3 detail. `one-source-per-fact` already says such a constraint is no copy.
+- **`update-writes-only-what-it-changes`:** met. `alwaysNone` is off every update variant, so a move writes `status`, the target's own columns and `updatedAt` (`keys.D.out`; E15's rows).
+
+**The stored statuses against their rules** (Decision 8):
+- **`deployed-name-renamed-by-migration`:** a plain rename. Its Applicability starts "once an environment that must keep what it holds … has deployed the name", and none has (`roadmap.md:144`, `database.md:392-398`; no queue, tag or event holds a status word).
+- **`invariant-lives-in-the-schema`:** met. The set is the model's tags; the database's enum and the index's list "take the storage's form" (Applicability), and the row's decode carries them into the model (`decode.F.out`, the `cancelled` row in `status.probe`).
+- **`domain-lives-in-modules`:** met by drawing nothing shared (part 54's future table stays a `Later` line).
+- **`behaviour-only-as-asked`:** the rename adds no behaviour. The reset of the main tree's database is the owner's word (part 57), run by the main session alone.
+- **`destroy-or-expose-only-on-the-owners-word`:** every agent's brief carries "no command that removes or recreates a stage, a container or a database". The one reset is the owner's, for the main tree, once.
+
+**Findings fixed in the code drawn here** (design review and rules review):
+
+| Rule id | Was | Now |
+|---|---|---|
+| `error-carries-what-its-readers-read` | the probe dropped the errors' `message` getters | getters and docs as today; E5 asserts today's regex |
+| `effect-model-variants` (nested record) | `Model.Field({select, json})` via `readWith` | `Model.FieldOnly(['select'])` as written; `rest-api` re-types the nested Run (today's mechanism) |
+| `one-unit-per-actor-and-aggregate` (strict: "a root that must fail as not found is read first") | the limits ran before the chat read | the controller reads the chat first (E13) |
+| `module-publishes-a-small-surface` (strict: outside code imports only an entry's names) | the e2e would call `ApiRun`, which `apps/rest-api/index.ts` does not export | S exports it |
+| `module-publishes-a-small-surface` (form: a name only when a reader takes it) | `domain/index.ts` added eight names | adds the three a reader takes |
+| `one-source-per-fact` | the read "a user's chat or `ChatNotFoundError`" written in 4 flows, the message read in 2 | `ChatRead.getChat`, `getMessage` |
+| `double-is-the-plainest-for-its-job` | E7's double read `where.status` | today's scripted `rivalWriter` |
+| `invariant-lives-in-the-schema` (strict: the closed set on the schema) | `activeRunStatuses` written by hand; a variant decoded a row whose columns disagreed with its status | `ActiveRun.discriminants` (`repos/effect/packages/effect/src/Schema.ts:6524`); an unknown status and a filled always-none column both die on decode (probes) |
+| `status-move-is-a-checked-transition` (the write takes the record as read) | `queued → completed` and a settled `from` compiled | `RunMove`; `RunEntityWhere.status` typed from the active statuses |
+| `variation-by-a-closed-key-is-a-total-table` (strict) | — | every match is total; no catch-all (probe compiled) |
+| `behaviour-lands-with-its-failing-test` | nothing went red if the retry's wrap dropped the limiter's order | E16 |
+| `apps/CLAUDE.md` (a wire model named by an `identifier`) | `ApiMessage`'s members had none | `ApiUserMessage`, `ApiAssistantMessage` |
+| `application/CLAUDE.md:93` (a where's key required by `Keyed`) | wheres built by `Omit & Pick` | nested `Keyed`, shown equal (`keyed.probe.ts.txt`) |
+
+These form findings were also redrawn:
+- `effect-module-for-the-shape`: `Match.valueTags` on `RunStartOutcome`, with two neighbours, and `Types.Simplify` on the three `Pick` aliases;
+- `callback-is-a-lambda`: `(run) => Run.match(run, …)`;
+- `parameters-readable-at-the-call`: the policies take `newestRun`, and `move(runs, {from, to})`;
+- `rule-tested-once-at-its-lowest-unit` and `case-reads-whole`: E1–E4, E15, and rows that carry their fixture;
+- `name-carries-its-role`: `UserRunLimiter`;
+- `effect-function-form`: `RunWrite.move` as `Effect.fn`.
+
+**Form clauses the owner's words bend** (for the commit message):
+
+| Rule id | Row | Part |
+|---|---|---|
+| `verb-marks-the-kind-of-work` | the pure factories and acts are named for the business's verb (`queue`, `retry`, `start`, `complete`, `fail`, `ask`, `reply`, `decide`), not `build`. Cost: the verb alone no longer tells a pure function from a write; the group's name and the result type carry it. The clause "Domain act: its own verb (`ship`, `cancel`)" reads two ways here, since `flow-reads-in-run-order` already shows a pure `OrderMove.ship(order)` | parts 48, 49, 50, 56 |
+| `business-rule-is-pure` ("never the model's class") | `RunFactory`, `RunPolicy.ensureRetryable` (returns `FailedRun`), the acts, and `buildTokensSize(message: Message)` take or return variant classes | part 11: "policies returning the narrowed variant (`ensureRetryable` a `FailedRun`) that the factory takes": "ok"; part 33 |
+| `effect-module-for-the-shape` | `Run.match`, `ActiveRun.match`, `Message.match` and `ApiRun.match` in place of `Match.valueTags` for model unions | part 9, part 33 |
+| `variation-by-a-closed-key-is-a-total-table` (form: the table's spelling) | matches whose arms read no field of their own variant are a table spelt as a match: inventory rows 1, 3, 18 and 20, and the constant arms of row 6 | part 33: "use matching patter as much as we can" |
+| `invariant-lives-in-the-schema` (form: `Literals`, `.pick`, the typed list) | `RunStatus` and `MessageAuthor` dropped; the set is the union's tags; the subset is `ActiveRun.discriminants` | parts 9, 36 |
+| `effect-function-form` (house form: a check is `Effect.fnUntraced`) | refusals as `Result` | Knowledge [D], part 22 |
+| `not-found-is-a-value-below-its-reader` | `ChatRead` turns absence into not-found, with no record owner | parts 3, 7 |
+| `name-carries-its-role` | `<Verb><Object>UseCase` inside one module; the controller's verbs; no `.service` | parts 22, 23, 25 |
+| `one-unit-per-actor-and-aggregate` (form) | the controller forwards `askMessage` and `retryMessage` | part 24 |
+| `files-sit-with-what-changes-with-them` | published units sit in `controllers/`, `use-cases/` and `infra/adapters/` | parts 22, 23 |
+
+One form departure has no owner cover: `one-concept-one-form`, as `RunLimitPolicy.ensureBelow` stays an Effect beside the `Result` policies. It goes to Later; the owner decides.
+
+**The new names against the two name rules:**
+- **`name-and-body-say-one-thing`:**
+  - Strict part: met. Each factory and act returns a value (a variant, a `Result`, an outcome) and writes nothing, and its group is pure, so no write or send hides behind the verb.
+  - Form part: met. Each name says the arrow or the decision its body makes, and none needs "and".
+  - The one name a reader could misread is `RunFactory.fail`, which could be taken for `Effect.fail`. Its result type, `FailedRun`, settles it.
+- **`name-carries-its-role`:** yields nothing for the factories and acts. The rule leaves out "a group (a class that holds only statics …), whatever its functions do". `UserRunLimiter.ensureBelowLimits` meets the `Limiter` row (`ensureBelow<Quota>`).
+- **`one-concept-one-form`:** each verb names one act at every level, so none is a pun:
+  - `ask`: `MessageFactory.ask`, `AskMessageUseCase.ask`;
+  - `reply`: `MessageFactory.reply`, `ChatAssistant.reply`, `ReplyToMessageUseCase.reply`;
+  - `retry`: `RunFactory.retry`, `RetryMessageUseCase.retry`;
+  - `start`: `RunFactory.start`, the reply's private step `start`, the outcome `Started` and the status `started` (see "Where one word now names two things");
+  - `complete`: `RunFactory.complete`, `MessageReply.complete`, the reply's private step `complete`, and the status `completed`.
+
+**Other new names said aloud as the story** (proposals, not made):
+- `RetryMessageUseCase` → `RetryRunUseCase`. "The user retries the failed Run" is the glossary's sentence ("a failed Run is retried by a new Run"); "retries the message" is not. Cost: the event `MessageRetried` is a deployed queue name and stays, so the use case and its event would name two things. I would keep `RetryMessageUseCase`.
+- `QueuedRunInput` → `RunToQueue`. "`RunFactory.queue` returns the Run to queue, which the insert makes" reads as a sentence; "returns the queued Run input" does not. Cost: none beyond the rename. I would make it if the owner agrees.
+- `RunStartOutcome`'s `Started` → `Claimed`. Weighed under "The stories"; I would keep `Started`.
+- Kept, as each reads as a sentence:
+  - `RunWrite.move({ from, to })`, "move the Run from queued to started";
+  - `RunWrite.failOnRefusal`, "the Run fails on the queue's refusal";
+  - `ChatRead.getChat`, "read the user's chat";
+  - `AskedMessage`, "the asked message, with its queued Run";
+  - `RunStartOutcome`, "the start: started or abandoned";
+  - `alwaysNone`, "a queued Run's failure is always none";
+  - `baseRunFields`, the owner's "BaseRun".
+  - Names under `infra/` stay technical.
+
+**Searched on purpose and met as written:**
+- **Unions:** `implied-value-is-stored`, `invariant-held-by-the-database` (above), `update-writes-only-what-it-changes` (above), `failed-record-keeps-its-text`, `repository-question-is-a-where` (the insert writes all ten columns), `write-names-its-rows`, `stored-record-declared-once` and `absence-spelled-by-its-kind` (above).
+- **Matching:** `pure-code-returns-plain-values`, `name-and-body-say-one-thing` (above).
+- **Grouping:**
+  - `wrap-or-compose-by-who-needs-it`, `wrap-provides-the-same-tag`, `unit-closes-over-its-own-dependencies` (no closed construction of the ask or retry without limits);
+  - `module-publishes-a-small-surface` (after the two fixes), `unit-keeps-one-purpose`;
+  - `service-only-for-what-the-context-gives` (`RunWrite` and `ChatRead` are groups; the context gives them nothing);
+  - `test-support-lives-with-its-users`, and the line on test folders mirroring the source;
+  - `apps/CLAUDE.md`'s wire-model line (after the fix).
+- **Flows:** `transport-stays-in-the-handler` (one call, no read), `flow-commits-whole-or-writes-nothing`, `started-work-always-ends`, `effect-write-to-its-follow-up-uninterruptible`, `deployed-name-renamed-by-migration` (above).
+- **Data:** `kernel/CLAUDE.md`'s migration line ("until a deployed database holds data the migrations stay one `init`, regenerated"), followed by Decision 8's three steps.
+
+**Rules that stop loading:** none.
+- `make review-rules` over the deleted files against their replacements: `comm -23` is empty. The edges review rechecked four pairs and found none lost.
+- The only rule added is `principles/deployed-names.md`, which already loaded on `apps/rest-api/chat/chat-api.model.ts`.
+
+**What a reader of today's rules would "fix back"** (the implementer and reviewer briefs carry these as decided):
+1. A store, a record owner or an aggregate writer over the repositories, or `RunWrite` turned into a `Context.Service` over `RunRepository` (declined: a store again).
+2. A move table, `RunStatusInvalidError`, or `<Model>Store.update(…, <Model>Move…)` (`application/CLAUDE.md:51-54`).
+3. `RunStatus` or `MessageAuthor` as `Literals` with `.pick`; `activeRunStatuses` moved out of the model into a state group.
+4. An always-none column dropped from a variant, typed `null`, or put back on json or update; a variant's own column turned back into an `Option` of its value.
+5. `build*` names restored on the factories and acts.
+6. `<Union>.match` or `$match` in place of `Match.valueTags` on `RunStartOutcome`, whose two neighbours use `Match.valueTags`. The other direction cannot be written: `Match.valueTags` reads `_tag` alone and does not compile on a union keyed by `status`.
+7. The `Result` policies turned back into `Effect.fnUntraced`; the acts typed over picks.
+8. `*.entity.ts` and a `<Name>Statement` (`:88-92`); the `infra/data → domain/` import raised (`:15`).
+9. `decodeOne` widened again, the two decode pairs merged, or the mappers encoding.
+10. The controller's chat read before `askMessage` and `retryMessage` "deduplicated" against the use case's read.
+11. `Layer.fresh` dropped from the controller-over-limits case.
+12. The missing `.service` suffix, `UseCase` inside a module, the controller's forwarding and verbs, and published units in three folders.
+13. The map's prose rewritten in S (Decision 4).
+14. A second migration that renames the enum's values, or a shared status enum or column set for any future table (Decision 8, part 54).
+15. The glossary's `_Avoid_` list put back to `completed`; `.claude/CLAUDE.md:64-65` edited in L2.
+16. The spread of `baseRunFields` turned into `Model.Class`'s `extend`, or `alwaysNone` into `Schema.Null` (Decision 6).
+
+**`lab.md` Later, line by line:**
+- **Still true:**
+  - the writers through the repositories (narrowed by `RunWrite` and `ChatRead`);
+  - the controller fronting ask and retry, and its verbs;
+  - the positional ids (no line);
+  - one use case per intention (add `cross-module-flow-is-one-use-case`'s definition of the word);
+  - the `.service` suffix;
+  - folders and import order (add the mapper → `domain/` import);
+  - `application/CLAUDE.md:60`; the roles at `:38-50`, `:81-82`;
+  - the rule-group kinds (add `RunWrite`, `ChatRead`, `RunMove`, the factories and the acts' `decide`);
+  - the move table (now an L3 detail);
+  - the acts typed over classes (add `RunFactory`, `RunPolicy`, `buildTokensSize`);
+  - the refusal as `Result`;
+  - the published units (three folders now);
+  - the `__e2e__/data/` phrase;
+  - the glossary and the map (add glossary `:401`, `:444`, `:489`, and `architecture.md:233`'s class names);
+  - a limit lost for new commands;
+  - `usage` and `user` keep `services/`;
+  - a user message without its Run (its decode now dies);
+  - the README diagrams (their status words change in S; their shape waits);
+  - the `queues/` glob; the lab's modes;
+  - `.claude/CLAUDE.md:64-65`, a Run's statuses (L3, in place);
+  - the generic table of asynchronous work (part 54): where it would live, the enum type's name `run_status`, `domain-lives-in-modules`.
+- **Reworded:**
+  - "The codec and the entities": rows are decoded in the mappers through the codec's new union statics, and encoded in the use cases, the controller and `RunWrite.move`; the entities are inlined (`application/CLAUDE.md:73-75`, `:88-92`).
+- **Gone:**
+  - "`null` as a model field type in three Run variants": no model field is typed `null`; the columns a status never fills are always-none `Option`s (part 46).
+  - "A move is a plain function (`effect-function-form`)": the factories return values, which the rule does not bind, and `RunWrite.move` is `Effect.fn`.
+  - The Intent's three sentences: rewritten in L0.5.
+- **New:** the L3 rows of the strict table; the form bends; two refusal forms in one module; the lines under Later below.
+
+#### Assumed
+
+- `[N:ai] Assumed:` `RunWrite` (the moves and the refused send) and `ChatRead` (the not-found reads) are groups in `use-cases/` that take the repository as a parameter.
+- `[N:ai] Assumed:` `ApiRun` is wrapped in `Schema.toTaggedUnion` in `rest-api`, so the e2e matches totally.
+- `[N:ai] Assumed:` `ApiCompletedRun` is its own identifier, so an assistant message's run stays typed as completed in the client. The completed shape then appears twice in the OpenAPI document: inside `ApiRun`'s `anyOf` and as `ApiCompletedRun`.
+- `[N:ai] Assumed:` The reply's cut is written under `{id, userId}` after `summarise`'s chat read.
+- `[N:ai] Assumed:` `ReplyChatWhere` becomes `ReplyMessageWhere`, picked from `ActiveRun`.
+- `[N:ai] Assumed:` S owns the table, the regenerated `init`, every status literal, and the status words of the docs for people and the README's images; the groups only read them. Why: every group compiles against the enum, and a doc's status word left stale is a false value. `.claude/CLAUDE.md:64-65` waits for L3 (part 8).
+
+#### Visible check
+
+- `bun --bun vitest run --project unit application/core/chat/__tests__/domain` (can ask or busy, can retry or not, each decision's ids, the start's two ends, the factories)
+- `bun --bun vitest run --project unit application/core/chat/__tests__/infra/data` (a decode case per status and per author; a row whose columns disagree with its status dies)
+- `bun --bun vitest run --project unit application/core/chat/__tests__/use-cases` (the ask and its one refusal, the retry and its wrap order, the start's two ends with today's failure text, the reply written, a rival settles the Run, each move's row)
+- `bun --bun vitest run --project unit application/core/chat/__tests__/controllers` (another user's chat; not found before any limit)
+- `make migration-check` (passes on the regenerated `init`), and `ls kernel/data/migrations` lists one `<timestamp>_init`
+- `make api-snapshot && make api-client-check`
+- `make test-e2e`, including `chat.e2e.ts:91` (two concurrent asks of one chat), `:276` (two concurrent retries of one failed chat) and the kernel's `run.entity.e2e.ts` under the new values
+- These print nothing:
+  - `git ls-files 'application/core/chat/services/**' 'application/core/chat/**/*.entity.ts' 'application/core/chat/**/*.service.ts'`
+  - `git grep -n "ChatState\|RunState\|ChatAggregator\|ChatMessager\|ChatMapper\|RunStatus\b" -- application apps`
+  - `git grep -nE "build(Queued|Retried|Generating|Done|Failed|User|Assistant)\b" -- application`
+  - `git grep -nE "GeneratingRun|DoneRun|generatingRun|doneRun|'generating'|'done'|\"generating\"|\"done\"" -- application apps kernel runtime`
+  - `git grep -nw "generating" -- docs/knowledge README.md .misc/readme .env.example`
+
+#### Gates that could trip
+
+- **migration-check:** fails until S deletes the old `init` and regenerates it (probe: `"status":"ok"` before, `no_changes` after). It counts uncommitted folders locally and only committed ones in CI (`database.md:386-389`), so S commits the new folder.
+- **lint:** key order and import order, since the probe's lines are not lint-formatted. `baseRunFields` spreads `runFields` before its three keys to keep the wire's key order; the lint's `sort-keys` was not run on it.
+- **typecheck:** the Effect language service (`globalDate`, `schemaSyncInEffect`), and the test files not drafted in the probe.
+- **api-client-check:** S regenerates the client.
+- **doc-lint and link-check:** the five `architecture.md` lines and the status words in the docs.
+- **e2e:** a `.fails` case that passes by accident; a raw-SQL status literal left unrenamed (`chat.e2e.ts:202`, `:326`), which no type check sees.
+- **The main tree's next `make app-start`** refuses until the main session's one reset (Decision 8). No gate covers it.
+
+#### Later
+
+- **L3, a rule for every module's unions** (part 46: "for others domains do same"): a variant spreads the record's base fields and narrows a column to its value, or to an always-none `Option` where its status never fills it. That column is off every update and json variant.
+- **L3, names in the business's voice** (parts 48, 49): a domain factory or act is named by the business's verb for the arrow it draws or the decision it makes (`queue`, `start`, `complete`, `fail`, `retry`, `decide`). This edits `verb-marks-the-kind-of-work`'s "Domain act" clause, which today reads two ways.
+- **`RunWrite` stays two statics over the repository, not a service.** It bends `.claude/CLAUDE.md`'s "a service is a `Context.Service` with its `Layer`" and `one-owner-per-record`: a service wrapping the repository's writes would be a store again, which the owner removed. Ends in L3.
+- **The two where shapes:** `AskMessageWhere {chatId, userId}` and `RetryMessageWhere {id, userId}` name one chat two ways. Kept, as no single form falls out for free. Ends in L3 (`one-concept-one-form`, `argument-shapes-derive-from-the-model`).
+- **A test that rebuilds a unit `layerChatTest` already builds gets the memoized one.** `effect-app-layer-fresh-in-a-test` names only an application's whole layer, so the lesson (`Layer.fresh` for that unit) is due in its Applicability. Ends in L3.
+- **The map's prose names removed units** (`architecture.md:233` and the rest, `database.md:333-338`'s `RunMove.*` labels) until L3 rewrites the docs of the new shape (Decision 4).
+- **The rows marked L3 in `Rules met by the shape`**, including `invariant-held-by-the-database`'s clause once the model checks the relation.
+- **Two refusal forms in one module** (`RunLimitPolicy.ensureBelow` stays an Effect). The owner decides.
+- **`activeRunStatuses` exists twice**, in the domain (`ActiveRun.discriminants`) and in the kernel. A test holds them equal, and `RunEntityWhere` reads the kernel's.
+- **The three name proposals** (`RetryRunUseCase`, `RunToQueue`, `Claimed`). The owner decides.
+- **A bump of `effect` re-runs the decode, keys and wire probes**, as the Run rests on a module marked unstable with no example of this use in the library. Open.
+- **A decode drops a key the model does not declare**, so a column added to `runs` and not to `baseRunFields` would decode with no error (a researcher's probe). Whether E9 should refuse it (`onExcessProperty: 'error'`) is open.
+
+#### Unverified
+
+Unverified:
+- `make check`, `bun lint` over the tree and `make test-e2e` were not run on the probe or anywhere else.
+  - `bun lint` ran only on the one placeholder probe file, before the renames; `sort-keys` on `baseRunFields` was not run.
+  - `doc-lint` and `link-check` were not run on any doc edit, and no doc edit was drafted.
+- Of the new tests, only the test support and three probe files compiled and ran (5 passed): `ask-message.use-case.test.ts` (2 cases), `user-chat-controller.test.ts` (E13) and `reply-to-message.use-case.test.ts` (E7 and E5's use-case half). E9's new rows, E12, E15, E16 and the other new or moved test files were not drafted. The decode, key and status facts come from `bun` probes, not tests.
+- The apps tests (`chat.handler.test.ts`, the queue handler tests, `chat.e2e.ts`) do not compile in the probe, as S rewrites them.
+- The module's repository e2e files (`application/core/chat/__e2e__/infra/data/*.e2e.ts`) are not in the probe copy. That tsc refuses their stale status literals is reasoned from their typed wheres, not run.
+- The kernel e2e compiled after the rename (`tsc -b kernel`: 0 errors) but was not run against a database. Neither was the regenerated `init` applied anywhere: no database was touched.
+- That `chat.e2e.ts:202`'s old `CHECK (status <> 'done')` would fail loudly on the new enum is reasoned, not run.
+- `make reset && make app-start` in the main tree was not run (the main session's, after S). That the old folder's name triggers `RewrittenMigrationHistoryError` is read from Alchemy's doc comment at `AlchemyFormat.ts:336-345`, not seen in a run.
+- That a worktree made by `make worktree` holds no database is read from `worktree.service.ts:122-211`, not run. It holds only for a worktree name whose stage no earlier tree left behind.
+- `.misc/readme/build.py` was run only in a scratch copy, after a regex rename that missed one line (`:248`, "then to done"). S edits it by hand.
+- The races `chat.e2e.ts:91` and `:276` were not run with the controller's extra chat read and the chat loaded inside the transaction.
+- The repository e2e was not run on the nested `Keyed` wheres or on the base Run's decode of real rows.
+- That every `chat.e2e.ts` case fails while the bodies die is reasoned, not run.
+- Test lines added are an estimate. Production lines are measured on unformatted probe code.
+- The `context` row's home in today's `chat-replier.use-case.test.ts:376` was cited by its title, not read whole.
+- Three readings are mine, not shown by a run:
+  - that parts 3, 7, 12 and 22 suffice as the owner's explicit instruction for `one-owner-per-record` and `module-flow-in-its-own-service` (Knowledge records them as decided);
+  - that part 9 covers `ActiveRun`;
+  - that `update-writes-only-what-it-changes` asks the always-none column off `update`.
 
 ### Notes
 
-- [N:ai] State on 2026-12-22, saved a second time on the owner's word (`request.md`, part 53).
-  The step's branch is not cut yet: it is cut from the lab's branch, which holds L1 since its
-  PR #160 merged on the owner's word (part 58), CI green on its head. The Shape is
-  not in this file yet. What exists, all outside the tree under the scratchpad named below:
-  - `shape-L2-draft-3.md` (784 lines), the newest draft saved: life cycle, a matching inventory
-    of 23 places, units by three groups (G1 `domain/`; G2 `infra/`, `apps/`, `packages/schema`;
-    G3 `use-cases/`, `controllers/`, `__tests__/testing/`), seams, examples E1 to E16, the home
-    of each of today's 125 test cases, the rounds (a skeleton S, then G1 and G2, then G3, which
-    merges both), `Rules met by the shape`. It lacks parts 46 to 51 and still asks two questions
-    the owner has answered (part 50);
-  - its reviews, each finding decided and fixed in the draft or declined with its end:
-    `shape-L2-design-{A,B}.md` (of draft-1), `shape-L2-rules-{1,2,3}.md` (of draft-2);
-  - the `shaper`'s probe copy of the tree with the new production code, `shaper-L2/tree/`, and
-    its probes' outputs, `shaper-L2b/`; the main session's probe of part 46's base Run,
-    `owner-base/base.ts`.
-- [N:ai] Draft-4 is with the same `shaper` (agent `ac9edf9d25770eb16`, `opus high`, continued by
-  `SendMessage`), asked for three things: the base Run of part 46 in place of `nullOnInsert`
-  (and whether `decodeUnknownOne` is still needed); the business-voice names of parts 48 to 50
-  with a new section `### The stories`; part 51's rename (`done` → `completed` applied, the
-  table, its checks, the one `init` migration regenerated, the docs that name a status), the
-  in-flight word left as `generating` until the owner picks it. If the agent is lost, a fresh
-  `shaper` starts from draft-3 and `request.md` parts 46 to 51.
-- [N:ai] A research the owner asked about (part 58), run `wf_8d377bd4-002`: three researchers
-  read `repos/effect`, `repos/alchemy` and `repos/drizzle` for how the libraries' own code
-  models a record with a lifecycle as a union (shared fields, a field a variant never has, the
-  decode by a discriminator, typed transitions, what Drizzle's side could carry), and a fourth
-  holds their findings against draft-4. Until then the library facts in Context are the API
-  read at the pin and the probes' output, not a precedent. Its confirmed findings go to the
-  `shaper` before the Shape is written here.
-- [N:ai] Nothing is open with the owner. The reset of the main tree's local database is allowed
-  (part 57) and waits for the skeleton's regenerated migration: a database that applied the old
-  `init` refuses the next deploy (a researcher's reading of
-  `repos/alchemy/packages/sql/src/Migrations/AlchemyFormat.ts:340-345`, not run). The research
-  on the word (run `wf_d9f529d4-53e` and a second researcher on the generic angle) is done:
-  `started` (part 56). The places the rename touches, by that research: the enum and two checks
-  of `kernel/data/chat/run.table.ts`, the `init` migration, about 110 lines of the chat module
-  (87 in tests), `apps/e2e/api/chat.e2e.ts` (11, a raw SQL check at `:202` among them), the wire
-  and the generated client, and the docs (`glossary.md`, `database.md`, `ai.md`,
-  `architecture.md:233`, `roadmap.md`, `README.md`, `.misc/readme/build.py` and the images it
-  writes, a comment of `.env.example`, `.claude/CLAUDE.md:64-65`); no queue name, message tag or
-  event name holds a status word.
-- [N:ai] Next, in order: draft-4 (saved as `shape-L2-draft-4.md`, 877 lines) redrawn by the
-  `shaper` with the rename of parts 51 and 56 and its claims run by
-  the main session in the probe copy (`tsgo -b` clean outside test files, the wire's bytes, a
-  row with a column its status never fills refused at decode, the four allowed moves compiling
-  and the four refused ones failing); the Shape written here under `### Shape`; the branch
-  `refactor/chat-domain-unions-L2` cut; `L2.1`; then, with no stop for the owner (parts 38, 41):
-  the skeleton by an `implementer` and its review (Rules and Design), the bodies by three
-  implementers in worktrees `chat-domain-unions-L2-{domain,infra,use-cases}`, one review split
-  the same way, L3's draft written beside it, one audit over both.
-- [N:ai] Seen by the main session in the probe copy, on draft-3's code: `tsgo -b application
-  packages apps/rest-api apps/api apps/queues apps/workers apps/web` fails only in four test
-  files (42 errors), production clean; the three new unit files pass, 5 cases; a move
-  `queued → done`, a settled `from`, `generating → generating` and an update where
-  `{ id, status: 'done' }` each fail the type check, the four allowed moves compile. Claimed by
-  the `shaper`, not run: the nested `Keyed` where, `openapi.json` at 49,997 bytes, the
-  placeholders passing the lint. Run by nobody: `make check` and `make test-e2e` on the new
-  shape.
-- [N:ai] The `shaper` that drew Fit and L1's Shape was asked for this step's Shape and had not
-  answered. Its brief, to repeat to a fresh `shaper` if that one is lost: the life cycle first (a
-  table per model, each variant with exactly its properties, the factory of each arrow); a
-  matching inventory (each place of `application/core/chat` and the apps' chat files that
-  branches on `status`, `author` or the absence of `run`, `failure`, `usage`,
-  `assistantMessageId`, `title`, `context`, with its `path:line` and its form after the step: a
-  total match, a parameter typed as one variant, or an `Option` kept with its reason); every
-  signature exact and compiled where new in kind (models per variant and per select, insert,
-  update and json; factories, policies, acts; repositories with inlined row, where and set
-  types, reads requiring `userId`, `RunRepository.update` where `{id, status}`; row mappers; the
-  use cases' services, keys and layers; `UserChatController`'s ten methods; `failRunOnRefusal`,
-  `UserAskLimiter`; the entries' exports; the apps' calls and layers; the test layer and fakes);
-  the wire as the unions' json with no `null` key, the nested `run` with its own json variant so
-  `failure` and `usage` stay off it, and how a variant's insert row still fills every column;
-  `Examples:` per rule with the test file that holds each, and where each existing case moves or
-  dies; three groups that write the bodies in parallel worktrees after one skeleton round
-  (`domain/`; `infra/` with `apps/`; `use-cases/` with `controllers/` and `__tests__/testing/`),
-  the seams between them, the shared files only the skeleton touches, the order of merging back.
-- [N:ai] The course the owner set for this step (parts 27 to 41): its Shape, the Shape's review
-  (Rules and Design, not skipped: nearly every row is first of its kind), the owner reads the
-  Shape, then the skeleton and the three groups' bodies with no stop, the wire's and the races'
-  checks first (`make api-snapshot && make api-client-check`, `make test-e2e`), one review split
-  by the three groups, L3's draft written beside that review.
-- [N:ai] Probes outside the tree, which a reboot may clear, under
-  `/private/tmp/claude-501/s/101881527977/scratchpad/`: `shaper-fit4/wire2.ts` (the wire with
-  the nested Run's json variant), `shaper-fit2/shape.ts` (the variants, a factory, a policy,
-  `MessageAsk`, `RunStart`, the ask's flow), `panel-effect-first/` (the panel's winning design),
-  `rev-intent/asked.ts` (`AskedMessage` as its own class), `rev-design-probe/ids-first.ts` (ids
-  minted before any write), `audit-probe/` (what does not compile and why), and the reports
-  `audit-*.md`, `panel-verdict.md`, `redraw-review-{1,2,3}.md`, `fit-draft-{1,2,3,4}.md`.
+- [N:ai] The Shape above was drawn in five drafts by one `shaper` (agent `ac9edf9d25770eb16`,
+  `opus high`). Its first draft had a Design review and its second a Rules review, each finding
+  fixed in the draft or declined with its end (the declined ones are `Later` lines). What the
+  owner's parts 46 to 57 changed since (the base Run, the names, the statuses with the table and
+  the migration) has its review before the skeleton, noted here when it is settled.
+- [N:ai] Run by the main session in the probe copy of the tree that holds the Shape's code
+  (`shaper-L2/tree/` under the scratchpad below): `tsgo -b application packages apps/rest-api
+  apps/api apps/queues apps/workers apps/web kernel` fails in four test files alone, the ones the
+  skeleton rewrites (42 errors); the three new unit files pass, 5 cases; the decode probe prints
+  the five lines the Shape quotes; the move probe compiles its four allowed moves and fails on
+  its four refused ones; `make migration-check` exits 0 on the regenerated `init`, whose SQL
+  differs from the tree's on lines 2, 39, 40 and 95; the OpenAPI snapshot test passes, and no
+  Run of that document holds `failure` or `usage`.
+- [N:ai] The research of the libraries the owner asked about (part 58, run `wf_8d377bd4-002`,
+  three researchers and a fourth that re-ran their probes against the fourth draft): no finding
+  asks for a change of the design, and none contradicts a decision of the owner's. Its five
+  records are in the Shape (why no `extend`, no precedent in the libraries, the library's own
+  `unknown` row, `toTaggedUnion` returning its argument, the one direction a match can be
+  "fixed back"); two more are `Later` lines. The main session read the cited lines of
+  `Schema.ts`, `SqlSchema.ts`, `VariantSchema.ts` and counted `Model.ts`'s stability marks; the
+  rest is the researchers'. Reports: `precedent-{effect-models,lifecycles,drizzle-rows,comparison}.md`.
+- [N:ai] The course the owner set (parts 27 to 41, 57): the skeleton and its review, the reset of
+  the main tree's local database by the main session, the three groups' bodies with no stop,
+  the wire's and the races' checks first, one review split by the three groups, L3's draft
+  written beside that review.
+- [N:ai] Outside the tree, which a reboot may clear, under
+  `/private/tmp/claude-501/s/101881527977/scratchpad/`: the five drafts `shape-L2-draft-{1..5}.md`,
+  their reviews `shape-L2-design-{A,B}.md` and `shape-L2-rules-{1,2,3}.md`, the probe copy
+  `shaper-L2/tree/`, the probes' outputs `shaper-L2b/` and `shaper-L2c/`, and the earlier
+  probes of Fit (`shaper-fit2/`, `shaper-fit4/`, `panel-effect-first/`, `audit-probe/`).
+- [N:ai] Nothing is open with the owner.
 
 ## Knowledge
 
