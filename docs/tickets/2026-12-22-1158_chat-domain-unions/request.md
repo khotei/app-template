@@ -702,3 +702,15 @@ its review split by the same folders; the wire's and the races' checks run first
 edited for a "whole" mode only at the lab's close, as a lesson from this run.
 
 > ok
+
+## Part 30 — the owner on a step's commits in the lab's regular mode (verbatim)
+
+> And maybe change regular mode of lab, to not split each L* on commits, but do L* as single commit, because I see we spend maybe times to do each L* with sub commits, and review&shape&audit each
+
+## Part 31 — the owner on the lab's modes (verbatim)
+
+> Lets graps it and this which modes we could add to lab as flexible
+
+## Part 32 — the owner asks for the wire's options by their usages (verbatim)
+
+> Берём A? Explain me in a context of usages

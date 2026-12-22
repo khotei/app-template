@@ -345,11 +345,143 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | The move alone: `adapters/`, `data/`, `queues/` → `infra/`; the published services → `use-cases/` and `controllers/` without `.service`, class names kept; imports, the export, 11 `Context.Service` keys, the test mirrors and `testing/` imports, 11 rule globs; no behaviour, no new unit · visible: `make review-rules PATHS=application/core/chat/infra/data/run.repository.ts` lists `.claude/rules/data/repositories.md`; `git diff -M --name-status main...HEAD -- application/core/chat \| grep -c '^R'` counts the renames; `make check`; then ask the owner about replays (rule files changed) | minimal | build | todo |
+| L1 | The move alone: `adapters/`, `data/`, `queues/` → `infra/`; the published services → `use-cases/` and `controllers/` without `.service`, class names kept; imports, the export, 11 `Context.Service` keys, the test mirrors and `testing/` imports, 11 rule globs; no behaviour, no new unit · visible: `make review-rules PATHS=application/core/chat/infra/data/run.repository.ts` lists `.claude/rules/data/repositories.md`; `git diff -M --name-status main...HEAD -- application/core/chat \| grep -c '^R'` counts the renames; `make check`; then ask the owner about replays (rule files changed) | minimal | build | in progress |
 | L2 | The remodel in its final form, a skeleton round then its bodies: unions, factories, policies, acts, row mappers, inlined repositories, the four use cases, the controller as the one way in, `ChatState` out and the wire derived; the stores and `ChatAggregator` deleted · visible: `bun --bun vitest run --project unit application/core/chat/__tests__/infra/data` (a decode case per status and per author, from `runs.$inferSelect` and `messages.$inferSelect`); `bun --bun vitest run --project unit application/core/chat/__tests__/use-cases` (can ask, busy, can retry, not retryable, the start's two ends, the reply written, a rival settles the Run); `bun --bun vitest run --project unit application/core/chat/__tests__/controllers` (another user's chat not found); `make api-snapshot && make api-client-check`; `make test-e2e` (`chat.e2e.ts:92`, `:277`); `git ls-files 'application/core/chat/services/**' 'application/core/chat/**/*.entity.ts' 'application/core/chat/**/*.service.ts'` and `git grep -n "ChatState\|RunState\|ChatAggregator\|ChatMessager\|ChatMapper" -- application apps` print nothing | minimal | build | todo |
 | L3 | The rules, the `CLAUDE.md` lines, `architecture.md` and the glossary, after the code is accepted · visible: `make doc-lint`; `make review-rules BASE=main`; then ask the owner about replays | minimal | build | todo |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
+
+## L1 — Move the chat module into `domain/`, `use-cases/`, `controllers/`, `infra/`
+
+Examples:
+- Given the moved tree, when `make check` runs, then every gate passes with no body, signature or assertion changed · seam: `make check`.
+- Given a file under `application/core/chat/infra/data/`, when its rules are listed, then the data rules load as they did under `data/` · seam: `make review-rules`.
+
+### Shape
+
+**Already there:**
+- `infra/`, `use-cases/`, `controllers/`: none, searched `git ls-files 'application/**/{infra,use-cases,controllers}/**'`.
+- No gate checks a service key: `tsconfig.base.json` has no key setting, and no key string appears outside its file (`git grep "@app-template/application/core/chat/"` outside the moved folders: none).
+- The queue names in `chat.queues.ts` spell no folder, so they stay. They are deployed names.
+- `docs/knowledge/roadmap.md` is exempt from the path check (`.misc/lint/markdownlint-cli2.mjs:73`).
+
+**Decisions:**
+1. **The rule `paths:` edit, on the owner's word (part 22).** Ten globs are added and one is replaced, listed below. After the step lands, ask the owner whether to run the replays (`toolkit-replays-on-the-owners-word`).
+2. **Doc path spans fixed in L1**, because `doc-lint`'s `missing-path` refuses a backticked path that no longer exists:
+   - `README.md:58`;
+   - `docs/knowledge/architecture.md:328`, `:329`, `:330`, `:333`, `:335`, `:336`.
+
+   Only the path spans change; the prose waits for L3.
+3. **11 service keys change their folder part** (`service-key-is-unique-by-its-path`, form: the key spells its declaring folder). The class names stay.
+
+**The move table** (`git ls-files application/core/chat`; every other file stays where it is):
+
+| Today | After L1 |
+|---|---|
+| `adapters/chat-assistant.llm.ts` | `infra/adapters/chat-assistant.llm.ts` |
+| `data/{chat,message,run}.entity.ts` | `infra/data/{chat,message,run}.entity.ts` |
+| `data/{chat,message,run}.repository.ts` | `infra/data/{chat,message,run}.repository.ts` |
+| `queues/chat.events.ts`, `chat.queues.ts`, `index.ts` | `infra/queues/chat.events.ts`, `chat.queues.ts`, `index.ts` |
+| `services/chat/chat-context-builder/chat-context-builder.service.ts` | `use-cases/reply-to-message/chat-context-builder.ts` |
+| `services/chat/chat-context-builder/chat-context-tokens-limit.ts` | `use-cases/reply-to-message/chat-context-tokens-limit.ts` |
+| `services/facade/chat-replier.service.ts` | `use-cases/reply-to-message/chat-replier.use-case.ts` |
+| `services/facade/chat-messager/chat-messager.service.ts` | `use-cases/chat-messager.use-case.ts` |
+| `services/facade/chat-messager/user-run-limit.ts` | `use-cases/user-run-limit.ts` |
+| `services/facade/chat-title-generator.service.ts` | `use-cases/chat-title-generator.use-case.ts` |
+| `services/facade/user-chat-controller.service.ts` | `controllers/user-chat-controller.ts` |
+| `services/chat/chat-aggregator.service.ts`, `services/chat/chat-store.service.ts`, `services/message/message-store.service.ts`, `services/run/run-store.service.ts` | stay (L2 deletes them) |
+| `__tests__/adapters/chat-assistant.llm.test.ts` | `__tests__/infra/adapters/chat-assistant.llm.test.ts` |
+| `__tests__/services/chat/chat-context-builder/chat-context-builder.service.test.ts` | `__tests__/use-cases/reply-to-message/chat-context-builder.test.ts` |
+| `__tests__/services/facade/chat-replier.service.test.ts` | `__tests__/use-cases/reply-to-message/chat-replier.use-case.test.ts` |
+| `__tests__/services/facade/chat-messager/chat-messager.service.test.ts` | `__tests__/use-cases/chat-messager.use-case.test.ts` |
+| `__tests__/services/facade/chat-title-generator.service.test.ts` | `__tests__/use-cases/chat-title-generator.use-case.test.ts` |
+| `__tests__/services/facade/user-chat-controller.service.test.ts` | `__tests__/controllers/user-chat-controller.test.ts` |
+| `__tests__/services/chat/chat-aggregator.service.test.ts`, `chat-store.service.test.ts`, `__tests__/services/message/message-store.service.test.ts`, `__tests__/services/run/run-store.service.test.ts` | stay |
+| `__e2e__/data/{chat,message,run}.repository.e2e.ts` | `__e2e__/infra/data/{chat,message,run}.repository.e2e.ts` |
+| `index.ts`, `domain/**`, `__tests__/domain/**`, `__tests__/testing/**` | stay |
+
+That is 26 moves.
+
+**Other edits:**
+- **Import specifiers, by pattern** (`git grep -c` over `application` and `apps`):
+  - `#chat/data/` → `#chat/infra/data/`: 37 lines in 19 files.
+  - `#chat/queues/` → `#chat/infra/queues/`: 7 lines in 5 files.
+  - `#chat/adapters/` → `#chat/infra/adapters/`: 7 lines in 7 files.
+  - `#chat/services/facade/…` → the table's paths: 15 lines in 7 files.
+  - `#chat/services/chat/chat-context-builder/…` → `#chat/use-cases/reply-to-message/…`: 6 lines in 4 files.
+  - Unchanged: `#chat/services/{chat/chat-store,chat/chat-aggregator,message,run}` and every `#testing/chat/` specifier.
+- **`__tests__/testing/`, imports only:**
+  - `chat-assistant.test-fake.ts:5`;
+  - `chat-queue.test-fake.ts:10`;
+  - `chat-repository.test-fake.ts:5-9`;
+  - `chat.test-layer.ts:11-14`, `:16-17`, `:19-22`.
+- **`core/chat/index.ts:1-14`:** the six `from` specifiers point at the new paths. The export names stay.
+- **`application/package.json:18`:** `"./chat/queues": "./core/chat/infra/queues/index.ts"`. The `imports` map (`#chat/*`, `#testing/chat/*`) and `application/tsconfig.json` stay.
+- **Service keys**, each `'@app-template/application/core/chat/<new folder>/<Name>'`:
+  - `infra/adapters/ChatAssistant` (today at `adapters/chat-assistant.llm.ts:94`);
+  - `infra/data/ChatRepository` (`data/chat.repository.ts:32`);
+  - `infra/data/MessageRepository` (`data/message.repository.ts:33`);
+  - `infra/data/RunRepository` (`data/run.repository.ts:27`);
+  - `use-cases/reply-to-message/ChatContextBuilder` (`chat-context-builder.service.ts:42`);
+  - `use-cases/reply-to-message/ChatContextTokensLimit` (`chat-context-tokens-limit.ts:8`);
+  - `use-cases/reply-to-message/ChatReplier` (`chat-replier.service.ts:38`);
+  - `use-cases/ChatMessager` (`chat-messager.service.ts:68`);
+  - `use-cases/UserRunLimit` (`user-run-limit.ts:19`);
+  - `use-cases/ChatTitleGenerator` (`chat-title-generator.service.ts:33`);
+  - `controllers/UserChatController` (`user-chat-controller.service.ts:48`).
+
+  The four keys in `services/` stay.
+- **Rule globs** (the old ones are kept, since `usage` and `user` keep `data/` and `services/`):
+  - `.claude/rules/data/models.md`: after `:4` add `"application/*/*/infra/data/**"`; after `:6` add `"application/*/*/use-cases/**"` and `"application/*/*/controllers/**"`.
+  - `.claude/rules/data/tables.md`: the same three, at the same lines.
+  - `.claude/rules/data/repositories.md`: after `:4` add `"application/*/*/infra/data/**"`; after `:5` add `"application/*/*/use-cases/**"` and `"application/*/*/controllers/**"`.
+  - `.claude/rules/tests/backend.md`: after `:15` add `"application/*/*/infra/data/**"`.
+  - `.claude/rules/principles/deployed-names.md:3`: replace `"application/*/*/queues/**"` with `"application/*/*/infra/queues/**"`.
+- **`apps/` and `runtime/`:** no path changes. Five `@app-template/application/chat/queues` imports keep their specifier through the export.
+
+**What must not change:**
+- No body, signature, class or export name, test assertion, table, queue name or wire shape.
+- `make api-client-check` shows no diff.
+- `git diff -M` shows each of the 26 files as a rename.
+
+**Gates that could trip in `make check`:**
+- **`lint`'s import sort** (`bunfig.toml:76`): the groups reorder `#chat/infra/…` after `#chat/domain/…`. Run `make fmt` once.
+- **`doc-lint`**: `missing-path` on the doc spans of Decision 2, and `unmatched-filter` on `deployed-names.md:3`. The two rule files that get three globs reach 101 and 106 lines, under the limit of 120.
+- **`link-check`:** no relative Markdown link names a moved file (`git grep "](…core/chat"`: none).
+- **`typecheck`:** the `references` don't change.
+
+**Visible check:**
+1. `make review-rules PATHS="application/core/chat/infra/data/run.repository.ts application/core/chat/infra/queues/chat.queues.ts application/core/chat/use-cases/chat-messager.use-case.ts"` lists `.claude/rules/data/repositories.md`, `.claude/rules/data/models.md`, `.claude/rules/data/tables.md`, `.claude/rules/tests/backend.md` and `.claude/rules/principles/deployed-names.md`.
+2. `git diff -M --name-status main...HEAD -- application/core/chat | grep -c '^R'` prints `26`.
+3. The export probe:
+   - add `import '@app-template/application/chat/infra/queues'` to `apps/queues/queues.ts`;
+   - `make typecheck` refuses it;
+   - revert the line.
+4. `make check`.
+5. Ask the owner about the replays.
+
+**`[N:ai] Assumed:`** The three units L2 replaces move under names that match their classes for this one step: `chat-messager.use-case.ts`, `chat-replier.use-case.ts`, `chat-title-generator.use-case.ts`.
+- The other option is their final names now (`reply-to-message.use-case.ts` holding `ChatReplier`), so each file's name would not match its class for one commit.
+- Pick the class-matching names.
+
+**Later** (fact and doc lines this step makes false; they wait for L3 by part 8):
+- `.claude/CLAUDE.md:86-87`: `__e2e__/data/`.
+- `application/CLAUDE.md:10-17`: `services/facade/`, `data/`, `queues/`, `adapters/`.
+- `application/CLAUDE.md:49`: a setting in `services/`.
+- `application/CLAUDE.md:60`: `adapters/`.
+- `application/CLAUDE.md:88`: `data/`.
+- `docs/knowledge/architecture.md:22`, `:27-30`, `:40`, `:60-64`, `:88-91`, `:108-112`, `:241`, `:312`: the prose about those folders.
+- `docs/knowledge/ai.md:5`.
+- `docs/knowledge/roadmap.md`: its chat paths (exempt from the lint), for example `:566`, `:576`, `:698`, `:965`.
+
+**Unverified:**
+- **Change size:** about 75 specifier lines, 6 entry lines, 11 keys, 11 globs and 8 doc spans, so about 110 changed lines plus whatever the formatter reorders. Counted from `git grep -c`, not from a diff.
+- **Sort order:** that `make fmt` reorders the imports this way is read from the groups in `bunfig.toml:76-90`, not run.
+- **Comments:** a path spelled inside a code comment was not searched for.
+
+### Notes
+
+- [N:ai] Mode: one commit for the step, its review after it, no review of this Shape (the owner, `request.md` parts 28 to 30); the branch is local until the owner allows a push.
 
 ## Knowledge
 
