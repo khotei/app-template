@@ -1272,3 +1272,45 @@ session takes it to answer.
 It answered the main session's plan to make `failOnRefusal` a service `RunSend` in `services/`.
 
 > lets wait for repository step and think after
+
+## Part 90 — the owner accepts that a chat deleted during a reply bills its summary (verbatim)
+
+It answered the main session's question "Принимаю A?" (A: accept that the summary is asked and
+billed before the write dies on the deleted chat; B: check the chat again before the summary),
+put while the round `L2.27` was being built.
+
+> ok
+
+## Part 91 — the owner asks whether the domain's `ChatContextBuilder` is a good class or should be split (verbatim)
+
+It came while the round `L2.27` was being built, which renames `ChatContextTokenizer` to
+`ChatContextBuilder` whole.
+
+> /Users/v/lab/app-template/application/core/chat/domain/chat-context/chat-context-builder.ts
+>
+> Is it good class? Or better to split it?
+
+## Part 92 — the owner points the domain's `ChatContextBuilder` at the summariser as its example (verbatim)
+
+It answered the main session's question whether to split `ChatContextBuilder` in two
+(`ChatContextBuilder` with `build`, `ChatContextCut` with the sizes and the splits), put on a
+`reviewer`'s report, while the round `L2.27` was being built.
+
+> Maybe /Users/v/lab/app-template/application/core/chat/domain/chat-context/chat-context-builder.ts take exampels from /Users/v/lab/app-template/application/core/chat/services/chat-context-summariser.ts
+
+## Part 93 — the owner takes the split of the domain's `ChatContextBuilder` (verbatim)
+
+It answered the main session's question "Делю так: `ChatContextBuilder.build`,
+`ChatContextCutter.cut`, размер — в `ChatContextPolicy`?", put on its reading of part 92 (a
+domain class like the summariser: one job, named for it, one entry), to be built as a round of
+its own after `L2.27`.
+
+> ok
+
+## Part 94 — the owner's "ok" to the order of what follows `L2.27` (verbatim)
+
+It answered the main session's status after `L2.27` landed: its review running, then the review's
+fixes, the round that splits `ChatContextBuilder`, the ticket's records, and the main tree's one
+reset of its local database before he plays the app.
+
+> ok

@@ -1998,6 +1998,44 @@ The rows above stand as the second draft wrote them but for these, which the cod
   (shown by a unit case on each side, `shape-L2-redraw/evidence/` under the scratchpad).
   Options: accept; or the reply's use case reads the chat again before the summary, one read a
   cut. Recommended: accept. Asked in chat; the code is built as drawn meanwhile.
+- [A] 2026-12-22 (part 90): accept. "ok".
+- [N:ai] `L2.27 (OWNER)`, an `implementer` (`opus high`, 311,096 tokens), the redraw built whole
+  as one commit: 59 files, +2435 −2581. `make check` on it, run by the main session: exit 0, lint
+  clean on 366 files, unit 88 files and 525 passed, e2e 20 files and 130 passed. The repository
+  e2e, run for the first time, failed one case of 130, the chat's delete: its seed stored a
+  user's message without a Run, which a read now refuses as it decodes; the seed gained the Run,
+  the repository's SQL stood. The one-read case was seen red with a second `contexts.read`
+  (the implementer's run: 2 failed, 20 passed). Its two `Assumed:` lines (a non-generic `move`
+  with `Effect.as(to)`; the read pinned in the reply test's shared helper) the Rules pass tags
+  `decided`.
+- [N:ai] The review of `L2.27` (`wf_500fdc9d-404`, 8 agents, 1,217,489 tokens: Intent `opus
+  medium`, Hunt `opus high`, three Rules `opus medium`, Design `opus high`, Outside `opus high`,
+  a verifier `opus high`): no behaviour bug found in the production code, by reading; 15
+  findings, the verifier's verdict on each. Fixed in the `REVIEW` round: `getActive` has no case
+  that reads a `started` Run as active, where the reply's case pinned the status list before
+  (Hunt, confirmed); the delete case compares the kept chat's messages by id alone, where it
+  compared them whole (Hunt, confirmed); a double of the reply's test stores a set and reads it
+  back, against `double-is-the-plainest-for-its-job` (Rules, strict, confirmed);
+  `ChatStatement.update` states its type on the static, against `effect-function-form` (Rules,
+  form, confirmed; a departure if TS2883 returns); `rowOf` and `defectOf` are declared in two
+  model tests, against `test-support-lives-with-its-users` (Rules, form, confirmed); the
+  message's `insert` picks its variant by a ternary on `author`, against
+  `variation-by-a-closed-key-is-a-total-table` (Design, form, confirmed; the Rules pass's
+  strict reading, that a third author would slip through, the verifier refuted: the narrowed
+  input refuses it). A false line of `L2.27`'s message, "`UserChatController` calls `getOne`
+  for every read" (its two lists call `selectMany`), is corrected in the `REVIEW` round's
+  message. Refuted, with the lines quoted: the glossary's "writes the cut's summary" (the entry
+  uses "write" for composing the text); the Outside pass's reading of two rows of this file.
+  Already decided: the read's row reaching the decode as `unknown` (in `Later`); the form of
+  `RunSend` (part 89). To `Later`: two Design candidates, below.
+- [N:ai] Reviewed to L2.27.
+- [N:ai] The owner's question on the domain's `ChatContextBuilder` (part 91) went to a
+  `reviewer` (Design, `opus high`, 75,514 tokens): the class holds three jobs (a size in tokens,
+  where to cut, what is sent), the third sharing no line with the other two, and no caller uses
+  all three; split recommended. The owner pointed at `ChatContextSummariser` as the example
+  (part 92) and took the main session's reading of it (part 93). The change adds a unit, so it
+  is big: built as a round of its own, its review gathered with the changes after it and asked
+  at the step's close.
 - [N:ai] `L2.16 (REVIEW)` and `L2.17 (OWNER)`, one `implementer` (`opus medium`, 181,159 tokens):
   the three fixes of the bodies' review, each new case seen red on the code broken for a moment
   (the implementer's claim), with a recorder `recordChatReads` in the module's test support;
@@ -2113,6 +2151,12 @@ The rows above stand as the second draft wrote them but for these, which the cod
 - [D] 2026-12-22 (parts 86 to 89): a status change stays a "move", no `RunTransition`. A unit
   that uses a repository is a service, not a static that takes it as an argument: "this should
   be like service"; what that makes of `failOnRefusal` is decided after the repositories' step.
+- [D] 2026-12-22 (part 90): a chat deleted while the assistant replies has its summary asked and
+  billed before the write dies; the context stays read once: "ok".
+- [D] 2026-12-22 (parts 91 to 93): the domain's `ChatContextBuilder` splits by the summariser's
+  example, a class a job with one entry: `ChatContextBuilder.build` (what is sent),
+  `ChatContextCutter.cut` (where the cut falls: `remain` and `summarised`), and the size in
+  tokens with `ChatContextPolicy` (`isOverLimit` takes the usage): "ok".
 
 ## Later
 
@@ -2223,3 +2267,22 @@ The rows above stand as the second draft wrote them but for these, which the cod
   e2e alone shows; design C of the comparison kept a private decode typed by the row
   (`repo-models/C-reads-only/` under the scratchpad). Speculative, from the redraw's Design
   review. Open.
+- `RunSend.failOnRefusal` (`application/core/chat/services/run-send.ts`) is a static that takes
+  the repository, where the owner's word is that a unit using a repository is a service (part
+  87); he put its form off until the repositories' step is done (part 89). Open, the owner's,
+  before L2's close.
+- The columns a branch of `RunStatement.move` picks are not typed against `setColumns`, which
+  the pick after them applies (`application/core/chat/infra/data/run.repository.ts`), so a branch
+  that picks a column missing from the list compiles, drops it from the SET and still answers it
+  as written; `ChatSet` has the same gap against `ChatStatement.setColumns`. The neighbour
+  `LlmPriceStatement` derives its set type from its list. Speculative, from `L2.27`'s Design
+  review, confirmed by reading. Open.
+- `RunRepository` reads one row by the core builder (`select().limit(1)`, `DbFilter.encode`,
+  `Arr.head`), where the chat's and the message's repositories read by `db.query.<t>.findFirst`;
+  one form for the three would drop `TableFilter` and `DbFilter` from the Run's reads. Worth
+  exploring, from `L2.27`'s Design review. Open.
+- A chat's first reply that passes the cut's share: the stored messages hold no completed Run
+  yet, so the split reads no size, drops none and summarises every message, and, as the
+  reviewer of part 91 read it, the context's head stays at the oldest message, so the next reply
+  sends the summary and those messages too. As before the remodel; claimed, not run. A case for
+  it first. Open.
