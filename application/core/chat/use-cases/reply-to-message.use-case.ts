@@ -82,8 +82,7 @@ export class ReplyToMessageUseCase extends Context.Service<
             userId: started.userId,
           }),
         )
-      const tokensSize = ChatContextBuilder.buildUsageTokensSize(answered.usage)
-      if (!ChatContextPolicy.isOverLimit(tokensSize, { tokensLimit: chatContextTokensLimit })) {
+      if (!ChatContextPolicy.isOverLimit(answered.usage, { tokensLimit: chatContextTokensLimit })) {
         return { answered, cut: Option.none<ChatContext>() }
       }
 

@@ -64,7 +64,7 @@ replier asks `ChatContextPolicy.isOverLimit` whether the context is due a cut, b
   `Context.Reference`, 1 000 000 by default, which a test provides lower), the
   context stays as it is, and the chat is not written;
 - past that, it calls `ChatContextSummariser.summarise` with the context the reply read, not read
-  again, the user's question last among them, and `ChatContextBuilder.splitToCompact` takes the
+  again, the user's question last among them, and `ChatContextCutter.splitToCompact` takes the
   usage of the last message a completed Run wrote, the previous reply, as the context's size, and
   keeps the
   messages from the oldest whose tail holds at most 0.3 of the limit, a user's or the

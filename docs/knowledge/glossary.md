@@ -56,7 +56,8 @@ _Avoid_: Context (below), log, transcript
 What a chat's reply sends the language model: the chat's messages from a stored head, which a
 cut moves to a later message once the last prompt and its reply pass a share of the tokens
 limit, opened by the summary the cut wrote of the messages before it. Its rules are
-`ChatContextPolicy` and `ChatContextBuilder`; `ChatContextReader` reads it once per reply, and
+`ChatContextPolicy` (whether a cut is due), `ChatContextCutter` (where it falls) and
+`ChatContextBuilder` (what is sent); `ChatContextReader` reads it once per reply, and
 `ChatContextSummariser` writes the cut's summary from that read; the model's context window is
 written whole. Not
 Effect's `Context` module (`Context.Service`), which every service file imports.

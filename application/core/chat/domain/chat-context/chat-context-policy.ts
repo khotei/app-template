@@ -1,11 +1,26 @@
+import type { Types } from 'effect'
+
+import type { RunUsage } from '#chat/domain/run/run.model'
+
 /** The checks of a chat's context, what its reply sends the model. */
 export class ChatContextPolicy {
   /** A context is cut once its tokens pass this share of the limit. */
   static readonly cutShare = 0.8
 
-  /** Whether a context of `tokensSize` is over its share of `tokensLimit`, so due a cut. */
+  /** The tokens a context held at the reply `usage` counts: its prompt's with its reply's. */
+  static readonly buildUsageTokensSize = ({
+    promptTokens,
+    outputTokens,
+  }: Types.Simplify<Pick<RunUsage, 'outputTokens' | 'promptTokens'>>): number =>
+    promptTokens + outputTokens
+
+  /**
+   * Whether the context a reply's `usage` counts is over its share of `tokensLimit`, so due a
+   * cut.
+   */
   static readonly isOverLimit = (
-    tokensSize: number,
+    usage: Types.Simplify<Pick<RunUsage, 'outputTokens' | 'promptTokens'>>,
     { tokensLimit }: { readonly tokensLimit: number },
-  ): boolean => tokensSize > ChatContextPolicy.cutShare * tokensLimit
+  ): boolean =>
+    ChatContextPolicy.buildUsageTokensSize(usage) > ChatContextPolicy.cutShare * tokensLimit
 }

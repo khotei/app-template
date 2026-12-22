@@ -4,6 +4,7 @@ import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 
 import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
+import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
 import type { Chat } from '#chat/domain/chat/chat.model'
 import { ChatAssistant, type ChatAssistantPurpose } from '#chat/infra/adapters/chat-assistant.llm'
@@ -38,10 +39,7 @@ export class ChatContextSummariser extends Context.Service<
       userId: Chat['userId'],
       { context, messages }: StoredChatContext,
     ) {
-      const { remain, summarised } = ChatContextBuilder.splitToSummarise(
-        messages,
-        chatContextTokensLimit,
-      )
+      const { remain, summarised } = ChatContextCutter.cut(messages, chatContextTokensLimit)
       if (!Arr.isReadonlyArrayNonEmpty(remain)) return Option.none()
 
       // Opened by what the context held compacted, so the new summary carries it over.
