@@ -8,7 +8,7 @@ import { ChildProcessSpawner } from 'effect/process'
  * none), and ends every child with `exitCode`.
  */
 export const recordSpawner = Effect.fnUntraced(function* (
-  exitCode = 0,
+  exitCode: number = 0,
   stdout: Readonly<Record<string, string>> = {},
 ) {
   const calls = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([])
@@ -19,27 +19,27 @@ export const recordSpawner = Effect.fnUntraced(function* (
     const printed = Stream.encodeText(Stream.make(stdout[argv.join(' ')] ?? ''))
 
     const variables = Rec.toEntries(command.options.env ?? {}).map(
-      ([name, value]) => `${name}=${value}`,
+      ([name, value]) => `${name}=${String(value)}`,
     )
     const line = Arr.appendAll(variables, argv)
 
     return Ref.update(calls, (recorded) => Arr.append(recorded, line)).pipe(
       Effect.as(
         ChildProcessSpawner.makeHandle({
-          pid: ChildProcessSpawner.ProcessId(1),
+          all: printed,
           exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(exitCode)),
           exitStatus: Effect.succeed({
             _tag: 'Exited',
             code: ChildProcessSpawner.ExitCode(exitCode),
           }),
-          isRunning: Effect.succeed(false),
-          kill: () => Effect.void,
-          stdin: Sink.drain,
-          stdout: printed,
-          stderr: Stream.empty,
-          all: printed,
           getInputFd: () => Sink.drain,
           getOutputFd: () => Stream.empty,
+          isRunning: Effect.succeed(false),
+          kill: () => Effect.void,
+          pid: ChildProcessSpawner.ProcessId(1),
+          stderr: Stream.empty,
+          stdin: Sink.drain,
+          stdout: printed,
           unref: Effect.succeed(Effect.void),
         }),
       ),

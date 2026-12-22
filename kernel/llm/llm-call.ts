@@ -7,13 +7,13 @@ import { LlmError } from '#kernel/llm/llm.model'
 export class LlmCall {
   /** Whether an answer that ended for each reason is finished: a normal stop alone is. */
   private static readonly finishes = {
-    stop: true,
-    length: false,
     'content-filter': false,
-    'tool-calls': false,
     error: false,
-    pause: false,
+    length: false,
     other: false,
+    pause: false,
+    stop: true,
+    'tool-calls': false,
     unknown: false,
   } as const satisfies Record<Response.FinishReason, boolean>
 
@@ -68,9 +68,9 @@ export class LlmCall {
   ): Effect.Effect<A, AiError.AiError, R> =>
     request.pipe(
       Effect.retry({
+        schedule: LlmCall.retrySchedule,
         times: 2,
         while: (error) => LlmCall.isWorthRetrying(error),
-        schedule: LlmCall.retrySchedule,
       }),
     )
 

@@ -14,7 +14,7 @@ import type { RunRepository } from '#chat/data/run.repository'
  * its first call.
  */
 export function recordChatWrites(
-  reads: Layer.PartialEffectful<Pick<ChatRepository['Service'], 'selectOne' | 'selectMany'>> = {},
+  reads: Layer.PartialEffectful<Pick<ChatRepository['Service'], 'selectMany' | 'selectOne'>> = {},
 ) {
   const inserts = Ref.makeUnsafe<ReadonlyArray<ChatColumns>>([])
   const updates = Ref.makeUnsafe<
@@ -22,16 +22,16 @@ export function recordChatWrites(
   >([])
   const deletes = Ref.makeUnsafe<ReadonlyArray<ChatEntityWhere>>([])
   return {
-    inserts: Ref.get(inserts),
-    updates: Ref.get(updates),
     deletes: Ref.get(deletes),
+    inserts: Ref.get(inserts),
     mock: {
       ...reads,
+      delete: (where: ChatEntityWhere) => Ref.update(deletes, (all) => Arr.append(all, where)),
       insert: (row: ChatColumns) => Ref.update(inserts, (all) => Arr.append(all, row)),
       update: (set: ChatEntitySet, where: ChatEntityWhere) =>
         Ref.update(updates, (all) => Arr.append(all, { set, where })),
-      delete: (where: ChatEntityWhere) => Ref.update(deletes, (all) => Arr.append(all, where)),
     },
+    updates: Ref.get(updates),
   }
 }
 
@@ -41,7 +41,7 @@ export function recordChatWrites(
  */
 export function recordMessageWrites(
   reads: Layer.PartialEffectful<
-    Pick<MessageRepository['Service'], 'selectOne' | 'selectMany'>
+    Pick<MessageRepository['Service'], 'selectMany' | 'selectOne'>
   > = {},
 ) {
   const inserts = Ref.makeUnsafe<ReadonlyArray<MessageColumns>>([])
@@ -59,7 +59,7 @@ export function recordMessageWrites(
  * insert and the set and where of each update; a read left out dies on its first call.
  */
 export function recordRunWrites(
-  reads: Layer.PartialEffectful<Pick<RunRepository['Service'], 'selectOne' | 'count'>> = {},
+  reads: Layer.PartialEffectful<Pick<RunRepository['Service'], 'count' | 'selectOne'>> = {},
 ) {
   const inserts = Ref.makeUnsafe<ReadonlyArray<RunColumns>>([])
   const updates = Ref.makeUnsafe<
@@ -67,12 +67,12 @@ export function recordRunWrites(
   >([])
   return {
     inserts: Ref.get(inserts),
-    updates: Ref.get(updates),
     mock: {
       ...reads,
       insert: (row: RunColumns) => Ref.update(inserts, (all) => Arr.append(all, row)),
       update: (set: RunEntitySet, where: RunEntityWhere) =>
         Ref.update(updates, (all) => Arr.append(all, { set, where })),
     },
+    updates: Ref.get(updates),
   }
 }

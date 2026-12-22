@@ -1,9 +1,11 @@
+import type { TestProject } from 'vitest/node'
+
+import { PgClient } from '@effect/sql-pg'
+import { Effect, Option, Redacted } from 'effect'
+
 import * as AWS from '@alchemy.run/aws'
 import { DEFAULT_FLOCI_PORT } from '@alchemy.run/aws/Local/Floci'
 import * as Core from '@alchemy.run/test/Core'
-import { PgClient } from '@effect/sql-pg'
-import { Effect, Option, Redacted } from 'effect'
-import type { TestProject } from 'vitest/node'
 
 import { AlchemyStage } from '@app-template/kernel/config'
 import { migrationsFolder } from '@app-template/kernel/data'
@@ -33,8 +35,8 @@ function buildDatabaseUrl(clusterUrl: Redacted.Redacted<string>, database: strin
  */
 const onDatabase = (clusterUrl: Redacted.Redacted<string>, database: string) =>
   PgClient.layer({
-    url: Redacted.make(buildDatabaseUrl(clusterUrl, database)),
     ssl: { rejectUnauthorized: false },
+    url: Redacted.make(buildDatabaseUrl(clusterUrl, database)),
   })
 
 /** Drops the template the last run left, then migrates a new one, which each test copies. */
@@ -72,9 +74,9 @@ export default async function setup(project: TestProject) {
   const databaseUrl = await Effect.gen(function* () {
     const stage = yield* AlchemyStage.config.STAGE
     const options: Core.MakeOptions = {
-      providers: AWS.providers(),
       // Its providers target floci; no `Command.Dev` needs the sidecar.
       dev: true,
+      providers: AWS.providers(),
       sidecar: false,
       // The tree's stage, which `make test-e2e` passes and repairs; absent, Alchemy's `test_<user>`.
       ...Option.match(stage, { onNone: () => ({}), onSome: (stage) => ({ stage }) }),

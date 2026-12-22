@@ -38,6 +38,11 @@ export class MessageRepository extends Context.Service<
         (message) => db.insert(messages).values(message),
         DbQuery.orDie,
       ),
+      selectMany: Effect.fn('MessageRepository.selectMany')(
+        (where) => db.query.messages.findMany({ where, ...read }),
+        Effect.map((rows) => Arr.map(rows, (row) => MessageStatement.buildEntity(row))),
+        DbQuery.orDie,
+      ),
       selectOne: Effect.fn('MessageRepository.selectOne')(
         (where) => db.query.messages.findFirst({ where, ...read }),
         Effect.map((row) =>
@@ -47,11 +52,6 @@ export class MessageRepository extends Context.Service<
             Option.map((found) => MessageStatement.buildEntity(found)),
           ),
         ),
-        DbQuery.orDie,
-      ),
-      selectMany: Effect.fn('MessageRepository.selectMany')(
-        (where) => db.query.messages.findMany({ where, ...read }),
-        Effect.map((rows) => Arr.map(rows, (row) => MessageStatement.buildEntity(row))),
         DbQuery.orDie,
       ),
     }

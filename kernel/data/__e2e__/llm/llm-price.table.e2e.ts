@@ -8,30 +8,30 @@ import { type LlmPriceColumns, llmPrices } from '#kernel/data/llm/llm-price.tabl
 import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
 
 const sonnet: LlmPriceColumns = {
-  id: '0192d4e0-7b3a-7c00-8000-0000000000d1',
-  model: 'claude-sonnet-5-5',
-  inputNanousd: 2_000,
-  cacheWriteNanousd: 2_500,
   cacheReadNanousd: 100,
-  outputNanousd: 10_000,
+  cacheWriteNanousd: 2_500,
   createdAt: new Date('2026-12-14T00:00:00.123Z'),
+  id: '0192d4e0-7b3a-7c00-8000-0000000000d1',
+  inputNanousd: 2_000,
+  model: 'claude-sonnet-5-5',
+  outputNanousd: 10_000,
   updatedAt: new Date('2026-12-14T00:00:00.123Z'),
 }
 
 describe('llm_prices', () => {
   it.effect.each([
-    { name: 'a negative input price', row: { inputNanousd: -1 }, check: 'input_nanousd' },
+    { check: 'input_nanousd', name: 'a negative input price', row: { inputNanousd: -1 } },
     {
+      check: 'cache_write_nanousd',
       name: 'a negative cache-write price',
       row: { cacheWriteNanousd: -1 },
-      check: 'cache_write_nanousd',
     },
     {
+      check: 'cache_read_nanousd',
       name: 'a negative cache-read price',
       row: { cacheReadNanousd: -1 },
-      check: 'cache_read_nanousd',
     },
-    { name: 'a negative output price', row: { outputNanousd: -1 }, check: 'output_nanousd' },
+    { check: 'output_nanousd', name: 'a negative output price', row: { outputNanousd: -1 } },
   ] as const)('refuses $name through its check on $check', ({ row, check }) =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient

@@ -3,15 +3,15 @@ import { Array as Arr, Clock, Duration, Effect, Fiber, Ref } from 'effect'
 import { AiError, type Response } from 'effect/ai'
 import { TestClock } from 'effect/testing'
 
-import { LlmError } from '#kernel/llm/llm.model'
 import { LlmCall } from '#kernel/llm/llm-call'
+import { LlmError } from '#kernel/llm/llm.model'
 
 type Answer = { readonly finishReason: Response.FinishReason }
 
 type Reply = Effect.Effect<Answer, AiError.AiError>
 
 const errorOf = (reason: AiError.AiErrorReason) =>
-  new AiError.AiError({ module: 'Test', method: 'ask', reason })
+  new AiError.AiError({ method: 'ask', module: 'Test', reason })
 
 const overloadedError = errorOf(new AiError.InternalProviderError({ description: 'Overloaded' }))
 
@@ -24,10 +24,10 @@ const unauthorisedError = errorOf(new AiError.AuthenticationError({ kind: 'Inval
 
 const cutError = errorOf(
   new AiError.NetworkError({
-    reason: 'TransportError',
-    method: 'POST',
-    url: 'https://api.anthropic.com/v1/messages',
     description: 'The operation timed out.',
+    method: 'POST',
+    reason: 'TransportError',
+    url: 'https://api.anthropic.com/v1/messages',
   }),
 )
 
@@ -92,26 +92,26 @@ describe('LlmCall.retry', () => {
     sentAt: ReadonlyArray<number>
   }>([
     {
-      name: 'a retryAfter past 30 s, of 30.001 s, is not asked again',
       error: limitedError(Duration.millis(30_001)),
+      name: 'a retryAfter past 30 s, of 30.001 s, is not asked again',
       replies: [],
       sentAt: [0],
     },
     {
-      name: 'a failure the provider marks unretryable is not asked again',
       error: unauthorisedError,
+      name: 'a failure the provider marks unretryable is not asked again',
       replies: [],
       sentAt: [0],
     },
     {
-      name: 'a transport error, which the provider may have billed, is not asked again',
       error: cutError,
+      name: 'a transport error, which the provider may have billed, is not asked again',
       replies: [],
       sentAt: [0],
     },
     {
-      name: 'a third failure ends the call',
       error: overloadedError,
+      name: 'a third failure ends the call',
       replies: [overloaded, overloaded],
       sentAt: [0, 1_000, 3_000],
     },
@@ -179,16 +179,16 @@ describe('LlmCall.ask', () => {
     message: string
   }>([
     {
+      message: 'Test.ask: Internal provider error: Overloaded',
       name: 'a third failure ends the call',
       replies: [overloaded, overloaded, overloaded],
       sentAt: [0, 1_000, 3_000],
-      message: 'Test.ask: Internal provider error: Overloaded',
     },
     {
+      message: 'the model stopped with finish reason length',
       name: 'an unfinished answer is not asked again',
       replies: [finishedFor('length')],
       sentAt: [0],
-      message: 'the model stopped with finish reason length',
     },
   ])('$name, failing with LlmError', ({ replies, ...expected }) =>
     Effect.gen(function* () {

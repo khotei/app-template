@@ -1,4 +1,5 @@
 import { SQSService } from '@effect-aws/client-sqs'
+
 import { Array as Arr, Effect, Layer, pipe, Ref } from 'effect'
 
 import { type MessageOf, MessageQueue, type QueueClass } from '#aws/queue/message-queue'
@@ -19,7 +20,7 @@ export function recordMessages<const Q extends ReadonlyArray<QueueClass>>(queues
   const layer = layerMessageQueueTest(queues, (message) =>
     Ref.update(sent, (all) => Arr.append(all, message)),
   )
-  return { sent: Ref.get(sent), layer }
+  return { layer, sent: Ref.get(sent) }
 }
 
 /**
@@ -30,8 +31,11 @@ export function recordMessages<const Q extends ReadonlyArray<QueueClass>>(queues
 export const layerSqsDeliveringOnceTest = (bodies: ReadonlyMap<string, string>) => {
   const pending = new Map(bodies)
   return Layer.mock(SQSService, {
+    changeMessageVisibilityBatch: () =>
+      Effect.succeed({ $metadata: {}, Failed: [], Successful: [] }),
+    deleteMessageBatch: () => Effect.succeed({ $metadata: {}, Failed: [], Successful: [] }),
     getQueueAttributes: () =>
-      Effect.succeed({ Attributes: { VisibilityTimeout: '30' }, $metadata: {} }),
+      Effect.succeed({ $metadata: {}, Attributes: { VisibilityTimeout: '30' } }),
     receiveMessage: ({ QueueUrl = '' }) => {
       const Body = pending.get(QueueUrl)
       pending.delete(QueueUrl)
@@ -39,14 +43,11 @@ export const layerSqsDeliveringOnceTest = (bodies: ReadonlyMap<string, string>) 
         Body,
         Effect.fromNullishOr,
         Effect.map((found) => ({
-          Messages: [{ MessageId: QueueUrl, Body: found }],
           $metadata: {},
+          Messages: [{ Body: found, MessageId: QueueUrl }],
         })),
         Effect.catch(() => Effect.never),
       )
     },
-    changeMessageVisibilityBatch: () =>
-      Effect.succeed({ Successful: [], Failed: [], $metadata: {} }),
-    deleteMessageBatch: () => Effect.succeed({ Successful: [], Failed: [], $metadata: {} }),
   })
 }

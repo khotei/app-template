@@ -5,8 +5,8 @@ import {
   FileSystem,
   Layer,
   Order,
-  type PlatformError,
   pipe,
+  type PlatformError,
   Random,
   Record as Rec,
   Redacted,
@@ -30,7 +30,7 @@ const bareValue = /^[A-Za-z0-9_.:/@%?=&,+-]+$/
 const unwritableValue = /^$|[$"\\\r]/
 
 /** The line of one setting; a value the readers would read back changed dies naming its key alone. */
-const toDotEnvLine = ([key, value]: readonly [string, string | Redacted.Redacted<string>]) => {
+const toDotEnvLine = ([key, value]: readonly [string, Redacted.Redacted<string> | string]) => {
   const text = Redacted.isRedacted(value) ? Redacted.value(value) : value
   if (unwritableValue.test(text))
     return Effect.die(
@@ -70,8 +70,8 @@ export class ConfigWriter extends Context.Service<
       const sorted = pipe(entries, Rec.toEntries, Arr.sort(byKey))
       const lines = yield* Effect.forEach(sorted, (entry) => toDotEnvLine(entry))
       const headerLines = UndefinedOr.match(header, {
-        onUndefined: () => [],
         onDefined: (comment) => [`# ${comment}`],
+        onUndefined: () => [],
       })
       const text = Arr.join([...headerLines, ...lines, ''], '\n')
       // Beside the target, as a rename is atomic within one file system alone.

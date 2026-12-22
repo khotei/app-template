@@ -18,12 +18,14 @@ export class AppEnv {
     /** The file's path, which names the file the record the process got is kept in. */
     APP_ENV_FILE: Schema.OptionFromUndefinedOr(Schema.String),
     /** floci's address and region, and credentials floci takes whatever they are. */
+    AWS_ACCESS_KEY_ID: Schema.String,
     AWS_ENDPOINT_URL: Schema.String,
     AWS_REGION: Schema.String,
-    AWS_ACCESS_KEY_ID: Schema.String,
     AWS_SECRET_ACCESS_KEY: Schema.Redacted(Schema.String),
     /** The URL of the app's database, its master user's, which a process connects with. */
     DATABASE_URL: Schema.Redacted(Schema.String),
+    /** The port the api's process listens on. */
+    PORT: ConfigFields.Port,
     /**
      * The URL of each queue by its name, as `<name>=<url>` pairs joined by commas: the api's process
      * sends to them and the worker's polls them, the stack deriving the pairs from the queues it
@@ -35,8 +37,6 @@ export class AppEnv {
         SchemaTransformation.splitKeyValue(),
       ),
     ),
-    /** The port the api's process listens on. */
-    PORT: ConfigFields.Port,
     ...WebEnv.schema.fields,
     /**
      * Anthropic's key, the one setting only the operator knows: it sits in the tree's `.env`, and
@@ -60,14 +60,14 @@ export class AppEnv {
    * as the client takes it plain.
    */
   static readonly awsClient = Config.all({
-    endpoint: this.config.AWS_ENDPOINT_URL,
-    region: this.config.AWS_REGION,
     credentials: Config.all({
       accessKeyId: this.config.AWS_ACCESS_KEY_ID,
       secretAccessKey: this.config.AWS_SECRET_ACCESS_KEY.pipe(
         Config.map((secret) => Redacted.value(secret)),
       ),
     }),
+    endpoint: this.config.AWS_ENDPOINT_URL,
+    region: this.config.AWS_REGION,
   })
 
   /**

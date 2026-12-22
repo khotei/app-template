@@ -1,7 +1,8 @@
-import type { PgClient } from '@effect/sql-pg'
 import type { EffectDrizzleQueryError, MigratorInitError } from 'drizzle-orm/effect-core/errors'
 import * as PgDrizzle from 'drizzle-orm/effect-postgres'
 import { migrate } from 'drizzle-orm/effect-postgres/migrator'
+
+import type { PgClient } from '@effect/sql-pg'
 import { Effect } from 'effect'
 import type { SqlError } from 'effect/sql'
 

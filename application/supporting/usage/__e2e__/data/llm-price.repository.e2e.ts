@@ -12,24 +12,24 @@ const RepositoryTest = LlmPriceRepository.layer.pipe(Layer.provideMerge(Database
 const createdAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-01T00:00:00.000Z'))
 
 const sonnet: LlmPriceColumns = {
-  id: '0192d4e0-7b3a-7c00-8000-0000000000f1',
-  model: 'claude-sonnet-5-5',
-  inputNanousd: 2_000,
-  cacheWriteNanousd: 2_500,
   cacheReadNanousd: 100,
-  outputNanousd: 10_000,
+  cacheWriteNanousd: 2_500,
   createdAt,
+  id: '0192d4e0-7b3a-7c00-8000-0000000000f1',
+  inputNanousd: 2_000,
+  model: 'claude-sonnet-5-5',
+  outputNanousd: 10_000,
   updatedAt: createdAt,
 }
 
 const haiku: LlmPriceColumns = {
-  id: '0192d4e0-7b3a-7c00-8000-0000000000f2',
-  model: 'claude-haiku-5-5',
-  inputNanousd: 100,
-  cacheWriteNanousd: 125,
   cacheReadNanousd: 10,
-  outputNanousd: 500,
+  cacheWriteNanousd: 125,
   createdAt,
+  id: '0192d4e0-7b3a-7c00-8000-0000000000f2',
+  inputNanousd: 100,
+  model: 'claude-haiku-5-5',
+  outputNanousd: 500,
   updatedAt: createdAt,
 }
 

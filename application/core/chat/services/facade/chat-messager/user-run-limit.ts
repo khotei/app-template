@@ -9,8 +9,8 @@ import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
 const UserRunLimitEnv = Schema.Union([
   Schema.Struct({ USER_ACTIVE_RUNS_LIMIT_ENABLED: Schema.optional(Schema.Literal(false)) }),
   Schema.Struct({
-    USER_ACTIVE_RUNS_LIMIT_ENABLED: Schema.Literal(true),
     USER_ACTIVE_RUNS_LIMIT: RunLimit,
+    USER_ACTIVE_RUNS_LIMIT_ENABLED: Schema.Literal(true),
   }),
 ])
 

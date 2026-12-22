@@ -455,8 +455,8 @@ rejects code *fails*.
 _Avoid_: Rejection, denial
 
 **Guard**:
-A check by configuration that refuses code: `exports`, the isolated linker, `tsc -b` and Biome
-with its GritQL plugin ([Boundary guards](architecture.md#boundary-guards)).
+A check by configuration that refuses code: `exports`, the isolated linker, `tsc -b` and
+`bun lint` with the `[lint]` of `bunfig.toml` ([Boundary guards](architecture.md#boundary-guards)).
 The condition a write carries is a *write guard* ([database.md](database.md#guards)).
 _Avoid_: Fitness test, architecture test
 

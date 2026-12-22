@@ -1,7 +1,8 @@
 import { S3Service } from '@effect-aws/client-s3'
 import { SQSService } from '@effect-aws/client-sqs'
-import { Layer } from 'effect'
 import { inject } from 'vitest'
+
+import { Layer } from 'effect'
 
 import { e2eRegion } from '#testing/aws/e2e/aws.test-util'
 
@@ -14,9 +15,9 @@ declare module 'vitest' {
 const credentials = { accessKeyId: 'test', secretAccessKey: 'test' } as const
 
 const buildClientOptions = () => ({
+  credentials,
   endpoint: inject('awsEndpoint'),
   region: e2eRegion,
-  credentials,
 })
 
 /** A test client: SQS on the e2e run's floci. */

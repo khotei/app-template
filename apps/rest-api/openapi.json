@@ -927,6 +927,9 @@
             "items": {
               "type": "object",
               "properties": {
+                "message": {
+                  "type": "string"
+                },
                 "path": {
                   "type": "array",
                   "items": {
@@ -941,14 +944,11 @@
                       }
                     ]
                   }
-                },
-                "message": {
-                  "type": "string"
                 }
               },
               "required": [
-                "path",
-                "message"
+                "message",
+                "path"
               ],
               "additionalProperties": false
             }
@@ -992,25 +992,48 @@
       "ApiUserLlmUsage": {
         "type": "object",
         "properties": {
+          "limitUsd": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "period": {
             "type": "object",
             "properties": {
-              "startedAt": {
+              "endsAt": {
                 "type": "string"
               },
-              "endsAt": {
+              "startedAt": {
                 "type": "string"
               }
             },
             "required": [
-              "startedAt",
-              "endsAt"
+              "endsAt",
+              "startedAt"
             ],
             "additionalProperties": false
+          },
+          "spentUsd": {
+            "type": "string"
           },
           "totals": {
             "type": "object",
             "properties": {
+              "cacheReadTokens": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "cacheWriteTokens": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
               "calls": {
                 "type": "integer",
                 "minimum": 0,
@@ -1025,46 +1048,23 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991
-              },
-              "cacheReadTokens": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991
-              },
-              "cacheWriteTokens": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 9007199254740991
               }
             },
             "required": [
+              "cacheReadTokens",
+              "cacheWriteTokens",
               "calls",
               "inputTokens",
-              "outputTokens",
-              "cacheReadTokens",
-              "cacheWriteTokens"
+              "outputTokens"
             ],
             "additionalProperties": false
-          },
-          "spentUsd": {
-            "type": "string"
-          },
-          "limitUsd": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "required": [
+          "limitUsd",
           "period",
-          "totals",
           "spentUsd",
-          "limitUsd"
+          "totals"
         ],
         "additionalProperties": false
       },
@@ -1119,22 +1119,27 @@
       "ApiRun": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
-            "format": "uuid"
+          "assistantMessageId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "chatId": {
             "type": "string",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
             "format": "uuid"
           },
-          "userId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
-            "format": "uuid"
+          "createdAt": {
+            "type": "string"
           },
-          "userMessageId": {
+          "id": {
             "type": "string",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
             "format": "uuid"
@@ -1148,34 +1153,29 @@
               "failed"
             ]
           },
-          "assistantMessageId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "createdAt": {
-            "type": "string"
-          },
           "updatedAt": {
             "type": "string"
+          },
+          "userId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+            "format": "uuid"
+          },
+          "userMessageId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+            "format": "uuid"
           }
         },
         "required": [
-          "id",
-          "chatId",
-          "userId",
-          "userMessageId",
-          "status",
           "assistantMessageId",
+          "chatId",
           "createdAt",
-          "updatedAt"
+          "id",
+          "status",
+          "updatedAt",
+          "userId",
+          "userMessageId"
         ],
         "additionalProperties": false,
         "title": "Run.json"
@@ -1204,21 +1204,6 @@
       "ApiMessage": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
-            "format": "uuid"
-          },
-          "chatId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
-            "format": "uuid"
-          },
-          "userId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
-            "format": "uuid"
-          },
           "author": {
             "type": "string",
             "enum": [
@@ -1226,12 +1211,27 @@
               "assistant"
             ]
           },
+          "chatId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+            "format": "uuid"
+          },
           "text": {
             "type": "string",
             "pattern": "^[^\\0]*$"
           },
-          "createdAt": {
-            "type": "string"
+          "userId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+            "format": "uuid"
           },
           "run": {
             "anyOf": [
@@ -1245,12 +1245,12 @@
           }
         },
         "required": [
-          "id",
-          "chatId",
-          "userId",
           "author",
-          "text",
+          "chatId",
           "createdAt",
+          "id",
+          "text",
+          "userId",
           "run"
         ],
         "additionalProperties": false
@@ -1374,12 +1374,10 @@
       "ApiChat": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
-            "format": "uuid"
+          "createdAt": {
+            "type": "string"
           },
-          "userId": {
+          "id": {
             "type": "string",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
             "format": "uuid"
@@ -1402,11 +1400,13 @@
               }
             ]
           },
-          "createdAt": {
-            "type": "string"
-          },
           "updatedAt": {
             "type": "string"
+          },
+          "userId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+            "format": "uuid"
           },
           "state": {
             "type": "string",
@@ -1418,11 +1418,11 @@
           }
         },
         "required": [
-          "id",
-          "userId",
-          "title",
           "createdAt",
+          "id",
+          "title",
           "updatedAt",
+          "userId",
           "state"
         ],
         "additionalProperties": false

@@ -7,6 +7,6 @@ import { Schema } from 'effect'
 export class LlmUsageGlobalBudgetTerm extends Schema.Class<LlmUsageGlobalBudgetTerm>(
   'LlmUsageGlobalBudgetTerm',
 )({
-  startedAt: Schema.DateTimeUtc,
   endsAt: Schema.DateTimeUtc,
+  startedAt: Schema.DateTimeUtc,
 }) {}

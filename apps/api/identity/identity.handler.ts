@@ -24,20 +24,20 @@ export const IdentityHandler = HttpApiBuilder.group(
     const secureCookie = yield* SecureCookie
 
     return handlers.handleAll({
+      get: Effect.fn('IdentityHandler.get')(function* () {
+        return yield* Identity
+      }),
       recognise: Effect.fn('IdentityHandler.recognise')(function* () {
         const presented = yield* HttpApiBuilder.securityDecode(IdentityMiddleware.security.cookie)
         const { claims, secret } = yield* authenticator.recognise(presented)
 
         yield* HttpApiBuilder.securitySetCookie(IdentityMiddleware.security.cookie, secret, {
           httpOnly: true,
-          sameSite: 'lax',
           maxAge: cookieMaxAge,
+          sameSite: 'lax',
           secure: secureCookie,
         })
         return claims
-      }),
-      get: Effect.fn('IdentityHandler.get')(function* () {
-        return yield* Identity
       }),
     })
   }),

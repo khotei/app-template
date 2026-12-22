@@ -44,7 +44,7 @@ graph LR
 | 33 | [`security-hardening`](#33-security-hardening) | `fix` | — | planned |
 | 35 | [`identity-cost`](#35-identity-cost) | `feat` | — (9 for the edge rules and Cognito) | planned |
 | 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | upstream fixes | planned: waits on upstream |
-| 38 | [`bun-lint`](#38-bun-lint) | `chore` | Bun on canary | planned: not now, waits on the move to canary Bun |
+| 38 | `bun-lint` | `chore` | — | done: [docs/tickets/2026-12-19-1057_bun-lint/](../tickets/2026-12-19-1057_bun-lint/lab.md) |
 | 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | — | planned |
 
 ### 7. `web-app`
@@ -91,7 +91,7 @@ graph LR
   the user cookie the api's `IdentityMiddleware` reads to provide the request's
   `IdentityClaims` under `Identity`.
 - **What the browser's bundle holds** is this ticket's to check: `make check` reads no bundle,
-  and only the `apps/web/**` override and the web's manifest hold the browser's imports (the
+  and only the web's lint zone and its manifest hold the browser's imports (the
   owner's word, 2026-11-25: [Later › From `pure-models`](#from-pure-models)).
 - **Decided by the owner (2026-12-02).** The chat UI on `effect/ui`, TanStack Start the
   fallback. The web already renders on it, since `alchemy-move`: its Lambda renders the
@@ -498,65 +498,6 @@ graph LR
   pins floci `ghcr.io/alchemy-run/floci:2.4.0-alchemy.6`.
 - **Status.** Planned: waits on upstream.
 
-### 38. `bun-lint`
-
-- **Goal.** Lint and format run on Bun's built-in `bun lint` and `bun fmt`, and `@biomejs/biome`
-  leaves the catalog. Lint holds only the shape of code (format, generic correctness, import
-  cycles, relative imports, Effect idioms if kept); which folder may import which is held by
-  `.claude/rules/` and review, as the owner decided on 2026-12-15. Check: `make check` passes
-  with no Biome or GritQL file left, and each import constraint biome.base.json held is a rule
-  line.
-- **Scope.**
-  - **Bun on canary first:** the ticket starts with the pin moved to a canary Bun that has
-    `bun lint` (2026-12-15: 1.5.0-canary.1), and is tested on it, `make check` and the e2e
-    included, as the owner decided on 2026-12-15; not before.
-  - **Format:** `bun fmt` (stable since 1.4.4), reformatting the tree once in its own commit.
-  - **Lint:** `bun lint`, on the canary that has it until stable 1.5.0; no oxlint between (the
-    `Decision:` of commit `9135a5a6bd`).
-  - **Guards to rules:** the 15 path overrides and the ring, part and api-folder checks of
-    `.misc/lint/biome-imports.grit` become rule lines; the ones with no rule yet are listed in
-    [the research](../research/biome-to-bun.md#what-we-use-in-biome-and-whether-we-need-it).
-    [Boundary guards](architecture.md#boundary-guards) is
-    rewritten.
-  - **Dropped:** what TypeScript or our rules already hold (`useImportType`, `noCommonJs`, the
-    two outer rings, a module's deep subpaths), `noStaticOnlyClass` and the `=== undefined`
-    check.
-  - **The gaps reviews found in today's guards,** each closed by the rule line that replaces its
-    guard (`.misc/lint/biome.base.json` and its GritQL plugins):
-    - the override of a module's `services/` admits all of `@app-template/packages/schema`, "for
-      the codecs", where a service codes its rows through `SchemaRowCodec` alone; left on the owner's
-      word, no guard before the harm;
-    - a domain's source may import test support through the `#testing/<module>/*` alias, and a
-      module's `queues/` and `adapters/` have no override that refuses test support (claimed by a
-      review, not probed);
-    - a module folder outside `core/`, `supporting/` and `generic/` gets none of the layer bans,
-      as the overrides match `application/*/*/`;
-    - an import past a module's entry through a file with a dot in its name passes the imports
-      plugin's regex (tsc refuses it, as no `exports` names such a path);
-    - a module's `queues/index.ts` and a barrel inside `services/facade/` have no guard of their
-      own; the ban on importing another app does not cover `apps/e2e`; no guard holds which
-      module entries `apps/queues` imports;
-    - the facade guard judges the path, not the name: any file in `services/facade/` passes, and
-      `RunStore` and `Transaction` stay admitted in the Messager's and the title generator's
-      overrides, so nothing guards that only `ChatAggregator` writes Message and Run (Hunt, shown);
-    - eight services overrides' messages say "no use case", though no override bans
-      `application/use-cases`, which does not exist yet;
-    - the imports plugin keeps six loader forms no file uses (the design audit of 2026-11-19, not
-      verified).
-- **Out of scope.** Markdown, which stays with markdownlint-cli2; type-aware lint, a later
-  choice; new checks (`vitest/no-focused-tests`).
-- **Open questions for its Shape.** In
-  [the research › Open questions](../research/biome-to-bun.md#open-questions): the Effect idiom
-  checks in lint or in a rule; `import/no-cycle` kept; the part-subpath import and the web
-  boundary on review alone; the editor without a language server.
-- **Facts (2026-12-15).** Stable Bun 1.4.5 has `bun fmt`, not `bun lint` (compiled out of
-  release builds); canary 1.5.0-canary.1 has it. Homebrew offers 1.4.5 at most (`brew info bun`,
-  the `oven-sh/bun` tap up to `bun@1.4.5`) and no canary formula, so canary comes by
-  `bun upgrade --canary` or the `canary` release's zip until 1.5.0 ships. One `.oxlintrc.json`
-  gave the same findings under oxlint 1.98 and canary `bun lint`. `bun fmt` changes 33
-  Biome-formatted files, 27 by import order alone.
-- **Status.** Planned: not now; it waits on the move to canary Bun.
-
 ### 39. `active-runs-hardening`
 
 - **Goal.** The active-Runs limits hold exactly under parallel asks, the service's own limit
@@ -924,8 +865,9 @@ row, the first three below.
   `createMessageStream` only) — `kernel/llm/llm.client.ts:79-80`.
 - A host can still build an unmetered client from the library's `AnthropicClient.layer` and bill
   with no row written; only the workers' manifest, which lacks `@effect/ai-anthropic`
-  (`apps/workers/package.json`), stops it today; a Biome ban on `AnthropicClient` outside
-  `kernel/llm` would refuse it (Hunt of the recut, shown) — `apps/workers/workers.layer.ts:40-43`.
+  (`apps/workers/package.json`), stops it today; a ban on `AnthropicClient` outside `kernel/llm`
+  by `no-restricted-imports`' `importNames` in the `[lint]` of `bunfig.toml` would refuse it
+  (Hunt of the recut, shown) — `apps/workers/workers.layer.ts:40-43`.
 - `LlmRequestUsage.stopReason` carries the wire's `null` into code; an `Option` per
   `absence-spelled-by-its-kind` (judgement) — `kernel/llm/llm-request-usage.ts:17`.
 - `LlmUsageStore.create` returns the `LlmUsage` it wrote, which the meter's `void` record never
@@ -1016,7 +958,8 @@ The chat and usage code:
   types — `application/core/chat/services/facade/chat-replier.service.ts:21,36`,
   `chat-title-generator.service.ts:17,31`.
 - `ChatMessager.layerNoDeps` is exported, so code inside `chat` can build a Messager with no
-  limits; outside the module Biome keeps `ChatStore` unexported (Hunt) —
+  limits; outside the module only review keeps `ChatStore` out of its entry, and TS2307 refuses
+  its file (Hunt) —
   `chat-messager.service.ts:129`.
 - `RunEntitySelectWhere` keyed by `userId` lets `selectOne({ userId })` compile, an unordered
   `.limit(1)` — `application/core/chat/data/run.entity.ts:12-16`.
@@ -1129,9 +1072,6 @@ The `research/` paths below are in `docs/tickets/2026-12-16-1949_rules-cleanup/`
 
 The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
 
-- The lint plugin refuses any call as a combinator's subject, where `flow-reads-in-run-order`'s
-  Applicability admits a pure function's value there: the rule's text or the plugin changes
-  (`difference-ends-in-rule-or-code`) — `.misc/lint/biome-effect.grit:114-117` — open
 - The writer provided once at the scripts' root, so a test stands in a recording writer
   (`layerTest`) where the cases now read a temporary folder; the Rules pass objects that the root
   provide writes the main tree's `.env` ((S-c)) —
@@ -1152,8 +1092,9 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `tests/checks.md` and `principles/comments.md` loading on the root's files, and no gate sees it
   — `.claude/rules/tests/checks.md`, `.claude/rules/principles/comments.md`
 - L7: `chat.test-layer.ts` re-exports `DbTransaction`, a name `@app-template/packages/db` already
-  exports (`module-publishes-a-small-surface`); it goes once Biome's override for a module's
-  services' tests is gone — `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open
+  exports (`module-publishes-a-small-surface`); it can go now, as the lint override over a
+  module's services' tests that kept it went with `bun-lint` —
+  `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open
 - L12: helpers of two e2e files that read a table back for their cases (`insertUser`,
   `selectUsages`, `selectPrices`), and the read-back in 'inserts $name', left as the Shape's
   Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,
@@ -1201,6 +1142,28 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `destroy-or-expose-only-on-the-owners-word`; whether a skeleton's bodies get the Outside pass
   reads two ways; rail 3's cap of rounds counts merges forward; the implementer's skeleton body
   `Effect.die('todo')` does not type-check in a function that returns no Effect — open
+
+### From `bun-lint`
+
+The lab's folder is `docs/tickets/2026-12-19-1057_bun-lint/`.
+
+- `make fmt` rewrites `x == undefined` and `x == void 0` to `===`, as `eqeqeq` ignores `null`
+  alone; written `== null`, both values match (the Hunt pass of the lab's L2.9, shown) —
+  `bunfig.toml`, the `fmt` recipe of the `Makefile`.
+- The fix of `consistent-type-imports` turns an import used only as a type into `import type`,
+  which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported
+  for its side effect and named only in a type would lose it. Claimed, not run; the tree has 0
+  findings — `bunfig.toml`.
+- Effect diagnostics left off, with their findings in the tree at the lab's L6 (`@effect/tsgo`
+  0.77.1): `missingConcurrencyOption` 46 (19 outside tests), `unnecessaryEffectGen` 6 (all in
+  tests), `lazyEffect` 6 (all outside tests). Each is a choice of form to make before it is
+  turned on — `tsconfig.base.json`.
+- `// @effect-diagnostics-next-line <name>:off` silences an Effect diagnostic for one line
+  (probes on `strictBooleanExpressions`, the lab's L6.9), and no gate or rule holds such a
+  comment; the tree has none (`git grep effect-diagnostics`) — `tsconfig.base.json`.
+- Not run in the lab's L5: a deploy to an existing stage, where the Aurora master-user secret is
+  rewritten with the same values in another key order (read from Alchemy's code); the SQL text
+  of a multi-key relational filter before and after the key sort.
 
 ## Ideas to weigh
 

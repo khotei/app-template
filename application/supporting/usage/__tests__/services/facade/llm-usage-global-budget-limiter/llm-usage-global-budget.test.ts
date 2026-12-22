@@ -17,10 +17,10 @@ const readBudget = (env: Record<string, string>) => {
 
 describe('LlmUsageGlobalBudget.layerFromConfig', () => {
   it.effect.each([
-    { name: 'unset', env: {} },
+    { env: {}, name: 'unset' },
     {
-      name: 'off',
       env: { GLOBAL_BUDGET_PER_DAY_ENABLED: 'false', GLOBAL_BUDGET_PER_DAY_USD: 'abc' },
+      name: 'off',
     },
   ])('gives none while the toggle is $name, reading no dollars', ({ env }) =>
     Effect.gen(function* () {
@@ -43,13 +43,13 @@ describe('LlmUsageGlobalBudget.layerFromConfig', () => {
 
   it.effect.each([
     {
-      name: 'enabled without the dollars',
       env: { GLOBAL_BUDGET_PER_DAY_ENABLED: 'true' },
+      name: 'enabled without the dollars',
       paths: [['GLOBAL_BUDGET_PER_DAY_ENABLED'], ['GLOBAL_BUDGET_PER_DAY_USD']],
     },
     {
-      name: 'on a toggle neither true nor false',
       env: { GLOBAL_BUDGET_PER_DAY_ENABLED: 'yes', GLOBAL_BUDGET_PER_DAY_USD: '5' },
+      name: 'on a toggle neither true nor false',
       paths: [['GLOBAL_BUDGET_PER_DAY_ENABLED'], ['GLOBAL_BUDGET_PER_DAY_ENABLED']],
     },
   ])('fails $name', ({ env, paths }) =>

@@ -10,31 +10,31 @@ import type { UserId } from '@app-template/application/user/domain'
 import { layerApiTest, ownerCookie, signedIn } from '#testing/api.test-layer'
 
 const period = {
-  startedAt: DateTime.makeUnsafe('2026-12-16T09:14:03.120Z'),
   endsAt: DateTime.makeUnsafe('2026-12-17T09:14:03.120Z'),
+  startedAt: DateTime.makeUnsafe('2026-12-16T09:14:03.120Z'),
 }
 
 /** The totals of six calls costing $0.0632. */
 const totals = {
-  calls: 6,
-  inputTokens: 5_120,
-  outputTokens: 2_400,
   cacheReadTokens: 0,
   cacheWriteTokens: 0,
+  calls: 6,
   costNanousd: 63_200_000,
+  inputTokens: 5_120,
+  outputTokens: 2_400,
 }
 
 const wirePeriod = {
-  startedAt: '2026-12-16T09:14:03.120Z',
   endsAt: '2026-12-17T09:14:03.120Z',
+  startedAt: '2026-12-16T09:14:03.120Z',
 }
 
 const wireTotals = {
+  cacheReadTokens: 0,
+  cacheWriteTokens: 0,
   calls: 6,
   inputTokens: 5_120,
   outputTokens: 2_400,
-  cacheReadTokens: 0,
-  cacheWriteTokens: 0,
 }
 
 describe('usage', () => {
@@ -42,17 +42,17 @@ describe('usage', () => {
     {
       name: 'its spend capped at its limit, in dollars',
       usage: new UserLlmUsage({
-        period,
-        totals,
-        spentNanousd: 50_000_000,
         limit: Option.some(LlmUsageLimit.make(50_000_000)),
+        period,
+        spentNanousd: 50_000_000,
+        totals,
       }),
-      wire: { period: wirePeriod, totals: wireTotals, spentUsd: '0.05', limitUsd: '0.05' },
+      wire: { limitUsd: '0.05', period: wirePeriod, spentUsd: '0.05', totals: wireTotals },
     },
     {
       name: 'its whole spend and a null limit while the limit is off',
-      usage: new UserLlmUsage({ period, totals, spentNanousd: 63_200_000, limit: Option.none() }),
-      wire: { period: wirePeriod, totals: wireTotals, spentUsd: '0.0632', limitUsd: null },
+      usage: new UserLlmUsage({ limit: Option.none(), period, spentNanousd: 63_200_000, totals }),
+      wire: { limitUsd: null, period: wirePeriod, spentUsd: '0.0632', totals: wireTotals },
     },
   ])("GET /usage is 200 with the user's usage, $name", ({ usage, wire }) => {
     const userIds = Ref.makeUnsafe<ReadonlyArray<UserId>>([])
@@ -68,11 +68,11 @@ describe('usage', () => {
       Effect.provide(
         layerApiTest(
           {
-            identity: signedIn,
             calculator: {
               getCurrent: (userId) =>
                 Ref.update(userIds, (all) => Arr.append(all, userId)).pipe(Effect.as(usage)),
             },
+            identity: signedIn,
           },
           ownerCookie,
         ),

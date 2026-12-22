@@ -13,6 +13,6 @@ export const EffectClass = <A, E, R, const Statics extends object>(
 ) =>
   Object.assign(
     class {},
-    Effectable.Prototype<Effect.Effect<A, E, R>>({ label, evaluate: () => effect }),
+    Effectable.Prototype<Effect.Effect<A, E, R>>({ evaluate: () => effect, label }),
     statics,
   )

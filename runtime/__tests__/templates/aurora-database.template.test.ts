@@ -6,13 +6,13 @@ import { AuroraMasterUser } from '#runtime/templates/aurora-database.template'
 describe('AuroraMasterUser.buildSecretString', () => {
   it('holds the master user as the JSON RDS.Connect reads', () => {
     const secretString = AuroraMasterUser.buildSecretString({
-      username: 'app',
       password: Redacted.make('fixture-password'),
+      username: 'app',
     })
 
     assert.deepStrictEqual(JSON.parse(Redacted.value(secretString)), {
-      username: 'app',
       password: 'fixture-password',
+      username: 'app',
     })
   })
 })
@@ -20,10 +20,10 @@ describe('AuroraMasterUser.buildSecretString', () => {
 describe('AuroraMasterUser.buildDatabaseUrl', () => {
   it("names the user, escaped, on the cluster's address, asking for the certificate verified", () => {
     const url = AuroraMasterUser.buildDatabaseUrl({
+      databaseName: 'app_template',
       host: 'db.example',
       port: 5432,
-      databaseName: 'app_template',
-      user: { username: 'app@user', password: Redacted.make('p@ss/w:rd#') },
+      user: { password: Redacted.make('p@ss/w:rd#'), username: 'app@user' },
     })
 
     assert.strictEqual(

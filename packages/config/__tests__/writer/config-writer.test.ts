@@ -20,14 +20,14 @@ const databaseUrl = 'postgresql://app:0af3@db.example:5432/app?sslmode=verify-fu
 
 /** What each reader must read back: values a line holds bare, and values it holds in quotes. */
 const values = {
-  PORT: '3010',
-  DATABASE_URL: databaseUrl,
   APP_ENV_FILE: '/t/a b/app.env',
+  DATABASE_URL: databaseUrl,
+  PORT: '3010',
   V_HASH: 'a #b',
   V_LEAD: ' a',
   V_NEWLINE: 'a\nb',
-  V_TICK: 'a`b',
   V_QUOTE: "a'b",
+  V_TICK: 'a`b',
 }
 
 /** `values`, the database's URL a secret. */
@@ -52,7 +52,7 @@ describe('ConfigWriter', () => {
           const folder = yield* fs.makeTempDirectoryScoped()
           const path = `${folder}/app.env`
 
-          yield* write({ path, header: 'Written for stage app_x' }, entries)
+          yield* write({ header: 'Written for stage app_x', path }, entries)
 
           const listing = yield* fs.readDirectory(folder)
           const text = yield* fs.readFileString(path)

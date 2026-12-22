@@ -14,6 +14,11 @@ import {
 } from '#chat/domain/run/run.model'
 import { ChatAggregator } from '#chat/services/chat/chat-aggregator.service'
 import {
+  recordChatWrites,
+  recordMessageWrites,
+  recordRunWrites,
+} from '#testing/chat/chat-repository.test-fake'
+import {
   buildRunAt,
   chat,
   queuedRun,
@@ -24,11 +29,6 @@ import {
 } from '#testing/chat/chat.test-fixture'
 import { DbTransaction, layerChatTest } from '#testing/chat/chat.test-layer'
 import { runMoves } from '#testing/chat/chat.test-util'
-import {
-  recordChatWrites,
-  recordMessageWrites,
-  recordRunWrites,
-} from '#testing/chat/chat-repository.test-fake'
 
 const generating = buildRunAt('generating')
 

@@ -8,8 +8,8 @@ const prefix = '/api'
  * are (`/api/health` reaches it as `/health`).
  */
 export const apiRoute = {
-  prefix,
-  pattern: `${prefix}/*`,
   match: `^${prefix}(/|\\?|$)`,
+  pattern: `${prefix}/*`,
+  prefix,
   rewrite: { regex: `^${prefix}/?`, to: '/' },
 } as const

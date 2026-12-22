@@ -1,6 +1,6 @@
-import type { Generated } from '@effect/ai-anthropic'
+import { Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Clock, Effect, Fiber, Layer, Redacted, Ref } from 'effect'
+import { Array as Arr, Clock, Effect, Fiber, Layer, Redacted, Ref, Schema } from 'effect'
 import { HttpClient, HttpClientResponse } from 'effect/http'
 import { TestClock } from 'effect/testing'
 
@@ -13,7 +13,8 @@ import { ChatTitle } from '#chat/domain/chat/chat.model'
 import type { ContextMessage } from '#chat/domain/message/message.model'
 import { assistantMessageAt, runUsage, userMessageAt } from '#testing/chat/chat.test-fixture'
 
-type RequestBody = typeof Generated.BetaCreateMessageParams.Encoded
+const RequestBody = Schema.fromJsonString(Schema.toEncoded(Generated.BetaCreateMessageParams))
+type RequestBody = typeof RequestBody.Type
 
 /**
  * The chat's assistant over the metered client a key builds and an `HttpClient` that keeps each
@@ -26,12 +27,14 @@ function recordAnthropic(respond: (sentBefore: number) => Response) {
   >([])
   const recorded = Ref.makeUnsafe<ReadonlyArray<LlmRequestUsage>>([])
   const httpClient = HttpClient.make((request) => {
-    const body: RequestBody =
+    const body =
       request.body._tag === 'Uint8Array'
-        ? JSON.parse(new TextDecoder().decode(request.body.body))
+        ? Schema.decodeUnknownSync(RequestBody, { onExcessProperty: 'error' })(
+            new TextDecoder().decode(request.body.body),
+          )
         : assert.fail(`a request body of ${request.body._tag}`)
     return Clock.currentTimeMillis.pipe(
-      Effect.flatMap((at) => Ref.getAndUpdate(requests, (all) => Arr.append(all, { body, at }))),
+      Effect.flatMap((at) => Ref.getAndUpdate(requests, (all) => Arr.append(all, { at, body }))),
       Effect.map((before) => HttpClientResponse.fromWeb(request, respond(before.length))),
     )
   })
@@ -44,23 +47,23 @@ function recordAnthropic(respond: (sentBefore: number) => Response) {
   )
   return {
     bodies: Ref.get(requests).pipe(Effect.map((all) => Arr.map(all, ({ body }) => body))),
-    sentAt: Ref.get(requests).pipe(Effect.map((all) => Arr.map(all, ({ at }) => at))),
-    recorder: (usage: LlmRequestUsage) => Ref.update(recorded, (all) => Arr.append(all, usage)),
-    usages: Ref.get(recorded),
     layer,
+    recorder: (usage: LlmRequestUsage) => Ref.update(recorded, (all) => Arr.append(all, usage)),
+    sentAt: Ref.get(requests).pipe(Effect.map((all) => Arr.map(all, ({ at }) => at))),
+    usages: Ref.get(recorded),
   }
 }
 
 /** A Messages API response whose one text block is `text`. */
 const message = (text: string, stopReason: Generated.BetaStopReason = 'end_turn') =>
   Response.json({
+    content: [{ text, type: 'text' }],
     id: 'msg_test',
-    type: 'message',
-    role: 'assistant',
     model: 'claude-sonnet-5-5',
-    content: [{ type: 'text', text }],
+    role: 'assistant',
     stop_reason: stopReason,
     stop_sequence: null,
+    type: 'message',
     usage: {
       cache_creation: null,
       cache_creation_input_tokens: 20,
@@ -77,8 +80,8 @@ const apiError = (
   { text, headers = {} }: { readonly text: string; readonly headers?: Record<string, string> },
 ) =>
   Response.json(
-    { type: 'error', error: { type: 'error', message: text }, request_id: null },
-    { status, headers },
+    { error: { message: text, type: 'error' }, request_id: null, type: 'error' },
+    { headers, status },
   )
 
 const reply = Effect.fnUntraced(function* (messages: ReadonlyArray<ContextMessage>) {
@@ -110,8 +113,8 @@ const answered = ({
 } = {}): LlmRequestUsage => ({
   _tag: 'Answered',
   model,
-  usage: { inputTokens: 10, outputTokens: 5, cacheReadTokens: 100, cacheWriteTokens: 20 },
   stopReason,
+  usage: { cacheReadTokens: 100, cacheWriteTokens: 20, inputTokens: 10, outputTokens: 5 },
 })
 
 describe('ChatAssistant', () => {
@@ -131,10 +134,10 @@ describe('ChatAssistant', () => {
           assert.include(body?.system, 'You are the assistant of a chat app')
           assert.deepStrictEqual(body?.messages, [
             {
+              content: [{ cache_control: null, text: 'What is this?', type: 'text' }],
               role: 'user',
-              content: [{ type: 'text', text: 'What is this?', cache_control: null }],
             },
-            { role: 'assistant', content: [{ type: 'text', text: 'A photo.' }] },
+            { content: [{ text: 'A photo.', type: 'text' }], role: 'assistant' },
           ])
           assert.deepStrictEqual(
             answer,
@@ -187,10 +190,9 @@ describe('ChatAssistant', () => {
           assert.include(body?.system, 'You summarise the earlier part of a conversation')
           assert.deepStrictEqual(body?.messages, [
             {
-              role: 'user',
               content: [
                 {
-                  type: 'text',
+                  cache_control: null,
                   text: [
                     '<conversation>',
                     '<message author="user">',
@@ -203,9 +205,10 @@ describe('ChatAssistant', () => {
                     '',
                     'Summarise the conversation above.',
                   ].join('\n'),
-                  cache_control: null,
+                  type: 'text',
                 },
               ],
+              role: 'user',
             },
           ])
           assert.strictEqual(summary, 'They spoke of a cat.')
@@ -236,7 +239,7 @@ describe('ChatAssistant', () => {
           assert.strictEqual(body?.model, 'claude-haiku-5-5')
           assert.include(body?.system, 'Write a title of at most 120 characters')
           assert.deepStrictEqual(body?.messages, [
-            { role: 'user', content: [{ type: 'text', text: lisbon, cache_control: null }] },
+            { content: [{ cache_control: null, text: lisbon, type: 'text' }], role: 'user' },
           ])
           assert.strictEqual(title, ChatTitle.make('Lisbon weekend'))
         }).pipe(Effect.provide(layer))
@@ -252,39 +255,39 @@ describe('ChatAssistant', () => {
     message: string
   }>([
     {
-      name: 'reply on a 529',
-      ask: reply(hi),
       answer: () => apiError(529, { text: 'Overloaded' }),
-      sentAt: [0, 1_000, 3_000],
+      ask: reply(hi),
       message: 'Overloaded',
-    },
-    {
-      name: 'reply on a 429 with retry-after 5',
-      ask: reply(hi),
-      answer: () => apiError(429, { text: 'Rate limited', headers: { 'retry-after': '5' } }),
-      sentAt: [0, 5_000, 10_000],
-      message: 'Rate limit',
-    },
-    {
-      name: 'reply on a refusal',
-      ask: reply(hi),
-      answer: () => message('I cannot help with that.', 'refusal'),
-      sentAt: [0],
-      message: 'content-filter',
-    },
-    {
-      name: 'reply on a blank text',
-      ask: reply(hi),
-      answer: () => message(' \n'),
-      sentAt: [0],
-      message: 'non-whitespace',
-    },
-    {
-      name: 'proposeTitle on a title of 121 characters',
-      ask: proposeTitle(lisbon),
-      answer: () => message(JSON.stringify({ title: 'a'.repeat(121) })),
+      name: 'reply on a 529',
       sentAt: [0, 1_000, 3_000],
+    },
+    {
+      answer: () => apiError(429, { headers: { 'retry-after': '5' }, text: 'Rate limited' }),
+      ask: reply(hi),
+      message: 'Rate limit',
+      name: 'reply on a 429 with retry-after 5',
+      sentAt: [0, 5_000, 10_000],
+    },
+    {
+      answer: () => message('I cannot help with that.', 'refusal'),
+      ask: reply(hi),
+      message: 'content-filter',
+      name: 'reply on a refusal',
+      sentAt: [0],
+    },
+    {
+      answer: () => message(' \n'),
+      ask: reply(hi),
+      message: 'non-whitespace',
+      name: 'reply on a blank text',
+      sentAt: [0],
+    },
+    {
+      answer: () => message(JSON.stringify({ title: 'a'.repeat(121) })),
+      ask: proposeTitle(lisbon),
       message: '120',
+      name: 'proposeTitle on a title of 121 characters',
+      sentAt: [0, 1_000, 3_000],
     },
   ])(
     '$name fails with LlmError, its requests sent at $sentAt ms',
@@ -309,22 +312,22 @@ describe('ChatAssistant', () => {
     model: string
   }>([
     {
-      name: 'reply',
-      ask: reply(hi),
       answer: 'Hello',
+      ask: reply(hi),
       model: 'claude-sonnet-5-5',
+      name: 'reply',
     },
     {
-      name: 'summarise',
-      ask: summarise(hi),
       answer: 'They said hi.',
+      ask: summarise(hi),
       model: 'claude-sonnet-5-5',
+      name: 'summarise',
     },
     {
-      name: 'proposeTitle',
-      ask: proposeTitle(lisbon),
       answer: '{"title":"Lisbon weekend"}',
+      ask: proposeTitle(lisbon),
       model: 'claude-haiku-5-5',
+      name: 'proposeTitle',
     },
   ])(
     '$name hands its answered usage to the recorder provided around it, as a chat service bills it',
@@ -345,23 +348,23 @@ describe('ChatAssistant', () => {
     expected: Array<LlmRequestUsage>
   }>([
     {
-      name: 'reply answered 529, then ok, one: the 529 is not billed',
-      ask: reply(hi),
       answer: (sentBefore) =>
         sentBefore === 0 ? apiError(529, { text: 'Overloaded' }) : message('Hello'),
-      expected: [answered()],
-    },
-    {
-      name: 'proposeTitle whose title fails its schema three times, three, one per answer',
-      ask: proposeTitle(lisbon),
-      answer: () => message(JSON.stringify({ title: 'a'.repeat(121) })),
-      expected: Arr.replicate(answered({ model: 'claude-haiku-5-5' }), 3),
-    },
-    {
-      name: 'reply cut at max_tokens, one, max_tokens',
       ask: reply(hi),
+      expected: [answered()],
+      name: 'reply answered 529, then ok, one: the 529 is not billed',
+    },
+    {
+      answer: () => message(JSON.stringify({ title: 'a'.repeat(121) })),
+      ask: proposeTitle(lisbon),
+      expected: Arr.replicate(answered({ model: 'claude-haiku-5-5' }), 3),
+      name: 'proposeTitle whose title fails its schema three times, three, one per answer',
+    },
+    {
       answer: () => message('Hel', 'max_tokens'),
+      ask: reply(hi),
       expected: [answered({ stopReason: 'max_tokens' })],
+      name: 'reply cut at max_tokens, one, max_tokens',
     },
   ])(
     '$name: hands an answered usage to the recorder each time the provider answered',

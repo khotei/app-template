@@ -4,9 +4,9 @@ import { ChatContextPolicy } from '#chat/domain/chat/chat-context-policy'
 
 describe('ChatContextPolicy.isOverLimit', () => {
   it.each([
-    { tokensSize: 0, over: false },
-    { tokensSize: 800, over: false },
-    { tokensSize: 801, over: true },
+    { over: false, tokensSize: 0 },
+    { over: false, tokensSize: 800 },
+    { over: true, tokensSize: 801 },
   ])(
     'is $over of $tokensSize tokens under a limit of 1000, cut past 0.8 of it',
     ({ tokensSize, over }) => {

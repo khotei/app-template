@@ -1,6 +1,7 @@
 import type { TableFilter } from 'drizzle-orm'
-import type { Types } from 'effect'
 import type { RequireAtLeastOne } from 'type-fest'
+
+import type { Types } from 'effect'
 
 import type { RunColumns, runs } from '@app-template/kernel/data'
 import type { Keyed } from '@app-template/packages/db'
@@ -12,7 +13,7 @@ export type RunEntityWhere = Keyed<TableFilter<typeof runs>, RunColumns, 'id'>
 export type RunEntitySelectWhere = Keyed<
   TableFilter<typeof runs>,
   RunColumns,
-  'id' | 'userMessageId' | 'userId'
+  'id' | 'userId' | 'userMessageId'
 >
 
 /** What `RunRepository` builds its statements from. */

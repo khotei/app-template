@@ -41,8 +41,8 @@ export function recordChatAssistant({
   })
   return {
     contexts: Ref.get(contexts),
+    layer,
     summarised: Ref.get(summarised),
     texts: Ref.get(texts),
-    layer,
   }
 }

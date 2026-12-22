@@ -5,9 +5,9 @@ import { Where, type WhereValue } from '#kernel/data/data-where'
 
 describe('Where.encode', () => {
   it.each<{ name: string; id: WhereValue<string>; filter: unknown }>([
-    { name: 'a value', id: 'a', filter: 'a' },
-    { name: 'a list', id: ['a', 'b'], filter: { in: ['a', 'b'] } },
-    { name: 'a range', id: { from: 'a', to: 'c' }, filter: { gte: 'a', lte: 'c' } },
+    { filter: 'a', id: 'a', name: 'a value' },
+    { filter: { in: ['a', 'b'] }, id: ['a', 'b'], name: 'a list' },
+    { filter: { gte: 'a', lte: 'c' }, id: { from: 'a', to: 'c' }, name: 'a range' },
   ])('takes $name of one field typed WhereValue', ({ id, filter }) => {
     assert.deepStrictEqual(Where.encode({ id }), { id: filter })
   })
@@ -31,7 +31,7 @@ describe('Where.encode', () => {
   })
 
   it('turns a list into any of its values, as a copy', () => {
-    const statuses: ReadonlyArray<'placed' | 'paid'> = ['placed', 'paid']
+    const statuses: ReadonlyArray<'paid' | 'placed'> = ['placed', 'paid']
 
     const filter = Where.encode({ id: 'a', status: statuses })
 
@@ -40,9 +40,9 @@ describe('Where.encode', () => {
   })
 
   it('turns a range into its bounds, each included, one left out when absent', () => {
-    assert.deepStrictEqual(Where.encode({ id: { from: 'a', to: 'c' }, at: { from: 1 } }), {
-      id: { gte: 'a', lte: 'c' },
+    assert.deepStrictEqual(Where.encode({ at: { from: 1 }, id: { from: 'a', to: 'c' } }), {
       at: { gte: 1 },
+      id: { gte: 'a', lte: 'c' },
     })
   })
 

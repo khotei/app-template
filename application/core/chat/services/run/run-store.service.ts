@@ -12,12 +12,12 @@ import { Run, RunNotFoundError, type RunStatus } from '#chat/domain/run/run.mode
  * reads.
  */
 export type RunWhere =
-  | Types.Simplify<Pick<Run, 'id' | 'chatId' | 'userId'>>
   | Types.Simplify<
-      Pick<Run, 'userMessageId' | 'chatId' | 'userId'> & {
+      Pick<Run, 'chatId' | 'userId' | 'userMessageId'> & {
         readonly status: ReadonlyArray<RunStatus>
       }
     >
+  | Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
 
 /** A user's Runs in one of the statuses `status` lists, as a count reads them. */
 export type RunCountWhere = Types.Simplify<
@@ -75,7 +75,7 @@ export class RunStore extends Context.Service<
       runs.count(Where.encode(where)),
     )
 
-    return { create, getOne, update, count }
+    return { count, create, getOne, update }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

@@ -2,6 +2,7 @@
 /// <reference types="vite/client" />
 
 import { document } from 'virtual:effect/ui/document'
+
 import { Layer, UndefinedOr } from 'effect'
 import { HttpMiddleware, HttpRouter } from 'effect/http'
 
@@ -21,8 +22,8 @@ export default Layer.mergeAll(
    * `production` in `make app-start`'s Vite process.
    */
   UndefinedOr.match(import.meta.hot, {
-    onUndefined: () => Layer.empty,
     onDefined: () => HttpRouter.middleware(HttpMiddleware.logger, { global: true }),
+    onUndefined: () => Layer.empty,
   }),
 )
 

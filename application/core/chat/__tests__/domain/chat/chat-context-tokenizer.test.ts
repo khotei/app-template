@@ -40,7 +40,7 @@ describe('ChatContextTokenizer.buildTokensSize', () => {
 const sized = (messages: ReadonlyArray<Message>, tokens: number) =>
   Arr.map(messages, (message, index) =>
     index === messages.length - 1
-      ? answeredBy(message, { ...runUsage, promptTokens: tokens, outputTokens: 0 })
+      ? answeredBy(message, { ...runUsage, outputTokens: 0, promptTokens: tokens })
       : message,
   )
 
@@ -138,8 +138,8 @@ describe('ChatContextTokenizer.splitToCompact', () => {
   it.prop(
     'keeps every message once, in order, and leaves at least one',
     {
+      limit: Schema.Int.check(Schema.isBetween({ maximum: 100_000, minimum: 1 })),
       messages: Schema.Array(Message).check(Schema.isBetweenLength(1, 8)),
-      limit: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100_000 })),
     },
     ({ messages, limit }) => {
       const { dropped, remain } = ChatContextTokenizer.splitToCompact(messages, limit)

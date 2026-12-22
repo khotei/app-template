@@ -12,10 +12,10 @@ export const stateId = 'state'
 
 /** The page: the health panel, which the server renders as still checking. */
 export const WebPage = Html.component({
+  message: Schema.Never,
+  model: Schema.Struct({}),
   name: 'WebPage',
   props: Schema.Struct({ route: WebRoute }),
-  model: Schema.Struct({}),
-  message: Schema.Never,
 }).make({
   init: () => ({}),
   update: ($) => $.model,

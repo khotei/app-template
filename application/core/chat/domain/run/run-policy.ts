@@ -1,7 +1,7 @@
 import { Effect, Option, type Types } from 'effect'
 
-import { type Run, RunNotRetryableError, RunStartedError } from '#chat/domain/run/run.model'
 import { RunState } from '#chat/domain/run/run-state'
+import { type Run, RunNotRetryableError, RunStartedError } from '#chat/domain/run/run.model'
 
 /** The checks a Run passes before a move; each fails or hands its Run back. */
 export class RunPolicy {

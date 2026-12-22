@@ -1,5 +1,6 @@
-import { assert, describe, it } from '@effect/vitest'
 import { eq } from 'drizzle-orm'
+
+import { assert, describe, it } from '@effect/vitest'
 import { Effect } from 'effect'
 
 import { flipSqlError } from '@app-template/packages/db/testing/e2e'
@@ -12,47 +13,47 @@ import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
 const userId = '0192d4e0-7b3a-7c00-8000-0000000000b0'
 
 const answered: LlmUsageColumns = {
-  id: '0192d4e0-7b3a-7c00-8000-0000000000b1',
-  userId,
-  purpose: 'reply',
-  outcome: 'end_turn',
-  model: 'claude-sonnet-5-5',
-  inputTokens: 10,
-  outputTokens: 20,
   cacheReadTokens: 100,
   cacheWriteTokens: 5,
-  costNanousd: 130_000,
   costEstimated: false,
-  periodStartedAt: new Date('2026-12-13T00:00:00.123Z'),
+  costNanousd: 130_000,
   createdAt: new Date('2026-12-13T00:00:00.123Z'),
+  id: '0192d4e0-7b3a-7c00-8000-0000000000b1',
+  inputTokens: 10,
+  model: 'claude-sonnet-5-5',
+  outcome: 'end_turn',
+  outputTokens: 20,
+  periodStartedAt: new Date('2026-12-13T00:00:00.123Z'),
+  purpose: 'reply',
+  userId,
 }
 
 describe('llm_usages', () => {
   it.effect.each([
-    { name: 'a negative input count', row: { inputTokens: -1 }, check: 'input_tokens' },
-    { name: 'a negative output count', row: { outputTokens: -1 }, check: 'output_tokens' },
+    { check: 'input_tokens', name: 'a negative input count', row: { inputTokens: -1 } },
+    { check: 'output_tokens', name: 'a negative output count', row: { outputTokens: -1 } },
     {
+      check: 'cache_read_tokens',
       name: 'a negative cache-read count',
       row: { cacheReadTokens: -1 },
-      check: 'cache_read_tokens',
     },
     {
+      check: 'cache_write_tokens',
       name: 'a negative cache-write count',
       row: { cacheWriteTokens: -1 },
-      check: 'cache_write_tokens',
     },
-    { name: 'a negative cost', row: { costNanousd: -1 }, check: 'cost_nanousd' },
+    { check: 'cost_nanousd', name: 'a negative cost', row: { costNanousd: -1 } },
     {
+      check: 'cost_estimated',
       name: 'an estimated cost of an answered call',
       row: { costEstimated: true },
-      check: 'cost_estimated',
     },
-    { name: 'a timeout priced exactly', row: { outcome: 'timeout' }, check: 'cost_estimated' },
-    { name: 'an empty purpose', row: { purpose: '' }, check: 'purpose' },
+    { check: 'cost_estimated', name: 'a timeout priced exactly', row: { outcome: 'timeout' } },
+    { check: 'purpose', name: 'an empty purpose', row: { purpose: '' } },
   ] as const)('refuses $name through its check on $check', ({ row, check }) =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
-      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+      yield* db.insert(users).values({ createdAt: new Date(0), id: userId })
 
       const error = yield* flipSqlError(db.insert(llmUsages).values({ ...answered, ...row }))
 
@@ -75,7 +76,7 @@ describe('llm_usages', () => {
   it.effect("refuses a user's delete while a usage names them through its key", () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
-      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+      yield* db.insert(users).values({ createdAt: new Date(0), id: userId })
       yield* db.insert(llmUsages).values(answered)
 
       const error = yield* flipSqlError(db.delete(users).where(eq(users.id, userId)))
@@ -88,7 +89,7 @@ describe('llm_usages', () => {
   it.effect('takes a purpose its caller names, which no list of the database holds', () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
-      yield* db.insert(users).values({ id: userId, createdAt: new Date(0) })
+      yield* db.insert(users).values({ createdAt: new Date(0), id: userId })
 
       yield* db.insert(llmUsages).values({ ...answered, purpose: 'translation' })
 

@@ -6,8 +6,8 @@ import {
   Exit,
   Fiber,
   Option,
-  Predicate,
   pipe,
+  Predicate,
   Ref,
   Schema,
   Struct,
@@ -24,9 +24,15 @@ import type { ChatEntitySet } from '#chat/data/chat.entity'
 import type { RunEntitySelectWhere, RunEntitySet, RunEntityWhere } from '#chat/data/run.entity'
 import { Chat } from '#chat/domain/chat/chat.model'
 import { Message } from '#chat/domain/message/message.model'
-import { Run, RunNotFoundError, RunStartedError } from '#chat/domain/run/run.model'
+import { Run, RunNotFoundError, RunStartedError, RunStatus } from '#chat/domain/run/run.model'
 import { RunId } from '#chat/domain/run/run.util'
 import { ChatReplier } from '#chat/services/facade/chat-replier.service'
+import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
+import {
+  recordChatWrites,
+  recordMessageWrites,
+  recordRunWrites,
+} from '#testing/chat/chat-repository.test-fake'
 import {
   answeredBy,
   assistantMessageAt,
@@ -47,12 +53,6 @@ import {
   layerChatTest,
 } from '#testing/chat/chat.test-layer'
 import { holdCall, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-util'
-import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
-import {
-  recordChatWrites,
-  recordMessageWrites,
-  recordRunWrites,
-} from '#testing/chat/chat-repository.test-fake'
 
 const at = (millis: number) => DateTime.makeUnsafe(millis)
 
@@ -63,12 +63,12 @@ const andNow = userMessageAt(4, 'And now?')
 
 /** The queued Run of `andNow`, the history's last message. */
 const lastRun = new Run({
-  id: queuedRun.id,
   chatId,
+  createdAt: andNow.createdAt,
+  id: queuedRun.id,
+  updatedAt: andNow.createdAt,
   userId: owner,
   userMessageId: andNow.id,
-  createdAt: andNow.createdAt,
-  updatedAt: andNow.createdAt,
 })
 
 const generating = buildRunAt('generating')
@@ -96,10 +96,10 @@ function replyRepositories({
     selectMany: () => Effect.forEach(history, (message) => SchemaCodec.encode(Message)(message)),
   })
   return {
-    runs: runWrites,
     chats: chatWrites,
     messages: messageWrites,
-    mocks: { runs: runWrites.mock, chats: chatWrites.mock, messages: messageWrites.mock },
+    mocks: { chats: chatWrites.mock, messages: messageWrites.mock, runs: runWrites.mock },
+    runs: runWrites,
   }
 }
 
@@ -110,7 +110,6 @@ function replyRepositories({
 function rivalWriter(runs: ReturnType<typeof recordRunWrites>) {
   const settled = Ref.makeUnsafe(false)
   return {
-    settles: Ref.set(settled, true),
     runs: {
       ...runs.mock,
       update: (set: RunEntitySet, where: RunEntityWhere) =>
@@ -120,6 +119,7 @@ function rivalWriter(runs: ReturnType<typeof recordRunWrites>) {
           ),
         ),
     },
+    settles: Ref.set(settled, true),
   }
 }
 
@@ -160,11 +160,11 @@ describe('ChatReplier', () => {
           )
           const message = new Message({
             author: 'assistant',
-            id: stored.id,
             chatId,
-            userId: owner,
-            text: 'Sure.',
             createdAt: at(1000),
+            id: stored.id,
+            text: 'Sure.',
+            userId: owner,
           })
           assert.deepStrictEqual(inserts, [
             // An explicit time enters the insert variant marked as an override of its default.
@@ -175,9 +175,9 @@ describe('ChatReplier', () => {
           ])
           const done = new Run({
             ...queuedRun,
+            assistantMessageId: Option.some(message.id),
             status: 'done',
             updatedAt: at(1000),
-            assistantMessageId: Option.some(message.id),
             usage: Option.some(runUsage),
           })
           assert.deepStrictEqual((yield* repositories.runs.updates).at(-1), {
@@ -361,8 +361,8 @@ describe('ChatReplier', () => {
           Effect.provide(
             layerChatTest(repositories.mocks, {
               assistant: assistant.layer,
-              meter: recordBilledOwners().layer,
               chatContextTokensLimit: 150,
+              meter: recordBilledOwners().layer,
             }),
           ),
         )
@@ -403,8 +403,8 @@ describe('ChatReplier', () => {
         Effect.provide(
           layerChatTest(repositories.mocks, {
             assistant: assistant.layer,
-            meter: recordBilledOwners().layer,
             chatContextTokensLimit: 150,
+            meter: recordBilledOwners().layer,
             transaction: DbTransaction.layerTestAround(count),
           }),
         ),
@@ -421,11 +421,11 @@ describe('ChatReplier', () => {
           summary: Effect.fail(assistantOverloaded),
         })
         const repositories = replyRepositories({
-          history: [long, longReply, userMessageAt(3, 'x'.repeat(100))],
           asked: new Chat({
             ...chat,
             context: Option.some({ compacted: 'Before.', headMessageId: long.id }),
           }),
+          history: [long, longReply, userMessageAt(3, 'x'.repeat(100))],
         })
         return Effect.gen(function* () {
           const replies = yield* ChatReplier
@@ -457,8 +457,8 @@ describe('ChatReplier', () => {
           Effect.provide(
             layerChatTest(repositories.mocks, {
               assistant: assistant.layer,
-              meter: recordBilledOwners().layer,
               chatContextTokensLimit: 150,
+              meter: recordBilledOwners().layer,
             }),
           ),
         )
@@ -492,8 +492,8 @@ describe('ChatReplier', () => {
         Effect.provide(
           layerChatTest(repositories.mocks, {
             assistant: assistant.layer,
-            meter: recordBilledOwners().layer,
             chatContextTokensLimit: 150,
+            meter: recordBilledOwners().layer,
           }),
         ),
       )
@@ -515,7 +515,6 @@ describe('ChatReplier', () => {
         // The repositories' chat and messages: a chat write is kept, and a read bounded by an id holds to it.
         let written: Partial<ChatEntitySet> = {}
         const repositories: ChatRepositoryMocks = {
-          runs: recordRunWrites({ selectOne: encodeRow(Run)(queuedRun) }).mock,
           chats: {
             selectOne: () =>
               SchemaCodec.encode(Chat)(chat).pipe(
@@ -527,6 +526,7 @@ describe('ChatReplier', () => {
               }),
           },
           messages: {
+            insert: () => Effect.void,
             selectMany: ({ id }) =>
               pipe(
                 history,
@@ -535,8 +535,8 @@ describe('ChatReplier', () => {
                 ),
                 Effect.forEach((message) => SchemaCodec.encode(Message)(message)),
               ),
-            insert: () => Effect.void,
           },
+          runs: recordRunWrites({ selectOne: encodeRow(Run)(queuedRun) }).mock,
         }
         return Effect.gen(function* () {
           const replies = yield* ChatReplier
@@ -558,8 +558,8 @@ describe('ChatReplier', () => {
           Effect.provide(
             layerChatTest(repositories, {
               assistant: assistant.layer,
-              meter: recordBilledOwners().layer,
               chatContextTokensLimit: 150,
+              meter: recordBilledOwners().layer,
             }),
           ),
         )
@@ -570,8 +570,8 @@ describe('ChatReplier', () => {
       const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
       const meter = recordBilledOwners()
       const repositories = replyRepositories({
-        runs: { selectOne: encodeRow(Run)(lastRun) },
         history: [whatIsThis, aPhoto, andAgain, andNow],
+        runs: { selectOne: encodeRow(Run)(lastRun) },
       })
       return Effect.gen(function* () {
         const replies = yield* ChatReplier
@@ -579,7 +579,7 @@ describe('ChatReplier', () => {
 
         assert.deepStrictEqual(yield* assistant.contexts, [[whatIsThis, aPhoto, andAgain, andNow]])
         assert.deepStrictEqual(yield* meter.billed, [
-          { owner: { userId: owner, purpose: LlmUsagePurpose.make('reply') }, answer: sure },
+          { answer: sure, owner: { purpose: LlmUsagePurpose.make('reply'), userId: owner } },
         ])
       }).pipe(
         Effect.provide(
@@ -680,7 +680,7 @@ describe('ChatReplier', () => {
           assert.deepStrictEqual(
             Arr.map(updates, ({ set, where }) => [
               where.id,
-              `${String(where.status)} → ${set.status}`,
+              `${Schema.decodeUnknownSync(RunStatus)(where.status)} → ${set.status}`,
             ]),
             [
               [retried.id, 'queued → generating'],

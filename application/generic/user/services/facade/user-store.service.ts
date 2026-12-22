@@ -47,7 +47,7 @@ export class UserStore extends Context.Service<
       return new User(set)
     }, transaction.run)
 
-    return { getOne, create }
+    return { create, getOne }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

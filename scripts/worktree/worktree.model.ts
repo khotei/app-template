@@ -89,6 +89,6 @@ export class FlociImageMismatchError extends Data.TaggedError('FlociImageMismatc
 
 /** A linked worktree: its folder `tree`, on the branch `branch`. */
 export class Worktree extends Schema.Class<Worktree>('Worktree')({
-  tree: Schema.String,
   branch: Schema.String,
+  tree: Schema.String,
 }) {}

@@ -2,6 +2,16 @@
   "name": "@app-template/application",
   "private": true,
   "type": "module",
+  "imports": {
+    "#chat/*": "./core/chat/*.ts",
+    "#identity/*": "./generic/identity/*.ts",
+    "#user/*": "./generic/user/*.ts",
+    "#usage/*": "./supporting/usage/*.ts",
+    "#testing/chat/*": "./core/chat/__tests__/testing/*.ts",
+    "#testing/identity/*": "./generic/identity/__tests__/testing/*.ts",
+    "#testing/usage/*": "./supporting/usage/__tests__/testing/*.ts",
+    "#testing/user/*": "./generic/user/__tests__/testing/*.ts"
+  },
   "exports": {
     "./chat": "./core/chat/index.ts",
     "./chat/domain": "./core/chat/domain/index.ts",
@@ -14,16 +24,6 @@
     "./usage/domain": "./supporting/usage/domain/index.ts",
     "./chat/testing": "./core/chat/__tests__/testing/index.ts",
     "./usage/testing": "./supporting/usage/__tests__/testing/index.ts"
-  },
-  "imports": {
-    "#chat/*": "./core/chat/*.ts",
-    "#identity/*": "./generic/identity/*.ts",
-    "#user/*": "./generic/user/*.ts",
-    "#usage/*": "./supporting/usage/*.ts",
-    "#testing/chat/*": "./core/chat/__tests__/testing/*.ts",
-    "#testing/identity/*": "./generic/identity/__tests__/testing/*.ts",
-    "#testing/usage/*": "./supporting/usage/__tests__/testing/*.ts",
-    "#testing/user/*": "./generic/user/__tests__/testing/*.ts"
   },
   "dependencies": {
     "@app-template/kernel": "workspace:*",

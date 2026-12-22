@@ -1,6 +1,7 @@
+import { type ConfigEnv, defineConfig, type Plugin, type ServerOptions } from 'vite'
+
 import { Config, ConfigProvider, Effect, Option } from 'effect'
 import { plugin } from 'effect/ui/html/HtmlServerVite'
-import { type ConfigEnv, defineConfig, type Plugin, type ServerOptions } from 'vite'
 
 import { apiRoute, WebEnv } from '@app-template/packages/ui'
 
@@ -11,11 +12,11 @@ import { apiRoute, WebEnv } from '@app-template/packages/ui'
  * effect/ui's plugin reimports the server's on the next request; it goes when the plugin reloads.
  */
 const reloadOnServerSave: Plugin = {
-  name: 'app-template:reload-on-server-save',
   hotUpdate({ modules, server }) {
     if (this.environment.name === 'ssr' && modules.length > 0)
       server.environments.client.hot.send({ type: 'full-reload' })
   },
+  name: 'app-template:reload-on-server-save',
 }
 
 /**
@@ -63,11 +64,11 @@ const listen = Option.match(webPort, {
  */
 const buildApiProxy = (target: string) => ({
   [apiRoute.match]: {
-    target,
     // floci routes a Function URL by its host, so the request carries the target's.
     changeOrigin: true,
     rewrite: (path: string) =>
       path.replace(new RegExp(apiRoute.rewrite.regex), apiRoute.rewrite.to),
+    target,
   },
 })
 
@@ -76,8 +77,8 @@ const buildApiProxy = (target: string) => ({
  * defaults under `build`. Each row is a function, so `vite build` never reads the api's address.
  */
 const serverByCommand = {
-  serve: () => ({ ...listen, proxy: buildApiProxy(Effect.runSync(apiProxyUrl)) }),
   build: () => ({}),
+  serve: () => ({ ...listen, proxy: buildApiProxy(Effect.runSync(apiProxyUrl)) }),
 } as const satisfies Record<ConfigEnv['command'], () => ServerOptions>
 
 /**
@@ -87,7 +88,7 @@ const serverByCommand = {
  * and that entry's handler to `dist/server`.
  */
 export default defineConfig(({ command }) => ({
+  build: { outDir: 'dist/client' },
   plugins: [plugin({ entry: '/server/main.ts', serverOutDir: 'dist/server' }), reloadOnServerSave],
   server: serverByCommand[command](),
-  build: { outDir: 'dist/client' },
 }))

@@ -7,8 +7,8 @@ import { firstUsage, startedAt, user } from '#testing/usage/llm-usage.test-fixtu
 import type { LlmUsageEntitySelectWhere } from '#usage/data/llm-usage.entity'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
-import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
+import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 
 /** The service over the usages' store and a repository that implements only what the case gives. */
 const llmUsagePeriodCalculatorOver = (
@@ -23,19 +23,19 @@ describe('LlmUsagePeriodCalculator', () => {
   describe('getCurrent', () => {
     it.effect.each([
       {
-        name: 'the open period of its first usage',
         first: Option.some(firstUsage),
+        name: 'the open period of its first usage',
         period: new LlmUsagePeriod({
-          startedAt,
           endsAt: DateTime.makeUnsafe('1970-01-01T14:00:00.000Z'),
+          startedAt,
         }),
       },
       {
-        name: 'a new period at now when none is open',
         first: Option.none(),
+        name: 'a new period at now when none is open',
         period: new LlmUsagePeriod({
-          startedAt: epoch,
           endsAt: DateTime.makeUnsafe('1970-01-02T00:00:00.000Z'),
+          startedAt: epoch,
         }),
       },
     ])("is $name, read among the user's usages of the last 24 hours", ({ first, period }) => {
@@ -48,7 +48,7 @@ describe('LlmUsagePeriodCalculator', () => {
 
         assert.deepStrictEqual(current, period)
         assert.deepStrictEqual(yield* Ref.get(wheres), [
-          { userId: user, createdAt: { gte: openFrom }, periodStartedAt: { gte: openFrom } },
+          { createdAt: { gte: openFrom }, periodStartedAt: { gte: openFrom }, userId: user },
         ])
       }).pipe(
         Effect.provide(

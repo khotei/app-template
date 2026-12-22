@@ -146,11 +146,13 @@ The code is cut in three rings, and every dependency points inward:
 <img src=".misc/readme/architecture.svg"
   alt="Three nested rings: the boundary (apps, the kernel's clients, a module's queues and adapters)
   around the behaviour (use cases, a module's services, domain and contract) around the data
-  (kernel/data); beside them the five guards that refuse a wrong import"
+  (kernel/data); beside them the four guards, three of bun lint and the isolated linker with
+  tsc -b, that refuse some wrong imports, and review, which refuses the rest"
   width="830">
 
-`kernel/data` is the one source of truth over the database and the bucket, and the guards are in
-the build, so a wrong import fails before a review. The rules a change most often breaks:
+`kernel/data` is the one source of truth over the database and the bucket. The isolated linker,
+`tsc -b` and `bun lint` refuse some wrong imports before a review, and review refuses the rest.
+The rules a change most often breaks:
 
 - no rule outside the modules
   ([domain-lives-in-modules](.claude/rules/principles/modules.md#domain-lives-in-modules));

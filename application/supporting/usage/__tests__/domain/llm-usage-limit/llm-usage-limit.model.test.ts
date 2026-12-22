@@ -13,8 +13,8 @@ describe('LlmUsageLimitFromUsd', () => {
   )
 
   it.effect.each([
-    { name: 'zero', usd: '0', message: 'Expected a value greater than 0' },
-    { name: 'a price finer than a nanousd', usd: '0.0000000001', message: 'Expected an integer' },
+    { message: 'Expected a value greater than 0', name: 'zero', usd: '0' },
+    { message: 'Expected an integer', name: 'a price finer than a nanousd', usd: '0.0000000001' },
   ])('refuses $name with a SchemaError', ({ usd, message }) =>
     Effect.gen(function* () {
       const error = yield* Schema.decodeUnknownEffect(LlmUsageLimitFromUsd)(usd).pipe(Effect.flip)

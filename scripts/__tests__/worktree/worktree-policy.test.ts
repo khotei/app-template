@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, Exit, Result } from 'effect'
 
+import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
 import {
   FlociImageMismatchError,
   StageInvalidError,
@@ -9,7 +10,6 @@ import {
   WorktreeMainError,
   WorktreeNestedError,
 } from '#scripts/worktree/worktree.model'
-import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
 
 const pinned = 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.3'
 

@@ -1,10 +1,11 @@
+import type { PgClient } from '@effect/sql-pg'
+import { Effect, Redacted, Schema, Struct, UndefinedOr } from 'effect'
+
 import * as EC2 from '@alchemy.run/aws/EC2'
 import * as RDS from '@alchemy.run/aws/RDS'
 import * as SecretsManager from '@alchemy.run/aws/SecretsManager'
-import type { PgClient } from '@effect/sql-pg'
 import * as Output from 'alchemy/Output'
 import * as Random from 'alchemy/Random'
-import { Effect, Redacted, Schema, Struct, UndefinedOr } from 'effect'
 
 import { EffectClass } from '#runtime/common/effect-class'
 
@@ -28,7 +29,7 @@ export interface MasterUser {
 
 /** The cluster's master user, as the JSON of its secret holds it. */
 const MasterUser = Schema.fromJsonString(
-  Schema.Struct({ username: Schema.String, password: Schema.String }),
+  Schema.Struct({ password: Schema.String, username: Schema.String }),
 )
 
 /** What a cluster's master user is written as: its secret's JSON and its URL. */
@@ -37,8 +38,8 @@ export class AuroraMasterUser {
   static readonly buildSecretString = (user: MasterUser) =>
     Redacted.make(
       Schema.encodeSync(MasterUser)({
-        username: user.username,
         password: Redacted.value(user.password),
+        username: user.username,
       }),
     )
 
@@ -100,8 +101,8 @@ export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
      */
     const network = yield* EC2.Network('network', { cidrBlock: '10.0.0.0/16' })
     const access = yield* EC2.SecurityGroup(`${id}-access`, {
+      ingress: [{ cidrIpv4: '0.0.0.0/0', fromPort: 5432, ipProtocol: 'tcp', toPort: 5432 }],
       vpcId: network.vpcId,
-      ingress: [{ ipProtocol: 'tcp', fromPort: 5432, toPort: 5432, cidrIpv4: '0.0.0.0/0' }],
     })
     const scaling = yield* capacity
     // Applied from this machine at each deploy; drizzle-kit's own history is converted once.
@@ -113,24 +114,24 @@ export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
     const secret = yield* SecretsManager.Secret(`${id}-secret`, {
       secretString: password.text.pipe(
         Output.map((password) =>
-          AuroraMasterUser.buildSecretString({ username: masterUsername, password }),
+          AuroraMasterUser.buildSecretString({ password, username: masterUsername }),
         ),
       ),
     })
 
     const aurora = yield* RDS.Aurora(id, {
-      subnetIds: network.publicSubnetIds,
-      securityGroupIds: [access.groupId],
-      databaseName,
-      // Postgres 18 needs its parameter group's family named, or floci starts its default 16.
-      engineVersion: '18',
-      parameterGroup: { family: 'aurora-postgresql18' },
+      cluster: { serverlessV2ScalingConfiguration: scaling },
       // A consumer connects over Postgres's protocol through its pool, never the Data API.
       dataApi: false,
+      databaseName,
+      engineVersion: '18',
       instance: { dbInstanceClass: 'db.serverless', publiclyAccessible: true },
-      cluster: { serverlessV2ScalingConfiguration: scaling },
+      // Postgres 18 needs its parameter group's family named, or floci starts its default 16.
+      parameterGroup: { family: 'aurora-postgresql18' },
       // The secret given whole: Aurora's own `secretString` takes no output.
       secret: { resource: secret },
+      securityGroupIds: [access.groupId],
+      subnetIds: network.publicSubnetIds,
       ...migrationProps,
     })
     /*
@@ -153,10 +154,10 @@ export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
     ).pipe(
       Output.map(([host, port, password]) =>
         AuroraMasterUser.buildDatabaseUrl({
+          databaseName,
           host,
           port,
-          databaseName,
-          user: { username: masterUsername, password },
+          user: { password, username: masterUsername },
         }),
       ),
     )
@@ -173,8 +174,8 @@ export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
       ),
     }
 
-    return { ...aurora, secret, url, lambdaEnv }
+    return { ...aurora, lambdaEnv, secret, url }
   })
 
-  return EffectClass(`AuroraDatabase<${id}>`, database, { databaseName, capacity, ssl })
+  return EffectClass(`AuroraDatabase<${id}>`, database, { capacity, databaseName, ssl })
 }

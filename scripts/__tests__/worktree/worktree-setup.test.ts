@@ -21,11 +21,11 @@ describe('WorktreeSetup', () => {
   })
 
   it.each([
-    { taken: [], mainPortBase: 3000, built: 3010 },
-    { taken: [3000, 3010], mainPortBase: 3000, built: 3020 },
-    { taken: [3010, 3030], mainPortBase: 3000, built: 3020 },
-    { taken: [3010], mainPortBase: 3005, built: 3025 },
-    { taken: [3015], mainPortBase: 3000, built: 3030 },
+    { built: 3010, mainPortBase: 3000, taken: [] },
+    { built: 3020, mainPortBase: 3000, taken: [3000, 3010] },
+    { built: 3020, mainPortBase: 3000, taken: [3010, 3030] },
+    { built: 3025, mainPortBase: 3005, taken: [3010] },
+    { built: 3030, mainPortBase: 3000, taken: [3015] },
   ])(
     "builds the port base past the main tree's $mainPortBase whose ports no tree in $taken holds",
     ({ taken, mainPortBase, built }) => {
@@ -36,14 +36,14 @@ describe('WorktreeSetup', () => {
 
 describe('Makefile', () => {
   it.effect.each([
-    { use: 'checks for the stage', text: `grep -q '^${AlchemyStage.key.STAGE}=' .env` },
-    { use: 'writes the stage', text: `echo '${AlchemyStage.key.STAGE}=` },
+    { text: `grep -q '^${AlchemyStage.key.STAGE}=' .env`, use: 'checks for the stage' },
+    { text: `echo '${AlchemyStage.key.STAGE}=`, use: 'writes the stage' },
     {
-      use: 'checks for a port base with a value',
       text: `grep -qE '^${AlchemyStage.key.PORT_BASE}="?[^"#[:space:]]' .env`,
+      use: 'checks for a port base with a value',
     },
-    { use: 'writes the port base', text: `echo '${AlchemyStage.key.PORT_BASE}=` },
-    { use: 'reads the port base', text: `sed -n 's/^${AlchemyStage.key.PORT_BASE}=//p' .env` },
+    { text: `echo '${AlchemyStage.key.PORT_BASE}=`, use: 'writes the port base' },
+    { text: `sed -n 's/^${AlchemyStage.key.PORT_BASE}=//p' .env`, use: 'reads the port base' },
   ])("$use of a tree's .env by the key AlchemyStage declares", ({ text }) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem

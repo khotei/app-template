@@ -4,8 +4,8 @@ import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 
 import { ChatAssistant, type ChatAssistantPurpose } from '#chat/adapters/chat-assistant.llm'
-import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { ChatContextTokenizer } from '#chat/domain/chat/chat-context-tokenizer'
+import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { ContextMessage, Message } from '#chat/domain/message/message.model'
 import { ChatContextTokensLimit } from '#chat/services/chat/chat-context-builder/chat-context-tokens-limit'
 import { ChatStore } from '#chat/services/chat/chat-store.service'
@@ -15,7 +15,7 @@ import { MessageStore } from '#chat/services/message/message-store.service'
 type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['summarise']>>
 
 /** The chat `chatId` names, of the user `userId` names, so none reads another's context. */
-export type ContextChatWhere = Types.Simplify<Pick<Message, 'chatId'> & Pick<Chat, 'userId'>>
+export type ContextChatWhere = Types.Simplify<Pick<Chat, 'userId'> & Pick<Message, 'chatId'>>
 
 /** Builds a chat's context for its reply and for its cut. */
 export class ChatContextBuilder extends Context.Service<
@@ -28,7 +28,7 @@ export class ChatContextBuilder extends Context.Service<
      */
     readonly getMessages: (
       where: ContextChatWhere,
-    ) => Effect.Effect<ReadonlyArray<Message | ContextMessage>, ChatNotFoundError>
+    ) => Effect.Effect<ReadonlyArray<ContextMessage | Message>, ChatNotFoundError>
     /**
      * The cut of the context of the chat `where` names, whatever its size, for its caller to
      * store: the summary of the messages its split drops, of those that remain when it drops
@@ -37,7 +37,7 @@ export class ChatContextBuilder extends Context.Service<
      */
     readonly summarise: (
       where: ContextChatWhere,
-    ) => Effect.Effect<Option.Option<ChatContext>, ChatNotFoundError | ChatAssistantError>
+    ) => Effect.Effect<Option.Option<ChatContext>, ChatAssistantError | ChatNotFoundError>
   }
 >()('@app-template/application/core/chat/services/chat/chat-context-builder/ChatContextBuilder', {
   make: Effect.gen(function* () {
@@ -89,8 +89,8 @@ export class ChatContextBuilder extends Context.Service<
         .summarise(ChatContextTokenizer.buildWithContext(chat.context, toSummarise))
         .pipe(
           meter.billTo({
-            userId,
             purpose: LlmUsagePurpose.make('summary' satisfies ChatAssistantPurpose),
+            userId,
           }),
         )
       return Option.some({ compacted, headMessageId: Arr.headNonEmpty(remain).id })

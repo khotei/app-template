@@ -36,12 +36,11 @@ class ChatAssistantPrompt {
     'Write in the language of the conversation, addressing no one, in at most 600 words.',
   ].join('\n')
 
-  static readonly title =
-    `Write a title of at most ${maxTitleLength} characters, in the language of the next message, for a chat that opens with it.`
+  static readonly title = `Write a title of at most ${maxTitleLength} characters, in the language of the next message, for a chat that opens with it.`
 
   static readonly buildMessage = ({ author, text }: ContextMessage): Prompt.MessageEncoded => ({
+    content: [{ text, type: 'text' }],
     role: author,
-    content: [{ type: 'text', text }],
   })
 
   /**
@@ -95,26 +94,26 @@ export class ChatAssistant extends Context.Service<
 >()('@app-template/application/core/chat/adapters/ChatAssistant', {
   make: Effect.fnUntraced(function* (models: ChatAssistantModels) {
     const replyModel = yield* AnthropicLanguageModel.make({
-      model: models.replyModel,
       config: {
-        system: ChatAssistantPrompt.reply,
-        max_tokens: 16_000,
         cache_control: { type: 'ephemeral' },
+        max_tokens: 16_000,
+        system: ChatAssistantPrompt.reply,
       },
+      model: models.replyModel,
     })
     // The reply's model, as what a cut leaves out fits the window its context fitted.
     const summaryModel = yield* AnthropicLanguageModel.make({
+      config: { max_tokens: 8_000, system: ChatAssistantPrompt.summary },
       model: models.replyModel,
-      config: { system: ChatAssistantPrompt.summary, max_tokens: 8_000 },
     })
     const titleModel = yield* AnthropicLanguageModel.make({
-      model: models.titleModel,
       config: {
-        system: ChatAssistantPrompt.title,
         max_tokens: 1_000,
         output_config: { effort: 'low' },
+        system: ChatAssistantPrompt.title,
         thinking: { type: 'disabled' },
       },
+      model: models.titleModel,
     })
 
     // Decoded after the call's retries, a blank reply is not asked again: it would most likely recur.
@@ -128,14 +127,14 @@ export class ChatAssistant extends Context.Service<
       Effect.map(({ text, usage, content }) => ({
         text,
         usage: {
+          cacheReadTokens: usage.inputTokens.cacheRead,
+          cacheWriteTokens: usage.inputTokens.cacheWrite,
           model: Arr.findFirst(content, (part) => part.type === 'response-metadata').pipe(
             Option.flatMapNullishOr((part) => part.modelId),
             Option.getOrUndefined,
           ),
-          promptTokens: usage.inputTokens.total,
           outputTokens: usage.outputTokens.total,
-          cacheReadTokens: usage.inputTokens.cacheRead,
-          cacheWriteTokens: usage.inputTokens.cacheWrite,
+          promptTokens: usage.inputTokens.total,
         },
       })),
       Effect.flatMap((answer) => Schema.decodeUnknownEffect(AssistantReply)(answer)),
@@ -159,7 +158,7 @@ export class ChatAssistant extends Context.Service<
       Effect.map(({ value }) => value.title),
     )
 
-    return { reply, summarise, proposeTitle }
+    return { proposeTitle, reply, summarise }
   }),
 }) {
   static readonly layer = (models: ChatAssistantModels) =>

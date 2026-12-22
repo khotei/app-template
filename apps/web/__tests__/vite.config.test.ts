@@ -1,18 +1,18 @@
 import { fileURLToPath } from 'node:url'
 
+import { createServer } from 'vite'
+
 import { assert, describe, it, vi } from '@effect/vitest'
 import { Effect } from 'effect'
-import { createServer } from 'vite'
 
 const webRoot = fileURLToPath(new URL('..', import.meta.url))
 
 /** A port no process listens on now. */
-const findFreePort = () => {
-  const probe = Bun.serve({ port: 0, fetch: () => new Response() })
-  const { port } = probe
-  probe.stop(true)
-  return port
-}
+const findFreePort = Effect.acquireUseRelease(
+  Effect.sync(() => Bun.serve({ fetch: () => new Response(), port: 0 })),
+  (probe) => Effect.succeed(probe.port),
+  (probe) => Effect.promise(() => probe.stop(true)),
+)
 
 /*
  * One server in this process: Vite loads its config once per process, and Effect's `Config` reads
@@ -28,22 +28,22 @@ describe('vite.config', () => {
         const api = yield* Effect.acquireRelease(
           Effect.sync(() =>
             Bun.serve({
-              port: 0,
               fetch: (request) => {
                 const url = new URL(request.url)
                 reached.push(url.pathname + url.search)
                 return new Response('api')
               },
+              port: 0,
             }),
           ),
           (server) => Effect.promise(() => server.stop(true)),
         )
-        const port = findFreePort()
+        const port = yield* findFreePort
         vi.stubEnv('API_PROXY_URL', api.url.origin)
         vi.stubEnv('WEB_PORT', `${port}`)
         const web = yield* Effect.acquireRelease(
           Effect.promise(() =>
-            createServer({ root: webRoot, logLevel: 'silent' }).then((server) => server.listen()),
+            createServer({ logLevel: 'silent', root: webRoot }).then((server) => server.listen()),
           ),
           (server) => Effect.promise(() => server.close()),
         )
@@ -70,8 +70,8 @@ describe('vite.config', () => {
             Bun.spawn(['bun', '--bun', 'vite'], {
               cwd: webRoot,
               env: { PATH: process.env.PATH ?? '' },
-              stdout: 'pipe',
               stderr: 'pipe',
+              stdout: 'pipe',
             }),
           ),
           (process) => Effect.sync(() => process.kill()),

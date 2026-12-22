@@ -10,11 +10,11 @@ import { UserId } from '#user/domain/user/user.util'
 import { type UserCredential, UserStore } from '#user/services/facade/user-store.service'
 
 const storedUser = {
-  id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000010'),
   createdAt: DateTime.toDateUtc(epoch),
+  id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000010'),
 }
 
-const credential: UserCredential = { kind: 'secret', hash: 'a'.repeat(64) }
+const credential: UserCredential = { hash: 'a'.repeat(64), kind: 'secret' }
 
 describe('UserStore', () => {
   describe('getOne', () => {
@@ -26,7 +26,7 @@ describe('UserStore', () => {
         const user = yield* users.getOne({ credentials: credential })
 
         assert.deepStrictEqual(wheres, [{ credentials: credential }])
-        assert.deepStrictEqual(user, new User({ id: storedUser.id, createdAt: epoch }))
+        assert.deepStrictEqual(user, new User({ createdAt: epoch, id: storedUser.id }))
       }).pipe(
         Effect.provide(
           layerUserTest({
@@ -63,7 +63,7 @@ describe('UserStore', () => {
 
           assert.isTrue(isUuidV7(user.id))
           assert.deepStrictEqual(writes, [
-            { method: 'insert', row: { id: user.id, createdAt: DateTime.toDateUtc(epoch) } },
+            { method: 'insert', row: { createdAt: DateTime.toDateUtc(epoch), id: user.id } },
             { method: 'insertCredential', row: { ...credential, userId: user.id } },
           ])
         }).pipe(

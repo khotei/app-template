@@ -1,6 +1,7 @@
-import type { PgClient } from '@effect/sql-pg'
 import type { AnyRelations } from 'drizzle-orm'
 import * as PgDrizzle from 'drizzle-orm/effect-postgres'
+
+import type { PgClient } from '@effect/sql-pg'
 import { Effect, Layer } from 'effect'
 
 export class DbClient {
@@ -19,7 +20,7 @@ export class DbClient {
            */
           Layer.succeed(PgDrizzle.EffectLogger, {
             logQuery: (query, params) =>
-              Effect.logDebug('sql').pipe(Effect.annotateLogs({ query, params })),
+              Effect.logDebug('sql').pipe(Effect.annotateLogs({ params, query })),
           }),
         ),
       ),

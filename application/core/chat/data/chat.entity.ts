@@ -1,6 +1,7 @@
 import type { TableFilter } from 'drizzle-orm'
-import { Schema, type Types } from 'effect'
 import type { RequireAtLeastOne } from 'type-fest'
+
+import { Schema, type Types } from 'effect'
 
 import type { FilterOf } from '@app-template/kernel/data'
 import { ChatColumns, type chats, RunColumns } from '@app-template/kernel/data'

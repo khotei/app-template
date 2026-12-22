@@ -2,16 +2,16 @@
   "name": "@app-template/workers",
   "private": true,
   "type": "module",
-  "scripts": {
-    "dev": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:${INSPECT_PORT:-0}/workers --watch workers.main.ts"
+  "imports": {
+    "#workers/*": "./*.ts",
+    "#testing/*": "./__tests__/testing/*.ts"
   },
   "exports": {
     ".": "./workers.layer.ts",
     "./testing": "./__tests__/testing/index.ts"
   },
-  "imports": {
-    "#workers/*": "./*.ts",
-    "#testing/*": "./__tests__/testing/*.ts"
+  "scripts": {
+    "dev": "bun --env-file=../../.env --env-file=../../.alchemy/app.env --inspect=localhost:${INSPECT_PORT:-0}/workers --watch workers.main.ts"
   },
   "dependencies": {
     "@app-template/application": "workspace:*",

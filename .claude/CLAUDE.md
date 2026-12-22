@@ -44,10 +44,10 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 - `.env.example` lists every variable the code reads, commented, grouped by where its value comes
   from; nothing checks it against the code.
 - The checks that refuse code: `package.json` `exports`, Bun's isolated linker, `tsc -b` references,
-  Biome with its GritQL plugins in `.misc/lint/`, the Effect language service's overrides in
+  `bun lint` by the `[lint]` of `bunfig.toml`, the Effect language service's `diagnosticSeverity` in
   `tsconfig.base.json`, and `make check`'s `migration-check` and `api-client-check`. A constraint
-  beyond them is a rule held by review; a Biome override holds only what its globs name, so a moved
-  file or a new kind of folder can leave it unseen.
+  beyond them is a rule held by review; the zone of `import/no-restricted-paths` holds only the
+  folders its paths name, so a moved folder leaves it unseen.
 - `make review-rules PATHS=<files>` lists the rules that load on those files, which need not exist
   yet; `BASE=<ref>` lists those that bind the diff from it. `git ls-files ':(glob)<pattern>'`,
   a leading `/` dropped, lists the files a `paths:` pattern with a slash matches, as the loader

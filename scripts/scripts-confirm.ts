@@ -35,7 +35,7 @@ export class Confirmation {
     if (confirmed) return
     if (!canPrompt) return yield* new ConfirmationRequiredError({ question })
 
-    const answer = yield* Prompt.run(Prompt.Confirm({ message: question, initial: false }))
+    const answer = yield* Prompt.run(Prompt.Confirm({ initial: false, message: question }))
     if (!answer) return yield* new ConfirmationRefusedError()
   })
 }

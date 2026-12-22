@@ -19,7 +19,7 @@ const keep = Flag.Boolean('keep').pipe(
   Flag.withDescription('Keep the branch, for a worktree on a ticket branch. Default: wt/<name>'),
 )
 
-export const createWorktree = Command.make('create-worktree', { app, name, keep }, (flags) =>
+export const createWorktree = Command.make('create-worktree', { app, keep, name }, (flags) =>
   Effect.gen(function* () {
     const worktrees = yield* WorktreeService
     yield* worktrees.create(flags)
