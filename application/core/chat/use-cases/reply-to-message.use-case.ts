@@ -29,7 +29,7 @@ import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRowMapper } from '#chat/infra/data/run-row.mapper'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
-import { ChatContextBuilder } from '#chat/use-cases/reply-to-message/chat-context-builder'
+import { ChatContextBuilder } from '#chat/use-cases/chat-context-builder'
 import { RunWrite } from '#chat/use-cases/run-write'
 
 /**
@@ -58,7 +58,7 @@ export class ReplyToMessageUseCase extends Context.Service<
       where: ReplyMessageWhere,
     ) => Effect.Effect<void, ChatAssistantError | RunNotFoundError | RunStartedError>
   }
->()('@app-template/application/core/chat/use-cases/reply-to-message/ReplyToMessageUseCase', {
+>()('@app-template/application/core/chat/use-cases/ReplyToMessageUseCase', {
   make: Effect.gen(function* () {
     const chats = yield* ChatRepository
     const messages = yield* MessageRepository

@@ -43,7 +43,7 @@ export class ChatContextBuilder extends Context.Service<
       where: ContextChatWhere,
     ) => Effect.Effect<Option.Option<ChatContext>, ChatAssistantError | ChatNotFoundError>
   }
->()('@app-template/application/core/chat/use-cases/reply-to-message/ChatContextBuilder', {
+>()('@app-template/application/core/chat/use-cases/ChatContextBuilder', {
   make: Effect.gen(function* () {
     const chats = yield* ChatRepository
     const messages = yield* MessageRepository

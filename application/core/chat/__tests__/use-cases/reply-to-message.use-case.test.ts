@@ -38,7 +38,7 @@ import type {
   RunEntitySet,
   RunEntityWhere,
 } from '#chat/infra/data/run.repository'
-import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message/reply-to-message.use-case'
+import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import {
   recordChatWrites,

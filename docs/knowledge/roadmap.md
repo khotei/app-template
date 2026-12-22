@@ -563,7 +563,7 @@ moves it into its own `Later` and deletes it here.
   ([database.md › Stuck Runs](database.md#stuck-runs)):
   - the database is unavailable under a reply's handling: the handler can neither run nor write
     the Run's failure (`RunWrite.move` and `RunFactory.fail` in
-    `application/core/chat/use-cases/reply-to-message/reply-to-message.use-case.ts`), so after
+    `application/core/chat/use-cases/reply-to-message.use-case.ts`), so after
     three deliveries the record goes to the dead-letter queue;
   - nothing reads a dead-letter queue: a record that failed `maxReceiveCount` deliveries
     (`application/core/chat/infra/queues/chat.queues.ts`) moves to the dead-letter queue each
@@ -643,7 +643,7 @@ moves it into its own `Later` and deletes it here.
   `READ COMMITTED` gives each statement its own snapshot.
 - (2026-11-13) No e2e runs a worker's lost race of a completion against a rival that settles the
   Run first, where the update matches no row
-  (`application/core/chat/use-cases/reply-to-message/reply-to-message.use-case.ts`,
+  (`application/core/chat/use-cases/reply-to-message.use-case.ts`,
   `ReplyToMessageUseCase.reply`); an e2e holds
   the case Postgres refuses, its reply taken back (`apps/e2e/api/chat.e2e.ts`). Way out: an e2e of
   the rival's settlement.
@@ -729,7 +729,7 @@ moves it into its own `Later` and deletes it here.
 ### From `rules-traits`
 
 - `reply`'s doc
-  (`application/core/chat/use-cases/reply-to-message/reply-to-message.use-case.ts`)
+  (`application/core/chat/use-cases/reply-to-message.use-case.ts`)
   promises an interrupt in the stored text, but `Cause.pretty` drops an interrupt beside a fail.
   Way out: say so in the doc, or build the text from the cause's reasons.
 - Drizzle 1.0.0-rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` and `parallel` exist only on
@@ -771,7 +771,7 @@ comes; each waits for its own.
 Left open by the lab, each with its place:
 
 - reply-chat's "reply after a cut" keeps its own memory chats and messages interpreting `id.gte` —
-  `application/core/chat/__tests__/use-cases/reply-to-message/reply-to-message.use-case.test.ts:626`
+  `application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts:626`
 - `selectMany` rows encoded by hand; `encodeRow` covers one row —
   `chat-context-builder.test.ts:41`, `reply-to-message.use-case.test.ts:118`
 - `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` —
@@ -909,7 +909,7 @@ Prices:
 - The refresh kills `update`'s error by `Effect.orDie`, which would also kill any typed error a
   later change adds; `Effect.catchTag('LlmPriceNotFoundError', Effect.die)` in the tail names it
   (`failures-handled-once-in-a-tail`, judgement; as
-  `application/core/chat/use-cases/reply-to-message/reply-to-message.use-case.ts:158`) —
+  `application/core/chat/use-cases/reply-to-message.use-case.ts:158`) —
   `application/supporting/usage/services/facade/llm-price-refresher.service.ts:44`.
 - The page client's helpers `read*` (`readModelRows`, `readModelId`, `readNanousd`, `readPrice`)
   are pure parses beside `read`, a fetch (`name-and-body-say-one-thing`, a pun), each used once
@@ -957,7 +957,7 @@ Limits:
 The chat and usage code:
 
 - `LlmError` crosses `ReplyToMessageUseCase` and `TitleChatUseCase`, against the facade's check on
-  its types — `application/core/chat/use-cases/reply-to-message/reply-to-message.use-case.ts:43,58`,
+  its types — `application/core/chat/use-cases/reply-to-message.use-case.ts:43,58`,
   `title-chat.use-case.ts:21,35`.
 - `AskMessageUseCase.layerNoDeps` is exported, so code inside `chat` can build an ask with no
   limits; outside the module only review keeps `AskMessageUseCase` out of its entry, and TS2307

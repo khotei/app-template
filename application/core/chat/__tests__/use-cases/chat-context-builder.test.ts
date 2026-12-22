@@ -10,7 +10,7 @@ import { Chat } from '#chat/domain/chat/chat.model'
 import { Message } from '#chat/domain/message/message.model'
 import type { ChatEntitySelectWhere } from '#chat/infra/data/chat.repository'
 import type { MessageEntityWhere } from '#chat/infra/data/message.repository'
-import { ChatContextBuilder } from '#chat/use-cases/reply-to-message/chat-context-builder'
+import { ChatContextBuilder } from '#chat/use-cases/chat-context-builder'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import {
   answeredBy,
