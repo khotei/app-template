@@ -747,3 +747,31 @@ files' `paths:` changed? (recommended no).
 > --
 >
 > Do we finish with shape,audit,plan?
+
+## Part 38 — the owner agrees to the course for L2 (verbatim)
+
+The main session had laid out L2's order (its Shape, the Shape's audit, the owner reads the Shape,
+the skeleton and then the bodies by three implementers, an audit of the whole) and recommended
+that the owner's look at the skeleton be skipped once he has read and accepted the Shape; the
+question of pushing branches to `origin` was left open, as it blocks nothing.
+
+> ok
+
+## Part 39 — the owner on the lab's modes, for Later (verbatim)
+
+> About lab maybe we could create mods like for very deep imlementation, and other which more simple with each mode.
+> Review politics on commits in steps, etc.
+>
+> Just put inside lab later.
+
+## Part 40 — the owner on fewer divisions (verbatim)
+
+> so, maybe we could gain speed to reduce dividion inside step or between steps, so when will audit shape and audit result we will include more changes at once, and will not delayed by small steps.
+
+## Part 41 — the owner agrees to prepare L3 beside L2's audit (verbatim)
+
+The main session had proposed: L3's draft (the rules, `CLAUDE.md` lines, the glossary) written
+while L2's code is audited, one final audit over L2 and L3 together, and the rules entering the
+branch only after the owner's "the code is good", as part 8 says.
+
+> ok

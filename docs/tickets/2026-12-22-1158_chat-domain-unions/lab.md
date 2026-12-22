@@ -363,6 +363,44 @@ review's notes. Seen: `make check` exit 0 in `L1.2` (unit 526, e2e 127, by its i
 review of `L1.2` found nothing against the code. The owner closed it and declined the replays
 (`request.md`, part 37).
 
+## L2 — The remodel of the chat module, whole
+
+### Notes
+
+- [N:ai] State on 2026-12-22, written before the session's context was compacted. The step's
+  branch is not cut yet: it is cut from `refactor/chat-domain-unions-L1` (closed, local, not
+  merged into the lab's branch, as no push and so no PR is allowed yet). No Shape is settled.
+- [N:ai] The `shaper` that drew Fit and L1's Shape was asked for this step's Shape and had not
+  answered. Its brief, to repeat to a fresh `shaper` if that one is lost: the life cycle first (a
+  table per model, each variant with exactly its properties, the factory of each arrow); a
+  matching inventory (each place of `application/core/chat` and the apps' chat files that
+  branches on `status`, `author` or the absence of `run`, `failure`, `usage`,
+  `assistantMessageId`, `title`, `context`, with its `path:line` and its form after the step: a
+  total match, a parameter typed as one variant, or an `Option` kept with its reason); every
+  signature exact and compiled where new in kind (models per variant and per select, insert,
+  update and json; factories, policies, acts; repositories with inlined row, where and set
+  types, reads requiring `userId`, `RunRepository.update` where `{id, status}`; row mappers; the
+  use cases' services, keys and layers; `UserChatController`'s ten methods; `failRunOnRefusal`,
+  `UserAskLimiter`; the entries' exports; the apps' calls and layers; the test layer and fakes);
+  the wire as the unions' json with no `null` key, the nested `run` with its own json variant so
+  `failure` and `usage` stay off it, and how a variant's insert row still fills every column;
+  `Examples:` per rule with the test file that holds each, and where each existing case moves or
+  dies; three groups that write the bodies in parallel worktrees after one skeleton round
+  (`domain/`; `infra/` with `apps/`; `use-cases/` with `controllers/` and `__tests__/testing/`),
+  the seams between them, the shared files only the skeleton touches, the order of merging back.
+- [N:ai] The course the owner set for this step (parts 27 to 41): its Shape, the Shape's review
+  (Rules and Design, not skipped: nearly every row is first of its kind), the owner reads the
+  Shape, then the skeleton and the three groups' bodies with no stop, the wire's and the races'
+  checks first (`make api-snapshot && make api-client-check`, `make test-e2e`), one review split
+  by the three groups, L3's draft written beside that review.
+- [N:ai] Probes outside the tree, which a reboot may clear, under
+  `/private/tmp/claude-501/s/101881527977/scratchpad/`: `shaper-fit4/wire2.ts` (the wire with
+  the nested Run's json variant), `shaper-fit2/shape.ts` (the variants, a factory, a policy,
+  `MessageAsk`, `RunStart`, the ask's flow), `panel-effect-first/` (the panel's winning design),
+  `rev-intent/asked.ts` (`AskedMessage` as its own class), `rev-design-probe/ids-first.ts` (ids
+  minted before any write), `audit-probe/` (what does not compile and why), and the reports
+  `audit-*.md`, `panel-verdict.md`, `redraw-review-{1,2,3}.md`, `fit-draft-{1,2,3,4}.md`.
+
 ## Knowledge
 
 - [D] 2026-12-22 (owner, `request.md` parts 7, 10, 11): the variants are `Model.Class`; the Run a
@@ -386,6 +424,19 @@ review of `L1.2` found nothing against the code. The owner closed it and decline
 - [D] 2026-12-22 (parts 27 to 29): the code lands in one or two steps, the limit of a step's size
   lifted for them, then one audit of the whole; the lab skill gains such a mode only at this
   lab's close, as a lesson.
+- [D] 2026-12-22 (parts 33, 36): a variant holds only the properties and values of its own state;
+  the variants and the life cycle (the factories from one variant to the next) are drawn first,
+  and code then matches totally over the variants or reads a field of a variant known by type;
+  matching wherever it has place.
+- [D] 2026-12-22 (parts 34, 35): the api serves the models' unions; a Run serves only its
+  variant's own keys, so `assistantMessageId` is absent outside `done` and no variant holds a
+  `null` field for it.
+- [D] 2026-12-22 (part 37): L1 closed; no replays after its `paths:` edits.
+- [D] 2026-12-22 (parts 38, 41): once the owner has read and accepted L2's Shape, its skeleton and
+  bodies run without a stop for him; L3's draft is written while L2's code is audited, one audit
+  reads both, and the rules enter the branch only after his "the code is good".
+- [D] 2026-12-22 (part 38): no push to `origin` until the owner says so in plain words; the
+  branches stay local and no PR opens.
 - ~~[D] 2026-12-22 (part 22, "other ok"): the Run union first; `ChatMessager` renamed
   `ChatAsker`.~~ → parts 23 and 27 above.
 
@@ -445,3 +496,13 @@ review of `L1.2` found nothing against the code. The owner closed it and decline
 - A `queues/` folder added to another module would not load the deployed-names rule, since its
   old glob `application/*/*/queues/**` matched no file and was replaced. Place:
   `.claude/rules/principles/deployed-names.md:3`. Open, ends in L3.
+- The lab skill's modes, a lesson of this lab to propose at its close (the owner, `request.md`
+  parts 28 to 31 and 39): a mode for a very deep implementation and simpler ones, each with its
+  policy of commits in a step and of reviews. What this lab tried, to weigh then: a step as one
+  commit with its review after it and no review of a Shape that adds no unit (L1); a whole
+  remodel as one step, its bodies by several implementers by folder (L2); when the main session
+  may write a small fix itself; the signals that move a lab to a stricter mode. Also (part 40):
+  fewer divisions inside a step and between steps, so that one audit of a Shape and one audit of
+  a result each cover more changes at once. Place:
+  `.claude/skills/lab/SKILL.md` (The rails 4 and 5, Review › When it runs),
+  `one-change-per-commit`. Open, ends at the lab's close on the owner's word.
