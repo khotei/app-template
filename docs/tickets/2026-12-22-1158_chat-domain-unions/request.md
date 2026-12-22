@@ -775,3 +775,87 @@ while L2's code is audited, one final audit over L2 and L3 together, and the rul
 branch only after the owner's "the code is good", as part 8 says.
 
 > ok
+
+## Part 42 — the owner asks what the agent is doing (verbatim)
+
+> what is current agent doing?
+
+## Part 43 — the owner asks about the wire without the null key (verbatim)
+
+The main session had reported the shaper's probe: `assistantMessageId` is a key of the `done`
+variant alone, absent from `queued`, `generating` and `failed`.
+
+> Wire без ключа null, if this is issue I assume it could return null or option, or this is ok without them, what are patterns telling?
+
+## Part 44 — the owner keeps the wire without the null key (verbatim)
+
+The main session had answered: a key absent outside `done` is the accepted form of a union by
+discriminator, a flat record with nullable fields is the other whole form, and only their mix
+is bad; it proposed no change.
+
+> ok
+
+## Part 45 — the owner on the rules the new shape may break (verbatim)
+
+> Also, care that we could breake some rules with new model of unions,matching patterns,and others related to grouping things.
+
+## Part 46 — the owner on the three nulls of a queued Run's insert (verbatim)
+
+The main session had shown L2's Shape and asked four questions. The first: the three columns a
+queued Run never fills (`assistantMessageId`, `failure`, `usage`) declared in the model as
+insert-only nulls (A), or left out of the model and added where the row is inserted (C).
+
+> 1. Три null при вставке QueuedRun.
+>
+> Maybe just leave fiels (like create model as BaseRun)  and spread it (extend it) on any other unions of Run, where no vlaue should be put force Option (which will convert to null). And for others domains do same. Is it fix?
+
+## Part 47 — the owner on the files outside the chat module (verbatim)
+
+The third question had listed the files outside `application/core/chat` the step must touch
+(`packages/schema`, `apps/*`, the generated api files, the e2e, doc paths) and said `kernel/`
+does not change.
+
+> kernel/ не меняется. Согласны? ok change it too if needed
+
+## Part 48 — the owner on the factories' names (verbatim)
+
+The fourth question had asked whether the factories keep the shaper's `build<Variant>` names
+(`buildQueued`, `buildGenerating`, `buildDone`, `buildFailed`, `buildRetried`), chosen by the
+rule about a function's verb, where the owner's sketch had `RunFactory.queued`.
+
+> 4. Имена фабрик. В Вашем наброске было RunFactory.queued. shaper назвал buildQueued, buildGenerating, buildDone, buildFailed, buildRetried по правилу о глаголе в имени функции. Оставляем build<Variant>?
+>
+> Think how business will name it call it. We should think as business which define rules and when pronnaunce it in voice it heared as well defined sentence. Like when we explina use case it is story, and when we tell this story names should be in DDD styles to story become obvious.
+
+## Part 49 — the owner extends it to every name (verbatim)
+
+> 4. And all names should be like this.
+
+## Part 50 — the owner accepts the names and who makes a queued Run (verbatim)
+
+The main session had confirmed part 46's base Run by a probe and asked two questions. The first:
+take the vocabulary `RunFactory.queue`, `retry`, `start`, `complete`, `fail`; `MessageFactory.ask`,
+`reply`; `.decide` for the acts `MessageAsk`, `RunRetry`, `RunStart`; `MessageReply.complete`;
+the policies', the use cases' and the controller's names kept, the names under `infra/` staying
+technical. The second: a new `QueuedRun` is made by `makeInsert(QueuedRun)` after the act
+decides, `RunFactory.queue` and `RunFactory.retry` returning the input for it, since the other
+order needs a new function in the shared codec of `packages/schema`.
+
+> ok
+
+## Part 51 — the owner renames the Run's stored statuses (verbatim)
+
+Said after the names of part 50 were passed to the `shaper`. `done` becomes `completed`; the word
+in place of `generating` he leaves to be thought about.
+
+> And change run table status to queued, runned(think about this), failed, completed
+
+## Part 52 — the owner on who researches and reviews (verbatim)
+
+Said while the main session was listing the places of part 51's rename by its own commands.
+
+> span agnet, each review&resrach not even from lab is agent
+
+## Part 53 — the owner asks for the ticket's state to be saved (verbatim)
+
+> return compact for saving current state of the ticket

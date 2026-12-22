@@ -367,9 +367,49 @@ review of `L1.2` found nothing against the code. The owner closed it and decline
 
 ### Notes
 
-- [N:ai] State on 2026-12-22, written before the session's context was compacted. The step's
-  branch is not cut yet: it is cut from `refactor/chat-domain-unions-L1` (closed, local, not
-  merged into the lab's branch, as no push and so no PR is allowed yet). No Shape is settled.
+- [N:ai] State on 2026-12-22, saved a second time on the owner's word (`request.md`, part 53).
+  The step's branch is not cut yet: it is cut from `refactor/chat-domain-unions-L1` (closed,
+  local, not merged into the lab's branch, as no push and so no PR is allowed yet). The Shape is
+  not in this file yet. What exists, all outside the tree under the scratchpad named below:
+  - `shape-L2-draft-3.md` (784 lines), the newest draft saved: life cycle, a matching inventory
+    of 23 places, units by three groups (G1 `domain/`; G2 `infra/`, `apps/`, `packages/schema`;
+    G3 `use-cases/`, `controllers/`, `__tests__/testing/`), seams, examples E1 to E16, the home
+    of each of today's 125 test cases, the rounds (a skeleton S, then G1 and G2, then G3, which
+    merges both), `Rules met by the shape`. It lacks parts 46 to 51 and still asks two questions
+    the owner has answered (part 50);
+  - its reviews, each finding decided and fixed in the draft or declined with its end:
+    `shape-L2-design-{A,B}.md` (of draft-1), `shape-L2-rules-{1,2,3}.md` (of draft-2);
+  - the `shaper`'s probe copy of the tree with the new production code, `shaper-L2/tree/`, and
+    its probes' outputs, `shaper-L2b/`; the main session's probe of part 46's base Run,
+    `owner-base/base.ts`.
+- [N:ai] Draft-4 is with the same `shaper` (agent `ac9edf9d25770eb16`, `opus high`, continued by
+  `SendMessage`), asked for three things: the base Run of part 46 in place of `nullOnInsert`
+  (and whether `decodeUnknownOne` is still needed); the business-voice names of parts 48 to 50
+  with a new section `### The stories`; part 51's rename (`done` → `completed` applied, the
+  table, its checks, the one `init` migration regenerated, the docs that name a status), the
+  in-flight word left as `generating` until the owner picks it. If the agent is lost, a fresh
+  `shaper` starts from draft-3 and `request.md` parts 46 to 51.
+- [N:ai] Open with the owner: the word in place of `generating` (a research workflow, run
+  `wf_d9f529d4-53e`, weighs `running`, `started`, `in_progress`, `processing`, has a second
+  researcher try to disprove the answer, and lists every place the rename touches, the
+  migration's steps included; its answer is put to him as one question); the Intent, still
+  proposed, with sentences parts 22 to 51 made stale; the push.
+- [N:ai] Next, in order: the owner's word for the status; draft-4 received and its claims run by
+  the main session in the probe copy (`tsgo -b` clean outside test files, the wire's bytes, a
+  row with a column its status never fills refused at decode, the four allowed moves compiling
+  and the four refused ones failing); the Shape written here under `### Shape`; the branch
+  `refactor/chat-domain-unions-L2` cut; `L2.1`; then, with no stop for the owner (parts 38, 41):
+  the skeleton by an `implementer` and its review (Rules and Design), the bodies by three
+  implementers in worktrees `chat-domain-unions-L2-{domain,infra,use-cases}`, one review split
+  the same way, L3's draft written beside it, one audit over both.
+- [N:ai] Seen by the main session in the probe copy, on draft-3's code: `tsgo -b application
+  packages apps/rest-api apps/api apps/queues apps/workers apps/web` fails only in four test
+  files (42 errors), production clean; the three new unit files pass, 5 cases; a move
+  `queued → done`, a settled `from`, `generating → generating` and an update where
+  `{ id, status: 'done' }` each fail the type check, the four allowed moves compile. Claimed by
+  the `shaper`, not run: the nested `Keyed` where, `openapi.json` at 49,997 bytes, the
+  placeholders passing the lint. Run by nobody: `make check` and `make test-e2e` on the new
+  shape.
 - [N:ai] The `shaper` that drew Fit and L1's Shape was asked for this step's Shape and had not
   answered. Its brief, to repeat to a fresh `shaper` if that one is lost: the life cycle first (a
   table per model, each variant with exactly its properties, the factory of each arrow); a
@@ -437,6 +477,25 @@ review of `L1.2` found nothing against the code. The owner closed it and decline
   reads both, and the rules enter the branch only after his "the code is good".
 - [D] 2026-12-22 (part 38): no push to `origin` until the owner says so in plain words; the
   branches stay local and no PR opens.
+- [D] 2026-12-22 (part 44): the wire stays a union by its discriminator with no `null` key; a
+  flat record of nullable fields is the other whole form, and only a mix of the two is refused.
+- [D] 2026-12-22 (part 45): the Shape lists each rule the unions, the matching and the grouping
+  depart from, with its tier, the part that covers it, its cost and its end in L3.
+- [D] 2026-12-22 (part 46): the Run's columns are one base field list spread into every variant;
+  a column a status never fills is there an always-none `Option`, `null` in the row and off
+  every json variant. Other modules' unions take the same form, a rule line of L3.
+- [D] 2026-12-22 (part 47): a file outside `application/core/chat`, in `kernel/` too, changes
+  where the remodel needs it.
+- [D] 2026-12-22 (parts 48 to 50): every name speaks in the business's voice, so that a use case
+  told aloud is a sentence: `RunFactory.queue`, `retry`, `start`, `complete`, `fail`;
+  `MessageFactory.ask`, `reply`; `.decide` on the acts `MessageAsk`, `RunRetry`, `RunStart`;
+  `MessageReply.complete`; the names under `infra/` stay technical. A new queued Run is made by
+  the insert after the act decides, `RunFactory.queue` and `retry` returning its input.
+- [D] 2026-12-22 (part 51): the stored statuses of a Run become `queued`, the in-flight word,
+  `failed`, `completed`; `done` → `completed` is settled, the word in place of `generating`
+  ("runned (think about this)") is open until he picks it.
+- [D] 2026-12-22 (part 52): every review and every research is an agent's, outside a lab too;
+  the main session runs neither by its own commands.
 - ~~[D] 2026-12-22 (part 22, "other ok"): the Run union first; `ChatMessager` renamed
   `ChatAsker`.~~ → parts 23 and 27 above.
 
@@ -506,3 +565,23 @@ review of `L1.2` found nothing against the code. The owner closed it and decline
   a result each cover more changes at once. Place:
   `.claude/skills/lab/SKILL.md` (The rails 4 and 5, Review › When it runs),
   `one-change-per-commit`. Open, ends at the lab's close on the owner's word.
+- Fit's wire sketch above still shows a Run variant with a `Schema.Null` field: parts 34, 35, 44
+  and 46 replaced it (no `null` key on the wire, an always-none `Option` in the model). L2's
+  Shape is its home from then; Fit is not redrawn.
+- The lab skill's "a lookup by one command, a read of one file … you do yourself" against the
+  owner's part 52 (every review and research is an agent's, outside a lab too). Place:
+  `.claude/skills/lab/SKILL.md` (its opening paragraph, rail 6) and `agent-model-fits-the-task`.
+  Open, ends at the lab's close on the owner's word, as a line that replaces the skill's.
+- The names in the business's voice against `verb-marks-the-kind-of-work` (`build` for a pure
+  function that derives a value) and the `Factory` and act groups against
+  `operations-grouped-by-meaning`'s neighbours: the owner's parts 48 to 50. Open, ends in L3.
+- The base field list with always-none columns as the form of a stored union for every module
+  (part 46): no rule states it yet (`effect-model-variants`, `stored-record-declared-once`).
+  Open, ends in L3.
+- The Run's status words in the instruction and doc lines (`.claude/CLAUDE.md`'s line on a Run's
+  status, the glossary, `docs/knowledge/database.md`) once part 51's rename lands. Open, the
+  instruction line ends in L3, in place.
+- Declined at the Shape's Design review, to weigh after the play: `RunWrite` as a
+  `Context.Service` (it would be a store again); one where shape for the Run's two guarded
+  writes in place of two; `activeRunStatuses` declared in the table and derived again in the
+  model. Open.
