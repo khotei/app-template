@@ -918,3 +918,10 @@ answered with the research's findings.
 It came after the answer on the research's results, while the two reviews of L2's Shape ran.
 
 > ok. report about current state of the ticket
+
+## Part 61 — the owner takes the report of the state (verbatim)
+
+It came after the report of the ticket's state: L1 merged, L2's Shape under its two reviews, the
+skeleton and the three groups to run after them with no stop for him.
+
+> ok
