@@ -85,7 +85,7 @@ const retry = Effect.fnUntraced(function* () {
 
 describe('RetryMessageUseCase', () => {
   describe('retry', () => {
-    it.effect.fails(
+    it.effect(
       "after a failed Run inserts a new queued Run of its message, then sends the retry's event",
       () => {
         const messages = recordMessageWrites()
@@ -119,7 +119,7 @@ describe('RetryMessageUseCase', () => {
       },
     )
 
-    it.effect.fails(
+    it.effect(
       "when the chat's newest Run is completed is RunNotRetryableError before any write, sending no event",
       () => {
         const runs = recordRunWrites()
@@ -143,7 +143,7 @@ describe('RetryMessageUseCase', () => {
       },
     )
 
-    it.effect.fails('a refused send fails the Run it stored, by its id, reading no Run', () => {
+    it.effect('a refused send fails the Run it stored, by its id, reading no Run', () => {
       // No `selectOne` of Runs: a read of the message's active Run, a later retry's, would die on it.
       const runs = recordRunWrites()
       return Effect.gen(function* () {
@@ -167,7 +167,7 @@ describe('RetryMessageUseCase', () => {
       )
     })
 
-    it.effect.fails(
+    it.effect(
       "a refused send whose Run a worker settled meanwhile dies on the write's guard, failing no later Run",
       () => {
         const runs = recordRunWrites()
@@ -202,7 +202,7 @@ describe('RetryMessageUseCase', () => {
       },
     )
 
-    it.effect.fails('interrupted while its Run is stored still sends its event', () => {
+    it.effect('interrupted while its Run is stored still sends its event', () => {
       const held = holdCall()
       const events = recordMessages(chatQueues)
       return Effect.gen(function* () {
@@ -224,7 +224,7 @@ describe('RetryMessageUseCase', () => {
   })
 
   describe('layerWithLimits', () => {
-    it.effect.fails('checks the limits with the owner, then stores the new Run', () => {
+    it.effect('checks the limits with the owner, then stores the new Run', () => {
       const calls = Ref.makeUnsafe<ReadonlyArray<string>>([])
       const record = (call: string) => Ref.update(calls, (all) => Arr.append(all, call))
       return Effect.gen(function* () {
@@ -251,7 +251,7 @@ describe('RetryMessageUseCase', () => {
       )
     })
 
-    it.effect.fails(
+    it.effect(
       'of a user past their spend fails with LlmUsageLimitReachedError, storing nothing',
       () => {
         const runs = recordRunWrites()

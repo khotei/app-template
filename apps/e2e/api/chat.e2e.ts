@@ -25,7 +25,7 @@ const isSettled = ApiRun.match({
 
 describe('the journey over both app layers', { concurrent: false }, () => {
   layer(StandTest, { excludeTestServices: true, timeout: '60 seconds' })((it) => {
-    it.effect.fails("a user's message is answered and titled by the worker", () =>
+    it.effect("a user's message is answered and titled by the worker", () =>
       Effect.gen(function* () {
         const api = yield* ApiClient
         yield* api.identity.recognise()
@@ -66,7 +66,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
       }),
     )
 
-    it.effect.fails(
+    it.effect(
       "a reload after the reply lists the chat's two messages with the Run that answered",
       () =>
         Effect.gen(function* () {
@@ -97,7 +97,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
         }),
     )
 
-    it.effect.fails(
+    it.effect(
       'of two concurrent asks of one chat, one is stored and the other is refused, keeping nothing',
       () =>
         Effect.gen(function* () {
@@ -139,30 +139,28 @@ describe('the journey over both app layers', { concurrent: false }, () => {
         }),
     )
 
-    it.effect.fails(
-      "another user's delete of a chat is ChatNotFoundError and removes nothing",
-      () =>
-        Effect.gen(function* () {
-          const api = yield* ApiClient
-          const stranger = yield* StrangerApiClient
-          yield* api.identity.recognise()
-          yield* stranger.identity.recognise()
-          const chat = yield* api.chats.create()
+    it.effect("another user's delete of a chat is ChatNotFoundError and removes nothing", () =>
+      Effect.gen(function* () {
+        const api = yield* ApiClient
+        const stranger = yield* StrangerApiClient
+        yield* api.identity.recognise()
+        yield* stranger.identity.recognise()
+        const chat = yield* api.chats.create()
 
-          const refused = yield* stranger.chats
-            .delete({ params: { chatId: chat.id } })
-            .pipe(Effect.flip)
+        const refused = yield* stranger.chats
+          .delete({ params: { chatId: chat.id } })
+          .pipe(Effect.flip)
 
-          assert.deepInclude(refused, { _tag: 'ChatNotFoundError', id: chat.id })
-          assert.deepStrictEqual(yield* api.chats.get({ params: { chatId: chat.id } }), chat)
-        }),
+        assert.deepInclude(refused, { _tag: 'ChatNotFoundError', id: chat.id })
+        assert.deepStrictEqual(yield* api.chats.get({ params: { chatId: chat.id } }), chat)
+      }),
     )
   })
 })
 
 // Each case alters the schema to make Postgres refuse a write, so it takes a stand of its own.
 describe('a write Postgres refuses, through the api', () => {
-  it.live.fails('an ask whose Run is refused leaves no message and no chat change', () =>
+  it.live('an ask whose Run is refused leaves no message and no chat change', () =>
     Effect.gen(function* () {
       const api = yield* ApiClient
       const client = yield* SqlClient.SqlClient
@@ -200,7 +198,7 @@ describe('a write Postgres refuses, through the api', () => {
     }).pipe(Effect.provide(StandTest)),
   )
 
-  it.live.fails(
+  it.live(
     'a Run whose move to completed Postgres refuses ends failed with its chat and keeps no reply',
     () =>
       Effect.gen(function* () {
@@ -236,7 +234,7 @@ describe('a write Postgres refuses, through the api', () => {
     60_000,
   )
 
-  it.live.fails(
+  it.live(
     'a retry after a failed Run is answered by the worker, and a reload shows the reply',
     () =>
       Effect.gen(function* () {
@@ -283,7 +281,7 @@ describe('a write Postgres refuses, through the api', () => {
     60_000,
   )
 
-  it.live.fails(
+  it.live(
     'of two concurrent retries of one failed chat, one is queued and the other refused',
     () =>
       Effect.gen(function* () {
@@ -340,7 +338,7 @@ describe('a write Postgres refuses, through the api', () => {
     60_000,
   )
 
-  it.live.fails('a refused chat delete keeps every row', () =>
+  it.live('a refused chat delete keeps every row', () =>
     Effect.gen(function* () {
       const api = yield* ApiClient
       const client = yield* SqlClient.SqlClient

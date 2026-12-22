@@ -1,12 +1,17 @@
-import { Context, Effect, Layer, type Option, type Types } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
+import { LlmUsagePurpose } from '@app-template/application/usage/domain'
+import { Where } from '@app-template/kernel/data'
 
+import { ChatContextTokenizer } from '#chat/domain/chat/chat-context-tokenizer'
 import type { Chat, ChatContext, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { ContextMessage, Message } from '#chat/domain/message/message.model'
-import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
+import { ChatAssistant, type ChatAssistantPurpose } from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
+import { MessageRowMapper } from '#chat/infra/data/message-row.mapper'
 import { MessageRepository } from '#chat/infra/data/message.repository'
+import { ChatRead } from '#chat/use-cases/chat-read'
 import { ChatContextTokensLimit } from '#chat/use-cases/reply-to-message/chat-context-tokens-limit'
 
 /** The assistant's failures, named through it, as a service imports no part of the kernel that calls out. */
@@ -45,24 +50,53 @@ export class ChatContextBuilder extends Context.Service<
     const meter = yield* UserLlmUsageMeter
     const chatContextTokensLimit = yield* ChatContextTokensLimit
 
-    const getMessages = Effect.fn('ChatContextBuilder.getMessages')(function* (
-      where: ContextChatWhere,
-    ) {
-      return yield* Effect.die(['todo', where, chats, messages])
+    /** The messages a reply of `chat` sends: all of an uncut chat, those from its context's head. */
+    const getMessagesInContext = ({ context, id, userId }: Chat) =>
+      messages
+        .selectMany(
+          Where.encode({
+            chatId: id,
+            userId,
+            ...Option.match(context, {
+              onNone: () => ({}),
+              onSome: ({ headMessageId }) => ({ id: { from: headMessageId } }),
+            }),
+          }),
+        )
+        .pipe(Effect.flatMap((rows) => MessageRowMapper.toMessages(rows)))
+
+    const getMessages = Effect.fn('ChatContextBuilder.getMessages')(function* ({
+      chatId,
+      userId,
+    }: ContextChatWhere) {
+      const chat = yield* ChatRead.getChat(chats, { id: chatId, userId })
+      const stored = yield* getMessagesInContext(chat)
+
+      return ChatContextTokenizer.buildWithContext(chat.context, stored)
     })
 
-    const summarise = Effect.fn('ChatContextBuilder.summarise')(function* (
-      where: ContextChatWhere,
-    ) {
-      return yield* Effect.die([
-        'todo',
-        where,
-        chats,
-        messages,
-        assistant,
-        meter,
+    const summarise = Effect.fn('ChatContextBuilder.summarise')(function* ({
+      chatId,
+      userId,
+    }: ContextChatWhere) {
+      const chat = yield* ChatRead.getChat(chats, { id: chatId, userId })
+      const contextMessages = yield* getMessagesInContext(chat)
+      const { remain, summarised } = ChatContextTokenizer.splitToSummarise(
+        contextMessages,
         chatContextTokensLimit,
-      ])
+      )
+      if (!Arr.isReadonlyArrayNonEmpty(remain)) return Option.none()
+
+      // Opened by what the context held compacted, so the new summary carries it over.
+      const compacted = yield* assistant
+        .summarise(ChatContextTokenizer.buildWithContext(chat.context, summarised))
+        .pipe(
+          meter.billTo({
+            purpose: LlmUsagePurpose.make('summary' satisfies ChatAssistantPurpose),
+            userId,
+          }),
+        )
+      return Option.some({ compacted, headMessageId: Arr.headNonEmpty(remain).id })
     })
 
     return { getMessages, summarise }

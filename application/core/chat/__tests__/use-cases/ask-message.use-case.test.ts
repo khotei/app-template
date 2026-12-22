@@ -86,7 +86,7 @@ const ask = Effect.fnUntraced(function* (text: string) {
 
 describe('AskMessageUseCase', () => {
   describe('ask', () => {
-    it.live.fails(
+    it.live(
       "inserts the user message and its queued Run in one transaction, writing no chat, then sends the message's event, returning the message with its Run",
       () => {
         const messages = recordMessageWrites()
@@ -158,7 +158,7 @@ describe('AskMessageUseCase', () => {
       },
     )
 
-    it.effect.fails(
+    it.effect(
       "refused by its chat's Run in work is RunActiveError, inserting nothing and sending no event",
       () => {
         const messages = recordMessageWrites()
@@ -191,34 +191,31 @@ describe('AskMessageUseCase', () => {
       },
     )
 
-    it.effect.fails(
-      "fails the Run on SQS's refusal, and returns the message with the failed Run",
-      () => {
-        const runs = recordRunWrites()
-        return Effect.gen(function* () {
-          const asked = yield* ask('And in Porto?')
+    it.effect("fails the Run on SQS's refusal, and returns the message with the failed Run", () => {
+      const runs = recordRunWrites()
+      return Effect.gen(function* () {
+        const asked = yield* ask('And in Porto?')
 
-          assert.strictEqual(asked.run.status, 'failed')
-          assert.deepStrictEqual(
-            Arr.map(yield* runs.updates, ({ set }) => set.status),
-            ['failed'],
-          )
-        }).pipe(
-          Effect.provide(
-            layerChatTest(
-              {
-                chats: chatsReading(answeredChat),
-                messages: { insert: () => Effect.void },
-                runs: runs.mock,
-              },
-              { queue: layerRefusingQueueTest() },
-            ),
-          ),
+        assert.strictEqual(asked.run.status, 'failed')
+        assert.deepStrictEqual(
+          Arr.map(yield* runs.updates, ({ set }) => set.status),
+          ['failed'],
         )
-      },
-    )
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            {
+              chats: chatsReading(answeredChat),
+              messages: { insert: () => Effect.void },
+              runs: runs.mock,
+            },
+            { queue: layerRefusingQueueTest() },
+          ),
+        ),
+      )
+    })
 
-    it.effect.fails('interrupted while SQS refuses its event still fails the Run', () => {
+    it.effect('interrupted while SQS refuses its event still fails the Run', () => {
       const held = holdCall()
       const runs = recordRunWrites()
       return Effect.gen(function* () {
@@ -242,7 +239,7 @@ describe('AskMessageUseCase', () => {
       )
     })
 
-    it.effect.fails('interrupted while its Run is stored still sends its event', () => {
+    it.effect('interrupted while its Run is stored still sends its event', () => {
       const held = holdCall()
       const events = recordMessages(chatQueues)
       return Effect.gen(function* () {
@@ -266,7 +263,7 @@ describe('AskMessageUseCase', () => {
       )
     })
 
-    it.effect.fails(
+    it.effect(
       "a new chat's ask sends its user message's event, then its chat's initialization, returning the message with its queued Run",
       () => {
         const events = recordMessages(chatQueues)
@@ -293,7 +290,7 @@ describe('AskMessageUseCase', () => {
       },
     )
 
-    it.effect.fails(
+    it.effect(
       "a new chat's ask whose user message's send SQS refuses still tries its chat's event, and returns the message",
       () => {
         let tried = 0
@@ -321,7 +318,7 @@ describe('AskMessageUseCase', () => {
       },
     )
 
-    it.effect.fails(
+    it.effect(
       "a new chat's ask interrupted while its Run is stored still sends both its events",
       () => {
         const held = holdCall()
@@ -348,36 +345,33 @@ describe('AskMessageUseCase', () => {
       },
     )
 
-    it.effect.fails(
-      "a new chat's ask whose initialization SQS refuses logs it skipped at Info",
-      () => {
-        const { logs, layer: logger } = recordLogs()
-        return Effect.gen(function* () {
-          yield* ask('Plan a weekend in Lisbon')
+    it.effect("a new chat's ask whose initialization SQS refuses logs it skipped at Info", () => {
+      const { logs, layer: logger } = recordLogs()
+      return Effect.gen(function* () {
+        yield* ask('Plan a weekend in Lisbon')
 
-          assert.deepInclude(
-            Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
-            { level: 'Info', message: 'chat initialization skipped' },
-          )
-        }).pipe(
-          Effect.provide([
-            layerChatTest(
-              {
-                chats: chatsReading(chat),
-                messages: { insert: () => Effect.void },
-                runs: { insert: () => Effect.void, update: () => Effect.void },
-              },
-              { queue: layerRefusingQueueTest() },
-            ),
-            logger,
-          ]),
+        assert.deepInclude(
+          Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+          { level: 'Info', message: 'chat initialization skipped' },
         )
-      },
-    )
+      }).pipe(
+        Effect.provide([
+          layerChatTest(
+            {
+              chats: chatsReading(chat),
+              messages: { insert: () => Effect.void },
+              runs: { insert: () => Effect.void, update: () => Effect.void },
+            },
+            { queue: layerRefusingQueueTest() },
+          ),
+          logger,
+        ]),
+      )
+    })
   })
 
   describe('layerWithLimits', () => {
-    it.effect.fails(
+    it.effect(
       "checks the limits with the owner, then stores the user's message and its Run",
       () => {
         const calls = Ref.makeUnsafe<ReadonlyArray<string>>([])
@@ -412,7 +406,7 @@ describe('AskMessageUseCase', () => {
       },
     )
 
-    it.effect.fails(
+    it.effect(
       'of a user past their spend fails with LlmUsageLimitReachedError, storing nothing',
       () => {
         const messages = recordMessageWrites()

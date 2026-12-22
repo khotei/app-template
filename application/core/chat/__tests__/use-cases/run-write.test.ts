@@ -83,12 +83,11 @@ describe('RunWrite.move', () => {
         ])
       }).pipe(Effect.provide(Layer.mock(RunRepository, runs.mock)))
     },
-    { fails: true },
   )
 })
 
 describe('RunWrite.failOnRefusal', () => {
-  it.effect.fails(
+  it.effect(
     'writes the Run failed with the text of its cause, under the status it was read in',
     () => {
       const runs = recordRunWrites()

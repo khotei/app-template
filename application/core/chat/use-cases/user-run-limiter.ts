@@ -1,4 +1,4 @@
-import { Context, Effect, Layer } from 'effect'
+import { Context, Effect, Layer, Option } from 'effect'
 
 import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
 import type {
@@ -6,8 +6,11 @@ import type {
   LlmUsageLimitReachedError,
 } from '@app-template/application/usage/domain'
 import type { UserId } from '@app-template/application/user/domain'
+import { Where } from '@app-template/kernel/data'
 
+import { RunLimitPolicy } from '#chat/domain/run-limit/run-limit-policy'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+import { activeRunStatuses } from '#chat/domain/run/run.model'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { UserRunLimit } from '#chat/use-cases/user-run-limit'
 
@@ -32,7 +35,18 @@ export class UserRunLimiter extends Context.Service<
     const ensureBelowLimits = Effect.fn('UserRunLimiter.ensureBelowLimits')(function* (
       userId: UserId,
     ) {
-      return yield* Effect.die(['todo', userId, usages, budgets, runs, limit])
+      yield* usages.ensureBelowLimit(userId)
+      // Parallel asks and Runs in flight may pass the budget; an exact bound is roadmap 39.
+      yield* budgets.ensureBelowBudget()
+      if (Option.isNone(limit)) return
+
+      /*
+       * Parallel asks may overshoot this count, by one Run each; an exact limit is roadmap 39
+       * (`active-runs-hardening`).
+       */
+      const active = yield* runs.count(Where.encode({ status: activeRunStatuses, userId }))
+
+      yield* RunLimitPolicy.ensureBelow(active, { limit: limit.value, userId })
     })
 
     return { ensureBelowLimits }

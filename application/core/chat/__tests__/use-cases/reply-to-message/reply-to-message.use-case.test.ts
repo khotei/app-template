@@ -167,7 +167,7 @@ const reply = Effect.gen(function* () {
 
 describe('ReplyToMessageUseCase', () => {
   describe('reply', () => {
-    it.effect.fails(
+    it.effect(
       "moves the Run to started, then writes the assistant's message and completed with the reply's usage",
       () => {
         const held = holdCall()
@@ -235,7 +235,7 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
-    it.effect.fails('dies with the assistant and fails the Run it started', () => {
+    it.effect('dies with the assistant and fails the Run it started', () => {
       const assistant = recordChatAssistant({ reply: Effect.die(providerExploded) })
       const repositories = replyRepositories()
       return Effect.gen(function* () {
@@ -258,7 +258,7 @@ describe('ReplyToMessageUseCase', () => {
       )
     })
 
-    it.effect.fails('interrupted while the assistant answers fails the Run it started', () => {
+    it.effect('interrupted while the assistant answers fails the Run it started', () => {
       const held = holdCall()
       const assistant = recordChatAssistant({ reply: held.hold.pipe(Effect.as(sure)) })
       const repositories = replyRepositories()
@@ -281,7 +281,7 @@ describe('ReplyToMessageUseCase', () => {
       )
     })
 
-    it.effect.fails('interrupted while it reads its Run still starts it, then fails it', () => {
+    it.effect('interrupted while it reads its Run still starts it, then fails it', () => {
       const held = holdCall()
       const repositories = replyRepositories({
         runs: { selectOne: () => held.hold.pipe(Effect.andThen(encodeRow(Run)(queuedRun)())) },
@@ -302,7 +302,7 @@ describe('ReplyToMessageUseCase', () => {
       )
     })
 
-    it.effect.fails('interrupted while its end is written still ends its Run completed', () => {
+    it.effect('interrupted while its end is written still ends its Run completed', () => {
       const held = holdCall()
       const repositories = replyRepositories()
       // The reply's write waits here, inside the transaction that ends the Run.
@@ -327,7 +327,7 @@ describe('ReplyToMessageUseCase', () => {
       )
     })
 
-    it.effect.fails('of a Run some worker started asks no assistant', () => {
+    it.effect('of a Run some worker started asks no assistant', () => {
       const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
       const repositories = replyRepositories({ runs: { selectOne: encodeRow(Run)(startedRun) } })
       return Effect.gen(function* () {
@@ -337,7 +337,7 @@ describe('ReplyToMessageUseCase', () => {
       }).pipe(Effect.provide(layerChatTest(repositories.mocks, { assistant: assistant.layer })))
     })
 
-    it.effect.fails(
+    it.effect(
       'of a Run some worker started fails RunStartedError, failing the Run with its full text as its worker stopped',
       () => {
         const repositories = replyRepositories({ runs: { selectOne: encodeRow(Run)(startedRun) } })
@@ -362,7 +362,7 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
-    it.effect.fails(
+    it.effect(
       'whose chat the database finds none of dies, failing the Run it started with ChatNotFoundError',
       () => {
         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
@@ -391,7 +391,7 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
-    it.effect.fails(
+    it.effect(
       "whose prompt and text pass 0.8 of the assistant's tokens limit compacts the context before it stores the reply and ends its Run",
       () => {
         const assistant = recordChatAssistant({
@@ -430,45 +430,42 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
-    it.effect.fails(
-      "opens its end's transaction once the assistant has answered and summarised",
-      () => {
-        const assistant = recordChatAssistant({
-          reply: Effect.succeed(sure),
-          summary: Effect.succeed('A summary.'),
-        })
-        const repositories = replyRepositories({ history: [long, longReply, short] })
-        const counted: Array<Record<string, number>> = []
-        const count = Effect.gen(function* () {
-          const answers = (yield* assistant.contexts).length
-          const summaries = (yield* assistant.summarised).length
-          counted.push({ answers, summaries })
-        })
-        return Effect.gen(function* () {
-          yield* reply
+    it.effect("opens its end's transaction once the assistant has answered and summarised", () => {
+      const assistant = recordChatAssistant({
+        reply: Effect.succeed(sure),
+        summary: Effect.succeed('A summary.'),
+      })
+      const repositories = replyRepositories({ history: [long, longReply, short] })
+      const counted: Array<Record<string, number>> = []
+      const count = Effect.gen(function* () {
+        const answers = (yield* assistant.contexts).length
+        const summaries = (yield* assistant.summarised).length
+        counted.push({ answers, summaries })
+      })
+      return Effect.gen(function* () {
+        yield* reply
 
-          assert.deepStrictEqual(counted, [
-            { answers: 1, summaries: 1 }, // at the transaction's open
-            { answers: 1, summaries: 1 }, // at its close
-          ])
-          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
-            'queued → started',
-            'started → completed',
-          ])
-        }).pipe(
-          Effect.provide(
-            layerChatTest(repositories.mocks, {
-              assistant: assistant.layer,
-              chatContextTokensLimit: 150,
-              meter: recordBilledOwners().layer,
-              transaction: DbTransaction.layerTestAround(count),
-            }),
-          ),
-        )
-      },
-    )
+        assert.deepStrictEqual(counted, [
+          { answers: 1, summaries: 1 }, // at the transaction's open
+          { answers: 1, summaries: 1 }, // at its close
+        ])
+        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+          'queued → started',
+          'started → completed',
+        ])
+      }).pipe(
+        Effect.provide(
+          layerChatTest(repositories.mocks, {
+            assistant: assistant.layer,
+            chatContextTokensLimit: 150,
+            meter: recordBilledOwners().layer,
+            transaction: DbTransaction.layerTestAround(count),
+          }),
+        ),
+      )
+    })
 
-    it.effect.fails(
+    it.effect(
       "writes the cut, the reply and its Run's end in one transaction, opened before them all",
       () => {
         const assistant = recordChatAssistant({
@@ -507,7 +504,7 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
-    it.effect.fails(
+    it.effect(
       'of a Run settled meanwhile dies in the transaction that holds the cut and the reply',
       () => {
         const repositories = replyRepositories({ history: [long, longReply, short] })
@@ -547,7 +544,7 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
-    it.effect.fails(
+    it.effect(
       'whose summary fails, asked with the summary the context had, fails its Run with the failure and stores no reply',
       () => {
         const assistant = recordChatAssistant({
@@ -598,7 +595,7 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
-    it.effect.fails('whose summary dies fails its Run and stores no reply', () => {
+    it.effect('whose summary dies fails its Run and stores no reply', () => {
       const assistant = recordChatAssistant({
         reply: Effect.succeed(sure),
         summary: Effect.die(providerExploded),
@@ -625,7 +622,7 @@ describe('ReplyToMessageUseCase', () => {
       )
     })
 
-    it.effect.fails(
+    it.effect(
       "after a cut prompts with the summary and the chat's messages from the start it stored",
       () => {
         const assistant = recordChatAssistant({
@@ -687,7 +684,7 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
-    it.effect.fails("prompts with the chat's messages in order, billed to the Run's user", () => {
+    it.effect("prompts with the chat's messages in order, billed to the Run's user", () => {
       const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
       const meter = recordBilledOwners()
       const repositories = replyRepositories({
@@ -709,7 +706,7 @@ describe('ReplyToMessageUseCase', () => {
       )
     })
 
-    it.effect.fails(
+    it.effect(
       'dies on a completed write to a Run settled meanwhile, failing no Run and taking its message back',
       () => {
         const held = holdCall()
@@ -739,7 +736,7 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
-    it.effect.fails(
+    it.effect(
       "losing its started write to a rival delivery dies, leaving the rival's Run to it",
       () => {
         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
@@ -764,7 +761,7 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
-    it.effect.fails(
+    it.effect(
       "a failed Run's event delivered again after its retry starts the retry's Run, whose own event then fails it as started",
       () => {
         const held = holdCall()
@@ -820,7 +817,7 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
-    it.effect.fails('a reply that dies once its Run was failed elsewhere fails no Run', () => {
+    it.effect('a reply that dies once its Run was failed elsewhere fails no Run', () => {
       const held = holdCall()
       const assistant = recordChatAssistant({
         reply: held.hold.pipe(Effect.andThen(Effect.die(providerExploded))),
@@ -846,7 +843,7 @@ describe('ReplyToMessageUseCase', () => {
       )
     })
 
-    it.effect.fails(
+    it.effect(
       "of a message with no active Run in the event's chat of its user fails RunNotFoundError, writing nothing and asking no assistant",
       () => {
         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })

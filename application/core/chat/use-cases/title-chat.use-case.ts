@@ -1,12 +1,18 @@
-import { Context, Effect, Layer, type Types } from 'effect'
+import { Context, Effect, Layer, Option, type Types } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
+import { LlmUsagePurpose } from '@app-template/application/usage/domain'
+import { Where } from '@app-template/kernel/data'
+import { SchemaRowCodec } from '@app-template/packages/schema'
 
-import type { ChatNotFoundError } from '#chat/domain/chat/chat.model'
+import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
-import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
+import { MessageText } from '#chat/domain/message/message.util'
+import { ChatAssistant, type ChatAssistantPurpose } from '#chat/infra/adapters/chat-assistant.llm'
+import { ChatRowMapper } from '#chat/infra/data/chat-row.mapper'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
+import { ChatRead } from '#chat/use-cases/chat-read'
 
 /** The chat's first message, by its id, in the chat `chatId` names, of the user `userId` names. */
 export type TitleChatWhere = Types.Simplify<Pick<Message, 'chatId' | 'id' | 'userId'>>
@@ -36,7 +42,28 @@ export class TitleChatUseCase extends Context.Service<
     const meter = yield* UserLlmUsageMeter
 
     const title = Effect.fn('TitleChatUseCase.title')(function* (where: TitleChatWhere) {
-      return yield* Effect.die(['todo', where, chats, messages, assistant, meter])
+      const first = yield* ChatRead.getMessage(messages, where)
+      const proposed = yield* assistant.proposeTitle(MessageText.buildOpening(first.text)).pipe(
+        meter.billTo({
+          purpose: LlmUsagePurpose.make('title' satisfies ChatAssistantPurpose),
+          userId: where.userId,
+        }),
+      )
+
+      // Only the user's untitled chat takes the title, so a rename by the user always wins.
+      const untitled = { id: where.chatId, title: Option.none(), userId: where.userId }
+      const chat = yield* chats.selectOne(Where.encode(untitled)).pipe(
+        Effect.flatMap((row) => ChatRowMapper.toChat(row)),
+        Effect.flatMap((found) =>
+          Effect.fromOption(found, () => new ChatNotFoundError({ id: where.chatId })),
+        ),
+      )
+      const { row } = yield* SchemaRowCodec.makeUpdate(Chat)({
+        id: chat.id,
+        title: Option.some(proposed),
+      })
+
+      yield* chats.update(row, Where.encode(untitled))
     })
 
     return { title }

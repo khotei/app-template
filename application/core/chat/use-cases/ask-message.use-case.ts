@@ -1,19 +1,26 @@
-import { Context, Effect, Layer, type Types } from 'effect'
+import { Context, Effect, Layer, Struct, type Types } from 'effect'
 
 import type {
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,
 } from '@app-template/application/usage/domain'
 import { DbTransaction } from '@app-template/packages/db'
+import { SchemaRowCodec } from '@app-template/packages/schema'
 
+import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import type { UserMessage } from '#chat/domain/message/message.model'
+import { MessageAsk } from '#chat/domain/message/message-ask'
+import { MessageFactory } from '#chat/domain/message/message-factory'
+import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
-import type { RunActiveError } from '#chat/domain/run/run.model'
+import { QueuedRun, type RunActiveError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
+import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { ChatInitializedQueue, UserMessageCreatedQueue } from '#chat/infra/queues/chat.queues'
+import { ChatRead } from '#chat/use-cases/chat-read'
+import { RunWrite } from '#chat/use-cases/run-write'
 import { UserRunLimiter } from '#chat/use-cases/user-run-limiter'
 
 /** The chat the user asks in, by its id, of the user `userId` names. */
@@ -58,17 +65,34 @@ export class AskMessageUseCase extends Context.Service<
       where: AskMessageWhere,
       text: string,
     ) {
-      return yield* Effect.die([
-        'todo',
-        where,
-        text,
-        chats,
-        messages,
-        runs,
-        transaction,
-        userMessages,
-        initializations,
-      ])
+      const { asked, isNew } = yield* Effect.gen(function* () {
+        const chat = yield* ChatRead.getChat(chats, { id: where.chatId, userId: where.userId })
+        const message = yield* SchemaRowCodec.makeInsert(UserMessage)(
+          MessageFactory.ask(chat, text),
+        )
+        const queued = yield* Effect.fromResult(MessageAsk.decide(chat, message.set))
+        const run = yield* SchemaRowCodec.makeInsert(QueuedRun)(queued)
+
+        yield* messages.insert(message.row)
+        yield* runs.insert(run.row)
+        return {
+          asked: new AskedMessage({ ...message.set, run: new QueuedRun(run.set) }),
+          isNew: ChatPolicy.isNew(chat),
+        }
+      }).pipe(transaction.run)
+
+      const ids = { ...Struct.pick(asked, ['chatId', 'userId']), messageId: asked.id }
+      const sent = yield* userMessages
+        .send(new UserMessageCreated(ids))
+        .pipe(RunWrite.failOnRefusal(runs, asked.run))
+      const message = new UserMessage({ ...asked, run: sent })
+      if (!isNew) return message
+
+      // A refusal settles nothing here: the ask goes on, the chat untitled.
+      yield* initializations
+        .send(new ChatInitialized(ids))
+        .pipe(Effect.ignore({ log: 'Info', message: 'chat initialization skipped' }))
+      return message
     }, Effect.uninterruptible)
 
     return { ask }

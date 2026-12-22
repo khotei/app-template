@@ -23,7 +23,7 @@ const getMessage = Effect.fnUntraced(function* (where: Parameters<typeof ChatRea
 })
 
 describe('ChatRead.getChat', () => {
-  it.effect.fails('of a chat the database finds none of is ChatNotFoundError', () =>
+  it.effect('of a chat the database finds none of is ChatNotFoundError', () =>
     Effect.gen(function* () {
       const missing = yield* getChat({ id: unknownChatId, userId: owner }).pipe(Effect.flip)
 
@@ -33,7 +33,7 @@ describe('ChatRead.getChat', () => {
 })
 
 describe('ChatRead.getMessage', () => {
-  it.effect.fails('reads a message only under the user its where names', () => {
+  it.effect('reads a message only under the user its where names', () => {
     const filters = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
     return Effect.gen(function* () {
       yield* getMessage(messageWhere)
@@ -54,7 +54,7 @@ describe('ChatRead.getMessage', () => {
     )
   })
 
-  it.effect.fails('of a message the database finds none of is MessageNotFoundError', () =>
+  it.effect('of a message the database finds none of is MessageNotFoundError', () =>
     Effect.gen(function* () {
       const missing = yield* getMessage(messageWhere).pipe(Effect.flip)
 

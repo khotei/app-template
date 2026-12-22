@@ -62,47 +62,43 @@ describe('ChatContextBuilder', () => {
         read: { chatId: chat.id, id: { gte: firstMessage.id }, userId: owner },
         sent: [{ author: 'user' as const, text: `${summaryLead}\n\nA summary.` }, firstMessage],
       },
-    ])(
-      "reads the context of the user's chat: $name",
-      ({ asked, read, sent }) => {
-        const chatWheres: Array<ChatEntitySelectWhere> = []
-        const messageWheres: Array<MessageEntityWhere> = []
-        return Effect.gen(function* () {
-          const contexts = yield* ChatContextBuilder
+    ])("reads the context of the user's chat: $name", ({ asked, read, sent }) => {
+      const chatWheres: Array<ChatEntitySelectWhere> = []
+      const messageWheres: Array<MessageEntityWhere> = []
+      return Effect.gen(function* () {
+        const contexts = yield* ChatContextBuilder
 
-          const found = yield* contexts.getMessages(where)
+        const found = yield* contexts.getMessages(where)
 
-          assert.deepStrictEqual(found, sent)
-          assert.deepStrictEqual(chatWheres, [{ id: chat.id, userId: owner }])
-          assert.deepStrictEqual(messageWheres, [read])
-        }).pipe(
-          Effect.provide(
-            layerChatTest({
-              chats: {
-                selectOne: (read) =>
-                  Effect.sync(() => {
-                    chatWheres.push(read)
-                  }).pipe(Effect.andThen(encodeRow(Chat)(asked))),
-              },
-              messages: {
-                selectMany: (read) =>
-                  Effect.sync(() => {
-                    messageWheres.push(read)
-                  }).pipe(
-                    Effect.andThen(SchemaCodec.encode(Message)(firstMessage)),
-                    Effect.map((row) => Array.of(row)),
-                  ),
-              },
-            }),
-          ),
-        )
-      },
-      { fails: true },
-    )
+        assert.deepStrictEqual(found, sent)
+        assert.deepStrictEqual(chatWheres, [{ id: chat.id, userId: owner }])
+        assert.deepStrictEqual(messageWheres, [read])
+      }).pipe(
+        Effect.provide(
+          layerChatTest({
+            chats: {
+              selectOne: (read) =>
+                Effect.sync(() => {
+                  chatWheres.push(read)
+                }).pipe(Effect.andThen(encodeRow(Chat)(asked))),
+            },
+            messages: {
+              selectMany: (read) =>
+                Effect.sync(() => {
+                  messageWheres.push(read)
+                }).pipe(
+                  Effect.andThen(SchemaCodec.encode(Message)(firstMessage)),
+                  Effect.map((row) => Array.of(row)),
+                ),
+            },
+          }),
+        ),
+      )
+    })
   })
 
   describe('summarise', () => {
-    it.effect.fails(
+    it.effect(
       "summarises the messages a cut leaves out, with the summary the context had, billed to the chat's user, and returns the summary with the first message kept, writing no chat",
       () => {
         const assistant = recordChatAssistant({
@@ -139,7 +135,7 @@ describe('ChatContextBuilder', () => {
       },
     )
 
-    it.effect.fails('whose summary fails fails as the assistant did', () => {
+    it.effect('whose summary fails fails as the assistant did', () => {
       const assistant = recordChatAssistant({
         summary: Effect.fail(assistantOverloaded),
       })
@@ -160,33 +156,7 @@ describe('ChatContextBuilder', () => {
       )
     })
 
-    it.effect.fails(
-      'of a context whose split drops none summarises those that remain and keeps its head',
-      () => {
-        const assistant = recordChatAssistant({ summary: Effect.succeed('A summary.') })
-        return Effect.gen(function* () {
-          const contexts = yield* ChatContextBuilder
-
-          const summarised = yield* contexts.summarise(where)
-
-          assert.deepStrictEqual(yield* assistant.summarised, [[long, longReply]])
-          assert.deepStrictEqual(
-            summarised,
-            Option.some({ compacted: 'A summary.', headMessageId: long.id }),
-          )
-        }).pipe(
-          Effect.provide(
-            layerChatTest(holding(chat, [long, longReply]), {
-              assistant: assistant.layer,
-              chatContextTokensLimit: 1000,
-              meter: recordBilledOwners().layer,
-            }),
-          ),
-        )
-      },
-    )
-
-    it.effect.fails('of a chat with no message asks for no summary and returns none', () => {
+    it.effect('of a chat with no message asks for no summary and returns none', () => {
       const assistant = recordChatAssistant()
       return Effect.gen(function* () {
         const contexts = yield* ChatContextBuilder

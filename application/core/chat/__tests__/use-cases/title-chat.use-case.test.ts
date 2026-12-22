@@ -20,7 +20,7 @@ const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
 
 describe('TitleChatUseCase', () => {
   describe('title', () => {
-    it.effect.fails(
+    it.effect(
       "titles the user's untitled chat from the one message its ids name, reading and writing the chat only while it is untitled",
       () => {
         const lisbonWeekend = ChatTitle.make('Lisbon weekend')
@@ -79,7 +79,7 @@ describe('TitleChatUseCase', () => {
       },
     )
 
-    it.effect.fails('of a first message of 3 000 characters asks from its first 2 000', () => {
+    it.effect('of a first message of 3 000 characters asks from its first 2 000', () => {
       const long = new UserMessage({
         ...firstMessage,
         text: `${'a'.repeat(2_000)}${'b'.repeat(1_000)}`,
@@ -104,7 +104,7 @@ describe('TitleChatUseCase', () => {
       )
     })
 
-    it.effect.fails(
+    it.effect(
       "of ids whose message the database finds none of, another user's, fails MessageNotFoundError, without asking",
       () => {
         const assistant = recordChatAssistant({

@@ -70,7 +70,7 @@ const ensureBelowLimits = Effect.fnUntraced(function* () {
 
 describe('UserRunLimiter', () => {
   describe('ensureBelowLimits', () => {
-    it.effect.fails('of a user past their spend fails with LlmUsageLimitReachedError', () =>
+    it.effect('of a user past their spend fails with LlmUsageLimitReachedError', () =>
       Effect.gen(function* () {
         const error = yield* ensureBelowLimits().pipe(Effect.flip)
 
@@ -87,7 +87,7 @@ describe('UserRunLimiter', () => {
       ),
     )
 
-    it.effect.fails('past the global budget fails with LlmUsageGlobalBudgetReachedError', () =>
+    it.effect('past the global budget fails with LlmUsageGlobalBudgetReachedError', () =>
       Effect.gen(function* () {
         const error = yield* ensureBelowLimits().pipe(Effect.flip)
 
@@ -104,7 +104,7 @@ describe('UserRunLimiter', () => {
       ),
     )
 
-    it.effect.fails(
+    it.effect(
       'of a user with as many active Runs as their limit fails with RunLimitReachedError',
       () =>
         Effect.gen(function* () {
@@ -127,7 +127,7 @@ describe('UserRunLimiter', () => {
         ),
     )
 
-    it.effect.fails('of a user with no Run limit reads no count', () =>
+    it.effect('of a user with no Run limit reads no count', () =>
       Effect.gen(function* () {
         const exit = yield* ensureBelowLimits().pipe(Effect.exit)
 
@@ -145,7 +145,7 @@ describe('UserRunLimiter', () => {
       ),
     )
 
-    it.effect.fails("counts the user's active Runs, passing under the limit", () => {
+    it.effect("counts the user's active Runs, passing under the limit", () => {
       const wheres = Ref.makeUnsafe<ReadonlyArray<RunEntitySelectWhere>>([])
       return Effect.gen(function* () {
         yield* ensureBelowLimits()

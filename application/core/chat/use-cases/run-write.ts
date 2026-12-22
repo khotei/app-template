@@ -1,8 +1,20 @@
-import { Effect } from 'effect'
+import { Cause, Effect, Schema, Struct } from 'effect'
 
-import type { RunMove } from '#chat/domain/run/run-factory'
-import type { QueuedRun, Run } from '#chat/domain/run/run.model'
+import { Where } from '@app-template/kernel/data'
+import { SchemaRowCodec } from '@app-template/packages/schema'
+
+import { RunFactory, type RunMove } from '#chat/domain/run/run-factory'
+import {
+  CompletedRun,
+  FailedRun,
+  type QueuedRun,
+  type Run,
+  StartedRun,
+} from '#chat/domain/run/run.model'
 import type { RunRepository } from '#chat/infra/data/run.repository'
+
+/** The variants a move makes, each written by an update of its own columns. */
+const MovedRun = Schema.toTaggedUnion('status')(Schema.Union([StartedRun, CompletedRun, FailedRun]))
 
 /** The writes of a Run's moves, each under the status the Run was read in. */
 export class RunWrite {
@@ -14,7 +26,25 @@ export class RunWrite {
     runs: RunRepository['Service'],
     { from, to }: RunMove,
   ): Effect.fn.Return<RunMove['to']> {
-    return yield* Effect.die(['todo', runs, from, to])
+    const { row, run } = yield* MovedRun.match(to, {
+      completed: (completed) =>
+        SchemaRowCodec.makeUpdate(CompletedRun)(
+          Struct.pick(completed, ['assistantMessageId', 'id', 'status', 'usage']),
+        ).pipe(
+          Effect.map(({ row, set }) => ({ row, run: new CompletedRun({ ...completed, ...set }) })),
+        ),
+      failed: (failed) =>
+        SchemaRowCodec.makeUpdate(FailedRun)(Struct.pick(failed, ['failure', 'id', 'status'])).pipe(
+          Effect.map(({ row, set }) => ({ row, run: new FailedRun({ ...failed, ...set }) })),
+        ),
+      started: (started) =>
+        SchemaRowCodec.makeUpdate(StartedRun)(Struct.pick(started, ['id', 'status'])).pipe(
+          Effect.map(({ row, set }) => ({ row, run: new StartedRun({ ...started, ...set }) })),
+        ),
+    })
+
+    yield* runs.update(row, Where.encode({ id: from.id, status: from.status }))
+    return run
   })
 
   /**
@@ -26,5 +56,10 @@ export class RunWrite {
   static readonly failOnRefusal =
     (runs: RunRepository['Service'], queued: QueuedRun) =>
     <E>(sent: Effect.Effect<void, E>): Effect.Effect<Run> =>
-      Effect.die(['todo', runs, queued, sent])
+      sent.pipe(
+        Effect.as<Run>(queued),
+        Effect.catch((error) =>
+          RunWrite.move(runs, { from: queued, to: RunFactory.fail(queued, Cause.fail(error)) }),
+        ),
+      )
 }
