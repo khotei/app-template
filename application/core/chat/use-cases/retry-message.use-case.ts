@@ -15,9 +15,9 @@ import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { MessageRetried } from '#chat/infra/queues/chat.events'
 import { MessageRetriedQueue } from '#chat/infra/queues/chat.queues'
+import { UserRunLimiter } from '#chat/services/user-run-limiter'
 import { ChatRead } from '#chat/use-cases/chat-read'
 import { RunWrite } from '#chat/use-cases/run-write'
-import { UserRunLimiter } from '#chat/use-cases/user-run-limiter'
 
 /** The chat whose failed newest Run the user retries, by its id, of the user `userId` names. */
 export type RetryMessageWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>

@@ -15,9 +15,9 @@ import type { ChatEntitySelectWhere } from '#chat/infra/data/chat.repository'
 import type { MessageEntityWhere } from '#chat/infra/data/message.repository'
 import type { RunEntitySelectWhere } from '#chat/infra/data/run.repository'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
+import { UserRunLimiter } from '#chat/services/user-run-limiter'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
 import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
-import { UserRunLimiter } from '#chat/use-cases/user-run-limiter'
 import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
 import {
   chat,

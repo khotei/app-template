@@ -21,8 +21,8 @@ import type { RunLimit } from '#chat/domain/run-limit/run-limit.model'
 import { QueuedRun, Run, RunActiveError } from '#chat/domain/run/run.model'
 import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
+import { UserRunLimiter } from '#chat/services/user-run-limiter'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
-import { UserRunLimiter } from '#chat/use-cases/user-run-limiter'
 import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
 import {
   recordChatReads,

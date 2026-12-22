@@ -25,7 +25,7 @@ export class UserRunLimiter extends Context.Service<
       LlmUsageGlobalBudgetReachedError | LlmUsageLimitReachedError | RunLimitReachedError
     >
   }
->()('@app-template/application/core/chat/use-cases/UserRunLimiter', {
+>()('@app-template/application/core/chat/services/UserRunLimiter', {
   make: Effect.gen(function* () {
     const usages = yield* UserLlmUsageLimiter
     const budgets = yield* LlmUsageGlobalBudgetLimiter

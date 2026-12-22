@@ -19,9 +19,9 @@ import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { ChatInitializedQueue, UserMessageCreatedQueue } from '#chat/infra/queues/chat.queues'
+import { UserRunLimiter } from '#chat/services/user-run-limiter'
 import { ChatRead } from '#chat/use-cases/chat-read'
 import { RunWrite } from '#chat/use-cases/run-write'
-import { UserRunLimiter } from '#chat/use-cases/user-run-limiter'
 
 /** The chat the user asks in, by its id, of the user `userId` names. */
 export type AskMessageWhere = Types.Simplify<Pick<UserMessage, 'chatId' | 'userId'>>
