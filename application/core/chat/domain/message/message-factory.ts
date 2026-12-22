@@ -1,4 +1,4 @@
-import type { Types } from 'effect'
+import { Struct, type Types } from 'effect'
 
 import type { Chat } from '#chat/domain/chat/chat.model'
 import type { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
@@ -14,14 +14,14 @@ export type AssistantMessageInput = Types.Simplify<
 
 /** What a new message is made of, its id and times minted by its insert variant. */
 export class MessageFactory {
-  static readonly ask = (chat: Pick<Chat, 'id' | 'userId'>, text: string): UserMessageInput => {
-    throw new Error('todo', { cause: [chat, text] })
-  }
+  static readonly ask = (chat: Pick<Chat, 'id' | 'userId'>, text: string): UserMessageInput => ({
+    chatId: chat.id,
+    text,
+    userId: chat.userId,
+  })
 
   static readonly reply = (
     started: Pick<StartedRun, 'chatId' | 'userId'>,
     text: string,
-  ): AssistantMessageInput => {
-    throw new Error('todo', { cause: [started, text] })
-  }
+  ): AssistantMessageInput => ({ ...Struct.pick(started, ['chatId', 'userId']), text })
 }

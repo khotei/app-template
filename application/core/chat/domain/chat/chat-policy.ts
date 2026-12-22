@@ -1,7 +1,7 @@
-import type { Option, Result } from 'effect'
+import { Option, Result } from 'effect'
 
 import type { Chat } from '#chat/domain/chat/chat.model'
-import type { Run, RunActiveError } from '#chat/domain/run/run.model'
+import { Run, RunActiveError } from '#chat/domain/run/run.model'
 
 /** The checks a chat passes before an ask. */
 export class ChatPolicy {
@@ -11,12 +11,18 @@ export class ChatPolicy {
    */
   static readonly ensureNoActiveRun = (
     newestRun: Option.Option<Run>,
-  ): Result.Result<void, RunActiveError> => {
-    throw new Error('todo', { cause: [newestRun] })
-  }
+  ): Result.Result<void, RunActiveError> =>
+    Option.match(newestRun, {
+      onNone: () => Result.void,
+      onSome: (run) =>
+        Run.match(run, {
+          completed: () => Result.void,
+          failed: () => Result.void,
+          queued: ({ id }) => Result.fail(new RunActiveError({ id })),
+          started: ({ id }) => Result.fail(new RunActiveError({ id })),
+        }),
+    })
 
   /** True while no ask has reached the chat: every user message starts a Run, so none is newest. */
-  static readonly isNew = (chat: Pick<Chat, 'run'>): boolean => {
-    throw new Error('todo', { cause: [chat] })
-  }
+  static readonly isNew = (chat: Pick<Chat, 'run'>): boolean => Option.isNone(chat.run)
 }

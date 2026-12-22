@@ -9,7 +9,7 @@ import { completedRun, failedRun, queuedRun, startedRun } from '#testing/chat/ch
 
 describe('RunPolicy', () => {
   describe('ensureRetryable', () => {
-    it.fails('returns a failed newest Run', () => {
+    it('returns a failed newest Run', () => {
       const retryable = RunPolicy.ensureRetryable(Option.some(failedRun))
 
       assert.strictEqual(Result.getOrThrow(retryable), failedRun)
@@ -20,7 +20,7 @@ describe('RunPolicy', () => {
       { name: 'a queued Run', newest: Option.some(queuedRun) },
       { name: 'a started Run', newest: Option.some(startedRun) },
       { name: 'a completed Run', newest: Option.some(completedRun) },
-    ])('refuses $name with RunNotRetryableError', { fails: true }, ({ newest }) => {
+    ])('refuses $name with RunNotRetryableError', ({ newest }) => {
       const refused = RunPolicy.ensureRetryable(newest)
 
       assertSchemaEquals(RunNotRetryableError, Result.merge(refused), new RunNotRetryableError())

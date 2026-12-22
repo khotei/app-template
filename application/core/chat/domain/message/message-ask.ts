@@ -1,8 +1,9 @@
-import type { Result } from 'effect'
+import { Result } from 'effect'
 
+import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { Chat } from '#chat/domain/chat/chat.model'
 import type { UserMessage } from '#chat/domain/message/message.model'
-import type { QueuedRunInput } from '#chat/domain/run/run-factory'
+import { type QueuedRunInput, RunFactory } from '#chat/domain/run/run-factory'
 import type { RunActiveError } from '#chat/domain/run/run.model'
 
 /** A user's ask in a chat. */
@@ -11,7 +12,6 @@ export class MessageAsk {
   static readonly decide = (
     chat: Pick<Chat, 'run'>,
     message: Pick<UserMessage, 'chatId' | 'id' | 'userId'>,
-  ): Result.Result<QueuedRunInput, RunActiveError> => {
-    throw new Error('todo', { cause: [chat, message] })
-  }
+  ): Result.Result<QueuedRunInput, RunActiveError> =>
+    Result.map(ChatPolicy.ensureNoActiveRun(chat.run), () => RunFactory.queue(message))
 }

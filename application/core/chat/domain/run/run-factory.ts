@@ -1,13 +1,13 @@
-import type { Cause, Types } from 'effect'
+import { Cause, Struct, type Types } from 'effect'
 
 import type { UserMessage } from '#chat/domain/message/message.model'
 import type { MessageId } from '#chat/domain/message/message.util'
-import type {
-  ActiveRun,
+import {
+  type ActiveRun,
   CompletedRun,
   FailedRun,
-  QueuedRun,
-  RunUsage,
+  type QueuedRun,
+  type RunUsage,
   StartedRun,
 } from '#chat/domain/run/run.model'
 
@@ -27,29 +27,26 @@ export class RunFactory {
   /** The first Run of a user message. */
   static readonly queue = (
     message: Pick<UserMessage, 'chatId' | 'id' | 'userId'>,
-  ): QueuedRunInput => {
-    throw new Error('todo', { cause: [message] })
-  }
+  ): QueuedRunInput => ({
+    chatId: message.chatId,
+    userId: message.userId,
+    userMessageId: message.id,
+  })
 
   /** A new Run of the user message a failed Run answered. */
-  static readonly retry = (failed: FailedRun): QueuedRunInput => {
-    throw new Error('todo', { cause: [failed] })
-  }
+  static readonly retry = (failed: FailedRun): QueuedRunInput =>
+    Struct.pick(failed, ['chatId', 'userId', 'userMessageId'])
 
-  static readonly start = (queued: QueuedRun): StartedRun => {
-    throw new Error('todo', { cause: [queued] })
-  }
+  static readonly start = (queued: QueuedRun): StartedRun =>
+    new StartedRun({ ...queued, status: 'started' })
 
   /** Ends a started Run with the reply `assistantMessageId` names, at its `usage`. */
   static readonly complete = (
     started: StartedRun,
     reply: { readonly assistantMessageId: MessageId; readonly usage: RunUsage },
-  ): CompletedRun => {
-    throw new Error('todo', { cause: [started, reply] })
-  }
+  ): CompletedRun => new CompletedRun({ ...started, ...reply, status: 'completed' })
 
   /** Ends an active Run with the full text of `cause`, its nested causes included. */
-  static readonly fail = (active: ActiveRun, cause: Cause.Cause<unknown>): FailedRun => {
-    throw new Error('todo', { cause: [active, cause] })
-  }
+  static readonly fail = (active: ActiveRun, cause: Cause.Cause<unknown>): FailedRun =>
+    new FailedRun({ ...active, failure: { cause: Cause.pretty(cause) }, status: 'failed' })
 }

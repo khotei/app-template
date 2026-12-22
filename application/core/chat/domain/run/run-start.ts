@@ -1,11 +1,12 @@
-import { Data } from 'effect'
+import { Cause, Data } from 'effect'
 
-import type {
+import { RunFactory } from '#chat/domain/run/run-factory'
+import {
   ActiveRun,
-  FailedRun,
-  QueuedRun,
+  type FailedRun,
+  type QueuedRun,
   RunStartedError,
-  StartedRun,
+  type StartedRun,
 } from '#chat/domain/run/run.model'
 
 /**
@@ -20,7 +21,16 @@ export const RunStartOutcome = Data.taggedEnum<RunStartOutcome>()
 
 /** A worker's start of the active Run it read. */
 export class RunStart {
-  static readonly decide = (run: ActiveRun): RunStartOutcome => {
-    throw new Error('todo', { cause: [run] })
-  }
+  static readonly decide = (run: ActiveRun): RunStartOutcome =>
+    ActiveRun.match(run, {
+      queued: (queued) => RunStartOutcome.Started({ from: queued, to: RunFactory.start(queued) }),
+      started: (started) => {
+        const error = new RunStartedError({ id: started.id })
+        return RunStartOutcome.Abandoned({
+          error,
+          from: started,
+          to: RunFactory.fail(started, Cause.fail(error)),
+        })
+      },
+    })
 }

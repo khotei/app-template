@@ -1,6 +1,6 @@
-import type { Option, Result } from 'effect'
+import { Option, Result } from 'effect'
 
-import type { FailedRun, Run, RunNotRetryableError } from '#chat/domain/run/run.model'
+import { type FailedRun, Run, RunNotRetryableError } from '#chat/domain/run/run.model'
 
 /** The checks a Run passes before a move; each refuses or hands its narrowed Run back. */
 export class RunPolicy {
@@ -10,7 +10,15 @@ export class RunPolicy {
    */
   static readonly ensureRetryable = (
     newestRun: Option.Option<Run>,
-  ): Result.Result<FailedRun, RunNotRetryableError> => {
-    throw new Error('todo', { cause: [newestRun] })
-  }
+  ): Result.Result<FailedRun, RunNotRetryableError> =>
+    Option.match(newestRun, {
+      onNone: () => Result.fail(new RunNotRetryableError()),
+      onSome: (run) =>
+        Run.match(run, {
+          completed: () => Result.fail(new RunNotRetryableError()),
+          failed: (failed) => Result.succeed(failed),
+          queued: () => Result.fail(new RunNotRetryableError()),
+          started: () => Result.fail(new RunNotRetryableError()),
+        }),
+    })
 }

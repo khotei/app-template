@@ -11,7 +11,7 @@ const reply = Struct.omit(assistantMessageAt(2, 'Sure.'), ['run'])
 
 describe('MessageReply', () => {
   describe('complete', () => {
-    it.fails("gives the assistant's message with its Run completed by it, at the usage", () => {
+    it("gives the assistant's message with its Run completed by it, at the usage", () => {
       assert.deepStrictEqual(
         MessageReply.complete(startedRun, { message: reply, usage: runUsage }),
         new AssistantMessage({

@@ -16,13 +16,12 @@ import {
 
 describe('ChatPolicy', () => {
   describe('ensureNoActiveRun', () => {
-    it.fails('takes a chat no ask has reached', () => {
+    it('takes a chat no ask has reached', () => {
       assert.deepStrictEqual(ChatPolicy.ensureNoActiveRun(Option.none()), Result.void)
     })
 
     it.each([{ newest: completedRun }, { newest: failedRun }])(
       'takes a chat whose newest Run is $newest.status',
-      { fails: true },
       ({ newest }) => {
         assert.deepStrictEqual(ChatPolicy.ensureNoActiveRun(Option.some(newest)), Result.void)
       },
@@ -30,7 +29,6 @@ describe('ChatPolicy', () => {
 
     it.each([{ newest: queuedRun }, { newest: startedRun }])(
       'refuses a chat whose newest Run is $newest.status with RunActiveError, naming that Run',
-      { fails: true },
       ({ newest }) => {
         const refused = ChatPolicy.ensureNoActiveRun(Option.some(newest))
 
@@ -44,11 +42,11 @@ describe('ChatPolicy', () => {
   })
 
   describe('isNew', () => {
-    it.fails('reads a chat no ask has reached as new', () => {
+    it('reads a chat no ask has reached as new', () => {
       assert.isTrue(ChatPolicy.isNew(chat))
     })
 
-    it.fails('reads a chat with a Run as not new', () => {
+    it('reads a chat with a Run as not new', () => {
       assert.isFalse(ChatPolicy.isNew(withNewest(queuedRun)))
     })
   })

@@ -9,7 +9,7 @@ import { chat, firstMessage, queuedRun, withNewest } from '#testing/chat/chat.te
 
 describe('MessageAsk', () => {
   describe('decide', () => {
-    it.fails("queues the first Run of the user's message in a chat with no Run", () => {
+    it("queues the first Run of the user's message in a chat with no Run", () => {
       assert.deepStrictEqual(
         MessageAsk.decide(chat, firstMessage),
         Result.succeed({
@@ -20,7 +20,7 @@ describe('MessageAsk', () => {
       )
     })
 
-    it.fails('refuses a chat whose newest Run is active with RunActiveError, naming it', () => {
+    it('refuses a chat whose newest Run is active with RunActiveError, naming it', () => {
       const refused = MessageAsk.decide(withNewest(queuedRun), firstMessage)
 
       assertSchemaEquals(

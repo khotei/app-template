@@ -9,7 +9,7 @@ import { completedRun, failedRun, withNewest } from '#testing/chat/chat.test-fix
 
 describe('RunRetry', () => {
   describe('decide', () => {
-    it.fails("queues a new Run of the failed newest Run's user message", () => {
+    it("queues a new Run of the failed newest Run's user message", () => {
       assert.deepStrictEqual(
         RunRetry.decide(withNewest(failedRun)),
         Result.succeed({
@@ -20,7 +20,7 @@ describe('RunRetry', () => {
       )
     })
 
-    it.fails('refuses a chat whose newest Run is not failed with RunNotRetryableError', () => {
+    it('refuses a chat whose newest Run is not failed with RunNotRetryableError', () => {
       const refused = RunRetry.decide(withNewest(completedRun))
 
       assertSchemaEquals(RunNotRetryableError, Result.merge(refused), new RunNotRetryableError())

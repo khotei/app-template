@@ -11,13 +11,13 @@ const refused = Cause.die(
 
 describe('RunFactory', () => {
   describe('start', () => {
-    it.fails('starts a queued Run, keeping its id, chat and user message', () => {
+    it('starts a queued Run, keeping its id, chat and user message', () => {
       assert.deepStrictEqual(RunFactory.start(queuedRun), startedRun)
     })
   })
 
   describe('complete', () => {
-    it.fails('completes a started Run naming the reply and holding its usage, no failure', () => {
+    it('completes a started Run naming the reply and holding its usage, no failure', () => {
       assert.deepStrictEqual(
         RunFactory.complete(startedRun, {
           assistantMessageId: completedRun.assistantMessageId,
@@ -31,7 +31,6 @@ describe('RunFactory', () => {
   describe('fail', () => {
     it.each([{ active: queuedRun }, { active: startedRun }])(
       'fails a $active.status Run with the full text of the cause, its nested causes included',
-      { fails: true },
       ({ active }) => {
         const failed = RunFactory.fail(active, refused)
 

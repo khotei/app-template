@@ -1,8 +1,8 @@
 import { Array as Arr, Number as Num, Option, pipe, type Types } from 'effect'
 
 import type { ChatContext } from '#chat/domain/chat/chat.model'
-import type { ContextMessage, Message } from '#chat/domain/message/message.model'
-import type { RunUsage } from '#chat/domain/run/run.model'
+import { type ContextMessage, Message } from '#chat/domain/message/message.model'
+import { Run, type RunUsage } from '#chat/domain/run/run.model'
 
 /**
  * How a chat's context, what its reply sends the model, is counted, cut and sent. It counts no
@@ -28,9 +28,17 @@ export class ChatContextTokenizer {
    * The tokens the next prompt starts from, by the Run read with `message`: its prompt's with its
    * reply's. None for a message no completed Run wrote.
    */
-  static readonly buildTokensSize = (message: Message): number => {
-    throw new Error('todo', { cause: [message] })
-  }
+  static readonly buildTokensSize = (message: Message): number =>
+    Message.match(message, {
+      assistant: ({ run }) => ChatContextTokenizer.buildUsageTokensSize(run.usage),
+      user: ({ run }) =>
+        Run.match(run, {
+          completed: ({ usage }) => ChatContextTokenizer.buildUsageTokensSize(usage),
+          failed: () => 0,
+          queued: () => 0,
+          started: () => 0,
+        }),
+    })
 
   /**
    * The context `messages` split for its compaction, its size read from the last message a completed
@@ -74,7 +82,12 @@ export class ChatContextTokenizer {
     messages: ReadonlyArray<Message>,
     tokensLimit: number,
   ): { readonly remain: ReadonlyArray<Message>; readonly summarised: ReadonlyArray<Message> } => {
-    throw new Error('todo', { cause: [messages, tokensLimit] })
+    const { dropped, remain } = ChatContextTokenizer.splitToCompact(messages, tokensLimit)
+
+    return {
+      remain,
+      summarised: Arr.match(dropped, { onEmpty: () => remain, onNonEmpty: (nonEmpty) => nonEmpty }),
+    }
   }
 
   /**
