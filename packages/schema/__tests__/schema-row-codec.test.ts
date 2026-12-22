@@ -89,21 +89,18 @@ describe('SchemaRowCodec.decodeUnknownOne', () => {
   it.effect.each([
     { member: Order, value: order },
     { member: Refund, value: refund },
-  ])(
-    'decodes the row of a $value.status entry into its member of the union',
-    ({ member, value }) =>
-      Effect.gen(function* () {
-        const row = yield* SchemaCodec.encode(Entry)(value)
+  ])('decodes the row of a $value.status entry into its member of the union', ({ member, value }) =>
+    Effect.gen(function* () {
+      const row = yield* SchemaCodec.encode(Entry)(value)
 
-        const decoded = yield* SchemaRowCodec.decodeUnknownOne(Entry)(Option.some(row))
+      const decoded = yield* SchemaRowCodec.decodeUnknownOne(Entry)(Option.some(row))
 
-        assert.strictEqual(Option.getOrThrow(decoded).constructor, member)
-        assert.isTrue(Equal.equals(Option.getOrThrow(decoded), value))
-      }),
-    { fails: true },
+      assert.strictEqual(Option.getOrThrow(decoded).constructor, member)
+      assert.isTrue(Equal.equals(Option.getOrThrow(decoded), value))
+    }),
   )
 
-  it.effect.fails('dies on a row of no member, refusing its status', () =>
+  it.effect('dies on a row of no member, refusing its status', () =>
     Effect.gen(function* () {
       const row = yield* SchemaCodec.encode(Entry)(order)
 
@@ -121,7 +118,7 @@ describe('SchemaRowCodec.decodeUnknownOne', () => {
 })
 
 describe('SchemaRowCodec.decodeUnknownMany', () => {
-  it.effect.fails('decodes the rows of each member of the union into their members, in order', () =>
+  it.effect('decodes the rows of each member of the union into their members, in order', () =>
     Effect.gen(function* () {
       const rows = yield* SchemaCodec.encode(Schema.Array(Entry))([refund, order])
 

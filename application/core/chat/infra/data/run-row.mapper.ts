@@ -1,16 +1,17 @@
-import { Effect, type Option } from 'effect'
+import type { Effect, Option } from 'effect'
 
 import type { RunColumns } from '@app-template/kernel/data'
+import { SchemaRowCodec } from '@app-template/packages/schema'
 
-import type { ActiveRun, Run } from '#chat/domain/run/run.model'
+import { ActiveRun, Run } from '#chat/domain/run/run.model'
 
 /** A Run's row as the variant its status makes it; a row whose columns disagree with it dies. */
 export class RunRowMapper {
   static readonly toRun = (row: Option.Option<RunColumns>): Effect.Effect<Option.Option<Run>> =>
-    Effect.die(['todo', row])
+    SchemaRowCodec.decodeUnknownOne(Run)(row)
 
   /** Dies on a row of a settled Run: the read names the active statuses. */
   static readonly toActiveRun = (
     row: Option.Option<RunColumns>,
-  ): Effect.Effect<Option.Option<ActiveRun>> => Effect.die(['todo', row])
+  ): Effect.Effect<Option.Option<ActiveRun>> => SchemaRowCodec.decodeUnknownOne(ActiveRun)(row)
 }

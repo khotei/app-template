@@ -41,17 +41,14 @@ describe('RunRowMapper', () => {
       { run: startedRun },
       { run: completedRun },
       { run: failedRun },
-    ])(
-      'decodes a $run.status row into the Run of its status',
-      ({ run }) =>
-        Effect.gen(function* () {
-          const row = yield* rowOf(run)
+    ])('decodes a $run.status row into the Run of its status', ({ run }) =>
+      Effect.gen(function* () {
+        const row = yield* rowOf(run)
 
-          const decoded = yield* RunRowMapper.toRun(row)
+        const decoded = yield* RunRowMapper.toRun(row)
 
-          assert.deepStrictEqual(decoded, Option.some(run))
-        }),
-      { fails: true },
+        assert.deepStrictEqual(decoded, Option.some(run))
+      }),
     )
 
     it.effect.each([
@@ -73,22 +70,19 @@ describe('RunRowMapper', () => {
         path: ['value', 'failure'],
         run: completedRun,
       },
-    ])(
-      'dies on $name, naming the column refused',
-      ({ columns, path, run }) =>
-        Effect.gen(function* () {
-          const row = yield* rowOf(run, columns)
+    ])('dies on $name, naming the column refused', ({ columns, path, run }) =>
+      Effect.gen(function* () {
+        const row = yield* rowOf(run, columns)
 
-          const defect = yield* defectOf(RunRowMapper.toRun(row))
+        const defect = yield* defectOf(RunRowMapper.toRun(row))
 
-          assert.isTrue(Schema.isSchemaError(defect))
-          assert.deepStrictEqual(issuePathsOf(defect), [path])
-        }),
-      { fails: true },
+        assert.isTrue(Schema.isSchemaError(defect))
+        assert.deepStrictEqual(issuePathsOf(defect), [path])
+      }),
     )
 
     // The union refuses the row whole and keeps no input, so the refused status is not read back.
-    it.effect.fails('dies on a row of a status no Run has, refused as no Run of its union', () =>
+    it.effect('dies on a row of a status no Run has, refused as no Run of its union', () =>
       Effect.gen(function* () {
         const row = yield* rowOf(queuedRun, { status: 'cancelled' })
 
@@ -101,7 +95,7 @@ describe('RunRowMapper', () => {
   })
 
   describe('toActiveRun', () => {
-    it.effect.fails('dies on a completed row, refused as no Run of the active union', () =>
+    it.effect('dies on a completed row, refused as no Run of the active union', () =>
       Effect.gen(function* () {
         const row = yield* rowOf(completedRun)
 
