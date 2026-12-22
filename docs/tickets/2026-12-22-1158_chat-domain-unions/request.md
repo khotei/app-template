@@ -1314,3 +1314,20 @@ fixes, the round that splits `ChatContextBuilder`, the ticket's records, and the
 reset of its local database before he plays the app.
 
 > ok
+
+## Part 95 — the owner's "ok" to `RunSend` as a service and to the draft PR now (verbatim)
+
+It answered the main session's two questions after `L2.30` landed and the app was started on the
+reset stage: "Делаю `RunSend` сервисом?" (recommended: yes) and "Открываю черновик PR сейчас, не
+дожидаясь Ваших замечаний по коду?".
+
+> ok
+
+## Part 96 — the owner takes the cutter's inner steps out of its surface (verbatim)
+
+It answered the main session's question "Делаю A?" on the review of `L2.30` and `L2.32` (A:
+`buildTokensSize`, `splitToCompact` and `keepShare` become unexported pieces beside
+`ChatContextCutter`, whose one entry is `cut`, and their cases go through `cut`; B: keep them
+exported statics, a departure from `business-rule-is-pure` listed for L3).
+
+> ok

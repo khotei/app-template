@@ -2059,6 +2059,41 @@ The rows above stand as the second draft wrote them but for these, which the cod
 - [N:ai] The main tree's stage was reset once by the main session (`make reset`, exit 0: 20
   resources removed), as part 57 allows, after the repositories' rewrite and before the owner
   plays the app; `make app-start` follows it.
+- [N:ai] The app runs from the main tree on the reset stage (`make app-start`: 30 resources made;
+  the web answers 200, the api's `/chats` 401 without a user secret). The step's draft PR is
+  #161, into `refactor/chat-domain-unions`, opened on the owner's word (part 95); two facts of
+  its first description were false and are corrected in it (a "migration of the stored
+  statuses", where the one init migration is regenerated; a dependency "returning", where
+  `application/package.json` and the catalogs are unchanged).
+- [N:ai] `L2.32 (OWNER)`, the same implementer (`opus high`; 230,139 tokens for its rounds
+  `L2.32` to `L2.34`): `RunSend` is a `Context.Service` over `RunRepository`, the ask's and the
+  retry's use cases take it from the context, their tests run the real service over the
+  recorded repository (`unit-test-doubles-only-its-boundaries`). No static of the module takes a
+  repository as an argument any more (`git grep "Repository\['Service'\]"` over its production
+  files: nothing).
+- [N:ai] The review of `L2.30` and `L2.32` (`wf_33a5a510-bb4`, 5 agents, 661,890 tokens: Intent
+  `opus medium`, Hunt `opus high`, Rules `opus medium`, Design `opus high`, a verifier `opus
+  high`): no change of behaviour and no bug found; seven findings. Fixed in `L2.33 (REVIEW)`:
+  `Types.Simplify` on an inline parameter type, written twice (`effect-module-for-the-shape`,
+  form; one alias `ContextUsage` now); a row field of the policy's case that only titled it.
+  Corrected in `L2.33`'s message: the per-file case counts of `L2.30` and `L2.32` named no
+  command. Tagged `decided` by all three passes that read it: `failOnRefusal` as a plain arrow
+  with no span of its own (`effect-function-form`'s Applicability leaves a function that returns
+  a function outside the rule). Confirmed as built, no change: `isOverLimit` over the usage;
+  `RunSend` as a service. Put to the owner as a `[D:ai]`, since its fix changes what cases go
+  through: the cutter's `buildTokensSize` and `splitToCompact` exported while only their class
+  and its test read them (`business-rule-is-pure`, form). He took the fix (part 96).
+- [N:ai] `L2.34 (OWNER)`: `keepShare`, `buildTokensSize` and `splitToCompact` are unexported
+  pieces beside `ChatContextCutter`, whose one static is `cut`; every case goes through `cut`.
+  13 cases became 11: two pairs that set the same messages and limit and expected the same
+  answer are one case each, and the Run with no size is a table of three statuses where one was
+  covered. The implementer broke each piece once and saw a case go red for each (a failed Run's
+  size counted: 1 failed; `keepShare` 0.4: 2; the tail comparison flipped: 7; the output's
+  tokens dropped from the size: 4 and 3).
+- [N:ai] `make check` on `L2.34`, run by the main session: exit 0, lint clean on 368 files, unit
+  89 files and 523 passed, e2e 20 files and 130 passed. `L2.33` was checked by its implementer
+  alone before `L2.34` was built on it; this run covers both.
+- [N:ai] Reviewed to L2.33. Read by no review: `L2.34`.
 - [N:ai] `L2.16 (REVIEW)` and `L2.17 (OWNER)`, one `implementer` (`opus medium`, 181,159 tokens):
   the three fixes of the bodies' review, each new case seen red on the code broken for a moment
   (the implementer's claim), with a recorder `recordChatReads` in the module's test support;
@@ -2180,6 +2215,10 @@ The rows above stand as the second draft wrote them but for these, which the cod
   example, a class a job with one entry: `ChatContextBuilder.build` (what is sent),
   `ChatContextCutter.cut` (where the cut falls: `remain` and `summarised`), and the size in
   tokens with `ChatContextPolicy` (`isOverLimit` takes the usage): "ok".
+- [D] 2026-12-22 (part 95): `RunSend` is a service over the repository, `failOnRefusal(queued)`
+  taking no repository: "ok". The step's PR opens as a draft before his read of the code: "ok".
+- [D] 2026-12-22 (part 96): a group's pieces that only the group calls stay off its surface:
+  `ChatContextCutter` exports `cut` alone, and its cases go through `cut`: "ok".
 
 ## Later
 
@@ -2290,10 +2329,12 @@ The rows above stand as the second draft wrote them but for these, which the cod
   e2e alone shows; design C of the comparison kept a private decode typed by the row
   (`repo-models/C-reads-only/` under the scratchpad). Speculative, from the redraw's Design
   review. Open.
-- `RunSend.failOnRefusal` (`application/core/chat/services/run-send.ts`) is a static that takes
-  the repository, where the owner's word is that a unit using a repository is a service (part
-  87); he put its form off until the repositories' step is done (part 89). Open, the owner's,
-  before L2's close.
+- For L3, from the rounds `L2.29` to `L2.34`: the service `RunSend` ends in no role noun of
+  `application/CLAUDE.md`'s list (`name-carries-its-role`, form; the name the owner was shown,
+  part 95), with the roles `Reader` and `Summariser`; `ChatStatement.update` states its type on
+  the static, as the type checker refuses it on the generator (`effect-function-form`, form;
+  TS2883); the owner's line that a unit using a repository is a service, never a static that
+  takes it (part 87), which no rule states yet. Open.
 - The columns a branch of `RunStatement.move` picks are not typed against `setColumns`, which
   the pick after them applies (`application/core/chat/infra/data/run.repository.ts`), so a branch
   that picks a column missing from the list compiles, drops it from the SET and still answers it
