@@ -615,7 +615,7 @@ No `Match.orElse`, `matchOrElse` or catch-all arm appears anywhere, and no parti
    - Cost: between S and D the docs name units that no longer exist. An earlier draft left those names to L3 and bent the rule; the Rules review found no word of the owner's that covers it (part 41 names "the rules, `CLAUDE.md` lines, the glossary"), so the names moved into L2.
 5. **Decided by the owner (part 50): who makes a new queued Run.** The act yields the insert's input, `RunFactory.queue` and `RunFactory.retry` return it, and `makeInsert(QueuedRun)` makes the Run after the act decides. Nothing in `packages/schema` changes for it.
    - It departs from Knowledge [D] "factories make the variants", and from Fit `lab.md:288`: "the insert variants mint the ids and times, which the factories and acts receive as values".
-   - **`MessageFactory.ask` and `MessageFactory.reply` return the insert's input too** (`UserMessageInput`, `AssistantMessageInput`), and `makeInsert(UserMessage)` or `makeInsert(AssistantMessage)` makes the message. Part 50's second question named the queued Run alone; this is the main session's reading of the same answer, for the same reason, and it is put to the owner in the next report. Until he answers otherwise the skeleton draws it so.
+   - **`MessageFactory.ask` and `MessageFactory.reply` return the insert's input too** (`UserMessageInput`, `AssistantMessageInput`), and `makeInsert(UserMessage)` or `makeInsert(AssistantMessage)` makes the message. Part 50's second question named the queued Run alone; the owner answered the same for the messages (part 62: "YES").
    - Why: the variants mint ids and times only inside a whole insert's make. `Model.UuidV7Insert`'s insert is a constructor default (`repos/effect/packages/effect/src/schema/Model.ts:919`), and `DateTimeInsertFromDate`'s insert is `Overrideable` (`:499`). A retry learns the message's id only from the decision.
 6. **Decided by the owner (part 46): the base Run.**
    - `baseRunFields` holds every column of `runs`; each variant spreads it and narrows the columns its status fills.
@@ -1431,6 +1431,7 @@ Unverified:
   probes of Fit (`shaper-fit2/`, `shaper-fit4/`, `panel-effect-first/`, `audit-probe/`).
 - [Q:ai] `MessageFactory.ask` and `reply` return the insert's input, as `RunFactory.queue` does
   (Decision 5). Recommended: yes, for the same reason. Asked in chat; the work does not wait.
+- [A] The owner (part 62): "YES". It is a `[D]` line of Knowledge.
 
 ## Knowledge
 
@@ -1502,6 +1503,9 @@ Unverified:
   session runs it, no agent does.
 - ~~[D] 2026-12-22 (part 22, "other ok"): the Run union first; `ChatMessager` renamed
   `ChatAsker`.~~ → parts 23 and 27 above.
+- [D] 2026-12-22 (part 62): `MessageFactory.ask` and `MessageFactory.reply` return the insert's
+  input, and `makeInsert(UserMessage)` or `makeInsert(AssistantMessage)` makes the message, as
+  part 50 set for `RunFactory.queue`: "YES".
 
 ## Later
 

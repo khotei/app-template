@@ -925,3 +925,12 @@ It came after the report of the ticket's state: L1 merged, L2's Shape under its 
 skeleton and the three groups to run after them with no stop for him.
 
 > ok
+
+## Part 62 — the owner answers the question on `MessageFactory` (verbatim)
+
+The main session had asked, with the skeleton of L2 already running, whether `MessageFactory.ask`
+and `reply` return the insert's input, the message made by `makeInsert(UserMessage)`, as part 50
+answered for `RunFactory.queue`. He quoted the question and answered.
+
+> Вопрос 1. MessageFactory.ask и reply возвращают не готовое сообщение, а данные для вставки; само сообщение создаёт makeInsert(UserMessage). Для RunFactory.queue Вы это приняли в части 50, но про сообщения вопрос тогда не стоял. Причина та же: id и время создаются только при вставке. Скелет рисует так; если ответите «нет», это один раунд правки сигнатур. Оставляю так же, как для Run?
+> YES
