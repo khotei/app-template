@@ -1,6 +1,6 @@
 ---
 paths:
-  - "application/*/*/queues/**"
+  - "application/*/*/infra/queues/**"
   - "apps/queues/**"
   - "apps/rest-api/**"
   - "kernel/data/**"

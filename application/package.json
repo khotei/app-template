@@ -15,7 +15,7 @@
   "exports": {
     "./chat": "./core/chat/index.ts",
     "./chat/domain": "./core/chat/domain/index.ts",
-    "./chat/queues": "./core/chat/queues/index.ts",
+    "./chat/queues": "./core/chat/infra/queues/index.ts",
     "./identity": "./generic/identity/index.ts",
     "./identity/domain": "./generic/identity/domain/index.ts",
     "./user": "./generic/user/index.ts",

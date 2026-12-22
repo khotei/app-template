@@ -702,3 +702,195 @@ its review split by the same folders; the wire's and the races' checks run first
 edited for a "whole" mode only at the lab's close, as a lesson from this run.
 
 > ok
+
+## Part 30 — the owner on a step's commits in the lab's regular mode (verbatim)
+
+> And maybe change regular mode of lab, to not split each L* on commits, but do L* as single commit, because I see we spend maybe times to do each L* with sub commits, and review&shape&audit each
+
+## Part 31 — the owner on the lab's modes (verbatim)
+
+> Lets graps it and this which modes we could add to lab as flexible
+
+## Part 32 — the owner asks for the wire's options by their usages (verbatim)
+
+> Берём A? Explain me in a context of usages
+
+## Part 33 — the owner on matching (verbatim)
+
+> We should use matching patter as much as we can where it have place. First we show models life cycle and know what properties in which state like Run,Messages has. And then we we know shape we could use it in match or check specific field on known model.
+
+## Part 34 — the owner on the wire (verbatim)
+
+Said after part 33 (matching wherever it has place, on models whose variants are known), with the
+wire's question open between A (the json derived from the union) and B (a flat shape by hand).
+
+> so Api should return same
+
+## Part 35 — the owner drops the null key from the wire (verbatim)
+
+The main session had read part 34 as option A (the api serves the models' unions) and asked:
+"Убираем ключ `assistantMessageId: null` у незавершённых Run?" — each variant serving only its
+own properties, the key absent outside `done`; one handler test changes its expectation.
+
+> ok
+
+## Part 36 — the owner states the idea of the variants (verbatim)
+
+> So ideas was that models, for example like mesasge and run, when we design them with unious they have only properties and values specific for this specific variant. So we split variants of model, and life cycles.
+
+## Part 37 — the owner closes L1, declines the replays, asks where the course stands (verbatim)
+
+The main session had asked: 1. close L1? (recommended yes); 2. run the replays after the five rule
+files' `paths:` changed? (recommended no).
+
+> 1 ok 2 no
+> --
+>
+> Do we finish with shape,audit,plan?
+
+## Part 38 — the owner agrees to the course for L2 (verbatim)
+
+The main session had laid out L2's order (its Shape, the Shape's audit, the owner reads the Shape,
+the skeleton and then the bodies by three implementers, an audit of the whole) and recommended
+that the owner's look at the skeleton be skipped once he has read and accepted the Shape; the
+question of pushing branches to `origin` was left open, as it blocks nothing.
+
+> ok
+
+## Part 39 — the owner on the lab's modes, for Later (verbatim)
+
+> About lab maybe we could create mods like for very deep imlementation, and other which more simple with each mode.
+> Review politics on commits in steps, etc.
+>
+> Just put inside lab later.
+
+## Part 40 — the owner on fewer divisions (verbatim)
+
+> so, maybe we could gain speed to reduce dividion inside step or between steps, so when will audit shape and audit result we will include more changes at once, and will not delayed by small steps.
+
+## Part 41 — the owner agrees to prepare L3 beside L2's audit (verbatim)
+
+The main session had proposed: L3's draft (the rules, `CLAUDE.md` lines, the glossary) written
+while L2's code is audited, one final audit over L2 and L3 together, and the rules entering the
+branch only after the owner's "the code is good", as part 8 says.
+
+> ok
+
+## Part 42 — the owner asks what the agent is doing (verbatim)
+
+> what is current agent doing?
+
+## Part 43 — the owner asks about the wire without the null key (verbatim)
+
+The main session had reported the shaper's probe: `assistantMessageId` is a key of the `done`
+variant alone, absent from `queued`, `generating` and `failed`.
+
+> Wire без ключа null, if this is issue I assume it could return null or option, or this is ok without them, what are patterns telling?
+
+## Part 44 — the owner keeps the wire without the null key (verbatim)
+
+The main session had answered: a key absent outside `done` is the accepted form of a union by
+discriminator, a flat record with nullable fields is the other whole form, and only their mix
+is bad; it proposed no change.
+
+> ok
+
+## Part 45 — the owner on the rules the new shape may break (verbatim)
+
+> Also, care that we could breake some rules with new model of unions,matching patterns,and others related to grouping things.
+
+## Part 46 — the owner on the three nulls of a queued Run's insert (verbatim)
+
+The main session had shown L2's Shape and asked four questions. The first: the three columns a
+queued Run never fills (`assistantMessageId`, `failure`, `usage`) declared in the model as
+insert-only nulls (A), or left out of the model and added where the row is inserted (C).
+
+> 1. Три null при вставке QueuedRun.
+>
+> Maybe just leave fiels (like create model as BaseRun)  and spread it (extend it) on any other unions of Run, where no vlaue should be put force Option (which will convert to null). And for others domains do same. Is it fix?
+
+## Part 47 — the owner on the files outside the chat module (verbatim)
+
+The third question had listed the files outside `application/core/chat` the step must touch
+(`packages/schema`, `apps/*`, the generated api files, the e2e, doc paths) and said `kernel/`
+does not change.
+
+> kernel/ не меняется. Согласны? ok change it too if needed
+
+## Part 48 — the owner on the factories' names (verbatim)
+
+The fourth question had asked whether the factories keep the shaper's `build<Variant>` names
+(`buildQueued`, `buildGenerating`, `buildDone`, `buildFailed`, `buildRetried`), chosen by the
+rule about a function's verb, where the owner's sketch had `RunFactory.queued`.
+
+> 4. Имена фабрик. В Вашем наброске было RunFactory.queued. shaper назвал buildQueued, buildGenerating, buildDone, buildFailed, buildRetried по правилу о глаголе в имени функции. Оставляем build<Variant>?
+>
+> Think how business will name it call it. We should think as business which define rules and when pronnaunce it in voice it heared as well defined sentence. Like when we explina use case it is story, and when we tell this story names should be in DDD styles to story become obvious.
+
+## Part 49 — the owner extends it to every name (verbatim)
+
+> 4. And all names should be like this.
+
+## Part 50 — the owner accepts the names and who makes a queued Run (verbatim)
+
+The main session had confirmed part 46's base Run by a probe and asked two questions. The first:
+take the vocabulary `RunFactory.queue`, `retry`, `start`, `complete`, `fail`; `MessageFactory.ask`,
+`reply`; `.decide` for the acts `MessageAsk`, `RunRetry`, `RunStart`; `MessageReply.complete`;
+the policies', the use cases' and the controller's names kept, the names under `infra/` staying
+technical. The second: a new `QueuedRun` is made by `makeInsert(QueuedRun)` after the act
+decides, `RunFactory.queue` and `RunFactory.retry` returning the input for it, since the other
+order needs a new function in the shared codec of `packages/schema`.
+
+> ok
+
+## Part 51 — the owner renames the Run's stored statuses (verbatim)
+
+Said after the names of part 50 were passed to the `shaper`. `done` becomes `completed`; the word
+in place of `generating` he leaves to be thought about.
+
+> And change run table status to queued, runned(think about this), failed, completed
+
+## Part 52 — the owner on who researches and reviews (verbatim)
+
+Said while the main session was listing the places of part 51's rename by its own commands.
+
+> span agnet, each review&resrach not even from lab is agent
+
+## Part 53 — the owner asks for the ticket's state to be saved (verbatim)
+
+> return compact for saving current state of the ticket
+
+## Part 54 — the owner on why `generating` goes (verbatim)
+
+Said after the state of the ticket was saved, while the research on part 51's word was running.
+
+> generating I don't like it because it is spesific to domain, but I  want it to be generall to any async table  in future.
+> I think we will create generic table, or create generic object of table which we will use in other domains.
+
+## Part 55 — the owner allows the push and the Intent's rewrite (verbatim)
+
+He quotes two of the three items the main session had listed as waiting for him, each followed
+by his answer.
+
+> 3. git push по-прежнему не разрешён, поэтому ветки локальные и PR нет. allow it.
+> 2. Intent в lab.md всё ещё «предложенный», и части 22–51 сделали некоторые его фразы неверными. Переписать его можете только Вы. allow it.
+
+## Part 56 — the owner picks the word for the in-flight status (verbatim)
+
+The main session had put two questions. The first: take `started` in place of `generating`, as
+one research and its refuter recommended (a past participle like `queued`, `completed`, `failed`,
+paired with `RunFactory.start`, true of a Run whose worker died), over `processing`, which a
+second research on the generic angle preferred, `in_progress` and `running`. The second, on
+recreating the main tree's local database once the `init` migration is regenerated, he left
+unanswered.
+
+> started - ok
+
+## Part 57 — the owner allows the local database's reset and asks for a report (verbatim)
+
+Two messages, sent one after the other while part 56 was being recorded. The second quotes the
+main session's second question of that turn and answers it.
+
+> report me about current state
+
+> Последствие: локальная база, которая уже применила старую init, откажется от следующего деплоя, пока её не пересоздать (make reset && make app-start).- this is ok, reset it

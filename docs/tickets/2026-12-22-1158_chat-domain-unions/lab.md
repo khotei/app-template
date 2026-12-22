@@ -4,23 +4,25 @@ Flow: lab
 
 ## Intent
 
-[N:ai] Proposed at `init`; the owner rewrites it.
+[N:ai] Rewritten by the main session on the owner's word (`request.md`, part 55), from his parts
+1 to 54, a later part over an earlier one.
 
-The chat module states its rules in its types:
-- A Run is one of four variants, each holding only what its status allows.
-- A message is one of two variants, by author.
-- Factories make each variant. A group per act (`MessageAsk`, `RunRetry`, `RunStart`, `MessageReply`) accepts a model, has a policy ensure it, and has a factory make the next variant, with total matches.
+The chat module states its rules in its types and tells its flows in the business's words:
+- A Run is one of four variants by its stored status (`queued`, `started`, `completed`, `failed`). Each spreads one base list of the Run's columns: a column its status fills holds its value, one it never fills is always none.
+- A message is one of two variants, by author, each with its Run: a user message its newest Run, an assistant message the completed Run that wrote it. A chat stays one model with its newest Run, if any.
+- Each arrow of the life cycle is a factory named by the business's verb (`queue`, `retry`, `start`, `complete`, `fail` for a Run; `ask`, `reply` for a message). An act (`MessageAsk`, `RunRetry`, `RunStart`, `MessageReply`) has a policy ensure the model and a factory make what comes next.
+- Code branches by a total match over a union, or reads a field of a variant known by type. A write of a Run takes a move the life cycle allows; any other does not compile.
 - Every pure unit sits in `domain/`.
-- The use cases in `use-cases/` (`AskMessageUseCase`, `RetryMessageUseCase`, `ReplyToMessageUseCase`, `TitleChatUseCase`) load, stamp, decide, write in one transaction and send their events after the commit.
+- The use cases in `use-cases/`, one per intention (`AskMessageUseCase`, `RetryMessageUseCase`, `ReplyToMessageUseCase`, `TitleChatUseCase`), load the chat inside their transaction, decide, write, and send their events after the commit.
 - `UserChatController` in `controllers/` is the user's one way in.
-- Repositories and row mappers, the queues and the adapter sit in `infra/`.
-- The stores, `ChatAggregator`, `ChatState` and `services/` go.
+- Repositories that answer in rows, a row mapper per record, the queues and the adapter sit in `infra/`.
+- The stores, `ChatAggregator`, `ChatState`, `RunState`, the table of moves, the entity files and `services/` go.
 
-Users and operators see one change: a chat on the wire carries its newest Run in place of `state`, and the UI derives the state from it. The routes, queues, refusals, rows and each Run's served values stay the same.
+Users and operators see three changes. A chat on the wire carries its newest Run in place of `state`, and the UI derives the state from it. A Run serves only its variant's own keys: `assistantMessageId` when completed, never `failure` or `usage`. The status words change, `done` to `completed` and `generating` to `started`, words that fit any table of asynchronous work. The routes, the queues and their names, the refusals and their order, the limits and the stored text of a failure stay the same.
 
 > "Move from field checks + Option/if to explicit DDD-style discriminated unions, factories, and exhaustive pattern matching so illegal states are unrepresentable. Preserve existing policies and behavior."
 
-No-gos: No chat union; no message variants by status, and no `DraftMessage`. No events in the domain, no event sourcing, no port. No table or migration change. No other module. No tests of types alone. No chat examples in the rules. No wire change beyond `ApiChat`'s newest Run.
+No-gos: No chat union; no message variants by status, and no `DraftMessage`. No events in the domain, no event sourcing, no port. No new table or column: the one change of the schema is the values of the Run's status, with its checks and the one `init` migration regenerated. No generic table of asynchronous work in this lab. No other module remodelled; a file outside the chat module changes only where the remodel needs it. No tests of types alone. No edit of a rule or a `CLAUDE.md` line before the code is accepted. No chat examples in the rules.
 
 ## Context
 
@@ -345,11 +347,109 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | The move alone: `adapters/`, `data/`, `queues/` → `infra/`; the published services → `use-cases/` and `controllers/` without `.service`, class names kept; imports, the export, 11 `Context.Service` keys, the test mirrors and `testing/` imports, 11 rule globs; no behaviour, no new unit · visible: `make review-rules PATHS=application/core/chat/infra/data/run.repository.ts` lists `.claude/rules/data/repositories.md`; `git diff -M --name-status main...HEAD -- application/core/chat \| grep -c '^R'` counts the renames; `make check`; then ask the owner about replays (rule files changed) | minimal | build | todo |
+| L1 | The move alone: `adapters/`, `data/`, `queues/` → `infra/`; the published services → `use-cases/` and `controllers/` without `.service`, class names kept; imports, the export, 11 `Context.Service` keys, the test mirrors and `testing/` imports, 11 rule globs; no behaviour, no new unit · visible: `make review-rules PATHS=application/core/chat/infra/data/run.repository.ts` lists `.claude/rules/data/repositories.md`; `git diff -M --name-status main...HEAD -- application/core/chat \| grep -c '^R'` counts the renames; `make check`; then ask the owner about replays (rule files changed) | minimal | build | done |
 | L2 | The remodel in its final form, a skeleton round then its bodies: unions, factories, policies, acts, row mappers, inlined repositories, the four use cases, the controller as the one way in, `ChatState` out and the wire derived; the stores and `ChatAggregator` deleted · visible: `bun --bun vitest run --project unit application/core/chat/__tests__/infra/data` (a decode case per status and per author, from `runs.$inferSelect` and `messages.$inferSelect`); `bun --bun vitest run --project unit application/core/chat/__tests__/use-cases` (can ask, busy, can retry, not retryable, the start's two ends, the reply written, a rival settles the Run); `bun --bun vitest run --project unit application/core/chat/__tests__/controllers` (another user's chat not found); `make api-snapshot && make api-client-check`; `make test-e2e` (`chat.e2e.ts:92`, `:277`); `git ls-files 'application/core/chat/services/**' 'application/core/chat/**/*.entity.ts' 'application/core/chat/**/*.service.ts'` and `git grep -n "ChatState\|RunState\|ChatAggregator\|ChatMessager\|ChatMapper" -- application apps` print nothing | minimal | build | todo |
 | L3 | The rules, the `CLAUDE.md` lines, `architecture.md` and the glossary, after the code is accepted · visible: `make doc-lint`; `make review-rules BASE=main`; then ask the owner about replays | minimal | build | todo |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
+
+## L1 — Move the chat module into `domain/`, `use-cases/`, `controllers/`, `infra/`
+
+Output: the chat module's files sit in `domain/`, `use-cases/`, `controllers/` and `infra/`
+(`infra/{data,queues,adapters}`), 26 of them moved as renames with no body, signature, name or
+assertion changed; the stores and `ChatAggregator` stay in `services/` for L2 to delete. The
+published units lost the `.service` suffix and keep their class names; eleven service keys name
+their new folder; `./chat/queues` points at `infra/queues/`; five rule files load on the new
+folders (ten globs added, one replaced). Rounds `L1.1` the Shape, `L1.2` the move, `L1.3` the
+review's notes. Seen: `make check` exit 0 in `L1.2` (unit 526, e2e 127, by its implementer); the
+review of `L1.2` found nothing against the code. The owner closed it and declined the replays
+(`request.md`, part 37).
+
+## L2 — The remodel of the chat module, whole
+
+### Notes
+
+- [N:ai] State on 2026-12-22, saved a second time on the owner's word (`request.md`, part 53).
+  The step's branch is not cut yet: it is cut from `refactor/chat-domain-unions-L1` (closed,
+  local, not merged into the lab's branch, as no push and so no PR is allowed yet). The Shape is
+  not in this file yet. What exists, all outside the tree under the scratchpad named below:
+  - `shape-L2-draft-3.md` (784 lines), the newest draft saved: life cycle, a matching inventory
+    of 23 places, units by three groups (G1 `domain/`; G2 `infra/`, `apps/`, `packages/schema`;
+    G3 `use-cases/`, `controllers/`, `__tests__/testing/`), seams, examples E1 to E16, the home
+    of each of today's 125 test cases, the rounds (a skeleton S, then G1 and G2, then G3, which
+    merges both), `Rules met by the shape`. It lacks parts 46 to 51 and still asks two questions
+    the owner has answered (part 50);
+  - its reviews, each finding decided and fixed in the draft or declined with its end:
+    `shape-L2-design-{A,B}.md` (of draft-1), `shape-L2-rules-{1,2,3}.md` (of draft-2);
+  - the `shaper`'s probe copy of the tree with the new production code, `shaper-L2/tree/`, and
+    its probes' outputs, `shaper-L2b/`; the main session's probe of part 46's base Run,
+    `owner-base/base.ts`.
+- [N:ai] Draft-4 is with the same `shaper` (agent `ac9edf9d25770eb16`, `opus high`, continued by
+  `SendMessage`), asked for three things: the base Run of part 46 in place of `nullOnInsert`
+  (and whether `decodeUnknownOne` is still needed); the business-voice names of parts 48 to 50
+  with a new section `### The stories`; part 51's rename (`done` → `completed` applied, the
+  table, its checks, the one `init` migration regenerated, the docs that name a status), the
+  in-flight word left as `generating` until the owner picks it. If the agent is lost, a fresh
+  `shaper` starts from draft-3 and `request.md` parts 46 to 51.
+- [N:ai] Nothing is open with the owner. The reset of the main tree's local database is allowed
+  (part 57) and waits for the skeleton's regenerated migration: a database that applied the old
+  `init` refuses the next deploy (a researcher's reading of
+  `repos/alchemy/packages/sql/src/Migrations/AlchemyFormat.ts:340-345`, not run). The research
+  on the word (run `wf_d9f529d4-53e` and a second researcher on the generic angle) is done:
+  `started` (part 56). The places the rename touches, by that research: the enum and two checks
+  of `kernel/data/chat/run.table.ts`, the `init` migration, about 110 lines of the chat module
+  (87 in tests), `apps/e2e/api/chat.e2e.ts` (11, a raw SQL check at `:202` among them), the wire
+  and the generated client, and the docs (`glossary.md`, `database.md`, `ai.md`,
+  `architecture.md:233`, `roadmap.md`, `README.md`, `.misc/readme/build.py` and the images it
+  writes, a comment of `.env.example`, `.claude/CLAUDE.md:64-65`); no queue name, message tag or
+  event name holds a status word.
+- [N:ai] Next, in order: draft-4 (saved as `shape-L2-draft-4.md`, 877 lines) redrawn by the
+  `shaper` with the rename of parts 51 and 56 and its claims run by
+  the main session in the probe copy (`tsgo -b` clean outside test files, the wire's bytes, a
+  row with a column its status never fills refused at decode, the four allowed moves compiling
+  and the four refused ones failing); the Shape written here under `### Shape`; the branch
+  `refactor/chat-domain-unions-L2` cut; `L2.1`; then, with no stop for the owner (parts 38, 41):
+  the skeleton by an `implementer` and its review (Rules and Design), the bodies by three
+  implementers in worktrees `chat-domain-unions-L2-{domain,infra,use-cases}`, one review split
+  the same way, L3's draft written beside it, one audit over both.
+- [N:ai] Seen by the main session in the probe copy, on draft-3's code: `tsgo -b application
+  packages apps/rest-api apps/api apps/queues apps/workers apps/web` fails only in four test
+  files (42 errors), production clean; the three new unit files pass, 5 cases; a move
+  `queued → done`, a settled `from`, `generating → generating` and an update where
+  `{ id, status: 'done' }` each fail the type check, the four allowed moves compile. Claimed by
+  the `shaper`, not run: the nested `Keyed` where, `openapi.json` at 49,997 bytes, the
+  placeholders passing the lint. Run by nobody: `make check` and `make test-e2e` on the new
+  shape.
+- [N:ai] The `shaper` that drew Fit and L1's Shape was asked for this step's Shape and had not
+  answered. Its brief, to repeat to a fresh `shaper` if that one is lost: the life cycle first (a
+  table per model, each variant with exactly its properties, the factory of each arrow); a
+  matching inventory (each place of `application/core/chat` and the apps' chat files that
+  branches on `status`, `author` or the absence of `run`, `failure`, `usage`,
+  `assistantMessageId`, `title`, `context`, with its `path:line` and its form after the step: a
+  total match, a parameter typed as one variant, or an `Option` kept with its reason); every
+  signature exact and compiled where new in kind (models per variant and per select, insert,
+  update and json; factories, policies, acts; repositories with inlined row, where and set
+  types, reads requiring `userId`, `RunRepository.update` where `{id, status}`; row mappers; the
+  use cases' services, keys and layers; `UserChatController`'s ten methods; `failRunOnRefusal`,
+  `UserAskLimiter`; the entries' exports; the apps' calls and layers; the test layer and fakes);
+  the wire as the unions' json with no `null` key, the nested `run` with its own json variant so
+  `failure` and `usage` stay off it, and how a variant's insert row still fills every column;
+  `Examples:` per rule with the test file that holds each, and where each existing case moves or
+  dies; three groups that write the bodies in parallel worktrees after one skeleton round
+  (`domain/`; `infra/` with `apps/`; `use-cases/` with `controllers/` and `__tests__/testing/`),
+  the seams between them, the shared files only the skeleton touches, the order of merging back.
+- [N:ai] The course the owner set for this step (parts 27 to 41): its Shape, the Shape's review
+  (Rules and Design, not skipped: nearly every row is first of its kind), the owner reads the
+  Shape, then the skeleton and the three groups' bodies with no stop, the wire's and the races'
+  checks first (`make api-snapshot && make api-client-check`, `make test-e2e`), one review split
+  by the three groups, L3's draft written beside that review.
+- [N:ai] Probes outside the tree, which a reboot may clear, under
+  `/private/tmp/claude-501/s/101881527977/scratchpad/`: `shaper-fit4/wire2.ts` (the wire with
+  the nested Run's json variant), `shaper-fit2/shape.ts` (the variants, a factory, a policy,
+  `MessageAsk`, `RunStart`, the ask's flow), `panel-effect-first/` (the panel's winning design),
+  `rev-intent/asked.ts` (`AskedMessage` as its own class), `rev-design-probe/ids-first.ts` (ids
+  minted before any write), `audit-probe/` (what does not compile and why), and the reports
+  `audit-*.md`, `panel-verdict.md`, `redraw-review-{1,2,3}.md`, `fit-draft-{1,2,3,4}.md`.
 
 ## Knowledge
 
@@ -374,6 +474,51 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 - [D] 2026-12-22 (parts 27 to 29): the code lands in one or two steps, the limit of a step's size
   lifted for them, then one audit of the whole; the lab skill gains such a mode only at this
   lab's close, as a lesson.
+- [D] 2026-12-22 (parts 33, 36): a variant holds only the properties and values of its own state;
+  the variants and the life cycle (the factories from one variant to the next) are drawn first,
+  and code then matches totally over the variants or reads a field of a variant known by type;
+  matching wherever it has place.
+- [D] 2026-12-22 (parts 34, 35): the api serves the models' unions; a Run serves only its
+  variant's own keys, so `assistantMessageId` is absent outside `done` and no variant holds a
+  `null` field for it.
+- [D] 2026-12-22 (part 37): L1 closed; no replays after its `paths:` edits.
+- [D] 2026-12-22 (parts 38, 41): once the owner has read and accepted L2's Shape, its skeleton and
+  bodies run without a stop for him; L3's draft is written while L2's code is audited, one audit
+  reads both, and the rules enter the branch only after his "the code is good".
+- ~~[D] 2026-12-22 (part 38): no push to `origin` until the owner says so in plain words; the
+  branches stay local and no PR opens.~~ → 2026-12-22 (part 55) below.
+- [D] 2026-12-22 (part 44): the wire stays a union by its discriminator with no `null` key; a
+  flat record of nullable fields is the other whole form, and only a mix of the two is refused.
+- [D] 2026-12-22 (part 45): the Shape lists each rule the unions, the matching and the grouping
+  depart from, with its tier, the part that covers it, its cost and its end in L3.
+- [D] 2026-12-22 (part 46): the Run's columns are one base field list spread into every variant;
+  a column a status never fills is there an always-none `Option`, `null` in the row and off
+  every json variant. Other modules' unions take the same form, a rule line of L3.
+- [D] 2026-12-22 (part 47): a file outside `application/core/chat`, in `kernel/` too, changes
+  where the remodel needs it.
+- [D] 2026-12-22 (parts 48 to 50): every name speaks in the business's voice, so that a use case
+  told aloud is a sentence: `RunFactory.queue`, `retry`, `start`, `complete`, `fail`;
+  `MessageFactory.ask`, `reply`; `.decide` on the acts `MessageAsk`, `RunRetry`, `RunStart`;
+  `MessageReply.complete`; the names under `infra/` stay technical. A new queued Run is made by
+  the insert after the act decides, `RunFactory.queue` and `retry` returning its input.
+- ~~[D] 2026-12-22 (part 51): the stored statuses of a Run become `queued`, the in-flight word,
+  `failed`, `completed`; `done` → `completed` is settled, the word in place of `generating`
+  ("runned (think about this)") is open until he picks it.~~ → 2026-12-22 (part 56) below.
+- [D] 2026-12-22 (part 52): every review and every research is an agent's, outside a lab too;
+  the main session runs neither by its own commands.
+- [D] 2026-12-22 (part 54): the word in place of `generating` names a stage any asynchronous
+  work passes, not what the chat's worker does; the four statuses are meant for every table of
+  asynchronous work, which a generic table, or a generic object a table is built from, will give
+  other domains later.
+- [D] 2026-12-22 (part 55): the push to `origin` is allowed, so the branches are pushed and the
+  PRs open as the lab's flow has them, each merge still on his word; the Intent is rewritten by
+  the main session.
+- [D] 2026-12-22 (parts 51, 56): the stored statuses of a Run are `queued`, `started`,
+  `completed`, `failed` (`generating` → `started`, `done` → `completed`), so its variants are
+  `QueuedRun`, `StartedRun`, `CompletedRun`, `FailedRun`.
+- [D] 2026-12-22 (part 57): the main tree's local database is reset (`make reset && make
+  app-start`) once the regenerated `init` migration lands, its local data lost; the main
+  session runs it, no agent does.
 - ~~[D] 2026-12-22 (part 22, "other ok"): the Run union first; `ChatMessager` renamed
   `ChatAsker`.~~ → parts 23 and 27 above.
 
@@ -426,3 +571,45 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
   - status: open.
 - `usage` and `user` keep `services/`, `data/` and the `.service` suffix (`application/supporting/usage/`, `application/generic/user/`). Open, to the roadmap's Later.
 - A user message without its Run is refused only at decode (`kernel/data/chat/message.table.ts:33-44`). Open.
+- More fact and doc lines the move makes false, found by L1's review: `.misc/readme/build.py:400`,
+  `:456`, `:473`, `:535` and its rendered `.misc/readme/rules-and-style.svg:76` (the README's
+  diagrams: `queues/`, `adapters/`, `services/`, the example `chat-messager.service.ts`);
+  `docs/knowledge/tooling.md:108` (`__e2e__/data/`). Open, ends in L3.
+- A `queues/` folder added to another module would not load the deployed-names rule, since its
+  old glob `application/*/*/queues/**` matched no file and was replaced. Place:
+  `.claude/rules/principles/deployed-names.md:3`. Open, ends in L3.
+- The lab skill's modes, a lesson of this lab to propose at its close (the owner, `request.md`
+  parts 28 to 31 and 39): a mode for a very deep implementation and simpler ones, each with its
+  policy of commits in a step and of reviews. What this lab tried, to weigh then: a step as one
+  commit with its review after it and no review of a Shape that adds no unit (L1); a whole
+  remodel as one step, its bodies by several implementers by folder (L2); when the main session
+  may write a small fix itself; the signals that move a lab to a stricter mode. Also (part 40):
+  fewer divisions inside a step and between steps, so that one audit of a Shape and one audit of
+  a result each cover more changes at once. Place:
+  `.claude/skills/lab/SKILL.md` (The rails 4 and 5, Review › When it runs),
+  `one-change-per-commit`. Open, ends at the lab's close on the owner's word.
+- Fit's wire sketch above still shows a Run variant with a `Schema.Null` field: parts 34, 35, 44
+  and 46 replaced it (no `null` key on the wire, an always-none `Option` in the model). L2's
+  Shape is its home from then; Fit is not redrawn.
+- The lab skill's "a lookup by one command, a read of one file … you do yourself" against the
+  owner's part 52 (every review and research is an agent's, outside a lab too). Place:
+  `.claude/skills/lab/SKILL.md` (its opening paragraph, rail 6) and `agent-model-fits-the-task`.
+  Open, ends at the lab's close on the owner's word, as a line that replaces the skill's.
+- The names in the business's voice against `verb-marks-the-kind-of-work` (`build` for a pure
+  function that derives a value) and the `Factory` and act groups against
+  `operations-grouped-by-meaning`'s neighbours: the owner's parts 48 to 50. Open, ends in L3.
+- The base field list with always-none columns as the form of a stored union for every module
+  (part 46): no rule states it yet (`effect-model-variants`, `stored-record-declared-once`).
+  Open, ends in L3.
+- The Run's status words in the instruction and doc lines (`.claude/CLAUDE.md`'s line on a Run's
+  status, the glossary, `docs/knowledge/database.md`) once part 51's rename lands. Open, the
+  instruction line ends in L3, in place.
+- Declined at the Shape's Design review, to weigh after the play: `RunWrite` as a
+  `Context.Service` (it would be a store again); one where shape for the Run's two guarded
+  writes in place of two; `activeRunStatuses` declared in the table and derived again in the
+  model. Open.
+- A generic table of asynchronous work, or a generic object other domains build theirs from,
+  with the Run's four statuses (the owner, part 54: "in future"). Not built in this lab; L2 only
+  picks status words that fit it. To weigh then: where it lives (`packages/db` beside `DbColumn`,
+  or `kernel/data`), the name of the Postgres enum type `run_status`, and
+  `domain-lives-in-modules` (a shared part holds no model). Open, to the roadmap's Later.
