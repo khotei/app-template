@@ -603,17 +603,19 @@ No `Match.orElse`, `matchOrElse` or catch-all arm appears anywhere, and no parti
    - `docs/knowledge/architecture.md:290`, `:325`, `:327`, `:328`, `:335` (Decision 4).
 
    Each is forced: by the contract, by the callers of the deleted units, by the codec for a union, or by the statuses' new values. No `kernel/` file beyond the table, its migration and its e2e changes: the base Run needs none, and `RunEntityWhere` only imports the kernel's `activeRunStatuses` type.
-4. **For the owner: the docs of the new shape come after the code.** This bends `one-change-per-commit` ("its tests and docs with it").
+4. **The docs: what the change makes false is corrected in L2, the account of the new shape is L3's.** `one-change-per-commit` asks a change's docs with it, and a step lands as one commit or several, so L2 holds them in two rounds:
    - S edits in place, minimally, each doc line that names a deleted path or a deleted import:
      - `architecture.md:290` (the `#api/chat/chat.mapper` import in its example);
      - `:325` (`run-move.ts`, `chat-state.ts`);
      - `:327` and `:328` (`chat-store.service.ts`, `chat-replier.use-case.ts`);
      - `:335` (the entities).
    - S also edits each status word in the docs for people and the README's images, since a value left there would be false. Decision 8 lists the lines.
-   - The prose that names removed classes stays for L3, where the owner set the docs of the new shape after the code. This includes `:233`'s `ChatAggregator`, `ChatStore` and the `RunMove.*` labels of `database.md:333-338`.
-   - Cost: for the length of L2, the map names units that no longer exist.
+   - **D, the docs round, after G3:** each line of a doc for people that names a removed or renamed unit takes the unit that replaced it, in place, with no new prose. `git grep -c -E "ChatAggregator|ChatStore|MessageStore|RunStore|RunMove|ChatState|RunState|ChatMessager|ChatReplier|ChatMapper|ChatTitleGenerator|RunStatusInvalidError"` at HEAD counts them: `docs/knowledge/roadmap.md` 21 lines, `database.md` 15 (the `RunMove.*` labels of its diagram at `:333-338` among them), `glossary.md` 9, `architecture.md` 7, `README.md` 1, and `.misc/readme/build.py` 14 with the four images it writes.
+   - L3 keeps what the owner set after the code (part 8, part 41, the Map's L3 row): the rules, the `CLAUDE.md` lines (the two of `application/CLAUDE.md` that name a removed unit among them), and the account of the new shape in `architecture.md` and the glossary.
+   - Cost: between S and D the docs name units that no longer exist. An earlier draft left those names to L3 and bent the rule; the Rules review found no word of the owner's that covers it (part 41 names "the rules, `CLAUDE.md` lines, the glossary"), so the names moved into L2.
 5. **Decided by the owner (part 50): who makes a new queued Run.** The act yields the insert's input, `RunFactory.queue` and `RunFactory.retry` return it, and `makeInsert(QueuedRun)` makes the Run after the act decides. Nothing in `packages/schema` changes for it.
    - It departs from Knowledge [D] "factories make the variants", and from Fit `lab.md:288`: "the insert variants mint the ids and times, which the factories and acts receive as values".
+   - **`MessageFactory.ask` and `MessageFactory.reply` return the insert's input too** (`UserMessageInput`, `AssistantMessageInput`), and `makeInsert(UserMessage)` or `makeInsert(AssistantMessage)` makes the message. Part 50's second question named the queued Run alone; this is the main session's reading of the same answer, for the same reason, and it is put to the owner in the next report. Until he answers otherwise the skeleton draws it so.
    - Why: the variants mint ids and times only inside a whole insert's make. `Model.UuidV7Insert`'s insert is a constructor default (`repos/effect/packages/effect/src/schema/Model.ts:919`), and `DateTimeInsertFromDate`'s insert is `Overrideable` (`:499`). A retry learns the message's id only from the decision.
 6. **Decided by the owner (part 46): the base Run.**
    - `baseRunFields` holds every column of `runs`; each variant spreads it and narrows the columns its status fills.
@@ -621,7 +623,7 @@ No `Match.orElse`, `matchOrElse` or catch-all arm appears anywhere, and no parti
    - It is off json because the wire serves only a variant's own keys (parts 34, 35, 44).
    - It is off update by my reading of `update-writes-only-what-it-changes`: a move writes only `status`, its own keys and `updatedAt`.
    - Cost: none found by the probe. The wire bytes and the OpenAPI document differ from draft-3's only by the status words of part 56.
-   - Gain: a row whose columns disagree with its status now dies on decode, where draft-3 decoded it.
+   - Gain: a row whose columns disagree with its status now dies on decode, where draft-3 decoded it. Storage cannot hold such a row while the table's checks stand (`run.table.ts:62-67` refuse each one E9 lists), so the decode guards a row built past them: by hand in a test, or by a later change that drops a check.
    - Why a spread and not `Model.Class`'s `extend`: an extended class's instance type is intersected with its base's, so a variant that narrows a column would type it as both (a researcher's probe: a field `string & Option<string>` assigned to `Option<string>` with no error; the library's own warning at `repos/effect/packages/effect/src/schema/VariantSchema.ts:335-340`, "the caller must ensure replacements preserve the base class contract").
 7. **Decided by the owner (parts 48–50, 56): names in the business's voice.**
    - The factories and acts are named for the arrow they draw or the decision they make: `RunFactory.queue`, `retry`, `start`, `complete`, `fail`; `MessageFactory.ask`, `reply`; `MessageAsk`, `RunRetry`, `RunStart` `.decide`; `MessageReply.complete`.
@@ -666,13 +668,16 @@ No `Match.orElse`, `matchOrElse` or catch-all arm appears anywhere, and no parti
      - Why it breaks: the main tree's stage applied the old `init` under its folder's name. Alchemy treats "a recorded name with no local file" as a hard `RewrittenMigrationHistoryError` (`repos/alchemy/packages/sql/src/Migrations/AlchemyFormat.ts:340-345`). So that stage's next `make app-start` refuses the new folder.
      - What the main session does: it alone runs `make reset && make app-start` in the main tree, once, after S's commit lands and before any manual play of the app.
      - **No agent's round runs `make reset`, `make app-start`, or any other command that removes or recreates a stage, a container or a database.**
+     - Cost: `make reset` destroys the main tree's whole stage, "its app stack with the owner's data and its e2e stack" (`runtime/CLAUDE.md:35`), not its database alone. The owner's word (part 57) was given on the command itself.
+     - Not covered: the worktree `.claude/worktrees/rules-alignment-L0-rules` is another change's. Whether its stage applied the old `init` was not looked at; if it did, its `make app-start` refuses once that branch takes this change, and its reset is the owner's to order.
      - Why the groups are safe: each works in a fresh worktree made by `make worktree NAME=<name>`. `Makefile:57-59` runs `bun install` and `create-worktree`. Its `WorktreeService.create` (`scripts/worktree/worktree.service.ts:122-211`) does three things only: it writes the tree's `.env` with its own `STAGE` `<app>_<name>` and port base (`:155-162`), adds the symlink, and checks the running floci's image (`:200-211`). It deploys nothing and creates no database. So a group's worktree holds no database that applied the old `init`, as long as its name is new to this lab (a removed worktree's stage is destroyed by `worktree-remove`, `:218-219`).
      - Why the e2e is safe: `make test-e2e` needs no reset. Its setup drops and recreates the template database and applies the folder it finds (`e2e.test-setup.ts:50-60`), on an e2e cluster "with no migrations" (`runtime/app.e2e.stack.ts:12`).
-   - **Every status literal is S's.** Every group compiles against the enum, so S renames each literal (`git grep -c -w` over the chat module, `apps/e2e`, `apps/api`, `apps/queues`, `apps/rest-api/chat` and `kernel/data` counts 147 status words in 24 files at HEAD, one an English "done" in a prompt). Most are in files S deletes or rewrites. The rest S renames by hand:
+   - **Every status literal is S's.** Every group compiles against the enum, so S renames each literal (`git grep -c -w -E "generating|done" -- application/core/chat apps/e2e apps/api apps/queues apps/rest-api/chat kernel/data` counts 154 lines in 26 files at HEAD, 145 in 24 with `':!kernel/data/migrations'` added; one is an English "done" in a prompt). Most are in files S deletes or rewrites. The rest S renames by hand:
      - the kernel e2e (19 words), whose stale literals `tsc -b kernel` refused in the probe (8 errors over its 9 `'done'` literals; a table's rows reported at its one call);
      - the module's repository e2e (`__e2e__/infra/data/run.repository.e2e.ts`, 12 words; `message.repository.e2e.ts`, 5);
      - `chat.e2e.ts`, whose raw SQL `CHECK (status <> 'done')` (`:202`) and raw-row filter (`:326`) no type check sees;
-     - local names and test titles that hold the word ("a done Run", `const done`).
+     - local names and test titles that hold the word ("a done Run", `const done`);
+     - the doc comments of `domain/chat/chat-context-tokenizer.ts:9`, `:29` and `:42` ("done Run"), which no type check sees.
    - **The wire.** The literals change in `apps/rest-api/openapi.json:1151-1152` and `apps/web/shared/api.generated.ts:20`, `:22`, and `ApiDoneRun` becomes `ApiCompletedRun`. Nothing in `apps/web` reads a Run's status: over every tracked file but the generated client, `git grep -n -i "status"` found only the health panel's `status: 'ok'`, and the status words matched nothing.
    - **The docs for people and the images: S edits each status word now**, since a value left there would be false:
      - **`docs/knowledge/glossary.md`:** `:66`, `:82`, `:84-85`, `:101`, `:105-106`, `:109`, `:113-114`, `:124`. At `:109` the `_Avoid_` list holds `completed` and `in-progress`: `completed` leaves the list, and `generating` and `done` join it;
@@ -817,7 +822,7 @@ The JSON key order stays as draft-3's because `runFields` comes before the three
   completed, as the table holds it Success CompletedRun
   ```
 
-- **The always-none field is required on decode.** A row decoded without the `failure` key fails with "Missing key at ["assistantMessageId"]", as seen when draft-3's status probe ran against the base Run. Every `runs` row carries all ten keys.
+- **The always-none field is required on decode.** A row decoded without the `failure` key fails with "Missing key at ["failure"]" (the Rules reviewer's probe, rerun by the main session: `started, no failure key  Failure … SchemaError(Missing key | at ["failure"])`). Every `runs` row carries all ten keys.
 
 **`domain/index.ts`** adds `AssistantMessage`, `CompletedRun` and `UserMessage`, the names that `apps/rest-api/chat/chat-api.model.ts` imports. It drops `ChatState`, `RunState`, `RunStatus` and `MessageAuthor`. The probe's grep found no reader outside the module of `ActiveRun`, `AskedMessage`, `FailedRun`, `StartedRun` or `QueuedRun`.
 
@@ -833,9 +838,9 @@ The JSON key order stays as draft-3's because `runFields` comes before the three
 | `ApiRun`, `ApiCompletedRun`, `ApiChat`, `ApiUserMessage`, `ApiAssistantMessage`, `ApiMessage` | `apps/rest-api/chat/chat-api.model.ts` | itself, `:17-18` |
 | the entry's `ApiRun` | `apps/rest-api/index.ts` | itself (`ApiChat`) |
 | the ask's payload from `UserMessage.fields.text` | `apps/rest-api/chat/chat.http.ts:8`, `:59` | itself |
-| `ChatHandler`, one controller call per route, no read | `apps/api/chat/chat.handler.ts` | itself |
-| `api.layer.ts` drops `ChatMessager.layerWithLimits` (`:5`, `:40`) | `apps/api/api.layer.ts` | itself |
-| `ReplyToMessageUseCase`, `TitleChatUseCase` wired in | `apps/queues/queues.ts:3`, `:32`; both chat handlers | itself |
+| `ChatHandler`, one controller call per route, no read (S writes it whole; frozen) | `apps/api/chat/chat.handler.ts` | itself |
+| `api.layer.ts` drops `ChatMessager.layerWithLimits` (`:5`, `:40`) (S writes it whole; frozen) | `apps/api/api.layer.ts` | itself |
+| `ReplyToMessageUseCase`, `TitleChatUseCase` wired in (S writes them whole; frozen) | `apps/queues/queues.ts:3`, `:32`; both chat handlers | itself |
 
 ```ts
 export type RunEntitySelectWhere = Keyed<TableFilter<typeof runs>, RunColumns, 'userId'>
@@ -988,6 +993,7 @@ G3's tests run G1's and G2's bodies for real (`unit-test-doubles-only-its-bounda
 **Frozen after S:**
 - `domain/index.ts`, `index.ts`, `application/package.json`;
 - `apps/rest-api/chat/*`, `apps/rest-api/index.ts`, `apps/rest-api/openapi.json`, `apps/web/shared/api.generated.ts`;
+- `apps/api/chat/chat.handler.ts`, `apps/api/api.layer.ts`, `apps/queues/queues.ts` and both `apps/queues/chat/*.handler.ts`, which the G2 table lists and S writes whole;
 - `kernel/data/chat/run.table.ts` and `kernel/data/migrations/`;
 - `__tests__/testing/*`, which G3 may only add to.
 
@@ -1092,6 +1098,10 @@ The atomicity that the aggregator's unit tests showed stays proven on the backen
 What dies, and how S stays green:
 - **Dying bodies**, in the placeholder forms above: factories, policies, acts, the tokenizer's two statics, the mappers, `decodeUnknownOne` and `decodeUnknownMany`, `RunWrite`, `ChatRead`, `UserRunLimiter`, the use cases, the builder and the controller.
 - **Marked `.fails`:** each Example's test, every kept test that reaches a dying body, and every `chat.e2e.ts` case.
+- **A case whose expected end is a die never passes on the placeholder.** The placeholder dies too, so a case that asserts only `Exit.hasDies` would pass in S without its body and go red under `.fails`. Each such case compares the defect, as `assertion-sees-what-it-claims` asks of a failure a library writes:
+  - a decode's die (E9's three rows whose columns disagree with their status and its `toActiveRun` of a completed row, E10's two, E14's row of no member, the `cancelled` status): the defect caught by `Effect.catchDefect` is a `Schema.isSchemaError`, as the neighbour `packages/schema/__tests__/schema-row-codec.test.ts:60-62` does, and names the path refused (`["failure"]`, `["usage"]`, `["status"]`, `["run"]`);
+  - a die a double makes (E7's `rivalWriter`, E13's limiters): by the defect the double throws, by identity.
+- **A table holds rows of one end.** `it.effect.each` takes `fails` for the whole table alone, so E9 is two tables (the rows that decode, the rows that die), and E10 and E14 likewise.
 - **Passing as they are:** the handler tests (they mock the controller), the repository e2e, and the kernel e2e under the new values.
 
 The apps test files that do not compile in the probe are exactly what S rewrites, all under the `tsc -b` command above: `chat.handler.test.ts` (37 errors), `api.test-layer.ts` (1), and the two queue handler tests (2 each). `chat.e2e.ts` adds 33 under `tsc -b apps/e2e`; the kernel e2e adds 8 until its literals are renamed.
@@ -1103,7 +1113,9 @@ The apps test files that do not compile in the probe are exactly what S rewrites
 - **G2:** the mappers, the codec's two statics, E9, E10 and E14.
 - **G3:** merges G1 and G2 first, then its units, the moved cases, E13, E15 and E16, and removes `.fails` from `chat.e2e.ts`.
 
-**Merge order:** S, then G1 and G2 in either order, then G3.
+**D, the docs round** (Decision 4): after G3, one commit of docs alone, the names of removed and renamed units in the docs for people and the README's images.
+
+**Merge order:** S, then G1 and G2 in either order, then G3, then D.
 
 #### Rules met by the shape
 
@@ -1246,7 +1258,7 @@ One form departure has no owner cover: `one-concept-one-form`, as `RunLimitPolic
 10. The controller's chat read before `askMessage` and `retryMessage` "deduplicated" against the use case's read.
 11. `Layer.fresh` dropped from the controller-over-limits case.
 12. The missing `.service` suffix, `UseCase` inside a module, the controller's forwarding and verbs, and published units in three folders.
-13. The map's prose rewritten in S (Decision 4).
+13. New prose about the shape written into `architecture.md` or the glossary in L2: S and D change names and values in place (Decision 4), the account is L3's.
 14. A second migration that renames the enum's values, or a shared status enum or column set for any future table (Decision 8, part 54).
 15. The glossary's `_Avoid_` list put back to `completed`; `.claude/CLAUDE.md:64-65` edited in L2.
 16. The spread of `baseRunFields` turned into `Model.Class`'s `extend`, or `alwaysNone` into `Schema.Null` (Decision 6).
@@ -1305,7 +1317,9 @@ One form departure has no owner cover: `one-concept-one-form`, as `RunLimitPolic
   - `git grep -n "ChatState\|RunState\|ChatAggregator\|ChatMessager\|ChatMapper\|RunStatus\b" -- application apps`
   - `git grep -nE "build(Queued|Retried|Generating|Done|Failed|User|Assistant)\b" -- application`
   - `git grep -nE "GeneratingRun|DoneRun|generatingRun|doneRun|'generating'|'done'|\"generating\"|\"done\"" -- application apps kernel runtime`
-  - `git grep -nw "generating" -- docs/knowledge README.md .misc/readme .env.example`
+  - `git grep -nw -E "generating|done" -- application/core/chat ':!application/core/chat/infra/adapters/chat-assistant.llm.ts'` (that file's one "done" is English, in a prompt)
+  - `git grep -nw "generating" -- docs/knowledge README.md .misc/readme .env.example ':!docs/knowledge/glossary.md'`
+- `git grep -nw "generating" -- docs/knowledge/glossary.md` prints one line, the `_Avoid_` list S adds the word to.
 
 #### Gates that could trip
 
@@ -1324,11 +1338,13 @@ One form departure has no owner cover: `one-concept-one-form`, as `RunLimitPolic
 - **`RunWrite` stays two statics over the repository, not a service.** It bends `.claude/CLAUDE.md`'s "a service is a `Context.Service` with its `Layer`" and `one-owner-per-record`: a service wrapping the repository's writes would be a store again, which the owner removed. Ends in L3.
 - **The two where shapes:** `AskMessageWhere {chatId, userId}` and `RetryMessageWhere {id, userId}` name one chat two ways. Kept, as no single form falls out for free. Ends in L3 (`one-concept-one-form`, `argument-shapes-derive-from-the-model`).
 - **A test that rebuilds a unit `layerChatTest` already builds gets the memoized one.** `effect-app-layer-fresh-in-a-test` names only an application's whole layer, so the lesson (`Layer.fresh` for that unit) is due in its Applicability. Ends in L3.
-- **The map's prose names removed units** (`architecture.md:233` and the rest, `database.md:333-338`'s `RunMove.*` labels) until L3 rewrites the docs of the new shape (Decision 4).
+- **The account of the new shape** (why a union, a factory per arrow, a move typed by its two ends) is not in `architecture.md` or the glossary until L3 writes it (Decision 4); the names of removed units are corrected in L2's round D.
 - **The rows marked L3 in `Rules met by the shape`**, including `invariant-held-by-the-database`'s clause once the model checks the relation.
 - **Two refusal forms in one module** (`RunLimitPolicy.ensureBelow` stays an Effect). The owner decides.
 - **`activeRunStatuses` exists twice**, in the domain (`ActiveRun.discriminants`) and in the kernel. A test holds them equal, and `RunEntityWhere` reads the kernel's.
 - **The three name proposals** (`RetryRunUseCase`, `RunToQueue`, `Claimed`). The owner decides.
+- **`RunMove` does not tie `to` to `from`**: `RunWrite.move(runs, { from: queuedA, to: RunFactory.fail(queuedB, cause) })` compiles, writes B's failure under A's id and returns B (the Design review, speculative: every caller today takes its `to` from its `from` through a factory). A move made whole by its factory, as `RunStart.decide` returns `{from, to}`, would close it. Open.
+- **`.claude/CLAUDE.md:64-65` names `generating` and `done` to every agent for the length of L2**, so each brief of L2 states the four statuses; the line changes in L3.
 - **A bump of `effect` re-runs the decode, keys and wire probes**, as the Run rests on a module marked unstable with no example of this use in the library. Open.
 - **A decode drops a key the model does not declare**, so a column added to `runs` and not to `baseRunFields` would decode with no error (a researcher's probe). Whether E9 should refuse it (`onExcessProperty: 'error'`) is open.
 
@@ -1379,6 +1395,31 @@ Unverified:
   "fixed back"); two more are `Later` lines. The main session read the cited lines of
   `Schema.ts`, `SqlSchema.ts`, `VariantSchema.ts` and counted `Model.ts`'s stability marks; the
   rest is the researchers'. Reports: `precedent-{effect-models,lifecycles,drizzle-rows,comparison}.md`.
+- [N:ai] The review of what parts 46 to 57 changed (Rules and Design, each one `reviewer`,
+  `opus high`, on `L2.1`), each finding ended in this round, `L2.4`:
+  - Design, Strong, shown by reading: a case that expects a die passes on the skeleton's dying
+    placeholder. Fixed in Rounds: such a case compares the defect, and a table holds rows of one
+    end. Checked by the main session: `schema-row-codec.test.ts:60-62` asserts
+    `Schema.isSchemaError(defect)`, and eight cases of the module assert `Exit.hasDies` alone.
+  - Design, Worth exploring: the G2 table lists five files S writes whole. Fixed: marked, and
+    frozen after S.
+  - Design, Speculative: `RunMove` does not tie `to` to `from`. A `Later` line.
+  - Design: Decision 6's gain is reached only by a row built past the table's checks. Reworded.
+  - Rules 1 and 6, and the Design review's same three lines: the searches of `Visible check`
+    missed the glossary's `_Avoid_` line and the tokenizer's three doc comments. Fixed.
+  - Rules 2, strict (`one-change-per-commit`): no word of the owner's leaves the docs' names of
+    removed units to L3. Fixed by the round D (Decision 4), which ends the departure.
+  - Rules 3, against the intent: `MessageFactory` returns an insert's input, which part 50
+    answered for the Run alone. Named in Decision 5 as the main session's reading and put to the
+    owner; the skeleton draws it so meanwhile.
+  - Rules 4 and 5, false facts: the missing key is `failure`, and the count is 154 lines in 26
+    files. Corrected, each rerun by the main session.
+  - The six `Assumed:` lines: all tagged `decided`.
+  - Costs the Shape did not state, now in Decision 8 and `Later`: what `make reset` destroys, the
+    other change's worktree, the statuses `.claude/CLAUDE.md` still names.
+  - Design found no failure in the base Run's writes, no missing arrow, and no change of outcome
+    in the two races of `chat.e2e.ts` (reasoned from the code, not run).
+- [N:ai] Reviewed to L2.1 (the Shape, as a plan).
 - [N:ai] The course the owner set (parts 27 to 41, 57): the skeleton and its review, the reset of
   the main tree's local database by the main session, the three groups' bodies with no stop,
   the wire's and the races' checks first, one review split by the three groups, L3's draft
@@ -1388,7 +1429,8 @@ Unverified:
   their reviews `shape-L2-design-{A,B}.md` and `shape-L2-rules-{1,2,3}.md`, the probe copy
   `shaper-L2/tree/`, the probes' outputs `shaper-L2b/` and `shaper-L2c/`, and the earlier
   probes of Fit (`shaper-fit2/`, `shaper-fit4/`, `panel-effect-first/`, `audit-probe/`).
-- [N:ai] Nothing is open with the owner.
+- [Q:ai] `MessageFactory.ask` and `reply` return the insert's input, as `RunFactory.queue` does
+  (Decision 5). Recommended: yes, for the same reason. Asked in chat; the work does not wait.
 
 ## Knowledge
 
