@@ -595,8 +595,12 @@ version.
 - **The base `diagnosticSeverity` map refuses code that steps around Effect inside Effect code,**
   tests included: a global timer, `console` or `Math.random()`, a `try`/`catch`, an
   `Effect.run*`, a sync decode or a `Promise.all` inside an Effect, a channel narrowed by a cast,
-  among others, each an `effect(<name>)` error of `tsc -b`. An `overrides` entry adds to the base
-  map for its files; it does not replace it.
+  among others, each an `effect(<name>)` error of `tsc -b`; the same calls in plain code pass.
+  `strictBooleanExpressions` holds in all code, Effect or not, in every workspace: a condition
+  (an `if`, a `while`, a `!`, a ternary's test, each side of `&&` inside one) takes a boolean, so
+  `s ? 1 : 0` over a string fails (TS377029) and is written as a comparison, as the tree writes
+  `root === null` and `modules.length > 0`; `s || 'x'` as a value passes. An `overrides` entry
+  adds to the base map for its files; it does not replace it.
 - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
