@@ -1,0 +1,592 @@
+# The owner's request, verbatim (six parts; parts 1-4 in the order given, parts 5 and 6 added later at the end)
+
+> Part 5, at the end of this file, came after parts 1-4 and sets WHERE each thing lives.
+
+## Part 1 — Chat domain – unions, factories, exhaustive matching (phased)
+
+You are working on the chat domain:
+<https://github.com/khotei/app-template/tree/main/application/core/chat>
+
+### Goal
+
+Move from field checks + Option/if to explicit DDD-style discriminated unions, factories, and exhaustive pattern matching so illegal states are unrepresentable. Preserve existing policies and behavior.
+
+### Phased todo (do one shape, review, commit, then next)
+
+1. **Grasp basics**
+   Read the current domain models, policies, and the DDD references below. Understand current Run/Chat/Message shapes and where field checks live.
+
+2. **Find Effect-native shapes**
+   Prefer patterns that already exist in the codebase and Effect v4:
+   - `Model.Class` + `Model.Union` (for models that need select/insert/update/json variants)
+   - or `Schema.TaggedUnion` / `Schema.TaggedStruct` when pure domain variants are enough
+   - Factories that return the correct variant
+   - `Match.type` / `Match.tag` + `Match.exhaustive` (or TaggedUnion.match) for policies and transitions
+   Study: <https://effect.website/docs/v4/api/effect/schema/Model#Union>
+   <https://effect.website/docs/v4/code-style/pattern-matching>
+   <https://effect.website/docs/v4/api/effect/Schema> (TaggedUnion)
+   EffectPatterns exhaustive-matching and domain-modeling patterns.
+
+3. **Minimal steps – prototype then commit shape**
+   - **First: Run only.** Turn Run into a union of QueuedRun | GeneratingRun | DoneRun | FailedRun with factories for transitions. Update one policy and the places that create/transition Runs. Keep Chat as-is for now. Get it green, review, commit.
+   - **Then: Chat.** Only if real extra invariants appear. Otherwise keep Chat as a single model that embeds Option<Run> (the union).
+   - **Then: Message.** Author union (UserMessage | AssistantMessage) is enough. Do not add run-tied message states unless you can show a concrete new invariant.
+
+4. **Apply pattern module-by-module**
+   After the shape is proven on Run (and optionally Chat), extract the pattern and apply it carefully to other modules. Do not big-bang.
+
+5. **After the shape stabilizes – update agent rules**
+   Write / update application rules (CLAUDE.md, .claude/rules, or equivalent) so future agents:
+   - prefer factories + exhaustive Match over field checks,
+   - treat the new unions as the source of truth,
+   - know when a union is worth it vs when a single model + embedded union is enough.
+   Include short examples from the chat domain.
+
+### References
+
+DDD:
+
+- <https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/>
+- <https://software-architecture-guild.com/guide/architecture/domains/modeling-business-domain/>
+
+Effect:
+
+- Pattern matching, Schema Model.Union, TaggedUnion (links above)
+- Community: EffectPatterns "exhaustive-matching", "domain-modeling"; Medium "Domain Driven Design and functional programming (with Effect)"
+
+### Constraints & warnings
+
+- Stay consistent with existing Model.Class style.
+- Cross-cutting limits (user run count, LLM usage, budget) stay outside the Chat aggregate.
+- Persistence mapping (table row → variant) lives in the adapter; domain stays pure.
+- Incremental is mandatory — one module shape at a time, with tests.
+- Do not over-model Chat if the only variance is the embedded Run.
+
+Start by reading the current Run model + one policy, then propose the minimal Run union + factory before writing the full change.
+
+## Part 2
+
+Look in DDD modeling direction. Design domain with unions (which show lifecycle of models, think what it should be) and in busniess rules and invarinats functions use these unions. Also use idea of aggreataions and services, and organise and compose clean logic into single services where infrastucture stuff like database, queues and etc on leafs/edges of the services. Our goal is to have clean logic and any infrastrucure around it.
+
+## Part 3
+
+I believe we could remove "stores" and  leave with repositories which will use on edges. ALso I don't know should we use and care about entities if repositories would return their types automatically, I think we could remove them.
+But effort to struct domain, write models and busniess rules/invariants/policies and aggregate them into DDD aggreates, and aggreates goup into services.
+
+For now play only with chat core module.
+
+## Part 4 — Prompt for coding agent – Chat domain unions, factories & pattern matching
+
+You are working on the chat domain of this Effect-TS + Bun application:
+https://github.com/khotei/app-template/tree/main/application/core/chat
+
+### Goal
+Refactor the chat domain toward a more explicit DDD model that uses discriminated unions (Effect Schema Model.Union), factories, and exhaustive pattern matching instead of field checks + if/else / Option filters.
+
+Make invalid states unrepresentable. Keep aggregates small. Preserve existing behavior and policies (busy chat, run limits, retryability, context cutting, usage limits, queues).
+
+Do **not** treat the code sketches below as code to copy. They show intent. Re-think the design, critique it, and produce a production-grade version that fits the existing codebase style, Effect v4 patterns, and DDD principles.
+
+### Current situation (high level)
+- Models are flat `Model.Class` with `status` literals + several `Option` fields.
+- Policies (`ChatPolicy`, `RunPolicy`, `RunLimitPolicy`, etc.) take partial shapes and check fields.
+- Facades (`ChatMessager`, `ChatReplier`) + `ChatAggregator` coordinate limits, transactions, queues, and state transitions.
+- Chat state is largely derived from the newest Run.
+- Messages are immutable and distinguished mainly by author (`user` | `assistant`).
+
+Key files to study first:
+- domain/chat/, domain/run/, domain/message/, domain/run-limit/
+- services/facade/chat-messager/, services/facade/chat-replier.service.ts
+- services/chat/chat-aggregator.service.ts
+
+### Desired direction
+1. Model **Run** as a discriminated union of variants that carry only the data legal for that state (QueuedRun, GeneratingRun, DoneRun, FailedRun). Use factories for creation and transitions.
+2. Model **Chat** as a discriminated union of states (InitialChat, BusyChat, IdleChat, FailedChat, …) that embed only the legal Run variants. Factories handle transitions.
+3. Model **Message** as a union by author (UserMessage | AssistantMessage). Do **not** add extra run-tied states on Message unless you find real invariants that require them — the Run is currently the source of truth for "in progress / done / failed".
+4. Replace field-checking policies with exhaustive `Match.type` / `Match.tag` + `Match.exhaustive`.
+5. Flatten or simplify the facades/aggregator so application services load the aggregate, match, call factories, persist transactionally, and emit side-effects. Domain rules stay in the domain.
+6. Keep value objects (ChatTitle, ChatContext, RunUsage, RunFailure, branded IDs) immutable and self-validating.
+
+### References the agent should read and apply
+
+DDD:
+- https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/
+- https://software-architecture-guild.com/guide/architecture/domains/modeling-business-domain/
+- (Additional good background) https://www.thinktecture.com/en/net/discriminated-unions-in-net-modeling-states-and-variants/
+
+Effect patterns:
+- Pattern matching: https://effect.website/docs/v4/code-style/pattern-matching
+- Schema Model Union: https://effect.website/docs/v4/api/effect/schema/Model#Union
+- Exhaustive matching on unions (community): search EffectPatterns "exhaustive-matching" / "domain-modeling"
+- Schema-first contracts: https://effect.website/docs/schema/introduction/ (and related Model docs)
+
+### What to deliver
+1. Short design critique + proposed refined model (Chat / Run / Message unions, factories, aggregate boundaries, what stays a value object).
+2. Production-grade domain code (models, factories, policies using exhaustive Match).
+3. Updated application services / facades that load aggregates, match, call factories, persist, and handle side-effects.
+4. Notes on persistence mapping (single table → variants) and any migration considerations.
+5. Tests that demonstrate exhaustiveness and the main policies (can ask, can retry, busy, etc.).
+
+Constraints:
+- Stay consistent with existing Effect + Schema + Layer style in the repo.
+- Prefer making illegal states unrepresentable over runtime checks.
+- Keep cross-cutting policies (user run limits, LLM usage, global budget) outside the Chat aggregate.
+- Do not introduce message-level run states unless you can show a concrete invariant that requires them.
+- Incremental path is acceptable (Run union first is highest value).
+
+Start by reading the linked domain files and the DDD / Effect references, then propose the design before large code changes.
+
+### Illustrative code sketches (INTENT ONLY — DO NOT COPY-PASTE)
+
+The blocks below are wrapped in multi-line comments so a coding agent can read the intent without treating them as ready-to-use code. Re-think everything.
+
+```ts
+/*
+RUN UNION + FACTORY (intent sketch)
+
+export class QueuedRun extends Model.Class<QueuedRun>("QueuedRun")({
+  // common fields
+  _tag: Schema.Literal("QueuedRun"),
+  status: Schema.Literal("queued"),
+}) {}
+
+export class GeneratingRun extends Model.Class<GeneratingRun>("GeneratingRun")({
+  // common fields
+  _tag: Schema.Literal("GeneratingRun"),
+  status: Schema.Literal("generating"),
+}) {}
+
+export class DoneRun extends Model.Class<DoneRun>("DoneRun")({
+  // common fields
+  _tag: Schema.Literal("DoneRun"),
+  status: Schema.Literal("done"),
+  assistantMessageId: MessageId,
+  usage: RunUsage.pipe(Model.Sensitive),
+}) {}
+
+export class FailedRun extends Model.Class<FailedRun>("FailedRun")({
+  // common fields
+  _tag: Schema.Literal("FailedRun"),
+  status: Schema.Literal("failed"),
+  failure: RunFailure.pipe(Model.Sensitive),
+}) {}
+
+export const Run = Model.Union([QueuedRun, GeneratingRun, DoneRun, FailedRun])
+export type Run = typeof Run.Type
+
+export const RunFactory = {
+  queued: (fields: {
+    readonly chatId: ChatId
+    readonly userId: UserId
+    readonly userMessageId: MessageId
+  }): QueuedRun =>
+    QueuedRun.make({ ...fields, _tag: "QueuedRun", status: "queued" }),
+
+  start: (run: QueuedRun): GeneratingRun =>
+    GeneratingRun.make({ ...run, _tag: "GeneratingRun", status: "generating" }),
+
+  succeed: (
+    run: GeneratingRun,
+    completion: { readonly assistantMessageId: MessageId; readonly usage: RunUsage },
+  ): DoneRun =>
+    DoneRun.make({
+      ...run,
+      _tag: "DoneRun",
+      status: "done",
+      assistantMessageId: completion.assistantMessageId,
+      usage: completion.usage,
+    }),
+
+  fail: (run: QueuedRun | GeneratingRun, failure: RunFailure): FailedRun =>
+    FailedRun.make({ ...run, _tag: "FailedRun", status: "failed", failure }),
+}
+*/
+
+/*
+CHAT UNION (states forced by embedded Run) — intent sketch
+
+const ChatBase = {
+  id: Model.UuidV7Insert(ChatId),
+  userId: UserId.pipe(Model.FieldExcept(["update", "jsonUpdate"])),
+  title: Schema.OptionFromNullOr(ChatTitle).pipe(Schema.withConstructorDefault(Effect.succeedNone)),
+  createdAt: Model.DateTimeInsertFromDate,
+  updatedAt: Model.DateTimeUpdateFromDate,
+} as const
+
+export class InitialChat extends Model.Class<InitialChat>("InitialChat")({
+  ...ChatBase,
+  _tag: Schema.Literal("InitialChat"),
+  context: Schema.Literal(Option.none()),
+  run: Schema.Literal(Option.none()),
+}) {}
+
+export class BusyChat extends Model.Class<BusyChat>("BusyChat")({
+  ...ChatBase,
+  _tag: Schema.Literal("BusyChat"),
+  context: Schema.OptionFromNullOr(ChatContext).pipe(Model.Sensitive),
+  run: Schema.Union([QueuedRun, GeneratingRun]),
+}) {}
+
+export class IdleChat extends Model.Class<IdleChat>("IdleChat")({
+  ...ChatBase,
+  _tag: Schema.Literal("IdleChat"),
+  context: Schema.OptionFromNullOr(ChatContext).pipe(Model.Sensitive),
+  run: Schema.Union([DoneRun, Schema.Literal(Option.none())]),
+}) {}
+
+export class FailedChat extends Model.Class<FailedChat>("FailedChat")({
+  ...ChatBase,
+  _tag: Schema.Literal("FailedChat"),
+  context: Schema.OptionFromNullOr(ChatContext).pipe(Model.Sensitive),
+  run: FailedRun,
+}) {}
+
+export const Chat = Model.Union([InitialChat, BusyChat, IdleChat, FailedChat])
+export type Chat = typeof Chat.Type
+
+export const ChatFactory = {
+  initial: (input: { readonly userId: UserId; readonly title?: ChatTitle }): InitialChat =>
+    InitialChat.make({
+      userId: input.userId,
+      title: input.title ? Option.some(input.title) : Option.none(),
+      _tag: "InitialChat",
+      context: Option.none(),
+      run: Option.none(),
+    }),
+
+  markBusy: (chat: InitialChat | IdleChat | FailedChat, run: QueuedRun): BusyChat =>
+    BusyChat.make({ ...chat, _tag: "BusyChat", run }),
+
+  markIdle: (chat: BusyChat, done: DoneRun): IdleChat =>
+    IdleChat.make({ ...chat, _tag: "IdleChat", run: done }),
+
+  markFailed: (chat: BusyChat, failed: FailedRun): FailedChat =>
+    FailedChat.make({ ...chat, _tag: "FailedChat", run: failed }),
+
+  retry: (chat: FailedChat): BusyChat => {
+    const newRun = RunFactory.queued({
+      chatId: chat.id,
+      userId: chat.userId,
+      userMessageId: chat.run.userMessageId,
+    })
+    return BusyChat.make({ ...chat, _tag: "BusyChat", run: newRun })
+  },
+}
+*/
+
+/*
+MESSAGE UNION (author only — intent sketch)
+
+export class UserMessage extends Model.Class<UserMessage>("UserMessage")({
+  _tag: Schema.Literal("UserMessage"),
+  id: Model.UuidV7Insert(MessageId),
+  chatId: ChatId.pipe(Model.FieldExcept(["update", "jsonUpdate"])),
+  userId: UserId.pipe(Model.FieldExcept(["update", "jsonUpdate"])),
+  author: Schema.Literal("user"),
+  text: Schema.NonEmptyString,
+  createdAt: Model.DateTimeInsertFromDate,
+  run: Schema.OptionFromNullOr(Run).pipe(Model.FieldOnly(["select"])),
+}) {}
+
+export class AssistantMessage extends Model.Class<AssistantMessage>("AssistantMessage")({
+  _tag: Schema.Literal("AssistantMessage"),
+  id: Model.UuidV7Insert(MessageId),
+  chatId: ChatId.pipe(Model.FieldExcept(["update", "jsonUpdate"])),
+  userId: UserId.pipe(Model.FieldExcept(["update", "jsonUpdate"])),
+  author: Schema.Literal("assistant"),
+  text: Schema.NonEmptyString,
+  createdAt: Model.DateTimeInsertFromDate,
+  run: Run.pipe(Model.FieldOnly(["select"])),
+}) {}
+
+export const Message = Model.Union([UserMessage, AssistantMessage])
+export type Message = typeof Message.Type
+
+export const MessageFactory = {
+  user: (input: { readonly chatId: ChatId; readonly userId: UserId; readonly text: string }): UserMessage =>
+    UserMessage.make({ ...input, _tag: "UserMessage", author: "user", run: Option.none() }),
+
+  assistant: (input: {
+    readonly chatId: ChatId
+    readonly userId: UserId
+    readonly text: string
+    readonly run: Run
+  }): AssistantMessage =>
+    AssistantMessage.make({ ...input, _tag: "AssistantMessage", author: "assistant" }),
+}
+*/
+
+/*
+POLICY WITH EXHAUSTIVE MATCH (intent sketch)
+
+export const ChatPolicy = {
+  ensureCanAsk: (chat: Chat) =>
+    Match.type<Chat>().pipe(
+      Match.tag("BusyChat", (busy) => Effect.fail(new RunActiveError({ id: busy.run.id }))),
+      Match.tag("InitialChat", "IdleChat", "FailedChat", () => Effect.void),
+      Match.exhaustive,
+    )(chat),
+
+  ensureCanRetry: (chat: Chat) =>
+    Match.type<Chat>().pipe(
+      Match.tag("FailedChat", (failed) => Effect.succeed(failed)),
+      Match.orElse(() => Effect.fail(new RunNotRetryableError())),
+    )(chat),
+}
+*/
+
+/*
+APPLICATION SERVICE FRAGMENT (intent sketch)
+
+const ask = (chatId: ChatId, userId: UserId, text: string) =>
+  Effect.gen(function* () {
+    const chat = yield* chats.findById(chatId, userId)
+    yield* ensureBelowLimits(userId)
+    yield* ChatPolicy.ensureCanAsk(chat)
+
+    const result = yield* Effect.gen(function* () {
+      const userMessage = MessageFactory.user({ chatId, userId, text })
+      const queued = RunFactory.queued({ chatId, userId, userMessageId: userMessage.id })
+
+      const busy = yield* Match.type<Chat>().pipe(
+        Match.tag("InitialChat", "IdleChat", "FailedChat", (c) =>
+          Effect.succeed(ChatFactory.markBusy(c, queued)),
+        ),
+        Match.exhaustive,
+      )(chat)
+
+      yield* messages.create(userMessage)
+      yield* runs.create(queued)
+      yield* chats.save(busy)
+      return { userMessage, run: queued, chat: busy }
+    }).pipe(transaction.run)
+
+    yield* queues.userMessages.send(/* event *​/).pipe(failRunOnRefusal(result.run))
+    return result
+  }).pipe(Effect.uninterruptible)
+*/
+```
+
+## Part 5 — added by the owner after parts 1-4 (a screenshot of a table, a pasted snippet, two sentences)
+
+The owner's sentences, verbatim:
+
+> Use this as direaction of where but what. Where pure, where connects with infrastructure.
+
+> But this should be done in effect style and code style best practices.
+
+(Read: the table and the snippet give the direction of WHERE each thing lives — where the code is
+pure and where it connects with infrastructure — not WHAT to write; the form must be Effect's and
+the project's code style.)
+
+The screenshot, a table titled "Who does what", transcribed:
+
+| Layer | Contains | Knows about DB/queues? |
+|---|---|---|
+| Domain | Aggregates, value objects, domain services, events | No |
+| Application | Use cases such as `shipOrder` | Only through interfaces (ports) |
+| Infrastructure | `PostgresOrderRepo`, `SqsPublisher`, `StripeClient` | Yes, it implements the ports |
+| Entry points | HTTP handlers, queue consumers, cron | Only their own transport: parse input, call a use case |
+
+The pasted snippet, verbatim:
+
+```ts
+// domain: pure, no I/O, no async
+function ship(order: Order, now: Date): { order: Order; events: OrderShipped[] } {
+  if (order.status !== "paid") throw new OrderNotPaid(order.id)
+  return {
+    order: { ...order, status: "shipped", shippedAt: now },
+    events: [{ type: "OrderShipped", orderId: order.id, at: now }],
+  }
+}
+
+// port: an interface, owned by the inner layers
+interface OrderRepo {
+  findById(id: OrderId): Promise<Order>
+  save(order: Order, events: DomainEvent[]): Promise<void>
+}
+
+// application: where the two meet
+const shipOrder = (repo: OrderRepo, clock: Clock) => async (id: OrderId) => {
+  const order = await repo.findById(id)           // 1. load (I/O)
+  const result = ship(order, clock.now())         // 2. decide (pure)
+  await repo.save(result.order, result.events)    // 3. persist (I/O)
+}
+```
+
+## Part 6 — added by the owner after part 5 (a pasted text, no words of his own beside it)
+
+Read with part 5: how big logic is divided between the layers.
+
+> How to divide big logic
+> A business rule ("can't ship unpaid orders") goes in the domain. If there's an if about business in a use case, move it down.
+> The order of steps (load, call, save) goes in the application layer. One use case is one user intention, usually one transaction and one aggregate.
+> Technical detail (SQL, retries, serialization) goes in infrastructure.
+> A decision that needs I/O halfway through gets split: load everything first, then decide. If that's too expensive, use decide → I/O → decide.
+> A flow across several aggregates (order → payment → delivery) becomes several small use cases connected by events, or a saga/process manager if you need to track state and compensate for failures.
+
+## Part 7 — the owner's answers to five departures from the rules the main session listed (verbatim, each after the item it answers)
+
+1. Item "the stores and entities go, a repository returns the domain model":
+   > not domain model, but what they actually return. Or inline Entities with Repositories and remove miscs.
+2. Item "typed factories in place of the table of allowed moves":
+   > We will have fabrics and them use them in transtiosn pure.
+   (fabrics = factories; transitions stay pure functions and use the factories)
+3. Item "`Match.orElse` in a policy":
+   > ok
+   (ambiguous: the main session has asked whether this allows `Match.orElse` or accepts the rule's exhaustive form — unanswered yet)
+4. Item "examples from the chat domain inside rules":
+   > what is this?
+   (a question, not a decision)
+5. Item "tests that check types alone":
+   > dont need it
+
+## Part 8 — the owner on part 1's step 5 (updating the rules), verbatim
+
+> I ment check rules md and update them after we commit that code is good with new shape.
+
+(So: the rule files are checked and updated in a last step, after the code in its new shape is
+committed and accepted. No chat-domain examples are asked of the rules; the main session's reading
+of "Include short examples from the chat domain" as a pull with `rule-reads-whole-alone` is moot.)
+
+## Part 9 — the owner on the two forms of a policy's match (verbatim, after the main session showed both)
+
+The main session had shown `Match.discriminator('status')('failed', …)` closed by `Match.orElse`
+(a new variant falls silently into the refusal) beside `Match.discriminatorsExhaustive('status')({
+failed, queued, generating, done })` (a new variant is a `tsc` error), and recommended the second.
+
+> ok, but do it with Schmea.union or something like that for Models. Think which unions align with domain and DDD.
+
+(Read: the total form is taken; the matching is to come from the models' own union — a
+`Schema.Union` / `Model.Union` of the model variants and what it carries, such as the `match` of
+`Schema.toTaggedUnion('status')` — rather than from a `Match` pipeline; and the shaper is to think
+which unions the domain and DDD call for, not only the Run's four statuses.)
+
+## Part 10 — the owner on `Model.Class` and on the chat and message models (verbatim)
+
+> Model.Class - Yes.
+>
+> What about chat and message models? How we could enhance and simplify logic with these approach?
+> UserMessage? ReplyMessage? AgentMessage? ReplyMessage? Maybe by status? DraftMessage (without run) or etc. Could message leave without run, same for reply message.
+> Same for chat?
+
+(Settled: the variants are `Model.Class`. Asked, not decided: which unions the message and the chat
+take — by author, by status, a message with no Run — and whether a message or a reply can live
+without a Run.)
+
+## Part 11 — the owner's answer to the main session's view of the message and the chat (verbatim)
+
+The main session had answered part 10 with its view: the message a union by author on the
+existing `author` literal (`UserMessage` with `run: Run`, `AssistantMessage` with `run: DoneRun`,
+the `Option` gone, `AskedMessage` a `UserMessage` narrowed to a `QueuedRun`); no message variants
+by status and no `DraftMessage`, the Run's variant on `message.run` being the status; the name
+`AssistantMessage`; the chat one model with `run: Option<Run>` and total matches, no chat union;
+policies returning the narrowed variant (`ensureRetryable` a `FailedRun`) that the factory takes.
+
+> ok
+
+## Part 12 — the owner confirms the layering and asks for the rules' name (verbatim)
+
+> Yes! Models+Unions Factories + Aggreages + "Policies" (Think how to name business rules which aggreate combine with them and modes and factories) And Services which very hight wrapper over them. And as I understand we will have use cases like ChatMessanger which will create message and reply to message with infrastructure thinkgs (repositoies, queues).
+
+(Read: the domain is models with their unions, factories, aggregates and the business rules —
+"Policies" in quotes, their name to be thought out: what the rules are called that an aggregate
+combines with the models and the factories. Services are a very high wrapper over those. The use
+cases are units like `ChatMessager`, which create a message and reply to one, with the
+infrastructure — repositories, queues — at their edges.)
+
+## Part 13 — the owner on value objects, with a pasted vocabulary (verbatim)
+
+> Yes, and plan Value Objects like "types" "structs" maybe also "models".
+
+The pasted text:
+
+> At the code level, tactical DDD gives you a vocabulary:
+>
+> Value Objects – immutable, identity-less descriptors like Money or DateRange.
+> Entities – things with identity and lifecycle, like Customer or Shipment.
+> Aggregates – consistency boundaries that group entities/value objects around invariants.
+> Domain Services – stateless operations representing domain behaviors that don't belong to a single entity.
+> Domain Events – records of important things that happened in the domain.
+> Factories – encapsulated creation logic for complex entities/aggregates.
+> Repositories – collection-like abstractions for loading and saving aggregates.
+> Event Sourcing – a way to model time by storing state as a stream of events instead of snapshots.
+
+(Read: the plan names the module's value objects and the form each takes — a type, a struct,
+perhaps a model — beside its entities, aggregate, domain services, events, factories and
+repositories. The main session reads the vocabulary's last line, event sourcing, as a word of the
+list, not a request; said to the owner, unanswered yet.)
+
+## Part 14 — the owner on the module's folders (verbatim)
+
+> and group adapters repositories queues under infra folder
+
+(Read: the module's `adapters/`, its repositories (`data/`) and its `queues/` sit under one
+`infra/` folder.)
+
+## Part 15 — the owner on the name of the pure aggregate (verbatim)
+
+> ChatAggregate dont call it ChatAggreate Aggreagte don't tell anything, name it by what it does whare reulst what is the essence of methods
+
+(Read: no unit is named `ChatAggregate`; "Aggregate" says nothing. The unit that holds the pure
+acts is named for what it does, for what its methods result in, for their essence.)
+
+## Part 16 — the owner picks how the pure acts are named (verbatim)
+
+The main session had offered A, one group named for what it returns (`ChatDecision.ask`, `.retry`,
+`.start`), and B, a group per act whose name says what comes out, in the existing kind
+`<Model><Value>` with a `build` static (`MessageAsk.build(chat, text)`, `RunRetry.build(chat)`,
+`RunStart.build(run)`), the exact names left to the shaper and the glossary.
+
+> Вариант B — по группе на акт, имя говорит, что получается.
+
+(Settled: a group per act, named for what it yields; no unit named for the aggregate.)
+
+## Part 17 — the owner's go for the shape (verbatim)
+
+> Ok, build and audit shape. Be free and creative about how to shape basic intend.
+> You goal to use best of effect with align of DDD  and our intend of unions.
+
+(Read: draw the shape and audit it; the designer is free in how the basic intent is shaped — the
+aim is the best of Effect, aligned with DDD and with the intent of unions. The decisions of parts
+7 to 16 stand.)
+
+## Part 18 — the owner on the aggregates and the services (verbatim)
+
+> Great. And think about aggreates and services, how name it and methods, how compose.
+
+(Read: the plan thinks through the pure acts of the aggregate and the services over them — the
+name of each unit, the name of each method, and how they compose.)
+
+## Part 19 — the owner on the services' names, methods and grouping (verbatim, with a screenshot)
+
+The screenshot showed two rows of the main session's table: `ChatMessager` — `ask`, `retry` —
+repositories, queue, transaction; `ChatReplier` — `reply` — repositories, language model,
+transaction.
+
+> Look how to name(rename) them and methods, how to group it.
+>
+> Ask seems like create user message  and send ask for reply, wdyth?
+
+(Read: the services' names, their methods' names and their grouping are open to renaming and are
+to be thought through. `ask` looks to him like two things — create the user's message, and send
+the request for a reply; he asks the main session's view.)
+
+## Part 20 — the owner on what the ask's act returns (verbatim)
+
+The main session had shown `MessageAsk.build(chat, message)` returning
+`{ message: AskedMessage, run: QueuedRun, events: [UserMessageCreated, ChatInitialized?] }`.
+
+> Why not join Message and run into single record? events I belive not part of MessageAsk, they should be create in emitd inside use case
+
+(Settled: events are no part of the act; the use case creates and emits them. Asked: the message
+and its Run as one record in the act's result.)
+
+## Part 21 — the owner on how the shape is reported (verbatim)
+
+> ok, lets wait for your shape and audit and report me in DDD way so I could understand what and how will be
+
+(Read: the shape and its audit are awaited; the report is laid out by DDD's parts — value objects,
+entities and their unions, the aggregate's acts, policies and factories, domain events,
+repositories, the services — so that what will be and how is plain. The rename of `ChatMessager`
+to `ChatAsker`, offered just before, is not answered by this "ok"; it stays an `Assumed:` pick.)
