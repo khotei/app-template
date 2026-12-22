@@ -977,3 +977,46 @@ It came while three designs of repositories that return models (part 64) were be
 It interrupted the main session's reading for part 65's answer.
 
 > ok, should be move out repositories from infra?
+
+## Part 67 — the owner answers the three questions on settings, `ChatRead` and `infra/` (verbatim)
+
+The main session had asked: 1. `UserRunLimit` stays in `use-cases/`? 2. `ChatRead` goes and the
+three repositories get a `getOne` that fails with the record's not-found? 3. the repositories
+stay in `infra/data/`? He quoted the first and answered each.
+
+> 1. UserRunLimit — в домен? Предлагаю оставить в use-cases/.
+>
+> Mabye we could think where things like this should leave? Like this is definilty not use case place.
+> Same for ChatContextTokensLimit.
+>
+> and /Users/v/lab/app-template/application/core/chat/use-cases/reply-to-message/chat-context-builder.ts and /Users/v/lab/app-template/application/core/chat/use-cases/reply-to-message/reply-to-message.use-case.ts we could up and unwrap from folder.
+> ---
+>
+> 2. ok
+>
+> --
+>
+> 3. no, domain is a bad place. I rise this question that infa should not use domain like by the rule, yes? But we import models.
+
+## Part 68 — the owner takes `infra/settings/` and asks for more options on the import order (verbatim)
+
+The main session had put two decisions: the two per-stage settings go to `infra/settings/`
+(option A), and L3's fact line lets `infra/` import `domain/`.
+
+> - A — infra/settings/.  OK
+>
+> --
+>
+> Решение 2: infra/ импортирует domain/ — это против правила? OK, but propose more options.
+
+## Part 69 — the owner takes option A of the import order and asks for a better name of `ChatContextTokenizer` (verbatim)
+
+The main session had put four options for the import order of L3's fact line (A: `infra/`
+imports all of `domain/`; B: its `.model` and `.util` files alone; C: ports owned by the use
+cases; D: ports in the domain), recommending B. He quoted A and answered.
+
+> A — infra/ импортирует весь domain/. То, что я предложил. Самая простая строка, но она разрешает репозиторию позвать RunPolicy или фабрику. ok.
+>
+> ---
+>
+> ChatContextTokenizer what name could be better and reflect internal logic (methods essence)?

@@ -1538,6 +1538,39 @@ Unverified:
   see, in the model's words after part 64. A port in `domain/` with its implementation in
   `infra/` would be the first `*.port.ts` of the repository and departs from
   `layers-are-statics-of-their-service`. Asked in chat.
+- [A] The owner (part 67), on the three: a setting such as `UserRunLimit` or
+  `ChatContextTokensLimit` is "definilty not use case place", and where such things live is to
+  be thought through; `ChatRead` → `getOne` on the repositories: "ok"; the repositories out of
+  `infra/`: "no, domain is a bad place". He adds that `use-cases/reply-to-message/` is unwrapped,
+  its use case and `chat-context-builder.ts` moving up, and asks whether a rule forbids `infra/`
+  to import `domain/`.
+- [A:ai] The settings: `dependencies-point-one-way` keeps a setting out of the domain, and
+  `infra/` already holds what a process connects from outside. Options put: `infra/settings/`,
+  `infra/config/` (the word of `kernel/config`), a fifth folder `settings/`. He takes the first
+  (part 68): "A — infra/settings/.  OK".
+- [A:ai] `infra/` importing `domain/`: the rule asks only that the domain import nothing above
+  it, which holds (`git grep "#chat/infra\|#chat/use-cases\|kernel" -- application/core/chat/domain`
+  prints nothing); the line that forbids it is `application/CLAUDE.md:15`, written when `data/`
+  answered rows to the stores. He agrees the line changes and asks for more options (part 68).
+- [Q:ai] Which import order L3's fact line states. Today `infra/` imports of `domain/` its
+  `.model` and `.util` files alone (seven specifiers, no rule group), and the use cases import
+  the repositories, the mappers, the assistant and the queues from `infra/`.
+  - A: `infra/` imports all of `domain/`. The plainest line; a repository may then call a policy.
+  - B: `infra/` imports of `domain/` its `.model` and `.util` files alone, never a rule group.
+    The code already stands so; `RunMove` (`run-factory.ts:21`) moves to `run.model.ts` if the
+    move goes into the repository. Held by review.
+  - C: ports owned by the use cases, `infra/` implementing them, the use cases importing no
+    `infra/`. A `.port.ts` a repository, the assistant and the queues, the first of the tree;
+    departs from `layers-are-statics-of-their-service` and from `application/CLAUDE.md:62`.
+  - D: ports in `domain/`. He named the domain a bad place.
+  Recommended: B. Asked in chat.
+- [A] The owner (part 69) takes A: "ok". It is a `[D]` line of Knowledge.
+- [N:ai] `L2.16 (REVIEW)` and `L2.17 (OWNER)`, one `implementer` (`opus medium`, 181,159 tokens):
+  the three fixes of the bodies' review, each new case seen red on the code broken for a moment
+  (the implementer's claim), with a recorder `recordChatReads` in the module's test support;
+  then the chat's context in `domain/chat-context/` (its model, policy and tokenizer; four
+  renames, no cycle). `make check` on `L2.17` with this round's lines, run by the main session:
+  exit 0, unit 89 files and 534 passed, e2e 20 files and 127 passed.
 
 ## Knowledge
 
@@ -1622,6 +1655,13 @@ Unverified:
   to him before the code changes.
 - [D] 2026-12-22 (part 65): the chat's context is a domain model of its own, in its own folder
   under `domain/`, as the Run limit is.
+- [D] 2026-12-22 (part 67): `ChatRead` goes; each repository holds a `getOne` that answers the
+  model or fails with the record's not-found. The repositories stay under `infra/`: the domain
+  is no place for them. `use-cases/reply-to-message/` is unwrapped into `use-cases/`.
+- [D] 2026-12-22 (parts 67, 68): a per-stage setting is no use case's file; the chat's two
+  (`UserRunLimit`, `ChatContextTokensLimit`) sit in `infra/settings/`.
+- [D] 2026-12-22 (parts 68, 69): `infra/` imports `domain/`, the whole of it; the domain imports
+  none of the module's other folders. The fact line that says otherwise changes in L3.
 
 ## Later
 
@@ -1722,3 +1762,8 @@ Unverified:
 - Roadmap items the remodel makes moot or partly so, kept as written by the round D:
   `docs/knowledge/roadmap.md:592-597`, `:621-624`, `:793-798`, `:957-959`, `:988-992`. Open, the
   owner's at the lab's close.
+- `usage` keeps its two per-stage settings beside the services that read them
+  (`application/supporting/usage/services/facade/…/user-llm-usage-limit.ts`,
+  `llm-usage-global-budget.ts`), where the chat's now sit in `infra/settings/` (part 68);
+  `application/CLAUDE.md:65` states the old place. The line ends in L3; usage's move goes to the
+  roadmap's Later with its remodel. Open.
