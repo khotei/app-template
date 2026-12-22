@@ -874,3 +874,23 @@ by his answer.
 
 > 3. git push по-прежнему не разрешён, поэтому ветки локальные и PR нет. allow it.
 > 2. Intent в lab.md всё ещё «предложенный», и части 22–51 сделали некоторые его фразы неверными. Переписать его можете только Вы. allow it.
+
+## Part 56 — the owner picks the word for the in-flight status (verbatim)
+
+The main session had put two questions. The first: take `started` in place of `generating`, as
+one research and its refuter recommended (a past participle like `queued`, `completed`, `failed`,
+paired with `RunFactory.start`, true of a Run whose worker died), over `processing`, which a
+second research on the generic angle preferred, `in_progress` and `running`. The second, on
+recreating the main tree's local database once the `init` migration is regenerated, he left
+unanswered.
+
+> started - ok
+
+## Part 57 — the owner allows the local database's reset and asks for a report (verbatim)
+
+Two messages, sent one after the other while part 56 was being recorded. The second quotes the
+main session's second question of that turn and answers it.
+
+> report me about current state
+
+> Последствие: локальная база, которая уже применила старую init, откажется от следующего деплоя, пока её не пересоздать (make reset && make app-start).- this is ok, reset it

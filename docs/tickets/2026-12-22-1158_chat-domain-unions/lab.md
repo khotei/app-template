@@ -8,7 +8,7 @@ Flow: lab
 1 to 54, a later part over an earlier one.
 
 The chat module states its rules in its types and tells its flows in the business's words:
-- A Run is one of four variants by its stored status (`queued`, the in-flight word, `completed`, `failed`). Each spreads one base list of the Run's columns: a column its status fills holds its value, one it never fills is always none.
+- A Run is one of four variants by its stored status (`queued`, `started`, `completed`, `failed`). Each spreads one base list of the Run's columns: a column its status fills holds its value, one it never fills is always none.
 - A message is one of two variants, by author, each with its Run: a user message its newest Run, an assistant message the completed Run that wrote it. A chat stays one model with its newest Run, if any.
 - Each arrow of the life cycle is a factory named by the business's verb (`queue`, `retry`, `start`, `complete`, `fail` for a Run; `ask`, `reply` for a message). An act (`MessageAsk`, `RunRetry`, `RunStart`, `MessageReply`) has a policy ensure the model and a factory make what comes next.
 - Code branches by a total match over a union, or reads a field of a variant known by type. A write of a Run takes a move the life cycle allows; any other does not compile.
@@ -18,7 +18,7 @@ The chat module states its rules in its types and tells its flows in the busines
 - Repositories that answer in rows, a row mapper per record, the queues and the adapter sit in `infra/`.
 - The stores, `ChatAggregator`, `ChatState`, `RunState`, the table of moves, the entity files and `services/` go.
 
-Users and operators see three changes. A chat on the wire carries its newest Run in place of `state`, and the UI derives the state from it. A Run serves only its variant's own keys: `assistantMessageId` when completed, never `failure` or `usage`. The status words change, `done` to `completed` and `generating` to a word that fits any table of asynchronous work. The routes, the queues and their names, the refusals and their order, the limits and the stored text of a failure stay the same.
+Users and operators see three changes. A chat on the wire carries its newest Run in place of `state`, and the UI derives the state from it. A Run serves only its variant's own keys: `assistantMessageId` when completed, never `failure` or `usage`. The status words change, `done` to `completed` and `generating` to `started`, words that fit any table of asynchronous work. The routes, the queues and their names, the refusals and their order, the limits and the stored text of a failure stay the same.
 
 > "Move from field checks + Option/if to explicit DDD-style discriminated unions, factories, and exhaustive pattern matching so illegal states are unrepresentable. Preserve existing policies and behavior."
 
@@ -391,12 +391,20 @@ review of `L1.2` found nothing against the code. The owner closed it and decline
   table, its checks, the one `init` migration regenerated, the docs that name a status), the
   in-flight word left as `generating` until the owner picks it. If the agent is lost, a fresh
   `shaper` starts from draft-3 and `request.md` parts 46 to 51.
-- [N:ai] Open with the owner: the word in place of `generating` (a research workflow, run
-  `wf_d9f529d4-53e`, weighs `running`, `started`, `in_progress`, `processing`, has a second
-  researcher try to disprove the answer, and lists every place the rename touches, the
-  migration's steps included; its answer is put to him as one question); the Intent, still
-  proposed, with sentences parts 22 to 51 made stale; the push.
-- [N:ai] Next, in order: the owner's word for the status; draft-4 received and its claims run by
+- [N:ai] Nothing is open with the owner. The reset of the main tree's local database is allowed
+  (part 57) and waits for the skeleton's regenerated migration: a database that applied the old
+  `init` refuses the next deploy (a researcher's reading of
+  `repos/alchemy/packages/sql/src/Migrations/AlchemyFormat.ts:340-345`, not run). The research
+  on the word (run `wf_d9f529d4-53e` and a second researcher on the generic angle) is done:
+  `started` (part 56). The places the rename touches, by that research: the enum and two checks
+  of `kernel/data/chat/run.table.ts`, the `init` migration, about 110 lines of the chat module
+  (87 in tests), `apps/e2e/api/chat.e2e.ts` (11, a raw SQL check at `:202` among them), the wire
+  and the generated client, and the docs (`glossary.md`, `database.md`, `ai.md`,
+  `architecture.md:233`, `roadmap.md`, `README.md`, `.misc/readme/build.py` and the images it
+  writes, a comment of `.env.example`, `.claude/CLAUDE.md:64-65`); no queue name, message tag or
+  event name holds a status word.
+- [N:ai] Next, in order: draft-4 (saved as `shape-L2-draft-4.md`, 877 lines) redrawn by the
+  `shaper` with the rename of parts 51 and 56 and its claims run by
   the main session in the probe copy (`tsgo -b` clean outside test files, the wire's bytes, a
   row with a column its status never fills refused at decode, the four allowed moves compiling
   and the four refused ones failing); the Shape written here under `### Shape`; the branch
@@ -493,9 +501,9 @@ review of `L1.2` found nothing against the code. The owner closed it and decline
   `MessageFactory.ask`, `reply`; `.decide` on the acts `MessageAsk`, `RunRetry`, `RunStart`;
   `MessageReply.complete`; the names under `infra/` stay technical. A new queued Run is made by
   the insert after the act decides, `RunFactory.queue` and `retry` returning its input.
-- [D] 2026-12-22 (part 51): the stored statuses of a Run become `queued`, the in-flight word,
+- ~~[D] 2026-12-22 (part 51): the stored statuses of a Run become `queued`, the in-flight word,
   `failed`, `completed`; `done` → `completed` is settled, the word in place of `generating`
-  ("runned (think about this)") is open until he picks it.
+  ("runned (think about this)") is open until he picks it.~~ → 2026-12-22 (part 56) below.
 - [D] 2026-12-22 (part 52): every review and every research is an agent's, outside a lab too;
   the main session runs neither by its own commands.
 - [D] 2026-12-22 (part 54): the word in place of `generating` names a stage any asynchronous
@@ -505,6 +513,12 @@ review of `L1.2` found nothing against the code. The owner closed it and decline
 - [D] 2026-12-22 (part 55): the push to `origin` is allowed, so the branches are pushed and the
   PRs open as the lab's flow has them, each merge still on his word; the Intent is rewritten by
   the main session.
+- [D] 2026-12-22 (parts 51, 56): the stored statuses of a Run are `queued`, `started`,
+  `completed`, `failed` (`generating` → `started`, `done` → `completed`), so its variants are
+  `QueuedRun`, `StartedRun`, `CompletedRun`, `FailedRun`.
+- [D] 2026-12-22 (part 57): the main tree's local database is reset (`make reset && make
+  app-start`) once the regenerated `init` migration lands, its local data lost; the main
+  session runs it, no agent does.
 - ~~[D] 2026-12-22 (part 22, "other ok"): the Run union first; `ChatMessager` renamed
   `ChatAsker`.~~ → parts 23 and 27 above.
 
