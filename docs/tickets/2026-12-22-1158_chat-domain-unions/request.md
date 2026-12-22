@@ -590,3 +590,115 @@ and its Run as one record in the act's result.)
 entities and their unions, the aggregate's acts, policies and factories, domain events,
 repositories, the services — so that what will be and how is plain. The rename of `ChatMessager`
 to `ChatAsker`, offered just before, is not answered by this "ok"; it stays an `Assumed:` pick.)
+
+## Part 22 — the owner's answer to the plan of `L0.1` (verbatim)
+
+The main session had reported the shape by DDD's parts (1 value objects, 2 entities and unions, 3
+factories and policies, 4 acts, 5 events, 6 repositories and `infra/`, 7 services) and asked four
+decisions: 1 the size (recommended: medium — the whole shape, the wire as today, `ChatMessager`
+renamed `ChatAsker`), 2 the order of steps (recommended: the Run union first), 3 where a row
+becomes a variant (recommended: a row mapper per record in `infra/data/`), 4 the five rule
+`paths:` re-pointed in the step that moves the folders (recommended: yes).
+
+> 1. ChatState — остаётся полной таблицей по статусу. I don't think we need it. Do we use it? If it only for API I think UI could compute it in a same way as we do from latest run.
+> 4. Акты. Is this aggregations which accept model, ensure it and then via factore change "status"?
+> other ok.
+> --
+>
+> And lets everyting which is pure and related to domain like aggregations,services put inside domain.
+> Remove *.services suffix.
+> 7. Сервисы — порядок в ask - This is use cases. on top of application/*/use-cases
+>
+> application/*/infra,domain,use-cases,controllers
+
+(Read: "other ok" accepts the four recommendations and the lines drawn by recommendation. New:
+`ChatState` is not needed if only the API uses it — the UI can compute it from the newest Run. All
+that is pure and of the domain — the acts ("aggregations"), domain services — sits inside
+`domain/`. The `.service` suffix goes. What the report called services, the load → decide →
+persist units, are use cases, in a `use-cases/` folder. The module's folders are `infra`,
+`domain`, `use-cases`, `controllers`.)
+
+## Part 23 — the owner on the controller, the folders' level, the use cases' names (verbatim)
+
+The main session had read part 22 as: `*` is the module (`application/core/chat/use-cases`);
+the grain of a use case open between a class per role and a class per intention; `controllers/`
+holding `UserChatController`; "the HTTP and queue handlers stay in `apps/`".
+
+> UserChatController: createChat, listChats, listMessages, ...
+>
+> This controller hold everything which needed to interact user with user chat funtionality.
+> --
+>
+> - * в application/*/… — это модуль, то есть application/core/chat/use-cases, - OK
+> --
+>
+> AskMessagesUseCase, RetryMessageUseCase, ReplyToMessageUseCase
+>
+> ---
+>
+> Обработчики HTTP и очередей остаются в apps/. what do you mean?
+>
+> we like send event inside use case, or not?
+
+(Settled: `*` is the module. A use case per intention, named `AskMessagesUseCase`,
+`RetryMessageUseCase`, `ReplyToMessageUseCase`. `UserChatController` holds everything a user
+needs to work with the chat, its methods named with their object: `createChat`, `listChats`,
+`listMessages`, … Asked: what "handlers stay in `apps/`" means, and whether the event is sent
+inside the use case.)
+
+## Part 24 — the owner on the controller's methods (verbatim)
+
+The main session had asked whether `askMessage` and `retryMessage` are methods of
+`UserChatController` too, forwarding to their use cases, so the HTTP handler knows one way into
+the module; `ReplyToMessageUseCase` stays outside it, called by the worker.
+
+> Так и делаем — askMessage и retryMessage в контроллере? - YES
+>
+> ---
+>
+> (userId, otherProps...)
+> (userId, chatId, ...)
+> etc
+
+(Settled: `UserChatController` holds `askMessage` and `retryMessage`, forwarding to
+`AskMessageUseCase` and `RetryMessageUseCase`; `controllers/` imports `use-cases/`. Each method
+of the controller takes the user first: `(userId, …)`, `(userId, chatId, …)`.)
+
+## Part 25 — the owner confirms the controller's signatures (verbatim)
+
+The main session had listed them, the user first and positional: `createChat(userId)`,
+`listChats(userId)`, `getChat(userId, chatId)`, `renameChat(userId, chatId, title)`,
+`deleteChat(userId, chatId)`, `listMessages(userId, chatId)`,
+`getMessage(userId, chatId, messageId)`, `getRun(userId, chatId, runId)`,
+`askMessage(userId, chatId, text)`, `retryMessage(userId, chatId)`.
+
+> yes
+
+## Part 26 — the owner asks whether the change can be made at once (verbatim)
+
+> could we shape this change in a way that we do it once? How  quality of code&changes will spoil if we instead of steps will do it as "once"?
+
+## Part 27 — the owner sets the course (verbatim)
+
+The main session had answered part 26 (done at once the code is written once in its final form;
+review and the search for a cause get weaker) and proposed three steps: the move of folders, all
+the new code as a skeleton then its bodies, the rules.
+
+> shape,audit,plan,implement(1-2 steps),audit
+
+(Read: the Shape, its audit, the plan, then the code in one or two steps — rail 5's limit of
+~400 lines lifted for them by this word — then an audit of the whole. The rules' step follows the
+code's acceptance, as part 8 says.)
+
+## Part 28 — the owner's go, and a mode for the lab (verbatim)
+
+> ok, lets do it. If you know how it could be better in quality and speed you could suggest. So, I don't wait hours to implemenation step by step with full flow. Maybe we could adjust lab with such mode (and with alerts when it is good when bad and need step by step)
+
+## Part 29 — the owner agrees to the way of work (verbatim)
+
+The main session had proposed: the move of folders built while the remodel's Shape is drafted and
+audited; the remodel's bodies by three implementers in parallel, by folder, after its skeleton;
+its review split by the same folders; the wire's and the races' checks run first; the lab skill
+edited for a "whole" mode only at the lab's close, as a lesson from this run.
+
+> ok
