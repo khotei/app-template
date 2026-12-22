@@ -7,7 +7,7 @@ import {
   ChatInitializedQueue,
   MessageRetriedQueue,
   UserMessageCreatedQueue,
-} from '#chat/queues/chat.queues'
+} from '#chat/infra/queues/chat.queues'
 
 /** A fixture: the queues the chat's services send to, whose sends a case doubles. */
 export const chatQueues = [

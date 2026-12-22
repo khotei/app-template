@@ -2,10 +2,10 @@ import { Array as Arr, Effect, Layer, Ref, UndefinedOr } from 'effect'
 
 import type { LlmError } from '@app-template/kernel/llm/model'
 
-import { ChatAssistant } from '#chat/adapters/chat-assistant.llm'
 import type { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
 import type { ChatTitle } from '#chat/domain/chat/chat.model'
 import type { ContextMessage } from '#chat/domain/message/message.model'
+import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
 
 /**
  * A recorder standing in for `ChatAssistant`: it returns `reply` for every reply, `summary` for

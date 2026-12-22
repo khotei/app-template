@@ -5,10 +5,14 @@ import type { UserId } from '@app-template/application/user/domain'
 import { SchemaCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, encodeRow, epoch, isUuidV7 } from '@app-template/packages/testing'
 
-import type { ChatEntitySelectWhere, ChatEntitySet, ChatEntityWhere } from '#chat/data/chat.entity'
-import { ChatRepository } from '#chat/data/chat.repository'
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 import type { ChatId } from '#chat/domain/chat/chat.util'
+import type {
+  ChatEntitySelectWhere,
+  ChatEntitySet,
+  ChatEntityWhere,
+} from '#chat/infra/data/chat.entity'
+import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { ChatStore } from '#chat/services/chat/chat-store.service'
 import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
 import { chat, firstMessage, owner, unknownChatId } from '#testing/chat/chat.test-fixture'

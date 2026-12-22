@@ -4,7 +4,6 @@ import { Array as Arr, Cause, DateTime, Effect, Option, Ref, Struct } from 'effe
 import { activeRunStatuses as indexedRunStatuses } from '@app-template/kernel/data'
 import { assertSchemaEquals, encodeRow, epoch } from '@app-template/packages/testing'
 
-import type { RunEntitySelectWhere } from '#chat/data/run.entity'
 import { RunMove } from '#chat/domain/run/run-move'
 import {
   activeRunStatuses,
@@ -12,6 +11,7 @@ import {
   RunNotFoundError,
   type RunStatus,
 } from '#chat/domain/run/run.model'
+import type { RunEntitySelectWhere } from '#chat/infra/data/run.entity'
 import { RunStore, type RunWhere } from '#chat/services/run/run-store.service'
 import { recordRunWrites } from '#testing/chat/chat-repository.test-fake'
 import {
