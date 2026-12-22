@@ -1597,6 +1597,33 @@ Unverified:
 - [A] The owner (part 70): the domain's unit is the `ChatContextBuilder`; the class of that name
   in `use-cases/`, which wraps it and adds the repositories and the language model, takes
   another name, options asked.
+- [N:ai] Parts 71 to 77, answered in chat, each decision a `[D]` line of Knowledge:
+  - what a repository accepts and how it reads inside, shown as the probes' code; where the
+    insert's inputs (`QueuedRunInput`, `UserMessageInput`, `AssistantMessageInput`, in the
+    factories' files) and the wheres (in each repository's file, over the model's fields, the
+    owner `userId` required) are declared. He takes the insert by design B (part 73);
+  - `ChatAssistant` in `use-cases/`? Recommended against: each method is one call out and its
+    mapping, and the file holds the provider's package. He quotes the heading and answers "ok"
+    (part 72), read by the main session as agreement that the file stays, and told so;
+  - the context's class of `use-cases/`: three options shown as code; he proposes two classes
+    (part 73) and takes the names `ChatContextReader` and `ChatContextSummariser` (part 74). The
+    reader answers the chat's stored context `{ context, messages }` once, the summariser takes
+    it and holds no repository; `ChatContextBuilder.build` is called by whoever sends to the
+    language model. A context answered as text was argued against (a user message's parts are
+    `TextPart | FilePart`, `repos/effect/packages/effect/src/ai/Prompt.ts:1442`; roles; the
+    cut's `headMessageId`);
+  - what a use case is (parts 74, 75): the top level of execution, entered from outside the
+    module (the controller, a queue's handler), owning the order and the transaction. A class
+    with I/O that any use case may call is a service in the common sense; a domain service is a
+    pure function over several models (the acts, `ChatContextBuilder`). A `web-fetch` agent
+    quoted the article of the request's references: "stateless, behavior-only, and named in the
+    ubiquitous language". He gives such classes a folder `services/` (part 77);
+  - a pasted text on layers, raised events and the outbox (part 76): the module matches it but
+    for the send after the commit, which `docs/knowledge/database.md` (Stuck Runs) and the
+    roadmap record as deferred by him on 2026-12-16. Not this lab's.
+- [N:ai] The redraw of the Shape for parts 64 to 72 runs (`wf_0bf69e0f-936`: a `shaper`, then a
+  Rules and a Design `reviewer`, `opus high`), briefed before parts 73 to 77: its rows on the
+  context's class and on where the shared classes sit are redrawn after its review.
 - [N:ai] `L2.16 (REVIEW)` and `L2.17 (OWNER)`, one `implementer` (`opus medium`, 181,159 tokens):
   the three fixes of the bodies' review, each new case seen red on the code broken for a moment
   (the implementer's claim), with a recorder `recordChatReads` in the module's test support;
@@ -1694,6 +1721,16 @@ Unverified:
   (`UserRunLimit`, `ChatContextTokensLimit`) sit in `infra/settings/`.
 - [D] 2026-12-22 (parts 68, 69): `infra/` imports `domain/`, the whole of it; the domain imports
   none of the module's other folders. The fact line that says otherwise changes in L3.
+- [D] 2026-12-22 (parts 72, 73): an insert takes the factory's input and answers the made model,
+  its id and times made inside the repository: "B seems like ok", then "OK". The wheres and
+  sets are typed over the model's fields and declared in the repository's file.
+- [D] 2026-12-22 (parts 70, 73, 74): the domain's `ChatContextTokenizer` is the
+  `ChatContextBuilder`; the class of that name above it becomes two, `ChatContextReader` and
+  `ChatContextSummariser`: "ok". The context stays a list of messages, never one text.
+- [D] 2026-12-22 (parts 75, 77): a use case is the top level of execution; a class with I/O that
+  any use case may call is a service and sits in the module's `services/`, beside
+  `use-cases/`: "B — своя папка services/". A domain service is a pure function over several
+  models and sits in `domain/`. Part 22's "no `.service` suffix" stands until he says otherwise.
 
 ## Later
 

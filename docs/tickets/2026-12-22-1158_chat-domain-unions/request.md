@@ -1027,3 +1027,153 @@ It came after the main session's three options for renaming `ChatContextTokenize
 answered them, while the three designs of the repositories were being compared.
 
 > I think ChatContextBuilder is what we have in domain, but in use-case we should name it differently becaues it wraps first and second it adds repostiroies + llm... this is more specific case (class). Think about options.
+
+## Part 71 — the owner asks what a repository accepts and how it reads inside, and where `ChatAssistant` belongs (verbatim)
+
+It came after the main session put two decisions: what an insert takes (the made value, or the
+factory's input with the made model answered) and the name of the context's class in
+`use-cases/`. He answered neither yet.
+
+> what repository will accept? How code for each will look like inside (insert,select,update,delete...)
+> ---
+> /Users/v/lab/app-template/application/core/chat/infra/adapters/chat-assistant.llm.ts - I belive it is use-case folder? Because I believe the esessne of adapter is simple wraper over client, but here complete services with specific classes? wdyt?
+
+## Part 72 — the owner on the insert's inputs, `ChatAssistant`, and examples of the context class's three options (verbatim)
+
+It answered the main session's message that showed the repositories' signatures and bodies,
+argued that `ChatAssistant` stays in `infra/adapters/` (asked as "Оставляю `ChatAssistant` с
+промптами в `infra/adapters/`?"), and repeated two open questions: the insert by option B, and
+`CutChatContextUseCase` with the read moved into `ReplyToMessageUseCase`. The pasted block is
+the main session's own three options for the class in `use-cases/`.
+
+> B seems like ok, but what is inputs,where is type?
+> ---
+>
+> Remind me: Отвечаю на оба вопроса; решения из прошлого сообщения (вид вставки и имя класса контекста) по-прежнему ждут Вас, плюс один новый вопрос про ChatAssistant.
+>
+> ChatAssistant — в use-cases/? ok
+> ---
+> Show examples of:
+>
+> - A — CutChatContextUseCase.cut(where), а чтение уходит в ReplyToMessageUseCase (единственный, кто его зовёт). Имя в форме остальных use cases, слово «cut» уже в глоссарии.
+> - B — один класс под ролевым именем, например ChatContextSummariser с getMessages и summarise. Дёшево, но чтение сидит в классе, названном по сводке.
+> - C — всё в ReplyToMessageUseCase, класса нет. Цена: use case вырастает примерно до 200 строк, и его тест принимает четыре случая строителя.
+
+## Part 73 — the owner takes the insert by option B and proposes two classes for the context in `use-cases/` (verbatim)
+
+It answered the main session's message that showed where the insert's inputs and the wheres are
+declared and the three options for the context's class as code (A: `CutChatContextUseCase` with
+the read in `ReplyToMessageUseCase`; B: one class under a role name; C: all inside the reply's
+use case).
+
+> Беру вставку по варианту B? OK
+> --
+>
+> // use-cases/cut-chat-context.use-case.ts — только разрез: читает, делит, просит сводку, списывает usage
+>
+> Maybe split into 2 classes? ChatContext which will return current messages or even plain string out of it? And ChatContextSummariser?
+> Think about naming options?
+>
+> One concert is that if we will return text instead of messages in chat context, is there trade offs, limits? Like what if file will be attached to message or something?
+
+## Part 74 — the owner takes `ChatContextReader` and `ChatContextSummariser` and asks where `build` is called and what makes a use case (verbatim)
+
+It answered the main session's message that argued for a context of messages rather than text
+and showed two classes in `use-cases/` as code: a reader that answers the chat's stored context
+and a summariser that takes it, with three pairs of names.
+
+> Рекомендую первую строку: ChatContextReader и ChatContextSummariser. ok
+>
+> --
+>
+> And where build build or how boundary what is use case and what is not?
+
+## Part 75 — the owner on what a use case is and what a service is in DDD (verbatim)
+
+It answered the main session's proposal to define a use case as an intention entered from outside
+the module and to call the other classes of `use-cases/` "steps", left in that folder.
+
+> But use case is something of top level of execution, and what is not use case in use case is like classes that not steps and could be use any other use cases this is like "services" in common way, but in DDD services is pure functions which compose different entities/aggregates. Am I wrong?
+
+## Part 76 — the owner asks what the main session can tell about a pasted text on layers, events and the outbox (verbatim)
+
+It came after the main session's answer on what a service is in DDD and its three options for the
+classes of `use-cases/` that are no use case, which he has not answered. The pasted block, kept
+with its tags as it arrived, is a text from outside the project.
+
+> What could you tell about?
+>
+>
+> <pasted_content id="83f4">
+> **Only infrastructure code talks to the database or queue, and only the application service decides when that happens.** The domain makes decisions in memory and never does I/O.
+>
+> | Layer | Its job | Infra access |
+> |---|---|---|
+> | Domain (entities, value objects, aggregates, domain services) | Decide | None |
+> | Application service / command handler | Load, call the domain, save, own the transaction | Through interfaces only |
+> | Infrastructure (SQL repository, queue publisher, Stripe client) | Do the I/O | Direct |
+>
+> The article's toolbox blurs this by listing **repositories** as domain building blocks. Only the interface (`findById`, `save`) belongs to the domain. The SQL version lives in infrastructure, and the application service calls it. An entity never does.
+>
+> ## Emitting an event is two steps
+> 1. **Raise it (domain):** return a plain fact, `OrderShipped`. No queue is involved.
+> 2. **Publish it (infrastructure):** send it to the queue later.
+>
+> ```ts
+> // domain/order.ts: pure, no await
+> export const ship = (order: Order, now: Date): ShipResult =>
+>   order.status !== "paid"
+>     ? { ok: false, error: "NotPaid" }
+>     : {
+>         ok: true,
+>         order: { ...order, status: "shipped", shippedAt: now },
+>         events: [{ type: "OrderShipped", orderId: order.id, at: now }],
+>       }
+>
+> // application/ship-order.ts: coordinates
+> export const shipOrder = (deps: Deps) => (cmd: ShipOrder) =>
+>   deps.transaction(async (tx) => {
+>     const order = await tx.orders.findById(cmd.orderId)
+>     if (!order) return { ok: false, error: "NotFound" }
+>
+>     const result = ship(order, deps.clock.now())
+>     if (!result.ok) return result
+>
+>     await tx.orders.save(result.order)
+>     await tx.outbox.add(result.events.map(toPublicEvent))
+>     return result
+>   })
+>
+> // infrastructure/outbox-relay.ts: a separate worker
+> // reads the outbox, sends to the queue, marks as sent
+> ```
+>
+> ## Why not call `queue.send()` after saving?
+> A crash between the two loses the event. If you send first, a failed database write leaves you having announced something that never happened. The outbox fixes this because the event row commits together with the business row, and a relay forwards it afterwards.
+>
+> The price is that the relay may deliver twice, so consumers need to remember what they've already handled.
+>
+> ## Where it gets hard
+> - **A rule needs data from the database.** Load it first and pass it in: `approve(loan, creditHistory)`.
+> - **Loading it all is too expensive,** such as checking that an email is unique. Khorikov calls this a trilemma: purity, all the logic in the domain, and performance can't all be had at once. I'd usually keep the domain pure, let the application service check, and have a database unique constraint as the real guard against races.
+> - **You need Stripe's answer to continue.** Call it from the application service, outside the transaction, or you hold locks while waiting on the network. Use an idempotency key, because you can crash after the charge but before saving.
+> - **Handlers in the same context.** They can run in the same transaction with no queue. Use the outbox when the event crosses contexts or triggers an external effect.
+> - **Time and random IDs** are hidden I/O too. Pass them in, like `now` above.
+> - **Simple CRUD.** Skip all of this and call the database from the handler. These layers pay off only where there are real rules to protect.
+>
+> **Quick test:** if a domain function needs `await` or a mock in its tests, infrastructure has probably leaked in. In Effect, the same smell is a database or queue service in a domain function's `R` type.
+>
+> ## Your turn
+> A student buys a course: check they don't already own it, charge the card, grant access, send an email. **Which layer does each step belong to, and what happens if the process dies right after the charge?** The second half is where real systems break.
+>
+> Sources: [Domain Model Building Blocks](https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/), [Bounded Contexts](https://software-architecture-guild.com/guide/architecture/domains/bounded-contexts/)
+> </pasted_content id="83f4">
+
+## Part 77 — the owner gives the shared classes of `use-cases/` a folder `services/` (verbatim)
+
+The main session had put three options for the classes with I/O that any use case may call
+(`ChatContextReader`, `ChatContextSummariser`, `UserRunLimiter`): A, left in `use-cases/` under
+the name "application service"; B, a folder `services/` beside `use-cases/`; C, a folder under
+another word. It recommended A.
+
+> B — своя папка services/
