@@ -1565,6 +1565,38 @@ Unverified:
   - D: ports in `domain/`. He named the domain a bad place.
   Recommended: B. Asked in chat.
 - [A] The owner (part 69) takes A: "ok". It is a `[D]` line of Knowledge.
+- [N:ai] `L2.19 (OWNER)` and `L2.20 (OWNER)`, the same `implementer` continued (`opus medium`,
+  197,570 tokens in all): the two settings in `infra/settings/`, their keys following the
+  folder; `use-cases/reply-to-message/` unwrapped, the two services' keys following. `make
+  check` on `L2.20`, run by the main session: exit 0, unit 89 files and 534 passed, e2e 20
+  files and 127 passed. Left for L3: `application/CLAUDE.md:65`.
+- [N:ai] The three designs of repositories that return models (run `wf_4f856d6d-176`, three
+  `shaper`s and two `reviewer`s, `opus high`, 1,029,450 tokens), each built in a probe copy
+  under `repo-models/` in the scratchpad, each draft's commands rerun by both reviewers:
+  - A, models in and out: 66 type errors, all in the two repository e2e files it did not
+    rewrite; unit 532 passed. A record's id and times are made in the use case, the repository
+    inserts the made value; `runs.move(RunMove)`; wheres typed over the model and encoded inside.
+  - B, the insert takes the factory's input and answers the made model: 83 errors in the same
+    two files; unit 520 passed. Shown by both reviewers' probes: its updates write `id` in the
+    `SET`, since it dropped the `setColumns` pick (`update-writes-only-what-it-changes`,
+    strict); it moves `RunFactory.queue` out of `MessageAsk.decide`.
+  - C, reads alone: no type error; unit 524 passed. The callers still encode every where and
+    write, and the reply restates the active statuses in a match beside `activeRunStatuses`.
+  - Both reviewers recommend A with changes: `move` answers nothing, a `getOne` a repository
+    (part 67), the active Run's where requiring its three keys, the make step shared with
+    `SchemaRowCodec` in place of a second `makeInsert`, the two e2e files rewritten. The cost of
+    A and B alike: a unit test no longer sees which columns a chat's update writes, which the
+    repository's e2e then holds; `one-owner-per-record`'s "never the domain model" and five
+    fact lines change in L3.
+  - Open for the owner: what an insert takes (the made value, or the factory's input with the
+    made model answered). Put in chat with both asks as code.
+- [Q] (part 69) A better name for `ChatContextTokenizer`, by what its methods do.
+- [A:ai] It counts no token: it reads a context's size from a Run's usage, splits the messages
+  for a cut, and builds what is sent. Three options put (three groups named for what each
+  yields; the same with the policy folded into the cut; one new name).
+- [A] The owner (part 70): the domain's unit is the `ChatContextBuilder`; the class of that name
+  in `use-cases/`, which wraps it and adds the repositories and the language model, takes
+  another name, options asked.
 - [N:ai] `L2.16 (REVIEW)` and `L2.17 (OWNER)`, one `implementer` (`opus medium`, 181,159 tokens):
   the three fixes of the bodies' review, each new case seen red on the code broken for a moment
   (the implementer's claim), with a recorder `recordChatReads` in the module's test support;

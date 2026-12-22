@@ -1020,3 +1020,10 @@ cases; D: ports in the domain), recommending B. He quoted A and answered.
 > ---
 >
 > ChatContextTokenizer what name could be better and reflect internal logic (methods essence)?
+
+## Part 70 — the owner on the names of the context's builder in the domain and in `use-cases/` (verbatim)
+
+It came after the main session's three options for renaming `ChatContextTokenizer`, before he
+answered them, while the three designs of the repositories were being compared.
+
+> I think ChatContextBuilder is what we have in domain, but in use-case we should name it differently becaues it wraps first and second it adds repostiroies + llm... this is more specific case (class). Think about options.
