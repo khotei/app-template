@@ -30,17 +30,14 @@ describe('MessageRowMapper', () => {
         message: assistantMessageAt(2, 'Sure.'),
         name: "an assistant's row with its completed Run",
       },
-    ])(
-      'decodes $name into the message of its author',
-      ({ message }) =>
-        Effect.gen(function* () {
-          const row = yield* rowOf(message)
+    ])('decodes $name into the message of its author', ({ message }) =>
+      Effect.gen(function* () {
+        const row = yield* rowOf(message)
 
-          const decoded = yield* MessageRowMapper.toMessage(row)
+        const decoded = yield* MessageRowMapper.toMessage(row)
 
-          assert.deepStrictEqual(decoded, Option.some(message))
-        }),
-      { fails: true },
+        assert.deepStrictEqual(decoded, Option.some(message))
+      }),
     )
 
     it.effect.each([
@@ -56,18 +53,28 @@ describe('MessageRowMapper', () => {
         name: "an assistant's row with a failed Run",
         path: ['value', 'run', 'assistantMessageId'],
       },
-    ])(
-      'dies on $name, naming the column refused',
-      ({ columns, message, path }) =>
-        Effect.gen(function* () {
-          const row = yield* rowOf(message, yield* columns)
+    ])('dies on $name, naming the column refused', ({ columns, message, path }) =>
+      Effect.gen(function* () {
+        const row = yield* rowOf(message, yield* columns)
 
-          const defect = yield* defectOf(MessageRowMapper.toMessage(row))
+        const defect = yield* defectOf(MessageRowMapper.toMessage(row))
 
-          assert.isTrue(Schema.isSchemaError(defect))
-          assert.deepStrictEqual(issuePathsOf(defect), [path])
-        }),
-      { fails: true },
+        assert.isTrue(Schema.isSchemaError(defect))
+        assert.deepStrictEqual(issuePathsOf(defect), [path])
+      }),
+    )
+  })
+
+  describe('toMessages', () => {
+    it.effect("decodes each row into the message of its author, in the rows' order", () =>
+      Effect.gen(function* () {
+        const messages = [assistantMessageAt(2, 'Sure.'), failedAsk]
+        const rows = yield* SchemaCodec.encode(Schema.Array(Message))(messages)
+
+        const decoded = yield* MessageRowMapper.toMessages(rows)
+
+        assert.deepStrictEqual(decoded, messages)
+      }),
     )
   })
 })

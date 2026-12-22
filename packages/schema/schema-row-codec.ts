@@ -107,12 +107,12 @@ export class SchemaRowCodec {
   static readonly decodeUnknownOne =
     <S extends Schema.Top & { readonly DecodingServices: never }>(model: S) =>
     (row: Option.Option<unknown>): Effect.Effect<Option.Option<S['Type']>> =>
-      Effect.die(['todo', model, row])
+      Schema.decodeUnknownEffect(Schema.Option(model))(row).pipe(Effect.orDie)
 
   static readonly decodeUnknownMany =
     <S extends Schema.Top & { readonly DecodingServices: never }>(model: S) =>
     (rows: ReadonlyArray<unknown>): Effect.Effect<ReadonlyArray<S['Type']>> =>
-      Effect.die(['todo', model, rows])
+      Schema.decodeUnknownEffect(Schema.Array(model))(rows).pipe(Effect.orDie)
 
   /** Makes a new record through the insert variant, its id and times its defaults: `{ set, row }`. */
   static readonly makeInsert = <M extends Model.Any>(model: M) =>

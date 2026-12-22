@@ -19,7 +19,6 @@ describe('Run', () => {
 
         assert.deepStrictEqual(decoded, Option.some(value))
       }),
-    { fails: true },
   )
 })
 

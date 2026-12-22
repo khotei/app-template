@@ -33,7 +33,6 @@ describe('Message', () => {
 
         assert.deepStrictEqual(decoded, Option.some(value))
       }),
-    { fails: true },
   )
 })
 
