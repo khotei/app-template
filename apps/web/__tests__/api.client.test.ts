@@ -15,7 +15,7 @@ describe('ApiClient', () => {
       vi.stubGlobal('location', new URL('https://web.test/chats/1'))
       const requested: Array<string> = []
       const recordingFetch = buildFetch(async (input) => {
-        requested.push(String(input))
+        requested.push(new Request(input).url)
         return Response.json({ status: 'ok' })
       })
 

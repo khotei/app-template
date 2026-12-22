@@ -24,7 +24,7 @@ import type { ChatEntitySet } from '#chat/data/chat.entity'
 import type { RunEntitySelectWhere, RunEntitySet, RunEntityWhere } from '#chat/data/run.entity'
 import { Chat } from '#chat/domain/chat/chat.model'
 import { Message } from '#chat/domain/message/message.model'
-import { Run, RunNotFoundError, RunStartedError } from '#chat/domain/run/run.model'
+import { Run, RunNotFoundError, RunStartedError, RunStatus } from '#chat/domain/run/run.model'
 import { RunId } from '#chat/domain/run/run.util'
 import { ChatReplier } from '#chat/services/facade/chat-replier.service'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
@@ -680,7 +680,7 @@ describe('ChatReplier', () => {
           assert.deepStrictEqual(
             Arr.map(updates, ({ set, where }) => [
               where.id,
-              `${String(where.status)} → ${set.status}`,
+              `${Schema.decodeUnknownSync(RunStatus)(where.status)} → ${set.status}`,
             ]),
             [
               [retried.id, 'queued → generating'],

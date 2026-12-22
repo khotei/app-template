@@ -8,12 +8,11 @@ import { Effect } from 'effect'
 const webRoot = fileURLToPath(new URL('..', import.meta.url))
 
 /** A port no process listens on now. */
-const findFreePort = () => {
-  const probe = Bun.serve({ fetch: () => new Response(), port: 0 })
-  const { port } = probe
-  probe.stop(true)
-  return port
-}
+const findFreePort = Effect.acquireUseRelease(
+  Effect.sync(() => Bun.serve({ fetch: () => new Response(), port: 0 })),
+  (probe) => Effect.succeed(probe.port),
+  (probe) => Effect.promise(() => probe.stop(true)),
+)
 
 /*
  * One server in this process: Vite loads its config once per process, and Effect's `Config` reads
@@ -39,7 +38,7 @@ describe('vite.config', () => {
           ),
           (server) => Effect.promise(() => server.stop(true)),
         )
-        const port = findFreePort()
+        const port = yield* findFreePort
         vi.stubEnv('API_PROXY_URL', api.url.origin)
         vi.stubEnv('WEB_PORT', `${port}`)
         const web = yield* Effect.acquireRelease(
