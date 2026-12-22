@@ -127,7 +127,6 @@
         "@effect/sql-pg": "catalog:effect",
         "drizzle-orm": "catalog:drizzle",
         "effect": "catalog:effect",
-        "type-fest": "catalog:runtime",
       },
       "devDependencies": {
         "@effect/vitest": "catalog:effect",
