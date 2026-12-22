@@ -6,10 +6,8 @@ import { DatabaseClient, users } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { ChatEntity } from '#chat/infra/data/chat.entity'
-import { ChatRepository } from '#chat/infra/data/chat.repository'
-import { MessageEntity } from '#chat/infra/data/message.entity'
-import { MessageRepository } from '#chat/infra/data/message.repository'
+import { ChatEntity, ChatRepository } from '#chat/infra/data/chat.repository'
+import { MessageEntity, MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 
 const RepositoriesTest = Layer.mergeAll(
@@ -88,12 +86,12 @@ describe('ChatRepository', () => {
 
       assertSchemaEquals(
         SelectedChat,
-        yield* chats.selectOne({ id: untitled.id }),
+        yield* chats.selectOne({ id: untitled.id, userId: untitled.userId }),
         Option.some(untitled),
       )
       assertSchemaEquals(
         SelectedChat,
-        yield* chats.selectOne({ id: titled.id }),
+        yield* chats.selectOne({ id: titled.id, userId: titled.userId }),
         Option.some(titled),
       )
     }).pipe(Effect.provide(RepositoriesTest)),
@@ -133,7 +131,7 @@ describe('ChatRepository', () => {
       yield* chats.insert(titled)
 
       assert.deepStrictEqual(
-        yield* chats.selectOne({ id: titled.id, title: { isNull: true } }),
+        yield* chats.selectOne({ id: titled.id, title: { isNull: true }, userId: titled.userId }),
         Option.none(),
       )
     }).pipe(Effect.provide(RepositoriesTest)),
@@ -206,7 +204,7 @@ describe('ChatRepository', () => {
 
       assertSchemaEquals(
         SelectedChat,
-        yield* chats.selectOne({ id: asked.id }),
+        yield* chats.selectOne({ id: asked.id, userId: asked.userId }),
         Option.some({ ...asked, run: newer }),
       )
     }).pipe(Effect.provide(RepositoriesTest)),
@@ -235,11 +233,30 @@ describe('ChatRepository', () => {
 
       yield* chats.delete({ id: deleted.id, userId: cy })
 
-      assert.deepStrictEqual(yield* chats.selectOne({ id: deleted.id }), Option.none())
-      assert.deepStrictEqual(yield* messages.selectOne({ id: deletedQuestion.id }), Option.none())
-      assert.deepStrictEqual(yield* runs.selectOne({ id: deletedRun.id }), Option.none())
-      assertSchemaEquals(SelectedChat, yield* chats.selectOne({ id: kept.id }), Option.some(kept))
-      assertSchemaEquals(Messages, yield* messages.selectMany({ chatId: kept.id }), [keptQuestion])
+      assert.deepStrictEqual(
+        yield* chats.selectOne({ id: deleted.id, userId: deleted.userId }),
+        Option.none(),
+      )
+      assert.deepStrictEqual(
+        yield* messages.selectOne({
+          chatId: deleted.id,
+          id: deletedQuestion.id,
+          userId: cy,
+        }),
+        Option.none(),
+      )
+      assert.deepStrictEqual(
+        yield* runs.selectOne({ id: deletedRun.id, userId: cy }),
+        Option.none(),
+      )
+      assertSchemaEquals(
+        SelectedChat,
+        yield* chats.selectOne({ id: kept.id, userId: kept.userId }),
+        Option.some(kept),
+      )
+      assertSchemaEquals(Messages, yield* messages.selectMany({ chatId: kept.id, userId: cy }), [
+        keptQuestion,
+      ])
     }).pipe(Effect.provide(RepositoriesTest)),
   )
 
@@ -257,14 +274,14 @@ describe('ChatRepository', () => {
       yield* chats.insert(stored)
 
       const unknown = yield* chats
-        .delete({ id: '0192d4e0-7b3a-7c00-8000-00000000003d' })
+        .delete({ id: '0192d4e0-7b3a-7c00-8000-00000000003d', userId: dan })
         .pipe(Effect.exit)
       const foreign = yield* chats.delete({ id: stored.id, userId: stranger }).pipe(Effect.exit)
 
       assert.isTrue(Exit.hasDies(unknown) && Exit.hasDies(foreign))
       assertSchemaEquals(
         SelectedChat,
-        yield* chats.selectOne({ id: stored.id }),
+        yield* chats.selectOne({ id: stored.id, userId: stored.userId }),
         Option.some(stored),
       )
     }).pipe(Effect.provide(RepositoriesTest)),
@@ -279,13 +296,13 @@ describe('ChatRepository', () => {
       const touchedAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-10-18T00:00:05.789Z'))
       yield* db.insert(users).values({ createdAt: userCreatedAt, id: fay })
       yield* chats.insert(stored)
-      yield* chats.update({ title: 'Trip' }, { id: stored.id })
+      yield* chats.update({ title: 'Trip' }, { id: stored.id, userId: stored.userId })
 
-      yield* chats.update({ updatedAt: touchedAt }, { id: stored.id })
+      yield* chats.update({ updatedAt: touchedAt }, { id: stored.id, userId: stored.userId })
 
       assertSchemaEquals(
         SelectedChat,
-        yield* chats.selectOne({ id: stored.id }),
+        yield* chats.selectOne({ id: stored.id, userId: stored.userId }),
         Option.some({ ...stored, title: 'Trip', updatedAt: touchedAt }),
       )
     }).pipe(Effect.provide(RepositoriesTest)),
@@ -303,13 +320,13 @@ describe('ChatRepository', () => {
       }
       yield* db.insert(users).values({ createdAt: userCreatedAt, id: gus })
       yield* chats.insert(stored)
-      yield* chats.update({ title: 'Trip' }, { id: stored.id })
+      yield* chats.update({ title: 'Trip' }, { id: stored.id, userId: stored.userId })
 
-      yield* chats.update({ context }, { id: stored.id })
+      yield* chats.update({ context }, { id: stored.id, userId: stored.userId })
 
       assertSchemaEquals(
         SelectedChat,
-        yield* chats.selectOne({ id: stored.id }),
+        yield* chats.selectOne({ id: stored.id, userId: stored.userId }),
         Option.some({ ...stored, context, title: 'Trip' }),
       )
     }).pipe(Effect.provide(RepositoriesTest)),
@@ -328,13 +345,16 @@ describe('ChatRepository', () => {
       yield* chats.insert(titled)
 
       const exit = yield* chats
-        .update({ title: 'Lisbon' }, { id: titled.id, title: { isNull: true } })
+        .update(
+          { title: 'Lisbon' },
+          { id: titled.id, title: { isNull: true }, userId: titled.userId },
+        )
         .pipe(Effect.exit)
 
       assert.isTrue(Exit.hasDies(exit))
       assertSchemaEquals(
         SelectedChat,
-        yield* chats.selectOne({ id: titled.id }),
+        yield* chats.selectOne({ id: titled.id, userId: titled.userId }),
         Option.some(titled),
       )
     }).pipe(Effect.provide(RepositoriesTest)),
@@ -351,11 +371,11 @@ describe('ChatRepository', () => {
       yield* db.insert(users).values({ createdAt: userCreatedAt, id: hal })
       yield* chats.insert(stored)
 
-      yield* chats.update(whole, { id: stored.id })
+      yield* chats.update(whole, { id: stored.id, userId: stored.userId })
 
       assertSchemaEquals(
         SelectedChat,
-        yield* chats.selectOne({ id: stored.id }),
+        yield* chats.selectOne({ id: stored.id, userId: stored.userId }),
         Option.some({ ...stored, title: 'Trip', updatedAt: later }),
       )
     }).pipe(Effect.provide(RepositoriesTest)),
@@ -371,16 +391,21 @@ describe('ChatRepository', () => {
       yield* db.insert(users).values({ createdAt: userCreatedAt, id: dee })
       yield* chats.insert(existing)
 
-      yield* chats.update({ title: 'Trip' }, { id: existing.id })
-      const exit = yield* chats.update({ title: 'Trip' }, { id: unknown.id }).pipe(Effect.exit)
+      yield* chats.update({ title: 'Trip' }, { id: existing.id, userId: existing.userId })
+      const exit = yield* chats
+        .update({ title: 'Trip' }, { id: unknown.id, userId: unknown.userId })
+        .pipe(Effect.exit)
 
       assert.isTrue(Exit.hasDies(exit))
       assertSchemaEquals(
         SelectedChat,
-        yield* chats.selectOne({ id: existing.id }),
+        yield* chats.selectOne({ id: existing.id, userId: existing.userId }),
         Option.some({ ...existing, title: 'Trip' }),
       )
-      assert.deepStrictEqual(yield* chats.selectOne({ id: unknown.id }), Option.none())
+      assert.deepStrictEqual(
+        yield* chats.selectOne({ id: unknown.id, userId: unknown.userId }),
+        Option.none(),
+      )
     }).pipe(Effect.provide(RepositoriesTest)),
   )
 })

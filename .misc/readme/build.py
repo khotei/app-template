@@ -245,7 +245,7 @@ class Fig:
 def how_it_works():
     f = Fig("how-it-works", "One message, from the ask to the reply",
             "The api stores the user's message with its queued Run in one transaction and sends "
-            "the events after the commit; the worker moves the Run to generating, then to done "
+            "the events after the commit; the worker moves the Run to started, then to completed "
             "with the assistant's message, or to failed. A retry is a new Run.")
     f.text(28, 42, "One message, from the ask to the reply", "h")
     bw, gap, x0 = 272, 44, 28
@@ -270,9 +270,9 @@ def how_it_works():
     f.box(xs[0], y2, bw, "neu", "4 · SQS invokes the worker",
           ["the worker's Lambda gets one message and runs its event's handlers", ("m", "`ChatInitialized` goes to `ChatTitleGenerator`")], h=140)
     f.box(xs[1], y2, bw, "bnd", "5 · Start, then ask",
-          ["`ChatReplier.reply` moves the Run to `generating`, then asks the language model with the chat's history"], h=140)
+          ["`ChatReplier.reply` moves the Run to `started`, then asks the language model with the chat's history"], h=140)
     f.box(xs[2], y2, bw, "bnd", "6 · One transaction, or failed",
-          ["the assistant's message and the Run `done`;", "on any other end, the Run `failed`",
+          ["the assistant's message and the Run `completed`;", "on any other end, the Run `failed`",
            ("m", "its text stays in the row, off the wire")], h=140)
     for i in range(2):
         f.arrow([(xs[i] + bw, y2 + 70), (xs[i + 1], y2 + 70)])
@@ -285,25 +285,25 @@ def how_it_works():
     f.text(28, 486, "A Run's statuses", "b", accent="beh")
     ys = 520
     pw, ph = 132, 40
-    px = {"queued": 60, "generating": 300, "done": 560, "failed": 560}
-    py = {"queued": ys, "generating": ys, "done": ys, "failed": ys + 92}
+    px = {"queued": 60, "started": 300, "completed": 560, "failed": 560}
+    py = {"queued": ys, "started": ys, "completed": ys, "failed": ys + 92}
 
     def pill(name, kind):
         f.rect(px[name], py[name], pw, ph, "box k-%s" % kind, rx=20)
         f.text(px[name] + pw / 2, py[name] + 26, "`%s`" % name, anchor="middle")
 
     pill("queued", "neu")
-    pill("generating", "neu")
-    pill("done", "beh")
+    pill("started", "neu")
+    pill("completed", "beh")
     pill("failed", "bad")
     cy = ys + ph / 2
-    f.arrow([(px["queued"] + pw, cy), (px["generating"], cy)])
-    f.label((px["queued"] + pw + px["generating"]) / 2, cy - 8, "`RunMove.start`")
-    f.arrow([(px["generating"] + pw, cy), (px["done"], cy)])
-    f.label((px["generating"] + pw + px["done"]) / 2, cy - 8, "`RunMove.complete`")
+    f.arrow([(px["queued"] + pw, cy), (px["started"], cy)])
+    f.label((px["queued"] + pw + px["started"]) / 2, cy - 8, "`RunMove.start`")
+    f.arrow([(px["started"] + pw, cy), (px["completed"], cy)])
+    f.label((px["started"] + pw + px["completed"]) / 2, cy - 8, "`RunMove.complete`")
     fy = py["failed"] + ph / 2
-    f.arrow([(px["generating"] + pw / 2, ys + ph), (px["generating"] + pw / 2, fy), (px["failed"], fy)])
-    f.label(px["generating"] + pw / 2 + 12, fy - 8, "`RunMove.fail`: any other end", anchor="start")
+    f.arrow([(px["started"] + pw / 2, ys + ph), (px["started"] + pw / 2, fy), (px["failed"], fy)])
+    f.label(px["started"] + pw / 2 + 12, fy - 8, "`RunMove.fail`: any other end", anchor="start")
     qy = fy + 44
     fx = px["failed"] + pw / 2
     f.arrow([(px["queued"] + pw / 2, ys + ph), (px["queued"] + pw / 2, qy), (fx, qy), (fx, py["failed"] + ph)])
@@ -314,7 +314,7 @@ def how_it_works():
     f.arrow([(rx, fy), (rx + 40, fy), (rx + 40, ry), (px["queued"] - 30, ry),
              (px["queued"] - 30, cy), (px["queued"], cy)], dashed=True)
     f.label((rx + px["queued"]) / 2, ry + 5, "retry: `POST /chats/:chatId/runs`, a new Run of the same message")
-    f.text(28, ry + 44, "Meanwhile the browser polls `GET /chats/:chatId/runs/:runId`, and sees `queued`, `generating`, then `done` or `failed`.", "m")
+    f.text(28, ry + 44, "Meanwhile the browser polls `GET /chats/:chatId/runs/:runId`, and sees `queued`, `started`, then `completed` or `failed`.", "m")
     return f
 
 
@@ -566,9 +566,9 @@ def patterns():
         ], "the write carries the status the Run was read in, so a Run moved since dies"),
         ("A rule keyed by a table", [
             "const moveRunRules = {",
-            "  queued: ['generating', 'failed'],",
-            "  generating: ['done', 'failed'],",
-            "  done: [], failed: [],",
+            "  queued: ['started', 'failed'],",
+            "  started: ['completed', 'failed'],",
+            "  completed: [], failed: [],",
             "} as const satisfies Record<RunStatus, …>",
         ], "a new status fails typecheck until its row exists"),
         ("The writes in one transaction, sends after it", [

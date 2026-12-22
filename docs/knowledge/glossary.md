@@ -63,7 +63,7 @@ _Avoid_: History (above), window (the model's), prompt
 **Message**:
 What the user or the assistant says once in a chat: finished text, and no status. A user's
 message is stored when the user asks; an assistant's message is written by the Run that answers,
-once it is done, and the Run names it. Not a queue message (the event a `Messager` sends), an
+once it is completed, and the Run names it. Not a queue message (the event a `Messager` sends), an
 error's or a log line's `message`, nor a provider's message (`Prompt.MessageEncoded`, Anthropic's
 Messages API), each written with its qualifier or its library's name.
 _Avoid_: Prompt, completion, turn
@@ -79,10 +79,10 @@ act, asking for an answer. Never an event put on its queue, which is a send.
 _Avoid_: Send (an event's, below), submit, post
 
 **Run**:
-The work of answering one user message: its status, its failure and, once done, its usage (the
+The work of answering one user message: its status, its failure and, once completed, its usage (the
 model that answered, the tokens of the prompt and of the reply, and how many of the prompt's the
-cache served and stored). An ask creates one, queued; the workers start it (`generating`) and,
-once it is done, writes the assistant's message.
+cache served and stored). An ask creates one, queued; the workers start it (`started`) and,
+once it is completed, writes the assistant's message.
 Capitalised in prose; in code `Run`, and `run` or `runs` for a value or the table. Not the verb
 *run* (Effect's `run*`, `DbTransaction`'s `run`, a test that runs), which never takes a Run as its
 object; *a run* as a noun only qualified (a test run, a dry run).
@@ -98,20 +98,20 @@ _Avoid_: Rerun, resend, regenerate
 
 **Reply**:
 What the assistant answers to a user's message: the text a Run asks the assistant for and, once
-the Run is done, the assistant's message that holds it. Never the Run, which is the work.
+the Run is completed, the assistant's message that holds it. Never the Run, which is the work.
 _Avoid_: Response (an HTTP response keeps the word), completion
 
 **Run status**:
-Where a Run is, as `runs` stores it: `queued` (the chat has asked for it), `generating` (the
-assistant reads the chat and writes; the text appears whole when it is done), `done`, or
+Where a Run is, as `runs` stores it: `queued` (the chat has asked for it), `started` (the
+assistant reads the chat and writes; the text appears whole when it is completed), `completed`, or
 `failed` (the assistant gave up or declined; the Run keeps the full text of what ended it, off
 the wire). The last two are terminal: a Run in either is settled.
-_Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, completed, in-progress,
-pending, streaming
+_Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, in-progress, pending,
+streaming, generating, done
 
 **Active Run**:
-A Run that is not yet terminal (`queued` or `generating`). A chat has at most one. A read of a
-user message's active Run, in its chat and of its user, that finds none (its Run done, failed or
+A Run that is not yet terminal (`queued` or `started`). A chat has at most one. A read of a
+user message's active Run, in its chat and of its user, that finds none (its Run completed, failed or
 gone with its chat) fails `RunNotFoundError` by that message.
 _Avoid_: Pending run, current reply
 
@@ -121,7 +121,7 @@ What the chat's newest Run makes of it (`ChatState.build`): `queued` while that 
 stored; the wire's `state` of a chat. An ask is refused while its newest Run is active
 (`RunActiveError`, naming that Run). A value is written in code font, or as a word before chat
 (a failed chat).
-_Avoid_: Busy as a state, chat status; a Run's status (`generating`)
+_Avoid_: Busy as a state, chat status; a Run's status (`started`)
 
 **Title**:
 The few words that stand for a chat in the user's chat list. The assistant proposes them from

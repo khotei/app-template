@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Exit, Fiber, Layer, Struct } from 'effect'
 
-import { ChatReplier } from '@app-template/application/chat'
+import { ReplyToMessageUseCase } from '@app-template/application/chat'
 import { RunNotFoundError, RunStartedError } from '@app-template/application/chat/domain'
 import { UserMessageCreated } from '@app-template/application/chat/queues'
 import { chatId, holdCall, owner, queuedRun } from '@app-template/application/chat/testing'
@@ -18,9 +18,9 @@ const reply = ReplyToMessageHandler.handle(
   }),
 )
 
-/** The replier answering every reply with `answer`. */
+/** The reply use case answering every reply with `answer`. */
 const replyingWith = (answer: Effect.Effect<void, LlmError | RunNotFoundError | RunStartedError>) =>
-  Layer.mock(ChatReplier, { reply: () => answer })
+  Layer.mock(ReplyToMessageUseCase, { reply: () => answer })
 
 describe('ReplyToMessageHandler.handle', () => {
   it.effect("asks the reply of the event's message, its chat and its user", () => {
@@ -33,7 +33,7 @@ describe('ReplyToMessageHandler.handle', () => {
       ])
     }).pipe(
       Effect.provide(
-        Layer.mock(ChatReplier, {
+        Layer.mock(ReplyToMessageUseCase, {
           reply: (where) => Effect.sync(() => void asked.push(where)),
         }),
       ),

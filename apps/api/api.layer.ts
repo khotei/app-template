@@ -2,7 +2,7 @@ import { BunCrypto } from '@effect/platform-bun'
 import { Effect, Layer } from 'effect'
 import { HttpApiBuilder } from 'effect/http-api'
 
-import { ChatMessager, UserChatController, UserRunLimit } from '@app-template/application/chat'
+import { UserChatController, UserRunLimit } from '@app-template/application/chat'
 import { IdentityAuthenticator } from '@app-template/application/identity'
 import {
   LlmUsageGlobalBudget,
@@ -37,7 +37,6 @@ export const ApiRoutesLayer = HttpApiBuilder.layer(Api).pipe(
  */
 export const ApiServicesLayer = Layer.mergeAll(
   UserChatController.layer,
-  ChatMessager.layerWithLimits,
   IdentityAuthenticator.layer,
   UserLlmUsageCalculator.layer,
 )

@@ -1,20 +1,42 @@
-import { Array as Arr, Context, Effect, Layer, Option, pipe } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Option, pipe, Schema, type Types } from 'effect'
 
 import {
   DatabaseClient,
   EntityOrder,
-  type MessageColumns,
+  type FilterOf,
+  MessageColumns,
   messages,
+  RunColumns,
 } from '@app-template/kernel/data'
-import { DbQuery } from '@app-template/packages/db'
+import { DbQuery, type Keyed } from '@app-template/packages/db'
 
-import {
-  type MessageEntity,
-  type MessageEntityWhere,
-  MessageStatement,
-} from '#chat/infra/data/message.entity'
+/**
+ * A message with its Run, flat: a user's the newest that answers it, an assistant's the one that
+ * wrote it. Every read nests both and picks the Run with `toRow`.
+ */
+export const MessageEntity = Schema.Struct({
+  ...MessageColumns.fields,
+  run: Schema.NullOr(RunColumns),
+})
+export type MessageEntity = typeof MessageEntity.Type
 
-/** Every read is in creation order and nests the Runs `MessageStatement.buildEntity` picks from. */
+/** A read names the chat and its user, narrowed by the rest. */
+export type MessageEntityWhere = Keyed<
+  Keyed<FilterOf<'messages'>, MessageColumns, 'chatId'>,
+  MessageColumns,
+  'userId'
+>
+
+type MessageRead = Types.Simplify<
+  MessageColumns & { readonly newestRun: RunColumns | null; readonly replyOf: RunColumns | null }
+>
+
+const toRow = ({ newestRun, replyOf, ...message }: MessageRead): MessageEntity => ({
+  ...message,
+  run: { assistant: replyOf, user: newestRun }[message.author],
+})
+
+/** Every read is in creation order and nests the Runs `toRow` picks from. */
 const read = {
   orderBy: EntityOrder.inCreationOrder,
   with: { newestRun: { orderBy: EntityOrder.newestFirst }, replyOf: true },
@@ -40,7 +62,7 @@ export class MessageRepository extends Context.Service<
       ),
       selectMany: Effect.fn('MessageRepository.selectMany')(
         (where) => db.query.messages.findMany({ where, ...read }),
-        Effect.map((rows) => Arr.map(rows, (row) => MessageStatement.buildEntity(row))),
+        Effect.map((rows) => Arr.map(rows, (row) => toRow(row))),
         DbQuery.orDie,
       ),
       selectOne: Effect.fn('MessageRepository.selectOne')(
@@ -49,7 +71,7 @@ export class MessageRepository extends Context.Service<
           pipe(
             row,
             Option.fromUndefinedOr,
-            Option.map((found) => MessageStatement.buildEntity(found)),
+            Option.map((found) => toRow(found)),
           ),
         ),
         DbQuery.orDie,

@@ -6,8 +6,7 @@ import { chats, DatabaseClient, users } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { MessageEntity } from '#chat/infra/data/message.entity'
-import { MessageRepository } from '#chat/infra/data/message.repository'
+import { MessageEntity, MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 
 const RepositoriesTest = Layer.mergeAll(MessageRepository.layer, RunRepository.layer).pipe(
@@ -87,7 +86,10 @@ describe('MessageRepository', () => {
         { discard: true },
       )
 
-      assertSchemaEquals(Messages, yield* messages.selectMany({ chatId }), [question, followUp])
+      assertSchemaEquals(Messages, yield* messages.selectMany({ chatId, userId }), [
+        question,
+        followUp,
+      ])
     }).pipe(Effect.provide(RepositoriesTest)),
   )
 
@@ -117,6 +119,7 @@ describe('MessageRepository', () => {
         const middle = yield* messages.selectMany({
           chatId,
           id: { gte: second.id, lte: third.id },
+          userId,
         })
 
         assertSchemaEquals(Messages, middle, [second, third])
@@ -139,8 +142,12 @@ describe('MessageRepository', () => {
       yield* messages.insert(question)
 
       const owned = yield* messages.selectOne({ chatId, id: question.id, userId })
-      const elsewhere = yield* messages.selectOne({ chatId: other, id: question.id })
-      const foreign = yield* messages.selectOne({ id: question.id, userId: strangerId })
+      const elsewhere = yield* messages.selectOne({ chatId: other, id: question.id, userId })
+      const foreign = yield* messages.selectOne({
+        chatId,
+        id: question.id,
+        userId: strangerId,
+      })
 
       assertSchemaEquals(SelectedMessage, owned, Option.some(question))
       assert.deepStrictEqual([elsewhere, foreign], [Option.none(), Option.none()])
@@ -164,8 +171,12 @@ describe('MessageRepository', () => {
       )
       yield* messages.insert(first)
 
-      assertSchemaEquals(SelectedMessage, yield* messages.selectOne({ chatId }), Option.some(first))
-      assert.deepStrictEqual(yield* messages.selectOne({ chatId: empty }), Option.none())
+      assertSchemaEquals(
+        SelectedMessage,
+        yield* messages.selectOne({ chatId, userId }),
+        Option.some(first),
+      )
+      assert.deepStrictEqual(yield* messages.selectOne({ chatId: empty, userId }), Option.none())
     }).pipe(Effect.provide(RepositoriesTest)),
   )
 
@@ -185,10 +196,10 @@ describe('MessageRepository', () => {
         } satisfies MessageEntity
         const failed = run('0192d4e0-7b3a-7c00-8000-000000000070', question, { status: 'failed' })
         const retry = run('0192d4e0-7b3a-7c00-8000-000000000071', question, { seconds: 1 })
-        const done = {
+        const completed = {
           ...retry,
           assistantMessageId: reply.id,
-          status: 'done',
+          status: 'completed',
           usage: {
             cacheReadTokens: 100,
             cacheWriteTokens: 20,
@@ -208,11 +219,11 @@ describe('MessageRepository', () => {
         yield* messages.insert(question)
         yield* Effect.forEach([failed, retry], (run) => runs.insert(run), { discard: true })
         yield* messages.insert(reply)
-        yield* runs.update(done, { id: retry.id, status: 'queued' })
+        yield* runs.update(completed, { id: retry.id, status: 'queued' })
 
-        assertSchemaEquals(Messages, yield* messages.selectMany({ chatId }), [
-          { ...question, run: done },
-          { ...reply, run: done },
+        assertSchemaEquals(Messages, yield* messages.selectMany({ chatId, userId }), [
+          { ...question, run: completed },
+          { ...reply, run: completed },
         ])
       }).pipe(Effect.provide(RepositoriesTest)),
   )

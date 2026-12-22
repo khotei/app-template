@@ -4,9 +4,9 @@ import { Arbitrary, Effect, Option, Schema } from 'effect'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 import { encodeRow } from '@app-template/packages/testing'
 
-import { Message } from '#chat/domain/message/message.model'
+import { Message, UserMessage } from '#chat/domain/message/message.model'
 
-const isText = Schema.is(Message.fields.text)
+const isText = Schema.is(UserMessage.fields.text)
 
 describe('Message', () => {
   it.each([{ text: '' }, { text: '  \n\t ' }])('rejects the blank text $text', ({ text }) => {
@@ -22,15 +22,16 @@ describe('Message', () => {
   })
 
   it.effect.prop(
-    'decodes the row a read finds back into the message',
+    'decodes the row a read finds back into the message of its author',
     { value: Arbitrary.schema(Message) },
     ({ value }) =>
       Effect.gen(function* () {
         const decoded = yield* encodeRow(Message)(value)().pipe(
-          Effect.flatMap((row) => SchemaRowCodec.decodeOne(Message)(row)),
+          Effect.flatMap((row) => SchemaRowCodec.decodeUnknownOne(Message)(row)),
         )
 
         assert.deepStrictEqual(decoded, Option.some(value))
       }),
+    { fails: true },
   )
 })

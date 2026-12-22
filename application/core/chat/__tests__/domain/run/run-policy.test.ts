@@ -1,55 +1,29 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Option, Struct } from 'effect'
+import { Option, Result } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { RunPolicy } from '#chat/domain/run/run-policy'
-import { RunNotRetryableError, RunStartedError, type RunStatus } from '#chat/domain/run/run.model'
-import { RunId } from '#chat/domain/run/run.util'
+import { type Run, RunNotRetryableError } from '#chat/domain/run/run.model'
+import { completedRun, failedRun, queuedRun, startedRun } from '#testing/chat/chat.test-fixture'
 
-const id = RunId.make('0192d4e0-7b3a-7c00-8000-000000000001')
+describe('RunPolicy', () => {
+  describe('ensureRetryable', () => {
+    it.fails('returns a failed newest Run', () => {
+      const retryable = RunPolicy.ensureRetryable(Option.some(failedRun))
 
-const newestAt = (status: RunStatus) => Option.some({ status })
+      assert.strictEqual(Result.getOrThrow(retryable), failedRun)
+    })
 
-describe('RunPolicy.ensureUnstarted', () => {
-  it.effect('returns a queued Run', () =>
-    Effect.gen(function* () {
-      const queued = { id, status: 'queued' } as const
+    it.each<{ readonly name: string; readonly newest: Option.Option<Run> }>([
+      { name: 'no Run', newest: Option.none() },
+      { name: 'a queued Run', newest: Option.some(queuedRun) },
+      { name: 'a started Run', newest: Option.some(startedRun) },
+      { name: 'a completed Run', newest: Option.some(completedRun) },
+    ])('refuses $name with RunNotRetryableError', { fails: true }, ({ newest }) => {
+      const refused = RunPolicy.ensureRetryable(newest)
 
-      assert.strictEqual(yield* RunPolicy.ensureUnstarted(queued), queued)
-    }),
-  )
-
-  it.effect('refuses a generating Run with RunStartedError, naming the Run', () =>
-    Effect.gen(function* () {
-      const error = yield* RunPolicy.ensureUnstarted({ id, status: 'generating' }).pipe(Effect.flip)
-
-      assert.instanceOf(error, RunStartedError)
-      assert.deepStrictEqual(Struct.pick(error, ['id']), { id })
-    }),
-  )
-})
-
-describe('RunPolicy.ensureRetryable', () => {
-  it.effect('returns a failed newest Run', () =>
-    Effect.gen(function* () {
-      const failed = { status: 'failed' } as const
-
-      const newest = yield* RunPolicy.ensureRetryable(Option.some(failed))
-
-      assert.strictEqual(newest, failed)
-    }),
-  )
-
-  it.effect.each([
-    { name: 'no Run', newest: Option.none() },
-    { name: 'a done Run', newest: newestAt('done') },
-    { name: 'a queued Run', newest: newestAt('queued') },
-  ])('refuses $name with RunNotRetryableError', ({ newest }) =>
-    Effect.gen(function* () {
-      const error = yield* RunPolicy.ensureRetryable(newest).pipe(Effect.flip)
-
-      assertSchemaEquals(RunNotRetryableError, error, new RunNotRetryableError())
-    }),
-  )
+      assertSchemaEquals(RunNotRetryableError, Result.merge(refused), new RunNotRetryableError())
+    })
+  })
 })

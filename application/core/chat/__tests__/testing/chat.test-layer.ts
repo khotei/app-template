@@ -13,15 +13,12 @@ import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
-import { ChatAggregator } from '#chat/services/chat/chat-aggregator.service'
-import { ChatStore } from '#chat/services/chat/chat-store.service'
-import { MessageStore } from '#chat/services/message/message-store.service'
-import { RunStore } from '#chat/services/run/run-store.service'
-import { ChatMessager } from '#chat/use-cases/chat-messager.use-case'
-import { ChatTitleGenerator } from '#chat/use-cases/chat-title-generator.use-case'
+import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
 import { ChatContextBuilder } from '#chat/use-cases/reply-to-message/chat-context-builder'
 import { ChatContextTokensLimit } from '#chat/use-cases/reply-to-message/chat-context-tokens-limit'
-import { ChatReplier } from '#chat/use-cases/reply-to-message/chat-replier.use-case'
+import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message/reply-to-message.use-case'
+import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
+import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
 import { chatQueues, type ChatQueueServices } from '#testing/chat/chat-queue.test-fake'
 
 /**
@@ -54,8 +51,9 @@ export interface ChatLeaves {
 }
 
 /**
- * A helper: chat's services, each by its `layerNoDeps`, over `mocks` and `leaves`, the transaction
- * the identity one by default, each in context for the case.
+ * A helper: chat's controller and use cases, each by its `layerNoDeps` and so without the ask's
+ * limits, over `mocks` and `leaves`, the transaction the identity one by default, each in context
+ * for the case. A case about the limits builds the wrap (`layerWithLimitsNoDeps`) itself.
  */
 export const layerChatTest = (
   { chats = {}, messages = {}, runs = {} }: ChatRepositoryMocks,
@@ -77,15 +75,13 @@ export const layerChatTest = (
   UserChatController.layerNoDeps.pipe(
     Layer.provideMerge(
       Layer.mergeAll(
-        ChatMessager.layerNoDeps,
-        ChatReplier.layerNoDeps,
-        ChatTitleGenerator.layerNoDeps,
+        AskMessageUseCase.layerNoDeps,
+        RetryMessageUseCase.layerNoDeps,
+        ReplyToMessageUseCase.layerNoDeps,
+        TitleChatUseCase.layerNoDeps,
       ),
     ),
-    Layer.provideMerge(Layer.mergeAll(ChatAggregator.layerNoDeps, ChatContextBuilder.layerNoDeps)),
-    Layer.provideMerge(
-      Layer.mergeAll(ChatStore.layerNoDeps, MessageStore.layerNoDeps, RunStore.layerNoDeps),
-    ),
+    Layer.provideMerge(ChatContextBuilder.layerNoDeps),
     Layer.provideMerge(
       Layer.mergeAll(
         Layer.mock(ChatRepository, chats),

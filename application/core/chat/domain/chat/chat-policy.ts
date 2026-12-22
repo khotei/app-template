@@ -1,7 +1,7 @@
-import { Effect, Option, type Types } from 'effect'
+import type { Option, Result } from 'effect'
 
-import { RunState } from '#chat/domain/run/run-state'
-import { type Run, RunActiveError } from '#chat/domain/run/run.model'
+import type { Chat } from '#chat/domain/chat/chat.model'
+import type { Run, RunActiveError } from '#chat/domain/run/run.model'
 
 /** The checks a chat passes before an ask. */
 export class ChatPolicy {
@@ -9,12 +9,14 @@ export class ChatPolicy {
    * An ask takes a chat whose newest Run is not active; an active one is `RunActiveError`, naming
    * that Run.
    */
-  static readonly ensureNoActiveRun = Effect.fnUntraced(function* <
-    R extends Types.Simplify<Pick<Run, 'id' | 'status'>>,
-  >(newestRun: Option.Option<R>) {
-    const active = Option.filter(newestRun, (run) => RunState.isActive(run))
-    if (Option.isSome(active)) {
-      return yield* new RunActiveError({ id: active.value.id })
-    }
-  })
+  static readonly ensureNoActiveRun = (
+    newestRun: Option.Option<Run>,
+  ): Result.Result<void, RunActiveError> => {
+    throw new Error('todo', { cause: [newestRun] })
+  }
+
+  /** True while no ask has reached the chat: every user message starts a Run, so none is newest. */
+  static readonly isNew = (chat: Pick<Chat, 'run'>): boolean => {
+    throw new Error('todo', { cause: [chat] })
+  }
 }

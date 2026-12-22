@@ -2,11 +2,13 @@ import { Array as Arr, type Layer, Ref } from 'effect'
 
 import type { ChatColumns, MessageColumns, RunColumns } from '@app-template/kernel/data'
 
-import type { ChatEntitySet, ChatEntityWhere } from '#chat/infra/data/chat.entity'
-import type { ChatRepository } from '#chat/infra/data/chat.repository'
+import type {
+  ChatEntitySet,
+  ChatEntityWhere,
+  ChatRepository,
+} from '#chat/infra/data/chat.repository'
 import type { MessageRepository } from '#chat/infra/data/message.repository'
-import type { RunEntitySet, RunEntityWhere } from '#chat/infra/data/run.entity'
-import type { RunRepository } from '#chat/infra/data/run.repository'
+import type { RunEntitySet, RunEntityWhere, RunRepository } from '#chat/infra/data/run.repository'
 
 /**
  * A recorder standing in for `ChatRepository`: its reads are `reads`, and it keeps the row of each

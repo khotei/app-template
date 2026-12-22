@@ -548,9 +548,9 @@ moves it into its own `Later` and deletes it here.
 - (2026-11-27) Once, under `make check`, four cases of `apps/e2e/api/chat.e2e.ts`, all in
   `a write Postgres refuses, through the api`, failed with "Test timed out in 30000ms" or
   "60000ms": "an ask whose Run is refused leaves no message and no chat change", "a Run whose
-  move to done Postgres refuses ends failed with its chat and keeps no reply", "a retry after a
-  failed Run is answered by the worker, and a reload shows the reply" and "a refused chat delete
-  keeps every row". Vitest pointed at `:118`, `:134`, `:153` and `:177`, lines of other cases
+  move to completed Postgres refuses ends failed with its chat and keeps no reply", "a retry
+  after a failed Run is answered by the worker, and a reload shows the reply" and "a refused chat
+  delete keeps every row". Vitest pointed at `:118`, `:134`, `:153` and `:177`, lines of other cases
   among them, and printed a run of 5.43 s. The next `make test-e2e` and `make check`, the tree
   unchanged, passed 87 of 87. The cause is not known. A first look: run `make test-e2e` again
   until a case times out, and time each of those cases' stand, built per case as it alters the
@@ -558,7 +558,7 @@ moves it into its own `Later` and deletes it here.
 
 ### From `queue-events`
 
-- (2026-12-16) A Run is left active for good, `queued` or `generating`, so its chat refuses every
+- (2026-12-16) A Run is left active for good, `queued` or `started`, so its chat refuses every
   ask with `RunActiveError`, by any of four causes
   ([database.md › Stuck Runs](database.md#stuck-runs)):
   - the database is unavailable under a reply's handling: the handler can neither run nor write
@@ -675,7 +675,7 @@ moves it into its own `Later` and deletes it here.
   400 `RequestInvalidError`. Ways out to weigh: a check the JSON Schema expresses
   (a pattern with a non-whitespace character), or accept the round trip.
 - (2026-11-21) The reply's start (`ChatAggregator.start` in
-  `application/core/chat/services/chat/chat-aggregator.service.ts`) cannot tell a Run left `generating`
+  `application/core/chat/services/chat/chat-aggregator.service.ts`) cannot tell a Run left `started`
   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
   failed Run's event delivered again after a retry fails the retry's Run, and a copy delivered while
   the first is still handled fails a live Run. A Run's age would tell them apart: a started Run

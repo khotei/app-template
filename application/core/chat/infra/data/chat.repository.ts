@@ -1,15 +1,45 @@
-import { Array as Arr, Context, Effect, Layer, Option, Struct } from 'effect'
+import type { TableFilter } from 'drizzle-orm'
+import type { RequireAtLeastOne } from 'type-fest'
 
-import { type ChatColumns, chats, DatabaseClient, EntityOrder } from '@app-template/kernel/data'
-import { DbFilter, DbQuery } from '@app-template/packages/db'
+import { Array as Arr, Context, Effect, Layer, Option, Schema, Struct, type Types } from 'effect'
 
 import {
-  type ChatEntity,
-  type ChatEntitySelectWhere,
-  type ChatEntitySet,
-  type ChatEntityWhere,
-  ChatStatement,
-} from '#chat/infra/data/chat.entity'
+  ChatColumns,
+  chats,
+  DatabaseClient,
+  EntityOrder,
+  type FilterOf,
+  RunColumns,
+} from '@app-template/kernel/data'
+import { DbFilter, DbQuery, type Keyed } from '@app-template/packages/db'
+
+/** A chat with its newest Run, flat, none before its first ask: every read nests it. */
+export const ChatEntity = Schema.Struct({
+  ...ChatColumns.fields,
+  run: Schema.NullOr(RunColumns),
+})
+export type ChatEntity = typeof ChatEntity.Type
+
+/** A read names the user whose chats it reads, narrowed by the rest. */
+export type ChatEntitySelectWhere = Keyed<FilterOf<'chats'>, ChatColumns, 'userId'>
+
+/** A write names its chat and the chat's user, narrowed by the rest. */
+export type ChatEntityWhere = Keyed<
+  Keyed<TableFilter<typeof chats>, ChatColumns, 'id'>,
+  ChatColumns,
+  'userId'
+>
+
+/** The columns an update may write. */
+const setColumns = ['title', 'context', 'updatedAt'] as const satisfies ReadonlyArray<
+  keyof ChatColumns
+>
+
+/** What an update is handed: the columns it writes, and the row's key it leaves as it is. */
+export type ChatEntitySet = Types.Simplify<
+  Partial<Pick<ChatColumns, 'id'>> &
+    RequireAtLeastOne<Pick<ChatColumns, (typeof setColumns)[number]>>
+>
 
 /** Every read nests the chat's newest Run. */
 const withNewestRun = { run: { orderBy: EntityOrder.newestFirst } } as const
@@ -62,7 +92,7 @@ export class ChatRepository extends Context.Service<
         (set, where) =>
           db
             .update(chats)
-            .set(Struct.pick(set, ChatStatement.setColumns))
+            .set(Struct.pick(set, setColumns))
             .where(DbFilter.encode(chats, where))
             .returning({ id: chats.id }),
         Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),

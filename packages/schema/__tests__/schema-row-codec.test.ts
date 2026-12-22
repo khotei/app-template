@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Cause, DateTime, Effect, Equal, Option, Schema } from 'effect'
 import { Model } from 'effect/schema'
 
-import { epoch, isUuidV7 } from '@app-template/packages/testing'
+import { epoch, issuePathsOf, isUuidV7 } from '@app-template/packages/testing'
 
 import { SchemaCodec } from '#schema/schema-codec'
 import { SchemaId } from '#schema/schema-id'
@@ -36,6 +36,26 @@ const order = new Order({
   updatedAt: readAt,
 })
 
+/** A refund of `order`: a second member of the union a ledger reads, apart by its status. */
+class Refund extends Model.Class<Refund>('Refund')({
+  createdAt: Model.DateTimeInsertFromDate,
+  customerId: CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  id: Model.UuidV7Insert(OrderId),
+  status: Schema.Literal('refunded'),
+  updatedAt: Model.DateTimeUpdateFromDate,
+}) {}
+
+/** A row of the ledger, an order or its refund by the status it holds. */
+const Entry = Model.Union([Order, Refund])
+
+const refund = new Refund({
+  createdAt: readAt,
+  customerId: order.customerId,
+  id: order.id,
+  status: 'refunded',
+  updatedAt: readAt,
+})
+
 describe('SchemaRowCodec.decodeOne and decodeMany', () => {
   it.effect('decode the rows a read returns into the model', () =>
     Effect.gen(function* () {
@@ -61,6 +81,39 @@ describe('SchemaRowCodec.decodeOne and decodeMany', () => {
       const defect = yield* decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
       assert.isTrue(Schema.isSchemaError(defect))
+    }),
+  )
+})
+
+describe('SchemaRowCodec.decodeUnknownOne', () => {
+  it.effect.each([
+    { member: Order, value: order },
+    { member: Refund, value: refund },
+  ])(
+    'decodes the row of a $value.status entry into its member of the union',
+    ({ member, value }) =>
+      Effect.gen(function* () {
+        const row = yield* SchemaCodec.encode(Entry)(value)
+
+        const decoded = yield* SchemaRowCodec.decodeUnknownOne(Entry)(Option.some(row))
+
+        assert.strictEqual(Option.getOrThrow(decoded).constructor, member)
+        assert.isTrue(Equal.equals(Option.getOrThrow(decoded), value))
+      }),
+    { fails: true },
+  )
+
+  it.effect.fails('dies on a row of no member, naming the union refused', () =>
+    Effect.gen(function* () {
+      const row = yield* SchemaCodec.encode(Entry)(order)
+
+      const decoded = SchemaRowCodec.decodeUnknownOne(Entry)(
+        Option.some({ ...row, status: 'lost' }),
+      )
+      const defect = yield* decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+
+      assert.isTrue(Schema.isSchemaError(defect))
+      assert.deepStrictEqual(issuePathsOf(defect), [['value']])
     }),
   )
 })

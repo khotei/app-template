@@ -31,7 +31,7 @@ health panel.
 
 <img src=".misc/readme/how-it-works.svg"
   alt="One message: the api stores it with its queued Run in one transaction and sends its events
-  after the commit; the worker moves the Run to generating, then to done with the
+  after the commit; the worker moves the Run to started, then to completed with the
   assistant's message, or to failed; a retry is a new Run"
   width="830">
 
@@ -111,7 +111,7 @@ curl -s -c jar -X POST localhost:3001/api/identity
 curl -s -b jar -X POST localhost:3001/api/chats
 curl -s -b jar -X POST localhost:3001/api/chats/<chatId>/messages \
   -H 'content-type: application/json' -d '{"text":"Hello"}'
-# repeat while the Run is queued or generating: once done, its assistantMessageId names the reply
+# repeat while the Run is queued or started: once completed, its assistantMessageId names the reply
 curl -s -b jar localhost:3001/api/chats/<chatId>/runs/<runId>
 curl -s -b jar localhost:3001/api/chats/<chatId>/messages/<assistantMessageId>
 # the reload: the chat's messages, each with its Run

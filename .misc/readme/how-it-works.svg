@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 790" role="img" aria-labelledby="title desc">
 <title id="title">One message, from the ask to the reply</title>
-<desc id="desc">The api stores the user's message with its queued Run in one transaction and sends the events after the commit; the worker moves the Run to generating, then to done with the assistant's message, or to failed. A retry is a new Run.</desc>
+<desc id="desc">The api stores the user's message with its queued Run in one transaction and sends the events after the commit; the worker moves the Run to started, then to completed with the assistant's message, or to failed. A retry is a new Run.</desc>
 <style>
 svg { --bg: #ffffff; --frame: #d1d9e0; --ink: #1f2328; --muted: #59636e; --line: #6e7781;
   --bnd: #0969da; --bnd-f: #ddf4ff; --beh: #8250df; --beh-f: #fbefff;
@@ -67,13 +67,13 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <rect x="344" y="296" width="272" height="140" rx="8" class="box k-bnd"/>
 <text x="356" y="320" class="b a-bnd" xml:space="preserve">5 · Start, then ask</text>
 <text x="356" y="340" xml:space="preserve"><tspan class="code">ChatReplier.reply</tspan> moves the</text>
-<text x="356" y="360" xml:space="preserve">Run to <tspan class="code">generating</tspan>, then asks the</text>
+<text x="356" y="360" xml:space="preserve">Run to <tspan class="code">started</tspan>, then asks the</text>
 <text x="356" y="380" xml:space="preserve">language model with the chat's</text>
 <text x="356" y="400" xml:space="preserve">history</text>
 <rect x="660" y="296" width="272" height="140" rx="8" class="box k-bnd"/>
 <text x="672" y="320" class="b a-bnd" xml:space="preserve">6 · One transaction, or failed</text>
 <text x="672" y="340" xml:space="preserve">the assistant's message and the</text>
-<text x="672" y="360" xml:space="preserve">Run <tspan class="code">done</tspan>;</text>
+<text x="672" y="360" xml:space="preserve">Run <tspan class="code">completed</tspan>;</text>
 <text x="672" y="380" xml:space="preserve">on any other end, the Run <tspan class="code">failed</tspan></text>
 <text x="672" y="399" class="m" xml:space="preserve">its text stays in the row, off the wire</text>
 <polyline points="300,366 335,366" class="ln"/>
@@ -88,9 +88,9 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <rect x="60" y="520" width="132" height="40" rx="20" class="box k-neu"/>
 <text x="126" y="546" text-anchor="middle" xml:space="preserve"><tspan class="code">queued</tspan></text>
 <rect x="300" y="520" width="132" height="40" rx="20" class="box k-neu"/>
-<text x="366" y="546" text-anchor="middle" xml:space="preserve"><tspan class="code">generating</tspan></text>
+<text x="366" y="546" text-anchor="middle" xml:space="preserve"><tspan class="code">started</tspan></text>
 <rect x="560" y="520" width="132" height="40" rx="20" class="box k-beh"/>
-<text x="626" y="546" text-anchor="middle" xml:space="preserve"><tspan class="code">done</tspan></text>
+<text x="626" y="546" text-anchor="middle" xml:space="preserve"><tspan class="code">completed</tspan></text>
 <rect x="560" y="612" width="132" height="40" rx="20" class="box k-bad"/>
 <text x="626" y="638" text-anchor="middle" xml:space="preserve"><tspan class="code">failed</tspan></text>
 <polyline points="192,540 291,540" class="ln"/>
@@ -113,5 +113,5 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <polygon points="60,540 50,545 50,535" class="hd"/>
 <rect x="136.481" y="709.1" width="479.038" height="16.1" class="lbg"/>
 <text x="376" y="721" class="m" text-anchor="middle" xml:space="preserve">retry: <tspan class="code">POST /chats/:chatId/runs</tspan>, a new Run of the same message</text>
-<text x="28" y="760" class="m" xml:space="preserve">Meanwhile the browser polls <tspan class="code">GET /chats/:chatId/runs/:runId</tspan>, and sees <tspan class="code">queued</tspan>, <tspan class="code">generating</tspan>, then <tspan class="code">done</tspan> or <tspan class="code">failed</tspan>.</text>
+<text x="28" y="760" class="m" xml:space="preserve">Meanwhile the browser polls <tspan class="code">GET /chats/:chatId/runs/:runId</tspan>, and sees <tspan class="code">queued</tspan>, <tspan class="code">started</tspan>, then <tspan class="code">completed</tspan> or <tspan class="code">failed</tspan>.</text>
 </svg>

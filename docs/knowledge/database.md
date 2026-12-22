@@ -265,11 +265,11 @@ touches no row (`Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty` over the 
   whose expected status another worker has left, or whose Run is gone, changes nothing and dies,
   in the repository. The reply's tail fails the Run its start wrote, by that write's status, so on
   a Run settled meanwhile it dies too and leaves the Run as the other writer left it. A Run's
-  completion writes the assistant's message, then moves the Run to `done` naming it, in one
+  completion writes the assistant's message, then moves the Run to `completed` naming it, in one
   transaction, so a lost race keeps no reply.
 - **A message is never changed.** `MessageRepository` has no `update`: a user's message is
   finished when the user asks, an assistant's when its Run writes it. The Run names its reply:
-  `runs_assistant_message_id_check` holds that a Run names one exactly when it is `done`, and
+  `runs_assistant_message_id_check` holds that a Run names one exactly when it is `completed`, and
   `runs_assistant_message_id_unique` that a reply belongs to one Run. The key sits on `runs`, so
   `messages` names no Run and the two tables never import each other.
 - **A count per owner.** A limit on how many rows an owner holds fits no guard here: an insert
@@ -311,7 +311,7 @@ is a savepoint of the outer one: it rolls back alone on its own failure and comm
 passes `transaction.run` as the last argument of the function that holds them, or pipes it on them
 inside a longer flow: a new user and its credential, `ChatAggregator.createMessage`'s
 the user's message and its queued Run, `ChatAggregator.complete`'s the cut of the chat's
-context and the reply with the Run's `done`, written once the language model's calls end, so no
+context and the reply with the Run's `completed`, written once the language model's calls end, so no
 transaction or pooled connection waits on them. Every repository call inside joins the transaction
 through the connection `@effect/sql` keeps in the fiber's context, so no repository takes a
 transaction parameter. The guards above decide every race inside Postgres, with no lock in the
@@ -323,19 +323,19 @@ follow the commit ([The sends](#the-sends)).
 ## A Run's life
 
 A Run has the statuses of `runStatuses` (`kernel/data/chat/run.table.ts`); `queued` and
-`generating` are active, `done` and `failed` end it. Each arrow is the model's transition that
+`started` are active, `completed` and `failed` end it. Each arrow is the model's transition that
 `RunStore.update` writes, and in brackets its caller; every move is written under the status
 read ([Guards](#guards)).
 
 ```mermaid
 stateDiagram-v2
   [*] --> queued: RunStore.create (ChatMessager.ask, ChatMessager.retry)
-  queued --> generating: RunMove.start (the reply)
+  queued --> started: RunMove.start (the reply)
   queued --> failed: RunMove.fail (ChatMessager on a refused send)
-  generating --> done: RunMove.complete (the reply)
-  generating --> failed: RunMove.fail (the reply's tail; its start, on a Run some
+  started --> completed: RunMove.complete (the reply)
+  started --> failed: RunMove.fail (the reply's tail; its start, on a Run some
   worker started)
-  done --> [*]
+  completed --> [*]
   failed --> [*]
 ```
 

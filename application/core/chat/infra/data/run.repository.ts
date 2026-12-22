@@ -1,16 +1,42 @@
-import { count } from 'drizzle-orm'
+import { count, type TableFilter } from 'drizzle-orm'
+import type { RequireAtLeastOne } from 'type-fest'
 
-import { Array as Arr, Context, Effect, Layer, type Option, Struct } from 'effect'
-
-import { DatabaseClient, type RunColumns, runs } from '@app-template/kernel/data'
-import { DbFilter, DbQuery } from '@app-template/packages/db'
+import { Array as Arr, Context, Effect, Layer, type Option, Struct, type Types } from 'effect'
 
 import {
-  type RunEntitySelectWhere,
-  type RunEntitySet,
-  type RunEntityWhere,
-  RunStatement,
-} from '#chat/infra/data/run.entity'
+  type activeRunStatuses,
+  DatabaseClient,
+  type RunColumns,
+  runs,
+} from '@app-template/kernel/data'
+import { DbFilter, DbQuery, type Keyed } from '@app-template/packages/db'
+
+/** A read names the user whose Runs it reads, narrowed by the rest. */
+export type RunEntitySelectWhere = Keyed<TableFilter<typeof runs>, RunColumns, 'userId'>
+
+/**
+ * A write names its Run and the active status it was read in, so a rival's move makes it die; a
+ * settled Run is never moved.
+ */
+export type RunEntityWhere = Keyed<
+  Keyed<TableFilter<typeof runs>, RunColumns, 'id'>,
+  { readonly status: (typeof activeRunStatuses)[number] },
+  'status'
+>
+
+/** The columns an update may write. */
+const setColumns = [
+  'status',
+  'failure',
+  'assistantMessageId',
+  'usage',
+  'updatedAt',
+] as const satisfies ReadonlyArray<keyof RunColumns>
+
+/** What an update is handed: the columns it writes, and the row's key it leaves as it is. */
+export type RunEntitySet = Types.Simplify<
+  Partial<Pick<RunColumns, 'id'>> & RequireAtLeastOne<Pick<RunColumns, (typeof setColumns)[number]>>
+>
 
 export class RunRepository extends Context.Service<
   RunRepository,
@@ -47,7 +73,7 @@ export class RunRepository extends Context.Service<
         (set, where) =>
           db
             .update(runs)
-            .set(Struct.pick(set, RunStatement.setColumns))
+            .set(Struct.pick(set, setColumns))
             .where(DbFilter.encode(runs, where))
             .returning({ id: runs.id }),
         Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),

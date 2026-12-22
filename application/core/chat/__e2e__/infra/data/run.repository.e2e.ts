@@ -96,9 +96,14 @@ describe('RunRepository', () => {
 
       const active = yield* runs.selectOne({
         id: queued.id,
-        status: { in: ['queued', 'generating'] },
+        status: { in: ['queued', 'started'] },
+        userId,
       })
-      const settled = yield* runs.selectOne({ id: queued.id, status: { in: ['done', 'failed'] } })
+      const settled = yield* runs.selectOne({
+        id: queued.id,
+        status: { in: ['completed', 'failed'] },
+        userId,
+      })
 
       assertSchemaEquals(SelectedRun, active, Option.some(queued))
       assert.deepStrictEqual(settled, Option.none())
@@ -114,9 +119,14 @@ describe('RunRepository', () => {
       yield* insertUserMessage
       yield* runs.insert(queued)
 
-      const own = yield* runs.selectOne({ status: { in: ['queued', 'generating'] }, userMessageId })
+      const own = yield* runs.selectOne({
+        status: { in: ['queued', 'started'] },
+        userId,
+        userMessageId,
+      })
       const other = yield* runs.selectOne({
-        status: { in: ['queued', 'generating'] },
+        status: { in: ['queued', 'started'] },
+        userId,
         userMessageId: otherMessageId,
       })
 
@@ -136,19 +146,19 @@ describe('RunRepository', () => {
 
       yield* runs.update({ failure, status: 'failed' }, { id: queued.id, status: 'queued' })
       const exit = yield* runs
-        .update({ status: 'generating' }, { id: queued.id, status: 'queued' })
+        .update({ status: 'started' }, { id: queued.id, status: 'queued' })
         .pipe(Effect.exit)
 
       assert.isTrue(Exit.hasDies(exit))
       assertSchemaEquals(
         SelectedRun,
-        yield* runs.selectOne({ id: queued.id }),
+        yield* runs.selectOne({ id: queued.id, userId }),
         Option.some(run(queued.id, { failure, status: 'failed' })),
       )
     }).pipe(Effect.provide(RepositoryTest)),
   )
 
-  it.effect('selectOne returns a done Run naming its reply', () =>
+  it.effect('selectOne returns a completed Run naming its reply', () =>
     Effect.gen(function* () {
       const _db = yield* DatabaseClient
       const runs = yield* RunRepository
@@ -164,9 +174,9 @@ describe('RunRepository', () => {
       yield* runs.insert(queued)
 
       yield* messages.insert(reply)
-      const done = {
+      const completed = {
         assistantMessageId: reply.id,
-        status: 'done',
+        status: 'completed',
         usage: {
           cacheReadTokens: 100,
           cacheWriteTokens: 20,
@@ -175,12 +185,12 @@ describe('RunRepository', () => {
           promptTokens: 130,
         },
       } as const
-      yield* runs.update(done, { id: queued.id, status: 'queued' })
+      yield* runs.update(completed, { id: queued.id, status: 'queued' })
 
       assertSchemaEquals(
         SelectedRun,
-        yield* runs.selectOne({ id: queued.id }),
-        Option.some(run(queued.id, done)),
+        yield* runs.selectOne({ id: queued.id, userId }),
+        Option.some(run(queued.id, completed)),
       )
     }).pipe(Effect.provide(RepositoryTest)),
   )
@@ -218,14 +228,14 @@ describe('RunRepository', () => {
         [
           runOf(userMessage, '0192d4e0-7b3a-7c00-8000-0000000000d1', 'failed'),
           runOf(userMessage, '0192d4e0-7b3a-7c00-8000-0000000000d2', 'queued'),
-          runOf(secondMessage, '0192d4e0-7b3a-7c00-8000-0000000000d3', 'generating'),
+          runOf(secondMessage, '0192d4e0-7b3a-7c00-8000-0000000000d3', 'started'),
           runOf(strangersMessage, '0192d4e0-7b3a-7c00-8000-0000000000d4', 'queued'),
         ],
         (row) => runs.insert(row),
         { discard: true },
       )
 
-      const active = yield* runs.count({ status: { in: ['queued', 'generating'] }, userId })
+      const active = yield* runs.count({ status: { in: ['queued', 'started'] }, userId })
 
       assert.strictEqual(active, 2)
     }).pipe(Effect.provide(RepositoryTest)),

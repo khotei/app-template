@@ -6,7 +6,7 @@ import type { RunUsage } from '#chat/domain/run/run.model'
 
 /**
  * How a chat's context, what its reply sends the model, is counted, cut and sent. It counts no
- * token itself: the usage of the last done Run that wrote a message is spread over the messages
+ * token itself: the usage of the last completed Run that wrote a message is spread over the messages
  * like their characters.
  */
 export class ChatContextTokenizer {
@@ -26,20 +26,14 @@ export class ChatContextTokenizer {
 
   /**
    * The tokens the next prompt starts from, by the Run read with `message`: its prompt's with its
-   * reply's. None for a message no done Run wrote.
+   * reply's. None for a message no completed Run wrote.
    */
-  static readonly buildTokensSize = ({ run }: Types.Simplify<Pick<Message, 'run'>>): number =>
-    pipe(
-      run,
-      Option.flatMap(({ usage }) => usage),
-      Option.match({
-        onNone: () => 0,
-        onSome: (usage) => ChatContextTokenizer.buildUsageTokensSize(usage),
-      }),
-    )
+  static readonly buildTokensSize = (message: Message): number => {
+    throw new Error('todo', { cause: [message] })
+  }
 
   /**
-   * The context `messages` split for its compaction, its size read from the last message a done
+   * The context `messages` split for its compaction, its size read from the last message a completed
    * Run wrote, the last reply's, as the question after it holds none yet: `remain` are the
    * messages from the oldest whose tail holds at most `keepShare` of `tokensLimit`, the last
    * alone when no tail fits; `dropped` are those before it, for a summary. All remain, none
@@ -70,6 +64,17 @@ export class ChatContextTokenizer {
     const [dropped, remain] = Arr.splitAt(messages, head)
 
     return { dropped, remain }
+  }
+
+  /**
+   * The split of `messages` for a summary: `summarised` the dropped ones, or those that remain
+   * when the split drops none, so a cut asked for always summarises something.
+   */
+  static readonly splitToSummarise = (
+    messages: ReadonlyArray<Message>,
+    tokensLimit: number,
+  ): { readonly remain: ReadonlyArray<Message>; readonly summarised: ReadonlyArray<Message> } => {
+    throw new Error('todo', { cause: [messages, tokensLimit] })
   }
 
   /**

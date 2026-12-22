@@ -48,9 +48,9 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <rect x="488" y="66" width="444" height="207" rx="8" class="box k-neu"/>
 <text x="500" y="90" class="b" xml:space="preserve">A rule keyed by a table</text>
 <text x="500" y="110" xml:space="preserve"><tspan class="code">const moveRunRules = {</tspan></text>
-<text x="500" y="130" xml:space="preserve"><tspan class="code">  queued: ['generating', 'failed'],</tspan></text>
-<text x="500" y="150" xml:space="preserve"><tspan class="code">  generating: ['done', 'failed'],</tspan></text>
-<text x="500" y="170" xml:space="preserve"><tspan class="code">  done: [], failed: [],</tspan></text>
+<text x="500" y="130" xml:space="preserve"><tspan class="code">  queued: ['started', 'failed'],</tspan></text>
+<text x="500" y="150" xml:space="preserve"><tspan class="code">  started: ['completed', 'failed'],</tspan></text>
+<text x="500" y="170" xml:space="preserve"><tspan class="code">  completed: [], failed: [],</tspan></text>
 <text x="500" y="190" xml:space="preserve"><tspan class="code">} as const satisfies Record&lt;RunStatus, …&gt;</tspan></text>
 <text x="500" y="217" class="m" xml:space="preserve">a new status fails typecheck until its row exists</text>
 <rect x="28" y="287" width="444" height="188" rx="8" class="box k-neu"/>

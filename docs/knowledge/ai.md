@@ -65,7 +65,7 @@ replier asks `ChatContextPolicy.isOverLimit` whether the context is due a cut, b
   context stays as it is, and the chat is not written;
 - past that, it calls `ChatContextBuilder.summarise`: the chat and its messages are read again, the
   user's question last among them, and `ChatContextTokenizer.splitToCompact` takes the usage of
-  the last message a done Run wrote, the previous reply, as the context's size, and keeps the
+  the last message a completed Run wrote, the previous reply, as the context's size, and keeps the
   messages from the oldest whose tail holds at most 0.3 of the limit, a user's or the
   assistant's, the tokens taken as spread over the messages like their characters; the rest are
   summarised, and the summary comes back with the first message kept, unwritten, for the reply to
@@ -86,7 +86,7 @@ user message. Those messages go as one user message, a transcript in `<conversat
 one more user turn, `@effect/ai-anthropic` folded the request into a last user message, and the
 model took it for the user's words.
 
-Only then the answer is stored and the Run ends `done`, so a Run is done only with its chat's
+Only then the answer is stored and the Run ends `completed`, so a Run is completed only with its chat's
 context cut; the chat stays busy meanwhile, so no message of the user arrives during the call. The
 assistant's calls, the reply's and the summary's, run before any transaction opens; then one short
 transaction writes the cut and the reply, so they are written together or not at all. The summary

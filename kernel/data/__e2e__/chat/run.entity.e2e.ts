@@ -82,23 +82,23 @@ const selectRuns = Effect.gen(function* () {
 })
 
 describe('runs', () => {
-  it.effect('reads back a queued Run beside a done one of the same message', () =>
+  it.effect('reads back a queued Run beside a completed one of the same message', () =>
     Effect.gen(function* () {
-      const done = run('0192d4e0-7b3a-7c00-8000-000000000093', {
+      const completed = run('0192d4e0-7b3a-7c00-8000-000000000093', {
         assistantMessageId: replyId,
-        status: 'done',
+        status: 'completed',
         usage,
       })
       const queued = run('0192d4e0-7b3a-7c00-8000-000000000094')
 
       const db = yield* DatabaseClient
       yield* insertMessages
-      yield* db.insert(runs).values(done)
+      yield* db.insert(runs).values(completed)
 
       yield* db.insert(runs).values(queued)
 
       const selected = yield* selectRuns
-      assertSchemaEquals(Schema.Array(RunColumns), selected, [done, queued])
+      assertSchemaEquals(Schema.Array(RunColumns), selected, [completed, queued])
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 
@@ -109,9 +109,7 @@ describe('runs', () => {
       yield* db.insert(runs).values(run('0192d4e0-7b3a-7c00-8000-000000000095'))
 
       const error = yield* flipSqlError(
-        db
-          .insert(runs)
-          .values(run('0192d4e0-7b3a-7c00-8000-000000000096', { status: 'generating' })),
+        db.insert(runs).values(run('0192d4e0-7b3a-7c00-8000-000000000096', { status: 'started' })),
       )
 
       assert.strictEqual(error.reason._tag, 'UniqueViolation')
@@ -122,8 +120,8 @@ describe('runs', () => {
   it.effect.each([
     {
       check: 'runs_assistant_message_id_check',
-      name: 'a done Run without its reply',
-      row: { status: 'done', usage },
+      name: 'a completed Run without its reply',
+      row: { status: 'completed', usage },
     },
     {
       check: 'runs_assistant_message_id_check',
@@ -132,8 +130,8 @@ describe('runs', () => {
     },
     {
       check: 'runs_usage_check',
-      name: 'a done Run without its usage',
-      row: { assistantMessageId: replyId, status: 'done' },
+      name: 'a completed Run without its usage',
+      row: { assistantMessageId: replyId, status: 'completed' },
     },
     {
       check: 'runs_usage_check',
@@ -161,12 +159,12 @@ describe('runs', () => {
   it.effect('refuses a second Run naming the same reply', () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
-      const done = { assistantMessageId: replyId, status: 'done', usage } as const
+      const completed = { assistantMessageId: replyId, status: 'completed', usage } as const
       yield* insertMessages
-      yield* db.insert(runs).values(run('0192d4e0-7b3a-7c00-8000-000000000098', done))
+      yield* db.insert(runs).values(run('0192d4e0-7b3a-7c00-8000-000000000098', completed))
 
       const error = yield* flipSqlError(
-        db.insert(runs).values(run('0192d4e0-7b3a-7c00-8000-000000000099', done)),
+        db.insert(runs).values(run('0192d4e0-7b3a-7c00-8000-000000000099', completed)),
       )
 
       assert.strictEqual(error.reason._tag, 'UniqueViolation')
@@ -222,36 +220,38 @@ describe('runs', () => {
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 
-  it.effect('refuses a done Run naming a reply of another chat through the key over both', () =>
-    Effect.gen(function* () {
-      const db = yield* DatabaseClient
-      const otherReplyId = '0192d4e0-7b3a-7c00-8000-0000000000a4'
-      yield* insertMessages
-      yield* db.insert(messages).values({
-        author: 'assistant',
-        chatId: otherChatId,
-        createdAt,
-        id: otherReplyId,
-        text: 'Hello',
-        userId,
-      })
+  it.effect(
+    'refuses a completed Run naming a reply of another chat through the key over both',
+    () =>
+      Effect.gen(function* () {
+        const db = yield* DatabaseClient
+        const otherReplyId = '0192d4e0-7b3a-7c00-8000-0000000000a4'
+        yield* insertMessages
+        yield* db.insert(messages).values({
+          author: 'assistant',
+          chatId: otherChatId,
+          createdAt,
+          id: otherReplyId,
+          text: 'Hello',
+          userId,
+        })
 
-      const error = yield* flipSqlError(
-        db.insert(runs).values(
-          run('0192d4e0-7b3a-7c00-8000-0000000000a5', {
-            assistantMessageId: otherReplyId,
-            status: 'done',
-            usage,
-          }),
-        ),
-      )
+        const error = yield* flipSqlError(
+          db.insert(runs).values(
+            run('0192d4e0-7b3a-7c00-8000-0000000000a5', {
+              assistantMessageId: otherReplyId,
+              status: 'completed',
+              usage,
+            }),
+          ),
+        )
 
-      assert.strictEqual(error.reason._tag, 'ConstraintError')
-      assert.include(String(error.reason.cause), 'runs_assistant_message_id_chat_id_fk')
-    }).pipe(Effect.provide(DatabaseClientTest)),
+        assert.strictEqual(error.reason._tag, 'ConstraintError')
+        assert.include(String(error.reason.cause), 'runs_assistant_message_id_chat_id_fk')
+      }).pipe(Effect.provide(DatabaseClientTest)),
   )
 
-  it.effect('refuses a done Run naming a reply no row holds through its key', () =>
+  it.effect('refuses a completed Run naming a reply no row holds through its key', () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
       yield* insertMessages
@@ -260,7 +260,7 @@ describe('runs', () => {
         db.insert(runs).values(
           run('0192d4e0-7b3a-7c00-8000-00000000009e', {
             assistantMessageId: '0192d4e0-7b3a-7c00-8000-0000000000a0',
-            status: 'done',
+            status: 'completed',
             usage,
           }),
         ),
@@ -278,7 +278,7 @@ describe('runs', () => {
       yield* db.insert(runs).values(
         run('0192d4e0-7b3a-7c00-8000-0000000000a6', {
           assistantMessageId: replyId,
-          status: 'done',
+          status: 'completed',
           usage,
         }),
       )
@@ -308,7 +308,7 @@ describe('runs', () => {
       yield* db.insert(runs).values(
         run('0192d4e0-7b3a-7c00-8000-0000000000a7', {
           assistantMessageId: replyId,
-          status: 'done',
+          status: 'completed',
           usage,
         }),
       )

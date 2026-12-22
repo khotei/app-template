@@ -7,9 +7,16 @@ import { epoch } from '@app-template/packages/testing'
 import { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
 import { Chat } from '#chat/domain/chat/chat.model'
 import { ChatId } from '#chat/domain/chat/chat.util'
-import { Message } from '#chat/domain/message/message.model'
+import { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
 import { MessageId } from '#chat/domain/message/message.util'
-import { Run, type RunStatus, type RunUsage } from '#chat/domain/run/run.model'
+import {
+  CompletedRun,
+  FailedRun,
+  QueuedRun,
+  type Run,
+  type RunUsage,
+  StartedRun,
+} from '#chat/domain/run/run.model'
 import { RunId } from '#chat/domain/run/run.util'
 
 /**
@@ -34,59 +41,6 @@ export const owner = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
  */
 export const chat = new Chat({ createdAt: epoch, id: chatId, updatedAt: epoch, userId: owner })
 
-/** A fixture: the first message of `chat`, the one its title reads. */
-export const firstMessage = new Message({
-  author: 'user',
-  chatId,
-  createdAt: epoch,
-  id: messageId,
-  text: 'Plan a weekend in Lisbon',
-  userId: owner,
-})
-
-const historyId = (n: number) => MessageId.make(`0192d4e0-7b3a-7c00-8000-00000000005${n}`)
-
-// A second apart: messages sharing a `createdAt` come back in no defined order.
-const historyAt = (n: number) => DateTime.makeUnsafe(n * 1000)
-
-/** A fixture: the user's message at place `n` of `chat`'s history. */
-export const userMessageAt = (n: number, text: string) =>
-  new Message({
-    author: 'user',
-    chatId,
-    createdAt: historyAt(n),
-    id: historyId(n),
-    text,
-    userId: owner,
-  })
-
-/** A fixture: the assistant's message at place `n` of `chat`'s history. */
-export const assistantMessageAt = (n: number, text: string) =>
-  new Message({
-    author: 'assistant',
-    chatId,
-    createdAt: historyAt(n),
-    id: historyId(n),
-    text,
-    userId: owner,
-  })
-
-/** A fixture: the Run an ask of `firstMessage` queues. */
-export const queuedRun = new Run({
-  chatId,
-  createdAt: epoch,
-  id: RunId.make('0192d4e0-7b3a-7c00-8000-000000000031'),
-  updatedAt: epoch,
-  userId: owner,
-  userMessageId: firstMessage.id,
-})
-
-/** A fixture: `queuedRun` moved to `status`. */
-export const buildRunAt = (status: RunStatus) => new Run({ ...queuedRun, status })
-
-/** A fixture: `chat` as read with `newest`, its newest Run. */
-export const withNewest = (newest: Run) => new Chat({ ...chat, run: Option.some(newest) })
-
 /** A fixture: a reply's usage whose prompt the cache served in part. */
 export const runUsage: RunUsage = {
   cacheReadTokens: 100,
@@ -96,14 +50,84 @@ export const runUsage: RunUsage = {
   promptTokens: 130,
 }
 
-/**
- * A fixture: `message` as read once a Run of `usage` answered it: a user's newest Run, a reply's
- * own.
- */
-export const answeredBy = (message: Message, usage: RunUsage = runUsage) =>
-  new Message({
+/** A fixture: the Run an ask of `firstMessage` queues. */
+export const queuedRun = new QueuedRun({
+  chatId,
+  createdAt: epoch,
+  id: RunId.make('0192d4e0-7b3a-7c00-8000-000000000031'),
+  status: 'queued',
+  updatedAt: epoch,
+  userId: owner,
+  userMessageId: messageId,
+})
+/** A fixture: `queuedRun` started. */
+export const startedRun = new StartedRun({ ...queuedRun, status: 'started' })
+/** A fixture: `queuedRun` answered by the assistant's message `…32`, of `runUsage`. */
+export const completedRun = new CompletedRun({
+  ...queuedRun,
+  assistantMessageId: MessageId.make('0192d4e0-7b3a-7c00-8000-000000000032'),
+  status: 'completed',
+  usage: runUsage,
+})
+/** A fixture: `queuedRun` failed by `assistantOverloaded`. */
+export const failedRun = new FailedRun({
+  ...queuedRun,
+  failure: { cause: 'LlmError: 529 overloaded' },
+  status: 'failed',
+})
+
+/** A fixture: the first message of `chat`, the one its title reads, with its queued Run. */
+export const firstMessage = new UserMessage({
+  author: 'user',
+  chatId,
+  createdAt: epoch,
+  id: messageId,
+  run: queuedRun,
+  text: 'Plan a weekend in Lisbon',
+  userId: owner,
+})
+
+const historyId = (n: number) => MessageId.make(`0192d4e0-7b3a-7c00-8000-00000000005${n}`)
+
+// A second apart: messages sharing a `createdAt` come back in no defined order.
+const historyAt = (n: number) => DateTime.makeUnsafe(n * 1000)
+
+/** A fixture: the user's message at place `n` of `chat`'s history, with `run`, queued by default. */
+export const userMessageAt = (
+  n: number,
+  text: string,
+  run: Run = new QueuedRun({ ...queuedRun, userMessageId: historyId(n) }),
+) =>
+  new UserMessage({
+    author: 'user',
+    chatId,
+    createdAt: historyAt(n),
+    id: historyId(n),
+    run,
+    text,
+    userId: owner,
+  })
+
+/** A fixture: the assistant's message at place `n` of `chat`'s history, written by a Run of `usage`. */
+export const assistantMessageAt = (n: number, text: string, usage: RunUsage = runUsage) =>
+  new AssistantMessage({
+    author: 'assistant',
+    chatId,
+    createdAt: historyAt(n),
+    id: historyId(n),
+    run: new CompletedRun({ ...completedRun, assistantMessageId: historyId(n), usage }),
+    text,
+    userId: owner,
+  })
+
+/** A fixture: `chat` as read with `newest`, its newest Run. */
+export const withNewest = (newest: Run) => new Chat({ ...chat, run: Option.some(newest) })
+
+/** A fixture: a user's `message` as read once a Run of `usage` answered it. */
+export const answeredBy = (message: UserMessage, usage: RunUsage = runUsage) =>
+  new UserMessage({
     ...message,
-    run: Option.some(new Run({ ...queuedRun, status: 'done', usage: Option.some(usage) })),
+    run: new CompletedRun({ ...completedRun, usage, userMessageId: message.id }),
   })
 
 /** A fixture: the reply a case's assistant Fake returns in place of the LLM's, of `runUsage`. */
