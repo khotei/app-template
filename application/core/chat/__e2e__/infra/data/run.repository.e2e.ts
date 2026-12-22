@@ -125,8 +125,8 @@ const arrows: ReadonlyArray<{
 const keyOf = (queued: QueuedRun) => ({ chatId, id: queued.id, userId })
 
 /** The failed Run of `queued`, as a refused send writes it. */
-const failedOf = (queued: QueuedRun) =>
-  new FailedRun({ ...queued, failure: { cause: '529 overloaded' }, status: 'failed' })
+const failedOf = (active: QueuedRun | StartedRun) =>
+  new FailedRun({ ...active, failure: { cause: '529 overloaded' }, status: 'failed' })
 
 describe('RunRepository', () => {
   describe('insert', () => {
@@ -200,7 +200,7 @@ describe('RunRepository', () => {
 
   describe('getActive', () => {
     it.effect(
-      "reads the user message's queued Run, and fails RunNotFoundError by the message for another message's or once it is settled",
+      "reads the user message's queued Run and, once started, its started Run, and fails RunNotFoundError by the message for another message's or once it is settled",
       () =>
         Effect.gen(function* () {
           const runs = yield* RunRepository
@@ -212,10 +212,14 @@ describe('RunRepository', () => {
           const other = yield* runs
             .getActive({ ...input, userMessageId: otherMessageId })
             .pipe(Effect.flip)
-          yield* runs.move({ from: queued, to: failedOf(queued) })
+          const started = RunFactory.start(queued)
+          yield* runs.move({ from: queued, to: started })
+          const ownStarted = yield* runs.getActive(input)
+          yield* runs.move({ from: started, to: failedOf(started) })
           const settled = yield* runs.getActive(input).pipe(Effect.flip)
 
           assert.deepStrictEqual(own, queued)
+          assert.deepStrictEqual(ownStarted, started)
           assertSchemaEquals(
             RunNotFoundError,
             other,

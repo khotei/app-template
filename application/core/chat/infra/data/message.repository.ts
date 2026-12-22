@@ -1,4 +1,4 @@
-import { Array as Arr, Context, Effect, Layer, Option, pipe, type Types } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Match, Option, pipe, type Types } from 'effect'
 
 import {
   DatabaseClient,
@@ -68,10 +68,12 @@ export class MessageRepository extends Context.Service<
     const insertMade = Effect.fn('MessageRepository.insert')(function* (
       message: AssistantMessageInput | UserMessageInput,
     ) {
-      const { row, set } =
-        message.author === 'user'
-          ? yield* SchemaRowCodec.makeInsert(UserMessage)(message)
-          : yield* SchemaRowCodec.makeInsert(AssistantMessage)(message)
+      const { row, set } = yield* Match.value(message).pipe(
+        Match.discriminatorsExhaustive('author')({
+          assistant: (assistant) => SchemaRowCodec.makeInsert(AssistantMessage)(assistant),
+          user: (user) => SchemaRowCodec.makeInsert(UserMessage)(user),
+        }),
+      )
 
       yield* DbQuery.orDie(db.insert(messages).values(row))
       return set

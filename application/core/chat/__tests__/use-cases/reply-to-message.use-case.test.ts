@@ -5,9 +5,9 @@ import {
   Effect,
   Exit,
   Fiber,
+  Number as Num,
   Option,
   pipe,
-  Predicate,
   Ref,
   Schema,
   Struct,
@@ -16,7 +16,7 @@ import { TestClock } from 'effect/testing'
 
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
-import { assertSchemaEquals, epoch, recordLogs } from '@app-template/packages/testing'
+import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
 
 import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { Message } from '#chat/domain/message/message.model'
@@ -30,7 +30,7 @@ import {
   StartedRun,
 } from '#chat/domain/run/run.model'
 import { RunId } from '#chat/domain/run/run.util'
-import type { ChatSet } from '#chat/infra/data/chat.repository'
+import type { MessageWhere } from '#chat/infra/data/message.repository'
 import type { ActiveRunWhere } from '#chat/infra/data/run.repository'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
@@ -620,26 +620,27 @@ describe('ReplyToMessageUseCase', () => {
         })
         const answered = answeredBy(short)
         const history = [long, longReply, answered]
-        // The repositories' chat and messages: a chat write is kept, and a read bounded by an id holds to it.
-        let written: Partial<ChatSet> = {}
+        // The first reply reads the uncut chat; the second, the chat its cut left and the messages
+        // from the head that cut stored.
+        const cut = new Chat({
+          ...chat,
+          context: Option.some({ compacted: 'A summary.', headMessageId: answered.id }),
+        })
+        const chatsRead = Ref.makeUnsafe(0)
+        const messageWheres = Ref.makeUnsafe<ReadonlyArray<MessageWhere>>([])
         const repositories: ChatRepositoryMocks = {
-          chats: {
-            getOne: () => Effect.sync(() => new Chat({ ...chat, ...written })),
-            update: (set) =>
-              Effect.sync(() => {
-                written = set
-                return { updatedAt: epoch }
-              }),
-          },
-          messages: {
-            ...recordMessageWrites().mock,
-            selectMany: ({ id }) =>
-              Effect.succeed(
-                Arr.filter(history, (message) =>
-                  Predicate.hasProperty(id, 'from') ? message.id >= String(id.from) : true,
-                ),
+          chats: recordChatWrites({
+            getOne: () =>
+              Ref.getAndUpdate(chatsRead, (count) => Num.increment(count)).pipe(
+                Effect.map((count) => Arr.getUnsafe([chat, cut], count)),
               ),
-          },
+          }).mock,
+          messages: recordMessageWrites({
+            selectMany: (where) =>
+              Ref.updateAndGet(messageWheres, (all) => Arr.append(all, where)).pipe(
+                Effect.map((all) => Arr.getUnsafe([history, [answered]], all.length - 1)),
+              ),
+          }).mock,
           runs: recordRunWrites({
             getActive: () => Effect.succeed(queuedRun),
           }).mock,
@@ -649,6 +650,11 @@ describe('ReplyToMessageUseCase', () => {
 
           yield* reply
 
+          assert.deepStrictEqual((yield* Ref.get(messageWheres)).at(-1), {
+            chatId,
+            id: { from: answered.id },
+            userId: owner,
+          })
           assert.deepStrictEqual(yield* assistant.contexts, [
             history,
             [

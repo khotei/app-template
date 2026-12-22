@@ -13,6 +13,7 @@ import {
   runUsage,
   startedRun,
 } from '#testing/chat/chat.test-fixture'
+import { defectOf, rowOf } from '#testing/chat/chat.test-util'
 
 /** A failure as the `runs` table holds it, on a row whose status holds none. */
 const failure = failedRun.failure
@@ -24,16 +25,6 @@ const noRunOfItsUnion =
 /** What `ActiveRun`'s union expects of a row no active Run decodes: one of its two statuses. */
 const noActiveRun =
   'Expected { readonly "status": "queued", ... } | { readonly "status": "started", ... }'
-
-/** The row of `run` as a read finds it, its columns overwritten by `columns`. */
-const rowOf = (run: Run, columns: object = {}) =>
-  encodeRow(Run)(run)().pipe(
-    Effect.map((row) => Option.map(row, (found) => ({ ...found, ...columns }))),
-  )
-
-/** The defect a decode dies with, read off as it is. */
-const defectOf = <A>(decoded: Effect.Effect<A>) =>
-  decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
 describe('Run', () => {
   it.effect.prop(
@@ -70,7 +61,7 @@ describe('Run', () => {
     },
   ])('refuses $name, naming the column refused', ({ columns, path, run }) =>
     Effect.gen(function* () {
-      const row = yield* rowOf(run, columns)
+      const row = yield* rowOf(Run)(run, columns)
 
       const defect = yield* defectOf(SchemaRowCodec.decodeUnknownOne(Run)(row))
 
@@ -82,7 +73,7 @@ describe('Run', () => {
   // The union refuses the row whole and keeps no input, so the refused status is not read back.
   it.effect('refuses a row of a status no Run has, as no Run of its union', () =>
     Effect.gen(function* () {
-      const row = yield* rowOf(queuedRun, { status: 'cancelled' })
+      const row = yield* rowOf(Run)(queuedRun, { status: 'cancelled' })
 
       const defect = yield* defectOf(SchemaRowCodec.decodeUnknownOne(Run)(row))
 
@@ -95,7 +86,7 @@ describe('Run', () => {
 describe('ActiveRun', () => {
   it.effect('refuses a completed row, as no Run of the active union', () =>
     Effect.gen(function* () {
-      const row = yield* rowOf(completedRun)
+      const row = yield* rowOf(Run)(completedRun)
 
       const defect = yield* defectOf(SchemaRowCodec.decodeUnknownOne(ActiveRun)(row))
 

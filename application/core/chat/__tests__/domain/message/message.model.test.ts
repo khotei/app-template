@@ -8,18 +8,9 @@ import { encodeRow, issuePathsOf } from '@app-template/packages/testing'
 import { Message, UserMessage } from '#chat/domain/message/message.model'
 import { Run } from '#chat/domain/run/run.model'
 import { assistantMessageAt, failedRun, firstMessage } from '#testing/chat/chat.test-fixture'
+import { defectOf, rowOf } from '#testing/chat/chat.test-util'
 
 const isText = Schema.is(UserMessage.fields.text)
-
-/** The row of `message` as a read finds it, its columns overwritten by `columns`. */
-const rowOf = (message: Message, columns: object = {}) =>
-  encodeRow(Message)(message)().pipe(
-    Effect.map((row) => Option.map(row, (found) => ({ ...found, ...columns }))),
-  )
-
-/** The defect a decode dies with, read off as it is. */
-const defectOf = <A>(decoded: Effect.Effect<A>) =>
-  decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
 describe('Message', () => {
   it.each([{ text: '' }, { text: '  \n\t ' }])('rejects the blank text $text', ({ text }) => {
@@ -64,7 +55,7 @@ describe('Message', () => {
     },
   ])('refuses $name, naming the column refused', ({ columns, message, path }) =>
     Effect.gen(function* () {
-      const row = yield* rowOf(message, yield* columns)
+      const row = yield* rowOf(Message)(message, yield* columns)
 
       const defect = yield* defectOf(SchemaRowCodec.decodeUnknownOne(Message)(row))
 

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Option, Order } from 'effect'
+import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Option, Order, Schema } from 'effect'
 import { TestClock } from 'effect/testing'
 
 import { UserId } from '@app-template/application/user/domain'
@@ -9,7 +9,7 @@ import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/test
 
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 import { ChatId } from '#chat/domain/chat/chat.util'
-import { MessageNotFoundError } from '#chat/domain/message/message.model'
+import { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import { MessageId } from '#chat/domain/message/message.util'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import { RunNotFoundError } from '#chat/domain/run/run.model'
@@ -216,9 +216,10 @@ describe('ChatRepository', () => {
           yield* chats.getOne(keyOf(kept)),
           new Chat({ ...kept, run: Option.some(keptRun) }),
         )
-        assert.deepStrictEqual(
-          Arr.map(yield* messages.selectMany({ chatId: kept.id, userId: ada }), ({ id }) => id),
-          [keptQuestion.id],
+        assertSchemaEquals(
+          Schema.Array(Message),
+          yield* messages.selectMany({ chatId: kept.id, userId: ada }),
+          [new UserMessage({ ...keptQuestion, run: keptRun })],
         )
       }).pipe(Effect.provide(RepositoriesTest)),
     )
