@@ -714,3 +714,26 @@ edited for a "whole" mode only at the lab's close, as a lesson from this run.
 ## Part 32 — the owner asks for the wire's options by their usages (verbatim)
 
 > Берём A? Explain me in a context of usages
+
+## Part 33 — the owner on matching (verbatim)
+
+> We should use matching patter as much as we can where it have place. First we show models life cycle and know what properties in which state like Run,Messages has. And then we we know shape we could use it in match or check specific field on known model.
+
+## Part 34 — the owner on the wire (verbatim)
+
+Said after part 33 (matching wherever it has place, on models whose variants are known), with the
+wire's question open between A (the json derived from the union) and B (a flat shape by hand).
+
+> so Api should return same
+
+## Part 35 — the owner drops the null key from the wire (verbatim)
+
+The main session had read part 34 as option A (the api serves the models' unions) and asked:
+"Убираем ключ `assistantMessageId: null` у незавершённых Run?" — each variant serving only its
+own properties, the key absent outside `done`; one handler test changes its expectation.
+
+> ok
+
+## Part 36 — the owner states the idea of the variants (verbatim)
+
+> So ideas was that models, for example like mesasge and run, when we design them with unious they have only properties and values specific for this specific variant. So we split variants of model, and life cycles.

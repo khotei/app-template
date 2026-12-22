@@ -482,6 +482,15 @@ That is 26 moves.
 ### Notes
 
 - [N:ai] Mode: one commit for the step, its review after it, no review of this Shape (the owner, `request.md` parts 28 to 30); the branch is local until the owner allows a push.
+- [N:ai] Reviewed to L1.2: Intent, Rules and Hunt passes on `L1.2`. No finding against the code:
+  26 renames, no body, signature, name or assertion changed, the same rules load on the old and
+  the new path of eight moved files, 15 service keys unique, the same 83 unit and 20 e2e files
+  discovered before and after.
+- [N:ai] Two form findings on the message of `L1.2` (a body line of 75 characters; no `Decision:`
+  for the one glob replaced where ten were added): the commit stands, and the reason is stated in
+  the message of the round that writes this line.
+- [N:ai] `toolkit-replays-on-the-owners-word`: five rule files changed their `paths:`; the owner is
+  asked whether to run the replays.
 
 ## Knowledge
 
@@ -558,3 +567,10 @@ That is 26 moves.
   - status: open.
 - `usage` and `user` keep `services/`, `data/` and the `.service` suffix (`application/supporting/usage/`, `application/generic/user/`). Open, to the roadmap's Later.
 - A user message without its Run is refused only at decode (`kernel/data/chat/message.table.ts:33-44`). Open.
+- More fact and doc lines the move makes false, found by L1's review: `.misc/readme/build.py:400`,
+  `:456`, `:473`, `:535` and its rendered `.misc/readme/rules-and-style.svg:76` (the README's
+  diagrams: `queues/`, `adapters/`, `services/`, the example `chat-messager.service.ts`);
+  `docs/knowledge/tooling.md:108` (`__e2e__/data/`). Open, ends in L3.
+- A `queues/` folder added to another module would not load the deployed-names rule, since its
+  old glob `application/*/*/queues/**` matched no file and was replaced. Place:
+  `.claude/rules/principles/deployed-names.md:3`. Open, ends in L3.
