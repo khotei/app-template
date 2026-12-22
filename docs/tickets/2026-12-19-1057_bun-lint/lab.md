@@ -414,7 +414,7 @@ The minimal size, the key reorder last on the owner's word.
 | L3 | `sort-type-constituents` and `sort-vars` on, `--fix` and 2 hand edits · visible: `bun lint` exits 0, `make check` green | minimal | build | done |
 | L4 | The docs true again: `tooling.md`, Boundary guards and Known gaps, the "Refused by" column, `glossary.md`, `aws.md`, `database.md`, the roadmap's `Later` lines, `build.py` and its two SVGs · visible: `make doc-lint` and `make link-check` green, `git grep -ni biome -- ':!repos' ':!docs/tickets' ':!docs/research'` lists roadmap entry 38 alone | minimal | build | done |
 | L5 | `sort-keys`, a PR of its own after the others: the reorder of its places alone, with `make api-snapshot`; then `"sort-keys" = "error"` and the tables' override · visible: `bun lint` exits 0, `make check` green, the e2e run included | minimal | build | done |
-| L6 | Type-aware rules: `typeAware` on, every finding listed by rule, each rule fixed in the code (by Effect's forms where one serves) or turned off with its reason, on the owner's word a rule; where the rules run (the hook, `check`, CI) by their measured time · visible: `bun lint` with the type-aware rules exits 0, `make check` green | hard | build | planned |
+| L6 | Type-aware rules: `typeAware` on, every finding listed by rule, each rule fixed in the code (by Effect's forms where one serves) or turned off with its reason, on the owner's word a rule; where the rules run (the hook, `check`, CI) by their measured time · visible: `bun lint` with the type-aware rules exits 0, `make check` green | hard | build | in progress |
 
 ## L1 — The format on `bun fmt`
 
@@ -485,6 +485,248 @@ order of multi-key filters. Visible: `bun lint` "No problems in 361 files", `mak
 (526 unit, 127 e2e).
 Rounds: L5.1 and L5.3 the owner's answers, L5.2 the Shape, L5.4 the reorder, L5.5 the rule on,
 L5.6 the review, L5.7 its fixes, L5.8 the owner's answer on it.
+
+## L6 — Type-aware rules
+
+### Shape
+
+Drafted by the `shaper` on HEAD `1becd3b3e7` with Bun 1.5.0, and revised on its review. Every run used a scratch copy of HEAD (`git archive`, `bun install --frozen-lockfile`). The copy with the fixes is `/private/tmp/claude-501/s/296360861757/scratchpad/l6` and the copy without them is `/private/tmp/claude-501/s/296360861757/scratchpad/l6b`. The fixes tried before the review are in `/private/tmp/claude-501/s/296360861757/scratchpad/l6-fixes.patch`. The review's `onExcessProperty` change is applied in `l6` but is not in that patch. The planted probe is `/private/tmp/claude-501/s/296360861757/scratchpad/probe-keep/probe.ts`.
+
+Already there: one key turns the rules on: `typeAware = true` in `[lint]`, which works the same as `--type-aware`. On HEAD's config, `bun lint --type-aware` gives the same 17 findings as the key. `--no-type-aware` overrides the key and warns `Skipped 1 rule that needs type information. Remove typeAware = false or --no-type-aware to run it.` `make lint`, `make fmt`, `.husky/pre-commit` and CI's `lint` job all call `bun lint` with no flag. So all of them read the key, and none needs an edit. `maxWarnings = 0` (`bunfig.toml:9`) already fails the 14 rules Bun turns on as warnings. On the unfixed copy it printed `error: Found too many warnings (maximum: 0)`. Under `-f github`, as in CI, such a finding is annotated as `::warning` and the job still fails. On `health-panel.test.ts` this printed `::warning file=apps/web/__tests__/health-panel.test.ts,line=47,…title=@typescript-eslint/require-await::…`, then `error: Found too many warnings (maximum: 0).`, exit 1. `.claude/CLAUDE.md:46-47` ("`bun lint` by the `[lint]` of `bunfig.toml`") stays true, because the key sits in `[lint]`.
+
+**Decisions:** one row per rule, each for the owner to decide. The owner asked: "Lets apply all, track it and will see, something we will fix(with Effect primitives), soemthing disable".
+
+| Rule | Findings (in tests) | Proposal | Cost | Lost if off |
+|---|---|---|---|---|
+| `@typescript-eslint/no-base-to-string` | 6 (6) | **fix** 3 in code: a Run write's `where.status` decoded by `RunStatus` (×2), and the fetch stub's input read as `new Request(input).url`. The other 3 are `String()` of an Effect `Redacted`, which prints `<redacted>` by its own `toString`. **Option:** `ignoredTypeNames` gains `Redacted` (see the `[Q:ai]` below) | 3 test files +9 −5; `bunfig.toml` +5 | `[object Object]` where a value was meant: a Drizzle operator filter in a test's label, or a `Request` recorded as a URL |
+| `@typescript-eslint/restrict-template-expressions` | 4 (4) | **fix**: `${Formatter.format(defect)}` for an `unknown` defect (×3); `${String(value)}` in the spawner recorder | 2 files +11 −4 | `${unknown}`, `${array}`, and `${secret}` with a `Redacted` (a `` `Bearer ${token}` `` header sends `Bearer <redacted>`) |
+| `@typescript-eslint/no-unsafe-argument` | 3 (2) | **fix**: `exitCode: number = 0`, because an `Effect.fnUntraced` generator's defaulted parameter is `any` (tsc accepted it assigned to `{ x: 1 }`); `JSON.parse(…) as Renderer.State` in `main.ts`, Effect's own form | 2 files +8 −7 | an `any` passed into a typed parameter: `recordSpawner('1')` compiles today |
+| `@typescript-eslint/require-await` | 2 (2) | **fix**: the two fetch stubs return `Promise.resolve(…)` and drop `async` | 2 files +2 −2 | an `async` function that awaits nothing. Least value of the six: the tree has 3 `async` functions, all in tests |
+| `@typescript-eslint/no-unsafe-assignment` | 1 (1) | **fix**: the Anthropic test recorder decodes the body by `Schema.fromJsonString(Schema.toEncoded(Generated.BetaCreateMessageParams))` with `{ onExcessProperty: 'error' }`. The decode now refuses a body that has a key the request's schema does not declare, or a value of the wrong type | 1 file +8 −5 | an `any` from `JSON.parse` bound to a typed name without a decode |
+| `@typescript-eslint/no-floating-promises` | 1 (1) | **fix**: `findFreePort` becomes an `Effect.acquireUseRelease` that awaits `probe.stop(true)` | 1 file +6 −7 | a Promise that is neither awaited nor returned: its rejection goes unhandled, and it runs alongside the code after it |
+| `@typescript-eslint/unbound-method` | 0 | **on**. It refuses one form the tree does not use today: destructuring a method an Effect service declares as a method signature. `const { nextIntUnsafe } = yield* Random.Random` gave `A method that is not declared with this: void … [Error/@typescript-eslint/unbound-method]`, because `repos/effect/packages/effect/src/Random.ts:33` declares `nextIntUnsafe(): number`. Code like this reads the service through its accessor (`yield* Random.nextInt`, `Random.ts:142`, as `packages/config/writer/config-writer.ts:78` does) or carries a disable with a reason | none today: all 83 `const { … } = yield* …` destructures in the tree pass | `const f = obj.method` that later loses its `this` |
+| The other 16 rules the key turns on | 0 | **on** | none today | see item 1; each was seen refusing a planted line |
+| `@typescript-eslint/no-misused-spread` (not in the key's set) | 32 (26: 20 in tests, 6 in test support), 6 in app code, all `new X({ ...x, … })` on a Schema class instance | **stays off**. `new AskedMessage({ ...message, run })` (`chat-aggregator.service.ts:98`) is the codebase's form: the spread fields go back into the class's own constructor, which restores the prototype. **Option:** on, with `allow = ["Message", "Chat", "Run", "LlmPrice", "AskedMessage"]`. That list cleared all 32 (`✓ No problems in 361 files`); three names left 3. Each later class spread like this needs its name added | off: none. On with `allow`: `bunfig.toml` +4, and one name added per new spread class | a spread of a Promise, a Map, an array or a function inside an object, which copies nothing or the wrong keys |
+
+The 17 findings, by place:
+- 7 in `.test.ts` files.
+- 3 in one `.e2e.ts` file.
+- 6 in test support: 1 in a `.test-util.ts`, 5 in a `.test-fake.ts`.
+- 1 in app code: `apps/web/app/main.ts:13`.
+
+No fix weakens an assertion:
+- `runMoves` gives the same strings. On a guard that is not one status, it fails with a decode error instead of printing `[object Object]`.
+- The recorder's decode adds a refusal and drops nothing. A planted `"planted":"x"` in a message was refused: `SchemaError(Expected no excess property at ["messages"][0]["planted"])`. Without the option, the default `"ignore"` (`repos/effect/packages/effect/src/SchemaAST.ts:491`) stripped that key, so `assert.deepStrictEqual(body?.messages, …)` would have missed it. With the option, `chat-assistant.llm.test.ts` passes 16 of 16.
+- The spawner recorder gives the same text: `String(undefined)` and `String(redacted)` print what the template printed.
+- `app-env.test.ts:16` keeps `String(secret)`, which is what the case tests.
+- The e2e change only touches the message of a failed `assert`.
+- 526 unit tests pass.
+
+The context line's "14 of them in test files" counted 17 findings. The recount above finds 16 in tests and their support.
+
+The other 17 rules the key turns on find 0 on this HEAD. Each was seen refusing a planted line in `packages/probe/probe.ts`, under `bun lint packages/probe -f unix`:
+- `await-thenable`: `Unexpected await of a non-Promise`
+- `no-array-delete`
+- `no-duplicate-type-constituents`
+- `no-for-in-array`
+- `no-implied-eval`
+- `no-misused-promises`: `Expected non-Promise value in a boolean conditional`
+- `no-redundant-type-constituents`
+- `no-unnecessary-type-assertion`
+- `no-unsafe-call`
+- `no-unsafe-enum-comparison`
+- `no-unsafe-member-access`
+- `no-unsafe-return`
+- `no-unsafe-unary-minus`
+- `only-throw-error`
+- `prefer-promise-reject-errors`
+- `restrict-plus-operands`
+- `unbound-method`
+
+The six rules with findings were each refused there too, 26 problems in all. With the option, `String(Redacted.make('s'))` passes and `` `${Redacted.make('s')}` `` is refused: `Invalid type "Redacted<string>" of template literal expression. [Error/@typescript-eslint/restrict-template-expressions]`.
+
+None of the 23 rules sees an Effect that is never run. A statement `Effect.log('never run')` inside `Effect.gen` passed `bun lint`. The Effect language service in `make typecheck` refuses it (`TS377001 … effect(floatingEffect)`, as the review saw).
+
+1. **What the key changes** (`bun lint --print-config kernel/config/app-env.ts`, key off vs on):
+   - 22 rules are added: 8 as errors (`no-array-delete`, `no-floating-promises`, `no-for-in-array`, `no-unsafe-unary-minus`, `only-throw-error`, `restrict-plus-operands`, `restrict-template-expressions`, `unbound-method`) and 14 as warnings.
+   - `no-misused-promises` goes from 0 to error, so 23 rules in all.
+   - The base rules `no-implied-eval`, `no-throw-literal`, `prefer-promise-reject-errors` and `require-await` are set to 0, because their `@typescript-eslint` versions replace them.
+   - `no-misused-spread` stays off. It is the last row of **Decisions**.
+   - Naming one type-aware rule in `[lint.rules]` builds the type program even without the key: 3 findings and 1.23 s with only the `no-base-to-string` line.
+2. **Fixes in `make fmt`.** With the key on, `bun lint --fix --fix-suggestions` then `bun fmt` changed no file on the unfixed tree, and the 17 findings stayed. On the probe, three rules were fixed with no report:
+   - `no-duplicate-type-constituents` dropped the duplicate.
+   - `no-unnecessary-type-assertion` dropped the `as`.
+   - `no-unsafe-enum-comparison` wrote `Kind.A` for `'a'`.
+
+   Each of these fixes keeps the type. `no-floating-promises` added no `void`. `make lint`, which runs without `--fix`, still refuses all three.
+3. **Rules departed from or changed:** none. Under `behaviour-only-as-asked`, three fixes add behaviour inside tests. Each one's loss is given in its row:
+   - the recorder's body decode, which now refuses unknown keys and wrong types;
+   - `runMoves`' decode;
+   - `findFreePort` waiting for the stop.
+4. **First of its kind:**
+   - The first `#` comment in `bunfig.toml`, searched: `git grep -n '^#' bunfig.toml`. A comment survives `bun fmt bunfig.toml` (seen).
+   - In code, searched with `git grep -n "<name>" -- ':!repos' ':!docs'`:
+     - `Schema.decodeUnknownSync`, `Schema.toEncoded`, `Effect.acquireUseRelease`, `Promise.resolve`, `onExcessProperty`: 0 each.
+     - `Formatter.format(` is the first call of `format`. `git grep -n 'Formatter\.format('` gives 0. `Formatter.formatJson` already appears once (`apps/rest-api/__tests__/openapi.test.ts:10`), which is the e2e row's neighbour.
+   - No data-model row.
+5. **Of a kind never deferred:** none. No path that carries a secret changes, and the template ban on a `Redacted` stays.
+6. **Where the rules run**, by `/usr/bin/time -l`, 5 runs each (the first run is cold):
+
+   | Run | Key off | Key on |
+   |---|---|---|
+   | `bun lint`, whole tree (361 files) | 0.20–0.21 s (0.36 cold), 151–160 MB | 1.21–1.25 s (1.97 cold), 867–940 MB |
+   | `bun lint --staged`, 3 files (a service, a model, a test util) | 0.13–0.14 s, 76–80 MB | 0.32–0.33 s, 285–290 MB |
+   | `make typecheck` (one run) | 4.2 s | — |
+
+   `--staged` works with the key: it judged the staged content of a file whose working copy was clean (1 problem, exit 1). The lint builds its own program on TypeScript 7.1.2 (`bun lint --env-info`), apart from `make typecheck`, so nothing is reused.
+
+   Options:
+   - (1) The key in `bunfig.toml`. The hook gains 0.19 s; `make lint`, `make check` and CI gain about 1 s; `make fmt` gains about 1 s. The config stays in one place.
+   - (2) `--type-aware` only in `make lint`. The hook stays at 0.14 s, but a finding first shows in CI, and the config is split between two files, against the Intent.
+   - (3) The key, plus `--no-type-aware` in the hook. This saves 0.19 s next to a 4.2 s type check.
+
+   Pick: (1), `Assumed:` line (a) below.
+7. `[Q:ai]` **An Effect `Redacted` in `String()` and in a template** (3 findings: `kernel/config/__tests__/app-env.test.ts:16` and `scripts/__tests__/testing/spawner.test-fake.ts:18,22`).
+   - (A) `ignoredTypeNames` gains `Redacted` in `no-base-to-string` only (`bunfig.toml` +5 with its comment). `String(secret)` passes, a template still refuses a `Redacted`, and `spawner.test-fake.ts:22` becomes `${String(value)}`.
+   - (B) No option. `app-env.test.ts:16` gets `// eslint-disable-next-line @typescript-eslint/no-base-to-string -- the case asserts what String() prints of a secret`, the first disable in code. `Formatter.format` would change what the case asserts. The recorder gets a `Redacted.isRedacted(word) ? '<redacted>' : word` helper, +3.
+   - (C) Allow `Redacted` in both rules (`allow` of `restrict-template-expressions`, `from = "package"`, seen working). This loses the `` `Bearer ${token}` `` guard.
+
+   Recommended: (A). **Add `Redacted` to `no-base-to-string`'s `ignoredTypeNames` only?**
+8. Open: the nine rows of **Decisions**, one per rule (the 16 zero-finding rules share a row), each for the owner; 12 `Assumed:` lines, (a)–(m) below, with (i) withdrawn.
+
+**Rows** (unit · change · neighbour)
+
+- `bunfig.toml` `[lint]` · `typeAware = true` under `maxWarnings = 0` · `bunfig.toml:9`, a key of the same section
+- `bunfig.toml` `[lint.rules]` · `no-base-to-string` with its option and its comment, per the `[Q:ai]` · `bunfig.toml:13` (`consistent-type-imports` with options); the comment is first of its kind, searched `git grep -n '^#' bunfig.toml`
+
+  ```toml
+  # Effect's Redacted prints <redacted> by its own toString; a template still refuses it.
+  "@typescript-eslint/no-base-to-string" = [
+    "error",
+    { ignoredTypeNames = ["Error", "RegExp", "URL", "URLSearchParams", "Redacted"] },
+  ]
+  ```
+- `application/core/chat/__tests__/adapters/chat-assistant.llm.test.ts:1,3,16,29-34` · the recorder decodes the body and refuses unknown keys · `packages/aws/queue/message-queue.ts:63` (`Schema.fromJsonString` over a schema); `Schema.toEncoded` and `onExcessProperty` are first, searched. The option's values are `"ignore" | "error"` (`repos/effect/packages/effect/src/SchemaAST.ts:540`), and `decodeUnknownSync` takes them (`repos/effect/packages/effect/src/Schema.ts:1883`)
+
+  ```diff
+  -import type { Generated } from '@effect/ai-anthropic'
+  +import { Generated } from '@effect/ai-anthropic'
+  -type RequestBody = typeof Generated.BetaCreateMessageParams.Encoded
+  +const RequestBody = Schema.fromJsonString(Schema.toEncoded(Generated.BetaCreateMessageParams))
+  +type RequestBody = typeof RequestBody.Type
+  -    const body: RequestBody =
+  +    const body =
+         request.body._tag === 'Uint8Array'
+  -        ? JSON.parse(new TextDecoder().decode(request.body.body))
+  +        ? Schema.decodeUnknownSync(RequestBody, { onExcessProperty: 'error' })(
+  +            new TextDecoder().decode(request.body.body),
+  +          )
+  ```
+- `application/core/chat/__tests__/testing/chat.test-util.ts:43` and `…/services/facade/chat-replier.service.test.ts:683` · the guard's status decoded · `application/core/chat/domain/run/run-state.ts:8` (`Schema.is(RunStatus…)`); `decodeUnknownSync` is first, searched
+
+  ```diff
+  -  Arr.map(updates, ({ set, where }) => `${String(where.status)} → ${set.status}`)
+  +  Arr.map(
+  +    updates,
+  +    ({ set, where }) => `${Schema.decodeUnknownSync(RunStatus)(where.status)} → ${set.status}`,
+  +  )
+  ```
+
+  The same edit applies at `:683`, with `RunStatus` added to its import from `#chat/domain/run/run.model`.
+- `application/generic/user/__e2e__/data/user.repository.e2e.ts:87,118,132` · the defect formatted · `apps/rest-api/__tests__/openapi.test.ts:10` (`Formatter.formatJson`); the first call of `Formatter.format(`, searched
+
+  ```diff
+  -      assert(SqlError.isSqlError(defect), `expected a SqlError defect, got ${defect}`)
+  +      assert(
+  +        SqlError.isSqlError(defect),
+  +        `expected a SqlError defect, got ${Formatter.format(defect)}`,
+  +      )
+  ```
+- `apps/web/__tests__/api.client.test.ts:17-20` · the stub records the URL and returns a Promise · `apps/web/__tests__/web.layer.test.ts:34` (`new Request(…)`)
+
+  ```diff
+  -      const recordingFetch = buildFetch(async (input) => {
+  -        requested.push(String(input))
+  -        return Response.json({ status: 'ok' })
+  +      const recordingFetch = buildFetch((input) => {
+  +        requested.push(new Request(input).url)
+  +        return Promise.resolve(Response.json({ status: 'ok' }))
+  ```
+- `apps/web/__tests__/health-panel.test.ts:47` · `buildFetch(async () => answer())` → `buildFetch(() => Promise.resolve(answer()))` · the row above
+- `apps/web/__tests__/vite.config.test.ts:11-16,42` · `findFreePort` awaits the stop · `apps/web/__tests__/vite.config.test.ts:29-41`, the api server released by `Effect.promise(() => server.stop(true))`
+
+  ```diff
+  -const findFreePort = () => {
+  -  const probe = Bun.serve({ fetch: () => new Response(), port: 0 })
+  -  const { port } = probe
+  -  probe.stop(true)
+  -  return port
+  -}
+  +const findFreePort = Effect.acquireUseRelease(
+  +  Effect.sync(() => Bun.serve({ fetch: () => new Response(), port: 0 })),
+  +  (probe) => Effect.succeed(probe.port),
+  +  (probe) => Effect.promise(() => probe.stop(true)),
+  +)
+  -        const port = findFreePort()
+  +        const port = yield* findFreePort
+  ```
+- `apps/web/app/main.ts:2,13` · `import { type Renderer, Router } from 'effect/ui'`; `JSON.parse(state.textContent)` → `JSON.parse(state.textContent) as Renderer.State`. `bun fmt` then wraps the call, +7 −6 · `repos/effect/packages/effect/src/ui/html/testing/Ssr.ts:496` (`JSON.parse(…) as Renderer.State`), `runtime/__tests__/common/app-env.test.ts:42`
+- `scripts/__tests__/testing/spawner.test-fake.ts:11,22` · `exitCode = 0` → `exitCode: number = 0`; `` `${name}=${value}` `` → `` `${name}=${String(value)}` `` · `:12`, the typed `stdout` parameter beside it
+- `docs/knowledge/tooling.md:18-20` · one sentence: "`typeAware = true` adds Bun's type-aware `@typescript-eslint` rules, which build their own TypeScript program apart from `make typecheck`: about 1 s more on the whole tree and 0.2 s on a few staged files. A type-aware rule named in `[lint.rules]` builds it even without the key. These rules see Promises; an Effect left unrun stays the Effect language service's, in `make typecheck`." · the paragraph it extends
+- `docs/knowledge/tooling.md` › Troubleshooting · two rows · `docs/knowledge/tooling.md:683-685`
+  - `bun lint` `restrict-template-expressions`: `Invalid type "Redacted<string>"` → use `Redacted.value(x)` where the value is meant, and `String(x)` where `<redacted>` is.
+  - CI's `lint` job is red but shows only `::warning` annotations → `maxWarnings = 0` fails warnings too; fix each finding as an error.
+- Unchanged, each read: `Makefile:158-162`, `.husky/pre-commit`, `.github/workflows/ci.yml:24-32`, `.claude/CLAUDE.md:46-50`, `.claude/rules/tests/checks.md`. Roadmap entry 38's open question (`roadmap.md:560`) is answered here, and the lab's close cuts the entry.
+
+**Commits:** two, about 89 changed lines, each green under `make check`. The rows of a rule the owner turns off leave commit 1.
+1. `:rotating_light: chore(bun-lint): L6.<r> Fix the type-aware rules' findings`: the 9 code files, +48 −32, with the key still off, so today's lint and every other gate still pass. The body gives the reading order (`main.ts`, the test support `chat.test-util.ts` and `spawner.test-fake.ts`, then the tests). It then lists each of the 17 findings by rule and `path:line`, with the edit that answers it, as seen by `bun lint --type-aware -f unix` on HEAD:
+   - `no-base-to-string`: `chat.test-util.ts:43`, `chat-replier.service.test.ts:683` (the `RunStatus` decode); `api.client.test.ts:18` (`new Request(input).url`); `app-env.test.ts:16`, `spawner.test-fake.ts:18,22` (`Redacted`, held by commit 2's option).
+   - `restrict-template-expressions`: `user.repository.e2e.ts:87,118,132` (`Formatter.format`); `spawner.test-fake.ts:22` (`String(value)`).
+   - `no-unsafe-argument`: `spawner.test-fake.ts:30,33` (`exitCode: number`); `main.ts:13` (the cast).
+   - `require-await`: `api.client.test.ts:17`, `health-panel.test.ts:47` (`Promise.resolve`).
+   - `no-unsafe-assignment`: `chat-assistant.llm.test.ts:29` (the decode).
+   - `no-floating-promises`: `vite.config.test.ts:14` (`acquireUseRelease`).
+
+   The body also says that `app-env.test.ts:16` keeps `String(secret)` and that `spawner.test-fake.ts:18,22` pass `no-base-to-string` only through the option commit 2 adds.
+2. `:wrench: chore(bun-lint): L6.<r> Run Bun's type-aware rules`: `bunfig.toml` +6 and `tooling.md` +4. The message quotes the probe's 23 refusals, the two `Redacted` lines and the timing table (`check-change-seen-failing`).
+
+**Examples:**
+
+- Given `typeAware = true` and a planted `packages/probe/probe.ts` with `Promise.resolve(1)` as a statement, when `bun lint packages/probe -f unix` runs, then it reports `probe.ts:26:3: Promises must be awaited, … [Error/@typescript-eslint/no-floating-promises]` and exits 1. Seam: the `[lint]` of `bunfig.toml`.
+- Given `String(Redacted.make('s'))` and `` `${Redacted.make('s')}` ``, when `bun lint` runs, then the first passes and the second is refused by `restrict-template-expressions`. Seam: the rule's `ignoredTypeNames`.
+- Given an adapter that sends `"planted":"x"` in a message, when the recorder decodes the body, then it throws `Expected no excess property at ["messages"][0]["planted"]`. Seam: the recorder in `chat-assistant.llm.test.ts`.
+- Given a staged file holding `String({ a: 1 })` whose working copy is clean, when the hook's `bun lint --staged` runs, then it reports 1 problem and exits 1 in about 0.2 s. Seam: `.husky/pre-commit`.
+- Given the unfixed tree with the key on, when `make fmt`'s `bun lint --fix --fix-suggestions` runs, then no file changes and 17 problems remain. Seam: the `Makefile`'s `fmt`.
+
+**Visible check:** `bun lint` prints `✓ No problems in 361 files` (about 1.2 s). `bun lint --print-config kernel/config/app-env.ts | grep -c '"@typescript-eslint/no-floating-promises"'` prints `1`. `make check` exits 0, the e2e run included.
+
+**Assumed** (the `shaper`'s picks for the owner)
+
+- (a) `[N:ai] Assumed:` where the rules run: the key in `bunfig.toml`, which covers the hook, `make lint`, `make fmt` and CI. The other options are `--type-aware` in the `Makefile`'s `lint` alone, or `--no-type-aware` in `.husky/pre-commit`. Pick: the key.
+- (b) `[N:ai] Assumed:` the Anthropic recorder decodes the body by the request's schema with `onExcessProperty: 'error'` (`chat-assistant.llm.test.ts`). The other option is `JSON.parse(…) as RequestBody`, as at `runtime/__tests__/common/app-env.test.ts:42`. Pick: the decode. It adds a check to a test double, so `behaviour-only-as-asked` asks what is lost without it: a cast trusts any JSON the adapter sends. The decode keeps every key the assertions see. Under the default `"ignore"` it would strip unknown keys instead.
+- (c) `[N:ai] Assumed:` `runMoves` and `:683` decode the guard's status by `RunStatus`. The other option is a `Schema.is` branch with `Formatter.format`, which would quote every expected string. Pick: the decode.
+- (d) `[N:ai] Assumed:` the e2e defect message uses `Formatter.format(defect)`, the form Effect's logger uses (`repos/effect/packages/effect/src/Logger.ts:438`). The other option is `String(defect)`, which prints `[object Object]` for a plain-object defect. Pick: `Formatter.format`.
+- (e) `[N:ai] Assumed:` `findFreePort` becomes an Effect that awaits the stop. The other option is `void probe.stop(true)`, which keeps today's behaviour. Pick: the Effect, which matches the api server in the same file.
+- (f) `[N:ai] Assumed:` the fetch stub records `new Request(input).url`. The other options are `input instanceof Request ? input.url : input.toString()` (a branch no call takes) or `assert.instanceOf(input, URL)` (a new assertion). Pick: `new Request(input).url`.
+- (g) `[N:ai] Assumed:` the two stubs return `Promise.resolve(…)`. The other option is a `buildFetch` that takes a synchronous responder, which changes `fetch.test-fake.ts` and both callers, and lets a throw escape synchronously. Pick: `Promise.resolve` at the callers.
+- (h) `[N:ai] Assumed:` `main.ts` casts to `Renderer.State`, Effect's own form. The other option is a Schema of `Renderer.State`, which Effect does not export. Pick: the cast.
+- (i) Withdrawn: `no-misused-spread` is now a row of **Decisions**, for the owner to decide.
+- (j) `[N:ai] Assumed:` Bun's severities are kept (`maxWarnings = 0` fails warnings too), and the one rule given an option is written `"error"`, like every line of `[lint.rules]`, rather than its default `warn`. Pick: `"error"`.
+- (k) `[N:ai] Assumed:` the docs get one sentence and two troubleshooting rows in `tooling.md`; `.claude/CLAUDE.md`, `checks.md` and the roadmap stay as they are. The other option is no docs change. Pick: the sentence and the rows.
+- (l) `[N:ai] Assumed:` the three type-aware fixes that `make fmt` applies without a report (duplicate constituent, unnecessary assertion, enum literal) stay in `make fmt`, because each keeps the type. The other option is `--fix-type` limits in the `Makefile`. Pick: as is.
+- (m) `[N:ai] Assumed:` two commits, fixes then the key, over one commit. Pick: two, so that each rule's fix reads apart from the config. Commit 1's body lists every finding it answers, so it reads whole.
+
+**Not checked:** `make check` as a whole, because it starts containers. That leaves out the e2e run (the `user.repository.e2e.ts` change), `link-check`, `migration-check`, `api-client-check`, `sh-lint` and `doc-lint`. What ran on the fixed copy, after the `onExcessProperty` change:
+- `bun lint` with the key and the planted probe ignored: `✓ No problems in 361 files [1.72s]`.
+- The `make typecheck` binary (`effect-tsgo get-exe-path` then `-b`): errors only at the 3 planted lines of `packages/probe/probe.ts`.
+- `bun fmt --check`: only `packages/probe/probe.ts` needs formatting.
+- `bun --bun vitest run --project unit`: 83 files, 526 passed.
+
+### Notes
+
+- `[N:ai]` The Shape's review, Rules and Design, seven findings, each fixed in the Shape by the `shaper`: the recorder's decode as drafted dropped keys its schema does not declare, so a test's comparison would miss them (`assertion-sees-what-it-claims`; it decodes with `onExcessProperty: 'error'` now, seen refusing a planted key); a search quoted as 0 hits had one; `no-misused-spread`, 32 findings, is a row for the owner, not a pick; the first commit's body lists the 17 findings with their edits; `unbound-method` refuses the destructure of a method an Effect service declares by signature (seen on `Random.Random`), named in its row; in CI a warning-level finding is annotated as a warning on a failed job (seen); none of the 23 rules sees an Effect never run, which `make typecheck` refuses.
+
+### Output
 
 ## Knowledge
 
