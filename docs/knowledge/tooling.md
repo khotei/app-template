@@ -592,6 +592,11 @@ version.
   `effect/Number` names (a clamp of nested `Math.min` and `Math.max`, a callback that adds 1,
   a sum, a range check) fails `tsc -b` (TS377230), and the message names the call to write
   instead. Its default is `off`.
+- **The base `diagnosticSeverity` map refuses code that steps around Effect inside Effect code,**
+  tests included: a global timer, `console` or `Math.random()`, a `try`/`catch`, an
+  `Effect.run*`, a sync decode or a `Promise.all` inside an Effect, a channel narrowed by a cast,
+  among others, each an `effect(<name>)` error of `tsc -b`. An `overrides` entry adds to the base
+  map for its files; it does not replace it.
 - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
