@@ -6,7 +6,7 @@ import { recordBilledOwners } from '@app-template/application/usage/testing'
 import { UserId } from '@app-template/application/user/domain'
 import { assertSchemaEquals, encodeRow, epoch, recordLogs } from '@app-template/packages/testing'
 
-import { Chat, ChatTitle } from '#chat/domain/chat/chat.model'
+import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 import { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import type { ChatEntitySelectWhere } from '#chat/infra/data/chat.repository'
 import type { MessageEntityWhere } from '#chat/infra/data/message.repository'
@@ -138,6 +138,39 @@ describe('TitleChatUseCase', () => {
                 },
               },
               { assistant: assistant.layer },
+            ),
+          ),
+        )
+      },
+    )
+
+    it.effect(
+      'when its read finds no untitled chat, one titled or deleted before it, fails ChatNotFoundError after the billed ask, writing no title',
+      () => {
+        const lisbonWeekend = ChatTitle.make('Lisbon weekend')
+        const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
+        const meter = recordBilledOwners()
+        const chats = recordChatWrites({ selectOne: () => Effect.succeedNone })
+        return Effect.gen(function* () {
+          const titles = yield* TitleChatUseCase
+          const error = yield* titles
+            .title({ chatId, id: firstMessage.id, userId: owner })
+            .pipe(Effect.flip)
+
+          assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chatId }))
+          assert.deepStrictEqual(yield* chats.updates, [])
+          assert.deepStrictEqual(yield* assistant.texts, ['Plan a weekend in Lisbon'])
+          assert.deepStrictEqual(yield* meter.billed, [
+            {
+              answer: lisbonWeekend,
+              owner: { purpose: LlmUsagePurpose.make('title'), userId: owner },
+            },
+          ])
+        }).pipe(
+          Effect.provide(
+            layerChatTest(
+              { chats: chats.mock, messages: { selectOne: encodeRow(Message)(firstMessage) } },
+              { assistant: assistant.layer, meter: meter.layer },
             ),
           ),
         )

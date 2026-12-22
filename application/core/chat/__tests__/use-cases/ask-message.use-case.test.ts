@@ -24,7 +24,11 @@ import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
 import { UserRunLimit } from '#chat/use-cases/user-run-limit'
 import { UserRunLimiter } from '#chat/use-cases/user-run-limiter'
 import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
-import { recordMessageWrites, recordRunWrites } from '#testing/chat/chat-repository.test-fake'
+import {
+  recordChatReads,
+  recordMessageWrites,
+  recordRunWrites,
+} from '#testing/chat/chat-repository.test-fake'
 import { chat, completedRun, owner, startedRun, withNewest } from '#testing/chat/chat.test-fixture'
 import {
   type ChatLeaves,
@@ -87,17 +91,21 @@ const ask = Effect.fnUntraced(function* (text: string) {
 describe('AskMessageUseCase', () => {
   describe('ask', () => {
     it.live(
-      "inserts the user message and its queued Run in one transaction, writing no chat, then sends the message's event, returning the message with its Run",
+      "reads the chat and inserts the user message and its queued Run in one transaction, writing no chat, then sends the message's event, returning the message with its Run",
       () => {
+        const chats = recordChatReads(answeredChat)
         const messages = recordMessageWrites()
         const runs = recordRunWrites()
         const events = recordMessages(chatQueues)
         // Counted at the transaction's open, and at its close once its writes all succeed.
         const counted = Ref.makeUnsafe<ReadonlyArray<Record<string, number>>>([])
         const count = Effect.gen(function* () {
+          const chatReads = Arr.length(yield* chats.reads)
           const messageWrites = Arr.length(yield* messages.inserts)
           const runWrites = Arr.length(yield* runs.inserts)
-          yield* Ref.update(counted, (all) => Arr.append(all, { messageWrites, runWrites }))
+          yield* Ref.update(counted, (all) =>
+            Arr.append(all, { chatReads, messageWrites, runWrites }),
+          )
         })
         return Effect.gen(function* () {
           const asked = yield* ask('Plan a weekend in Lisbon')
@@ -126,8 +134,8 @@ describe('AskMessageUseCase', () => {
             }),
           )
           assert.deepStrictEqual(yield* Ref.get(counted), [
-            { messageWrites: 0, runWrites: 0 },
-            { messageWrites: 1, runWrites: 1 },
+            { chatReads: 0, messageWrites: 0, runWrites: 0 },
+            { chatReads: 1, messageWrites: 1, runWrites: 1 },
           ])
           assert.deepStrictEqual(yield* messages.inserts, [
             {
@@ -150,7 +158,7 @@ describe('AskMessageUseCase', () => {
         }).pipe(
           Effect.provide(
             layerChatTest(
-              { chats: chatsReading(answeredChat), messages: messages.mock, runs: runs.mock },
+              { chats: chats.mock, messages: messages.mock, runs: runs.mock },
               { queue: events.layer, transaction: DbTransaction.layerTestAround(count) },
             ),
           ),

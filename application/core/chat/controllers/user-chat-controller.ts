@@ -100,10 +100,10 @@ export class UserChatController extends Context.Service<
       return new Chat(set)
     })
 
-    const listChats = Effect.fn('UserChatController.listChats')(function* (userId: UserId) {
-      const rows = yield* chats.selectMany(Where.encode({ userId }))
-      return yield* ChatRowMapper.toChats(rows)
-    })
+    const listChats = Effect.fn('UserChatController.listChats')(
+      (userId: UserId) => chats.selectMany(Where.encode({ userId })),
+      Effect.flatMap((rows) => ChatRowMapper.toChats(rows)),
+    )
 
     const getChat = Effect.fn('UserChatController.getChat')(function* (
       userId: UserId,

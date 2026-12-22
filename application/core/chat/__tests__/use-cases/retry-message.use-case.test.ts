@@ -17,7 +17,11 @@ import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
 import { UserRunLimit } from '#chat/use-cases/user-run-limit'
 import { UserRunLimiter } from '#chat/use-cases/user-run-limiter'
 import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
-import { recordMessageWrites, recordRunWrites } from '#testing/chat/chat-repository.test-fake'
+import {
+  recordChatReads,
+  recordMessageWrites,
+  recordRunWrites,
+} from '#testing/chat/chat-repository.test-fake'
 import {
   chat,
   completedRun,
@@ -29,6 +33,7 @@ import {
 import {
   type ChatLeaves,
   type ChatRepositoryMocks,
+  DbTransaction,
   layerChatTest,
 } from '#testing/chat/chat.test-layer'
 import { holdCall, interruptWhileHeld } from '#testing/chat/chat.test-util'
@@ -86,11 +91,19 @@ const retry = Effect.fnUntraced(function* () {
 describe('RetryMessageUseCase', () => {
   describe('retry', () => {
     it.effect(
-      "after a failed Run inserts a new queued Run of its message, then sends the retry's event",
+      "after a failed Run reads the chat and inserts a new queued Run of its message in one transaction, then sends the retry's event",
       () => {
+        const chats = recordChatReads(retriableChat)
         const messages = recordMessageWrites()
         const runs = recordRunWrites()
         const events = recordMessages(chatQueues)
+        // Counted at the transaction's open, and at its close once its write succeeds.
+        const counted = Ref.makeUnsafe<ReadonlyArray<Record<string, number>>>([])
+        const count = Effect.gen(function* () {
+          const chatReads = Arr.length(yield* chats.reads)
+          const runWrites = Arr.length(yield* runs.inserts)
+          yield* Ref.update(counted, (all) => Arr.append(all, { chatReads, runWrites }))
+        })
         return Effect.gen(function* () {
           const retried = yield* retry()
 
@@ -105,14 +118,18 @@ describe('RetryMessageUseCase', () => {
               userMessageId: messageId,
             }),
           )
+          assert.deepStrictEqual(yield* Ref.get(counted), [
+            { chatReads: 0, runWrites: 0 },
+            { chatReads: 1, runWrites: 1 },
+          ])
           assert.deepStrictEqual(yield* runs.inserts, [yield* SchemaCodec.encode(Run)(retried)])
           assert.deepStrictEqual(yield* messages.inserts, [])
           assert.deepStrictEqual(yield* events.sent, [new MessageRetried(idsOf(retried))])
         }).pipe(
           Effect.provide(
             layerChatTest(
-              { chats: chatsReading(retriableChat), messages: messages.mock, runs: runs.mock },
-              { queue: events.layer },
+              { chats: chats.mock, messages: messages.mock, runs: runs.mock },
+              { queue: events.layer, transaction: DbTransaction.layerTestAround(count) },
             ),
           ),
         )
