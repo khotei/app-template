@@ -912,3 +912,9 @@ It came after the Shape of L2 was committed as `L2.1`, while its two reviews ran
 answered with the research's findings.
 
 > what about union research? What is are results?
+
+## Part 60 — the owner asks for the state of the ticket (verbatim)
+
+It came after the answer on the research's results, while the two reviews of L2's Shape ran.
+
+> ok. report about current state of the ticket
