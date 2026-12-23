@@ -2671,3 +2671,42 @@ He quoted the first of two questions (the replays not run, the new skill first t
 he runs `/doctor prompt-audit`, is not answered.
 
 > 1. Реплеи после изменения навыка.  no will test in in a bettle in a new next ticket.
+
+## Part 249 — the owner runs the prompt audit (verbatim)
+
+Step 3 of the order under the Map. He typed the command with no other words; its scope, as the
+command gives it, is the Claude Code configuration that loads into sessions in this project, a
+report and a proposed diff, no edit applied. The two questions of the message before it (what "a
+new next ticket" names; whether L4's Shape for `usage` starts now) are not answered.
+
+> /doctor prompt-audit
+
+## Part 250 — the owner asks whether L4's Shape can run beside the audit (verbatim)
+
+Sent while the audit of part 249 ran. Answered: yes, the `shaper` reads only and the audit
+applies nothing. Read as a question, not as the word that opens L4; asked for that word.
+
+> То есть я так понял из твоего предыдущего ответа, что мы сейчас можем параллельно запустить shape L4, правильно? Пока идет доктор аудит.
+
+## Part 251 — the owner pastes the command's screen and says "fix it" (verbatim)
+
+Sent while the audit of part 249 ran. Read by the main session as "the command looks broken":
+answered that the two lines are the interface's hint and the notice after a compaction, and that
+the audit runs. The other reading, "apply the audit's edits", is asked back with the findings.
+
+> ```
+>  /doctor prompt-audit
+>
+> ∷ /status checks your setup if Claude can't be reached
+> Skills restored (doctor, workflow-authoring, lab)
+> ```
+>
+> fix it
+
+## Part 252 — the owner answers "OK" (verbatim)
+
+Sent while the audit of part 249 ran, after the answer to part 251. Read as an acknowledgement
+that the audit runs, not as the word that opens L4, which was asked for as "запускай"; told to
+him.
+
+> OK

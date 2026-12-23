@@ -355,11 +355,11 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: between steps. The toolkit's change (rounds `L3.30` to `L3.36`) is merged by PR #164;
-the replays are declined (part 248); L4 is not opened and waits on the owner's word, asked
-with what "a new next ticket" names. Next: his `/doctor prompt-audit`, then `step` for L4
-(`usage`). Reread `.claude/skills/lab/SKILL.md` first, then `step.md` and
-`review.md`, then the note below.
+Resume: between steps. The toolkit's change is merged by PR #164, the replays are declined
+(part 248), and the prompt audit is run (part 249), its report in
+`research/toolkit/prompt-audit.md`. Waiting on the owner: which of the audit's two hunks and
+flags to take, and the word that opens L4 (`step` for `usage`), asked as "запускай". Reread
+`.claude/skills/lab/SKILL.md` first, then `step.md` and `review.md`, then the note below.
 
 [N:ai] **Where the lab stands**, rewritten 2026-12-23 at `L3.27` on the owner's word (part 243),
 for a session that starts without this one's context (the earlier session, its agents and its
@@ -379,10 +379,13 @@ scratchpad are gone; what they made is in [research/](research/)):
      build's risk. Its notes are under L3's Output; its review is
      [research/toolkit/review-build.md](research/toolkit/review-build.md). The replays after it are
      declined (part 248).
-  3. **The owner runs `/doctor prompt-audit`** over `.claude/skills/lab` and `.claude/agents`
-     (it proposes edits and changes nothing) and hands its report over; the lines it and
-     [generic-lines.md](research/toolkit/generic-lines.md) agree on are cut in one commit, on
-     his word.
+  3. Run: the owner's `/doctor prompt-audit` (part 249), over every instruction file the
+     project loads; its report is
+     [research/toolkit/prompt-audit.md](research/toolkit/prompt-audit.md). It and
+     [generic-lines.md](research/toolkit/generic-lines.md) agree on no line to cut, so the
+     commit this step planned is empty. It proposes two edits (a stale fact of
+     `application/CLAUDE.md`; `model` and `effort` in `implementer.md`) and eight flags, each
+     waiting on the owner's word.
   4. **L4**, the Map's row: `usage`, then `user` with `identity`, each a step's Shape by a
      `shaper`, read by Rules and Design before he reads it, built whole by one `implementer`,
      reviewed as the new table says. Its open questions:
