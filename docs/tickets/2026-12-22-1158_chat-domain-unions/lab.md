@@ -355,25 +355,54 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-[N:ai] **Where the lab stands**, written 2026-12-23 at `L2.79` on the owner's word (part 202)
-and brought to L2's close (`L2.84`), for a session that starts without this one's context (after
-a restart: the session, its agents and its scratchpad are gone; what they made is in
-[research/](research/)):
+[N:ai] **Where the lab stands**, rewritten 2026-12-23 at `L3.27` on the owner's word (part 243),
+for a session that starts without this one's context (the earlier session, its agents and its
+scratchpad are gone; what they made is in [research/](research/)):
 
 - **L2:** closed on the owner's word (part 210) and merged by PR #161 into the lab's branch
   `refactor/chat-domain-unions`, by a merge commit. Its section holds its Output alone.
-- **L3:** in progress on `refactor/chat-domain-unions-L3` (cut from the lab's branch at
-  `b9deeb56aa`), draft PR #163 into the lab's branch. Its first build is done and reviewed:
-  `L3.2`, `L3.3` (the web's entry for `WebEnv`), `L3.5` to `L3.11` (the chat's code pass, seven
-  units), `L3.13` (the review's fixes), `L3.14`, `L3.15` (the owner's two words of part 226).
-  `L3.17` (the setting by `Config.flatMap`, part 230). The owner accepted the code (parts 230,
-  231); the replays after the two `CLAUDE.md` words are not needed (part 231). **Now** the
-  second build is being prepared read-only (the texts brought to the head and his answers, three
-  reviews, his table of wording); **then**, on his answer to that table, the rules and docs:
-  [research/l3/rules.diff](research/l3/rules.diff), fixed first as L3's Notes,
-  [verify.md](research/l3/verify.md) and the review's `Later` line say; sixteen rows of wording
-  the owner reads; `make doc-lint`, `make review-rules BASE=main`, `make check`; then the
-  question about the replays, the step's close and its PR merged into the lab's branch.
+- **L3:** built whole on `refactor/chat-domain-unions-L3`, PR #163 (a draft) into the lab's
+  branch, its description at the head's links. The code (`L3.2` to `L3.17`) is accepted by the
+  owner (parts 230, 231). The rules and docs landed as `L3.22` and `L3.23` from
+  [research/l3/rules-v2.diff](research/l3/rules-v2.diff), which he read through
+  [research/l3/owner-table.md](research/l3/owner-table.md) (part 236), and the review's fifteen
+  fixes as `L3.25` (part 239). `make check` at `8e827643c6`: exit 0. Nothing of L3 is left to
+  build.
+- **Next, in this order** (parts 237, 238, 240 and 242 are his word for it):
+  1. **Close L3.** Ask the owner two things: whether to run the replays now that L3's rules
+     landed (`toolkit-replays-on-the-owners-word`; their cost is `docs/knowledge/lab.md`, "The
+     replays": seven past steps, three runs each, hours and millions of tokens; the main
+     session's advice is once, after the toolkit's change below), and whether PR #163 merges.
+     On his word: `gh pr checks 163` all passed, `gh pr ready 163`, `gh pr merge 163 --merge`
+     (a step merges by a merge commit), the Map's row L3 `done`, the main tree on the lab's
+     branch, pulled.
+  2. **The toolkit's change**, his decisions of parts 235, 240 and 242: a branch
+     `refactor/chat-domain-unions-L3-toolkit` cut from the lab's branch after step 1, its
+     commits further rounds of L3, a PR of its own into the lab's branch. An `implementer`
+     applies [research/toolkit/toolkit.diff](research/toolkit/toolkit.diff) and
+     [claude-md.diff](research/toolkit/claude-md.diff) (both pass `git apply --check` at
+     `972c61cbbc`): the lab skill as a core and four files read by move, the review sized to a
+     build's risk with a plan's Rules and Design never sized down, the lab's close with the
+     five passes and the built-in `code-review`, what a workflow returns first, a reviewer's
+     `Not judged:` line, no word limit, the reread after a compaction.
+     [owner-read.md](research/toolkit/owner-read.md) says it in his words;
+     [line-map.md](research/toolkit/line-map.md) maps each old line. Gates: `make doc-lint`,
+     `make link-check`, `make check`; its review: Intent (nothing that binds lost: the map) and
+     the `rules-check` skill's checks. Merge on his word; then the replays' question, once.
+  3. **The owner runs `/doctor prompt-audit`** over `.claude/skills/lab` and `.claude/agents`
+     (it proposes edits and changes nothing) and hands its report over; the lines it and
+     [generic-lines.md](research/toolkit/generic-lines.md) agree on are cut in one commit, on
+     his word.
+  4. **L4**, the Map's row: `usage`, then `user` with `identity`, each a step's Shape by a
+     `shaper`, read by Rules and Design before he reads it, built whole by one `implementer`,
+     reviewed as the new table says. Its open questions:
+     [research/l3/rules-v2-changes.md](research/l3/rules-v2-changes.md), "For L4's open list".
+  5. **L5**, the Map's row: a read-only pass over `kernel/`, `packages/`, `runtime/`, `apps/`
+     and `scripts/` first; `Later` holds its first two items.
+  6. **The lab's close:** `review all`, the five passes over the whole lab with the built-in
+     `code-review` (`/code-review ultra` is the owner's to type, part 237); the lab's PR into
+     `main`, a squash, asked first.
+- **The study behind step 2:** [research/agents-study/report.md](research/agents-study/report.md).
 - **Worktrees of the main session:** `.claude/worktrees/chat-domain-unions-web-deps-A-web-env`
   (its commit is `L3.2`), `…-web-deps-B-client-import` and `…-web-deps-C-package-entries` (each
   an uncommitted draft, kept as `research/web-deps/{B,C}.diff`). Each goes by `make
@@ -383,8 +412,6 @@ a restart: the session, its agents and its scratchpad are gone; what they made i
   `wt/chat-domain-unions-L2-ci-vite-race`.
 - **The lab skill's modes:** landed as `L2.82`; the replays declined (part 210). L3's code pass
   is the first step built that way.
-- **L4:** after L3 has landed whole, its rules included; it does not start beside L3 (part
-  225). Then as the Map's row and the `[D]` lines of parts 193 to 195 and 209 say.
 - **The machine after a restart:** Docker Desktop is started by hand, then `make app-start` in
   this tree; `make check` needs both.
 - **The agents' model:** `opus` means Opus 5.6 in this project since `L2.80` (parts 203 and
@@ -1493,6 +1520,9 @@ it would refuse a user with 10 finished Runs; where: `RunsWhere`; speculative, o
   fully ready, every task merged into it: the lab's close, as the toolkit's draft has it. The
   main session reads his "yes" so, by the clause that follows it, and not as a review at each
   task's merge; told to him.
+- [D] 2026-12-23 (part 243): the rest of the lab runs in a new session; the note under the Map
+  holds the order of its steps, and the owner starts that session with a prompt the main
+  session hands him.
 
 ## Later
 

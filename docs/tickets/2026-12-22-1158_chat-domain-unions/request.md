@@ -2628,3 +2628,7 @@ He quoted the main session's line "if you wanted `code-review` at the merge of e
 the lab's branch too, say so: it is one row of the table" and answered:
 
 > Если Вы хотели code-review и при слиянии каждой задачи в ветку лаба, скажите: это одна строка таблицы. Yes, when lab base brach is ready fully then we should run code review on it when merge all inside
+
+## Part 243 — the owner moves the rest to a new session and asks for its prompt (verbatim)
+
+> Давай тогда это все сделаем, опишем в плане, в лабе текущей. Я запущу это все в новом контексте, в новом окне агенте, окей? Потому что я вижу, что ты подтормаживаешь. Давай вот мы уже сейчас имеем план, имеем вот это все. И обнови, если нужно, лабу. И просто верни мне промпт, который я в новом окне смогу запустить это все.
