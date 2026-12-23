@@ -729,10 +729,11 @@ compiled or run.
   own doc grounds in this app's work (a long reply, a title, another user's events). Way out:
   an option of `poll` its caller in `apps/workers` passes; the number there, or a setting.
 
-- (2026-12-23) Values with no one owner cross the modules as copies: a count of tokens "an integer
-  at least 0" is declared by `usage`, by `chat` and by the kernel (whose copy accepts a negative),
-  and `Nanousd` is the same object as usage's token count, so money and tokens mix unseen by the
-  types. `UserId`, the one id that crosses modules, has an owner (`user`) and is taken as declared
+- (2026-12-23) Values with no one owner cross the modules: a count of tokens is Effect's
+  `Schema.Natural` in `usage` and in `chat`, where each declared its own "an integer at least 0"
+  before, the kernel still declares a copy that accepts a negative, and `Nanousd` is that same
+  `Schema.Natural`, so money and tokens mix unseen by the types. `UserId`, the one id that
+  crosses modules, has an owner (`user`) and is taken as declared
   (the conformist edge of [architecture.md](architecture.md)). To settle with a survey in the lab
   of the other modules: a shared kernel for such values in `packages/schema`, which a domain may
   import, or the copies kept; the guide the owner named asks that a shared kernel stay tiny. It

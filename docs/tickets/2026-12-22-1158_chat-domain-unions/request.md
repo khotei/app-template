@@ -1978,3 +1978,248 @@ It answered: the values with no one owner (the token count, `Nanousd`, perhaps `
 next lab with its survey there; "Записываю так?"
 
 > okkkkk
+
+## Part 161 — the owner keeps the retry's read before its transaction (verbatim)
+
+It answered: the review of `L2.50` to `L2.58` holds that his words of part 143 name the ask
+alone, and the retry's chat is read and checked before its transaction since `L2.57`, against
+`flow-commits-whole-or-writes-nothing`'s "reads inside that transaction", no run showing a
+difference; "Оставляю чтение у повтора до транзакции?"
+
+> ok
+
+## Part 162 — the owner asks why `ChatFactory` exists (verbatim)
+
+The code block is pasted from `application/core/chat/domain/chat/chat-factory.ts`.
+
+> export class ChatFactory {
+>   static readonly title = (title: ChatTitle): ChatSet => ({ title: Option.some(title) })
+>
+>   static readonly cut = (context: ChatContext): ChatSet => ({ context: Option.some(context) })
+> }
+>
+> Why we need these, explain how it works?
+
+## Part 163 — the owner on which values a factory makes (verbatim)
+
+It answered the two options for `ChatFactory.title` and `ChatFactory.cut`: keep them, or write
+the set at the call.
+
+> I belive we should use it for some "complex" transitions like with run move, but for simple stuff just inline such things.
+> Because it seems like factory that is not related to business rules.
+
+## Part 164 — the owner offers a second home for the simple makers (verbatim)
+
+Sent while the main session was answering part 163.
+
+> Or create separate like "utils" factory inside services like transformers or mappers
+
+## Part 165 — the owner asks for the options, for the whole project (verbatim)
+
+It answered the three tiers the main session drew (a business fact in a domain factory, a pure
+reshaping used in several places in a named mapper, a wrap of one value at the call).
+
+> What options we could have? So this approcach will be on full project ot use as example.
+
+## Part 166 — the owner asks for the three options of `MessageFactory.reply` as code (verbatim)
+
+> - A. Перенести в сервис ответа как MessageReply.buildMessageFields(started, text); MessageFactory исчезает, вопрос и ответ устроены одинаково.
+> - B. Написать на месте, в completeRun.
+> - C. Оставить как есть.
+>
+> Show diff in code
+
+## Part 167 — the owner takes the reply's fields in its domain service (verbatim)
+
+It answered the three options shown as code: A, `MessageReply.buildMessageFields(started, text)`
+with `MessageFactory` gone; B, the fields written in `completeRun`; C, as it is.
+
+> Рекомендую A. Какой беру? OK
+
+## Part 168 — the owner asks how a service's layers are best written (verbatim)
+
+> span agent: What is best of layering use static layer or *Live as implementation of layer, both (when&why)? Look on example /Users/v/lab/app-template/application/core/chat/use-cases/ask-message.use-case.ts. Look what effect docs telling.
+
+## Part 169 — the owner on the step's name and on `RunSend` (verbatim)
+
+The first code block is pasted from `application/core/chat/use-cases/ask-message.use-case.ts`,
+the line of the second from `application/core/chat/services/run-send.ts`.
+
+>     const queueMessage = Effect.fnUntraced(function* (askable: AskableChat, text: string) {
+>       const stored = yield* messages.insert(ChatAsk.buildMessageFields(askable, text))
+>       const run = yield* runs.insert(RunFactory.queue(stored))
+>       return new AskedMessage({ ...stored, run })
+>     }, transaction.run)
+>
+> We don't queue it (like send event) we just create message and run. Maybe createMessage?
+> ---
+>
+> export class RunSend extends Context.Service<
+>
+> I'm not sure that this good service. I mean this is very specific case and we put name and function which accept effect and on any feect set failure.
+> Review it, review context of usage and propse variants how we could handle it and refactor or change place, so it would not be so out fit.
+
+## Part 170 — the owner on the use case's wrapping layer (verbatim)
+
+He quotes the main session's answer on layers, then asks.
+
+> наш layerWithLimits — «обёрнут лимитами». Имя идёт из примера нашего же правила, тип показывает выход, поэтому оставляю.
+>
+> Yes this is the biggest question shuld we create antoher layer as wapper under base?
+
+## Part 171 — the owner on where `AssistantReply` lives (verbatim)
+
+> Span agent on: /Users/v/lab/app-template/application/core/chat/domain/assistant-reply/assistant-reply.model.ts
+> Is part of domain? Maybe this should be inside  /Users/v/lab/app-template/application/core/chat/infra/adapters/chat-assistant.llm.ts
+
+## Part 172 — the owner asks for an audit of the models and their unions (verbatim)
+
+> Span agent: Audit models unions crating, search for effect patterns like extend crateRunModel and field’s optimal creation and extension. Research if current shape of models and unions are right, follow effect code style?
+
+## Part 173 — the owner asks whether the Runs can be hidden under the queues (verbatim)
+
+> Span agent: Research a way of moving runs under the hood (hide them) especially on use cases and emit. Reivew how queues works, maybe we chould hide runs under the hood of ques? Like full status move from queued until done/failed. Catch errors... When handle call, or when emited?
+
+## Part 174 — the owner takes the reply's answer out of the domain (verbatim)
+
+It answered the variants for `AssistantReply` (A as it is, B the class in the adapter's file, C no
+class, D in the message's model file) and the question "Делаю C?".
+
+> C. Класса нет: локальная схема рядом с TitleObject, наружу — пара доменных значений.
+
+## Part 175 — the owner on what to do with `RunSend` (verbatim)
+
+He asked what the main session offers after the review of `RunSend`:
+
+> so what you offer?
+
+The main session offered to leave `RunSend` until the research on hiding the Runs under the
+queues (part 173) returns, and to take the inline catch if it shows no clean way; it ended on
+"Жду исследование по `RunSend`?". The same message repeated three open questions on who builds
+a stored value. He answered:
+
+> ok
+
+Read as the answer to the last question alone; the three stay open.
+
+## Part 176 — the owner asks for one report of what waits for him (verbatim)
+
+> report me in a single message about everyting that waits for my attantion
+
+## Part 177 — the owner answers the nine questions (verbatim)
+
+The nine questions were listed in one report: 1 the domain makes a value only where making it
+decides a rule; 2 "complex" means "decides a rule"; 3 a where that carries a rule stays in the
+use case; 4 the limits become a line of `ask` and `retry`; 5 a busy chat answers 409 before a
+limit's 429; 6 the Run's model stays as it is; 7 one helper builds the tagged union; 8 `RunSend`
+goes, the refusal caught at the call; 9 the Run's bookkeeping in the reply moves to a step
+`withStartedRun`.
+
+> 1. Правило для всего проекта: домен строит значение только там, где его создание решает правило?  OK Anything else we could create in some "utils" in like mappers or services helpers, or generic helpers. Lets think where we could create this flexible utils folder (generic and for services,usecases,etc)
+>
+> 2. «Complex» из Вашей фразы значит «решает правило», а не «длинный»?  yes
+>
+> 3. Условие записи, которое само несёт правило, остаётся в use case? OK, look 1.
+>
+> 4. 4. Лимиты становятся строкой в ask и retry, второй слой-обёртка уходит? Do you propose just remove layer and put limit logic inside original methods?
+>
+> 5. ok
+>
+> 6. Модель Run остаётся как есть: класс на статус, общий объект полей разворачивается в каждый? Show me exaple, explain diff
+>
+> 7. ok, but is it related to 6.?
+>
+> 8. ok
+>
+> 9. Explain diff
+
+## Part 178 — the owner answers the three explanations (verbatim)
+
+The main session had explained question 4 (the wrapping layer goes, the limiter's call becomes a
+line of `ask` and `retry` after `ensureAllowed`), question 6 (three forms of the Run's model:
+today's spread, `extend` from a shared base, a function that builds the fields), question 7 (not
+tied to 6) and question 9 (the reply's Run bookkeeping in a step `withStartedRun`).
+
+> 4. ok
+> 6. ok, alwaysNone is it OK? Maybe there are build-in solution? Maybe move things like this into shcema package?
+> 7. ok
+> 9. seems like good, but is there in Effect better pattern?
+
+## Part 179 — the owner refuses `acquireUseRelease` (verbatim)
+
+It answered the main session naming `Effect.acquireUseRelease` as a candidate pattern for the
+reply's Run step.
+
+> We use it in past acquireUseRelease, I don't want it
+
+## Part 180 — the owner takes the helpers' home and narrows the Intent's line (verbatim)
+
+It answered the main session's two questions on the helpers research: (1) option A, no folder,
+a `<subject>.util.ts` beside its callers at any layer of a module, the generic level a package
+by its subject; (2) the Intent's line "Every pure unit sits in `domain/`" narrowed.
+
+> Рекомендую A: оно даёт имя, которое Вы ищете, и не заводит пустую папку. Беру A OK
+> Предлагаю сузить строку: «в domain/ лежит каждая чистая единица, которая несёт бизнес-правило или значение модели». Сужаю? YES
+
+## Part 181 — the owner on the always-none field's alternatives, its move and `Schema.Natural` (verbatim)
+
+It answered the main session's report of the research on `alwaysNone`: a table of built-in
+candidates with what each breaks, and two questions (move `alwaysNone` to `packages/schema` as
+`SchemaField.alwaysNone` with a clearer decode message; replace both `NonNegativeInt` copies by
+Effect's `Schema.Natural` in this lab).
+
+> Why this is the issue? тип становится null; правило проекта держит null только в строке и на пров
+> or this тип undefined; строка без колонки принимается
+> --
+>
+> Я рекомендую перенести сейчас как SchemaField.alwaysNone в packages/schema, - OK
+>
+> ---
+> Решение 2. Заменить NonNegativeInt на Schema.Natural в этом лабе - OK
+
+## Part 182 — the owner acknowledges the explanation (verbatim)
+
+It answered the main session's explanation of why `Schema.Null` and
+`Schema.optionalKey(Schema.Never)` are weaker than `alwaysNone` (a field check narrows past the
+status; a row without the column decodes) and its status of `L2.69` to `L2.71`. Read as an
+acknowledgement that decides nothing new.
+
+> ok
+
+## Part 183 — the owner on the always-none field's case (verbatim)
+
+It answered the code of `SchemaField.alwaysNone` as `L2.70` committed it.
+
+> static readonly alwaysNone = Schema.OptionFromNullOr(Schema.Never).pipe(
+>
+>
+> Maybe upper chase? Like "Schema.OptionFromNullOr"
+
+## Part 184 — the owner on the always-none field's name (verbatim)
+
+It followed part 183, while the main session renamed the static to `SchemaField.AlwaysNone`.
+
+> Maybe NotExists or something like this alwasyNone is not understandabe that this is exluce completely field
+> Exlude?
+
+## Part 185 — the owner asks how the never-filled field works (verbatim)
+
+It answered the main session's objection to `Excluded` and its proposal of
+`SchemaField.NeverFilled`.
+
+> explain how this work? like on different statuses and union models
+
+## Part 186 — the owner proposes a shorter name (verbatim)
+
+It answered the main session's explanation of the never-filled field over the Run's four
+statuses and its question on the name `SchemaField.NeverFilled`.
+
+> Just Never?
+
+## Part 187 — the owner names the field (verbatim)
+
+It answered the main session's objection (Effect's `Schema.Never` is the schema no value
+satisfies, one syllable away and opposite in behaviour) and its question "Беру
+`SchemaField.NeverFilled`? Если Вам всё же ближе `Never`, скажите".
+
+> Never
