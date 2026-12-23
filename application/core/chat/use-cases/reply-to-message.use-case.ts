@@ -10,14 +10,15 @@ import { ChatContextPolicy } from '#chat/domain/chat-context/chat-context-policy
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
 import { MessageFactory } from '#chat/domain/message/message-factory'
 import { MessageReply } from '#chat/domain/message/message-reply'
+import type { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import { RunStart } from '#chat/domain/run/run-start'
-import {
-  activeRunStatuses,
-  type Run,
-  type RunNotFoundError,
-  type RunStartedError,
-  type StartedRun,
+import type {
+  QueuedRun,
+  Run,
+  RunNotFoundError,
+  RunStartedError,
+  StartedRun,
 } from '#chat/domain/run/run.model'
 import {
   ChatAssistant,
@@ -33,7 +34,7 @@ import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
 
 /**
  * The user message a reply answers, by its id, in the chat `chatId` names, of the user `userId`
- * names: the where of its active Run.
+ * names.
  */
 export type ReplyMessageWhere = Types.Simplify<Pick<Run, 'chatId' | 'userId' | 'userMessageId'>>
 
@@ -45,12 +46,16 @@ export class ReplyToMessageUseCase extends Context.Service<
      * Replies to the user's message `where` names through its active Run, which ends `completed`
      * with the assistant's message, its chat's context cut first when the reply passes its limit,
      * or `failed` with the full text of what ended it, no reply stored: a summary that fails, an
-     * interrupt and `RunStartedError`, for a Run some worker started, included. A message with no
-     * active Run in that chat of that user fails `RunNotFoundError`, unwritten.
+     * interrupt and `RunStartedError`, for a Run some worker started, included. A message not
+     * found in that chat of that user fails `MessageNotFoundError`, and one whose newest Run is not
+     * active `RunNotFoundError`, both unwritten.
      */
     readonly reply: (
       where: ReplyMessageWhere,
-    ) => Effect.Effect<void, ChatAssistantError<'reply'> | RunNotFoundError | RunStartedError>
+    ) => Effect.Effect<
+      void,
+      ChatAssistantError<'reply'> | MessageNotFoundError | RunNotFoundError | RunStartedError
+    >
   }
 >()('@app-template/application/core/chat/use-cases/ReplyToMessageUseCase', {
   make: Effect.gen(function* () {
@@ -64,41 +69,36 @@ export class ReplyToMessageUseCase extends Context.Service<
     const meter = yield* UserLlmUsageMeter
     const chatContextTokensLimit = yield* ChatContextTokensLimit
 
-    /** The Run `where` names, as active, moved to `started`; one a worker left started fails. */
-    const start = Effect.fnUntraced(function* (where: ReplyMessageWhere) {
-      const active = yield* runs.getOne({ ...where, status: activeRunStatuses })
-
-      return yield* Match.valueTags(RunStart.decide(active), {
-        Abandoned: ({ error, from, to }) =>
-          runs
-            .update(to, { id: from.id, status: [from.status] })
-            .pipe(Effect.andThen(Effect.fail(error))),
-        Started: ({ from, to }) => runs.update(to, { id: from.id, status: [from.status] }),
+    /** The queued Run `queued`, moved to `started` under the status it was read in. */
+    const startRun = Effect.fn('ReplyToMessageUseCase.startRun')(function* (queued: QueuedRun) {
+      return yield* runs.update(RunFactory.start(queued), {
+        id: queued.id,
+        status: [queued.status],
       })
     })
 
     /**
-     * The assistant's answer to the chat of `started`, its stored context read once and built as
-     * the reply sends it; with the cut its size calls for, summarised from that same context.
+     * The assistant's answer to the chat of `userMessage`, its stored context read once and built
+     * as the reply sends it; with the cut its size calls for, summarised from that same context.
      */
-    const answer = Effect.fnUntraced(function* (started: StartedRun) {
-      const current = yield* contexts.read(Struct.pick(started, ['chatId', 'userId']))
+    const answer = Effect.fnUntraced(function* (userMessage: UserMessage) {
+      const current = yield* contexts.read(Struct.pick(userMessage, ['chatId', 'userId']))
       const answered = yield* assistant
         .reply(ChatContextBuilder.build(current.context, current.messages))
         .pipe(
           meter.billTo({
             purpose: LlmUsagePurpose.make('reply' satisfies ChatAssistantPurpose),
-            userId: started.userId,
+            userId: userMessage.userId,
           }),
         )
       if (!ChatContextPolicy.isOverLimit(answered.usage, { tokensLimit: chatContextTokensLimit })) {
         return { answered, cut: Option.none<ChatContext>() }
       }
 
-      return { answered, cut: yield* summariser.summarise(started.userId, current) }
+      return { answered, cut: yield* summariser.summarise(userMessage.userId, current) }
     }, Effect.interruptible)
 
-    const complete = Effect.fnUntraced(function* (
+    const completeRun = Effect.fnUntraced(function* (
       started: StartedRun,
       {
         answered,
@@ -126,10 +126,23 @@ export class ReplyToMessageUseCase extends Context.Service<
      */
     const reply = Effect.fn('ReplyToMessageUseCase.reply')(
       function* (where: ReplyMessageWhere) {
-        const started = yield* start(where)
+        const userMessage = yield* messages.getOne({
+          author: 'user',
+          chatId: where.chatId,
+          id: where.userMessageId,
+          userId: where.userId,
+        })
+        const outcome = yield* Effect.fromResult(RunStart.decide(userMessage.run))
+        const started = yield* Match.valueTags(outcome, {
+          Abandoned: ({ error, from, to }) =>
+            runs
+              .update(to, { id: from.id, status: [from.status] })
+              .pipe(Effect.andThen(Effect.fail(error))),
+          Started: ({ from }) => startRun(from),
+        })
 
-        yield* answer(started).pipe(
-          Effect.flatMap((answered) => complete(started, answered)),
+        yield* answer(userMessage).pipe(
+          Effect.flatMap((answered) => completeRun(started, answered)),
           Effect.onError((cause) =>
             runs.update(RunFactory.fail(started, cause), {
               id: started.id,

@@ -2,7 +2,11 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Exit, Fiber, Layer, Struct } from 'effect'
 
 import { ReplyToMessageUseCase } from '@app-template/application/chat'
-import { RunNotFoundError, RunStartedError } from '@app-template/application/chat/domain'
+import {
+  MessageNotFoundError,
+  RunNotFoundError,
+  RunStartedError,
+} from '@app-template/application/chat/domain'
 import { UserMessageCreated } from '@app-template/application/chat/queues'
 import { chatId, holdCall, owner, queuedRun } from '@app-template/application/chat/testing'
 import { LlmError } from '@app-template/kernel/llm/model'
@@ -19,8 +23,9 @@ const reply = ReplyToMessageHandler.handle(
 )
 
 /** The reply use case answering every reply with `answer`. */
-const replyingWith = (answer: Effect.Effect<void, LlmError | RunNotFoundError | RunStartedError>) =>
-  Layer.mock(ReplyToMessageUseCase, { reply: () => answer })
+const replyingWith = (
+  answer: Effect.Effect<void, LlmError | MessageNotFoundError | RunNotFoundError | RunStartedError>,
+) => Layer.mock(ReplyToMessageUseCase, { reply: () => answer })
 
 describe('ReplyToMessageHandler.handle', () => {
   it.effect("asks the reply of the event's message, its chat and its user", () => {
@@ -56,6 +61,26 @@ describe('ReplyToMessageHandler.handle', () => {
 
   it.effect("skips a message with no active Run, logged under the event's ids", () => {
     const error = new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } })
+    const { logs, layer: logger } = recordLogs('messageId', 'chatId', 'userId')
+    return Effect.gen(function* () {
+      yield* reply
+
+      assert.deepStrictEqual(
+        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
+        [
+          {
+            annotations: { chatId, messageId: queuedRun.userMessageId, userId: owner },
+            level: 'Info',
+            message: 'reply skipped',
+          },
+        ],
+      )
+      assert.strictEqual(logs[0]?.error, error)
+    }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
+  })
+
+  it.effect("skips a message not found, logged under the event's ids", () => {
+    const error = new MessageNotFoundError({ id: queuedRun.userMessageId })
     const { logs, layer: logger } = recordLogs('messageId', 'chatId', 'userId')
     return Effect.gen(function* () {
       yield* reply

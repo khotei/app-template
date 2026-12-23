@@ -21,6 +21,7 @@ export class ReplyToMessageHandler {
     // the handling ends.
     Effect.catchTags({
       LlmError: (error) => Effect.logWarning('reply failed', Cause.fail(error)),
+      MessageNotFoundError: (error) => Effect.logInfo('reply skipped', Cause.fail(error)),
       RunNotFoundError: (error) => Effect.logInfo('reply skipped', Cause.fail(error)),
       RunStartedError: (error) => Effect.logWarning('reply failed', Cause.fail(error)),
     }),

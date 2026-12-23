@@ -113,9 +113,10 @@ _Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, in-
 streaming, generating, done
 
 **Active Run**:
-A Run that is not yet terminal (`queued` or `started`). A chat has at most one. A read of a
-user message's active Run, in its chat and of its user, that finds none (its Run completed, failed or
-gone with its chat) fails `RunNotFoundError` by that message.
+A Run that is not yet terminal (`queued` or `started`). A chat has at most one, and it is its
+newest user message's newest Run. A reply reads its user message, in its chat and of its user, with
+its newest Run: one no longer active (completed or failed) fails `RunNotFoundError` by that message,
+and a message gone with its chat `MessageNotFoundError`.
 _Avoid_: Pending run, current reply
 
 **Chat state**:
