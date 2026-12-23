@@ -368,8 +368,7 @@ this order:
    `effort: medium` in `.claude/agents/implementer.md`) is merged into the lab's branch by PR
    #166. The merge forward, a round of L4 (`:wrench: chore(chat-domain-unions): L4.<r> Merge
    the implementer's fallback model`), waits until no agent reads the tree. The replays
-   question after that PR is put to the owner in chat and not answered yet
-   (`toolkit-replays-on-the-owners-word`).
+   after that PR are declined (part 265).
 2. **L4's Shape.** The review of its draft reported and is kept whole in
    [research/l4/usage-shape-review.md](research/l4/usage-shape-review.md); each finding is
    decided in L4's Notes. A new `shaper` (`opus high`) revises the draft
@@ -413,8 +412,8 @@ this order:
    at its 120 lines, and the same docs, so the builds do not run side by side), then L5's
    units, then the lab's close.
 
-Docker was down after the restart (`docker ps` reached no daemon), and the owner starts it: a
-draft's e2e claims made since are marked unverified by their agent until it runs.
+Docker was down after the restart and the owner started it (part 265); the `shaper` of item 2
+was told so, and a draft's e2e it could not run meanwhile is marked unverified in its report.
 
 [N:ai] **Where the lab stands**, rewritten 2026-12-23 at `L3.27` on the owner's word (part 243),
 for a session that starts without this one's context (the earlier session, its agents and its
@@ -1340,6 +1339,10 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   started again from their records, and nothing else changes.
 - [D] 2026-12-23 (part 264): he asks for the state, "report me about state"; answered in
   chat, no decision in it.
+- [D] 2026-12-23 (part 265): the replays after PR #166 (`model: opus` and `effort: medium` in
+  `implementer.md`) are not run: "no need". The question of
+  `toolkit-replays-on-the-owners-word` is settled for `L3.39`. Docker Desktop is started by
+  him: "ready".
 
 ## Later
 

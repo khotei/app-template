@@ -2811,3 +2811,12 @@ draft, the review of L6's draft, L5's pass, the audit of the tests) had stopped 
 Sent while the restart was being recorded in `lab.md`.
 
 > report me about state
+
+## Part 265 — the owner starts Docker and declines the replays (verbatim)
+
+His answer to the two things the state report asked of him, which he quoted above it: (1)
+Docker Desktop was down, so the push of `L4.4` was refused by the `pre-push` hook; (2) the
+replays after PR #166, put so that yes takes "not run".
+
+> 1 ready
+> 2 no need
