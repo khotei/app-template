@@ -6,7 +6,7 @@ import type { Chat } from '#chat/domain/chat/chat.model'
 import type { MessageFields } from '#chat/domain/message/message-factory'
 import type { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
 import type { RunFields } from '#chat/domain/run/run-factory'
-import type { QueuedRun, Run } from '#chat/domain/run/run.model'
+import { type QueuedRun, Run } from '#chat/domain/run/run.model'
 import type {
   ChatFields,
   ChatRepository,
@@ -104,8 +104,8 @@ export function recordMessageWrites(
 
 /**
  * A recorder standing in for `RunRepository`: its reads are `reads`; it keeps what each insert
- * and update is handed, an insert answering `inserted` and an update `epoch`, the `TestClock`'s
- * now, as its `updatedAt`; a read left out dies on its first call.
+ * and update is handed, an insert answering `inserted` and an update the Run it was handed, at
+ * `epoch`, the `TestClock`'s now, as its `updatedAt`; a read left out dies on its first call.
  */
 export function recordRunWrites(
   reads: Layer.PartialEffectful<Pick<RunRepository['Service'], 'count' | 'getOne'>> = {},
@@ -123,7 +123,8 @@ export function recordRunWrites(
         Ref.update(inserts, (all) => Arr.append(all, fields)).pipe(Effect.as(inserted)),
       update: (set: Run, where: RunUpdateWhere) =>
         Ref.update(updates, (all) => Arr.append(all, { set, where })).pipe(
-          Effect.as({ updatedAt: epoch }),
+          Effect.andThen(Run.makeEffect({ ...set, updatedAt: epoch })),
+          Effect.orDie,
         ),
     },
     updates: Ref.get(updates),

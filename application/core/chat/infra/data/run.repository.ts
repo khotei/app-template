@@ -29,11 +29,11 @@ type RunStatusWhere<S extends Run['status']> = [Run['status']] extends [S]
   ? { readonly status?: ReadonlyArray<S> }
   : { readonly status: ReadonlyArray<S> }
 
-/** A Run by its id or by the user message it answers, narrowed by its chat, user and statuses. */
+/** A Run of a user's chat by its id or by the user message it answers, narrowed by its statuses. */
 export type RunWhere<S extends Run['status'] = Run['status']> = RunStatusWhere<S> &
   (
-    | Types.Simplify<Partial<Pick<Run, 'chatId' | 'userId'>> & Pick<Run, 'id'>>
-    | Types.Simplify<Partial<Pick<Run, 'chatId' | 'userId'>> & Pick<Run, 'userMessageId'>>
+    | Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
+    | Types.Simplify<Pick<Run, 'chatId' | 'userId' | 'userMessageId'>>
   )
 
 /** The Run an update writes, by its id alone, guarded on the statuses it may still be in. */
@@ -60,9 +60,13 @@ export class RunRepository extends Context.Service<
     ) => Effect.Effect<(typeof Run.cases)[F['status']]['Type']>
     /**
      * Writes `set`'s columns, `updatedAt` moved to now, on the Run `where` names while it is in one
-     * of `where`'s statuses, and returns that time; dies when it writes nothing.
+     * of `where`'s statuses, and returns the Run as stored, the variant of `set`'s status; dies
+     * when it writes nothing.
      */
-    readonly update: (set: Run, where: RunUpdateWhere) => Effect.Effect<Pick<Run, 'updatedAt'>>
+    readonly update: <T extends Run>(
+      set: T,
+      where: RunUpdateWhere,
+    ) => Effect.Effect<(typeof Run.cases)[T['status']]['Type']>
     /** The Run `where` names, as the variant of a status `where` lists. */
     readonly getOne: <S extends Run['status'] = Run['status']>(
       where: RunWhere<S>,
@@ -113,26 +117,30 @@ export class RunRepository extends Context.Service<
 
         yield* DbQuery.orDie(db.insert(runs).values(row))
         // WORKAROUND(no issue): no constructor picked by a generic status compiles (`new
-        // Run.cases[s](set)` is TS2351, `.make(set)` TS2684), so the stored row is decoded as a read
-        // decodes it; remove once either call compiles over `F['status']`.
-        const made = yield* SchemaRowCodec.decodeUnknownOne(
-          Run.pipe(Schema.refine(hasStatusIn([fields.status]))),
-        )(Option.some(row))
+        // Run.cases[s](set)` is TS2351, `.make(set)` TS2684), so the stored row is decoded by the
+        // variant its status picks; remove once either call compiles over `F['status']`.
+        const made = yield* SchemaRowCodec.decodeUnknownOne(Run.cases[fields.status])(
+          Option.some(row),
+        )
         return yield* Effect.fromOption(made).pipe(Effect.orDie)
       }),
-      update: Effect.fn('RunRepository.update')(function* (set, where) {
-        const made = yield* SchemaRowCodec.makeUpdate(Run.cases[set.status])(set)
+      update: Effect.fn('RunRepository.update')(function* <T extends Run>(
+        set: T,
+        where: RunUpdateWhere,
+      ) {
+        const { row } = yield* SchemaRowCodec.makeUpdate(Run.cases[set.status])(set)
 
-        yield* db
-          .update(runs)
-          .set(Struct.omit(made.row, ['id']))
-          .where(DbFilter.encode(runs, Where.encode(where)))
-          .returning({ id: runs.id })
-          .pipe(
-            Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
-            DbQuery.orDie,
-          )
-        return { updatedAt: made.set.updatedAt }
+        const rows = yield* DbQuery.orDie(
+          db
+            .update(runs)
+            .set(Struct.omit(row, ['id']))
+            .where(DbFilter.encode(runs, Where.encode(where)))
+            .returning(),
+        )
+        const written = yield* SchemaRowCodec.decodeUnknownOne(Run.cases[set.status])(
+          Arr.head(rows),
+        )
+        return yield* Effect.fromOption(written).pipe(Effect.orDie)
       }),
     }
   }),

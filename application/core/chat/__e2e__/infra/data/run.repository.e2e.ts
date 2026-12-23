@@ -21,7 +21,7 @@ import {
   activeRunStatuses,
   CompletedRun,
   FailedRun,
-  type Run,
+  Run,
   RunNotFoundError,
   StartedRun,
 } from '#chat/domain/run/run.model'
@@ -293,7 +293,7 @@ describe('RunRepository', () => {
 
   describe('update', () => {
     it.effect.each(arrows)(
-      "$name stores the factory's Run but for updatedAt, moved to now and answered, under the status it was read in",
+      "$name stores the factory's Run but for updatedAt, moved to now, under the status it was read in, and answers the Run stored",
       ({ arrow }) =>
         Effect.gen(function* () {
           const runs = yield* RunRepository
@@ -305,7 +305,9 @@ describe('RunRepository', () => {
 
           const stored = yield* runs.getOne(keyOf(from))
           assert.deepStrictEqual(Struct.omit(stored, ['updatedAt']), Struct.omit(to, ['updatedAt']))
-          assert.deepStrictEqual([stored.updatedAt, written.updatedAt], [movedAt, movedAt])
+          assert.deepStrictEqual(stored.updatedAt, movedAt)
+          assert.instanceOf<Run>(written, Run.cases[to.status])
+          assert.deepStrictEqual(written, stored)
         }).pipe(Effect.provide(RepositoryTest)),
     )
 

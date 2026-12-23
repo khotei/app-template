@@ -174,7 +174,8 @@ User's and usage's speak entities: they take a table's row (a bucket a `<Name>En
 calls one directly, with no port in front, and codes its rows through its models (`UserStore` over
 `UserRepository`). Chat's speak its models, as [above](#entities-and-models): each has a `getOne`
 that answers the model or fails the record's not-found by its key (`ChatNotFoundError { id }`),
-and a write answers what it wrote (an insert what it stored, an update its `updatedAt`). Rows of
+and a write answers what it wrote (an insert what it stored, a Run's update the Run it stored, a
+chat's its `updatedAt`). Rows of
 several tables that commit together are a method each, which their service commits in one
 transaction ([Transactions](#transactions)), as `UserStore` does a user and its credential
 ([write-opens-no-transaction](../../.claude/rules/data/repositories.md#write-opens-no-transaction)).
@@ -231,7 +232,8 @@ whose key is required, so no write compiles that names no row (`LlmPriceEntityWh
 that also finds rows by another field takes its own `<Name>EntitySelectWhere`. Chat's take model
 types declared in the repository's file: a `<Model>Where` that names one record, a chat or a
 message by its id and its user, both required (`ChatWhere`, `MessageWhere`), a Run by its id or by
-the user message it answers, its chat, its user and its statuses optional (`RunWhere<S>`); a
+the user message it answers, with its chat and its user, both required, its statuses optional
+(`RunWhere<S>`); a
 `RunUpdateWhere` that names a Run by its id alone, under the statuses it may still be in; a
 `<Models>Where` for a read of many or a count, keyed by the user (`ChatsWhere`, `RunsWhere`,
 `MessagesWhere`); and a `ChatSet` of the fields an update changes, never the id, which the where
@@ -275,10 +277,10 @@ touches no row (`Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty` over the 
 - **Update under a `where`.** `RunRepository.update(set, where)` writes the Run a factory made
   of the Run as read, `updatedAt` moved to now, `WHERE id = … AND status IN (…)`: each caller
   passes the Run as read by its id and the status it was read in
-  (`runs.update(to, { id: from.id, status: [from.status] })`), and the update answers its
-  `updatedAt`. So a write whose expected status another worker has left, or whose Run is gone,
-  changes nothing and dies, in the repository. The reply's tail fails the Run
-  its start wrote, by that write's status, so on
+  (`runs.update(to, { id: from.id, status: [from.status] })`), and the update answers the Run as
+  stored, the row the statement returns decoded as the variant of the set's status. So a write
+  whose expected status another worker has left, or whose Run is gone, changes nothing and dies,
+  in the repository. The reply's tail fails the Run its start wrote, by that write's status, so on
   a Run settled meanwhile it dies too and leaves the Run as the other writer left it. A Run's
   completion writes the assistant's message, then moves the Run to `completed` naming it, in one
   transaction, so a lost race keeps no reply.

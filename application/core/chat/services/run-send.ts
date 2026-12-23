@@ -1,7 +1,7 @@
 import { Cause, Context, Effect, Layer } from 'effect'
 
 import { RunFactory } from '#chat/domain/run/run-factory'
-import { FailedRun, type QueuedRun, type Run } from '#chat/domain/run/run.model'
+import type { QueuedRun, Run } from '#chat/domain/run/run.model'
 import { RunRepository } from '#chat/infra/data/run.repository'
 
 /** The send of the event that announces a queued Run. */
@@ -27,12 +27,12 @@ export class RunSend extends Context.Service<
       <E>(sent: Effect.Effect<void, E>): Effect.Effect<Run> =>
         sent.pipe(
           Effect.as<Run>(queued),
-          Effect.catch((error) => {
-            const failed = RunFactory.fail(queued, Cause.fail(error))
-            return runs
-              .update(failed, { id: queued.id, status: [queued.status] })
-              .pipe(Effect.map(({ updatedAt }) => new FailedRun({ ...failed, updatedAt })))
-          }),
+          Effect.catch((error) =>
+            runs.update(RunFactory.fail(queued, Cause.fail(error)), {
+              id: queued.id,
+              status: [queued.status],
+            }),
+          ),
         )
 
     return { failOnRefusal }

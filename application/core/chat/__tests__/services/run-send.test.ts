@@ -14,7 +14,7 @@ import { queuedRun } from '#testing/chat/chat.test-fixture'
 /** What SQS's refusal of the event fails with. */
 const refusal = new QueueError({ cause: new Error('SQS is unavailable') })
 
-/** The queued Run as a case reads it: before `epoch`, so the write shows its `updatedAt` moved. */
+/** The queued Run as a case reads it: before `epoch`, so the Run its write returns differs. */
 const readQueued = new QueuedRun({ ...queuedRun, updatedAt: DateTime.makeUnsafe(-1000) })
 
 const failOnRefusal = Effect.fnUntraced(function* (sent: Effect.Effect<void, QueueError>) {
@@ -25,7 +25,7 @@ const failOnRefusal = Effect.fnUntraced(function* (sent: Effect.Effect<void, Que
 describe('RunSend', () => {
   describe('failOnRefusal', () => {
     it.effect(
-      'writes the failed Run its factory makes of the Run as read, with the text of its cause, under the status it was read in, answering it at the time the write returned',
+      'writes the failed Run its factory makes of the Run as read, with the text of its cause, under the status it was read in, answering the Run its write returned',
       () => {
         const runs = recordRunWrites()
         return Effect.gen(function* () {
