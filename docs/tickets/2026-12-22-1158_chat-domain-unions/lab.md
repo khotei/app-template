@@ -991,6 +991,15 @@ it would refuse a user with 10 finished Runs; where: `RunsWhere`; speculative, o
   revision; four agents on `opus`, 708,117 tokens): [research/toolkit/](research/toolkit/),
   `owner-read.md` first. Nothing of it is applied; it waits on the owner's reading.
 
+- [N:ai] `L3.25 (REVIEW)` (`8e827643c6`, the same `implementer` resumed, 169,084 tokens in all):
+  the fifteen fixes of part 239 in 13 files, +55 −46. For I1 it also changed three lines beside
+  the reviewer's sentence so the block agrees with it (the Applicability no longer limits the
+  rule to a union; the Purpose and the Tier name the check on a record that is no union); the
+  main session read that diff. Its `make check` and the main session's at `8e827643c6`: exit 0,
+  lint 365 files, unit 87 files and 550 cases, e2e 20 files and 134. Not compiled: the new
+  examples (`OrderReorder`, `ShippingSpeed`, `OrderNotice`). L3's builds end here; its close
+  waits on the owner's word on the replays and on PR #163's merge.
+
 ## Knowledge
 
 - [D] 2026-12-22 (owner, `request.md` parts 7, 10, 11): the variants are `Model.Class`; the Run a
@@ -1460,9 +1469,34 @@ it would refuse a user with 10 finished Runs; where: `RunsWhere`; speculative, o
   with the full set and the built-in `code-review`, which the main session runs, `ultra` his
   alone, part 237). The code outside the modules is a step of its own, L5, after L4: `kernel/`,
   `packages/`, `runtime/`, `apps/` and `scripts/` held to the rules, a read-only pass first.
+- [D] 2026-12-23 (part 239): "1. ok 2. ok" to the two decisions on the review of L3's rules
+  (`research/l3/review-rules-build.md`). (1) A status move of a record that is no union keeps
+  its check: a pure function that checks the status it leaves against the closed set of
+  moves, a move the set does not allow being a defect (I1). (2) The fourteen text fixes land
+  in one pass (I2 with R1, I3, I4, P1 to P7, R2 to R5); an insert may leave out a field the
+  model gives a constructor default, as a chat is created by `chats.insert({ userId })`, which
+  he asked about and the main session showed him in the code. The three changes that had no
+  row in his table were named to him; he objected to none. Decisions 3 to 5, on the
+  toolkit's change, are not answered yet.
+- [D] 2026-12-23 (part 240): "ok" to the three decisions on the lab skill
+  (`research/toolkit/owner-read.md`): the limit of 400 words a review goes; a micro change
+  that changes behaviour gets the built-in `code-review`; the root `CLAUDE.md` says to reread
+  the skill after a compaction (`research/toolkit/claude-md.diff`). His reading of the second,
+  in his words: `code-review` runs where everything is merged into the main branch, the lab's
+  branch being the base its tasks branch from, and the skill says so; `review.md`'s table has
+  it as the lab's close, the five passes over the whole lab. The change lands as rounds of L3
+  on a branch and a PR of its own into the lab's branch, cut after PR #163 merges.
+- [D] 2026-12-23 (part 241): the insert stays as it is and the rule's fix of part 239 stands;
+  nothing is changed for it. A chat created with its first message and an optional title by
+  one request is a later lab's change (`Later`).
+- [D] 2026-12-23 (part 242): the built-in `code-review` runs on the lab's branch once it is
+  fully ready, every task merged into it: the lab's close, as the toolkit's draft has it. The
+  main session reads his "yes" so, by the clause that follows it, and not as a review at each
+  task's merge; told to him.
 
 ## Later
 
+- A later lab, on the owner's word (part 241), nothing of it in this one: a chat is created by one request that carries its first message's text and an optional title, so the web sends no separate create before the first ask; the chat and its first message are stored by that one command, and the flow after it stays as it is. It replaces `createChat` taking the user alone (`chats.insert({ userId })`).
 - From `L3.22`/`L3.23` and their review (`research/l3/review-rules-build.md`), not ended in L3:
   - The docs for people name real classes of the chat (49 lines, the roadmap not counted): name folders and patterns instead, or a rule says real names are kept on purpose (row 17 of `research/l3/owner-table.md`, landed as proposed).
   - `principles/arguments.md` loads on `kernel/`, `packages/` and `runtime/`, which hold no module and call none (`rule-loads-where-it-can-be-broken`; the review's P8): the scope of every principles file that binds modules alone is settled together in L5.

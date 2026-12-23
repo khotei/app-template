@@ -2588,3 +2588,43 @@ still to be read.
 > L4 — модули usage, затем user с identity,
 >
 > Так понимаю, что это L4, а потом у нас будет еще L5, это проверить все остальные модули, которые у нас есть, соответствуют ли они теперь, ну, такому, назовем, новому подходу, который у нас есть, потому что у нас же еще есть runtime, kernel, пэкэджи, там еще что-то. То есть я предполагаю, что их тоже надо будет прогнать по этим правилам.
+
+## Part 239 — the owner answers the two decisions on L3's rules and asks about the insert (verbatim)
+
+It followed the report of the rules' build and its review, with five numbered decisions: (1) the
+check of a status move on a record that is no union comes back; (2) fourteen text fixes in one
+pass, the insert's fields, the command over two modules and the example of a refusal among
+them; (3) to (5) on the toolkit's change, which he did not answer here.
+
+> Решения по правилам L3
+> 1. ok
+> 2. ok
+> - Insert. Правило требует передавать «каждое поле», а chat вызывает chats.insert({ userId }), потому что у title и context значения по умолчанию в конструкторе. Станет: поле с таким значением можно не передавать. But we don't pass title for example in create chat?
+
+## Part 240 — the owner accepts the three decisions on the lab skill and says where `code-review` runs (verbatim)
+
+It followed the main session's reminder that decisions 3 to 5 waited: (3) the limit of 400 words
+a review removed; (4) the built-in `code-review` on every micro change that changes behaviour;
+(5) a clause in the root `CLAUDE.md` to reread the skill after a compaction.
+
+> Решения по навыку lab - ok
+>
+>
+> 4. Маленькое изменение без лаба (micro) идёт в main без закрытия лаба. Запускать на нём встроенный code-review всегда, когда меняется поведение? 
+>
+> Ну, я имел в виду, что когда мы все мерджим в основную ветку, ну, в плане в base, да, у нас есть ветка лабы, и от лабы мы там ветвимся уже по разным задачам, то, да, запускать код-ревью. должно быть сразу описано там в аудите или еще где-то, или в агентах, или в лаб скиллах там. Вроде оно же так и работает уже сейчас.
+
+## Part 241 — the owner keeps the insert as it is and names a later lab's change (verbatim)
+
+It followed the main session's answer that a chat is created by `chats.insert({ userId })`, its
+title written later, and that the rule's fix lets a field with a constructor default be left
+out.
+
+> Хорошо, давай, вот все классно, с апдейтом все четко, не надо ничего менять. Я чуть по-другому просто поменяю, как вызывается API. Но это будет в следующей лабе. Я думаю, что у нас будет просто один, как бы, create chat request. И в нем сразу мы будем указывать первый message, опциональный title для чата, да, то есть мы не создаем отдельный чат, потом создаем message, у нас обычно как открывается окно, человек что-то пишет, нажимает submit сообщение, если чата нету, мы сразу отправляем сообщение create chat, и в нем сразу будет содержаться title как опция и текст сообщения, и он будет сразу создавать чат и инициализировать первое сообщение, ну а дальше мы работаем по нашему флоу, который у нас уже есть, но это на потом, сейчас не надо ничего делать, то есть все окей, как есть.
+
+## Part 242 — the owner says when `code-review` runs on the lab's branch (verbatim)
+
+He quoted the main session's line "if you wanted `code-review` at the merge of each task into
+the lab's branch too, say so: it is one row of the table" and answered:
+
+> Если Вы хотели code-review и при слиянии каждой задачи в ветку лаба, скажите: это одна строка таблицы. Yes, when lab base brach is ready fully then we should run code review on it when merge all inside
