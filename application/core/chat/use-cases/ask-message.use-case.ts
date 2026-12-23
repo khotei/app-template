@@ -9,7 +9,7 @@ import { DbTransaction } from '@app-template/packages/db'
 import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { MessageAsk } from '#chat/domain/message/message-ask'
-import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
+import { UserMessage } from '#chat/domain/message/message.model'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import type { RunActiveError } from '#chat/domain/run/run.model'
@@ -64,27 +64,27 @@ export class AskMessageUseCase extends Context.Service<
       where: AskMessageWhere,
       text: string,
     ) {
-      const { asked, isNew } = yield* Effect.gen(function* () {
+      const { chat, message } = yield* Effect.gen(function* () {
         const chat = yield* chats.getOne({ id: where.chatId, userId: where.userId })
         const fields = yield* Effect.fromResult(MessageAsk.decide(chat, text))
 
-        const message = yield* messages.insert(fields)
-        const run = yield* runs.insert(RunFactory.queue(message))
-        return { asked: new AskedMessage({ ...message, run }), isNew: ChatPolicy.isNew(chat) }
+        const stored = yield* messages.insert(fields)
+        const run = yield* runs.insert(RunFactory.queue(stored))
+        return { chat, message: MessageAsk.queue(stored, run) }
       }).pipe(transaction.run)
 
-      const ids = { ...Struct.pick(asked, ['chatId', 'userId']), messageId: asked.id }
+      const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
       const sent = yield* userMessages
         .send(new UserMessageCreated(ids))
-        .pipe(runSend.failOnRefusal(asked.run))
-      const message = new UserMessage({ ...asked, run: sent })
-      if (!isNew) return message
+        .pipe(runSend.failOnRefusal(message.run))
+      const answered = new UserMessage({ ...message, run: sent })
+      if (!ChatPolicy.isNew(chat)) return answered
 
       // A refusal settles nothing here: the ask goes on, the chat untitled.
       yield* initializations
         .send(new ChatInitialized(ids))
         .pipe(Effect.ignore({ log: 'Info', message: 'chat initialization skipped' }))
-      return message
+      return answered
     }, Effect.uninterruptible)
 
     return { ask }

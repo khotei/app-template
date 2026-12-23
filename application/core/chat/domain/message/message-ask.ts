@@ -3,7 +3,8 @@ import { Result } from 'effect'
 import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { Chat } from '#chat/domain/chat/chat.model'
 import { MessageFactory, type MessageFields } from '#chat/domain/message/message-factory'
-import type { RunActiveError } from '#chat/domain/run/run.model'
+import { AskedMessage } from '#chat/domain/message/message.model'
+import type { QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
 
 /** A user's ask in a chat. */
 export class MessageAsk {
@@ -13,4 +14,8 @@ export class MessageAsk {
     text: string,
   ): Result.Result<MessageFields<'user'>, RunActiveError> =>
     Result.map(ChatPolicy.ensureNoActiveRun(chat.run), () => MessageFactory.ask(chat, text))
+
+  /** The user's message `message`, with the Run `run` queued for it. */
+  static readonly queue = (message: Omit<AskedMessage, 'run'>, run: QueuedRun): AskedMessage =>
+    new AskedMessage({ ...message, run })
 }

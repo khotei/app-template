@@ -574,12 +574,12 @@ def patterns():
             "}",
         ], "a move the life cycle has no arrow for fails typecheck"),
         ("The writes in one transaction, sends after it", [
-            "const { asked } = yield* Effect.gen(…",
+            "const { message } = yield* Effect.gen(…",
             "  … messages.insert, then runs.insert …",
             "}).pipe(transaction.run)",
             "const sent = yield* userMessages",
             "  .send(event)",
-            "  .pipe(runSend.failOnRefusal(asked.run))",
+            "  .pipe(runSend.failOnRefusal(message.run))",
         ], "a delivery always finds the Run it names"),
         ("Errors handled once, at the flow's end", [
             "replies.reply(event.messageId).pipe(",

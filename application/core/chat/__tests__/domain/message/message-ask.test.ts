@@ -4,8 +4,15 @@ import { Result } from 'effect'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { MessageAsk } from '#chat/domain/message/message-ask'
+import { AskedMessage } from '#chat/domain/message/message.model'
 import { RunActiveError } from '#chat/domain/run/run.model'
-import { chat, firstMessage, queuedRun, withNewest } from '#testing/chat/chat.test-fixture'
+import {
+  chat,
+  firstMessage,
+  firstMessageStored,
+  queuedRun,
+  withNewest,
+} from '#testing/chat/chat.test-fixture'
 
 describe('MessageAsk', () => {
   describe('decide', () => {
@@ -28,6 +35,15 @@ describe('MessageAsk', () => {
         RunActiveError,
         Result.merge(refused),
         new RunActiveError({ id: queuedRun.id }),
+      )
+    })
+  })
+
+  describe('queue', () => {
+    it("gives the user's message with its queued Run", () => {
+      assert.deepStrictEqual(
+        MessageAsk.queue(firstMessageStored, queuedRun),
+        new AskedMessage({ ...firstMessageStored, run: queuedRun }),
       )
     })
   })
