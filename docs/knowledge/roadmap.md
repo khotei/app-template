@@ -509,8 +509,9 @@ graph LR
   - **A user's limit, exact.** A per-user `pg_advisory_xact_lock`, then the count, then the
     insert, in the transaction that creates the Run, `ask` and `retry` both taking the same key;
     the count moves from `RunLimiter` into `AskMessageUseCase` and `RetryMessageUseCase`,
-    inside their transactions; the limit reaches them as an
-    argument or a `Context.Reference` off by default, as the chat's context's limit does.
+    inside the ask's transaction and one the retry opens again for it, as its one insert opens
+    none; the limit reaches them as an argument or a `Context.Reference` off by default, as the
+    chat's context's limit does.
     Research: [research-active-runs-limit.md](../tickets/2026-12-13-1450_spend-limits/research-active-runs-limit.md)
     (most teams lock per owner, then count; a row lock, a guarded counter, SERIALIZABLE and slots
     weighed there). It reverses
@@ -619,8 +620,9 @@ moves it into its own `Later` and deletes it here.
   insert fails a typed error that the use cases map to `RunActiveError` (an
   exception to `write-names-its-rows`' "a write dies where it misses"); a `SELECT … FOR UPDATE` on
   the chat is no way out, as `concurrent-rule-is-a-guard-in-the-write` forbids a row lock a read
-  takes. Bound to the same window: the ask and the retry check a chat read before the transaction
-  that writes, the owner's form for the ask since `chat-domain-unions` (`RetryMessageUseCase` in
+  takes. Bound to the same window: the ask and the retry check a chat read before the write (the
+  ask's transaction, the retry's one insert), the owner's form for the ask since
+  `chat-domain-unions` (`RetryMessageUseCase` in
   `application/core/chat/use-cases/retry-message.use-case.ts`); the e2e of the retry race pins
   today's bare `500` as a refusal (`apps/e2e/api/chat.e2e.ts`, the loser that "dies on a write"),
   to narrow once the fix lands; `database.md › Insert under a partial unique index` names asks
