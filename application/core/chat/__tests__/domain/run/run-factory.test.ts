@@ -48,10 +48,10 @@ describe('RunFactory', () => {
   })
 
   describe('buildStartOutcome', () => {
-    it('starts a queued Run', () => {
+    it('starts a queued Run, with its started variant to write', () => {
       assert.deepStrictEqual(
         RunFactory.buildStartOutcome(queuedRun),
-        RunStartOutcome.Started({ from: queuedRun }),
+        RunStartOutcome.Started({ from: queuedRun, to: startedRun }),
       )
     })
 

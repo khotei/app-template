@@ -78,8 +78,7 @@ export class ReplyToMessageUseCase extends Context.Service<
           runs
             .update(to, { id: from.id, status: [from.status] })
             .pipe(Effect.andThen(Effect.fail(error))),
-        Started: ({ from }) =>
-          runs.update(RunFactory.start(from), { id: from.id, status: [from.status] }),
+        Started: ({ from, to }) => runs.update(to, { id: from.id, status: [from.status] }),
       })
 
       return yield* work(started).pipe(

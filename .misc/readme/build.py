@@ -557,7 +557,7 @@ def patterns():
     xs = [28, 28 + tw + gap]
     tiles = [
         ("A guarded move", [
-            "runs.update(RunFactory.start(queued),",
+            "runs.update(RunFactory.fail(queued, …),",
             "  { id: queued.id, status: [queued.status] })",
             "// in RunRepository.update(set, where):",
             "const { row } = yield* SchemaRowCodec",
@@ -598,7 +598,7 @@ def patterns():
             "      (started) => answer(userMessage).pipe(…))",
             "  }, Effect.uninterruptible)",
             "// withRun(newest, work):",
-            "const started = yield* … RunFactory.start(from)",
+            "const started = yield* … runs.update(to, …)",
             "return yield* work(started).pipe(",
             "  Effect.onError((cause) =>",
             "    runs.update(RunFactory.fail(started, cause),",

@@ -15,11 +15,12 @@ import {
 
 /**
  * What a reply makes of the active Run it found: a queued Run starts; a started one was left by a
- * worker that stopped, so it fails as read, the move its write stores.
+ * worker that stopped, so it fails as read. Each holds the Run as read, `from`, whose id and status
+ * guard the write, and the next variant that write stores, `to`.
  */
 export type RunStartOutcome = Data.TaggedEnum<{
   Abandoned: { readonly error: RunStartedError; readonly from: StartedRun; readonly to: FailedRun }
-  Started: { readonly from: QueuedRun }
+  Started: { readonly from: QueuedRun; readonly to: StartedRun }
 }>
 export const RunStartOutcome = Data.taggedEnum<RunStartOutcome>()
 
@@ -51,9 +52,10 @@ export class RunFactory {
   static readonly fail = (active: ActiveRun, cause: Cause.Cause<unknown>): FailedRun =>
     new FailedRun({ ...active, failure: { cause: Cause.pretty(cause) }, status: 'failed' })
 
+  /** Makes the next variant of either outcome, so its caller only writes. */
   static readonly buildStartOutcome = (active: ActiveRun): RunStartOutcome =>
     ActiveRun.match(active, {
-      queued: (queued) => RunStartOutcome.Started({ from: queued }),
+      queued: (queued) => RunStartOutcome.Started({ from: queued, to: RunFactory.start(queued) }),
       started: (started) => {
         const error = new RunStartedError({ id: started.id })
         return RunStartOutcome.Abandoned({
