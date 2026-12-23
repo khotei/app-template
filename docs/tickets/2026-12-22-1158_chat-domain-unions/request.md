@@ -2639,3 +2639,12 @@ Typed in a new session, with no move after the slug; the session reads `lab.md` 
 the order of the note under the Map.
 
 > /lab chat-domain-unions
+
+## Part 245 — the owner answers the two questions of L3's close (verbatim)
+
+The questions were: (1) the replays are not run now and are asked about once, after the lab
+skill's change — yes? (2) L3 closes with the Output proposed in its Notes and PR #163 merges —
+yes?
+
+> 1. don't run
+> 2. ok
