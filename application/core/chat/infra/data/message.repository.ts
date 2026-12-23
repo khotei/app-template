@@ -6,6 +6,8 @@ import {
   Match,
   Option,
   pipe,
+  Predicate,
+  Schema,
   Struct,
   type Types,
 } from 'effect'
@@ -31,8 +33,20 @@ export type MessagesWhere = Types.Simplify<
   Pick<Message, 'chatId' | 'userId'> & { readonly id?: WhereRange<Message['id']> }
 >
 
-/** A message by its id, in its chat, of its user. */
-export type MessageWhere = Types.Simplify<Pick<Message, 'chatId' | 'id' | 'userId'>>
+/** The author a read narrows to: left out while it reads either, required once it names one. */
+type MessageAuthorWhere<A extends Message['author']> = [Message['author']] extends [A]
+  ? { readonly author?: A }
+  : { readonly author: A }
+
+/** A message by its id, in its chat, of its user, narrowed by its author. */
+export type MessageWhere<A extends Message['author'] = Message['author']> = MessageAuthorWhere<A> &
+  Types.Simplify<Pick<Message, 'chatId' | 'id' | 'userId'>>
+
+/** Whether a message is by `author`; any message when none is named. */
+const hasAuthor =
+  <A extends Message['author']>(author: A | undefined) =>
+  (message: Message): message is (typeof Message.cases)[A]['Type'] =>
+    Predicate.isUndefined(author) || Message.isAnyOf([author])(message)
 
 type MessageRead = Types.Simplify<
   MessageColumns & {
@@ -69,8 +83,10 @@ export class MessageRepository extends Context.Service<
     readonly insert: <F extends MessageFields>(
       fields: F,
     ) => Effect.Effect<F & Pick<Message, 'createdAt' | 'id'>>
-    /** The message `where` names, with its Run. */
-    readonly getOne: (where: MessageWhere) => Effect.Effect<Message, MessageNotFoundError>
+    /** The message `where` names, with its Run, as the variant of the author `where` names. */
+    readonly getOne: <A extends Message['author'] = Message['author']>(
+      where: MessageWhere<A>,
+    ) => Effect.Effect<(typeof Message.cases)[A]['Type'], MessageNotFoundError>
     /**
      * The messages where `where` holds, in the order `options` names; with none, in no stated
      * order.
@@ -84,11 +100,18 @@ export class MessageRepository extends Context.Service<
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
     return {
-      getOne: Effect.fn('MessageRepository.getOne')(function* (where) {
+      getOne: Effect.fn('MessageRepository.getOne')(function* <
+        A extends Message['author'] = Message['author'],
+      >(where: MessageWhere<A>) {
+        // WORKAROUND(no issue): Drizzle's filter type does not resolve over a generic author, so the
+        // where is widened to either author; remove once `Where.encode(where)` compiles over `A`.
+        const read: MessageWhere = where
         const row = yield* DbQuery.orDie(
-          db.query.messages.findFirst({ where: Where.encode(where), with: withRuns }),
+          db.query.messages.findFirst({ where: Where.encode(read), with: withRuns }),
         )
-        const found = yield* SchemaRowCodec.decodeUnknownOne(Message)(
+        const found = yield* SchemaRowCodec.decodeUnknownOne(
+          Message.pipe(Schema.refine(hasAuthor(where.author))),
+        )(
           pipe(
             row,
             Option.fromUndefinedOr,
