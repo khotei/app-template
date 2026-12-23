@@ -1,4 +1,4 @@
-import { Cause, Struct, type Types } from 'effect'
+import { Cause, type Types } from 'effect'
 
 import type { UserMessage } from '#chat/domain/message/message.model'
 import type { MessageId } from '#chat/domain/message/message.util'
@@ -36,12 +36,6 @@ export class RunFactory {
     status: 'queued',
     userId: message.userId,
     userMessageId: message.id,
-  })
-
-  /** A new Run of the user message a failed Run answered. */
-  static readonly retry = (failed: FailedRun): RunFields<'queued'> => ({
-    ...Struct.pick(failed, ['chatId', 'userId', 'userMessageId']),
-    status: 'queued',
   })
 
   static readonly start = (queued: QueuedRun): StartedRun =>

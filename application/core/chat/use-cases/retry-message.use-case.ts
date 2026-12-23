@@ -6,9 +6,9 @@ import type {
 } from '@app-template/application/usage/domain'
 import { DbTransaction } from '@app-template/packages/db'
 
+import { ChatRetry } from '#chat/domain/chat/chat-retry'
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
-import { RunRetry } from '#chat/domain/run/run-retry'
 import type { Run, RunNotRetryableError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
@@ -25,9 +25,9 @@ export class RetryMessageUseCase extends Context.Service<
   RetryMessageUseCase,
   {
     /**
-     * Retries the failed newest Run of the chat `where` names: stores a new queued Run of its
-     * user message in one transaction, the chat read inside it, then sends the retry's event, its
-     * refusal failing the new Run as the ask's does.
+     * Retries the failed newest Run of the chat `where` names: reads the chat and checks it, then
+     * stores a new queued Run of its user message, then sends the retry's event, its refusal
+     * failing the new Run as the ask's does.
      */
     readonly retry: (
       where: RetryMessageWhere,
@@ -49,12 +49,9 @@ export class RetryMessageUseCase extends Context.Service<
     const retries = yield* MessageRetriedQueue
 
     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
-      const queued = yield* Effect.gen(function* () {
-        const chat = yield* chats.getOne(where)
-        const fields = yield* Effect.fromResult(RunRetry.decide(chat))
-
-        return yield* runs.insert(fields)
-      }).pipe(transaction.run)
+      const chat = yield* chats.getOne(where)
+      const failed = yield* Effect.fromResult(ChatRetry.ensureAllowed(chat))
+      const queued = yield* runs.insert(ChatRetry.buildRunFields(failed)).pipe(transaction.run)
 
       const event = new MessageRetried({
         ...Struct.pick(queued, ['chatId', 'userId']),

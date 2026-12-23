@@ -7,7 +7,6 @@ import type {
 import { DbTransaction } from '@app-template/packages/db'
 
 import { type AskableChat, ChatAsk } from '#chat/domain/chat/chat-ask'
-import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
@@ -80,7 +79,7 @@ export class AskMessageUseCase extends Context.Service<
         .send(new UserMessageCreated(ids))
         .pipe(runSend.failOnRefusal(message.run))
       const userMessage = new UserMessage({ ...message, run: sent })
-      if (!ChatPolicy.isNew(chat)) return userMessage
+      if (!ChatAsk.isNew(chat)) return userMessage
 
       // A refusal settles nothing here: the ask goes on, the chat untitled.
       yield* initializations

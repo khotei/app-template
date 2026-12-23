@@ -9,7 +9,7 @@ export type AskableChat = Types.Simplify<
   Pick<Chat, 'id' | 'userId'> & { readonly run: Option.Option<CompletedRun | FailedRun> }
 >
 
-/** A user's ask in a chat: its check and the message it stores. */
+/** A user's ask in a chat: its check, the message it stores and whether it starts the chat. */
 export class ChatAsk {
   /**
    * An ask needs a chat whose newest Run is not active; an active one is `RunActiveError`, naming
@@ -30,6 +30,12 @@ export class ChatAsk {
           started: ({ id }) => Result.fail(new RunActiveError({ id })),
         }),
     })
+
+  /**
+   * True while no ask has reached the chat, so the ask initializes it: every user message starts
+   * a Run, so none is newest.
+   */
+  static readonly isNew = (chat: Pick<Chat, 'run'>): boolean => Option.isNone(chat.run)
 
   /** The fields of the user's message an allowed ask of `text` stores. */
   static readonly buildMessageFields = (

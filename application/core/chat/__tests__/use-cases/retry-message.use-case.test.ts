@@ -100,7 +100,7 @@ const retry = Effect.fnUntraced(function* () {
 describe('RetryMessageUseCase', () => {
   describe('retry', () => {
     it.effect(
-      "after a failed Run reads the chat and inserts a new queued Run of its message in one transaction, then sends the retry's event",
+      "after a failed Run reads the chat, then inserts a new queued Run of its message in one transaction, then sends the retry's event",
       () => {
         const chats = recordChatReads(retriableChat)
         const messages = recordMessageWrites()
@@ -118,7 +118,7 @@ describe('RetryMessageUseCase', () => {
 
           assert.deepStrictEqual(retried, retriedRun)
           assert.deepStrictEqual(yield* Ref.get(counted), [
-            { chatReads: 0, runWrites: 0 },
+            { chatReads: 1, runWrites: 0 },
             { chatReads: 1, runWrites: 1 },
           ])
           assert.deepStrictEqual(yield* runs.inserts, [

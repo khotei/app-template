@@ -49,6 +49,16 @@ describe('ChatAsk', () => {
     )
   })
 
+  describe('isNew', () => {
+    it('reads a chat no ask has reached as new', () => {
+      assert.isTrue(ChatAsk.isNew(chat))
+    })
+
+    it('reads a chat with a Run as not new', () => {
+      assert.isFalse(ChatAsk.isNew(withNewest(queuedRun)))
+    })
+  })
+
   describe('buildMessageFields', () => {
     it("makes the user's message of the chat's owner in that chat", () => {
       assert.deepStrictEqual(

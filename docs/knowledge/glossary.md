@@ -94,7 +94,7 @@ _Avoid_: Job, task, attempt
 **Retry**:
 A new Run of the message a failed Run answered, which the user asks for (`POST
 /chats/:chatId/runs`, `RetryMessageUseCase.retry`), its event `MessageRetried`; only a chat's newest
-Run, once failed, can be retried (`RunPolicy.ensureRetryable`, `RunNotRetryableError`). Not a
+Run, once failed, can be retried (`ChatRetry.ensureAllowed`, `RunNotRetryableError`). Not a
 call repeated after its failure (`Effect.retry`, a `Schedule`, a provider's `retryAfter`), which
 is written with the call it repeats (*the model call's retries*) and never alone.
 _Avoid_: Rerun, resend, regenerate
@@ -438,7 +438,7 @@ _Avoid_: Status for a derived value, stage
 
 **Policy**:
 A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>` that fails with a
-refusal or passes, handing back nothing or the value it checked (`RunPolicy.ensureRetryable`). Not
+refusal or passes, handing back nothing or the value it checked (`RunPolicy.ensureActive`). Not
 the language model's call policy (`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
 _Avoid_: Guard (a check by configuration), validator
 
