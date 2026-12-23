@@ -115,13 +115,13 @@ describe('chats', () => {
 
         assert.strictEqual(response.status, 202)
         assert.deepInclude(message, { author: 'user', id: asked.id, text: 'Hello' })
-        assert.deepStrictEqual(calls, [{ chatId: chat.id, text: 'Hello', userId: owner }])
+        assert.deepStrictEqual(calls, [{ id: chat.id, text: 'Hello', userId: owner }])
       }).pipe(
         Effect.provide(
           asOwner({
             userChats: {
-              askMessage: (userId, chatId, text) =>
-                Effect.sync(() => void calls.push({ chatId, text, userId })).pipe(Effect.as(asked)),
+              askMessage: (where, text) =>
+                Effect.sync(() => void calls.push({ ...where, text })).pipe(Effect.as(asked)),
             },
           }),
         ),
@@ -143,13 +143,13 @@ describe('chats', () => {
 
         assert.strictEqual(response.status, 202)
         assert.deepInclude(retried, { status: 'queued', userMessageId: firstMessage.id })
-        assert.deepStrictEqual(calls, [{ chatId: chat.id, userId: owner }])
+        assert.deepStrictEqual(calls, [{ id: chat.id, userId: owner }])
       }).pipe(
         Effect.provide(
           asOwner({
             userChats: {
-              retryMessage: (userId, chatId) =>
-                Effect.sync(() => void calls.push({ chatId, userId })).pipe(Effect.as(queuedRun)),
+              retryMessage: (where) =>
+                Effect.sync(() => void calls.push(where)).pipe(Effect.as(queuedRun)),
             },
           }),
         ),
@@ -291,13 +291,13 @@ describe('chats', () => {
         assert.deepInclude(listed, { author: 'user', id: firstMessage.id })
         assert.deepInclude(listed.run, { id: failedRun.id, status: 'failed' })
         assert.notNestedProperty(wire, '[0].run.failure')
-        assert.deepStrictEqual(wheres[0], { chatId: chat.id, userId: owner })
+        assert.deepStrictEqual(wheres[0], { id: chat.id, userId: owner })
       }).pipe(
         Effect.provide(
           asOwner({
             userChats: {
-              listMessages: (userId, chatId) =>
-                Effect.sync(() => void wheres.push({ chatId, userId })).pipe(
+              listMessages: (where) =>
+                Effect.sync(() => void wheres.push(where)).pipe(
                   Effect.as([new UserMessage({ ...firstMessage, run: failedRun })]),
                 ),
             },
@@ -315,14 +315,14 @@ describe('chats', () => {
 
       const renamed = yield* api.chats.rename({ params: { chatId: chat.id }, payload: { title } })
 
-      assert.deepStrictEqual(calls, [{ chatId: chat.id, title, userId: owner }])
+      assert.deepStrictEqual(calls, [{ id: chat.id, title, userId: owner }])
       assert.deepStrictEqual(renamed.title, Option.some(title))
     }).pipe(
       Effect.provide(
         asOwner({
           userChats: {
-            renameChat: (userId, chatId, title) =>
-              Effect.sync(() => void calls.push({ chatId, title, userId })).pipe(
+            renameChat: (where, title) =>
+              Effect.sync(() => void calls.push({ ...where, title })).pipe(
                 Effect.as(new Chat({ ...chat, title: Option.some(title) })),
               ),
           },
@@ -423,13 +423,13 @@ describe('chats', () => {
         Effect.provide(
           asOwner({
             userChats: {
-              getMessage: (userId, chatId, id) =>
-                Effect.sync(() => void wheres.push({ chatId, id, userId })).pipe(
-                  Effect.andThen(Effect.fail(new MessageNotFoundError({ id }))),
+              getMessage: (where) =>
+                Effect.sync(() => void wheres.push(where)).pipe(
+                  Effect.andThen(Effect.fail(new MessageNotFoundError({ id: where.id }))),
                 ),
-              getRun: (userId, chatId, id) =>
-                Effect.sync(() => void wheres.push({ chatId, id, userId })).pipe(
-                  Effect.andThen(Effect.fail(new RunNotFoundError({ where: { id } }))),
+              getRun: (where) =>
+                Effect.sync(() => void wheres.push(where)).pipe(
+                  Effect.andThen(Effect.fail(new RunNotFoundError({ where: { id: where.id } }))),
                 ),
             },
           }),

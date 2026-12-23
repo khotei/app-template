@@ -312,7 +312,7 @@ first and answers it, and dies on none by `Effect.fromOption` and `Effect.orDie`
 
 `ChatRepository.delete(where)` is one statement: the chat's messages and Runs go by the cascade, and
 `UserChatController.deleteChat` is all the api's delete calls. It takes the chat's id with its
-owner, both required (`ChatWhere`), reads the chat under them to name the refusal and
+owner, both required (`UserChatWhere`), reads the chat under them to name the refusal and
 deletes under them again, so a call that names no user fails typecheck and another user's chat is
 `ChatNotFoundError`.
 

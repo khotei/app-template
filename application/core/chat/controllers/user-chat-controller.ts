@@ -1,16 +1,13 @@
-import { Context, Effect, Layer, Option } from 'effect'
+import { Context, Effect, Layer, Option, type Types } from 'effect'
 
 import type {
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,
 } from '@app-template/application/usage/domain'
-import type { UserId } from '@app-template/application/user/domain'
 import { EntityOrder } from '@app-template/kernel/data'
 
 import { Chat, type ChatNotFoundError, type ChatTitle } from '#chat/domain/chat/chat.model'
-import type { ChatId } from '#chat/domain/chat/chat.util'
 import type { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
-import type { MessageId } from '#chat/domain/message/message.util'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
 import type {
   Run,
@@ -18,12 +15,26 @@ import type {
   RunNotFoundError,
   RunNotRetryableError,
 } from '#chat/domain/run/run.model'
-import type { RunId } from '#chat/domain/run/run.util'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
 import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
+
+/** A new chat's owner. */
+export type UserChatFields = Types.Simplify<Pick<Chat, 'userId'>>
+
+/** The user whose chats a read lists. */
+export type UserChatsWhere = Types.Simplify<Pick<Chat, 'userId'>>
+
+/** A chat by its id, of the user `userId` names, so none reaches another's. */
+export type UserChatWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
+
+/** A message by its id in its chat, of the user `userId` names. */
+export type UserMessageWhere = Types.Simplify<Pick<Message, 'chatId' | 'id' | 'userId'>>
+
+/** A Run by its id in its chat, of the user `userId` names. */
+export type UserRunWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
 
 /** The limits on an ask, each a refusal of a new Run. */
 type AskLimitError =
@@ -37,47 +48,35 @@ export class UserChatController extends Context.Service<
   UserChatController,
   {
     /** A new untitled chat of the user. */
-    readonly createChat: (userId: UserId) => Effect.Effect<Chat>
+    readonly createChat: (fields: UserChatFields) => Effect.Effect<Chat>
     /** The user's chats, the newest created first. */
-    readonly listChats: (userId: UserId) => Effect.Effect<ReadonlyArray<Chat>>
-    readonly getChat: (userId: UserId, chatId: ChatId) => Effect.Effect<Chat, ChatNotFoundError>
+    readonly listChats: (where: UserChatsWhere) => Effect.Effect<ReadonlyArray<Chat>>
+    readonly getChat: (where: UserChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
     /** Sets the title of the user's chat, and nothing else of it. */
     readonly renameChat: (
-      userId: UserId,
-      chatId: ChatId,
+      where: UserChatWhere,
       title: ChatTitle,
     ) => Effect.Effect<Chat, ChatNotFoundError>
     /** Removes the user's chat with its messages and Runs. */
-    readonly deleteChat: (userId: UserId, chatId: ChatId) => Effect.Effect<void, ChatNotFoundError>
+    readonly deleteChat: (where: UserChatWhere) => Effect.Effect<void, ChatNotFoundError>
     /**
      * The messages of the user's chat, in creation order; the chat is read first, so another
      * user's chat fails with `ChatNotFoundError` where the messages' read alone would answer an
      * empty list.
      */
     readonly listMessages: (
-      userId: UserId,
-      chatId: ChatId,
+      where: UserChatWhere,
     ) => Effect.Effect<ReadonlyArray<Message>, ChatNotFoundError>
-    readonly getMessage: (
-      userId: UserId,
-      chatId: ChatId,
-      messageId: MessageId,
-    ) => Effect.Effect<Message, MessageNotFoundError>
-    readonly getRun: (
-      userId: UserId,
-      chatId: ChatId,
-      runId: RunId,
-    ) => Effect.Effect<Run, RunNotFoundError>
+    readonly getMessage: (where: UserMessageWhere) => Effect.Effect<Message, MessageNotFoundError>
+    readonly getRun: (where: UserRunWhere) => Effect.Effect<Run, RunNotFoundError>
     /** The user's ask in their chat; a chat missing or another user's fails before any limit. */
     readonly askMessage: (
-      userId: UserId,
-      chatId: ChatId,
+      where: UserChatWhere,
       text: string,
     ) => Effect.Effect<UserMessage, AskLimitError | ChatNotFoundError | RunActiveError>
     /** The user's retry of their chat; a chat missing or another user's fails before any limit. */
     readonly retryMessage: (
-      userId: UserId,
-      chatId: ChatId,
+      where: UserChatWhere,
     ) => Effect.Effect<Run, AskLimitError | ChatNotFoundError | RunNotRetryableError>
   }
 >()('@app-template/application/core/chat/controllers/UserChatController', {
@@ -88,82 +87,84 @@ export class UserChatController extends Context.Service<
     const asks = yield* AskMessageUseCase
     const retries = yield* RetryMessageUseCase
 
-    const createChat = Effect.fn('UserChatController.createChat')(function* (userId: UserId) {
+    const createChat = Effect.fn('UserChatController.createChat')(function* ({
+      userId,
+    }: UserChatFields) {
       return yield* chats.insert({ userId })
     })
 
-    const listChats = Effect.fn('UserChatController.listChats')(function* (userId: UserId) {
+    const listChats = Effect.fn('UserChatController.listChats')(function* ({
+      userId,
+    }: UserChatsWhere) {
       return yield* chats.selectMany({ userId }, { orderBy: EntityOrder.newestFirst })
     })
 
-    const getChat = Effect.fn('UserChatController.getChat')(function* (
-      userId: UserId,
-      chatId: ChatId,
-    ) {
-      return yield* chats.getOne({ id: chatId, userId })
+    const getChat = Effect.fn('UserChatController.getChat')(function* ({
+      id,
+      userId,
+    }: UserChatWhere) {
+      return yield* chats.getOne({ id, userId })
     })
 
     const renameChat = Effect.fn('UserChatController.renameChat')(function* (
-      userId: UserId,
-      chatId: ChatId,
+      { id, userId }: UserChatWhere,
       title: ChatTitle,
     ) {
-      const chat = yield* chats.getOne({ id: chatId, userId })
+      const chat = yield* chats.getOne({ id, userId })
       const renamed = { title: Option.some(title) }
       const { updatedAt } = yield* chats.update(renamed, { id: chat.id, userId })
       return new Chat({ ...chat, ...renamed, updatedAt })
     })
 
-    const deleteChat = Effect.fn('UserChatController.deleteChat')(function* (
-      userId: UserId,
-      chatId: ChatId,
-    ) {
-      const chat = yield* chats.getOne({ id: chatId, userId })
+    const deleteChat = Effect.fn('UserChatController.deleteChat')(function* ({
+      id,
+      userId,
+    }: UserChatWhere) {
+      const chat = yield* chats.getOne({ id, userId })
 
       yield* chats.delete({ id: chat.id, userId })
     })
 
-    const listMessages = Effect.fn('UserChatController.listMessages')(function* (
-      userId: UserId,
-      chatId: ChatId,
-    ) {
-      const chat = yield* chats.getOne({ id: chatId, userId })
+    const listMessages = Effect.fn('UserChatController.listMessages')(function* ({
+      id,
+      userId,
+    }: UserChatWhere) {
+      const chat = yield* chats.getOne({ id, userId })
       return yield* messages.selectMany(
         { chatId: chat.id, userId },
         { orderBy: EntityOrder.inCreationOrder },
       )
     })
 
-    const getMessage = Effect.fn('UserChatController.getMessage')(function* (
-      userId: UserId,
-      chatId: ChatId,
-      messageId: MessageId,
-    ) {
-      return yield* messages.getOne({ chatId, id: messageId, userId })
+    const getMessage = Effect.fn('UserChatController.getMessage')(function* ({
+      chatId,
+      id,
+      userId,
+    }: UserMessageWhere) {
+      return yield* messages.getOne({ chatId, id, userId })
     })
 
-    const getRun = Effect.fn('UserChatController.getRun')(function* (
-      userId: UserId,
-      chatId: ChatId,
-      runId: RunId,
-    ) {
-      return yield* runs.getOne({ chatId, id: runId, userId })
+    const getRun = Effect.fn('UserChatController.getRun')(function* ({
+      chatId,
+      id,
+      userId,
+    }: UserRunWhere) {
+      return yield* runs.getOne({ chatId, id, userId })
     })
 
     const askMessage = Effect.fn('UserChatController.askMessage')(function* (
-      userId: UserId,
-      chatId: ChatId,
+      { id, userId }: UserChatWhere,
       text: string,
     ) {
-      const chat = yield* chats.getOne({ id: chatId, userId })
+      const chat = yield* chats.getOne({ id, userId })
       return yield* asks.ask({ chatId: chat.id, userId }, text)
     })
 
-    const retryMessage = Effect.fn('UserChatController.retryMessage')(function* (
-      userId: UserId,
-      chatId: ChatId,
-    ) {
-      const chat = yield* chats.getOne({ id: chatId, userId })
+    const retryMessage = Effect.fn('UserChatController.retryMessage')(function* ({
+      id,
+      userId,
+    }: UserChatWhere) {
+      const chat = yield* chats.getOne({ id, userId })
       return yield* retries.retry({ id: chat.id, userId })
     })
 

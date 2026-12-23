@@ -42,14 +42,17 @@ const chatReads: ReadonlyArray<{
   readonly call: ChatCall
 }> = [
   {
-    call: (userChats, userId) => userChats.getChat(userId, chat.id),
+    call: (userChats, userId) => userChats.getChat({ id: chat.id, userId }),
     name: 'getChat',
   },
   {
-    call: (userChats, userId) => userChats.renameChat(userId, chat.id, lisbonWeekend),
+    call: (userChats, userId) => userChats.renameChat({ id: chat.id, userId }, lisbonWeekend),
     name: 'renameChat',
   },
-  { call: (userChats, userId) => userChats.deleteChat(userId, chat.id), name: 'deleteChat' },
+  {
+    call: (userChats, userId) => userChats.deleteChat({ id: chat.id, userId }),
+    name: 'deleteChat',
+  },
 ]
 
 /** The controller's methods that act on a chat of the user's, each refused for another's. */
@@ -58,11 +61,17 @@ const strangerCalls: ReadonlyArray<{
   readonly call: ChatCall
 }> = [
   {
-    call: (userChats, userId) => userChats.renameChat(userId, chat.id, lisbonWeekend),
+    call: (userChats, userId) => userChats.renameChat({ id: chat.id, userId }, lisbonWeekend),
     name: 'renameChat',
   },
-  { call: (userChats, userId) => userChats.deleteChat(userId, chat.id), name: 'deleteChat' },
-  { call: (userChats, userId) => userChats.listMessages(userId, chat.id), name: 'listMessages' },
+  {
+    call: (userChats, userId) => userChats.deleteChat({ id: chat.id, userId }),
+    name: 'deleteChat',
+  },
+  {
+    call: (userChats, userId) => userChats.listMessages({ id: chat.id, userId }),
+    name: 'listMessages',
+  },
 ]
 
 /** The commands that queue a Run, each behind the ask's limits. */
@@ -71,11 +80,11 @@ const limitedCalls: ReadonlyArray<{
   readonly call: ChatCall
 }> = [
   {
-    call: (userChats, userId) => userChats.askMessage(userId, unknownChatId, 'Hello'),
+    call: (userChats, userId) => userChats.askMessage({ id: unknownChatId, userId }, 'Hello'),
     name: 'askMessage',
   },
   {
-    call: (userChats, userId) => userChats.retryMessage(userId, unknownChatId),
+    call: (userChats, userId) => userChats.retryMessage({ id: unknownChatId, userId }),
     name: 'retryMessage',
   },
 ]
@@ -91,7 +100,7 @@ describe('UserChatController', () => {
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
-        const created = yield* userChats.createChat(owner)
+        const created = yield* userChats.createChat({ userId: owner })
 
         assert.deepStrictEqual(created, chat)
         assert.deepStrictEqual(yield* chats.inserts, [{ userId: owner }])
@@ -110,7 +119,7 @@ describe('UserChatController', () => {
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
-        const listed = yield* userChats.listChats(owner)
+        const listed = yield* userChats.listChats({ userId: owner })
 
         assert.deepStrictEqual(listed, [chat])
         assert.deepStrictEqual(yield* Ref.get(reads), [
@@ -163,7 +172,7 @@ describe('UserChatController', () => {
         return Effect.gen(function* () {
           const userChats = yield* UserChatController
 
-          const renamed = yield* userChats.renameChat(owner, chat.id, lisbonWeekend)
+          const renamed = yield* userChats.renameChat({ id: chat.id, userId: owner }, lisbonWeekend)
 
           assert.deepStrictEqual(
             renamed,
@@ -193,7 +202,7 @@ describe('UserChatController', () => {
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
-        yield* userChats.deleteChat(owner, chat.id)
+        yield* userChats.deleteChat({ id: chat.id, userId: owner })
 
         assert.deepStrictEqual(yield* Ref.get(reads), [{ id: chat.id, userId: owner }])
         assert.deepStrictEqual(yield* chats.deletes, [{ id: chat.id, userId: owner }])
@@ -217,7 +226,7 @@ describe('UserChatController', () => {
         return Effect.gen(function* () {
           const userChats = yield* UserChatController
 
-          yield* userChats.listMessages(owner, chat.id)
+          yield* userChats.listMessages({ id: chat.id, userId: owner })
 
           assert.deepStrictEqual(yield* Ref.get(reads), [
             { id: chat.id, userId: owner },
@@ -276,7 +285,7 @@ describe('UserChatController', () => {
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
-        yield* userChats.getMessage(owner, chat.id, firstMessage.id)
+        yield* userChats.getMessage({ chatId: chat.id, id: firstMessage.id, userId: owner })
 
         assert.deepStrictEqual(yield* Ref.get(wheres), [
           { chatId: chat.id, id: firstMessage.id, userId: owner },
@@ -300,7 +309,7 @@ describe('UserChatController', () => {
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
-        yield* userChats.getRun(owner, chat.id, queuedRun.id)
+        yield* userChats.getRun({ chatId: chat.id, id: queuedRun.id, userId: owner })
 
         assert.deepStrictEqual(yield* Ref.get(wheres), [
           { chatId: chat.id, id: queuedRun.id, userId: owner },
