@@ -945,6 +945,15 @@ it would refuse a user with 10 finished Runs; where: `RunsWhere`; speculative, o
   note after part 231) and went on by the main session's word. The first build of L3 ends here:
   the owner accepted the code (parts 230, 231).
 
+- [A:ai] 2026-12-23 (parts 229, 232, 234), the study of the project's own agents and lab skill
+  against current guidance: `research/agents-study/report.md`, its sources files 1 to 13 beside
+  it (thirteen agents on `opus`, 1,928,176 tokens, read-only). Its five proposals wait on the
+  owner; no skill, agent's definition or rule is changed. Two things it found for this lab: the
+  free review's true finding that `docs/knowledge/roadmap.md` says "which usage's two follow in
+  L4" under `From spend-limits`, whose L-numbers are that lab's (for L3's docs build); and that
+  agent created and removed two stray links in the untracked `node_modules/.bun` of the main
+  tree (its own report; no tracked file changed).
+
 ## Knowledge
 
 - [D] 2026-12-22 (owner, `request.md` parts 7, 10, 11): the variants are `Model.Class`; the Run a
