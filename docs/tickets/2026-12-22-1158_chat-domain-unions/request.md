@@ -2745,3 +2745,10 @@ Sent while the `shaper` of L4 runs. Read as: save the lab's state where no sessi
 hand him the text to give `/compact`.
 
 > return me compact with saving current state and knowlage prompt so i could run without lossing
+
+## Part 258 — the owner compacts the session and starts the lab again (verbatim)
+
+Typed after his `/compact` with the text the main session handed him (part 257). No decision in
+it: the session rereads the lab skill's files and `lab.md`, and goes on by the `Resume:` note.
+
+> /lab chat-domain-unions
