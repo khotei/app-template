@@ -2,8 +2,8 @@ import { Schema } from 'effect'
 
 export class SchemaUnion {
   /**
-   * The union with its tag's helpers added (`match`, `cases`, `guards`, `isAnyOf`,
-   * `discriminants`), its own type kept whole: a `Model.Union` keeps its variant unions (`json`).
+   * The union with the helpers `Schema.toTaggedUnion` adds, its own type kept whole: a
+   * `Model.Union` keeps its variant unions (`json`).
    *
    * WORKAROUND(no issue): `Schema.toTaggedUnion` types its answer from `Schema.Union` alone, so
    * piped on a `Model.Union` it drops the variant unions from the type, though they stay on the

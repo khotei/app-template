@@ -65,7 +65,8 @@ export class ReplyToMessageUseCase extends Context.Service<
     /**
      * Runs `work` with the Run `newest` started: a queued Run starts, a started one fails as
      * abandoned with `RunStartedError`, and any outcome of `work` but success, an interrupt
-     * included, fails the Run it started; each write under the status the Run was read in.
+     * included, fails the Run it started; the start's and the abandon's writes guarded by the
+     * status the Run was read in, the fail's by the one the start wrote.
      */
     const withStartedRun = Effect.fn('ReplyToMessageUseCase.withStartedRun')(function* <A, E, R>(
       newest: Run,

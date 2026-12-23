@@ -236,7 +236,8 @@ its user and, below a chat, its chat required, narrowed to one variant of the mo
 parameter where a read needs one; a `<Model>UpdateWhere` that names a record by its id alone,
 under the statuses it may still be in; and a `<Models>Where` for a read of many or a count, keyed
 by the user. An update's set, the fields it changes and never the id, which the where names, is
-declared beside the model's factory, which makes it for each act.
+declared beside what makes it: the model's factory where it makes one for each act, else the
+repository whose callers write it.
 The file lists the columns an update may write once, as `<Name>Statement.setColumns`, typed by
 the table's columns (`satisfies ReadonlyArray<keyof <Name>Columns>`, or `keyof typeof
 <table>.$inferInsert`), so a name that is no column fails typecheck on the tuple; the repository
