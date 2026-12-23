@@ -455,7 +455,7 @@ def module_design():
         ("bnd", "handler · `apps/`", ["`ChatHandler` of the api and the worker", ("m", "calls one method, at most after the user's record's read"), ("m", "an event's ends its handling in one tail: what it skips and logs")]),
         ("beh", "a controller or use case · `controllers/` `use-cases/`", ["`UserChatController.askMessage` over `AskMessageUseCase`", "`ReplyToMessageUseCase.reply`", "`TitleChatUseCase.title`"]),
         ("beh", "classes with I/O the use cases call · `services/`", ["`RunLimiter` `ChatContextReader` `ChatContextSummariser`", "`contexts.read(where)`: the stored context, read once", "`limiter.ensureWithinLimits(userId)`: an ask past a limit refused"]),
-        ("beh", "rules and factories · `domain/`", ["`ChatAsk` `ChatRetry` `RunPolicy`", "`RunFactory` `RunStart`", ("m", "a class of statics per kind, in its model's folder")]),
+        ("beh", "rules and factories · `domain/`", ["`ChatAsk` `ChatRetry` `RunPolicy`", "`RunFactory`", ("m", "a class of statics per kind, in its model's folder")]),
     ]
     y = 66
     tops = []

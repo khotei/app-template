@@ -10,7 +10,7 @@ import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
 import { MessageReply } from '#chat/domain/message/message-reply'
 import type { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
-import { RunStart } from '#chat/domain/run/run-start'
+import { RunPolicy } from '#chat/domain/run/run-policy'
 import type { Run, RunNotFoundError, RunStartedError, StartedRun } from '#chat/domain/run/run.model'
 import {
   ChatAssistant,
@@ -72,8 +72,8 @@ export class ReplyToMessageUseCase extends Context.Service<
       newest: Run,
       work: (started: StartedRun) => Effect.Effect<A, E, R>,
     ) {
-      const outcome = yield* Effect.fromResult(RunStart.decide(newest))
-      const started = yield* Match.valueTags(outcome, {
+      const active = yield* Effect.fromResult(RunPolicy.ensureActive(newest))
+      const started = yield* Match.valueTags(RunFactory.buildStartOutcome(active), {
         Abandoned: ({ error, from, to }) =>
           runs
             .update(to, { id: from.id, status: [from.status] })

@@ -675,8 +675,8 @@ moves it into its own `Later` and deletes it here.
   `maxLength`, so the web's generated client accepts a blank text the api responds to with
   400 `RequestInvalidError`. Ways out to weigh: a check the JSON Schema expresses
   (a pattern with a non-whitespace character), or accept the round trip.
-- (2026-11-21) The reply's start (`RunStart.decide` in
-  `application/core/chat/domain/run/run-start.ts`) cannot tell a Run left `started`
+- (2026-11-21) The reply's start (`RunFactory.buildStartOutcome` in
+  `application/core/chat/domain/run/run-factory.ts`) cannot tell a Run left `started`
   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
   failed Run's event delivered again after a retry fails the retry's Run, and a copy delivered while
   the first is still handled fails a live Run. A Run's age would tell them apart: a started Run
