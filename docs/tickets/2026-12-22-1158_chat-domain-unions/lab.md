@@ -376,7 +376,10 @@ and its scratchpad are gone; what they made is in [research/](research/)):
   into a check and a build; Q2: the code pass as one agent's run with one review, then, after
   the owner's "the code is good", the rules and docs as a second run). Its §4 still lays the
   code pass out as nine rounds of one commit each; under the modes' answer below it is one
-  build. The main session checks the Shape's claims it shows before it shows them.
+  build. Verified since ([research/l3/verify.md](research/l3/verify.md)): the owner answers
+  three rows (D9, D15, D19) and Q1, Q2 following from the modes; the other rows are wording
+  to check. To fix in the texts before they land: the path of `names.md:48`, three examples,
+  the `Order` example of `effect-model-variants`, `getMany` without a role.
 - **The lab skill's modes (part 196):** proposal and refutation in
   [research/lab-modes/proposal.md](research/lab-modes/proposal.md), the text as
   [research/lab-modes/skill.diff](research/lab-modes/skill.diff). **Open, shown in summary
@@ -2558,6 +2561,20 @@ owner's word (part 106) against rail 5's ~400 lines a step; the L2.38 commit nam
   edited), two rules move to new files, four `CLAUDE.md` files, 12 places of chat's code.
   Not run by anyone yet: `make doc-lint`, `make review-rules` and `make check` over the
   proposed texts; nothing in them was compiled.
+- [N:ai] L3's Shape verified before it is shown (three agents, `opus`, now Opus 5.6, 676,724
+  tokens; [research/l3/verify.md](research/l3/verify.md)). The docs lint over the patched
+  texts in a scratch clone fails on one line, the example path of the proposed `names.md:48`
+  (row D31), and passes with the path written as a pattern; no rule stops loading, the two
+  moved rules load on the same 362 files, no file passes its limit. Every added example
+  type-checks but two (`Arr.isArrayNonEmpty` over a decoded readonly array;
+  `Arr.map(paid, OrderFactory.ship)`, which also breaks `callback-is-a-lambda`); the
+  unchanged `Order` example of `effect-model-variants` shows the one-class form the new
+  union rule forbids; the dropped `Store` row leaves `getMany` in two examples with no role
+  that has it. The table: of its 21 open rows 3 are the owner's true choices (D9, D15, D19),
+  D30 is one choice with Q1, D27 was answered, and 16 only write down what he decided, so
+  they are wording to check; Q2 is restated as one build with one review. Laid out as nine
+  code rounds and six of rules and docs, the step would pass the lab skill's 13-round stop:
+  its §4 is restated as one build.
 
 ## Knowledge
 

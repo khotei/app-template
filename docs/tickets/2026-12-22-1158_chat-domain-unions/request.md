@@ -2336,3 +2336,14 @@ The first message after the restart; the session was resumed.
 ## Part 204 — the owner, while the main session probed the alias (verbatim)
 
 > like now we have option to use 5.5 and 5.6 opus lets use 5.6
+
+## Part 205 — the owner checks what the alias change gives (verbatim)
+
+> so when I will start claude code main session will be on fabel and sub agents on opus 5.6
+
+## Part 206 — the owner's answer to the account of the models (verbatim)
+
+It followed the main session's "yes: the main session on Fable, the agents that name `opus` on
+Opus 5.6", whose last line said that four questions still wait.
+
+> ok
