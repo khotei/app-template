@@ -9,12 +9,10 @@ import { SchemaRowCodec } from '@app-template/packages/schema'
 import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 
 /** A read of many names the user whose chats it reads. */
-export type ChatWhere = Types.Simplify<Pick<Chat, 'userId'>>
+export type ChatsWhere = Types.Simplify<Pick<Chat, 'userId'>>
 
 /** A chat by its id, of its user, narrowed by the rest. */
-export type ChatKeyWhere = Types.Simplify<
-  Partial<Pick<Chat, 'title'>> & Pick<Chat, 'id' | 'userId'>
->
+export type ChatWhere = Types.Simplify<Partial<Pick<Chat, 'title'>> & Pick<Chat, 'id' | 'userId'>>
 
 /** What an update writes: the fields of a chat it changes, never its id, which the where names. */
 export type ChatSet = RequireAtLeastOne<Pick<Chat, 'context' | 'title'>>
@@ -50,22 +48,22 @@ const withNewestRun = { run: { orderBy: EntityOrder.newestFirst } } as const
 export class ChatRepository extends Context.Service<
   ChatRepository,
   {
-    /** Stores a new untitled chat of `chat`'s user, its id and times minted here, and returns it. */
-    readonly insert: (chat: Pick<Chat, 'userId'>) => Effect.Effect<Chat>
+    /** Stores a new untitled chat of `fields`' user, its id and times minted here, and returns it. */
+    readonly insert: (fields: Pick<Chat, 'userId'>) => Effect.Effect<Chat>
     /**
      * Writes `set` on the chat `where` names, `updatedAt` moved to now, and returns that time;
      * dies when it writes nothing.
      */
-    readonly update: (set: ChatSet, where: ChatKeyWhere) => Effect.Effect<Pick<Chat, 'updatedAt'>>
+    readonly update: (set: ChatSet, where: ChatWhere) => Effect.Effect<Pick<Chat, 'updatedAt'>>
     /** The chat `where` names, with its newest Run. */
-    readonly getOne: (where: ChatKeyWhere) => Effect.Effect<Chat, ChatNotFoundError>
+    readonly getOne: (where: ChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
     /** The chats `where` finds, the newest created first, then the greater id. */
-    readonly selectMany: (where: ChatWhere) => Effect.Effect<ReadonlyArray<Chat>>
+    readonly selectMany: (where: ChatsWhere) => Effect.Effect<ReadonlyArray<Chat>>
     /**
      * Removes the chat `where` names with its messages and Runs, in one statement; dies when it
      * removes nothing.
      */
-    readonly delete: (where: ChatKeyWhere) => Effect.Effect<void>
+    readonly delete: (where: ChatWhere) => Effect.Effect<void>
   }
 >()('@app-template/application/core/chat/infra/data/ChatRepository', {
   make: Effect.gen(function* () {
@@ -88,8 +86,8 @@ export class ChatRepository extends Context.Service<
         const found = yield* SchemaRowCodec.decodeUnknownOne(Chat)(Option.fromUndefinedOr(row))
         return yield* Effect.fromOption(found, () => new ChatNotFoundError({ id: where.id }))
       }),
-      insert: Effect.fn('ChatRepository.insert')(function* (chat) {
-        const { row, set } = yield* SchemaRowCodec.makeInsert(Chat)(chat)
+      insert: Effect.fn('ChatRepository.insert')(function* (fields) {
+        const { row, set } = yield* SchemaRowCodec.makeInsert(Chat)(fields)
 
         yield* DbQuery.orDie(db.insert(chats).values(row))
         return new Chat(set)

@@ -66,9 +66,9 @@ export class AskMessageUseCase extends Context.Service<
     ) {
       const { asked, isNew } = yield* Effect.gen(function* () {
         const chat = yield* chats.getOne({ id: where.chatId, userId: where.userId })
-        const input = yield* Effect.fromResult(MessageAsk.decide(chat, text))
+        const fields = yield* Effect.fromResult(MessageAsk.decide(chat, text))
 
-        const message = yield* messages.insert(input)
+        const message = yield* messages.insert(fields)
         const run = yield* runs.insert(RunFactory.queue(message))
         return { asked: new AskedMessage({ ...message, run }), isNew: ChatPolicy.isNew(chat) }
       }).pipe(transaction.run)

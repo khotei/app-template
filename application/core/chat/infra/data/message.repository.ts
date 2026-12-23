@@ -12,7 +12,10 @@ import {
 import { DbQuery } from '@app-template/packages/db'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 
-import type { AssistantMessageInput, UserMessageInput } from '#chat/domain/message/message-factory'
+import type {
+  AssistantMessageFields,
+  UserMessageFields,
+} from '#chat/domain/message/message-factory'
 import {
   AssistantMessage,
   Message,
@@ -21,54 +24,57 @@ import {
 } from '#chat/domain/message/message.model'
 
 /** A read of many names the chat and its user, narrowed by the ids from or to one. */
-export type MessageWhere = Types.Simplify<
+export type MessagesWhere = Types.Simplify<
   Pick<Message, 'chatId' | 'userId'> & { readonly id?: WhereRange<Message['id']> }
 >
 
 /** A message by its id, in its chat, of its user. */
-export type MessageKeyWhere = Types.Simplify<Pick<Message, 'chatId' | 'id' | 'userId'>>
+export type MessageWhere = Types.Simplify<Pick<Message, 'chatId' | 'id' | 'userId'>>
 
 type MessageRead = Types.Simplify<
-  MessageColumns & { readonly newestRun: RunColumns | null; readonly replyOf: RunColumns | null }
+  MessageColumns & {
+    readonly assistantMessageRun: RunColumns | null
+    readonly userMessageRun: RunColumns | null
+  }
 >
 
 /** A message's row with the Run its author reads it with: a user's newest, an assistant's own. */
-const toRow = ({ newestRun, replyOf, ...message }: MessageRead) => ({
+const toRow = ({ assistantMessageRun, userMessageRun, ...message }: MessageRead) => ({
   ...message,
-  run: { assistant: replyOf, user: newestRun }[message.author],
+  run: { assistant: assistantMessageRun, user: userMessageRun }[message.author],
 })
 
 /** Every read is in creation order and nests the Runs `toRow` picks from. */
 const read = {
   orderBy: EntityOrder.inCreationOrder,
-  with: { newestRun: { orderBy: EntityOrder.newestFirst }, replyOf: true },
+  with: { assistantMessageRun: true, userMessageRun: { orderBy: EntityOrder.newestFirst } },
 } as const
 
 export class MessageRepository extends Context.Service<
   MessageRepository,
   {
     /**
-     * Stores the message `message` makes, its id and time minted here, and returns it as its
+     * Stores the message `fields` make, its id and time minted here, and returns it as its
      * author's variant, before the Run it is read with: a user's before its first Run, an
      * assistant's before the Run it completes; a message is never changed.
      */
     readonly insert: {
-      (message: UserMessageInput): Effect.Effect<Omit<UserMessage, 'run'>>
-      (message: AssistantMessageInput): Effect.Effect<Omit<AssistantMessage, 'run'>>
+      (fields: UserMessageFields): Effect.Effect<Omit<UserMessage, 'run'>>
+      (fields: AssistantMessageFields): Effect.Effect<Omit<AssistantMessage, 'run'>>
     }
     /** The message `where` names, with its Run. */
-    readonly getOne: (where: MessageKeyWhere) => Effect.Effect<Message, MessageNotFoundError>
+    readonly getOne: (where: MessageWhere) => Effect.Effect<Message, MessageNotFoundError>
     /** The messages where `where` holds, in creation order, a tie broken by id. */
-    readonly selectMany: (where: MessageWhere) => Effect.Effect<ReadonlyArray<Message>>
+    readonly selectMany: (where: MessagesWhere) => Effect.Effect<ReadonlyArray<Message>>
   }
 >()('@app-template/application/core/chat/infra/data/MessageRepository', {
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
 
     const insertMade = Effect.fn('MessageRepository.insert')(function* (
-      message: AssistantMessageInput | UserMessageInput,
+      fields: AssistantMessageFields | UserMessageFields,
     ) {
-      const { row, set } = yield* Match.value(message).pipe(
+      const { row, set } = yield* Match.value(fields).pipe(
         Match.discriminatorsExhaustive('author')({
           assistant: (assistant) => SchemaRowCodec.makeInsert(AssistantMessage)(assistant),
           user: (user) => SchemaRowCodec.makeInsert(UserMessage)(user),
@@ -78,13 +84,13 @@ export class MessageRepository extends Context.Service<
       yield* DbQuery.orDie(db.insert(messages).values(row))
       return set
     })
-    // Each input's author picks its variant, which the overload it matches answers.
-    function insert(message: UserMessageInput): Effect.Effect<Omit<UserMessage, 'run'>>
-    function insert(message: AssistantMessageInput): Effect.Effect<Omit<AssistantMessage, 'run'>>
+    // Each fields' author picks its variant, which the overload it matches answers.
+    function insert(fields: UserMessageFields): Effect.Effect<Omit<UserMessage, 'run'>>
+    function insert(fields: AssistantMessageFields): Effect.Effect<Omit<AssistantMessage, 'run'>>
     function insert(
-      message: AssistantMessageInput | UserMessageInput,
+      fields: AssistantMessageFields | UserMessageFields,
     ): Effect.Effect<Omit<AssistantMessage, 'run'> | Omit<UserMessage, 'run'>> {
-      return insertMade(message)
+      return insertMade(fields)
     }
 
     return {

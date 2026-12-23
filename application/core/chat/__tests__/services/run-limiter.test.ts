@@ -9,7 +9,7 @@ import {
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { RunLimit, RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
-import { RunRepository, type RunWhere } from '#chat/infra/data/run.repository'
+import { RunRepository, type RunsWhere } from '#chat/infra/data/run.repository'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
 import { RunLimiter } from '#chat/services/run-limiter'
 import { owner } from '#testing/chat/chat.test-fixture'
@@ -146,7 +146,7 @@ describe('RunLimiter', () => {
     )
 
     it.effect("counts the user's active Runs, passing under the limit", () => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<RunWhere>>([])
+      const wheres = Ref.makeUnsafe<ReadonlyArray<RunsWhere>>([])
       return Effect.gen(function* () {
         yield* ensureWithinLimits()
 

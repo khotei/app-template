@@ -3,11 +3,14 @@ import { Array as Arr, Effect, type Layer, Ref } from 'effect'
 import { epoch } from '@app-template/packages/testing'
 
 import type { Chat } from '#chat/domain/chat/chat.model'
-import type { AssistantMessageInput, UserMessageInput } from '#chat/domain/message/message-factory'
+import type {
+  AssistantMessageFields,
+  UserMessageFields,
+} from '#chat/domain/message/message-factory'
 import type { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
-import type { QueuedRunInput, RunMove } from '#chat/domain/run/run-factory'
+import type { QueuedRunFields, RunMove } from '#chat/domain/run/run-factory'
 import type { QueuedRun } from '#chat/domain/run/run.model'
-import type { ChatKeyWhere, ChatRepository, ChatSet } from '#chat/infra/data/chat.repository'
+import type { ChatRepository, ChatSet, ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessageRepository } from '#chat/infra/data/message.repository'
 import type { RunRepository } from '#chat/infra/data/run.repository'
 import {
@@ -28,18 +31,18 @@ export function recordChatWrites(
 ) {
   const inserts = Ref.makeUnsafe<ReadonlyArray<Pick<Chat, 'userId'>>>([])
   const updates = Ref.makeUnsafe<
-    ReadonlyArray<{ readonly set: ChatSet; readonly where: ChatKeyWhere }>
+    ReadonlyArray<{ readonly set: ChatSet; readonly where: ChatWhere }>
   >([])
-  const deletes = Ref.makeUnsafe<ReadonlyArray<ChatKeyWhere>>([])
+  const deletes = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
   return {
     deletes: Ref.get(deletes),
     inserts: Ref.get(inserts),
     mock: {
       ...reads,
-      delete: (where: ChatKeyWhere) => Ref.update(deletes, (all) => Arr.append(all, where)),
-      insert: (input: Pick<Chat, 'userId'>) =>
-        Ref.update(inserts, (all) => Arr.append(all, input)).pipe(Effect.as(inserted)),
-      update: (set: ChatSet, where: ChatKeyWhere) =>
+      delete: (where: ChatWhere) => Ref.update(deletes, (all) => Arr.append(all, where)),
+      insert: (fields: Pick<Chat, 'userId'>) =>
+        Ref.update(inserts, (all) => Arr.append(all, fields)).pipe(Effect.as(inserted)),
+      update: (set: ChatSet, where: ChatWhere) =>
         Ref.update(updates, (all) => Arr.append(all, { set, where })).pipe(
           Effect.as({ updatedAt: epoch }),
         ),
@@ -53,10 +56,10 @@ export function recordChatWrites(
  * keeps the where of each, so a case counts the reads a transaction holds.
  */
 export function recordChatReads(found: Chat) {
-  const reads = Ref.makeUnsafe<ReadonlyArray<ChatKeyWhere>>([])
+  const reads = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
   return {
     mock: {
-      getOne: (where: ChatKeyWhere) =>
+      getOne: (where: ChatWhere) =>
         Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(found)),
     },
     reads: Ref.get(reads),
@@ -80,15 +83,15 @@ export function recordMessageWrites(
     readonly user?: Omit<UserMessage, 'run'>
   } = {},
 ) {
-  const inserts = Ref.makeUnsafe<ReadonlyArray<AssistantMessageInput | UserMessageInput>>([])
-  function insert(input: UserMessageInput): Effect.Effect<Omit<UserMessage, 'run'>>
-  function insert(input: AssistantMessageInput): Effect.Effect<Omit<AssistantMessage, 'run'>>
+  const inserts = Ref.makeUnsafe<ReadonlyArray<AssistantMessageFields | UserMessageFields>>([])
+  function insert(fields: UserMessageFields): Effect.Effect<Omit<UserMessage, 'run'>>
+  function insert(fields: AssistantMessageFields): Effect.Effect<Omit<AssistantMessage, 'run'>>
   function insert(
-    input: AssistantMessageInput | UserMessageInput,
+    fields: AssistantMessageFields | UserMessageFields,
   ): Effect.Effect<Omit<AssistantMessage, 'run'> | Omit<UserMessage, 'run'>> {
     return before.pipe(
-      Effect.andThen(Ref.update(inserts, (all) => Arr.append(all, input))),
-      Effect.as(input.author === 'user' ? user : assistant),
+      Effect.andThen(Ref.update(inserts, (all) => Arr.append(all, fields))),
+      Effect.as(fields.author === 'user' ? user : assistant),
     )
   }
   return { inserts: Ref.get(inserts), mock: { ...reads, insert } }
@@ -105,14 +108,14 @@ export function recordRunWrites(
   > = {},
   { inserted = queuedRun }: { readonly inserted?: QueuedRun } = {},
 ) {
-  const inserts = Ref.makeUnsafe<ReadonlyArray<QueuedRunInput>>([])
+  const inserts = Ref.makeUnsafe<ReadonlyArray<QueuedRunFields>>([])
   const moves = Ref.makeUnsafe<ReadonlyArray<RunMove>>([])
   return {
     inserts: Ref.get(inserts),
     mock: {
       ...reads,
-      insert: (input: QueuedRunInput) =>
-        Ref.update(inserts, (all) => Arr.append(all, input)).pipe(Effect.as(inserted)),
+      insert: (fields: QueuedRunFields) =>
+        Ref.update(inserts, (all) => Arr.append(all, fields)).pipe(Effect.as(inserted)),
       move: (move: RunMove) =>
         Ref.update(moves, (all) => Arr.append(all, move)).pipe(Effect.as(move.to)),
     },

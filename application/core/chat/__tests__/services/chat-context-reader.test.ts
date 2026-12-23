@@ -4,8 +4,8 @@ import { Array as Arr, Effect, Option, Ref, Schema } from 'effect'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import type { ChatKeyWhere } from '#chat/infra/data/chat.repository'
-import type { MessageWhere } from '#chat/infra/data/message.repository'
+import type { ChatWhere } from '#chat/infra/data/chat.repository'
+import type { MessagesWhere } from '#chat/infra/data/message.repository'
 import { ChatContextReader } from '#chat/services/chat-context-reader'
 import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
@@ -16,20 +16,20 @@ const cut = Option.some({ compacted: 'A summary.', headMessageId: firstMessage.i
 
 /** The repositories a read meets, each read's where kept: the chat `found`, or none. */
 function contextRepositories(found: Option.Option<Chat>) {
-  const chatReads = Ref.makeUnsafe<ReadonlyArray<ChatKeyWhere>>([])
-  const messageReads = Ref.makeUnsafe<ReadonlyArray<MessageWhere>>([])
+  const chatReads = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
+  const messageReads = Ref.makeUnsafe<ReadonlyArray<MessagesWhere>>([])
   return {
     chatReads: Ref.get(chatReads),
     messageReads: Ref.get(messageReads),
     mocks: {
       chats: {
-        getOne: (read: ChatKeyWhere) =>
+        getOne: (read: ChatWhere) =>
           Ref.update(chatReads, (all) => Arr.append(all, read)).pipe(
             Effect.andThen(Effect.fromOption(found, () => new ChatNotFoundError({ id: read.id }))),
           ),
       },
       messages: {
-        selectMany: (read: MessageWhere) =>
+        selectMany: (read: MessagesWhere) =>
           Ref.update(messageReads, (all) => Arr.append(all, read)).pipe(Effect.as([firstMessage])),
       },
     },

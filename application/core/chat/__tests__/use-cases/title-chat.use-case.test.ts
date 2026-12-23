@@ -8,8 +8,8 @@ import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
 
 import { ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 import { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
-import type { ChatKeyWhere } from '#chat/infra/data/chat.repository'
-import type { MessageKeyWhere } from '#chat/infra/data/message.repository'
+import type { ChatWhere } from '#chat/infra/data/chat.repository'
+import type { MessageWhere } from '#chat/infra/data/message.repository'
 import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
 import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
@@ -27,8 +27,8 @@ describe('TitleChatUseCase', () => {
         const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
         const meter = recordBilledOwners()
         const { logs, layer: logger } = recordLogs()
-        const reads = Ref.makeUnsafe<ReadonlyArray<MessageKeyWhere>>([])
-        const chatReads = Ref.makeUnsafe<ReadonlyArray<ChatKeyWhere>>([])
+        const reads = Ref.makeUnsafe<ReadonlyArray<MessageWhere>>([])
+        const chatReads = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
         const chats = recordChatWrites({
           getOne: (where) =>
             Ref.update(chatReads, (all) => Arr.append(all, where)).pipe(Effect.as(chat)),
@@ -108,7 +108,7 @@ describe('TitleChatUseCase', () => {
         const assistant = recordChatAssistant({
           title: Effect.succeed(ChatTitle.make('Lisbon weekend')),
         })
-        const reads = Ref.makeUnsafe<ReadonlyArray<MessageKeyWhere>>([])
+        const reads = Ref.makeUnsafe<ReadonlyArray<MessageWhere>>([])
         return Effect.gen(function* () {
           const titles = yield* TitleChatUseCase
           const error = yield* titles

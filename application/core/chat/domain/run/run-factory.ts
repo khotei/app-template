@@ -12,7 +12,7 @@ import {
 } from '#chat/domain/run/run.model'
 
 /** What a new Run is made of: the keys its insert variant takes, its id and times minted there. */
-export type QueuedRunInput = Types.Simplify<Pick<QueuedRun, 'chatId' | 'userId' | 'userMessageId'>>
+export type QueuedRunFields = Types.Simplify<Pick<QueuedRun, 'chatId' | 'userId' | 'userMessageId'>>
 
 /**
  * A move a write may store: the Run as read, by its id and the status the write is guarded on,
@@ -27,14 +27,14 @@ export class RunFactory {
   /** The first Run of a user message. */
   static readonly queue = (
     message: Pick<UserMessage, 'chatId' | 'id' | 'userId'>,
-  ): QueuedRunInput => ({
+  ): QueuedRunFields => ({
     chatId: message.chatId,
     userId: message.userId,
     userMessageId: message.id,
   })
 
   /** A new Run of the user message a failed Run answered. */
-  static readonly retry = (failed: FailedRun): QueuedRunInput =>
+  static readonly retry = (failed: FailedRun): QueuedRunFields =>
     Struct.pick(failed, ['chatId', 'userId', 'userMessageId'])
 
   static readonly start = (queued: QueuedRun): StartedRun =>

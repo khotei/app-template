@@ -40,7 +40,7 @@ const userMessage = {
 } satisfies MessageColumns
 
 /** What a Run of `userMessage` is made of. */
-const input = { chatId, userId, userMessageId }
+const fields = { chatId, userId, userMessageId }
 
 const usage = {
   cacheReadTokens: 100,
@@ -137,7 +137,7 @@ describe('RunRepository', () => {
           const runs = yield* RunRepository
           yield* seed
 
-          const queued = yield* runs.insert(input)
+          const queued = yield* runs.insert(fields)
 
           assert.isTrue(isUuidV7(queued.id))
           assert.deepStrictEqual(
@@ -149,7 +149,7 @@ describe('RunRepository', () => {
               'userId',
               'userMessageId',
             ]),
-            { ...input, createdAt: epoch, status: 'queued', updatedAt: epoch },
+            { ...fields, createdAt: epoch, status: 'queued', updatedAt: epoch },
           )
           assert.deepStrictEqual(yield* runs.getOne(keyOf(queued)), queued)
           const row = yield* rowOf(queued.id)
@@ -164,9 +164,9 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
-        yield* runs.insert(input)
+        yield* runs.insert(fields)
 
-        const exit = yield* runs.insert(input).pipe(Effect.exit)
+        const exit = yield* runs.insert(fields).pipe(Effect.exit)
 
         assert.isTrue(Exit.hasDies(exit))
         assert.strictEqual(yield* runs.count({ userId }), 1)
@@ -181,7 +181,7 @@ describe('RunRepository', () => {
         Effect.gen(function* () {
           const runs = yield* RunRepository
           yield* seed
-          const queued = yield* runs.insert(input)
+          const queued = yield* runs.insert(fields)
 
           const owned = yield* runs.getOne(keyOf(queued))
           const foreign = yield* runs
@@ -205,18 +205,18 @@ describe('RunRepository', () => {
         Effect.gen(function* () {
           const runs = yield* RunRepository
           yield* seed
-          const queued = yield* runs.insert(input)
+          const queued = yield* runs.insert(fields)
           const otherMessageId = MessageId.make('0192d4e0-7b3a-7c00-8000-0000000000ae')
 
-          const own = yield* runs.getActive(input)
+          const own = yield* runs.getActive(fields)
           const other = yield* runs
-            .getActive({ ...input, userMessageId: otherMessageId })
+            .getActive({ ...fields, userMessageId: otherMessageId })
             .pipe(Effect.flip)
           const started = RunFactory.start(queued)
           yield* runs.move({ from: queued, to: started })
-          const ownStarted = yield* runs.getActive(input)
+          const ownStarted = yield* runs.getActive(fields)
           yield* runs.move({ from: started, to: failedOf(started) })
-          const settled = yield* runs.getActive(input).pipe(Effect.flip)
+          const settled = yield* runs.getActive(fields).pipe(Effect.flip)
 
           assert.deepStrictEqual(own, queued)
           assert.deepStrictEqual(ownStarted, started)
@@ -242,7 +242,7 @@ describe('RunRepository', () => {
           const db = yield* DatabaseClient
           const runs = yield* RunRepository
           yield* seed
-          const queued = yield* runs.insert(input)
+          const queued = yield* runs.insert(fields)
           const runMove = move(queued)
           // A Run moved from started is stored started first, as a worker's start leaves it.
           if (runMove.from.status === 'started') {
@@ -265,7 +265,7 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
-        const queued = yield* runs.insert(input)
+        const queued = yield* runs.insert(fields)
         yield* runs.move({ from: queued, to: failedOf(queued) })
 
         const exit = yield* runs
@@ -281,7 +281,7 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
-        const queued = yield* runs.insert(input)
+        const queued = yield* runs.insert(fields)
         const started = RunFactory.start(queued)
         yield* runs.move({ from: queued, to: started })
         const completed = RunFactory.complete(started, { assistantMessageId: replyId, usage })
@@ -303,7 +303,7 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
-        yield* runs.insert(input)
+        yield* runs.insert(fields)
 
         const active = yield* runs.count({ status: ['queued', 'started'], userId })
         const settled = yield* runs.count({ status: ['completed', 'failed'], userId })

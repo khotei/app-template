@@ -51,9 +51,9 @@ export class RetryMessageUseCase extends Context.Service<
     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
       const queued = yield* Effect.gen(function* () {
         const chat = yield* chats.getOne(where)
-        const input = yield* Effect.fromResult(RunRetry.decide(chat))
+        const fields = yield* Effect.fromResult(RunRetry.decide(chat))
 
-        return yield* runs.insert(input)
+        return yield* runs.insert(fields)
       }).pipe(transaction.run)
 
       const event = new MessageRetried({

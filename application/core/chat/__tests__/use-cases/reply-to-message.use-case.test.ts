@@ -30,7 +30,7 @@ import {
   StartedRun,
 } from '#chat/domain/run/run.model'
 import { RunId } from '#chat/domain/run/run.util'
-import type { MessageWhere } from '#chat/infra/data/message.repository'
+import type { MessagesWhere } from '#chat/infra/data/message.repository'
 import type { ActiveRunWhere } from '#chat/infra/data/run.repository'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
@@ -627,7 +627,7 @@ describe('ReplyToMessageUseCase', () => {
           context: Option.some({ compacted: 'A summary.', headMessageId: answered.id }),
         })
         const chatsRead = Ref.makeUnsafe(0)
-        const messageWheres = Ref.makeUnsafe<ReadonlyArray<MessageWhere>>([])
+        const messageWheres = Ref.makeUnsafe<ReadonlyArray<MessagesWhere>>([])
         const repositories: ChatRepositoryMocks = {
           chats: recordChatWrites({
             getOne: () =>

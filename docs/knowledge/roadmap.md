@@ -963,8 +963,8 @@ The chat and usage code:
   `ask-message.use-case.ts:92`.
 - `db.$count` in place of `select({ count: count() })` —
   `application/core/chat/infra/data/run.repository.ts:123`.
-- Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting (`newestRun`,
-  `replyOf`) leaves the kernel — `kernel/data/relations.ts:8-22`;
+- Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting
+  (`userMessageRun`, `assistantMessageRun`) leaves the kernel — `kernel/data/relations.ts:8-22`;
   `repos/drizzle/drizzle-orm/src/relations.ts:1878`.
 - `LlmUsageCost.buildEstimated`, a builder over no field of the model (`business-rule-is-pure`,
   judgement) —

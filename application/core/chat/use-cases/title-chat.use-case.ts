@@ -8,13 +8,13 @@ import type { MessageNotFoundError } from '#chat/domain/message/message.model'
 import { MessageText } from '#chat/domain/message/message.util'
 import { ChatAssistant, type ChatAssistantPurpose } from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
-import { type MessageKeyWhere, MessageRepository } from '#chat/infra/data/message.repository'
+import { MessageRepository, type MessageWhere } from '#chat/infra/data/message.repository'
 
 /**
  * The chat's first message, by its id, in the chat `chatId` names, of the user `userId` names: the
  * where of its read.
  */
-export type TitleChatWhere = MessageKeyWhere
+export type TitleChatWhere = MessageWhere
 
 /** The assistant's failures, named through it, as a service imports no part of the kernel. */
 type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['proposeTitle']>>

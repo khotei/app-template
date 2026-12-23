@@ -96,9 +96,9 @@ table's full row, its `<Name>Columns` (the entity itself where it nests nothing)
 leaves a column out fails typecheck. An entity is the shape every read returns, one level deep.
 
 Chat's repositories speak its models instead, and keep the row on their side of the crossing: an
-insert takes what the model's factory makes (`QueuedRunInput`, `UserMessageInput`) and answers
+insert takes what the model's factory makes (`QueuedRunFields`, `UserMessageFields`) and answers
 the model it stored, its id and times minted inside; a read takes a where typed over the model's
-fields (`ChatKeyWhere`, `RunWhere`, `MessageWhere`), encodes it, and decodes its rows into the
+fields (`ChatWhere`, `RunsWhere`, `MessagesWhere`), encodes it, and decodes its rows into the
 model, a chat's and a message's nesting their Run, whose row nests nothing. Where a read's shape
 is not the model's encoded side, the repository's file holds the function from the one to the
 other: a message's Run comes from two relations, the newest that answers a user's message and
@@ -189,7 +189,7 @@ of chat's repositories, is model
 values alone: a branded id, an `Option` for a field that may be null (`{ id, title: Option.none() }`
 is a chat still untitled), a list for one of several (`status: activeRunStatuses`). It is one plain
 type whose key is a required field, and so is the owner on a type only a call on a user's behalf
-takes (a `Pick` of the model's key and owner, `ChatKeyWhere`'s `Pick<Chat, 'id' | 'userId'>`);
+takes (a `Pick` of the model's key and owner, `ChatWhere`'s `Pick<Chat, 'id' | 'userId'>`);
 a narrowing a caller may leave out is an absent key, never an `Option`
 nor an `undefined`
 ([absence-spelled-by-its-kind](../../.claude/rules/effect/schemas.md#absence-spelled-by-its-kind)).
@@ -227,9 +227,9 @@ kind, hash } }`) renders as `exists (…)`.
 A write of some fields under a condition takes a `<Name>EntitySet` and a `<Name>EntityWhere`,
 whose key is required, so no write compiles that names no row (`LlmPriceEntityWhere`); a read
 that also finds rows by another field takes its own `<Name>EntitySelectWhere`. Chat's take model
-types declared in the repository's file: a `<Name>KeyWhere` that names one record by its id and
-its user (`ChatKeyWhere`, `RunKeyWhere`, `MessageKeyWhere`), a `<Name>Where` for a read of many
-or a count, keyed by the user (`ChatWhere`, `RunWhere`, `MessageWhere`), and a `ChatSet` of the
+types declared in the repository's file: a `<Model>Where` that names one record by its id and
+its user (`ChatWhere`, `RunWhere`, `MessageWhere`), a `<Models>Where` for a read of many or a
+count, keyed by the user (`ChatsWhere`, `RunsWhere`, `MessagesWhere`), and a `ChatSet` of the
 fields an update changes, never the id, which the where names.
 The file lists the columns an update may write once, as `<Name>Statement.setColumns`, typed by
 the table's columns (`satisfies ReadonlyArray<keyof <Name>Columns>`, or `keyof typeof
@@ -301,7 +301,7 @@ touches no row (`Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty` over the 
 
 `ChatRepository.delete(where)` is one statement: the chat's messages and Runs go by the cascade, and
 `UserChatController.deleteChat` is all the api's delete calls. It takes the chat's id with its
-owner, both required (`ChatKeyWhere`), reads the chat under them to name the refusal and
+owner, both required (`ChatWhere`), reads the chat under them to name the refusal and
 deletes under them again, so a call that names no user fails typecheck and another user's chat is
 `ChatNotFoundError`.
 

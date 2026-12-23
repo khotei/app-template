@@ -8,9 +8,9 @@ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 import { UserChatController } from '#chat/controllers/user-chat-controller'
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
-import type { ChatKeyWhere, ChatWhere } from '#chat/infra/data/chat.repository'
-import type { MessageKeyWhere, MessageWhere } from '#chat/infra/data/message.repository'
-import type { RunKeyWhere } from '#chat/infra/data/run.repository'
+import type { ChatsWhere, ChatWhere } from '#chat/infra/data/chat.repository'
+import type { MessagesWhere, MessageWhere } from '#chat/infra/data/message.repository'
+import type { RunWhere } from '#chat/infra/data/run.repository'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
 import { RunLimiter } from '#chat/services/run-limiter'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
@@ -100,7 +100,7 @@ describe('UserChatController', () => {
 
   describe('listChats', () => {
     it.effect("reads the user's chats", () => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
+      const wheres = Ref.makeUnsafe<ReadonlyArray<ChatsWhere>>([])
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
@@ -123,7 +123,7 @@ describe('UserChatController', () => {
 
   describe('getChat', () => {
     it.effect.each(chatReads)('$name reads the chat by its id and its owner alone', ({ call }) => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<ChatKeyWhere>>([])
+      const wheres = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
@@ -176,7 +176,7 @@ describe('UserChatController', () => {
 
   describe('deleteChat', () => {
     it.effect('reads the chat, then removes it, both under its owner', () => {
-      const reads = Ref.makeUnsafe<ReadonlyArray<ChatKeyWhere>>([])
+      const reads = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
       const chats = recordChatWrites({
         getOne: (where) => Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(chat)),
       })
@@ -193,8 +193,8 @@ describe('UserChatController', () => {
 
   describe('listMessages', () => {
     it.effect("reads the user's chat for its owner, then the chat's messages", () => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<ChatKeyWhere | MessageWhere>>([])
-      const record = (where: ChatKeyWhere | MessageWhere) =>
+      const wheres = Ref.makeUnsafe<ReadonlyArray<ChatWhere | MessagesWhere>>([])
+      const record = (where: ChatWhere | MessagesWhere) =>
         Ref.update(wheres, (all) => Arr.append(all, where))
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
@@ -224,7 +224,7 @@ describe('UserChatController', () => {
   it.effect.each(strangerCalls)(
     "$name of another user's chat is ChatNotFoundError, read under that user, writing nothing",
     ({ call }) => {
-      const reads = Ref.makeUnsafe<ReadonlyArray<ChatKeyWhere>>([])
+      const reads = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
       const chats = recordChatWrites({
         getOne: (where) =>
           Ref.update(reads, (all) => Arr.append(all, where)).pipe(
@@ -246,7 +246,7 @@ describe('UserChatController', () => {
 
   describe('getMessage', () => {
     it.effect('reads the message by its id, chat and owner alone', () => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<MessageKeyWhere>>([])
+      const wheres = Ref.makeUnsafe<ReadonlyArray<MessageWhere>>([])
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
@@ -270,7 +270,7 @@ describe('UserChatController', () => {
 
   describe('getRun', () => {
     it.effect('reads the Run by its id, chat and owner alone', () => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<RunKeyWhere>>([])
+      const wheres = Ref.makeUnsafe<ReadonlyArray<RunWhere>>([])
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 

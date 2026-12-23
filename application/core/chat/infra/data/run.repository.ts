@@ -6,7 +6,7 @@ import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kern
 import { DbFilter, DbQuery } from '@app-template/packages/db'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 
-import type { QueuedRunInput, RunMove } from '#chat/domain/run/run-factory'
+import type { QueuedRunFields, RunMove } from '#chat/domain/run/run-factory'
 import {
   ActiveRun,
   CompletedRun,
@@ -18,12 +18,12 @@ import {
 } from '#chat/domain/run/run.model'
 
 /** A count names the user whose Runs it counts, narrowed by their statuses. */
-export type RunWhere = Types.Simplify<
+export type RunsWhere = Types.Simplify<
   Pick<Run, 'userId'> & { readonly status?: WhereValue<Run['status']> }
 >
 
 /** A Run by its id, in its chat, of its user. */
-export type RunKeyWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
+export type RunWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
 
 /** The active Run a reply reads: the user message's, in its chat, of its user. */
 export type ActiveRunWhere = Types.Simplify<Pick<ActiveRun, 'chatId' | 'userId' | 'userMessageId'>>
@@ -90,24 +90,24 @@ export class RunRepository extends Context.Service<
   RunRepository,
   {
     /**
-     * Stores the Run `run` makes, its id and times minted here, and returns it; dies when its chat
+     * Stores the Run `fields` make, its id and times minted here, and returns it; dies when its chat
      * already has an active Run.
      */
-    readonly insert: (run: QueuedRunInput) => Effect.Effect<QueuedRun>
+    readonly insert: (fields: QueuedRunFields) => Effect.Effect<QueuedRun>
     /**
      * Writes `to` over `from` by `to`'s own columns, `updatedAt` moved to now, under the status
      * `from` was read in, and returns `to` as written; dies when a rival moved the Run meanwhile.
      */
     readonly move: (move: RunMove) => Effect.Effect<RunMove['to']>
     /** The Run `where` names, as the variant its status makes it. */
-    readonly getOne: (where: RunKeyWhere) => Effect.Effect<Run, RunNotFoundError>
+    readonly getOne: (where: RunWhere) => Effect.Effect<Run, RunNotFoundError>
     /**
      * The queued or started Run of the user message `where` names; a Run settled or missing fails
      * `RunNotFoundError`.
      */
     readonly getActive: (where: ActiveRunWhere) => Effect.Effect<ActiveRun, RunNotFoundError>
     /** How many Runs `where` selects. */
-    readonly count: (where: RunWhere) => Effect.Effect<number>
+    readonly count: (where: RunsWhere) => Effect.Effect<number>
   }
 >()('@app-template/application/core/chat/infra/data/RunRepository', {
   make: Effect.gen(function* () {
@@ -146,8 +146,8 @@ export class RunRepository extends Context.Service<
           () => new RunNotFoundError({ where: { id: where.id } }),
         )
       }),
-      insert: Effect.fn('RunRepository.insert')(function* (input) {
-        const { row, set } = yield* SchemaRowCodec.makeInsert(QueuedRun)(input)
+      insert: Effect.fn('RunRepository.insert')(function* (fields) {
+        const { row, set } = yield* SchemaRowCodec.makeInsert(QueuedRun)(fields)
 
         yield* DbQuery.orDie(db.insert(runs).values(row))
         return new QueuedRun(set)
