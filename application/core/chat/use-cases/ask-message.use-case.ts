@@ -57,6 +57,19 @@ export class AskMessageUseCase extends Context.Service<
     const initializations = yield* ChatInitializedQueue
 
     /**
+     * The user's message `text` in the chat `where` names, stored with its queued Run in one
+     * transaction, the chat read inside it as the check of its active Run needs.
+     */
+    const queueRun = Effect.fnUntraced(function* (where: AskMessageWhere, text: string) {
+      const chat = yield* chats.getOne({ id: where.chatId, userId: where.userId })
+      const fields = yield* Effect.fromResult(MessageAsk.decide(chat, text))
+
+      const stored = yield* messages.insert(fields)
+      const run = yield* runs.insert(RunFactory.queue(stored))
+      return { chat, message: MessageAsk.queue(stored, run) }
+    }, transaction.run)
+
+    /**
      * Uninterruptible whole: a client's abort after the Run commits would leave it queued with no
      * event, its chat busy and its retry refused.
      */
@@ -64,14 +77,7 @@ export class AskMessageUseCase extends Context.Service<
       where: AskMessageWhere,
       text: string,
     ) {
-      const { chat, message } = yield* Effect.gen(function* () {
-        const chat = yield* chats.getOne({ id: where.chatId, userId: where.userId })
-        const fields = yield* Effect.fromResult(MessageAsk.decide(chat, text))
-
-        const stored = yield* messages.insert(fields)
-        const run = yield* runs.insert(RunFactory.queue(stored))
-        return { chat, message: MessageAsk.queue(stored, run) }
-      }).pipe(transaction.run)
+      const { chat, message } = yield* queueRun(where, text)
 
       const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
       const sent = yield* userMessages

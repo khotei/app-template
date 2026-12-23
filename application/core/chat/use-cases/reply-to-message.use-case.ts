@@ -99,7 +99,7 @@ export class ReplyToMessageUseCase extends Context.Service<
       return { answered, cut: yield* summariser.summarise(userMessage.userId, current) }
     }, Effect.interruptible)
 
-    const completeRun = Effect.fnUntraced(function* (
+    const completeRun = Effect.fn('ReplyToMessageUseCase.completeRun')(function* (
       started: StartedRun,
       {
         answered,
