@@ -2752,3 +2752,18 @@ Typed after his `/compact` with the text the main session handed him (part 257).
 it: the session rereads the lab skill's files and `lab.md`, and goes on by the `Resume:` note.
 
 > /lab chat-domain-unions
+
+## Part 259 — the owner asks for the ticket's state (verbatim)
+
+Sent while PR #166 (the implementer's fallback model, `L3.39`) waits for its checks. A question
+of fact, no decision: answered in chat with the steps closed, the fix in flight and L4's Shape
+drafted and not yet reviewed.
+
+> what is the statate of the ticket
+
+## Part 260 — the owner asks why the other modules' Shapes wait for `usage` (verbatim)
+
+Sent while the Rules and Design review of the draft Shape of `usage` runs, after the answer to
+part 259 and the replays question on PR #166 (which this message does not answer).
+
+> Так может запустить шейпер и аудит параллельно по всем аппликейшенам? То есть зачем нам дожидаться usage, чтобы потом запустить другие, если в этом смысл? Как бы если нету, то почему мы не запустим параллельные прогоны по всем модулям, ну, в аппликейшене?
