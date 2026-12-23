@@ -103,9 +103,9 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   pick of the model, which the kernel's `Where.encode` turns into Drizzle's filter.
 - In user's and usage's `data/`: `<Name>Entity` with its `Where` and `Set`, and
   `<Name>Repository`; an entity file's shaping values are statics of `<Name>Statement`
-  (`setColumns`, the columns an update writes, the repository's own check; `buildEntity`) and,
-  over a bucket, `<Name>Object`; orders share the kernel's `EntityOrder`. Besides packages, an
-  entity imports only tables and entities, never a model.
+  (`setColumns`, the columns an update writes, the repository's own check); orders share the
+  kernel's `EntityOrder`. Besides packages, an entity imports only tables and entities, never a
+  model.
 - There, a repository's where is Drizzle's filter, its key required by `Keyed` (one member per
   key), a plain value, or `{ in: […] }` where a read takes several of one key; the kernel's
   `Where.encode` builds it from a service's where (none → `{ isNull: true }`, a list → `{ in }`,
