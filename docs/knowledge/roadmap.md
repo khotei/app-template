@@ -713,9 +713,10 @@ compiled or run.
   reports nothing and `make doc-lint` stays green. Way out: build the keys from the list, each
   rule's first name.
 - `runtime/apps/web.app.ts`, `buildWebMemo`: the files whose hash decides whether a deploy
-  rebuilds the web leave out `packages/schema`, which `packages/config` imports and the web's
-  build reads through `packages/ui`; a change there alone may deploy a stale web. Way out: add
-  that folder to the list. A glob over every package would hash `packages/node_modules`, as
+  rebuilds the web leave out `packages/schema`, which `apps/web/vite.config.ts` loads when it
+  builds, through `WebEnv` of `packages/ui/config` and `packages/config`; the page reaches none of
+  the three. A change there alone rebuilds nothing, so it may deploy a stale web. Way out: add that
+  folder to the list. A glob over every package would hash `packages/node_modules`, as
   Alchemy walks a path outside the working folder without the gitignore rules. Whether such a
   change alters the built bundle is unverified.
 - `runtime/templates/aurora-database.template.ts`: the master user is declared twice, an
@@ -1122,7 +1123,7 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `scripts/worktree/worktree.service.ts:167`, `scripts/main.ts` — Worth exploring
 - Whether the browser bundle drops `ConfigWriter`, and whether a record `Output` keeps a
   `Redacted` value encrypted in state; both claimed, not run —
-  `packages/ui/ui-web-env.ts`, `runtime/common/app-env.ts` — open
+  `packages/ui/config/ui-web-env.ts`, `runtime/common/app-env.ts` — open
 - `.env.example` copies key names in another language and no test compares them; it also lists
   settings no declaration holds (`USER_SPEND_LIMIT_*`, `LOG_LEVEL`), so a comparison waits for
   every setting to be declared — `.env.example` — open

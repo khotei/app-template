@@ -1,7 +1,7 @@
 import { Config, Effect, Option, Redacted, Schema, SchemaTransformation, Struct } from 'effect'
 
 import { ConfigFields } from '@app-template/packages/config'
-import { WebEnv } from '@app-template/packages/ui'
+import { WebEnv } from '@app-template/packages/ui/config'
 
 /** The file's name in the tree's `.alchemy/`. */
 export const appEnvFileName = 'app.env'

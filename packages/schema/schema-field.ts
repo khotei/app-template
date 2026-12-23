@@ -1,11 +1,5 @@
 import { Effect, Schema } from 'effect'
-/*
- * WORKAROUND(vitejs/vite#23757): not from `effect/schema`, as the web's client reaches this file
- * and imports `effect/Schema` too: Rolldown renames one of two entries that differ by case alone,
- * and Vite's dependency bundling, which looks each up by its name, ends the dev server. It goes
- * when Vite reads the renamed entry.
- */
-import * as Model from 'effect/schema/Model'
+import { Model } from 'effect/schema'
 
 export class SchemaField {
   /**

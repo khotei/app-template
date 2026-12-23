@@ -6,7 +6,8 @@ import { Stage } from 'alchemy/Stage'
 
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 import { ConfigFields } from '@app-template/packages/config'
-import { apiRoute, WebEnv } from '@app-template/packages/ui'
+import { apiRoute } from '@app-template/packages/ui'
+import { WebEnv } from '@app-template/packages/ui/config'
 
 import { AppEnvResource } from '#runtime/common/app-env'
 import { CurrentStage } from '#runtime/common/current-stage'
