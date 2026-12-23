@@ -2365,3 +2365,19 @@ default built whole; the agent commits unit by unit as it builds; no stop after 
 commit.
 
 > ok, but if ticket is big we could divide it on big multiple changes
+
+## Part 210 — the owner answers the three decisions after the modes' change (verbatim)
+
+It followed the report of `L2.82` and its three decisions: (1) not to run the replays, (2) to
+close L2 and merge PR #161 into the lab's branch, (3) the four rows of L3's Shape that are his
+(D9, D15, D19, Q1).
+
+> 1 dont run
+> 2 ok
+> 3 show and explain diff
+
+## Part 211 — the owner asks whether L3 is ready (verbatim)
+
+Sent while the main session worked on part 210.
+
+> are l3 ready?

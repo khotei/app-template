@@ -1,0 +1,308 @@
+diff --git a/.misc/readme/build.py b/.misc/readme/build.py
+index 86cfde2274..5473704a06 100644
+--- a/.misc/readme/build.py
++++ b/.misc/readme/build.py
+@@ -455,7 +455,7 @@ def module_design():
+         ("bnd", "handler · `apps/`", ["`ChatHandler` of the api and the worker", ("m", "calls one method, at most after the user's record's read"), ("m", "an event's ends its handling in one tail: what it skips and logs")]),
+         ("beh", "a controller or use case · `controllers/` `use-cases/`", ["`UserChatController.askMessage` over `AskMessageUseCase`", "`ReplyToMessageUseCase.reply`", "`TitleChatUseCase.title`"]),
+         ("beh", "classes with I/O the use cases call · `services/`", ["`RunLimiter` `ChatContextReader` `ChatContextSummariser`", "`contexts.read(where)`: the stored context, read once", "`limiter.ensureWithinLimits(userId)`: an ask past a limit refused"]),
+-        ("beh", "rules and factories · `domain/`", ["`ChatAsk` `ChatRetry` `RunPolicy`", "`RunFactory` `RunStart`", ("m", "a class of statics per kind, in its model's folder")]),
++        ("beh", "rules and factories · `domain/`", ["`ChatAsk` `ChatRetry` `RunPolicy`", "`RunFactory`", ("m", "a class of statics per kind, in its model's folder")]),
+     ]
+     y = 66
+     tops = []
+diff --git a/.misc/readme/module-design.svg b/.misc/readme/module-design.svg
+index 8381b62cd6..3065e49f4c 100644
+--- a/.misc/readme/module-design.svg
++++ b/.misc/readme/module-design.svg
+@@ -59,7 +59,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
+ <rect x="28" y="589" width="400" height="100" rx="8" class="box k-beh"/>
+ <text x="40" y="613" class="b a-beh" xml:space="preserve">rules and factories · <tspan class="code">domain/</tspan></text>
+ <text x="40" y="633" xml:space="preserve"><tspan class="code">ChatAsk</tspan> <tspan class="code">ChatRetry</tspan> <tspan class="code">RunPolicy</tspan></text>
+-<text x="40" y="653" xml:space="preserve"><tspan class="code">RunFactory</tspan> <tspan class="code">RunStart</tspan></text>
++<text x="40" y="653" xml:space="preserve"><tspan class="code">RunFactory</tspan></text>
+ <text x="40" y="672" class="m" xml:space="preserve">a class of statics per kind, in its model's folder</text>
+ <polyline points="88,184 88,209" class="ln"/>
+ <polygon points="88,218 83,208 93,208" class="hd"/>
+diff --git a/application/core/chat/__tests__/domain/run/run-factory.test.ts b/application/core/chat/__tests__/domain/run/run-factory.test.ts
+index adc9fb761a..8b14f4d914 100644
+--- a/application/core/chat/__tests__/domain/run/run-factory.test.ts
++++ b/application/core/chat/__tests__/domain/run/run-factory.test.ts
+@@ -1,7 +1,8 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Cause, Option } from 'effect'
++import { Cause, Option, Struct } from 'effect'
+ 
+-import { RunFactory } from '#chat/domain/run/run-factory'
++import { RunFactory, RunStartOutcome } from '#chat/domain/run/run-factory'
++import { RunStartedError } from '#chat/domain/run/run.model'
+ import { completedRun, queuedRun, runUsage, startedRun } from '#testing/chat/chat.test-fixture'
+ 
+ /** A refusal whose text nests the cause that made it. */
+@@ -45,4 +46,36 @@ describe('RunFactory', () => {
+       },
+     )
+   })
++
++  describe('buildStartOutcome', () => {
++    it('starts a queued Run', () => {
++      assert.deepStrictEqual(
++        RunFactory.buildStartOutcome(queuedRun),
++        RunStartOutcome.Started({ from: queuedRun }),
++      )
++    })
++
++    it('abandons a Run found started with RunStartedError, naming it, and fails it with its text', () => {
++      const abandoned = RunStartOutcome.$match(RunFactory.buildStartOutcome(startedRun), {
++        Abandoned: (outcome) => outcome,
++        Started: () => assert.fail('a Run found started was started again'),
++      })
++
++      assert.instanceOf(abandoned.error, RunStartedError)
++      assert.deepStrictEqual(Struct.pick(abandoned.error, ['id']), { id: startedRun.id })
++      assert.strictEqual(abandoned.from, startedRun)
++      assert.deepInclude(abandoned.to, {
++        assistantMessageId: Option.none(),
++        id: startedRun.id,
++        status: 'failed',
++        usage: Option.none(),
++      })
++      assert.match(
++        abandoned.to.failure.cause,
++        new RegExp(
++          `^RunStartedError: Run ${startedRun.id} was started by a worker that stopped before it ended(\\n|$)`,
++        ),
++      )
++    })
++  })
+ })
+diff --git a/application/core/chat/__tests__/domain/run/run-start.test.ts b/application/core/chat/__tests__/domain/run/run-start.test.ts
+deleted file mode 100644
+index 982f8cfe27..0000000000
+--- a/application/core/chat/__tests__/domain/run/run-start.test.ts
++++ /dev/null
+@@ -1,52 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Option, Result, Struct } from 'effect'
+-
+-import { assertSchemaEquals } from '@app-template/packages/testing'
+-
+-import { RunStart, RunStartOutcome } from '#chat/domain/run/run-start'
+-import { RunNotFoundError, RunStartedError } from '#chat/domain/run/run.model'
+-import { completedRun, queuedRun, startedRun } from '#testing/chat/chat.test-fixture'
+-
+-describe('RunStart', () => {
+-  describe('decide', () => {
+-    it('starts a queued Run', () => {
+-      assert.deepStrictEqual(
+-        RunStart.decide(queuedRun),
+-        Result.succeed(RunStartOutcome.Started({ from: queuedRun })),
+-      )
+-    })
+-
+-    it('abandons a Run found started with RunStartedError, naming it, and fails it with its text', () => {
+-      const abandoned = RunStartOutcome.$match(Result.getOrThrow(RunStart.decide(startedRun)), {
+-        Abandoned: (outcome) => outcome,
+-        Started: () => assert.fail('a Run found started was started again'),
+-      })
+-
+-      assert.instanceOf(abandoned.error, RunStartedError)
+-      assert.deepStrictEqual(Struct.pick(abandoned.error, ['id']), { id: startedRun.id })
+-      assert.strictEqual(abandoned.from, startedRun)
+-      assert.deepInclude(abandoned.to, {
+-        assistantMessageId: Option.none(),
+-        id: startedRun.id,
+-        status: 'failed',
+-        usage: Option.none(),
+-      })
+-      assert.match(
+-        abandoned.to.failure.cause,
+-        new RegExp(
+-          `^RunStartedError: Run ${startedRun.id} was started by a worker that stopped before it ended(\\n|$)`,
+-        ),
+-      )
+-    })
+-
+-    it('refuses a Run no longer active with RunNotFoundError, naming its user message', () => {
+-      const refused = RunStart.decide(completedRun)
+-
+-      assertSchemaEquals(
+-        RunNotFoundError,
+-        Result.merge(refused),
+-        new RunNotFoundError({ where: { userMessageId: completedRun.userMessageId } }),
+-      )
+-    })
+-  })
+-})
+diff --git a/application/core/chat/domain/run/run-factory.ts b/application/core/chat/domain/run/run-factory.ts
+index bd50354b29..fe3cb2eb5b 100644
+--- a/application/core/chat/domain/run/run-factory.ts
++++ b/application/core/chat/domain/run/run-factory.ts
+@@ -1,13 +1,14 @@
+-import { Cause, type Types } from 'effect'
++import { Cause, Data, type Types } from 'effect'
+ 
+ import type { UserMessage } from '#chat/domain/message/message.model'
+ import type { MessageId } from '#chat/domain/message/message.util'
+ import {
+-  type ActiveRun,
++  ActiveRun,
+   CompletedRun,
+   FailedRun,
+   type QueuedRun,
+   type Run,
++  RunStartedError,
+   type RunUsage,
+   StartedRun,
+ } from '#chat/domain/run/run.model'
+@@ -26,7 +27,20 @@ export type RunFields<S extends Run['status'] = Run['status']> = {
+   >
+ }[S]
+ 
+-/** Each Run's next variant from the one it was read as, named for the arrow it draws. */
++/**
++ * What a reply makes of the active Run it found: a queued Run starts; a started one was left by a
++ * worker that stopped, so it fails as read, the move its write stores.
++ */
++export type RunStartOutcome = Data.TaggedEnum<{
++  Abandoned: { readonly error: RunStartedError; readonly from: StartedRun; readonly to: FailedRun }
++  Started: { readonly from: QueuedRun }
++}>
++export const RunStartOutcome = Data.taggedEnum<RunStartOutcome>()
++
++/**
++ * Each Run's next variant from the one it was read as, named for the arrow it draws, and the
++ * outcome of a reply's start.
++ */
+ export class RunFactory {
+   /** The first Run of a user message. */
+   static readonly queue = (
+@@ -50,4 +64,17 @@ export class RunFactory {
+   /** Ends an active Run with the full text of `cause`, its nested causes included. */
+   static readonly fail = (active: ActiveRun, cause: Cause.Cause<unknown>): FailedRun =>
+     new FailedRun({ ...active, failure: { cause: Cause.pretty(cause) }, status: 'failed' })
++
++  static readonly buildStartOutcome = (active: ActiveRun): RunStartOutcome =>
++    ActiveRun.match(active, {
++      queued: (queued) => RunStartOutcome.Started({ from: queued }),
++      started: (started) => {
++        const error = new RunStartedError({ id: started.id })
++        return RunStartOutcome.Abandoned({
++          error,
++          from: started,
++          to: RunFactory.fail(started, Cause.fail(error)),
++        })
++      },
++    })
+ }
+diff --git a/application/core/chat/domain/run/run-start.ts b/application/core/chat/domain/run/run-start.ts
+deleted file mode 100644
+index 13fb0c85aa..0000000000
+--- a/application/core/chat/domain/run/run-start.ts
++++ /dev/null
+@@ -1,45 +0,0 @@
+-import { Cause, Data, Result } from 'effect'
+-
+-import { RunFactory } from '#chat/domain/run/run-factory'
+-import { RunPolicy } from '#chat/domain/run/run-policy'
+-import {
+-  ActiveRun,
+-  type FailedRun,
+-  type QueuedRun,
+-  type Run,
+-  type RunNotFoundError,
+-  RunStartedError,
+-  type StartedRun,
+-} from '#chat/domain/run/run.model'
+-
+-/**
+- * What a reply makes of the active Run it found: a queued Run starts; a started one was left by a
+- * worker that stopped, so it fails as read, the move its write stores.
+- */
+-export type RunStartOutcome = Data.TaggedEnum<{
+-  Abandoned: { readonly error: RunStartedError; readonly from: StartedRun; readonly to: FailedRun }
+-  Started: { readonly from: QueuedRun }
+-}>
+-export const RunStartOutcome = Data.taggedEnum<RunStartOutcome>()
+-
+-/**
+- * A worker's start from its user message's newest Run: a queued one starts, a started one fails as
+- * a dead worker left it, and one no longer active is no Run to start.
+- */
+-export class RunStart {
+-  /** What a reply makes of its user message's newest Run; one no longer active is none. */
+-  static readonly decide = (newestRun: Run): Result.Result<RunStartOutcome, RunNotFoundError> =>
+-    Result.map(RunPolicy.ensureActive(newestRun), (active) =>
+-      ActiveRun.match(active, {
+-        queued: (queued) => RunStartOutcome.Started({ from: queued }),
+-        started: (started) => {
+-          const error = new RunStartedError({ id: started.id })
+-          return RunStartOutcome.Abandoned({
+-            error,
+-            from: started,
+-            to: RunFactory.fail(started, Cause.fail(error)),
+-          })
+-        },
+-      }),
+-    )
+-}
+diff --git a/application/core/chat/use-cases/reply-to-message.use-case.ts b/application/core/chat/use-cases/reply-to-message.use-case.ts
+index 9db9967759..cb4b3375ba 100644
+--- a/application/core/chat/use-cases/reply-to-message.use-case.ts
++++ b/application/core/chat/use-cases/reply-to-message.use-case.ts
+@@ -1,4 +1,4 @@
+-import { Context, Effect, Layer, Match, Option, Struct, type Types } from 'effect'
++import { Context, Effect, Layer, Option, Struct, type Types } from 'effect'
+ 
+ import { UserLlmUsageMeter } from '@app-template/application/usage'
+ import { LlmUsagePurpose } from '@app-template/application/usage/domain'
+@@ -9,8 +9,8 @@ import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter
+ import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
+ import { MessageReply } from '#chat/domain/message/message-reply'
+ import type { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+-import { RunFactory } from '#chat/domain/run/run-factory'
+-import { RunStart } from '#chat/domain/run/run-start'
++import { RunFactory, RunStartOutcome } from '#chat/domain/run/run-factory'
++import { RunPolicy } from '#chat/domain/run/run-policy'
+ import type { Run, RunNotFoundError, RunStartedError, StartedRun } from '#chat/domain/run/run.model'
+ import {
+   ChatAssistant,
+@@ -72,8 +72,8 @@ export class ReplyToMessageUseCase extends Context.Service<
+       newest: Run,
+       work: (started: StartedRun) => Effect.Effect<A, E, R>,
+     ) {
+-      const outcome = yield* Effect.fromResult(RunStart.decide(newest))
+-      const started = yield* Match.valueTags(outcome, {
++      const active = yield* Effect.fromResult(RunPolicy.ensureActive(newest))
++      const started = yield* RunStartOutcome.$match(RunFactory.buildStartOutcome(active), {
+         Abandoned: ({ error, from, to }) =>
+           runs
+             .update(to, { id: from.id, status: [from.status] })
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index d679db9823..7ee087e6d9 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -321,7 +321,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | What | File | Named |
+ |---|---|---|
+ | model with its errors, the codec of its own row | `application/core/chat/domain/chat/chat.model.ts`, `message/message.model.ts` | `Chat`, `Message` (`Model.Class`, [effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)) |
+-| a model's rules, a class of statics per kind ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)) | `application/core/chat/domain/chat/chat-ask.ts`, `domain/run/run-factory.ts`, `domain/run/run-start.ts` | `ChatAsk`, `RunFactory`, `RunStart` |
++| a model's rules, a class of statics per kind ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)) | `application/core/chat/domain/chat/chat-ask.ts`, `domain/run/run-factory.ts`, `domain/run/run-policy.ts` | `ChatAsk`, `RunFactory`, `RunPolicy` |
+ | util: a model's branded id and its pure steps with no domain meaning that the module's code shares; what it imports: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) | `application/core/chat/domain/chat/chat.util.ts`, `message/message.util.ts` | `ChatId`, `MessageId`, `MessageText.isBlank` |
+ | domain service | `application/supporting/usage/services/llm-usage/llm-usage-store.service.ts` | `LlmUsageStore`, over its module's `LlmUsageRepository` |
+ | a service another module, an app or a script calls, named for its role ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)) | `application/core/chat/use-cases/reply-to-message.use-case.ts`, `controllers/user-chat-controller.ts` | `ReplyToMessageUseCase`, the workers' reply; `UserChatController`, a user's chats, their messages and Runs as their owner sees them |
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 5899f31cfe..3ad00b1beb 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -675,8 +675,8 @@ moves it into its own `Later` and deletes it here.
+   `maxLength`, so the web's generated client accepts a blank text the api responds to with
+   400 `RequestInvalidError`. Ways out to weigh: a check the JSON Schema expresses
+   (a pattern with a non-whitespace character), or accept the round trip.
+-- (2026-11-21) The reply's start (`RunStart.decide` in
+-  `application/core/chat/domain/run/run-start.ts`) cannot tell a Run left `started`
++- (2026-11-21) The reply's start (`RunFactory.buildStartOutcome` in
++  `application/core/chat/domain/run/run-factory.ts`) cannot tell a Run left `started`
+   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
+   failed Run's event delivered again after a retry fails the retry's Run, and a copy delivered while
+   the first is still handled fails a live Run. A Run's age would tell them apart: a started Run

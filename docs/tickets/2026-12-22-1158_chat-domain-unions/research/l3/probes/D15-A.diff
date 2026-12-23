@@ -1,0 +1,129 @@
+diff --git a/.claude/rules/principles/writes.md b/.claude/rules/principles/writes.md
+index 8640d5a141..ac86411e03 100644
+--- a/.claude/rules/principles/writes.md
++++ b/.claude/rules/principles/writes.md
+@@ -39,6 +39,7 @@ paths:
+   - A check over the aggregate the flow writes runs in the unit that writes it, and reads inside
+     that transaction.
+ - **Applicability:** relational rows.
++  - A flow of one write commits it as that one statement, with no transaction opened.
+   - No call to the outside (a language model, a remote API) runs inside the transaction; its
+     answer is stored afterwards, in a transaction of its own. When a message is sent is outside
+     this rule.
+diff --git a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
+index ff266e0e9f..54bb416de0 100644
+--- a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
+@@ -13,11 +13,7 @@ import { RunId } from '#chat/domain/run/run.util'
+ import { MessageRetried } from '#chat/infra/queues/chat.events'
+ import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
+ import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
+-import {
+-  recordChatReads,
+-  recordMessageWrites,
+-  recordRunWrites,
+-} from '#testing/chat/chat-repository.test-fake'
++import { recordMessageWrites, recordRunWrites } from '#testing/chat/chat-repository.test-fake'
+ import {
+   chat,
+   completedRun,
+@@ -27,7 +23,7 @@ import {
+   queuedRun,
+   withNewest,
+ } from '#testing/chat/chat.test-fixture'
+-import { DbTransaction, layerChatTest } from '#testing/chat/chat.test-layer'
++import { layerChatTest } from '#testing/chat/chat.test-layer'
+ import { holdCall, interruptWhileHeld } from '#testing/chat/chat.test-util'
+ 
+ /** The chat a retry is for: its newest Run failed. */
+@@ -79,27 +75,15 @@ const retry = Effect.fnUntraced(function* () {
+ describe('RetryMessageUseCase', () => {
+   describe('retry', () => {
+     it.effect(
+-      "after a failed Run reads the chat, then inserts a new queued Run of its message in one transaction, then sends the retry's event",
++      "after a failed Run inserts a new queued Run of its message, then sends the retry's event",
+       () => {
+-        const chats = recordChatReads(retriableChat)
+         const messages = recordMessageWrites()
+         const runs = recordRunWrites({ inserted: retriedRun })
+         const events = recordMessages(chatQueues)
+-        // Counted at the transaction's open, and at its close once its write succeeds.
+-        const counted = Ref.makeUnsafe<ReadonlyArray<Record<string, number>>>([])
+-        const count = Effect.gen(function* () {
+-          const chatReads = Arr.length(yield* chats.reads)
+-          const runWrites = Arr.length(yield* runs.inserts)
+-          yield* Ref.update(counted, (all) => Arr.append(all, { chatReads, runWrites }))
+-        })
+         return Effect.gen(function* () {
+           const retried = yield* retry()
+ 
+           assert.deepStrictEqual(retried, retriedRun)
+-          assert.deepStrictEqual(yield* Ref.get(counted), [
+-            { chatReads: 1, runWrites: 0 },
+-            { chatReads: 1, runWrites: 1 },
+-          ])
+           assert.deepStrictEqual(yield* runs.inserts, [
+             { chatId: chat.id, status: 'queued', userId: owner, userMessageId: messageId },
+           ])
+@@ -108,12 +92,8 @@ describe('RetryMessageUseCase', () => {
+         }).pipe(
+           Effect.provide(
+             layerChatTest(
+-              { chats: chats.mock, messages: messages.mock, runs: runs.mock },
+-              {
+-                ...limitsPassing,
+-                queue: events.layer,
+-                transaction: DbTransaction.layerTestAround(count),
+-              },
++              { chats: chatsReading(retriableChat), messages: messages.mock, runs: runs.mock },
++              { ...limitsPassing, queue: events.layer },
+             ),
+           ),
+         )
+diff --git a/application/core/chat/use-cases/retry-message.use-case.ts b/application/core/chat/use-cases/retry-message.use-case.ts
+index 143b1927b8..fdf662a4f0 100644
+--- a/application/core/chat/use-cases/retry-message.use-case.ts
++++ b/application/core/chat/use-cases/retry-message.use-case.ts
+@@ -4,7 +4,6 @@ import type {
+   LlmUsageGlobalBudgetReachedError,
+   LlmUsageLimitReachedError,
+ } from '@app-template/application/usage/domain'
+-import { DbTransaction } from '@app-template/packages/db'
+ 
+ import { ChatRetry } from '#chat/domain/chat/chat-retry'
+ import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+@@ -45,19 +44,18 @@ export class RetryMessageUseCase extends Context.Service<
+     const chats = yield* ChatRepository
+     const runs = yield* RunRepository
+     const limiter = yield* RunLimiter
+-    const transaction = yield* DbTransaction
+     const retries = yield* MessageRetriedQueue
+ 
+     /**
+      * Uninterruptible but for the limits' check, as the ask: an interrupt that arrives before the
+      * limits' check returns, during the chat's read included, ends the retry there with nothing
+-     * stored and nothing sent; from the transaction on, the retry runs to its end.
++     * stored and nothing sent; from the insert on, the retry runs to its end.
+      */
+     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
+       const chat = yield* chats.getOne(where)
+       const failed = yield* Effect.fromResult(ChatRetry.ensureAllowed(chat))
+       yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
+-      const queued = yield* runs.insert(ChatRetry.buildRunFields(failed)).pipe(transaction.run)
++      const queued = yield* runs.insert(ChatRetry.buildRunFields(failed))
+ 
+       const event = new MessageRetried({
+         ...Struct.pick(queued, ['chatId', 'userId']),
+@@ -83,11 +81,6 @@ export class RetryMessageUseCase extends Context.Service<
+ }) {
+   static readonly layerNoDeps = Layer.effect(this, this.make)
+   static readonly layer = this.layerNoDeps.pipe(
+-    Layer.provide([
+-      RunLimiter.layer,
+-      ChatRepository.layer,
+-      RunRepository.layer,
+-      DbTransaction.layer,
+-    ]),
++    Layer.provide([RunLimiter.layer, ChatRepository.layer, RunRepository.layer]),
+   )
+ }

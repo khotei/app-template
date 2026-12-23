@@ -1,0 +1,110 @@
+diff --git a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+index 254ce27ae0..abc0d9fb06 100644
+--- a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+@@ -233,7 +233,7 @@ describe('RunRepository', () => {
+         }).pipe(Effect.provide(RepositoryTest)),
+     )
+ 
+-    it.effect('by its id with no statuses reads a completed Run', () =>
++    it.effect('reads a completed Run by its id', () =>
+       Effect.gen(function* () {
+         const runs = yield* RunRepository
+         yield* seed
+diff --git a/application/core/chat/infra/data/run.repository.ts b/application/core/chat/infra/data/run.repository.ts
+index ef40e2265b..b88f089c0e 100644
+--- a/application/core/chat/infra/data/run.repository.ts
++++ b/application/core/chat/infra/data/run.repository.ts
+@@ -1,16 +1,6 @@
+ import { count, type TableFilter } from 'drizzle-orm'
+ 
+-import {
+-  Array as Arr,
+-  Context,
+-  Effect,
+-  Layer,
+-  Option,
+-  Predicate,
+-  Schema,
+-  Struct,
+-  type Types,
+-} from 'effect'
++import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
+ 
+ import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+@@ -24,26 +14,14 @@ export type RunsWhere = Types.Simplify<
+   Pick<Run, 'userId'> & { readonly status?: WhereValue<Run['status']> }
+ >
+ 
+-/** The statuses a read narrows to: left out while it reads any, required once it names fewer. */
+-type RunStatusWhere<S extends Run['status']> = [Run['status']] extends [S]
+-  ? { readonly status?: ReadonlyArray<S> }
+-  : { readonly status: ReadonlyArray<S> }
+-
+-/** A Run of a user's chat by its id, narrowed by its statuses. */
+-export type RunWhere<S extends Run['status'] = Run['status']> = RunStatusWhere<S> &
+-  Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
++/** A Run of a user's chat by its id. */
++export type RunWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
+ 
+ /** The Run an update writes, by its id alone, guarded on the statuses it may still be in. */
+ export type RunUpdateWhere = Types.Simplify<
+   Pick<Run, 'id'> & { readonly status?: ReadonlyArray<Run['status']> }
+ >
+ 
+-/** Whether a Run is in one of `statuses`; any Run when none are named. */
+-const hasStatusIn =
+-  <S extends Run['status']>(statuses: ReadonlyArray<S> | undefined) =>
+-  (run: Run): run is (typeof Run.cases)[S]['Type'] =>
+-    Predicate.isUndefined(statuses) || Run.isAnyOf(statuses)(run)
+-
+ export class RunRepository extends Context.Service<
+   RunRepository,
+   {
+@@ -64,10 +42,8 @@ export class RunRepository extends Context.Service<
+       set: T,
+       where: RunUpdateWhere,
+     ) => Effect.Effect<(typeof Run.cases)[T['status']]['Type']>
+-    /** The Run `where` names, as the variant of a status `where` lists. */
+-    readonly getOne: <S extends Run['status'] = Run['status']>(
+-      where: RunWhere<S>,
+-    ) => Effect.Effect<(typeof Run.cases)[S]['Type'], RunNotFoundError>
++    /** The Run `where` names. */
++    readonly getOne: (where: RunWhere) => Effect.Effect<Run, RunNotFoundError>
+     /** How many Runs `where` selects. */
+     readonly count: (where: RunsWhere) => Effect.Effect<number>
+   }
+@@ -89,16 +65,9 @@ export class RunRepository extends Context.Service<
+         Effect.map((rows) => Arr.getUnsafe(rows, 0).count),
+         DbQuery.orDie,
+       ),
+-      getOne: Effect.fn('RunRepository.getOne')(function* <S extends Run['status'] = Run['status']>(
+-        where: RunWhere<S>,
+-      ) {
+-        // WORKAROUND(no issue): Drizzle's filter type does not resolve over a generic status, so the
+-        // where is widened to every status; remove once `Where.encode(where)` compiles over `S`.
+-        const read: RunWhere = where
+-        const rows = yield* DbQuery.orDie(selectFirst(Where.encode(read)))
+-        const found = yield* SchemaRowCodec.decodeUnknownOne(
+-          Run.pipe(Schema.refine(hasStatusIn(where.status))),
+-        )(Arr.head(rows))
++      getOne: Effect.fn('RunRepository.getOne')(function* (where) {
++        const rows = yield* DbQuery.orDie(selectFirst(Where.encode(where)))
++        const found = yield* SchemaRowCodec.decodeUnknownOne(Run)(Arr.head(rows))
+         return yield* Effect.fromOption(
+           found,
+           () => new RunNotFoundError({ where: { id: where.id } }),
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index cdd3852fa8..e6ed685e7b 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -100,7 +100,7 @@ insert takes the fields of any record of its model, those it mints left out (`Ru
+ `MessageFields<A>`, `ChatFields`), as the domain's rules build them or a caller writes them, and
+ answers what it stored, its id and times minted inside: a Run's the variant its fields' status
+ names, decoded from the row it stored, a message's its fields with them, a chat's the `Chat`. A read
+-takes a where typed over the model's fields (`ChatWhere`, `RunWhere<S>`, `MessagesWhere`), and the
++takes a where typed over the model's fields (`ChatWhere`, `RunWhere`, `MessagesWhere`), and the
+ caller passes the rules it reads by (a Run's statuses, a read's order); it encodes the where, and
+ decodes its rows into the model, a chat's and a message's nesting their Run, whose row nests
+ nothing. Where a read's shape is not the model's encoded side, the repository's file holds the
