@@ -1121,9 +1121,8 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   (`layerTest`) where the cases now read a temporary folder; the Rules pass objects that the root
   provide writes the main tree's `.env` ((S-c)) —
   `scripts/worktree/worktree.service.ts:167`, `scripts/main.ts` — Worth exploring
-- Whether the browser bundle drops `ConfigWriter`, and whether a record `Output` keeps a
-  `Redacted` value encrypted in state; both claimed, not run —
-  `packages/ui/config/ui-web-env.ts`, `runtime/common/app-env.ts` — open
+- Whether a record `Output` keeps a `Redacted` value encrypted in state; claimed, not run —
+  `runtime/common/app-env.ts` — open
 - `.env.example` copies key names in another language and no test compares them; it also lists
   settings no declaration holds (`USER_SPEND_LIMIT_*`, `LOG_LEVEL`), so a comparison waits for
   every setting to be declared — `.env.example` — open
