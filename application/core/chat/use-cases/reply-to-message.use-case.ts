@@ -11,12 +11,7 @@ import { MessageReply } from '#chat/domain/message/message-reply'
 import type { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import { RunStart } from '#chat/domain/run/run-start'
-import type {
-  QueuedRun,
-  RunNotFoundError,
-  RunStartedError,
-  StartedRun,
-} from '#chat/domain/run/run.model'
+import type { Run, RunNotFoundError, RunStartedError, StartedRun } from '#chat/domain/run/run.model'
 import {
   ChatAssistant,
   type ChatAssistantAnswer,
@@ -67,12 +62,33 @@ export class ReplyToMessageUseCase extends Context.Service<
     const meter = yield* UserLlmUsageMeter
     const chatContextTokensLimit = yield* ChatContextTokensLimit
 
-    /** The queued Run `queued`, moved to `started` under the status it was read in. */
-    const startRun = Effect.fn('ReplyToMessageUseCase.startRun')(function* (queued: QueuedRun) {
-      return yield* runs.update(RunFactory.start(queued), {
-        id: queued.id,
-        status: [queued.status],
+    /**
+     * Runs `work` with the Run `newest` started: a queued Run starts, a started one fails as
+     * abandoned with `RunStartedError`, and any outcome of `work` but success, an interrupt
+     * included, fails the Run it started; each write under the status the Run was read in.
+     */
+    const withStartedRun = Effect.fn('ReplyToMessageUseCase.withStartedRun')(function* <A, E, R>(
+      newest: Run,
+      work: (started: StartedRun) => Effect.Effect<A, E, R>,
+    ) {
+      const outcome = yield* Effect.fromResult(RunStart.decide(newest))
+      const started = yield* Match.valueTags(outcome, {
+        Abandoned: ({ error, from, to }) =>
+          runs
+            .update(to, { id: from.id, status: [from.status] })
+            .pipe(Effect.andThen(Effect.fail(error))),
+        Started: ({ from }) =>
+          runs.update(RunFactory.start(from), { id: from.id, status: [from.status] }),
       })
+
+      return yield* work(started).pipe(
+        Effect.onError((cause) =>
+          runs.update(RunFactory.fail(started, cause), {
+            id: started.id,
+            status: [started.status],
+          }),
+        ),
+      )
     })
 
     /**
@@ -129,29 +145,14 @@ export class ReplyToMessageUseCase extends Context.Service<
 
     /**
      * Uninterruptible but for the model's calls: an interrupt that lands while the Run starts waits
-     * for it, so the Run it started is always there to fail and never stays `started`, and one
-     * that lands while the Run's end is written waits for the commit.
+     * for it, so the Run `withStartedRun` started is always there to fail and never stays
+     * `started`, and one that lands while the Run's end is written waits for the commit.
      */
     const reply = Effect.fn('ReplyToMessageUseCase.reply')(
       function* (where: ReplyMessageWhere) {
         const userMessage = yield* messages.getOne({ ...where, author: 'user' })
-        const outcome = yield* Effect.fromResult(RunStart.decide(userMessage.run))
-        const started = yield* Match.valueTags(outcome, {
-          Abandoned: ({ error, from, to }) =>
-            runs
-              .update(to, { id: from.id, status: [from.status] })
-              .pipe(Effect.andThen(Effect.fail(error))),
-          Started: ({ from }) => startRun(from),
-        })
-
-        yield* answer(userMessage).pipe(
-          Effect.flatMap((answered) => completeRun(started, answered)),
-          Effect.onError((cause) =>
-            runs.update(RunFactory.fail(started, cause), {
-              id: started.id,
-              status: [started.status],
-            }),
-          ),
+        yield* withStartedRun(userMessage.run, (started) =>
+          answer(userMessage).pipe(Effect.flatMap((answered) => completeRun(started, answered))),
         )
       },
       // A Run's chat is there while the Run is, so a chat not found is a defect.
