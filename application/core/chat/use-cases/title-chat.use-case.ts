@@ -6,7 +6,11 @@ import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import type { ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { MessageNotFoundError } from '#chat/domain/message/message.model'
 import { MessageText } from '#chat/domain/message/message.util'
-import { ChatAssistant, type ChatAssistantPurpose } from '#chat/infra/adapters/chat-assistant.llm'
+import {
+  ChatAssistant,
+  type ChatAssistantError,
+  type ChatAssistantPurpose,
+} from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository, type MessageWhere } from '#chat/infra/data/message.repository'
 
@@ -15,9 +19,6 @@ import { MessageRepository, type MessageWhere } from '#chat/infra/data/message.r
  * where of its read.
  */
 export type TitleChatWhere = MessageWhere
-
-/** The assistant's failures, named through it, as a service imports no part of the kernel. */
-type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['proposeTitle']>>
 
 /** Titles an untitled chat from its first message. */
 export class TitleChatUseCase extends Context.Service<
@@ -31,7 +32,10 @@ export class TitleChatUseCase extends Context.Service<
      */
     readonly title: (
       where: TitleChatWhere,
-    ) => Effect.Effect<void, ChatAssistantError | ChatNotFoundError | MessageNotFoundError>
+    ) => Effect.Effect<
+      void,
+      ChatAssistantError<'proposeTitle'> | ChatNotFoundError | MessageNotFoundError
+    >
   }
 >()('@app-template/application/core/chat/use-cases/TitleChatUseCase', {
   make: Effect.gen(function* () {

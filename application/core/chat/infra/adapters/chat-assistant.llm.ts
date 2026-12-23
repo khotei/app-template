@@ -164,3 +164,11 @@ export class ChatAssistant extends Context.Service<
   static readonly layer = (models: ChatAssistantModels) =>
     Layer.effect(ChatAssistant, ChatAssistant.make(models))
 }
+
+/**
+ * The failures of the assistant's method `K`, named through it, as a service imports no part of
+ * the kernel that calls out.
+ */
+export type ChatAssistantError<K extends keyof ChatAssistant['Service']> = Effect.Error<
+  ReturnType<ChatAssistant['Service'][K]>
+>

@@ -7,12 +7,13 @@ import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-build
 import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
 import type { Chat } from '#chat/domain/chat/chat.model'
-import { ChatAssistant, type ChatAssistantPurpose } from '#chat/infra/adapters/chat-assistant.llm'
+import {
+  ChatAssistant,
+  type ChatAssistantError,
+  type ChatAssistantPurpose,
+} from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
 import type { StoredChatContext } from '#chat/services/chat-context-reader'
-
-/** The assistant's failures, named through it, as a service imports no part of the kernel that calls out. */
-type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['summarise']>>
 
 /** Summarises a chat's stored context once a reply passes its limit. */
 export class ChatContextSummariser extends Context.Service<
@@ -27,7 +28,7 @@ export class ChatContextSummariser extends Context.Service<
     readonly summarise: (
       userId: Chat['userId'],
       current: StoredChatContext,
-    ) => Effect.Effect<Option.Option<ChatContext>, ChatAssistantError>
+    ) => Effect.Effect<Option.Option<ChatContext>, ChatAssistantError<'summarise'>>
   }
 >()('@app-template/application/core/chat/services/ChatContextSummariser', {
   make: Effect.gen(function* () {

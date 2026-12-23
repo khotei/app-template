@@ -19,7 +19,11 @@ import {
   type RunStartedError,
   type StartedRun,
 } from '#chat/domain/run/run.model'
-import { ChatAssistant, type ChatAssistantPurpose } from '#chat/infra/adapters/chat-assistant.llm'
+import {
+  ChatAssistant,
+  type ChatAssistantError,
+  type ChatAssistantPurpose,
+} from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
@@ -32,9 +36,6 @@ import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
  * names: the where of its active Run.
  */
 export type ReplyMessageWhere = Types.Simplify<Pick<Run, 'chatId' | 'userId' | 'userMessageId'>>
-
-/** The assistant's failures, named through it, as a service imports no part of the kernel that calls out. */
-type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['reply']>>
 
 /** The assistant replies to a user's message through its active Run. */
 export class ReplyToMessageUseCase extends Context.Service<
@@ -49,7 +50,7 @@ export class ReplyToMessageUseCase extends Context.Service<
      */
     readonly reply: (
       where: ReplyMessageWhere,
-    ) => Effect.Effect<void, ChatAssistantError | RunNotFoundError | RunStartedError>
+    ) => Effect.Effect<void, ChatAssistantError<'reply'> | RunNotFoundError | RunStartedError>
   }
 >()('@app-template/application/core/chat/use-cases/ReplyToMessageUseCase', {
   make: Effect.gen(function* () {
