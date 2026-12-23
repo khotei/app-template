@@ -2347,3 +2347,21 @@ It followed the main session's "yes: the main session on Fable, the agents that 
 Opus 5.6", whose last line said that four questions still wait.
 
 > ok
+
+## Part 207 — the owner asks for the report on the lab's modes (verbatim)
+
+> report me about lab modes?
+
+## Part 208 — the owner asks for the modes' change again, in plain words (verbatim)
+
+> again, explain what was changed?
+> I belive step is increased? Now, instead of small changes, we do one big change and once, like shape,audit,implement..Before we do on each small, but now well groped single change at once? or what?
+
+## Part 209 — the owner answers the modes' three questions (verbatim)
+
+It followed the plain account of the change (a step grows to a module, one plan, one build,
+one review) and its three questions, each put so that "yes" takes the recommendation: one
+default built whole; the agent commits unit by unit as it builds; no stop after the first
+commit.
+
+> ok, but if ticket is big we could divide it on big multiple changes

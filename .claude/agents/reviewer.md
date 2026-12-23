@@ -3,7 +3,7 @@ name: reviewer
 description: >-
   Read-only reviewer for one pass (Intent, Hunt, Rules or Design) over a committed range or a
   draft Shape.
-  Spawned by /lab, one per pass (up to three for Rules), in parallel. Never edits.
+  Spawned by /lab, one per pass or per part of a large one, in parallel. Never edits.
 model: opus
 effort: medium
 disallowedTools: Edit, Write, NotebookEdit, Agent, Workflow

@@ -380,15 +380,12 @@ and its scratchpad are gone; what they made is in [research/](research/)):
   three rows (D9, D15, D19) and Q1, Q2 following from the modes; the other rows are wording
   to check. To fix in the texts before they land: the path of `names.md:48`, three examples,
   the `Order` example of `effect-model-variants`, `getMany` without a role.
-- **The lab skill's modes (part 196):** proposal and refutation in
-  [research/lab-modes/proposal.md](research/lab-modes/proposal.md), the text as
-  [research/lab-modes/skill.diff](research/lab-modes/skill.diff). **Open, shown in summary
-  and not yet asked:** (1) depth by a signal, one default built whole (recommended), or a
-  named mode set at `init`; (2) the agent commits each unit as it turns green (recommended),
-  or builds whole and cuts by a saved patch, which needs a rule's detail; (3) a stop after
-  the first commit for the owner to read the pattern, or none (recommended for L4). On his
-  answers the diff is applied as a round of its own before L4, and he is asked about the
-  replays, with their cost.
+- **The lab skill's modes (parts 196, 207 to 209):** answered and landed as `L2.82`: a step is
+  built whole by one `implementer` that commits each unit as it turns green, a skeleton only
+  on the owner's word after a signal, his words mid-build gathered into one list. The
+  proposal and its refutation stay in
+  [research/lab-modes/proposal.md](research/lab-modes/proposal.md). **Open:** his answer on
+  the replays.
 - **L4:** after L3, as the Map's row and the `[D]` lines of parts 193 to 195 say.
 - **The next move:** put to the owner one numbered list: L2's close, the modes' three
   questions, L3's table. Then L3 opens on its own branch.
@@ -2575,6 +2572,20 @@ owner's word (part 106) against rail 5's ~400 lines a step; the L2.38 commit nam
   they are wording to check; Q2 is restated as one build with one review. Laid out as nine
   code rounds and six of rules and docs, the step would pass the lab skill's 13-round stop:
   its §4 is restated as one build.
+- [N:ai] The modes' change as applied, reviewed before its commit (two reviewers, `opus`,
+  259,714 tokens): "not safe to commit as it stands". The diff itself held, but lines it did
+  not touch pulled against it: the hand-back asked for a clean tree while the main session
+  writes Notes during a build; rail 1, the markers' move and a merge forward still acted on
+  the tree mid-build; nothing said what follows a `BLOCKED:` report after some commits, or
+  a word that voids a build; the source rule of Rounds asked `(OWNER)` or `(REVIEW)` of a
+  build's second commit; a micro lost `run`'s hand-back checks; the `implementer` swept for
+  leftovers once before its report and checked the tree after its last commit only, so a
+  unit's commit could miss its docs or a file (`one-change-per-commit`, strict); the owner's
+  part 209 had an upper bound and no line of its own. All 24 findings are applied in
+  `L2.82`, one in another form: his gathered words are built in one run, each unit of
+  meaning a commit with `(OWNER)`, not as one commit, which the same rule's "one unit of
+  change and meaning" asks. The skill 420 to 450 lines, `implementer` 81 to 89, `shaper` 41
+  to 42. No lab step has run under the new text yet.
 
 ## Knowledge
 
@@ -2961,6 +2972,13 @@ owner's word (part 106) against rail 5's ~400 lines a step; the L2.38 commit nam
   `.claude/settings.json` (`L2.80`). Turned down: `CLAUDE_CODE_SUBAGENT_MODEL` with its
   `_FORCE`, which would also put a `fable` spawn on Opus. It goes once the installed Claude
   Code is 2.1.354 or later, where the docs say `opus` is Opus 5.6 by itself (a `Later` line).
+- [D] 2026-12-23 (parts 207 to 209): the lab skill's modes change as proposed, on his "ok" to
+  three questions: one default, a step built whole, a skeleton only on his word after a
+  signal; the `implementer` commits each unit as it turns green; no stop after the first
+  commit. He added: "but if ticket is big we could divide it on big multiple changes", now a
+  sentence of the skill's rail 5 (a ticket bigger than one step is divided into several such
+  steps, each a row of the Map, and so is a module one Shape cannot settle). Landed as
+  `L2.82`; it holds from L3's code pass on.
 
 ## Later
 
@@ -3051,8 +3069,12 @@ owner's word (part 106) against rail 5's ~400 lines a step; the L2.38 commit nam
   `one-change-per-commit`. Taken up before L4 on the owner's word (part 196): the proposal is
   drawn and refuted, [research/lab-modes/proposal.md](research/lab-modes/proposal.md), its
   text as [research/lab-modes/skill.diff](research/lab-modes/skill.diff) (the skill and three
-  agents' definitions; `git apply --check` passes at `6c35d4015f`). Open: his three answers
-  (the resume note under the Map lists them), then the edit, then the replays' question.
+  agents' definitions; `git apply --check` passes at `6c35d4015f`). Answered (parts 207 to
+  209) and landed as `L2.82`, with the review's fixes on top of that diff. Open: the replays'
+  question; and what no run has shown yet: that the owner's words reach the main session
+  while an `implementer` builds in the background and that it can then be stopped, and the
+  ~1,000 changed lines past which a Hunt or a Rules pass is split. L3's code pass is the
+  first step built this way: its Notes say what held.
 - The pin of the `opus` alias, `env.ANTHROPIC_DEFAULT_OPUS_MODEL` in `.claude/settings.json`
   (`L2.80`, parts 203 and 204): Claude Code's model page says `opus` resolves to Opus 5.6
   from v2.1.354, and the installed one is 2.1.352, the newest the Homebrew cask offers
