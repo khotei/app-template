@@ -350,17 +350,41 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L1 | The move alone: `adapters/`, `data/`, `queues/` → `infra/`; the published services → `use-cases/` and `controllers/` without `.service`, class names kept; imports, the export, 11 `Context.Service` keys, the test mirrors and `testing/` imports, 11 rule globs; no behaviour, no new unit · visible: `make review-rules PATHS=application/core/chat/infra/data/run.repository.ts` lists `.claude/rules/data/repositories.md`; `git diff -M --name-status main...HEAD -- application/core/chat \| grep -c '^R'` counts the renames; `make check`; then ask the owner about replays (rule files changed) | minimal | build | done |
 | L2 | The remodel in its final form, a skeleton round then its bodies by three groups: the Run's and the message's unions over a base list of columns, factories, policies, acts, row mappers, inlined repositories, the four use cases, the controller as the one way in, the statuses renamed and the `init` migration regenerated; the stores, `ChatAggregator` and `ChatState` gone, the wire derived · visible: the commands of its Shape's `Visible check` (the unit runs of `domain`, `infra/data`, `use-cases` and `controllers`; `make migration-check`; `make api-snapshot && make api-client-check`; `make test-e2e`; five searches that print nothing) | minimal | build | done |
 | L3 | The rules, the `CLAUDE.md` lines, `architecture.md` and the glossary, after the code is accepted · visible: `make doc-lint`; `make review-rules BASE=main`; then ask the owner about replays | minimal | build | done |
-| L4 | The other modules brought to the rules L3 wrote, the chat as their example, module by module (`usage`, then `user` with `identity`; what lies outside the modules is L5, part 238), each one unit of change by one agent, its commits split as it reads best (part 193) · visible: `make review-rules BASE=main` over each module's files; `make check` | to settle at its Shape | build | todo |
+| L4 | The other modules brought to the rules L3 wrote, the chat as their example, module by module (`usage`, then `user` with `identity`; what lies outside the modules is L5, part 238), each one unit of change by one agent, its commits split as it reads best (part 193) · visible: `make review-rules BASE=main` over each module's files; `make check` | to settle at its Shape | build | in progress |
 | L5 | The code outside the modules (`kernel/`, `packages/`, `runtime/`, `apps/`, `scripts/`) held to the rules as L3 left them: first a read-only pass over each folder against the rules `make review-rules PATHS=…` lists for its files, every clause read from its text, which gives the list of differences and their size; then their ends, by folder, each one unit of change by one agent (part 238) · visible: the pass's list with each item ended in a rule or in code; `make check` | — | build | planned |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L4, `step` for `usage`. The audit's two edits are merged by PR #165 (`L3.37`,
-`L3.38`). L4's branch is `refactor/chat-domain-unions-L4`, cut from the lab's branch after that
-merge; a `shaper` drafts the Shape of `usage`, then Rules and Design read it before the owner
-does. Owed to the owner: the replays question after PR #165 (`toolkit-replays-on-the-owners-word`).
-Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`, then
-the note below.
+Resume: L4, `step` for `usage`, its Shape being drafted (written 2026-12-23 at `L4.1`, on the
+owner's word, part 257, so that a compaction or a new session loses nothing). The tree is on
+`refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
+`review.md` and `branches.md`, then this file whole. What is owed, in this order:
+
+1. **The Shape of `usage` is drafted, not reviewed, not settled.** Its `shaper` (`opus high`)
+   returned it whole: [research/l4/usage-shape-draft.md](research/l4/usage-shape-draft.md),
+   with the code it ran as `research/l4/usage-draft.diff` (52 files, +1,216 −1,753; it
+   applies to `c0d2d69c85`). One Shape, no Map rows; two `[Q:ai]` (the refresh as
+   `RefreshLlmPriceUseCase` with the role `Refresher` cut; one line of `one-source-per-fact`
+   cut), six `Assumed:` lines, six `Decisions:`. Nothing of it is under L4's heading yet.
+   `ListAgents` names the `shaper`, which is continued by `SendMessage`; a session that no
+   longer holds it gives a new one the draft and
+   [research/l4/usage-shaper-brief.md](research/l4/usage-shaper-brief.md).
+2. **A fix of L3 before the Shape's review**, on the owner's word (part 255): `model: opus` and
+   `effort: medium` in the front matter of `.claude/agents/implementer.md`, the alias, never a
+   version's id (part 256). One commit `L3.39 (OWNER)` by an `implementer` (`opus low`) on
+   `refactor/chat-domain-unions-L3.39`, cut from `origin/` of the lab's branch, only while no
+   agent works in the tree; `make check`; a draft PR into the lab's branch, its checks read,
+   then merged by a merge commit, as PR #165 was, which the same word covers. Then back on L4's
+   branch, which merges its target forward as a round of L4, and one line to the owner: the
+   replays question after that PR (`toolkit-replays-on-the-owners-word`).
+3. **The Shape's review**: Rules and Design, each a `reviewer` in a fresh context, never sized
+   down, a second reader for a finding where it pays; each finding decided as `review.md` step
+   4 says, the draft revised by the same `shaper`; then the Shape is written under L4's heading
+   and shown to the owner in three parts (What, How, Why), with at most three questions.
+4. On his word: `run` for L4, one `implementer` building the Shape whole; its review as the
+   table of `review.md` sizes it; its draft PR into the lab's branch; its close. Then `user`
+   with `identity` as a step with a row and a Shape of its own (rail 5), then L5, then the
+   lab's close.
 
 [N:ai] **Where the lab stands**, rewritten 2026-12-23 at `L3.27` on the owner's word (part 243),
 for a session that starts without this one's context (the earlier session, its agents and its
@@ -389,7 +413,7 @@ scratchpad are gone; what they made is in [research/](research/)):
      `researcher`; `model` and `effort` in `implementer.md` he refused, and the other flags
      stay.
      Done: both built as `L3.37` and `L3.38` and merged by PR #165 into the lab's branch.
-  4. **L4**, the Map's row: `usage`, then `user` with `identity`, each a step's Shape by a
+  4. In progress, **L4**, the Map's row: `usage`, then `user` with `identity`, each a step's Shape by a
      `shaper`, read by Rules and Design before he reads it, built whole by one `implementer`,
      reviewed as the new table says. Its open questions:
      [research/l3/rules-v2-changes.md](research/l3/rules-v2-changes.md), "For L4's open list".
@@ -579,6 +603,33 @@ change lands as further rounds of L3 on a branch of its own; its Notes come unde
   and 550 cases, e2e 20 files and 134, link check 0 errors); CI on PR #165, nine jobs passed;
   merged by a merge commit. Read by the main session alone, no review pass. Not checked: a
   researcher started to see `Workflow` refused. The replays question is owed after it.
+
+## L4 — `usage` brought to the rules L3 wrote, the chat as its example
+
+A build step, opened on the owner's word (part 253, read as yes to its launch; part 255 did
+not object). This step holds `usage` alone; `user` with `identity` gets a row of the Map and a
+Shape of its own when it opens (rail 5: a step is at most one module).
+
+### Notes
+
+- [N:ai] No `### Shape` yet. Its draft is back from the `shaper` (`opus high`, seen on
+  `claude-opus-5-6` in its transcript; 271,988 tokens, about 14 minutes, 89 tool calls), from
+  the brief in [research/l4/usage-shaper-brief.md](research/l4/usage-shaper-brief.md), and is
+  kept whole in [research/l4/usage-shape-draft.md](research/l4/usage-shape-draft.md). The
+  shaper claims, not run by the main session: its draft's code type-checks over every
+  workspace, 541 unit cases pass in its copy, 29 e2e cases of usage and the two `llm` tables
+  pass on a Postgres container it started and removed, and the atomicity case fails with
+  `transaction.run` taken out. Seen by the main session: the draft's code, rebuilt as
+  `research/l4/usage-draft.diff` from that copy, is 52 files, +1,216 −1,753, and
+  `git apply --check` passes on this branch. Its review, Rules and Design, runs before the
+  owner reads it.
+- [N:ai] The draft names eight places where today's `usage` departs in a way someone could
+  see (its last section); two end with the step, six it leaves to the roadmap. They go to
+  `Later` or the roadmap when the Shape is written here, each as the review leaves it.
+- [N:ai] Sized by the main session before the brief: 36 source files and 1,743 lines in
+  `application/supporting/usage/`, its tests and e2e 2,167 lines (`git ls-files … | xargs wc
+  -l`); 17 files outside the module import it (`git grep -l
+  "@app-template/application/usage"`), eight of them the chat's sources.
 
 ## Knowledge
 
@@ -1110,6 +1161,19 @@ change lands as further rounds of L3 on a branch of its own; its Notes come unde
   message, L4's launch once the edits are merged; told to him.
 - [D] 2026-12-23 (part 254): `~/.claude/rules/communication-style.md` is another agent's work
   of his; this lab edits none of it. The audit's finding 10 proposed no edit there.
+- [D] 2026-12-23 (part 255): "ok" to two questions, each put so that yes takes the
+  recommendation; the main session reads it as yes to each, told to him. (1)
+  `.claude/agents/implementer.md` gets `model: opus` and `effort: medium` as the values a
+  spawn falls back on, which strikes the refusal of part 253: the main session still passes
+  both at each spawn, and a spawn that forgets them no longer runs on the session's model.
+  (2) No replays after PR #165.
+- [D] 2026-12-23 (part 256): no agent runs on a model below Opus 5.6: "don't forget that min
+  model is opus 5.6". A definition and a spawn name the alias `opus`, which this project pins
+  (parts 203 and 204), never a version's id. Seen: the three agents of that hour, the
+  `shaper` among them, each ran on `claude-opus-5-6` alone (the `"model"` values counted in
+  each transcript by `grep -o … | sort | uniq -c`: 8, 21 and 67).
+- [D] 2026-12-23 (part 257): the lab's state is written here and committed before a
+  compaction, and the owner is handed the text to give `/compact`.
 
 ## Later
 

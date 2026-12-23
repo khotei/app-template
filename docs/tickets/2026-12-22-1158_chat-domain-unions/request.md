@@ -2723,3 +2723,25 @@ Dictated.
 Sent while part 253 was being recorded. The audit's finding 10 proposed no edit there.
 
 > Насчет communication style, пока у меня отдельный агент его разбирает, так что не трогай communication style. Я отдельным агентом его исправлю.
+
+## Part 255 — the owner answers "ok" to the two questions after part 253 (verbatim)
+
+The questions, each put so that yes takes the recommendation: (1) `model: opus` and
+`effort: medium` added to `implementer.md` as the value a spawn falls back on, after the answer
+that a spawn's own `model` and `effort` win over the front matter; (2) no replays after PR #165.
+Read by the main session as yes to each; told to him.
+
+> ok
+
+## Part 256 — the owner reminds of the lowest model (verbatim)
+
+Sent after the answer to part 255, while the `shaper` of L4 runs.
+
+> don't forget that min model is opus 5.6
+
+## Part 257 — the owner asks for a prompt that keeps the state through a compaction (verbatim)
+
+Sent while the `shaper` of L4 runs. Read as: save the lab's state where no session holds it, and
+hand him the text to give `/compact`.
+
+> return me compact with saving current state and knowlage prompt so i could run without lossing
