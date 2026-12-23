@@ -27,10 +27,10 @@ export class AskMessageUseCase extends Context.Service<
   AskMessageUseCase,
   {
     /**
-     * Asks the chat `where` names for a reply to `text`: reads the chat, checks the limits on an
-     * ask and the chat, then stores the message with its queued Run in one transaction, then sends the message's event, and a
-     * new chat's initialization, whose refusal the ask ignores; returns the message with the Run
-     * sent, or failed with the full text of SQS's refusal.
+     * Asks the chat `where` names for a reply to `text`: reads the chat, checks it, then the limits
+     * on an ask, then stores the message with its queued Run in one transaction, then sends the
+     * message's event, and a new chat's initialization, whose refusal the ask ignores; returns the
+     * message with the Run sent, or failed with the full text of SQS's refusal.
      */
     readonly ask: (
       where: AskMessageWhere,
@@ -71,8 +71,8 @@ export class AskMessageUseCase extends Context.Service<
       text: string,
     ) {
       const chat = yield* chats.getOne({ id: where.chatId, userId: where.userId })
-      yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
       const askable = yield* Effect.fromResult(ChatAsk.ensureAllowed(chat))
+      yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
       const message = yield* createMessage(askable, text)
 
       const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }

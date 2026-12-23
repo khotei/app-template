@@ -131,7 +131,7 @@ describe('AskMessageUseCase', () => {
     )
 
     it.effect(
-      "refused by its chat's Run in work is RunActiveError, inserting nothing and sending no event",
+      "refused by its chat's Run in work is RunActiveError, before a limit the user has reached, inserting nothing and sending no event",
       () => {
         const messages = recordMessageWrites()
         const runs = recordRunWrites()
@@ -156,7 +156,7 @@ describe('AskMessageUseCase', () => {
                 messages: messages.mock,
                 runs: runs.mock,
               },
-              { ...limitsPassing, queue: events.layer },
+              { budgets: budgetsPassing, queue: events.layer, usages: usagesRefusing },
             ),
           ),
         )

@@ -121,7 +121,7 @@ describe('RetryMessageUseCase', () => {
     )
 
     it.effect(
-      "when the chat's newest Run is completed is RunNotRetryableError before any write, sending no event",
+      "when the chat's newest Run is completed is RunNotRetryableError, before a limit the user has reached and any write, sending no event",
       () => {
         const runs = recordRunWrites()
         const events = recordMessages(chatQueues)
@@ -137,7 +137,7 @@ describe('RetryMessageUseCase', () => {
           Effect.provide(
             layerChatTest(
               { chats: chatsReading(withNewest(completedRun)), runs: runs.mock },
-              { ...limitsPassing, queue: events.layer },
+              { budgets: budgetsPassing, queue: events.layer, usages: usagesRefusing },
             ),
           ),
         )

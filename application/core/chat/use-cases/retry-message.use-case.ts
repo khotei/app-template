@@ -25,9 +25,9 @@ export class RetryMessageUseCase extends Context.Service<
   RetryMessageUseCase,
   {
     /**
-     * Retries the failed newest Run of the chat `where` names: reads the chat, checks the limits on
-     * an ask and the chat, then stores a new queued Run of its user message, then sends the retry's event, its refusal
-     * failing the new Run as the ask's does.
+     * Retries the failed newest Run of the chat `where` names: reads the chat, checks it, then the
+     * limits on an ask, then stores a new queued Run of its user message, then sends the retry's
+     * event, its refusal failing the new Run as the ask's does.
      */
     readonly retry: (
       where: RetryMessageWhere,
@@ -50,9 +50,9 @@ export class RetryMessageUseCase extends Context.Service<
 
     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
       const chat = yield* chats.getOne(where)
+      const failed = yield* Effect.fromResult(ChatRetry.ensureAllowed(chat))
       // Interruptible alone: an abort while the limits are checked stores nothing.
       yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
-      const failed = yield* Effect.fromResult(ChatRetry.ensureAllowed(chat))
       const queued = yield* runs.insert(ChatRetry.buildRunFields(failed)).pipe(transaction.run)
 
       const event = new MessageRetried({
