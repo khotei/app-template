@@ -65,9 +65,9 @@ fit, the lower one holds:
      Shape, the next Map row and `Later`, a micro change's plan, or `init`'s Context and Fit,
      quoted; at `init`, it also returns the three sizes, minimal, medium and full.
    - **Outside**: no `reviewer` but a `general-purpose` agent, whose brief is only to invoke
-     the `code-review` skill with `<level> <base>`, the level its effort, `medium`, or `high` on a
-     wide or subtle range, never with `--comment` or `--fix`, and to return its findings as they
-     came. It gets no Shape and no decided findings, so its read is not anchored on yours; each
+     the `code-review` skill with `<level> <base>`, the level its effort by
+     `agent-model-fits-the-task`, never with `--comment` or `--fix`, and to return its findings as
+     they came. It gets no Shape and no decided findings, so its read is not anchored on yours; each
      finding is `claimed` until step 4 decides it.
 4. **Decide** on each finding as its report states it, once you ran it or read the lines it
    cites; on a build, a second agent checks one only where it is about behaviour and neither
