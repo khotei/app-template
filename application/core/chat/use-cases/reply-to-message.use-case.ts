@@ -8,6 +8,7 @@ import type { AssistantReply } from '#chat/domain/assistant-reply/assistant-repl
 import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
 import { ChatContextPolicy } from '#chat/domain/chat-context/chat-context-policy'
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
+import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { MessageFactory } from '#chat/domain/message/message-factory'
 import { MessageReply } from '#chat/domain/message/message-reply'
 import type { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
@@ -107,10 +108,7 @@ export class ReplyToMessageUseCase extends Context.Service<
     ) {
       yield* Effect.transposeOption(
         Option.map(cut, (context) =>
-          chats.update(
-            { context: Option.some(context) },
-            { id: started.chatId, userId: started.userId },
-          ),
+          chats.update(ChatFactory.cut(context), { id: started.chatId, userId: started.userId }),
         ),
       )
       const message = yield* messages.insert(MessageFactory.reply(started, answered.text))

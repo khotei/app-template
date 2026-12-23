@@ -236,8 +236,8 @@ required, its author optional (`MessageWhere<A>`), a Run by its id, its chat and
 required, its statuses optional (`RunWhere<S>`); a
 `RunUpdateWhere` that names a Run by its id alone, under the statuses it may still be in; a
 `<Models>Where` for a read of many or a count, keyed by the user (`ChatsWhere`, `RunsWhere`,
-`MessagesWhere`); and a `ChatSet` of the fields an update changes, never the id, which the where
-names.
+`MessagesWhere`). A chat's update takes a `ChatSet` of the fields it changes, never the id, which
+the where names; it is declared beside `ChatFactory`, whose statics make it for each act.
 The file lists the columns an update may write once, as `<Name>Statement.setColumns`, typed by
 the table's columns (`satisfies ReadonlyArray<keyof <Name>Columns>`, or `keyof typeof
 <table>.$inferInsert`), so a name that is no column fails typecheck on the tuple; the repository

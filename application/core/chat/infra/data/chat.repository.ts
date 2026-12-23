@@ -1,5 +1,3 @@
-import type { RequireAtLeastOne } from 'type-fest'
-
 import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
 
 import {
@@ -12,6 +10,7 @@ import {
 import { DbFilter, DbQuery } from '@app-template/packages/db'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 
+import type { ChatSet } from '#chat/domain/chat/chat-factory'
 import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 
 /** What a new chat is made of: its insert variant's fields but those minted here. */
@@ -24,9 +23,6 @@ export type ChatsWhere = Types.Simplify<Pick<Chat, 'userId'>>
 
 /** A chat by its id, of its user, narrowed by the rest. */
 export type ChatWhere = Types.Simplify<Partial<Pick<Chat, 'title'>> & Pick<Chat, 'id' | 'userId'>>
-
-/** What an update writes: the fields of a chat it changes, never its id, which the where names. */
-export type ChatSet = RequireAtLeastOne<Pick<Chat, 'context' | 'title'>>
 
 /** Every read nests the chat's newest Run. */
 const withNewestRun = { run: { orderBy: EntityOrder.newestFirst } } as const

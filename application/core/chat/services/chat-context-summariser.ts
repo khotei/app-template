@@ -5,6 +5,7 @@ import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 
 import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
 import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
+import { ChatContextFactory } from '#chat/domain/chat-context/chat-context-factory'
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
 import type { Chat } from '#chat/domain/chat/chat.model'
 import {
@@ -52,7 +53,7 @@ export class ChatContextSummariser extends Context.Service<
             userId,
           }),
         )
-      return Option.some({ compacted, headMessageId: Arr.headNonEmpty(remain).id })
+      return Option.some(ChatContextFactory.compact(remain, compacted))
     })
 
     return { summarise }
