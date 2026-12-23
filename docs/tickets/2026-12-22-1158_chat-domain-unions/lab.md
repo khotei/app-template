@@ -10,10 +10,10 @@ Flow: lab
 The chat module states its rules in its types and tells its flows in the business's words:
 - A Run is one of four variants by its stored status (`queued`, `started`, `completed`, `failed`). Each spreads one base list of the Run's columns: a column its status fills holds its value, one it never fills is always none.
 - A message is one of two variants, by author, each with its Run: a user message its newest Run, an assistant message the completed Run that wrote it. A chat stays one model with its newest Run, if any.
-- Each arrow of the life cycle is made under the business's verb (`queue`, `start`, `complete`, `fail` for a Run). A user's act on a chat is a domain service (`ChatAsk`, `ChatRetry`): its `ensureAllowed` hands back the narrowed value its `build…Fields` takes, so a skipped check does not compile. Of the reply's acts, `RunStart.decide` checks and makes in one static, and `MessageReply` builds the reply's fields and completes its Run (`L2.62`).
+- Each arrow of the life cycle is made under the business's verb (`queue`, `start`, `complete`, `fail` for a Run). A user's act on a chat is a domain service (`ChatAsk`, `ChatRetry`): its `ensureAllowed` hands back the narrowed value its `build…Fields` takes, so a skipped check does not compile. Every act of the chat that can refuse is a `Result` check and a pure build, which the use case composes (part 212); `MessageReply` builds the reply's fields and completes its Run (`L2.62`).
 - Code branches by a total match over a union, or reads a field of a variant known by type. A Run's next variant is made by the factory of an arrow the life cycle allows: a factory called on any other variant does not compile. The write stores that variant under the id and the status the Run was read in; that its set comes from a factory is held by review.
 - Every pure unit that holds a business rule or a model's value sits in `domain/`; a pure helper that holds neither sits beside its callers (part 180).
-- The use cases in `use-cases/`, one per intention (`AskMessageUseCase`, `RetryMessageUseCase`, `ReplyToMessageUseCase`, `TitleChatUseCase`), read in their main function and hand prepared values to their steps, write in one transaction, and send their events after the commit; the ask reads and checks its chat before that transaction (part 143), and the retry does since `L2.57`. The limits on an ask and a retry are a line of the use case after its chat's check (`L2.67`, `L2.68`), each recovers its own refused send (`L2.65`), and the reply starts, abandons or fails its Run in one step of its file, `withRun` (`L2.69`), the completion committing with the reply's message in `completeRun`.
+- The use cases in `use-cases/`, one per intention (`AskMessageUseCase`, `RetryMessageUseCase`, `ReplyToMessageUseCase`, `TitleChatUseCase`), read in their main function and hand prepared values to their steps, commit the writes that belong together in one transaction, the retry's one insert with none (part 212), and send their events after the commit; the ask and the retry read and check their chat before their first write (parts 143, 161). The limits on an ask and a retry are a line of the use case after its chat's check (`L2.67`, `L2.68`), each recovers its own refused send (`L2.65`), and the reply starts, abandons or fails its Run in one step of its file, `withRun` (`L2.69`), the completion committing with the reply's message in `completeRun`.
 - `UserChatController` in `controllers/` is the user's one way in.
 - Repositories that answer in rows, a row mapper per record, the queues and the adapter sit in `infra/`.
 - The stores, `ChatAggregator`, `ChatState`, `RunState`, the table of moves and the entity files go; `services/` holds the module's inner services (`RunLimiter`, the context's reader and summariser).
@@ -738,6 +738,7 @@ Shared files: `infra/data/run.repository.ts` and its e2e take only the `RunField
 characters; `tsc` on a `layer` that still needs `DbTransaction`.
 
 **[Q:ai]** 1. This build makes two sentences of the Intent false. Replace them? Recommendation: yes.
+**[A]** yes (part 226); replaced in the Intent, the first with the part's number added.
 - "Of the reply's acts, `RunStart.decide` checks and makes in one static, and `MessageReply` builds
   the reply's fields and completes its Run (`L2.62`)" (unit 3) → "Every act of the chat that can
   refuse is a `Result` check and a pure build, which the use case composes; `MessageReply` builds
@@ -752,6 +753,8 @@ characters; `tsc` on a `layer` that still needs `DbTransaction`.
 write? As drawn, `Abandoned` carries its next variant and `Started` leaves `RunFactory.start` to
 `withRun`, the form of `L2.46`. Cost: one more field and one edited assertion. Compiled: types and
 lint clean, 191 of 191 chat cases pass. Recommendation: yes; on a no, unit 3 stays as drawn.
+**[A]** yes (part 226), given while the build ran on the form as drawn: built after its review
+as a unit with `(OWNER)` (L3's Notes).
 
 ```diff
 - Started: { readonly from: QueuedRun }
@@ -875,6 +878,34 @@ it would refuse a user with 10 finished Runs; where: `RunsWhere`; speculative, o
   files and 541 tests, e2e 20 files and 134 tests). The reviewer found no bug and no strict
   break; its two doc lines are `L3.3`; its third finding is the `Later` item on
   `apps/CLAUDE.md`. Not shown: CI (the step has no PR yet), a deploy, a browser.
+
+- [N:ai] The owner's words gathered while the code pass builds (part 226), built after its
+  review in one run, each unit a commit with `(OWNER)`:
+  - `RunStartOutcome.Started` carries `to: StartedRun` beside `from`; `buildStartOutcome`'s
+    `queued` arm builds it by `RunFactory.start(queued)`; `withRun`'s `Started` arm writes `to`
+    under `from`'s id and status; the one assertion of `run-factory.test.ts` that reads
+    `Started` follows (the Shape's second `[Q:ai]` holds the diff). Ends the Later item on the
+    abandoned Run's next variant whole.
+  - `apps/CLAUDE.md`, The web: after "`@app-template/packages/ui`" comes " and, in
+    `vite.config.ts` alone, its `/config`"; `make doc-lint` after it; ends the `Later` item on
+    that line. With `L3.2`'s word in the root `CLAUDE.md` it is an instruction file's change:
+    the question about the replays is put to the owner once it lands.
+
+- [N:ai] The code pass built whole (`L3.5` to `L3.11`, one `implementer`, `opus high`, 237,328
+  tokens, about 9 minutes), the first step built in the mode of `L2.82`. Seven commits, a unit
+  each in the Shape's order, 30 files, 291 insertions and 264 deletions, the files of the
+  compiled draft. Its report: `make check` exit 0 behind each commit (unit cases 543, 543, 542,
+  542, 550, 550, 550; e2e 20 files and 134 cases each time), a red run for each unit's new
+  cases but unit 7, which has none, the five searches of the Visible check printing nothing.
+  The main session's own `make check` at `L3.11`: exit 0, lint 365 files, unit 87 files and 550
+  cases, e2e 20 files and 134. Against the draft one line differs, a lambda for a guard passed
+  bare (`callback-is-a-lambda`); two reds count otherwise than the Shape said (`>` for `>=`
+  fails 1 case, the limiter without `Effect.fromResult` 2). Stated in its messages without the
+  mark, and unverified: a failed Run's stored stack names `run-factory.ts` below its first line
+  (`L3.7`); the retry's trace loses its transaction's span (`L3.11`). What the mode showed: the
+  owner's words reached the main session while the build ran (parts 226 to 228) and were
+  gathered here; the implementer left the ticket's edits unstaged, as its brief said; no stop
+  was needed.
 
 ## Knowledge
 
@@ -1295,6 +1326,14 @@ it would refuse a user with 10 finished Runs; where: `RunsWhere`; speculative, o
   word.
 - [D] 2026-12-23 (part 225): L4 does not start beside L3, not even its Shapes ("ok, lets
   wait to fully prepared for l4"): it opens once L3's rules and docs have landed.
+- [D] 2026-12-23 (part 226): "1 ok 2 ok 3 ok 4 ok" to the four questions after the Shape.
+  (1) The Intent's two sentences the build makes false are replaced, as the Shape's first
+  `[Q:ai]` words them. (2) `RunFactory.buildStartOutcome` builds the started Run too:
+  `Started` carries `to` beside `from`, and both arms of `withRun` only write. (3)
+  `apps/CLAUDE.md`'s line on the web's imports gains "and, in `vite.config.ts` alone, its
+  `/config`", on his word ahead of the No-go on instruction files. (4) L3 gets its draft PR
+  into the lab's branch now, so CI reads each push. (2) and (3) came while the build ran:
+  they are gathered in L3's Notes and built after its review, each a commit with `(OWNER)`.
 
 ## Later
 
@@ -1403,6 +1442,14 @@ it would refuse a user with 10 finished Runs; where: `RunsWhere`; speculative, o
   say the page stays off `/config` (`line-read-two-ways-has-an-example`). Its end is the
   owner's: the half sentence " and, in `vite.config.ts` alone, its `/config`", put to him with
   the Shape's questions.
+- `docs/knowledge/roadmap.md` (near lines 841 to 845 at `L3.11`) names `AggregateChatWhere`,
+  `ReplyChatWhere` and files under `services/chat/` and `services/facade/`, which L2 removed,
+  and `ContextChatWhere`, whose form `L3.10` changed; stale before L3's build (its
+  implementer's leftover). Ends with L3's docs.
+- No unit case holds the where the retry reads its chat by
+  (`application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts`); so at
+  `92117e7f2b` too (the implementer's leftover). Open: the review of `L3.5` to `L3.11` says
+  whether a case is owed.
 - A lesson to propose at the lab's close, of the main session (`L2.83`): it reported a step
   green on its own `make check` and did not read the PR's checks after its pushes, through
   twelve pushes; a machine's caches can hide what CI's fresh install shows. Its end is a line

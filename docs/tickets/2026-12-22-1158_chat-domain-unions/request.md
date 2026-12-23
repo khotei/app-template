@@ -2482,3 +2482,24 @@ It answered the question "Запускаю сейчас планы L4 для `us
 чтение, по черновику правил), пока идёт сборка L3?".
 
 > ok, lets wait to fully prepared for l4, what is plan and state?
+
+## Part 226 — the owner answers the four questions after the Shape (verbatim)
+
+The questions: (1) replace the Intent's two sentences the build makes false; (2)
+`buildStartOutcome` builds the started Run too, `Started` carrying `to`; (3) the half sentence
+of `apps/CLAUDE.md`, "and, in `vite.config.ts` alone, its `/config`"; (4) a draft PR of L3 into
+the lab's branch now, so CI reads each push.
+
+> 1 ok 2 ok 3 ok 4 ok
+
+## Part 227 — the owner asks what "build chat" means (verbatim)
+
+> what do u mean by build chat?
+
+## Part 228 — the owner acknowledges (verbatim)
+
+It followed the explanation of "build chat" (an agent writing the code pass's units, five of
+seven committed); the question about the replays after `L3.2`'s word in the root `CLAUDE.md`
+stood open two messages earlier.
+
+> ok
