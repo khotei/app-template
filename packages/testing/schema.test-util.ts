@@ -33,6 +33,15 @@ export const issuePathsOf = (error: unknown): unknown =>
     : error
 
 /**
+ * A helper: each issue of `error` when it is a `SchemaError`, its path with the message the
+ * library writes for it, else `error` itself; the message names what the schema expected there.
+ */
+export const issuesOf = (error: unknown): unknown =>
+  Schema.isSchemaError(error)
+    ? SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues
+    : error
+
+/**
  * A stub of a repository's `selectOne`: a read that finds `value`, as the row of `model` it
  * returns.
  */

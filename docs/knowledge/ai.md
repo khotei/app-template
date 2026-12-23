@@ -41,8 +41,9 @@ graph LR
    context ([below](#the-context-and-its-cut)): each message, the user's and the assistant's, as
    its text. A failed Run leaves no reply, so two
    user messages may follow each other: `@effect/ai-anthropic` folds them into one, and the
-   Messages API takes either shape. The text is decoded as the assistant's own `AssistantReply`, which
-   drops U+0000 (a text column refuses it), then fails a blank reply by the message's own check.
+   Messages API takes either shape. The adapter decodes the text and the usage by a schema of its
+   own, which drops U+0000 (a text column refuses it), then fails a blank reply by the message's
+   own check, and answers them as the domain's message text and Run usage.
    Nothing streams: the answer arrives whole.
 3. `ChatAssistant.proposeTitle` calls `generateObject` on the title's language model with the opening
    message's first 2 000 characters and `TitleObject`, which the package sends as
@@ -52,31 +53,32 @@ graph LR
 
 ## The context and its cut
 
-A chat's context is what its reply sends the language model, read by
-`ChatContextBuilder.getMessages`: the chat's messages from the start the chat stores
-(`messages.getMany` with `id: { from }`), opened by the latest summary of those before it, which
-`ChatContextTokenizer.buildWithContext` puts first as a user message. The assistant takes that
+A chat's context is what its reply sends the language model, read once per reply by
+`ChatContextReader.read`: the chat, then its messages from the start the chat stores
+(`messages.selectMany` with `id: { from }`), opened by the latest summary of those before it,
+which `ChatContextBuilder.build` puts first as a user message. The assistant takes that
 list ready and only encode it. The history, every message of the chat, stays in the database and
 in the chat's list. Inside each reply's Run, after the answer and before it is stored, the chat's
-replier asks `ChatContextPolicy.isOverLimit` whether the context is due a cut, by the answer's usage:
+replier asks the cutter for the cut the answer's usage calls for, over the context
+the reply read, not read again, the user's question last among them:
 
 - while the prompt's tokens and the answer's fit 0.8 of `ChatContextTokensLimit` (a
-  `Context.Reference`, 1 000 000 by default, which a test provides lower), the
-  context stays as it is, and the chat is not written;
-- past that, it calls `ChatContextBuilder.summarise`: the chat and its messages are read again, the
-  user's question last among them, and `ChatContextTokenizer.splitToCompact` takes the usage of
-  the last message a done Run wrote, the previous reply, as the context's size, and keeps the
-  messages from the oldest whose tail holds at most 0.3 of the limit, a user's or the
-  assistant's, the tokens taken as spread over the messages like their characters; the rest are
-  summarised, and the summary comes back with the first message kept, unwritten, for the reply to
-  store on the chat (`chats.context`: `compacted`, `headMessageId`).
+  `Context.Reference`, 1 000 000 by default, which a test provides lower), or the context holds
+  no message, there is no cut: the context stays as it is, and the chat is not written;
+- past that, the cut takes the usage of the last message a completed Run wrote, the previous
+  reply, as the context's size, and keeps the messages from the oldest whose tail holds at most
+  0.3 of the limit, a user's or the assistant's, the tokens taken as spread over the messages
+  like their characters; the rest, opened by the summary the context held, are what the
+  summariser asks the model to summarise, billed to the user, and the summary comes back with
+  the first message kept, unwritten, for the reply to store on the chat (`chats.context`:
+  `compacted`, `headMessageId`). A chat the user deletes while the assistant replies still has
+  its summary asked and billed, and the reply's write then dies on the missing chat.
 
 The cut is rare and large on purpose: the provider's cache matches a prefix, so each cut rewrites
 the cache once, and between two cuts a chat's next request starts with its last one, which a case
 of the assistant's suite holds. When no tail fits 0.3 of the limit, the last message alone is
 kept. A compacted context opens with its summary, a user message, so its first stored message
-may be the assistant's. `summarise` asks no policy: called on a context whose split drops nothing,
-it summarises the messages that remain and keeps them, so its one caller asks the policy first.
+may be the assistant's.
 
 A cut keeps a summary of what it leaves out: `ChatAssistant.summarise` asks the reply's
 language model, under a system prompt of its own, for a summary of the messages the cut leaves
@@ -86,7 +88,7 @@ user message. Those messages go as one user message, a transcript in `<conversat
 one more user turn, `@effect/ai-anthropic` folded the request into a last user message, and the
 model took it for the user's words.
 
-Only then the answer is stored and the Run ends `done`, so a Run is done only with its chat's
+Only then the answer is stored and the Run ends `completed`, so a Run is completed only with its chat's
 context cut; the chat stays busy meanwhile, so no message of the user arrives during the call. The
 assistant's calls, the reply's and the summary's, run before any transaction opens; then one short
 transaction writes the cut and the reply, so they are written together or not at all. The summary
@@ -102,7 +104,7 @@ covers these steps.
 
 | Purpose | Settings | Sent |
 |---|---|---|
-| reply | `replyModel`, `ChatContextTokensLimit` (read by the services that check and cut a context, never sent) | `max_tokens` 16 000, top-level `cache_control: { type: 'ephemeral' }`; effort and thinking left to the language model's default |
+| reply | `replyModel`, `ChatContextTokensLimit` (read by the reply, which passes it to the cut; never sent) | `max_tokens` 16 000, top-level `cache_control: { type: 'ephemeral' }`; effort and thinking left to the language model's default |
 | summary | `replyModel` | `max_tokens` 8 000, the prompt asking for fixed headings (the user, standing instructions, facts and decisions, what is open, the assistant's voice, the course so far) in at most 600 words; no cache; effort and thinking left to the language model's default |
 | title | `titleModel` | `max_tokens` 1 000, `output_config.effort: 'low'`, `thinking: { type: 'disabled' }`; no cache |
 
@@ -156,7 +158,7 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
 
 `LlmCall.retry` asks again in place only what the provider marks retryable but a transport error,
 and `LlmCall.failAsLlmError` lets out of either assistant only a final failure, as one `LlmError`;
-the chat's services turn it into a failed Run, which keeps the error's full text, or an untitled
+the chat's use cases turn it into a failed Run, which keeps the error's full text, or an untitled
 chat. A queue message is never retried ([aws.md › Queues](aws.md#queues)).
 
 | Failure | Asked again |

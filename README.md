@@ -31,7 +31,7 @@ health panel.
 
 <img src=".misc/readme/how-it-works.svg"
   alt="One message: the api stores it with its queued Run in one transaction and sends its events
-  after the commit; the worker moves the Run to generating, then to done with the
+  after the commit; the worker moves the Run to started, then to completed with the
   assistant's message, or to failed; a retry is a new Run"
   width="830">
 
@@ -55,7 +55,7 @@ make app-start  # the stack into floci (Postgres migrated, the queues), the api 
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
 The language models are named in `apps/workers/workers.layer.ts`, and the tokens a
-chat's context may hold in `application/core/chat/use-cases/reply-to-message/chat-context-tokens-limit.ts`.
+chat's context may hold in `application/core/chat/domain/chat-context/chat-context-policy.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
   alt="The local stand under make app-start: apps/web, apps/api and apps/workers as processes on
@@ -111,7 +111,7 @@ curl -s -c jar -X POST localhost:3001/api/identity
 curl -s -b jar -X POST localhost:3001/api/chats
 curl -s -b jar -X POST localhost:3001/api/chats/<chatId>/messages \
   -H 'content-type: application/json' -d '{"text":"Hello"}'
-# repeat while the Run is queued or generating: once done, its assistantMessageId names the reply
+# repeat while the Run is queued or started: once completed, its assistantMessageId names the reply
 curl -s -b jar localhost:3001/api/chats/<chatId>/runs/<runId>
 curl -s -b jar localhost:3001/api/chats/<chatId>/messages/<assistantMessageId>
 # the reload: the chat's messages, each with its Run
@@ -165,8 +165,8 @@ The rules a change most often breaks:
 From a model's rules up to a handler, each kind of code is built on the ones before it:
 
 <img src=".misc/readme/module-design.svg"
-  alt="The cut of chat: handler, a service by its role, a Model store over the data
-  layer's repositories, and the models' rules and moves; beside it, where a change goes:
+  alt="The cut of chat: handler, a controller or use case, the services they call over its
+  repositories, and the models' rules and factories; beside it, where a change goes:
   edit, wrap, compose or a role-named service"
   width="830">
 
@@ -252,10 +252,10 @@ Each addition has a checklist, written from the data outward and test first:
 - a dependency or a workspace: [tooling.md › Dependencies](docs/knowledge/tooling.md#dependencies).
 
 <img src=".misc/readme/patterns.svg"
-  alt="Six shapes from chat: a guarded move through RunStore.update, a rule keyed by a table, the
-  writes in one transaction with the sends after it, errors handled once at a flow's end,
-  a method uninterruptible but for its answer, and Layer.mock of the repositories in unit
-  suites"
+  alt="Six shapes from chat: a guarded move through RunRepository.update, a move typed by its source
+  and target, the writes in one transaction with the sends after it, errors handled once at a
+  flow's end, a method uninterruptible but for its answer, and Layer.mock of the repositories in
+  unit suites"
   width="830">
 
 New code repeats these six shapes from `chat`, each shortened from its file.

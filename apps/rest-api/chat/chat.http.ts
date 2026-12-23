@@ -5,7 +5,6 @@ import {
   ChatId,
   ChatNotFoundError,
   ChatTitle,
-  Message,
   MessageId,
   MessageNotFoundError,
   RunActiveError,
@@ -13,6 +12,7 @@ import {
   RunLimitReachedError,
   RunNotFoundError,
   RunNotRetryableError,
+  UserMessage,
 } from '@app-template/application/chat/domain'
 import {
   LlmUsageGlobalBudgetReachedError,
@@ -56,7 +56,7 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
     ],
     params: chatPath,
     payload: Schema.Struct({
-      text: Message.fields.text.check(Schema.isMaxLength(20_000)),
+      text: UserMessage.fields.text.check(Schema.isMaxLength(20_000)),
     }),
     success: ApiMessage.pipe(HttpApiSchema.status(202)),
   }),

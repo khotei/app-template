@@ -2,7 +2,7 @@ import { Config, Effect, Layer, Option, Record, References } from 'effect'
 
 import { ApiServerTest } from '@app-template/api/testing'
 import { ChatAssistant, UserRunLimit } from '@app-template/application/chat'
-import { AssistantReply, ChatTitle } from '@app-template/application/chat/domain'
+import { ChatTitle } from '@app-template/application/chat/domain'
 import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '@app-template/application/usage'
 import { createQueue, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
@@ -12,7 +12,7 @@ import { layerWorkersTest } from '@app-template/workers/testing'
 
 /** A fixture: what the workers' assistant answers every reply and title in the stand. */
 export const scriptedAnswers = {
-  reply: new AssistantReply({
+  reply: {
     text: 'The scripted assistant answering the whole reply at once.',
     usage: {
       cacheReadTokens: 100,
@@ -21,7 +21,7 @@ export const scriptedAnswers = {
       outputTokens: 5,
       promptTokens: 130,
     },
-  }),
+  },
   title: ChatTitle.make('Scripted chat title'),
 }
 

@@ -313,7 +313,7 @@ graph LR
   each with a test that fails before its fix: none waits for the AWS stack, and
   [lab.md](./lab.md) defers no security hole.
 - **Scope.**
-  - **A title is asked for an untitled chat alone.** `ChatTitleGenerator.title` asks the model
+  - **A title is asked for an untitled chat alone.** `TitleChatUseCase.title` asks the model
     before it applies the "still untitled" condition, so a replayed or duplicated event pays a
     call for nothing; the condition is read first.
   - **A batch runs bounded.** A `MessageQueue` consumer runs a batch's records with
@@ -508,8 +508,8 @@ graph LR
 - **Scope.**
   - **A user's limit, exact.** A per-user `pg_advisory_xact_lock`, then the count, then the
     insert, in the transaction that creates the Run, `ask` and `retry` both taking the same key;
-    the count moves from `ChatMessager.layerWithLimits` into `ChatAggregator`, whose `retry`
-    opens a transaction. The worker builds the aggregator, so the limit reaches it as an
+    the count moves from `RunLimiter` into `AskMessageUseCase` and `RetryMessageUseCase`,
+    inside their transactions; the limit reaches them as an
     argument or a `Context.Reference` off by default, as the chat's context's limit does.
     Research: [research-active-runs-limit.md](../tickets/2026-12-13-1450_spend-limits/research-active-runs-limit.md)
     (most teams lock per owner, then count; a row lock, a guarded counter, SERIALIZABLE and slots
@@ -548,9 +548,9 @@ moves it into its own `Later` and deletes it here.
 - (2026-11-27) Once, under `make check`, four cases of `apps/e2e/api/chat.e2e.ts`, all in
   `a write Postgres refuses, through the api`, failed with "Test timed out in 30000ms" or
   "60000ms": "an ask whose Run is refused leaves no message and no chat change", "a Run whose
-  move to done Postgres refuses ends failed with its chat and keeps no reply", "a retry after a
-  failed Run is answered by the worker, and a reload shows the reply" and "a refused chat delete
-  keeps every row". Vitest pointed at `:118`, `:134`, `:153` and `:177`, lines of other cases
+  move to completed Postgres refuses ends failed with its chat and keeps no reply", "a retry
+  after a failed Run is answered by the worker, and a reload shows the reply" and "a refused chat
+  delete keeps every row". Vitest pointed at `:118`, `:134`, `:153` and `:177`, lines of other cases
   among them, and printed a run of 5.43 s. The next `make test-e2e` and `make check`, the tree
   unchanged, passed 87 of 87. The cause is not known. A first look: run `make test-e2e` again
   until a case times out, and time each of those cases' stand, built per case as it alters the
@@ -558,22 +558,22 @@ moves it into its own `Later` and deletes it here.
 
 ### From `queue-events`
 
-- (2026-12-16) A Run is left active for good, `queued` or `generating`, so its chat refuses every
+- (2026-12-16) A Run is left active for good, `queued` or `started`, so its chat refuses every
   ask with `RunActiveError`, by any of four causes
   ([database.md › Stuck Runs](database.md#stuck-runs)):
   - the database is unavailable under a reply's handling: the handler can neither run nor write
-    the Run's failure (`ChatAggregator.fail` in
-    `application/core/chat/services/chat/chat-aggregator.service.ts`), so after three deliveries
-    the record goes to the dead-letter queue;
+    the Run's failure (`RunFactory.fail` and `RunRepository.update` in
+    `application/core/chat/use-cases/reply-to-message.use-case.ts`), so after
+    three deliveries the record goes to the dead-letter queue;
   - nothing reads a dead-letter queue: a record that failed `maxReceiveCount` deliveries
-    (`application/core/chat/queues/chat.queues.ts`) moves to the dead-letter queue each queue gets
-    (`SQSQueue` in `runtime/templates/sqs-queue.template.ts`), and stays there;
+    (`application/core/chat/infra/queues/chat.queues.ts`) moves to the dead-letter queue each
+    queue gets (`SQSQueue` in `runtime/templates/sqs-queue.template.ts`), and stays there;
   - a reply never settles: a message whose body no longer decodes is failed unrun
     (`MessageQueue.buildConsume` in `packages/aws/queue/message-queue.ts`), every delivery fails
     its handler or kills its process, or the queue drops its messages (a purge, a replaced queue,
     SQS's retention, 4 days by default and unset in `SQSQueue`);
-  - the api dies between the commit and the reply's send (`ChatMessager.ask` and `retry` in
-    `application/core/chat/services/facade/chat-messager/chat-messager.service.ts`, their sends
+  - the api dies between the commit and the reply's send (`AskMessageUseCase.ask` and
+    `RetryMessageUseCase.retry` in `application/core/chat/use-cases/`, their sends
     of `UserMessageCreated` and `MessageRetried`): a send SQS refuses fails the Run, and a
     client's abort leaves it sent
     ([effect-write-to-its-follow-up-uninterruptible](../../.claude/rules/effect/errors.md#effect-write-to-its-follow-up-uninterruptible)),
@@ -589,16 +589,16 @@ moves it into its own `Later` and deletes it here.
   ([fact-sent-after-its-commit](../../.claude/rules/principles/deliveries.md#fact-sent-after-its-commit)
   rejects a table of queue
   messages); a sweep of active Runs. The owner refused a rule by a Run's age.
-- (2026-11-27) A chat's newness is judged on a read before the write (`ChatState.isNew` in
-  `ChatMessager.ask`,
-  `application/core/chat/services/facade/chat-messager/chat-messager.service.ts`): a second ask
+- (2026-11-27) A chat's newness is judged on a read before the write (the ask's check of a
+  new chat in `AskMessageUseCase.ask`,
+  `application/core/chat/use-cases/ask-message.use-case.ts`): a second ask
   whose read precedes a first one's whole reply sends a second `ChatInitialized`, of the second
   message, which titles the chat if the first title is not written yet. Left: the window is a
   whole reply wide on one side and a read wide on the other. Way out: judge newness inside the transaction.
-- (2026-11-27) A new chat's `ChatInitialized` is lost for good when `ChatMessager.ask` dies
+- (2026-11-27) A new chat's `ChatInitialized` is lost for good when `AskMessageUseCase.ask` dies
   after its commit: SQS refuses `UserMessageCreated` to the client but took it, and the worker
   started the Run, so the refusal's guarded `failed` write dies; or a database error on that write.
-  `ChatMessager.ask` then dies before the chat's send, the reply is stored, and the chat is never
+  `AskMessageUseCase.ask` then dies before the chat's send, the reply is stored, and the chat is never
   titled, as every later ask reads a Run. Ways out to weigh: send `ChatInitialized` before the
   ask's send, or on the ask's death too.
 - (2026-11-27) A queue's consume (`MessageQueue.buildConsume` in
@@ -611,39 +611,40 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-13) Two asks or two retries of one chat that arrive within the few milliseconds between
   the check and the insert (two tabs, a client that asks again) both pass their check
-  (`ChatPolicy.ensureNoActiveRun`, `RunPolicy.ensureRetryable`); the active Run's index refuses the
+  (the ask's and the retry's `ensureAllowed`); the active Run's index refuses the
   second insert, which dies, so the client gets a bare `500`, not a `409`; a double click, its
   second request arriving after the first Run is stored, already gets the `409`
-  (`RunRepository.insert`, `RunStore.create`). Left: a lost race dies by [database.md ›
+  (`RunRepository.insert`, `AskMessageUseCase.ask`). Left: a lost race dies by [database.md ›
   Guards](database.md#guards), and no client offers a retry button yet. Ways out to weigh: the
-  insert fails a typed error that `RunStore.create` maps to `RunActiveError` (an
-  exception to `write-names-its-rows`' "a write dies where it misses"), or a `SELECT … FOR UPDATE` on
-  the chat before the check. Bound to the same window: `ChatPolicy.ensureNoActiveRun` checks a chat
-  read before the transaction, and `retry` opens none, which `spend-limits` L5 was to move inside
-  and did not (`ChatAggregator` in
-  `application/core/chat/services/chat/chat-aggregator.service.ts`); the e2e of the retry race pins
+  insert fails a typed error that the use cases map to `RunActiveError` (an
+  exception to `write-names-its-rows`' "a write dies where it misses"); a `SELECT … FOR UPDATE` on
+  the chat is no way out, as `concurrent-rule-is-a-guard-in-the-write` forbids a row lock a read
+  takes. Bound to the same window: the ask and the retry check a chat read before the transaction
+  that writes, the owner's form for the ask since `chat-domain-unions` (`RetryMessageUseCase` in
+  `application/core/chat/use-cases/retry-message.use-case.ts`); the e2e of the retry race pins
   today's bare `500` as a refusal (`apps/e2e/api/chat.e2e.ts`, the loser that "dies on a write"),
   to narrow once the fix lands; `database.md › Insert under a partial unique index` names asks
   only, where retries hit the same window.
 - (2026-11-13) A retry reads the chat's newest Run, then inserts a new Run of that Run's message;
   an ask of a newer message whose Run commits and fails between the two lets the insert pass the
   active Run's index, so an older message holds the chat's newest Run, against the premise that
-  only the newest user message gets one (`ChatHandler.retryRun`'s read of the chat, then
-  `ChatAggregator.retry`'s `runs.create`,
-  `application/core/chat/services/chat/chat-aggregator.service.ts`).
+  only the newest user message gets one (`RetryMessageUseCase.retry`'s read of the chat, then
+  its `runs.insert`,
+  `application/core/chat/use-cases/retry-message.use-case.ts`).
   Claimed by a review, not reproduced: it needs an ask, a retry and a failure in one gap of
   milliseconds. Ways out to weigh: the insert also refuses a Run of a message older than the
   chat's newest, or a row lock on the chat before the check.
 - (2026-11-13) `GET /chats/:chatId/messages` reads the chat, then its messages in a second query
-  (`UserChatController.getMessages`,
-  `application/core/chat/services/facade/user-chat-controller.service.ts`), so a delete between
+  (`UserChatController.listMessages`,
+  `application/core/chat/controllers/user-chat-controller.ts`), so a delete between
   the two leaves it responding with `200 []`, not `404 ChatNotFoundError`; the next read gives the
   `404`. Way out: one query that reads the chat with its messages, or the two reads in one
   `REPEATABLE READ` transaction: `Transaction` opens with a plain `BEGIN`, so Postgres's default
   `READ COMMITTED` gives each statement its own snapshot.
 - (2026-11-13) No e2e runs a worker's lost race of a completion against a rival that settles the
   Run first, where the update matches no row
-  (`application/core/chat/services/facade/chat-replier.service.ts`, `ChatReplier.reply`); an e2e holds
+  (`application/core/chat/use-cases/reply-to-message.use-case.ts`,
+  `ReplyToMessageUseCase.reply`); an e2e holds
   the case Postgres refuses, its reply taken back (`apps/e2e/api/chat.e2e.ts`). Way out: an e2e of
   the rival's settlement.
 - (2026-11-13) Errors without context: `RunNotRetryableError` not why, the assistant's errors
@@ -674,8 +675,8 @@ moves it into its own `Later` and deletes it here.
   `maxLength`, so the web's generated client accepts a blank text the api responds to with
   400 `RequestInvalidError`. Ways out to weigh: a check the JSON Schema expresses
   (a pattern with a non-whitespace character), or accept the round trip.
-- (2026-11-21) The reply's start (`ChatAggregator.start` in
-  `application/core/chat/services/chat/chat-aggregator.service.ts`) cannot tell a Run left `generating`
+- (2026-11-21) The reply's start (`RunStart.decide` in
+  `application/core/chat/domain/run/run-start.ts`) cannot tell a Run left `started`
   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
   failed Run's event delivered again after a retry fails the retry's Run, and a copy delivered while
   the first is still handled fails a live Run. A Run's age would tell them apart: a started Run
@@ -694,10 +695,56 @@ moves it into its own `Later` and deletes it here.
 
 ### From `pure-models`
 
-- (2026-11-26) `<Name>Statement.setColumns` copy by hand the fields a model's update variant
-  writes (`application/core/chat/data/run.entity.ts`, `RunStatement.setColumns`): a field added
-  to one side alone is not refused. Way out: derive the list from the table's columns, or compare
-  the two in a test.
+- (2026-11-26, rewritten 2026-12-23) `LlmPriceStatement.setColumns` copies by hand the fields
+  `LlmPrice`'s update variant writes (`application/supporting/usage/data/llm-price.entity.ts`):
+  a field added to the model alone is dropped by the update unseen. The chat's repositories
+  dropped their lists in `chat-domain-unions`, which holds this one in its own `Later`. Ways
+  out: write the codec's row but its id, as they do; derive the list; or compare the two in a
+  test.
+
+### From the sweep of `chat-domain-unions`
+
+A sweep of 2026-12-23 held `runtime/`, `packages/`, `scripts/` and `.misc/` to what the chat's
+redraw taught; a second agent tried to refute each finding. Each is read from the code, none
+compiled or run.
+
+- `.misc/lint/markdownlint-cli2.mjs`: the doc lint's custom rules are listed twice, in
+  `customRules` and as keys of `config`. With `default: false` a rule added to the list alone
+  reports nothing and `make doc-lint` stays green. Way out: build the keys from the list, each
+  rule's first name.
+- `runtime/apps/web.app.ts`, `buildWebMemo`: the files whose hash decides whether a deploy
+  rebuilds the web leave out `packages/schema`, which `packages/config` imports and the web's
+  build reads through `packages/ui`; a change there alone may deploy a stale web. Way out: add
+  that folder to the list. A glob over every package would hash `packages/node_modules`, as
+  Alchemy walks a path outside the working folder without the gitignore rules. Whether such a
+  change alters the built bundle is unverified.
+- `runtime/templates/aurora-database.template.ts`: the master user is declared twice, an
+  interface and a schema that differ in the password's wrapper, and `buildSecretString` copies
+  the fields by hand. Way out: one schema with `Schema.RedactedFromValue`, the type taken from
+  it; the secret's JSON keeps its two keys.
+- `runtime/apps/api.app.ts` and `runtime/apps/web.app.ts`: the api's deadline, 60 seconds, is
+  written in both, and a comment says they must agree. Way out: one value in
+  `runtime/common/`, as the web's file may not import a Lambda's.
+- `packages/aws/queue/queue-poll.ts`, `QueuePoll.batchesInFlight`: a package holds a number its
+  own doc grounds in this app's work (a long reply, a title, another user's events). Way out:
+  an option of `poll` its caller in `apps/workers` passes; the number there, or a setting.
+
+- (2026-12-23) Values with no one owner cross the modules: a count of tokens is Effect's
+  `Schema.Natural` in `usage` and in `chat`, where each declared its own "an integer at least 0"
+  before, the kernel still declares a copy that accepts a negative, and `Nanousd` is that same
+  `Schema.Natural`, so money and tokens mix unseen by the types. `UserId`, the one id that
+  crosses modules, has an owner (`user`) and is taken as declared
+  (the conformist edge of [architecture.md](architecture.md)). To settle with a survey in the lab
+  of the other modules: a shared kernel for such values in `packages/schema`, which a domain may
+  import, or the copies kept; the guide the owner named asks that a shared kernel stay tiny. It
+  changes the two lines that turn the shared kernel down (architecture.md, the glossary's
+  Conformist).
+- (2026-12-23) A message's text as a branded schema (about 14 signatures of the chat module take a
+  plain `string`; every constructor fed one changes, and the summary's text needs its check): to
+  weigh with the token counts and `Nanousd`, one pass over the branded values.
+- (2026-12-23) Identity's `UserSecret` has no schema (any cookie text is hashed and looked up), and
+  a credential's hash keeps its format in Postgres alone; drawn by the survey of value objects,
+  for the lab of the other modules.
 
 ### From `context-window`
 
@@ -708,7 +755,7 @@ moves it into its own `Later` and deletes it here.
   (`apps/rest-api/chat/chat.http.ts`). Way out: a failed Run's reason on the wire, and the
   chat's message for a context that can grow no more.
 - (2026-11-26) A reply and its summary that together outlast the worker's timeout, a minute
-  below the reply's queue visibility (`application/core/chat/queues/chat.queues.ts`),
+  below the reply's queue visibility (`application/core/chat/infra/queues/chat.queues.ts`),
   are killed, no reply stored, and the redelivery fails
   the Run. Reachable only with
   a limit near the model's window. Way out: the summary on an event and handler of its own, with the
@@ -718,7 +765,7 @@ moves it into its own `Later` and deletes it here.
   and `ChatAssistant.reply` keeps the model asked, not the one that answered; the app sends
   none. Way out: read the last part once `fallbacks` is set.
 - (2026-11-26) A message's text goes into a summary's transcript unescaped
-  (`application/core/chat/adapters/chat-assistant.llm.ts`), so one holding `</message>`
+  (`application/core/chat/infra/adapters/chat-assistant.llm.ts`), so one holding `</message>`
   reads as a turn of its own; it reaches the summary of its user's chat alone. Claimed by a
   review, not run. Way out: a delimiter a text cannot hold.
 - (2026-11-26) A summary's headings are English in a chat of any language, and the assistant's
@@ -727,9 +774,10 @@ moves it into its own `Later` and deletes it here.
 
 ### From `rules-traits`
 
-- `reply`'s doc (`application/core/chat/services/facade/chat-replier.service.ts`) promises an interrupt
-  in the stored text, but `Cause.pretty` drops an interrupt beside a fail. Way out: say so in the doc,
-  or build the text from the cause's reasons.
+- `reply`'s doc
+  (`application/core/chat/use-cases/reply-to-message.use-case.ts`)
+  promises an interrupt in the stored text, but `Cause.pretty` drops an interrupt beside a fail.
+  Way out: say so in the doc, or build the text from the cause's reasons.
 - Drizzle 1.0.0-rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` and `parallel` exist only on
   `drizzle-orm/postgres` and its `drizzle-orm/postgres/effect` driver, not on our
   `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md`).
@@ -758,7 +806,7 @@ Patterns of Harry Solovay's
 comes; each waits for its own.
 
 - `ChatAssistant.layer` takes its models' names and binds Anthropic itself
-  (`application/core/chat/adapters/chat-assistant.llm.ts`). Left: one provider, and the prompts'
+  (`application/core/chat/infra/adapters/chat-assistant.llm.ts`). Left: one provider, and the prompts'
   `thinking` and `cache_control` are Anthropic's. Way out: when a second provider or a comparison
   of models comes, pass a `LanguageModel` layer per output
   ([the talk at 3:57](https://youtu.be/_tSGby_q890?t=237) and
@@ -768,19 +816,17 @@ comes; each waits for its own.
 
 Left open by the lab, each with its place:
 
-- reply-chat's "reply after a cut" keeps its own memory chats and messages interpreting `id.gte` —
-  `application/core/chat/__tests__/services/facade/chat-replier.service.test.ts:543`
 - `selectMany` rows encoded by hand; `encodeRow` covers one row —
-  `chat-context-builder.service.test.ts:42`, `chat-replier.service.test.ts:93`
+  `chat-context-cutter.test.ts:35`, `reply-to-message.use-case.test.ts:118`
 - `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` —
   `application/core/chat/__tests__/domain/chat/chat.model.test.ts:16` (an upstream draft candidate)
 - `summarise` has no case showing it goes through `LlmCall.ask` — `chat-assistant.llm.test.ts:214`
 - recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
   (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
 - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
-  [D:ai] in L2 — `chat-store.service.test.ts:129`; elsewhere a read's `where` is pushed into an
-  array by hand (`user-chat-controller.service.test.ts` › "$name with a whole chat as its where
-  reads the chat by its id and owner alone"), and identity has no `record<Entity>Writes`, its
+  [D:ai] in L2 — `title-chat.use-case.test.ts:31`; elsewhere a read's `where` is pushed into an
+  array by hand (`user-chat-controller.test.ts` › "$name reads the chat by its id and its owner
+  alone"), and identity has no `record<Entity>Writes`, its
   users' writes and its read's `where` pushed by hand
   (`application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts`)
 
@@ -907,7 +953,7 @@ Prices:
 - The refresh kills `update`'s error by `Effect.orDie`, which would also kill any typed error a
   later change adds; `Effect.catchTag('LlmPriceNotFoundError', Effect.die)` in the tail names it
   (`failures-handled-once-in-a-tail`, judgement; as
-  `application/core/chat/services/facade/chat-replier.service.ts:84`) —
+  `application/core/chat/use-cases/reply-to-message.use-case.ts:143`) —
   `application/supporting/usage/services/facade/llm-price-refresher.service.ts:44`.
 - The page client's helpers `read*` (`readModelRows`, `readModelId`, `readNanousd`, `readPrice`)
   are pure parses beside `read`, a fetch (`name-and-body-say-one-thing`, a pun), each used once
@@ -927,15 +973,15 @@ Limits:
   `application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.ts:28-32`;
   the one method that returns the period and its totals for the check and the route, which the
   line asked of L7, is L6's `UserLlmUsageCalculator.getCurrent`.
-- One usage check for chat: a facade `ensureBelowLimits` in usage that runs the user's spend and
-  the global budget as one call, in place of the two `ChatMessager.layerWithLimits` makes today
-  (`application/core/chat/services/facade/chat-messager/chat-messager.service.ts:141-146`; the
+- One usage check for chat: a facade `ensureWithinLimits` in usage that runs the user's spend and
+  the global budget as one call, in place of the two `RunLimiter.ensureWithinLimits` makes today
+  (`application/core/chat/services/run-limiter.ts:37-39`; the
   owner, 2026-12-16).
 - The global budget's own brand: `LlmUsageGlobalBudget` holds the user's `LlmUsageLimit`
   (`application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts:18-20`),
   so a budget and a user's limit pass for each other (the owner, 2026-12-16).
 - The toggle's union and its read into an `Option` have three copies (L4, L5, L7; Design):
-  `user-llm-usage-limit.ts`, `chat-messager/user-run-limit.ts`, `llm-usage-global-budget.ts`, each
+  `user-llm-usage-limit.ts`, `infra/settings/user-run-limit.ts`, `llm-usage-global-budget.ts`, each
   provided in `apps/api/api.layer.ts:62-66`.
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
   OpenFeature) or an own admin page, raised by the owner 2026-12-13. Research of 2026-12-13: when
@@ -954,19 +1000,17 @@ Limits:
 
 The chat and usage code:
 
-- `LlmError` crosses `ChatReplier` and `ChatTitleGenerator`, against the facade's check on its
-  types — `application/core/chat/services/facade/chat-replier.service.ts:21,36`,
-  `chat-title-generator.service.ts:17,31`.
-- `ChatMessager.layerNoDeps` is exported, so code inside `chat` can build a Messager with no
-  limits; outside the module only review keeps `ChatStore` out of its entry, and TS2307 refuses
-  its file (Hunt) —
-  `chat-messager.service.ts:129`.
-- `RunEntitySelectWhere` keyed by `userId` lets `selectOne({ userId })` compile, an unordered
-  `.limit(1)` — `application/core/chat/data/run.entity.ts:12-16`.
+- `LlmError` crosses `ReplyToMessageUseCase` and `TitleChatUseCase`, against the facade's check on
+  its types — `application/core/chat/infra/adapters/chat-assistant.llm.ts:172`,
+  `use-cases/reply-to-message.use-case.ts:53`, `title-chat.use-case.ts:37`.
+- Outside the module only review keeps `AskMessageUseCase` out of its entry, and TS2307 refuses
+  its file (Hunt) — `ask-message.use-case.ts`, its `layerNoDeps`. Every construction of the ask
+  now requires the Runs' limiter, so none runs without the limits; an operation added to the use
+  case gets them only if its author writes the limiter's line.
 - `db.$count` in place of `select({ count: count() })` —
-  `application/core/chat/data/run.repository.ts:51`.
-- Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting (`newestRun`,
-  `replyOf`) leaves the kernel — `kernel/data/relations.ts:8-22`;
+  `application/core/chat/infra/data/run.repository.ts:84`.
+- Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting
+  (`userMessageRun`, `assistantMessageRun`) leaves the kernel — `kernel/data/relations.ts:8-22`;
   `repos/drizzle/drizzle-orm/src/relations.ts:1878`.
 - `LlmUsageCost.buildEstimated`, a builder over no field of the model (`business-rule-is-pure`,
   judgement) —
@@ -976,7 +1020,7 @@ The chat and usage code:
   `application/supporting/usage/domain/llm-usage/llm-usage.model.ts:25-46`.
 - Older than the lab, from L1's Shape review: `toUnfinishedError`, `toLlmError` not verb-first by
   the list (`kernel/llm/llm-call.ts:26,32`); a predicate inline in
-  `filterOrFail` (`application/core/chat/adapters/chat-assistant.llm.ts:159`); `ApiLeavesLayer`
+  `filterOrFail` (`application/core/chat/infra/adapters/chat-assistant.llm.ts:149`); `ApiLeavesLayer`
   outside `ApiApp` (`apps/api/api.layer.ts:49`), two rule lines apart (the workers' leaves now
   sit in `WorkersApp.layer`); a failed Run's text keeps an `AiError`'s message alone, not its kind
   (`llm-call.ts:20`).

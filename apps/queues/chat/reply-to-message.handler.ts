@@ -1,6 +1,6 @@
 import { Cause, Effect } from 'effect'
 
-import { ChatReplier } from '@app-template/application/chat'
+import { ReplyToMessageUseCase } from '@app-template/application/chat'
 import type { MessageRetried, UserMessageCreated } from '@app-template/application/chat/queues'
 
 export class ReplyToMessageHandler {
@@ -10,17 +10,18 @@ export class ReplyToMessageHandler {
    */
   static readonly handle = Effect.fn('ReplyToMessageHandler.handle')(
     function* (event: MessageRetried | UserMessageCreated) {
-      const replies = yield* ChatReplier
+      const replies = yield* ReplyToMessageUseCase
       return yield* replies.reply({
         chatId: event.chatId,
+        id: event.messageId,
         userId: event.userId,
-        userMessageId: event.messageId,
       })
     },
     // On an LlmError or a RunStartedError the Run holds the failure and the assistant's now, so
     // the handling ends.
     Effect.catchTags({
       LlmError: (error) => Effect.logWarning('reply failed', Cause.fail(error)),
+      MessageNotFoundError: (error) => Effect.logInfo('reply skipped', Cause.fail(error)),
       RunNotFoundError: (error) => Effect.logInfo('reply skipped', Cause.fail(error)),
       RunStartedError: (error) => Effect.logWarning('reply failed', Cause.fail(error)),
     }),

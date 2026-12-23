@@ -1,69 +1,126 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
+import { Array as Arr, Effect, Option, Ref } from 'effect'
 
-import { SchemaCodec } from '@app-template/packages/schema'
-import { assertSchemaEquals, encodeRow, epoch } from '@app-template/packages/testing'
+import type { UserId } from '@app-template/application/user/domain'
+import { UserId as UserIdSchema } from '@app-template/application/user/domain'
+import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
+import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import { UserChatController } from '#chat/controllers/user-chat-controller'
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
-import { Message } from '#chat/domain/message/message.model'
-import { Run } from '#chat/domain/run/run.model'
-import type { ChatEntitySelectWhere } from '#chat/infra/data/chat.entity'
-import type { MessageEntityWhere } from '#chat/infra/data/message.entity'
-import type { RunEntitySelectWhere } from '#chat/infra/data/run.entity'
+import type { ChatsWhere, ChatWhere } from '#chat/infra/data/chat.repository'
+import type { MessagesWhere, MessageWhere } from '#chat/infra/data/message.repository'
+import type { RunWhere } from '#chat/infra/data/run.repository'
 import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
 import { chat, firstMessage, owner, queuedRun } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 const lisbonWeekend = ChatTitle.make('Lisbon weekend')
 
+/** A user who owns no chat of this file. */
+const stranger = UserIdSchema.make('0192d4e0-7b3a-7c00-8000-000000000011')
+
+type ChatCall = (
+  userChats: UserChatController['Service'],
+  userId: UserId,
+) => Effect.Effect<unknown, unknown>
+
+/** The controller's methods that read the user's chat by its id before they act. */
+const chatReads: ReadonlyArray<{
+  readonly name: string
+  readonly call: ChatCall
+}> = [
+  {
+    call: (userChats, userId) => userChats.getChat({ id: chat.id, userId }),
+    name: 'getChat',
+  },
+  {
+    call: (userChats, userId) => userChats.renameChat({ id: chat.id, userId }, lisbonWeekend),
+    name: 'renameChat',
+  },
+  {
+    call: (userChats, userId) => userChats.deleteChat({ id: chat.id, userId }),
+    name: 'deleteChat',
+  },
+]
+
+/** The controller's methods that act on a chat of the user's, each refused for another's. */
+const strangerCalls: ReadonlyArray<{
+  readonly name: string
+  readonly call: ChatCall
+}> = [
+  {
+    call: (userChats, userId) => userChats.renameChat({ id: chat.id, userId }, lisbonWeekend),
+    name: 'renameChat',
+  },
+  {
+    call: (userChats, userId) => userChats.deleteChat({ id: chat.id, userId }),
+    name: 'deleteChat',
+  },
+  {
+    call: (userChats, userId) => userChats.listMessages({ id: chat.id, userId }),
+    name: 'listMessages',
+  },
+]
+
 describe('UserChatController', () => {
-  describe('rename', () => {
-    it.effect("writes the title of the user's chat alone, under its id and owner", () => {
-      const chats = recordChatWrites({ selectOne: encodeRow(Chat)(chat) })
+  describe('createChat', () => {
+    /*
+     * The id's random bits come from `globalThis.crypto`, past any `SecureRandom` a test provides,
+     * so the case asserts its form, not its value.
+     */
+    it.effect('inserts an untitled chat with a UUIDv7 id at the clock time, and returns it', () => {
+      const chats = recordChatWrites()
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
-        const renamed = yield* userChats.rename({ id: chat.id, userId: owner }, lisbonWeekend)
+        const created = yield* userChats.createChat({ userId: owner })
 
-        assert.deepStrictEqual(yield* chats.updates, [
-          {
-            set: {
-              id: chat.id,
-              title: yield* SchemaCodec.encode(ChatTitle)(lisbonWeekend),
-              updatedAt: DateTime.toDateUtc(epoch),
-            },
-            where: { id: chat.id, userId: owner },
-          },
-        ])
-        assert.deepStrictEqual(renamed.title, Option.some(lisbonWeekend))
+        assert.deepStrictEqual(created, chat)
+        assert.deepStrictEqual(yield* chats.inserts, [{ userId: owner }])
       }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
     })
   })
 
-  it.effect.each([
-    {
-      call: (users: UserChatController['Service'], where: Chat) => users.getOne(where),
-      name: 'getOne',
-    },
-    {
-      call: (users: UserChatController['Service'], where: Chat) =>
-        users.rename(where, lisbonWeekend),
-      name: 'rename',
-    },
-    {
-      call: (users: UserChatController['Service'], where: Chat) => users.delete(where),
-      name: 'delete',
-    },
-  ])(
-    '$name with a whole chat as its where reads the chat by its id and owner alone',
-    ({ call }) => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<ChatEntitySelectWhere>>([])
-      const titled = new Chat({ ...chat, title: Option.some(lisbonWeekend) })
+  describe('listChats', () => {
+    it.effect("reads the user's chats, the newest first", () => {
+      const reads = Ref.makeUnsafe<
+        ReadonlyArray<{
+          readonly options: SelectOptionsOf<'chats'> | undefined
+          readonly where: ChatsWhere
+        }>
+      >([])
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
-        yield* call(userChats, titled)
+        const listed = yield* userChats.listChats({ userId: owner })
+
+        assert.deepStrictEqual(listed, [chat])
+        assert.deepStrictEqual(yield* Ref.get(reads), [
+          { options: { orderBy: EntityOrder.newestFirst }, where: { userId: owner } },
+        ])
+      }).pipe(
+        Effect.provide(
+          layerChatTest({
+            chats: {
+              selectMany: (where, options) =>
+                Ref.update(reads, (all) => Arr.append(all, { options, where })).pipe(
+                  Effect.as([chat]),
+                ),
+            },
+          }),
+        ),
+      )
+    })
+  })
+
+  describe('getChat', () => {
+    it.effect.each(chatReads)('$name reads the chat by its id and its owner alone', ({ call }) => {
+      const wheres = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
+      return Effect.gen(function* () {
+        const userChats = yield* UserChatController
+
+        yield* call(userChats, owner)
 
         assert.deepStrictEqual((yield* Ref.get(wheres))[0], { id: chat.id, userId: owner })
       }).pipe(
@@ -71,64 +128,138 @@ describe('UserChatController', () => {
           layerChatTest({
             chats: {
               delete: () => Effect.void,
-              selectOne: (where) =>
-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
-                  Effect.andThen(encodeRow(Chat)(titled)),
-                ),
-              update: () => Effect.void,
+              getOne: (where) =>
+                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(chat)),
+              update: () => Effect.succeed({ updatedAt: epoch }),
             },
-          }),
-        ),
-      )
-    },
-  )
-
-  describe('getMessages', () => {
-    it.effect("reads the user's chat for its owner, then the chat's messages", () => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<ChatEntitySelectWhere | MessageEntityWhere>>([])
-      const record = (where: ChatEntitySelectWhere | MessageEntityWhere) =>
-        Ref.update(wheres, (all) => Arr.append(all, where))
-      return Effect.gen(function* () {
-        const userChats = yield* UserChatController
-
-        yield* userChats.getMessages({ chatId: chat.id, userId: owner })
-
-        assert.deepStrictEqual(yield* Ref.get(wheres), [
-          { id: chat.id, userId: owner },
-          { chatId: chat.id, userId: owner },
-        ])
-      }).pipe(
-        Effect.provide(
-          layerChatTest({
-            chats: {
-              selectOne: (where) => record(where).pipe(Effect.andThen(encodeRow(Chat)(chat))),
-            },
-            messages: { selectMany: (where) => record(where).pipe(Effect.as([])) },
           }),
         ),
       )
     })
+  })
 
-    it.effect("of another user's chat is ChatNotFoundError, reading no message", () =>
-      Effect.gen(function* () {
-        const userChats = yield* UserChatController
+  describe('renameChat', () => {
+    it.effect(
+      "writes the title alone under the chat's id and owner, and returns the chat as written",
+      () => {
+        const chats = recordChatWrites({ getOne: () => Effect.succeed(chat) })
+        return Effect.gen(function* () {
+          const userChats = yield* UserChatController
 
-        const error = yield* userChats
-          .getMessages({ chatId: chat.id, userId: owner })
-          .pipe(Effect.flip)
+          const renamed = yield* userChats.renameChat({ id: chat.id, userId: owner }, lisbonWeekend)
 
-        assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chat.id }))
-      }).pipe(Effect.provide(layerChatTest({ chats: { selectOne: () => Effect.succeedNone } }))),
+          assert.deepStrictEqual(
+            renamed,
+            new Chat({
+              ...chat,
+              title: Option.some(lisbonWeekend),
+              updatedAt: epoch,
+            }),
+          )
+          assert.deepStrictEqual(yield* chats.updates, [
+            {
+              set: { title: Option.some(lisbonWeekend) },
+              where: { id: chat.id, userId: owner },
+            },
+          ])
+        }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
+      },
     )
   })
 
-  describe('getMessage', () => {
-    it.effect('with a whole message as its where reads it by its id, chat and owner alone', () => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<MessageEntityWhere>>([])
+  describe('deleteChat', () => {
+    it.effect('reads the chat, then removes it, both under its owner', () => {
+      const reads = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
+      const chats = recordChatWrites({
+        getOne: (where) => Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(chat)),
+      })
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
-        yield* userChats.getMessage(firstMessage)
+        yield* userChats.deleteChat({ id: chat.id, userId: owner })
+
+        assert.deepStrictEqual(yield* Ref.get(reads), [{ id: chat.id, userId: owner }])
+        assert.deepStrictEqual(yield* chats.deletes, [{ id: chat.id, userId: owner }])
+      }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
+    })
+  })
+
+  describe('listMessages', () => {
+    it.effect(
+      "reads the user's chat for its owner, then the chat's messages in creation order",
+      () => {
+        const reads = Ref.makeUnsafe<
+          ReadonlyArray<
+            | ChatWhere
+            | {
+                readonly options: SelectOptionsOf<'messages'> | undefined
+                readonly where: MessagesWhere
+              }
+          >
+        >([])
+        return Effect.gen(function* () {
+          const userChats = yield* UserChatController
+
+          yield* userChats.listMessages({ id: chat.id, userId: owner })
+
+          assert.deepStrictEqual(yield* Ref.get(reads), [
+            { id: chat.id, userId: owner },
+            {
+              options: { orderBy: EntityOrder.inCreationOrder },
+              where: { chatId: chat.id, userId: owner },
+            },
+          ])
+        }).pipe(
+          Effect.provide(
+            layerChatTest({
+              chats: {
+                getOne: (where) =>
+                  Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(chat)),
+              },
+              messages: {
+                selectMany: (where, options) =>
+                  Ref.update(reads, (all) => Arr.append(all, { options, where })).pipe(
+                    Effect.as([]),
+                  ),
+              },
+            }),
+          ),
+        )
+      },
+    )
+  })
+
+  // No message read and no write is mocked: one the flow makes dies, failing the case.
+  it.effect.each(strangerCalls)(
+    "$name of another user's chat is ChatNotFoundError, read under that user, writing nothing",
+    ({ call }) => {
+      const reads = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
+      const chats = recordChatWrites({
+        getOne: (where) =>
+          Ref.update(reads, (all) => Arr.append(all, where)).pipe(
+            Effect.andThen(Effect.fail(new ChatNotFoundError({ id: where.id }))),
+          ),
+      })
+      return Effect.gen(function* () {
+        const userChats = yield* UserChatController
+
+        const error = yield* call(userChats, stranger).pipe(Effect.flip)
+
+        assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chat.id }))
+        assert.deepStrictEqual(yield* Ref.get(reads), [{ id: chat.id, userId: stranger }])
+        assert.deepStrictEqual(yield* chats.updates, [])
+        assert.deepStrictEqual(yield* chats.deletes, [])
+      }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
+    },
+  )
+
+  describe('getMessage', () => {
+    it.effect('reads the message by its id, chat and owner alone', () => {
+      const wheres = Ref.makeUnsafe<ReadonlyArray<MessageWhere>>([])
+      return Effect.gen(function* () {
+        const userChats = yield* UserChatController
+
+        yield* userChats.getMessage({ chatId: chat.id, id: firstMessage.id, userId: owner })
 
         assert.deepStrictEqual(yield* Ref.get(wheres), [
           { chatId: chat.id, id: firstMessage.id, userId: owner },
@@ -137,10 +268,8 @@ describe('UserChatController', () => {
         Effect.provide(
           layerChatTest({
             messages: {
-              selectOne: (where) =>
-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
-                  Effect.andThen(encodeRow(Message)(firstMessage)),
-                ),
+              getOne: (where) =>
+                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(firstMessage)),
             },
           }),
         ),
@@ -149,12 +278,12 @@ describe('UserChatController', () => {
   })
 
   describe('getRun', () => {
-    it.effect('with a whole Run as its where reads it by its id, chat and owner alone', () => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<RunEntitySelectWhere>>([])
+    it.effect('reads the Run by its id, chat and owner alone', () => {
+      const wheres = Ref.makeUnsafe<ReadonlyArray<RunWhere>>([])
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
-        yield* userChats.getRun(queuedRun)
+        yield* userChats.getRun({ chatId: chat.id, id: queuedRun.id, userId: owner })
 
         assert.deepStrictEqual(yield* Ref.get(wheres), [
           { chatId: chat.id, id: queuedRun.id, userId: owner },
@@ -163,10 +292,8 @@ describe('UserChatController', () => {
         Effect.provide(
           layerChatTest({
             runs: {
-              selectOne: (where) =>
-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
-                  Effect.andThen(encodeRow(Run)(queuedRun)),
-                ),
+              getOne: (where) =>
+                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(queuedRun)),
             },
           }),
         ),

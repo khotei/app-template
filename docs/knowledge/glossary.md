@@ -56,14 +56,17 @@ _Avoid_: Context (below), log, transcript
 What a chat's reply sends the language model: the chat's messages from a stored head, which a
 cut moves to a later message once the last prompt and its reply pass a share of the tokens
 limit, opened by the summary the cut wrote of the messages before it. Its rules are
-`ChatContextPolicy` and `ChatContextTokenizer`; the model's context window is written whole. Not
-Effect's `Context` module (`Context.Service`), which every service file imports.
+`ChatContextPolicy` (whether a cut is due), `ChatContextCutter` (the cut a reply calls for: what
+is summarised and what remains) and `ChatContextBuilder` (what is sent); `ChatContextReader`
+reads it once per reply, and `ChatContextSummariser` writes the cut's summary; the model's
+context window is written whole. Not Effect's `Context` module (`Context.Service`), which every
+service file imports.
 _Avoid_: History (above), window (the model's), prompt
 
 **Message**:
 What the user or the assistant says once in a chat: finished text, and no status. A user's
 message is stored when the user asks; an assistant's message is written by the Run that answers,
-once it is done, and the Run names it. Not a queue message (the event a `Messager` sends), an
+once it is completed, and the Run names it. Not a queue message (the event a use case sends), an
 error's or a log line's `message`, nor a provider's message (`Prompt.MessageEncoded`, Anthropic's
 Messages API), each written with its qualifier or its library's name.
 _Avoid_: Prompt, completion, turn
@@ -71,7 +74,7 @@ _Avoid_: Prompt, completion, turn
 **Ask**:
 What the user does to a chat: their message stored with a queued Run, then its event sent
 (`UserMessageCreated`), which the reply hears, and a new chat's `ChatInitialized`
-(`POST /chats/:chatId/messages`, `ChatMessager.ask`). A chat no ask has
+(`POST /chats/:chatId/messages`, `AskMessageUseCase.ask`). A chat no ask has
 reached is new and `idle`; an ask is refused while the chat's newest Run is active
 (`RunActiveError`). The same verb names a Run
 asking the assistant for its reply and the assistant asking the language model (`LlmCall.ask`): one
@@ -79,10 +82,10 @@ act, asking for an answer. Never an event put on its queue, which is a send.
 _Avoid_: Send (an event's, below), submit, post
 
 **Run**:
-The work of answering one user message: its status, its failure and, once done, its usage (the
+The work of answering one user message: its status, its failure and, once completed, its usage (the
 model that answered, the tokens of the prompt and of the reply, and how many of the prompt's the
-cache served and stored). An ask creates one, queued; the workers start it (`generating`) and,
-once it is done, writes the assistant's message.
+cache served and stored). An ask creates one, queued; the workers start it (`started`) and,
+once it is completed, writes the assistant's message.
 Capitalised in prose; in code `Run`, and `run` or `runs` for a value or the table. Not the verb
 *run* (Effect's `run*`, `DbTransaction`'s `run`, a test that runs), which never takes a Run as its
 object; *a run* as a noun only qualified (a test run, a dry run).
@@ -90,38 +93,39 @@ _Avoid_: Job, task, attempt
 
 **Retry**:
 A new Run of the message a failed Run answered, which the user asks for (`POST
-/chats/:chatId/runs`, `ChatMessager.retry`), its event `MessageRetried`; only a chat's newest
-Run, once failed, can be retried (`RunPolicy.ensureRetryable`, `RunNotRetryableError`). Not a
+/chats/:chatId/runs`, `RetryMessageUseCase.retry`), its event `MessageRetried`; only a chat's newest
+Run, once failed, can be retried (`RunNotRetryableError`). Not a
 call repeated after its failure (`Effect.retry`, a `Schedule`, a provider's `retryAfter`), which
 is written with the call it repeats (*the model call's retries*) and never alone.
 _Avoid_: Rerun, resend, regenerate
 
 **Reply**:
 What the assistant answers to a user's message: the text a Run asks the assistant for and, once
-the Run is done, the assistant's message that holds it. Never the Run, which is the work.
+the Run is completed, the assistant's message that holds it. Never the Run, which is the work.
 _Avoid_: Response (an HTTP response keeps the word), completion
 
 **Run status**:
-Where a Run is, as `runs` stores it: `queued` (the chat has asked for it), `generating` (the
-assistant reads the chat and writes; the text appears whole when it is done), `done`, or
+Where a Run is, as `runs` stores it: `queued` (the chat has asked for it), `started` (the
+assistant reads the chat and writes; the text appears whole when it is completed), `completed`, or
 `failed` (the assistant gave up or declined; the Run keeps the full text of what ended it, off
 the wire). The last two are terminal: a Run in either is settled.
-_Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, completed, in-progress,
-pending, streaming
+_Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, in-progress, pending,
+streaming, generating, done
 
 **Active Run**:
-A Run that is not yet terminal (`queued` or `generating`). A chat has at most one. A read of a
-user message's active Run, in its chat and of its user, that finds none (its Run done, failed or
-gone with its chat) fails `RunNotFoundError` by that message.
+A Run that is not yet terminal (`queued` or `started`). A chat has at most one, and it is its
+user message's newest Run. A reply reads its user message, in its chat and of its user, with
+its newest Run: one no longer active (completed or failed) fails `RunNotFoundError` by that message,
+and a message gone with its chat `MessageNotFoundError`.
 _Avoid_: Pending run, current reply
 
 **Chat state**:
-What the chat's newest Run makes of it (`ChatState.build`): `queued` while that Run is active,
+What the chat's newest Run makes of it: `queued` while that Run is active,
 `failed` after it failed, else `idle`, also before the first ask. Read with the chat, never
-stored; the wire's `state` of a chat. An ask is refused while its newest Run is active
+stored. An ask is refused while its newest Run is active
 (`RunActiveError`, naming that Run). A value is written in code font, or as a word before chat
 (a failed chat).
-_Avoid_: Busy as a state, chat status; a Run's status (`generating`)
+_Avoid_: Busy as a state, chat status; a Run's status (`started`)
 
 **Title**:
 The few words that stand for a chat in the user's chat list. The assistant proposes them from
@@ -265,10 +269,11 @@ _Avoid_: Repository (the data layer's access), DAO, manager
 
 **Entity**:
 A record as the data layer reads and writes it, derived from its table in the data layer's own
-types (`ChatEntity`, with its `Where` and `Set`): the one shape every read of its table
+types (`UserEntity`, with its `Where`): the one shape every read of its table
 returns, nesting a neighbour's `<Name>Columns` one level deep. Where a read's shape differs, the
 entity is built from the read in the entity file, or in its repository's file when that
 repository alone builds it. Never a model; it is a model's encoded side, which the model decodes.
+The chat module declares none: its repositories take and answer its models.
 _Avoid_: Model, row type, record class, DTO
 
 **Data layer**:
@@ -398,7 +403,7 @@ aggregate has an Aggregator, the models' under the root through it alone.
 _Avoid_: Entity group, aggregate root
 
 **Aggregator**:
-`<Root>Aggregator` (`ChatAggregator`): the one writer of an aggregate's models under its root,
+`<Root>Aggregator`: the one writer of an aggregate's models under its root,
 each method one of the aggregate's acts with its rules, committed in one transaction
 ([one-owner-per-record](../../.claude/rules/principles/records.md#one-owner-per-record)). Not a log
 or metrics aggregator.
@@ -426,25 +431,23 @@ _Avoid_: validator, business logic
 
 **State**:
 What a record's values say of it, derived and never stored: a static of `<Model>State`
-(`ChatState.build`, `RunState.isActive`). A status is what a record stores (`Run.status`); a
+(`UserLlmUsageState.build`). A status is what a record stores (`Run.status`); a
 chat has a state, a Run a status. Not an HTTP status (`{ httpApiStatus: 404 }`), written *HTTP
 status*, nor the health check's `status: 'ok'` on the wire, nor a tool's (`git status`).
 _Avoid_: Status for a derived value, stage
 
 **Policy**:
 A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>` that fails with a
-refusal or passes, returning nothing (`ChatPolicy.ensureNoActiveRun`); a check that returns its
-record
-is generic over it (`RunPolicy.ensureUnstarted`). Not the language model's call policy
-(`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
+refusal or passes, handing back nothing or the value it checked. Not the language model's call
+policy (`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
 _Avoid_: Guard (a check by configuration), validator
 
 **Move**:
 A record's change of status to an allowed next one: a pure transition, a static of the model's
-`<Model>Move` named for the act (`RunMove.start`, `RunMove.complete`, `RunMove.fail`), which
-`<Model>Store.update` writes under the status the record was read in
-(`runs.update(run, yield* RunMove.start(run))`). A move the table of `<Model>Move` refuses dies
-(`RunStatusInvalidError`).
+factory named for the act (`RunFactory.start`, `RunFactory.complete`, `RunFactory.fail`), which
+takes only the variant its arrow starts at, so an arrow the life cycle lacks fails typecheck;
+`RunRepository.update` writes the Run it makes, its where naming the record's id and the status it
+was read in (`runs.update(RunFactory.start(queued), { id: queued.id, status: [queued.status] })`).
 _Avoid_: Transition (the move's pure half), state change
 
 **Refusal**:
@@ -486,7 +489,7 @@ _Avoid_: Implementation, provider, store, DAO (a repository)
 every write a rule guards goes through it. A model starts with a Store over its repository (see
 Store); a purpose past it is a service composed over it, named for its role (see Service role). The
 last grouping of a module's logic before a handler or use case is a service of a role over the
-Stores (the chat's `ChatMessager`), or a Controller, which serves one actor's reads and plain acts
+Stores, or a Controller, which serves one actor's reads and plain acts
 on an aggregate: its place in
 [port-speaks-the-domain](../../.claude/rules/principles/modules.md#port-speaks-the-domain), its name
 in [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role). A Store
@@ -496,7 +499,9 @@ _Avoid_: Manager, helper, application service, business logic, service layer
 **Repository**:
 `<Name>Repository`, one table's or the bucket's access to one kind of record, in entities, a
 method per verb, in the module's `data/` (the bucket's in `kernel/data/file/`): DDD's data access
-object (DAO), never DDD's repository, which is a `<Model>Store`.
+object (DAO), never DDD's repository, which is a `<Model>Store`. Chat's, in its `infra/data/`, take
+and answer its models, with no Store above them: `getOne` answers the model or its not-found, and
+a write answers what it wrote.
 _Avoid_: DAO, gateway, Store (a module's service over it)
 
 **Read model**:

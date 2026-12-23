@@ -1,6 +1,6 @@
 import { Context, Layer } from 'effect'
 
-import { ChatReplier, ChatTitleGenerator } from '@app-template/application/chat'
+import { ReplyToMessageUseCase, TitleChatUseCase } from '@app-template/application/chat'
 import {
   ChatInitializedQueue,
   MessageRetriedQueue,
@@ -29,7 +29,7 @@ export const AppQueues = Queues.make(
   .handle(UserMessageCreatedQueue, (event) => ReplyToMessageHandler.handle(event))
   .handle(MessageRetriedQueue, (event) => ReplyToMessageHandler.handle(event))
   .handle(ChatInitializedQueue, (event) => ChatInitializedHandler.handle(event))
-  .provide(Layer.mergeAll(ChatReplier.layer, ChatTitleGenerator.layer))
+  .provide(Layer.mergeAll(ReplyToMessageUseCase.layer, TitleChatUseCase.layer))
 
 /** A queue of `AppQueues`. */
 export type AppQueue = (typeof AppQueues.queues.classes)[number]

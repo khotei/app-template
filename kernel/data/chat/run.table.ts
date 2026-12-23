@@ -38,7 +38,7 @@ export const RunUsage = Schema.Struct({
 })
 export type RunUsage = typeof RunUsage.Type
 
-export const runStatuses = ['queued', 'generating', 'done', 'failed'] as const
+export const runStatuses = ['queued', 'started', 'completed', 'failed'] as const
 
 export const runStatus = pgEnum('run_status', runStatuses)
 
@@ -52,7 +52,7 @@ export const runs = snakeCase.table(
     userMessageId: uuid().notNull(),
     status: runStatus().notNull(),
     failure: jsonb().$type<RunFailure>(),
-    /** The assistant's message the Run wrote, once it is done. */
+    /** The assistant's message the Run wrote, once it is completed. */
     assistantMessageId: uuid(),
     usage: jsonb().$type<RunUsage>(),
     createdAt: DbColumn.createdAt(),
@@ -62,9 +62,9 @@ export const runs = snakeCase.table(
     check('runs_failure_check', sql`(${table.status} = 'failed') = (${table.failure} is not null)`),
     check(
       'runs_assistant_message_id_check',
-      sql`(${table.status} = 'done') = (${table.assistantMessageId} is not null)`,
+      sql`(${table.status} = 'completed') = (${table.assistantMessageId} is not null)`,
     ),
-    check('runs_usage_check', sql`(${table.status} = 'done') = (${table.usage} is not null)`),
+    check('runs_usage_check', sql`(${table.status} = 'completed') = (${table.usage} is not null)`),
     // A reply belongs to one Run.
     unique('runs_assistant_message_id_unique').on(table.assistantMessageId),
     // One key over both columns, so `user_id` can only name the owner of `chat_id`.
@@ -95,7 +95,7 @@ export const runs = snakeCase.table(
 )
 
 /** The statuses of a Run still in flight, read by the index's predicate. */
-export const activeRunStatuses = ['queued', 'generating'] as const
+export const activeRunStatuses = ['queued', 'started'] as const
 
 /** The shapes of the `jsonb` columns, which `createSelectSchema` cannot read from the table. */
 const runJsonColumns = {

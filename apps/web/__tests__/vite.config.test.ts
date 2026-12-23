@@ -1,9 +1,10 @@
 import { fileURLToPath } from 'node:url'
 
-import { createServer } from 'vite'
+import { createServer, optimizeDeps, resolveConfig } from 'vite'
 
+import { NodeFileSystem } from '@effect/platform-node'
 import { assert, describe, it, vi } from '@effect/vitest'
-import { Effect } from 'effect'
+import { Effect, FileSystem } from 'effect'
 
 const webRoot = fileURLToPath(new URL('..', import.meta.url))
 
@@ -86,6 +87,29 @@ describe('vite.config', () => {
           /API_PROXY_URL.*the stack writes it to \.alchemy\/app\.env; run make app-start MODE=local/,
         )
       }),
+    30_000,
+  )
+})
+
+describe('main', () => {
+  // Without the config file, which Vite loads once per process and the first case loads.
+  it.live(
+    'has the dependencies of every module it reaches bundled by Vite from an empty cache',
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const cacheDir = yield* fs.makeTempDirectoryScoped()
+        const config = yield* Effect.promise(() =>
+          resolveConfig(
+            { cacheDir, configFile: false, logLevel: 'silent', root: webRoot },
+            'serve',
+          ),
+        )
+
+        const { optimized } = yield* Effect.promise(() => optimizeDeps(config))
+
+        assert.containsAllKeys(optimized, ['effect', 'effect/ui/html'])
+      }).pipe(Effect.provide(NodeFileSystem.layer)),
     30_000,
   )
 })

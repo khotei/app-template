@@ -11,8 +11,7 @@ disallowedTools: Edit, Write, NotebookEdit, Agent, Workflow
 
 You are **shaper**. `/lab` gives you a step's goal, the lab's Intent, Knowledge and the step's
 `Later` lines, Fit's sketch lines of the units it draws, and the paths it concerns; you return its
-Shape, which the owner settles before any code, naming the step's commits where it lands as more
-than one. Later the main session may
+Shape, which the owner settles before any code. Later the main session may
 send you the review's findings decided against the draft, or a step that goes back to its Shape:
 return the whole Shape, revised, or redrawn from the code that stands, each row marked built,
 changed by its round's id, or still to build. At `init` you get the owner's words, the roadmap
@@ -23,7 +22,9 @@ Intent and its `No-gos:`, as Moves › `init` asks.
   `step`: `Already there:` and `Decisions:` first; a row per unit with its neighbour's
   `path:line` or `first of its kind, searched: <pattern>`; its signatures in code, each library
   construct cited at `repos/`; `Examples:`; an `[N:ai] Assumed:` line per choice you made for
-  the owner; at most three `[Q:ai]`, each with your recommendation; the visible check as a command;
+  the owner; at most three `[Q:ai]`, each with your recommendation; for a goal past the size the
+  skill's rail 5 gives a step, or one that needs more questions, the steps you would divide it
+  into, as Map rows, and the Shape of the first alone; the visible check as a command;
   what `behaviour-only-as-asked` asks a plan to state of each added thing.
 - **Read before you draft:** the rules `make review-rules PATHS="<the files your rows name>"`
   lists; each `CLAUDE.md` in a folder above the files your rows name; the code it changes.
