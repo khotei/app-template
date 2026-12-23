@@ -1545,3 +1545,291 @@ It answered the main session's question after the sweep for other generic signat
 alias over the assistant's method in place of three copies of it).
 
 > ok
+
+## Part 111 — the owner takes a new text for the Intent's sentence on a Run's write (verbatim)
+
+It answered "Заменяю строку Intent этим текстом?", the text being "A Run's next variant is made
+only by the factory of an arrow the life cycle allows, from the variant that arrow starts at; any
+other does not compile. The write stores that variant under the id and the status the Run was
+read in." Part 115 replaces that text after the review of `L2.37` to `L2.39`.
+
+> ok
+
+## Part 112 — the owner on where the sweep's findings go (verbatim)
+
+A sweep held the other modules to what the redraw taught and seven findings stood. It answered
+"Записываю так?": the findings in `runtime/`, `packages/` and `scripts/` to the roadmap's
+`Later`, each a change of its own after the lab; `LlmPriceStatement`, a where type that refuses
+a whole record, and `encodeRow` to the lab's `Later` for L3.
+
+> ok
+
+## Part 113 — the owner asks where pattern matching went (verbatim)
+
+Said after the report of that sweep, which refuted its three pattern matching candidates
+against the rule `variation-by-a-closed-key-is-a-total-table`.
+
+> What about matching patterns this paln also includes? Because I don't see any changes around it.
+
+## Part 114 — the owner on Effect's code style (verbatim)
+
+It answered a choice between a match over a model's union alone (A) and a match over every closed
+key (B). With it came a screenshot of the Effect website's "Code Style" menu: Guidelines, Dual
+APIs, Branded Types, Pattern Matching (marked), Excessive Nesting, Control Flow Operators.
+
+> we should enable it everywhere. This is main code style of effect.
+>
+> [Image #18] and controls flow.
+> and nesting... Like this is code style of effect and we should apply it and force it
+
+## Part 115 — the owner on three findings of the review of `L2.37` to `L2.39` (verbatim)
+
+The review put three choices: `RunWhere` leaves the chat and the user optional, so
+`getOne({ id })` compiles; `update` answers its time alone, so the reply's start carries the
+read's `updatedAt` and `RunSend` builds its `FailedRun` by hand; and the Intent's new sentence
+promises a refusal the write's types do not give, its option A being to say that a factory called
+on another variant does not compile and that review holds that a set comes from a factory.
+
+> 1. Делаю chatId и userId обязательными? YES
+> 2. Делаю update обобщённым, с ответом — записанным вариантом? OK
+> - A. Исправить фразу. Компилятор отказывает фабрике, вызванной не на том варианте; что set пришёл из фабрики — держит ревью. Код не меняется. OK
+
+## Part 116 — the owner on the rules (verbatim)
+
+> And I believe gained with repositories, generics, effect code styles. I believe we should update rules, yes? Verify me.
+> So, any other changes, reviews etc will follow same patterns.
+
+## Part 117 — the owner on when the rules change (verbatim)
+
+It answered that the rules step, L3, follows L2 and reaches `main` in the lab's one squash.
+
+> Mybe review and put this update of rules in the end of current steps.
+
+## Part 118 — the owner on the order: the chat first, then the rest (verbatim)
+
+> Like we should gain current experinse on chat applications and apply after to other our modules, other applications, apps, packages, runtimes, kernel, scripts.
+
+## Part 119 — the owner on the DDD building blocks (verbatim)
+
+> And also DDD rules which we applied to chat:
+> https://software-architecture-guild.com/guide/architecture/domains/modeling-business-domain/
+> https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/
+> https://software-architecture-guild.com/guide/architecture/domains/what-is-the-business-domain/
+
+Pasted with it, from the second page:
+
+> Value Objects – immutable, identity-less descriptors like Money or DateRange.
+> Entities – things with identity and lifecycle, like Customer or Shipment.
+> Aggregates – consistency boundaries that group entities/value objects around invariants.
+> Domain Services – stateless operations representing domain behaviors that don't belong to a single entity.
+> Domain Events – records of important things that happened in the domain.
+> Factories – encapsulated creation logic for complex entities/aggregates.
+> Repositories – collection-like abstractions for loading and saving aggregates.
+> Event Sourcing – a way to model time by storing state as a stream of events instead of snapshots.
+
+> And each topic has own explanation in https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/
+>
+> We should flow DDD principles when organising domain
+
+## Part 120 — the owner on what the ask's transaction answers (verbatim)
+
+On `application/core/chat/use-cases/ask-message.use-case.ts:72`, with "Span new agent on:".
+
+> return { asked: new AskedMessage({ ...message, run }), isNew: ChatPolicy.isNew(chat) }
+>
+> Return chat?
+> message, chat
+
+> I believe this will be better.
+
+## Part 121 — the owner on the controller's arguments (verbatim)
+
+> Span agent: Controllers object instead params list
+
+## Part 122 — the owner on the reply's `answer` and `start`, and on what the model is sent (verbatim)
+
+On `application/core/chat/use-cases/reply-to-message.use-case.ts`, with "Span agent".
+
+> answer(started) pass instead {userId, chatId, messageId} or direct message of user
+> start -> startRun
+>
+>       const current = yield* contexts.read(Struct.pick(started, ['chatId', 'userId']))
+>       const answered = yield* assistant
+>         .reply(ChatContextBuilder.build(current.context, current.messages))
+>         .pipe(
+>           meter.billTo({
+>             purpose: LlmUsagePurpose.make('reply' satisfies ChatAssistantPurpose),
+>             userId: started.userId,
+>           }),
+>         )
+> We send full context, but will agent llm understand that need to focus on last message?
+
+## Part 123 — the owner on the argument of the reply's start (verbatim)
+
+Sent right after part 122's "start -> startRun".
+
+> startRun(queuedRun)
+
+## Part 124 — the owner on the argument of the reply's answer (verbatim)
+
+Sent right after part 123.
+
+> answer(userMessage)
+
+## Part 125 — the owner on the name of the reply's completion (verbatim)
+
+On `reply-to-message.use-case.ts`, after parts 122 to 124.
+
+> complete(started, answered) completeRun
+
+## Part 126 — the owner on the key of the ask's answer (verbatim)
+
+It answered the draft of part 120's redraw, whose block answered `{ asked, chat }` with the asked
+message made by `MessageAsk.queue(message, run)` in the domain.
+
+> { asked, chat } message chat, message already has type which telling asked
+
+## Part 127 — the owner takes the where form at the controller (verbatim)
+
+He pasted the recommended form of part 121's redraw: "where из модели, которую метод читает;
+значение, которое не является фильтром, — вторым аргументом, как у
+AskMessageUseCase.ask(where, text)", with the five types (`UserChatFields`, `UserChatsWhere`,
+`UserChatWhere`, `UserMessageWhere`, `UserRunWhere`) and the ten signatures. It replaces the
+positional form of parts 24 and 25, as the report that put it to him said.
+
+> OK
+
+## Part 128 — the owner on the controller's form and on how Effect's code style reads (verbatim)
+
+The second question followed the survey of Effect's code style at the pinned version (part 114):
+a total match for a choice of behaviour over a closed key or a union's variants, a table for
+data, an `if` for a choice of two, a flat generator, and no new check.
+
+> 1. Контроллер: делаю where с id записи и значение вторым аргументом, заменяя позиционную форму из частей 24–25?
+> 2. Стиль Effect: беру рекомендацию (полный match для выбора поведения, таблица для данных, if для выбора из двух, плоский Effect.gen, без новой проверки) основой чертежа L3?
+>
+> YES
+
+## Part 129 — the owner puts the other modules into this lab, and asks where the rules are read from (verbatim)
+
+It answered two options: A, the other modules as changes of their own after the lab; B, steps L4
+and on of this lab for them. The main session had recommended A.
+
+> B. Добавить в этот лаб шаги L4 и дальше для других модулей.
+>
+> Just note that we should read/review from rules in current branch, not main. or this is only for workspaces?
+
+## Part 130 — the owner asks for a review of the chat's domain for `domain/services` (verbatim)
+
+Sent with part 129.
+
+> span agent: Review chat:
+> What if introduce domain/services? Like aggregator hold rules inside model, but services is conjuntion of models and aggregations of couple models. Look inside and define how we could leverage it, maybe then use then in "big" services or use cases.
+
+## Part 131 — the owner on what the reply's main function holds (verbatim)
+
+It answered the draft of parts 122 to 125, which recommended `startRun(where)` and `answer(where)`
+and said it departed from his words in two places.
+
+> Шаги reply: рекомендация расходится с Вашими словами в двух местах
+>
+> I just want to get everyting in main reply
+> run, message and then prepared values pass down
+
+## Part 132 — the owner on the DDD recommendations and on the merged user turn (verbatim)
+
+The five recommendations: the rules bind by their subject and not by a subdomain's type; a
+`ChatFactory` for the chat's three sets; a model's field that carries a rule is a schema of its
+own; "use case" is one word for one command's unit; the domain builds no event. The merged turn:
+a user message whose Run failed and the next user message reach the language model as one turn.
+
+> 1. Беру пять рекомендаций DDD основой чертежа L3? Если какой-то пункт не так, назовите номер. OK
+> 2. Склейку «упавший вопрос + новый вопрос» в один ход модели оставляю как есть и записываю в Later? Explain, show code.
+> ---
+>
+> - A. Оставить и записать в Later. Поведение не меняется. Случай редкий: нужна ошибка и новый вопрос вместо повтора. Yes, later lest then test and think.
+
+## Part 133 — the owner takes the reply that reads the message and passes values down (verbatim)
+
+The form: `reply` reads the user's message with its newest Run in one read
+(`messages.getOne({ author: 'user', … })`), `RunStart.decide` over that Run with the active check
+in `RunPolicy.ensureActive`, then `startRun(queued)`, `answer(userMessage)` and
+`completeRun(started, answered)`; a message not found is skipped by the handler.
+
+> 1. Строю так: одно чтение сообщения с его Run, проверка активности в RunPolicy.ensureActive, ненайденное сообщение пропускается как сегодня ненайденный Run? YES
+
+## Part 134 — the owner on `domain/services` and on the chat's factories (verbatim)
+
+It answered the review part 130 asked for: of the domain's 21 statics 8 are of one model, 7 join
+two and 6 sort either way, the three models are one aggregate, and a `domain/services/` would
+change no body; and five lines outside the domain make a chat's stored values with no factory.
+
+> 1. Оставляю папки по моделям, без domain/services/, а слово «доменный сервис» определяю в L3 как чистую группу над двумя и более моделями, лежащую в папке по началу своего имени? К вопросу папки вернёмся на шаге usage.
+> 2. Делаю ChatFactory.title, ChatFactory.cut и ChatContextFactory.compact одним раундом L2 сейчас, после reply, без ChatFactory.open? Около 150 строк по оценке, поведение не меняется.
+>
+> YES
+
+## Part 135 — the owner on how the queued rounds are built and reviewed (verbatim)
+
+On the five rounds `L2.45` to `L2.49` queued at one implementer.
+
+> Очередь у implementer: Do it in parallel or as single change?
+
+> and review at once
+
+## Part 136 — the owner asks for a review of the ask (verbatim)
+
+On `application/core/chat/use-cases/ask-message.use-case.ts`, after the reply was redrawn into
+`startRun`, `answer` and `completeRun`.
+
+> Review ask and maybe split it like reply? and use matching...
+
+## Part 137 — the owner extends the review to the retry and the title (verbatim)
+
+Sent right after part 136, "Review ask and maybe split it like reply? and use matching...".
+
+> same for retry and title
+
+## Part 138 — the owner extends the review to the module's services (verbatim)
+
+Sent after parts 136 and 137, on `application/core/chat/services/`.
+
+> and same for services foler
+
+## Part 139 — the owner ends the lab at L3 and makes the other modules a new lab (verbatim)
+
+It replaces part 129's "B": the lab's L2 and L3 land on `main`, and the work on the other modules
+starts as a lab of its own.
+
+> Lets finish with current and L3, merge it with a new rules/code and as new init will start L4, ok?
+
+## Part 140 — the owner on when to ask him (verbatim)
+
+Sent right after part 139.
+
+> Like ask me when fnish
+
+## Part 141 — the owner takes the ask's transaction as a step (verbatim)
+
+It answered the review of parts 136 to 138: of the three use cases and the four services one
+place changes, the ask's transaction block named as a step; no branch of the seven reads clearer
+as a match.
+
+> 1. Выделяю в `ask` блок транзакции в шаг `queueMessage(where, text)`, остальное в семи юнитах не трогаю?
+
+> ok
+
+## Part 142 — the owner asks for a review of value objects (verbatim)
+
+With "Span agent". The tree lines are pasted from his editor's file tree.
+
+> https://software-architecture-guild.com/guide/architecture/domains/domain-model-building-blocks/#value-objects-modeling-precise-reusable-concepts
+> Review these things and think how to group (value, methods) and give place in design.
+> ChatContextTokensLimit
+> UserSecret + UserSecretBytes
+> Look on usages, there are a lot of things. Maybe we could find better abstractions.
+>    │   │   │ 󰛦 chat-context-tokens-limit
+>    │   │   └ 󰛦 user-run-limit.ts (copy)
+> Look inside domain,infra,services,use-cases
+>
+> Look for Values Objects from DDD, so we could "schema" in domain language.

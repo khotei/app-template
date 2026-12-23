@@ -695,10 +695,39 @@ moves it into its own `Later` and deletes it here.
 
 ### From `pure-models`
 
-- (2026-11-26) `<Name>Statement.setColumns` copy by hand the fields a model's update variant
-  writes (`application/core/chat/infra/data/run.repository.ts`, its `setColumns`): a field added
-  to one side alone is not refused. Way out: derive the list from the table's columns, or compare
-  the two in a test.
+- (2026-11-26, rewritten 2026-12-23) `LlmPriceStatement.setColumns` copies by hand the fields
+  `LlmPrice`'s update variant writes (`application/supporting/usage/data/llm-price.entity.ts`):
+  a field added to the model alone is dropped by the update unseen. The chat's repositories
+  dropped their lists in `chat-domain-unions`, which holds this one in its own `Later`. Ways
+  out: write the codec's row but its id, as they do; derive the list; or compare the two in a
+  test.
+
+### From the sweep of `chat-domain-unions`
+
+A sweep of 2026-12-23 held `runtime/`, `packages/`, `scripts/` and `.misc/` to what the chat's
+redraw taught; a second agent tried to refute each finding. Each is read from the code, none
+compiled or run.
+
+- `.misc/lint/markdownlint-cli2.mjs`: the doc lint's custom rules are listed twice, in
+  `customRules` and as keys of `config`. With `default: false` a rule added to the list alone
+  reports nothing and `make doc-lint` stays green. Way out: build the keys from the list, each
+  rule's first name.
+- `runtime/apps/web.app.ts`, `buildWebMemo`: the files whose hash decides whether a deploy
+  rebuilds the web leave out `packages/schema`, which `packages/config` imports and the web's
+  build reads through `packages/ui`; a change there alone may deploy a stale web. Way out: add
+  that folder to the list. A glob over every package would hash `packages/node_modules`, as
+  Alchemy walks a path outside the working folder without the gitignore rules. Whether such a
+  change alters the built bundle is unverified.
+- `runtime/templates/aurora-database.template.ts`: the master user is declared twice, an
+  interface and a schema that differ in the password's wrapper, and `buildSecretString` copies
+  the fields by hand. Way out: one schema with `Schema.RedactedFromValue`, the type taken from
+  it; the secret's JSON keeps its two keys.
+- `runtime/apps/api.app.ts` and `runtime/apps/web.app.ts`: the api's deadline, 60 seconds, is
+  written in both, and a comment says they must agree. Way out: one value in
+  `runtime/common/`, as the web's file may not import a Lambda's.
+- `packages/aws/queue/queue-poll.ts`, `QueuePoll.batchesInFlight`: a package holds a number its
+  own doc grounds in this app's work (a long reply, a title, another user's events). Way out:
+  an option of `poll` its caller in `apps/workers` passes; the number there, or a setting.
 
 ### From `context-window`
 

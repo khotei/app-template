@@ -11,7 +11,7 @@ The chat module states its rules in its types and tells its flows in the busines
 - A Run is one of four variants by its stored status (`queued`, `started`, `completed`, `failed`). Each spreads one base list of the Run's columns: a column its status fills holds its value, one it never fills is always none.
 - A message is one of two variants, by author, each with its Run: a user message its newest Run, an assistant message the completed Run that wrote it. A chat stays one model with its newest Run, if any.
 - Each arrow of the life cycle is a factory named by the business's verb (`queue`, `retry`, `start`, `complete`, `fail` for a Run; `ask`, `reply` for a message). An act (`MessageAsk`, `RunRetry`, `RunStart`, `MessageReply`) has a policy ensure the model and a factory make what comes next.
-- Code branches by a total match over a union, or reads a field of a variant known by type. A write of a Run takes a move the life cycle allows; any other does not compile.
+- Code branches by a total match over a union, or reads a field of a variant known by type. A Run's next variant is made by the factory of an arrow the life cycle allows: a factory called on any other variant does not compile. The write stores that variant under the id and the status the Run was read in; that its set comes from a factory is held by review.
 - Every pure unit sits in `domain/`.
 - The use cases in `use-cases/`, one per intention (`AskMessageUseCase`, `RetryMessageUseCase`, `ReplyToMessageUseCase`, `TitleChatUseCase`), load the chat inside their transaction, decide, write, and send their events after the commit.
 - `UserChatController` in `controllers/` is the user's one way in.
@@ -1413,7 +1413,7 @@ In the lab skill's order: the rules the step departs from or changes, the first-
 |---|---|---|---|---|
 | `repository-question-is-a-where` (strict): "the whole row on insert" | the inserts take the factory's input (`QueuedRunInput`, `UserMessageInput`, `AssistantMessageInput`, `Pick<Chat,'userId'>`) and mint the id and times | the owner, parts 72, 73 ([D]: "an insert takes the factory's input") | the always-none columns (`assistantMessageId`, `failure`, `usage` on a queued Run) are seen only in the repository e2e (E20) | rule edit: an insert may take a variant's input |
 | same rule (form): "one method per kind of statement" | `getOne` + `getActive` (two select-one methods); `move` beside `update` | `getOne`: part 67. `getActive`, `move`: no owner part; design A as the main session's brief settled it | 2 methods past the list | detail: a select-one per answer type; a guarded move is an update |
-| `write-names-its-rows` (form): "it returns nothing" | `move` answers the Run as written; chat `update` answers `Pick<Chat,'updatedAt'>`; an insert answers the made model | inserts: parts 72, 73. `move`, `update`: **no owner part; `[Q:ai]` 1** | the three neighbour repository updates at `42e580be50` return `void` (Rules review R2) | rule edit: a write answers what it wrote |
+| `write-names-its-rows` (form): "it returns nothing" | `RunRepository.update` answers the Run as stored (`L2.41`, part 115; `move` went in `L2.38`); chat `update` answers `Pick<Chat,'updatedAt'>`; an insert answers the made model | inserts: parts 72, 73. `move`, `update`: **no owner part; `[Q:ai]` 1** | the three neighbour repository updates at `42e580be50` return `void` (Rules review R2) | rule edit: a write answers what it wrote |
 | `name-carries-its-role` (form), the Repository row: verbs `selectOne`, `selectMany`, `insert`, `update`, `delete`, `count`, `sum` | `getOne` on all three repositories; `getActive` and `move` on `RunRepository` | `getOne`: part 67. `getActive`, `move`: none | a reader of the role table expects a DAO's verbs; `get…` is the Store's verb and `move` an act's | edit of the Repository row's verbs (`getOne`, a select-one by its answer, a guarded move), or the Store role for these repositories |
 | `one-owner-per-record`, its definition: "a repository … typed from the table and never the domain model" | every repository signature is in model types | part 64 | none in a run | rule edit |
 | `unit-test-doubles-only-its-boundaries` | ids and times are minted inside the repository, so a use case's test sees the recorder's canned model | parts 72, 73 | the always-none nulls, the minted ids and times, and the columns an update writes are proved in repository e2e and statement tests, not in a use case's test | none |
@@ -1716,9 +1716,11 @@ The rows above stand as the second draft wrote them but for these, which the cod
 - `Match.discriminatorsExhaustive` (`message.repository.ts:71-76`).
 
 **Decisions:**
-1. A Run's next variant is made only by the factory of an arrow the life cycle allows, from the
-   variant that arrow starts at; any other does not compile. The write stores that variant under
-   the id and the status the Run was read in.
+1. A Run's next variant is made by the factory of an arrow the life cycle allows: a factory
+   called on any other variant does not compile. The write stores that variant under the id and
+   the status the Run was read in; that its set comes from a factory is held by review (the
+   Intent's sentence since part 115; the text first drawn here promised a refusal at the write,
+   which `update(set: Run, …)` and a variant's public constructor do not give).
    - Cost: the repository no longer checks the arrow, and it writes the whole variant's columns,
      which `update-writes-only-what-it-changes` allows only under the guard the caller passes.
 2. A write answers what it wrote; part 82 stands (my earlier Decision 2 misread it).
@@ -1726,14 +1728,17 @@ The rows above stand as the second draft wrote them but for these, which the cod
    - A message's insert answers its fields with the id and time minted, typed by their author. Its
      model holds a Run it does not have yet.
    - A chat's insert answers the `Chat`.
-   - An update answers its `updatedAt`.
+   - A Run's update answers the Run as stored, of the variant its set's status names (part 115,
+     built in `L2.41`). A chat's answers its `updatedAt`: a `Chat` holds its newest Run, which
+     the statement does not return.
 3. A type parameter carries the caller's narrow type to the answer wherever the answer depends on
    the argument (part 109):
    - `RunRepository.insert` by the status in its fields, `MessageRepository.insert` by their
-     author, `RunRepository.getOne` by the statuses its where lists;
+     author, `RunRepository.getOne` by the statuses its where lists, `RunRepository.update` by
+     the status of its set (`L2.41`);
    - no overload and no `new` at a call site stands in for them;
    - none where the answer does not depend on the argument: all five of `ChatRepository` (one
-     model), `MessageRepository.getOne` and `selectMany`, `RunRepository.update` and `count`.
+     model), `MessageRepository.getOne` and `selectMany`, `RunRepository.count`.
 4. A repository takes the domain's fields and wheres and holds no rule.
    - `getActive` becomes `getOne` with `status`.
    - `RunStatement`, `ChatStatement`, `RunMove` and `MovedRun` go.
@@ -1748,10 +1753,10 @@ The rows above stand as the second draft wrote them but for these, which the cod
   - `ask` returns `MessageFields<'user'>` and `reply` returns `MessageFields<'assistant'>`.
 - `RunRepository`:
   - `insert: <F extends RunFields>(fields: F) => Effect<(typeof Run.cases)[F['status']]['Type']>`
-  - `update: (set: Run, where: RunUpdateWhere) => Effect<Pick<Run,'updatedAt'>>`
+  - `update: <T extends Run>(set: T, where: RunUpdateWhere) => Effect<(typeof Run.cases)[T['status']]['Type']>` (since `L2.41`; first drawn answering `Pick<Run,'updatedAt'>`)
   - `getOne: <S extends Run['status'] = Run['status']>(where: RunWhere<S>) => Effect<(typeof Run.cases)[S]['Type'], RunNotFoundError>`
   - `count: (where: RunsWhere) => Effect<number>`
-  - `RunWhere<S> = RunStatusWhere<S> & (Simplify<Partial<Pick<Run,'chatId'|'userId'>> & Pick<Run,'id'>> | Simplify<… & Pick<Run,'userMessageId'>>)`
+  - `RunWhere<S> = RunStatusWhere<S> & (Simplify<Pick<Run,'chatId'|'id'|'userId'>> | Simplify<Pick<Run,'chatId'|'userId'|'userMessageId'>>)` (since `L2.41`: the chat and the user required, part 115; first drawn with both optional)
   - `RunStatusWhere<S>` is `{ status?: ReadonlyArray<S> }` while `S` is every status, and
     `{ status: ReadonlyArray<S> }` once `S` is narrower.
   - `RunUpdateWhere = Simplify<Pick<Run,'id'> & { status?: ReadonlyArray<Run['status']> }>`, keyed
@@ -2271,6 +2276,103 @@ owner's word (part 106) against rail 5's ~400 lines a step; the L2.38 commit nam
   (`services/chat-context-summariser.ts:15`, `use-cases/reply-to-message.use-case.ts:31`,
   `use-cases/title-chat.use-case.ts:20`), which the owner took as a round of its own after the
   two of the repositories (part 110: "ok"); it is `L2.39`.
+- [N:ai] `L2.37 (OWNER)`, `L2.38 (OWNER)` and `L2.39 (OWNER)`, one `implementer` (`opus high`,
+  339,002 tokens): the renames (`0a0a4e7d27`, 20 files), the generic repositories
+  (`bba0f3c631`, 32 files; its tests written first and seen red, 13 of 133 e2e and 36 of 172
+  of the chat's unit cases, the titled chat's insert refused by the type check alone), and one
+  exported `ChatAssistantError<K>` (`61791a45d6`, 4 files). `L2.38` is `:sparkles: feat`: an
+  insert takes any variant's fields and a read of many orders only on its caller's option.
+  `make check` on `L2.39`, run by the main session: exit 0, lint clean on 366 files, unit 87
+  files and 517 passed, e2e 20 files and 133 passed.
+- [N:ai] The review of `L2.37` to `L2.39` (Intent, Hunt, Design and one Rules pass at
+  `opus high`, the other Rules pass and the verifier at `opus medium`, Outside by the
+  `code-review` skill at `high`; 1,160,558 tokens): 21 findings, 15 confirmed, 1 refuted (a
+  message's insert answering fields its value lacks: it spreads the caller's fields), 2
+  duplicates, 3 already `Later` lines. No bug in a run. Fixed in `L2.40 (REVIEW)`
+  (`38360448a4`, the same `implementer`, 360,777 tokens): the `WORKAROUND(no issue):` marker
+  on two notes of `run.repository.ts`; "in no stated order" in the docs of both `selectMany`;
+  an e2e case that an update writes neither `createdAt` nor `userMessageId` (seen red on a
+  throwaway edit; its `id` part never seen red); three false lines of `database.md`, three
+  moved anchors of `roadmap.md`, the order of a test file's parts, and the evidence two earlier
+  messages lacked. Put to the owner and taken (part 115): `RunWhere` requires the chat and the
+  user (`argument-shapes-derive-from-the-model`, strict); `update` answers the variant it
+  wrote; the Intent's sentence says what the types give. `make check` on `L2.40`, run by the
+  main session: exit 0, unit 87 files and 517 passed, e2e 20 files and 134 passed.
+- [N:ai] `L2.41 (OWNER)` (`1ac60b524e`, the same `implementer`, 193,408 tokens): `RunWhere`'s
+  chat and user required (`getOne({ id })` is TS2345), and `update<T extends Run>` answering
+  the row `.returning()` gives, decoded by `Run.cases[set.status]`; `insert` decodes by
+  `Run.cases[fields.status]`, the refine left to `getOne`. `Assumed:` the recorder's `update`
+  answers `Run.makeEffect({ ...set, updatedAt: epoch })`. It bends the form clause "it returns
+  nothing" of `write-names-its-rows` on the owner's word; its cost, which the commit's message
+  leaves out: the three repositories' updates answer three ways (a Run its Run, a chat its
+  time, a price nothing) until L3 settles the rule, and a Run's update returns and decodes its
+  whole row. `make check` on `L2.41`, run by the main session: exit 0, lint clean on 366 files,
+  unit 87 files and 518 passed, e2e 20 files and 134 passed.
+- [N:ai] Three read-only surveys for L3, none of them a change (2026-12-23). The other modules
+  held to nine lessons of the redraw (seven agents, `opus high`, 1,427,947 tokens): 33
+  candidates, 7 stand, each read and none compiled; they are `Later` lines here and a section
+  of the roadmap (part 112). Effect's code style at the pin, after part 114 (eight agents,
+  `opus`, 1,514,004 tokens): at 4.2.1 `Effect.if`, `unless`, `loop` and `iterate` are gone and
+  the v4 pages write a plain `if` in a generator; of 84 sites in production code a match is
+  clearer at 4, the same at 15 and longer at 27, a control-flow operator clearer at none, and
+  a flatter generator clearer at 11; no pinned tool tells a table from a match. The main
+  session's recommendation (a total match for a choice of behaviour, a table for data, an `if`
+  for a choice of two, a flat generator, no new check) the owner took (part 128). The DDD
+  building blocks of the three pages of part 119 against the chat module and the rules (four
+  agents, `opus`, 634,636 tokens): five of the guide's claims are held already, six rules are
+  drafted new, one rewritten, six pulls between the guide and the owner's decisions named with
+  their cost, Event Sourcing does not fit, and five choices are the owner's; it is L3's input.
+- [N:ai] `L2.42 (REVIEW)` to `L2.44 (OWNER)`, the same `implementer` (`opus high`, 257,842
+  tokens): the review of `L2.41` settled (`7eddb08418`: an e2e assert that an update answers
+  the stored row, seen red on the repository answering its set, 5 of 134; one `readQueued`;
+  the recorders' docs); the ask's transaction answering `{ message, chat }` with
+  `MessageAsk.queue` (`aaa72837ff`, parts 120 and 126); the controller taking a where
+  (`eeb5b1f9fd`, parts 121, 127, 128; the type check refused all 15 old calls of its test).
+  `make check` on `L2.44`, run by the main session: exit 0, lint clean on 366 files, unit 87
+  files and 519 passed, e2e 20 files and 134 passed.
+- [N:ai] The review of `L2.42` to `L2.44` (four passes and a verifier for each, `opus`, 653,634
+  tokens): no bug; 5 findings, 4 confirmed, 1 refuted (`UserChatFields` picked from the model,
+  which the rule allows where the variants hold the field alike). Fixed in `L2.48 (REVIEW)`:
+  the ask's local `answered`, the main session's working name and a word the module keeps for
+  the assistant's reply, is `userMessage`; two places of `database.md` by pattern, not by
+  instance, written so on the main session's own brief; the `queue` case in values; `L2.43`'s
+  false reason for the order of `queue`'s arguments corrected in the message.
+- [N:ai] `L2.45 (OWNER)` to `L2.50 (OWNER)`, the same `implementer` (190,182 and 207,691
+  tokens): a message's read narrowed by its author (`4f6a117857`; the generic where compiles
+  only with the widening the Run's read has, a second `WORKAROUND(no issue):`); the reply from
+  the user's message and its Run (`3c81071fb9`, 11 files; the read seen as one SQL statement
+  in a query log; 25 of 25 cases red on the old body; a message gone with its chat is now
+  skipped as `MessageNotFoundError`); the Run's read by its user message removed
+  (`b1147ef896`); `L2.48 (REVIEW)` (`2ac477fe2d`); `ChatFactory.title`, `ChatFactory.cut` and
+  `ChatContextFactory.compact`, `ChatSet` moved beside its factory (`11f0d1d51b`); the ask's
+  transaction as a step (`43ef65deb5`). The step is `queueRun`, not the `queueMessage` the
+  owner said "ok" to: the glossary keeps "queue message" for a queue's, and the implementer
+  took the Run's verb; the owner was told. `L2.50` also gave `completeRun` its span, as
+  `effect-function-form` gives a status move. `make check` on `L2.49` and on `L2.50`, run by
+  the main session: exit 0, lint clean on 370 files, unit 89 files and 530 passed, e2e 20
+  files and 134 passed.
+- [N:ai] The review of `L2.45` to `L2.49` (five passes, two of them hunts, and a verifier for
+  each, `opus`, 1,061,105 tokens): no bug; the newest Run of a message checked active reads
+  the same Run as the old read of its active Run under each interleaving walked (an event
+  twice, an old event after a retry, two workers, a retry between the read and the write).
+  16 findings, 14 confirmed, 2 refuted. Fixed in `L2.51 (REVIEW)` (`75879ab044`, 227,249
+  tokens): the glossary's line on the active Run said more than the code holds;
+  `TitleChatWhere`, an alias of the repository's where, had taken its new `author` key and is
+  a pick of its own again (`title({ author: 'assistant', … })` seen refused, TS2353); a
+  recorder's unused `reads`; the reply's refusal as one case; a paragraph of `database.md` by
+  pattern; and in the message what `L2.46` left out: `RunStartOutcome.Started` holds `from`
+  alone, so of the act's two arrows one takes its factory in the domain and one in the use
+  case, on the owner's form `startRun(queuedRun)`. `make check` on `L2.51`, run by the main
+  session: exit 0, lint clean on 370 files, unit 89 files and 529 passed, e2e 20 files and 134
+  passed.
+- [N:ai] Reviewed to L2.49. Read by no review: `L2.50` (the ask's step, 22 lines of the use
+  case, its 11 cases unchanged) and `L2.51`.
+- [N:ai] The shapers of this round's redraws, each `opus high`, none of their probes left in the
+  tree: the ask's answer (157,326 tokens), the controller's arguments (189,722), the reply's
+  steps in two passes (255,343: the first draft passed a key, which the owner did not take),
+  `domain/services` (251,558: a folder would change no body; 8 of the domain's 21 statics are
+  of one model, 7 join two, 6 sort either way), and the ask, the retry, the title and the four
+  services for steps and matching (172,813: one step, no match).
 
 ## Knowledge
 
@@ -2293,8 +2395,8 @@ owner's word (part 106) against rail 5's ~400 lines a step; the L2.38 commit nam
   `use-cases/`, `controllers/`, `infra/`.
 - [D] 2026-12-22 (parts 23 to 25): `*` is the module; a use case per intention
   (`AskMessagesUseCase`, `RetryMessageUseCase`, `ReplyToMessageUseCase`); `UserChatController`
-  holds all a user needs, `askMessage` and `retryMessage` too, each method taking the user first,
-  positional.
+  holds all a user needs, `askMessage` and `retryMessage` too, ~~each method taking the user first,
+  positional~~ → 2026-12-23 (parts 121, 127, 128) below: each takes a where.
 - [D] 2026-12-22 (parts 27 to 29): the code lands in one or two steps, the limit of a step's size
   lifted for them, then one audit of the whole; the lab skill gains such a mode only at this
   lab's close, as a lesson.
@@ -2428,6 +2530,54 @@ owner's word (part 106) against rail 5's ~400 lines a step; the L2.38 commit nam
 - [D] 2026-12-23 (part 106): the redraw is built in one pass by one implementer, in two
   commits, the renames and then all the rest: "ok". A step past ~400 changed lines stays one
   step on his word.
+- [D] 2026-12-23 (parts 111, 115): the Intent's sentence on a Run's write says what the types
+  give: a factory called on another variant does not compile, and that a set comes from a
+  factory is held by review ("OK" to option A; part 111's text promised a refusal at the write).
+- [D] 2026-12-23 (part 115): a read of a Run names its chat and its user ("YES"); a Run's update
+  answers the variant it wrote, by a type parameter ("OK").
+- [D] 2026-12-23 (parts 116, 117, 118): what the chat module taught (the repositories, the
+  generic signatures, Effect's code style) is written into the rules, as the lab's last step
+  after the current one, so later changes and reviews follow it; the chat first, then the
+  other modules, `apps/`, `packages/`, `runtime/`, `kernel/` and `scripts/`.
+- [D] 2026-12-23 (part 114): Effect's code style (pattern matching, the control flow operators,
+  no excessive nesting) is applied everywhere and held: "we should apply it and force it". It
+  reads as the survey found it at the pinned version (part 128: "YES"): a total match, with no
+  default arm, for a choice of behaviour over a closed key or a union's variants; a table for
+  data; an `if` with an early return for a choice of two; a flat generator; and no new check,
+  the rule and one pass over the code holding it.
+- [D] 2026-12-23 (part 129) ~~the other modules, `apps/`, `packages/`, `runtime/`, `kernel/` and
+  `scripts/` are brought to the rules in this lab, as steps after the rules step~~ → part 139
+  below.
+- [D] 2026-12-23 (part 139): the lab ends with L3: the current step and the rules step land on
+  `main`, and the other modules, `apps/`, `packages/`, `runtime/`, `kernel/` and `scripts/` are
+  brought to the rules by a lab of its own, started anew from that `main`: "Lets finish with
+  current and L3, merge it with a new rules/code and as new init will start L4". Its input is
+  the roadmap's `Later` and the surveys of 2026-12-23.
+- [D] 2026-12-23 (parts 136 to 138, 141): the ask's transaction is a step of its own,
+  `queueMessage(where, text)`, as the reply's `completeRun` is; the chat is read inside it, as
+  the check of its active Run and the insert share one transaction. The retry, the title and
+  the module's four services stay whole, and none of their branches becomes a match: "ok". An
+  `Option`'s branch is an `if` with an early return where one side leaves or skips a step, and
+  a total match where each side gives the value the flow goes on with; the rule's line is L3's.
+- [D] 2026-12-23 (parts 130, 134): the domain keeps a folder per model and gets no
+  `domain/services/`; a domain service is a pure group over two or more models that sits in
+  the folder its name starts with, the word defined in L3; the folder is looked at again at
+  the `usage` module's step, where pure units join two aggregates: "YES". A chat's stored
+  values are made by the domain: `ChatFactory.title`, `ChatFactory.cut` and
+  `ChatContextFactory.compact`, one round of L2 after the reply's; a new chat's fields keep
+  no factory.
+- [D] 2026-12-23 (parts 121, 127, 128): each method of the controller takes a where picked from
+  the model it reads, keyed by that record's `id`, and a value that is no filter as a second
+  argument: "OK", "YES". It replaces the positional form of parts 24 and 25.
+- [D] 2026-12-23 (parts 120, 126): the ask's transaction answers the domain's values,
+  `{ message, chat }`, the asked message made in the domain; what is decided from the chat is
+  decided where it is read. The key is `message`: "message already has type which telling
+  asked".
+- [D] 2026-12-23 (part 119): the domain is organised by DDD's building blocks (value objects,
+  entities, aggregates, domain services, domain events, factories, repositories), as the three
+  pages he named describe them: "We should flow DDD principles when organising domain".
+- [D] 2026-12-23 (part 112): the sweep's findings outside the chat module go to the roadmap's
+  `Later`, each a change of its own; those that meet L3's rule lines stay here.
 
 ## Later
 
@@ -2443,7 +2593,7 @@ owner's word (part 106) against rail 5's ~400 lines a step; the L2.38 commit nam
   - status: open, ends in L3.
 - The positional ids at the controller:
   - which rule: `repository-question-is-a-where`;
-  - status: no line, since the repositories keep their where and the controller builds it.
+  - status: closed by the owner's parts 121, 127 and 128: each method takes a where.
 - One use case per intention inside a module:
   - which rule and lines: `name-carries-its-role`'s `<Verb><Object>UseCase` (written for flows over modules), `application/CLAUDE.md:33-34`, glossary `:379`;
   - status: open, ends in L3.
@@ -2569,3 +2719,20 @@ owner's word (part 106) against rail 5's ~400 lines a step; the L2.38 commit nam
 - The Move form and `<Model>Store.update(…, <Model>Move…)`: where: `application/CLAUDE.md:51-54`; status: open, ends in L3.
 - The `<Name>Statement` and entity lines: where: `application/CLAUDE.md:73-75`; status: open, ends in L3.
 - A repository's where by `Keyed` and the codec lines: where: `application/CLAUDE.md:88-97`; status: open, ends in L3.
+- `RunRepository.update` takes any `Run` under any id and guard: a hand-made variant (`new CompletedRun({ ...queued, … })`) and a where whose id is not the set's both compile (the review of `L2.37` to `L2.39`, shown by a type probe): which rule: `status-move-is-a-checked-transition`; where: `run.repository.ts` `update`, `RunUpdateWhere`; status: open, held by review on the owner's word (part 115), ends in L3 as that rule's detail.
+- The generic that carries the argument's variant now also binds `RunRepository.update` (`L2.41`), a place the line above on generics does not list; and a Run's update answers its Run where a chat's answers its time and a price's nothing: which rule: `write-names-its-rows`' form clause "it returns nothing"; where: `run.repository.ts`, `chat.repository.ts`, `application/supporting/usage/data/llm-price.repository.ts`; status: open, ends in L3.
+- `ChatRepository.update` cannot answer a `Chat` from its statement: `Chat.run` is filled by the read's `withNewestRun`; a second read, or a decode without the newest Run, would. Where: `chat.repository.ts`, `controllers/user-chat-controller.ts` `renameChat`; status: open, from `L2.41`'s implementer.
+- Three types repeat one derivation, the insert variant's input but what the repository mints: `RunFields`, `MessageFields`, `ChatFields`; one type beside the codec would hold it once. Speculative, from the Design review of `L2.37` to `L2.39`. Open.
+- `LlmPriceStatement.setColumns` is the one hand-kept list of an update's columns left: a field added to `LlmPrice`'s update variant would be dropped by `Struct.pick` and still answered as written (read, not run). Way out: `.set(Struct.omit(set, ['id']))`, as the chat's updates. Which rules: `one-source-per-fact`'s Applicability "a narrower list a lower layer keeps as its own check", `application/CLAUDE.md:88-90`; where: `application/supporting/usage/data/llm-price.entity.ts`, `llm-price.repository.ts`; status: open, ends in L3 (the sweep, part 112).
+- A where type accepts a whole record held in a variable, since only a fresh literal is checked for extra keys, so the strict clause "a caller writes the filter as a literal … never a whole record" of `argument-shapes-derive-from-the-model` is held by review alone. Way out: a kernel type `WhereOf<Model, W>` that refuses every other field of the model, after a probe under `exactOptionalPropertyTypes`. Where: `kernel/data/data-where.ts`, the where types of the chat, user and usage modules; status: open, ends in L3 (the sweep, part 112).
+- `encodeRow` (`packages/testing/schema.test-util.ts`) is documented as a stub of a repository's `selectOne`, and each of its four callers, all in the chat module's tests, calls its thunk at once for a row to decode; the repositories now read by `getOne`. Its form, or its removal, is open (the sweep, part 112).
+- Effect's code style in the rules (part 114): `variation-by-a-closed-key-is-a-total-table` asks for a table where the owner asks for a match; `effect-module-for-the-shape` and `invariant-lives-in-the-schema`'s subset test meet it. The survey's drafts and its eight choices go into L3's Shape. Status: open, ends in L3; the code of the other modules by changes after the lab.
+- DDD's building blocks in the rules (part 119). Status: open, ends in L3, after the survey.
+- Two anchors of `docs/knowledge/roadmap.md` were off before this step and stay so: `ask-message.use-case.ts:92` (`layerNoDeps` is at `:93`) and `kernel/data/relations.ts:8-22` (`defineRelations` spans `:15-32`). Open.
+- A user message whose Run failed, followed by a new ask, reaches the language model merged with it in one user turn: the context reader reads every message of the chat in creation order (`services/chat-context-reader.ts`), the adapter maps each to a prompt message of its author's role (`infra/adapters/chat-assistant.llm.ts` `buildMessage`), and Effect's Anthropic adapter at the pin groups consecutive messages of one role into one provider message (`groupMessages`). The system prompt says "Answer the last user message"; how the model weighs two texts in the last turn is unverified, no live call made. Ways out: a line of the system prompt that names the last text of a merged turn (it changes the cached prefix once), or the builder leaving out a user message whose Run failed and which another follows (a product rule). Status: open, after the lab, with a test against a live model, on the owner's word (part 132).
+- `RunRepository.getOne<S>` narrows by statuses no caller passes since the reply reads its message (`L2.46`, `L2.47`): the type parameter, `RunStatusWhere`, `hasStatusIn`, the refine and its `WORKAROUND` serve no reader, and `MessageRepository.getOne<A>` (`L2.45`) copies the form for the author, a second conditional where and refine. The review of `L2.45` to `L2.49` refuted it as dead code and kept it as a design line. Which rule: the generics line above, `minimal-inside-each-unit`; where: `run.repository.ts`, `message.repository.ts`; status: open, ends in L3 with the generics' rule.
+- `ChatFactory.title` and `ChatFactory.cut` answer the wide `ChatSet`, where `RunFactory` and `MessageFactory` answer the narrow instance of their write's input: a `title` that answered `{ context }` would compile. Way out: `ChatSet<K>`. Worth exploring, from the Design review of `L2.45` to `L2.49`; unverified by a compile. Open.
+- The title's read takes a message of either author (`title-chat.use-case.ts`), where the reply narrows its read to the user's since `L2.45`; narrowing it changes behaviour. Open, the owner's call.
+- `RunStart.decide` makes the abandoned Run's next variant and leaves the queued Run's to the use case's `startRun` (`L2.46`, the owner's form): the Intent's line on an act names a factory for what comes next. Which line: the Intent's "An act … has a policy ensure the model and a factory make what comes next"; where: `domain/run/run-start.ts`, `use-cases/reply-to-message.use-case.ts`; status: open, ends in L3 as the Intent's line or the act's rule says which holds.
+- The ask's step is `queueRun(where, text)` and stores a message and its Run; the owner said "ok" to `queueMessage`. Open until he reads the name.
+- `L2.49`'s message has a body line of 81 characters; the squash body is the pull request's description, which wraps it.
