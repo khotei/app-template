@@ -1833,3 +1833,148 @@ With "Span agent". The tree lines are pasted from his editor's file tree.
 > Look inside domain,infra,services,use-cases
 >
 > Look for Values Objects from DDD, so we could "schema" in domain language.
+
+## Part 143 — the owner on the ask's step and on `MessageAsk` (verbatim)
+
+It answered the report of `L2.50`, whose step was named `queueRun(where, text)`, read the chat
+itself and answered `{ chat, message }`. The two code blocks are pasted from
+`application/core/chat/domain/message/message-ask.ts`.
+
+> queueRun
+>
+> queueMessage return message
+>
+> chat get in outer scope in ask
+> ---
+>
+> Like yes this is strange function. maybe
+>
+>   static readonly decide = (
+>     chat: Pick<Chat, 'id' | 'run' | 'userId'>,
+>     text: string,
+>   ): Result.Result<MessageFields<'user'>, RunActiveError> =>
+>     Result.map(ChatPolicy.ensureNoActiveRun(chat.run), () => MessageFactory.ask(chat, text))
+>
+>  is wrong, it outof line maybe just remove it and use 2 aggregates instead of one, chat aggreate and message
+>
+>   static readonly queue = (message: Omit<AskedMessage, 'run'>, run: QueuedRun): AskedMessage =>
+>     new AskedMessage({ ...message, run })
+>
+>
+> This from factroy? and remove MessageAsk?
+
+## Part 144 — the owner takes the reply's where picked from the message (verbatim)
+
+> 1. Делаю ReplyMessageWhere из UserMessage с ключом id, отдельным раундом после L2.51? OK
+
+## Part 145 — the owner asks whether the ask's check and making are a domain service (verbatim)
+
+On the two lines the main session wrote as its reading of part 143.
+
+>   yield* Effect.fromResult(ChatPolicy.ensureNoActiveRun(chat.run))               // правило чата
+>   const message = yield* queueMessage(chat, text)                                // отдаёт message
+>
+> Maybe it should be DDD service? How we could shape it?
+
+## Part 146 — the owner on today's form of the ask's domain unit (verbatim)
+
+On the first of the three forms the main session said the shaper would draw, "сегодняшнюю"
+(`MessageAsk.decide`, `MessageAsk.queue`).
+
+> 1. сегодняшнюю; It is bad and it hard to understand from namings what it does and why.
+> Lets find another variants.
+
+## Part 147 — the owner asks what else could be a domain service (verbatim)
+
+It answered the plan to draw the ask's domain unit in four variants, names first.
+
+> Yes, and look in domains and service and use cases what else could be DDD service? Which group business rules at once.
+
+## Part 148 — the owner takes the three recommendations on value objects (verbatim)
+
+The owner pasted the main session's three questions and answered them with one word.
+
+> Решения
+>
+> 1. ChatContextTokensLimit — настройка или константа?
+>    - A. Настройка на stage: ключ окружения и декодирование схемой, как UserRunLimit. Тогда проверка > 0 получает смысл, а плохое значение роняет процесс на старте.
+>    - B. Константа: окно модели ответа, лежит рядом с cutShare в домене; Context.Reference остаётся только для тестов или уходит.
+>
+>    Рекомендую B: менять его на stage сегодня некому и незачем, а тесты задают своё значение через слой. Делаю B?
+> 2. Текст сообщения с brand — сейчас, зная цену (около 14 сигнатур, конструкторы и фикстуры, место сводки)? Рекомендую не сейчас: записать в Later и решить вместе с LlmTokens и Nanousd в следующем лабе — один проход по brand-типам вместо двух. Откладываю?
+> 3. Счётчики RunUsage ≥ 0 — отдельным раундом сейчас, после проверки, что в базе нет отрицательных? Рекомендую да: маленькое изменение в одном файле, а пятая рекомендация DDD, которую Вы приняли, называла именно его.
+>
+> OK
+
+## Part 149 — the owner on the ask's variants: a domain service (verbatim)
+
+It answered the report of the ask's draft, whose recommendation was V2 (the chat's policy hands
+back an `AskableChat` that `MessageFactory.ask` requires, no unit between them).
+
+> how again how v2 will be implement with context of usages. We should do it as DDD service
+
+## Part 150 — the owner asks to see every variant of the ask (verbatim)
+
+> all Vs show me
+
+## Part 151 — the owner on the name `composeMessage` (verbatim)
+
+> (ChatAsk.composeMessage(chat, text)
+>
+> why compose Message? I  don't undersnat this naming
+
+## Part 152 — the owner on the name `accept` (verbatim)
+
+> accept verify and return fields yes? So it should reflect action
+
+## Part 153 — the owner on the constant's name (verbatim)
+
+> export const maxContextTokens = 1_000_000 Should be Capilalized like all const values
+
+## Part 154 — the owner takes `ChatAsk` and asks what `buildMessage` answers (verbatim)
+
+> Делаю ChatAsk.ensureAllowed и ChatAsk.buildMessage, с переездом обоих правил в сервис? OK
+>
+> Build Askable Message Fields or return Message not fields?
+
+## Part 155 — the owner keeps camelCase for constants (verbatim)
+
+> Оставляю camelCase? OK
+
+## Part 156 — the owner takes the cut's unit, the retry's service and `isNew`'s move (verbatim)
+
+It answered three questions: the context's cut as one domain unit in a round after `ChatAsk`; the
+retry in `ChatAsk`'s form (`ChatRetry.ensureAllowed`, `ChatRetry.buildRunFields`, both rules
+moving into it) over folding its one line into the use case; `ChatPolicy.isNew` moving into
+`ChatAsk`, `ChatPolicy` then removed.
+
+> 1-3 ok
+
+## Part 157 — the owner on pattern matching over the data types (verbatim)
+
+It answered the queue of `L2.56` to `L2.58` and what follows them.
+
+> Yep.
+>
+> So we should use pattern maching with appropriate data types like result option, in order to make declarative code and more readable,understandible,maintainable.
+
+## Part 158 — the owner keeps the boundary between a match and an early return (verbatim)
+
+It answered: a total match where each side gives the value the flow goes on with, an `if` with an
+early return where one side only leaves; "Оставляю границу?"
+
+> yes
+
+## Part 159 — the owner asks about a shared kernel for the ids (verbatim)
+
+> https://software-architecture-guild.com/guide/architecture/domains/integration-of-bounded-contexts/#shared-kernel
+>
+> What about this tool for Ids? I remember there was issue with users or identity with others modules. Could you remind me.
+
+## Part 160 — the owner sends the shared kernel's question to the next lab (verbatim)
+
+It answered: the values with no one owner (the token count, `Nanousd`, perhaps `UserId`) in
+`packages/schema` as a shared kernel, or the conformist edge kept, written as an input of the
+next lab with its survey there; "Записываю так?"
+
+> okkkkk

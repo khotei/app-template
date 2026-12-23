@@ -589,8 +589,8 @@ moves it into its own `Later` and deletes it here.
   ([fact-sent-after-its-commit](../../.claude/rules/principles/deliveries.md#fact-sent-after-its-commit)
   rejects a table of queue
   messages); a sweep of active Runs. The owner refused a rule by a Run's age.
-- (2026-11-27) A chat's newness is judged on a read before the write (`ChatPolicy.isNew` in
-  `AskMessageUseCase.ask`,
+- (2026-11-27) A chat's newness is judged on a read before the write (the ask's check of a
+  new chat in `AskMessageUseCase.ask`,
   `application/core/chat/use-cases/ask-message.use-case.ts`): a second ask
   whose read precedes a first one's whole reply sends a second `ChatInitialized`, of the second
   message, which titles the chat if the first title is not written yet. Left: the window is a
@@ -611,16 +611,16 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-13) Two asks or two retries of one chat that arrive within the few milliseconds between
   the check and the insert (two tabs, a client that asks again) both pass their check
-  (`ChatPolicy.ensureNoActiveRun`, `RunPolicy.ensureRetryable`); the active Run's index refuses the
+  (the ask's and the retry's `ensureAllowed`); the active Run's index refuses the
   second insert, which dies, so the client gets a bare `500`, not a `409`; a double click, its
   second request arriving after the first Run is stored, already gets the `409`
   (`RunRepository.insert`, `AskMessageUseCase.ask`). Left: a lost race dies by [database.md ›
   Guards](database.md#guards), and no client offers a retry button yet. Ways out to weigh: the
   insert fails a typed error that the use cases map to `RunActiveError` (an
-  exception to `write-names-its-rows`' "a write dies where it misses"), or a `SELECT … FOR UPDATE` on
-  the chat before the check. Bound to the same window: `ChatPolicy.ensureNoActiveRun` checks a chat
-  read before the transaction, and `retry` opens none, which `spend-limits` L5 was to move inside
-  and did not (`RetryMessageUseCase` in
+  exception to `write-names-its-rows`' "a write dies where it misses"); a `SELECT … FOR UPDATE` on
+  the chat is no way out, as `concurrent-rule-is-a-guard-in-the-write` forbids a row lock a read
+  takes. Bound to the same window: the ask and the retry check a chat read before the transaction
+  that writes, the owner's form for the ask since `chat-domain-unions` (`RetryMessageUseCase` in
   `application/core/chat/use-cases/retry-message.use-case.ts`); the e2e of the retry race pins
   today's bare `500` as a refusal (`apps/e2e/api/chat.e2e.ts`, the loser that "dies on a write"),
   to narrow once the fix lands; `database.md › Insert under a partial unique index` names asks
@@ -728,6 +728,22 @@ compiled or run.
 - `packages/aws/queue/queue-poll.ts`, `QueuePoll.batchesInFlight`: a package holds a number its
   own doc grounds in this app's work (a long reply, a title, another user's events). Way out:
   an option of `poll` its caller in `apps/workers` passes; the number there, or a setting.
+
+- (2026-12-23) Values with no one owner cross the modules as copies: a count of tokens "an integer
+  at least 0" is declared by `usage`, by `chat` and by the kernel (whose copy accepts a negative),
+  and `Nanousd` is the same object as usage's token count, so money and tokens mix unseen by the
+  types. `UserId`, the one id that crosses modules, has an owner (`user`) and is taken as declared
+  (the conformist edge of [architecture.md](architecture.md)). To settle with a survey in the lab
+  of the other modules: a shared kernel for such values in `packages/schema`, which a domain may
+  import, or the copies kept; the guide the owner named asks that a shared kernel stay tiny. It
+  changes the two lines that turn the shared kernel down (architecture.md, the glossary's
+  Conformist).
+- (2026-12-23) A message's text as a branded schema (about 14 signatures of the chat module take a
+  plain `string`; every constructor fed one changes, and the summary's text needs its check): to
+  weigh with the token counts and `Nanousd`, one pass over the branded values.
+- (2026-12-23) Identity's `UserSecret` has no schema (any cookie text is hashed and looked up), and
+  a credential's hash keeps its format in Postgres alone; drawn by the survey of value objects,
+  for the lab of the other modules.
 
 ### From `context-window`
 
