@@ -5,6 +5,8 @@ description: >-
   committing it as it builds in green commits by meaning, or its skeleton and then its bodies,
   and reports it.
   Spawned by /lab run. Never pushes or amends.
+model: opus
+effort: medium
 skills:
   - mattpocock-skills:tdd
 hooks:
