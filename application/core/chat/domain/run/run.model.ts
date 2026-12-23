@@ -1,8 +1,8 @@
-import { Data, Effect, Schema } from 'effect'
+import { Data, Schema } from 'effect'
 import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
-import { SchemaUnion } from '@app-template/packages/schema'
+import { SchemaField, SchemaUnion } from '@app-template/packages/schema'
 
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageId } from '#chat/domain/message/message.util'
@@ -63,16 +63,6 @@ export class RunNotRetryableError extends Schema.TaggedError<RunNotRetryableErro
   { httpApiStatus: 409 },
 ) {}
 
-/**
- * A column a Run's status never fills: always none in the model, `null` in the row the insert
- * writes and the read decodes, so a row that fills it under that status dies on decode. No update
- * writes it and no wire shape holds it.
- */
-const alwaysNone = Schema.OptionFromNullOr(Schema.Never).pipe(
-  Schema.withConstructorDefault(Effect.succeedNone),
-  Model.FieldOnly(['select', 'insert']),
-)
-
 const runFields = {
   chatId: ChatId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
   createdAt: Model.DateTimeInsertFromDate,
@@ -83,15 +73,18 @@ const runFields = {
   userMessageId: MessageId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
 }
 
-/** Every column of `runs`: each status's variant spreads them and narrows those its status fills. */
+/**
+ * Every column of `runs`: each status's variant spreads them and narrows those its status fills;
+ * of the three below, a column its status does not fill stays always none.
+ */
 const baseRunFields = {
   ...runFields,
   /** The reply's id, once a Run is completed. */
-  assistantMessageId: alwaysNone,
+  assistantMessageId: SchemaField.alwaysNone,
   /** Why a Run failed, once it has. */
-  failure: alwaysNone,
+  failure: SchemaField.alwaysNone,
   /** What the reply cost, once a Run is completed. */
-  usage: alwaysNone,
+  usage: SchemaField.alwaysNone,
 }
 
 /**
