@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Struct, type Types } from 'effect'
+import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
 
 import type {
   LlmUsageGlobalBudgetReachedError,
@@ -9,13 +9,13 @@ import { DbTransaction } from '@app-template/packages/db'
 import { ChatRetry } from '#chat/domain/chat/chat-retry'
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+import { RunFactory } from '#chat/domain/run/run-factory'
 import type { Run, RunNotRetryableError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { MessageRetried } from '#chat/infra/queues/chat.events'
 import { MessageRetriedQueue } from '#chat/infra/queues/chat.queues'
 import { RunLimiter } from '#chat/services/run-limiter'
-import { RunSend } from '#chat/services/run-send'
 
 /** The chat whose failed newest Run the user retries, by its id, of the user `userId` names. */
 export type RetryMessageWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
@@ -44,7 +44,6 @@ export class RetryMessageUseCase extends Context.Service<
   make: Effect.gen(function* () {
     const chats = yield* ChatRepository
     const runs = yield* RunRepository
-    const runSend = yield* RunSend
     const transaction = yield* DbTransaction
     const retries = yield* MessageRetriedQueue
 
@@ -57,7 +56,16 @@ export class RetryMessageUseCase extends Context.Service<
         ...Struct.pick(queued, ['chatId', 'userId']),
         messageId: queued.userMessageId,
       })
-      return yield* retries.send(event).pipe(runSend.failOnRefusal(queued))
+      // Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
+      return yield* retries.send(event).pipe(
+        Effect.as(queued),
+        Effect.catchTag('QueueError', (error) =>
+          runs.update(RunFactory.fail(queued, Cause.fail(error)), {
+            id: queued.id,
+            status: [queued.status],
+          }),
+        ),
+      )
     }, Effect.uninterruptible)
 
     return { retry }
@@ -86,7 +94,6 @@ export class RetryMessageUseCase extends Context.Service<
   static readonly layerWithLimits = this.layerWithLimitsNoDeps.pipe(
     Layer.provide([
       RunLimiter.layer,
-      RunSend.layer,
       ChatRepository.layer,
       RunRepository.layer,
       DbTransaction.layer,

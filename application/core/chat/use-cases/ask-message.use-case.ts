@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Struct, type Types } from 'effect'
+import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
 
 import type {
   LlmUsageGlobalBudgetReachedError,
@@ -18,7 +18,6 @@ import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { ChatInitializedQueue, UserMessageCreatedQueue } from '#chat/infra/queues/chat.queues'
 import { RunLimiter } from '#chat/services/run-limiter'
-import { RunSend } from '#chat/services/run-send'
 
 /** The chat the user asks in, by its id, of the user `userId` names. */
 export type AskMessageWhere = Types.Simplify<Pick<UserMessage, 'chatId' | 'userId'>>
@@ -50,7 +49,6 @@ export class AskMessageUseCase extends Context.Service<
     const chats = yield* ChatRepository
     const messages = yield* MessageRepository
     const runs = yield* RunRepository
-    const runSend = yield* RunSend
     const transaction = yield* DbTransaction
     const userMessages = yield* UserMessageCreatedQueue
     const initializations = yield* ChatInitializedQueue
@@ -75,9 +73,16 @@ export class AskMessageUseCase extends Context.Service<
       const message = yield* createMessage(askable, text)
 
       const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
-      const sent = yield* userMessages
-        .send(new UserMessageCreated(ids))
-        .pipe(runSend.failOnRefusal(message.run))
+      // Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
+      const sent = yield* userMessages.send(new UserMessageCreated(ids)).pipe(
+        Effect.as(message.run),
+        Effect.catchTag('QueueError', (error) =>
+          runs.update(RunFactory.fail(message.run, Cause.fail(error)), {
+            id: message.run.id,
+            status: [message.run.status],
+          }),
+        ),
+      )
       const userMessage = new UserMessage({ ...message, run: sent })
       if (!ChatAsk.isNew(askable)) return userMessage
 
@@ -114,7 +119,6 @@ export class AskMessageUseCase extends Context.Service<
   static readonly layerWithLimits = this.layerWithLimitsNoDeps.pipe(
     Layer.provide([
       RunLimiter.layer,
-      RunSend.layer,
       ChatRepository.layer,
       MessageRepository.layer,
       RunRepository.layer,

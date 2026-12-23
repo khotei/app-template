@@ -350,7 +350,7 @@ brackets its caller; every move is written under the status read ([Guards](#guar
 stateDiagram-v2
   [*] --> queued: RunFactory.queue, ChatRetry.buildRunFields (AskMessageUseCase, RetryMessageUseCase)
   queued --> started: RunFactory.start (the reply)
-  queued --> failed: RunFactory.fail (RunSend.failOnRefusal on a refused send)
+  queued --> failed: RunFactory.fail (the ask's or the retry's refused send)
   started --> completed: RunFactory.complete (the reply)
   started --> failed: RunFactory.fail (the reply's tail; its start, on a Run some
   worker started)
@@ -384,8 +384,8 @@ chat's title) is the one the worker reads
   read, so a delivery always finds the record it names. A transaction that fails keeps no row and
   responds with `500`.
 - **A send SQS refuses** is logged with its event's ids: its chat's, its user's and its message's.
-  For the reply's two, `UserMessageCreated` and `MessageRetried`, `RunSend.failOnRefusal` also fails
-  the Run sent through `RunFactory.fail` and `RunRepository.update`, by its id, with the queue's
+  For the reply's two, `UserMessageCreated` and `MessageRetried`, the use case that sent it also
+  fails the Run sent through `RunFactory.fail` and `RunRepository.update`, by its id, with the queue's
   error's full text as its failure, and the request responds with `202` and that failed Run, a retry's
   alone, an ask's inside its message; the message is stored and shown failed with its retry, `POST
   /chats/:chatId/runs`. `ChatInitialized`'s send only logs it. A send that never happens after the

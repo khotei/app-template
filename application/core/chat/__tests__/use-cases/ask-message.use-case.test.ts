@@ -6,12 +6,12 @@ import { Array as Arr, DateTime, Effect, Layer, Option, Ref, Struct, type Types 
 import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
 import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
-import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
+import { assertSchemaEquals, epoch, recordLogs } from '@app-template/packages/testing'
 
 import type { Chat } from '#chat/domain/chat/chat.model'
 import { UserMessage } from '#chat/domain/message/message.model'
 import type { RunLimit } from '#chat/domain/run-limit/run-limit.model'
-import { type Run, RunActiveError } from '#chat/domain/run/run.model'
+import { FailedRun, type Run, RunActiveError } from '#chat/domain/run/run.model'
 import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
 import { RunLimiter } from '#chat/services/run-limiter'
@@ -28,6 +28,7 @@ import {
   firstMessageStored,
   owner,
   queuedRun,
+  readQueued,
   startedRun,
   withNewest,
 } from '#testing/chat/chat.test-fixture'
@@ -179,26 +180,35 @@ describe('AskMessageUseCase', () => {
       },
     )
 
-    it.effect("fails the Run on SQS's refusal, and returns the message with the failed Run", () => {
-      const runs = recordRunWrites()
-      return Effect.gen(function* () {
-        const asked = yield* ask('And in Porto?')
+    it.effect(
+      "fails the Run as stored on SQS's refusal, with its text, under the status it was stored in, and returns the message with the Run that write stored",
+      () => {
+        const runs = recordRunWrites({ inserted: readQueued })
+        return Effect.gen(function* () {
+          const asked = yield* ask('And in Porto?')
 
-        assert.strictEqual(asked.run.status, 'failed')
-        assert.deepStrictEqual(runMoves(yield* runs.updates), ['queued → failed'])
-      }).pipe(
-        Effect.provide(
-          layerChatTest(
-            {
-              chats: chatsReading(answeredChat),
-              messages: recordMessageWrites().mock,
-              runs: runs.mock,
-            },
-            { queue: layerRefusingQueueTest() },
+          const updates = yield* runs.updates
+          assert.instanceOf(asked.run, FailedRun)
+          assert.include(asked.run.failure.cause, 'SQS is unavailable')
+          const failed = { ...readQueued, failure: asked.run.failure, status: 'failed' } as const
+          assert.deepStrictEqual(updates, [
+            { set: new FailedRun(failed), where: { id: readQueued.id, status: ['queued'] } },
+          ])
+          assert.deepStrictEqual(asked.run, new FailedRun({ ...failed, updatedAt: epoch }))
+        }).pipe(
+          Effect.provide(
+            layerChatTest(
+              {
+                chats: chatsReading(answeredChat),
+                messages: recordMessageWrites().mock,
+                runs: runs.mock,
+              },
+              { queue: layerRefusingQueueTest() },
+            ),
           ),
-        ),
-      )
-    })
+        )
+      },
+    )
 
     it.effect('interrupted while SQS refuses its event still fails the Run', () => {
       const held = holdCall()

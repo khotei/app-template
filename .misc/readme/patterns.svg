@@ -63,7 +63,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="40" y="411" xml:space="preserve"><tspan class="code">const message = yield* createMessage(…)</tspan></text>
 <text x="40" y="431" xml:space="preserve"><tspan class="code">const sent = yield* userMessages</tspan></text>
 <text x="40" y="451" xml:space="preserve"><tspan class="code">  .send(event)</tspan></text>
-<text x="40" y="471" xml:space="preserve"><tspan class="code">  .pipe(runSend.failOnRefusal(message.run))</tspan></text>
+<text x="40" y="471" xml:space="preserve"><tspan class="code">  .pipe(Effect.catchTag('QueueError', …))</tspan></text>
 <text x="40" y="498" class="m" xml:space="preserve">a delivery always finds the Run it names</text>
 <rect x="488" y="307" width="444" height="208" rx="8" class="box k-neu"/>
 <text x="500" y="331" class="b" xml:space="preserve">Errors handled once, at the flow's end</text>
