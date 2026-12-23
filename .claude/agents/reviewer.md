@@ -21,9 +21,10 @@ so.
 
 - **Intent:** the diff against the intent the brief quotes: what it asks that the diff leaves
   out or does in part, a missing test among it; what the diff does that nothing asks for; what
-  looks done but is wrong. Against a Shape, name each unit whose folder, name or signature is not
-  its row's, reported as a deviation or not. Name each statement, guard or check the diff
-  deletes, with where it now lives, or report it lost. Over a whole branch,
+  looks done but is wrong. Against a Shape or a micro's plan, name each unit whose folder, name,
+  signature, fields or table is not what it says, reported as a deviation or not. Name each
+  statement, guard or check the diff deletes, with where it now lives, or report it lost. Over a
+  whole branch,
   also each change a caller outside the diff sees (a status, a body's shape, an order, a message's
   attributes, a stored column) that the quoted intent does not ask for, and each test assertion
   the branch widens or deletes.
@@ -92,4 +93,4 @@ In tests, a fix proposes a helper, a double or a wrapper only as
 weak test is made plainer, an assertion of no requirement dropped, as `test-checks-a-requirement`
 asks. In code, a removal is proposed as `minimal-inside-each-unit` says. Write the report in
 English, for the main session, without the status block the owner's style asks for. Its last line
-is `Not judged:`, each file of the range you did not judge and why, or `none`.
+is `Not judged:`, each file of your part of the range you did not judge and why, or `none`.

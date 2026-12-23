@@ -14,7 +14,7 @@ fit, the lower one holds:
 | A plan (a Shape, a micro's plan) with a new unit, an `Assumed:` line or a line `Decisions:` lists; `init`'s Context and Fit, and their redraw on the owner's answer; a redraw of **Back to the Shape** | Rules and Design, before the owner reads it, never sized down |
 | Any other plan; a learn step's draft | none; a plan's code is reviewed after it |
 | A skeleton | Rules and Design, before the owner reads it |
-| Any other round built: a skeleton's bodies, a step whole (all its commits), a micro | before the owner reads it, Intent and Rules; Hunt where it changes behaviour or a guard (a lint config or plugin, a manifest's `exports` or dependencies, a permission list, a hook); Design and Outside where it departed from its plan (a departure its *Deviations* or a pass names, or an `Assumed:` line that moves a unit, splits it or changes its signature), or where it changes behaviour and no review read its plan, or a row of it redrawn since for another reason than a review's findings; Outside also on a micro that changes behaviour, as no lab's close follows it |
+| Any other round built: a skeleton's bodies, a step whole (all its commits), a micro | before the owner reads it, Intent and Rules; Hunt where it changes behaviour or a guard (a lint config or plugin, a manifest's `exports` or dependencies, a permission list, a hook); Design and Outside where it departed from its plan (a departure its *Deviations* or a pass names, or an `Assumed:` line that moves a unit, splits it or changes its signature), or where it changes behaviour and no review read its plan, or a row of it redrawn since the owner settled it; Outside also on a micro that changes behaviour, as no lab's close follows it |
 | A review's fixes | `make check` alone; a big fix is first a `[D:ai]` (step 4) |
 | The owner's words on a step's build or its result (a fix asked in chat, a `[DO]`), and his edits, each committed by rail 1 | none by itself: each word goes into the step's Notes (a micro's, into its report); one that voids the work in flight (a row it builds, a `Decisions:` line) stops it, and the step goes back to its Shape (a micro's plan is redrawn, as rail 3 says). After the build's review, or at once when no build runs, you show his words and the edits no review read as one numbered list, each sized big or small with your recommendation, and propose the plan's Rules and Design before its code, or none, and its round's review now or at the close. The words he picks are built in one run by the step's `implementer`, each unit of meaning a commit with the source `(OWNER)`, given its first id, its report checked as `run` says; at the step's close (a micro's, before its PR) you list once the changes no review read, and ask. A review picked here runs the passes of the row "Any other round built" |
 | The `[D:ai]` you write outside a review, gathered in the step's Notes (a micro's, in its report) until the move's report | you count them: three or fewer are asked then, each with its options; more go first to the Rules pass, you apply those it tags `decided` and ask the rest |
@@ -42,8 +42,8 @@ fit, the lower one holds:
    then, before step 4 too. The goal is each file read whole with what it must be judged against:
    one reviewer a pass where one can hold the range so, and the counts below are ceilings.
    - **Intent**: the step's goal, Shape and Knowledge (for `all`, the Intent, the
-     Map and Knowledge; for a micro change, the owner's request quoted), the range's files and
-     their callers;
+     Map and Knowledge; for a micro change, the owner's request and its plan, quoted), the
+     range's files and their callers;
    - **Hunt**: the range's files, their callers and, for a test fake, the adapter
      it stands in for; at most a reviewer for each ~1,000 changed lines, split by folder,
      each unit with its tests;
@@ -68,8 +68,7 @@ fit, the lower one holds:
      the `code-review` skill with `<level> <base>`, the level its effort, `medium`, or `high` on a
      wide or subtle range, never with `--comment` or `--fix`, and to return its findings as they
      came. It gets no Shape and no decided findings, so its read is not anchored on yours; each
-     finding is `claimed` until you read the lines it cites, and one they refute is dropped with
-     those lines quoted.
+     finding is `claimed` until step 4 decides it.
 4. **Decide** on each finding as its report states it, once you ran it or read the lines it
    cites; on a build, a second agent checks one only where it is about behaviour and neither
    settles it, while a plan's findings may each have a second reader. None is set aside:

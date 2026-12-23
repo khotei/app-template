@@ -187,8 +187,7 @@ says), `[N:ai]` (a note).
 ## Moves
 
 A move or a section whose line here links a file is written there: read that file whole before you
-start the move or follow a line that names the section and, in a micro, which has no `Resume:`
-note, again after a compaction.
+start the move or follow a line that names the section, and again after a compaction.
 
 - **`init <topic> [worktree]`:** the branch, Context, Fit and Options, the owner's one answer:
   [init.md](init.md).

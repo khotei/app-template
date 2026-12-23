@@ -99,8 +99,8 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   `docs/knowledge/roadmap.md`.
 - **A change of substance runs through the lab, `.claude/skills/lab/SKILL.md`: micro on a branch
   alone, macro with a `lab.md` in `docs/tickets/`.** The owner starts it with `/lab`; asked for
-  such a change without it, read that file, and again after a compaction, and follow it as if
-  `/lab <request>` had been typed. A typo, version bump, doc fix or brief's task is no such change.
+  such a change without it, the session follows that file, read again after a compaction, as if
+  `/lab <request>` had been typed. Exempt: a typo, version bump, doc fix, task in an agent's brief.
 - **`main` is the trunk and changes only by a merged PR** of one branch `<type>/<slug>` cut from
   it, every commit made on that branch or on one merged into it by a PR. `chore/monorepo-setup`
   is a kept branch, outside every cleanup.

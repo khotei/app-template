@@ -65,7 +65,8 @@ Part of the lab skill. A section or a move named here and not headed here is in
   **Branches** says. A learn step's worktree then goes:
   its draft committed on `wt/<name>`, as the removal refuses uncommitted work, then
   `make worktree-remove DIR=<its path> YES=1` from the main tree, and `git branch -D wt/<name>`,
-  which drops the draft. The whole lab, once every step is `done`: run every Map row's visible
+  which drops the draft. The whole lab, once every step is `done` and every step's and fix's
+  branch is merged into the lab's (a dropped step's aside): run every Map row's visible
   check and show the output, `review all`, propose where each line of Knowledge goes (a
   requirement or a fact where `line-sits-in-its-layer` places it, an account for people to
   `docs/knowledge/`), ask each

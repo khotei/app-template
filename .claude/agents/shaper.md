@@ -23,7 +23,8 @@ Intent and its `No-gos:`, as `.claude/skills/lab/init.md` asks.
   with its neighbour's
   `path:line` or `first of its kind, searched: <pattern>`; its signatures in code, each library
   construct cited at `repos/`; `Examples:`; an `[N:ai] Assumed:` line per choice you made for
-  the owner; at most three `[Q:ai]`, each with your recommendation; for a goal past the size the
+  the owner, but a `first of its kind` or data-model row; at most three `[Q:ai]`, each with your
+  recommendation; for a goal past the size the
   skill's rail 5 gives a step, or one that needs more questions, the steps you would divide it
   into, as Map rows, and the Shape of the first alone; the visible check as a command;
   what `behaviour-only-as-asked` asks a plan to state of each added thing.
