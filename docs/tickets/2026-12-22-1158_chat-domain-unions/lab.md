@@ -954,6 +954,17 @@ it would refuse a user with 10 finished Runs; where: `RunsWhere`; speculative, o
   agent created and removed two stray links in the untracked `node_modules/.bun` of the main
   tree (its own report; no tracked file changed).
 
+- [N:ai] 2026-12-23, the second build's texts redrawn read-only at `b55a210157` (a `shaper`,
+  three reviews: rules for rules, facts, decisions; a revision; five agents on `opus`, 1,196,924
+  tokens): [research/l3/rules-v2.diff](research/l3/rules-v2.diff) replaces `rules.diff` (38
+  files, +772 −603; rules 139 → 142), what differs from it and what is left for L4 in
+  [research/l3/rules-v2-changes.md](research/l3/rules-v2-changes.md), and what the owner reads
+  before it lands in [research/l3/owner-table.md](research/l3/owner-table.md): three questions,
+  17 rows he has not decided, 43 that write his decisions down. All 41 findings of the reviews
+  are settled in it. Seen by the main session: `git apply --check` passes at `b55a210157`; the
+  docs lint's own command over a scratch copy with the diff applied exits 0. Not run with
+  these texts: `make check`, `make link-check`. **Waits on the owner's answer to the table.**
+
 ## Knowledge
 
 - [D] 2026-12-22 (owner, `request.md` parts 7, 10, 11): the variants are `Model.Class`; the Run a
@@ -1399,6 +1410,15 @@ it would refuse a user with 10 finished Runs; where: `RunsWhere`; speculative, o
   environments over two providers, the implementer's table). The main session let it be
   built, as the limit the brief set was its own and no harm stands on either side (the api
   cannot start without `DATABASE_URL`: read from the code, not run), and told the owner.
+- [D] 2026-12-23 (part 235): the owner agrees with the four proposals of
+  `research/agents-study/report.md`, with one correction that binds the first. The review
+  exists so that a plan meets the rules before he reads it (where code lives, how it is split
+  and deduplicated, its layer): Rules and Design over a Shape stay whole and are never sized
+  down. A build whose Shape was so read need not get the heaviest review each time. The
+  hardest set, the built-in `code-review` with it, runs where the lab's branch reaches the
+  trunk. The toolkit's change is a change of its own, drafted read-only now and landed after
+  L3 closes, his reading of its diff first; `/doctor prompt-audit` is his to run before any
+  generic line is cut.
 
 ## Later
 
