@@ -79,10 +79,10 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="40" y="573" xml:space="preserve"><tspan class="code">Effect.fn('ReplyToMessageUseCase.reply')(</tspan></text>
 <text x="40" y="593" xml:space="preserve"><tspan class="code">  function* (where) {</tspan></text>
 <text x="40" y="613" xml:space="preserve"><tspan class="code">    const userMessage = yield* messages.getOne(…)</tspan></text>
-<text x="40" y="633" xml:space="preserve"><tspan class="code">    yield* withStartedRun(userMessage.run,</tspan></text>
+<text x="40" y="633" xml:space="preserve"><tspan class="code">    yield* withRun(userMessage.run,</tspan></text>
 <text x="40" y="653" xml:space="preserve"><tspan class="code">      (started) =&gt; answer(userMessage).pipe(…))</tspan></text>
 <text x="40" y="673" xml:space="preserve"><tspan class="code">  }, Effect.uninterruptible)</tspan></text>
-<text x="40" y="693" xml:space="preserve"><tspan class="code">// withStartedRun(newest, work):</tspan></text>
+<text x="40" y="693" xml:space="preserve"><tspan class="code">// withRun(newest, work):</tspan></text>
 <text x="40" y="713" xml:space="preserve"><tspan class="code">const started = yield* … RunFactory.start(from)</tspan></text>
 <text x="40" y="733" xml:space="preserve"><tspan class="code">return yield* work(started).pipe(</tspan></text>
 <text x="40" y="753" xml:space="preserve"><tspan class="code">  Effect.onError((cause) =&gt;</tspan></text>

@@ -68,7 +68,7 @@ export class ReplyToMessageUseCase extends Context.Service<
      * included, fails the Run it started; the start's and the abandon's writes guarded by the
      * status the Run was read in, the fail's by the one the start wrote.
      */
-    const withStartedRun = Effect.fn('ReplyToMessageUseCase.withStartedRun')(function* <A, E, R>(
+    const withRun = Effect.fn('ReplyToMessageUseCase.withRun')(function* <A, E, R>(
       newest: Run,
       work: (started: StartedRun) => Effect.Effect<A, E, R>,
     ) {
@@ -146,13 +146,13 @@ export class ReplyToMessageUseCase extends Context.Service<
 
     /**
      * Uninterruptible but for the model's calls: an interrupt that lands while the Run starts waits
-     * for it, so the Run `withStartedRun` started is always there to fail and never stays
+     * for it, so the Run `withRun` started is always there to fail and never stays
      * `started`, and one that lands while the Run's end is written waits for the commit.
      */
     const reply = Effect.fn('ReplyToMessageUseCase.reply')(
       function* (where: ReplyMessageWhere) {
         const userMessage = yield* messages.getOne({ ...where, author: 'user' })
-        yield* withStartedRun(userMessage.run, (started) =>
+        yield* withRun(userMessage.run, (started) =>
           answer(userMessage).pipe(Effect.flatMap((answered) => completeRun(started, answered))),
         )
       },
