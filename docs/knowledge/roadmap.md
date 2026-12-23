@@ -907,7 +907,7 @@ Prices:
 - The refresh kills `update`'s error by `Effect.orDie`, which would also kill any typed error a
   later change adds; `Effect.catchTag('LlmPriceNotFoundError', Effect.die)` in the tail names it
   (`failures-handled-once-in-a-tail`, judgement; as
-  `application/core/chat/use-cases/reply-to-message.use-case.ts:131`) —
+  `application/core/chat/use-cases/reply-to-message.use-case.ts:143`) —
   `application/supporting/usage/services/facade/llm-price-refresher.service.ts:44`.
 - The page client's helpers `read*` (`readModelRows`, `readModelId`, `readNanousd`, `readPrice`)
   are pure parses beside `read`, a fetch (`name-and-body-say-one-thing`, a pun), each used once
@@ -955,14 +955,14 @@ Limits:
 The chat and usage code:
 
 - `LlmError` crosses `ReplyToMessageUseCase` and `TitleChatUseCase`, against the facade's check on
-  its types — `application/core/chat/use-cases/reply-to-message.use-case.ts:31,46`,
-  `title-chat.use-case.ts:20,34`.
+  its types — `application/core/chat/infra/adapters/chat-assistant.llm.ts:172`,
+  `use-cases/reply-to-message.use-case.ts:53`, `title-chat.use-case.ts:37`.
 - `AskMessageUseCase.layerNoDeps` is exported, so code inside `chat` can build an ask with no
   limits; outside the module only review keeps `AskMessageUseCase` out of its entry, and TS2307
   refuses its file (Hunt) —
   `ask-message.use-case.ts:92`.
 - `db.$count` in place of `select({ count: count() })` —
-  `application/core/chat/infra/data/run.repository.ts:123`.
+  `application/core/chat/infra/data/run.repository.ts:84`.
 - Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting
   (`userMessageRun`, `assistantMessageRun`) leaves the kernel — `kernel/data/relations.ts:8-22`;
   `repos/drizzle/drizzle-orm/src/relations.ts:1878`.

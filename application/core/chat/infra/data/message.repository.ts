@@ -71,7 +71,10 @@ export class MessageRepository extends Context.Service<
     ) => Effect.Effect<F & Pick<Message, 'createdAt' | 'id'>>
     /** The message `where` names, with its Run. */
     readonly getOne: (where: MessageWhere) => Effect.Effect<Message, MessageNotFoundError>
-    /** The messages where `where` holds, in the order `options` names, else as stored. */
+    /**
+     * The messages where `where` holds, in the order `options` names; with none, in no stated
+     * order.
+     */
     readonly selectMany: (
       where: MessagesWhere,
       options?: SelectOptionsOf<'messages'>,

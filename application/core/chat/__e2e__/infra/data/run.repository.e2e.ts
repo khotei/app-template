@@ -23,7 +23,9 @@ import {
   FailedRun,
   type Run,
   RunNotFoundError,
+  StartedRun,
 } from '#chat/domain/run/run.model'
+import { RunId } from '#chat/domain/run/run.util'
 import { RunRepository } from '#chat/infra/data/run.repository'
 
 const RepositoryTest = RunRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
@@ -323,6 +325,35 @@ describe('RunRepository', () => {
 
           assert.isTrue(Exit.hasDies(exit))
           assert.deepStrictEqual(yield* runs.getOne(keyOf(queued)), failed)
+        }).pipe(Effect.provide(RepositoryTest)),
+    )
+
+    it.effect(
+      'writes neither the id nor a column only the insert sets, though its set holds others',
+      () =>
+        Effect.gen(function* () {
+          const runs = yield* RunRepository
+          yield* seed
+          const queued = yield* runs.insert(fields)
+          const started = new StartedRun({
+            ...RunFactory.start(queued),
+            createdAt: movedAt,
+            id: RunId.make('0192d4e0-7b3a-7c00-8000-0000000000b0'),
+            userMessageId: replyId,
+          })
+
+          yield* runs.update(started, { id: queued.id, status: [queued.status] })
+
+          const row = yield* rowOf(queued.id)
+          assert.deepStrictEqual(
+            row && Struct.pick(row, ['createdAt', 'id', 'status', 'userMessageId']),
+            {
+              createdAt: DateTime.toDateUtc(epoch),
+              id: queued.id,
+              status: 'started',
+              userMessageId,
+            },
+          )
         }).pipe(Effect.provide(RepositoryTest)),
     )
 

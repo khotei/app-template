@@ -11,11 +11,11 @@ import { RunSend } from '#chat/services/run-send'
 import { recordRunWrites } from '#testing/chat/chat-repository.test-fake'
 import { queuedRun } from '#testing/chat/chat.test-fixture'
 
-/** The queued Run as a case reads it: before `epoch`, so the write shows its `updatedAt` moved. */
-const readQueued = new QueuedRun({ ...queuedRun, updatedAt: DateTime.makeUnsafe(-1000) })
-
 /** What SQS's refusal of the event fails with. */
 const refusal = new QueueError({ cause: new Error('SQS is unavailable') })
+
+/** The queued Run as a case reads it: before `epoch`, so the write shows its `updatedAt` moved. */
+const readQueued = new QueuedRun({ ...queuedRun, updatedAt: DateTime.makeUnsafe(-1000) })
 
 const failOnRefusal = Effect.fnUntraced(function* (sent: Effect.Effect<void, QueueError>) {
   const runSend = yield* RunSend

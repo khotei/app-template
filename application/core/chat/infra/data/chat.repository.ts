@@ -43,7 +43,7 @@ export class ChatRepository extends Context.Service<
     readonly update: (set: ChatSet, where: ChatWhere) => Effect.Effect<Pick<Chat, 'updatedAt'>>
     /** The chat `where` names, with its newest Run. */
     readonly getOne: (where: ChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
-    /** The chats `where` finds, in the order `options` names, else as stored. */
+    /** The chats `where` finds, in the order `options` names; with none, in no stated order. */
     readonly selectMany: (
       where: ChatsWhere,
       options?: SelectOptionsOf<'chats'>,

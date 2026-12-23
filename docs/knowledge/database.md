@@ -229,10 +229,13 @@ kind, hash } }`) renders as `exists (…)`.
 A write of some fields under a condition takes a `<Name>EntitySet` and a `<Name>EntityWhere`,
 whose key is required, so no write compiles that names no row (`LlmPriceEntityWhere`); a read
 that also finds rows by another field takes its own `<Name>EntitySelectWhere`. Chat's take model
-types declared in the repository's file: a `<Model>Where` that names one record by its id and
-its user (`ChatWhere`, `RunWhere`, `MessageWhere`), a `<Models>Where` for a read of many or a
-count, keyed by the user (`ChatsWhere`, `RunsWhere`, `MessagesWhere`), and a `ChatSet` of the
-fields an update changes, never the id, which the where names.
+types declared in the repository's file: a `<Model>Where` that names one record, a chat or a
+message by its id and its user, both required (`ChatWhere`, `MessageWhere`), a Run by its id or by
+the user message it answers, its chat, its user and its statuses optional (`RunWhere<S>`); a
+`RunUpdateWhere` that names a Run by its id alone, under the statuses it may still be in; a
+`<Models>Where` for a read of many or a count, keyed by the user (`ChatsWhere`, `RunsWhere`,
+`MessagesWhere`); and a `ChatSet` of the fields an update changes, never the id, which the where
+names.
 The file lists the columns an update may write once, as `<Name>Statement.setColumns`, typed by
 the table's columns (`satisfies ReadonlyArray<keyof <Name>Columns>`, or `keyof typeof
 <table>.$inferInsert`), so a name that is no column fails typecheck on the tuple; the repository
@@ -336,9 +339,9 @@ follow the commit ([The sends](#the-sends)).
 ## A Run's life
 
 A Run has the statuses of `runStatuses` (`kernel/data/chat/run.table.ts`); `queued` and
-`started` are active, `completed` and `failed` end it. Each arrow is the model's transition whose
-Run `RunRepository.update` writes, and in brackets its caller; every move is written under the
-status read ([Guards](#guards)).
+`started` are active, `completed` and `failed` end it. Each arrow is the model's factory whose Run
+`RunRepository.insert` stores (the first) or `RunRepository.update` writes (every other), and in
+brackets its caller; every move is written under the status read ([Guards](#guards)).
 
 ```mermaid
 stateDiagram-v2

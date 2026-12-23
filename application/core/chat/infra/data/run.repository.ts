@@ -91,7 +91,8 @@ export class RunRepository extends Context.Service<
       getOne: Effect.fn('RunRepository.getOne')(function* <S extends Run['status'] = Run['status']>(
         where: RunWhere<S>,
       ) {
-        // Drizzle's filter type does not resolve over a generic status; over every status it does.
+        // WORKAROUND(no issue): Drizzle's filter type does not resolve over a generic status, so the
+        // where is widened to every status; remove once `Where.encode(where)` compiles over `S`.
         const read: RunWhere = where
         const rows = yield* DbQuery.orDie(selectFirst(Where.encode(read)))
         const found = yield* SchemaRowCodec.decodeUnknownOne(
@@ -111,7 +112,9 @@ export class RunRepository extends Context.Service<
         const { row } = yield* SchemaRowCodec.makeInsert(Run.cases[fields.status])(fields)
 
         yield* DbQuery.orDie(db.insert(runs).values(row))
-        // Decoded as a read decodes it: no constructor picked by a generic status compiles.
+        // WORKAROUND(no issue): no constructor picked by a generic status compiles (`new
+        // Run.cases[s](set)` is TS2351, `.make(set)` TS2684), so the stored row is decoded as a read
+        // decodes it; remove once either call compiles over `F['status']`.
         const made = yield* SchemaRowCodec.decodeUnknownOne(
           Run.pipe(Schema.refine(hasStatusIn([fields.status]))),
         )(Option.some(row))
