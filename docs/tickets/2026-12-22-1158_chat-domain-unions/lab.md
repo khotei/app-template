@@ -354,6 +354,49 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
+[N:ai] **Where the lab stands**, written 2026-12-23 at `L2.79` on the owner's word (part 202),
+for a session that starts without this one's context (after a restart: the session, its agents
+and its scratchpad are gone; what they made is in [research/](research/)):
+
+- **Tree and branch:** the main tree, branch `refactor/chat-domain-unions-L2`, pushed; draft PR
+  #161 into the lab's branch `refactor/chat-domain-unions`. Its description is published and
+  was brought to `6c35d4015f`; a later push refreshes its links' sha.
+- **L2:** built and green (`make check` on the tree of `8595c173f9`, `L2.77`: exit 0, lint 364
+  files, unit 86 files and 540, e2e 20 files and 134; the commits after it change the ticket's
+  folder alone). **Open, the owner's word:** close L2 and merge PR #161 into the lab's branch
+  (`gh pr ready 161`, `gh pr merge 161 --merge`), asked twice and not yet answered.
+- **L3 (rules, `CLAUDE.md` lines, docs):** its Shape is drawn, revised twice and reviewed
+  (three passes, 56 findings, all applied): [research/l3/shape.md](research/l3/shape.md),
+  drawn at `3bd280fb8e`, its head naming what moved since. The proposed texts of 31
+  instruction files are one patch, [research/l3/rules.diff](research/l3/rules.diff)
+  (`git apply --check` passes at `6c35d4015f`; the root and `application/CLAUDE.md` at 120
+  lines, no rule file over 119). **Open, not yet shown to the owner:** the table of its §5
+  (rows to answer by number: D1 to D9, D12, D15, D16, D19, D21, D22, D24, D27, D29 to D32;
+  wording to check: D14, D20, D23, D26) and its two questions (Q1: split `RunStart.decide`
+  into a check and a build; Q2: the code pass as one agent's run with one review, then, after
+  the owner's "the code is good", the rules and docs as a second run). Its §4 still lays the
+  code pass out as nine rounds of one commit each; under the modes' answer below it is one
+  build. The main session checks the Shape's claims it shows before it shows them.
+- **The lab skill's modes (part 196):** proposal and refutation in
+  [research/lab-modes/proposal.md](research/lab-modes/proposal.md), the text as
+  [research/lab-modes/skill.diff](research/lab-modes/skill.diff). **Open, shown in summary
+  and not yet asked:** (1) depth by a signal, one default built whole (recommended), or a
+  named mode set at `init`; (2) the agent commits each unit as it turns green (recommended),
+  or builds whole and cuts by a saved patch, which needs a rule's detail; (3) a stop after
+  the first commit for the owner to read the pattern, or none (recommended for L4). On his
+  answers the diff is applied as a round of its own before L4, and he is asked about the
+  replays, with their cost.
+- **L4:** after L3, as the Map's row and the `[D]` lines of parts 193 to 195 say.
+- **The next move:** put to the owner one numbered list: L2's close, the modes' three
+  questions, L3's table. Then L3 opens on its own branch.
+- **The machine after a restart:** Docker Desktop is started by hand, then `make app-start` in
+  this tree; `make check` needs both. The implementer that built L2 is gone with the session:
+  a new one is briefed from this file, the Shape and the rounds' messages.
+- **How this lab is kept:** each message of the owner is written verbatim as a part of
+  `request.md` before it is acted on (the last is part 202) and its decision as a `[D]` line
+  of Knowledge; research and review are agents' work; a rule, a skill or an agent's
+  definition is edited only on his word.
+
 ## L1 — Move the chat module into `domain/`, `use-cases/`, `controllers/`, `infra/`
 
 Output: the chat module's files sit in `domain/`, `use-cases/`, `controllers/` and `infra/`
@@ -2470,6 +2513,49 @@ owner's word (part 106) against rail 5's ~400 lines a step; the L2.38 commit nam
   `make check` on `ca2c5c8497`: exit 0, lint 364 files, unit 86 files and 540, e2e 20 files
   and 134. Left as `Later` lines: the helper's test that checks the library, its second
   `Object.assign`, the doubles copied in two test files.
+- [N:ai] The description of PR #161 (a writer, a checker and the writer again; three agents,
+  `opus`, 515,306 tokens): the checker read about 85 statements and all 62 permalinks against
+  `80cff8a2f5` and found 14 inexact ones (a guarantee stated for the retry that holds for the
+  ask alone, a `tapCause` probe cited from the wrong source, a part number, two links that
+  covered half of what they claimed); all 14 fixed. The main session then brought the text to
+  `6c35d4015f` (the links' sha, the counts 78 commits and 10,879 insertions, the step's name
+  `withRun`, the rounds `L2.77` and `L2.78`) and published it by `gh pr edit 161`. Its
+  section "Corrections of earlier commit messages" holds the six false or incomplete
+  statements of pushed messages (two of `L2.67`, `L2.66`, `L2.70`, `L2.71`, `L2.65`).
+- [N:ai] `L2.77` (`8595c173f9`, the main session's own commit): `withStartedRun` renamed
+  `withRun` in the use case, its span's name and the README's tile. `make check` on its
+  tree: exit 0, lint 364 files, unit 86 files and 540, e2e 20 files and 134.
+- [N:ai] The lab skill's modes (part 196; two researchers, a shaper, a refuter, the shaper
+  again; five agents, `opus`, 959,248 tokens): the skill's text already lets a step with no
+  new unit run whole, and what made L2 slow was a round for each of the owner's words, not a
+  review a round (at least 8 code reviews over 60 rounds that changed code). Of the 74 gaps
+  between L2's commits 55 were under 10 minutes, 216 of about 615 active minutes together,
+  the most a larger batch can save. The main session's own `make check` after each round ran
+  about 40 times and caught nothing the implementer's had not; a Shape's review caught 4
+  design errors before code, and one review confirmed two weakened tests. The refuter
+  overturned the draft's claim that reviews were per round, one of its two "catches" of the
+  implementer's gate, a saving of 8.56M tokens that was the owner's design research, and its
+  procedure to cut a finished build into commits (a stash in effect, with a window in which
+  the work lives only in a patch). Recommended after it: one default, a step built whole by
+  one `implementer` run that commits each unit as it turns green, a skeleton proposed only
+  after a signal, the owner's words mid-build gathered into one list; the skill 420 to 426
+  lines, no rule changed. Unverified, among others: that a background implementer lets the
+  owner's words reach the main session mid-build, and the ~1,000-line point at which a Hunt
+  or Rules pass is split.
+- [N:ai] L3's Shape, its second revision (two delta finders over the code and the decisions
+  since `82fa3e56c6`, the shaper's revision, three reviews of it by the rules for rules, the
+  facts and the owner's decisions, the shaper's final pass; seven agents, `opus`, 1,843,012
+  tokens): of about 205 facts checked 186 held; the three reviews raised 56 findings (20, 18
+  and 18), all applied, none declined. The gravest: three lines of the proposed
+  `application/CLAUDE.md` false at the code (the `.util` line, the `SchemaRowCodec` line, the
+  layout of user, usage and identity); a question that would have put the rules on the branch
+  before the owner's "the code is good", against the No-go; `decide` added to the vague
+  words, which reverses his name `RunStart.decide` (parts 48 to 50) and is now a row of the
+  table; a use case's item that made his `withRun` a break; a round that named the wrong
+  workaround. The result: 43 rules change (6 rewritten, 4 of them renamed, 3 added, 34
+  edited), two rules move to new files, four `CLAUDE.md` files, 12 places of chat's code.
+  Not run by anyone yet: `make doc-lint`, `make review-rules` and `make check` over the
+  proposed texts; nothing in them was compiled.
 
 ## Knowledge
 
@@ -2840,6 +2926,15 @@ owner's word (part 106) against rail 5's ~400 lines a step; the L2.38 commit nam
   `ReplyToMessageUseCase` (the same answer): `reply` is its one caller and the one flow that
   starts a Run, so no service, no `.util` and no inlining; it moves to `services/run/` when a
   second flow starts a Run (`step-used-once-stays-in-its-flow`).
+- [D] 2026-12-23 (part 201): the type in the title of the step's PR, and of the lab's, stays
+  `refactor`, though the step changes what the API answers and the project's instructions
+  gloss that type "no behaviour change": "Don't care". The question is closed and is not
+  raised again at the lab's close; the PR's section "What users and operators see" lists the
+  changes.
+- [D] 2026-12-23 (part 202): "after finish update lab so I could continue it after reload
+  computer". Once the two drawings in flight ended (L3's Shape, the modes), their results
+  were moved from the scratchpad into `research/` beside this file, and the note under the
+  Map says where the lab stands, what waits for him and what a new session does first.
 
 ## Later
 
@@ -2927,7 +3022,11 @@ owner's word (part 106) against rail 5's ~400 lines a step; the L2.38 commit nam
   fewer divisions inside a step and between steps, so that one audit of a Shape and one audit of
   a result each cover more changes at once. Place:
   `.claude/skills/lab/SKILL.md` (The rails 4 and 5, Review › When it runs),
-  `one-change-per-commit`. Open, ends at the lab's close on the owner's word.
+  `one-change-per-commit`. Taken up before L4 on the owner's word (part 196): the proposal is
+  drawn and refuted, [research/lab-modes/proposal.md](research/lab-modes/proposal.md), its
+  text as [research/lab-modes/skill.diff](research/lab-modes/skill.diff) (the skill and three
+  agents' definitions; `git apply --check` passes at `6c35d4015f`). Open: his three answers
+  (the resume note under the Map lists them), then the edit, then the replays' question.
 - Fit's wire sketch above still shows a Run variant with a `Schema.Null` field: parts 34, 35, 44
   and 46 replaced it (no `null` key on the wire, an always-none `Option` in the model). L2's
   Shape is its home from then; Fit is not redrawn.

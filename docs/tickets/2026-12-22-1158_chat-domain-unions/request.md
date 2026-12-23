@@ -2315,3 +2315,14 @@ It answered two numbered questions: 1. the step stays in `ReplyToMessageUseCase`
 the form `withRun(run, work)`, one pair of parentheses.
 
 > 1 2 ok
+
+## Part 201 — the owner on the PR title's type (verbatim)
+
+He quoted the main session's line that the type in PR #161's title stays open to the lab's
+close (`refactor`, glossed "no behaviour change", on a step that changes the API's answer).
+
+> Don't care:  Остаётся открытым до закрытия лаба: тип в заголовке PR. Сейчас там refactor, который в CLAUDE.md означает «no behaviour change», а шаг меняет формат ответа API.
+
+## Part 202 — the owner asks for a record he can resume from (verbatim)
+
+> after finish update lab so I could continue it after reload computer

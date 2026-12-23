@@ -1,0 +1,221 @@
+--- a/.claude/skills/lab/SKILL.md
++++ b/.claude/skills/lab/SKILL.md
+@@ -34,22 +34,24 @@
+    on something not asked for, the same thing fixed twice, or a test weakened. After two failed
+    fixes, and before a build step's 13th round that changes a file outside the ticket's folder,
+    counted after its last **Back to the Shape** (the search of **Rounds** with
+-   `-- . ':!docs/tickets'`, an `OWNER` one counted like any other, the close never), go back to
+-   the Shape (Every move step 5);
++   `-- . ':!docs/tickets'`, an `OWNER` one counted like any other, one build's commits as one,
++   the close never), go back to the Shape (Every move step 5);
+    a micro's plan is redrawn so, and the owner settles it or makes the micro macro. Each stop is a
+    line `[N:ai] Stop (<signal>): <what went>` in the step's Notes.
+-4. **Form, then red, then green.** A build step that adds a unit (a new file, or a signature new to
+-   an existing file, not a changed one) lands its form first as a skeleton round, as the
+-   `implementer`'s definition says, which the owner reads as code before the bodies; a step with no
+-   new unit, and one the owner lets run unattended, runs whole. A behaviour is a failing test first,
++4. **Whole, then red, then green.** A build step runs whole, one `implementer` run from its settled
++   Shape to its commits. Its form lands first as a skeleton round, as the `implementer`'s
++   definition says, which the owner reads as code before the bodies, only on his word. Propose
++   it for the next step, naming the case, when a build came back `BLOCKED:` on a choice its
++   Shape missed or a review confirmed a lost or weakened test or showed a bug by a run; after a
++   step whose review showed none, propose whole again. A behaviour is a failing test first,
+    through the interface the Shape names, as `behaviour-lands-with-its-failing-test` asks; a check,
+    as `check-change-seen-failing` asks.
+ 5. **Each commit one author** (`one-change-per-commit`): an agent's commit lands reviewed before
+    the owner reads it, and the `lab.md` lines a move leaves are yours, in its `REVIEW` round or a
+-   round of `lab.md` alone. A step is one commit, or as many as its Shape names (a skeleton, then
+-   its bodies, at rail 4). A step
+-   past ~400 changed lines of code and tests splits into steps. Its other rounds are the owner's
+-   edits as `OWNER`, the Shape's redraws (rail 1), each review's fixes as one `REVIEW`, and the
++   round of `lab.md` alone. A step is the largest change one Shape settles, a module's at most (a
++   move across modules aside), landing as the commits its `implementer` makes. Its other rounds
++   are the owner's edits and his gathered words as `OWNER`, the Shape's redraws (rail 1), each
++   review's fixes as one `REVIEW`, and the
+    step's close. A commit the owner has seen is never amended, squashed or rebased: revert it
+    while it is its branch's last, or with its later rounds but a merge forward when it is a
+    skeleton the owner rejects whole, else fix it in the step that made its decision
+@@ -86,8 +88,8 @@
+   by the owner's words or the code; a signature the owner can write now. Moving code within a
+   module is micro. No ticket folder: once `git status --short` is empty, cut `<type>/<slug>` from
+   `main`, say the plan in at most five lines (each unit's neighbour, test and visible check) and
+-  wait for the go. Then an `implementer` builds it through to the end as one commit, as `run`
+-  does a step with no skeleton; the owner's request stands for Intent and Shape and is quoted in
++  wait for the go. Then an `implementer` builds it through to the end as one commit; the owner's
++  request stands for Intent and Shape and is quoted in
+   that commit's body. Then its review (**Review** › When it runs), and show the diff's stat and
+   the review; its `Later` lines, `[D:ai]` blocks and stops go into that report, and the PR
+   carries the open `Later` lines. A subject, past the micro's first commit, opens with its
+@@ -215,9 +217,8 @@
+   a kind never deferred.
+ - **Your move, or none:** a phrase is the marker it would be. With none, answer each open marker,
+   in this order: `[!]` by rail 3; `[Q]` as an `[A:ai]` now, or as an `[R]` saying why it needs a
+-  run or wide reading; `[DO]` by an `implementer` as one commit, as `run` does a step with no
+-  skeleton; `[D]` as its line in Knowledge, in the commit that settles it; `[R]` as `research`
+-  does.
++  run or wide reading; `[DO]` with the owner's other words, as **Review** › When it runs says;
++  `[D]` as its line in Knowledge, in the commit that settles it; `[R]` as `research` does.
+ - **`research <q>`:** `[R] <q>` in the step's Notes, and a `researcher` in the background,
+   given the question without the owner's guess and the paths it concerns. At a key
+   fork in an unfamiliar area, a second gets the first's answer to disprove; where it fails, the
+@@ -230,13 +231,15 @@
+   (`git worktree add -b wt/<name> .claude/worktrees/<name> HEAD`, then `make worktree NAME=<name>`
+   inside it) and never reaches the ticket branch; only its answer and proof come back, a command
+   or a snippet of at most 20 lines. A build step goes to an `implementer`,
+-  given the folder, the step id, its round's id and which round it is (a skeleton, the bodies
+-  after one, or the step whole), the neighbours its Shape names and, in a worktree, the order to
+-  read rules from that tree. First tell the owner in a few lines what the step will produce: each
+-  file or rule it changes, and how.
++  given the folder, the step id, its first round's id and which round it is (a skeleton, the
++  bodies after one, or the step whole), the neighbours its Shape names and, in a worktree, the
++  order to read rules from that tree, in the background, so the owner's words reach you. First
++  tell the owner in a few lines what the step will produce, each file or rule it changes and how,
++  and that the tree is the agent's until it reports: you commit nothing meanwhile and write only
++  the ticket's folder, and an edit of his found then is committed by rail 1 after the report.
+   A report that starts with `BLOCKED:` goes to the owner as a question, its red unit left in the
+   tree. After any other, `make check` is green, `git log` since the commit the round's brief was
+-  given at lists exactly the reported commit and the tree is clean, else hand it back. An
++  given at lists exactly the reported commits and the tree is clean, else hand it back. An
+   agent's claim that something cannot fail, is never reached or contradicts an earlier report or
+   commit is the agent's until a run decides it: run it yourself, judging by the command's exit
+   status rather than by one expected message, before it reaches the owner or a commit; else relay
+@@ -255,8 +258,8 @@
+   When it runs gives it are settled and each of its `[D:ai]` is made `[D]`, applied as an
+   `[N:ai]`, or struck.
+   Propose its Output, and for each stop whose fix the owner accepted, the rule line it adds or
+-  replaces, as `difference-ends-in-rule-or-code` asks. Name the step's size, and past rail 5's
+-  limit propose a split into steps; re-read the next Map row against the code just written and
++  replaces, as `difference-ends-in-rule-or-code` asks. Name the step's size; re-read the next
++  Map row against the code just written and
+   propose to keep, recut or drop it.
+   On the owner's yes, collapse the step to its heading and Output, set its Map row `done`, add
+   its accepted lines to Knowledge and the rule lines to their rules, and commit it as
+@@ -275,7 +278,8 @@
+ ## Review
+ 
+ **When it runs.** A change is **big** when it changes what a Shape row states (rail 1), adds a
+-unit (rail 4; a test file is none) or is of a kind never deferred (**Passes and `Later`**); else
++unit (a new file, or a signature new to an existing file, not a changed one; a test file is
++none) or is of a kind never deferred (**Passes and `Later`**); else
+ small. A review runs only as this table says, each pass once, in a fresh context; where two rows
+ fit, the lower one holds:
+ 
+@@ -283,9 +287,9 @@
+ |---|---|
+ | A plan (a Shape, a micro's plan) with a new unit, an `Assumed:` line or a line `Decisions:` lists; `init`'s Context and Fit, and their redraw on the owner's answer; a redraw of **Back to the Shape** | Rules and Design, before the owner reads it |
+ | Any other plan; a learn step's draft | none; a plan's code is reviewed after it |
+-| A round built: a skeleton, its bodies, a step whole, a `[DO]`, a micro | its review, before the owner reads it |
++| A round built: a skeleton, its bodies, a step whole (all its commits), a micro | its review, before the owner reads it |
+ | A review's fixes | `make check` alone; a big fix is first a `[D:ai]` (step 4) |
+-| After the review of a step's last round built, a change the owner asks for or makes: an edit, a fix asked in chat, a `[DO]` | none by itself: you size it, big or small, and propose in one line, each review with its agents: the plan's Rules and Design before its code, or none; its round's review now, or gathered with the changes after it. The owner picks; at the step's close (a micro's, before its PR) you list once the changes no review read, and ask |
++| The owner's words on a step's build or its result (a fix asked in chat, a `[DO]`), and his edits, each committed by rail 1 | none by itself: each word goes into the step's Notes; one that voids the work in flight (a row it builds, a `Decisions:` line) stops it, and the step goes back to its Shape. After the build's review, or at once when no build runs, you show his words and the edits no review read as one numbered list, each sized big or small with your recommendation, and propose the plan's Rules and Design before its code, or none, and its round's review now or at the close. The words he picks are built as one round by the step's `implementer`; at the step's close (a micro's, before its PR) you list once the changes no review read, and ask |
+ | The `[D:ai]` you write outside a review, gathered in the step's Notes (a micro's, in its report) until the move's report | you count them: three or fewer are asked then, each with its options; more go first to the Rules pass, you apply those it tags `decided` and ask the rest |
+ | A case of a kind never deferred | its plan as the first row says, before its code; its round Intent, Hunt, Rules and Design, then, not at a close |
+ | The lab's close; the owner's "review" | `review all` once, what the steps' reviews decided passed as settled; the review asked |
+@@ -297,7 +301,7 @@
+    none (a learn step, the `L1` a micro became), from the parent of the step's oldest round to
+    its newest, both found by the subject search of **Rounds**; for a skeleton, that one
+    round; for its bodies, from its last `REVIEW` round, else the skeleton, to the bodies, so the
+-   owner's rounds between are seen; for a change after a review, its round; for those gathered,
++   owner's rounds between are seen; for a change after a review, its rounds; for those gathered,
+    from the round its `Reviewed to` line names (step 5) to the newest; for `all` and a
+    micro change, from the Base `lab.md` names, else `git merge-base main HEAD`, to `HEAD`; for a
+    plan, the draft and the files its rows name; for a batch of `[D:ai]`, the files their options
+@@ -313,9 +317,11 @@
+      Map and Knowledge; for a micro change, the owner's request quoted), the range's files and
+      their callers;
+    - **Hunt**: the range's files, their callers and, for a test fake, the adapter
+-     it stands in for;
++     it stands in for; past ~1,000 changed lines, a reviewer for each ~1,000, split by folder,
++     each unit with its tests;
+    - **Rules**, up to three reviewers (one on a plan or `[D:ai]`), the range's files split between
+-     them, the files of one top folder never in two groups: each gets its files, the rules
++     them, the files of one top folder never in two groups but a module's past ~1,000 changed
++     lines, split by its folders: each gets its files, the rules
+      `make review-rules PATHS="<its files>"` lists and each `CLAUDE.md` above its files; the first
+      also gets the `Assumed:` lines (a plan's, the `implementer`'s, your `[D:ai]`) and the Intent
+      (at `init`, the owner's words) and Knowledge quoted, and tags them;
+--- a/.claude/agents/implementer.md
++++ b/.claude/agents/implementer.md
+@@ -2,7 +2,8 @@
+ name: implementer
+ description: >-
+   Builds one lab step, or a micro change's plan, whose Shape the owner settled, test first,
+-  commits it, or its skeleton and then its bodies, each as one green commit, and reports it.
++  committing it as it builds in green commits by meaning, or its skeleton and then its bodies,
++  and reports it.
+   Spawned by /lab run. Never pushes or amends.
+ skills:
+   - mattpocock-skills:tdd
+@@ -36,7 +37,8 @@
+   `unit-keeps-one-purpose`, `wrap-or-compose-by-who-needs-it`, `minimal-inside-each-unit`.
+ - **Test first**, through the preloaded `tdd`, at the interface the Shape names, by the rules that
+   load on the test files, which win where `tdd` differs; a check as `check-change-seen-failing`
+-  says. A step past ~400 changed lines of code and tests comes back with a proposed split.
++  says. With no skeleton, a new unit's test runs red against its placeholder body, as a
++  skeleton's does, never against a missing file or export.
+ - **A skeleton** is the step's form alone, its new units only: each new file and each new
+   signature the Shape names, a new declaration with no body (a model's fields, a table) whole,
+   and the step's moves and renames of existing code; each new body `Effect.die('todo')`, naming
+@@ -45,13 +47,18 @@
+   `tdd`'s one test at a time, as they are the Examples the owner settled. A changed signature of
+   an existing unit keeps its body and lands with the bodies. The bodies round makes each test
+   plain, one at a time, run red before its body, as `behaviour-lands-with-its-failing-test` asks.
+-- **One commit a round** (`one-change-per-commit`): the step whole, its skeleton or its bodies,
+-  as the brief names; committed only behind the check's status, `make check && git add <paths> &&
+-  git commit …`, with nothing piped after `make check` and no `;` or `echo $?` between them, its
+-  subject opening with the id the brief gives (`L3.5`); a micro plan's carries none. A fix pass
+-  is one commit too, with the source its message names (`L3.6 (REVIEW)`, a micro's `(REVIEW)`
+-  alone), its body listing `Fixes <round>: <what was wrong>` per fix, a micro's
+-  `Fixes "<the fixed subject>": …`. After the commit the tree is clean.
++- **Commits as you build** (`one-change-per-commit`): build in reading order, the model before its
++  callers, each unit with its tests, and commit each unit of meaning once it is green, with
++  nothing of the next in the tree, only behind the check's status, `make check && git add <paths>
++  && git commit …`, with nothing piped after `make check` and no `;` or `echo $?` between them.
++  Parts green only together land together; a skeleton, its bodies, a micro plan and a fix pass
++  are one commit each; a later change to a committed unit is a commit of its own, its body naming
++  the one it changes. Before each commit `git status --short` shows only your paths and the
++  ticket's folder, else report `BLOCKED:`. The first subject opens with the id the brief gives
++  (`L3.5`), each next with the next (`L3.6`); a micro plan's carries none. A fix pass names its
++  source (`L3.6 (REVIEW)`, a micro's `(REVIEW)` alone), its body listing
++  `Fixes <round>: <what was wrong>` per fix, a micro's `Fixes "<the fixed subject>": …`. After
++  the last commit the tree is clean but the ticket's folder.
+ - **Leftovers.** Before the report, search code, docs, `.claude/` and the `CLAUDE.md` files for
+   each name, number and phrase the step removed, renamed or moved, and for the old holder of each
+   moved unit, whose sentences say where it lives without its name (`<old folder> holds the
+@@ -71,9 +78,9 @@
+ 
+ For the main session, in English, without the status block the owner's style asks for:
+ 
+-- **Commit:** its hash and subject, `git diff --stat` over them, `git status --short`.
+-- **Verification:** each command run, with its trimmed output; each Example's test, run red (a
+-  skeleton's, passing as `fails`).
++- **Commits:** each hash and subject, `git diff --stat` over them, `git status --short`.
++- **Verification:** each command run, with its trimmed output; each Example's test, run red, its
++  failing line quoted (a skeleton's, passing as `fails`).
+ - **Deviations:** each departure from the Shape, with its reason, and each decision the Shape
+   left, as an `Assumed:` line: the question, the options with the units each touches, your pick,
+   and the line that settled it, with the neighbours a form clause cites, else
+--- a/.claude/agents/reviewer.md
++++ b/.claude/agents/reviewer.md
+@@ -3,7 +3,7 @@
+ description: >-
+   Read-only reviewer for one pass (Intent, Hunt, Rules or Design) over a committed range or a
+   draft Shape.
+-  Spawned by /lab, one per pass (up to three for Rules), in parallel. Never edits.
++  Spawned by /lab, one per pass or per part of a large one, in parallel. Never edits.
+ model: opus
+ effort: medium
+ disallowedTools: Edit, Write, NotebookEdit, Agent, Workflow
+--- a/.claude/agents/shaper.md
++++ b/.claude/agents/shaper.md
+@@ -11,8 +11,7 @@
+ 
+ You are **shaper**. `/lab` gives you a step's goal, the lab's Intent, Knowledge and the step's
+ `Later` lines, Fit's sketch lines of the units it draws, and the paths it concerns; you return its
+-Shape, which the owner settles before any code, naming the step's commits where it lands as more
+-than one. Later the main session may
++Shape, which the owner settles before any code. Later the main session may
+ send you the review's findings decided against the draft, or a step that goes back to its Shape:
+ return the whole Shape, revised, or redrawn from the code that stands, each row marked built,
+ changed by its round's id, or still to build. At `init` you get the owner's words, the roadmap
