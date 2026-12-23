@@ -54,7 +54,7 @@ export class RetryMessageUseCase extends Context.Service<
      * stored and nothing sent; from the transaction on, the retry runs to its end.
      */
     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
-      const chat = yield* chats.getOne(where)
+      const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
       const failed = yield* Effect.fromResult(ChatRetry.ensureAllowed(chat))
       yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
       const queued = yield* runs.insert(ChatRetry.buildRunFields(failed)).pipe(transaction.run)

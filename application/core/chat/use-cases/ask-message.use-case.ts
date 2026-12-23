@@ -7,7 +7,7 @@ import type {
 import { DbTransaction } from '@app-template/packages/db'
 
 import { type AskableChat, ChatAsk } from '#chat/domain/chat/chat-ask'
-import type { ChatNotFoundError } from '#chat/domain/chat/chat.model'
+import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
@@ -20,7 +20,7 @@ import { ChatInitializedQueue, UserMessageCreatedQueue } from '#chat/infra/queue
 import { RunLimiter } from '#chat/services/run-limiter'
 
 /** The chat the user asks in, by its id, of the user `userId` names. */
-export type AskMessageWhere = Types.Simplify<Pick<UserMessage, 'chatId' | 'userId'>>
+export type AskMessageWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
 
 /** The user asks in one of their chats. */
 export class AskMessageUseCase extends Context.Service<
@@ -71,7 +71,7 @@ export class AskMessageUseCase extends Context.Service<
       where: AskMessageWhere,
       text: string,
     ) {
-      const chat = yield* chats.getOne({ id: where.chatId, userId: where.userId })
+      const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
       const askable = yield* Effect.fromResult(ChatAsk.ensureAllowed(chat))
       yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
       const message = yield* createMessage(askable, text)

@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Match, Option, Struct, type Types } from 'effect'
+import { Context, Effect, Layer, Match, Option, type Types } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
@@ -98,7 +98,7 @@ export class ReplyToMessageUseCase extends Context.Service<
      * same read.
      */
     const answer = Effect.fnUntraced(function* (userMessage: UserMessage) {
-      const current = yield* contexts.read(Struct.pick(userMessage, ['chatId', 'userId']))
+      const current = yield* contexts.read({ id: userMessage.chatId, userId: userMessage.userId })
       const answered = yield* assistant
         .reply(ChatContextBuilder.build(current.context, current.messages))
         .pipe(

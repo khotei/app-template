@@ -68,7 +68,7 @@ const idsOf = (run: Run) => ({
 
 const ask = Effect.fnUntraced(function* (text: string) {
   const asks = yield* AskMessageUseCase
-  return yield* asks.ask({ chatId: chat.id, userId: owner }, text)
+  return yield* asks.ask({ id: chat.id, userId: owner }, text)
 })
 
 describe('AskMessageUseCase', () => {
