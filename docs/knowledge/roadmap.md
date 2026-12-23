@@ -983,10 +983,11 @@ Limits:
 - The global budget's own brand: `LlmUsageGlobalBudget` holds the user's `LlmUsageLimit`
   (`application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts:18-20`),
   so a budget and a user's limit pass for each other (the owner, 2026-12-16).
-- The toggle's union and its read into an `Option` have three copies (L4, L5, L7; Design):
+- A toggle read into an `Option` has three copies (L4, L5, L7; Design):
   `user-llm-usage-limit.ts`, `infra/settings/user-run-limit.ts`, `llm-usage-global-budget.ts`, each
-  provided in `apps/api/api.layer.ts:62-66`; the chat's reads an unset toggle as `false` and
-  matches on it, which usage's two follow in L4.
+  provided in `apps/api/api.layer.ts:62-66`; usage's two read it by a union of two shapes, the
+  chat's reads the toggle, unset as `false`, then the count by `Config.flatMap` only while it is
+  on, which usage's two follow in L4.
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
   OpenFeature) or an own admin page, raised by the owner 2026-12-13. Research of 2026-12-13: when
   the owner needs such a change twice, a row in Postgres read through a service with a TTL cache

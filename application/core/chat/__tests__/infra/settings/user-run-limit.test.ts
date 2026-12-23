@@ -45,12 +45,12 @@ describe('UserRunLimit.layerFromConfig', () => {
     {
       env: { USER_ACTIVE_RUNS_LIMIT_ENABLED: 'true' },
       name: 'enabled without the count',
-      paths: [['USER_ACTIVE_RUNS_LIMIT_ENABLED'], ['USER_ACTIVE_RUNS_LIMIT']],
+      paths: [['USER_ACTIVE_RUNS_LIMIT']],
     },
     {
       env: { USER_ACTIVE_RUNS_LIMIT: '5', USER_ACTIVE_RUNS_LIMIT_ENABLED: 'yes' },
       name: 'on a toggle neither true nor false',
-      paths: [['USER_ACTIVE_RUNS_LIMIT_ENABLED'], ['USER_ACTIVE_RUNS_LIMIT_ENABLED']],
+      paths: [['USER_ACTIVE_RUNS_LIMIT_ENABLED']],
     },
   ])('fails $name', ({ env, paths }) =>
     Effect.gen(function* () {
