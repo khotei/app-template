@@ -419,14 +419,13 @@ this order:
 Docker was down after the restart and the owner started it (part 265); the `shaper` of item 2
 was told so, and a draft's e2e it could not run meanwhile is marked unverified in its report.
 
-**Not pushed:** `L4.4` and the rounds after it. The `pre-push` hook runs `make test`; its unit
-half passes (87 files, 550 cases), and `make test-e2e` then stops in its first step, `alchemy
-drift --repair` of the e2e stack, twice of two runs: floci lost every resource with Docker's
-restart, the repair made a new VPC and then asked for each resource under it with the lost
-VPC's id (`InvalidVpcID.NotFound`), and hung until stopped. Two ways out, each the owner's
-word: `make reset`, which destroys this tree's stage (its app stack and its e2e stack), then
-`make test-e2e`, which deploys the e2e stack anew; or a push with `--no-verify`, the rounds
-being `docs/tickets/` alone. The hook is not bypassed and the stage is not reset without it.
+**The stage after Docker's restart:** the `pre-push` hook refused `L4.4` to `L4.6`, its
+`make test-e2e` stopping in `alchemy drift --repair` of the e2e stack, twice of two runs
+(the repair made a new VPC and asked for each resource under it with the lost VPC's id,
+`InvalidVpcID.NotFound`). On the owner's word (part 266) `make reset` destroyed this tree's
+stage (exit 0; 30 resources of the app stack, 20 of the e2e stack), and `make test-e2e` then
+deployed the e2e stack anew and passed (20 files, 134 cases). The app stack is not deployed:
+`make app-start` in this tree does it. His leave to clean Docker whole was not needed.
 
 [N:ai] **Where the lab stands**, rewritten 2026-12-23 at `L3.27` on the owner's word (part 243),
 for a session that starts without this one's context (the earlier session, its agents and its
@@ -474,8 +473,10 @@ scratchpad are gone; what they made is in [research/](research/)):
   `wt/chat-domain-unions-L2-ci-vite-race`.
 - **The lab skill's modes:** landed as `L2.82`; the replays declined (part 210). L3's code pass
   is the first step built that way.
-- **The machine after a restart:** Docker Desktop is started by hand, then `make app-start` in
-  this tree; `make check` needs both.
+- **The machine after a restart:** Docker Desktop is started by hand. On 2026-12-23 the
+  repair that `make test-e2e` and `make app-start` run first did not bring the e2e stack
+  back, and `make reset` did (part 266, the Resume note); then `make app-start` in this
+  tree. `make check` needs the stage.
 - **The agents' model:** `opus` means Opus 5.6 in this project since `L2.80` (parts 203 and
   204), by the `env` line of `.claude/settings.json`.
 - **How this lab is kept:** each message of the owner is written verbatim as a part of
@@ -1443,9 +1444,14 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   `implementer.md`) are not run: "no need". The question of
   `toolkit-replays-on-the-owners-word` is settled for `L3.39`. Docker Desktop is started by
   him: "ready".
+- [D] 2026-12-23 (part 266): this tree's stage is reset (`make reset`, then `make test-e2e`)
+  so that the push passes its hook, option A of the two put to him; and Docker may be
+  cleaned whole if that is needed ("If needed clean all docker fully"). The reset sufficed,
+  so nothing else of Docker was touched.
 
 ## Later
 
+- From the push of `L4.6`, for L5's unit over `scripts/` (its report already cuts the false reason about `drift`): `docs/knowledge/aws.md:146-149` says a restart of floci is mended by `alchemy drift --repair`, which "recreates the lost ones under the same names". On 2026-12-23 it did not for the e2e stack: the repair made a new VPC and created each resource under it with the lost VPC's id from the stored state (`InvalidVpcID.NotFound`, two runs of two), then hung. Either the doc says `make reset` is the way back after a restart, or the scripts stop repairing a stack whose VPC is lost; `scripts/stage/stage.service.ts:109-113` (`testE2e`) and `StageCommand.buildRepairE2e`, `buildStart`. The app stack's repair after a restart was not run.
 - A later lab, on the owner's word (part 241), nothing of it in this one: a chat is created by one request that carries its first message's text and an optional title, so the web sends no separate create before the first ask; the chat and its first message are stored by that one command, and the flow after it stays as it is. It replaces `createChat` taking the user alone (`chats.insert({ userId })`).
 - From `L3.22`/`L3.23` and their review (`research/l3/review-rules-build.md`), not ended in L3:
   - The docs for people name real classes of the chat (49 lines, the roadmap not counted): name folders and patterns instead, or a rule says real names are kept on purpose (row 17 of `research/l3/owner-table.md`, landed as proposed).

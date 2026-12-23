@@ -2820,3 +2820,14 @@ replays after PR #166, put so that yes takes "not run".
 
 > 1 ready
 > 2 no need
+
+## Part 266 — the owner picks the reset for the push (verbatim)
+
+His answer to the one decision the report of `L4.6` asked: how to push `L4.4` to `L4.6` while
+the `pre-push` hook's e2e stops in the repair of the e2e stack. He quoted option A of the
+two put to him and wrote one line under it.
+
+> Варианты:
+> - A. make reset, затем make test-e2e. Удаляет stage этого дерева (стек приложения и e2e-стек) и разворачивает заново. Локальные данные уже потеряны при перезапуске Docker. Чинит причину, а рабочий stage всё равно нужен для сборки L4. Не проверено: пройдёт ли alchemy destroy по ресурсам, которых в floci уже нет.
+>
+> If needed clean all docker fully
