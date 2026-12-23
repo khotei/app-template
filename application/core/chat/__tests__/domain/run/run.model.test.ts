@@ -5,7 +5,7 @@ import { activeRunStatuses as indexedRunStatuses, runStatuses } from '@app-templ
 import { SchemaRowCodec } from '@app-template/packages/schema'
 import { encodeRow, issuePathsOf, issuesOf } from '@app-template/packages/testing'
 
-import { ActiveRun, activeRunStatuses, Run } from '#chat/domain/run/run.model'
+import { ActiveRun, activeRunStatuses, Run, RunUsage } from '#chat/domain/run/run.model'
 import {
   completedRun,
   failedRun,
@@ -79,6 +79,33 @@ describe('Run', () => {
 
       assert.isTrue(Schema.isSchemaError(defect))
       assert.deepStrictEqual(issuesOf(defect), [{ message: noRunOfItsUnion, path: ['value'] }])
+    }),
+  )
+})
+
+describe('RunUsage', () => {
+  it.each([
+    { count: 'promptTokens' },
+    { count: 'outputTokens' },
+    { count: 'cacheReadTokens' },
+    { count: 'cacheWriteTokens' },
+  ] as const)('accepts a $count of 0', ({ count }) => {
+    assert.isTrue(Schema.is(RunUsage)({ ...runUsage, [count]: 0 }))
+  })
+
+  it.effect.each([
+    { count: 'promptTokens' },
+    { count: 'outputTokens' },
+    { count: 'cacheReadTokens' },
+    { count: 'cacheWriteTokens' },
+  ] as const)('refuses a completed row whose $count is -1, naming that count', ({ count }) =>
+    Effect.gen(function* () {
+      const row = yield* rowOf(Run)(completedRun, { usage: { ...runUsage, [count]: -1 } })
+
+      const defect = yield* defectOf(SchemaRowCodec.decodeUnknownOne(Run)(row))
+
+      assert.isTrue(Schema.isSchemaError(defect))
+      assert.deepStrictEqual(issuePathsOf(defect), [['value', 'usage', count]])
     }),
   )
 })

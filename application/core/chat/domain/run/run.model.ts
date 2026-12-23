@@ -11,16 +11,18 @@ import { RunId } from '#chat/domain/run/run.util'
 export const RunFailure = Schema.Struct({ cause: Schema.String })
 export type RunFailure = typeof RunFailure.Type
 
+const NonNegativeInt = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))
+
 /**
  * What a Run's reply cost: the model that answered, the tokens of its prompt (`promptTokens`, of which
  * the cache served `cacheReadTokens` and stored `cacheWriteTokens`) and of its text.
  */
 export const RunUsage = Schema.Struct({
-  cacheReadTokens: Schema.Int,
-  cacheWriteTokens: Schema.Int,
+  cacheReadTokens: NonNegativeInt,
+  cacheWriteTokens: NonNegativeInt,
   model: Schema.String,
-  outputTokens: Schema.Int,
-  promptTokens: Schema.Int,
+  outputTokens: NonNegativeInt,
+  promptTokens: NonNegativeInt,
 })
 export type RunUsage = typeof RunUsage.Type
 
