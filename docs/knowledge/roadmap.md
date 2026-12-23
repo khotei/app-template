@@ -839,12 +839,6 @@ Left open by the lab, each with its place.
 
 Names and docs:
 
-- `AggregateChatWhere` and `ReplyChatWhere` are two names for one value, a pick of `Run`'s
-  `userMessageId`, `chatId` and `userId`, and the facade may not take an inner file's type —
-  `application/core/chat/services/chat/chat-aggregator.service.ts:24`,
-  `application/core/chat/services/facade/chat-replier.service.ts:18`. Their word order and the
-  other filters' (`ContextChatWhere`, `TitleChatWhere`, `MessageManyWhere`) are the forms
-  `argument-shapes-derive-from-the-model` now names.
 - The scripts' `ProgramService`, `StageService`, `WorktreeService` are not named by role
   (`name-carries-its-role`).
 - "Model entry" still names `/domain` in some 55 lines (`git grep -c 'model entry'` outside
@@ -956,7 +950,7 @@ Prices:
 - The refresh kills `update`'s error by `Effect.orDie`, which would also kill any typed error a
   later change adds; `Effect.catchTag('LlmPriceNotFoundError', Effect.die)` in the tail names it
   (`failures-handled-once-in-a-tail`, judgement; as
-  `application/core/chat/use-cases/reply-to-message.use-case.ts:143`) —
+  `ReplyToMessageUseCase` does with a chat gone between its read and its write) —
   `application/supporting/usage/services/facade/llm-price-refresher.service.ts:44`.
 - The page client's helpers `read*` (`readModelRows`, `readModelId`, `readNanousd`, `readPrice`)
   are pure parses beside `read`, a fetch (`name-and-body-say-one-thing`, a pun), each used once
@@ -987,7 +981,7 @@ Limits:
   `user-llm-usage-limit.ts`, `infra/settings/user-run-limit.ts`, `llm-usage-global-budget.ts`, each
   provided in `apps/api/api.layer.ts:62-66`; usage's two read it by a union of two shapes, the
   chat's reads the toggle, unset as `false`, then the count by `Config.flatMap` only while it is
-  on, which usage's two follow in L4.
+  on, the form usage's two are still to take.
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
   OpenFeature) or an own admin page, raised by the owner 2026-12-13. Research of 2026-12-13: when
   the owner needs such a change twice, a row in Postgres read through a service with a TTL cache
@@ -1015,7 +1009,7 @@ The chat and usage code:
 - `db.$count` in place of `select({ count: count() })` —
   `application/core/chat/infra/data/run.repository.ts`, `RunRepository.count`.
 - Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting
-  (`userMessageRun`, `assistantMessageRun`) leaves the kernel — `kernel/data/relations.ts:8-22`;
+  (`userMessageRun`, `assistantMessageRun`) leaves the kernel — `kernel/data/relations.ts:15-32`;
   `repos/drizzle/drizzle-orm/src/relations.ts:1878`.
 - `LlmUsageCost.buildEstimated`, a builder over no field of the model (`business-rule-is-pure`,
   judgement) —
@@ -1032,11 +1026,12 @@ The chat and usage code:
 
 The docs:
 
-- The README image says `UserChatController.ask` over `ChatMessager` (`.misc/readme/build.py:456`);
-  its data box lists "tables, entities, repositories" and its modules line lacks `usage`, which
-  needs a layout change (`build.py:407,412`). Its `<Model>Store` row names an update's first
-  parameter `to`, where `ChatStore.update` calls it `fields` (`build.py:457`); one rebuild takes
-  both.
+- Two of the README's images draw the older folders (`.misc/readme/build.py`). The rings
+  (`architecture`) list "tables, entities, repositories" in the data box and `queues/` and
+  `adapters/` at a module's root, and their modules line lacks `usage`, which needs a layout
+  change. "How a module is cut" (`module_design`) names `queues/` and `adapters/` without
+  `infra/`, and gives an order of calls inside one module to "a role-named service", not to a use
+  case.
 
 Tests:
 

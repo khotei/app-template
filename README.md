@@ -170,9 +170,12 @@ From a model's rules up to a handler, each kind of code is built on the ones bef
   edit, wrap, compose or a role-named service"
   width="830">
 
-Rules and moves are plain functions, `<Model>Store` owns one model's records, and a purpose a
-unit was not made for is a new unit that wraps or composes it, never an edit of it:
-[unit-keeps-one-purpose](.claude/rules/principles/units.md#unit-keeps-one-purpose), [one-repository-per-record](.claude/rules/principles/records.md#one-repository-per-record).
+Rules and moves are plain functions, one repository reads and writes one kind of record, a use case
+runs one command, and a purpose a unit was not made for is a new unit that wraps or composes it,
+never an edit of it:
+[unit-keeps-one-purpose](.claude/rules/principles/units.md#unit-keeps-one-purpose),
+[one-repository-per-record](.claude/rules/principles/records.md#one-repository-per-record),
+[command-runs-in-its-use-case](.claude/rules/principles/records.md#command-runs-in-its-use-case).
 
 One name crosses the rings: a model's files read from the data outward, table, entity and
 repository, then model and service, then the api's HTTP group and handler. Every file of `chat`:

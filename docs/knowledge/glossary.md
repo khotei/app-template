@@ -233,7 +233,7 @@ a process's `<app>.main.ts`, its *main*.
 _Avoid_: Barrel, entry point, public API
 
 **Unit**: A piece of code with one purpose that a change edits or composes: a model's function, a
-domain service, a util or a use case
+domain service, a repository, a util or a use case
 ([unit-keeps-one-purpose](../../.claude/rules/principles/units.md#unit-keeps-one-purpose)). A *unit
 test* is its own term. _Avoid_: Part (a folder others import), component, building block
 
@@ -262,18 +262,17 @@ database.
 _Avoid_: Store (a module's service), storage, object store, database (for the bucket)
 
 **Store**:
-The domain service over one model's records, their only owner, over the model's repository:
-`<Model>Store`, the domain service a model starts with, which the services of a purpose past it
-compose (see Domain service). Not where the records live, which is the database or the bucket.
-_Avoid_: Repository (the data layer's access), DAO, manager
+`<Model>Store`, in user and usage alone: the older form of a repository, a service over the model's
+repository that codes its rows and holds no rule. A new module has none: its repository takes and
+answers the models itself. Not where the records live, which is the database or the bucket.
+_Avoid_: DAO, manager
 
 **Entity**:
-A record as the data layer reads and writes it, derived from its table in the data layer's own
-types (`UserEntity`, with its `Where`): the one shape every read of its table
-returns, nesting a neighbour's `<Name>Columns` one level deep. Where a read's shape differs, the
-entity is built from the read in the entity file, or in its repository's file when that
-repository alone builds it. Never a model; it is a model's encoded side, which the model decodes.
-The chat module declares none: its repositories take and answer its models.
+In user and usage, a record as the data layer reads and writes it, derived from its table in the
+data layer's own types (`UserEntity`, with its `Where`): the one shape every read of its table
+returns, nesting a neighbour's `<Name>Columns` one level deep, and the encoded side of the model
+that decodes it. Chat, whose cut a new module takes, declares none: its repositories take and
+answer its models. DDD's entity is a stored model here.
 _Avoid_: Model, row type, record class, DTO
 
 **Data layer**:
@@ -333,16 +332,16 @@ A folder only, never a role or a class's suffix: a service in it keeps its role'
 _Avoid_: Public folder, api folder
 
 **Service role**: The last word of a module's service's name, `[<Actor>]<Model>[<Aspect>]<Role>`,
-one of a closed list (`Controller`, `Aggregator`, `Store`, `Messager`, `Replier`, `Generator`,
-`Refresher`, `Limiter`, `Meter`, `Authenticator`, `Calculator`, `Builder`), each picked by the first
-question its row answers yes:
-[name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role). A new role
-is a row there and its verb in `verb-marks-the-kind-of-work`. Guard names no role (a check by
-configuration). _Avoid_: Facade, `Service` alone, manager, handler (an app's)
+one of a closed list (`Controller`, `Repository`, `Refresher`, `Limiter`, `Meter`, `Authenticator`,
+`Calculator`, `Reader`, `Summariser`), each picked by the first question its row answers
+yes: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) and
+[application/CLAUDE.md](../../application/CLAUDE.md). A use case is named for its command, not by a
+role. Guard names no role (a check by configuration). _Avoid_: Facade, `Service` alone, manager,
+handler (an app's)
 
 **Controller**:
-`<Actor><Root>Controller`: one actor's operations on an aggregate root and its children, for a
-handler; GRASP's controller
+`<Actor><Root>Controller`: one actor's reads and plain acts on an aggregate root and its children,
+for a handler, which it hands a command to that command's use case; GRASP's controller
 ([one-unit-per-actor-and-aggregate](../../.claude/rules/principles/flows.md#one-unit-per-actor-and-aggregate)).
 Not a web framework's controller, which the api's handler is.
 _Avoid_: Facade, user service, application service
@@ -381,14 +380,15 @@ modules' model entries, and the OpenAPI document its test writes from it,
 `apps/rest-api/openapi.json`, from which the web's client is generated. Never a module's entry.
 _Avoid_: DTO layer, SDK, wire schemas, shared domain
 
-**Use case**: One scenario that calls the domain services of several modules in order, each module's
-writes committing in its own transaction; what a handler calls when a flow is more than one service
-method and no one service owns it ([which
-flow](../../.claude/rules/principles/module-flows.md#cross-module-flow-is-one-use-case)). It holds
-only its flow, the order of the calls, what it skips and logs; each module's rules, records and
-events stay in its models and services, and an order over one module's services is that module's
-service named for its role (see Service role). _Avoid_: Interactor, orchestrator, workflow,
-application service, job
+**Use case**: The unit that runs one command, `<Verb><Object>UseCase`, its one method the command's
+verb: the order of its reads, the domain's checks, its writes, in one transaction where they belong
+together, and its events
+([command-runs-in-its-use-case](../../.claude/rules/principles/records.md#command-runs-in-its-use-case)).
+A module's own sits in its `use-cases/`; one over several modules sits above them and calls their
+entries in order, each module's writes committing in its own transaction ([which
+flow](../../.claude/rules/principles/module-flows.md#cross-module-flow-is-one-use-case)). A plain
+act (a rename, a delete) needs none. _Avoid_: Interactor, orchestrator, workflow, application
+service, job
 
 **Boundary**:
 The outer ring, everything that touches the world outside the process.
@@ -396,50 +396,52 @@ _Avoid_: Edge, shell, outer layer, infrastructure layer
 
 **Aggregate** (DDD's):
 The models whose records change together under one invariant: a chat with its messages and
-Runs, a user. Its root is the model whose id each of its records carries (the chat). Each model of
-it has its own domain services: `<Model>Store` and those composed over it. DDD's aggregate; its
-records are read through its models' `<Model>Store`s and written through them, or, where the
-aggregate has an Aggregator, the models' under the root through it alone.
+Runs, a user. Its root is the model whose id each of its records carries (the chat). Each kind of
+its records has one repository, and each command's writes over them are one use case's, in one
+transaction where they are several.
 _Avoid_: Entity group, aggregate root
 
-**Aggregator**:
-`<Root>Aggregator`: the one writer of an aggregate's models under its root,
-each method one of the aggregate's acts with its rules, committed in one transaction
-([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
-Not a log or metrics aggregator.
-_Avoid_: Aggregate service, `Aggregate<Root>Service`
-
 **Model**:
-The class of a domain concept as its module sees it, its fields alone (`Chat`, `Message`), its
-rules in the groups beside it: a stored record's is a `Model.Class`, one no table holds a `Schema.Class`
+The class of a domain concept as its module sees it, its fields alone (`Chat`, `Message`), its rules
+in the groups beside it: a stored record's is a `Model.Class`, one no table holds a `Schema.Class`
 (`IdentityClaims`). A stored model's encoded side is the row of its one table (`null`, a `Date`);
-the
-rules read its type side only. Its variants are the shapes one field list gives each use: the
-class what a read decodes, `insert` and `update` what a write encodes, `json` what the api
-serves; a record read with it from another table is a field of the class alone
-(`Chat.run: Option<Run>`). Not
-the language model, which keeps both words in prose and is `LanguageModel` or `llm…` in code
-(`LlmError`, `LlmCall`).
+the rules read its type side only. One field list gives each use its shape: the class what a read
+decodes, `insert` and `update` what a write encodes, `json` what the api serves (Effect calls these
+the model's variants; see Variant for ours); a record read with it from another table is a field of
+the class alone (`Chat.run: Option<Run>`). Not the language model, which keeps both words in prose
+and is `LanguageModel` or `llm…` in code (`LlmError`, `LlmCall`).
 _Avoid_: Entity, DTO, row
 
+**Variant**:
+One case of a model whose fields differ by its status or its kind, a `Model.Class` of its own
+(`QueuedRun`, `UserMessage`); the model is their union, and a function that acts on one case takes
+its variant
+([fields-by-status-are-a-union](../../.claude/rules/principles/business-rules.md#fields-by-status-are-a-union)).
+Not the shapes `Model.Class` derives for a write or the wire (`insert`, `json`), written *the insert
+variant*.
+_Avoid_: Subtype, kind, case class
+
 **Rule**:
-A business rule: a pure function over values passed in, a static of its model's group of its
-kind (a Policy, a Move, a State), in a file of its own in `domain/<model>/` (`run-policy.ts`); a
-service composed over a `<Model>Store`, or a use case, reads, calls it and writes. Not a lint
-rule, written *lint rule*, nor a file of `.claude/rules/`, the toolkit's rule.
+A business rule: a pure function over values passed in, a static of a group in the domain, a
+model's by its kind (a Policy, a Factory, a State) or an operation's over several models (a domain
+service); the unit that runs the command reads, calls it and writes. A check that can refuse and
+the build that follows it are two rules. Not a lint rule, written *lint rule*, nor a file of
+`.claude/rules/`, the toolkit's rule.
 _Avoid_: validator, business logic
 
 **State**:
-What a record's values say of it, derived and never stored: a static of `<Model>State`
-(`UserLlmUsageState.build`). A status is what a record stores (`Run.status`); a
-chat has a state, a Run a status. Not an HTTP status (`{ httpApiStatus: 404 }`), written *HTTP
-status*, nor the health check's `status: 'ok'` on the wire, nor a tool's (`git status`).
+What a record's values say of it, derived on read and never stored (a chat's, from its newest Run; a
+user's usage against its limits, `UserLlmUsageState.build`). A status is what a record stores
+(`Run.status`); a chat has a state, a Run a status. Not an HTTP status (`{ httpApiStatus: 404 }`),
+written *HTTP status*, nor the health check's `status: 'ok'` on the wire, nor a tool's (`git
+status`).
 _Avoid_: Status for a derived value, stage
 
 **Policy**:
-A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>` that fails with a
-refusal or passes, handing back nothing or the value it checked. Not the language model's call
-policy (`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
+A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>`, a `Result` that is a
+refusal or the value it checked, narrowed where the check narrows it, or an `is<Rule>`, with the
+`build<Value>` they compare; usage's, the older form, are `Effect`s and a `diff`. Not the language
+model's call policy (`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
 _Avoid_: Guard (a check by configuration), validator
 
 **Move**:
@@ -464,10 +466,10 @@ The condition a write carries is a *write guard* ([database.md](database.md#guar
 _Avoid_: Fitness test, architecture test
 
 **Util**:
-A model's `<model>.util.ts`: its branded id, and the value schemas and pure steps of its values
-that the module's code shares (`MessageId`, `MessageText.isBlank`, `Nanousd`). It imports no
-model, so two models' files reach each other's ids without a cycle. A refusal or a move is a
-model's rule group, however short.
+A `<subject>.util.ts`: a model's (`<model>.util.ts`), its branded id and value schemas (`MessageId`,
+`MessageText`, `Nanousd`), which imports no model, so two models' files reach each other's ids
+without a cycle; or a pure step several units share that holds no business rule, beside them. A
+refusal or a move is a rule of the domain, however short.
 _Avoid_: Helper, lib, common, shared
 
 **Port**:
@@ -485,24 +487,22 @@ as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `pa
 for a module's queues' classes (`queues/`).
 _Avoid_: Implementation, provider, store, DAO (a repository)
 
-**Domain service**: The owner of one model's rules, or of one operation that belongs to no model:
-every write a rule guards goes through it. A model starts with a Store over its repository (see
-Store); a purpose past it is a service composed over it, named for its role (see Service role). The
-last grouping of a module's logic before a handler or use case is a service of a role over the
-Stores, or a Controller, which serves one actor's reads and plain acts
-on an aggregate: its place in
-[port-speaks-the-domain](../../.claude/rules/principles/modules.md#port-speaks-the-domain), its name
-in [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role). A Store
-is what DDD calls its model's repository: callers get and store records through it as models.
-_Avoid_: Manager, helper, application service, business logic, service layer
+**Domain service**: A group of pure rules over two or more models that none of them owns, named for
+its first model and its operation, `<FirstModel><Operation>` (`ChatAsk`, `ChatRetry`): statics that
+read nothing, no service of the context and no layer
+([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)).
+What reads and writes is a use case, or a service named for its role (see Service role). _Avoid_:
+Manager, helper, application service, business logic, service layer
 
 **Repository**:
-`<Name>Repository`, one table's or the bucket's access to one kind of record, in entities, a
-method per verb, in the module's `data/` (the bucket's in `kernel/data/file/`): DDD's data access
-object (DAO), never DDD's repository, which is a `<Model>Store`. Chat's, in its `infra/data/`, take
-and answer its models, with no Store above them: `getOne` answers the model or its not-found, and
-a write answers what it wrote.
-_Avoid_: DAO, gateway, Store (a module's service over it)
+`<Name>Repository`, the one unit that reads and writes one kind of stored record, a method per
+question or statement, in its module's data folder (the bucket's in `kernel/data/file/`)
+([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
+It takes and answers models: `getOne` answers the model or its not-found, and a write answers what
+it wrote. It holds no rule and opens no transaction. In user and usage, the older form, it speaks
+entities and a `<Model>Store` over it speaks models. DDD's repository covers a whole aggregate; ours
+one kind of record.
+_Avoid_: DAO, gateway, Store
 
 **Read model**:
 A shape a query builds straight from the database's rows across records, read for an answer alone,
@@ -512,9 +512,8 @@ _Avoid_: View model, projection, report
 
 **Composition**:
 How the code grows: a change edits a unit only to fix it or extend the purpose it was made for; any
-other change is a new unit that wraps it (the same interface, for every holder) or composes it
-(a new name built from it, for the callers that need what it adds), for models, services, utils
-and use cases alike. Rule:
+other change is a new unit that wraps it (the same interface, for every holder: a meter on each
+call) or composes it (a new name built from it, for the callers that need what it adds). Rule:
 [wrap-or-compose-by-who-needs-it](../../.claude/rules/principles/units.md#wrap-or-compose-by-who-needs-it).
 _Avoid_: Layering (an Effect `Layer` is the wiring, not the unit), inheritance, decoration
 
