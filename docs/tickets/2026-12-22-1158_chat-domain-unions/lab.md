@@ -1419,6 +1419,15 @@ it would refuse a user with 10 finished Runs; where: `RunsWhere`; speculative, o
   trunk. The toolkit's change is a change of its own, drafted read-only now and landed after
   L3 closes, his reading of its diff first; `/doctor prompt-audit` is his to run before any
   generic line is cut.
+- [D] 2026-12-23 (part 236): "ok" to the three questions of `research/l3/owner-table.md`, each
+  quoted by him. (Q1) `flow-commits-whole-or-writes-nothing` drops "in a transaction of its
+  own": a language model's answer "is stored afterwards". (Q2) A model is a union where its
+  fields differ by its status or by a fixed kind of its own. (Q3) A named schema only where
+  two fields share a whole rule; a rule one field holds stays on the field, which narrows
+  part 132. He named no row of the table: rows 1 to 17 land as proposed, as none was objected
+  to (the main session's reading, told to him), row 17 with its `Later` item; rows 18 to 60
+  write his earlier decisions down. `research/l3/rules-v2.diff` already holds the three texts
+  (seen by `grep` in a scratch copy with it applied).
 
 ## Later
 
