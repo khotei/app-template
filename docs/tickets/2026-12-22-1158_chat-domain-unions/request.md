@@ -2223,3 +2223,47 @@ satisfies, one syllable away and opposite in behaviour) and its question "Бер
 `SchemaField.NeverFilled`? Если Вам всё же ближе `Never`, скажите".
 
 > Never
+
+## Part 188 — the owner acknowledges the status (verbatim)
+
+It answered the main session's status after `L2.72` and `L2.73` (the field named
+`SchemaField.Never`, the record committed and pushed, the review of `L2.61` to `L2.71` running).
+Read as an acknowledgement that decides nothing new.
+
+> ok
+
+## Part 189 — the owner asks for the lab's experience and the rules to adjust (verbatim)
+
+It came while the review of `L2.61` to `L2.71` and the revision of L3's Shape were running.
+
+> So, after review. Do we gain experience of curernt changes, and plan what rules should be adjusted?
+> List me our experience.
+
+## Part 190 — the owner on auditing the other modules with the new rules (verbatim)
+
+It followed part 189 before the main session answered.
+
+> So we could audit with new rules and examples from chat other modules? And apply,refactor.
+
+## Part 191 — the owner asks for the experience on DDD and the folders (verbatim)
+
+It answered the main session's list of the lab's experience (models and domain, repositories and
+use cases, names and places, the way of working).
+
+> And what about DDD and our organisation of files folder ...?
+
+## Part 192 — the owner acknowledges the experience on DDD and the folders (verbatim)
+
+It answered the main session's account of the chat module's folders, the DDD blocks as they
+ended, the review's result and the abort during the chat's read kept as it is since `L2.67`
+("Если Вы хотите прежнее поведение, скажите"). Read as an acknowledgement: the abort's behaviour
+stays.
+
+> ok
+
+## Part 193 — the owner adds L4: the other modules, in this lab (verbatim)
+
+It followed the main session's account of what stays different after L3 (`usage` and `user` laid
+out the old way: "Это и есть работа следующего лаба").
+
+>   L4 lets apply here, module by module. And do it as single unit change, mabye few. You could split on commits, But changes should be done as single agents change.

@@ -1003,10 +1003,10 @@ The chat and usage code:
 - `LlmError` crosses `ReplyToMessageUseCase` and `TitleChatUseCase`, against the facade's check on
   its types — `application/core/chat/infra/adapters/chat-assistant.llm.ts:172`,
   `use-cases/reply-to-message.use-case.ts:53`, `title-chat.use-case.ts:37`.
-- `AskMessageUseCase.layerNoDeps` is exported, so code inside `chat` can build an ask with no
-  limits; outside the module only review keeps `AskMessageUseCase` out of its entry, and TS2307
-  refuses its file (Hunt) —
-  `ask-message.use-case.ts:92`.
+- Outside the module only review keeps `AskMessageUseCase` out of its entry, and TS2307 refuses
+  its file (Hunt) — `ask-message.use-case.ts`, its `layerNoDeps`. Every construction of the ask
+  now requires the Runs' limiter, so none runs without the limits; an operation added to the use
+  case gets them only if its author writes the limiter's line.
 - `db.$count` in place of `select({ count: count() })` —
   `application/core/chat/infra/data/run.repository.ts:84`.
 - Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting
