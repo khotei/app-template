@@ -370,15 +370,19 @@ this order:
    the implementer's fallback model`), waits until no agent reads the tree. The replays
    after that PR are declined (part 265).
 2. **L4's Shape.** Its draft was reviewed
-   ([research/l4/usage-shape-review.md](research/l4/usage-shape-review.md)), each finding
-   decided in L4's Notes, and revised by a second `shaper`: the revision is kept whole in
-   [research/l4/usage-shape-v2.md](research/l4/usage-shape-v2.md), its code as
-   `research/l4/usage-shape-v2.diff` and its instruction and docs lines as
-   `research/l4/usage-instructions-v2.diff`. A review of what the revision added (Rules and
-   Design, each with a second reader) runs before the owner reads it; its result is kept as
-   `research/l4/usage-shape-v2-review.md`. Then its findings are decided, the Shape is written
-   under L4's heading and shown to the owner in three parts (What, How, Why) with its three
-   questions. A fix that changes the Shape goes to a `shaper` given those four files.
+   ([research/l4/usage-shape-review.md](research/l4/usage-shape-review.md)) and revised by a
+   second `shaper` ([research/l4/usage-shape-v2.md](research/l4/usage-shape-v2.md) with its
+   two diffs); what the revision added was reviewed again
+   ([research/l4/usage-shape-v2-review.md](research/l4/usage-shape-v2-review.md): Rules 8
+   findings, Design 4, none refuted), each finding decided in L4's Notes, and the same
+   `shaper` makes that fix pass now. When it reports: its Shape and two diffs
+   (`usage-shape-v3.diff`, `usage-instructions-v3.diff`) are kept in `research/l4/`, its
+   table of the twelve findings is checked against L4's Notes, `git apply --check` is run,
+   and the Shape is written under L4's heading and shown to the owner in three parts (What,
+   How, Why) with its three questions and, beside them, the questions of the tests' audit
+   (item 5). No third review: a review's fixes take the checks alone
+   (`review.md`). A session that no longer holds this `shaper` starts a new one from those
+   files and L4's Notes.
 3. **L6's Shape.** Its draft was reviewed
    ([research/l6/user-identity-shape-review.md](research/l6/user-identity-shape-review.md)),
    each finding decided in L6's Notes, and revised by the `shaper` that drew it, on top of
@@ -746,6 +750,59 @@ Shape of its own when it opens (rail 5: a step is at most one module).
   workflow of four agents (`reviewer` and `researcher`, `opus high`): the new units, the
   three rule texts it proposes, the exact `CLAUDE.md` lines, the six commits each green, and
   each fix against its finding. The 28 decided findings are passed as settled.
+
+- [N:ai] The review of the revision reported (four agents, 622,586 tokens, 152 tool calls,
+  about 13 minutes) and is kept whole in
+  [research/l4/usage-shape-v2-review.md](research/l4/usage-shape-v2-review.md), read whole
+  by the main session: Rules 8 findings (R1 to R8), Design 4 (D1 to D4); the second readers
+  confirmed seven and held five in part, refuting none. No fix of the first review's 28 is
+  missing or breaks another. The Design reviewer rebuilt the six commits in order in a copy
+  of its own (type check, lint, format, doc-lint clean; 550, 551, 548, 543, 539 and 539 unit
+  cases passed; 61, 61, 61, 60 and 60 e2e cases on a Postgres container of its own) and ran
+  the two races five times each, with the outcome the Shape states. Its runs, not rerun here.
+- [N:ai] Decided by the main session, each finding as its second reader left it, and handed
+  to the revision's `shaper` as one fix pass since `L4.9`:
+  - **Fixed in the Shape.** R5 with D1: commit 1 changes paths and writes an interim text
+    for `usage`'s mixed state in `application/CLAUDE.md`, commit 5 the final one;
+    `architecture.md:32`, `:331` and the glossary's Facade split the same way. D4: the
+    Aggregates line of `application/CLAUDE.md` names the price refresh's use case, in commit
+    5. R4: the clause naming `ConfigToggle` leaves `application/CLAUDE.md`
+    (`one-home-per-requirement`), and commit 3 edits no `CLAUDE.md`; a `Later` item takes
+    what that leaves open. R2: `LlmPrice.model` is declared by `Model.FieldExcept` with
+    `Model.fieldEvolve`, which the second reader's probe shows closes the write beside an
+    open read, so Decision 1 departs from no rule; the `shaper` runs it against
+    `SchemaRowCodec` and the e2e first, and keeps `Model.Field` with a `Later` item if it
+    fails. R3: `ConfigToggle`'s test reads through `ConfigProvider.fromUnknown(undefined)`
+    for the empty environment, which the second reader's probe shows fails on today's body,
+    and Decision 8 goes; kept as it is if the `shaper`'s run shows otherwise. D3: the
+    comment on `layerFromConfig`. R8: the calculator's test takes the shared `oneUsd`; the
+    policy test's constant and the e2e's expected totals stay, as the second reader reads
+    `fixture-is-a-default-and-its-variants` (a constant a file's cases share; an expected
+    value stated by value). The commit list names commit 4's transitional meter.
+  - **[D:ai], applied as an `Assumed:` line the owner can strike.** D2 (`Strong`, shown by a
+    run): `LlmPriceFields` and `LlmModelPrice` are one type since the model is closed at the
+    insert (`Equal<…>` holds; six files, +15 −20, 353 unit cases pass in the reviewer's
+    copy). The Shape takes the one type, declared in `llm-price.model.ts`
+    (`application/supporting/usage/domain/llm-price/llm-price.model.ts:37` in the draft), as
+    `RunFields` and `MessageFields` sit in their models' files. Lost without it: nothing but
+    a second name to learn. Its cost: a later column the page does not list is omitted for
+    the page again.
+  - **To the owner, inside the three questions.** R6: question 1's text read two ways. It is
+    asked as one question with the audit's wider text for the same rule line
+    ([research/test-levels/plan.md](research/test-levels/plan.md), section 3, R-A), the
+    narrow detail reworded, and no edit; the `shaper` holds each text to the checks the
+    reviewer names. R7: question 2's detail is bound to fields only the outside source
+    writes, with an example of the form `line-read-two-ways-has-an-example` names. R1:
+    question 3's cut also removes the stale example "the columns a write may set" from
+    `stored-record-declared-once` (`.claude/rules/data/models.md:33-34`). The details of
+    questions 1 and 2 move to commit 5, with the code that needs them.
+  - **The tags.** Decision 2 names the rail it bends, the lab skill's rail 5 (a step is at
+    most one module), so the owner's yes lifts it for this step; question 3 says a yes lifts
+    the Intent's No-go for this step and that the rule's cut is a separate word.
+  - **Not added:** the three small test changes the audit names for L4 (the cost asserted in
+    the timeout row, a usage insert that dies, the dropped row "a new period at now when
+    none is open"). The owner is asked first; the Shape lists them under a heading of their
+    own.
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
@@ -1490,6 +1547,7 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
 
 ## Later
 
+- From the review of L4's revision (its R4), not ended in L4: `effect-module-for-the-shape` (`.claude/rules/effect/modules.md:35-36`) tells an agent to write a setting behind a toggle as `Config.flatMap` with `Boolean.match` inline, while L4's `ConfigToggle` (`packages/config/config-toggle.ts`, new in its Shape) holds that once; `application/CLAUDE.md` may not name the class (`one-home-per-requirement`). Either the rule asks the project's instructions to name the reader, on the owner's word, or it stays found by the search `one-source-per-fact` asks for.
 - From the push of `L4.6`, for L5's unit over `scripts/` (its report already cuts the false reason about `drift`): `docs/knowledge/aws.md:146-149` says a restart of floci is mended by `alchemy drift --repair`, which "recreates the lost ones under the same names". On 2026-12-23 it did not for the e2e stack: the repair made a new VPC and created each resource under it with the lost VPC's id from the stored state (`InvalidVpcID.NotFound`, two runs of two), then hung. Either the doc says `make reset` is the way back after a restart, or the scripts stop repairing a stack whose VPC is lost; `scripts/stage/stage.service.ts:109-113` (`testE2e`) and `StageCommand.buildRepairE2e`, `buildStart`. The app stack's repair after a restart was not run.
 - A later lab, on the owner's word (part 241), nothing of it in this one: a chat is created by one request that carries its first message's text and an optional title, so the web sends no separate create before the first ask; the chat and its first message are stored by that one command, and the flow after it stays as it is. It replaces `createChat` taking the user alone (`chats.insert({ userId })`).
 - From `L3.22`/`L3.23` and their review (`research/l3/review-rules-build.md`), not ended in L3:
