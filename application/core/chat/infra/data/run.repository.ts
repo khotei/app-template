@@ -1,16 +1,6 @@
 import { count, type TableFilter } from 'drizzle-orm'
 
-import {
-  Array as Arr,
-  Context,
-  Effect,
-  Layer,
-  Option,
-  Predicate,
-  Schema,
-  Struct,
-  type Types,
-} from 'effect'
+import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
 
 import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
 import { DbFilter, DbQuery } from '@app-template/packages/db'
@@ -23,25 +13,13 @@ export type RunsWhere = Types.Simplify<
   Pick<Run, 'userId'> & { readonly status?: WhereValue<Run['status']> }
 >
 
-/** The statuses a read narrows to: left out while it reads any, required once it names fewer. */
-type RunStatusWhere<S extends Run['status']> = [Run['status']] extends [S]
-  ? { readonly status?: ReadonlyArray<S> }
-  : { readonly status: ReadonlyArray<S> }
-
-/** A Run of a user's chat by its id, narrowed by its statuses. */
-export type RunWhere<S extends Run['status'] = Run['status']> = RunStatusWhere<S> &
-  Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
+/** A Run of a user's chat by its id. */
+export type RunWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
 
 /** The Run an update writes, by its id alone, guarded on the statuses it may still be in. */
 export type RunUpdateWhere = Types.Simplify<
-  Pick<Run, 'id'> & { readonly status?: ReadonlyArray<Run['status']> }
+  Pick<Run, 'id'> & { readonly status: ReadonlyArray<Run['status']> }
 >
-
-/** Whether a Run is in one of `statuses`; any Run when none are named. */
-const hasStatusIn =
-  <S extends Run['status']>(statuses: ReadonlyArray<S> | undefined) =>
-  (run: Run): run is (typeof Run.cases)[S]['Type'] =>
-    Predicate.isUndefined(statuses) || Run.isAnyOf(statuses)(run)
 
 export class RunRepository extends Context.Service<
   RunRepository,
@@ -63,10 +41,8 @@ export class RunRepository extends Context.Service<
       set: T,
       where: RunUpdateWhere,
     ) => Effect.Effect<(typeof Run.cases)[T['status']]['Type']>
-    /** The Run `where` names, as the variant of a status `where` lists. */
-    readonly getOne: <S extends Run['status'] = Run['status']>(
-      where: RunWhere<S>,
-    ) => Effect.Effect<(typeof Run.cases)[S]['Type'], RunNotFoundError>
+    /** The Run `where` names. */
+    readonly getOne: (where: RunWhere) => Effect.Effect<Run, RunNotFoundError>
     /** How many Runs `where` selects. */
     readonly count: (where: RunsWhere) => Effect.Effect<number>
   }
@@ -88,16 +64,9 @@ export class RunRepository extends Context.Service<
         Effect.map((rows) => Arr.getUnsafe(rows, 0).count),
         DbQuery.orDie,
       ),
-      getOne: Effect.fn('RunRepository.getOne')(function* <S extends Run['status'] = Run['status']>(
-        where: RunWhere<S>,
-      ) {
-        // WORKAROUND(no issue): Drizzle's filter type does not resolve over a generic status, so the
-        // where is widened to every status; remove once `Where.encode(where)` compiles over `S`.
-        const read: RunWhere = where
-        const rows = yield* DbQuery.orDie(selectFirst(Where.encode(read)))
-        const found = yield* SchemaRowCodec.decodeUnknownOne(
-          Run.pipe(Schema.refine(hasStatusIn(where.status))),
-        )(Arr.head(rows))
+      getOne: Effect.fn('RunRepository.getOne')(function* (where) {
+        const rows = yield* DbQuery.orDie(selectFirst(Where.encode(where)))
+        const found = yield* SchemaRowCodec.decodeUnknownOne(Run)(Arr.head(rows))
         return yield* Effect.fromOption(
           found,
           () => new RunNotFoundError({ where: { id: where.id } }),

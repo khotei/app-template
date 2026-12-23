@@ -234,7 +234,7 @@ describe('RunRepository', () => {
         }).pipe(Effect.provide(RepositoryTest)),
     )
 
-    it.effect('by its id with no statuses reads a completed Run', () =>
+    it.effect('reads a completed Run by its id', () =>
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed

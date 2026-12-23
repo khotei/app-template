@@ -1009,7 +1009,7 @@ The chat and usage code:
   now requires the Runs' limiter, so none runs without the limits; an operation added to the use
   case gets them only if its author writes the limiter's line.
 - `db.$count` in place of `select({ count: count() })` —
-  `application/core/chat/infra/data/run.repository.ts:84`.
+  `application/core/chat/infra/data/run.repository.ts`, `RunRepository.count`.
 - Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting
   (`userMessageRun`, `assistantMessageRun`) leaves the kernel — `kernel/data/relations.ts:8-22`;
   `repos/drizzle/drizzle-orm/src/relations.ts:1878`.
