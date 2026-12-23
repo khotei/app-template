@@ -345,15 +345,59 @@ and each step that changes a check carries its probes.
 
 ## Map
 
-Drawn from the size the owner picks.
+The full size, on the owner's word of 2026-12-23. No step is opened: the owner runs them in a
+separate session, and each opens as `step` does, its Shape shown before its code.
+
+| Step | Goal, and how to see it | Pass | Kind | Status |
+|---|---|---|---|---|
+| L1 | `tsc` refuses an implicit return, an unused local or parameter and code after a call that never returns · visible: `make check` green, each probe in the step's report | minimal | build | todo |
+| L2 | The lint refuses its `correctness` category, an unchecked cast (each one kept carries its reason, each put to the owner with its diff) and an undeclared dependency · visible: `make check` | minimal | build | todo |
+| L3 | Effect's bug-class diagnostics, `JSON` and `Schema.Number` outside tests, ambient globals in every workspace · visible: `make check` | minimal | build | todo |
+| L4 | The 59 named bug rules and diagnostic group (b) are on, 0 edits · visible: `make check` | minimal | build | todo |
+| L5 | An `Effect.forEach` or `Effect.all` with no concurrency option, a one-step generator and a callback passed by name are refused, 53 edits · visible: `make check` | minimal | build | todo |
+| L6 | Group (c), `preferEffectArray`, `preferEffectString`, `schemaClassMissingBrand`, `erasableSyntaxOnly` and `noPropertyAccessFromIndexSignature` are on, 93 edits · visible: `make check` | minimal | build | todo |
+| L7 | Later: the items of the open list the owner picks | hard | build | todo |
 
 ## Knowledge
 
+- `[D]` 2026-12-23, the size: full. The owner, shown the three sizes: "1. Размер. full", and
+  "Changes should be max size utils quality is remain good." It takes A4 (b), A6 (c) and A11 (b)
+  over Fit's picks; `lazyEffect` and the other off-idiom rows stay off, as in every size. Read by
+  the session, not said by the owner: "max size" means every check that can go on without
+  refusing a form Effect or a project rule asks for, so a step's `shaper` leans to on where no
+  such form is refused.
+- `[D]` 2026-12-23, the twelve casts `no-unsafe-type-assertion` reports (A5) are settled in the
+  step that turns the rule on, each put to the owner with its diff. The owner: "ok lets fix in
+  dureing implementation, just ask me and show diffs." Shown before that answer: two of the twelve
+  cast a `JSON.parse` result (`apps/web/app/main.ts:17`,
+  `runtime/__tests__/common/app-env.test.ts:42`), ten restate a type `tsc` cannot compute for an
+  open generic.
+- `[D]` 2026-12-23, "others ok", on the questions as they were asked. "Добавляю?": the clause on
+  a directive's reason joins `comment-says-why`, in the step that writes the first disable (L2).
+  "Убираю?": `application/CLAUDE.md:26-28` is cut in the step that widens the ambient bans (L3).
+  "Оставляю без плагина?": no JS lint plugin for Effect (A2 (a)). On how the steps run: each
+  step's Shape is shown before its code, and nothing is asked inside a step but the casts above.
+- `[D]` 2026-12-23, the lab is stored and run later. The owner: "But for now store it as roand
+  map and ticket. merge into main. I'll run it in separate." The ticket and its roadmap entry
+  land on `main` by a PR before any step; the steps then land by a later PR of the lab's branch.
+- `[A:ai]` 2026-12-23, to the owner's "oxlint-plugin-effect we should install oxling and could
+  not use raw bun?": no Oxlint is needed. On a copy of `main` with no `oxlint` package in
+  `node_modules`, `[lint] plugins = [{ name = "effect", specifier =
+  "<path>/oxlint-plugin-effect/dist/plugin.js" }]` loaded the plugin at 0.32.4 and
+  `bun lint --rule 'effect/noTryCatch: error'` refused a `try` inside `Effect.gen`; its one
+  dependency is `@oxlint/plugins`, a library for plugin authors. Not run: the plugin named by its
+  package in place of a path. The owner: "OK".
+
 ## Later
 
-- A lint disable names its rule and why, if the owner declines the clause of `Decisions:`; today
+- The plugin under "max size": the owner's "others ok" took "no JS lint plugin" in the
+  answer that asks for the largest size that keeps quality, given after the answer that
+  `oxlint-plugin-effect` runs in `bun lint` with no Oxlint. Whether its three bug rules
+  (`requireForceKillAfter`, `noUnboundedConcurrency`, `requireSuppressionReason`) are wanted is
+  asked once, with L2's Shape — A2, L2 — open
+- ~~A lint disable names its rule and why, if the owner declines the clause of `Decisions:`; today
   `read-key-order-is-stated` asks it for `sort-keys` alone — `.claude/rules/principles/comments.md`,
-  L2 — open
+  L2 — open~~ dropped: the owner took the clause, 2026-12-23
 - An F2 disable's reason names the `WORKAROUND` paragraph above its cast instead of repeating it
   (the audit's Design pass, speculative) — `packages/aws/queue/queues.ts:103,179,188,224,294`, L2
   — open

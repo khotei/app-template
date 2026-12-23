@@ -46,6 +46,7 @@ graph LR
 | 37 | [`dev-as-deploy`](#37-dev-as-deploy) | `feat` | upstream fixes | planned: waits on upstream |
 | 38 | `bun-lint` | `chore` | — | done: [docs/tickets/2026-12-19-1057_bun-lint/](../tickets/2026-12-19-1057_bun-lint/lab.md) |
 | 39 | [`active-runs-hardening`](#39-active-runs-hardening) | `feat` | — | planned |
+| 40 | [`strict-checks`](#40-strict-checks) | `chore` | — | started, no step run: [docs/tickets/2026-12-22-2022_strict-checks/](../tickets/2026-12-22-2022_strict-checks/lab.md) |
 
 ### 7. `web-app`
 
@@ -534,6 +535,49 @@ graph LR
   (https://platform.claude.com/docs/en/managed-agents/budgets), and the workspace's rate limits
   bound the load. The service's daily budget went back to `spend-limits` as its L7.
 - **Status.** Planned.
+
+### 40. `strict-checks`
+
+- **Goal.** `make check` and the pre-commit hook refuse more of the mistakes an agent makes in
+  this code, with no check that refuses a form Effect or a rule of the project asks for: the
+  compiler options, the `bun lint` rules and the Effect diagnostics that can go on are on, each
+  seen failing on a probe first. The owner (2026-12-22) asked how far the TypeScript config and
+  the lint can be turned up to catch bugs without conflicting with Effect, and which lint rules
+  exist for Effect. Check: `make check` green after each step, each ban's probe in its report.
+- **Scope.** The full size, the owner's pick (2026-12-23: "full", and "Changes should be max
+  size utils quality is remain good"), as the six steps of the lab's Map:
+  - `tsc`: an implicit return, an unused local or parameter, code after a call that never
+    returns;
+  - the lint: its `correctness` category, an unchecked cast, an undeclared dependency;
+  - Effect's bug-class diagnostics, `JSON` and `Schema.Number` outside tests, the ambient
+    globals in every workspace;
+  - 59 named lint rules and the diagnostics of a form a rule already asks for, at 0 findings;
+  - an `Effect.forEach` with no concurrency option, a one-step generator, a callback passed by
+    name;
+  - the diagnostics of a form no rule asks for, `preferEffectArray`, `preferEffectString`,
+    `schemaClassMissingBrand`, `erasableSyntaxOnly` and `noPropertyAccessFromIndexSignature`.
+- **Out of scope.** A standalone Oxlint and the Oxlint preset of `@effect/tsgo`; a check that
+  refuses a form Effect or a project rule asks for (`lazyEffect`, `isolatedDeclarations`, the 22
+  lint rules the lab's Fit lists); a gate added or moved; a JS lint plugin, which the owner
+  declined once and the lab asks again with its second step.
+- **Facts** (2026-12-22, each by a run on a copy of `main` at `71dcb35995`, Bun 1.5.0,
+  `typescript` 7.0.2, `@effect/tsgo` 0.77.1; the reports are the lab's `research/`):
+  - `[lint.categories] correctness = "error"` turns on 193 rules against 131, with the 32
+    findings of `@typescript-eslint/no-misused-spread`, already off, and no other;
+  - 69 Effect diagnostics that pass `make typecheck` today have 0 findings at `error`;
+  - `bun lint` passes an unused parameter before a used one and an unused `private` field, which
+    `tsc` refuses under `noUnusedParameters` and `noUnusedLocals`;
+  - the `vitest/*` rules refuse a plain `it` and pass an `it.effect` case, so a rule at 0
+    findings is trusted only after a probe in the project's own form;
+  - `oxlint-plugin-effect` 0.32.4 loads in `bun lint` with no Oxlint installed (2026-12-23).
+- **Open questions.** Whether an override of `@effect/tsgo` exempts other workspaces' tests
+  while the tests of `application/` stay banned; how many places `no-unsafe-type-assertion`
+  reports, as two runs differ (12 lines, or 10 with one reported twice).
+- **Status.** Started: `init` is done and the size picked, no step run; the owner runs the
+  steps in a separate session
+  ([docs/tickets/2026-12-22-2022_strict-checks/](../tickets/2026-12-22-2022_strict-checks/lab.md)).
+  It answers the `Later` lines [From `bun-lint`](#from-bun-lint) on the Effect diagnostics left
+  off.
 
 ## Later
 
