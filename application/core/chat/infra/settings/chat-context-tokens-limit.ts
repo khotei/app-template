@@ -1,10 +1,12 @@
 import { Context } from 'effect'
 
+import { maxContextTokens } from '#chat/domain/chat-context/chat-context-policy'
+
 /**
- * The tokens a chat's context may hold: at most the reply model's context window, lower to cut a
- * chat's context sooner; a test provides its own.
+ * The tokens a chat's context may hold, the domain's `maxContextTokens`; only a test provides
+ * another, lower, to cut a small chat's context.
  */
 export const ChatContextTokensLimit = Context.Reference<number>(
   '@app-template/application/core/chat/infra/settings/ChatContextTokensLimit',
-  { defaultValue: () => 1_000_000 },
+  { defaultValue: () => maxContextTokens },
 )

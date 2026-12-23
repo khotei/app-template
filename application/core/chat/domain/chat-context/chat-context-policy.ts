@@ -2,6 +2,12 @@ import type { Types } from 'effect'
 
 import type { RunUsage } from '#chat/domain/run/run.model'
 
+/**
+ * The tokens a chat's context may hold: at most the reply model's context window, lower to cut a
+ * chat's context sooner.
+ */
+export const maxContextTokens = 1_000_000
+
 /** The usage of a reply as its context's size reads it: its prompt's tokens and its output's. */
 type ContextUsage = Types.Simplify<Pick<RunUsage, 'outputTokens' | 'promptTokens'>>
 

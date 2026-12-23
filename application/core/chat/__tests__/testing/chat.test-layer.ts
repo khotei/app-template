@@ -9,6 +9,7 @@ import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
 import { DbTransaction } from '@app-template/packages/db'
 
 import { UserChatController } from '#chat/controllers/user-chat-controller'
+import { maxContextTokens } from '#chat/domain/chat-context/chat-context-policy'
 import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
@@ -71,7 +72,7 @@ export const layerChatTest = (
     usages = Layer.mock(UserLlmUsageLimiter, {}),
     budgets = Layer.mock(LlmUsageGlobalBudgetLimiter, {}),
     transaction = DbTransaction.layerTest,
-    chatContextTokensLimit = 1_000_000,
+    chatContextTokensLimit = maxContextTokens,
   }: ChatLeaves = {},
 ) =>
   UserChatController.layerNoDeps.pipe(

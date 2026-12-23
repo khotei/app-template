@@ -55,7 +55,7 @@ make app-start  # the stack into floci (Postgres migrated, the queues), the api 
 
 `.env` needs your `ANTHROPIC_API_KEY`; `.env.example` leaves the key empty.
 The language models are named in `apps/workers/workers.layer.ts`, and the tokens a
-chat's context may hold in `application/core/chat/infra/settings/chat-context-tokens-limit.ts`.
+chat's context may hold in `application/core/chat/domain/chat-context/chat-context-policy.ts`.
 
 <img src=".misc/readme/infrastructure.svg"
   alt="The local stand under make app-start: apps/web, apps/api and apps/workers as processes on
