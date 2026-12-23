@@ -170,7 +170,7 @@ const guardsOf = (updates: ReadonlyArray<{ readonly where: RunUpdateWhere }>) =>
   Arr.map(updates, ({ where }) => where)
 
 /** What the event of `run` names: its user message, chat and user. */
-const eventOf = (run: Run) => Struct.pick(run, ['userMessageId', 'chatId', 'userId'])
+const eventOf = (run: Run) => ({ chatId: run.chatId, id: run.userMessageId, userId: run.userId })
 
 const reply = Effect.gen(function* () {
   const replies = yield* ReplyToMessageUseCase

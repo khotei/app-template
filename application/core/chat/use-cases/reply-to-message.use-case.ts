@@ -16,7 +16,6 @@ import { RunFactory } from '#chat/domain/run/run-factory'
 import { RunStart } from '#chat/domain/run/run-start'
 import type {
   QueuedRun,
-  Run,
   RunNotFoundError,
   RunStartedError,
   StartedRun,
@@ -34,10 +33,10 @@ import { ChatContextReader } from '#chat/services/chat-context-reader'
 import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
 
 /**
- * The user message a reply answers, by its id, in the chat `chatId` names, of the user `userId`
- * names.
+ * The user's message a reply answers, by its `id`, in the chat `chatId` names, of the user
+ * `userId` names.
  */
-export type ReplyMessageWhere = Types.Simplify<Pick<Run, 'chatId' | 'userId' | 'userMessageId'>>
+export type ReplyMessageWhere = Types.Simplify<Pick<UserMessage, 'chatId' | 'id' | 'userId'>>
 
 /** The assistant replies to a user's message through its active Run. */
 export class ReplyToMessageUseCase extends Context.Service<
@@ -124,12 +123,7 @@ export class ReplyToMessageUseCase extends Context.Service<
      */
     const reply = Effect.fn('ReplyToMessageUseCase.reply')(
       function* (where: ReplyMessageWhere) {
-        const userMessage = yield* messages.getOne({
-          author: 'user',
-          chatId: where.chatId,
-          id: where.userMessageId,
-          userId: where.userId,
-        })
+        const userMessage = yield* messages.getOne({ ...where, author: 'user' })
         const outcome = yield* Effect.fromResult(RunStart.decide(userMessage.run))
         const started = yield* Match.valueTags(outcome, {
           Abandoned: ({ error, from, to }) =>

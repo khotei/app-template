@@ -13,8 +13,8 @@ export class ReplyToMessageHandler {
       const replies = yield* ReplyToMessageUseCase
       return yield* replies.reply({
         chatId: event.chatId,
+        id: event.messageId,
         userId: event.userId,
-        userMessageId: event.messageId,
       })
     },
     // On an LlmError or a RunStartedError the Run holds the failure and the assistant's now, so

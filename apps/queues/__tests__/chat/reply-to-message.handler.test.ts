@@ -34,7 +34,7 @@ describe('ReplyToMessageHandler.handle', () => {
       yield* reply
 
       assert.deepStrictEqual(asked, [
-        { chatId: queuedRun.chatId, userId: owner, userMessageId: queuedRun.userMessageId },
+        { chatId: queuedRun.chatId, id: queuedRun.userMessageId, userId: owner },
       ])
     }).pipe(
       Effect.provide(
