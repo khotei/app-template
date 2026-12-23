@@ -232,8 +232,8 @@ whose key is required, so no write compiles that names no row (`LlmPriceEntityWh
 that also finds rows by another field takes its own `<Name>EntitySelectWhere`. Chat's take model
 types declared in the repository's file: a `<Model>Where` that names one record, a chat by its
 id and its user, both required (`ChatWhere`), a message by its id, its chat and its user, all
-required, its author optional (`MessageWhere<A>`), a Run by its id or by the user message it
-answers, with its chat and its user, both required, its statuses optional (`RunWhere<S>`); a
+required, its author optional (`MessageWhere<A>`), a Run by its id, its chat and its user, all
+required, its statuses optional (`RunWhere<S>`); a
 `RunUpdateWhere` that names a Run by its id alone, under the statuses it may still be in; a
 `<Models>Where` for a read of many or a count, keyed by the user (`ChatsWhere`, `RunsWhere`,
 `MessagesWhere`); and a `ChatSet` of the fields an update changes, never the id, which the where

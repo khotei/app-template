@@ -29,12 +29,9 @@ type RunStatusWhere<S extends Run['status']> = [Run['status']] extends [S]
   ? { readonly status?: ReadonlyArray<S> }
   : { readonly status: ReadonlyArray<S> }
 
-/** A Run of a user's chat by its id or by the user message it answers, narrowed by its statuses. */
+/** A Run of a user's chat by its id, narrowed by its statuses. */
 export type RunWhere<S extends Run['status'] = Run['status']> = RunStatusWhere<S> &
-  (
-    | Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
-    | Types.Simplify<Pick<Run, 'chatId' | 'userId' | 'userMessageId'>>
-  )
+  Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
 
 /** The Run an update writes, by its id alone, guarded on the statuses it may still be in. */
 export type RunUpdateWhere = Types.Simplify<
@@ -104,12 +101,7 @@ export class RunRepository extends Context.Service<
         )(Arr.head(rows))
         return yield* Effect.fromOption(
           found,
-          () =>
-            new RunNotFoundError({
-              where: Predicate.hasProperty(where, 'id')
-                ? { id: where.id }
-                : { userMessageId: where.userMessageId },
-            }),
+          () => new RunNotFoundError({ where: { id: where.id } }),
         )
       }),
       insert: Effect.fn('RunRepository.insert')(function* <F extends RunFields>(fields: F) {

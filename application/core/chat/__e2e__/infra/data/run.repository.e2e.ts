@@ -18,7 +18,6 @@ import { MessageId } from '#chat/domain/message/message.util'
 import { RunFactory, type RunFields } from '#chat/domain/run/run-factory'
 import {
   type ActiveRun,
-  activeRunStatuses,
   CompletedRun,
   FailedRun,
   Run,
@@ -250,44 +249,6 @@ describe('RunRepository', () => {
         assert.instanceOf(read, CompletedRun)
         assert.deepStrictEqual(read, completed)
       }).pipe(Effect.provide(RepositoryTest)),
-    )
-
-    it.effect(
-      "by its user message in the active statuses reads the queued Run and, once started, the started Run, and fails RunNotFoundError by the message for another message's or once it is settled",
-      () =>
-        Effect.gen(function* () {
-          const runs = yield* RunRepository
-          yield* seed
-          const queued = yield* runs.insert(fields)
-          const otherMessageId = MessageId.make('0192d4e0-7b3a-7c00-8000-0000000000ae')
-          const active = { chatId, status: activeRunStatuses, userId, userMessageId }
-
-          const own = yield* runs.getOne(active)
-          const other = yield* runs
-            .getOne({ ...active, userMessageId: otherMessageId })
-            .pipe(Effect.flip)
-          const started = RunFactory.start(queued)
-          yield* runs.update(started, { id: queued.id, status: [queued.status] })
-          const ownStarted = yield* runs.getOne(active)
-          yield* runs.update(RunFactory.fail(started, overloaded), {
-            id: started.id,
-            status: [started.status],
-          })
-          const settled = yield* runs.getOne(active).pipe(Effect.flip)
-
-          assert.deepStrictEqual(own, queued)
-          assert.deepStrictEqual(ownStarted, started)
-          assertSchemaEquals(
-            RunNotFoundError,
-            other,
-            new RunNotFoundError({ where: { userMessageId: otherMessageId } }),
-          )
-          assertSchemaEquals(
-            RunNotFoundError,
-            settled,
-            new RunNotFoundError({ where: { userMessageId } }),
-          )
-        }).pipe(Effect.provide(RepositoryTest)),
     )
   })
 
