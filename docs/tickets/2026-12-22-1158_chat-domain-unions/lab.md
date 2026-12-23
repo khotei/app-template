@@ -355,6 +355,11 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
+Resume: between steps. The toolkit's change (rounds `L3.30` to `L3.36`) is merged by PR #164;
+L4 is not opened. Next: the owner's answer on the replays, his `/doctor prompt-audit`, then
+`step` for L4 (`usage`). Reread `.claude/skills/lab/SKILL.md` first, then `step.md` and
+`review.md`, then the note below.
+
 [N:ai] **Where the lab stands**, rewritten 2026-12-23 at `L3.27` on the owner's word (part 243),
 for a session that starts without this one's context (the earlier session, its agents and its
 scratchpad are gone; what they made is in [research/](research/)):
@@ -367,19 +372,12 @@ scratchpad are gone; what they made is in [research/](research/)):
   (`toolkit-replays-on-the-owners-word`).
 - **Next, in this order** (parts 237, 238, 240 and 242 are his word for it):
   1. Done: L3's close (`L3.29`).
-  2. **The toolkit's change**, his decisions of parts 235, 240 and 242: a branch
-     `refactor/chat-domain-unions-L3-toolkit` cut from the lab's branch after step 1, its
-     commits further rounds of L3, a PR of its own into the lab's branch. An `implementer`
-     applies [research/toolkit/toolkit.diff](research/toolkit/toolkit.diff) and
-     [claude-md.diff](research/toolkit/claude-md.diff) (both pass `git apply --check` at
-     `972c61cbbc`): the lab skill as a core and four files read by move, the review sized to a
-     build's risk with a plan's Rules and Design never sized down, the lab's close with the
-     five passes and the built-in `code-review`, what a workflow returns first, a reviewer's
-     `Not judged:` line, no word limit, the reread after a compaction.
-     [owner-read.md](research/toolkit/owner-read.md) says it in his words;
-     [line-map.md](research/toolkit/line-map.md) maps each old line. Gates: `make doc-lint`,
-     `make link-check`, `make check`; its review: Intent (nothing that binds lost: the map) and
-     the `rules-check` skill's checks. Merge on his word; then the replays' question, once.
+  2. Done: the toolkit's change, rounds `L3.30` to `L3.36` on
+     `refactor/chat-domain-unions-L3-toolkit`, merged by PR #164 into the lab's branch (part
+     247): the lab skill is a core and four files read by move, its review table sized by a
+     build's risk. Its notes are under L3's Output; its review is
+     [research/toolkit/review-build.md](research/toolkit/review-build.md). Owed to the owner
+     after it: the question about the replays (`toolkit-replays-on-the-owners-word`).
   3. **The owner runs `/doctor prompt-audit`** over `.claude/skills/lab` and `.claude/agents`
      (it proposes edits and changes nothing) and hands its report over; the lines it and
      [generic-lines.md](research/toolkit/generic-lines.md) agree on are cut in one commit, on
@@ -493,6 +491,79 @@ read by the main session alone, `L3.13` to `L3.15` and `L3.17`. Not compiled: th
 The owner closed it (`request.md`, part 245) and declined the replays after its rules (the same
 part). The section as it stood, its Shape and its Notes: `lab.md` at `L3.28`. The toolkit's
 change lands as further rounds of L3 on a branch of its own; its Notes come under this Output.
+
+### Notes of the toolkit's change (`L3.30` on)
+
+- [N:ai] Built whole by one `implementer` (`opus medium`, 93,666 tokens, about 4 minutes) on
+  `refactor/chat-domain-unions-L3-toolkit`, cut from the lab's branch at the merge of PR #163:
+  `L3.30` (`research/toolkit/toolkit.diff`, 11 files) and `L3.31`
+  (`research/toolkit/claude-md.diff`, two lines of `.claude/CLAUDE.md`), both applied
+  unchanged; 12 files, +317 −260. Seen by the main session: both patches reverse cleanly at
+  `L3.31` (`git apply --check -R`); `git log` lists the two commits alone; `make check` exit 0,
+  unit 87 files and 550 cases, e2e 20 files and 134; `make link-check` 0 errors. Its trailer
+  names `Claude Code`, as its own instructions give it.
+- [N:ai] Its review, read-only (six `reviewer` agents: Intent in two parts, Rules in three by
+  the `rules-check` skill and the rules of the docs, the cross-references of the five files;
+  two more told to refute the findings; `opus medium`, 985,213 tokens, about 4 minutes;
+  [research/toolkit/review-build.md](research/toolkit/review-build.md)). No binding line is
+  lost: a reviewer's own script finds 394 of the old skill's 423 non-blank lines word for
+  word and the other 29 each a row of `line-map.md`. 19 findings, 18 distinct, all confirmed
+  whole or in part, none refuted; no harm was seen in a run, each is read from the text.
+  Taken as one `REVIEW` pass by the same `implementer`, eleven text fixes: a row redrawn
+  "since the owner settled it" (the built text exempted a redraw made for a review's finding,
+  which he was not shown); the reread after a compaction for every move, not a micro alone;
+  the lab's close once every step's and fix's branch is merged (part 242); Intent holds a
+  micro's plan too, and a unit's fields and table; an Outside finding decided by step 4, never
+  dropped on a reading; a reviewer's `Not judged:` over its own part; the two lines of
+  `.claude/CLAUDE.md` as facts, "an agent's brief" put back; the shaper's `Assumed:` line with
+  its exception; three rows of `docs/knowledge/lab.md` that restated the skill's table or
+  cited files with no folder. Two of them fix text that stood before `L3.30`.
+- [N:ai] Decided, 1. Hunt on a refactor that rewrites bodies (`.claude/skills/lab/review.md`, the row
+  "Any other round built"). Before `L3.30` only "a range of docs, config or moves alone" went
+  without Hunt, so a refactor of function bodies got it; the new row runs Hunt "where it
+  changes behaviour or a guard". The owner accepted that After text, but the Before column
+  of `owner-read.md` told him Hunt already ran only where behaviour changes, which was false
+  for this case. What it leads to: a build called a refactor gets Intent and Rules alone, and
+  an error its rewrite swallowed waits for the lab's close; a refactor micro has no close.
+  L4 is such builds. Options: (A) Hunt on every build but docs, config or moves alone that
+  change no guard, as before, one more reviewer per ~1,000 changed lines; (B) the text as
+  accepted. Recommendation: (A). Question: restore Hunt for a refactor that rewrites bodies?
+  **[A]** yes, (A) (part 247); built as `L3.34 (OWNER)`.
+- [N:ai] Decided, 2. The owner's own `review L<n>` is sized by the table (`review.md`, the last row:
+  "the review asked, a step's by the rows above"). Before, his "review" of a step that changes
+  behaviour ran Design and Outside too; now it runs them only where the build left its plan,
+  and `review L<n> design` still adds Design. `owner-read.md` did not name it. Options: (A)
+  keep, as part 235 sizes a build's review by its risk; (B) his own review of a step always
+  runs the five passes where it changes behaviour. Recommendation: (A), no edit. Question:
+  keep it?
+  **[A]** yes, kept, no edit (part 247).
+- [N:ai] Decided, 3. The Outside pass's effort (`review.md`, step 3: "`medium`, or `high` on a wide or
+  subtle range") is a second pick beside the table of `agent-model-fits-the-task`, whose row
+  for a bug hunt is `opus high` (`one-home-per-requirement`, strict; the words stood before
+  `L3.30`). Options: (A) the skill's line names the rule, "the level its effort by
+  `agent-model-fits-the-task`", so the default becomes `high`: more tokens on a pass that now
+  runs only where a build left its plan, on a kind never deferred and at the lab's close; (B)
+  a row for this pass in the rule's table with `medium`, the skill's words cut. Recommendation:
+  (A). Question: take (A)?
+  **[A]** yes, (A) (part 247); built as `L3.35 (OWNER)`.
+- [N:ai] `L3.32 (REVIEW)` (the same `implementer` resumed, 115,713 tokens for its whole run):
+  the eleven fixes in 7 files, +21 −20; its `make check` exit 0, unit 87 files and 550 cases,
+  e2e 20 files and 134, link check 0 errors; the main session read the diff, which holds the
+  fixes as ordered, lines rewrapped around four of them. It stopped once with `BLOCKED:` on
+  the link check: the main session's own `review-build.md` quoted two relative links, now
+  code spans. For the cited files it put one link in the first row of `docs/knowledge/lab.md`
+  that names them.
+- [N:ai] Reviewed to L3.31
+- [N:ai] The owner's two edits, built by the same `implementer` resumed (122,840 tokens for
+  its whole run): `L3.34 (OWNER)`, Hunt on every build but docs, config or moves alone that
+  change no guard; `L3.35 (OWNER)`, the Outside pass's effort by `agent-model-fits-the-task`.
+  Both change `.claude/skills/lab/review.md` alone; its `make check` behind each: exit 0, unit
+  87 files and 550 cases, e2e 20 files and 134. It found no other line that states when Hunt
+  runs. Read by the main session alone, no review pass.
+- [N:ai] Not checked by the review: whether a session in fact opens the right file at its
+  move or rereads after a compaction (no run with the new text; a replay would show it); the
+  set checks of `rules-check` against every rule read whole (the rule files outside
+  `workflow/`, `always/` and `rules-for-rules/` were read by their Subjects and Requirements).
 
 ## Knowledge
 
@@ -995,6 +1066,15 @@ change lands as further rounds of L3 on a branch of its own; its Notes come unde
   after the lab skill's change; it reads his answer as no replays now, and still owes the
   question once that change lands (`toolkit-replays-on-the-owners-word`); told to him. (2) L3
   closes with the Output proposed in its Notes and PR #163 merges into the lab's branch.
+- [D] 2026-12-23 (part 247): "ok" to the four decisions on the toolkit's change, each put so
+  that yes takes the recommendation; the main session reads it as yes to each, told to him.
+  (1) Hunt runs on every build but docs, config or moves alone that change no guard, as before
+  `L3.30`: a refactor that rewrites bodies is hunted. (2) His own `review L<n>` stays sized by
+  the table; `design` adds Design. (3) The Outside pass's effort is the one
+  `agent-model-fits-the-task` gives, so `high` by default; the skill's own pick goes. (4) PR
+  #164 merges into the lab's branch after the edits for 1 and 3. The eleven fixes of `L3.32`,
+  the two reworded lines of the root `CLAUDE.md` among them, were shown to him and not
+  objected to.
 
 ## Later
 
@@ -1003,6 +1083,10 @@ change lands as further rounds of L3 on a branch of its own; its Notes come unde
   - The docs for people name real classes of the chat (49 lines, the roadmap not counted): name folders and patterns instead, or a rule says real names are kept on purpose (row 17 of `research/l3/owner-table.md`, landed as proposed).
   - `principles/arguments.md` loads on `kernel/`, `packages/` and `runtime/`, which hold no module and call none (`rule-loads-where-it-can-be-broken`; the review's P8): the scope of every principles file that binds modules alone is settled together in L5.
   - Three e2e files of `kernel/data/__e2e__/chat/` are named `<name>.entity.e2e.ts` where their source is `<name>.table.ts`, against the root `CLAUDE.md`'s "each mirroring its source" (the review's R6): a rename in L5.
+- From the review of `L3.30` and `L3.31` ([research/toolkit/review-build.md](research/toolkit/review-build.md)), not taken by its `REVIEW` pass:
+  - The read order of `.claude/skills/lab/SKILL.md` (under Moves) fires on a line that names a section, not on one that names another move, and such lines now cross files (`init.md`'s "capped as `step` says", the cap in `step.md`). Way out: "a line that names either", at the cost of a whole read of `step.md` for a passing mention. Minor, read from the text, not run. Open.
+  - `docs/knowledge/lab.md`, the row that begins "A review only where it pays", restates the skill's table too and stood before `L3.30` (`one-home-per-requirement`); the rows `L3.30` added are cut to a link by `L3.32`. Open, a doc line.
+  - `.claude/skills/lab/review.md`, the row on the owner's words: the session may "propose the plan's Rules and Design before its code, or none", and a lower row holds over the first row's "never sized down"; it stood before `L3.30`, and the owner picks there. A reviewer's doubt, not a finding. Open.
 - [N:ai] The items this list marked "ends in L3" were checked against the tree at `d48bad94ce` (`L3.28`; [research/l3/later-reconcile.md](research/l3/later-reconcile.md) holds each item as it stood, its verdict and the line that shows it): of 46, 38 left this list (34 ended by the text of a rule, an instruction or a doc, 2 by the code, 1 whose rest is a roadmap entry `L3.23` wrote, 1 whose rest is the line on `RunUpdateWhere.status` below), 7 are L4's, in the next item, and 1 stays for the lab's close, after it. The other items of this list were not checked.
 - For L4's Shapes, what L3's rules leave in `usage`, `user` and `identity` (read with "For L4's open list" of [research/l3/rules-v2-changes.md](research/l3/rules-v2-changes.md)):
   - usage's two per-stage settings sit beside the services that read them (`application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit.ts`, `…/llm-usage-global-budget-limiter/llm-usage-global-budget.ts`), which `application/CLAUDE.md` now states as a fact beside chat's `infra/settings/`; whether they move is the Shape's question, and the roadmap holds no entry for it. Both are still a union of two shapes, where `effect-module-for-the-shape` asks for `Config.flatMap` over the toggle with `Boolean.match` (part 230).

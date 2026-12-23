@@ -2648,3 +2648,18 @@ yes?
 
 > 1. don't run
 > 2. ok
+
+## Part 246 — the owner asks what the running task is (verbatim)
+
+Asked while the review of the toolkit's change (`L3.30`, `L3.31`) ran.
+
+> Что это за задачу ты сейчас запустил? Что она делает? Какое место в нашем плане занимает? Какие ее последствия, причины? Ответь коротко, ну, чтобы я понял сразу в пару фраз, что происходит. Да-да, раз вливаться мыслью по древу.
+
+## Part 247 — the owner answers the four decisions on the toolkit's change (verbatim)
+
+The decisions were: (1) Hunt restored on a refactor that rewrites bodies; (2) his own
+`review L<n>` kept sized by the table; (3) the Outside pass's effort named by the rule; (4) PR
+#164 merged into the lab's branch after the edits for 1 and 3. Each was put so that "yes"
+takes the recommendation.
+
+> ok

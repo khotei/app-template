@@ -1180,9 +1180,9 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
 - For `lab-team-harness`, from the close's Outside pass run once with a base alone, claimed, no
   line read against them: the lab skill's Outside pass hands `code-review` a base where the skill
   takes a range (`<base>..<end>`); its brief and the reviewers' carry no limits of
-  `destroy-or-expose-only-on-the-owners-word`; whether a skeleton's bodies get the Outside pass
-  reads two ways; rail 3's cap of rounds counts merges forward; the implementer's skeleton body
-  `Effect.die('todo')` does not type-check in a function that returns no Effect — open
+  `destroy-or-expose-only-on-the-owners-word`; rail 3's cap of rounds counts merges forward; the
+  implementer's skeleton body `Effect.die('todo')` does not type-check in a function that returns
+  no Effect — open
 
 ### From `bun-lint`
 

@@ -36,6 +36,9 @@ the Map is drawn from it.>
 | L1 | <one goal> · visible: <command or link> | minimal \| right \| hard | learn \| build | todo |
 | L<last> | Later: the items of the open list the owner picks | hard | build | todo |
 
+Resume: <the step, the move in progress, and the files of the lab skill to reread after a reload
+or a compaction, its `SKILL.md` first>
+
 ## L1 — <goal>
 
 Reference: <the example, and how it ran as is> · Budget: reference + <N> lines
