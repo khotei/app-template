@@ -1,4 +1,4 @@
-import { Config, Context, Layer, Option, Schema } from 'effect'
+import { Config, Context, Effect, Layer, Match, Option, Schema } from 'effect'
 
 import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
 
@@ -7,7 +7,11 @@ import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
  * (`true`), whose count is then required, so a toggle on without it fails at start.
  */
 const UserRunLimitEnv = Schema.Union([
-  Schema.Struct({ USER_ACTIVE_RUNS_LIMIT_ENABLED: Schema.optional(Schema.Literal(false)) }),
+  Schema.Struct({
+    USER_ACTIVE_RUNS_LIMIT_ENABLED: Schema.Literal(false).pipe(
+      Schema.withDecodingDefault(Effect.succeed(false)),
+    ),
+  }),
   Schema.Struct({
     USER_ACTIVE_RUNS_LIMIT: RunLimit,
     USER_ACTIVE_RUNS_LIMIT_ENABLED: Schema.Literal(true),
@@ -23,7 +27,13 @@ export class UserRunLimit extends Context.Service<UserRunLimit, Option.Option<Ru
     this,
     Config.schema(UserRunLimitEnv).pipe(
       Config.map((env) =>
-        'USER_ACTIVE_RUNS_LIMIT' in env ? Option.some(env.USER_ACTIVE_RUNS_LIMIT) : Option.none(),
+        Match.value(env).pipe(
+          Match.when({ USER_ACTIVE_RUNS_LIMIT_ENABLED: false }, () => Option.none()),
+          Match.when({ USER_ACTIVE_RUNS_LIMIT_ENABLED: true }, (on) =>
+            Option.some(on.USER_ACTIVE_RUNS_LIMIT),
+          ),
+          Match.exhaustive,
+        ),
       ),
     ),
   )

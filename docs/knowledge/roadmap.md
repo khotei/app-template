@@ -983,7 +983,8 @@ Limits:
   so a budget and a user's limit pass for each other (the owner, 2026-12-16).
 - The toggle's union and its read into an `Option` have three copies (L4, L5, L7; Design):
   `user-llm-usage-limit.ts`, `infra/settings/user-run-limit.ts`, `llm-usage-global-budget.ts`, each
-  provided in `apps/api/api.layer.ts:62-66`.
+  provided in `apps/api/api.layer.ts:62-66`; the chat's reads an unset toggle as `false` and
+  matches on it, which usage's two follow in L4.
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
   OpenFeature) or an own admin page, raised by the owner 2026-12-13. Research of 2026-12-13: when
   the owner needs such a change twice, a row in Postgres read through a service with a TTL cache
@@ -1052,8 +1053,6 @@ Tests:
 - The refresher's test asserts `update`'s `set` and `where`, which `llm-price-store.service.test.ts`
   owns (`rule-tested-once-at-its-lowest-unit`, judgement) —
   `application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts:75-86`.
-- `UserRunLimit.layerFromConfig`'s cases (off, on, on without a value, `0`, `2.5`, `yes`), as
-  `user-llm-usage-limit.test.ts` has them.
 - `NanousdFromUsd` has no test of its own: its decode is tested through `LlmUsageLimitFromUsd`
   (`llm-usage-limit.model.test.ts`), its encode (`"0.05"`, `"0.0632"`) only on the wire by
   `usage.handler.test.ts` (`rule-tested-once-at-its-lowest-unit`, judgement) —
