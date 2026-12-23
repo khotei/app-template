@@ -14,6 +14,7 @@ describe('RunRetry', () => {
         RunRetry.decide(withNewest(failedRun)),
         Result.succeed({
           chatId: failedRun.chatId,
+          status: 'queued',
           userId: failedRun.userId,
           userMessageId: failedRun.userMessageId,
         }),

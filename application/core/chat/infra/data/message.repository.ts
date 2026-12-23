@@ -1,4 +1,14 @@
-import { Array as Arr, Context, Effect, Layer, Match, Option, pipe, type Types } from 'effect'
+import {
+  Array as Arr,
+  Context,
+  Effect,
+  Layer,
+  Match,
+  Option,
+  pipe,
+  Struct,
+  type Types,
+} from 'effect'
 
 import {
   DatabaseClient,
@@ -6,22 +16,15 @@ import {
   type MessageColumns,
   messages,
   type RunColumns,
+  type SelectOptionsOf,
   Where,
   type WhereRange,
 } from '@app-template/kernel/data'
 import { DbQuery } from '@app-template/packages/db'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 
-import type {
-  AssistantMessageFields,
-  UserMessageFields,
-} from '#chat/domain/message/message-factory'
-import {
-  AssistantMessage,
-  Message,
-  MessageNotFoundError,
-  UserMessage,
-} from '#chat/domain/message/message.model'
+import type { MessageFields } from '#chat/domain/message/message-factory'
+import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
 
 /** A read of many names the chat and its user, narrowed by the ids from or to one. */
 export type MessagesWhere = Types.Simplify<
@@ -41,62 +44,46 @@ type MessageRead = Types.Simplify<
 /** A message's row with the Run its author reads it with: a user's newest, an assistant's own. */
 const toRow = ({ assistantMessageRun, userMessageRun, ...message }: MessageRead) => ({
   ...message,
-  run: { assistant: assistantMessageRun, user: userMessageRun }[message.author],
+  run: Match.value(message).pipe(
+    Match.discriminatorsExhaustive('author')({
+      assistant: () => assistantMessageRun,
+      user: () => userMessageRun,
+    }),
+  ),
 })
 
-/** Every read is in creation order and nests the Runs `toRow` picks from. */
-const read = {
-  orderBy: EntityOrder.inCreationOrder,
-  with: { assistantMessageRun: true, userMessageRun: { orderBy: EntityOrder.newestFirst } },
+/** Every read nests the Runs `toRow` picks from, a user message's newest first. */
+const withRuns = {
+  assistantMessageRun: true,
+  userMessageRun: { orderBy: EntityOrder.newestFirst },
 } as const
 
 export class MessageRepository extends Context.Service<
   MessageRepository,
   {
     /**
-     * Stores the message `fields` make, its id and time minted here, and returns it as its
-     * author's variant, before the Run it is read with: a user's before its first Run, an
-     * assistant's before the Run it completes; a message is never changed.
+     * Stores the message `fields` make, its id and time minted here, and returns the fields with
+     * them, before the Run it is read with: a user's before its first Run, an assistant's before
+     * the Run it completes; a message is never changed.
      */
-    readonly insert: {
-      (fields: UserMessageFields): Effect.Effect<Omit<UserMessage, 'run'>>
-      (fields: AssistantMessageFields): Effect.Effect<Omit<AssistantMessage, 'run'>>
-    }
+    readonly insert: <F extends MessageFields>(
+      fields: F,
+    ) => Effect.Effect<F & Pick<Message, 'createdAt' | 'id'>>
     /** The message `where` names, with its Run. */
     readonly getOne: (where: MessageWhere) => Effect.Effect<Message, MessageNotFoundError>
-    /** The messages where `where` holds, in creation order, a tie broken by id. */
-    readonly selectMany: (where: MessagesWhere) => Effect.Effect<ReadonlyArray<Message>>
+    /** The messages where `where` holds, in the order `options` names, else as stored. */
+    readonly selectMany: (
+      where: MessagesWhere,
+      options?: SelectOptionsOf<'messages'>,
+    ) => Effect.Effect<ReadonlyArray<Message>>
   }
 >()('@app-template/application/core/chat/infra/data/MessageRepository', {
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
-
-    const insertMade = Effect.fn('MessageRepository.insert')(function* (
-      fields: AssistantMessageFields | UserMessageFields,
-    ) {
-      const { row, set } = yield* Match.value(fields).pipe(
-        Match.discriminatorsExhaustive('author')({
-          assistant: (assistant) => SchemaRowCodec.makeInsert(AssistantMessage)(assistant),
-          user: (user) => SchemaRowCodec.makeInsert(UserMessage)(user),
-        }),
-      )
-
-      yield* DbQuery.orDie(db.insert(messages).values(row))
-      return set
-    })
-    // Each fields' author picks its variant, which the overload it matches answers.
-    function insert(fields: UserMessageFields): Effect.Effect<Omit<UserMessage, 'run'>>
-    function insert(fields: AssistantMessageFields): Effect.Effect<Omit<AssistantMessage, 'run'>>
-    function insert(
-      fields: AssistantMessageFields | UserMessageFields,
-    ): Effect.Effect<Omit<AssistantMessage, 'run'> | Omit<UserMessage, 'run'>> {
-      return insertMade(fields)
-    }
-
     return {
       getOne: Effect.fn('MessageRepository.getOne')(function* (where) {
         const row = yield* DbQuery.orDie(
-          db.query.messages.findFirst({ where: Where.encode(where), ...read }),
+          db.query.messages.findFirst({ where: Where.encode(where), with: withRuns }),
         )
         const found = yield* SchemaRowCodec.decodeUnknownOne(Message)(
           pipe(
@@ -107,9 +94,15 @@ export class MessageRepository extends Context.Service<
         )
         return yield* Effect.fromOption(found, () => new MessageNotFoundError({ id: where.id }))
       }),
-      insert,
+      insert: Effect.fn('MessageRepository.insert')(function* <F extends MessageFields>(fields: F) {
+        const { row, set } = yield* SchemaRowCodec.makeInsert(Message.cases[fields.author])(fields)
+
+        yield* DbQuery.orDie(db.insert(messages).values(row))
+        return { ...fields, ...Struct.pick(set, ['createdAt', 'id']) }
+      }),
       selectMany: Effect.fn('MessageRepository.selectMany')(
-        (where) => db.query.messages.findMany({ where: Where.encode(where), ...read }),
+        (where, options) =>
+          db.query.messages.findMany({ ...options, where: Where.encode(where), with: withRuns }),
         Effect.map((rows) => Arr.map(rows, (row) => toRow(row))),
         DbQuery.orDie,
         Effect.flatMap((rows) => SchemaRowCodec.decodeUnknownMany(Message)(rows)),

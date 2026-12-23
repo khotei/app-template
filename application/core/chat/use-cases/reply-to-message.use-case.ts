@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Match, Option, Struct } from 'effect'
+import { Context, Effect, Layer, Match, Option, Struct, type Types } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
@@ -12,11 +12,17 @@ import { MessageFactory } from '#chat/domain/message/message-factory'
 import { MessageReply } from '#chat/domain/message/message-reply'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import { RunStart } from '#chat/domain/run/run-start'
-import type { RunNotFoundError, RunStartedError, StartedRun } from '#chat/domain/run/run.model'
+import {
+  activeRunStatuses,
+  type Run,
+  type RunNotFoundError,
+  type RunStartedError,
+  type StartedRun,
+} from '#chat/domain/run/run.model'
 import { ChatAssistant, type ChatAssistantPurpose } from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
-import { type ActiveRunWhere, RunRepository } from '#chat/infra/data/run.repository'
+import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
 import { ChatContextReader } from '#chat/services/chat-context-reader'
 import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
@@ -25,7 +31,7 @@ import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
  * The user message a reply answers, by its id, in the chat `chatId` names, of the user `userId`
  * names: the where of its active Run.
  */
-export type ReplyMessageWhere = ActiveRunWhere
+export type ReplyMessageWhere = Types.Simplify<Pick<Run, 'chatId' | 'userId' | 'userMessageId'>>
 
 /** The assistant's failures, named through it, as a service imports no part of the kernel that calls out. */
 type ChatAssistantError = Effect.Error<ReturnType<ChatAssistant['Service']['reply']>>
@@ -59,12 +65,15 @@ export class ReplyToMessageUseCase extends Context.Service<
 
     /** The Run `where` names, as active, moved to `started`; one a worker left started fails. */
     const start = Effect.fnUntraced(function* (where: ReplyMessageWhere) {
-      const active = yield* runs.getActive(where)
+      const active = yield* runs.getOne({ ...where, status: activeRunStatuses })
 
       return yield* Match.valueTags(RunStart.decide(active), {
         Abandoned: ({ error, from, to }) =>
-          runs.move({ from, to }).pipe(Effect.andThen(Effect.fail(error))),
-        Started: ({ from, to }) => runs.move({ from, to }).pipe(Effect.as(to)),
+          runs
+            .update(to, { id: from.id, status: [from.status] })
+            .pipe(Effect.andThen(Effect.fail(error))),
+        Started: ({ from, to }) =>
+          runs.update(to, { id: from.id, status: [from.status] }).pipe(Effect.as(to)),
       })
     })
 
@@ -107,7 +116,7 @@ export class ReplyToMessageUseCase extends Context.Service<
       const message = yield* messages.insert(MessageFactory.reply(started, answered.text))
       const replied = MessageReply.complete(started, { message, usage: answered.usage })
 
-      yield* runs.move({ from: started, to: replied.run })
+      yield* runs.update(replied.run, { id: started.id, status: [started.status] })
     }, transaction.run)
 
     /**
@@ -122,7 +131,10 @@ export class ReplyToMessageUseCase extends Context.Service<
         yield* answer(started).pipe(
           Effect.flatMap((answered) => complete(started, answered)),
           Effect.onError((cause) =>
-            runs.move({ from: started, to: RunFactory.fail(started, cause) }),
+            runs.update(RunFactory.fail(started, cause), {
+              id: started.id,
+              status: [started.status],
+            }),
           ),
         )
       },

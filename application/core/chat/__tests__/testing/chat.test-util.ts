@@ -38,9 +38,9 @@ export const interruptWhileHeld = Effect.fnUntraced(function* <R>(
   yield* Fiber.join(interrupting)
 })
 
-/** A helper: each Run move of `moves` as the status its guard read, then the status it writes. */
-export const runMoves = (moves: Effect.Success<ReturnType<typeof recordRunWrites>['moves']>) =>
-  Arr.map(moves, ({ from, to }) => `${from.status} → ${to.status}`)
+/** A helper: each Run update of `updates` as the statuses its guard reads, then the one it writes. */
+export const runMoves = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['updates']>) =>
+  Arr.map(updates, ({ set, where }) => `${Arr.join(where.status ?? [], ' | ')} → ${set.status}`)
 
 /** A helper: the row of a `model`'s `value` as a read finds it, its columns overwritten by `columns`. */
 export const rowOf =

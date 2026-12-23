@@ -562,7 +562,7 @@ moves it into its own `Later` and deletes it here.
   ask with `RunActiveError`, by any of four causes
   ([database.md › Stuck Runs](database.md#stuck-runs)):
   - the database is unavailable under a reply's handling: the handler can neither run nor write
-    the Run's failure (`RunRepository.move` and `RunFactory.fail` in
+    the Run's failure (`RunFactory.fail` and `RunRepository.update` in
     `application/core/chat/use-cases/reply-to-message.use-case.ts`), so after
     three deliveries the record goes to the dead-letter queue;
   - nothing reads a dead-letter queue: a record that failed `maxReceiveCount` deliveries

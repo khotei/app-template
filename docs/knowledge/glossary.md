@@ -444,9 +444,9 @@ _Avoid_: Guard (a check by configuration), validator
 **Move**:
 A record's change of status to an allowed next one: a pure transition, a static of the model's
 factory named for the act (`RunFactory.start`, `RunFactory.complete`, `RunFactory.fail`), which
-`RunRepository.move` writes under the status the record was read in
-(`runs.move({ from: queued, to: RunFactory.start(queued) })`). A move the type `RunMove`
-does not allow fails typecheck.
+takes only the variant its arrow starts at, so an arrow the life cycle lacks fails typecheck;
+`RunRepository.update` writes the Run it makes, its where naming the record's id and the status it
+was read in (`runs.update(RunFactory.start(queued), { id: queued.id, status: [queued.status] })`).
 _Avoid_: Transition (the move's pure half), state change
 
 **Refusal**:

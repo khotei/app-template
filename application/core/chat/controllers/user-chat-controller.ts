@@ -5,6 +5,7 @@ import type {
   LlmUsageLimitReachedError,
 } from '@app-template/application/usage/domain'
 import type { UserId } from '@app-template/application/user/domain'
+import { EntityOrder } from '@app-template/kernel/data'
 
 import { Chat, type ChatNotFoundError, type ChatTitle } from '#chat/domain/chat/chat.model'
 import type { ChatId } from '#chat/domain/chat/chat.util'
@@ -92,7 +93,7 @@ export class UserChatController extends Context.Service<
     })
 
     const listChats = Effect.fn('UserChatController.listChats')(function* (userId: UserId) {
-      return yield* chats.selectMany({ userId })
+      return yield* chats.selectMany({ userId }, { orderBy: EntityOrder.newestFirst })
     })
 
     const getChat = Effect.fn('UserChatController.getChat')(function* (
@@ -127,7 +128,10 @@ export class UserChatController extends Context.Service<
       chatId: ChatId,
     ) {
       const chat = yield* chats.getOne({ id: chatId, userId })
-      return yield* messages.selectMany({ chatId: chat.id, userId })
+      return yield* messages.selectMany(
+        { chatId: chat.id, userId },
+        { orderBy: EntityOrder.inCreationOrder },
+      )
     })
 
     const getMessage = Effect.fn('UserChatController.getMessage')(function* (

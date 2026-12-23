@@ -3,6 +3,7 @@ import { Array as Arr, Effect, Layer, Option, Ref } from 'effect'
 
 import type { UserId } from '@app-template/application/user/domain'
 import { UserId as UserIdSchema } from '@app-template/application/user/domain'
+import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import { UserChatController } from '#chat/controllers/user-chat-controller'
@@ -99,21 +100,30 @@ describe('UserChatController', () => {
   })
 
   describe('listChats', () => {
-    it.effect("reads the user's chats", () => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<ChatsWhere>>([])
+    it.effect("reads the user's chats, the newest first", () => {
+      const reads = Ref.makeUnsafe<
+        ReadonlyArray<{
+          readonly options: SelectOptionsOf<'chats'> | undefined
+          readonly where: ChatsWhere
+        }>
+      >([])
       return Effect.gen(function* () {
         const userChats = yield* UserChatController
 
         const listed = yield* userChats.listChats(owner)
 
         assert.deepStrictEqual(listed, [chat])
-        assert.deepStrictEqual(yield* Ref.get(wheres), [{ userId: owner }])
+        assert.deepStrictEqual(yield* Ref.get(reads), [
+          { options: { orderBy: EntityOrder.newestFirst }, where: { userId: owner } },
+        ])
       }).pipe(
         Effect.provide(
           layerChatTest({
             chats: {
-              selectMany: (where) =>
-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as([chat])),
+              selectMany: (where, options) =>
+                Ref.update(reads, (all) => Arr.append(all, { options, where })).pipe(
+                  Effect.as([chat]),
+                ),
             },
           }),
         ),
@@ -192,32 +202,48 @@ describe('UserChatController', () => {
   })
 
   describe('listMessages', () => {
-    it.effect("reads the user's chat for its owner, then the chat's messages", () => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<ChatWhere | MessagesWhere>>([])
-      const record = (where: ChatWhere | MessagesWhere) =>
-        Ref.update(wheres, (all) => Arr.append(all, where))
-      return Effect.gen(function* () {
-        const userChats = yield* UserChatController
+    it.effect(
+      "reads the user's chat for its owner, then the chat's messages in creation order",
+      () => {
+        const reads = Ref.makeUnsafe<
+          ReadonlyArray<
+            | ChatWhere
+            | {
+                readonly options: SelectOptionsOf<'messages'> | undefined
+                readonly where: MessagesWhere
+              }
+          >
+        >([])
+        return Effect.gen(function* () {
+          const userChats = yield* UserChatController
 
-        yield* userChats.listMessages(owner, chat.id)
+          yield* userChats.listMessages(owner, chat.id)
 
-        assert.deepStrictEqual(yield* Ref.get(wheres), [
-          { id: chat.id, userId: owner },
-          { chatId: chat.id, userId: owner },
-        ])
-      }).pipe(
-        Effect.provide(
-          layerChatTest({
-            chats: {
-              getOne: (where) => record(where).pipe(Effect.as(chat)),
+          assert.deepStrictEqual(yield* Ref.get(reads), [
+            { id: chat.id, userId: owner },
+            {
+              options: { orderBy: EntityOrder.inCreationOrder },
+              where: { chatId: chat.id, userId: owner },
             },
-            messages: {
-              selectMany: (where) => record(where).pipe(Effect.as([])),
-            },
-          }),
-        ),
-      )
-    })
+          ])
+        }).pipe(
+          Effect.provide(
+            layerChatTest({
+              chats: {
+                getOne: (where) =>
+                  Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(chat)),
+              },
+              messages: {
+                selectMany: (where, options) =>
+                  Ref.update(reads, (all) => Arr.append(all, { options, where })).pipe(
+                    Effect.as([]),
+                  ),
+              },
+            }),
+          ),
+        )
+      },
+    )
   })
 
   // No message read and no write is mocked: one the flow makes dies, failing the case.

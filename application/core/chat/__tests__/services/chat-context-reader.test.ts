@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Option, Ref, Schema } from 'effect'
 
+import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
@@ -17,7 +18,12 @@ const cut = Option.some({ compacted: 'A summary.', headMessageId: firstMessage.i
 /** The repositories a read meets, each read's where kept: the chat `found`, or none. */
 function contextRepositories(found: Option.Option<Chat>) {
   const chatReads = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
-  const messageReads = Ref.makeUnsafe<ReadonlyArray<MessagesWhere>>([])
+  const messageReads = Ref.makeUnsafe<
+    ReadonlyArray<{
+      readonly options: SelectOptionsOf<'messages'> | undefined
+      readonly where: MessagesWhere
+    }>
+  >([])
   return {
     chatReads: Ref.get(chatReads),
     messageReads: Ref.get(messageReads),
@@ -29,8 +35,10 @@ function contextRepositories(found: Option.Option<Chat>) {
           ),
       },
       messages: {
-        selectMany: (read: MessagesWhere) =>
-          Ref.update(messageReads, (all) => Arr.append(all, read)).pipe(Effect.as([firstMessage])),
+        selectMany: (read: MessagesWhere, options?: SelectOptionsOf<'messages'>) =>
+          Ref.update(messageReads, (all) => Arr.append(all, { options, where: read })).pipe(
+            Effect.as([firstMessage]),
+          ),
       },
     },
   }
@@ -51,7 +59,7 @@ describe('ChatContextReader', () => {
         read: { chatId, id: { from: firstMessage.id }, userId: owner },
       },
     ])(
-      "reads the chat under its user, then the chat's messages, and answers them with its context, built into nothing: $name",
+      "reads the chat under its user, then the chat's messages in creation order, and answers them with its context, built into nothing: $name",
       ({ asked, read }) => {
         const repositories = contextRepositories(Option.some(asked))
         return Effect.gen(function* () {
@@ -61,7 +69,9 @@ describe('ChatContextReader', () => {
 
           assert.deepStrictEqual(current, { context: asked.context, messages: [firstMessage] })
           assert.deepStrictEqual(yield* repositories.chatReads, [{ id: chatId, userId: owner }])
-          assert.deepStrictEqual(yield* repositories.messageReads, [read])
+          assert.deepStrictEqual(yield* repositories.messageReads, [
+            { options: { orderBy: EntityOrder.inCreationOrder }, where: read },
+          ])
         }).pipe(Effect.provide(layerChatTest(repositories.mocks)))
       },
     )

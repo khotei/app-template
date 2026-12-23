@@ -7,35 +7,42 @@ import {
   CompletedRun,
   FailedRun,
   type QueuedRun,
+  type Run,
   type RunUsage,
   StartedRun,
 } from '#chat/domain/run/run.model'
 
-/** What a new Run is made of: the keys its insert variant takes, its id and times minted there. */
-export type QueuedRunFields = Types.Simplify<Pick<QueuedRun, 'chatId' | 'userId' | 'userMessageId'>>
-
 /**
- * A move a write may store: the Run as read, by its id and the status the write is guarded on,
- * and the variant it becomes. A source settled, or an arrow the life cycle lacks, fails to compile.
+ * What a new Run of the status `S` is made of: its variant's insert fields but those minted
+ * there, its status a literal, so the insert answers that variant.
  */
-export type RunMove =
-  | { readonly from: Pick<QueuedRun, 'id' | 'status'>; readonly to: FailedRun | StartedRun }
-  | { readonly from: Pick<StartedRun, 'id' | 'status'>; readonly to: CompletedRun | FailedRun }
+export type RunFields<S extends Run['status'] = Run['status']> = {
+  readonly [K in S]: Types.Simplify<
+    Omit<
+      (typeof Run.cases)[K]['insert']['~type.make.in'],
+      'createdAt' | 'id' | 'status' | 'updatedAt'
+    > &
+      Pick<(typeof Run.cases)[K]['Type'], 'status'>
+  >
+}[S]
 
 /** Each Run's next variant from the one it was read as, named for the arrow it draws. */
 export class RunFactory {
   /** The first Run of a user message. */
   static readonly queue = (
     message: Pick<UserMessage, 'chatId' | 'id' | 'userId'>,
-  ): QueuedRunFields => ({
+  ): RunFields<'queued'> => ({
     chatId: message.chatId,
+    status: 'queued',
     userId: message.userId,
     userMessageId: message.id,
   })
 
   /** A new Run of the user message a failed Run answered. */
-  static readonly retry = (failed: FailedRun): QueuedRunFields =>
-    Struct.pick(failed, ['chatId', 'userId', 'userMessageId'])
+  static readonly retry = (failed: FailedRun): RunFields<'queued'> => ({
+    ...Struct.pick(failed, ['chatId', 'userId', 'userMessageId']),
+    status: 'queued',
+  })
 
   static readonly start = (queued: QueuedRun): StartedRun =>
     new StartedRun({ ...queued, status: 'started' })

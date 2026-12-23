@@ -6,6 +6,7 @@ import { UserId } from '@app-template/application/user/domain'
 import {
   chats,
   DatabaseClient,
+  EntityOrder,
   messages as messageTable,
   runs as runTable,
   users,
@@ -64,9 +65,9 @@ const askFailed = Effect.fnUntraced(function* (inChat: ChatId, text: string) {
   const messages = yield* MessageRepository
   const runs = yield* RunRepository
   const asked = yield* messages.insert({ author: 'user', chatId: inChat, text, userId })
-  const queued = yield* runs.insert({ chatId: inChat, userId, userMessageId: asked.id })
+  const queued = yield* runs.insert(RunFactory.queue(asked))
   const failed = RunFactory.fail(queued, Cause.fail('529 overloaded'))
-  yield* runs.move({ from: queued, to: failed })
+  yield* runs.update(failed, { id: queued.id, status: [queued.status] })
   return new UserMessage({ ...asked, run: failed })
 })
 
@@ -127,7 +128,13 @@ describe('MessageRepository', () => {
         )
 
         assert.deepStrictEqual(
-          Arr.map(yield* messages.selectMany({ chatId, userId }), ({ id }) => id),
+          Arr.map(
+            yield* messages.selectMany(
+              { chatId, userId },
+              { orderBy: EntityOrder.inCreationOrder },
+            ),
+            ({ id }) => id,
+          ),
           [question, followUp],
         )
       }).pipe(Effect.provide(RepositoriesTest)),
@@ -141,11 +148,14 @@ describe('MessageRepository', () => {
           askFailed(chatId, text).pipe(Effect.tap(() => TestClock.adjust('1 second'))),
         )
 
-        const middle = yield* messages.selectMany({
-          chatId,
-          id: { from: Arr.getUnsafe(asked, 1).id, to: Arr.getUnsafe(asked, 2).id },
-          userId,
-        })
+        const middle = yield* messages.selectMany(
+          {
+            chatId,
+            id: { from: Arr.getUnsafe(asked, 1).id, to: Arr.getUnsafe(asked, 2).id },
+            userId,
+          },
+          { orderBy: EntityOrder.inCreationOrder },
+        )
 
         assert.deepStrictEqual(middle, asked.slice(1, 3))
       }).pipe(Effect.provide(RepositoriesTest)),
@@ -160,9 +170,9 @@ describe('MessageRepository', () => {
           yield* seed
           const question = yield* askFailed(chatId, 'Hi')
           yield* TestClock.adjust('1 second')
-          const retry = yield* runs.insert({ chatId, userId, userMessageId: question.id })
+          const retry = yield* runs.insert(RunFactory.queue(question))
           const started = RunFactory.start(retry)
-          yield* runs.move({ from: retry, to: started })
+          yield* runs.update(started, { id: retry.id, status: [retry.status] })
           const reply = yield* messages.insert({
             author: 'assistant',
             chatId,
@@ -170,12 +180,18 @@ describe('MessageRepository', () => {
             userId,
           })
           const completed = RunFactory.complete(started, { assistantMessageId: reply.id, usage })
-          yield* runs.move({ from: started, to: completed })
+          yield* runs.update(completed, { id: started.id, status: [started.status] })
 
-          assert.deepStrictEqual(yield* messages.selectMany({ chatId, userId }), [
-            new UserMessage({ ...question, run: completed }),
-            new AssistantMessage({ ...reply, run: completed }),
-          ])
+          assert.deepStrictEqual(
+            yield* messages.selectMany(
+              { chatId, userId },
+              { orderBy: EntityOrder.inCreationOrder },
+            ),
+            [
+              new UserMessage({ ...question, run: completed }),
+              new AssistantMessage({ ...reply, run: completed }),
+            ],
+          )
         }).pipe(Effect.provide(RepositoriesTest)),
     )
   })

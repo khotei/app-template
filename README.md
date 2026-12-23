@@ -252,10 +252,10 @@ Each addition has a checklist, written from the data outward and test first:
 - a dependency or a workspace: [tooling.md › Dependencies](docs/knowledge/tooling.md#dependencies).
 
 <img src=".misc/readme/patterns.svg"
-  alt="Six shapes from chat: a guarded move through RunRepository.move, a move typed by its source and
-  target, the writes in one transaction with the sends after it, errors handled once at a flow's end,
-  a method uninterruptible but for its answer, and Layer.mock of the repositories in unit
-  suites"
+  alt="Six shapes from chat: a guarded move through RunRepository.update, a move typed by its source
+  and target, the writes in one transaction with the sends after it, errors handled once at a
+  flow's end, a method uninterruptible but for its answer, and Layer.mock of the repositories in
+  unit suites"
   width="830">
 
 New code repeats these six shapes from `chat`, each shortened from its file.

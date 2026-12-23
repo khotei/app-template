@@ -2,11 +2,22 @@ import type { RequireAtLeastOne } from 'type-fest'
 
 import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
 
-import { chats, DatabaseClient, EntityOrder, Where } from '@app-template/kernel/data'
+import {
+  chats,
+  DatabaseClient,
+  EntityOrder,
+  type SelectOptionsOf,
+  Where,
+} from '@app-template/kernel/data'
 import { DbFilter, DbQuery } from '@app-template/packages/db'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 
 import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+
+/** What a new chat is made of: its insert variant's fields but those minted here. */
+export type ChatFields = Types.Simplify<
+  Omit<(typeof Chat)['insert']['~type.make.in'], 'createdAt' | 'id' | 'updatedAt'>
+>
 
 /** A read of many names the user whose chats it reads. */
 export type ChatsWhere = Types.Simplify<Pick<Chat, 'userId'>>
@@ -17,39 +28,14 @@ export type ChatWhere = Types.Simplify<Partial<Pick<Chat, 'title'>> & Pick<Chat,
 /** What an update writes: the fields of a chat it changes, never its id, which the where names. */
 export type ChatSet = RequireAtLeastOne<Pick<Chat, 'context' | 'title'>>
 
-/** What `ChatRepository` builds its statements from. */
-export class ChatStatement {
-  /** The columns an update may write. */
-  static readonly setColumns = ['title', 'context', 'updatedAt'] as const satisfies ReadonlyArray<
-    keyof typeof chats.$inferInsert
-  >
-
-  /**
-   * The columns the update of `set` on the chat `where` names writes: its fields and `updatedAt`
-   * moved to now, never its id; `updatedAt` as the model holds it.
-   */
-  static readonly update: (
-    set: ChatSet,
-    where: Pick<Chat, 'id'>,
-  ) => Effect.Effect<{
-    readonly set: Partial<
-      Pick<typeof chats.$inferInsert, (typeof ChatStatement.setColumns)[number]>
-    >
-    readonly updatedAt: Chat['updatedAt']
-  }> = Effect.fnUntraced(function* (set, where) {
-    const made = yield* SchemaRowCodec.makeUpdate(Chat)({ ...set, id: where.id })
-    return { set: Struct.pick(made.row, ChatStatement.setColumns), updatedAt: made.set.updatedAt }
-  })
-}
-
 /** Every read nests the chat's newest Run. */
 const withNewestRun = { run: { orderBy: EntityOrder.newestFirst } } as const
 
 export class ChatRepository extends Context.Service<
   ChatRepository,
   {
-    /** Stores a new untitled chat of `fields`' user, its id and times minted here, and returns it. */
-    readonly insert: (fields: Pick<Chat, 'userId'>) => Effect.Effect<Chat>
+    /** Stores the chat `fields` make, its id and times minted here, and returns it. */
+    readonly insert: (fields: ChatFields) => Effect.Effect<Chat>
     /**
      * Writes `set` on the chat `where` names, `updatedAt` moved to now, and returns that time;
      * dies when it writes nothing.
@@ -57,8 +43,11 @@ export class ChatRepository extends Context.Service<
     readonly update: (set: ChatSet, where: ChatWhere) => Effect.Effect<Pick<Chat, 'updatedAt'>>
     /** The chat `where` names, with its newest Run. */
     readonly getOne: (where: ChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
-    /** The chats `where` finds, the newest created first, then the greater id. */
-    readonly selectMany: (where: ChatsWhere) => Effect.Effect<ReadonlyArray<Chat>>
+    /** The chats `where` finds, in the order `options` names, else as stored. */
+    readonly selectMany: (
+      where: ChatsWhere,
+      options?: SelectOptionsOf<'chats'>,
+    ) => Effect.Effect<ReadonlyArray<Chat>>
     /**
      * Removes the chat `where` names with its messages and Runs, in one statement; dies when it
      * removes nothing.
@@ -93,28 +82,24 @@ export class ChatRepository extends Context.Service<
         return new Chat(set)
       }),
       selectMany: Effect.fn('ChatRepository.selectMany')(
-        (where) =>
-          db.query.chats.findMany({
-            orderBy: EntityOrder.newestFirst,
-            where: Where.encode(where),
-            with: withNewestRun,
-          }),
+        (where, options) =>
+          db.query.chats.findMany({ ...options, where: Where.encode(where), with: withNewestRun }),
         DbQuery.orDie,
         Effect.flatMap((rows) => SchemaRowCodec.decodeUnknownMany(Chat)(rows)),
       ),
       update: Effect.fn('ChatRepository.update')(function* (set, where) {
-        const statement = yield* ChatStatement.update(set, where)
+        const made = yield* SchemaRowCodec.makeUpdate(Chat)({ ...set, id: where.id })
 
         yield* db
           .update(chats)
-          .set(statement.set)
+          .set(Struct.omit(made.row, ['id']))
           .where(DbFilter.encode(chats, Where.encode(where)))
           .returning({ id: chats.id })
           .pipe(
             Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
             DbQuery.orDie,
           )
-        return { updatedAt: statement.updatedAt }
+        return { updatedAt: made.set.updatedAt }
       }),
     }
   }),

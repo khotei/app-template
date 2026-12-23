@@ -96,10 +96,13 @@ table's full row, its `<Name>Columns` (the entity itself where it nests nothing)
 leaves a column out fails typecheck. An entity is the shape every read returns, one level deep.
 
 Chat's repositories speak its models instead, and keep the row on their side of the crossing: an
-insert takes what the model's factory makes (`QueuedRunFields`, `UserMessageFields`) and answers
-the model it stored, its id and times minted inside; a read takes a where typed over the model's
-fields (`ChatWhere`, `RunsWhere`, `MessagesWhere`), encodes it, and decodes its rows into the
-model, a chat's and a message's nesting their Run, whose row nests nothing. Where a read's shape
+insert takes the fields of any record of its model, those it mints left out (`RunFields<S>`,
+`MessageFields<A>`, `ChatFields`), as the model's factory makes them, and answers what it stored,
+its id and times minted inside: a Run's the variant its fields' status names, decoded from the row
+it stored, a message's its fields with them, a chat's the `Chat`. A read takes a where typed over
+the model's fields (`ChatWhere`, `RunWhere<S>`, `MessagesWhere`), and the caller passes the rules
+it reads by (a Run's statuses, a read's order); it encodes the where, and decodes its rows into
+the model, a chat's and a message's nesting their Run, whose row nests nothing. Where a read's shape
 is not the model's encoded side, the repository's file holds the function from the one to the
 other: a message's Run comes from two relations, the newest that answers a user's message and
 the one that wrote an assistant's, so `toRow` in `message.repository.ts` keeps the one its author
@@ -171,8 +174,7 @@ User's and usage's speak entities: they take a table's row (a bucket a `<Name>En
 calls one directly, with no port in front, and codes its rows through its models (`UserStore` over
 `UserRepository`). Chat's speak its models, as [above](#entities-and-models): each has a `getOne`
 that answers the model or fails the record's not-found by its key (`ChatNotFoundError { id }`),
-and a write answers what it wrote (an insert the model, `RunRepository.move` the Run as written,
-`ChatRepository.update` its `updatedAt`). Rows of
+and a write answers what it wrote (an insert what it stored, an update its `updatedAt`). Rows of
 several tables that commit together are a method each, which their service commits in one
 transaction ([Transactions](#transactions)), as `UserStore` does a user and its credential
 ([write-opens-no-transaction](../../.claude/rules/data/repositories.md#write-opens-no-transaction)).
@@ -236,9 +238,10 @@ the table's columns (`satisfies ReadonlyArray<keyof <Name>Columns>`, or `keyof t
 <table>.$inferInsert`), so a name that is no column fails typecheck on the tuple; the repository
 writes `Struct.pick(set, <Name>Statement.setColumns)`, so a whole entity passed as a set writes
 only those columns; a column the set leaves out is not written, and a set that holds an
-`undefined` does not compile. Chat's `RunStatement.move` and `ChatStatement.update` build the
-whole statement, the columns picked from the encoded row and so never its id, and each has unit
-tests of its own (`__tests__/infra/data/`).
+`undefined` does not compile. Chat's repositories keep no such list: an update sets the row the
+model's update variant encodes, its id dropped (`Struct.omit(made.row, ['id'])`), so a chat's
+writes the fields of its `ChatSet` and a Run's the whole variant its factory made, both with
+`updatedAt`; the repositories' e2e proves the columns written.
 An entity's `where` type is the table's filter with its key required, `Keyed<TableFilter<typeof <table>>,
 <Name>Columns, '<key>'>` from `@app-template/packages/db`, over the data layer's
 `FilterOf<'<table>'>` where the read is a relational query; a read that finds by either of two
@@ -266,12 +269,12 @@ touches no row (`Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty` over the 
   index, rolled back whole with its message and binds: a lost race of that narrow window responds
   with
   500.
-- **Update under a `where`.** `RunRepository.move({ from, to })` writes the columns of
-  `RunStatement.setColumns` `WHERE id = … AND status = …`: `RunStatement.move` takes the Run a
-  caller read and the Run its move made, stamps the second with the current time, encodes its own
-  columns as the set, and puts the first's id under the status it was read in as the `where`; the
-  move answers the second as written. So a write whose expected status another worker has left,
-  or whose Run is gone, changes nothing and dies, in the repository. The reply's tail fails the Run
+- **Update under a `where`.** `RunRepository.update(set, where)` writes the Run a factory made
+  of the Run as read, `updatedAt` moved to now, `WHERE id = … AND status IN (…)`: each caller
+  passes the Run as read by its id and the status it was read in
+  (`runs.update(to, { id: from.id, status: [from.status] })`), and the update answers its
+  `updatedAt`. So a write whose expected status another worker has left, or whose Run is gone,
+  changes nothing and dies, in the repository. The reply's tail fails the Run
   its start wrote, by that write's status, so on
   a Run settled meanwhile it dies too and leaves the Run as the other writer left it. A Run's
   completion writes the assistant's message, then moves the Run to `completed` naming it, in one
@@ -333,9 +336,9 @@ follow the commit ([The sends](#the-sends)).
 ## A Run's life
 
 A Run has the statuses of `runStatuses` (`kernel/data/chat/run.table.ts`); `queued` and
-`started` are active, `completed` and `failed` end it. Each arrow is the model's transition that
-`RunRepository.move` writes, and in brackets its caller; every move is written under the status
-read ([Guards](#guards)).
+`started` are active, `completed` and `failed` end it. Each arrow is the model's transition whose
+Run `RunRepository.update` writes, and in brackets its caller; every move is written under the
+status read ([Guards](#guards)).
 
 ```mermaid
 stateDiagram-v2
@@ -376,8 +379,8 @@ chat's title) is the one the worker reads
   responds with `500`.
 - **A send SQS refuses** is logged with its event's ids: its chat's, its user's and its message's.
   For the reply's two, `UserMessageCreated` and `MessageRetried`, `RunSend.failOnRefusal` also fails
-  the Run sent through `RunRepository.move` and `RunFactory.fail`, by its id, with the queue's error's
-  full text as its failure, and the request responds with `202` and that failed Run, a retry's
+  the Run sent through `RunFactory.fail` and `RunRepository.update`, by its id, with the queue's
+  error's full text as its failure, and the request responds with `202` and that failed Run, a retry's
   alone, an ask's inside its message; the message is stored and shown failed with its retry, `POST
   /chats/:chatId/runs`. `ChatInitialized`'s send only logs it. A send that never happens after the
   commit: [Stuck Runs](#stuck-runs).

@@ -129,6 +129,7 @@ describe('AskMessageUseCase', () => {
           assert.deepStrictEqual(yield* runs.inserts, [
             {
               chatId: chat.id,
+              status: 'queued',
               userId: owner,
               userMessageId: firstMessageStored.id,
             },
@@ -184,7 +185,7 @@ describe('AskMessageUseCase', () => {
         const asked = yield* ask('And in Porto?')
 
         assert.strictEqual(asked.run.status, 'failed')
-        assert.deepStrictEqual(runMoves(yield* runs.moves), ['queued → failed'])
+        assert.deepStrictEqual(runMoves(yield* runs.updates), ['queued → failed'])
       }).pipe(
         Effect.provide(
           layerChatTest(
@@ -205,7 +206,7 @@ describe('AskMessageUseCase', () => {
       return Effect.gen(function* () {
         yield* interruptWhileHeld(held, ask('And in Porto?'))
 
-        assert.deepStrictEqual(runMoves(yield* runs.moves), ['queued → failed'])
+        assert.deepStrictEqual(runMoves(yield* runs.updates), ['queued → failed'])
       }).pipe(
         Effect.provide(
           layerChatTest(

@@ -122,7 +122,7 @@ describe('RetryMessageUseCase', () => {
             { chatReads: 1, runWrites: 1 },
           ])
           assert.deepStrictEqual(yield* runs.inserts, [
-            { chatId: chat.id, userId: owner, userMessageId: messageId },
+            { chatId: chat.id, status: 'queued', userId: owner, userMessageId: messageId },
           ])
           assert.deepStrictEqual(yield* messages.inserts, [])
           assert.deepStrictEqual(yield* events.sent, [new MessageRetried(idsOf(retriedRun))])
@@ -167,11 +167,11 @@ describe('RetryMessageUseCase', () => {
       return Effect.gen(function* () {
         const sent = yield* retry()
 
-        const moves = yield* runs.moves
-        assert.deepStrictEqual(runMoves(moves), ['queued → failed'])
+        const updates = yield* runs.updates
+        assert.deepStrictEqual(runMoves(updates), ['queued → failed'])
         assert.deepStrictEqual(
-          Arr.map(moves, ({ from }) => from),
-          [retriedRun],
+          Arr.map(updates, ({ where }) => where),
+          [{ id: retriedRun.id, status: ['queued'] }],
         )
         assert.deepStrictEqual(
           { id: sent.id, status: sent.status },
@@ -200,8 +200,8 @@ describe('RetryMessageUseCase', () => {
 
           assert.strictEqual(defect, unwritten)
           assert.deepStrictEqual(
-            Arr.map(yield* runs.moves, ({ from }) => from.status),
-            ['queued'],
+            Arr.map(yield* runs.updates, ({ where }) => where.status),
+            [['queued']],
           )
         }).pipe(
           Effect.provide(
@@ -211,7 +211,8 @@ describe('RetryMessageUseCase', () => {
                 runs: {
                   ...runs.mock,
                   // The Run stored is no longer queued, so the guarded write touches no row.
-                  move: (move) => runs.mock.move(move).pipe(Effect.andThen(Effect.die(unwritten))),
+                  update: (set, where) =>
+                    runs.mock.update(set, where).pipe(Effect.andThen(Effect.die(unwritten))),
                 },
               },
               { queue: layerRefusingQueueTest() },

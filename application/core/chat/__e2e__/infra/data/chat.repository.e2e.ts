@@ -3,7 +3,7 @@ import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Option, Order, Sche
 import { TestClock } from 'effect/testing'
 
 import { UserId } from '@app-template/application/user/domain'
-import { DatabaseClient, users } from '@app-template/kernel/data'
+import { DatabaseClient, EntityOrder, users } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
 
@@ -58,6 +58,20 @@ describe('ChatRepository', () => {
           assertSchemaEquals(Chat, yield* chats.getOne(keyOf(inserted)), inserted)
         }).pipe(Effect.provide(RepositoriesTest)),
     )
+
+    it.effect('stores the title its fields hold, and a chat whose fields hold none untitled', () =>
+      Effect.gen(function* () {
+        const chats = yield* ChatRepository
+        yield* seedUsers(ada)
+
+        const titled = yield* chats.insert({ title: Option.some(trip), userId: ada })
+        const untitled = yield* chats.insert({ userId: ada })
+
+        assert.deepStrictEqual(titled.title, Option.some(trip))
+        assertSchemaEquals(Chat, yield* chats.getOne(keyOf(titled)), titled)
+        assert.deepStrictEqual((yield* chats.getOne(keyOf(untitled))).title, Option.none())
+      }).pipe(Effect.provide(RepositoriesTest)),
+    )
   })
 
   describe('getOne', () => {
@@ -105,11 +119,13 @@ describe('ChatRepository', () => {
           text: 'Hi',
           userId: ada,
         })
-        const ids = { chatId: asked.id, userId: ada, userMessageId: first.id }
-        const older = yield* runs.insert(ids)
-        yield* runs.move({ from: older, to: RunFactory.fail(older, Cause.fail('529 overloaded')) })
+        const older = yield* runs.insert(RunFactory.queue(first))
+        yield* runs.update(RunFactory.fail(older, Cause.fail('529 overloaded')), {
+          id: older.id,
+          status: [older.status],
+        })
         yield* TestClock.adjust('1 second')
-        const newer = yield* runs.insert(ids)
+        const newer = yield* runs.insert(RunFactory.queue(first))
 
         assertSchemaEquals(
           Chat,
@@ -134,10 +150,17 @@ describe('ChatRepository', () => {
           yield* TestClock.adjust('1 second')
           yield* chats.update({ title: Option.some(trip) }, keyOf(older))
 
-          assert.deepStrictEqual(yield* chats.selectMany({ userId: ada }), [
-            newer,
-            new Chat({ ...older, title: Option.some(trip), updatedAt: DateTime.makeUnsafe(2000) }),
-          ])
+          assert.deepStrictEqual(
+            yield* chats.selectMany({ userId: ada }, { orderBy: EntityOrder.newestFirst }),
+            [
+              newer,
+              new Chat({
+                ...older,
+                title: Option.some(trip),
+                updatedAt: DateTime.makeUnsafe(2000),
+              }),
+            ],
+          )
         }).pipe(Effect.provide(RepositoriesTest)),
     )
 
@@ -148,7 +171,7 @@ describe('ChatRepository', () => {
         const both = [yield* chats.insert({ userId: ada }), yield* chats.insert({ userId: ada })]
 
         assert.deepStrictEqual(
-          yield* chats.selectMany({ userId: ada }),
+          yield* chats.selectMany({ userId: ada }, { orderBy: EntityOrder.newestFirst }),
           Arr.sort(
             both,
             Order.mapInput(Order.flip(Order.String), (chat: Chat) => chat.id),
@@ -180,16 +203,8 @@ describe('ChatRepository', () => {
           userId: ada,
         })
         // A user message is read with its Run, so each question has one.
-        const keptRun = yield* runs.insert({
-          chatId: kept.id,
-          userId: ada,
-          userMessageId: keptQuestion.id,
-        })
-        const deletedRun = yield* runs.insert({
-          chatId: deleted.id,
-          userId: ada,
-          userMessageId: deletedQuestion.id,
-        })
+        const keptRun = yield* runs.insert(RunFactory.queue(keptQuestion))
+        const deletedRun = yield* runs.insert(RunFactory.queue(deletedQuestion))
 
         yield* chats.delete(keyOf(deleted))
 

@@ -1,18 +1,20 @@
-import { Array as Arr, Effect, type Layer, Ref } from 'effect'
+import { Array as Arr, Effect, type Layer, Ref, Struct } from 'effect'
 
 import { epoch } from '@app-template/packages/testing'
 
 import type { Chat } from '#chat/domain/chat/chat.model'
-import type {
-  AssistantMessageFields,
-  UserMessageFields,
-} from '#chat/domain/message/message-factory'
+import type { MessageFields } from '#chat/domain/message/message-factory'
 import type { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
-import type { QueuedRunFields, RunMove } from '#chat/domain/run/run-factory'
-import type { QueuedRun } from '#chat/domain/run/run.model'
-import type { ChatRepository, ChatSet, ChatWhere } from '#chat/infra/data/chat.repository'
+import type { RunFields } from '#chat/domain/run/run-factory'
+import type { QueuedRun, Run } from '#chat/domain/run/run.model'
+import type {
+  ChatFields,
+  ChatRepository,
+  ChatSet,
+  ChatWhere,
+} from '#chat/infra/data/chat.repository'
 import type { MessageRepository } from '#chat/infra/data/message.repository'
-import type { RunRepository } from '#chat/infra/data/run.repository'
+import type { RunRepository, RunUpdateWhere } from '#chat/infra/data/run.repository'
 import {
   chat,
   firstMessageStored,
@@ -29,7 +31,7 @@ export function recordChatWrites(
   reads: Layer.PartialEffectful<Pick<ChatRepository['Service'], 'getOne' | 'selectMany'>> = {},
   { inserted = chat }: { readonly inserted?: Chat } = {},
 ) {
-  const inserts = Ref.makeUnsafe<ReadonlyArray<Pick<Chat, 'userId'>>>([])
+  const inserts = Ref.makeUnsafe<ReadonlyArray<ChatFields>>([])
   const updates = Ref.makeUnsafe<
     ReadonlyArray<{ readonly set: ChatSet; readonly where: ChatWhere }>
   >([])
@@ -40,7 +42,7 @@ export function recordChatWrites(
     mock: {
       ...reads,
       delete: (where: ChatWhere) => Ref.update(deletes, (all) => Arr.append(all, where)),
-      insert: (fields: Pick<Chat, 'userId'>) =>
+      insert: (fields: ChatFields) =>
         Ref.update(inserts, (all) => Arr.append(all, fields)).pipe(Effect.as(inserted)),
       update: (set: ChatSet, where: ChatWhere) =>
         Ref.update(updates, (all) => Arr.append(all, { set, where })).pipe(
@@ -68,8 +70,8 @@ export function recordChatReads(found: Chat) {
 
 /**
  * A recorder standing in for `MessageRepository`: its reads are `reads`; it keeps what each
- * insert is handed, runs `before` first, and answers a user's `user` and an assistant's
- * `assistant`; a read left out dies on its first call.
+ * insert is handed, runs `before` first, and answers the fields with the id and time of a user's
+ * `user` and an assistant's `assistant`; a read left out dies on its first call.
  */
 export function recordMessageWrites(
   reads: Layer.PartialEffectful<Pick<MessageRepository['Service'], 'getOne' | 'selectMany'>> = {},
@@ -83,42 +85,47 @@ export function recordMessageWrites(
     readonly user?: Omit<UserMessage, 'run'>
   } = {},
 ) {
-  const inserts = Ref.makeUnsafe<ReadonlyArray<AssistantMessageFields | UserMessageFields>>([])
-  function insert(fields: UserMessageFields): Effect.Effect<Omit<UserMessage, 'run'>>
-  function insert(fields: AssistantMessageFields): Effect.Effect<Omit<AssistantMessage, 'run'>>
-  function insert(
-    fields: AssistantMessageFields | UserMessageFields,
-  ): Effect.Effect<Omit<AssistantMessage, 'run'> | Omit<UserMessage, 'run'>> {
-    return before.pipe(
-      Effect.andThen(Ref.update(inserts, (all) => Arr.append(all, fields))),
-      Effect.as(fields.author === 'user' ? user : assistant),
-    )
-  }
-  return { inserts: Ref.get(inserts), mock: { ...reads, insert } }
-}
-
-/**
- * A recorder standing in for `RunRepository`: its reads are `reads`; it keeps what each insert
- * and move is handed, an insert answering `inserted` and a move its `to` as handed, its
- * `updatedAt` the `TestClock`'s now as the fixtures hold it; a read left out dies on its first call.
- */
-export function recordRunWrites(
-  reads: Layer.PartialEffectful<
-    Pick<RunRepository['Service'], 'count' | 'getActive' | 'getOne'>
-  > = {},
-  { inserted = queuedRun }: { readonly inserted?: QueuedRun } = {},
-) {
-  const inserts = Ref.makeUnsafe<ReadonlyArray<QueuedRunFields>>([])
-  const moves = Ref.makeUnsafe<ReadonlyArray<RunMove>>([])
+  const inserts = Ref.makeUnsafe<ReadonlyArray<MessageFields>>([])
   return {
     inserts: Ref.get(inserts),
     mock: {
       ...reads,
-      insert: (fields: QueuedRunFields) =>
-        Ref.update(inserts, (all) => Arr.append(all, fields)).pipe(Effect.as(inserted)),
-      move: (move: RunMove) =>
-        Ref.update(moves, (all) => Arr.append(all, move)).pipe(Effect.as(move.to)),
+      insert: <F extends MessageFields>(fields: F) =>
+        before.pipe(
+          Effect.andThen(Ref.update(inserts, (all) => Arr.append(all, fields))),
+          Effect.as({
+            ...fields,
+            ...Struct.pick({ assistant, user }[fields.author], ['createdAt', 'id']),
+          }),
+        ),
     },
-    moves: Ref.get(moves),
+  }
+}
+
+/**
+ * A recorder standing in for `RunRepository`: its reads are `reads`; it keeps what each insert
+ * and update is handed, an insert answering `inserted` and an update `epoch`, the `TestClock`'s
+ * now, as its `updatedAt`; a read left out dies on its first call.
+ */
+export function recordRunWrites(
+  reads: Layer.PartialEffectful<Pick<RunRepository['Service'], 'count' | 'getOne'>> = {},
+  { inserted = queuedRun }: { readonly inserted?: QueuedRun } = {},
+) {
+  const inserts = Ref.makeUnsafe<ReadonlyArray<RunFields>>([])
+  const updates = Ref.makeUnsafe<
+    ReadonlyArray<{ readonly set: Run; readonly where: RunUpdateWhere }>
+  >([])
+  return {
+    inserts: Ref.get(inserts),
+    mock: {
+      ...reads,
+      insert: (fields: RunFields) =>
+        Ref.update(inserts, (all) => Arr.append(all, fields)).pipe(Effect.as(inserted)),
+      update: (set: Run, where: RunUpdateWhere) =>
+        Ref.update(updates, (all) => Arr.append(all, { set, where })).pipe(
+          Effect.as({ updatedAt: epoch }),
+        ),
+    },
+    updates: Ref.get(updates),
   }
 }
