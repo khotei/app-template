@@ -3,7 +3,6 @@ import { Context, Effect, Layer, Option, type Types } from 'effect'
 import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 
-import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import type { ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
 import { MessageText } from '#chat/domain/message/message.util'
@@ -57,7 +56,7 @@ export class TitleChatUseCase extends Context.Service<
       // Only the user's untitled chat takes the title, so a rename by the user always wins.
       const untitled = { id: where.chatId, title: Option.none(), userId: where.userId }
       yield* chats.getOne(untitled)
-      yield* chats.update(ChatFactory.title(proposed), untitled)
+      yield* chats.update({ title: Option.some(proposed) }, untitled)
     })
 
     return { title }

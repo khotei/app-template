@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, type Types } from 'effect'
+import { Context, Effect, Layer, Option, type Types } from 'effect'
 
 import type {
   LlmUsageGlobalBudgetReachedError,
@@ -6,7 +6,6 @@ import type {
 } from '@app-template/application/usage/domain'
 import { EntityOrder } from '@app-template/kernel/data'
 
-import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { Chat, type ChatNotFoundError, type ChatTitle } from '#chat/domain/chat/chat.model'
 import type { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
@@ -112,7 +111,7 @@ export class UserChatController extends Context.Service<
       title: ChatTitle,
     ) {
       const chat = yield* chats.getOne({ id, userId })
-      const renamed = ChatFactory.title(title)
+      const renamed = { title: Option.some(title) }
       const { updatedAt } = yield* chats.update(renamed, { id: chat.id, userId })
       return new Chat({ ...chat, ...renamed, updatedAt })
     })
