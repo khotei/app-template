@@ -379,16 +379,21 @@ this order:
    `research/l4/usage-shape-v2-review.md`. Then its findings are decided, the Shape is written
    under L4's heading and shown to the owner in three parts (What, How, Why) with its three
    questions. A fix that changes the Shape goes to a `shaper` given those four files.
-3. **L6's Shape.** Its draft
-   ([research/l6/user-identity-shape-draft.md](research/l6/user-identity-shape-draft.md), with
-   its three diffs) was reviewed
+3. **L6's Shape.** Its draft was reviewed
    ([research/l6/user-identity-shape-review.md](research/l6/user-identity-shape-review.md)),
-   each finding decided in L6's Notes, and the `shaper` that drew it revises it by them, on
-   top of L4's revision. When it reports: its Shape and its diffs are kept in `research/l6/`,
-   its table of the 19 findings is checked against L6's Notes, and the Shape is written under
-   L6's heading and shown to the owner. A session that no longer holds this `shaper` starts a
-   new one from those files and L6's Notes. Its branch `refactor/chat-domain-unions-L6` is
-   cut from `origin/refactor/chat-domain-unions-L4` once no agent reads the tree.
+   each finding decided in L6's Notes, and revised by the `shaper` that drew it, on top of
+   L4's revision: the revision is kept whole in
+   [research/l6/user-identity-shape-v2.md](research/l6/user-identity-shape-v2.md), its code
+   and lines as five diffs beside it (`user-identity-v2.diff`,
+   `user-identity-commit1-v2.diff`, `user-identity-instructions-v2.diff`,
+   `user-identity-leftovers-v2.diff`, `user-identity-rule-v2.diff`). A review of what the
+   revision added (Rules and Design, each with a second reader) runs before the owner reads
+   it, as L4's does; its result is kept as `research/l6/user-identity-shape-v2-review.md`.
+   Then its findings are decided, the Shape is written under L6's heading and shown to the
+   owner in three parts with its three questions, after L4's. A fix that changes the Shape
+   goes to a `shaper` given those files and L6's Notes. Its branch
+   `refactor/chat-domain-unions-L6` is cut from `origin/refactor/chat-domain-unions-L4` once
+   no agent reads the tree.
 4. **L5's read-only pass** (part 261) is back and kept in `research/l5/`:
    [report.md](research/l5/report.md), the gathered report;
    [reference.md](research/l5/reference.md), the 30 patterns the chat teaches; a file a
@@ -425,7 +430,12 @@ was told so, and a draft's e2e it could not run meanwhile is marked unverified i
 `InvalidVpcID.NotFound`). On the owner's word (part 266) `make reset` destroyed this tree's
 stage (exit 0; 30 resources of the app stack, 20 of the e2e stack), and `make test-e2e` then
 deployed the e2e stack anew and passed (20 files, 134 cases). The app stack is not deployed:
-`make app-start` in this tree does it. His leave to clean Docker whole was not needed.
+`make app-start` in this tree does it. `L4.4` to `L4.7` are pushed. On his next word (part
+267) what Docker held unused was removed: the 14 exited `floci-aws-rds-cluster-*` containers,
+the database clusters of stages the restart lost, and the 40 volumes no container used
+(theirs, 25 unnamed and `floci-aws-ecr-registry-data`). The two running containers
+(`alchemy-floci` and this tree's e2e cluster) and every image stay. A worktree's stage that
+the restart lost comes back by `make reset` in that worktree.
 
 [N:ai] **Where the lab stands**, rewritten 2026-12-23 at `L3.27` on the owner's word (part 243),
 for a session that starts without this one's context (the earlier session, its agents and its
@@ -789,6 +799,30 @@ L5.
     answer.
 - [N:ai] The revision runs since `L4.6`, by the `shaper` that drew the draft, continued from
   its transcript, on top of L4's revision.
+- [N:ai] The revision is back (344,392 tokens, 43 tool calls) and kept whole in
+  [research/l6/user-identity-shape-v2.md](research/l6/user-identity-shape-v2.md) with its
+  five diffs. Its table of the 19 findings matches the decisions above: fixed R3 with D1, R4
+  with D2, R5 with D3, R6, R7 with D4, R8 with D6, R9 with D5, R10, R11, R12; R1 its
+  question 1; R2 its Decision 6, open; D7 a `Later` line. Three things it adds to them:
+  a question 3 (does `recognise` become `RecogniseUserUseCase`, and does the `Authenticator`
+  line gain the verb `generateSecret`), which gives the size of a "no"; the main session's
+  reason for keeping the use case that calls a use case ("the transaction stays inside
+  `user`") decides nothing, as it is true of the service option too, and the text of
+  `command-runs-in-its-use-case` is what favours it; the glossary's Entity stays, as the
+  bucket's record. Seen by the main session: `git apply --check` passes on `2caf1d0b3c` for
+  `user-identity-v2.diff` and for `user-identity-commit1-v2.diff`, and the stack applies in
+  a clean copy in this order: L4's two diffs, `user-identity-v2.diff`, the instructions,
+  the leftovers, the rule line. Its claims, not rerun: type check, lint and format clean
+  and the unit tests passing on three trees (555, 551 and 544 cases); 11 e2e cases on a
+  Postgres container of its own; the mispaired use case failing one case of 49. Unverified
+  by it: `make test-e2e`, `make check`, the e2e on L4's code, commit 2 as a tree of its own.
+- [N:ai] What the revision added is read before the owner reads it, since `L4.8`, by a
+  workflow of four agents as L4's (a `reviewer` a pass, Rules and Design, `opus high`, each
+  followed by a second reader): the changed units, Decisions 2, 6 and 8, the three
+  questions with the rule line question 1 proposes, the instruction lines, the three
+  commits each green on L4's code, and the table of the 19 findings. Its brief adds two
+  limits after L5's pass: no `kill` of a process the agent did not start, and no removal
+  in Docker but of the one container it started.
 - [N:ai] Sized by the main session before the brief (`git ls-files <dir> | xargs cat | wc
   -l`, tests and e2e apart): `application/generic/user/` 7 source files and 145 lines, tests
   239; `application/generic/identity/` 5 source files and 105 lines, tests 115. Neither
@@ -1448,6 +1482,11 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   so that the push passes its hook, option A of the two put to him; and Docker may be
   cleaned whole if that is needed ("If needed clean all docker fully"). The reset sufficed,
   so nothing else of Docker was touched.
+- [D] 2026-12-23 (part 267): Docker's unused containers and volumes may be looked at and
+  dropped ("drop unsuded and start from scratch"). Done for the exited containers and the
+  volumes no container used; the running two and the images stay.
+- [D] 2026-12-23 (part 268): he asks for the state and what is next; answered in chat, no
+  decision in it.
 
 ## Later
 

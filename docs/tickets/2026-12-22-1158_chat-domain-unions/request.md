@@ -2831,3 +2831,16 @@ two put to him and wrote one line under it.
 > - A. make reset, затем make test-e2e. Удаляет stage этого дерева (стек приложения и e2e-стек) и разворачивает заново. Локальные данные уже потеряны при перезапуске Docker. Чинит причину, а рабочий stage всё равно нужен для сборки L4. Не проверено: пройдёт ли alchemy destroy по ресурсам, которых в floci уже нет.
 >
 > If needed clean all docker fully
+
+## Part 267 — the owner allows a cleanup of Docker (verbatim)
+
+Sent while `L4.7` was being pushed, after the reset of part 266 had already let the push
+pass its hook.
+
+> You could look on docker conatiner voules ... and drop unsuded and start from scratch
+
+## Part 268 — the owner asks for the state again (verbatim)
+
+Sent a few minutes after part 267.
+
+> so what the state and what next?
