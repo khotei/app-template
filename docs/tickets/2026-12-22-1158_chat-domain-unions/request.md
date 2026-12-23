@@ -2767,3 +2767,11 @@ Sent while the Rules and Design review of the draft Shape of `usage` runs, after
 part 259 and the replays question on PR #166 (which this message does not answer).
 
 > Так может запустить шейпер и аудит параллельно по всем аппликейшенам? То есть зачем нам дожидаться usage, чтобы потом запустить другие, если в этом смысл? Как бы если нету, то почему мы не запустим параллельные прогоны по всем модулям, ну, в аппликейшене?
+
+## Part 261 — the owner starts L5's read-only pass and sets its measure (verbatim)
+
+His answer to the question whether L5's read-only pass (`kernel/`, `packages/`, `runtime/`,
+`apps/`, `scripts/`) starts now, beside L4's review and L6's Shape. The replays question after
+PR #166, put in the same message, is not answered by it.
+
+> Да, я думаю, ты можешь запустить, но дело же даже не в том, что запустить это против правил, которые у них есть, а взять как эталон тот подход, который мы использовали в чатах. То есть мы вот использовали те паттерны из эффекта, параллельно синхронизируя их, да, с тем DDD подходом, который, ну, там ссылками были, правилами и так далее. И вот нам нужно, ну, примерно то же самое, где это имеет смысл применить во всех этих модулях. То есть дело не только в самих правилах, да, а взять вот чат как эталон, над которым мы поработали. Но опять-таки, да, учитывая, что это все-таки у нас application layer, а kernel, packages, runtime, apps, scripts немножко иное. Поэтому нужно подумать над тем, как это адаптировать в их среде, да, в их контексте.

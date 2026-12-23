@@ -352,7 +352,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L3 | The rules, the `CLAUDE.md` lines, `architecture.md` and the glossary, after the code is accepted · visible: `make doc-lint`; `make review-rules BASE=main`; then ask the owner about replays | minimal | build | done |
 | L4 | The other modules brought to the rules L3 wrote, the chat as their example, module by module: this row is `usage` alone; `user` with `identity` is L6, and what lies outside the modules is L5 (part 238); each one unit of change by one agent, its commits split as it reads best (part 193) · visible: `make review-rules BASE=main` over each module's files; `make check` | to settle at its Shape | build | in progress |
 | L6 | `user` with `identity` brought to the rules L3 wrote, the chat as their example, the two as one unit of change by one agent (`identity` reads `user`'s store), built after L4 and before L5; its Shape is drafted beside L4's review (part 260) · visible: `make review-rules BASE=main` over the two modules' files; `make check` | to settle at its Shape | build | in progress |
-| L5 | The code outside the modules (`kernel/`, `packages/`, `runtime/`, `apps/`, `scripts/`) held to the rules as L3 left them: first a read-only pass over each folder against the rules `make review-rules PATHS=…` lists for its files, every clause read from its text, which gives the list of differences and their size; then their ends, by folder, each one unit of change by one agent (part 238) · visible: the pass's list with each item ended in a rule or in code; `make check` | — | build | planned |
+| L5 | The code outside the modules (`kernel/`, `packages/`, `runtime/`, `apps/`, `scripts/`) held to the rules as L3 left them: first a read-only pass over each folder against the rules `make review-rules PATHS=…` lists for its files, every clause read from its text, which gives the list of differences and their size; then their ends, by folder, each one unit of change by one agent (part 238). The pass's measure is the rules and, with them, the chat module as the reference: its Effect patterns and its DDD approach, wherever they make sense there, adapted to each folder's own role (part 261) · visible: the pass's list with each item ended in a rule or in code; `make check` | — | build | in progress |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -386,11 +386,19 @@ file whole. What is owed, in this order:
    `refactor/chat-domain-unions-L6` is cut from `origin/refactor/chat-domain-unions-L4` once
    no agent reads the tree. A session that no longer holds this `shaper` starts a new one from
    that brief.
-4. On his word, one at a time: `run` for L4 (one `implementer` building the Shape whole; its
+4. **L5's read-only pass** runs as a workflow of twelve agents (`researcher`, `opus high`),
+   on the owner's word (part 261): one writes the reference, what the chat module teaches as
+   patterns with their preconditions; one reads each of `kernel/`, `packages/`, `runtime/`,
+   `apps/` and `scripts/` against it and the rules; one second reader a folder tries to refute
+   the findings; one gathers them into units of change and questions. Its result is in the
+   file its notice names and is kept in `research/l5/` (the reference, the findings, the
+   gathered report). It changes nothing in the tree. Then its questions go to the owner and
+   its units become Map rows on his word.
+5. On his word, one at a time: `run` for L4 (one `implementer` building the Shape whole; its
    review as the table of `review.md` sizes it; its draft PR into the lab's branch; its
    close), then `run` for L6 on a branch stacked on L4's (both edit `application/CLAUDE.md`,
-   at its 120 lines, and the same docs, so the builds do not run side by side), then L5, then
-   the lab's close.
+   at its 120 lines, and the same docs, so the builds do not run side by side), then L5's
+   units, then the lab's close.
 
 [N:ai] **Where the lab stands**, rewritten 2026-12-23 at `L3.27` on the owner's word (part 243),
 for a session that starts without this one's context (the earlier session, its agents and its
@@ -673,6 +681,25 @@ L5.
   prints nothing); `usage` imports `user`'s entry in five places.
 - [N:ai] No branch yet: `refactor/chat-domain-unions-L6` is cut from
   `origin/refactor/chat-domain-unions-L4` once no agent reads the tree (`branches.md`).
+
+## L5 — The code outside the modules, the chat as its reference
+
+A build step whose first half is a read-only pass, opened on the owner's word (part 261) beside
+L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are drawn from.
+
+### Notes
+
+- [N:ai] The pass runs as a workflow of twelve agents, each a `researcher` on `opus high` (an
+  audit over five folders whose answer sets what later steps build): the reference first,
+  then a reader and a second reader a folder, then one that gathers. Sized by the main
+  session before it (`git ls-files <dir>`, `.ts` and `.tsx`, tests apart): `kernel/` 29
+  source files and 1,193 lines, tests 1,383; `packages/` 37 and 1,850, tests 2,212;
+  `runtime/` 13 and 994, tests 223; `apps/` 37 and 1,580, tests 1,377; `scripts/` 22 and
+  1,190, tests 1,459.
+- [N:ai] Each reader is held to this, in its brief: a finding from the reference must remove a
+  harm the pattern's own Purpose names, in that folder's code; a change for likeness alone is
+  no finding (`minimal-inside-each-unit`, `behaviour-only-as-asked`). Each also says, pattern
+  by pattern, whether it applies there as it is, adapted, or not, and why.
 
 ## Knowledge
 
@@ -1224,6 +1251,14 @@ L5.
   the review of L4's draft, and its review follows its draft. The builds stay one at a time,
   L4's first: both edit `application/CLAUDE.md` and the same docs in one tree. Whether L5's
   read-only pass also starts now is asked back.
+- [D] 2026-12-23 (part 261): L5's read-only pass starts now, and its measure is wider than
+  the rules: "дело не только в самих правилах, да, а взять вот чат как эталон, над которым мы
+  поработали". The chat module is the reference, its Effect patterns together with the DDD
+  approach, applied "где это имеет смысл" in `kernel/`, `packages/`, `runtime/`, `apps/` and
+  `scripts/`; and since those are not the application layer, each pattern is adapted to its
+  folder's context or left out, the reason said: "нужно подумать над тем, как это
+  адаптировать в их среде, да, в их контексте". It widens part 238's "held to the rules". The
+  replays question after PR #166 is not answered by it and is asked again.
 
 ## Later
 
