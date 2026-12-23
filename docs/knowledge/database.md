@@ -97,16 +97,17 @@ leaves a column out fails typecheck. An entity is the shape every read returns, 
 
 Chat's repositories speak its models instead, and keep the row on their side of the crossing: an
 insert takes the fields of any record of its model, those it mints left out (`RunFields<S>`,
-`MessageFields<A>`, `ChatFields`), as the model's factory makes them, and answers what it stored,
-its id and times minted inside: a Run's the variant its fields' status names, decoded from the row
-it stored, a message's its fields with them, a chat's the `Chat`. A read takes a where typed over
-the model's fields (`ChatWhere`, `RunWhere<S>`, `MessagesWhere`), and the caller passes the rules
-it reads by (a Run's statuses, a read's order); it encodes the where, and decodes its rows into
-the model, a chat's and a message's nesting their Run, whose row nests nothing. Where a read's shape
-is not the model's encoded side, the repository's file holds the function from the one to the
-other: a message's Run comes from two relations, the newest that answers a user's message and
-the one that wrote an assistant's, so `toRow` in `message.repository.ts` keeps the one its author
-has and the repository maps every read through it before the decode.
+`MessageFields<A>`, `ChatFields`), as the domain's rules build them or a caller writes them, and
+answers what it stored, its id and times minted inside: a Run's the variant its fields' status
+names, decoded from the row it stored, a message's its fields with them, a chat's the `Chat`. A read
+takes a where typed over the model's fields (`ChatWhere`, `RunWhere<S>`, `MessagesWhere`), and the
+caller passes the rules it reads by (a Run's statuses, a read's order); it encodes the where, and
+decodes its rows into the model, a chat's and a message's nesting their Run, whose row nests
+nothing. Where a read's shape is not the model's encoded side, the repository's file holds the
+function from the one to the other: a message's Run comes from two relations, the newest that
+answers a user's message and the one that wrote an assistant's, so `toRow` in
+`message.repository.ts` keeps the one its author has and the repository maps every read through it
+before the decode.
 
 A model is the codec of its own row: a `Model.Class` that declares each stored value as its row
 holds it, a nullable column as `Schema.OptionFromNullOr(…)` and a timestamp as a `Date`

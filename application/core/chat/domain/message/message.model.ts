@@ -62,5 +62,16 @@ export class AskedMessage extends Model.Class<AskedMessage>('AskedMessage')({
   run: QueuedRun.pipe(Model.FieldOnly(['select'])),
 }) {}
 
+/**
+ * What a new message of the author `A` is made of: its variant's insert fields but those minted
+ * there, its author a literal, so the insert answers that author's fields.
+ */
+export type MessageFields<A extends Message['author'] = Message['author']> = {
+  readonly [K in A]: Types.Simplify<
+    Omit<(typeof Message.cases)[K]['insert']['~type.make.in'], 'author' | 'createdAt' | 'id'> &
+      Pick<(typeof Message.cases)[K]['Type'], 'author'>
+  >
+}[A]
+
 /** A message as a language model is sent it: who wrote it and its text. */
 export type ContextMessage = Types.Simplify<Pick<Message, 'author' | 'text'>>

@@ -8,7 +8,6 @@ import type { AssistantReply } from '#chat/domain/assistant-reply/assistant-repl
 import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
 import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
-import { MessageFactory } from '#chat/domain/message/message-factory'
 import { MessageReply } from '#chat/domain/message/message-reply'
 import type { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
@@ -117,7 +116,9 @@ export class ReplyToMessageUseCase extends Context.Service<
           ),
         ),
       )
-      const message = yield* messages.insert(MessageFactory.reply(started, answered.text))
+      const message = yield* messages.insert(
+        MessageReply.buildMessageFields(started, answered.text),
+      )
       const replied = MessageReply.complete(started, { message, usage: answered.usage })
 
       yield* runs.update(replied.run, { id: started.id, status: [started.status] })

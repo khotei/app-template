@@ -3,8 +3,11 @@ import { Array as Arr, Effect, type Layer, Ref, Struct } from 'effect'
 import { epoch } from '@app-template/packages/testing'
 
 import type { Chat } from '#chat/domain/chat/chat.model'
-import type { MessageFields } from '#chat/domain/message/message-factory'
-import type { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
+import type {
+  AssistantMessage,
+  MessageFields,
+  UserMessage,
+} from '#chat/domain/message/message.model'
 import type { RunFields } from '#chat/domain/run/run-factory'
 import { type QueuedRun, Run } from '#chat/domain/run/run.model'
 import type {

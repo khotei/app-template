@@ -1,7 +1,7 @@
 import { Option, Result, type Types } from 'effect'
 
 import type { Chat } from '#chat/domain/chat/chat.model'
-import type { MessageFields } from '#chat/domain/message/message-factory'
+import type { MessageFields } from '#chat/domain/message/message.model'
 import { type CompletedRun, type FailedRun, Run, RunActiveError } from '#chat/domain/run/run.model'
 
 /** A chat an ask may reach: its newest Run, if any, settled. */

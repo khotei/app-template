@@ -25,7 +25,7 @@ import {
 import { DbQuery } from '@app-template/packages/db'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 
-import type { MessageFields } from '#chat/domain/message/message-factory'
+import type { MessageFields } from '#chat/domain/message/message.model'
 import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
 
 /** A read of many names the chat and its user, narrowed by the ids from or to one. */
