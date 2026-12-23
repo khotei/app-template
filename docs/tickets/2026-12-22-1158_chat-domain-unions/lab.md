@@ -13,7 +13,7 @@ The chat module states its rules in its types and tells its flows in the busines
 - Each arrow of the life cycle is made under the business's verb (`queue`, `start`, `complete`, `fail` for a Run). A user's act on a chat is a domain service (`ChatAsk`, `ChatRetry`): its `ensureAllowed` hands back the narrowed value its `build…Fields` takes, so a skipped check does not compile. Of the reply's acts, `RunStart.decide` checks and makes in one static, and `MessageReply` builds the reply's fields and completes its Run (`L2.62`).
 - Code branches by a total match over a union, or reads a field of a variant known by type. A Run's next variant is made by the factory of an arrow the life cycle allows: a factory called on any other variant does not compile. The write stores that variant under the id and the status the Run was read in; that its set comes from a factory is held by review.
 - Every pure unit that holds a business rule or a model's value sits in `domain/`; a pure helper that holds neither sits beside its callers (part 180).
-- The use cases in `use-cases/`, one per intention (`AskMessageUseCase`, `RetryMessageUseCase`, `ReplyToMessageUseCase`, `TitleChatUseCase`), read in their main function and hand prepared values to their steps, write in one transaction, and send their events after the commit; the ask reads and checks its chat before that transaction (part 143), and the retry does since `L2.57`. The limits on an ask and a retry are a line of the use case after its chat's check (`L2.67`, `L2.68`), each recovers its own refused send (`L2.65`), and the reply starts, abandons or fails its Run in one step of its file, `withStartedRun` (`L2.69`), the completion committing with the reply's message in `completeRun`.
+- The use cases in `use-cases/`, one per intention (`AskMessageUseCase`, `RetryMessageUseCase`, `ReplyToMessageUseCase`, `TitleChatUseCase`), read in their main function and hand prepared values to their steps, write in one transaction, and send their events after the commit; the ask reads and checks its chat before that transaction (part 143), and the retry does since `L2.57`. The limits on an ask and a retry are a line of the use case after its chat's check (`L2.67`, `L2.68`), each recovers its own refused send (`L2.65`), and the reply starts, abandons or fails its Run in one step of its file, `withRun` (`L2.69`), the completion committing with the reply's message in `completeRun`.
 - `UserChatController` in `controllers/` is the user's one way in.
 - Repositories that answer in rows, a row mapper per record, the queues and the adapter sit in `infra/`.
 - The stores, `ChatAggregator`, `ChatState`, `RunState`, the table of moves and the entity files go; `services/` holds the module's inner services (`RunLimiter`, the context's reader and summariser).
@@ -350,7 +350,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L1 | The move alone: `adapters/`, `data/`, `queues/` → `infra/`; the published services → `use-cases/` and `controllers/` without `.service`, class names kept; imports, the export, 11 `Context.Service` keys, the test mirrors and `testing/` imports, 11 rule globs; no behaviour, no new unit · visible: `make review-rules PATHS=application/core/chat/infra/data/run.repository.ts` lists `.claude/rules/data/repositories.md`; `git diff -M --name-status main...HEAD -- application/core/chat \| grep -c '^R'` counts the renames; `make check`; then ask the owner about replays (rule files changed) | minimal | build | done |
 | L2 | The remodel in its final form, a skeleton round then its bodies by three groups: the Run's and the message's unions over a base list of columns, factories, policies, acts, row mappers, inlined repositories, the four use cases, the controller as the one way in, the statuses renamed and the `init` migration regenerated; the stores, `ChatAggregator` and `ChatState` gone, the wire derived · visible: the commands of its Shape's `Visible check` (the unit runs of `domain`, `infra/data`, `use-cases` and `controllers`; `make migration-check`; `make api-snapshot && make api-client-check`; `make test-e2e`; five searches that print nothing) | minimal | build | in progress |
 | L3 | The rules, the `CLAUDE.md` lines, `architecture.md` and the glossary, after the code is accepted · visible: `make doc-lint`; `make review-rules BASE=main`; then ask the owner about replays | minimal | build | todo |
-| L4 | The other modules brought to the rules L3 wrote, the chat as their example, module by module (`usage`, then `user`, then what lies outside the modules), each one unit of change by one agent, its commits split as it reads best (part 193) · visible: `make review-rules BASE=main` over each module's files; `make check` | to settle at its Shape | build | todo |
+| L4 | The other modules brought to the rules L3 wrote, the chat as their example, module by module (`usage`, then `user` with `identity`, then what lies outside the modules), each one unit of change by one agent, its commits split as it reads best (part 193) · visible: `make review-rules BASE=main` over each module's files; `make check` | to settle at its Shape | build | todo |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -2810,8 +2810,36 @@ owner's word (part 106) against rail 5's ~400 lines a step; the L2.38 commit nam
   main session, to be confirmed at L4's Shape: a module is one unit of change (or a few), its
   commits split as the change reads best, and one agent carries a module's whole change from
   its settled Shape to its commits, where L2 ran as rounds on each word of the owner; the
-  order is `usage`, then `user`, then what lies outside the modules; the lab reaches `main`
+  order is `usage`, then `user` with `identity` (part 194: "what about identity?"; it was left
+  out of the first reading, and it reads `user`'s `UserStore`, so the two change together),
+  then what lies outside the modules; the lab reaches `main`
   after L4, asked first (part 140). The Intent's No-go on other modules binds L1 to L3 alone.
+- [D] 2026-12-23 (part 195): L4 is worked in the largest batches that lose no quality: "Do in
+  a wayt to don't loose quality. Just don't need to change files commit by commit bacause it
+  take too long time. Make max amount of changes where quality is maximum." So a module's
+  change is built in one run of its agent from a Shape settled once, its commits split by
+  meaning and each green; what keeps the quality stays: the test seen red first, the main
+  session's own `make check`, one review of the module with a verifier per pass, its fixes in
+  one round. The owner is asked once before a module (the Shape's true choices) and told once
+  after it.
+- [D] 2026-12-23 (part 196): the lab skill's modes change the same way: "previously we very
+  foucs on each changes on commit, and it take too long. Now we sould make then biggest
+  changes at once utils quality is good. And if can that changs orgaaanise into commits." It
+  takes up the lesson of parts 28 to 31, 39 and 40 before the lab's close. The skill's text
+  is drawn first and put to him as a diff with its options; it is edited on his word, and the
+  replays are asked about after it lands (`toolkit-replays-on-the-owners-word`).
+- [D] 2026-12-23 (parts 197 to 200): the reply's step `withStartedRun` (L2.69) is `withRun`,
+  built as L2.77. He asked for a name that says what the body does, "like handle run";
+  `handle` is refused by `name-and-body-say-one-thing`, the main session proposed `trackRun`,
+  and he chose "withRun(run)(work)?". The name stands by `verb-marks-the-kind-of-work`
+  (`with<Thing>`, as a library's `withSpan`, which also opens, closes and marks a failure);
+  the parameter's type `StartedRun` carries the word the name drops. The second pair of
+  parentheses was turned down and he agreed ("1 2 ok"): `work` is a function of the started
+  Run, no effect, so the partial call is no step of a pipe (unlike the one curried neighbour,
+  `billTo`), and a function that returns a function is no `Effect.fn`. The step stays in
+  `ReplyToMessageUseCase` (the same answer): `reply` is its one caller and the one flow that
+  starts a Run, so no service, no `.util` and no inlining; it moves to `services/run/` when a
+  second flow starts a Run (`step-used-once-stays-in-its-flow`).
 
 ## Later
 
@@ -2989,7 +3017,7 @@ owner's word (part 106) against rail 5's ~400 lines a step; the L2.38 commit nam
 - `RunRepository.getOne<S>` narrows by statuses no caller passes since the reply reads its message (`L2.46`, `L2.47`): the type parameter, `RunStatusWhere`, `hasStatusIn`, the refine and its `WORKAROUND` serve no reader, and `MessageRepository.getOne<A>` (`L2.45`) copies the form for the author, a second conditional where and refine. The review of `L2.45` to `L2.49` refuted it as dead code and kept it as a design line. Which rule: the generics line above, `minimal-inside-each-unit`; where: `run.repository.ts`, `message.repository.ts`; status: open, ends in L3 with the generics' rule.
 - ~~`ChatFactory.title` and `ChatFactory.cut` answer the wide `ChatSet`, where `RunFactory` and `MessageFactory` answer the narrow instance of their write's input: a `title` that answered `{ context }` would compile. Way out: `ChatSet<K>`. Worth exploring, from the Design review of `L2.45` to `L2.49`; unverified by a compile. Open.~~ Closed by `L2.61`: the factory is gone, on part 163.
 - The title's read takes a message of either author (`title-chat.use-case.ts`), where the reply narrows its read to the user's since `L2.45`; narrowing it changes behaviour. Open, the owner's call.
-- `RunStart.decide` makes the abandoned Run's next variant and leaves the queued Run's to the use case's `withStartedRun` (`startRun` until `L2.69`) (`L2.46`, the owner's form): the Intent's line on an act names a factory for what comes next. Which line: the Intent's "An act … has a policy ensure the model and a factory make what comes next"; where: `domain/run/run-start.ts`, `use-cases/reply-to-message.use-case.ts`; status: open, ends in L3 as the Intent's line or the act's rule says which holds.
+- `RunStart.decide` makes the abandoned Run's next variant and leaves the queued Run's to the use case's `withRun` (`startRun` until `L2.69`) (`L2.46`, the owner's form): the Intent's line on an act names a factory for what comes next. Which line: the Intent's "An act … has a policy ensure the model and a factory make what comes next"; where: `domain/run/run-start.ts`, `use-cases/reply-to-message.use-case.ts`; status: open, ends in L3 as the Intent's line or the act's rule says which holds.
 - ~~The ask's step is `queueRun(where, text)` and stores a message and its Run; the owner said "ok" to `queueMessage`. Open until he reads the name.~~ Closed by `L2.56`: `queueMessage`, on part 143.
 - `L2.49`'s message has a body line of 81 characters; the squash body is the pull request's description, which wraps it.
 - The chat read and checked before the transaction that writes:

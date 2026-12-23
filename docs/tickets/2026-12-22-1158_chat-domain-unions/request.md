@@ -2267,3 +2267,51 @@ It followed the main session's account of what stays different after L3 (`usage`
 out the old way: "Это и есть работа следующего лаба").
 
 >   L4 lets apply here, module by module. And do it as single unit change, mabye few. You could split on commits, But changes should be done as single agents change.
+
+## Part 194 — the owner asks about identity in L4's order (verbatim)
+
+It answered the main session's reading of part 193 (the order `usage`, then `user`, then what
+lies outside the modules).
+
+> Порядок: usage, потом user, what about identity?
+
+## Part 195 — the owner on how L4 is worked (verbatim)
+
+It quoted the main session's sentence "В L2 мы шли раундами на каждое Ваше слово" from its
+reading of part 193.
+
+> В L2 мы шли раундами на каждое Ваше слово;  Do in a wayt to  don't loose quality. Just don't need to change files commit by commit bacause it take too long time. Make max amount of changes where quality is maximum.
+
+## Part 196 — the owner on changing the lab skill's modes (verbatim)
+
+It followed part 195 and the main session's account of how a module of L4 is worked.
+
+> And I think we could change lab (modes) in that way. That previously we very foucs on each changes on commit, and it take too long. Now we sould make then biggest changes at once utils quality is good. And if can that changs orgaaanise into commits.
+
+## Part 197 — the owner asks for a name for the reply's step (verbatim)
+
+He pasted the head of `withStartedRun` (`reply-to-message.use-case.ts`: the `Effect.fn`, its
+`RunStart.decide` and the `Match.valueTags` over `Abandoned` and `Started`).
+
+> How name it in a way that it will reeflect meannnnning of body. like handle run or somethhhhing like that
+
+## Part 198 — the owner proposes the step's name and form (verbatim)
+
+It answered the main session's table of names (`trackRun` recommended, `withStartedRun` today,
+`handleRun` refused by the rule on words).
+
+> withRun(run)(work)?
+
+## Part 199 — the owner asks whether the step moves out of the use case (verbatim)
+
+It followed the main session's answer on `withRun(run)(work)` (the name taken, one pair of
+parentheses recommended).
+
+> Make move it else where as helper, function service?? DO we reuse it or need it also?
+
+## Part 200 — the owner answers the step's place and form (verbatim)
+
+It answered two numbered questions: 1. the step stays in `ReplyToMessageUseCase`; 2. it keeps
+the form `withRun(run, work)`, one pair of parentheses.
+
+> 1 2 ok
