@@ -2632,3 +2632,10 @@ the lab's branch too, say so: it is one row of the table" and answered:
 ## Part 243 — the owner moves the rest to a new session and asks for its prompt (verbatim)
 
 > Давай тогда это все сделаем, опишем в плане, в лабе текущей. Я запущу это все в новом контексте, в новом окне агенте, окей? Потому что я вижу, что ты подтормаживаешь. Давай вот мы уже сейчас имеем план, имеем вот это все. И обнови, если нужно, лабу. И просто верни мне промпт, который я в новом окне смогу запустить это все.
+
+## Part 244 — the owner starts the new session on the lab (verbatim)
+
+Typed in a new session, with no move after the slug; the session reads `lab.md` whole and takes
+the order of the note under the Map.
+
+> /lab chat-domain-unions
