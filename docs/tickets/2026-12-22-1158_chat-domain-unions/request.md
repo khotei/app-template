@@ -2565,3 +2565,26 @@ quoted the three questions and answered them; he named no row.
 > 3. Именованная схема только там, где два поля делят всё правило целиком. Раньше Вы взяли «поле с правилом — своя схема», но принятый код chat держит проверку текста сообщения на самом поле и делит с заголовком только textPattern. Если нет, текст сообщения в chat придётся менять. Беру узкое правило?
 >
 > ok
+
+## Part 237 — the owner asks for the order of actions and says who runs which code review (verbatim)
+
+He pasted the main session's four points as they stood after his correction (reviews sized to
+risk; the lab skill as a short core and files by move; the form of reports; `/doctor
+prompt-audit` run by him), then wrote:
+
+> Так какая последовательность действий, чтобы исправить, применить то, что мы с тобой изучили? Насчет код-ревью, кстати, ты же код-ревью можешь запускать сам без ультра. Я код-ревью на ультра тебя не заставляю запускать. То есть у нас обычный флоу, когда мы проверяем полноценный бренч, грубо говоря, уже готовое решение, то мы проводим код-ревью самый обычный. Ультра я там запущу сам, если вдруг захочу, чтобы использовать там эти бесплатные какие-то попытки у меня вроде есть. Возможно, как раз таки на вот этом конечном pull-реквесте потом я его и запущу, когда мы все уже отрефакторим полностью, что у нас в планах сейчас по текущей ветке. Вот. И вопрос, да, что мне сейчас нужно запустить? Или какие-то ты должен запустить сейчас действия, и после них я должен запустить.
+
+## Part 238 — the owner accepts the order of actions and asks about a step for the rest of the code (verbatim)
+
+"ok" answers the order of actions the main session listed (the rules and docs of L3 applied
+whole, their review, L3's close, the toolkit's change read by him, `/doctor prompt-audit` run by
+him, the generic lines cut, L4, the lab's close) and its question whether rows of the table were
+still to be read.
+
+> ok
+>
+> --
+>
+> L4 — модули usage, затем user с identity,
+>
+> Так понимаю, что это L4, а потом у нас будет еще L5, это проверить все остальные модули, которые у нас есть, соответствуют ли они теперь, ну, такому, назовем, новому подходу, который у нас есть, потому что у нас же еще есть runtime, kernel, пэкэджи, там еще что-то. То есть я предполагаю, что их тоже надо будет прогнать по этим правилам.
