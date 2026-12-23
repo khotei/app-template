@@ -58,7 +58,7 @@ A chat's context is what its reply sends the language model, read once per reply
 which `ChatContextBuilder.build` puts first as a user message. The assistant takes that
 list ready and only encode it. The history, every message of the chat, stays in the database and
 in the chat's list. Inside each reply's Run, after the answer and before it is stored, the chat's
-replier asks `ChatContextCutter.cut` for the cut the answer's usage calls for, over the context
+replier asks the cutter for the cut the answer's usage calls for, over the context
 the reply read, not read again, the user's question last among them:
 
 - while the prompt's tokens and the answer's fit 0.8 of `ChatContextTokensLimit` (a
@@ -67,19 +67,17 @@ the reply read, not read again, the user's question last among them:
 - past that, the cut takes the usage of the last message a completed Run wrote, the previous
   reply, as the context's size, and keeps the messages from the oldest whose tail holds at most
   0.3 of the limit, a user's or the assistant's, the tokens taken as spread over the messages
-  like their characters; the rest, opened by the summary the context held, are what
-  `ChatContextSummariser.summarise` asks the model to summarise, billed to the user, and the
-  summary comes back with the first message kept, unwritten, for the reply to store on the chat
-  (`chats.context`: `compacted`, `headMessageId`). A chat the user deletes while the assistant
-  replies still has its summary asked and billed, and the reply's write then dies on the missing
-  chat.
+  like their characters; the rest, opened by the summary the context held, are what the
+  summariser asks the model to summarise, billed to the user, and the summary comes back with
+  the first message kept, unwritten, for the reply to store on the chat (`chats.context`:
+  `compacted`, `headMessageId`). A chat the user deletes while the assistant replies still has
+  its summary asked and billed, and the reply's write then dies on the missing chat.
 
 The cut is rare and large on purpose: the provider's cache matches a prefix, so each cut rewrites
 the cache once, and between two cuts a chat's next request starts with its last one, which a case
 of the assistant's suite holds. When no tail fits 0.3 of the limit, the last message alone is
 kept. A compacted context opens with its summary, a user message, so its first stored message
-may be the assistant's. `summarise` asks no policy: called on a context whose split drops nothing,
-it summarises the messages that remain and keeps them, so its one caller asks the policy first.
+may be the assistant's.
 
 A cut keeps a summary of what it leaves out: `ChatAssistant.summarise` asks the reply's
 language model, under a system prompt of its own, for a summary of the messages the cut leaves
@@ -105,7 +103,7 @@ covers these steps.
 
 | Purpose | Settings | Sent |
 |---|---|---|
-| reply | `replyModel`, `ChatContextTokensLimit` (read by the services that check and cut a context, never sent) | `max_tokens` 16 000, top-level `cache_control: { type: 'ephemeral' }`; effort and thinking left to the language model's default |
+| reply | `replyModel`, `ChatContextTokensLimit` (read by the reply, which passes it to the cut; never sent) | `max_tokens` 16 000, top-level `cache_control: { type: 'ephemeral' }`; effort and thinking left to the language model's default |
 | summary | `replyModel` | `max_tokens` 8 000, the prompt asking for fixed headings (the user, standing instructions, facts and decisions, what is open, the assistant's voice, the course so far) in at most 600 words; no cache; effort and thinking left to the language model's default |
 | title | `titleModel` | `max_tokens` 1 000, `output_config.effort: 'low'`, `thinking: { type: 'disabled' }`; no cache |
 

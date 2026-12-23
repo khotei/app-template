@@ -6,10 +6,7 @@ import { type FailedRun, Run, RunNotRetryableError } from '#chat/domain/run/run.
 
 /** A user's retry of a chat: its check and the Run it stores. */
 export class ChatRetry {
-  /**
-   * A retry needs a chat whose newest Run failed, and answers that Run: only the newest user
-   * message ever gets a Run, so the retry answers the chat's last user message.
-   */
+  /** A retry needs a chat whose newest Run failed, and answers that Run. */
   static readonly ensureAllowed = (
     chat: Pick<Chat, 'run'>,
   ): Result.Result<FailedRun, RunNotRetryableError> =>

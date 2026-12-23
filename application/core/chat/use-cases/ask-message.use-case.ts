@@ -79,7 +79,7 @@ export class AskMessageUseCase extends Context.Service<
         .send(new UserMessageCreated(ids))
         .pipe(runSend.failOnRefusal(message.run))
       const userMessage = new UserMessage({ ...message, run: sent })
-      if (!ChatAsk.isNew(chat)) return userMessage
+      if (!ChatAsk.isNew(askable)) return userMessage
 
       // A refusal settles nothing here: the ask goes on, the chat untitled.
       yield* initializations
