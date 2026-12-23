@@ -539,13 +539,15 @@ graph LR
 ### 40. `strict-checks`
 
 - **Goal.** `make check` and the pre-commit hook refuse more of the mistakes an agent makes in
-  this code, and no check refuses a form Effect or a rule of the project asks for. The owner
+  this code, and no check refuses a form Effect or a rule of the project asks for; a lint
+  rule that opposes a project rule is put to the owner, who turns it off or changes the
+  project's rule (2026-12-23: "maybe we do something wrong and need fix it"). The owner
   (2026-12-22) asked how far the TypeScript config and the lint can be turned up to catch bugs
   without conflicting with Effect, and which lint rules exist for Effect; and of the size
   (2026-12-23): "Changes should be max size utils quality is remain good". Check: `make check`
   green after each step, the probes `check-change-seen-failing` asks for in the step's report.
 - **Scope.** The full size, the owner's pick (2026-12-23: "full", and "Changes should be max
-  size utils quality is remain good"), as the six steps of the lab's Map:
+  size utils quality is remain good"; and "with plugin"), as the eight steps of the lab's Map:
   - `tsc`: an implicit return, an unused local or parameter, code after a call that never
     returns;
   - the lint: its `correctness` category, an unchecked cast (each cast kept is put to the
@@ -556,11 +558,15 @@ graph LR
   - an `Effect.forEach` or `Effect.all` with no concurrency option, a one-step generator, a
     callback passed by name;
   - the diagnostics of a form no rule asks for, `preferEffectArray`, `preferEffectString`,
-    `schemaClassMissingBrand`, `erasableSyntaxOnly` and `noPropertyAccessFromIndexSignature`.
+    `schemaClassMissingBrand`, `erasableSyntaxOnly` and `noPropertyAccessFromIndexSignature`;
+  - the lint plugin `oxlint-plugin-effect`, loaded by `bun lint`: its 25 rules at 0 findings,
+    and `vitest/no-restricted-vi-methods`;
+  - the plugin's 10 rules with findings, and `asyncFunction` and `nodeBuiltinImport` of
+    `@effect/tsgo`.
 - **Out of scope.** A standalone Oxlint and the Oxlint preset of `@effect/tsgo`; a check that
   refuses a form Effect or a project rule asks for (`lazyEffect`, `isolatedDeclarations`, the 22
-  lint rules the lab's Fit lists); a gate added or moved; a JS lint plugin, which the owner
-  declined once and the lab asks again with its second step.
+  lint rules the lab's Fit lists); a gate added or moved; another lint plugin; the plugin's 15
+  rules that repeat a check already on and its 10 of form alone.
 - **Facts** (2026-12-22, each by a run on a copy of `main` at `71dcb35995`, Bun 1.5.0,
   `typescript` 7.0.2, `@effect/tsgo` 0.77.1; the reports are the lab's `research/`):
   - `[lint.categories] correctness = "error"` turns on 193 rules against 131, with the 32
@@ -571,13 +577,17 @@ graph LR
     `tsc` refuses under `noUnusedParameters` and `noUnusedLocals`;
   - the `vitest/*` rules refuse a plain `it` and pass an `it.effect` case, so a rule at 0
     findings is trusted only after a probe in the project's own form;
-  - `oxlint-plugin-effect` 0.32.4 loads in `bun lint` with no Oxlint installed (2026-12-23).
+  - `oxlint-plugin-effect` 0.32.4 loads in `bun lint` with no Oxlint installed (2026-12-23);
+  - of its 73 rules, by agents' runs the lab's `research/plugin.md` records (2026-12-23): 25
+    refuse a probe in the project's form at 0 findings, 10 more have 17 findings, 7 oppose a
+    project rule, and its whole-tree lint with 39 rules on took 1.84 to 1.89 s against 1.31 to
+    1.41 s.
 - **Open questions.** Whether an override of `@effect/tsgo` exempts other workspaces' tests
   while the tests of `application/` stay banned; how many places `no-unsafe-type-assertion`
   reports, as two runs differ (12 lines, or 10 with one reported twice); whether the 17
   `correctness` rules that repeat a `tsc` error report a mistake twice; whether
-  `missingEffectServiceDependency` refuses anything under Effect 4. The lab's `Later` holds
-  the rest.
+  `missingEffectServiceDependency` refuses anything under Effect 4; six rules of the plugin
+  that wait for the owner's pick. The lab's `Later` holds the rest.
 - **Status.** Started: `init` is done and the size picked, no step run; the owner runs the
   steps in a separate session
   ([docs/tickets/2026-12-22-2022_strict-checks/](../tickets/2026-12-22-2022_strict-checks/lab.md)).

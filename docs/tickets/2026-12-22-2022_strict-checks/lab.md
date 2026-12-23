@@ -137,7 +137,8 @@ command, table and sample, is the file named at its end, in `research/`.
   global in place of an Effect module): the `bun-lint` lab's No-go "no guard for … an Effect
   idiom" says no.
 - Whether a JS plugin for Effect is worth its cost: a dependency, a lint about three times
-  slower in the one run measured (3.5 s), most of its rules turned off.
+  slower in the one run measured (3.5 s), most of its rules turned off. → settled 2026-12-23,
+  Knowledge: with the plugin.
 
 ## Fit
 
@@ -224,7 +225,8 @@ unused disable of a rule that is on; it passes an unused parameter before a used
   (`runtime/app.stack.ts:68`); it sees member calls alone, so `Arr.map(xs, fn)` passes.
   **off-idiom**: the 22 of `research/bun-lint.md` › 3, `class-methods-use-this`, and
   `vitest/expect-expect` with options that reach `it.effect` (12 cases whose verdict is their
-  effect succeeding, P5). Plugins [A2]: none.
+  effect succeeding, P5). Plugins [A2]: ~~none~~ `oxlint-plugin-effect`, the owner's word of
+  2026-12-23, its rules as `research/plugin.md` lists them.
 - Instruction lines and docs: the comment at `tsconfig.base.json:30-38`, a reason above each new
   `off` in `bunfig.toml` (neighbour `:21-22`), `docs/knowledge/tooling.md:18-26` and `:580-608`;
   of the roadmap's `Later` › From `bun-lint`, the line "Effect diagnostics left off" ends with
@@ -265,7 +267,9 @@ Open:
 - `[N:ai] Assumed:` **A2** a lint plugin for Effect: (a) none; (b) `oxlint-plugin-effect` for
   `requireForceKillAfter` 3, `noUnboundedConcurrency` 2 and `requireSuppressionReason` 3, at the
   cost of a dependency, a lint about three times slower in one run and most of its rules off; (c)
-  `@effect/oxc` from `repos/` with `typescript` 6 beside it. Pick (a).
+  `@effect/oxc` from `repos/` with `typescript` 6 beside it. Pick ~~(a)~~ (b), the owner's
+  word of 2026-12-23; the cost as measured since: about 0.5 s a run with 39 rules on, 3.54 s with
+  all 73 (`research/plugin.md` › Cost).
 - `[N:ai] Assumed:` **A3** a mistake both `tsc` and the lint can refuse: (a) the lint alone; (b)
   the TS option too. Pick (b) for `noUnusedParameters`, `noUnusedLocals` and
   `allowUnreachableCode: false`, each refusing a shape the lint passes (P3, P4); (a) for
@@ -345,7 +349,7 @@ and each step that changes a check carries its probes.
 
 ## Map
 
-The full size, on the owner's word of 2026-12-23. No step is opened: the owner runs them in a
+The full size and the plugin, on the owner's words of 2026-12-23. No step is opened: the owner runs them in a
 separate session, and each opens as `step` does, its Shape shown before its code.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
@@ -356,7 +360,9 @@ separate session, and each opens as `step` does, its Shape shown before its code
 | L4 | The 59 named bug rules and diagnostic group (b) are on, 0 edits · visible: `make check` | minimal | build | todo |
 | L5 | An `Effect.forEach` or `Effect.all` with no concurrency option, a one-step generator and a callback passed by name are refused, 53 edits · visible: `make check` | minimal | build | todo |
 | L6 | Group (c), `preferEffectArray`, `preferEffectString`, `schemaClassMissingBrand`, `erasableSyntaxOnly` and `noPropertyAccessFromIndexSignature` are on, 93 edits · visible: `make check` | minimal | build | todo |
-| L7 | Later: the items of the open list the owner picks | hard | build | todo |
+| L7 | `bun lint` loads `oxlint-plugin-effect` 0.32.4, a root devDependency of the `tools` catalog, and refuses its 25 rules at 0 findings; `vitest/no-restricted-vi-methods` refuses `vi.fn` and `vi.mock`; 0 edits · visible: `make check` green, `bun lint --doctor` lists the plugin's rules, each rule's probe in the step's report | minimal | build | todo |
+| L8 | The plugin's 10 rules with findings are on, and `asyncFunction` and `nodeBuiltinImport` of `@effect/tsgo` in place of the plugin's two; about 21 places in 14 files · visible: `make check` | minimal | build | todo |
+| L9 | Later: the items of the open list the owner picks | hard | build | todo |
 
 ## Knowledge
 
@@ -380,8 +386,9 @@ separate session, and each opens as `step` does, its Shape shown before its code
 - `[D]` 2026-12-23, "others ok", on the questions as they were asked. "Добавляю?": the clause on
   a directive's reason joins `comment-says-why`, in the step that writes the first disable (L2).
   "Убираю?": `application/CLAUDE.md:26-28` is cut in the step that widens the ambient bans (L3).
-  "Оставляю без плагина?": no JS lint plugin for Effect (A2 (a)). On how the steps run: each
-  step's Shape is shown before its code, and nothing is asked inside a step but the casts above.
+  ~~"Оставляю без плагина?": no JS lint plugin for Effect (A2 (a)).~~ → 2026-12-23 below. On how
+  the steps run: each step's Shape is shown before its code, and nothing is asked inside a step
+  but the casts above and, by the `[D]` below, a plugin rule that opposes a project rule.
 - `[D]` 2026-12-23, the lab is stored and run later. The owner: "But for now store it as roand
   map and ticket. merge into main. I'll run it in separate." The ticket and its roadmap entry
   land on `main` by a PR before any step; the steps then land by a later PR of the lab's branch.
@@ -392,14 +399,58 @@ separate session, and each opens as `step` does, its Shape shown before its code
   `bun lint --rule 'effect/noTryCatch: error'` refused a `try` inside `Effect.gen`; its one
   dependency is `@oxlint/plugins`, a library for plugin authors. Not run: the plugin named by its
   package in place of a path. The owner: "OK".
+- `[D]` 2026-12-23, with the plugin (A2 (b)). The owner, told that "others ok" had taken "no JS
+  plugin" in the answer that asks for the largest size: "with plugin"; asked "do you mean effect
+  js plugin? or waht", and answered that it is `oxlint-plugin-effect`, a community package that
+  `bun lint` loads by `[lint] plugins`, the owner went on to its rules, below. The Map gains L7
+  and L8; `research/plugin.md` holds each of its 73 rules with its verdict, probe and review.
+- `[D]` 2026-12-23, a plugin rule that opposes a project rule is not turned off unseen. The
+  owner: "about conflic with project rules show me when will implement, maybe we do something
+  wrong and need fix it." In the step that brings the plugin, each such rule is put to the owner
+  with the project rule's text beside it, and ends as `difference-ends-in-rule-or-code` says: the
+  plugin's rule off, or the project's rule changed. Seven today: `noComments`, `noNullish`,
+  `noTernary`, `noPositionalLogArguments`, `noTestGlobals`, `noUnknownParameters`,
+  `noKnownValueWidening`.
+- `[A:ai]` 2026-12-23, to the owner's "how effect rules could conflic with effect?": the plugin
+  is no part of Effect, and some of its rules hold its author's style (`noComments` refuses every
+  comment, `noTernary` a ternary, `noNullish` a `null`). No run has shown a rule of it refusing a
+  form Effect's own code asks for; the seven above oppose rules of the project, not Effect.
+- `[N:ai]` 2026-12-23, what the redraw's reviews changed in the `shaper`'s draft, each by a
+  second agent's run: `noNestedEffectGen` and `noSilentCatchAll` repeat diagnostics the Map has
+  on; `asyncFunction` and `nodeBuiltinImport` of `@effect/tsgo` refuse what the plugin's
+  `noAsyncFunction` and `noNodeBuiltinImport` refuse, with no third-party code;
+  `vitest/no-restricted-vi-methods` of `bun lint` sees the `vi` of `@effect/vitest`, which the
+  plugin's `noModuleMocks` does not. `requireSuppressionReason` refuses every directive with no
+  ` -- ` reason, an `@effect-diagnostics` one too, so each directive L1 to L6 write carries one.
 
 ## Later
 
-- The plugin under "max size": the owner's "others ok" took "no JS lint plugin" in the
+- ~~The plugin under "max size": the owner's "others ok" took "no JS lint plugin" in the
   answer that asks for the largest size that keeps quality, given after the answer that
   `oxlint-plugin-effect` runs in `bun lint` with no Oxlint. Whether its three bug rules
   (`requireForceKillAfter`, `noUnboundedConcurrency`, `requireSuppressionReason`) are wanted is
-  asked once, with L2's Shape — A2, L2 — open
+  asked once, with L2's Shape — A2, L2 — open~~ dropped: the owner's "with plugin", 2026-12-23
+- Six rules of the plugin wait for the owner, each put with L7's or L8's Shape and its cost
+  (`research/plugin.md`, the rows `open`): `noFixedWaitInTests` (on with one directive at
+  `chat-replier.service.test.ts:140`, or off); `noUnknownReturns` and `noUnsafeDictionaryType`
+  (on with the rows of two tables typed in full, or off); `noInlineProvide` outside tests (4
+  places); `maxCognitiveComplexity` and `maxHalsteadDifficulty` (0 findings). Also the
+  `.misc/**` override against 8 edits of the repository's own scripts (A15) — L7, L8 — open
+- The plugin's code runs unsandboxed in the pre-commit hook and in CI; it has one maintainer and
+  49 releases in seven months, and no bot bumps dependencies here, so each bump is read by hand
+  as 0.32.4 was (`research/plugin.md` › Supply chain). It runs on the project's `effect`, so an
+  Effect bump can break `bun lint` — `package.json`, L7 — open
+- Not run: the 21 edits of L8; `bun add` in the real repository with its five workspaces and
+  lockfile; whether `bun lint` honours `eslint-disable-next-line effect/<rule> -- <reason>`;
+  `spyOn` and `doMock` in the list of `vitest/no-restricted-vi-methods`; the plugins
+  `@enfect/oxlint` and `@opsydyn/oxlint-effect`, read and never run — L7, L8 — open
+- Rule clauses the plugin's rules would also refuse, added to the line below on such clauses:
+  `callback-is-a-lambda` (`noPointFreeLog`); `effect-module-for-the-shape` (`noArrayFilterMap`,
+  `noReduceAccumulatorCopy`, `noRuntimeTypeof`, `noLocaleCompare`, `preferMatchTagsExhaustive`);
+  `effect-function-form` (`requireNamedEffectFn`); `effect-generator-form`
+  (`noSequentialEffectAll`); `case-owns-its-environment` (`noRepoTempDirectory`,
+  `noSharedTestHome`); `effect-test-is-an-effect` (`noEffectRunInTests`,
+  `noPromiseChainsInTests`) — L7, L8 — open
 - ~~A lint disable names its rule and why, if the owner declines the clause of `Decisions:`; today
   `read-key-order-is-stated` asks it for `sort-keys` alone — `.claude/rules/principles/comments.md`,
   L2 — open~~ dropped: the owner took the clause, 2026-12-23
