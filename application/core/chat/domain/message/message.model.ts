@@ -2,6 +2,7 @@ import { Schema, Struct, type Types } from 'effect'
 import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
+import { SchemaUnion } from '@app-template/packages/schema'
 
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageId, MessageText, textPattern } from '#chat/domain/message/message.util'
@@ -46,10 +47,8 @@ export class AssistantMessage extends Model.Class<AssistantMessage>('AssistantMe
   run: CompletedRun.pipe(Model.FieldOnly(['select'])),
 }) {}
 
-const messageVariants = Model.Union([UserMessage, AssistantMessage])
-export const Message = Object.assign(
-  messageVariants,
-  Schema.toTaggedUnion('author')(messageVariants),
+export const Message = Model.Union([UserMessage, AssistantMessage]).pipe(
+  SchemaUnion.toTagged('author'),
 )
 export type Message = typeof Message.Type
 

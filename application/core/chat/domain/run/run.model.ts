@@ -2,6 +2,7 @@ import { Data, Effect, Schema } from 'effect'
 import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
+import { SchemaUnion } from '@app-template/packages/schema'
 
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageId } from '#chat/domain/message/message.util'
@@ -119,16 +120,13 @@ export class FailedRun extends Model.Class<FailedRun>('FailedRun')({
   status: Schema.tag('failed'),
 }) {}
 
-const runVariants = Model.Union([QueuedRun, StartedRun, CompletedRun, FailedRun])
-export const Run = Object.assign(runVariants, Schema.toTaggedUnion('status')(runVariants))
+export const Run = Model.Union([QueuedRun, StartedRun, CompletedRun, FailedRun]).pipe(
+  SchemaUnion.toTagged('status'),
+)
 export type Run = typeof Run.Type
 
-const activeRunVariants = Model.Union([QueuedRun, StartedRun])
 /** A Run still in flight: `queued` until a worker starts it, `started` while it works. */
-export const ActiveRun = Object.assign(
-  activeRunVariants,
-  Schema.toTaggedUnion('status')(activeRunVariants),
-)
+export const ActiveRun = Model.Union([QueuedRun, StartedRun]).pipe(SchemaUnion.toTagged('status'))
 export type ActiveRun = typeof ActiveRun.Type
 
 /** The statuses of a Run still in flight, as a read's where names them. */
