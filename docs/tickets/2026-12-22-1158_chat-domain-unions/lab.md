@@ -355,11 +355,12 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: a fix of L3, then `step` for L4. The owner took two of the prompt audit's edits (part
-253): they are built as `L3.37` and `L3.38` on `refactor/chat-domain-unions-L3.37`, with a PR of
-its own into the lab's branch. Once it is merged, L4 opens: `step` for `usage`, its Shape by a
-`shaper`, on `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
-`step.md`, `review.md` and `branches.md`, then the note below.
+Resume: L4, `step` for `usage`. The audit's two edits are merged by PR #165 (`L3.37`,
+`L3.38`). L4's branch is `refactor/chat-domain-unions-L4`, cut from the lab's branch after that
+merge; a `shaper` drafts the Shape of `usage`, then Rules and Design read it before the owner
+does. Owed to the owner: the replays question after PR #165 (`toolkit-replays-on-the-owners-word`).
+Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`, then
+the note below.
 
 [N:ai] **Where the lab stands**, rewritten 2026-12-23 at `L3.27` on the owner's word (part 243),
 for a session that starts without this one's context (the earlier session, its agents and its
@@ -387,6 +388,7 @@ scratchpad are gone; what they made is in [research/](research/)):
      253): the stale names of `application/CLAUDE.md` cut, and `Workflow` withheld from the
      `researcher`; `model` and `effort` in `implementer.md` he refused, and the other flags
      stay.
+     Done: both built as `L3.37` and `L3.38` and merged by PR #165 into the lab's branch.
   4. **L4**, the Map's row: `usage`, then `user` with `identity`, each a step's Shape by a
      `shaper`, read by Rules and Design before he reads it, built whole by one `implementer`,
      reviewed as the new table says. Its open questions:
@@ -569,6 +571,14 @@ change lands as further rounds of L3 on a branch of its own; its Notes come unde
   move or rereads after a compaction (no run with the new text; a replay would show it); the
   set checks of `rules-check` against every rule read whole (the rule files outside
   `workflow/`, `always/` and `rules-for-rules/` were read by their Subjects and Requirements).
+- [N:ai] The prompt audit's two edits (part 253), built by an `implementer` (`opus low`,
+  66,279 tokens, about 100 seconds) on `refactor/chat-domain-unions-L3.37`: `L3.37 (OWNER)`,
+  `application/CLAUDE.md` names neither `buildEntity` nor `<Name>Object`; `L3.38 (OWNER)`, the
+  `researcher` is withheld `Workflow`. Seen by the main session: `git log` lists the two
+  commits alone, the diff is the text the owner was shown, `make check` exit 0 (unit 87 files
+  and 550 cases, e2e 20 files and 134, link check 0 errors); CI on PR #165, nine jobs passed;
+  merged by a merge commit. Read by the main session alone, no review pass. Not checked: a
+  researcher started to see `Workflow` refused. The replays question is owed after it.
 
 ## Knowledge
 
