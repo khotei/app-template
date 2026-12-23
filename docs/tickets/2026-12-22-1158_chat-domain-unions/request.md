@@ -2326,3 +2326,13 @@ close (`refactor`, glossed "no behaviour change", on a step that changes the API
 ## Part 202 — the owner asks for a record he can resume from (verbatim)
 
 > after finish update lab so I could continue it after reload computer
+
+## Part 203 — the owner on which Opus the lab's agents run (verbatim)
+
+The first message after the restart; the session was resumed.
+
+> change lab to use opus 5.6 and not 5.5 when picks opus
+
+## Part 204 — the owner, while the main session probed the alias (verbatim)
+
+> like now we have option to use 5.5 and 5.6 opus lets use 5.6

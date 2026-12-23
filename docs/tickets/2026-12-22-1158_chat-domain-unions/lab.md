@@ -392,6 +392,8 @@ and its scratchpad are gone; what they made is in [research/](research/)):
 - **The machine after a restart:** Docker Desktop is started by hand, then `make app-start` in
   this tree; `make check` needs both. The implementer that built L2 is gone with the session:
   a new one is briefed from this file, the Shape and the rounds' messages.
+- **The agents' model:** `opus` means Opus 5.6 in this project since `L2.80` (parts 203 and
+  204), by the `env` line of `.claude/settings.json`.
 - **How this lab is kept:** each message of the owner is written verbatim as a part of
   `request.md` before it is acted on (the last is part 202) and its decision as a `[D]` line
   of Knowledge; research and review are agents' work; a rule, a skill or an agent's
@@ -2935,6 +2937,13 @@ owner's word (part 106) against rail 5's ~400 lines a step; the L2.38 commit nam
   computer". Once the two drawings in flight ended (L3's Shape, the modes), their results
   were moved from the scratchpad into `research/` beside this file, and the note under the
   Map says where the lab stands, what waits for him and what a new session does first.
+- [D] 2026-12-23 (parts 203 and 204): the lab's agents run on Opus 5.6 where they name
+  `opus`: "change lab to use opus 5.6 and not 5.5 when picks opus". No text of the lab names
+  a version (the agents' definitions and `agent-model-fits-the-task` say `opus`), so the
+  change is what the alias means: `env.ANTHROPIC_DEFAULT_OPUS_MODEL` in the project's
+  `.claude/settings.json` (`L2.80`). Turned down: `CLAUDE_CODE_SUBAGENT_MODEL` with its
+  `_FORCE`, which would also put a `fable` spawn on Opus. It goes once the installed Claude
+  Code is 2.1.354 or later, where the docs say `opus` is Opus 5.6 by itself (a `Later` line).
 
 ## Later
 
@@ -3027,6 +3036,12 @@ owner's word (part 106) against rail 5's ~400 lines a step; the L2.38 commit nam
   text as [research/lab-modes/skill.diff](research/lab-modes/skill.diff) (the skill and three
   agents' definitions; `git apply --check` passes at `6c35d4015f`). Open: his three answers
   (the resume note under the Map lists them), then the edit, then the replays' question.
+- The pin of the `opus` alias, `env.ANTHROPIC_DEFAULT_OPUS_MODEL` in `.claude/settings.json`
+  (`L2.80`, parts 203 and 204): Claude Code's model page says `opus` resolves to Opus 5.6
+  from v2.1.354, and the installed one is 2.1.352, the newest the Homebrew cask offers
+  (`brew info --cask claude-code`, 2026-12-23). Once the installed version is 2.1.354 or
+  later the line holds the project back at the next Opus and is removed. Open, ends on the
+  owner's word after an update.
 - Fit's wire sketch above still shows a Run variant with a `Schema.Null` field: parts 34, 35, 44
   and 46 replaced it (no `null` key on the wire, an always-none `Option` in the model). L2's
   Shape is its home from then; Fit is not redrawn.
