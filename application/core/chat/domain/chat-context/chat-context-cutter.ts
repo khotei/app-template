@@ -1,8 +1,18 @@
 import { Array as Arr, Number as Num, Option, pipe } from 'effect'
 
-import { ChatContextPolicy } from '#chat/domain/chat-context/chat-context-policy'
-import { Message } from '#chat/domain/message/message.model'
+import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
+import { ChatContextPolicy, type ContextUsage } from '#chat/domain/chat-context/chat-context-policy'
+import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
+import { type ContextMessage, Message } from '#chat/domain/message/message.model'
 import { Run } from '#chat/domain/run/run.model'
+
+/** A cut a reply calls for: what its summary is asked from, and the messages that remain. */
+export interface ChatContextCut {
+  /** Opened by the summary the context held, so the new summary carries it over. */
+  readonly summarised: ReadonlyArray<ContextMessage>
+  /** The first is the context's new head. */
+  readonly remain: Arr.NonEmptyReadonlyArray<Message>
+}
 
 /** A cut leaves this share of the limit, so the next cut is many replies away. */
 const keepShare = 0.3
@@ -63,18 +73,36 @@ const splitToCompact = (
  */
 export class ChatContextCutter {
   /**
-   * The cut of `messages` for a summary: `summarised` the dropped ones, or those that remain
-   * when the split drops none, so a cut asked for always summarises something.
+   * The cut of `messages`, the chat's from where `context` starts, once a reply's `usage` passes
+   * its share of `tokensLimit`: it summarises the dropped ones, or those that remain when the
+   * split drops none, so a cut always summarises something. None while the reply is within that
+   * share, and for a context with no message.
    */
   static readonly cut = (
     messages: ReadonlyArray<Message>,
-    tokensLimit: number,
-  ): { readonly remain: ReadonlyArray<Message>; readonly summarised: ReadonlyArray<Message> } => {
-    const { dropped, remain } = splitToCompact(messages, tokensLimit)
+    {
+      context,
+      tokensLimit,
+      usage,
+    }: {
+      readonly context: Option.Option<ChatContext>
+      readonly tokensLimit: number
+      readonly usage: ContextUsage
+    },
+  ): Option.Option<ChatContextCut> => {
+    if (!ChatContextPolicy.isOverLimit(usage, { tokensLimit })) return Option.none()
 
-    return {
-      remain,
-      summarised: Arr.match(dropped, { onEmpty: () => remain, onNonEmpty: (nonEmpty) => nonEmpty }),
-    }
+    const { dropped, remain } = splitToCompact(messages, tokensLimit)
+    return Arr.match(remain, {
+      onEmpty: () => Option.none(),
+      onNonEmpty: (remain) =>
+        Option.some({
+          remain,
+          summarised: ChatContextBuilder.build(
+            context,
+            Arr.match(dropped, { onEmpty: () => remain, onNonEmpty: (nonEmpty) => nonEmpty }),
+          ),
+        }),
+    })
   }
 }

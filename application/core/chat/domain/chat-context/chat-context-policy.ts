@@ -9,7 +9,7 @@ import type { RunUsage } from '#chat/domain/run/run.model'
 export const maxContextTokens = 1_000_000
 
 /** The usage of a reply as its context's size reads it: its prompt's tokens and its output's. */
-type ContextUsage = Types.Simplify<Pick<RunUsage, 'outputTokens' | 'promptTokens'>>
+export type ContextUsage = Types.Simplify<Pick<RunUsage, 'outputTokens' | 'promptTokens'>>
 
 /** The checks of a chat's context, what its reply sends the model. */
 export class ChatContextPolicy {

@@ -6,7 +6,7 @@ import { DbTransaction } from '@app-template/packages/db'
 
 import type { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
 import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
-import { ChatContextPolicy } from '#chat/domain/chat-context/chat-context-policy'
+import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { MessageFactory } from '#chat/domain/message/message-factory'
@@ -79,7 +79,8 @@ export class ReplyToMessageUseCase extends Context.Service<
 
     /**
      * The assistant's answer to the chat of `userMessage`, its stored context read once and built
-     * as the reply sends it; with the cut its size calls for, summarised from that same context.
+     * as the reply sends it; with the context the cut its size calls for leaves, cut from that
+     * same read.
      */
     const answer = Effect.fnUntraced(function* (userMessage: UserMessage) {
       const current = yield* contexts.read(Struct.pick(userMessage, ['chatId', 'userId']))
@@ -91,23 +92,27 @@ export class ReplyToMessageUseCase extends Context.Service<
             userId: userMessage.userId,
           }),
         )
-      if (!ChatContextPolicy.isOverLimit(answered.usage, { tokensLimit: chatContextTokensLimit })) {
-        return { answered, cut: Option.none<ChatContext>() }
-      }
-
-      return { answered, cut: yield* summariser.summarise(userMessage.userId, current) }
+      const due = ChatContextCutter.cut(current.messages, {
+        context: current.context,
+        tokensLimit: chatContextTokensLimit,
+        usage: answered.usage,
+      })
+      const context = yield* Effect.transposeOption(
+        Option.map(due, (cut) => summariser.summarise(userMessage.userId, cut)),
+      )
+      return { answered, context }
     }, Effect.interruptible)
 
     const completeRun = Effect.fn('ReplyToMessageUseCase.completeRun')(function* (
       started: StartedRun,
       {
         answered,
-        cut,
-      }: { readonly answered: AssistantReply; readonly cut: Option.Option<ChatContext> },
+        context,
+      }: { readonly answered: AssistantReply; readonly context: Option.Option<ChatContext> },
     ) {
       yield* Effect.transposeOption(
-        Option.map(cut, (context) =>
-          chats.update(ChatFactory.cut(context), { id: started.chatId, userId: started.userId }),
+        Option.map(context, (next) =>
+          chats.update(ChatFactory.cut(next), { id: started.chatId, userId: started.userId }),
         ),
       )
       const message = yield* messages.insert(MessageFactory.reply(started, answered.text))
