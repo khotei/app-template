@@ -151,7 +151,12 @@ export class ReplyToMessageUseCase extends Context.Service<
      */
     const reply = Effect.fn('ReplyToMessageUseCase.reply')(
       function* (where: ReplyMessageWhere) {
-        const userMessage = yield* messages.getOne({ ...where, author: 'user' })
+        const userMessage = yield* messages.getOne({
+          author: 'user',
+          chatId: where.chatId,
+          id: where.id,
+          userId: where.userId,
+        })
         yield* withRun(userMessage.run, (started) =>
           answer(userMessage).pipe(Effect.flatMap((answered) => completeRun(started, answered))),
         )

@@ -41,7 +41,6 @@ export class RunRepository extends Context.Service<
       set: T,
       where: RunUpdateWhere,
     ) => Effect.Effect<(typeof Run.cases)[T['status']]['Type']>
-    /** The Run `where` names. */
     readonly getOne: (where: RunWhere) => Effect.Effect<Run, RunNotFoundError>
     /** How many Runs `where` selects. */
     readonly count: (where: RunsWhere) => Effect.Effect<number>

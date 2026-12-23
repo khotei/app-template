@@ -13,7 +13,11 @@ import { RunId } from '#chat/domain/run/run.util'
 import { MessageRetried } from '#chat/infra/queues/chat.events'
 import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
 import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
-import { recordMessageWrites, recordRunWrites } from '#testing/chat/chat-repository.test-fake'
+import {
+  recordChatReads,
+  recordMessageWrites,
+  recordRunWrites,
+} from '#testing/chat/chat-repository.test-fake'
 import {
   chat,
   completedRun,
@@ -77,6 +81,7 @@ describe('RetryMessageUseCase', () => {
     it.effect(
       "after a failed Run inserts a new queued Run of its message, then sends the retry's event",
       () => {
+        const chats = recordChatReads(retriableChat)
         const messages = recordMessageWrites()
         const runs = recordRunWrites({ inserted: retriedRun })
         const events = recordMessages(chatQueues)
@@ -84,6 +89,7 @@ describe('RetryMessageUseCase', () => {
           const retried = yield* retry()
 
           assert.deepStrictEqual(retried, retriedRun)
+          assert.deepStrictEqual(yield* chats.reads, [{ id: chat.id, userId: owner }])
           assert.deepStrictEqual(yield* runs.inserts, [
             { chatId: chat.id, status: 'queued', userId: owner, userMessageId: messageId },
           ])
@@ -92,7 +98,7 @@ describe('RetryMessageUseCase', () => {
         }).pipe(
           Effect.provide(
             layerChatTest(
-              { chats: chatsReading(retriableChat), messages: messages.mock, runs: runs.mock },
+              { chats: chats.mock, messages: messages.mock, runs: runs.mock },
               { ...limitsPassing, queue: events.layer },
             ),
           ),

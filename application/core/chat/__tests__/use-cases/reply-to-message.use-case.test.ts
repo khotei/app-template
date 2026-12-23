@@ -886,7 +886,7 @@ describe('ReplyToMessageUseCase', () => {
           assert.deepStrictEqual(
             Arr.map(updates, ({ set, where }) => ({
               id: where.id,
-              move: `${Arr.join(where.status ?? [], ' | ')} → ${set.status}`,
+              move: `${Arr.join(where.status, ' | ')} → ${set.status}`,
             })),
             [
               { id: retried.id, move: 'queued → started' },

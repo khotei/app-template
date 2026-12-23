@@ -40,7 +40,7 @@ export const interruptWhileHeld = Effect.fnUntraced(function* <R>(
 
 /** A helper: each Run update of `updates` as the statuses its guard reads, then the one it writes. */
 export const runMoves = (updates: Effect.Success<ReturnType<typeof recordRunWrites>['updates']>) =>
-  Arr.map(updates, ({ set, where }) => `${Arr.join(where.status ?? [], ' | ')} → ${set.status}`)
+  Arr.map(updates, ({ set, where }) => `${Arr.join(where.status, ' | ')} → ${set.status}`)
 
 /** A helper: the row of a `model`'s `value` as a read finds it, its columns overwritten by `columns`. */
 export const rowOf =

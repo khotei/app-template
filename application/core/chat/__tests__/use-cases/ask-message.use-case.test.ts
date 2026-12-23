@@ -98,6 +98,7 @@ describe('AskMessageUseCase', () => {
             { chatReads: 1, messageWrites: 0, runWrites: 0 },
             { chatReads: 1, messageWrites: 1, runWrites: 1 },
           ])
+          assert.deepStrictEqual(yield* chats.reads, [{ id: chat.id, userId: owner }])
           assert.deepStrictEqual(yield* messages.inserts, [
             {
               author: 'user',
