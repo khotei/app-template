@@ -78,11 +78,11 @@ const runFields = {
 const baseRunFields = {
   ...runFields,
   /** The reply's id, once a Run is completed. */
-  assistantMessageId: SchemaField.alwaysNone,
+  assistantMessageId: SchemaField.Never,
   /** Why a Run failed, once it has. */
-  failure: SchemaField.alwaysNone,
+  failure: SchemaField.Never,
   /** What the reply cost, once a Run is completed. */
-  usage: SchemaField.alwaysNone,
+  usage: SchemaField.Never,
 }
 
 /**

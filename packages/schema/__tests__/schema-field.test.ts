@@ -9,7 +9,7 @@ import { SchemaRowCodec } from '#schema/schema-row-codec'
 
 /** An order not shipped yet: its carrier column is one its status never fills. */
 class PlacedOrder extends Model.Class<PlacedOrder>('PlacedOrder')({
-  carrier: SchemaField.alwaysNone,
+  carrier: SchemaField.Never,
   id: Schema.String,
   status: Schema.tag('placed'),
 }) {}
@@ -22,7 +22,7 @@ class ShippedOrder extends Model.Class<ShippedOrder>('ShippedOrder')({
 /** The rows of `orders`, a placed or a shipped order by the status it holds. */
 const Order = Model.Union([PlacedOrder, ShippedOrder])
 
-describe('SchemaField.alwaysNone', () => {
+describe('SchemaField.Never', () => {
   it('is none on a variant built without it, and refuses a value', () => {
     const placed = new PlacedOrder({ id: 'order-1', status: 'placed' })
 
