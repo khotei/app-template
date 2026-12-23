@@ -2710,3 +2710,16 @@ that the audit runs, not as the word that opens L4, which was asked for as "за
 him.
 
 > OK
+
+## Part 253 — the owner answers the audit's two decisions (verbatim)
+
+The answer to the report of part 249 and its two questions (three edits before L4; L4's launch).
+Dictated.
+
+> Я только не согласен с тем, чтобы устанавливать конкретные модели уже внутри самого агента, потому что, как я понял, мы же устанавливаем им оркестратор, ему точнее устанавливает модель и effort. И если мы сейчас поставим, я так понимаю, конкретно в агенте, то оркестратор больше не сможет устанавливать. Так-то, в принципе, я там, наверное, согласен со всем, кроме вот этого пункта, где ты в агенте установишь руками модель effort. Правильно? Я понимаю. То есть у меня все равно оркестратор как-то понимает смысл задачи и может дать ему либо opus, либо fable, либо medium, либо high, либо x high, либо там еще что-то выше. И я боюсь, что мы лишимся этой возможности, ты сейчас пойдешь и в моделях, в агентах точнее, установишь конкретные значения.
+
+## Part 254 — the owner keeps `communication-style.md` for another agent (verbatim)
+
+Sent while part 253 was being recorded. The audit's finding 10 proposed no edit there.
+
+> Насчет communication style, пока у меня отдельный агент его разбирает, так что не трогай communication style. Я отдельным агентом его исправлю.

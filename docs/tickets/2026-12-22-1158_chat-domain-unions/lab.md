@@ -355,11 +355,11 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: between steps. The toolkit's change is merged by PR #164, the replays are declined
-(part 248), and the prompt audit is run (part 249), its report in
-`research/toolkit/prompt-audit.md`. Waiting on the owner: which of the audit's two hunks and
-flags to take, and the word that opens L4 (`step` for `usage`), asked as "запускай". Reread
-`.claude/skills/lab/SKILL.md` first, then `step.md` and `review.md`, then the note below.
+Resume: a fix of L3, then `step` for L4. The owner took two of the prompt audit's edits (part
+253): they are built as `L3.37` and `L3.38` on `refactor/chat-domain-unions-L3.37`, with a PR of
+its own into the lab's branch. Once it is merged, L4 opens: `step` for `usage`, its Shape by a
+`shaper`, on `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
+`step.md`, `review.md` and `branches.md`, then the note below.
 
 [N:ai] **Where the lab stands**, rewritten 2026-12-23 at `L3.27` on the owner's word (part 243),
 for a session that starts without this one's context (the earlier session, its agents and its
@@ -383,9 +383,10 @@ scratchpad are gone; what they made is in [research/](research/)):
      project loads; its report is
      [research/toolkit/prompt-audit.md](research/toolkit/prompt-audit.md). It and
      [generic-lines.md](research/toolkit/generic-lines.md) agree on no line to cut, so the
-     commit this step planned is empty. It proposes two edits (a stale fact of
-     `application/CLAUDE.md`; `model` and `effort` in `implementer.md`) and eight flags, each
-     waiting on the owner's word.
+     commit this step planned is empty. Of what it proposes the owner took two edits (part
+     253): the stale names of `application/CLAUDE.md` cut, and `Workflow` withheld from the
+     `researcher`; `model` and `effort` in `implementer.md` he refused, and the other flags
+     stay.
   4. **L4**, the Map's row: `usage`, then `user` with `identity`, each a step's Shape by a
      `shaper`, read by Rules and Design before he reads it, built whole by one `implementer`,
      reviewed as the new table says. Its open questions:
@@ -1084,6 +1085,21 @@ change lands as further rounds of L3 on a branch of its own; its Notes come unde
   main session, and asked back: whether "a new next ticket" is this lab's L4 or a lab after
   this one. The question of `toolkit-replays-on-the-owners-word` is settled for `L3.22` to
   `L3.35`.
+- [D] 2026-12-23 (part 253): of the prompt audit's proposals
+  ([research/toolkit/prompt-audit.md](research/toolkit/prompt-audit.md)) two edits are taken
+  and one refused: "согласен со всем, кроме вот этого пункта". Taken: `application/CLAUDE.md`
+  loses `buildEntity` and `<Name>Object` (finding 1), and `researcher.md` withholds `Workflow`
+  (finding 3). Refused: `model` and `effort` in `implementer.md` (finding 2), "не согласен с
+  тем, чтобы устанавливать конкретные модели уже внутри самого агента": the main session picks
+  them at each spawn. His reason, that a value in the definition takes that pick away, is not
+  how the tool works: a spawn's `model` and `effort` win over the front matter (Claude Code's
+  docs, sub-agents, "Choose a model" and "Choose an effort level", read by a
+  `claude-code-guide` agent, `opus medium`, 68,694 tokens), as they do today over the three
+  definitions that set them; told to him, and the line offered once more. Findings 4 to 9
+  stay as flags. The main session reads the same words as yes to the second question of that
+  message, L4's launch once the edits are merged; told to him.
+- [D] 2026-12-23 (part 254): `~/.claude/rules/communication-style.md` is another agent's work
+  of his; this lab edits none of it. The audit's finding 10 proposed no edit there.
 
 ## Later
 
