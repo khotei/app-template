@@ -28,7 +28,8 @@ paths:
     type is never `unknown` or `any`, and a unit no caller answers (a message handler, a program's
     main) declares none.
 - **Applicability:** every operation a caller calls, its raising sites and its declared type.
-  - An answer that may be empty (a lookup that finds nothing) is no failure at its source.
+  - An answer that may be empty (a list, an optional a caller reads as an answer) is no failure at
+    its source; an absence that fails its caller is outside this item.
   - One failure whose reason is a union of kinds from one source is right where the kinds share
     fields or behaviour and some caller handles them as one.
   - A wrap installed under its service's own name declares the failures it adds on the service's

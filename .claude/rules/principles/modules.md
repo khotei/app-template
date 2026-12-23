@@ -37,7 +37,7 @@ paths:
   is decoded into the domain's values at the edge, and an answer that lacks a field fails there.
 - **Applicability:** every such edge. An adapter implements a port, or a service, over a client;
   inside it the client's types are free. A repository is such an edge over its storage. An answer
-  only the edge reads (a provider's text with its cost) is declared by no model of the domain:
+  only the edge reads (a carrier's label with its price) is declared by no model of the domain:
   the edge's own schema, built from the domain's field schemas, decodes it.
   Whether the edge has an interface of its own in front of it is not decided here.
 - **Purpose:** the domain names no client, so another implementation fits the same edge, and a

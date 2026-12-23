@@ -46,7 +46,7 @@ paths:
     writes one transaction holds, takes the values the main function prepared and reads no record
     the checks judged (a build that needs what an earlier write of the group generated stays in
     that group).
-- **Applicability:** every command.
+- **Applicability:** a command whose own writes stay in one module.
   - Part of the flow: a check another module answers first, and the event it sends.
   - Not part of it: a plain act.
   - A step that holds the command's work inside a record's status (it starts the record, then

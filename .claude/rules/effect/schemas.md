@@ -35,10 +35,10 @@ paths:
   several records or needs a read (a limit across a user's records) is a check in code. A
   storage's own declaration of a set (a database enum, the list an index's predicate reads) takes
   the storage's form; the row's decode carries it into the value's schema.
-  - A union of literals that only checks literals the code writes (`'reply' satisfies Purpose`),
-    with no value of it decoded from input or computed at run time, is a type, as the library
-    writes its own sets of options; once any value of it is decoded or computed, it is the
-    schema's `Literals`.
+  - A union of literals that only checks literals the code writes
+    (`'express' satisfies ShippingSpeed`), with no value of it decoded from input or computed at
+    run time, is a type, as the library writes its own sets of options; once any value of it is
+    decoded or computed, it is the schema's `Literals`.
 - **Purpose:** one definition holds for every path that makes the value, a value past its decode
   is known valid, and a subset cannot name a value the set lacks. A constraint kept off the schema
   is checked on one path and skipped on another, which builds an invalid value.

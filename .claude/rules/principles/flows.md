@@ -55,8 +55,9 @@ paths:
   them, the handlers that call it, and any service added for one of its children. The actor is the
   kind of caller whose records a unit serves (a customer, an administrator).
 - **Requirement:** each actor and aggregate root has one unit (`CustomerOrderController`:
-  `getOrder`, `listOrders`, `listLines`, `cancelOrder`) that serves that actor's reads and plain
-  acts on the root and its children.
+  `getOrder`, `listOrders`, `listLines`, `renameOrder`, `cancelOrder`) that serves that actor's
+  reads and plain acts on the root and its children (`renameOrder`) and forwards its commands
+  (`cancelOrder`).
   - A new operation of that actor is a method of this unit, never a service per child.
   - Where the actor's records are its own (a customer's), every read it makes filters by the user
     the records belong to; an actor that reads every user's records (an administrator) filters by
@@ -65,8 +66,9 @@ paths:
     root's read where one is made.
 - **Applicability:** an aggregate that an actor's records make up; an aggregate no actor's records
   make up has no such unit. A command that orders more than one call (a check and a write, writes
-  of several records, a send) is forwarded to its use case as one call. This unit is a service of
-  its module, not a transport's controller.
+  of several records, a send) is forwarded to its use case as one call; one whose writes span two
+  modules is not: the handler calls its use case, after this unit's read where one is made. This
+  unit is a service of its module, not a transport's controller.
 - **Purpose:** every read and act of the actor passes the check of whose records they are in one
   unit, never in a handler, so no endpoint skips it, and a handler group depends on one unit per
   resource. A read that skips that filter serves one user's records to another, and a child read

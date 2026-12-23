@@ -251,7 +251,8 @@ Where the app departs from the guide, on purpose:
   which the guide calls anemic
   ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)).
 - **A repository is one kind of record's access**, not a whole aggregate's: the use case of a
-  command orders the writes of the aggregate's records in one transaction.
+  command orders the writes of the aggregate's records, those that belong together in one
+  transaction.
 - **One data layer for every module**: every table in `kernel/data`, with foreign keys across
   modules; a module writes only its own records, each kind through its one repository, and may read
   any

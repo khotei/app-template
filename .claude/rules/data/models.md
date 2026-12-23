@@ -30,8 +30,8 @@ paths:
     writes, is a plain schema built by its constructor; so is a record no table holds (a request).
   - A type derived from the field list (a pick of fields a method takes) is no shape written by
     hand.
-  - The storage's own types, typed from the table (the entity, a where, the columns a write may
-    set), are the storage's side, not shapes of the model.
+  - The storage's own types, typed from the table (the entity, the storage's filter, the columns
+    a write may set), are the storage's side, not shapes of the model.
 - **Purpose:** each field's flow is stated once, so no write shape or served shape repeats a
   field's rule, and a new field reaches every shape by one line. A shape written by hand drifts
   from the list: an update sets a field only the insert may set, or the API serves a hidden one.

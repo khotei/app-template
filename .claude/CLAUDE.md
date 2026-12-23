@@ -70,7 +70,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   an anonymous browser recognised by its user secret, never an account or a session. A usage is
   one billed request; a usage recorder is no test recorder; a model is a domain model, the
   language model is `LanguageModel` or `llm…`.
-- A service's or reference's key has the package scope `@app-template`; a constant is camelCase.
+- A service or reference key has scope `@app-template`; a literal constant is camelCase (`maxAge`).
 - A workaround's marker is `WORKAROUND(<owner>/<repo>#<number>):`, several references
   comma-separated, or `WORKAROUND(no issue):`; `git grep -n "WORKAROUND("` lists them all.
 - After Effect's `Types`, the utility-type library is `type-fest`.

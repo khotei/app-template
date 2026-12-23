@@ -20,11 +20,11 @@ paths:
   included), typed over the fields it reads (a pick of them, or the union, or its variant, it acts
   on), never the model's class where one of those serves, and built from small pieces of one
   condition or one step each, so an act that can refuse is a check and a build apart, the build
-  taking what the check hands back (`OrderCancel.decide(order)` →
-  `OrderCancel.ensureAllowed(order)`, then `OrderCancel.buildFields(open)`), and a choice between
-  outcomes hands back, with each outcome its caller stores, the next value to write. It sits in a
-  group named for its kind or its act, which the model never imports, however few its callers: a
-  piece other code calls is exported from the group, a piece only the group calls is an
+  taking what the check hands back (`OrderReorder.decide(order)` →
+  `OrderReorder.ensureAllowed(order)`, then `OrderReorder.buildFields(shipped)`), and a choice
+  between outcomes hands back, with each outcome its caller stores, the next value to write. It
+  sits in a group named for its kind or its act, which the model never imports, however few its
+  callers: a piece other code calls is exported from the group, a piece only the group calls is an
   unexported function beside it. The unit that writes reads what the rule needs, composes its
   pieces and writes; the repository and the model hold no rule, and a rule group over several
   models reads nothing.
@@ -62,16 +62,17 @@ paths:
   the move's result and sets nothing beside it but the times its model stamps. The check before a
   move fails with a typed failure named for what refuses (`OrderShippedError`) and hands back the
   record narrowed to the variant the move takes.
-- **Applicability:** a status field with a closed set of moves, on a record typed as a union by
-  that status; other decisions are plain business rules. A record whose fields do not differ by
-  status, and so is no union, keeps its status as a field, and its change is a plain rule. Where
-  the write's type accepts any variant, review holds that its value came from a move and that its
-  filter names the same record.
-- **Purpose:** a caller holds the record in the status it read, so a move from another status is
-  a type error, not a defect found in a run; a user's refusal gets a typed answer instead of a
-  crash.
-- **Tier:** strict: a move typed from its variant, the write taking its result, a refusal a user
-  can reach typed; form: the refusal's name.
+- **Applicability:** a status field with a closed set of moves; other decisions are plain business
+  rules. A record whose fields do not differ by status, and so is no union, keeps its status as a
+  field, and its move is a pure function that checks the status it leaves against the closed set
+  of moves, a move the set does not allow being a defect. Where the write's type accepts any
+  variant, review holds that its value came from a move and that its filter names the same record.
+- **Purpose:** a caller holds a union's record in the status it read, so a move from another status
+  is a type error, not a defect found in a run; on any other record it is that defect, never a
+  stored status; a user's refusal gets a typed answer instead of a crash.
+- **Tier:** strict: a move typed from its variant, or on a record that is no union checked against
+  the closed set, the write taking its result, a refusal a user can reach typed; form: the
+  refusal's name.
 
 ### fields-by-status-are-a-union
 - **Subject:** a model whose fields differ by its status, or by a fixed kind of its own (an order

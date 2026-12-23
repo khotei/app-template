@@ -397,8 +397,8 @@ _Avoid_: Edge, shell, outer layer, infrastructure layer
 **Aggregate** (DDD's):
 The models whose records change together under one invariant: a chat with its messages and
 Runs, a user. Its root is the model whose id each of its records carries (the chat). Each kind of
-its records has one repository, and each command's writes over them are one use case's, in one
-transaction where they are several.
+its records has one repository, and each command's writes over them are one use case's, those that
+belong together in one transaction.
 _Avoid_: Entity group, aggregate root
 
 **Model**:
@@ -439,9 +439,10 @@ _Avoid_: Status for a derived value, stage
 
 **Policy**:
 A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>`, a `Result` that is a
-refusal or the value it checked, narrowed where the check narrows it, or an `is<Rule>`, with the
-`build<Value>` they compare; usage's, the older form, are `Effect`s and a `diff`. Not the language
-model's call policy (`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
+refusal, or nothing or the value it checked, narrowed where the check narrows it, or an `is<Rule>`,
+with the `build<Value>` they compare; usage's, the older form, are `Effect`s and a `diff`. Not the
+language model's call policy (`LlmCall`, its retries and finish reasons), nor SQS's
+`RedrivePolicy`.
 _Avoid_: Guard (a check by configuration), validator
 
 **Move**:

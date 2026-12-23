@@ -25,8 +25,8 @@ paths:
     value or a list of values, or, for a read over every user's records, the bound that narrows it
     (a lower time), so no where matches every row; reads by either of several record keys take one
     where type whose members each require one record key;
-  - an insert takes every insert field of the model but those the write generates (an id, a time),
-    never a partial set;
+  - an insert takes every insert field of the model but those the write generates (an id, a time);
+    one the model gives a constructor default may be left out, any other never;
   - every read returns the model, decoded: a related record is a field the same query fills,
     one level deep, and a related record picked from several rows states its order in the read;
   - the storage answers the question whole: no filter runs in code after the read.
@@ -43,14 +43,15 @@ paths:
   - how a select-one reports absence, and who calls it not found, is outside this rule, as are the
     rows a write reaches and the transaction around it.
 - **Purpose:** a new question adds no method and no answer type, and a caller gets one decoded
-  type whatever it asked. A column an insert leaves out fails the type check. No caller sees rows it
-  must drop, and a filter after a read with a limit returns fewer rows than asked. A single-row
-  relation over many rows returns whichever row the database meets first, so an unstated order
-  is a wrong answer, not a slow one.
+  type whatever it asked. A column with no default that an insert leaves out fails the type
+  check. No caller sees rows it must drop, and a filter after a read with a limit returns fewer
+  rows than asked. A single-row relation over many rows returns whichever row the database meets
+  first, so an unstated order is a wrong answer, not a slow one.
 - **Tier:** strict: a record key (a value or a list) or the bound required, so no where matches
   every row; a single-row relation's order stated; every insert field the write does not generate
-  required on insert; no filter after a read with a limit; form: one method per kind of
-  statement, the one shape every read returns, no filter after any other read.
+  and the model gives no default required on insert; no filter after a read with a limit; form:
+  one method per kind of statement, the one shape every read returns, no filter after any other
+  read.
 
 ### write-names-its-rows
 - **Subject:** a repository write: which rows it reaches, what it returns, and what a missing row
