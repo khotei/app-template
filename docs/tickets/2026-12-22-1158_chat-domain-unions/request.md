@@ -2460,3 +2460,25 @@ It followed the main session's reading of "leave comment about workaround" (the 
 `schema-field.ts` back to `effect/schema`) and its plan to build A once the Shape's review ends.
 
 > apply it
+
+## Part 222 — the owner asks what L3's Shape does (verbatim)
+
+Sent while the build of option A ran in its worktree and the Shape of L3's code pass was with
+its reviewers.
+
+> what does l3 shape do? prepare rules and shape for l4?
+
+## Part 223 — the owner asks whether L3 is at its Shape or its build (verbatim)
+
+> so it shape or implement?
+
+## Part 224 — the owner asks whether the rules are ready for L4 to start in parallel (verbatim)
+
+> does rules ready to start l4 in parallel?
+
+## Part 225 — the owner waits with L4 and asks for the plan and the state (verbatim)
+
+It answered the question "Запускаю сейчас планы L4 для `usage` и `user` с `identity` (только
+чтение, по черновику правил), пока идёт сборка L3?".
+
+> ok, lets wait to fully prepared for l4, what is plan and state?

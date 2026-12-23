@@ -40,3 +40,14 @@ All three drop the workaround import and pass the oracle cold, 5 of 5. None chan
 **Question for the owner**
 
 > Включаю в L3 вариант A: `WebEnv` переезжает в отдельную точку входа `@app-template/packages/ui/config`, обходной импорт в `schema-field.ts` убираю, а в список точек входа в корневом `CLAUDE.md` добавляю `/config`? Страница перестанет загружать `packages/config` и `packages/schema`; сама ошибка Vite остаётся, её повторное появление ловит тест.
+
+## Vite's settings, as option B's builder tried them
+
+Not in the comparison above; from the report of option B's builder, run against the reverted
+`schema-field.ts`, not rerun by its checker. `resolve.alias` of `effect/schema` to its file,
+`resolve.dedupe: ['effect']`, `optimizeDeps.include` of one or both ids and
+`rolldownOptions.output.entryFileNames` all still throw: the scan keys each dependency by the id
+as written, and Vite sets `entryFileNames` after the user's options. `optimizeDeps.exclude:
+['effect/schema']` clears the clash and serves a second, raw copy of effect: 156 more files and
+14.1 MB as served in dev, 197 URLs against 43 with option B's form; `exclude: ['effect/Schema']`
+the same, 147 files and 13.7 MB.

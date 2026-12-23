@@ -349,7 +349,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 |---|---|---|---|---|
 | L1 | The move alone: `adapters/`, `data/`, `queues/` → `infra/`; the published services → `use-cases/` and `controllers/` without `.service`, class names kept; imports, the export, 11 `Context.Service` keys, the test mirrors and `testing/` imports, 11 rule globs; no behaviour, no new unit · visible: `make review-rules PATHS=application/core/chat/infra/data/run.repository.ts` lists `.claude/rules/data/repositories.md`; `git diff -M --name-status main...HEAD -- application/core/chat \| grep -c '^R'` counts the renames; `make check`; then ask the owner about replays (rule files changed) | minimal | build | done |
 | L2 | The remodel in its final form, a skeleton round then its bodies by three groups: the Run's and the message's unions over a base list of columns, factories, policies, acts, row mappers, inlined repositories, the four use cases, the controller as the one way in, the statuses renamed and the `init` migration regenerated; the stores, `ChatAggregator` and `ChatState` gone, the wire derived · visible: the commands of its Shape's `Visible check` (the unit runs of `domain`, `infra/data`, `use-cases` and `controllers`; `make migration-check`; `make api-snapshot && make api-client-check`; `make test-e2e`; five searches that print nothing) | minimal | build | done |
-| L3 | The rules, the `CLAUDE.md` lines, `architecture.md` and the glossary, after the code is accepted · visible: `make doc-lint`; `make review-rules BASE=main`; then ask the owner about replays | minimal | build | todo |
+| L3 | The rules, the `CLAUDE.md` lines, `architecture.md` and the glossary, after the code is accepted · visible: `make doc-lint`; `make review-rules BASE=main`; then ask the owner about replays | minimal | build | in progress |
 | L4 | The other modules brought to the rules L3 wrote, the chat as their example, module by module (`usage`, then `user` with `identity`, then what lies outside the modules), each one unit of change by one agent, its commits split as it reads best (part 193) · visible: `make review-rules BASE=main` over each module's files; `make check` | to settle at its Shape | build | todo |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
@@ -361,24 +361,29 @@ a restart: the session, its agents and its scratchpad are gone; what they made i
 
 - **L2:** closed on the owner's word (part 210) and merged by PR #161 into the lab's branch
   `refactor/chat-domain-unions`, by a merge commit. Its section holds its Output alone.
-- **L3:** not opened. Its Shape is drawn, revised twice, reviewed and verified
-  ([research/l3/shape.md](research/l3/shape.md), [verify.md](research/l3/verify.md), the
-  proposed texts of 31 instruction files in [rules.diff](research/l3/rules.diff)). **Open, the
-  owner's:** four rows, each shown to him as a built diff (L3's Notes): D9 (the status generic
-  of `RunRepository.getOne`), D15 (the retry's transaction), D19 (the limits as a line, for
-  every module or for a use case alone), Q1 with D30 (`RunStart.decide`). The other sixteen
-  rows are wording to check. On his answers L3 opens on a branch of its own,
-  `refactor/chat-domain-unions-L3`, cut from the lab's branch: one build of chat's code pass
-  with one review, his "the code is good", then the rules and docs as a second run. To fix in
-  the texts before they land: L3's Notes list them.
-- **The probes' worktrees**, the main session's own, each holding one row's uncommitted draft:
-  `.claude/worktrees/chat-domain-unions-L3-D9-get-one`, `…-L3-D15-retry-tx`,
-  `…-L3-Q1-run-start`, and `.claude/worktrees/chat-domain-unions-L2-ci-vite-race` (the hunt of
-  `L2.83`). Each goes by `make worktree-remove DIR=<its path> YES=1` once the owner has
-  answered, its draft committed on its `wt/` branch first.
+- **L3:** in progress on `refactor/chat-domain-unions-L3` (cut from the lab's branch at
+  `b9deeb56aa`; no PR yet, opened on the owner's word). The owner answered its four rows (part
+  212). Landed: `L3.1` (records), `L3.2` (the web's entry for `WebEnv`, part 220), `L3.3` (its
+  review's doc lines), then the record of the code pass's Shape. **Next:** one `implementer`
+  (`opus high`) builds the seven units of L3's `### Shape` whole, a commit a unit, from
+  [research/l3/probes/code-pass.diff](research/l3/probes/code-pass.diff) as its draft; then one
+  review over its commits, the fixes as one `REVIEW` pass, the owner's "the code is good"; then
+  the rules and docs as a second build ([research/l3/rules.diff](research/l3/rules.diff), fixed
+  first as L3's Notes and [verify.md](research/l3/verify.md) say; sixteen rows of wording the
+  owner reads), then the question about the replays. **Open, the owner's:** the Shape's two
+  `[Q:ai]` lines (the Intent's two sentences; whether `buildStartOutcome` builds the started
+  Run too) and the half sentence of `apps/CLAUDE.md` in `Later`; none stops the build.
+- **Worktrees of the main session:** `.claude/worktrees/chat-domain-unions-web-deps-A-web-env`
+  (its commit is `L3.2`), `…-web-deps-B-client-import` and `…-web-deps-C-package-entries` (each
+  an uncommitted draft, kept as `research/web-deps/{B,C}.diff`). Each goes by `make
+  worktree-remove DIR=<its path> YES=1`, a draft committed on its `wt/` branch first. The four
+  probes' worktrees of L2's close are removed, their drafts kept on the branches
+  `wt/chat-domain-unions-L3-{D9-get-one,D15-retry-tx,Q1-run-start}` and
+  `wt/chat-domain-unions-L2-ci-vite-race`.
 - **The lab skill's modes:** landed as `L2.82`; the replays declined (part 210). L3's code pass
   is the first step built that way.
-- **L4:** after L3, as the Map's row and the `[D]` lines of parts 193 to 195 and 209 say.
+- **L4:** after L3 has landed whole, its rules included; it does not start beside L3 (part
+  225). Then as the Map's row and the `[D]` lines of parts 193 to 195 and 209 say.
 - **The machine after a restart:** Docker Desktop is started by hand, then `make app-start` in
   this tree; `make check` needs both.
 - **The agents' model:** `opus` means Opus 5.6 in this project since `L2.80` (parts 203 and
@@ -444,10 +449,346 @@ part). The section as it stood, its Shape, its two redraws and its Notes:
 
 ## L3 — The lessons of L2: chat's code pass, then the rules, the `CLAUDE.md` lines and the docs
 
-Not opened yet: its Shape is [research/l3/shape.md](research/l3/shape.md), its proposed texts
-[research/l3/rules.diff](research/l3/rules.diff), and the owner answers four rows first (D9,
-D15, D19, Q1 with D30). The first two notes below were written in L2's Notes and are carried
-here whole.
+Opened on the owner's answers to its four rows (part 212), on the branch
+`refactor/chat-domain-unions-L3`, cut from the lab's branch at `b9deeb56aa`. It runs in two
+builds. The first is the code: the web's entry (`L3.2`, `L3.3`) and the chat's code pass, whose
+Shape follows, built whole by one `implementer`. The second, after the owner's "the code is
+good", is the rules, the `CLAUDE.md` lines and the docs: its Shape is
+[research/l3/shape.md](research/l3/shape.md), its proposed texts
+[research/l3/rules.diff](research/l3/rules.diff), with what [verify.md](research/l3/verify.md)
+and the notes below say to fix in them first. The first two notes below were written in L2's
+Notes and are carried here whole.
+
+### Shape
+
+Drawn at `b9deeb56aa` by a `shaper`, read by a Rules and a Design pass and revised (four agents,
+`opus high`, 1,028,671 tokens; the Rules pass raised 11 findings, the Design pass 9, one of them
+the owner's, question 2 below; all applied but one, declined below). Since then `L3.1` to `L3.3`
+landed: they change `docs/tickets/`, the web's entry and lines of `docs/knowledge/`, so a line
+number this Shape gives in `docs/knowledge/` is the one at `b9deeb56aa` and is found again by its
+text. The compiled draft of all seven units is
+[research/l3/probes/code-pass.diff](research/l3/probes/code-pass.diff) (30 files; `git apply
+--check` passes at `L3.3`); it holds question 2 as drawn, not as recommended. Paths start
+at `application/core/chat/` unless they name another top folder. "Compiled": all seven units
+below, which hold the nine changes of the earlier draft's section 4, were built together in a
+scratch clone. There `effect-tsgo -b`, `make lint`, `make doc-lint`, `make migration-check` and
+`make api-client-check` exit 0, and `vitest --project unit` passes 550 of 550 cases.
+
+**Already there:**
+- `RunPolicy.ensureActive(newestRun): Result.Result<ActiveRun, RunNotFoundError>`,
+  `domain/run/run-policy.ts:8-16`, its four cases in `__tests__/domain/run/run-policy.test.ts`.
+- A refusal as a `Result` raised by `Effect.fromResult`: `domain/chat/chat-ask.ts:18`,
+  `domain/chat/chat-retry.ts:10`, `use-cases/ask-message.use-case.ts:75`,
+  `use-cases/retry-message.use-case.ts:58`.
+- A command's where keyed by the chat's own `id`: `use-cases/retry-message.use-case.ts:21`.
+- `<Model>Fields` in the model's file: `MessageFields`, `domain/message/message.model.ts:68-73`.
+- A status in every call of `RunRepository.update`, the e2e's included.
+- `Match.valueTags` in `withRun`, `use-cases/reply-to-message.use-case.ts:76`.
+- Done before this draft, so no unit here: `RunSend` gone, the limits' line, the refusals' order,
+  `withRun`'s name, the union helper, `SchemaField.Never`, `Schema.Natural` (`L2.65` to `L2.77`).
+  All nine changes still stand. One changed: the earlier snippet for the setting (unit 5)
+  type-checks and then stops the api at start (N1).
+
+**Beside this Shape:** the web's own entry for `WebEnv` (parts 220, 221) is another unit of this
+step, built in a worktree of its own and landed as `L3.2`, its review's two doc lines as `L3.3`.
+The shaper ran it together with the units below: the same checks passed.
+
+**Decisions:** what the owner reads first.
+
+Rules this build departs from until L3's second run changes them:
+- `flow-commits-whole-or-writes-nothing` (strict), "The writes commit in one transaction of this
+  module": the retry's one insert opens none (unit 7, answer 2). Cost: a reader of the rule as it
+  stands would put it back. The rule's line is not in this build.
+- `unit-keeps-one-purpose` (form): `RunFactory` also chooses a start's outcome (unit 3, answer 4).
+  Cost: a factory with two jobs.
+- `variation-by-a-closed-key-is-a-total-table` (form part, which total form), for units 1 and 5,
+  and `effect-module-for-the-shape` (form), "A choice by a literal of a closed set (a status, a
+  stage) is no `Match`", for unit 5's toggle. Decided by parts 114, 157, 158. Cost: two total
+  forms side by side until the rules' text changes.
+- `business-rule-is-pure` (form), "never the model's class": `buildStartOutcome` takes
+  `ActiveRun`, as its neighbours in `RunFactory` do.
+
+Earlier decisions narrowed by answer 1: part 109 (generics carry the caller's type) now holds for
+`insert`, `update` and `MessageRepository.getOne`, not `RunRepository.getOne`; and of parts 97, 99
+and 100, only `count` among the Run's reads still takes statuses. Answer 4 reverses parts 50 and
+133 (`RunStart.decide`), for the reason of parts 146 and 152: a name "should reflect action".
+
+New units: `RunFactory.buildStartOutcome` (takes over `RunStart.decide`'s second half) and the
+test files `__tests__/infra/settings/user-run-limit.test.ts` and
+`__tests__/domain/run-limit/run-limit.model.test.ts`.
+
+First of its kind: `Match.when` over an object pattern closed by `Match.exhaustive` (units 1 and
+5). Searched: `git grep 'Match.exhaustive\|Match.defined' -- application apps kernel packages
+runtime scripts`, nothing. `RunNotFoundError.where` has no discriminator for
+`Match.discriminatorsExhaustive`, the form of `infra/data/message.repository.ts:61`.
+
+Kinds never deferred: none. No table, column or model field changes. The migration, `openapi.json`,
+the generated web client, the queue events and `apps/rest-api` are untouched. Each read's where
+still requires the user; a Run's update stays by its id alone, now always under a status; each
+limit keeps its bound and its error.
+
+The owner's answers (`request.md`, part 212), settled:
+1. D9 (A): the status generic of `RunRepository.getOne` goes, with what exists only for it.
+2. D15 (A): the retry's transaction around its one insert goes. The rule's line lands with the rules.
+3. D19 (a1) with two additions: rule text only, nothing in this build.
+4. Q1 (A): `RunStart.decide` splits into `RunPolicy.ensureActive` and
+   `RunFactory.buildStartOutcome`; `Match.valueTags` stays in `withRun`.
+
+Rows of the earlier draft's section 5 not answered by number, and what decides each here:
+
+| Row | Unit | Decided by |
+|---|---|---|
+| D1, A1 | 1, 5 | [D] parts 157, 158: a choice "over an `Option`, a `Result` or a union where each side gives the value the flow goes on with is a total match of that type" |
+| C1, C2 | 2 | [D] part 22: "a refusal is a `Result`" |
+| D29 | 3 | [D] parts 197 to 200: the reply's step is `withRun`, in its use case |
+| D6, F3 (filters) | 6 | [D] parts 121, 127, 128, for the controller alone; the reach to two more filters is N2 |
+| D6 (`RunFields`) | 1 | `argument-shapes-derive-from-the-model`: "A shape that a business rule or an adapter takes as well is a domain value, declared in its model's file" (N3) |
+| N5 | 4 | `concurrent-rule-is-a-guard-in-the-write` (N4) |
+
+Assumed, `open`:
+- [N7:ai] Assumed: `RunNotFoundError`'s text gets two cases, one per key. Options: none, as no
+  behaviour changes; or two, in `__tests__/domain/run/run.model.test.ts`. No test reads the text
+  today and its form changes. Pick: two. What it needs is taste; no rule is departed from.
+
+Assumed, `decided` (6):
+- [N1:ai] Assumed: how the setting's match reaches an unset toggle (unit 5).
+  - The earlier three arms fail on an unset key: an object pattern asks that the key be present
+    (`repos/effect/packages/effect/src/internal/matcher.ts:170`), so an api with the toggle unset
+    would not start.
+  - Options: (a) the schema reads an unset toggle as `false`, then two arms; (b) keep the ternary
+    until L4; (c) one arm and `Match.orElse`, the default arm part 114 refuses. Each touches
+    `infra/settings/user-run-limit.ts` alone.
+  - Pick: (a), as `invariant-lives-in-the-schema` puts a default on the schema. Usage's two
+    settings keep the old form until L4.
+- [N2:ai] Assumed: `AskMessageWhere` and `ContextChatWhere` are keyed by the chat's `id`.
+  Options: (a) both, four source files and two tests; (b) leave `chatId`, the controller renaming
+  `id` for the ask alone. Pick: (a), the form of `RetryMessageWhere` and `UserChatWhere`. A whole
+  `Chat` then fits these types, so each unit writes `{ id, userId }` itself, the retry included:
+  a where handed on would filter by the chat's title, context and times too.
+- [N3:ai] Assumed: `RunFields` moves beside its model. Options: (a) `domain/run/run.model.ts`, five
+  importers follow; (b) stay in `domain/run/run-factory.ts`, though `ChatRetry` makes it too.
+  Pick: (a), as `MessageFields` sits.
+- [N4:ai] Assumed: `RunUpdateWhere.status` becomes required and stays a list. Options: (a) required
+  list, no caller changes; (b) `Pick<Run, 'id' | 'status'>`, every call changes; (c) optional, an
+  unguarded update still compiles. Pick: (a). Both (a) and (b) require the guard; (a) also makes
+  `tsc` refuse a whole Run passed as the where, which (b) accepts.
+- [N5:ai] Assumed: no case holds "no transaction opened" for the retry. Options: none, or one case
+  in the retry's test. Pick: none, as it would restate the code (`test-checks-a-requirement`).
+  With `transaction.run` put back, `tsc` fails in `apps/api/api.main.ts` through the layer.
+- [N6:ai] Assumed: the setting gets the 5 cases its neighbour in usage has, and the bound's cases
+  sit at `RunLimit`'s model, as usage's do (`rule-tested-once-at-its-lowest-unit`). Options: the
+  arms' 3 cases alone; all 7 at the setting; 5 and a model test. Pick: the last.
+
+**The units, in reading order.** No behaviour changes but where a unit says so. "Red" is the run
+that showed the unit's cases fail, each made in a clone by breaking the new code.
+
+| # | Place at HEAD | Follows | Becomes | Neighbour |
+|---|---|---|---|---|
+| 1 | `domain/run/run.model.ts:38-42`; `RunFields`, `domain/run/run-factory.ts:15-27` | A1; D6 | the text by a total match; `RunFields` after `Run` (`:117`), its doc and body unchanged | first of its kind (above); `domain/message/message.model.ts:68` |
+| 2 | `domain/run-limit/run-limit-policy.ts:10-17`; caller `services/run-limiter.ts:48` | C1, C2 | `ensureBelow` returns a `Result`; the caller raises it by `Effect.fromResult`. Usage's policy keeps its form until L4 | `domain/run/run-policy.ts:8`; `use-cases/retry-message.use-case.ts:58` |
+| 3 | `domain/run/run-start.ts` (deleted); `use-cases/reply-to-message.use-case.ts:75-76` | Q1 (A) | `RunFactory.buildStartOutcome`; `RunStartOutcome` moves with its doc into `domain/run/run-factory.ts` | `domain/run/run-factory.ts:51`; `domain/chat/chat-retry.ts:25` |
+| 4 | `infra/data/run.repository.ts:27-34`, `:37-39`, `:41-45`, `:67-70`, `:92-106` | D9 (A); N5 | `getOne` over one where; `RunStatusWhere`, `hasStatusIn`, the refine and `getOne`'s `WORKAROUND` go; `insert`'s (`:111`) stays; `status` required in `RunUpdateWhere` | `infra/data/chat.repository.ts:45`, `:71` |
+| 5 | `infra/settings/user-run-limit.ts:10`, `:25-27` | D1, A1 | an unset toggle decodes as `false`; two arms, `Match.exhaustive` | `kernel/config/config-stage.ts:28` for the default; the match first of its kind |
+| 6 | `services/chat-context-reader.ts:11-12`, `:35-43`; `use-cases/ask-message.use-case.ts:23`, `:74`; `controllers/user-chat-controller.ts:159`; `use-cases/reply-to-message.use-case.ts:101`; `use-cases/retry-message.use-case.ts:57` | F3 | both wheres `Pick<Chat, 'id' \| 'userId'>`, each unit writing `{ id, userId }` itself | `UserChatWhere` and `getChat`, `controllers/user-chat-controller.ts` |
+| 7 | `use-cases/retry-message.use-case.ts:7`, `:48`, `:54`, `:60`, `:86-91` | D15 (A) | the bare insert; `DbTransaction` leaves the use case and its `layer`; the comment says "from the insert on" | the plain insert of `controllers/user-chat-controller.ts:93` |
+
+```ts
+// 1. domain/run/run.model.ts, RunNotFoundError.message
+return Match.value(this.where).pipe(
+  Match.when({ id: Match.defined }, ({ id }) => `no Run ${id}`),
+  Match.when(
+    { userMessageId: Match.defined },
+    ({ userMessageId }) => `no active Run for message ${userMessageId}`,
+  ),
+  Match.exhaustive,
+)
+
+// 2. domain/run-limit/run-limit-policy.ts
+static readonly ensureBelow = (
+  active: number,
+  { userId, limit }: { readonly userId: UserId; readonly limit: RunLimit },
+): Result.Result<void, RunLimitReachedError> =>
+  active >= limit ? Result.fail(new RunLimitReachedError({ userId })) : Result.void
+
+// 3. domain/run/run-factory.ts; the class's doc gains "and the outcome of a reply's start"
+static readonly buildStartOutcome = (active: ActiveRun): RunStartOutcome =>
+  ActiveRun.match(active, {
+    queued: (queued) => RunStartOutcome.Started({ from: queued }),
+    started: (started) => {
+      const error = new RunStartedError({ id: started.id })
+      return RunStartOutcome.Abandoned({
+        error,
+        from: started,
+        to: RunFactory.fail(started, Cause.fail(error)),
+      })
+    },
+  })
+// 3. use-cases/reply-to-message.use-case.ts, withRun; the two arms stay as they are
+const active = yield* Effect.fromResult(RunPolicy.ensureActive(newest))
+const started = yield* Match.valueTags(RunFactory.buildStartOutcome(active), { … })
+
+// 4. infra/data/run.repository.ts
+export type RunWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
+export type RunUpdateWhere = Types.Simplify<
+  Pick<Run, 'id'> & { readonly status: ReadonlyArray<Run['status']> }
+>
+readonly getOne: (where: RunWhere) => Effect.Effect<Run, RunNotFoundError>
+
+// 5. infra/settings/user-run-limit.ts, the off shape, then the match
+USER_ACTIVE_RUNS_LIMIT_ENABLED: Schema.Literal(false).pipe(
+  Schema.withDecodingDefault(Effect.succeed(false)),
+),
+Match.value(env).pipe(
+  Match.when({ USER_ACTIVE_RUNS_LIMIT_ENABLED: false }, () => Option.none()),
+  Match.when({ USER_ACTIVE_RUNS_LIMIT_ENABLED: true }, (on) =>
+    Option.some(on.USER_ACTIVE_RUNS_LIMIT),
+  ),
+  Match.exhaustive,
+)
+
+// 6. the reader; the ask and the retry; the reply's `answer`
+const { context } = yield* chats.getOne({ id, userId }) // read({ id, userId }: ContextChatWhere)
+const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
+const current = yield* contexts.read({ id: userMessage.chatId, userId: userMessage.userId })
+```
+
+Library constructs, under `repos/effect/packages/effect/src/`: `Match.when` `Match.ts:676`,
+`Match.defined` `:1791`, `Match.exhaustive` `:2386`, `Match.valueTags` `:481`, `Result.void`
+`Result.ts:347`, `Schema.withDecodingDefault` `Schema.ts:6190`, `guards` `:6444`,
+`Effect.fromResult` `Effect.ts:1964`.
+
+**Tests and docs of each unit:**
+1. `__tests__/domain/run/run.model.test.ts` gains `describe('RunNotFoundError')`, two rows. Red:
+   one arm's text changed fails 1. In `__tests__/use-cases/reply-to-message.use-case.test.ts:164`
+   the ternary on `set.status` becomes `Option.filter(Run.guards.failed)`, then the cause.
+   Importers of `RunFields`: `domain/run/run-factory.ts`, `domain/chat/chat-retry.ts`,
+   `infra/data/run.repository.ts`, `__tests__/testing/chat-repository.test-fake.ts`,
+   `__e2e__/infra/data/run.repository.e2e.ts`.
+2. `__tests__/domain/run-limit/run-limit-policy.test.ts`: the same three cases (9 passes, 10 and 11
+   refused) as plain `it`, reading the `Result`. Red: `>` for `>=` fails 2. The caller without
+   `Effect.fromResult` fails the limiter's case (`__tests__/services/run-limiter.test.ts:108`).
+3. `__tests__/domain/run/run-start.test.ts` goes. "starts a queued Run" and "abandons a Run found
+   started" move to `describe('buildStartOutcome')` in `__tests__/domain/run/run-factory.test.ts`.
+   "refuses a Run no longer active" is dropped: `run-policy.test.ts` holds both refusals, and
+   `__tests__/use-cases/reply-to-message.use-case.test.ts:938` that nothing is written. Red:
+   another cause in `Abandoned` fails 3; `withRun` without the check fails 1.
+   Docs: `docs/knowledge/architecture.md:324` (`RunPolicy` for `RunStart`),
+   `docs/knowledge/roadmap.md:678-679`, `.misc/readme/build.py:458`, then
+   `python3 .misc/readme/build.py`, which rewrites `.misc/readme/module-design.svg` alone.
+   One difference: a stored failure's stack, below its first line, names another file (part 63
+   keeps the first line alone).
+4. `__e2e__/infra/data/run.repository.e2e.ts:236`: the title becomes "reads a completed Run by its
+   id"; no case changes. Red for the guard: an update without `status` fails `tsc` (TS2741); no
+   test of types is added (the Intent's No-gos).
+   Docs: `docs/knowledge/database.md:103-104`, `RunWhere` for `RunWhere<S>` and "(a count's
+   statuses, a read's order)"; `docs/knowledge/roadmap.md:1011`, `run.repository.ts:84` →
+   `run.repository.ts`, `RunRepository.count`, an anchor no later edit moves.
+5. New `__tests__/infra/settings/user-run-limit.test.ts`, as
+   `application/supporting/usage/__tests__/services/facade/user-llm-usage-calculator/user-llm-usage-limit.test.ts`:
+   unset and off give none, on gives the count; on without a count and the toggle `yes` fail,
+   naming the keys. New `__tests__/domain/run-limit/run-limit.model.test.ts`: `RunLimit` takes 1,
+   refuses 0 and 2.5. Red: the off shape as at HEAD under the new match fails "unset"; a bound of
+   -1 fails "zero"; `Schema.Finite` for `Schema.Int` fails "no whole number".
+   Docs: `docs/knowledge/roadmap.md:1054-1055` goes; `:983-985` says that the chat's copy reads an
+   unset toggle as `false` and matches on it, which usage's two follow in L4.
+6. `__tests__/use-cases/ask-message.use-case.test.ts:71` and
+   `__tests__/services/chat-context-reader.test.ts:14` pass `id`. Red: the messages' read under
+   another key fails 3; the chat's read under another user fails 3.
+7. `__tests__/use-cases/retry-message.use-case.test.ts:81-121`: the title becomes "after a failed
+   Run inserts a new queued Run of its message, then sends the retry's event"; the count at the
+   transaction's open and close goes, with the imports `recordChatReads` and `DbTransaction`. The
+   order read, limits, insert stays held at `:234`. No red: nothing a test sees changes (N5).
+   Docs: `docs/knowledge/roadmap.md:512` (the retry opens a transaction again for the planned
+   lock) and `:622-623` (the check comes before "the write").
+   One difference: no `BEGIN` and `COMMIT` around the insert. A process lost right after the
+   insert leaves a queued Run with no event, as one lost right after the commit does today.
+
+Shared files: `infra/data/run.repository.ts` and its e2e take only the `RunFields` import in unit
+1, the rest in unit 4; `use-cases/reply-to-message.use-case.ts` keeps `Struct` until unit 6.
+
+**Examples:**
+- `flow-commits-whole-or-writes-nothing`. Given a chat whose newest Run failed; when the user
+  retries; then a new queued Run of the same message is stored by one insert and its event is
+  sent. Seam: `RetryMessageUseCase.retry` over the recorders.
+- `business-rule-is-pure`. Given a user message whose newest Run is `started`; when its event is
+  delivered; then the Run fails with `RunStartedError`'s text and no assistant is asked. Given its
+  newest Run is `completed`; then `RunNotFoundError`, and nothing is written. Seams:
+  `RunFactory.buildStartOutcome`, `RunPolicy.ensureActive`, `ReplyToMessageUseCase.reply`.
+- `test-checks-a-requirement`, a limit's edges. Given a limit of 10 active Runs; when the user asks
+  with 9, then the ask passes; with 10, then `RunLimitReachedError`. Seam:
+  `RunLimitPolicy.ensureBelow`.
+- `variation-by-a-closed-key-is-a-total-table`, read with parts 157 and 158. Given
+  `USER_ACTIVE_RUNS_LIMIT_ENABLED` unset; when the api starts; then it starts with no limit. Seam:
+  `UserRunLimit.layerFromConfig`.
+
+**Visible check:**
+- `bun --bun vitest run --project unit application/core/chat`: 25 files, 191 cases (24 and 182 at
+  HEAD).
+- `make typecheck`, `make lint`, `make doc-lint`, then `make check` (Docker running), its e2e
+  included.
+- Each prints nothing (the first four print lines at HEAD):
+  - `git grep -nwE 'RunStart|RunStatusWhere|hasStatusIn|run-start' -- application apps docs/knowledge .misc README.md`
+  - `git grep -nP '\.decide\b' -- application apps`
+  - `git grep -n 'transaction' -- application/core/chat/use-cases/retry-message.use-case.ts`
+  - `git grep -n 'Effect.fnUntraced' -- application/core/chat/domain`
+  - `git diff --name-only <the step's base> -- kernel/data/migrations apps/rest-api apps/web/shared application/core/chat/infra/queues`
+
+**Gates that could trip:** `bun lint` on an import left unused (`Struct` in the reply's use case,
+`Predicate` and `Schema` in the Run's repository); `make doc-lint` on a roadmap line past 100
+characters; `tsc` on a `layer` that still needs `DbTransaction`.
+
+**[Q:ai]** 1. This build makes two sentences of the Intent false. Replace them? Recommendation: yes.
+- "Of the reply's acts, `RunStart.decide` checks and makes in one static, and `MessageReply` builds
+  the reply's fields and completes its Run (`L2.62`)" (unit 3) → "Every act of the chat that can
+  refuse is a `Result` check and a pure build, which the use case composes; `MessageReply` builds
+  the reply's fields and completes its Run".
+- "write in one transaction, and send their events after the commit; the ask reads and checks its
+  chat before that transaction (part 143), and the retry does since `L2.57`" (unit 7) → "commit the
+  writes that belong together in one transaction, the retry's one insert with none (part 212), and
+  send their events after the commit; the ask and the retry read and check their chat before their
+  first write (parts 143, 161)".
+
+**[Q:ai]** 2. Does `buildStartOutcome` build the started Run too, so both arms of `withRun` only
+write? As drawn, `Abandoned` carries its next variant and `Started` leaves `RunFactory.start` to
+`withRun`, the form of `L2.46`. Cost: one more field and one edited assertion. Compiled: types and
+lint clean, 191 of 191 chat cases pass. Recommendation: yes; on a no, unit 3 stays as drawn.
+
+```diff
+- Started: { readonly from: QueuedRun }
++ Started: { readonly from: QueuedRun; readonly to: StartedRun }
+- queued: (queued) => RunStartOutcome.Started({ from: queued }),
++ queued: (queued) => RunStartOutcome.Started({ from: queued, to: RunFactory.start(queued) }),
+  // withRun
+- Started: ({ from }) =>
+-   runs.update(RunFactory.start(from), { id: from.id, status: [from.status] }),
++ Started: ({ from, to }) => runs.update(to, { id: from.id, status: [from.status] }),
+```
+
+**Later items this build ends**, for the step's record: the unguarded update, the status generic
+of `getOne`, the retry's transaction. Ended in part: the acts' two forms, and the abandoned Run's
+next variant, which ends whole on a yes to question 2.
+
+**Later items this build opens:**
+- The retry's one insert commits with no transaction: `flow-commits-whole-or-writes-nothing`
+  (strict); `use-cases/retry-message.use-case.ts`; the owner, part 212. Ends in L3's second run
+  with the reworded line.
+- `RunFactory.buildStartOutcome` chooses an outcome in a group of moves: `unit-keeps-one-purpose`
+  (form); `domain/run/run-factory.ts`; the owner, part 212. Ends there too.
+
+**Declined, with its end:** `RunsWhere.status` stays optional. The limiter, its one production
+caller, passes the statuses and a case holds it, while
+`__e2e__/infra/data/run.repository.e2e.ts:186` counts a user's Runs of any status. Later line:
+"`RunRepository.count` without `status` counts settled Runs too, so a second caller that forgets
+it would refuse a user with 10 finished Runs; where: `RunsWhere`; speculative, open."
+
+**Unverified:**
+- No e2e ran: the edited repository e2e and the retry's race are type-checked only.
+- `make check`, `make link-check` and `make sh-lint` were not run.
+- Each unit was green alone in this order (types, lint, format, the chat's unit cases) on the
+  draft before this revision; the revised units were run together only.
+- Three reds are from that draft too: the limiter without `Effect.fromResult`, the update without
+  `status`, and the retry with its transaction put back.
+- That a process lost after the bare insert leaves the state unit 7 names is read from the code.
 
 ### Notes
 
@@ -522,6 +863,18 @@ here whole.
     module is his to give. To fix in the texts: (a1) leaves unsaid a check only some callers
     need and a refusal around a library's client; (a2) is circular as worded and needs a new
     example in `effect/layers.md`.
+
+- [N:ai] The web's entry for `WebEnv` (`L3.2`), asked by the owner as "why is this???" over the
+  workaround of `L2.83` (parts 212 to 221). Three ways were each built as a draft in a worktree,
+  checked by a second agent and compared (7 agents, `opus high`, 1,033,286 tokens;
+  [research/web-deps/](research/web-deps/compare.md)); option A was finished and committed in
+  its worktree by an `implementer` and read by a `reviewer` (2 agents, `opus medium`, 240,831
+  tokens), then brought onto the step's branch by the main session's cherry-pick, as the
+  Shape's review was reading the main tree. Seen: the implementer's `make check` on the
+  worktree's stage and the main session's on the main tree at `L3.2`, exit 0 each (unit 86
+  files and 541 tests, e2e 20 files and 134 tests). The reviewer found no bug and no strict
+  break; its two doc lines are `L3.3`; its third finding is the `Later` item on
+  `apps/CLAUDE.md`. Not shown: CI (the step has no PR yet), a deploy, a browser.
 
 ## Knowledge
 
@@ -940,6 +1293,8 @@ here whole.
   the page imports, naming what must not come back while the issue is open; his other
   possible meaning, the import `effect/schema/Model` kept with its comment, waits on his
   word.
+- [D] 2026-12-23 (part 225): L4 does not start beside L3, not even its Shapes ("ok, lets
+  wait to fully prepared for l4"): it opens once L3's rules and docs have landed.
 
 ## Later
 
@@ -1036,13 +1391,18 @@ here whole.
   while an `implementer` builds in the background and that it can then be stopped, and the
   ~1,000 changed lines past which a Hunt or a Rules pass is split. L3's code pass is the
   first step built this way: its Notes say what held.
-- The web's page reaching `packages/config` and `packages/schema` through `packages/ui`'s
-  index: decided (part 220), option A of `research/web-deps/`, a unit of L3's build. It
-  closes when that commit lands. Left open by A: `ConfigFields.encode` still joins
-  `packages/config` to `packages/schema` for every reader of settings (option C, drafted in
-  `research/web-deps/C.diff`, not ordered); vitejs/vite#23757 stays open, and a page file
-  that imports `effect/schema` beside the generated client's `effect/Schema` ends a cold
-  dev server again, which the case of `apps/web/__tests__/vite.config.test.ts` shows.
+- After `L3.2` (the web's entry for `WebEnv`, option A of `research/web-deps/`), left open:
+  `ConfigFields.encode` still joins `packages/config` to `packages/schema` for every reader of
+  settings (option C, drafted in `research/web-deps/C.diff`, not ordered); vitejs/vite#23757
+  stays open, and a page file that imports `effect/schema`, or `packages/ui/config`, ends a cold
+  dev server again, which the case `main` of `apps/web/__tests__/vite.config.test.ts` shows and
+  no lint refuses (the web's zone admits all of `packages/ui`).
+- `apps/CLAUDE.md`, The web, "of it imports only `@app-template/packages/ui`", reads two ways
+  since `L3.2`: as a specifier it is false (`apps/web/vite.config.ts` imports
+  `@app-template/packages/ui/config`), as the part with its entries it holds, and it does not
+  say the page stays off `/config` (`line-read-two-ways-has-an-example`). Its end is the
+  owner's: the half sentence " and, in `vite.config.ts` alone, its `/config`", put to him with
+  the Shape's questions.
 - A lesson to propose at the lab's close, of the main session (`L2.83`): it reported a step
   green on its own `make check` and did not read the PR's checks after its pushes, through
   twelve pushes; a machine's caches can hide what CI's fresh install shows. Its end is a line
