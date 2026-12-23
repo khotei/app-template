@@ -1,0 +1,109 @@
+diff --git a/application/CLAUDE.md b/application/CLAUDE.md
+index 32e908e..5904acf 100644
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -14,16 +14,16 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   `queues/` with `<module>.events.ts`, `<module>.queues.ts` and the entry `/queues`,
+   `adapters/`, `settings/`) and its entry `index.ts`.
+ - `user` holds `domain/`, `data/` (entities and repositories) and `services/facade/` (what the root
+-  `index.ts` exports); `identity` holds `domain/` and `services/facade/`. Their services are
+-  `.service`; a file added to one follows its module's layout, and a queue of any module sits in
+-  its `infra/queues/`. `__tests__/` mirrors a module, its support entry `/testing`. Only an entry
+-  is an `index.ts`, and every module's root one imports no workspace and no `@effect/*` package.
++  `index.ts` exports), its service a `.service`; a file added to it follows its layout, and a queue
++  of any module sits in its `infra/queues/`. `__tests__/` mirrors a module, its support entry
++  `/testing`. Only an entry is an `index.ts`, and every module's root one imports no workspace and
++  no `@effect/*` package.
+ - Inside chat's layout, `domain/` imports none of its other folders; `infra/` imports its
+   `domain/`; `services/` import `domain/`, `infra/data/` and `infra/settings/`, and
+   `infra/queues/` or `infra/adapters/` only in a role service a process provides one for;
+   `use-cases/` import those and `services/`; `controllers/` import those and `use-cases/`.
+-- Inside user's and identity's layout, `domain/` and `data/` import none of its other folders;
+-  `services/` import `domain/` and `data/`.
++- Inside user's layout, `domain/` and `data/` import none of its other folders; `services/` import
++  `domain/` and `data/`.
+ - Only a module's `data/` or `infra/data/` imports `drizzle-orm`; of the workspaces it imports only
+   `@app-template/kernel/data` and `@app-template/packages/{db,schema}`, and no `@effect/*`
+   package. `services/`, `use-cases/` and `controllers/` import no `@effect/*` package, of
+@@ -53,12 +53,12 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   several use cases or services refuse work past a quota through it, writing nothing
+   (`ensureBelow<Quota>`; `ensureWithinLimits` where it checks several quotas); `Meter`, it records
+   the usage of the client calls made through it (`<verb>To(<payer>)`, `billTo`); `Authenticator`,
+-  it recognises a caller by a credential (`authenticate`, the verb of a credential's first use);
+-  `Calculator`, it derives a number, a sum or a window from records, writing nothing
+-  (`get<Value>`); `Reader`, it reads stored records as they are and hands them on, deriving nothing
+-  (`read`); `Summariser`, it asks the language model for a summary and returns it (`summarise`). No
+-  role: a setting, a package's or kernel part's `.client`, a script's `<topic>.service.ts`; user's
+-  Store is the older form of a repository.
++  it recognises a caller by a credential (`authenticate`) and makes a new credential
++  (`generateSecret`); `Calculator`, it derives a number, a sum or a window from records, writing
++  nothing (`get<Value>`); `Reader`, it reads stored records as they are and hands them on, deriving
++  nothing (`read`); `Summariser`, it asks the language model for a summary and returns it
++  (`summarise`). No role: a setting, a package's or kernel part's `.client`, a script's
++  `<topic>.service.ts`; user's Store is the older form of a repository.
+ - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
+   `<Model>Factory` (the moves, named for the act, and `build…`, an act's outcome included);
+   `<Model><Value>` for one value (`build`, or the value's own verb: `<Model>Cutter.cut`); a domain
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index a9f4235..822d33d 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -28,9 +28,8 @@ Every dependency points inward, from the boundary to the behaviour to the data:
+   class per command; its `controllers/` a class per actor, for the reads and the plain acts; its
+   `services/` the classes with I/O its use cases share, each named for its role; its `infra/` the
+   repositories (`data/`), its events and a queue's class per event (`queues/`), the services over a
+-  client (`adapters/`, the chat's assistant) and its settings (`settings/`). `user` and
+-  `identity` keep an older cut: `services/`, and in `user` also `data/` and its model's
+-  `<Model>Store` over its repository
++  client (`adapters/`, the chat's assistant) and its settings (`settings/`). `user` keeps an
++  older cut: `services/`, `data/` and its model's `<Model>Store` over its repository
+   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
+   at its root, the module's public surface:
+   `index.ts`, its entry, re-exporting the services another part calls, and `domain/index.ts`,
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index eb30229..f6ba6f8 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -30,13 +30,13 @@ _Avoid_: Token, session id, api key, cookie (the cookie carries it; it is not th
+ **Identity**:
+ Who a request's credential says its sender is, in two names. `IdentityClaims` is the value, a
+ schema of the identity module (`{ userId }`): what the credential claims, today a user's id, later
+-a token's claims; identity's `IdentityAuthenticator` answers it, `POST /identity` responds with it and
++a token's claims; the `identity` module answers it, `POST /identity` responds with it and
+ `GET /identity` reads it. `Identity` is the API contract's key under which `IdentityMiddleware`
+ provides the request's claims to the handlers (`yield* Identity`). Not the `User`, the user's whole
+ record, which extends the claims. The `identity` module recognises a user by their user secret:
+-its authenticator's `recognise` answers the claims of the user a known secret names, or of a new user
+-with a new secret; `authenticate` answers the claims or fails `IdentityUnknownError` on a secret
+-it does not know.
++`IdentityAuthenticator.authenticate` answers the claims of the user a secret names, or fails
++`IdentityUnknownError` on a secret it does not know; `RecogniseUserUseCase.recognise`, the first
++contact's command, registers a new user there and answers its claims with a new secret.
+ _Avoid_: Current user, principal, login, session, auth (the api's middleware is
+ `IdentityMiddleware`), `RequestIdentity` (reads as a request for an identity), payload (a record's
+ stored bytes, or a request's body)
+@@ -325,8 +325,7 @@ _Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, f
+ folder its services sit in)
+ 
+ **Facade**:
+-In user and identity, the `services/facade/` folder, the module's open contract: the services and
+-settings its entry
++In user, the `services/facade/` folder, the module's open contract: the services its entry
+ exports, each with the units that share its intent
+ ([files-sit-with-what-changes-with-them](../../.claude/rules/principles/modules.md#files-sit-with-what-changes-with-them)).
+ A folder only, never a role or a class's suffix: a service in it keeps its role's name.
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index ebf234e..37327e1 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -821,9 +821,7 @@ Left open by the lab, each with its place:
+ - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
+   [D:ai] in L2 — `title-chat.use-case.test.ts:31`; elsewhere a read's `where` is pushed into an
+   array by hand (`user-chat-controller.test.ts` › "$name reads the chat by its id and its owner
+-  alone"), and identity has no `record<Entity>Writes`, its
+-  users' writes and its read's `where` pushed by hand
+-  (`application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts`)
++  alone")
+ 
+ ### From `ddd-structure`
+ 

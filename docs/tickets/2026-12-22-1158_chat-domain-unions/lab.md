@@ -918,6 +918,36 @@ L5.
     to `:27`; packages-17 cites `packages/db/db-filter.ts:31-34`, which row 12 moves up by
     nine lines; apps-19 cites `apps/api/identity/identity.handler.ts:18`, a file row 10
     edits.
+- [N:ai] The fix pass is back (232,987 tokens, 31 tool calls) and kept whole in
+  [research/l6/user-identity-shape-v3.md](research/l6/user-identity-shape-v3.md) with five
+  diffs, one of code and one of docs a commit and the rule line apart
+  (`user-identity-commit1-v3.diff`, `user-identity-commit1-docs-v3.diff`,
+  `user-identity-commit2-v3.diff`, `user-identity-commit2-docs-v3.diff`,
+  `user-identity-rule-v3.diff`). Its table of the twelve findings matches the decisions
+  above, none declined; the step is two commits; the helper is `hashOf(secret)`, by
+  `verb-marks-the-kind-of-work`; a row 13 holds the docs of `Where` and `SchemaRowCodec`;
+  `kernel/CLAUDE.md:26` reads `<model>.table.ts`. Seen by the main session:
+  `git apply --check` passes on `dfeab64565` for commit 1's code diff, and the stack
+  applies in a clean copy in this order: L4's two v2 diffs, then the five. Its claims, not
+  rerun: each commit as a tree of its own on L4's v2 diffs, type check, lint and format
+  clean, 540 and 544 unit cases, 8 and 11 e2e cases on a Postgres container of its own; the
+  probe of the new entry refused with TS2307; the mispaired use case failing one case in
+  each commit. Unverified by it: `make test-e2e`, `make check`, `apps/e2e`; the rule line as
+  an instruction (no replay).
+- [N:ai] Owed on this Shape before it is shown: its docs diff of commit 2 is rebuilt on L4's
+  third revision once that is back. The `shaper` expects one hunk to stop applying, the
+  Aggregates line of `application/CLAUDE.md`, whose text then reads "user's `User` with its
+  credential, written by `RegisterUserUseCase`; usage appends each `LlmUsage` alone, and
+  its price refresh's writes sit in its use case."
+- [N:ai] The two cases the audit names for L6 are listed in the Shape, not in its diffs, and
+  both ran as throwaways in its `shaper`'s copy: a registration Postgres refuses leaves no
+  user (a new e2e entering at `RegisterUserUseCase`; passes, and fails with
+  `transaction.run` removed), which needs the audit's first question answered yes; a read
+  that dies registers nobody (a unit case; passes).
+- [N:ai] A side effect its `shaper` reports of itself: it moved its copy's `node_modules`
+  to `/tmp` and ran `rm -rf /tmp/node_modules` without first looking whether a folder of
+  that name already stood there; it assumes none did. Not checkable after the fact:
+  `/tmp/node_modules` does not exist now.
 - [N:ai] Sized by the main session before the brief (`git ls-files <dir> | xargs cat | wc
   -l`, tests and e2e apart): `application/generic/user/` 7 source files and 145 lines, tests
   239; `application/generic/identity/` 5 source files and 105 lines, tests 115. Neither
