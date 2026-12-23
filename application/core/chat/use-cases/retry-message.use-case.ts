@@ -25,8 +25,8 @@ export class RetryMessageUseCase extends Context.Service<
   RetryMessageUseCase,
   {
     /**
-     * Retries the failed newest Run of the chat `where` names: reads the chat and checks it, then
-     * stores a new queued Run of its user message, then sends the retry's event, its refusal
+     * Retries the failed newest Run of the chat `where` names: reads the chat, checks the limits on
+     * an ask and the chat, then stores a new queued Run of its user message, then sends the retry's event, its refusal
      * failing the new Run as the ask's does.
      */
     readonly retry: (
@@ -44,11 +44,14 @@ export class RetryMessageUseCase extends Context.Service<
   make: Effect.gen(function* () {
     const chats = yield* ChatRepository
     const runs = yield* RunRepository
+    const limiter = yield* RunLimiter
     const transaction = yield* DbTransaction
     const retries = yield* MessageRetriedQueue
 
     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
       const chat = yield* chats.getOne(where)
+      // Interruptible alone: an abort while the limits are checked stores nothing.
+      yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
       const failed = yield* Effect.fromResult(ChatRetry.ensureAllowed(chat))
       const queued = yield* runs.insert(ChatRetry.buildRunFields(failed)).pipe(transaction.run)
 
@@ -72,26 +75,7 @@ export class RetryMessageUseCase extends Context.Service<
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
-
-  /** `retry` of the use case below, after every limit on an ask; its leaves open. */
-  static readonly layerWithLimitsNoDeps = Layer.effect(
-    this,
-    Effect.gen(function* () {
-      const inner = yield* RetryMessageUseCase
-      const limiter = yield* RunLimiter
-
-      const retry = Effect.fnUntraced(function* (where: RetryMessageWhere) {
-        yield* limiter.ensureWithinLimits(where.userId)
-        return yield* inner.retry(where)
-      })
-
-      // No spread of `inner`: an operation added later fails tsc here until it names its checks.
-      return RetryMessageUseCase.of({ retry })
-    }),
-  ).pipe(Layer.provide(this.layerNoDeps))
-
-  /** The api's retry, its only closed layer: no host retries past a limit. */
-  static readonly layerWithLimits = this.layerWithLimitsNoDeps.pipe(
+  static readonly layer = this.layerNoDeps.pipe(
     Layer.provide([
       RunLimiter.layer,
       ChatRepository.layer,

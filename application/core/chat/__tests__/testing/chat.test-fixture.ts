@@ -29,8 +29,6 @@ export const assistantOverloaded = new LlmError({ message: '529 overloaded' })
 export const chatId = ChatId.make('0192d4e0-7b3a-7c00-8000-000000000020')
 /** A fixture: the id of `firstMessage`. */
 export const messageId = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000030')
-/** A fixture: a chat id no case's repository Mock finds, for a chat that is not there. */
-export const unknownChatId = ChatId.make('0192d4e0-7b3a-7c00-8000-000000000038')
 
 /** A fixture: the user who owns `chat` and each message and Run of this file. */
 export const owner = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')

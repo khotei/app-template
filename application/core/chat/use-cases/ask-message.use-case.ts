@@ -27,8 +27,8 @@ export class AskMessageUseCase extends Context.Service<
   AskMessageUseCase,
   {
     /**
-     * Asks the chat `where` names for a reply to `text`: reads the chat and checks it, then stores
-     * the message with its queued Run in one transaction, then sends the message's event, and a
+     * Asks the chat `where` names for a reply to `text`: reads the chat, checks the limits on an
+     * ask and the chat, then stores the message with its queued Run in one transaction, then sends the message's event, and a
      * new chat's initialization, whose refusal the ask ignores; returns the message with the Run
      * sent, or failed with the full text of SQS's refusal.
      */
@@ -49,6 +49,7 @@ export class AskMessageUseCase extends Context.Service<
     const chats = yield* ChatRepository
     const messages = yield* MessageRepository
     const runs = yield* RunRepository
+    const limiter = yield* RunLimiter
     const transaction = yield* DbTransaction
     const userMessages = yield* UserMessageCreatedQueue
     const initializations = yield* ChatInitializedQueue
@@ -62,13 +63,15 @@ export class AskMessageUseCase extends Context.Service<
 
     /**
      * Uninterruptible whole: a client's abort after the Run commits would leave it queued with no
-     * event, its chat busy and its retry refused.
+     * event, its chat busy and its retry refused. The limits' check alone stays interruptible: an
+     * abort there stores nothing.
      */
     const ask = Effect.fn('AskMessageUseCase.ask')(function* (
       where: AskMessageWhere,
       text: string,
     ) {
       const chat = yield* chats.getOne({ id: where.chatId, userId: where.userId })
+      yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
       const askable = yield* Effect.fromResult(ChatAsk.ensureAllowed(chat))
       const message = yield* createMessage(askable, text)
 
@@ -97,26 +100,7 @@ export class AskMessageUseCase extends Context.Service<
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
-
-  /** `ask` of the use case below, after every limit on an ask; its leaves open. */
-  static readonly layerWithLimitsNoDeps = Layer.effect(
-    this,
-    Effect.gen(function* () {
-      const inner = yield* AskMessageUseCase
-      const limiter = yield* RunLimiter
-
-      const ask = Effect.fnUntraced(function* (where: AskMessageWhere, text: string) {
-        yield* limiter.ensureWithinLimits(where.userId)
-        return yield* inner.ask(where, text)
-      })
-
-      // No spread of `inner`: an operation added later fails tsc here until it names its checks.
-      return AskMessageUseCase.of({ ask })
-    }),
-  ).pipe(Layer.provide(this.layerNoDeps))
-
-  /** The api's ask, its only closed layer: no host asks past a limit. */
-  static readonly layerWithLimits = this.layerWithLimitsNoDeps.pipe(
+  static readonly layer = this.layerNoDeps.pipe(
     Layer.provide([
       RunLimiter.layer,
       ChatRepository.layer,

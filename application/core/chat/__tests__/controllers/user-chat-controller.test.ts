@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Layer, Option, Ref } from 'effect'
+import { Array as Arr, Effect, Option, Ref } from 'effect'
 
 import type { UserId } from '@app-template/application/user/domain'
 import { UserId as UserIdSchema } from '@app-template/application/user/domain'
@@ -8,22 +8,11 @@ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import { UserChatController } from '#chat/controllers/user-chat-controller'
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
-import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
 import type { ChatsWhere, ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessagesWhere, MessageWhere } from '#chat/infra/data/message.repository'
 import type { RunWhere } from '#chat/infra/data/run.repository'
-import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
-import { RunLimiter } from '#chat/services/run-limiter'
-import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
-import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
 import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
-import {
-  chat,
-  firstMessage,
-  owner,
-  queuedRun,
-  unknownChatId,
-} from '#testing/chat/chat.test-fixture'
+import { chat, firstMessage, owner, queuedRun } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 const lisbonWeekend = ChatTitle.make('Lisbon weekend')
@@ -71,21 +60,6 @@ const strangerCalls: ReadonlyArray<{
   {
     call: (userChats, userId) => userChats.listMessages({ id: chat.id, userId }),
     name: 'listMessages',
-  },
-]
-
-/** The commands that queue a Run, each behind the ask's limits. */
-const limitedCalls: ReadonlyArray<{
-  readonly name: string
-  readonly call: ChatCall
-}> = [
-  {
-    call: (userChats, userId) => userChats.askMessage({ id: unknownChatId, userId }, 'Hello'),
-    name: 'askMessage',
-  },
-  {
-    call: (userChats, userId) => userChats.retryMessage({ id: unknownChatId, userId }),
-    name: 'retryMessage',
   },
 ]
 
@@ -326,38 +300,4 @@ describe('UserChatController', () => {
       )
     })
   })
-
-  it.effect.each(limitedCalls)(
-    '$name in a chat the user has none of fails ChatNotFoundError before any limit is checked',
-    ({ call }) =>
-      Effect.gen(function* () {
-        const userChats = yield* UserChatController
-
-        const error = yield* call(userChats, owner).pipe(Effect.flip)
-
-        assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: unknownChatId }))
-      }).pipe(
-        Effect.provide(
-          // Fresh: `layerChatTest` builds the same controller over the use cases without limits.
-          Layer.fresh(UserChatController.layerNoDeps).pipe(
-            Layer.provide([
-              AskMessageUseCase.layerWithLimitsNoDeps,
-              RetryMessageUseCase.layerWithLimitsNoDeps,
-            ]),
-            Layer.provide(RunLimiter.layerNoDeps),
-            /*
-             * Every limit dies when called: the spend's and the budget's limiters and the Runs'
-             * count are `Layer.mock`s that implement nothing, so the case passes only if none is
-             * reached.
-             */
-            Layer.provide(
-              layerChatTest({
-                chats: { getOne: (where) => Effect.fail(new ChatNotFoundError({ id: where.id })) },
-              }),
-            ),
-            Layer.provide(Layer.succeed(UserRunLimit, Option.some(RunLimit.make(1)))),
-          ),
-        ),
-      ),
-  )
 })

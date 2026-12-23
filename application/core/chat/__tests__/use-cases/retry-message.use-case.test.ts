@@ -1,20 +1,16 @@
-import type { SetRequired } from 'type-fest'
-
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Option, Ref, type Types } from 'effect'
+import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
 
 import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
 import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
-import type { Chat } from '#chat/domain/chat/chat.model'
-import type { RunLimit } from '#chat/domain/run-limit/run-limit.model'
+import { type Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
 import { FailedRun, QueuedRun, type Run, RunNotRetryableError } from '#chat/domain/run/run.model'
 import { RunId } from '#chat/domain/run/run.util'
 import { MessageRetried } from '#chat/infra/queues/chat.events'
-import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
-import { RunLimiter } from '#chat/services/run-limiter'
 import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
 import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
 import {
@@ -31,12 +27,7 @@ import {
   queuedRun,
   withNewest,
 } from '#testing/chat/chat.test-fixture'
-import {
-  type ChatLeaves,
-  type ChatRepositoryMocks,
-  DbTransaction,
-  layerChatTest,
-} from '#testing/chat/chat.test-layer'
+import { DbTransaction, layerChatTest } from '#testing/chat/chat.test-layer'
 import { holdCall, interruptWhileHeld } from '#testing/chat/chat.test-util'
 
 /** The chat a retry is for: its newest Run failed. */
@@ -62,28 +53,16 @@ const budgetsPassing = Layer.mock(LlmUsageGlobalBudgetLimiter, {
   ensureBelowBudget: () => Effect.void,
 })
 
+/** Usage's two limiters passing every retry, for a case past the limits; the Runs' count is off. */
+const limitsPassing = {
+  budgets: budgetsPassing,
+  usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => Effect.void }),
+}
+
 /** The chats' repository reading `read` for the chat the retry names. */
 const chatsReading = (read: Chat) => ({
   getOne: () => Effect.succeed(read),
 })
-
-/** The use case through its wrap of the limits, over the case's doubles and its limits. */
-const layerWithLimitsTest = (
-  mocks: ChatRepositoryMocks,
-  {
-    userRunLimit,
-    ...leaves
-  }: Types.Simplify<
-    SetRequired<ChatLeaves, 'budgets' | 'usages'> & {
-      readonly userRunLimit: Option.Option<RunLimit>
-    }
-  >,
-) =>
-  RetryMessageUseCase.layerWithLimitsNoDeps.pipe(
-    Layer.provide(RunLimiter.layerNoDeps),
-    Layer.provide(layerChatTest(mocks, leaves)),
-    Layer.provide(Layer.succeed(UserRunLimit, userRunLimit)),
-  )
 
 /** The fields of each event that names the Run's user message. */
 const idsOf = (run: Run) => ({
@@ -130,7 +109,11 @@ describe('RetryMessageUseCase', () => {
           Effect.provide(
             layerChatTest(
               { chats: chats.mock, messages: messages.mock, runs: runs.mock },
-              { queue: events.layer, transaction: DbTransaction.layerTestAround(count) },
+              {
+                ...limitsPassing,
+                queue: events.layer,
+                transaction: DbTransaction.layerTestAround(count),
+              },
             ),
           ),
         )
@@ -154,7 +137,7 @@ describe('RetryMessageUseCase', () => {
           Effect.provide(
             layerChatTest(
               { chats: chatsReading(withNewest(completedRun)), runs: runs.mock },
-              { queue: events.layer },
+              { ...limitsPassing, queue: events.layer },
             ),
           ),
         )
@@ -182,7 +165,7 @@ describe('RetryMessageUseCase', () => {
           Effect.provide(
             layerChatTest(
               { chats: chatsReading(retriableChat), runs: runs.mock },
-              { queue: layerRefusingQueueTest() },
+              { ...limitsPassing, queue: layerRefusingQueueTest() },
             ),
           ),
         )
@@ -217,7 +200,7 @@ describe('RetryMessageUseCase', () => {
                     runs.mock.update(set, where).pipe(Effect.andThen(Effect.die(unwritten))),
                 },
               },
-              { queue: layerRefusingQueueTest() },
+              { ...limitsPassing, queue: layerRefusingQueueTest() },
             ),
           ),
         )
@@ -241,42 +224,46 @@ describe('RetryMessageUseCase', () => {
               chats: chatsReading(retriableChat),
               runs: { insert: () => held.hold.pipe(Effect.as(queuedRun)) },
             },
-            { queue: events.layer },
+            { ...limitsPassing, queue: events.layer },
           ),
         ),
       )
     })
-  })
 
-  describe('layerWithLimits', () => {
-    it.effect('checks the limits with the owner, then stores the new Run', () => {
-      const calls = Ref.makeUnsafe<ReadonlyArray<string>>([])
-      const record = (call: string) => Ref.update(calls, (all) => Arr.append(all, call))
-      return Effect.gen(function* () {
-        yield* retry()
+    it.effect(
+      'reads the chat, then checks the limits with the owner, then stores the new Run',
+      () => {
+        const calls = Ref.makeUnsafe<ReadonlyArray<string>>([])
+        const record = (call: string) => Ref.update(calls, (all) => Arr.append(all, call))
+        return Effect.gen(function* () {
+          yield* retry()
 
-        assert.deepStrictEqual(yield* Ref.get(calls), [`spend of ${owner}`, 'Run inserted'])
-      }).pipe(
-        Effect.provide(
-          layerWithLimitsTest(
-            {
-              chats: chatsReading(retriableChat),
-              runs: {
-                insert: () => record('Run inserted').pipe(Effect.as(queuedRun)),
+          assert.deepStrictEqual(yield* Ref.get(calls), [
+            'chat read',
+            `spend of ${owner}`,
+            'Run inserted',
+          ])
+        }).pipe(
+          Effect.provide(
+            layerChatTest(
+              {
+                chats: { getOne: () => record('chat read').pipe(Effect.as(retriableChat)) },
+                runs: {
+                  insert: () => record('Run inserted').pipe(Effect.as(queuedRun)),
+                },
               },
-            },
-            {
-              budgets: budgetsPassing,
-              queue: recordMessages(chatQueues).layer,
-              usages: Layer.mock(UserLlmUsageLimiter, {
-                ensureBelowLimit: (userId) => record(`spend of ${userId}`),
-              }),
-              userRunLimit: Option.none(),
-            },
+              {
+                budgets: budgetsPassing,
+                queue: recordMessages(chatQueues).layer,
+                usages: Layer.mock(UserLlmUsageLimiter, {
+                  ensureBelowLimit: (userId) => record(`spend of ${userId}`),
+                }),
+              },
+            ),
           ),
-        ),
-      )
-    })
+        )
+      },
+    )
 
     it.effect(
       'of a user past their spend fails with LlmUsageLimitReachedError, storing nothing',
@@ -289,13 +276,62 @@ describe('RetryMessageUseCase', () => {
           assert.deepStrictEqual(yield* runs.inserts, [])
         }).pipe(
           Effect.provide(
-            layerWithLimitsTest(
-              { runs: runs.mock },
-              { budgets: budgetsPassing, usages: usagesRefusing, userRunLimit: Option.none() },
+            layerChatTest(
+              { chats: chatsReading(retriableChat), runs: runs.mock },
+              { budgets: budgetsPassing, usages: usagesRefusing },
             ),
           ),
         )
       },
     )
+
+    it.effect(
+      'in a chat the user has none of fails ChatNotFoundError before any limit is checked',
+      () =>
+        Effect.gen(function* () {
+          const error = yield* retry().pipe(Effect.flip)
+
+          assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chat.id }))
+        }).pipe(
+          Effect.provide(
+            /*
+             * Every limit dies when called: usage's limiters by default, and the Runs' count, on
+             * by the limit, through a repository that implements none, so only an unread limit
+             * passes.
+             */
+            layerChatTest(
+              {
+                chats: { getOne: (where) => Effect.fail(new ChatNotFoundError({ id: where.id })) },
+              },
+              { userRunLimit: Option.some(RunLimit.make(1)) },
+            ),
+          ),
+        ),
+    )
+
+    it.effect('interrupted while a limit is checked stores nothing and sends no event', () => {
+      const held = holdCall()
+      const runs = recordRunWrites({ inserted: retriedRun })
+      const events = recordMessages(chatQueues)
+      return Effect.gen(function* () {
+        yield* interruptWhileHeld(held, retry())
+
+        assert.deepStrictEqual(
+          { runs: yield* runs.inserts, sent: yield* events.sent },
+          { runs: [], sent: [] },
+        )
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            { chats: chatsReading(retriableChat), runs: runs.mock },
+            {
+              budgets: budgetsPassing,
+              queue: events.layer,
+              usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => held.hold }),
+            },
+          ),
+        ),
+      )
+    })
   })
 })

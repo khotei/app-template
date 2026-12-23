@@ -1,4 +1,4 @@
-import { Effect, Layer } from 'effect'
+import { Effect, Layer, Option } from 'effect'
 
 import {
   LlmUsageGlobalBudgetLimiter,
@@ -10,13 +10,16 @@ import { DbTransaction } from '@app-template/packages/db'
 
 import { UserChatController } from '#chat/controllers/user-chat-controller'
 import { maxContextTokens } from '#chat/domain/chat-context/chat-context-policy'
+import type { RunLimit } from '#chat/domain/run-limit/run-limit.model'
 import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
+import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
 import { ChatContextReader } from '#chat/services/chat-context-reader'
 import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
+import { RunLimiter } from '#chat/services/run-limiter'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
 import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
 import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
@@ -50,12 +53,14 @@ export interface ChatLeaves {
   readonly transaction?: Layer.Layer<DbTransaction>
   /** The context's limit: none of a case's contexts reaches it unless the case sets it. */
   readonly chatContextTokensLimit?: number
+  /** How many Runs a user may have active: none, so no case counts them unless it sets one. */
+  readonly userRunLimit?: Option.Option<RunLimit>
 }
 
 /**
- * A helper: chat's controller and use cases, each by its `layerNoDeps` and so without the ask's
- * limits, over `mocks` and `leaves`, the transaction the identity one by default, each in context
- * for the case. A case about the limits builds the wrap (`layerWithLimitsNoDeps`) itself.
+ * A helper: chat's controller, use cases and inner services, each by its `layerNoDeps`, over
+ * `mocks` and `leaves`, the transaction the identity one by default, each in context for the case.
+ * Usage's limiters die by default: a case that reaches the limits on an ask provides its own.
  */
 export const layerChatTest = (
   { chats = {}, messages = {}, runs = {} }: ChatRepositoryMocks,
@@ -72,6 +77,7 @@ export const layerChatTest = (
     budgets = Layer.mock(LlmUsageGlobalBudgetLimiter, {}),
     transaction = DbTransaction.layerTest,
     chatContextTokensLimit = maxContextTokens,
+    userRunLimit = Option.none(),
   }: ChatLeaves = {},
 ) =>
   UserChatController.layerNoDeps.pipe(
@@ -84,7 +90,11 @@ export const layerChatTest = (
       ),
     ),
     Layer.provideMerge(
-      Layer.mergeAll(ChatContextReader.layerNoDeps, ChatContextSummariser.layerNoDeps),
+      Layer.mergeAll(
+        ChatContextReader.layerNoDeps,
+        ChatContextSummariser.layerNoDeps,
+        RunLimiter.layerNoDeps,
+      ),
     ),
     Layer.provideMerge(
       Layer.mergeAll(
@@ -99,5 +109,8 @@ export const layerChatTest = (
         transaction,
       ),
     ),
-    Layer.provide(Layer.succeed(ChatContextTokensLimit, chatContextTokensLimit)),
+    Layer.provide([
+      Layer.succeed(ChatContextTokensLimit, chatContextTokensLimit),
+      Layer.succeed(UserRunLimit, userRunLimit),
+    ]),
   )

@@ -156,16 +156,14 @@ export class UserChatController extends Context.Service<
       { id, userId }: UserChatWhere,
       text: string,
     ) {
-      const chat = yield* chats.getOne({ id, userId })
-      return yield* asks.ask({ chatId: chat.id, userId }, text)
+      return yield* asks.ask({ chatId: id, userId }, text)
     })
 
     const retryMessage = Effect.fn('UserChatController.retryMessage')(function* ({
       id,
       userId,
     }: UserChatWhere) {
-      const chat = yield* chats.getOne({ id, userId })
-      return yield* retries.retry({ id: chat.id, userId })
+      return yield* retries.retry({ id, userId })
     })
 
     return {
@@ -185,8 +183,8 @@ export class UserChatController extends Context.Service<
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
     Layer.provide([
-      AskMessageUseCase.layerWithLimits,
-      RetryMessageUseCase.layerWithLimits,
+      AskMessageUseCase.layer,
+      RetryMessageUseCase.layer,
       ChatRepository.layer,
       MessageRepository.layer,
       RunRepository.layer,
