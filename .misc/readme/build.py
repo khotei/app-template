@@ -574,10 +574,10 @@ def patterns():
             "}",
         ], "a move the life cycle has no arrow for fails typecheck"),
         ("The writes in one transaction, sends after it", [
-            "const queueMessage = Effect.fnUntraced(…",
+            "const createMessage = Effect.fnUntraced(…",
             "  … messages.insert, then runs.insert …",
             "}, transaction.run)",
-            "const message = yield* queueMessage(…)",
+            "const message = yield* createMessage(…)",
             "const sent = yield* userMessages",
             "  .send(event)",
             "  .pipe(runSend.failOnRefusal(message.run))",

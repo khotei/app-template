@@ -56,7 +56,7 @@ export class AskMessageUseCase extends Context.Service<
     const initializations = yield* ChatInitializedQueue
 
     /** The user's message `text` in the chat `askable`, stored with its queued Run. */
-    const queueMessage = Effect.fnUntraced(function* (askable: AskableChat, text: string) {
+    const createMessage = Effect.fnUntraced(function* (askable: AskableChat, text: string) {
       const stored = yield* messages.insert(ChatAsk.buildMessageFields(askable, text))
       const run = yield* runs.insert(RunFactory.queue(stored))
       return new AskedMessage({ ...stored, run })
@@ -72,7 +72,7 @@ export class AskMessageUseCase extends Context.Service<
     ) {
       const chat = yield* chats.getOne({ id: where.chatId, userId: where.userId })
       const askable = yield* Effect.fromResult(ChatAsk.ensureAllowed(chat))
-      const message = yield* queueMessage(askable, text)
+      const message = yield* createMessage(askable, text)
 
       const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
       const sent = yield* userMessages
