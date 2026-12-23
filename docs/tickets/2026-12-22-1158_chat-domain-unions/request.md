@@ -2503,3 +2503,33 @@ seven committed); the question about the replays after `L3.2`'s word in the root
 stood open two messages earlier.
 
 > ok
+
+## Part 229 — the owner asks how the agents hand their results to the main session (verbatim)
+
+Sent while the main session refreshed the description of PR #163 after `L3.16`.
+
+> У меня еще такой вопрос появился. Я вот смотрю разбор антропика. Они говорят, что вот та мультиагентная оркестрация, которую мы используем, может давать хуже результаты, потому что каждый агент имеет свой контекст, он его там раздувает и так далее. И потом, когда каждый агент возвращается к главному контексту, то контексты главного как бы оркестратора, они там перепутываются, и все остальное дает хуже результат. Правда, я думаю, это идет, когда одновременно несколько агентов возвращают результаты. А если один, ну, суть в том, можешь ли ты проверить там промпты агентов и посмотреть, как они коммуницируют между собой с главным окном. Может быть, им можно задать какой-то стиль или что-то в этом роде, или они автоматически возвращают результат, ну, наилучшим образом, да, для главного агента.
+
+## Part 230 — the owner answers "ok" and asks what is next (verbatim)
+
+It followed the report of the code pass (PR #163 at `980cbd8611`, CI green) with three questions,
+each put so that "yes" takes the recommendation: (1) the chat's code is accepted ("the code is
+good") and the rules and docs follow; (2) the Run limit's setting is read by `Config.flatMap`
+with `Boolean.match`; (3) the replays after the two `CLAUDE.md` words are not run now and are
+asked once after L3's rules. The main session reads his "ok" as yes to the three and says so in
+its answer.
+
+> ok, what is next?
+
+## Part 231 — the owner answers the three questions by number (verbatim)
+
+Sent while the main session acted on its reading of part 230's "ok". The questions: (1) the
+chat's code is accepted and the rules and docs follow; (2) the Run limit's setting is read by
+`Config.flatMap`; (3) the replays after the two `CLAUDE.md` words are not run now and asked
+once after L3's rules.
+
+> 1-2 ok 3 don't need
+
+## Part 232 — the owner widens the study: Claude's own choice and built-in agents against ours (verbatim)
+
+> Они вот говорят, что вместо того, чтобы писать свои там мультиагентные штуки, то вроде нужно как, чтобы Клод сам выбирал, кого запускать, когда запускать. Может, у него есть встроенные уже агенты и скиллы, те, что мы вот написали сами, у него, возможно, есть уже встроенные, они, допустим, работают лучше. То есть вот спорный момент идет, вот то, что ты должен провести, ну, там, в ресерч, вот этот, который ты запустил, по поводу вот мультиагентной вот этой разработки, что мы написали. То есть, что сейчас вот актуально? Может быть, есть какие-то блоги, гайды, потому что вот это интересный момент.

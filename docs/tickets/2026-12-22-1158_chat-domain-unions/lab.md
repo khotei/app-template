@@ -365,9 +365,10 @@ a restart: the session, its agents and its scratchpad are gone; what they made i
   `b9deeb56aa`), draft PR #163 into the lab's branch. Its first build is done and reviewed:
   `L3.2`, `L3.3` (the web's entry for `WebEnv`), `L3.5` to `L3.11` (the chat's code pass, seven
   units), `L3.13` (the review's fixes), `L3.14`, `L3.15` (the owner's two words of part 226).
-  **Waits on the owner:** his "the code is good"; whether the Run limit's setting is read by
-  `Config.flatMap` (`Later`, from the review); the replays after the two `CLAUDE.md` words
-  (`L3.2`, `L3.15`). **Then** the second build, the rules and docs:
+  `L3.17` (the setting by `Config.flatMap`, part 230). The owner accepted the code (parts 230,
+  231); the replays after the two `CLAUDE.md` words are not needed (part 231). **Now** the
+  second build is being prepared read-only (the texts brought to the head and his answers, three
+  reviews, his table of wording); **then**, on his answer to that table, the rules and docs:
   [research/l3/rules.diff](research/l3/rules.diff), fixed first as L3's Notes,
   [verify.md](research/l3/verify.md) and the review's `Later` line say; sixteen rows of wording
   the owner reads; `make doc-lint`, `make review-rules BASE=main`, `make check`; then the
@@ -934,6 +935,16 @@ it would refuse a user with 10 finished Runs; where: `RunsWhere`; speculative, o
   longer makes (`.misc/readme/build.py`, `patterns.svg`), and a case's title names `to`. These
   three commits were read by the main session alone, no review pass.
 
+- [N:ai] `L3.17 (OWNER)`, the same `implementer` resumed: the Run limit's setting read by
+  `Config.flatMap` over its toggle with `Boolean.match` (part 230, answer 2; a `fix`, as an
+  operator sees another error at start: a toggle on with a bad count names the count's key
+  alone). Its `make check` and the main session's at `82197d7d52`: exit 0, unit 87 files and
+  550 cases, e2e 20 files and 134. Seen red on the setting's five cases: the two edited rows
+  over `L3.9`'s code fail 2; the arms swapped fail 4; the count read while the toggle is off
+  fails 2. It stopped once with `BLOCKED:` on the one environment that differs (Knowledge, the
+  note after part 231) and went on by the main session's word. The first build of L3 ends here:
+  the owner accepted the code (parts 230, 231).
+
 ## Knowledge
 
 - [D] 2026-12-22 (owner, `request.md` parts 7, 10, 11): the variants are `Model.Class`; the Run a
@@ -1361,6 +1372,24 @@ it would refuse a user with 10 finished Runs; where: `RunsWhere`; speculative, o
   `/config`", on his word ahead of the No-go on instruction files. (4) L3 gets its draft PR
   into the lab's branch now, so CI reads each push. (2) and (3) came while the build ran:
   they are gathered in L3's Notes and built after its review, each a commit with `(OWNER)`.
+- [D] 2026-12-23 (part 230): "ok, what is next?" to three questions, read by the main session as
+  yes to each and told to him so. (1) The chat's code of L3's first build is accepted, his "the
+  code is good": the rules and docs may follow. (2) The Run limit's setting is read by
+  `Config.flatMap` over the toggle with `Boolean.match`, the count read only when it is on; it
+  replaces the Shape's pick N1 (two shapes and a `Match`), and usage's two settings take this
+  form in L4. (3) The replays after the two `CLAUDE.md` words (`L3.2`, `L3.15`) are not run
+  now; the question comes once, after L3's rules land.
+- [D] 2026-12-23 (part 231): "1-2 ok 3 don't need", by number, to the same three questions: the
+  code is accepted and the setting's form taken, as part 230 was read; the replays after the
+  two `CLAUDE.md` words (`L3.2`, `L3.15`) are not needed. The question is still owed once L3's
+  rules land (`toolkit-replays-on-the-owners-word`), a change of another size.
+- [N:ai] 2026-12-23, on `L3.17`'s `BLOCKED:` report: the form of part 230 differs from `L3.9`'s
+  in one environment, a process with no variable at all under `ConfigProvider.fromEnv`, where
+  the two shapes failed (`Expected object`) and the new form reads no limit, as the setting's
+  doc says of an unset toggle; every environment with one variable or more agrees (22
+  environments over two providers, the implementer's table). The main session let it be
+  built, as the limit the brief set was its own and no harm stands on either side (the api
+  cannot start without `DATABASE_URL`: read from the code, not run), and told the owner.
 
 ## Later
 
@@ -1475,7 +1504,7 @@ it would refuse a user with 10 finished Runs; where: `RunsWhere`; speculative, o
   implementer's leftover). Ends with L3's docs. Beside it `docs/knowledge/roadmap.md:959` points at `reply-to-message.use-case.ts:143` for a `catchTag` that sits near line 164, off before L3 too.
 - No unit case held the owner the ask and the retry read their chat by (the id was held by the `ChatNotFoundError` case of each): raised by the implementer and by three passes of the review; ended by `L3.13`, an assertion in the first case of each file.
 - From the review of `L3.5` to `L3.11` ([research/l3/review-code-pass.md](research/l3/review-code-pass.md)), what its `REVIEW` pass does not take:
-  - The Run limit's setting read as two shapes and matched (`infra/settings/user-run-limit.ts`, `L3.9`, the Shape's N1), where `Config.flatMap` over the toggle with `Boolean.match` reads the count only when it is on: one schema less, and an operator's error that names the key at fault (today a toggle on without its count first blames the toggle). Shown by the Design pass and its check: both forms agree over 6 environments but for the error's text; types, lint and 191 chat cases pass with two expected paths edited. Reopens N1, so the owner's; put to him before L4 copies a form into usage's two settings.
+  - The Run limit's setting read as two shapes and matched (`infra/settings/user-run-limit.ts`, `L3.9`, the Shape's N1), where `Config.flatMap` over the toggle with `Boolean.match` reads the count only when it is on: one schema less, and an operator's error that names the key at fault (today a toggle on without its count first blames the toggle). Shown by the Design pass and its check: both forms agree over 6 environments but for the error's text; types, lint and 191 chat cases pass with two expected paths edited. Reopens N1, so the owner's; put to him before L4 copies a form into usage's two settings. Ended by `L3.17` (parts 230, 231).
   - `RunNotFoundError` names two failures: a Run not found by id, which the api serves, and a found Run no longer active, which the worker alone meets (`domain/run/run-policy.ts`); so the api's contract lists a `{ userMessageId }` variant no route gives. Splitting it (a `RunNotActiveError` of the worker's own) ends the match of `L3.5` and changes `openapi.json` and the generated client: a served contract, the owner's; not compiled. Open.
   - `RunUpdateWhere.status` takes an empty list, which writes nothing and dies: `Arr.NonEmptyReadonlyArray` type-checks with no caller changed (the check of DS2, whose wider proposal is refuted: a `Pick<ActiveRun, 'id' | 'status'>` lets the read and the written Run swap unseen). Speculative, not owed.
   - For L3's second build: `research/l3/rules.diff` leaves the line of `flow-commits-whole-or-writes-nothing` the retry departs from as context; the hunk gains the owner's sentence of part 212 ("A write that commits alone is that one statement, with no transaction opened."), and the next item's "in a transaction of its own" is settled with it (the check proposes "outside that transaction", his to accept).
