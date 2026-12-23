@@ -15,12 +15,13 @@ import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/test
 
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageId } from '#chat/domain/message/message.util'
-import { RunFactory, type RunFields } from '#chat/domain/run/run-factory'
+import { RunFactory } from '#chat/domain/run/run-factory'
 import {
   type ActiveRun,
   CompletedRun,
   FailedRun,
   Run,
+  type RunFields,
   RunNotFoundError,
   StartedRun,
 } from '#chat/domain/run/run.model'

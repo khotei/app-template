@@ -1,4 +1,4 @@
-import { Cause, type Types } from 'effect'
+import { Cause } from 'effect'
 
 import type { UserMessage } from '#chat/domain/message/message.model'
 import type { MessageId } from '#chat/domain/message/message.util'
@@ -7,24 +7,10 @@ import {
   CompletedRun,
   FailedRun,
   type QueuedRun,
-  type Run,
+  type RunFields,
   type RunUsage,
   StartedRun,
 } from '#chat/domain/run/run.model'
-
-/**
- * What a new Run of the status `S` is made of: its variant's insert fields but those minted
- * there, its status a literal, so the insert answers that variant.
- */
-export type RunFields<S extends Run['status'] = Run['status']> = {
-  readonly [K in S]: Types.Simplify<
-    Omit<
-      (typeof Run.cases)[K]['insert']['~type.make.in'],
-      'createdAt' | 'id' | 'status' | 'updatedAt'
-    > &
-      Pick<(typeof Run.cases)[K]['Type'], 'status'>
-  >
-}[S]
 
 /** Each Run's next variant from the one it was read as, named for the arrow it draws. */
 export class RunFactory {

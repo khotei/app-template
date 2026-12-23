@@ -16,8 +16,7 @@ import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kern
 import { DbFilter, DbQuery } from '@app-template/packages/db'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 
-import type { RunFields } from '#chat/domain/run/run-factory'
-import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
+import { Run, type RunFields, RunNotFoundError } from '#chat/domain/run/run.model'
 
 /** A count names the user whose Runs it counts, narrowed by their statuses. */
 export type RunsWhere = Types.Simplify<
