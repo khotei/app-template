@@ -331,7 +331,7 @@ describe('RunRepository', () => {
     )
 
     it.effect(
-      'writes neither the id nor a column only the insert sets, though its set holds others',
+      'writes neither the id nor a column only the insert sets, though its set holds others, and answers the Run stored',
       () =>
         Effect.gen(function* () {
           const runs = yield* RunRepository
@@ -344,8 +344,9 @@ describe('RunRepository', () => {
             userMessageId: replyId,
           })
 
-          yield* runs.update(started, { id: queued.id, status: [queued.status] })
+          const written = yield* runs.update(started, { id: queued.id, status: [queued.status] })
 
+          assert.deepStrictEqual(written, yield* runs.getOne(keyOf(queued)))
           const row = yield* rowOf(queued.id)
           assert.deepStrictEqual(
             row && Struct.pick(row, ['createdAt', 'id', 'status', 'userMessageId']),

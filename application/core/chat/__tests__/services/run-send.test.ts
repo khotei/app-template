@@ -1,21 +1,18 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Cause, DateTime, Effect, Layer } from 'effect'
+import { Array as Arr, Cause, Effect, Layer } from 'effect'
 
 import { QueueError } from '@app-template/packages/aws/queue'
 import { epoch } from '@app-template/packages/testing'
 
 import { RunFactory } from '#chat/domain/run/run-factory'
-import { FailedRun, QueuedRun } from '#chat/domain/run/run.model'
+import { FailedRun } from '#chat/domain/run/run.model'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { RunSend } from '#chat/services/run-send'
 import { recordRunWrites } from '#testing/chat/chat-repository.test-fake'
-import { queuedRun } from '#testing/chat/chat.test-fixture'
+import { readQueued } from '#testing/chat/chat.test-fixture'
 
 /** What SQS's refusal of the event fails with. */
 const refusal = new QueueError({ cause: new Error('SQS is unavailable') })
-
-/** The queued Run as a case reads it: before `epoch`, so the Run its write returns differs. */
-const readQueued = new QueuedRun({ ...queuedRun, updatedAt: DateTime.makeUnsafe(-1000) })
 
 const failOnRefusal = Effect.fnUntraced(function* (sent: Effect.Effect<void, QueueError>) {
   const runSend = yield* RunSend

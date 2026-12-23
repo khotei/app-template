@@ -76,6 +76,9 @@ export const failedRun = new FailedRun({
   status: 'failed',
 })
 
+/** A fixture: `queuedRun` as read before `epoch`, so the Run a write returns at `epoch` differs. */
+export const readQueued = new QueuedRun({ ...queuedRun, updatedAt: DateTime.makeUnsafe(-1000) })
+
 /** A fixture: the first message of `chat`, the one its title reads, with its queued Run. */
 export const firstMessage = new UserMessage({
   author: 'user',

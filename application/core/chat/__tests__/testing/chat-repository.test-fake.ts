@@ -24,8 +24,8 @@ import {
 
 /**
  * A recorder standing in for `ChatRepository`: its reads are `reads`; it keeps what each insert,
- * update and delete is handed, an insert answering `inserted` and an update `epoch`, the
- * `TestClock`'s now, as its `updatedAt`; a read left out dies on its first call.
+ * update and delete is handed, an insert answering `inserted` and an update `epoch` as its
+ * `updatedAt`; a read left out dies on its first call.
  */
 export function recordChatWrites(
   reads: Layer.PartialEffectful<Pick<ChatRepository['Service'], 'getOne' | 'selectMany'>> = {},
@@ -104,8 +104,8 @@ export function recordMessageWrites(
 
 /**
  * A recorder standing in for `RunRepository`: its reads are `reads`; it keeps what each insert
- * and update is handed, an insert answering `inserted` and an update the Run it was handed, at
- * `epoch`, the `TestClock`'s now, as its `updatedAt`; a read left out dies on its first call.
+ * and update is handed, an insert answering `inserted` and an update the Run it was handed with
+ * `epoch` as its `updatedAt`; a read left out dies on its first call.
  */
 export function recordRunWrites(
   reads: Layer.PartialEffectful<Pick<RunRepository['Service'], 'count' | 'getOne'>> = {},

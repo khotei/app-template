@@ -2,7 +2,6 @@ import { assert, describe, it } from '@effect/vitest'
 import {
   Array as Arr,
   Cause,
-  DateTime,
   Effect,
   Exit,
   Fiber,
@@ -51,6 +50,7 @@ import {
   firstMessage,
   owner,
   queuedRun,
+  readQueued,
   startedRun,
   sureReply as sure,
   userMessageAt,
@@ -85,9 +85,6 @@ const lastRun = new QueuedRun({
   updatedAt: andNow.createdAt,
   userMessageId: andNow.id,
 })
-
-/** `queuedRun` as read before `epoch`, so the Run its write returns differs. */
-const readQueued = new QueuedRun({ ...queuedRun, updatedAt: DateTime.makeUnsafe(-1000) })
 
 /** The Run a retry queues for `queuedRun`'s message once `queuedRun` failed. */
 const retried = new QueuedRun({
