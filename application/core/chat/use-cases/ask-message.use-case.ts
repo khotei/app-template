@@ -77,14 +77,14 @@ export class AskMessageUseCase extends Context.Service<
       const sent = yield* userMessages
         .send(new UserMessageCreated(ids))
         .pipe(runSend.failOnRefusal(message.run))
-      const answered = new UserMessage({ ...message, run: sent })
-      if (!ChatPolicy.isNew(chat)) return answered
+      const userMessage = new UserMessage({ ...message, run: sent })
+      if (!ChatPolicy.isNew(chat)) return userMessage
 
       // A refusal settles nothing here: the ask goes on, the chat untitled.
       yield* initializations
         .send(new ChatInitialized(ids))
         .pipe(Effect.ignore({ log: 'Info', message: 'chat initialization skipped' }))
-      return answered
+      return userMessage
     }, Effect.uninterruptible)
 
     return { ask }

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Result } from 'effect'
+import { Result, Struct } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
@@ -41,10 +41,11 @@ describe('MessageAsk', () => {
 
   describe('queue', () => {
     it("gives the user's message with its queued Run", () => {
-      assert.deepStrictEqual(
-        MessageAsk.queue(firstMessageStored, queuedRun),
-        new AskedMessage({ ...firstMessageStored, run: queuedRun }),
-      )
+      const asked = MessageAsk.queue(firstMessageStored, queuedRun)
+
+      assert.instanceOf(asked, AskedMessage)
+      assert.deepStrictEqual(Struct.omit(asked, ['run']), firstMessageStored)
+      assert.deepStrictEqual(asked.run, queuedRun)
     })
   })
 })

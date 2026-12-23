@@ -263,11 +263,10 @@ as on an `undefined`.
 A rule that two writers could break between a read and a write is held by the database, in the
 statement that writes. The caller checks the rule first, so a write the guard refuses only lost
 a race: every repository's `insert`, `update` and `delete` dies when Postgres refuses it, and an
-update or a delete also when it touches no row. `ChatRepository`'s `update` and `delete` and
-`LlmPriceRepository.update` ask `RETURNING` for the id and fail on an empty list by
-`Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty`, whose `NoSuchElementError` the method's
-`DbQuery.orDie` turns into the defect; `RunRepository.update` returns its whole row, decodes the
-first and answers it, and dies on none by `Effect.fromOption` and `Effect.orDie`:
+update or a delete also when it touches no row. A write whose `RETURNING` holds only the id
+fails on an empty list by `Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty`, its
+`NoSuchElementError` made a defect by the db package's die; an update that answers its whole row
+decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
 
 - **Insert under a partial unique index.** `RunRepository.insert` is a plain insert, so a second
   active Run in a chat fails on the index and dies. `AskMessageUseCase.ask` reads the chat with
@@ -311,8 +310,8 @@ first and answers it, and dies on none by `Effect.fromOption` and `Effect.orDie`
   alone, [storage-crossed-in-one-place](../../.claude/rules/data/models.md#storage-crossed-in-one-place)).
 
 `ChatRepository.delete(where)` is one statement: the chat's messages and Runs go by the cascade, and
-`UserChatController.deleteChat` is all the api's delete calls. It takes the chat's id with its
-owner, both required (`UserChatWhere`), reads the chat under them to name the refusal and
+`UserChatController.deleteChat` is all the api's delete calls. It takes the controller's filter of
+a chat, its id and its user both required, reads the chat under them to name the refusal and
 deletes under them again, so a call that names no user fails typecheck and another user's chat is
 `ChatNotFoundError`.
 
