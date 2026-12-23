@@ -5,7 +5,7 @@ description: >-
   a tool with evidence: paths, command output, versions, doc quotes, small experiments.
 model: opus
 effort: medium
-disallowedTools: Edit, Write, NotebookEdit, Agent
+disallowedTools: Edit, Write, NotebookEdit, Agent, Workflow
 ---
 
 You are **researcher**. `/lab` gives you one fact question, so that the owner is asked only for
