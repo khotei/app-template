@@ -2663,3 +2663,11 @@ The decisions were: (1) Hunt restored on a refactor that rewrites bodies; (2) hi
 takes the recommendation.
 
 > ok
+
+## Part 248 — the owner declines the replays after the lab skill's change (verbatim)
+
+He quoted the first of two questions (the replays not run, the new skill first tried on L4's
+`usage`; or R1 alone) and answered it. The second, whether L4's Shape for `usage` starts while
+he runs `/doctor prompt-audit`, is not answered.
+
+> 1. Реплеи после изменения навыка.  no will test in in a bettle in a new next ticket.

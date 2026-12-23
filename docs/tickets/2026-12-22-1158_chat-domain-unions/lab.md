@@ -356,8 +356,9 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
 Resume: between steps. The toolkit's change (rounds `L3.30` to `L3.36`) is merged by PR #164;
-L4 is not opened. Next: the owner's answer on the replays, his `/doctor prompt-audit`, then
-`step` for L4 (`usage`). Reread `.claude/skills/lab/SKILL.md` first, then `step.md` and
+the replays are declined (part 248); L4 is not opened and waits on the owner's word, asked
+with what "a new next ticket" names. Next: his `/doctor prompt-audit`, then `step` for L4
+(`usage`). Reread `.claude/skills/lab/SKILL.md` first, then `step.md` and
 `review.md`, then the note below.
 
 [N:ai] **Where the lab stands**, rewritten 2026-12-23 at `L3.27` on the owner's word (part 243),
@@ -376,8 +377,8 @@ scratchpad are gone; what they made is in [research/](research/)):
      `refactor/chat-domain-unions-L3-toolkit`, merged by PR #164 into the lab's branch (part
      247): the lab skill is a core and four files read by move, its review table sized by a
      build's risk. Its notes are under L3's Output; its review is
-     [research/toolkit/review-build.md](research/toolkit/review-build.md). Owed to the owner
-     after it: the question about the replays (`toolkit-replays-on-the-owners-word`).
+     [research/toolkit/review-build.md](research/toolkit/review-build.md). The replays after it are
+     declined (part 248).
   3. **The owner runs `/doctor prompt-audit`** over `.claude/skills/lab` and `.claude/agents`
      (it proposes edits and changes nothing) and hands its report over; the lines it and
      [generic-lines.md](research/toolkit/generic-lines.md) agree on are cut in one commit, on
@@ -1075,6 +1076,11 @@ change lands as further rounds of L3 on a branch of its own; its Notes come unde
   #164 merges into the lab's branch after the edits for 1 and 3. The eleven fixes of `L3.32`,
   the two reworded lines of the root `CLAUDE.md` among them, were shown to him and not
   objected to.
+- [D] 2026-12-23 (part 248): the replays after the lab skill's change are not run: "no will
+  test in in a bettle in a new next ticket". The new skill is tried in real work. Read by the
+  main session, and asked back: whether "a new next ticket" is this lab's L4 or a lab after
+  this one. The question of `toolkit-replays-on-the-owners-word` is settled for `L3.22` to
+  `L3.35`.
 
 ## Later
 
