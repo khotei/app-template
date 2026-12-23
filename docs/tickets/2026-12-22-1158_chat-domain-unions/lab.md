@@ -918,6 +918,28 @@ here whole.
 - [D] 2026-12-23 (part 210): the replays after the lab skill's change are not run ("1 dont
   run"); L2 closes and PR #161 merges into the lab's branch ("2 ok"); L3's four rows are
   shown to him as diffs and explained before he answers ("3 show and explain diff").
+- [D] 2026-12-23 (part 212): L3's four rows, "ok" to each. D9 (A): `RunRepository.getOne`
+  loses its status generic and what exists only for it. D15 (A): the retry's one insert runs
+  with no transaction; the rule's line lands with the rules, reworded "A write that commits
+  alone is that one statement, with no transaction opened." D19 (a1), for every module, with
+  two additions: a check only some callers need stays a composed unit, and a refusal around
+  a library's client is outside the rule; no code changes for it. Q1 (A): `RunStart.decide`
+  splits into `RunPolicy.ensureActive` and a `RunFactory.buildStartOutcome`, `withRun`
+  keeping `Match.valueTags`; D30 (a), `decide` among the vague words, follows with the
+  rules.
+- [D] 2026-12-23 (part 220): the web's page stops reaching `packages/config` and
+  `packages/schema` by option A of `research/web-deps/` ("ok, let's A for now, but leave
+  comment about workaround"): `WebEnv` moves behind an entry of its own,
+  `@app-template/packages/ui/config`; `schema-field.ts` imports `Model` from
+  `effect/schema` again; the root `CLAUDE.md`'s line of entries gains `/config`, on his word
+  for this change, ahead of the lab's No-go on instruction files; it lands as a unit of
+  L3's build, a commit of its own. Option C (`encode` behind `/config/writer`) is not done,
+  option B (a substitution on the generated client) and Vite's `optimizeDeps.exclude` are
+  turned down. "leave comment about workaround" is read by the main session, and said to
+  him so, as: the marker `WORKAROUND(vitejs/vite#23757)` stays in the tree, on the index
+  the page imports, naming what must not come back while the issue is open; his other
+  possible meaning, the import `effect/schema/Model` kept with its comment, waits on his
+  word.
 
 ## Later
 
@@ -1014,13 +1036,13 @@ here whole.
   while an `implementer` builds in the background and that it can then be stopped, and the
   ~1,000 changed lines past which a Hunt or a Rules pass is split. L3's code pass is the
   first step built this way: its Notes say what held.
-- The web's client reaches `packages/config` and `packages/schema` through `packages/ui`'s
-  index, which exports `WebEnv` beside the two names the page needs; that is how `L2.70`'s
-  import reached Vite's bundling. Since `L2.83` `schema-field.ts` imports
-  `effect/schema/Model` under `WORKAROUND(vitejs/vite#23757)`, and a case of
-  `apps/web/__tests__/vite.config.test.ts` bundles from an empty cache. Open, the owner's: an
-  entry of its own for `WebEnv`, or the generated client's import rewritten, or neither until
-  Vite's fix.
+- The web's page reaching `packages/config` and `packages/schema` through `packages/ui`'s
+  index: decided (part 220), option A of `research/web-deps/`, a unit of L3's build. It
+  closes when that commit lands. Left open by A: `ConfigFields.encode` still joins
+  `packages/config` to `packages/schema` for every reader of settings (option C, drafted in
+  `research/web-deps/C.diff`, not ordered); vitejs/vite#23757 stays open, and a page file
+  that imports `effect/schema` beside the generated client's `effect/Schema` ends a cold
+  dev server again, which the case of `apps/web/__tests__/vite.config.test.ts` shows.
 - A lesson to propose at the lab's close, of the main session (`L2.83`): it reported a step
   green on its own `make check` and did not read the PR's checks after its pushes, through
   twelve pushes; a machine's caches can hide what CI's fresh install shows. Its end is a line

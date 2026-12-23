@@ -2381,3 +2381,82 @@ close L2 and merge PR #161 into the lab's branch, (3) the four rows of L3's Shap
 Sent while the main session worked on part 210.
 
 > are l3 ready?
+
+## Part 212 — the owner asks about the workaround's import and answers L3's four rows (verbatim)
+
+It followed the report of L2's close, the fix `L2.83` and the four rows of L3, each with its
+diff and a question put so that "yes" takes the recommendation: (1) D9, drop the status
+generic of `RunRepository.getOne`; (2) D15, drop the retry's transaction, the rule's line
+reworded; (3) D19, (a1) with two additions; (4) Q1, split `RunStart.decide` as in (A), with
+`Match.valueTags` kept. He quoted the diff of `packages/schema/schema-field.ts`:
+
+> ```
+> // packages/schema/schema-field.ts
+> - import { Model } from 'effect/schema'
+> + // WORKAROUND(vitejs/vite#23757): …
+> + import * as Model from 'effect/schema/Model'
+> ```
+>
+> why is this???
+>
+> Is this only for UI or what?
+>
+> ---
+>
+> 1. ok
+> 2. ok
+> 3. ok
+> 4. ok
+
+## Part 213 — the owner asks how the web reaches `schema-field.ts` (verbatim)
+
+Sent while the Shape of L3's code pass was being drawn, after the answer that the workaround's
+import is for the web's dev server alone.
+
+> show me code how web goes to shce-field? I assue it should not becaue we build api from openapi json
+
+## Part 214 — the owner asks to think how the web's reach of the schema package is fixed (verbatim)
+
+It quoted the main session's paragraph on the cause behind the workaround of `L2.83`.
+
+> Lets better thing how we could fix it
+> Настоящая причина глубже: странице не нужны ни packages/config, ни packages/schema, она получает их заодно, потому что индекс packages/ui экспортирует WebEnv рядом с двумя нужными именами. Если дать WebEnv отдельную точку входа, обходной импорт можно убрать. Это не проверено запуском и записано в Later; могу включить в L3, если скажете.
+
+## Part 215 — the owner asks what the agents test (verbatim)
+
+Sent after the main session said it started agents that build each way to fix the cause and
+check it on an empty cache.
+
+> what agents will test?
+
+## Part 216 — the owner asks what is wrong with `effect/schema` for the UI (verbatim)
+
+> what is the issue of 'effect/schema' for UI? Why do this fail?
+
+## Part 217 — the owner asks whose issue it is (verbatim)
+
+> is this specific issue of effect ui configuration or workspace or vite? I understand that this is vite but it is very strange issue.
+
+## Part 218 — the owner asks for a Vite setting with a comment that names the issue (verbatim)
+
+> and there are no config in vite to fix it? something around bundle,build,..., and then write comment and ref to issue ticket to wait until it fix
+
+## Part 219 — the owner asks for the diff and the options worth having, once the research ends (verbatim)
+
+> show me diff and options which is vaulable after you finish reserach
+
+## Part 220 — the owner takes option A and asks for a comment about the workaround (verbatim)
+
+It followed the comparison of the three drafts and the question "Включаю вариант A в L3 отдельным
+коммитом (`WebEnv` за `@app-template/packages/ui/config`, обходной импорт убран, слово `/config`
+добавлено в корневой `CLAUDE.md`), а C не делаю?".
+
+> ok, let's A for now, but leave comment about workaround.
+
+## Part 221 — the owner orders option A applied (verbatim)
+
+It followed the main session's reading of "leave comment about workaround" (the marker
+`WORKAROUND(vitejs/vite#23757)` kept on the index the page imports, the import in
+`schema-field.ts` back to `effect/schema`) and its plan to build A once the Shape's review ends.
+
+> apply it

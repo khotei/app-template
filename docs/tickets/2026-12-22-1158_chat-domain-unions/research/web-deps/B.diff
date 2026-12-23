@@ -1,0 +1,52 @@
+diff --git a/Makefile b/Makefile
+index 00e9600d42..732a4ba9fa 100644
+--- a/Makefile
++++ b/Makefile
+@@ -83,7 +83,14 @@ migration-check: ## Fail when an entity changed without a migration
+ 
+ # The web's client, as @effect/openapi-generator's installed command writes it from the API
+ # contract's snapshot; --no-install stops bunx from fetching a registry package of that name instead.
+-API_CLIENT = cd apps/web && bunx --no-install --bun openapigen -s ../rest-api/openapi.json -n Api -f httpapi
++# The text is held in a variable, as a pipe from the command would hide its failure.
++#
++# WORKAROUND(vitejs/vite#23757): its `effect/Schema` import, which no flag of it sets, is taken from
++# `effect`: the page reaches `effect/schema` too, and the dev server exits on an empty cache where
++# two of its imports differ by case alone. The sed goes when Vite bundles such a pair.
++API_CLIENT = cd apps/web && \
++  client=$$(bunx --no-install --bun openapigen -s ../rest-api/openapi.json -n Api -f httpapi) && \
++  printf '%s\n' "$$client" | sed 's|^import \* as Schema from "effect/Schema"$$|import { Schema } from "effect"|'
+ 
+ api-snapshot: ## Rewrite the API contract's OpenAPI snapshot from its code, then the web's client from it
+ 	bun --bun vitest run --project unit apps/rest-api/__tests__/openapi.test.ts -u
+diff --git a/apps/web/shared/api.generated.ts b/apps/web/shared/api.generated.ts
+index 5fdd00a5c1..cd68ce3766 100644
+--- a/apps/web/shared/api.generated.ts
++++ b/apps/web/shared/api.generated.ts
+@@ -1,4 +1,4 @@
+-import * as Schema from "effect/Schema"
++import { Schema } from "effect"
+ import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiMiddleware, HttpApiSchema, HttpApiSecurity, OpenApi } from "effect/http-api"
+ 
+ export type ApiRun = { readonly "chatId": string, readonly "createdAt": string, readonly "id": string, readonly "updatedAt": string, readonly "userId": string, readonly "userMessageId": string, readonly "status": "queued" } | { readonly "chatId": string, readonly "createdAt": string, readonly "id": string, readonly "updatedAt": string, readonly "userId": string, readonly "userMessageId": string, readonly "status": "started" } | { readonly "chatId": string, readonly "createdAt": string, readonly "id": string, readonly "updatedAt": string, readonly "userId": string, readonly "userMessageId": string, readonly "assistantMessageId": string, readonly "status": "completed" } | { readonly "chatId": string, readonly "createdAt": string, readonly "id": string, readonly "updatedAt": string, readonly "userId": string, readonly "userMessageId": string, readonly "status": "failed" }
+@@ -373,4 +373,3 @@ export class Api extends HttpApi.make("Api")
+   .annotate(OpenApi.Title, "Api")
+   .annotate(OpenApi.Version, "0.0.1")
+   .add(ChatsGroup, UsageGroup, HealthGroup, IdentityGroup) {}
+-
+diff --git a/packages/schema/schema-field.ts b/packages/schema/schema-field.ts
+index 2abd82c6d8..0ed7bfd58e 100644
+--- a/packages/schema/schema-field.ts
++++ b/packages/schema/schema-field.ts
+@@ -1,11 +1,5 @@
+ import { Effect, Schema } from 'effect'
+-/*
+- * WORKAROUND(vitejs/vite#23757): not from `effect/schema`, as the web's client reaches this file
+- * and imports `effect/Schema` too: Rolldown renames one of two entries that differ by case alone,
+- * and Vite's dependency bundling, which looks each up by its name, ends the dev server. It goes
+- * when Vite reads the renamed entry.
+- */
+-import * as Model from 'effect/schema/Model'
++import { Model } from 'effect/schema'
+ 
+ export class SchemaField {
+   /**
