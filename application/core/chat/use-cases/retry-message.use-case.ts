@@ -48,10 +48,14 @@ export class RetryMessageUseCase extends Context.Service<
     const transaction = yield* DbTransaction
     const retries = yield* MessageRetriedQueue
 
+    /**
+     * Uninterruptible but for the limits' check, as the ask: an interrupt that arrives before the
+     * limits' check returns, during the chat's read included, ends the retry there with nothing
+     * stored and nothing sent; from the transaction on, the retry runs to its end.
+     */
     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
       const chat = yield* chats.getOne(where)
       const failed = yield* Effect.fromResult(ChatRetry.ensureAllowed(chat))
-      // Interruptible alone: an abort while the limits are checked stores nothing.
       yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
       const queued = yield* runs.insert(ChatRetry.buildRunFields(failed)).pipe(transaction.run)
 
@@ -59,7 +63,10 @@ export class RetryMessageUseCase extends Context.Service<
         ...Struct.pick(queued, ['chatId', 'userId']),
         messageId: queued.userMessageId,
       })
-      // Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
+      /*
+       * Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
+       * One a worker settled meanwhile, as SQS took the event after all, dies on the write's guard.
+       */
       return yield* retries.send(event).pipe(
         Effect.as(queued),
         Effect.catchTag('QueueError', (error) =>

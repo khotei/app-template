@@ -193,6 +193,42 @@ describe('AskMessageUseCase', () => {
       },
     )
 
+    it.effect(
+      "a refused send whose Run a worker settled meanwhile dies on the write's guard, failing no later Run",
+      () => {
+        const runs = recordRunWrites()
+        const unwritten = 'no run was updated'
+        return Effect.gen(function* () {
+          const defect = yield* ask('And in Porto?').pipe(
+            Effect.andThen(Effect.die('the ask succeeded')),
+            Effect.catchDefect((died) => Effect.succeed(died)),
+          )
+
+          assert.strictEqual(defect, unwritten)
+          assert.deepStrictEqual(
+            Arr.map(yield* runs.updates, ({ where }) => where),
+            [{ id: queuedRun.id, status: ['queued'] }],
+          )
+        }).pipe(
+          Effect.provide(
+            layerChatTest(
+              {
+                chats: chatsReading(answeredChat),
+                messages: recordMessageWrites().mock,
+                runs: {
+                  ...runs.mock,
+                  // The Run stored is no longer queued, so the guarded write touches no row.
+                  update: (set, where) =>
+                    runs.mock.update(set, where).pipe(Effect.andThen(Effect.die(unwritten))),
+                },
+              },
+              { ...limitsPassing, queue: layerRefusingQueueTest() },
+            ),
+          ),
+        )
+      },
+    )
+
     it.effect('interrupted while SQS refuses its event still fails the Run', () => {
       const held = holdCall()
       const runs = recordRunWrites()
@@ -428,6 +464,36 @@ describe('AskMessageUseCase', () => {
           ),
         ),
     )
+
+    it.effect('interrupted while its chat is read stores nothing and sends no event', () => {
+      const held = holdCall()
+      const messages = recordMessageWrites()
+      const runs = recordRunWrites()
+      const events = recordMessages(chatQueues)
+      return Effect.gen(function* () {
+        yield* interruptWhileHeld(held, ask('Hello'))
+
+        assert.deepStrictEqual(
+          {
+            messages: yield* messages.inserts,
+            runs: yield* runs.inserts,
+            sent: yield* events.sent,
+          },
+          { messages: [], runs: [], sent: [] },
+        )
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            {
+              chats: { getOne: () => held.hold.pipe(Effect.as(answeredChat)) },
+              messages: messages.mock,
+              runs: runs.mock,
+            },
+            { ...limitsPassing, queue: events.layer },
+          ),
+        ),
+      )
+    })
 
     it.effect('interrupted while a limit is checked stores nothing and sends no event', () => {
       const held = holdCall()

@@ -62,9 +62,10 @@ export class AskMessageUseCase extends Context.Service<
     }, transaction.run)
 
     /**
-     * Uninterruptible whole: a client's abort after the Run commits would leave it queued with no
-     * event, its chat busy and its retry refused. The limits' check alone stays interruptible: an
-     * abort there stores nothing.
+     * Uninterruptible but for the limits' check: a client's abort after the Run commits would leave
+     * it queued with no event, its chat busy and its retry refused. An interrupt that arrives
+     * before the limits' check returns, during the chat's read included, ends the ask there with
+     * nothing stored and nothing sent; from the transaction on, the ask runs to its end.
      */
     const ask = Effect.fn('AskMessageUseCase.ask')(function* (
       where: AskMessageWhere,
@@ -76,7 +77,10 @@ export class AskMessageUseCase extends Context.Service<
       const message = yield* createMessage(askable, text)
 
       const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
-      // Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
+      /*
+       * Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
+       * One a worker settled meanwhile, as SQS took the event after all, dies on the write's guard.
+       */
       const sent = yield* userMessages.send(new UserMessageCreated(ids)).pipe(
         Effect.as(message.run),
         Effect.catchTag('QueueError', (error) =>
