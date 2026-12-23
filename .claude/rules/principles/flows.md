@@ -8,7 +8,7 @@ paths:
   - "scripts/**/*.ts"
 ---
 
-# Flows at a boundary: the handler, one unit per actor, argument shapes
+# Flows at a boundary: the handler, one unit per actor
 
 ### transport-stays-in-the-handler
 - **Subject:** the boundary between a transport and the application: the handler that receives
@@ -54,19 +54,19 @@ paths:
 - **Subject:** the reads and plain acts one actor makes on an aggregate: the unit that serves
   them, the handlers that call it, and any service added for one of its children. The actor is the
   kind of caller whose records a unit serves (a customer, an administrator).
-- **Requirement:** each actor and aggregate root has one unit (`CustomerOrderController`: `getOne`,
-  `list`, `getLines`, `cancel`) that serves that actor's reads and plain acts on the root and its
-  children.
+- **Requirement:** each actor and aggregate root has one unit (`CustomerOrderController`:
+  `getOrder`, `listOrders`, `listLines`, `cancelOrder`) that serves that actor's reads and plain
+  acts on the root and its children.
   - A new operation of that actor is a method of this unit, never a service per child.
   - Where the actor's records are its own (a customer's), every read it makes filters by the user
     the records belong to; an actor that reads every user's records (an administrator) filters by
     none. Where a missing root must fail as not found, the root is read first.
-  - A plain act, one call of one service of its module, is forwarded to that service.
+  - A plain act, one write statement with no rule, is forwarded to its repository, after the
+    root's read where one is made.
 - **Applicability:** an aggregate that an actor's records make up; an aggregate no actor's records
   make up has no such unit. A command that orders more than one call (a check and a write, writes
-  of several records, a send) is not forwarded through this unit: the handler calls that command's
-  own service after this unit's read. This unit is a service of its module, not a transport's
-  controller.
+  of several records, a send) is forwarded to its use case as one call. This unit is a service of
+  its module, not a transport's controller.
 - **Purpose:** every read and act of the actor passes the check of whose records they are in one
   unit, never in a handler, so no endpoint skips it, and a handler group depends on one unit per
   resource. A read that skips that filter serves one user's records to another, and a child read
@@ -74,46 +74,3 @@ paths:
 - **Tier:** strict: every read of an actor's own records filters by the user they belong to, and
   a root that must fail as not found is read first; form: one unit per actor and root, a new
   operation a method of it, a plain act forwarded through it.
-
-### argument-shapes-derive-from-the-model
-- **Subject:** the type of an object that a domain service's method takes, and the literal its
-  caller writes. A domain service is a module's service that owns its model's records, or one
-  composed over their record owner. A record key is a field whose value names the records a
-  question is about (the record's id, its parent's id).
-- **Requirement:** the type is derived from the model's own field declarations.
-  - New or changed fields: the model's create variant, or a pick of the update variant's fields,
-    or of the model's where the variant holds them alike.
-  - A filter holds model values alone (a branded id, an optional value, a list, a range). Its
-    record key is required, so no filter matches every record; the user the records belong to is
-    required on a type that only that user's calls take.
-  - The record owner's filter is `<Model>Where`, a pick of the model's fields; a method that needs
-    more narrows it in place (a record key made required, a smaller pick), or takes
-    `<Model><Method>Where`, `<Method>` the word that tells the method apart (`OrderCountWhere` for
-    `count`, `OrderManyWhere` for `getMany`). Any other service of the module names its own filter
-    `<Aspect><Model>Where`, its `<Aspect>` the actor or aspect its class adds to the model's name,
-    else the verb its role's noun is made from (`CustomerOrderWhere` for
-    `CustomerOrderController`, `AggregateOrderWhere` for `OrderAggregator`).
-  - Only what no derivation gives is a type of its own, named as that service's filter is, with
-    the method in place of `Where`: the record owner's `<Model><Method>` (`OrderCreate`), another
-    service's `<Aspect><Model><Method>` (`AggregateOrderComplete`).
-  - Each such type is declared in the file of the service that takes it, never in the model's
-    file.
-  - A caller writes the filter as a literal of the fields it filters by, never as a whole record
-    passed in.
-- **Applicability:** the methods of domain services; a type no service's method takes (one only a
-  business rule takes) is outside this rule.
-  - A question over every user's records (a total across the whole system) has no record key: its
-    filter requires the bound that narrows it (a lower time) in the key's place, so it still
-    matches no more than that bound selects.
-  - A filter of a unit that faces an actor is picked from the model, never from its record owner's
-    filter.
-  - A shape that a business rule or an adapter takes as well is a domain value, declared in its
-    model's file; the file clause binds a type only the module's services take.
-  - How an omitted narrowing is spelled, and how a filter crosses to storage, are outside this
-    rule.
-- **Purpose:** the model's field list is the one author of every shape a method takes, and every
-  field a filter lists becomes a condition, so a whole record passed in would filter by each of its
-  fields. The model's file says what the concept is, not how a service is called.
-- **Tier:** strict: a filter's record key, or over every user's records its bound, and the user on
-  a type only that user's calls take are required; a caller passes a literal, never a whole
-  record; form: the derivation, the type names, the declaring file.

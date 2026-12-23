@@ -16,12 +16,12 @@ paths:
 - **Requirement:** its steps read in the order they run, never inside out: no call takes as its
   subject the result of a call that does work or can fail (`ship(getOne(id))`), no ternary nests
   in another; where later steps read several earlier values, one step a line with its value named,
-  and a refused case leaves by an early return.
+  and a refused case leaves by an early return, or by raising the refusal a check hands back.
 - **Applicability:**
   - A one-step transformation is one expression.
   - What serves a step without being logic is no step.
   - A value read by one call or by one returned value alone may be computed inside it
-    (`update(order, OrderMove.ship(order))`,
+    (`orders.update(OrderFactory.ship(order), where)`,
     `return { order, invoice: yield* invoices.create(order) }`); the call's subject, the value it
     acts on, never is, unless it is a pure function's value, one that does no work and cannot fail
     (`archive.download(InvoiceKey.build(id))`).
@@ -50,13 +50,18 @@ paths:
   named function expression in its pipeline (`pipe(lines, function buildTotals(lines) { … })`), or
   an unexported declaration in the same file, in the scope that holds the flow or at the file's top
   level (a function, or a constant that holds the step as a value), named for what the step does.
-  A step used in two places becomes a declaration.
+  A step used in two places becomes a declaration; a pure one called from a second file, its
+  callers in one part, is made once in a file named for its subject, in the folder of the callers
+  that the others may import, never in a file or folder named for being shared (`utils`,
+  `helpers`, `common`). A single call of a library's function that holds no value of its own
+  (`Option.some(x)`) is no such step and is written at each call.
 - **Applicability:**
   - A piece of a business rule is not covered here: where it sits, however few its callers, is
     the business rules' matter.
   - A step that carries plumbing of its own region (interruptibility, a transaction) may be
     declared apart, however few its callers, or stay in its flow.
-  - The recovery at a flow's tail is no step of it: it sits at the flow's end, written at its
-    catch or declared apart and called from there.
+  - A recovery a flow makes over the record it stored, at its tail or at the step whose failure
+    it catches, is no step of it: it is written at its catch or declared apart and called from
+    there.
 - **Purpose:** the flow reads whole, without a jump to a distant name used once.
 - **Tier:** form

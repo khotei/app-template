@@ -136,8 +136,8 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    row of `llm_prices` (`LlmPriceStore.getOne`), prices each request at it, `LlmUsagePricing.build`
    (an answer at its exact cost, one with no answer as an estimated `timeout`), and has
    `LlmUsageStore.create` write the usage as priced, as a `<Model>Store` holds no rule
-   ([one-owner-per-record](../../.claude/rules/principles/records.md#one-owner-per-record)). A model
-   with no row is priced at the code's `llmPriceDefaults`, with a warning `usage priced by defaults`
+   ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
+   A model with no row is priced at the code's `llmPriceDefaults`, with a warning `usage priced by defaults`
    that carries the model, so no request goes unbilled. A call nested inside, such as the summary
    inside a reply's flow, pipes its own `billTo`, and the nearest wins. An answer whose stop reason
    the row cannot hold dies naming its model, as a request billed with no row would undercount every

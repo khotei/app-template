@@ -46,6 +46,8 @@ paths:
     construction of the unwrapped unit stays.
   - An operation handed a computation passes that computation's requirements through and adds
     none. A per-call value with a default is no requirement.
+  - A static that writes or reads through a repository it is handed
+    (`OrderNotifier.notify(orders, id)`) → a service built over the repository.
   - A unit a framework builds from a declared contract (a handler group) has no construction of
     its own: the process's assembly provides it the closed construction of each service it calls,
     kept apart from it so its test gives it doubles.

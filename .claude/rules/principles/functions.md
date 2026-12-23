@@ -8,7 +8,7 @@ paths:
   - "scripts/**/*.ts"
 ---
 
-# Functions: a precedent copied, readable parameters, presets, total tables
+# Functions: a precedent copied, readable parameters, presets
 
 ### new-abstraction-copies-its-precedent
 - **Subject:** a new abstraction other code plugs into (a registry or group of handlers, a
@@ -77,32 +77,3 @@ paths:
   before a retry hides the failures the retry reads).
 - **Tier:** strict: the order typed, and no plumbing function of the preset added again after it;
   form: plumbing functions and a preset rather than a flag
-
-### variation-by-a-closed-key-is-a-total-table
-- **Subject:** behaviour or a value that varies by a key from a closed set (a stage, a status, a
-  kind, a mode), the codebase's own or a library's.
-- **Requirement:** a table keyed by the set's literal union and checked total by the type checker:
-  a literal checked against a record of the union (`as const satisfies Record<Stage, Row>`), or an
-  object literal indexed at once by a value of the union (`{ draft: a, sent: b }[invoice.status]`);
-  never a map built from entries whose keys widen to a string. Its rows are typed in full; what
-  varies sits in the row (a level, a limit, a function the row holds), never in a choice the code
-  makes between two calls, a branch on one member, or a chain of `if`s on the key.
-- **Applicability:** only where a closed key selects the variant.
-  - A branch on one member (`if (mode === 'x')`, a ternary, a predicate `kind === 'x'`) is a
-    choice on the key: every other member, a new one included, takes the other side unseen. A
-    match with an arm per member of a literal key, even one a library checks exhaustive, is a
-    choice between calls too: its arms are the table's rows. A match over a tagged union's
-    variants whose arms are one object keyed by the tags and checked total, each arm reading its
-    own variant's fields (which one row type cannot give), is such a table. A test that picks the
-    items of one member out of a collection (a find, a filter) selects data, not behaviour, and
-    is outside this rule.
-  - A table read at one place, whose rows are values that place picks, may be an object literal
-    indexed at once by the union; a table read in two places or more, or one whose rows are
-    functions, is a named constant checked against a record of the union.
-  - A key whose set is open (any name a user or a deploy chooses), and a step each caller writes
-    for itself over open data, are outside this rule.
-- **Purpose:** a new key fails the type check until its row exists, and so does a wrong name;
-  without the table it falls to a default or to the other side of a branch, and runs the wrong
-  behaviour unseen.
-- **Tier:** strict: a new key fails the type check, never falls to a default or to the other side
-  of a branch; form: which total form, and the rows' layout

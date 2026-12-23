@@ -42,20 +42,18 @@ paths:
   unions.
 
 ### not-found-is-a-value-below-its-reader
-- **Subject:** an absence from a repository, a port or another data source, and the record owner
-  that reads it.
-- **Requirement:** the source returns the absence as a value (an empty option, an id left out of a
-  list). The record owner turns it into one not-found failure that carries the record key of its
-  read alone (`OrderNotFoundError { id }`), the same failure whichever record key the read takes.
-- **Applicability:** every read whose absence fails its caller.
-  - A read by a credential fails without the record key: the key would echo the credential into
-    every log and failed record that carries the failure.
-  - A read whose absence is an answer (the earliest record, if any) stays a value to its caller.
-- **Purpose:** the source answers what it holds, and the unit that owns the records says what an
-  absence means; a credential carried as the key would reach every log and failed record that
-  carries the failure.
+- **Subject:** an absence from a repository, a port or another data source, and the read that
+  meets it.
+- **Requirement:** a read whose absence is an answer returns it as a value (an empty option, an id
+  left out of a list); a read of one named record whose absence fails its caller (a repository's
+  `getOne`) raises one not-found failure that carries the record key of its read alone
+  (`OrderNotFoundError { id }`), the same failure whichever record key it takes.
+- **Applicability:** every read that can find nothing. One by a credential fails without the record
+  key: the key would echo the credential into every log and failed record that carries the failure.
+- **Purpose:** a read that names one record says what its absence means; a credential carried as the
+  key would reach every log and failed record that carries the failure.
 - **Tier:** strict: a not-found from a read by a credential never carries the credential; form:
-  which unit turns the absence into a failure, and the key it carries otherwise.
+  which read raises it, and the key it carries otherwise.
 
 ### failures-handled-once-in-a-tail
 - **Subject:** where a flow settles its failures, and every step before that place. A tail is the

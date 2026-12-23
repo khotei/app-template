@@ -24,8 +24,8 @@ queue's class (`MessageQueue.Class`).
 - One data layer for every module: every table, with foreign keys across modules, in
   `kernel/data` and the `public` schema; never a schema or typed Drizzle per module. A table is
   `data/<topic>/<entity>.table.ts`, in `relations` when a relational query reads or nests it; its
-  entity and repository sit in the module that writes it. drizzle-kit reads only
-  `kernel/data/*/*.table.ts`.
+  repository (and, in user and usage, its entity) sits in the module that writes it. drizzle-kit
+  reads only `kernel/data/*/*.table.ts`.
 - The data layer speaks its own types: besides packages, a table imports only tables, never a
   model. So a `check`'s limit or pattern, and a JSON column's shape, are declared in the table's
   file.

@@ -12,7 +12,8 @@ paths:
 
 ### unit-keeps-one-purpose
 - **Subject:** any unit a change adds or edits. A unit is a function, a business rule, a service
-  or a use case; its purpose is what it is for.
+  or a use case; its purpose is what it is for, a check that every call of its operation must pass
+  included, whatever the check reads.
 - **Requirement:** it holds exactly one purpose. A fix, or more of that same purpose (one more
   field of its model, one more filter of its read, a write of its own records it lacked), edits
   it; behaviour of another purpose arrives as a new unit around or over it; a new unit that would
@@ -30,31 +31,32 @@ paths:
 ### wrap-or-compose-by-who-needs-it
 - **Subject:** a unit that adds behaviour to an existing one, and every operation of a unit that
   gets such behaviour.
-- **Requirement:** where every holder must get the behaviour (a check every call passes, an
-  audit, a retry, a meter on each call), it is a wrap: a unit of the same interface installed
-  where the old one is provided, so no holder reaches the old one without it; where an operation
-  added later must get the behaviour too (a limit, a meter on each call), the wrap implements every
-  operation of the interface by name and forwards none implicitly. Where only some callers need
-  it, it is a composed unit: a new unit over the old one, named for what it adds, while the other
-  callers keep the old one.
+- **Requirement:** where every holder must get the behaviour (an audit, a retry, a meter on each
+  call), it is a wrap: a unit of the same interface installed where the old one is provided, so
+  no holder reaches the old one without it; where an operation added later must get the behaviour
+  too (a meter on each call), the wrap implements every operation of the interface by name and
+  forwards none implicitly. Where only some callers need it, it is a composed unit: a new unit
+  over the old one, named for what it adds, while the other callers keep the old one.
 - **Applicability:** behaviour that is not the unit's own purpose.
   - Behaviour that is the unit's own purpose is outside this rule, even when every holder needs
-    it. A check is the unit's own purpose only when the operation's input and the record or
-    aggregate it acts on decide it; a check that refuses by a total over other records (a quota
-    or a budget, even one counted over records of the kind the unit writes) or by another
-    module's answer is never the unit's own purpose.
+    it: a check every call of the operation must pass (of the record it acts on, of a total over
+    other records such as a quota or a budget, of another module's answer) is a line of the
+    operation; a check only some callers need stays a composed unit. A wrap of an application unit
+    adds only what changes how each call runs, never whether it is allowed.
+  - A refusal around a library's client, and a transport's pipeline that recognises or refuses the
+    caller before any handler runs (a middleware), are outside this rule.
   - A wrap whose behaviour belongs to named operations only, so an operation added later needs
     none of it (an audit of a delete), may forward the others implicitly.
   - An order of calls over several units is a composed unit too.
   - Which constructions of the wrapped unit remain is not decided here.
-- **Purpose:** a check every caller must pass cannot be forgotten by a caller, and an operation
+- **Purpose:** what every holder must get cannot be forgotten by a caller, and an operation
   added to the interface later fails to compile in the wrap until the wrap says what it gets; a
   capability some callers want costs the others nothing.
 - **Tier:** strict
 
 ```diff
-- return { ...inner, charge }       // a `refund` added later skips the limit
-+ return { charge, refund }         // each operation states its check
+- return { ...inner, charge }       // a `refund` added later goes unmetered
++ return { charge, refund }         // each operation states its meter
 ```
 
 ### variation-is-a-value
@@ -74,8 +76,8 @@ paths:
 - **Tier:** form
 
 ```diff
-- orders.getManyByCustomerSortedByDate(customerId)
-+ orders.getMany({ customerId }, { orderBy: 'placedAt' })
+- orders.selectManyByCustomerSortedByDate(customerId)
++ orders.selectMany({ customerId }, { orderBy: 'placedAt' })
 - orderIds.map((id) => orders.getOne(id))
-+ orders.getMany({ id: orderIds })
++ orders.selectMany({ id: orderIds })
 ```

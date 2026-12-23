@@ -29,11 +29,11 @@ paths:
 ### cross-module-flow-is-one-use-case
 - **Subject:** a command whose own writes span two or more modules in an order (place an order,
   then reserve its stock), wherever its calls are written: a handler, a module's service, a chain
-  of events. A use case is the unit above two or more modules that orders their writes in one
-  request or delivery.
+  of events. Its use case sits above the modules and orders their writes in one request or
+  delivery.
 - **Requirement:** one use case runs it synchronously, called only by a handler: it calls each
-  module's published service in turn, holds only the order of those calls, and calls no other use
-  case; no transaction spans two modules.
+  module's published unit in turn (a module's own use case included), holds only the order of
+  those calls, and calls no other use case above modules; no transaction spans two modules.
 - **Applicability:** writes of two or more modules that must happen in order within one request or
   delivery.
   - No such flow: a read alone; a check another module answers before one module's own flow; a

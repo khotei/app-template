@@ -1348,7 +1348,7 @@ For `aws-deployment` (9).
 ### Effect SQL and `Model.Class` in place of Drizzle
 
 For the data layer, and the rules
-[one-owner-per-record](../../.claude/rules/principles/records.md#one-owner-per-record) and
+[one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record) and
 [dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way).
 Researched and tried on 2026-11-23
 against `effect@4.1.5` and `drizzle-orm@1.0.0-rc.6`; the owner kept Drizzle as it is, and wants

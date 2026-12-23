@@ -258,7 +258,7 @@ Where the app departs from the guide, on purpose:
   aggregate's single way in is its service, not one repository over its tables.
 - **One data layer for every module**: every table in `kernel/data`, with foreign keys across
   modules; a module writes only its own records, through their owner, and may read any
-  ([one-owner-per-record](../../.claude/rules/principles/records.md#one-owner-per-record)).
+  ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
 - **The model entry exports the models themselves**, not shapes made for callers
   ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
 - **`kernel` is the platform, not DDD's shared kernel**
@@ -470,7 +470,7 @@ export class PlaceOrderUseCase extends Context.Service<
   customer's row itself, but whether a customer may order is the customer module's rule, so the
   use case calls it. How to tell one rule from two that only look alike:
   [one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact).
-  Rule: [one-owner-per-record](../../.claude/rules/principles/records.md#one-owner-per-record).
+  Rule: [one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record).
 - **A module reacts to another's write only by an event.** A flow that orders modules' writes
   runs synchronously in one use case, each module's writes committing in that module's
   transaction, and a check another module answers before a flow is a call from the exported

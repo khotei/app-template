@@ -405,8 +405,8 @@ _Avoid_: Entity group, aggregate root
 **Aggregator**:
 `<Root>Aggregator`: the one writer of an aggregate's models under its root,
 each method one of the aggregate's acts with its rules, committed in one transaction
-([one-owner-per-record](../../.claude/rules/principles/records.md#one-owner-per-record)). Not a log
-or metrics aggregator.
+([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
+Not a log or metrics aggregator.
 _Avoid_: Aggregate service, `Aggregate<Root>Service`
 
 **Model**:

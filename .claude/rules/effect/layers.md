@@ -32,7 +32,7 @@ paths:
     process picks) has `layer = Layer.effect(this, <its construction>)` alone, never a
     `layerNoDeps` equal to it;
   - a variant of it (another implementation, a wrap, a setting read from configuration):
-    `static layer<Variant>` (`layerWithLimit`, `layerFromConfig`), and `layer<Variant>NoDeps` for
+    `static layer<Variant>` (`layerMetered`, `layerFromConfig`), and `layer<Variant>NoDeps` for
     its open twin; its double that tests in more than one file use: `static layerTest`, a second
     one `layerTest<Variant>`;
   - a library's client: statics of a class of ours named for that client, one per source of its
@@ -54,7 +54,7 @@ paths:
 
   A static `Layer` whose construction takes options is a function of them (`layer(options)`).
 - **Applicability:** Effect 4 `Layer`s. A service whose only closed construction is a wrap has no
-  `layer`: the wrap's variant keeps its name (`layerWithLimit`) and is not renamed `layer`.
+  `layer`: the wrap's variant keeps its name (`layerMetered`) and is not renamed `layer`.
 - **Purpose:** the wiring sits with what it builds, a variant beside its class needs no file that
   imports the class back (a cycle), a double sits with what it stands in for, and a runner's word
   never names what it runs.
@@ -77,7 +77,7 @@ paths:
 - **Subject:** a wrap of an Effect service.
 - **Requirement:** it is a `Layer` of the same service's tag, built over the inner
   implementation's open construction (`Layer.provide(this.layerNoDeps)`): it reads that
-  implementation by `yield*` and provides the tag again (`OrderAggregator.of({ … })`), so every
+  implementation by `yield*` and provides the tag again (`PaymentGateway.of({ … })`), so every
   holder of its `Layer` gets the wrapped service and the inner `make` stays unedited.
 - **Applicability:** Effect 4 services wrapped for every holder. A unit composed over a service for
   some of its callers is a service of its own, under its own tag.
@@ -90,29 +90,23 @@ paths:
 ```ts
 static readonly layerNoDeps = Layer.effect(this, this.make)
 
-static readonly layerWithLimitNoDeps = Layer.effect(
+static readonly layerMeteredNoDeps = Layer.effect(
   this,
   Effect.gen(function* () {
-    const inner = yield* OrderAggregator
-    const orders = yield* OrderStore
-    const ensureWithinQuota = Effect.fn('OrderAggregator.ensureWithinQuota')(
-      (customerId: CustomerId) => orders.count({ customerId, status: 'placed' }),
-      Effect.flatMap((open) => OrderPolicy.ensureWithinQuota(open)),
-    )
-    const place = Effect.fnUntraced(function* (order: Order) {
-      yield* ensureWithinQuota(order.customerId)
-      return yield* inner.place(order)
+    const inner = yield* PaymentGateway
+    const meter = yield* CallMeter
+    const charge = Effect.fnUntraced(function* (payment: Payment) {
+      yield* meter.record('charge')
+      return yield* inner.charge(payment)
     })
-    const reorder = Effect.fnUntraced(function* (order: Order) {
-      yield* ensureWithinQuota(order.customerId)
-      return yield* inner.reorder(order)
+    const refund = Effect.fnUntraced(function* (payment: Payment) {
+      yield* meter.record('refund')
+      return yield* inner.refund(payment)
     })
-    return OrderAggregator.of({ place, reorder })
+    return PaymentGateway.of({ charge, refund })
   }),
 ).pipe(Layer.provide(this.layerNoDeps))
 
-// the only closed construction, so no holder reaches the Aggregator without the limit
-static readonly layerWithLimit = this.layerWithLimitNoDeps.pipe(
-  Layer.provide([OrderStore.layer, OrderLineStore.layer, UnitOfWork.layer]),
-)
+// the only closed construction, so no holder reaches the gateway unmetered
+static readonly layerMetered = this.layerMeteredNoDeps.pipe(Layer.provide(CallMeter.layer))
 ```

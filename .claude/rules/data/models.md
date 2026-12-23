@@ -39,9 +39,9 @@ paths:
 
 ### storage-crossed-in-one-place
 - **Subject:** code that moves a value between the domain and storage: a record to its row and
-  back, a service's where to the storage's filter.
+  back, a caller's where to the storage's filter.
 - **Requirement:** each crossing goes through the one shared function for its direction, which
-  takes the model or the where as it is. Nothing between the service's where and the storage's
+  takes the model or the where as it is. Nothing between the caller's where and the storage's
   filter copies, picks or tests the where's fields, and no code above the crossing encodes a row,
   decodes one or writes a storage operator.
 - **Applicability:** code that reads or writes storage through a model, through the shared
@@ -49,10 +49,11 @@ paths:
   - A model stored in a second form (another table) crosses to it through a function of its own
     for that form; the model's own function stays the row of its one table.
   - A read model is built by its constructor over the storage's row.
-  - A value already in the storage's own types, or one that never reaches storage, crosses nothing.
+  - A value already in the storage's own types (an order or a limit given as the storage's typed
+    read option), or one that never reaches storage, crosses nothing.
   - A where written as a literal of values a unit holds, by a caller for a service or by a service
-    for its storage (a record key and the status it read), is a where of its own, handed to the
-    crossing as it is.
+    for its storage (a record key and the status it read, the fields of the where it was given),
+    is a where of its own, handed to the crossing as it is.
 - **Purpose:** one place decides each translation, so a change to a column's encoding or to the
   filter's form lands once, and no caller speaks the storage's language. A where handed on as it
   is keeps every condition its caller wrote.
@@ -61,7 +62,8 @@ paths:
 ### effect-model-variants
 - **Subject:** the declaration of a stored record's model and its fields in Effect's `Model`
   module (`effect/schema`).
-- **Requirement:** a stored record is a `Model.Class`, a record no table holds a `Schema.Class`;
+- **Requirement:** a stored record is a `Model.Class`, or, where its fields differ by its status or
+  kind, a `Model.Union` of one `Model.Class` per case; a record no table holds is a `Schema.Class`;
   each field is declared by the variant helper for its kind:
   - an id the insert generates: `Model.UuidV7Insert(OrderId)`;
   - the times: `Model.DateTimeInsertFromDate` (created), `Model.DateTimeUpdateFromDate` (updated);
@@ -69,6 +71,14 @@ paths:
     written inline;
   - a field the API may not serve, a secret included: `Model.Sensitive`;
   - a record of another table a read fills: `Model.FieldOnly(['select'])`.
+
+  Each class of a union spreads first one plain object of the columns its cases share, a column
+  only some cases fill declared there as the never-filled field the project's instructions name;
+  it then declares its discriminant and, again under the same key, each such column its case
+  fills; never a class's `extend` nor a function that returns a class. The union is `Model.Union`
+  of the classes, tagged by the function the project's instructions name, which keeps the variant
+  schemas (`.json`) that `Schema.toTaggedUnion` alone drops from the union's type; a subset of the
+  variants is a union of its classes built the same way.
 
   Ids and times come only from these variants, never from a service (`DateTime.now`, a generator
   of its own), and no rule compares a new record's two times.
@@ -84,18 +94,27 @@ paths:
   `Model.Sensitive` leaves its field out of every json variant. The class's constructor takes the
   select variant's fields, so it requires a select-only field unless a default gives one, and a
   default where every record has the related one would let a construction drop it unseen.
-- **Tier:** strict.
+- **Tier:** strict; form: a union's shared columns as one spread object, neither `extend` nor a
+  function.
 
 ```ts
-export class Order extends Model.Class<Order>('Order')({
-  id: Model.UuidV7Insert(OrderId),
-  customerId: CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  status: OrderStatus.pipe(Schema.withConstructorDefault(Effect.succeed('placed' as const))),
+const orderFields = {
   createdAt: Model.DateTimeInsertFromDate,
-  updatedAt: Model.DateTimeUpdateFromDate,
-  shipment: Schema.OptionFromNullOr(Shipment).pipe(
-    Schema.withConstructorDefault(Effect.succeedNone), // an order is placed before it ships
+  customerId: CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  id: Model.UuidV7Insert(OrderId),
+  review: Schema.OptionFromNullOr(Review).pipe(
+    Schema.withConstructorDefault(Effect.succeedNone), // an order is stored before its review
     Model.FieldOnly(['select']),
   ),
+  trackingNumber: NeverFilled, // the project's never-filled field
+}
+// PlacedOrder is the same, with its own status alone
+export class ShippedOrder extends Model.Class<ShippedOrder>('ShippedOrder')({
+  ...orderFields,
+  status: Schema.tag('shipped'),
+  trackingNumber: TrackingNumber,
 }) {}
+export const Order = Model.Union([PlacedOrder, ShippedOrder]).pipe(
+  tagUnion('status'), // the project's tagging function
+)
 ```

@@ -16,12 +16,19 @@ paths:
 - **Requirement:** it is declared on the value's Effect schema, in the form for its kind, so that
   construction and every decode enforce it:
   - a check is a schema check (`Schema.isTrimmed()`, `Schema.isPattern(…)`);
-  - a brand is `Schema.brand`, never the `Brand` module, and a constrained value a port or a use
-    case takes (a file name, a size) is branded;
-  - a closed set is `Schema.Literals([...])`; a subset tested on a value is `.pick([...])` of it,
-    tested with `Schema.is(Subset)`; a list of its members passed on as data is typed against
-    the set (`as const satisfies ReadonlyArray<OrderStatus>`);
-  - a default is the schema's constructor default, never a builder's.
+  - a rule of the domain that two fields or more share (a text's bound, a code's pattern) is
+    declared once: a named schema each field reuses (`const OrderCode = Schema.String.check(…)`),
+    or, where the rest of their checks differ, the one constant their checks read; a check one
+    field alone holds may stay inline on that field;
+  - a brand is `Schema.brand`, never the `Brand` module, where two values of one primitive could
+    be mixed (an id with another, an amount with its limit) or a port or a use case takes the
+    value (a file name, a size);
+  - a closed set is `Schema.Literals([...])`; a subset named in the code is `.pick([...])` of it,
+    and a subset of a union's variants, whose discriminator no `Literals` declares, is outside
+    this clause; a list of its members passed on as data is typed against the set
+    (`as const satisfies ReadonlyArray<OrderStatus>`);
+  - a default is the schema's own, its constructor's or, for a key an input may leave out, its
+    decode's (`Schema.withDecodingDefault`), never a builder's.
 
   A value past its schema's decode is not checked again by hand.
 - **Applicability:** a value's own constraints, under Effect 4's `Schema`. A rule that relates
@@ -37,7 +44,7 @@ paths:
   is checked on one path and skipped on another, which builds an invalid value.
 - **Tier:** strict: the check, the brand, the closed set and the default declared on the schema
   (else another path builds an invalid value); form: which spelling holds them (`Schema.brand`,
-  `Literals`, `.pick`, the typed list).
+  `Literals`, `.pick`, the typed list, a shared rule's named schema), the schema's name and file.
 
 ### absence-spelled-by-its-kind
 - **Subject:** a value that may be absent.
