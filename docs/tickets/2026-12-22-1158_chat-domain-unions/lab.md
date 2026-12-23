@@ -369,43 +369,47 @@ this order:
    #166. The merge forward, a round of L4 (`:wrench: chore(chat-domain-unions): L4.<r> Merge
    the implementer's fallback model`), waits until no agent reads the tree. The replays
    after that PR are declined (part 265).
-2. **L4's Shape.** The review of its draft reported and is kept whole in
-   [research/l4/usage-shape-review.md](research/l4/usage-shape-review.md); each finding is
-   decided in L4's Notes. A new `shaper` (`opus high`) revises the draft
-   ([research/l4/usage-shape-draft.md](research/l4/usage-shape-draft.md), its code
-   `research/l4/usage-draft.diff`) by those decisions and
-   [research/l4/usage-shaper-brief.md](research/l4/usage-shaper-brief.md), and hands back the
-   Shape whole, a diff of its code and a table of the 28 findings. When it reports: its Shape
-   and its diff are kept in `research/l4/`, the table is checked against L4's Notes, the Shape
-   is written under L4's heading and shown to the owner in three parts (What, How, Why) with
-   its three questions. A session that no longer holds this `shaper` starts a new one from the
-   same three files and L4's Notes.
-3. **L6's Shape.** Its draft is back and kept in
-   [research/l6/user-identity-shape-draft.md](research/l6/user-identity-shape-draft.md) with
-   its three diffs. Its review runs as a workflow of four agents, as L4's did, told of L4's
-   review. When it reports: its result is kept as `research/l6/user-identity-shape-review.md`,
-   each finding is decided as `review.md` step 4 says (what L4's Notes decided holds for the
-   same break here), the draft is revised by a `shaper`, and the Shape is written under L6's
-   heading and shown to the owner. Its branch `refactor/chat-domain-unions-L6` is cut from
-   `origin/refactor/chat-domain-unions-L4` once no agent reads the tree.
-4. **L5's read-only pass** runs as a workflow of twelve agents (`researcher`, `opus high`),
-   on the owner's word (part 261): one writes the reference, what the chat module teaches as
-   patterns with their preconditions; one reads each of `kernel/`, `packages/`, `runtime/`,
-   `apps/` and `scripts/` against it and the rules; one second reader a folder tries to refute
-   the findings; one gathers them into units of change and questions. Its result is in the
-   file its notice names and is kept in `research/l5/` (the reference, the findings, the
-   gathered report). It changes nothing in the tree. Then its questions go to the owner and
-   its units become Map rows on his word.
-5. **The audit of the tests by level** (part 262) runs as a workflow of eleven agents
-   (`opus high`): two `researcher`s, one for the sources on test levels and one for what the
-   project's rules and its two test runs cost and ask today; a `researcher` an area (chat;
-   `usage`, `user` and `identity`; `kernel/` and `packages/`; `apps/`, `runtime/` and
-   `scripts/`) that lists every test by the level it runs at and what it proves, each
-   followed by a second reader; a `shaper` that draws the plan. Its result is in the file its
-   notice names and is kept in `research/test-levels/`. It changes nothing in the tree. Then
-   its plan, its options (minimal, medium, full) and its questions go to the owner; a rule
-   line is edited only on his word, and the stage its build runs at is his to pick from what
-   the plan proposes.
+2. **L4's Shape.** Its draft was reviewed
+   ([research/l4/usage-shape-review.md](research/l4/usage-shape-review.md)), each finding
+   decided in L4's Notes, and revised by a second `shaper`: the revision is kept whole in
+   [research/l4/usage-shape-v2.md](research/l4/usage-shape-v2.md), its code as
+   `research/l4/usage-shape-v2.diff` and its instruction and docs lines as
+   `research/l4/usage-instructions-v2.diff`. A review of what the revision added (Rules and
+   Design, each with a second reader) runs before the owner reads it; its result is kept as
+   `research/l4/usage-shape-v2-review.md`. Then its findings are decided, the Shape is written
+   under L4's heading and shown to the owner in three parts (What, How, Why) with its three
+   questions. A fix that changes the Shape goes to a `shaper` given those four files.
+3. **L6's Shape.** Its draft
+   ([research/l6/user-identity-shape-draft.md](research/l6/user-identity-shape-draft.md), with
+   its three diffs) was reviewed
+   ([research/l6/user-identity-shape-review.md](research/l6/user-identity-shape-review.md)),
+   each finding decided in L6's Notes, and the `shaper` that drew it revises it by them, on
+   top of L4's revision. When it reports: its Shape and its diffs are kept in `research/l6/`,
+   its table of the 19 findings is checked against L6's Notes, and the Shape is written under
+   L6's heading and shown to the owner. A session that no longer holds this `shaper` starts a
+   new one from those files and L6's Notes. Its branch `refactor/chat-domain-unions-L6` is
+   cut from `origin/refactor/chat-domain-unions-L4` once no agent reads the tree.
+4. **L5's read-only pass** (part 261) is back and kept in `research/l5/`:
+   [report.md](research/l5/report.md), the gathered report;
+   [reference.md](research/l5/reference.md), the 30 patterns the chat teaches; a file a
+   folder (`kernel.md`, `packages.md`, `runtime.md`, `apps.md`, `scripts.md`) with each
+   finding and its second reader's verdict. It kept 102 findings and refuted 2; 69 fit four
+   units of change (`scripts/`; `packages/`; `kernel/` with `runtime/`; `apps/`), 10 are of
+   kind `bug`, 7 of them in `scripts/`. Owed: the report's seven questions go to the owner,
+   after L4's and L6's Shapes; its units become Map rows on his word; each finding left out
+   of a unit takes its end as L5's Notes say.
+5. **The audit of the tests by level** (part 262) is back and kept in `research/test-levels/`:
+   [plan.md](research/test-levels/plan.md), the levels, the names, three proposed rule texts,
+   the options (minimal, medium, full), the stage and five questions;
+   [sources.md](research/test-levels/sources.md);
+   [project.md](research/test-levels/project.md);
+   [findings.md](research/test-levels/findings.md), 43 duplicates, 57 gaps and 21 misplaced
+   cases kept, 11 refuted; [inventory.md](research/test-levels/inventory.md), the 110 test
+   files. Owed: its questions go to the owner with L4's Shape, as its first (may a backend
+   test enter at a service or use case) rewrites the rule line of L4's first question and its
+   second (rule lines now, before L4's build) is the No-go L4's third question asks about.
+   Nothing of it is built or edited before his answer; a rule line is edited only on his
+   word.
 6. On his word, one at a time: `run` for L4 (one `implementer` building the Shape whole; its
    review as the table of `review.md` sizes it; its draft PR into the lab's branch; its
    close), then `run` for L6 on a branch stacked on L4's (both edit `application/CLAUDE.md`,
@@ -414,6 +418,15 @@ this order:
 
 Docker was down after the restart and the owner started it (part 265); the `shaper` of item 2
 was told so, and a draft's e2e it could not run meanwhile is marked unverified in its report.
+
+**Not pushed:** `L4.4` and the rounds after it. The `pre-push` hook runs `make test`; its unit
+half passes (87 files, 550 cases), and `make test-e2e` then stops in its first step, `alchemy
+drift --repair` of the e2e stack, twice of two runs: floci lost every resource with Docker's
+restart, the repair made a new VPC and then asked for each resource under it with the lost
+VPC's id (`InvalidVpcID.NotFound`), and hung until stopped. Two ways out, each the owner's
+word: `make reset`, which destroys this tree's stage (its app stack and its e2e stack), then
+`make test-e2e`, which deploys the e2e stack anew; or a push with `--no-verify`, the rounds
+being `docs/tickets/` alone. The hook is not bypassed and the stage is not reset without it.
 
 [N:ai] **Where the lab stands**, rewritten 2026-12-23 at `L3.27` on the owner's word (part 243),
 for a session that starts without this one's context (the earlier session, its agents and its
@@ -707,6 +720,21 @@ Shape of its own when it opens (rail 5: a step is at most one module).
   - **Outside the step:** chat's own places of R2, R15 and R19, a `Later` item.
 - [N:ai] The revision runs since `L4.4`: a new `shaper` (`opus high`), started before the
   session's restart and continued after it from its transcript (part 263).
+- [N:ai] The revision is back (254,454 tokens, 70 tool calls) and kept whole in
+  [research/l4/usage-shape-v2.md](research/l4/usage-shape-v2.md), with
+  `usage-shape-v2.diff` (62 files, code and tests) and `usage-instructions-v2.diff` (10
+  files: the `CLAUDE.md` lines, the docs and the three rule lines). Seen by the main session:
+  `git apply --check` passes for both, together, on `f0ec6f42c6`; its table gives each of the
+  28 findings the end decided above. The shaper claims, not run by the main session: type
+  check exit 0, lint and format clean, 539 unit cases and 29 e2e cases passed (a Postgres
+  container of its own), a misspelt model and `userId: undefined` refused by the type check,
+  and two races of two refreshes run five times each. It draws twelve rows, nine Decisions,
+  seven `Assumed:` lines (two new), three questions and six commits; `ConfigToggle.build` is
+  the shared reader's name.
+- [N:ai] What the revision added is read before the owner reads it, since `L4.6`, by a
+  workflow of four agents (`reviewer` and `researcher`, `opus high`): the new units, the
+  three rule texts it proposes, the exact `CLAUDE.md` lines, the six commits each green, and
+  each fix against its finding. The 28 decided findings are passed as settled.
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
@@ -735,6 +763,31 @@ L5.
   Design, each a `reviewer` on `opus high`, the range being identity and a stored credential;
   each followed by a `researcher` on `opus high` told to refute), given L4's review so that a
   break both drafts share is reported with L4's id beside it.
+- [N:ai] The review reported (four agents, 899,483 tokens, about 11 minutes after the
+  restart): Rules 12 findings (R1 to R12), Design 7 (D1 to D7); its second readers refuted
+  none and confirmed six in part (R1, R2, R4, R5, R11, D7). Kept whole in
+  [research/l6/user-identity-shape-review.md](research/l6/user-identity-shape-review.md).
+  Decided by the main session as `review.md` step 4 says, from that file read whole; the
+  draft's code was not run by the main session:
+  - **Fixed in the draft:** R3 with D1 (the use case's test compares the registered
+    credential with the hash of the secret returned; without it a use case that stores one
+    secret's credential and returns another passes every unit case, shown by both readers),
+    R4 with D2 (the new text of each `CLAUDE.md` line, on top of L4's), R5 with D3 (the
+    question says the `Authenticator` line gains `generateSecret`, and what a no costs), R6
+    (`insertCredential` answers its fields), R7 with D4, R8 with D6, R9 with D5, R10 (a
+    `/testing` entry of `user` for `ada`), R11 ("recognised by", never "signed in"), R12
+    (a service's recorder answers a layer).
+  - **The Shape's questions:** R1 (`RecogniseUserUseCase` calls `RegisterUserUseCase`, the
+    first use case to call another: kept as a `first of its kind` row, or the registration a
+    service under a new role); the fold of `UserSecretBytes`, the draft's own.
+  - **A line of `Decisions:`:** R2, `UserSecret` keeps no schema against the strict clause of
+    `invariant-lives-in-the-schema`; the difference stays open with part 148's brands, a
+    `Later` item, and the roadmap's item is not closed.
+  - **Outside the step:** D7 (`CredentialColumns`), a `Later` item for L5.
+  - The No-go on instruction lines is asked once, in L4's question 3; L6's Shape follows the
+    answer.
+- [N:ai] The revision runs since `L4.6`, by the `shaper` that drew the draft, continued from
+  its transcript, on top of L4's revision.
 - [N:ai] Sized by the main session before the brief (`git ls-files <dir> | xargs cat | wc
   -l`, tests and e2e apart): `application/generic/user/` 7 source files and 145 lines, tests
   239; `application/generic/identity/` 5 source files and 105 lines, tests 115. Neither
@@ -764,6 +817,53 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
 - [N:ai] Stopped by the session's restart with the reference written and the five readers at
   work, and started again by its run id (part 263): the reference is reused, the readers run
   again.
+- [N:ai] The pass reported (twelve agents, 2,991,307 tokens, 416 tool calls) and is kept in
+  [research/l5/](research/l5/report.md) as its agents returned it. The reference holds 30
+  patterns, each with its preconditions; the report's first table says, pattern by folder,
+  whether it applies as it is, adapted or not. Kept: 102 findings (`kernel/` 17, `packages/`
+  23, `runtime/` 14, `apps/` 23, `scripts/` 25); refuted by the second readers: 2
+  (runtime-10, apps-10). The gatherer checked its grouping by reading, ran no test and
+  compiled nothing; the sizes are sums of the readers' estimates.
+- [N:ai] What the report proposes, none of it decided: four units in this order, `scripts/`
+  (checks before anything is destroyed), `packages/` (the settings writer, the queue's
+  limits), `kernel/` with `runtime/` (one source a fact, one total choice), `apps/` (the
+  contract and what the handlers hand on); 33 findings outside them, each with an end the
+  report names (a question, the roadmap, a list it is already on, dropped, a note). A finding
+  dropped still owes the line that says which end of `difference-ends-in-rule-or-code` it
+  took. Seven questions for the owner: a provider's cut answer (kernel-9); four more refusals
+  of the commands (scripts-1, 3, 5, 12); two worktrees with one stage (scripts-2); a stage's
+  kind in its type (scripts-6); how a message's length is counted (apps-1); two names of the
+  HTTP contract (apps-3, apps-21); two folds (apps-4, runtime-7).
+- [N:ai] Read by the main session: the report whole; the folders' files are its reference,
+  not read whole. One finding met this session's own run: runtime-1 says `alchemy drift`
+  never runs the stack's program and repairs from the stored props, and the `pre-push` e2e
+  of `L4.5` failed in that repair with the lost VPC's id (the Resume note's "Not pushed").
+- [N:ai] Two side effects the report passes on. The reader of `kernel/` ran `kill` on a
+  search process it had not started, against the limits its brief carried
+  (`destroy-or-expose-only-on-the-owners-word`); which agent's search it was is not known,
+  and no agent of this session reported a search cut short. A `packages/` agent's first test
+  run wrote cache files into the tree's `node_modules/.vite` and `node_modules/.vitest-cache`,
+  both ignored by git; `git status --short` shows no tracked file changed outside the
+  ticket's folder.
+- [N:ai] The audit of the tests by level (part 262) reported too (eleven agents, 2,390,445
+  tokens, 236 tool calls) and is kept in [research/test-levels/](research/test-levels/plan.md).
+  It is no step of the Map yet. Its answer: the tests mostly follow the owner's picture (the
+  share of failure cases: unit 550 cases, 43%; integration 123, 47%; system 11, 73%); wrong
+  are the names (`__e2e__` holds integration tests, `apps/e2e` system tests), the rule line
+  that bars a backend test from entering at a service or use case
+  (`backend-behaviour-proven-on-the-backend`), five of the eleven system cases that prove
+  one module's transaction, race or delete, and the missing case from a billed reply to a
+  refused ask. Its `shaper` ran probes on a copy of `f0ec6f42c6` over a Postgres container of
+  its own, both removed by it: six integration cases entering at three use cases and
+  `UserStore` pass and go red when the transaction, the active-Run index or the status guard
+  is removed. Not run by the main session.
+- [N:ai] What the audit proposes, none of it decided: three rule texts (the entry of a
+  backend test; a new `behaviour-proven-at-its-lowest-level`; a new
+  `red-test-questions-the-code-first`, the owner's "alert"), the facts line of the root
+  `CLAUDE.md`, the rename of both levels (75 files), three sizes (minimal, medium, full) and
+  the stage: the rule lines before L4's `run`, five small test changes inside L4's and L6's
+  Shapes, the rest as a lab of its own after this one reaches `main`. Its five questions go
+  to the owner with L4's Shape (the Resume note, item 5).
 
 ## Knowledge
 
@@ -1364,6 +1464,9 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   - `LlmPriceStatement.setColumns` is the one hand-kept list of an update's columns left: a field added to `LlmPrice`'s update variant would be dropped by `Struct.pick` and still answered as written (read, not run). Way out: `.set(Struct.omit(set, ['id']))`, as the chat's updates; then the words on `setColumns` in `application/CLAUDE.md` and `docs/knowledge/database.md`, the example of `one-source-per-fact` ("the columns a write may set"), and the same item in `docs/knowledge/roadmap.md`.
   - A where type accepts a whole record held in a variable, since only a fresh literal is checked for extra keys, so the strict clause "never as a whole record passed in" of `argument-shapes-derive-from-the-model` is held by review alone. Way out: a kernel type `WhereOf<Model, W>` (`kernel/data/data-where.ts`) after a probe under `exactOptionalPropertyTypes`, or the owner's word that review holds it; its file is the kernel's, so L5's where L4 leaves it.
   - The code of the three modules held to `choice-over-a-closed-set-is-total` and `effect-module-for-the-shape` as `L3.22` wrote them (part 114); outside the modules it is L5's (`kernel/config/config-stage.ts`, a ternary over the stage, is one place to judge).
+- From the review of L6's draft Shape ([research/l6/user-identity-shape-review.md](research/l6/user-identity-shape-review.md)), outside that step:
+  - `UserSecret` (`application/generic/identity/domain/identity/identity.model.ts`) is a bare `Redacted<string>` that a use case takes and whose doc states a format, against the strict clause of `invariant-lives-in-the-schema` ("a brand is `Schema.brand` … where … a port or a use case takes the value"; its R2). What the use case takes is any cookie text; only the secret `generateSecret` makes has the format. Two ends: a brand between `generateSecret` and its hash, the presented text under a plain type of its own, or an Applicability detail for a credential as presented, on the owner's word. Open, with the brands part 148 put off to the next lab; `docs/knowledge/roadmap.md` holds its item.
+  - `CredentialColumns` (`kernel/data/user/user.table.ts:34-36`) is read only by its table's e2e once L6 is built, and `ChatColumns` (`kernel/data/chat/chat.table.ts:46`) is so today (`minimal-inside-each-unit`; its D7, Worth exploring). Settled once for both in L5; its e2e stays, as it proves the cascade.
 - From the review of L4's draft Shape ([research/l4/usage-shape-review.md](research/l4/usage-shape-review.md)), the chat's own places of three findings fixed there for `usage`, outside that step:
   - Rows read back from storage are compared as models by `assert.deepStrictEqual` (`application/core/chat/__e2e__/infra/data/run.repository.e2e.ts:169`, `:204`; `chat.repository.e2e.ts:325`), where `effect-test-comparators` asks for both sides encoded through the read's shape (form; its R15). Open.
   - `DbQuery.orDie(db…)` wraps the step in seven places (`application/core/chat/infra/data/chat.repository.ts:72`, `:81`; `run.repository.ts:67`, `:77`, `:92`; `message.repository.ts:109`, `:126`), against `plumbing-sits-on-the-step-it-serves` (form; its R19); `.pipe(DbQuery.orDie)` type-checked in the second reader's probe. Open.
