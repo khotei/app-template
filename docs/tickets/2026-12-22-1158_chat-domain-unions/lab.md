@@ -384,20 +384,21 @@ this order:
    (`review.md`). A session that no longer holds this `shaper` starts a new one from those
    files and L4's Notes.
 3. **L6's Shape.** Its draft was reviewed
-   ([research/l6/user-identity-shape-review.md](research/l6/user-identity-shape-review.md)),
-   each finding decided in L6's Notes, and revised by the `shaper` that drew it, on top of
-   L4's revision: the revision is kept whole in
-   [research/l6/user-identity-shape-v2.md](research/l6/user-identity-shape-v2.md), its code
-   and lines as five diffs beside it (`user-identity-v2.diff`,
-   `user-identity-commit1-v2.diff`, `user-identity-instructions-v2.diff`,
-   `user-identity-leftovers-v2.diff`, `user-identity-rule-v2.diff`). A review of what the
-   revision added (Rules and Design, each with a second reader) runs before the owner reads
-   it, as L4's does; its result is kept as `research/l6/user-identity-shape-v2-review.md`.
-   Then its findings are decided, the Shape is written under L6's heading and shown to the
-   owner in three parts with its three questions, after L4's. A fix that changes the Shape
-   goes to a `shaper` given those files and L6's Notes. Its branch
-   `refactor/chat-domain-unions-L6` is cut from `origin/refactor/chat-domain-unions-L4` once
-   no agent reads the tree.
+   ([research/l6/user-identity-shape-review.md](research/l6/user-identity-shape-review.md))
+   and revised by the `shaper` that drew it
+   ([research/l6/user-identity-shape-v2.md](research/l6/user-identity-shape-v2.md) with its
+   five diffs); what the revision added was reviewed again
+   ([research/l6/user-identity-shape-v2-review.md](research/l6/user-identity-shape-v2-review.md):
+   Rules 7 findings, Design 5, none refuted), each finding decided in L6's Notes, and the
+   same `shaper` makes that fix pass now, on L4's second revision. When L4's `shaper`
+   reports, its two new diffs are sent to L6's `shaper`, which rebuilds its instructions
+   diff on them. When it reports: its Shape and diffs (`-v3` names) are kept in
+   `research/l6/`, its table of the twelve findings is checked against L6's Notes, `git
+   apply --check` is run for the stack, and the Shape is written under L6's heading and
+   shown to the owner in three parts with its three questions, after L4's. No third review.
+   A session that no longer holds this `shaper` starts a new one from those files and L6's
+   Notes. Its branch `refactor/chat-domain-unions-L6` is cut from
+   `origin/refactor/chat-domain-unions-L4` once no agent reads the tree.
 4. **L5's read-only pass** (part 261) is back and kept in `research/l5/`:
    [report.md](research/l5/report.md), the gathered report;
    [reference.md](research/l5/reference.md), the 30 patterns the chat teaches; a file a
@@ -880,6 +881,43 @@ L5.
   commits each green on L4's code, and the table of the 19 findings. Its brief adds two
   limits after L5's pass: no `kill` of a process the agent did not start, and no removal
   in Docker but of the one container it started.
+- [N:ai] The review of the revision reported (four agents, 913,422 tokens, 161 tool calls,
+  about 17 minutes) and is kept whole in
+  [research/l6/user-identity-shape-v2-review.md](research/l6/user-identity-shape-v2-review.md);
+  the main session read its one-line list with the second readers' verdicts and both
+  reports whole: Rules 7 findings (R1 to R7), Design 5 (D1 to D5); five confirmed, seven
+  held in part, none refuted. The code holds: all 19 findings of the first review end as
+  the revision's table says, and both things the revision left unverified pass in the
+  reviewers' copies (commit 2 as a tree of its own on L4's diffs: type check, lint, format
+  and doc-lint clean, 544 unit cases; the e2e on L4's code: 11 cases on a Postgres container
+  of the reviewer's). Its runs, not rerun here.
+- [N:ai] Decided by the main session, each finding as its second reader left it, and handed
+  to the `shaper` as one fix pass since `L4.10`. Nothing is declined.
+  - **Fixed in the Shape.** R2 with D2: row 12 joins commit 2, and question 1's rule line
+    lands there too, beside the call it explains, on the owner's yes; the step is two
+    commits. R3: the probe seen refused for the new `"./user/testing"` entry is named
+    (`check-change-seen-failing`). R4: the blank line in the moved case of
+    `user.table.e2e.ts`. R5 with D1: one helper for the expected hash of a secret in
+    identity's test support, kept apart from the service's `Digest`. R6: "makes a new
+    credential (`generateSecret`)". R7: `record<Model>Writes(…)` in `application/CLAUDE.md`.
+    D3: the docs of `Where` (`kernel/data/data-where.ts:72`) and `SchemaRowCodec`
+    (`packages/schema/schema-row-codec.ts:92`) and `architecture.md:334` lose the word
+    "service", which commit 2 makes false. D4: commit 1's own docs and instruction lines are
+    written out as a diff; the revision's sentence that all were was false. D5: each
+    question's "no" names the docs lines that change with it.
+  - **To the owner, inside question 1.** R1: the rule line is reworded as its second reader
+    proposes, leaving the when and the who to the other rules: "Where a use case calls
+    another module's command, it calls that module's use case; inside one module a use case
+    calls no other use case."
+  - **Not added:** the two test changes the audit names for L6 (`register-user`'s atomicity
+    on Postgres, entering at the use case; a read that dies registers nobody). The owner is
+    asked first; the Shape lists them under a heading of their own.
+  - **For L5's units, when they are drawn** (the Design report, "Where this Shape meets
+    L5"): kernel-5's text on `Where` is ended here (D3); kernel-14 (`tooling.md`'s "an
+    entity's `.entity.e2e.ts`") stays; kernel-4's clause moves from `application/CLAUDE.md:34`
+    to `:27`; packages-17 cites `packages/db/db-filter.ts:31-34`, which row 12 moves up by
+    nine lines; apps-19 cites `apps/api/identity/identity.handler.ts:18`, a file row 10
+    edits.
 - [N:ai] Sized by the main session before the brief (`git ls-files <dir> | xargs cat | wc
   -l`, tests and e2e apart): `application/generic/user/` 7 source files and 145 lines, tests
   239; `application/generic/identity/` 5 source files and 105 lines, tests 115. Neither
