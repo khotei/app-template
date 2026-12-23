@@ -94,7 +94,7 @@ const ask = Effect.fnUntraced(function* (text: string) {
 describe('AskMessageUseCase', () => {
   describe('ask', () => {
     it.effect(
-      "reads the chat and inserts the user's message, then its Run queued for the message stored, in one transaction, writing no chat, then sends the message's event, returning the message with its Run",
+      "reads the chat, then inserts the user's message and its Run queued for the message stored in one transaction, writing no chat, then sends the message's event, returning the message with its Run",
       () => {
         const chats = recordChatReads(answeredChat)
         const messages = recordMessageWrites()
@@ -115,7 +115,7 @@ describe('AskMessageUseCase', () => {
 
           assert.deepStrictEqual(asked, new UserMessage({ ...firstMessageStored, run: queuedRun }))
           assert.deepStrictEqual(yield* Ref.get(counted), [
-            { chatReads: 0, messageWrites: 0, runWrites: 0 },
+            { chatReads: 1, messageWrites: 0, runWrites: 0 },
             { chatReads: 1, messageWrites: 1, runWrites: 1 },
           ])
           assert.deepStrictEqual(yield* messages.inserts, [

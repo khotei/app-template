@@ -6,10 +6,10 @@ import type {
 } from '@app-template/application/usage/domain'
 import { DbTransaction } from '@app-template/packages/db'
 
+import { type AskableChat, ChatAsk } from '#chat/domain/chat/chat-ask'
 import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import { MessageAsk } from '#chat/domain/message/message-ask'
-import { UserMessage } from '#chat/domain/message/message.model'
+import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import type { RunActiveError } from '#chat/domain/run/run.model'
@@ -29,9 +29,9 @@ export class AskMessageUseCase extends Context.Service<
   AskMessageUseCase,
   {
     /**
-     * Asks the chat `where` names for a reply to `text`: stores the message with its queued Run
-     * in one transaction, the chat read inside it, then sends the message's event, and a new
-     * chat's initialization, whose refusal the ask ignores; returns the message with the Run
+     * Asks the chat `where` names for a reply to `text`: reads the chat and checks it, then stores
+     * the message with its queued Run in one transaction, then sends the message's event, and a
+     * new chat's initialization, whose refusal the ask ignores; returns the message with the Run
      * sent, or failed with the full text of SQS's refusal.
      */
     readonly ask: (
@@ -56,17 +56,11 @@ export class AskMessageUseCase extends Context.Service<
     const userMessages = yield* UserMessageCreatedQueue
     const initializations = yield* ChatInitializedQueue
 
-    /**
-     * The user's message `text` in the chat `where` names, stored with its queued Run in one
-     * transaction, the chat read inside it as the check of its active Run needs.
-     */
-    const queueRun = Effect.fnUntraced(function* (where: AskMessageWhere, text: string) {
-      const chat = yield* chats.getOne({ id: where.chatId, userId: where.userId })
-      const fields = yield* Effect.fromResult(MessageAsk.decide(chat, text))
-
-      const stored = yield* messages.insert(fields)
+    /** The user's message `text` in the chat `askable`, stored with its queued Run. */
+    const queueMessage = Effect.fnUntraced(function* (askable: AskableChat, text: string) {
+      const stored = yield* messages.insert(ChatAsk.buildMessageFields(askable, text))
       const run = yield* runs.insert(RunFactory.queue(stored))
-      return { chat, message: MessageAsk.queue(stored, run) }
+      return new AskedMessage({ ...stored, run })
     }, transaction.run)
 
     /**
@@ -77,7 +71,9 @@ export class AskMessageUseCase extends Context.Service<
       where: AskMessageWhere,
       text: string,
     ) {
-      const { chat, message } = yield* queueRun(where, text)
+      const chat = yield* chats.getOne({ id: where.chatId, userId: where.userId })
+      const askable = yield* Effect.fromResult(ChatAsk.ensureAllowed(chat))
+      const message = yield* queueMessage(askable, text)
 
       const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
       const sent = yield* userMessages

@@ -59,7 +59,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <rect x="28" y="589" width="400" height="100" rx="8" class="box k-beh"/>
 <text x="40" y="613" class="b a-beh" xml:space="preserve">rules and factories · <tspan class="code">domain/</tspan></text>
 <text x="40" y="633" xml:space="preserve"><tspan class="code">ChatPolicy</tspan> <tspan class="code">RunPolicy</tspan> <tspan class="code">RunFactory</tspan></text>
-<text x="40" y="653" xml:space="preserve"><tspan class="code">RunStart</tspan> <tspan class="code">RunRetry</tspan> <tspan class="code">MessageAsk</tspan></text>
+<text x="40" y="653" xml:space="preserve"><tspan class="code">RunStart</tspan> <tspan class="code">RunRetry</tspan> <tspan class="code">ChatAsk</tspan></text>
 <text x="40" y="672" class="m" xml:space="preserve">a class of statics per kind, in its model's folder</text>
 <polyline points="88,184 88,209" class="ln"/>
 <polygon points="88,218 83,208 93,208" class="hd"/>

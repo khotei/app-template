@@ -438,8 +438,8 @@ _Avoid_: Status for a derived value, stage
 
 **Policy**:
 A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>` that fails with a
-refusal or passes, returning nothing (`ChatPolicy.ensureNoActiveRun`). Not the language model's
-call policy (`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
+refusal or passes, handing back nothing or the value it checked (`RunPolicy.ensureRetryable`). Not
+the language model's call policy (`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
 _Avoid_: Guard (a check by configuration), validator
 
 **Move**:

@@ -1,6 +1,5 @@
 import { Struct, type Types } from 'effect'
 
-import type { Chat } from '#chat/domain/chat/chat.model'
 import type { Message } from '#chat/domain/message/message.model'
 import type { StartedRun } from '#chat/domain/run/run.model'
 
@@ -17,16 +16,6 @@ export type MessageFields<A extends Message['author'] = Message['author']> = {
 
 /** What a new message is made of, its id and times minted by its insert variant. */
 export class MessageFactory {
-  static readonly ask = (
-    chat: Pick<Chat, 'id' | 'userId'>,
-    text: string,
-  ): MessageFields<'user'> => ({
-    author: 'user',
-    chatId: chat.id,
-    text,
-    userId: chat.userId,
-  })
-
   static readonly reply = (
     started: Pick<StartedRun, 'chatId' | 'userId'>,
     text: string,

@@ -269,7 +269,7 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
 - **Insert under a partial unique index.** `RunRepository.insert` is a plain insert, so a second
   active Run in a chat fails on the index and dies. `AskMessageUseCase.ask` reads the chat with
   its newest Run and refuses a chat whose Run is active
-  (`ChatPolicy.ensureNoActiveRun`, `RunActiveError` naming that Run, 409);
+  (`ChatAsk.ensureAllowed`, `RunActiveError` naming that Run, 409);
   of two asks that both read none at once, the second's Run insert, its last write, dies on the
   index, rolled back whole with its message and binds: a lost race of that narrow window responds
   with

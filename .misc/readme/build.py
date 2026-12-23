@@ -455,7 +455,7 @@ def module_design():
         ("bnd", "handler · `apps/`", ["`ChatHandler` of the api and the worker", ("m", "calls one method, at most after the user's record's read"), ("m", "an event's ends its handling in one tail: what it skips and logs")]),
         ("beh", "a controller or use case · `controllers/` `use-cases/`", ["`UserChatController.askMessage` over `AskMessageUseCase`", "`ReplyToMessageUseCase.reply`", "`TitleChatUseCase.title`"]),
         ("beh", "classes with I/O the use cases call · `services/`", ["`RunLimiter` `RunSend` `ChatContextReader` `ChatContextSummariser`", "`contexts.read(where)`: the stored context, read once", "`runSend.failOnRefusal(queued)`: a refused send fails the Run"]),
-        ("beh", "rules and factories · `domain/`", ["`ChatPolicy` `RunPolicy` `RunFactory`", "`RunStart` `RunRetry` `MessageAsk`", ("m", "a class of statics per kind, in its model's folder")]),
+        ("beh", "rules and factories · `domain/`", ["`ChatPolicy` `RunPolicy` `RunFactory`", "`RunStart` `RunRetry` `ChatAsk`", ("m", "a class of statics per kind, in its model's folder")]),
     ]
     y = 66
     tops = []
@@ -574,10 +574,10 @@ def patterns():
             "}",
         ], "a move the life cycle has no arrow for fails typecheck"),
         ("The writes in one transaction, sends after it", [
-            "const queueRun = Effect.fnUntraced(…",
+            "const queueMessage = Effect.fnUntraced(…",
             "  … messages.insert, then runs.insert …",
             "}, transaction.run)",
-            "const { message } = yield* queueRun(where, text)",
+            "const message = yield* queueMessage(…)",
             "const sent = yield* userMessages",
             "  .send(event)",
             "  .pipe(runSend.failOnRefusal(message.run))",
