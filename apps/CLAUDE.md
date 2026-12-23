@@ -43,9 +43,9 @@ the services those read), which run as no process; and `e2e`, a test app.
 ## The web
 
 - The web declares no workspace of the app but `packages`, and of it imports only
-  `@app-template/packages/ui`: a `packages` folder it starts to import also joins the `except` of
-  the web's zone in the `[lint]` of `bunfig.toml`, and the `memo` of the web's build in `runtime`,
-  or a deploy keeps the old web.
+  `@app-template/packages/ui` and, in `vite.config.ts` alone, its `/config`: a `packages` folder it
+  starts to import also joins the `except` of the web's zone in the `[lint]` of `bunfig.toml`, and
+  the `memo` of the web's build in `runtime`, or a deploy keeps the old web.
 - Its client is generated from the API contract's OpenAPI snapshot, which it reads by path, and
   checked in; `make api-snapshot` rewrites both.
 - A web feature that asks the api is provided with `{ server: false }`: the server never builds
