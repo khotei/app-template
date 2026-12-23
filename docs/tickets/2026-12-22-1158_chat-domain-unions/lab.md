@@ -356,11 +356,13 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L4, `step` for `usage`, its draft Shape under review; and L6, `step` for `user` with
-`identity`, its Shape being drafted beside it on the owner's word (part 260). Written 2026-12-23
-at `L4.3`. The tree is on `refactor/chat-domain-unions-L4`. Reread
-`.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`, then this
-file whole. What is owed, in this order:
+Resume: L4, `step` for `usage`, its draft Shape being revised by its review's findings; L6,
+`step` for `user` with `identity`, its draft Shape under review; L5's read-only pass; and the
+audit of the tests by level (part 262). Written 2026-12-23 at `L4.4`, after the session was
+restarted (part 263): each background agent stopped with it and was started again from its own
+record. The tree is on `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md`
+first, then `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in
+this order:
 
 1. **L4's branch merges its target forward.** The fix `L3.39 (OWNER)` (`model: opus` and
    `effort: medium` in `.claude/agents/implementer.md`) is merged into the lab's branch by PR
@@ -368,24 +370,25 @@ file whole. What is owed, in this order:
    the implementer's fallback model`), waits until no agent reads the tree. The replays
    question after that PR is put to the owner in chat and not answered yet
    (`toolkit-replays-on-the-owners-word`).
-2. **The review of L4's draft Shape** runs as a workflow: Rules and Design, each a `reviewer`
-   (`opus high`), each followed by a second reader (a `researcher`, `opus high`) told to refute
-   its findings. Its result is in the file its notice names and is kept as
-   `research/l4/usage-shape-review.md`. Then each finding is decided as `review.md` step 4
-   says, the draft
+2. **L4's Shape.** The review of its draft reported and is kept whole in
+   [research/l4/usage-shape-review.md](research/l4/usage-shape-review.md); each finding is
+   decided in L4's Notes. A new `shaper` (`opus high`) revises the draft
    ([research/l4/usage-shape-draft.md](research/l4/usage-shape-draft.md), its code
-   `research/l4/usage-draft.diff`) is revised by a new `shaper` given the draft,
-   [research/l4/usage-shaper-brief.md](research/l4/usage-shaper-brief.md) and the decided
-   findings (no session holds the first `shaper`), and the Shape is written under L4's heading
-   and shown to the owner in three parts (What, How, Why), with at most three questions.
-3. **L6's Shape** is being drafted by a `shaper` (`opus high`) from
-   [research/l6/user-identity-shaper-brief.md](research/l6/user-identity-shaper-brief.md).
-   When it reports: its draft and its code's diff are kept in `research/l6/`; its review, Rules
-   and Design, never sized down, the findings of L4's review that hold for it passed as
-   decided; then its Shape under L6's heading and shown to the owner. Its branch
-   `refactor/chat-domain-unions-L6` is cut from `origin/refactor/chat-domain-unions-L4` once
-   no agent reads the tree. A session that no longer holds this `shaper` starts a new one from
-   that brief.
+   `research/l4/usage-draft.diff`) by those decisions and
+   [research/l4/usage-shaper-brief.md](research/l4/usage-shaper-brief.md), and hands back the
+   Shape whole, a diff of its code and a table of the 28 findings. When it reports: its Shape
+   and its diff are kept in `research/l4/`, the table is checked against L4's Notes, the Shape
+   is written under L4's heading and shown to the owner in three parts (What, How, Why) with
+   its three questions. A session that no longer holds this `shaper` starts a new one from the
+   same three files and L4's Notes.
+3. **L6's Shape.** Its draft is back and kept in
+   [research/l6/user-identity-shape-draft.md](research/l6/user-identity-shape-draft.md) with
+   its three diffs. Its review runs as a workflow of four agents, as L4's did, told of L4's
+   review. When it reports: its result is kept as `research/l6/user-identity-shape-review.md`,
+   each finding is decided as `review.md` step 4 says (what L4's Notes decided holds for the
+   same break here), the draft is revised by a `shaper`, and the Shape is written under L6's
+   heading and shown to the owner. Its branch `refactor/chat-domain-unions-L6` is cut from
+   `origin/refactor/chat-domain-unions-L4` once no agent reads the tree.
 4. **L5's read-only pass** runs as a workflow of twelve agents (`researcher`, `opus high`),
    on the owner's word (part 261): one writes the reference, what the chat module teaches as
    patterns with their preconditions; one reads each of `kernel/`, `packages/`, `runtime/`,
@@ -394,11 +397,24 @@ file whole. What is owed, in this order:
    file its notice names and is kept in `research/l5/` (the reference, the findings, the
    gathered report). It changes nothing in the tree. Then its questions go to the owner and
    its units become Map rows on his word.
-5. On his word, one at a time: `run` for L4 (one `implementer` building the Shape whole; its
+5. **The audit of the tests by level** (part 262) runs as a workflow of eleven agents
+   (`opus high`): two `researcher`s, one for the sources on test levels and one for what the
+   project's rules and its two test runs cost and ask today; a `researcher` an area (chat;
+   `usage`, `user` and `identity`; `kernel/` and `packages/`; `apps/`, `runtime/` and
+   `scripts/`) that lists every test by the level it runs at and what it proves, each
+   followed by a second reader; a `shaper` that draws the plan. Its result is in the file its
+   notice names and is kept in `research/test-levels/`. It changes nothing in the tree. Then
+   its plan, its options (minimal, medium, full) and its questions go to the owner; a rule
+   line is edited only on his word, and the stage its build runs at is his to pick from what
+   the plan proposes.
+6. On his word, one at a time: `run` for L4 (one `implementer` building the Shape whole; its
    review as the table of `review.md` sizes it; its draft PR into the lab's branch; its
    close), then `run` for L6 on a branch stacked on L4's (both edit `application/CLAUDE.md`,
    at its 120 lines, and the same docs, so the builds do not run side by side), then L5's
    units, then the lab's close.
+
+Docker was down after the restart (`docker ps` reached no daemon), and the owner starts it: a
+draft's e2e claims made since are marked unverified by their agent until it runs.
 
 [N:ai] **Where the lab stands**, rewritten 2026-12-23 at `L3.27` on the owner's word (part 243),
 for a session that starts without this one's context (the earlier session, its agents and its
@@ -661,6 +677,37 @@ Shape of its own when it opens (rail 5: a step is at most one module).
   limits), each followed by a `researcher` on `opus high` that tries to refute its findings.
   The `shaper` that drew the draft is held by no session (`ListAgents` names none), so the
   revision goes to a new one with the draft, the brief and the decided findings.
+- [N:ai] The review reported (four agents, 997,336 tokens, about 29 minutes): Rules 19
+  findings (R1 to R19), Design 9 (D1 to D9); its second readers refuted none and confirmed
+  all but seven in part (R3, R7, R11, D3, D5, D7, D9). Kept whole in
+  [research/l4/usage-shape-review.md](research/l4/usage-shape-review.md). Decided by the main
+  session as `review.md` step 4 says, from that file read whole and the two rules R1 and R6
+  cite; the draft's code was not run by the main session:
+  - **Fixed in the draft**, rule findings and wiring that still compiles: R2 (the "no
+    variable" change gets its failing case), R4, R5, R8 (`LlmPriceChanges.diff`), R9 with D8
+    (the use case's layer leaves `LlmPricePageClient` open, the script provides it, and the
+    roadmap's item on it ends), R10 with D4, R11 with D9 (`LlmPriceSet`; the comparison's
+    result a named type), R12 to R19, D1 (`LlmPrice.model` closed at the write, a data-model
+    line of `Decisions:`), D2, D3 (the budget limiter's test gains the refusal case it lacks),
+    R7 (the Shape gives the new text of each `CLAUDE.md` line).
+  - **A row of the Shape the owner can strike:** D6, one reader of a setting behind a toggle
+    in `packages/config`, used by usage's two settings and chat's one, which ends the
+    roadmap's item on the three copies. It is the step's one reach outside `usage`.
+  - **The Shape's three questions:** R1 (the refresh's atomicity case enters at the use
+    case, which `backend-behaviour-proven-on-the-backend` refuses: a detail in the rule, or
+    the case at the script's command); R6 (an update writes all four token prices against
+    the letter of `update-writes-only-what-it-changes`: a detail in the rule, or the code
+    writes only what changed); R3 with the draft's two questions (which instruction lines
+    change in the build's commits, the Intent's No-go named).
+  - [D:ai] **Not taken:** D5 (`LlmPriceRepository.update` taking the whole next `LlmPrice`
+    and answering it as stored). The draft keeps `update(set, where)` answering
+    `Pick<LlmPrice, 'updatedAt'>`, the form the owner decided for an update (parts 99 to
+    107). Put to him under `Decisions:` with its cost.
+  - **Left on the roadmap:** D7 (a stop reason of `compaction` or `null` loses the billed
+    row; it needs a migration); the build makes that roadmap item name `null`.
+  - **Outside the step:** chat's own places of R2, R15 and R19, a `Later` item.
+- [N:ai] The revision runs since `L4.4`: a new `shaper` (`opus high`), started before the
+  session's restart and continued after it from its transcript (part 263).
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
@@ -674,6 +721,21 @@ L5.
 - [N:ai] No `### Shape` yet. A `shaper` (`opus high`) drafts it from
   [research/l6/user-identity-shaper-brief.md](research/l6/user-identity-shaper-brief.md),
   told that L4's draft is not settled and to name each row that depends on it.
+- [N:ai] The draft is back (142,027 tokens, about 10 minutes, 57 tool calls) and kept whole
+  in [research/l6/user-identity-shape-draft.md](research/l6/user-identity-shape-draft.md),
+  its code beside it as `user-identity-draft.diff` (rows 1 to 10, 34 files),
+  `user-identity-commit1.diff` (its first commit alone, 16 files) and
+  `user-identity-leftovers.diff` (rows 11 and 12, 7 files, on top of L4's draft). Seen by the
+  main session: `git apply --check` passes for the first two on `9467f2c1dd`. The shaper
+  claims, not run by the main session: type check and lint clean and 555 unit cases passed
+  on today's tree, 546 on top of L4's draft; 10 cases passed on a Postgres container it
+  started and removed. It draws twelve rows, six Decisions, four `Assumed:` lines, two
+  questions and three commits; two of its rows wait for L4's build (the rule globs of
+  `data/`, and `Keyed`).
+- [N:ai] Its review runs since `L4.4` as a workflow of four agents, as L4's did (Rules and
+  Design, each a `reviewer` on `opus high`, the range being identity and a stored credential;
+  each followed by a `researcher` on `opus high` told to refute), given L4's review so that a
+  break both drafts share is reported with L4's id beside it.
 - [N:ai] Sized by the main session before the brief (`git ls-files <dir> | xargs cat | wc
   -l`, tests and e2e apart): `application/generic/user/` 7 source files and 145 lines, tests
   239; `application/generic/identity/` 5 source files and 105 lines, tests 115. Neither
@@ -700,6 +762,9 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   harm the pattern's own Purpose names, in that folder's code; a change for likeness alone is
   no finding (`minimal-inside-each-unit`, `behaviour-only-as-asked`). Each also says, pattern
   by pattern, whether it applies there as it is, adapted, or not, and why.
+- [N:ai] Stopped by the session's restart with the reference written and the five readers at
+  work, and started again by its run id (part 263): the reference is reused, the readers run
+  again.
 
 ## Knowledge
 
@@ -1259,6 +1324,22 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   folder's context or left out, the reason said: "нужно подумать над тем, как это
   адаптировать в их среде, да, в их контексте". It widens part 238's "held to the rules". The
   replays question after PR #166 is not answered by it and is asked again.
+- [D] 2026-12-23 (part 262): the tests are audited by level, by agents of their own, now. His
+  levels: unit (the domain, cheap, "we could test a lot"); integration, "with real database
+  like", on services and use cases; system, today's `apps/e2e`, "which we should rename, they
+  test apis which is system"; end to end through a client, "но это не сейчас". His measure:
+  no case held twice by two levels; each upper level costs more, so it tests "less but more
+  focused and critical things", and moves from success to failure ("когда мы что-то ломаем…
+  оно все равно ломается так, как мы хотим"). And a line for agents: a test that breaks is
+  first a question about the implementation, "first don't fix it, try to understand maybe
+  implementation is broken, not test". The sources are his to widen ("на этом же сайте DDD
+  что-то есть"). Read by the main session, told to him: the research and the audit run now
+  and change nothing; the rule lines, the rename and the build wait for his word on the
+  plan, which proposes its stage.
+- [D] 2026-12-23 (part 263): "resume" after the session's restart: the stopped agents are
+  started again from their records, and nothing else changes.
+- [D] 2026-12-23 (part 264): he asks for the state, "report me about state"; answered in
+  chat, no decision in it.
 
 ## Later
 
@@ -1280,6 +1361,10 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   - `LlmPriceStatement.setColumns` is the one hand-kept list of an update's columns left: a field added to `LlmPrice`'s update variant would be dropped by `Struct.pick` and still answered as written (read, not run). Way out: `.set(Struct.omit(set, ['id']))`, as the chat's updates; then the words on `setColumns` in `application/CLAUDE.md` and `docs/knowledge/database.md`, the example of `one-source-per-fact` ("the columns a write may set"), and the same item in `docs/knowledge/roadmap.md`.
   - A where type accepts a whole record held in a variable, since only a fresh literal is checked for extra keys, so the strict clause "never as a whole record passed in" of `argument-shapes-derive-from-the-model` is held by review alone. Way out: a kernel type `WhereOf<Model, W>` (`kernel/data/data-where.ts`) after a probe under `exactOptionalPropertyTypes`, or the owner's word that review holds it; its file is the kernel's, so L5's where L4 leaves it.
   - The code of the three modules held to `choice-over-a-closed-set-is-total` and `effect-module-for-the-shape` as `L3.22` wrote them (part 114); outside the modules it is L5's (`kernel/config/config-stage.ts`, a ternary over the stage, is one place to judge).
+- From the review of L4's draft Shape ([research/l4/usage-shape-review.md](research/l4/usage-shape-review.md)), the chat's own places of three findings fixed there for `usage`, outside that step:
+  - Rows read back from storage are compared as models by `assert.deepStrictEqual` (`application/core/chat/__e2e__/infra/data/run.repository.e2e.ts:169`, `:204`; `chat.repository.e2e.ts:325`), where `effect-test-comparators` asks for both sides encoded through the read's shape (form; its R15). Open.
+  - `DbQuery.orDie(db…)` wraps the step in seven places (`application/core/chat/infra/data/chat.repository.ts:72`, `:81`; `run.repository.ts:67`, `:77`, `:92`; `message.repository.ts:109`, `:126`), against `plumbing-sits-on-the-step-it-serves` (form; its R19); `.pipe(DbQuery.orDie)` type-checked in the second reader's probe. Open.
+  - No case of `application/core/chat/__tests__/infra/settings/user-run-limit.test.ts` fails without the change of `L3.17` that an environment with no variable gives no limit: its `{}` rows read through `ConfigProvider.fromUnknown`, which gave none before too (its R2; claimed by the second reader, the path not opened by the main session). It ends with the shared reader's test if the owner keeps D6, else open.
 - `docs/knowledge/glossary.md`, **Chat state** and one phrase of **Ask** ("is new and `idle`"): the entry gives a chat the values `queued`, `failed` and `idle` in code font and says the state is "Read with the chat", while no code names `idle` or a chat's state since `ChatState` went (a chat carries its newest Run, and a client derives the state). `L3.23` read the entry and left it. Open, the owner's at the lab's close: the entry kept as a word of the business, its values plain words, or cut.
 - The positional ids at the controller:
   - which rule: `repository-question-is-a-where`;

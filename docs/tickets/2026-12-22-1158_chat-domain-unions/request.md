@@ -2775,3 +2775,39 @@ His answer to the question whether L5's read-only pass (`kernel/`, `packages/`, 
 PR #166, put in the same message, is not answered by it.
 
 > Да, я думаю, ты можешь запустить, но дело же даже не в том, что запустить это против правил, которые у них есть, а взять как эталон тот подход, который мы использовали в чатах. То есть мы вот использовали те паттерны из эффекта, параллельно синхронизируя их, да, с тем DDD подходом, который, ну, там ссылками были, правилами и так далее. И вот нам нужно, ну, примерно то же самое, где это имеет смысл применить во всех этих модулях. То есть дело не только в самих правилах, да, а взять вот чат как эталон, над которым мы поработали. Но опять-таки, да, учитывая, что это все-таки у нас application layer, а kernel, packages, runtime, apps, scripts немножко иное. Поэтому нужно подумать над тем, как это адаптировать в их среде, да, в их контексте.
+
+## Part 262 — the owner asks for an audit of the tests by level (verbatim)
+
+Sent while L5's pass was being recorded. Three pieces, as he sent them, divided by his `---`:
+a pasted note of his own, then his words, then the order to start a separate agent. Read as: a
+research and an audit of the tests against four levels (unit, integration, system, end to end),
+started now by agents of its own, with the stage of its build to be proposed.
+
+> Write unit tests, write integrations test (with real database like) on services, use cases, system tests (current apps/e2e) (is with http, sqs, etc...).
+> Add alert that if test is broken first don't fix it, try to understand maybe implementation is broken, not test.
+> And think what test on each level, so we don't duplicate different levels. Each top level is expencier over
+> previous so we should care about what test on each leavel.
+>
+> On each "upper" level of tests we should test less but more focused and critical things. Each upper level takes more resourses, we should care about it. For example with unit testing (domain) tests is cheap because doesnt connect to infra, so we could test a lot. Other things like services use cases etc connects to infra databases queues etc and group pices together could duplicate tests which unit or any lower level aready test. So each top level should test critical and vaulable things.
+> so we have unit, integrations(services, use cases, ...), system (our current e2e which we should rename, they test apis which is system), and e2e (via browser, interface)
+>
+> ---
+>
+> Что я думаю, там после уже этих задач или может во время можно провести аудит теста. С этой точки зрения, вот, которую я там описал, что есть разные уровни тестирования, то есть юнит-тесты, интеграции тесты, системные тесты и end-to-end тесты. Сейчас у нас end-to-end тесты, они как бы системные только для бэкэнда. Вот, то есть мы берем настоящий запрос, шлем, у нас понята база данных, у нас понят SQS, и оно по-настоящему все гоняет. Но это системный, потому что end-to-end это уже будет идти полностью через клиента. То есть у нас будет там либо браузер, там, не знаю, либо мобильное приложение, там, либо терминальное приложение, да, но которое будет идти уже на бэкэнд. Но это не сейчас. И вот каждый уровень, он все сложнее, и он все больше в себе композирует, да, то есть юнит-тест конкретный случай тестирует, интеграционный тест уже несколько вещей, плюс еще, возможно, база данных, и чем выше тестирование идет выше уровня, да, тем мы должны быть критичнее и скрупулезнее к тому, что мы тестируем. Потому что эти тесты дорогие, долгие, и к ним нужен другой подход, потому что они затрагивают с каждым уровнем большее количество вещей. И чтобы нам не дублицировать то, что мы протестировали на уровне ниже, мы должны все более скрупулезнее тестировать самые важные вещи, самые критические, и, возможно, менять типы вещей. От success тестов на failure тестов, да, то есть у нас должны быть стресс-тесты, скажем так, проверяющие не только, что все успешно, а когда мы что-то ломаем, да, оно все равно ломается так, как мы хотим. То есть эта ошибка или обрабатывается, или идет какое-то, ну, скажем, поведение, которое мы ожидаем, даже когда мы ломаем, да, и чем выше мы идем, тем, скорее всего, больше должно быть тестов, те, которые пытаются поломать систему, и, конечно, те тесты, которые верифицируют, что она работает правильно. Поэтому, может быть, с этой точки зрения ты можешь тоже провести исследование тестов и этих уровней. И, возможно, тоже на этом же сайте DDD что-то есть про это же тестирование.
+>
+> ---
+>
+> Так что загрузи отдельного агента и все, что нужно ему передать для того, чтобы он качественно решил эту задачу. Опять-таки, может там шейпер, сделать аудит какой-то. Вот, и подумай, на каком этапе ты можешь это сделать.
+
+## Part 263 — the owner starts the session again (verbatim)
+
+Sent after the session was restarted: the four background jobs (the `shaper` revising L4's
+draft, the review of L6's draft, L5's pass, the audit of the tests) had stopped with it.
+
+> resume
+
+## Part 264 — the owner asks for the state (verbatim)
+
+Sent while the restart was being recorded in `lab.md`.
+
+> report me about state
