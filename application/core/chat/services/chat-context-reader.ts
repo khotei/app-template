@@ -8,8 +8,8 @@ import type { Message } from '#chat/domain/message/message.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 
-/** The chat `chatId` names, of the user `userId` names, so none reads another's context. */
-export type ContextChatWhere = Types.Simplify<Pick<Chat, 'userId'> & Pick<Message, 'chatId'>>
+/** A chat by its id, of the user `userId` names, so none reads another's context. */
+export type ContextChatWhere = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
 
 /**
  * A chat's context as stored: what its last cut compacted, with the head it kept, and the
@@ -32,14 +32,11 @@ export class ChatContextReader extends Context.Service<
     const chats = yield* ChatRepository
     const messages = yield* MessageRepository
 
-    const read = Effect.fn('ChatContextReader.read')(function* ({
-      chatId,
-      userId,
-    }: ContextChatWhere) {
-      const { context } = yield* chats.getOne({ id: chatId, userId })
+    const read = Effect.fn('ChatContextReader.read')(function* ({ id, userId }: ContextChatWhere) {
+      const { context } = yield* chats.getOne({ id, userId })
       const stored = yield* messages.selectMany(
         {
-          chatId,
+          chatId: id,
           userId,
           ...Option.match(context, {
             onNone: () => ({}),

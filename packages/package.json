@@ -23,6 +23,7 @@
     "./schema": "./schema/index.ts",
     "./testing": "./testing/index.ts",
     "./ui": "./ui/index.ts",
+    "./ui/config": "./ui/config/index.ts",
     "./aws/queue/testing": "./aws/queue/__tests__/testing/index.ts",
     "./aws/testing/e2e": "./aws/__tests__/testing/e2e/index.ts",
     "./db/testing/e2e": "./db/__tests__/testing/e2e/index.ts"

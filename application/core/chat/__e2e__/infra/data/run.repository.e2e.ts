@@ -15,12 +15,13 @@ import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/test
 
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageId } from '#chat/domain/message/message.util'
-import { RunFactory, type RunFields } from '#chat/domain/run/run-factory'
+import { RunFactory } from '#chat/domain/run/run-factory'
 import {
   type ActiveRun,
   CompletedRun,
   FailedRun,
   Run,
+  type RunFields,
   RunNotFoundError,
   StartedRun,
 } from '#chat/domain/run/run.model'
@@ -233,7 +234,7 @@ describe('RunRepository', () => {
         }).pipe(Effect.provide(RepositoryTest)),
     )
 
-    it.effect('by its id with no statuses reads a completed Run', () =>
+    it.effect('reads a completed Run by its id', () =>
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed

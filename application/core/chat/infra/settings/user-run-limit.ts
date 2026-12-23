@@ -1,29 +1,29 @@
-import { Config, Context, Layer, Option, Schema } from 'effect'
+import { Boolean as Bool, Config, Context, Effect, Layer, Option, Schema } from 'effect'
 
 import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
 
-/**
- * The owner's two keys, one of two shapes: off (`false` or unset, the count never read) or on
- * (`true`), whose count is then required, so a toggle on without it fails at start.
- */
-const UserRunLimitEnv = Schema.Union([
-  Schema.Struct({ USER_ACTIVE_RUNS_LIMIT_ENABLED: Schema.optional(Schema.Literal(false)) }),
-  Schema.Struct({
-    USER_ACTIVE_RUNS_LIMIT: RunLimit,
-    USER_ACTIVE_RUNS_LIMIT_ENABLED: Schema.Literal(true),
-  }),
-])
+const UserRunLimitEnabled = Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false)))
 
 /** How many Runs a user may have active at once: none bounds nothing. */
 export class UserRunLimit extends Context.Service<UserRunLimit, Option.Option<RunLimit>>()(
   '@app-template/application/core/chat/infra/settings/UserRunLimit',
 ) {
-  /** None unless `USER_ACTIVE_RUNS_LIMIT_ENABLED` is `true`, then `USER_ACTIVE_RUNS_LIMIT`. */
+  /**
+   * The owner's two keys: off while `USER_ACTIVE_RUNS_LIMIT_ENABLED` is `false` or unset, the count
+   * never read; on while it is `true`, `USER_ACTIVE_RUNS_LIMIT` then required, so a toggle on
+   * without it fails at start.
+   */
   static readonly layerFromConfig = Layer.effect(
     this,
-    Config.schema(UserRunLimitEnv).pipe(
-      Config.map((env) =>
-        'USER_ACTIVE_RUNS_LIMIT' in env ? Option.some(env.USER_ACTIVE_RUNS_LIMIT) : Option.none(),
+    Config.schema(UserRunLimitEnabled, 'USER_ACTIVE_RUNS_LIMIT_ENABLED').pipe(
+      Config.flatMap((isEnabled) =>
+        Bool.match(isEnabled, {
+          onFalse: () => Config.succeed(Option.none<RunLimit>()),
+          onTrue: () =>
+            Config.schema(RunLimit, 'USER_ACTIVE_RUNS_LIMIT').pipe(
+              Config.map((limit) => Option.some(limit)),
+            ),
+        }),
       ),
     ),
   )

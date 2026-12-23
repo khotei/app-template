@@ -8,55 +8,55 @@ paths:
   - "scripts/**/*.ts"
 ---
 
-# Records: one owner, a module's flow in its service, a method's own rules
+# Records: one repository, a command in its use case, a method's own rules
 
-### one-owner-per-record
-- **Subject:** any code that reads or writes a kind of stored record. The record owner is the one
-  unit that owns a kind of record: its reads, its writes and how its rows are coded. A repository
-  is the data access object of one table or one object store, the storage: it reads and writes one
-  kind of record in its stored shape, the entity, typed from the table and never the domain model,
-  which decodes it; what domain-driven design calls a repository is the record owner over it. An
-  aggregate is two or more kinds of record under one root, held together by one invariant; its
-  root is the record whose id every other record of it carries.
-- **Requirement:** each kind of record has one record owner, and no code reaches those records past
-  it: a unit composed over the record owner reads and writes them only through it. Each record
-  under an aggregate's root is written only by the aggregate's one writer, a unit over the records'
-  owners whose each method is one act of the aggregate.
+### one-repository-per-record
+- **Subject:** any code that reads or writes a kind of stored record. A repository is the one unit
+  that reads and writes one kind of stored record. An aggregate is two or more kinds of record
+  under one root, held together by one invariant; its root is the record whose id every other
+  record of it carries.
+- **Requirement:** each kind of record has one repository, and no code reaches those records past
+  it.
 - **Applicability:**
   - Inside the module that holds the records. Across modules, another module may read the records
     with a read of its own; a write goes only through what the owning module publishes.
   - A record held as a field of another model is read with it, never written through it.
-  - A write of the root alone stays with the root's record owner; readers read through the
-    record owner of each kind; a model of one kind of record needs no aggregate writer.
   - A stored row that no model declares and that is written only with its parent's record, in that
     record's own write (a credential stored with its user, the join row of a link), is part of the
-    parent's kind of record, and its table part of the parent's storage: the parent's record
-    owner owns it, and the parent's repository reads and writes it. Written apart from that write,
-    it is a kind of its own.
-  - How a writer's writes commit together is not decided here. A test reaches records as its case
-    needs.
-- **Purpose:** a change of a record's shape, or of a check on its write, lands in one unit, no write
-  skips it, and every write to an aggregate is listed in one place, so its invariant holds
-  whichever command writes it.
-- **Tier:** strict
+    parent's kind of record: the parent's repository reads and writes it. Written apart from that
+    write, it is a kind of its own.
+  - Which unit orders an aggregate's writes is outside this rule. A test reaches records as its
+    case needs.
+- **Purpose:** a change of a record's shape lands in one unit and no read or write skips it.
+- **Tier:** strict.
 
-### module-flow-in-its-own-service
-- **Subject:** the calls of one module's command, wherever they are written: in the module's
-  service, a handler, or a use case. A command is a request to change the system's state, as a
-  handler receives it.
-- **Requirement:** the order of the command's calls over the module's units, its transaction, the
-  events it sends and the module's rules it applies sit in a service of that module, composed over
-  the record owners and the aggregate's writer; no handler and no use case orders those calls,
-  opens that transaction, sends those events or applies those rules.
+### command-runs-in-its-use-case
+- **Subject:** the calls of one command, wherever they are written: a handler, an actor's unit, a
+  module's service, a use case. A command is a request to change the system's state, as a handler
+  receives it; a use case is the unit that runs one command; a plain act is one write statement
+  with no rule (a rename, a delete that takes the record's children with it), the read before it
+  that fails a missing record as not found included.
+- **Requirement:** one use case, named for the command, holds the order of the command's calls
+  over the repositories and services it uses, the transaction it opens, the business rules it
+  applies and the events it sends; no handler, actor's unit or repository orders those calls,
+  opens that transaction, sends those events or applies those rules. Every write of an aggregate's
+  records but a plain act's is a step of such a use case.
+  - Its main function makes the reads the command's checks judge and has the domain check them, or
+    calls a service that reads and checks (a quota several commands share); a write, or a group of
+    writes one transaction holds, takes the values the main function prepared and reads no record
+    the checks judged (a build that needs what an earlier write of the group generated stays in
+    that group).
 - **Applicability:** a command whose own writes stay in one module.
-  - Part of the flow: a check it asks of another module first, and the event it sends.
-  - Not part of it: a handler's read that resolves what the caller names, before it calls the
-    flow.
-  - A command whose writes span two modules is not one module's flow; each module's part of it
-    still is.
-- **Purpose:** a caller can neither bypass nor reorder the module's rules, transaction and sends,
-  and a module's flow is found in the module.
-- **Tier:** strict
+  - Part of the flow: a check another module answers first, and the event it sends.
+  - Not part of it: a plain act.
+  - A step that holds the command's work inside a record's status (it starts the record, then
+    fails it on an error) checks and writes that record itself.
+  - A command whose writes span two modules is outside this rule; the part each module runs is a
+    command of that module.
+- **Purpose:** a caller can neither bypass nor reorder the command's rules, transaction and sends;
+  a command is found by its name, and every write to an aggregate that a rule governs is listed in
+  the use cases of its commands, so its invariant holds whichever command writes it.
+- **Tier:** strict; form: the use case's name, and where its reads and writes sit inside it.
 
 ### method-applies-its-own-rules
 - **Subject:** a method that changes or decides on a record, the rules of that record's model, and
@@ -66,8 +66,8 @@ paths:
 - **Applicability:** every such method, whoever calls it.
   - Who may act on a record is settled by the read that hands the record over (a read filtered by
     the user the records belong to); a method that takes the record relies on that read alone.
-  - A record owner's plain write is no such method: it holds no rule, and the method composed over
-    it applies the rules and hands it their result.
+  - A repository's write is no such method: it holds no rule, and the use case over it applies the
+    rules and hands it their result.
   - What the write itself states so a concurrent writer cannot break a rule is not decided here.
 - **Purpose:** a method stays right whoever calls it, in whatever order; one that relies on an
   earlier call accepts a bad change when a new caller skips that call.

@@ -27,7 +27,7 @@ import {
   queuedRun,
   withNewest,
 } from '#testing/chat/chat.test-fixture'
-import { DbTransaction, layerChatTest } from '#testing/chat/chat.test-layer'
+import { layerChatTest } from '#testing/chat/chat.test-layer'
 import { holdCall, interruptWhileHeld } from '#testing/chat/chat.test-util'
 
 /** The chat a retry is for: its newest Run failed. */
@@ -79,27 +79,17 @@ const retry = Effect.fnUntraced(function* () {
 describe('RetryMessageUseCase', () => {
   describe('retry', () => {
     it.effect(
-      "after a failed Run reads the chat, then inserts a new queued Run of its message in one transaction, then sends the retry's event",
+      "after a failed Run inserts a new queued Run of its message, then sends the retry's event",
       () => {
         const chats = recordChatReads(retriableChat)
         const messages = recordMessageWrites()
         const runs = recordRunWrites({ inserted: retriedRun })
         const events = recordMessages(chatQueues)
-        // Counted at the transaction's open, and at its close once its write succeeds.
-        const counted = Ref.makeUnsafe<ReadonlyArray<Record<string, number>>>([])
-        const count = Effect.gen(function* () {
-          const chatReads = Arr.length(yield* chats.reads)
-          const runWrites = Arr.length(yield* runs.inserts)
-          yield* Ref.update(counted, (all) => Arr.append(all, { chatReads, runWrites }))
-        })
         return Effect.gen(function* () {
           const retried = yield* retry()
 
           assert.deepStrictEqual(retried, retriedRun)
-          assert.deepStrictEqual(yield* Ref.get(counted), [
-            { chatReads: 1, runWrites: 0 },
-            { chatReads: 1, runWrites: 1 },
-          ])
+          assert.deepStrictEqual(yield* chats.reads, [{ id: chat.id, userId: owner }])
           assert.deepStrictEqual(yield* runs.inserts, [
             { chatId: chat.id, status: 'queued', userId: owner, userMessageId: messageId },
           ])
@@ -109,11 +99,7 @@ describe('RetryMessageUseCase', () => {
           Effect.provide(
             layerChatTest(
               { chats: chats.mock, messages: messages.mock, runs: runs.mock },
-              {
-                ...limitsPassing,
-                queue: events.layer,
-                transaction: DbTransaction.layerTestAround(count),
-              },
+              { ...limitsPassing, queue: events.layer },
             ),
           ),
         )

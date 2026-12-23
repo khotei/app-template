@@ -71,3 +71,14 @@ paths:
   started is outside this rule.
 - **Purpose:** a redelivery neither repeats harm nor writes twice.
 - **Tier:** strict.
+
+### domain-returns-no-event
+- **Subject:** a business rule, a rule group over several models or a model, whose outcome
+  another module or a later step learns of by an event.
+- **Requirement:** it returns the domain's value (the record's next fields, a refusal) and never
+  builds, returns, collects or sends an event.
+- **Applicability:** events of the system's own records. Which unit builds and sends the event, and
+  when, is outside this rule.
+- **Purpose:** the domain stays pure, tested with plain values, and imports no event; an event is
+  built where the write it reports is known to commit.
+- **Tier:** strict.

@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Match, Option, Struct, type Types } from 'effect'
+import { Context, Effect, Layer, Match, Option, type Types } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
@@ -10,7 +10,7 @@ import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
 import { MessageReply } from '#chat/domain/message/message-reply'
 import type { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
-import { RunStart } from '#chat/domain/run/run-start'
+import { RunPolicy } from '#chat/domain/run/run-policy'
 import type { Run, RunNotFoundError, RunStartedError, StartedRun } from '#chat/domain/run/run.model'
 import {
   ChatAssistant,
@@ -72,14 +72,13 @@ export class ReplyToMessageUseCase extends Context.Service<
       newest: Run,
       work: (started: StartedRun) => Effect.Effect<A, E, R>,
     ) {
-      const outcome = yield* Effect.fromResult(RunStart.decide(newest))
-      const started = yield* Match.valueTags(outcome, {
+      const active = yield* Effect.fromResult(RunPolicy.ensureActive(newest))
+      const started = yield* Match.valueTags(RunFactory.buildStartOutcome(active), {
         Abandoned: ({ error, from, to }) =>
           runs
             .update(to, { id: from.id, status: [from.status] })
             .pipe(Effect.andThen(Effect.fail(error))),
-        Started: ({ from }) =>
-          runs.update(RunFactory.start(from), { id: from.id, status: [from.status] }),
+        Started: ({ from, to }) => runs.update(to, { id: from.id, status: [from.status] }),
       })
 
       return yield* work(started).pipe(
@@ -98,7 +97,7 @@ export class ReplyToMessageUseCase extends Context.Service<
      * same read.
      */
     const answer = Effect.fnUntraced(function* (userMessage: UserMessage) {
-      const current = yield* contexts.read(Struct.pick(userMessage, ['chatId', 'userId']))
+      const current = yield* contexts.read({ id: userMessage.chatId, userId: userMessage.userId })
       const answered = yield* assistant
         .reply(ChatContextBuilder.build(current.context, current.messages))
         .pipe(
@@ -151,7 +150,12 @@ export class ReplyToMessageUseCase extends Context.Service<
      */
     const reply = Effect.fn('ReplyToMessageUseCase.reply')(
       function* (where: ReplyMessageWhere) {
-        const userMessage = yield* messages.getOne({ ...where, author: 'user' })
+        const userMessage = yield* messages.getOne({
+          author: 'user',
+          chatId: where.chatId,
+          id: where.id,
+          userId: where.userId,
+        })
         yield* withRun(userMessage.run, (started) =>
           answer(userMessage).pipe(Effect.flatMap((answered) => completeRun(started, answered))),
         )

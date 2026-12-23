@@ -10,10 +10,10 @@ Flow: lab
 The chat module states its rules in its types and tells its flows in the business's words:
 - A Run is one of four variants by its stored status (`queued`, `started`, `completed`, `failed`). Each spreads one base list of the Run's columns: a column its status fills holds its value, one it never fills is always none.
 - A message is one of two variants, by author, each with its Run: a user message its newest Run, an assistant message the completed Run that wrote it. A chat stays one model with its newest Run, if any.
-- Each arrow of the life cycle is made under the business's verb (`queue`, `start`, `complete`, `fail` for a Run). A user's act on a chat is a domain service (`ChatAsk`, `ChatRetry`): its `ensureAllowed` hands back the narrowed value its `build…Fields` takes, so a skipped check does not compile. Of the reply's acts, `RunStart.decide` checks and makes in one static, and `MessageReply` builds the reply's fields and completes its Run (`L2.62`).
+- Each arrow of the life cycle is made under the business's verb (`queue`, `start`, `complete`, `fail` for a Run). A user's act on a chat is a domain service (`ChatAsk`, `ChatRetry`): its `ensureAllowed` hands back the narrowed value its `build…Fields` takes, so a skipped check does not compile. Every act of the chat that can refuse is a `Result` check and a pure build, which the use case composes (part 212); `MessageReply` builds the reply's fields and completes its Run (`L2.62`).
 - Code branches by a total match over a union, or reads a field of a variant known by type. A Run's next variant is made by the factory of an arrow the life cycle allows: a factory called on any other variant does not compile. The write stores that variant under the id and the status the Run was read in; that its set comes from a factory is held by review.
 - Every pure unit that holds a business rule or a model's value sits in `domain/`; a pure helper that holds neither sits beside its callers (part 180).
-- The use cases in `use-cases/`, one per intention (`AskMessageUseCase`, `RetryMessageUseCase`, `ReplyToMessageUseCase`, `TitleChatUseCase`), read in their main function and hand prepared values to their steps, write in one transaction, and send their events after the commit; the ask reads and checks its chat before that transaction (part 143), and the retry does since `L2.57`. The limits on an ask and a retry are a line of the use case after its chat's check (`L2.67`, `L2.68`), each recovers its own refused send (`L2.65`), and the reply starts, abandons or fails its Run in one step of its file, `withRun` (`L2.69`), the completion committing with the reply's message in `completeRun`.
+- The use cases in `use-cases/`, one per intention (`AskMessageUseCase`, `RetryMessageUseCase`, `ReplyToMessageUseCase`, `TitleChatUseCase`), read in their main function and hand prepared values to their steps, commit the writes that belong together in one transaction, the retry's one insert with none (part 212), and send their events after the commit; the ask and the retry read and check their chat before their first write (parts 143, 161). The limits on an ask and a retry are a line of the use case after its chat's check (`L2.67`, `L2.68`), each recovers its own refused send (`L2.65`), and the reply starts, abandons or fails its Run in one step of its file, `withRun` (`L2.69`), the completion committing with the reply's message in `completeRun`.
 - `UserChatController` in `controllers/` is the user's one way in.
 - Repositories that answer in rows, a row mapper per record, the queues and the adapter sit in `infra/`.
 - The stores, `ChatAggregator`, `ChatState`, `RunState`, the table of moves and the entity files go; `services/` holds the module's inner services (`RunLimiter`, the context's reader and summariser).
@@ -349,36 +349,60 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 |---|---|---|---|---|
 | L1 | The move alone: `adapters/`, `data/`, `queues/` → `infra/`; the published services → `use-cases/` and `controllers/` without `.service`, class names kept; imports, the export, 11 `Context.Service` keys, the test mirrors and `testing/` imports, 11 rule globs; no behaviour, no new unit · visible: `make review-rules PATHS=application/core/chat/infra/data/run.repository.ts` lists `.claude/rules/data/repositories.md`; `git diff -M --name-status main...HEAD -- application/core/chat \| grep -c '^R'` counts the renames; `make check`; then ask the owner about replays (rule files changed) | minimal | build | done |
 | L2 | The remodel in its final form, a skeleton round then its bodies by three groups: the Run's and the message's unions over a base list of columns, factories, policies, acts, row mappers, inlined repositories, the four use cases, the controller as the one way in, the statuses renamed and the `init` migration regenerated; the stores, `ChatAggregator` and `ChatState` gone, the wire derived · visible: the commands of its Shape's `Visible check` (the unit runs of `domain`, `infra/data`, `use-cases` and `controllers`; `make migration-check`; `make api-snapshot && make api-client-check`; `make test-e2e`; five searches that print nothing) | minimal | build | done |
-| L3 | The rules, the `CLAUDE.md` lines, `architecture.md` and the glossary, after the code is accepted · visible: `make doc-lint`; `make review-rules BASE=main`; then ask the owner about replays | minimal | build | todo |
-| L4 | The other modules brought to the rules L3 wrote, the chat as their example, module by module (`usage`, then `user` with `identity`, then what lies outside the modules), each one unit of change by one agent, its commits split as it reads best (part 193) · visible: `make review-rules BASE=main` over each module's files; `make check` | to settle at its Shape | build | todo |
+| L3 | The rules, the `CLAUDE.md` lines, `architecture.md` and the glossary, after the code is accepted · visible: `make doc-lint`; `make review-rules BASE=main`; then ask the owner about replays | minimal | build | done |
+| L4 | The other modules brought to the rules L3 wrote, the chat as their example, module by module (`usage`, then `user` with `identity`; what lies outside the modules is L5, part 238), each one unit of change by one agent, its commits split as it reads best (part 193) · visible: `make review-rules BASE=main` over each module's files; `make check` | to settle at its Shape | build | todo |
+| L5 | The code outside the modules (`kernel/`, `packages/`, `runtime/`, `apps/`, `scripts/`) held to the rules as L3 left them: first a read-only pass over each folder against the rules `make review-rules PATHS=…` lists for its files, every clause read from its text, which gives the list of differences and their size; then their ends, by folder, each one unit of change by one agent (part 238) · visible: the pass's list with each item ended in a rule or in code; `make check` | — | build | planned |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-[N:ai] **Where the lab stands**, written 2026-12-23 at `L2.79` on the owner's word (part 202)
-and brought to L2's close (`L2.84`), for a session that starts without this one's context (after
-a restart: the session, its agents and its scratchpad are gone; what they made is in
-[research/](research/)):
+[N:ai] **Where the lab stands**, rewritten 2026-12-23 at `L3.27` on the owner's word (part 243),
+for a session that starts without this one's context (the earlier session, its agents and its
+scratchpad are gone; what they made is in [research/](research/)):
 
 - **L2:** closed on the owner's word (part 210) and merged by PR #161 into the lab's branch
   `refactor/chat-domain-unions`, by a merge commit. Its section holds its Output alone.
-- **L3:** not opened. Its Shape is drawn, revised twice, reviewed and verified
-  ([research/l3/shape.md](research/l3/shape.md), [verify.md](research/l3/verify.md), the
-  proposed texts of 31 instruction files in [rules.diff](research/l3/rules.diff)). **Open, the
-  owner's:** four rows, each shown to him as a built diff (L3's Notes): D9 (the status generic
-  of `RunRepository.getOne`), D15 (the retry's transaction), D19 (the limits as a line, for
-  every module or for a use case alone), Q1 with D30 (`RunStart.decide`). The other sixteen
-  rows are wording to check. On his answers L3 opens on a branch of its own,
-  `refactor/chat-domain-unions-L3`, cut from the lab's branch: one build of chat's code pass
-  with one review, his "the code is good", then the rules and docs as a second run. To fix in
-  the texts before they land: L3's Notes list them.
-- **The probes' worktrees**, the main session's own, each holding one row's uncommitted draft:
-  `.claude/worktrees/chat-domain-unions-L3-D9-get-one`, `…-L3-D15-retry-tx`,
-  `…-L3-Q1-run-start`, and `.claude/worktrees/chat-domain-unions-L2-ci-vite-race` (the hunt of
-  `L2.83`). Each goes by `make worktree-remove DIR=<its path> YES=1` once the owner has
-  answered, its draft committed on its `wt/` branch first.
+- **L3:** closed on the owner's word (part 245) and merged by PR #163 into the lab's branch,
+  by a merge commit. Its section holds its Output alone. The replays after its rules are
+  declined (the same part); the question is owed again once the toolkit's change lands
+  (`toolkit-replays-on-the-owners-word`).
+- **Next, in this order** (parts 237, 238, 240 and 242 are his word for it):
+  1. Done: L3's close (`L3.29`).
+  2. **The toolkit's change**, his decisions of parts 235, 240 and 242: a branch
+     `refactor/chat-domain-unions-L3-toolkit` cut from the lab's branch after step 1, its
+     commits further rounds of L3, a PR of its own into the lab's branch. An `implementer`
+     applies [research/toolkit/toolkit.diff](research/toolkit/toolkit.diff) and
+     [claude-md.diff](research/toolkit/claude-md.diff) (both pass `git apply --check` at
+     `972c61cbbc`): the lab skill as a core and four files read by move, the review sized to a
+     build's risk with a plan's Rules and Design never sized down, the lab's close with the
+     five passes and the built-in `code-review`, what a workflow returns first, a reviewer's
+     `Not judged:` line, no word limit, the reread after a compaction.
+     [owner-read.md](research/toolkit/owner-read.md) says it in his words;
+     [line-map.md](research/toolkit/line-map.md) maps each old line. Gates: `make doc-lint`,
+     `make link-check`, `make check`; its review: Intent (nothing that binds lost: the map) and
+     the `rules-check` skill's checks. Merge on his word; then the replays' question, once.
+  3. **The owner runs `/doctor prompt-audit`** over `.claude/skills/lab` and `.claude/agents`
+     (it proposes edits and changes nothing) and hands its report over; the lines it and
+     [generic-lines.md](research/toolkit/generic-lines.md) agree on are cut in one commit, on
+     his word.
+  4. **L4**, the Map's row: `usage`, then `user` with `identity`, each a step's Shape by a
+     `shaper`, read by Rules and Design before he reads it, built whole by one `implementer`,
+     reviewed as the new table says. Its open questions:
+     [research/l3/rules-v2-changes.md](research/l3/rules-v2-changes.md), "For L4's open list".
+  5. **L5**, the Map's row: a read-only pass over `kernel/`, `packages/`, `runtime/`, `apps/`
+     and `scripts/` first; `Later` holds its first two items.
+  6. **The lab's close:** `review all`, the five passes over the whole lab with the built-in
+     `code-review` (`/code-review ultra` is the owner's to type, part 237); the lab's PR into
+     `main`, a squash, asked first.
+- **The study behind step 2:** [research/agents-study/report.md](research/agents-study/report.md).
+- **Worktrees of the main session:** `.claude/worktrees/chat-domain-unions-web-deps-A-web-env`
+  (its commit is `L3.2`), `…-web-deps-B-client-import` and `…-web-deps-C-package-entries` (each
+  an uncommitted draft, kept as `research/web-deps/{B,C}.diff`). Each goes by `make
+  worktree-remove DIR=<its path> YES=1`, a draft committed on its `wt/` branch first. The four
+  probes' worktrees of L2's close are removed, their drafts kept on the branches
+  `wt/chat-domain-unions-L3-{D9-get-one,D15-retry-tx,Q1-run-start}` and
+  `wt/chat-domain-unions-L2-ci-vite-race`.
 - **The lab skill's modes:** landed as `L2.82`; the replays declined (part 210). L3's code pass
   is the first step built that way.
-- **L4:** after L3, as the Map's row and the `[D]` lines of parts 193 to 195 and 209 say.
 - **The machine after a restart:** Docker Desktop is started by hand, then `make app-start` in
   this tree; `make check` needs both.
 - **The agents' model:** `opus` means Opus 5.6 in this project since `L2.80` (parts 203 and
@@ -444,84 +468,31 @@ part). The section as it stood, its Shape, its two redraws and its Notes:
 
 ## L3 — The lessons of L2: chat's code pass, then the rules, the `CLAUDE.md` lines and the docs
 
-Not opened yet: its Shape is [research/l3/shape.md](research/l3/shape.md), its proposed texts
-[research/l3/rules.diff](research/l3/rules.diff), and the owner answers four rows first (D9,
-D15, D19, Q1 with D30). The first two notes below were written in L2's Notes and are carried
-here whole.
+Output: the lessons of L2 are in the chat's code, the rules and the docs. The code (`L3.2` to
+`L3.17`): the web's own entry for `WebEnv` (`@app-template/packages/ui/config`);
+`RunNotFoundError`'s text by a total match; `RunLimitPolicy.ensureBelow` a `Result`; `RunStart`
+split into `RunPolicy.ensureActive` and `RunFactory.buildStartOutcome`, each outcome carrying
+the Run to write; `RunRepository.getOne` over one where, an update always under a status; the
+Run limit's setting read by `Config.flatMap` over its toggle; the wheres keyed by the chat's
+`id`; the retry's one insert with no transaction. The rules and docs (`L3.22`, `L3.23`,
+`L3.25`): 38 files from [research/l3/rules-v2.diff](research/l3/rules-v2.diff), the rules 139
+to 142, four of them renamed, the `CLAUDE.md` files, the glossary and the map, then the
+review's fifteen fixes. `Later`'s 46 items marked "ends in L3" were checked against the tree
+(`L3.28`, [research/l3/later-reconcile.md](research/l3/later-reconcile.md)).
 
-### Notes
+Rounds `L3.1` to `L3.29`. Seen: `make check` exit 0 at `8e827643c6` (`L3.25`): lint 365 files,
+unit 87 files and 550 cases, e2e 20 files and 134; no file outside the ticket's folder changed
+after it; `make doc-lint` and `make review-rules BASE=main` exit 0 at `L3.27`; CI on `L3.28`,
+nine jobs passed. Reviewed: the Shape as a plan; the code pass (`L3.5` to `L3.11`) by five
+passes, each checked by a second reader, no bug and no strict break
+([research/l3/review-code-pass.md](research/l3/review-code-pass.md)); the rules' build by
+Intent and Rules ([research/l3/review-rules-build.md](research/l3/review-rules-build.md));
+read by the main session alone, `L3.13` to `L3.15` and `L3.17`. Not compiled: the examples
+`L3.25` added to the rules (`OrderReorder`, `ShippingSpeed`, `OrderNotice`).
 
-- [N:ai] L3's Shape, its second revision (two delta finders over the code and the decisions
-  since `82fa3e56c6`, the shaper's revision, three reviews of it by the rules for rules, the
-  facts and the owner's decisions, the shaper's final pass; seven agents, `opus`, 1,843,012
-  tokens): of about 205 facts checked 186 held; the three reviews raised 56 findings (20, 18
-  and 18), all applied, none declined. The gravest: three lines of the proposed
-  `application/CLAUDE.md` false at the code (the `.util` line, the `SchemaRowCodec` line, the
-  layout of user, usage and identity); a question that would have put the rules on the branch
-  before the owner's "the code is good", against the No-go; `decide` added to the vague
-  words, which reverses his name `RunStart.decide` (parts 48 to 50) and is now a row of the
-  table; a use case's item that made his `withRun` a break; a round that named the wrong
-  workaround. The result: 43 rules change (6 rewritten, 4 of them renamed, 3 added, 34
-  edited), two rules move to new files, four `CLAUDE.md` files, 12 places of chat's code.
-  Not run by anyone yet: `make doc-lint`, `make review-rules` and `make check` over the
-  proposed texts; nothing in them was compiled.
-- [N:ai] L3's Shape verified before it is shown (three agents, `opus`, now Opus 5.6, 676,724
-  tokens; [research/l3/verify.md](research/l3/verify.md)). The docs lint over the patched
-  texts in a scratch clone fails on one line, the example path of the proposed `names.md:48`
-  (row D31), and passes with the path written as a pattern; no rule stops loading, the two
-  moved rules load on the same 362 files, no file passes its limit. Every added example
-  type-checks but two (`Arr.isArrayNonEmpty` over a decoded readonly array;
-  `Arr.map(paid, OrderFactory.ship)`, which also breaks `callback-is-a-lambda`); the
-  unchanged `Order` example of `effect-model-variants` shows the one-class form the new
-  union rule forbids; the dropped `Store` row leaves `getMany` in two examples with no role
-  that has it. The table: of its 21 open rows 3 are the owner's true choices (D9, D15, D19),
-  D30 is one choice with Q1, D27 was answered, and 16 only write down what he decided, so
-  they are wording to check; Q2 is restated as one build with one review. Laid out as nine
-  code rounds and six of rules and docs, the step would pass the lab skill's 13-round stop:
-  its §4 is restated as one build.
-- [N:ai] The four rows built as drafts before the owner answers (part 210: "show and explain
-  diff"; four probes and a checker of each, eight agents, `opus`, 1,340,975 tokens). Each code
-  row is an uncommitted draft in a worktree of its own, type-checked, linted and run under the
-  chat's 182 unit cases, no e2e, and kept as a patch:
-  [research/l3/probes/D9-A.diff](research/l3/probes/D9-A.diff),
-  [D15-A.diff](research/l3/probes/D15-A.diff), [Q1-A.diff](research/l3/probes/Q1-A.diff).
-  - **D9 (A)**, `getOne(where: RunWhere): Effect<Run, RunNotFoundError>`: three files, 10
-    lines added and 41 removed; no caller passes a status (one production call, ten e2e calls,
-    one unit double), the status path has no test, and the message's `getOne<A>` is narrowed in
-    production (`reply-to-message.use-case.ts:154`) where the Run's is by nobody. The row
-    missed `docs/knowledge/database.md:103`, which names `RunWhere<S>`.
-  - **D15 (A)**, the retry's insert with no transaction: three files, 9 added and 35 removed.
-    The insert is the transaction's only statement; `DbTransaction.run` sets no isolation
-    level and retries nothing; two retries at once are stopped by the index
-    `runs_chat_id_active_index`, with or without it. What differs: a process lost between the
-    insert and today's commit leaves a queued Run with no event, a state already possible just
-    after the commit. The retry's tests do not notice a transaction put back (all 10 pass);
-    the type check does, through the layer. To fix before the rule's line lands: "A flow of
-    one write" reads two ways (the retry writes again when its send is refused) and pulls
-    against the next item's "stored afterwards, in a transaction of its own"
-    (`TitleChatUseCase` stores a model's answer with one write and none); roadmap entry 39
-    plans a lock inside the retry's transaction, so (A) is undone if that entry is built;
-    `roadmap.md:510-512` and `:622` go stale.
-  - **Q1 (A)**, `RunStart` split into `RunPolicy.ensureActive` and
-    `RunFactory.buildStartOutcome`: nine files, 75 added and 112 removed. No result, error,
-    write or span changes; a stack below its first line names another file. The "not active"
-    case is held in two places after it (the policy's test, the use case's) where three hold
-    it today. `RunFactory` gains a second purpose, choosing between outcomes
-    (`unit-keeps-one-purpose`, form), which the owner's yes accepts; `$match` in place of
-    `Match.valueTags` is right only with the Shape's edit of `effect-module-for-the-shape`;
-    `withRun` still calls `RunFactory.start` itself, so the Later item on the abandoned Run's
-    next variant is met in part.
-  - **D19**, a choice of rule text that asks no code to change under either option: no unit of
-    the application is wrapped by a refusal today (the searches found two HTTP middlewares, a
-    meter over the provider's client and usage's limiters, called as lines). The Shape
-    overstated (a1)'s cost: the wrap made the type checker refuse only a second operation
-    added to an already wrapped service; a new use-case class with no limit compiles under
-    either form, and nothing catches it. A deleted limits' line fails 4 unit cases of its use
-    case. Only a line gives the order the owner took in part 177 (409 before 429). His words
-    (parts 170, 177, 178) speak of the ask and the retry alone, so (a1)'s reach to every
-    module is his to give. To fix in the texts: (a1) leaves unsaid a check only some callers
-    need and a refusal around a library's client; (a2) is circular as worded and needs a new
-    example in `effect/layers.md`.
+The owner closed it (`request.md`, part 245) and declined the replays after its rules (the same
+part). The section as it stood, its Shape and its Notes: `lab.md` at `L3.28`. The toolkit's
+change lands as further rounds of L3 on a branch of its own; its Notes come under this Output.
 
 ## Knowledge
 
@@ -918,67 +889,138 @@ here whole.
 - [D] 2026-12-23 (part 210): the replays after the lab skill's change are not run ("1 dont
   run"); L2 closes and PR #161 merges into the lab's branch ("2 ok"); L3's four rows are
   shown to him as diffs and explained before he answers ("3 show and explain diff").
+- [D] 2026-12-23 (part 212): L3's four rows, "ok" to each. D9 (A): `RunRepository.getOne`
+  loses its status generic and what exists only for it. D15 (A): the retry's one insert runs
+  with no transaction; the rule's line lands with the rules, reworded "A write that commits
+  alone is that one statement, with no transaction opened." D19 (a1), for every module, with
+  two additions: a check only some callers need stays a composed unit, and a refusal around
+  a library's client is outside the rule; no code changes for it. Q1 (A): `RunStart.decide`
+  splits into `RunPolicy.ensureActive` and a `RunFactory.buildStartOutcome`, `withRun`
+  keeping `Match.valueTags`; D30 (a), `decide` among the vague words, follows with the
+  rules.
+- [D] 2026-12-23 (part 220): the web's page stops reaching `packages/config` and
+  `packages/schema` by option A of `research/web-deps/` ("ok, let's A for now, but leave
+  comment about workaround"): `WebEnv` moves behind an entry of its own,
+  `@app-template/packages/ui/config`; `schema-field.ts` imports `Model` from
+  `effect/schema` again; the root `CLAUDE.md`'s line of entries gains `/config`, on his word
+  for this change, ahead of the lab's No-go on instruction files; it lands as a unit of
+  L3's build, a commit of its own. Option C (`encode` behind `/config/writer`) is not done,
+  option B (a substitution on the generated client) and Vite's `optimizeDeps.exclude` are
+  turned down. "leave comment about workaround" is read by the main session, and said to
+  him so, as: the marker `WORKAROUND(vitejs/vite#23757)` stays in the tree, on the index
+  the page imports, naming what must not come back while the issue is open; his other
+  possible meaning, the import `effect/schema/Model` kept with its comment, waits on his
+  word.
+- [D] 2026-12-23 (part 225): L4 does not start beside L3, not even its Shapes ("ok, lets
+  wait to fully prepared for l4"): it opens once L3's rules and docs have landed.
+- [D] 2026-12-23 (part 226): "1 ok 2 ok 3 ok 4 ok" to the four questions after the Shape.
+  (1) The Intent's two sentences the build makes false are replaced, as the Shape's first
+  `[Q:ai]` words them. (2) `RunFactory.buildStartOutcome` builds the started Run too:
+  `Started` carries `to` beside `from`, and both arms of `withRun` only write. (3)
+  `apps/CLAUDE.md`'s line on the web's imports gains "and, in `vite.config.ts` alone, its
+  `/config`", on his word ahead of the No-go on instruction files. (4) L3 gets its draft PR
+  into the lab's branch now, so CI reads each push. (2) and (3) came while the build ran:
+  they are gathered in L3's Notes and built after its review, each a commit with `(OWNER)`.
+- [D] 2026-12-23 (part 230): "ok, what is next?" to three questions, read by the main session as
+  yes to each and told to him so. (1) The chat's code of L3's first build is accepted, his "the
+  code is good": the rules and docs may follow. (2) The Run limit's setting is read by
+  `Config.flatMap` over the toggle with `Boolean.match`, the count read only when it is on; it
+  replaces the Shape's pick N1 (two shapes and a `Match`), and usage's two settings take this
+  form in L4. (3) The replays after the two `CLAUDE.md` words (`L3.2`, `L3.15`) are not run
+  now; the question comes once, after L3's rules land.
+- [D] 2026-12-23 (part 231): "1-2 ok 3 don't need", by number, to the same three questions: the
+  code is accepted and the setting's form taken, as part 230 was read; the replays after the
+  two `CLAUDE.md` words (`L3.2`, `L3.15`) are not needed. The question is still owed once L3's
+  rules land (`toolkit-replays-on-the-owners-word`), a change of another size.
+- [N:ai] 2026-12-23, on `L3.17`'s `BLOCKED:` report: the form of part 230 differs from `L3.9`'s
+  in one environment, a process with no variable at all under `ConfigProvider.fromEnv`, where
+  the two shapes failed (`Expected object`) and the new form reads no limit, as the setting's
+  doc says of an unset toggle; every environment with one variable or more agrees (22
+  environments over two providers, the implementer's table). The main session let it be
+  built, as the limit the brief set was its own and no harm stands on either side (the api
+  cannot start without `DATABASE_URL`: read from the code, not run), and told the owner.
+- [D] 2026-12-23 (part 235): the owner agrees with the four proposals of
+  `research/agents-study/report.md`, with one correction that binds the first. The review
+  exists so that a plan meets the rules before he reads it (where code lives, how it is split
+  and deduplicated, its layer): Rules and Design over a Shape stay whole and are never sized
+  down. A build whose Shape was so read need not get the heaviest review each time. The
+  hardest set, the built-in `code-review` with it, runs where the lab's branch reaches the
+  trunk. The toolkit's change is a change of its own, drafted read-only now and landed after
+  L3 closes, his reading of its diff first; `/doctor prompt-audit` is his to run before any
+  generic line is cut.
+- [D] 2026-12-23 (part 236): "ok" to the three questions of `research/l3/owner-table.md`, each
+  quoted by him. (Q1) `flow-commits-whole-or-writes-nothing` drops "in a transaction of its
+  own": a language model's answer "is stored afterwards". (Q2) A model is a union where its
+  fields differ by its status or by a fixed kind of its own. (Q3) A named schema only where
+  two fields share a whole rule; a rule one field holds stays on the field, which narrows
+  part 132. He named no row of the table: rows 1 to 17 land as proposed, as none was objected
+  to (the main session's reading, told to him), row 17 with its `Later` item; rows 18 to 60
+  write his earlier decisions down. `research/l3/rules-v2.diff` already holds the three texts
+  (seen by `grep` in a scratch copy with it applied).
+- [D] 2026-12-23 (part 238): "ok" to the order of actions (L3's rules and docs applied whole and
+  reviewed by Intent and Rules; L3's close; the toolkit's change read by him and landed before
+  L4; `/doctor prompt-audit` run by him after it; the generic lines cut; L4; the lab's close
+  with the full set and the built-in `code-review`, which the main session runs, `ultra` his
+  alone, part 237). The code outside the modules is a step of its own, L5, after L4: `kernel/`,
+  `packages/`, `runtime/`, `apps/` and `scripts/` held to the rules, a read-only pass first.
+- [D] 2026-12-23 (part 239): "1. ok 2. ok" to the two decisions on the review of L3's rules
+  (`research/l3/review-rules-build.md`). (1) A status move of a record that is no union keeps
+  its check: a pure function that checks the status it leaves against the closed set of
+  moves, a move the set does not allow being a defect (I1). (2) The fourteen text fixes land
+  in one pass (I2 with R1, I3, I4, P1 to P7, R2 to R5); an insert may leave out a field the
+  model gives a constructor default, as a chat is created by `chats.insert({ userId })`, which
+  he asked about and the main session showed him in the code. The three changes that had no
+  row in his table were named to him; he objected to none. Decisions 3 to 5, on the
+  toolkit's change, are not answered yet.
+- [D] 2026-12-23 (part 240): "ok" to the three decisions on the lab skill
+  (`research/toolkit/owner-read.md`): the limit of 400 words a review goes; a micro change
+  that changes behaviour gets the built-in `code-review`; the root `CLAUDE.md` says to reread
+  the skill after a compaction (`research/toolkit/claude-md.diff`). His reading of the second,
+  in his words: `code-review` runs where everything is merged into the main branch, the lab's
+  branch being the base its tasks branch from, and the skill says so; `review.md`'s table has
+  it as the lab's close, the five passes over the whole lab. The change lands as rounds of L3
+  on a branch and a PR of its own into the lab's branch, cut after PR #163 merges.
+- [D] 2026-12-23 (part 241): the insert stays as it is and the rule's fix of part 239 stands;
+  nothing is changed for it. A chat created with its first message and an optional title by
+  one request is a later lab's change (`Later`).
+- [D] 2026-12-23 (part 242): the built-in `code-review` runs on the lab's branch once it is
+  fully ready, every task merged into it: the lab's close, as the toolkit's draft has it. The
+  main session reads his "yes" so, by the clause that follows it, and not as a review at each
+  task's merge; told to him.
+- [D] 2026-12-23 (part 243): the rest of the lab runs in a new session; the note under the Map
+  holds the order of its steps, and the owner starts that session with a prompt the main
+  session hands him.
+- [D] 2026-12-23 (part 245): "1. don't run 2. ok" to the two questions of L3's close. (1) The
+  replays after L3's rules are not run. The main session had asked to put the question once,
+  after the lab skill's change; it reads his answer as no replays now, and still owes the
+  question once that change lands (`toolkit-replays-on-the-owners-word`); told to him. (2) L3
+  closes with the Output proposed in its Notes and PR #163 merges into the lab's branch.
 
 ## Later
 
-- The writers through the repositories:
-  - which rules: `one-owner-per-record`, `module-flow-in-its-own-service`, `one-unit-per-actor-and-aggregate`;
-  - where: `application/CLAUDE.md:57-58`;
-  - status: open, ends in L3.
-- The controller fronting `askMessage` and `retryMessage` (owner, part 24):
-  - which rule: `one-unit-per-actor-and-aggregate`'s Applicability, "a command that orders more than one call … is not forwarded through this unit";
-  - status: open, ends in L3.
-- The controller's verbs (`createChat`, `listChats`, `getChat`, `listMessages`, …):
-  - which rules: the `Controller` row of `name-carries-its-role` (`getOne`, `list`, `get<Child>s`) and `verb-marks-the-kind-of-work` (`list` takes no where), both form;
-  - status: open, ends in L3.
+- A later lab, on the owner's word (part 241), nothing of it in this one: a chat is created by one request that carries its first message's text and an optional title, so the web sends no separate create before the first ask; the chat and its first message are stored by that one command, and the flow after it stays as it is. It replaces `createChat` taking the user alone (`chats.insert({ userId })`).
+- From `L3.22`/`L3.23` and their review (`research/l3/review-rules-build.md`), not ended in L3:
+  - The docs for people name real classes of the chat (49 lines, the roadmap not counted): name folders and patterns instead, or a rule says real names are kept on purpose (row 17 of `research/l3/owner-table.md`, landed as proposed).
+  - `principles/arguments.md` loads on `kernel/`, `packages/` and `runtime/`, which hold no module and call none (`rule-loads-where-it-can-be-broken`; the review's P8): the scope of every principles file that binds modules alone is settled together in L5.
+  - Three e2e files of `kernel/data/__e2e__/chat/` are named `<name>.entity.e2e.ts` where their source is `<name>.table.ts`, against the root `CLAUDE.md`'s "each mirroring its source" (the review's R6): a rename in L5.
+- [N:ai] The items this list marked "ends in L3" were checked against the tree at `d48bad94ce` (`L3.28`; [research/l3/later-reconcile.md](research/l3/later-reconcile.md) holds each item as it stood, its verdict and the line that shows it): of 46, 38 left this list (34 ended by the text of a rule, an instruction or a doc, 2 by the code, 1 whose rest is a roadmap entry `L3.23` wrote, 1 whose rest is the line on `RunUpdateWhere.status` below), 7 are L4's, in the next item, and 1 stays for the lab's close, after it. The other items of this list were not checked.
+- For L4's Shapes, what L3's rules leave in `usage`, `user` and `identity` (read with "For L4's open list" of [research/l3/rules-v2-changes.md](research/l3/rules-v2-changes.md)):
+  - usage's two per-stage settings sit beside the services that read them (`application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit.ts`, `…/llm-usage-global-budget-limiter/llm-usage-global-budget.ts`), which `application/CLAUDE.md` now states as a fact beside chat's `infra/settings/`; whether they move is the Shape's question, and the roadmap holds no entry for it. Both are still a union of two shapes, where `effect-module-for-the-shape` asks for `Config.flatMap` over the toggle with `Boolean.match` (part 230).
+  - `application/CLAUDE.md`'s line on user's and usage's `data/` lists `buildEntity`, which no code has, and `<Name>Object`, which neither module has.
+  - The line after it says a where's key there is required by `Keyed`; `LlmUsageEntitySelectWhere` (`application/supporting/usage/data/llm-usage.entity.ts`) requires its key by type-fest's `SetRequired`, or a time bound. Older than the chat's remodel.
+  - `LlmPriceRepository.update` answers nothing, and so do the inserts of usage and user (`llm-price.repository.ts`, `llm-usage.repository.ts`, `application/generic/user/data/user.repository.ts`), against the form clause of `write-names-its-rows` as `L3.22` wrote it.
+  - `LlmPriceStatement.setColumns` is the one hand-kept list of an update's columns left: a field added to `LlmPrice`'s update variant would be dropped by `Struct.pick` and still answered as written (read, not run). Way out: `.set(Struct.omit(set, ['id']))`, as the chat's updates; then the words on `setColumns` in `application/CLAUDE.md` and `docs/knowledge/database.md`, the example of `one-source-per-fact` ("the columns a write may set"), and the same item in `docs/knowledge/roadmap.md`.
+  - A where type accepts a whole record held in a variable, since only a fresh literal is checked for extra keys, so the strict clause "never as a whole record passed in" of `argument-shapes-derive-from-the-model` is held by review alone. Way out: a kernel type `WhereOf<Model, W>` (`kernel/data/data-where.ts`) after a probe under `exactOptionalPropertyTypes`, or the owner's word that review holds it; its file is the kernel's, so L5's where L4 leaves it.
+  - The code of the three modules held to `choice-over-a-closed-set-is-total` and `effect-module-for-the-shape` as `L3.22` wrote them (part 114); outside the modules it is L5's (`kernel/config/config-stage.ts`, a ternary over the stage, is one place to judge).
+- `docs/knowledge/glossary.md`, **Chat state** and one phrase of **Ask** ("is new and `idle`"): the entry gives a chat the values `queued`, `failed` and `idle` in code font and says the state is "Read with the chat", while no code names `idle` or a chat's state since `ChatState` went (a chat carries its newest Run, and a client derives the state). `L3.23` read the entry and left it. Open, the owner's at the lab's close: the entry kept as a word of the business, its values plain words, or cut.
 - The positional ids at the controller:
   - which rule: `repository-question-is-a-where`;
   - status: closed by the owner's parts 121, 127 and 128: each method takes a where.
-- One use case per intention inside a module:
-  - which rule and lines: `name-carries-its-role`'s `<Verb><Object>UseCase` (written for flows over modules), `application/CLAUDE.md:33-34`, glossary `:379`;
-  - status: open, ends in L3.
-- The `.service` suffix dropped from chat:
-  - which rule and line: the closed suffix list (`.claude/CLAUDE.md:58`) and `name-carries-its-role` (a file's suffix comes from that list); `.service` fits these files, and the owner's word (part 22) is the reason;
-  - status: open, ends in L3, where the list says where `.service` still stands (usage, user).
-- The folders and the import order:
-  - where: `application/CLAUDE.md:7-22`, including the condition at `:16-17`, which is carried over;
-  - status: open, ends in L3.
-- `application/CLAUDE.md:60`: "`ChatAssistant`, in the chat's `adapters/`" → `infra/adapters/`. Open, ends in L3.
-- The roles no longer naming any chat unit:
-  - where: `application/CLAUDE.md:38-50`, `:81-82` (`Messager`, `Replier`, `Generator`, "the api's `<Model>Messager`");
-  - status: open, ends in L3.
-- The rule-group kinds: `Move`, `State` and the `<Model>Store.update(…, <Model>Move…)` form go for chat; `<Model>Factory` and the acts are added (`application/CLAUDE.md:51-55`). Open, ends in L3.
-- The codec and the entities: rows are crossed in the mappers, and the entities are inlined into the repositories (`application/CLAUDE.md:73-75`, `:88-92`, `storage-crossed-in-one-place`). Open, ends in L3.
-- The move table becomes typed factories (`status-move-is-a-checked-transition`). Open, ends in L3.
-- A move is a plain function (`effect-function-form`). Open, ends in L3.
-- The acts typed over the variants' classes:
-  - which rule: `business-rule-is-pure`'s "never the model's class" (form);
-  - why: the owner's unions;
-  - status: open, ends in L3.
-- A refusal as `Result`, against the house form (`domain/chat/chat-ask.ts`, `chat-retry.ts`). Open, ends in L3.
-- `null` as a model field type in three Run variants (`absence-spelled-by-its-kind`, form). Open, ends in L3.
-- The published units sit in two folders (`files-sit-with-what-changes-with-them`). Open, ends in L3.
-- The root `.claude/CLAUDE.md`'s `__e2e__/data/` phrase. Open, ends in L3.
-- The glossary and the map:
-  - glossary `:71-74` (the user asks a chat; the code says `AskMessage`), `:91-95` (Retry names `ChatMessager.retry`), `:119` (Chat state), `:422-424` (Policy, over a `<Model>Store`), `:429` (State);
-  - `docs/knowledge/architecture.md:237-259`;
-  - status: open, ends in L3.
 - A limit lost for new commands:
   - what: "a command added later fails tsc" (`chat-messager.service.ts:168`). A new use case that queues a Run gets no limit unless its author writes the limiter's line (since `L2.67`; before it, a wrap);
   - status: open.
-- The limits as a line of the use case (`L2.67`, parts 170, 177, 178):
-  - which rules: `wrap-or-compose-by-who-needs-it` (strict; "a quota or a budget … is never the unit's own purpose") and `unit-keeps-one-purpose`, bent on the owner's word; `flow-commits-whole-or-writes-nothing`'s Applicability supports the line's place;
-  - status: open, ends in L3 (the rule's text).
-- The reaction to a refused send written in two use cases (`L2.65`, parts 169, 177):
-  - which rule: `one-source-per-fact` (strict), bent on the owner's word; the refusal held by a test of each copy, the lost race after it by the retry's alone until `L2.74` adds the ask's;
-  - status: open, ends in L3.
-- `.util` widened to a pure helper that holds no rule, beside its callers at any layer (part 180):
-  - where: `application/CLAUDE.md:8-9`, the glossary's Util, one Applicability line of `step-used-once-stays-in-its-flow` for where a shared step sits; `.mapper` stands in the closed list of suffixes with no file;
-  - status: open, ends in L3.
-- `SchemaField.Never` (`alwaysNone` until `L2.72`) as a static against `operations-grouped-by-meaning`'s "a single fixed value" read by another file is a top-level constant (`L2.70`). Open, ends in L3 or as a rename on the owner's word.
-- `hasAuthor` (`infra/data/message.repository.ts`) and `hasStatusIn` (`infra/data/run.repository.ts`) are one idea over two unions, one taking a value and one a list. Open; a `.util` by part 180 if a third appears.
+- `hasAuthor` (`infra/data/message.repository.ts`) and `hasStatusIn` (`infra/data/run.repository.ts`) are one idea over two unions, one taking a value and one a list. Open; a `.util` by part 180 if a third appears. Ended by `L3.8`: `hasStatusIn` is gone, no pair is left.
 - `ApiRun` (`apps/rest-api/chat/chat-api.model.ts:16`) calls `Schema.toTaggedUnion('status')` directly, over a plain union whose variant unions no caller reads, beside `SchemaUnion.toTagged` (`L2.66`). Open.
-- The controller's `askMessage` and `retryMessage` only forward to a use case since `L2.67` dropped their read (see the item on the controller fronting them above). Open, ends in L3.
 - Folders named for being shared stay: `apps/web/shared/` (the api's client) and `runtime/common/` (four files of four kinds). Open, to the roadmap's Later.
 - The two reply events carry no Run's id; the dead-letter queues are read by nothing (the owner deferred them on 2026-12-16). Open, to the roadmap's Later.
 - From the review of `L2.61` to `L2.71` (no bug; nine agents, `opus`, 1,268,956 tokens), for the rules step or the next lab:
@@ -989,13 +1031,6 @@ here whole.
   - Texts the trunk must correct in the PR's description, as the commits are pushed: `L2.67`'s message gives "a host cannot take an unlimited Messager" as the owner's words, where it is the Decision of the spend-limits commit and his were "inline it inside chat messager with layerWithUserLimits"; `L2.66`'s search for an upstream issue names no query or repository; `L2.70` is typed refactor and changes the text of a decode defect; `L2.71`'s message has one body line of 111 characters.
 - `usage` and `user` keep `services/`, `data/` and the `.service` suffix (`application/supporting/usage/`, `application/generic/user/`). Open, to the roadmap's Later.
 - A user message without its Run is refused only at decode (`kernel/data/chat/message.table.ts:33-44`). Open.
-- More fact and doc lines the move makes false, found by L1's review: `.misc/readme/build.py:400`,
-  `:456`, `:473`, `:535` and its rendered `.misc/readme/rules-and-style.svg:76` (the README's
-  diagrams: `queues/`, `adapters/`, `services/`, the example `chat-messager.service.ts`);
-  `docs/knowledge/tooling.md:108` (`__e2e__/data/`). Open, ends in L3.
-- A `queues/` folder added to another module would not load the deployed-names rule, since its
-  old glob `application/*/*/queues/**` matched no file and was replaced. Place:
-  `.claude/rules/principles/deployed-names.md:3`. Open, ends in L3.
 - The lab skill's modes, a lesson of this lab to propose at its close (the owner, `request.md`
   parts 28 to 31 and 39): a mode for a very deep implementation and simpler ones, each with its
   policy of commits in a step and of reviews. What this lab tried, to weigh then: a step as one
@@ -1014,13 +1049,28 @@ here whole.
   while an `implementer` builds in the background and that it can then be stopped, and the
   ~1,000 changed lines past which a Hunt or a Rules pass is split. L3's code pass is the
   first step built this way: its Notes say what held.
-- The web's client reaches `packages/config` and `packages/schema` through `packages/ui`'s
-  index, which exports `WebEnv` beside the two names the page needs; that is how `L2.70`'s
-  import reached Vite's bundling. Since `L2.83` `schema-field.ts` imports
-  `effect/schema/Model` under `WORKAROUND(vitejs/vite#23757)`, and a case of
-  `apps/web/__tests__/vite.config.test.ts` bundles from an empty cache. Open, the owner's: an
-  entry of its own for `WebEnv`, or the generated client's import rewritten, or neither until
-  Vite's fix.
+- After `L3.2` (the web's entry for `WebEnv`, option A of `research/web-deps/`), left open:
+  `ConfigFields.encode` still joins `packages/config` to `packages/schema` for every reader of
+  settings (option C, drafted in `research/web-deps/C.diff`, not ordered); vitejs/vite#23757
+  stays open, and a page file that imports `effect/schema`, or `packages/ui/config`, ends a cold
+  dev server again, which the case `main` of `apps/web/__tests__/vite.config.test.ts` shows and
+  no lint refuses (the web's zone admits all of `packages/ui`).
+- `apps/CLAUDE.md`, The web, "of it imports only `@app-template/packages/ui`", reads two ways
+  since `L3.2`: as a specifier it is false (`apps/web/vite.config.ts` imports
+  `@app-template/packages/ui/config`), as the part with its entries it holds, and it does not
+  say the page stays off `/config` (`line-read-two-ways-has-an-example`). Its end is the
+  owner's: the half sentence " and, in `vite.config.ts` alone, its `/config`", put to him with
+  the Shape's questions. Ended by `L3.15` (part 226, answer 3).
+- `docs/knowledge/roadmap.md` (near lines 841 to 845 at `L3.11`) names `AggregateChatWhere`,
+  `ReplyChatWhere` and files under `services/chat/` and `services/facade/`, which L2 removed,
+  and `ContextChatWhere`, whose form `L3.10` changed; stale before L3's build (its
+  implementer's leftover). Ends with L3's docs. Beside it `docs/knowledge/roadmap.md:959` points at `reply-to-message.use-case.ts:143` for a `catchTag` that sits near line 164, off before L3 too.
+- No unit case held the owner the ask and the retry read their chat by (the id was held by the `ChatNotFoundError` case of each): raised by the implementer and by three passes of the review; ended by `L3.13`, an assertion in the first case of each file.
+- From the review of `L3.5` to `L3.11` ([research/l3/review-code-pass.md](research/l3/review-code-pass.md)), what its `REVIEW` pass does not take:
+  - The Run limit's setting read as two shapes and matched (`infra/settings/user-run-limit.ts`, `L3.9`, the Shape's N1), where `Config.flatMap` over the toggle with `Boolean.match` reads the count only when it is on: one schema less, and an operator's error that names the key at fault (today a toggle on without its count first blames the toggle). Shown by the Design pass and its check: both forms agree over 6 environments but for the error's text; types, lint and 191 chat cases pass with two expected paths edited. Reopens N1, so the owner's; put to him before L4 copies a form into usage's two settings. Ended by `L3.17` (parts 230, 231).
+  - `RunNotFoundError` names two failures: a Run not found by id, which the api serves, and a found Run no longer active, which the worker alone meets (`domain/run/run-policy.ts`); so the api's contract lists a `{ userMessageId }` variant no route gives. Splitting it (a `RunNotActiveError` of the worker's own) ends the match of `L3.5` and changes `openapi.json` and the generated client: a served contract, the owner's; not compiled. Open.
+  - `RunUpdateWhere.status` takes an empty list, which writes nothing and dies: `Arr.NonEmptyReadonlyArray` type-checks with no caller changed (the check of DS2, whose wider proposal is refuted: a `Pick<ActiveRun, 'id' | 'status'>` lets the read and the written Run swap unseen). Speculative, not owed.
+  - For L3's second build: `research/l3/rules.diff` leaves the line of `flow-commits-whole-or-writes-nothing` the retry departs from as context; the hunk gains the owner's sentence of part 212 ("A write that commits alone is that one statement, with no transaction opened."), and the next item's "in a transaction of its own" is settled with it (the check proposes "outside that transaction", his to accept).
 - A lesson to propose at the lab's close, of the main session (`L2.83`): it reported a step
   green on its own `make check` and did not read the PR's checks after its pushes, through
   twelve pushes; a machine's caches can hide what CI's fresh install shows. Its end is a line
@@ -1038,15 +1088,6 @@ here whole.
   owner's part 52 (every review and research is an agent's, outside a lab too). Place:
   `.claude/skills/lab/SKILL.md` (its opening paragraph, rail 6) and `agent-model-fits-the-task`.
   Open, ends at the lab's close on the owner's word, as a line that replaces the skill's.
-- The names in the business's voice against `verb-marks-the-kind-of-work` (`build` for a pure
-  function that derives a value) and the `Factory` and act groups against
-  `operations-grouped-by-meaning`'s neighbours: the owner's parts 48 to 50. Open, ends in L3.
-- The base field list with always-none columns as the form of a stored union for every module
-  (part 46): no rule states it yet (`effect-model-variants`, `stored-record-declared-once`).
-  Open, ends in L3.
-- The Run's status words in the instruction and doc lines (`.claude/CLAUDE.md`'s line on a Run's
-  status, the glossary, `docs/knowledge/database.md`) once part 51's rename lands. Open, the
-  instruction line ends in L3, in place.
 - Declined at the Shape's Design review, to weigh after the play: `RunWrite` as a
   `Context.Service` (it would be a store again); one where shape for the Run's two guarded
   writes in place of two; `activeRunStatuses` declared in the table and derived again in the
@@ -1065,11 +1106,6 @@ here whole.
   `docs/knowledge/roadmap.md:592-597`, `:621-624`, `:793-798`, `:957-959`, `:988-992`. Open, the
   owner's at the lab's close.
   the item on `AskMessageUseCase.layerNoDeps` building "an ask with no limits" (its first half moot since `L2.67`: the layer requires `RunLimiter`; its half on the module's entry stands);
-- `usage` keeps its two per-stage settings beside the services that read them
-  (`application/supporting/usage/services/facade/…/user-llm-usage-limit.ts`,
-  `llm-usage-global-budget.ts`), where the chat's now sit in `infra/settings/` (part 68);
-  `application/CLAUDE.md:65` states the old place. The line ends in L3; usage's move goes to the
-  roadmap's Later with its remodel. Open.
 - A read's row reaches `SchemaRowCodec.decodeUnknownOne` as `unknown` once the repositories
   decode themselves, so a change of a relation's nesting fails at decode, which the repository
   e2e alone shows; design C of the comparison kept a private decode typed by the row
@@ -1096,40 +1132,20 @@ here whole.
   reviewer of part 91 read it, the context's head stays at the oldest message, so the next reply
   sends the summary and those messages too. As before the remodel; claimed, not run. A case for
   it first. Open.
-- A where of the id and the status read counts as "the record as read" (Decision 1's detail): which rule: `status-move-is-a-checked-transition`; where: `run.repository.ts` `update`, `reply-to-message.use-case.ts` start, complete and onError, the ask's and the retry's `catchTag('QueueError', …)` (`run-send.ts` until `L2.65`); status: open, ends in L3.
-- Where names `<Models>Where` and `<Model>Where` (owner, part 107.3): which rule: `argument-shapes-derive-from-the-model`'s form clause "the type names" (`<Model>Where`, `<Model><Method>Where`); where: `RunsWhere`, `RunWhere`, `MessagesWhere`, `MessageWhere`, `ChatsWhere`, `ChatWhere`; status: open, ends in L3.
-- An order passed as the kernel's named value (`SelectOptionsOf` with `EntityOrder`): which rule: `storage-crossed-in-one-place`, whose Applicability "A value already in the storage's own types … crosses nothing" reads two ways; where: `message.repository.ts` and `chat.repository.ts` `selectMany`, `chat-context-reader.ts`, `user-chat-controller.ts` `listChats` and `listMessages`; status: open, ends in L3 (a detail to that rule).
-- A generic that carries the argument's variant to the answer (owner, part 109): which rules: `overloads-are-call-signatures` and `argument-shapes-derive-from-the-model`, beside which a rule line would sit; where: `RunRepository.insert`, `RunRepository.getOne`, `MessageRepository.insert`; status: open, ends in L3.
-- `status: []` renders a filter that matches no row (`getOne` not found, `update` dies; the refuter's reading, not run): which rule: `behaviour-only-as-asked` (whether the type should require a non-empty list); where: `RunWhere`, `RunUpdateWhere`; status: open, ends in L3.
-- A read by message in statuses other than the active ones answers any one of several Runs (no order in `getOne`): which rule: `repository-question-is-a-where`; where: `run.repository.ts` `getOne`, the `userMessageId` member of `RunWhere`; status: open, ends in L3.
-- An update whose where leaves out `status` compiles unguarded: which rule: `concurrent-rule-is-a-guard-in-the-write`; where: `RunUpdateWhere`; status: open, ends in L3.
-- The Move form and `<Model>Store.update(…, <Model>Move…)`: where: `application/CLAUDE.md:51-54`; status: open, ends in L3.
-- The `<Name>Statement` and entity lines: where: `application/CLAUDE.md:73-75`; status: open, ends in L3.
-- A repository's where by `Keyed` and the codec lines: where: `application/CLAUDE.md:88-97`; status: open, ends in L3.
-- `RunRepository.update` takes any `Run` under any id and guard: a hand-made variant (`new CompletedRun({ ...queued, … })`) and a where whose id is not the set's both compile (the review of `L2.37` to `L2.39`, shown by a type probe): which rule: `status-move-is-a-checked-transition`; where: `run.repository.ts` `update`, `RunUpdateWhere`; status: open, held by review on the owner's word (part 115), ends in L3 as that rule's detail.
-- The generic that carries the argument's variant now also binds `RunRepository.update` (`L2.41`), a place the line above on generics does not list; and a Run's update answers its Run where a chat's answers its time and a price's nothing: which rule: `write-names-its-rows`' form clause "it returns nothing"; where: `run.repository.ts`, `chat.repository.ts`, `application/supporting/usage/data/llm-price.repository.ts`; status: open, ends in L3.
+- An update whose where leaves out `status` compiles unguarded: which rule: `concurrent-rule-is-a-guard-in-the-write`; where: `RunUpdateWhere`; status: open, ends in L3. Ended by `L3.8`: `status` is required.
 - `ChatRepository.update` cannot answer a `Chat` from its statement: `Chat.run` is filled by the read's `withNewestRun`; a second read, or a decode without the newest Run, would. Where: `chat.repository.ts`, `controllers/user-chat-controller.ts` `renameChat`; status: open, from `L2.41`'s implementer.
 - Three types repeat one derivation, the insert variant's input but what the repository mints: `RunFields`, `MessageFields`, `ChatFields`; one type beside the codec would hold it once. Speculative, from the Design review of `L2.37` to `L2.39`. Open.
-- `LlmPriceStatement.setColumns` is the one hand-kept list of an update's columns left: a field added to `LlmPrice`'s update variant would be dropped by `Struct.pick` and still answered as written (read, not run). Way out: `.set(Struct.omit(set, ['id']))`, as the chat's updates. Which rules: `one-source-per-fact`'s Applicability "a narrower list a lower layer keeps as its own check", `application/CLAUDE.md:88-90`; where: `application/supporting/usage/data/llm-price.entity.ts`, `llm-price.repository.ts`; status: open, ends in L3 (the sweep, part 112).
-- A where type accepts a whole record held in a variable, since only a fresh literal is checked for extra keys, so the strict clause "a caller writes the filter as a literal … never a whole record" of `argument-shapes-derive-from-the-model` is held by review alone. Way out: a kernel type `WhereOf<Model, W>` that refuses every other field of the model, after a probe under `exactOptionalPropertyTypes`. Where: `kernel/data/data-where.ts`, the where types of the chat, user and usage modules; status: open, ends in L3 (the sweep, part 112).
 - `encodeRow` (`packages/testing/schema.test-util.ts`) is documented as a stub of a repository's `selectOne`, and each of its four callers, all in the chat module's tests, calls its thunk at once for a row to decode; the repositories now read by `getOne`. Its form, or its removal, is open (the sweep, part 112).
-- Effect's code style in the rules (part 114): `variation-by-a-closed-key-is-a-total-table` asks for a table where the owner asks for a match; `effect-module-for-the-shape` and `invariant-lives-in-the-schema`'s subset test meet it. The survey's drafts and its eight choices go into L3's Shape. Status: open, ends in L3; the code of the other modules by changes after the lab.
-- DDD's building blocks in the rules (part 119). Status: open, ends in L3, after the survey.
 - Two anchors of `docs/knowledge/roadmap.md` were off before this step and stay so: `ask-message.use-case.ts:92` (`layerNoDeps` is at `:102` since `L2.67`, and that roadmap item's "an ask with no limits" no longer holds: see the moot items) and `kernel/data/relations.ts:8-22` (`defineRelations` spans `:15-32`). Open.
 - A user message whose Run failed, followed by a new ask, reaches the language model merged with it in one user turn: the context reader reads every message of the chat in creation order (`services/chat-context-reader.ts`), the adapter maps each to a prompt message of its author's role (`infra/adapters/chat-assistant.llm.ts` `buildMessage`), and Effect's Anthropic adapter at the pin groups consecutive messages of one role into one provider message (`groupMessages`). The system prompt says "Answer the last user message"; how the model weighs two texts in the last turn is unverified, no live call made. Ways out: a line of the system prompt that names the last text of a merged turn (it changes the cached prefix once), or the builder leaving out a user message whose Run failed and which another follows (a product rule). Status: open, after the lab, with a test against a live model, on the owner's word (part 132).
-- `RunRepository.getOne<S>` narrows by statuses no caller passes since the reply reads its message (`L2.46`, `L2.47`): the type parameter, `RunStatusWhere`, `hasStatusIn`, the refine and its `WORKAROUND` serve no reader, and `MessageRepository.getOne<A>` (`L2.45`) copies the form for the author, a second conditional where and refine. The review of `L2.45` to `L2.49` refuted it as dead code and kept it as a design line. Which rule: the generics line above, `minimal-inside-each-unit`; where: `run.repository.ts`, `message.repository.ts`; status: open, ends in L3 with the generics' rule.
 - ~~`ChatFactory.title` and `ChatFactory.cut` answer the wide `ChatSet`, where `RunFactory` and `MessageFactory` answer the narrow instance of their write's input: a `title` that answered `{ context }` would compile. Way out: `ChatSet<K>`. Worth exploring, from the Design review of `L2.45` to `L2.49`; unverified by a compile. Open.~~ Closed by `L2.61`: the factory is gone, on part 163.
 - The title's read takes a message of either author (`title-chat.use-case.ts`), where the reply narrows its read to the user's since `L2.45`; narrowing it changes behaviour. Open, the owner's call.
-- `RunStart.decide` makes the abandoned Run's next variant and leaves the queued Run's to the use case's `withRun` (`startRun` until `L2.69`) (`L2.46`, the owner's form): the Intent's line on an act names a factory for what comes next. Which line: the Intent's "An act … has a policy ensure the model and a factory make what comes next"; where: `domain/run/run-start.ts`, `use-cases/reply-to-message.use-case.ts`; status: open, ends in L3 as the Intent's line or the act's rule says which holds.
+- `RunStart.decide` makes the abandoned Run's next variant and leaves the queued Run's to the use case's `withRun` (`startRun` until `L2.69`) (`L2.46`, the owner's form): the Intent's line on an act names a factory for what comes next. Which line: the Intent's "An act … has a policy ensure the model and a factory make what comes next"; where: `domain/run/run-start.ts`, `use-cases/reply-to-message.use-case.ts`; status: open, ends in L3 as the Intent's line or the act's rule says which holds. Ended in part by `L3.7` (`RunStart` is `RunPolicy.ensureActive` and `RunFactory.buildStartOutcome`), whole by `L3.14` (part 226, answer 2).
 - ~~The ask's step is `queueRun(where, text)` and stores a message and its Run; the owner said "ok" to `queueMessage`. Open until he reads the name.~~ Closed by `L2.56`: `queueMessage`, on part 143.
 - `L2.49`'s message has a body line of 81 characters; the squash body is the pull request's description, which wraps it.
-- The chat read and checked before the transaction that writes:
-  - which rule: `flow-commits-whole-or-writes-nothing`'s "A check over the aggregate the flow writes runs in the unit that writes it, and reads inside that transaction" (strict);
-  - where: `use-cases/ask-message.use-case.ts` (the owner's part 143), `use-cases/retry-message.use-case.ts` (`L2.57`; the owner's part 161, asked after the review of `L2.50` to `L2.58` held that part 143 names the ask alone);
-  - status: open, ends in L3 as a change of the rule's text or of the code.
 - ~~The step `queueMessage` spells the glossary's "queue message", a queue's message (`one-concept-one-form`; the owner's name, parts 143 and 154). A reading cost only. Open, ends in L3.~~ Closed by `L2.63`: `createMessage`, on part 169.
-- The chat's acts come in two forms: a domain service whose `ensureAllowed` and `build…Fields` the use case composes (`domain/chat/chat-ask.ts`, `chat-retry.ts`; parts 149 and 156), and one static that checks and makes (`domain/run/run-start.ts` `decide` over `RunPolicy.ensureActive`, `domain/message/message-reply.ts` `complete`; part 133). `ChatAsk` also holds the Policy kind's verbs (`ensure…`, `is…`), which `application/CLAUDE.md:51-54` and the glossary's Policy entry give to `<Model>Policy`; `decide` is a verb of no kind in `verb-marks-the-kind-of-work`. Which rule: `one-concept-one-form`. Open, ends in L3 with the definition of a domain service.
-- The retry opens a transaction around its one insert (`L2.57`): a `BEGIN` and a `COMMIT` a retry, kept as `flow-commits-whole-or-writes-nothing` names no exception for a single write. Open, the owner's call.
+- The chat's acts come in two forms: a domain service whose `ensureAllowed` and `build…Fields` the use case composes (`domain/chat/chat-ask.ts`, `chat-retry.ts`; parts 149 and 156), and one static that checks and makes (`domain/run/run-start.ts` `decide` over `RunPolicy.ensureActive`, `domain/message/message-reply.ts` `complete`; part 133). `ChatAsk` also holds the Policy kind's verbs (`ensure…`, `is…`), which `application/CLAUDE.md:51-54` and the glossary's Policy entry give to `<Model>Policy`; `decide` is a verb of no kind in `verb-marks-the-kind-of-work`. Which rule: `one-concept-one-form`. Open, ends in L3 with the definition of a domain service. Ended in part by `L3.7`: the reply's start is a check and a build too; `run-start.ts` is gone.
+- The retry opens a transaction around its one insert (`L2.57`): a `BEGIN` and a `COMMIT` a retry, kept as `flow-commits-whole-or-writes-nothing` names no exception for a single write. Open, the owner's call. Ended by `L3.11` (part 212, answer 2); the rule's line follows in L3's second build.
 - Docs for people that name a unit or a file a rename makes false (`one-home-per-requirement`): the map's exemplar table (`docs/knowledge/architecture.md`), the README's tiles (`.misc/readme`, `README.md`), `docs/knowledge/database.md`'s life-cycle diagram. `L2.56` to `L2.58` had to edit nine such lines and two images. Ways out: rewrite them by role or pattern, or an Applicability that makes the map and the tiles a home for code names. Open, the owner's choice.
 - A cut over messages with no completed Run among them drops nothing, so it summarises every message, keeps them all and opens them with the new summary: the context grows (`domain/chat-context/chat-context-cutter.ts`; read in the code by the survey of domain services, not run; a limit of 150 in tests reaches it, production hardly can). A cutter case would show it. Open.
 - ~~The order of an ask's refusals is written nowhere: with the active-Run limit at 1 and an active Run in the chat, the limiter's `RunLimitReachedError` comes before `RunActiveError` (`services/run-limiter.ts`, `use-cases/ask-message.use-case.ts`; read in the code, not run). Open.~~ Closed by `L2.68`: a chat's own refusal comes before every limit, the Runs' count among them, on part 177; each use case's doc says the order and two cases hold it.

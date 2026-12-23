@@ -1,0 +1,203 @@
+diff --git a/apps/web/__tests__/vite.config.test.ts b/apps/web/__tests__/vite.config.test.ts
+index 37dbfe6dbd..79fd9dd31f 100644
+--- a/apps/web/__tests__/vite.config.test.ts
++++ b/apps/web/__tests__/vite.config.test.ts
+@@ -92,7 +92,12 @@ describe('vite.config', () => {
+ })
+ 
+ describe('main', () => {
+-  // Without the config file, which Vite loads once per process and the first case loads.
++  /*
++   * Red with "Cannot destructure property 'exportsData'": the page reaches two entries that differ
++   * by letter case alone, as `effect/schema` beside the generated client's `effect/Schema`
++   * (vitejs/vite#23757). Without the config file, which Vite loads once per process and the first
++   * case loads.
++   */
+   it.live(
+     'has the dependencies of every module it reaches bundled by Vite from an empty cache',
+     () =>
+diff --git a/apps/web/vite.config.ts b/apps/web/vite.config.ts
+index 55e13f2794..98de360780 100644
+--- a/apps/web/vite.config.ts
++++ b/apps/web/vite.config.ts
+@@ -3,7 +3,8 @@ import { type ConfigEnv, defineConfig, type Plugin, type ServerOptions } from 'v
+ import { Config, ConfigProvider, Effect, Option } from 'effect'
+ import { plugin } from 'effect/ui/html/HtmlServerVite'
+ 
+-import { apiRoute, WebEnv } from '@app-template/packages/ui'
++import { apiRoute } from '@app-template/packages/ui'
++import { WebEnv } from '@app-template/packages/ui/config'
+ 
+ /**
+  * Reloads the open page on a save of a module the server renders it from.
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index d679db9823..32ee6036f5 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -350,7 +350,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | what the stack does with the processes' settings | `runtime/common/app-env.ts` | `AppEnvResource`, the stack's statics over the fields of `AppEnv.written`: `File`, Alchemy's resource of an `AppEnvFile`, a dotenv file `bun --env-file` reads, and `provider()`, which writes it through `ConfigWriter` of `packages/config/writer` on every apply over the platform's `FileSystem` and removes it on delete; `buildPorts(base)`, the api's port, the web's next, then the api's and the workers' inspectors (base + 2, + 3); `write(sources)`, the record of every field but the operator's key, `ConfigFields.encode(AppEnv.written)` of a whole value in one `Output.mapEffect`, and the `File` that holds it in `.alchemy/app.env`, returning the record, the ports, the api's address and the path |
+ | an app as `make app-start MODE=stack` and a deploy run it: a Lambda, its class the file's default export and the file its entry, with its init over `<App>AppLambda`, `<App>App.layer` with its resources provided, and its limits; the web's site | `runtime/apps/api.app.ts`, `runtime/apps/workers.app.ts`, `runtime/apps/web.app.ts` | `ApiFunction`, a `Lambda.Function` serving `ApiAppLambda`, `ApiApp.layer` over the bindings, on its Function URL as a request root (`runAsRequestRoot`), its cookie `Secure` by the stage's kind; `workerFunctions`, a `LambdaWorker` per queue of `AppQueues`, each running its pair's handler (`AppQueues.map((handled) => LambdaWorker(handled, …))`) over `WorkersAppLambda`, `WorkersApp.layer` over the database's binding; the Lambdas share the file, whose default export builds the one of the queue `WORKER_QUEUE` names, as Alchemy's bootstrap imports a `main`'s default alone; `WebSite`, the one origin by the stage's kind: on a deploy an `AWS.Website.Router` sending `/api/*` to the api without the prefix and the web, an `AWS.Website.EffectUI` attached to it; on a tree's stage the same site as Vite's dev server, given the api's Function URL |
+ | the web: Vite's config, the page's shell and the server entry of effect's Vite plugin | `apps/web/vite.config.ts`, `apps/web/index.html`, `apps/web/server/main.ts` | `HtmlServerVite.plugin`, which under `vite dev` serves the client's modules from the sources, reloads the page on a save and renders `/` through the server entry, `WebApp.layer` over the shell, and in `vite build` writes the client to `dist/client` and the entry's handler to `dist/server`; `reloadOnServerSave`, the reload on a save of a module only the server imports; `buildApiProxy`, `/api` passed on to the api's address under `make app-start` (its process or its Function URL), its host changed to the target's; a dev server without `API_PROXY_URL` fails, naming `make app-start MODE=local` |
+-| the settings the processes read, from `.alchemy/app.env` the stack writes and the tree's `.env` | `kernel/config/app-env.ts` | `AppEnv.schema`, the settings, each field named as its key, the stack's record a whole value of `AppEnv.written`, every field but the operator's `ANTHROPIC_API_KEY`, the web's two from `WebEnv.schema` of `packages/ui`; `AppEnv.config`, the `Config` an app reads per key (`AppEnv.config.DATABASE_URL`), and `AppEnv.awsClient`, the SQS client's settings; `AppEnv.logSource`, the line a process's entry logs first, the file it read (`APP_ENV_FILE`) or none; `appEnvFileName` |
++| the settings the processes read, from `.alchemy/app.env` the stack writes and the tree's `.env` | `kernel/config/app-env.ts` | `AppEnv.schema`, the settings, each field named as its key, the stack's record a whole value of `AppEnv.written`, every field but the operator's `ANTHROPIC_API_KEY`, the web's two from `WebEnv.schema` of `packages/ui/config`; `AppEnv.config`, the `Config` an app reads per key (`AppEnv.config.DATABASE_URL`), and `AppEnv.awsClient`, the SQS client's settings; `AppEnv.logSource`, the line a process's entry logs first, the file it read (`APP_ENV_FILE`) or none; `appEnvFileName` |
+ | a stage's kind and the settings the stack and the scripts read of the tree's `.env`; a deploy stage's host under `DOMAIN` | `kernel/config/config-stage.ts` | `AlchemyStage.schema`, the fields `STAGE`, `PORT_BASE`, `APP_MODE`, `DOMAIN`, each read by `AlchemyStage.config` and named in a message by `AlchemyStage.key`, a narrower record the scripts write declaring its own struct over them (`StageStartEnv`, `StageE2eEnv`, `TreeDotEnv`); `AlchemyStage.buildKind`: `deploy` for `prod` and a pull request's `pr-<n>`, `dev` for any other stage; `AlchemyStage.buildHostName`: the domain for `prod`, `<stage>.<domain>` for `pr-<n>` |
+ | the scripts' CLI: its root, which provides the services' layers over Bun's, and a file per subcommand with its flags and handler, which reads its input, calls a service and reports, in the folder of what it acts on | `scripts/main.ts`; `scripts/stage/start-app.command.ts`, `scripts/stage/deploy-app.command.ts` | the root command `scripts`; `start-app`, Alchemy's repair then its dev on a tree's stage in a `--mode`, and `deploy-app`, Alchemy's deploy of `prod` or `pr-<n>` |
+ | the scripts' values with their refusals, and their rules, a class of statics per kind, beside them in the folder of what they act on | `scripts/worktree/worktree.model.ts`, `worktree-policy.ts`, `worktree-setup.ts`, `worktree-state.ts`; `scripts/stage/stage.model.ts`, `stage-policy.ts`, `stage-command.ts` | `Worktree`, `StageName`, `WorktreePolicy`, `WorktreeSetup`, `WorktreeState`; `StageMissingError`, `StageKindError`; `StagePolicy`, which stage kind a command takes; `StageCommand`, the Alchemy commands each script runs on a stage |
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 5899f31cfe..f92461e7f4 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -1122,7 +1122,7 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+   `scripts/worktree/worktree.service.ts:167`, `scripts/main.ts` — Worth exploring
+ - Whether the browser bundle drops `ConfigWriter`, and whether a record `Output` keeps a
+   `Redacted` value encrypted in state; both claimed, not run —
+-  `packages/ui/ui-web-env.ts`, `runtime/common/app-env.ts` — open
++  `packages/ui/config/ui-web-env.ts`, `runtime/common/app-env.ts` — open
+ - `.env.example` copies key names in another language and no test compares them; it also lists
+   settings no declaration holds (`USER_SPEND_LIMIT_*`, `LOG_LEVEL`), so a comparison waits for
+   every setting to be declared — `.env.example` — open
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 55a4c0bdc0..b78dd08d3b 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -454,9 +454,9 @@ Alchemy installed has no image to compare.
+   ```
+ 
+ - **The web's two keys,** `API_PROXY_URL` and `WEB_PORT`, are read by `WebEnv.config` of
+-  `@app-template/packages/ui` in `apps/web/vite.config.ts`, not through `AppEnv`: the web declares
+-  no kernel. `AppEnv.schema` takes `WebEnv.schema`'s fields, so the record the stack writes holds
+-  them. Under `make app-start` the
++  `@app-template/packages/ui/config` in `apps/web/vite.config.ts`, not through `AppEnv`: the web
++  declares no kernel. `AppEnv.schema` takes `WebEnv.schema`'s fields, so the record the stack
++  writes holds them. Under `make app-start` the
+   stack hands Vite `API_PROXY_URL` and its port itself, as Alchemy picks the port before Vite
+   reads its config; `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.
+ - **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
+@@ -472,8 +472,8 @@ Alchemy installed has no image to compare.
+   but `ANTHROPIC_API_KEY`, which the operator writes into the tree's `.env`, and each the scripts
+   and the stack read of `.env`, a field of
+   `AlchemyStage.schema` read by `AlchemyStage.config` (`AlchemyStage.config.PORT_BASE`); the web's
+-  Vite config reads `API_PROXY_URL` and `WEB_PORT` by `WebEnv.config` of `packages/ui`, since the
+-  web declares no kernel. A client of ours takes a `Config` its caller names
++  Vite config reads `API_PROXY_URL` and `WEB_PORT` by `WebEnv.config` of `packages/ui/config`,
++  since the web declares no kernel. A client of ours takes a `Config` its caller names
+   (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own but a secret only the
+   operator knows, which its construction reads beside a variant that takes the value, for tests
+   (`LlmClient.layerClientFromConfig` reads `ANTHROPIC_API_KEY`, `layerClientFromKey` takes it).
+diff --git a/kernel/config/app-env.ts b/kernel/config/app-env.ts
+index d67b69dcf4..76a403953a 100644
+--- a/kernel/config/app-env.ts
++++ b/kernel/config/app-env.ts
+@@ -1,7 +1,7 @@
+ import { Config, Effect, Option, Redacted, Schema, SchemaTransformation, Struct } from 'effect'
+ 
+ import { ConfigFields } from '@app-template/packages/config'
+-import { WebEnv } from '@app-template/packages/ui'
++import { WebEnv } from '@app-template/packages/ui/config'
+ 
+ /** The file's name in the tree's `.alchemy/`. */
+ export const appEnvFileName = 'app.env'
+diff --git a/packages/package.json b/packages/package.json
+index f3ebe9fdea..1823aeed49 100644
+--- a/packages/package.json
++++ b/packages/package.json
+@@ -23,6 +23,7 @@
+     "./schema": "./schema/index.ts",
+     "./testing": "./testing/index.ts",
+     "./ui": "./ui/index.ts",
++    "./ui/config": "./ui/config/index.ts",
+     "./aws/queue/testing": "./aws/queue/__tests__/testing/index.ts",
+     "./aws/testing/e2e": "./aws/__tests__/testing/e2e/index.ts",
+     "./db/testing/e2e": "./db/__tests__/testing/e2e/index.ts"
+diff --git a/packages/schema/schema-field.ts b/packages/schema/schema-field.ts
+index 2abd82c6d8..0ed7bfd58e 100644
+--- a/packages/schema/schema-field.ts
++++ b/packages/schema/schema-field.ts
+@@ -1,11 +1,5 @@
+ import { Effect, Schema } from 'effect'
+-/*
+- * WORKAROUND(vitejs/vite#23757): not from `effect/schema`, as the web's client reaches this file
+- * and imports `effect/Schema` too: Rolldown renames one of two entries that differ by case alone,
+- * and Vite's dependency bundling, which looks each up by its name, ends the dev server. It goes
+- * when Vite reads the renamed entry.
+- */
+-import * as Model from 'effect/schema/Model'
++import { Model } from 'effect/schema'
+ 
+ export class SchemaField {
+   /**
+diff --git a/packages/ui/index.ts b/packages/ui/index.ts
+index 896579f55b..3fd2011656 100644
+--- a/packages/ui/index.ts
++++ b/packages/ui/index.ts
+@@ -1,3 +1,2 @@
+ export { apiRoute } from '#ui/ui-api-route'
+ export { ClassName } from '#ui/ui-class-name'
+-export { WebEnv } from '#ui/ui-web-env'
+diff --git a/packages/ui/ui-web-env.ts b/packages/ui/ui-web-env.ts
+deleted file mode 100644
+index ac6a50e645..0000000000
+--- a/packages/ui/ui-web-env.ts
++++ /dev/null
+@@ -1,16 +0,0 @@
+-import { Schema } from 'effect'
+-
+-import { ConfigFields } from '@app-template/packages/config'
+-
+-/**
+- * The settings the web's Vite reads: the api's address it sends `/api` to, and the port it
+- * listens on, Vite's own when absent. They sit below the web, which declares no kernel.
+- */
+-export class WebEnv {
+-  static readonly schema = Schema.Struct({
+-    API_PROXY_URL: Schema.String,
+-    WEB_PORT: Schema.OptionFromUndefinedOr(ConfigFields.Port),
+-  })
+-
+-  static readonly config = ConfigFields.build(this.schema)
+-}
+diff --git a/runtime/apps/web.app.ts b/runtime/apps/web.app.ts
+index 13617baff9..30cdd42f21 100644
+--- a/runtime/apps/web.app.ts
++++ b/runtime/apps/web.app.ts
+@@ -6,7 +6,8 @@ import { Stage } from 'alchemy/Stage'
+ 
+ import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
+ import { ConfigFields } from '@app-template/packages/config'
+-import { apiRoute, WebEnv } from '@app-template/packages/ui'
++import { apiRoute } from '@app-template/packages/ui'
++import { WebEnv } from '@app-template/packages/ui/config'
+ 
+ import { AppEnvResource } from '#runtime/common/app-env'
+ import { CurrentStage } from '#runtime/common/current-stage'
+diff --git a/packages/ui/config/index.ts b/packages/ui/config/index.ts
+new file mode 100644
+index 0000000000..76f2d8941f
+--- /dev/null
++++ b/packages/ui/config/index.ts
+@@ -0,0 +1 @@
++export { WebEnv } from '#ui/config/ui-web-env'
+diff --git a/packages/ui/config/ui-web-env.ts b/packages/ui/config/ui-web-env.ts
+new file mode 100644
+index 0000000000..482a728bb7
+--- /dev/null
++++ b/packages/ui/config/ui-web-env.ts
+@@ -0,0 +1,18 @@
++import { Schema } from 'effect'
++
++import { ConfigFields } from '@app-template/packages/config'
++
++/**
++ * The settings the web's Vite reads: the api's address it sends `/api` to, and the port it
++ * listens on, Vite's own when absent. They sit below the web, which declares no kernel, and at an
++ * entry of their own, as no code of the page reads them: from `ui`'s index they would bring the
++ * page `packages/config` and `packages/schema`.
++ */
++export class WebEnv {
++  static readonly schema = Schema.Struct({
++    API_PROXY_URL: Schema.String,
++    WEB_PORT: Schema.OptionFromUndefinedOr(ConfigFields.Port),
++  })
++
++  static readonly config = ConfigFields.build(this.schema)
++}

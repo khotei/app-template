@@ -8,8 +8,7 @@ import type {
   MessageFields,
   UserMessage,
 } from '#chat/domain/message/message.model'
-import type { RunFields } from '#chat/domain/run/run-factory'
-import { type QueuedRun, Run } from '#chat/domain/run/run.model'
+import { type QueuedRun, Run, type RunFields } from '#chat/domain/run/run.model'
 import type {
   ChatFields,
   ChatRepository,

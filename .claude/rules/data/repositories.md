@@ -16,23 +16,25 @@ paths:
 - **Subject:** a repository's methods, what each takes and what each returns. A where is a
   question as data: an object each of whose fields is a condition on one field of the record. A
   record key is a field whose value names the records a question is about (the record's id, its
-  parent's id).
-- **Requirement:** each method takes its question as a where and answers in the entity's one shape:
+  parent's id, or the user the records belong to).
+- **Requirement:** each method takes its question as a where and answers in the model's one shape,
+  decoded:
   - one method per kind of statement: select one, select many, insert, update, delete, count,
     totals (sums over the rows the where selects);
-  - a read or a write takes a where typed from the entity, one of its record keys required as a
+  - a read or a write takes a where typed from the model, one of its record keys required as a
     value or a list of values, or, for a read over every user's records, the bound that narrows it
     (a lower time), so no where matches every row; reads by either of several record keys take one
     where type whose members each require one record key;
-  - an insert takes the table's whole row type, never a partial one;
-  - every read returns the entity's one shape: a related record is a field the same query fills,
+  - an insert takes every insert field of the model but those the write generates (an id, a time);
+    one the model gives a constructor default may be left out, any other never;
+  - every read returns the model, decoded: a related record is a field the same query fills,
     one level deep, and a related record picked from several rows states its order in the read;
   - the storage answers the question whole: no filter runs in code after the read.
 - **Applicability:**
   - an order or a limit is an option of a read and never changes its return type;
   - a value derived for each record (a signed URL) is a field every read fills;
   - a payload few callers need (an object's bytes) gets one method of its own, which returns the
-    entity extended with it;
+    model extended with it;
   - a totals read returns its read model's row, and a count a number;
   - a table whose rows belong to no user (a catalogue: one row per currency or per product
     offered) takes a where as any table does, a read naming the keys it needs, except for the one
@@ -40,22 +42,26 @@ paths:
     list): that read takes no where, and its comparison is no filter after the read;
   - how a select-one reports absence, and who calls it not found, is outside this rule, as are the
     rows a write reaches and the transaction around it.
-- **Purpose:** a new question adds no method and no answer type, and a caller decodes one type
-  whatever it asked. A column an insert leaves out fails the type check. No caller sees rows it
-  must drop, and a filter after a read with a limit returns fewer rows than asked. A single-row
-  relation over many rows returns whichever row the database meets first, so an unstated order
-  is a wrong answer, not a slow one.
+- **Purpose:** a new question adds no method and no answer type, and a caller gets one decoded
+  type whatever it asked. A column with no default that an insert leaves out fails the type
+  check. No caller sees rows it must drop, and a filter after a read with a limit returns fewer
+  rows than asked. A single-row relation over many rows returns whichever row the database meets
+  first, so an unstated order is a wrong answer, not a slow one.
 - **Tier:** strict: a record key (a value or a list) or the bound required, so no where matches
-  every row; a single-row relation's order stated; the whole row on insert; no filter after a
-  read with a limit; form: one method per kind of statement, the one shape every read returns, no
-  filter after any other read.
+  every row; a single-row relation's order stated; every insert field the write does not generate
+  and the model gives no default required on insert; no filter after a read with a limit; form:
+  one method per kind of statement, the one shape every read returns, no filter after any other
+  read.
 
 ### write-names-its-rows
 - **Subject:** a repository write: which rows it reaches, what it returns, and what a missing row
   means.
-- **Requirement:** it reaches only the rows its record key names; it returns nothing; and when it
-  changes no row it names, it fails as a defect, which no caller catches to answer a refusal or a
-  success.
+- **Requirement:** it reaches only the rows its record key names; an insert or an update returns
+  the record as stored where the write holds all of the model (`OrderRepository.update` →
+  `ShippedOrder`; on an insert, a field only a read fills counts as held where its constructor
+  gives it a default), else the fields the write generated (`{ updatedAt }`), with an insert's
+  given fields; a delete returns nothing; when it changes no row it names, it fails as a defect,
+  which no caller catches to answer a refusal or a success.
 - **Applicability:** relational writes. A condition a write adds beyond its record key (the status
   it read) narrows the same rows, and a miss under it is the same defect. A write to object storage
   is idempotent and never fails on a missing object. A write that measures what it stores (the
@@ -64,8 +70,8 @@ paths:
   outside it too.
 - **Purpose:** a write never reaches rows it did not name. The caller checked the rule first, so a
   missing row means a lost race or a gone record, not an answer a caller should branch on.
-- **Tier:** strict: the rows it reaches, and a miss failing as a defect no caller catches; form: it
-  returns nothing.
+- **Tier:** strict: the rows it reaches, and a miss failing as a defect no caller catches; form:
+  what it returns.
 
 ### write-opens-no-transaction
 - **Subject:** a repository write, and the transaction around it.
@@ -98,7 +104,7 @@ paths:
   renders a filter with no condition as one that matches no row. No other code builds SQL from a
   where, and no relational query takes a condition built on the table's constant.
 - **Applicability:** Drizzle ORM v1's relational filter objects. A storage without its own filter
-  object needs another idiom. The service's where reaches this filter through its own crossing.
+  object needs another idiom. The caller's where reaches this filter through its own crossing.
 - **Purpose:** Drizzle types and renders the filter, so no encoder of ours builds SQL. Drizzle
   renders an empty filter to no condition at all, which a statement runs over every row. A
   relational query aliases its table, so a condition on the table's constant names a table the

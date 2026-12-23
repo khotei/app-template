@@ -68,7 +68,7 @@ const idsOf = (run: Run) => ({
 
 const ask = Effect.fnUntraced(function* (text: string) {
   const asks = yield* AskMessageUseCase
-  return yield* asks.ask({ chatId: chat.id, userId: owner }, text)
+  return yield* asks.ask({ id: chat.id, userId: owner }, text)
 })
 
 describe('AskMessageUseCase', () => {
@@ -98,6 +98,7 @@ describe('AskMessageUseCase', () => {
             { chatReads: 1, messageWrites: 0, runWrites: 0 },
             { chatReads: 1, messageWrites: 1, runWrites: 1 },
           ])
+          assert.deepStrictEqual(yield* chats.reads, [{ id: chat.id, userId: owner }])
           assert.deepStrictEqual(yield* messages.inserts, [
             {
               author: 'user',

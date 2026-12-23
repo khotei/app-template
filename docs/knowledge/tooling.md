@@ -104,11 +104,10 @@ Which suite runs where:
 | task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and prints what a case gives it (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
 | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
 
-- **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's
-  `.entity.e2e.ts` sit in their data's `__e2e__/`, in `application/<type>/<module>/__e2e__/data/` or
+- **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's `.entity.e2e.ts`
+  sit in their part's `__e2e__/` at the source's path, in `application/<type>/<module>/__e2e__/` or
   `kernel/data/__e2e__/<topic>/`, on `DatabaseClientTest` (`@app-template/kernel/data/testing/e2e`);
-  `flipSqlError`,
-  which reads the `SqlError` of a refused statement, comes from
+  `flipSqlError`, which reads the `SqlError` of a refused statement, comes from
   `@app-template/packages/db/testing/e2e`. What they check: [database.md ›
   Tests](database.md#tests). A limit, a pattern or an enum's values is declared in its table, and a
   model that holds it declares its own. The data layer's e2e accept a check's extreme value and
@@ -454,9 +453,9 @@ Alchemy installed has no image to compare.
   ```
 
 - **The web's two keys,** `API_PROXY_URL` and `WEB_PORT`, are read by `WebEnv.config` of
-  `@app-template/packages/ui` in `apps/web/vite.config.ts`, not through `AppEnv`: the web declares
-  no kernel. `AppEnv.schema` takes `WebEnv.schema`'s fields, so the record the stack writes holds
-  them. Under `make app-start` the
+  `@app-template/packages/ui/config` in `apps/web/vite.config.ts`, not through `AppEnv`: the web
+  declares no kernel. `AppEnv.schema` takes `WebEnv.schema`'s fields, so the record the stack
+  writes holds them. Under `make app-start` the
   stack hands Vite `API_PROXY_URL` and its port itself, as Alchemy picks the port before Vite
   reads its config; `WEB_PORT` serves `make web-dev`, strict, so a taken port fails the start.
 - **Reading settings.** A service reads its settings from `Config` in its own layer, as it is
@@ -472,8 +471,8 @@ Alchemy installed has no image to compare.
   but `ANTHROPIC_API_KEY`, which the operator writes into the tree's `.env`, and each the scripts
   and the stack read of `.env`, a field of
   `AlchemyStage.schema` read by `AlchemyStage.config` (`AlchemyStage.config.PORT_BASE`); the web's
-  Vite config reads `API_PROXY_URL` and `WEB_PORT` by `WebEnv.config` of `packages/ui`, since the
-  web declares no kernel. A client of ours takes a `Config` its caller names
+  Vite config reads `API_PROXY_URL` and `WEB_PORT` by `WebEnv.config` of `packages/ui/config`,
+  since the web declares no kernel. A client of ours takes a `Config` its caller names
   (`<Client>.layerConfig(Config.String('<NAME>'))`), never a key of its own but a secret only the
   operator knows, which its construction reads beside a variant that takes the value, for tests
   (`LlmClient.layerClientFromConfig` reads `ANTHROPIC_API_KEY`, `layerClientFromKey` takes it).
@@ -695,7 +694,7 @@ background from its first steps, while Bun installs, and logs how long the pull 
 |---|---|---|
 | `TS2307: Cannot find module '@app-template/<name>'` from `make typecheck`, or `Cannot find module` at runtime | the workspace is not declared in this workspace's `package.json`: a missing declaration, or an import the rings refuse (a module in the kernel, the kernel in a package, one app in another) | if [architecture.md › Dependency rules](architecture.md#dependency-rules) allows it, add `"@app-template/<name>": "workspace:*"` and a `tsconfig.json` reference, then `bun install`; else move the code down a ring |
 | `TS6059 … is not under 'rootDir'` and `TS6307 … is not listed within the file list of project` | a relative path reaches into another workspace that is not referenced | import it as `@app-template/<name>/…`; relative paths are banned anyway |
-| `bun lint` `import/no-restricted-paths`: `Unexpected path "<specifier>" imported in restricted zone. the web ships to the browser: …` | a file of `apps/web` imports a `packages` folder other than `packages/ui` | import only `@app-template/packages/ui` in the web; a folder the web must import joins the zone's `except`, as [apps/CLAUDE.md](../../apps/CLAUDE.md) says |
+| `bun lint` `import/no-restricted-paths`: `Unexpected path "<specifier>" imported in restricted zone. the web ships to the browser: …` | a file of `apps/web` imports a `packages` folder other than `packages/ui` | import only `packages/ui` in the web, its index alone in the page; a folder the web must import joins the zone's `except`, as [apps/CLAUDE.md](../../apps/CLAUDE.md) says |
 | `bun lint` `@typescript-eslint/no-restricted-imports`: `'<path>' import is restricted from being used by a pattern. … never a relative path`, or `no-restricted-syntax`: `import by the part's alias, #<part>/…, never a relative path` | a `./` or `../` path inside a workspace, in an import, an `import()`, a type's `import('…')` or `vi.mock` | use `#<part>/<path>` |
 | `bun lint` `import/no-cycle`: `Dependency cycle detected.` | two files import each other, typically two aggregates' models through their ids | import the other aggregate's id from its `<aggregate>.util.ts`, never its model |
 | `bun lint` `@typescript-eslint/restrict-template-expressions`: `Invalid type "Redacted<string>" of template literal expression.` | an Effect `Redacted` sits in a template, which would print `<redacted>` | `Redacted.value(x)` where the value is meant, `String(x)` where `<redacted>` is |

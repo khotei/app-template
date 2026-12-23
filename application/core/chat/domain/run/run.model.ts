@@ -1,4 +1,4 @@
-import { Data, Schema } from 'effect'
+import { Data, Match, Schema, type Types } from 'effect'
 import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
@@ -36,9 +36,14 @@ export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
   { httpApiStatus: 404 },
 ) {
   override get message() {
-    return 'id' in this.where
-      ? `no Run ${this.where.id}`
-      : `no active Run for message ${this.where.userMessageId}`
+    return Match.value(this.where).pipe(
+      Match.when({ id: Match.defined }, ({ id }) => `no Run ${id}`),
+      Match.when(
+        { userMessageId: Match.defined },
+        ({ userMessageId }) => `no active Run for message ${userMessageId}`,
+      ),
+      Match.exhaustive,
+    )
   }
 }
 
@@ -115,6 +120,20 @@ export const Run = Model.Union([QueuedRun, StartedRun, CompletedRun, FailedRun])
   SchemaUnion.toTagged('status'),
 )
 export type Run = typeof Run.Type
+
+/**
+ * What a new Run of the status `S` is made of: its variant's insert fields but those minted
+ * there, its status a literal, so the insert answers that variant.
+ */
+export type RunFields<S extends Run['status'] = Run['status']> = {
+  readonly [K in S]: Types.Simplify<
+    Omit<
+      (typeof Run.cases)[K]['insert']['~type.make.in'],
+      'createdAt' | 'id' | 'status' | 'updatedAt'
+    > &
+      Pick<(typeof Run.cases)[K]['Type'], 'status'>
+  >
+}[S]
 
 /** A Run still in flight: `queued` until a worker starts it, `started` while it works. */
 export const ActiveRun = Model.Union([QueuedRun, StartedRun]).pipe(SchemaUnion.toTagged('status'))

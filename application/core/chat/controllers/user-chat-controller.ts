@@ -156,7 +156,7 @@ export class UserChatController extends Context.Service<
       { id, userId }: UserChatWhere,
       text: string,
     ) {
-      return yield* asks.ask({ chatId: id, userId }, text)
+      return yield* asks.ask({ id, userId }, text)
     })
 
     const retryMessage = Effect.fn('UserChatController.retryMessage')(function* ({

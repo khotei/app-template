@@ -5,7 +5,13 @@ import { activeRunStatuses as indexedRunStatuses, runStatuses } from '@app-templ
 import { SchemaRowCodec } from '@app-template/packages/schema'
 import { encodeRow, issuePathsOf, issuesOf } from '@app-template/packages/testing'
 
-import { ActiveRun, activeRunStatuses, Run, RunUsage } from '#chat/domain/run/run.model'
+import {
+  ActiveRun,
+  activeRunStatuses,
+  Run,
+  RunNotFoundError,
+  RunUsage,
+} from '#chat/domain/run/run.model'
 import {
   completedRun,
   failedRun,
@@ -81,6 +87,18 @@ describe('Run', () => {
       assert.deepStrictEqual(issuesOf(defect), [{ message: noRunOfItsUnion, path: ['value'] }])
     }),
   )
+})
+
+describe('RunNotFoundError', () => {
+  it.each([
+    { text: `no Run ${queuedRun.id}`, where: { id: queuedRun.id } },
+    {
+      text: `no active Run for message ${queuedRun.userMessageId}`,
+      where: { userMessageId: queuedRun.userMessageId },
+    },
+  ])('says "$text"', ({ text, where }) => {
+    assert.strictEqual(new RunNotFoundError({ where }).message, text)
+  })
 })
 
 describe('RunUsage', () => {

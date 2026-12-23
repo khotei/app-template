@@ -92,7 +92,12 @@ describe('vite.config', () => {
 })
 
 describe('main', () => {
-  // Without the config file, which Vite loads once per process and the first case loads.
+  /*
+   * Red with "Cannot destructure property 'exportsData'": the page reaches two entries that differ
+   * by letter case alone, as `effect/schema` beside the generated client's `effect/Schema`
+   * (vitejs/vite#23757). Without the config file, which Vite loads once per process and the first
+   * case loads.
+   */
   it.live(
     'has the dependencies of every module it reaches bundled by Vite from an empty cache',
     () =>

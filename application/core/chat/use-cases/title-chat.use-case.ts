@@ -45,7 +45,11 @@ export class TitleChatUseCase extends Context.Service<
     const meter = yield* UserLlmUsageMeter
 
     const title = Effect.fn('TitleChatUseCase.title')(function* (where: TitleChatWhere) {
-      const first = yield* messages.getOne(where)
+      const first = yield* messages.getOne({
+        chatId: where.chatId,
+        id: where.id,
+        userId: where.userId,
+      })
       const proposed = yield* assistant.proposeTitle(MessageText.buildOpening(first.text)).pipe(
         meter.billTo({
           purpose: LlmUsagePurpose.make('title' satisfies ChatAssistantPurpose),

@@ -11,7 +11,7 @@ import { ChatContextReader } from '#chat/services/chat-context-reader'
 import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
-const where = { chatId, userId: owner }
+const where = { id: chatId, userId: owner }
 
 const cut = Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id })
 

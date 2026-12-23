@@ -100,8 +100,8 @@ insert takes the fields of any record of its model, those it mints left out (`Ru
 `MessageFields<A>`, `ChatFields`), as the domain's rules build them or a caller writes them, and
 answers what it stored, its id and times minted inside: a Run's the variant its fields' status
 names, decoded from the row it stored, a message's its fields with them, a chat's the `Chat`. A read
-takes a where typed over the model's fields (`ChatWhere`, `RunWhere<S>`, `MessagesWhere`), and the
-caller passes the rules it reads by (a Run's statuses, a read's order); it encodes the where, and
+takes a where typed over the model's fields (`ChatWhere`, `RunWhere`, `MessagesWhere`), and the
+caller passes the rules it reads by (a count's statuses, a read's order); it encodes the where, and
 decodes its rows into the model, a chat's and a message's nesting their Run, whose row nests
 nothing. Where a read's shape is not the model's encoded side, the repository's file holds the
 function from the one to the other: a message's Run comes from two relations, the newest that

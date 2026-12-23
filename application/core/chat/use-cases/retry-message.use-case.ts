@@ -4,7 +4,6 @@ import type {
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,
 } from '@app-template/application/usage/domain'
-import { DbTransaction } from '@app-template/packages/db'
 
 import { ChatRetry } from '#chat/domain/chat/chat-retry'
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
@@ -45,19 +44,18 @@ export class RetryMessageUseCase extends Context.Service<
     const chats = yield* ChatRepository
     const runs = yield* RunRepository
     const limiter = yield* RunLimiter
-    const transaction = yield* DbTransaction
     const retries = yield* MessageRetriedQueue
 
     /**
      * Uninterruptible but for the limits' check, as the ask: an interrupt that arrives before the
      * limits' check returns, during the chat's read included, ends the retry there with nothing
-     * stored and nothing sent; from the transaction on, the retry runs to its end.
+     * stored and nothing sent; from the insert on, the retry runs to its end.
      */
     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
-      const chat = yield* chats.getOne(where)
+      const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
       const failed = yield* Effect.fromResult(ChatRetry.ensureAllowed(chat))
       yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
-      const queued = yield* runs.insert(ChatRetry.buildRunFields(failed)).pipe(transaction.run)
+      const queued = yield* runs.insert(ChatRetry.buildRunFields(failed))
 
       const event = new MessageRetried({
         ...Struct.pick(queued, ['chatId', 'userId']),
@@ -83,11 +81,6 @@ export class RetryMessageUseCase extends Context.Service<
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([
-      RunLimiter.layer,
-      ChatRepository.layer,
-      RunRepository.layer,
-      DbTransaction.layer,
-    ]),
+    Layer.provide([RunLimiter.layer, ChatRepository.layer, RunRepository.layer]),
   )
 }

@@ -15,18 +15,17 @@ paths:
 - **Requirement:**
   - It is `Effect.fn('<Holder>.<name>')`, which opens a tracing span, when it is a service's
     method other than a wrap's own implementation of an operation, a handler's operation for one
-    route or one message, a status move, the step a wrap adds, or a step a process or a
-    deployment runs once from start to end (applying migrations, declaring a stack's resources).
-    Every other is `Effect.fnUntraced`, among them a check (a pure business rule that refuses), a
-    helper (a function that computes, reads or selects a value for the function that calls it),
-    a loop that runs for its process's life (a consumer's poll), a construction (a service's
-    `make`, a handler group's builder), a wrap's own implementation of an operation, and a test's
-    helper.
+    route or one message, a step that writes a status move, the step a wrap adds, or a step a
+    process or a deployment runs once from start to end (applying migrations, declaring a
+    stack's resources). Every other is `Effect.fnUntraced`, among them a helper (a function that
+    computes, reads or selects a value for the function that calls it), a loop that runs for its
+    process's life (a consumer's poll), a construction (a service's `make`, a handler group's
+    builder), a wrap's own implementation of an operation, and a test's helper.
   - `<Holder>` is the class or constant that holds the function, left out where none does;
     `<name>` is the operation as its callers call it. The variable that holds the function takes
-    the same name, except a reserved word (`const remove = Effect.fn('OrderStore.delete')`) and an
-    implementation handed to a builder that installs it under the operation's name, which is
-    named for its own act (`const recordCharge = Effect.fn('PaymentGateway.charge')`).
+    the same name, except a reserved word (`const remove = Effect.fn('OrderRepository.delete')`)
+    and an implementation handed to a builder that installs it under the operation's name, which
+    is named for its own act (`const recordCharge = Effect.fn('PaymentGateway.charge')`).
   - Where its type is stated, it is `Effect.fn.Return<A, E, R>` on its generator, never on the
     variable that holds it.
   - Its body is a generator or, in `Effect.fn` alone, a lambda over the one call it starts from;
@@ -49,24 +48,24 @@ paths:
     further steps (`(self) => self.pipe(Effect.retry(policy))`), is a step of a pipe, as the
     library's own combinators are, and stays a plain function.
   - An operation written inline in the object a test hands to `Layer.mock`
-    (`Layer.mock(OrderStore, { getOne: (where) => … })`) stays a lambda, as the library's own
+    (`Layer.mock(OrderRepository, { getOne: (where) => … })`) stays a lambda, as the library's own
     example of `Layer.mock` writes it; a double built as a whole implementation, which returns
     its service's shape from a construction, follows this rule as any service does.
   - A function that returns a function, a class, a `Layer` or a stream is outside this rule, even
     where what it returns runs as an effect once yielded. An arrow whose body is `Effect.gen` is
     inside it, a piped one as the one-call item above says.
 - **Purpose:** one form reads alike everywhere. A trace shows once each operation a caller
-  invokes, each status move and each step a process or a deployment runs: a check's failure and a
-  helper's work show on the span of the function that runs them, a wrap's own operation calls an
-  inner method that opens its own span, and a loop for a process's life would hold one span open
-  that long while each piece of work it runs opens its own. The span's name finds the operation
-  its caller called, and the stated type sits on the generator, the form the library's own
-  guide shows (`function* (n: number): Effect.fn.Return<string, SomeError>`).
+  invokes, each written status move and each step a process or a deployment runs: a check's
+  failure and a helper's work show on the span of the function that runs them, a wrap's own
+  operation calls an inner method that opens its own span, and a loop for a process's life would
+  hold one span open that long while each piece of work it runs opens its own. The span's name
+  finds the operation its caller called, and the stated type sits on the generator, the form the
+  library's own guide shows (`function* (n: number): Effect.fn.Return<string, SomeError>`).
 - **Tier:** form
 
 ### effect-generator-form
 - **Subject:** Effect code whose later steps read several earlier values, or that takes a
-  service from the context (`yield* OrderStore`).
+  service from the context (`yield* OrderRepository`).
 - **Requirement:** it is a generator (`Effect.gen`, or the body of `Effect.fn`), never
   `Effect.Do`. Each step is a `yield*`. A service is read by `yield*` at the top of the generator
   that uses it, before any other statement, an early return included, never by `use`, `useSync`

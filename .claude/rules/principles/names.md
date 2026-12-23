@@ -18,8 +18,8 @@ paths:
   list the project's instructions name.
 - **Requirement:**
   - A type or class is `PascalCase` `<Name><Role>`, its last noun the role it plays
-    (`OrderNotFoundError`, `OrderStore`, `PlaceOrderUseCase`, `OrderShippedHandler`).
-  - A file is `kebab-case` `<name>.<suffix>` plus the language's extension (`order-store.service.ts`);
+    (`OrderNotFoundError`, `OrderRepository`, `PlaceOrderUseCase`, `OrderShippedHandler`).
+  - A file is `kebab-case` `<name>.<suffix>` plus the language's extension (`order.repository.ts`);
     its suffix comes from the project's closed list, and `<name>` is singular like its folder.
   - A service inside a module is `[<Actor>]<Model>[<Aspect>]<Role>`. Its role is the noun of the
     first row, of the table below and then of the project's own roles, whose "Picked when" is yes,
@@ -35,7 +35,7 @@ paths:
     `Archive`); its file's suffix says it is a resource.
   - A handler is named for the message it handles or for the work its messages share
     (`OrderShippedHandler`, `NotifyCustomerHandler`).
-  - A flow over modules is `<Verb><Object>UseCase`, its one method that verb. A client of an
+  - A use case is `<Verb><Object>UseCase`, its one method that verb. A client of an
     outside system is `<System>Client`. A setting takes no role.
   - An adapter, a service over an outside system's client that its module calls, is named for the
     party that system plays in the domain (`PaymentGateway`); its methods are the acts or outputs
@@ -44,6 +44,8 @@ paths:
     makes (`RedisCache`); its instances are named for their role.
   - A class a framework declares for one operation of a contract (one endpoint's query) is named
     for that operation (`GetOrder`).
+  - A file in a folder the project's instructions name for one kind of unit takes the suffix
+    they give that folder, which may be none (`order-notifier.ts` in a folder of services).
   - A file that no suffix fits is `<part>-<what>`, named for the package, folder or process it
     belongs to, or the kebab form of the one name it exports. Entry files, a tool's config and
     generated files keep the names their tool expects.
@@ -52,10 +54,8 @@ paths:
 
   | Role | Picked when (first yes) | Verbs |
   |---|---|---|
-  | `Controller` | it serves one actor's reads and plain acts on an aggregate, for a handler | `getOne`, `list`, `get<Child>`, `get<Child>s`, the act it forwards |
-  | `Aggregator` | it is the one writer of an aggregate of two or more models | `create<Child>`, a move's verb (`ship`, `cancel`), the verb of the command it writes (`reorder`) |
-  | `Store` | it is the record owner of one model's records | `getOne`, `getMany`, `getFirst`, `list`, `count`, `sum`, `create`, `update`, `delete` |
-  | `Repository` | it is the data access object of one table or one object store, under its record owner | a kind of statement's verb (`selectOne`, `selectMany`, `insert`, `update`, `delete`, `count`, `sum`); `download` for the bytes an object store holds; the verb with the child's noun for a statement over a child table its parent's storage holds (`insertLine`) |
+  | `Controller` | it serves one actor's reads and plain acts on an aggregate, for a handler | `get<Model>`, `list<Model>s`, a plain act's verb with its model (`rename<Model>`), the command it forwards (`cancelOrder`) |
+  | `Repository` | it reads and writes one kind of record, of one table or one object store | a kind of statement's verb (`selectOne`, `selectMany`, `insert`, `update`, `delete`, `count`, `sum`); `getOne` for a read of one record whose absence fails; `download` for the bytes an object store holds; the verb with the child's noun for a statement over a child table its parent's storage holds (`insertLine`) |
 - **Purpose:** the name says what kind of unit a caller holds, what it may do and what a file may
   import, and a method outside its role's verbs shows a unit doing another role's work (one
   responsibility per role, one reason to change).
@@ -67,21 +67,23 @@ paths:
   is that kind's, and a verb below never names another kind of work (a `get` that writes, a
   `build` that reads).
   - **Pure:** `build` derives a domain value from others (a total, a label, a list with one item
-    added); `ensure` checks a condition and fails when it does not hold, handing back nothing or
-    the value it checked, narrowed by the check (an optional value made present);
-    `diff(wanted, stored)` returns what to create and what to update; `is`/`has` is a predicate;
-    `get<Field>` reads one field off a value it is given, a default for its absence included.
+    added, the fields a write stores); `ensure` checks a condition and fails when it does not hold,
+    handing back nothing or the value it checked, narrowed by the check (an optional value made
+    present, a union's variant); `diff(wanted, stored)` returns what to create and what to update;
+    `is`/`has` is a predicate; `get<Field>` reads one field off a value it is given, a default for
+    its absence included.
   - **Impure fresh value:** `generate`.
   - **Reads of the system's own stored records:**
     - `get…` reads one named thing (`getOne`, a child, a stored payload, a value derived in one
-      place) and fails with a not-found failure where it can be absent; `getMany(where)` reads
-      the records a where finds;
+      place) and fails with a not-found failure where it can be absent;
     - `getFirst` returns an optional, and its absence is an answer;
-    - `list` takes no where: every record, those of the one user it is given, or a browsed page;
+    - `list` reads every record under the one user or parent it is given, or a browsed page
+      (`listLines({ orderId })`);
     - `count` and `sum` read totals (`sum<By>` for a grouping).
   - **Writes:** `create` stores a new record, `update` never creates, `delete` removes. A
     one-field write is named for its intent (`rename`).
-  - **Data access:** the database's own verbs (`selectOne`, `insert`, `update`, `delete`).
+  - **Data access:** the database's own verbs (`selectOne`, `insert`, `update`, `delete`);
+    `selectMany` reads by any filter (`selectMany({ customerId, status: ['paid'] })`).
   - **Domain act:** its own verb (`ship`, `cancel`) in place of this list.
 - **Applicability:** functions and methods. A service's `ensure<Condition>` reads what the pure
   check needs, calls it and writes nothing. A role's own verbs hold for its methods in place of

@@ -509,8 +509,9 @@ graph LR
   - **A user's limit, exact.** A per-user `pg_advisory_xact_lock`, then the count, then the
     insert, in the transaction that creates the Run, `ask` and `retry` both taking the same key;
     the count moves from `RunLimiter` into `AskMessageUseCase` and `RetryMessageUseCase`,
-    inside their transactions; the limit reaches them as an
-    argument or a `Context.Reference` off by default, as the chat's context's limit does.
+    inside the ask's transaction and one the retry opens again for it, as its one insert opens
+    none; the limit reaches them as an argument or a `Context.Reference` off by default, as the
+    chat's context's limit does.
     Research: [research-active-runs-limit.md](../tickets/2026-12-13-1450_spend-limits/research-active-runs-limit.md)
     (most teams lock per owner, then count; a row lock, a guarded counter, SERIALIZABLE and slots
     weighed there). It reverses
@@ -619,8 +620,9 @@ moves it into its own `Later` and deletes it here.
   insert fails a typed error that the use cases map to `RunActiveError` (an
   exception to `write-names-its-rows`' "a write dies where it misses"); a `SELECT … FOR UPDATE` on
   the chat is no way out, as `concurrent-rule-is-a-guard-in-the-write` forbids a row lock a read
-  takes. Bound to the same window: the ask and the retry check a chat read before the transaction
-  that writes, the owner's form for the ask since `chat-domain-unions` (`RetryMessageUseCase` in
+  takes. Bound to the same window: the ask and the retry check a chat read before the write (the
+  ask's transaction, the retry's one insert), the owner's form for the ask since
+  `chat-domain-unions` (`RetryMessageUseCase` in
   `application/core/chat/use-cases/retry-message.use-case.ts`); the e2e of the retry race pins
   today's bare `500` as a refusal (`apps/e2e/api/chat.e2e.ts`, the loser that "dies on a write"),
   to narrow once the fix lands; `database.md › Insert under a partial unique index` names asks
@@ -675,8 +677,8 @@ moves it into its own `Later` and deletes it here.
   `maxLength`, so the web's generated client accepts a blank text the api responds to with
   400 `RequestInvalidError`. Ways out to weigh: a check the JSON Schema expresses
   (a pattern with a non-whitespace character), or accept the round trip.
-- (2026-11-21) The reply's start (`RunStart.decide` in
-  `application/core/chat/domain/run/run-start.ts`) cannot tell a Run left `started`
+- (2026-11-21) The reply's start (`RunFactory.buildStartOutcome` in
+  `application/core/chat/domain/run/run-factory.ts`) cannot tell a Run left `started`
   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
   failed Run's event delivered again after a retry fails the retry's Run, and a copy delivered while
   the first is still handled fails a live Run. A Run's age would tell them apart: a started Run
@@ -713,9 +715,10 @@ compiled or run.
   reports nothing and `make doc-lint` stays green. Way out: build the keys from the list, each
   rule's first name.
 - `runtime/apps/web.app.ts`, `buildWebMemo`: the files whose hash decides whether a deploy
-  rebuilds the web leave out `packages/schema`, which `packages/config` imports and the web's
-  build reads through `packages/ui`; a change there alone may deploy a stale web. Way out: add
-  that folder to the list. A glob over every package would hash `packages/node_modules`, as
+  rebuilds the web leave out `packages/schema`, which `apps/web/vite.config.ts` loads when it
+  builds, through `WebEnv` of `packages/ui/config` and `packages/config`; the page reaches none of
+  the three. A change there alone rebuilds nothing, so it may deploy a stale web. Way out: add that
+  folder to the list. A glob over every package would hash `packages/node_modules`, as
   Alchemy walks a path outside the working folder without the gitignore rules. Whether such a
   change alters the built bundle is unverified.
 - `runtime/templates/aurora-database.template.ts`: the master user is declared twice, an
@@ -836,12 +839,6 @@ Left open by the lab, each with its place.
 
 Names and docs:
 
-- `AggregateChatWhere` and `ReplyChatWhere` are two names for one value, a pick of `Run`'s
-  `userMessageId`, `chatId` and `userId`, and the facade may not take an inner file's type —
-  `application/core/chat/services/chat/chat-aggregator.service.ts:24`,
-  `application/core/chat/services/facade/chat-replier.service.ts:18`. Their word order and the
-  other filters' (`ContextChatWhere`, `TitleChatWhere`, `MessageManyWhere`) are the forms
-  `argument-shapes-derive-from-the-model` now names.
 - The scripts' `ProgramService`, `StageService`, `WorktreeService` are not named by role
   (`name-carries-its-role`).
 - "Model entry" still names `/domain` in some 55 lines (`git grep -c 'model entry'` outside
@@ -953,7 +950,7 @@ Prices:
 - The refresh kills `update`'s error by `Effect.orDie`, which would also kill any typed error a
   later change adds; `Effect.catchTag('LlmPriceNotFoundError', Effect.die)` in the tail names it
   (`failures-handled-once-in-a-tail`, judgement; as
-  `application/core/chat/use-cases/reply-to-message.use-case.ts:143`) —
+  `ReplyToMessageUseCase` does with a chat gone between its read and its write) —
   `application/supporting/usage/services/facade/llm-price-refresher.service.ts:44`.
 - The page client's helpers `read*` (`readModelRows`, `readModelId`, `readNanousd`, `readPrice`)
   are pure parses beside `read`, a fetch (`name-and-body-say-one-thing`, a pun), each used once
@@ -980,9 +977,11 @@ Limits:
 - The global budget's own brand: `LlmUsageGlobalBudget` holds the user's `LlmUsageLimit`
   (`application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts:18-20`),
   so a budget and a user's limit pass for each other (the owner, 2026-12-16).
-- The toggle's union and its read into an `Option` have three copies (L4, L5, L7; Design):
+- A toggle read into an `Option` has three copies (L4, L5, L7; Design):
   `user-llm-usage-limit.ts`, `infra/settings/user-run-limit.ts`, `llm-usage-global-budget.ts`, each
-  provided in `apps/api/api.layer.ts:62-66`.
+  provided in `apps/api/api.layer.ts:62-66`; usage's two read it by a union of two shapes, the
+  chat's reads the toggle, unset as `false`, then the count by `Config.flatMap` only while it is
+  on, the form usage's two are still to take.
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
   OpenFeature) or an own admin page, raised by the owner 2026-12-13. Research of 2026-12-13: when
   the owner needs such a change twice, a row in Postgres read through a service with a TTL cache
@@ -1008,9 +1007,9 @@ The chat and usage code:
   now requires the Runs' limiter, so none runs without the limits; an operation added to the use
   case gets them only if its author writes the limiter's line.
 - `db.$count` in place of `select({ count: count() })` —
-  `application/core/chat/infra/data/run.repository.ts:84`.
+  `application/core/chat/infra/data/run.repository.ts`, `RunRepository.count`.
 - Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting
-  (`userMessageRun`, `assistantMessageRun`) leaves the kernel — `kernel/data/relations.ts:8-22`;
+  (`userMessageRun`, `assistantMessageRun`) leaves the kernel — `kernel/data/relations.ts:15-32`;
   `repos/drizzle/drizzle-orm/src/relations.ts:1878`.
 - `LlmUsageCost.buildEstimated`, a builder over no field of the model (`business-rule-is-pure`,
   judgement) —
@@ -1027,11 +1026,12 @@ The chat and usage code:
 
 The docs:
 
-- The README image says `UserChatController.ask` over `ChatMessager` (`.misc/readme/build.py:456`);
-  its data box lists "tables, entities, repositories" and its modules line lacks `usage`, which
-  needs a layout change (`build.py:407,412`). Its `<Model>Store` row names an update's first
-  parameter `to`, where `ChatStore.update` calls it `fields` (`build.py:457`); one rebuild takes
-  both.
+- Two of the README's images draw the older folders (`.misc/readme/build.py`). The rings
+  (`architecture`) list "tables, entities, repositories" in the data box and `queues/` and
+  `adapters/` at a module's root, and their modules line lacks `usage`, which needs a layout
+  change. "How a module is cut" (`module_design`) names `queues/` and `adapters/` without
+  `infra/`, and gives an order of calls inside one module to "a role-named service", not to a use
+  case.
 
 Tests:
 
@@ -1051,8 +1051,6 @@ Tests:
 - The refresher's test asserts `update`'s `set` and `where`, which `llm-price-store.service.test.ts`
   owns (`rule-tested-once-at-its-lowest-unit`, judgement) —
   `application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts:75-86`.
-- `UserRunLimit.layerFromConfig`'s cases (off, on, on without a value, `0`, `2.5`, `yes`), as
-  `user-llm-usage-limit.test.ts` has them.
 - `NanousdFromUsd` has no test of its own: its decode is tested through `LlmUsageLimitFromUsd`
   (`llm-usage-limit.model.test.ts`), its encode (`"0.05"`, `"0.0632"`) only on the wire by
   `usage.handler.test.ts` (`rule-tested-once-at-its-lowest-unit`, judgement) —
@@ -1120,9 +1118,8 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   (`layerTest`) where the cases now read a temporary folder; the Rules pass objects that the root
   provide writes the main tree's `.env` ((S-c)) —
   `scripts/worktree/worktree.service.ts:167`, `scripts/main.ts` — Worth exploring
-- Whether the browser bundle drops `ConfigWriter`, and whether a record `Output` keeps a
-  `Redacted` value encrypted in state; both claimed, not run —
-  `packages/ui/ui-web-env.ts`, `runtime/common/app-env.ts` — open
+- Whether a record `Output` keeps a `Redacted` value encrypted in state; claimed, not run —
+  `runtime/common/app-env.ts` — open
 - `.env.example` copies key names in another language and no test compares them; it also lists
   settings no declaration holds (`USER_SPEND_LIMIT_*`, `LOG_LEVEL`), so a comparison waits for
   every setting to be declared — `.env.example` — open
@@ -1346,7 +1343,7 @@ For `aws-deployment` (9).
 ### Effect SQL and `Model.Class` in place of Drizzle
 
 For the data layer, and the rules
-[one-owner-per-record](../../.claude/rules/principles/records.md#one-owner-per-record) and
+[one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record) and
 [dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way).
 Researched and tried on 2026-11-23
 against `effect@4.1.5` and `drizzle-orm@1.0.0-rc.6`; the owner kept Drizzle as it is, and wants

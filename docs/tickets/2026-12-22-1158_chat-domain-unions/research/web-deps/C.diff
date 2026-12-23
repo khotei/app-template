@@ -1,0 +1,458 @@
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index d679db9823..e827cfc9c5 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -347,7 +347,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | a stack, the composition root, the file the scripts hand the CLI | `runtime/app.stack.ts`, `runtime/app.e2e.stack.ts` | the stack `app-template`, one file for `make app-start` and `make app-deploy`: its state store by the stage's kind (the tree's `.alchemy/` or AWS's), the database, a queue per queue of `AppQueues` (`SQSQueue`), then the apps by the shape (`appsByShape`): in `dev` the processes' `Command.Dev`s and `WebSite`, in `local` none, in `stack` and a deploy `workerFunctions`, `ApiFunction` and `WebSite` over the api's Function URL, and in `dev` and `local` `AppEnvResource.write`, the processes' settings in `.alchemy/app.env`; the stack `app-template-e2e`, the e2e run's cluster, `E2eDatabase`, an `AuroraDatabase` of the app's database name with no migrations |
+ | a template, what knows no app and no module: a kind of resource, named `<Tech><Kind>`, a class factory whose instance is `class <Name> extends <Template>(id, props) {}`, the resource's Effect, its statics what a consumer connects with; the class it builds on | `runtime/templates/aurora-database.template.ts`, `sqs-queue.template.ts`, `lambda-worker.template.ts`; `runtime/common/effect-class.ts` | `SQSQueue(queue)`, a queue with its dead-letter queue, from the queue's class, which the stack and a binding call for each queue of `AppQueues`; `LambdaWorker(handled, { main, leaves, env })`, the Lambda `worker-<queue>` that runs a queue's handler on its event source, one message per invocation, its timeout a minute below the queue's visibility, called for each pair of a list of handlers, its queue's name in `WORKER_QUEUE` (`workerQueueKey`), by which its entry picks it; `AuroraDatabase(id, props)`, an Aurora cluster with its network and its master user's secret, the password an `Alchemy.Random` (`AuroraMasterUser.buildSecretString`), returning `url`, the master user's URL (`AuroraMasterUser.buildDatabaseUrl`), and `lambdaEnv`, what a Lambda that connects sets; its instance gives `capacity` and `ssl`, the certificate check, as effects (`runtime/resources/database.resource.ts`: by the stage's mode and kind), and its statics keep `databaseName`, `capacity` and `ssl`, which `DatabaseClient.layerClientFromAurora` reads; `EffectClass`, a class that is an Effect and holds statics, by `Effectable.Prototype`, as Alchemy's `Lambda.Function` class is |
+ | an instance, one of the app's resources, named for its role in the app (`<Role>`, `<Role><Kind>`): a class on a template or Alchemy's own resource, which the stack and the Lambdas' inits yield | `runtime/resources/database.resource.ts` | `Database`, the app's Postgres with its migrations, an `AuroraDatabase`, named apart from the kernel's `DatabaseClient`, which a Lambda's file imports beside it |
+-| what the stack does with the processes' settings | `runtime/common/app-env.ts` | `AppEnvResource`, the stack's statics over the fields of `AppEnv.written`: `File`, Alchemy's resource of an `AppEnvFile`, a dotenv file `bun --env-file` reads, and `provider()`, which writes it through `ConfigWriter` of `packages/config/writer` on every apply over the platform's `FileSystem` and removes it on delete; `buildPorts(base)`, the api's port, the web's next, then the api's and the workers' inspectors (base + 2, + 3); `write(sources)`, the record of every field but the operator's key, `ConfigFields.encode(AppEnv.written)` of a whole value in one `Output.mapEffect`, and the `File` that holds it in `.alchemy/app.env`, returning the record, the ports, the api's address and the path |
++| what the stack does with the processes' settings | `runtime/common/app-env.ts` | `AppEnvResource`, the stack's statics over the fields of `AppEnv.written`: `File`, Alchemy's resource of an `AppEnvFile`, a dotenv file `bun --env-file` reads, and `provider()`, which writes it through `ConfigWriter` of `packages/config/writer` on every apply over the platform's `FileSystem` and removes it on delete; `buildPorts(base)`, the api's port, the web's next, then the api's and the workers' inspectors (base + 2, + 3); `write(sources)`, the record of every field but the operator's key, `ConfigCodec.encode(AppEnv.written)` of a whole value in one `Output.mapEffect`, and the `File` that holds it in `.alchemy/app.env`, returning the record, the ports, the api's address and the path |
+ | an app as `make app-start MODE=stack` and a deploy run it: a Lambda, its class the file's default export and the file its entry, with its init over `<App>AppLambda`, `<App>App.layer` with its resources provided, and its limits; the web's site | `runtime/apps/api.app.ts`, `runtime/apps/workers.app.ts`, `runtime/apps/web.app.ts` | `ApiFunction`, a `Lambda.Function` serving `ApiAppLambda`, `ApiApp.layer` over the bindings, on its Function URL as a request root (`runAsRequestRoot`), its cookie `Secure` by the stage's kind; `workerFunctions`, a `LambdaWorker` per queue of `AppQueues`, each running its pair's handler (`AppQueues.map((handled) => LambdaWorker(handled, …))`) over `WorkersAppLambda`, `WorkersApp.layer` over the database's binding; the Lambdas share the file, whose default export builds the one of the queue `WORKER_QUEUE` names, as Alchemy's bootstrap imports a `main`'s default alone; `WebSite`, the one origin by the stage's kind: on a deploy an `AWS.Website.Router` sending `/api/*` to the api without the prefix and the web, an `AWS.Website.EffectUI` attached to it; on a tree's stage the same site as Vite's dev server, given the api's Function URL |
+ | the web: Vite's config, the page's shell and the server entry of effect's Vite plugin | `apps/web/vite.config.ts`, `apps/web/index.html`, `apps/web/server/main.ts` | `HtmlServerVite.plugin`, which under `vite dev` serves the client's modules from the sources, reloads the page on a save and renders `/` through the server entry, `WebApp.layer` over the shell, and in `vite build` writes the client to `dist/client` and the entry's handler to `dist/server`; `reloadOnServerSave`, the reload on a save of a module only the server imports; `buildApiProxy`, `/api` passed on to the api's address under `make app-start` (its process or its Function URL), its host changed to the target's; a dev server without `API_PROXY_URL` fails, naming `make app-start MODE=local` |
+ | the settings the processes read, from `.alchemy/app.env` the stack writes and the tree's `.env` | `kernel/config/app-env.ts` | `AppEnv.schema`, the settings, each field named as its key, the stack's record a whole value of `AppEnv.written`, every field but the operator's `ANTHROPIC_API_KEY`, the web's two from `WebEnv.schema` of `packages/ui`; `AppEnv.config`, the `Config` an app reads per key (`AppEnv.config.DATABASE_URL`), and `AppEnv.awsClient`, the SQS client's settings; `AppEnv.logSource`, the line a process's entry logs first, the file it read (`APP_ENV_FILE`) or none; `appEnvFileName` |
+diff --git a/kernel/config/app-env.ts b/kernel/config/app-env.ts
+index d67b69dcf4..0a747f0c2b 100644
+--- a/kernel/config/app-env.ts
++++ b/kernel/config/app-env.ts
+@@ -46,7 +46,7 @@ export class AppEnv {
+   })
+ 
+   /**
+-   * The part of `schema` the stack writes, every field but the operator's: `ConfigFields.encode`
++   * The part of `schema` the stack writes, every field but the operator's: `ConfigCodec.encode`
+    * asks a value for each field of the struct it is given, and the stack has no key to give.
+    */
+   static readonly written = this.schema.mapFields(Struct.omit(['ANTHROPIC_API_KEY']))
+diff --git a/packages/config/__tests__/config-fields.test.ts b/packages/config/__tests__/config-fields.test.ts
+index 0c5ea96cf1..f9ee38cf4a 100644
+--- a/packages/config/__tests__/config-fields.test.ts
++++ b/packages/config/__tests__/config-fields.test.ts
+@@ -1,11 +1,9 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Config, ConfigProvider, Effect, Option, Record as Rec, Redacted, Schema } from 'effect'
++import { Config, ConfigProvider, Effect, Option, Schema } from 'effect'
+ 
+ import { issuePathsOf } from '@app-template/packages/testing'
+ 
+-import { type ConfigEntries, ConfigFields } from '#config/config-fields'
+-
+-const databaseUrl = 'postgresql://app:0af3@db.example:5432/app?sslmode=verify-full'
++import { ConfigFields } from '#config/config-fields'
+ 
+ /** A declaration as a stage's and a process's are made: optional, required and secret fields. */
+ const Settings = Schema.Struct({
+@@ -17,14 +15,6 @@ const Settings = Schema.Struct({
+ 
+ const settings = ConfigFields.build(Settings)
+ 
+-/** A whole value of `Settings`, with no stage. */
+-const value: typeof Settings.Type = {
+-  DATABASE_URL: Redacted.make(databaseUrl),
+-  DOMAIN: Option.some('app.example'),
+-  PORT: 3010,
+-  STAGE: Option.none(),
+-}
+-
+ describe('ConfigFields.Port', () => {
+   it.effect.each([
+     { text: '0' },
+@@ -84,42 +74,3 @@ describe('ConfigFields.buildKeys', () => {
+     })
+   })
+ })
+-
+-describe('ConfigFields.encode', () => {
+-  it.effect('keeps a secret a secret and writes an absent setting as no key', () =>
+-    Effect.gen(function* () {
+-      const entries: ConfigEntries = yield* ConfigFields.encode(Settings)(value)
+-
+-      assert.deepStrictEqual(
+-        Rec.map(entries, (setting) =>
+-          Redacted.isRedacted(setting) ? { secret: Redacted.value(setting) } : setting,
+-        ),
+-        { DATABASE_URL: { secret: databaseUrl }, DOMAIN: 'app.example', PORT: '3010' },
+-      )
+-    }),
+-  )
+-
+-  it.effect.each([
+-    { port: 1, text: '1' },
+-    { port: 65535, text: '65535' },
+-  ])('encodes the port $port', ({ port, text }) =>
+-    Effect.gen(function* () {
+-      const entries = yield* ConfigFields.encode(Settings)({ ...value, PORT: port })
+-
+-      assert.strictEqual(entries.PORT, text)
+-    }),
+-  )
+-
+-  it.effect.each([{ port: 0 }, { port: 65536 }])(
+-    'dies on the port $port, as its codec refuses a value of the type',
+-    ({ port }) =>
+-      Effect.gen(function* () {
+-        const encoded = ConfigFields.encode(Settings)({ ...value, PORT: port })
+-
+-        const defect = yield* encoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+-
+-        assert.isTrue(Schema.isSchemaError(defect))
+-        assert.deepStrictEqual(issuePathsOf(defect), [['PORT']])
+-      }),
+-  )
+-})
+diff --git a/packages/config/__tests__/writer/config-writer.test.ts b/packages/config/__tests__/writer/config-writer.test.ts
+index f8aec4dc1c..7e745f74d7 100644
+--- a/packages/config/__tests__/writer/config-writer.test.ts
++++ b/packages/config/__tests__/writer/config-writer.test.ts
+@@ -13,7 +13,7 @@ import {
+   Struct,
+ } from 'effect'
+ 
+-import type { ConfigEntries } from '#config/config-fields'
++import type { ConfigEntries } from '#config/writer/config-codec'
+ import { ConfigWriter } from '#config/writer/config-writer'
+ 
+ const databaseUrl = 'postgresql://app:0af3@db.example:5432/app?sslmode=verify-full'
+diff --git a/packages/config/config-fields.ts b/packages/config/config-fields.ts
+index 3ff19a4aa2..058e62ebe2 100644
+--- a/packages/config/config-fields.ts
++++ b/packages/config/config-fields.ts
+@@ -1,15 +1,4 @@
+-import {
+-  Config,
+-  Effect,
+-  Option,
+-  pipe,
+-  Record as Rec,
+-  type Redacted,
+-  Schema,
+-  SchemaTransformation,
+-} from 'effect'
+-
+-import { SchemaCodec } from '@app-template/packages/schema'
++import { Config, Record as Rec, type Redacted, Schema, SchemaTransformation } from 'effect'
+ 
+ /** A setting's codec: what an environment holds of it is one string, a secret, or nothing. */
+ export type ConfigField = Schema.Codec<unknown, Redacted.Redacted<string> | string | undefined>
+@@ -17,17 +6,9 @@ export type ConfigField = Schema.Codec<unknown, Redacted.Redacted<string> | stri
+ /** A declaration's fields, each named by the key an environment holds it under. */
+ export type ConfigFieldsOf = { readonly [key: string]: ConfigField }
+ 
+-/** The keys a value of `F` writes, each its encoded text; a field encoded to nothing writes none. */
+-export type ConfigEntriesOf<F extends ConfigFieldsOf> = {
+-  readonly [K in keyof F]?: Exclude<Schema.Codec.Encoded<F[K]>, undefined>
+-}
+-
+-export type ConfigEntries = { readonly [key: string]: Redacted.Redacted<string> | string }
+-
+ /**
+  * Settings declared once, as a struct whose fields are named by their keys: read by one `Config`
+- * per field, as Effect's `Config.schema` reads one, and written by the entries a whole value
+- * encodes to.
++ * per field, as Effect's `Config.schema` reads one, and written as `ConfigCodec` encodes them.
+  */
+ export class ConfigFields {
+   /** A port, 1 to 65535, as `Config.Port` reads one; `Schema.Port` would take 0. */
+@@ -47,24 +28,4 @@ export class ConfigFields {
+   /** Each field's key, for a text that names it. */
+   static readonly buildKeys = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) =>
+     Rec.map(schema.fields, (_, key) => key) as { readonly [K in keyof F]: K }
+-
+-  /**
+-   * The entries a whole value of the declaration writes. A value its codecs refuse is a defect: it
+-   * has the declaration's type, so the refusal is a bug no caller settles.
+-   */
+-  static readonly encode = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) => {
+-    const encodeValue = SchemaCodec.encode(schema)
+-    // The keys `Rec` widens to `string` are restored; the values keep their encoded types.
+-    return (value: Schema.Struct<F>['Type']): Effect.Effect<ConfigEntriesOf<F>> =>
+-      encodeValue(value).pipe(
+-        Effect.map(
+-          (encoded) =>
+-            pipe(
+-              encoded as Readonly<Record<string, unknown>>,
+-              Rec.map((setting) => Option.fromUndefinedOr(setting)),
+-              Rec.getSomes,
+-            ) as ConfigEntriesOf<F>,
+-        ),
+-      )
+-  }
+ }
+diff --git a/packages/config/index.ts b/packages/config/index.ts
+index ecfa3cc66b..83055eceb2 100644
+--- a/packages/config/index.ts
++++ b/packages/config/index.ts
+@@ -1,7 +1 @@
+-export {
+-  type ConfigEntries,
+-  type ConfigEntriesOf,
+-  type ConfigField,
+-  ConfigFields,
+-  type ConfigFieldsOf,
+-} from '#config/config-fields'
++export { type ConfigField, ConfigFields, type ConfigFieldsOf } from '#config/config-fields'
+diff --git a/packages/config/writer/config-writer.ts b/packages/config/writer/config-writer.ts
+index cc9b70a52f..fd3eddcc13 100644
+--- a/packages/config/writer/config-writer.ts
++++ b/packages/config/writer/config-writer.ts
+@@ -13,7 +13,7 @@ import {
+   UndefinedOr,
+ } from 'effect'
+ 
+-import type { ConfigEntries } from '#config/config-fields'
++import type { ConfigEntries } from '#config/writer/config-codec'
+ 
+ /** A value every reader of the file takes as it is, unquoted: Bun's, Effect's, a `sed`. */
+ const bareValue = /^[A-Za-z0-9_.:/@%?=&,+-]+$/
+diff --git a/packages/config/writer/index.ts b/packages/config/writer/index.ts
+index c5ab1679b6..097343d8e0 100644
+--- a/packages/config/writer/index.ts
++++ b/packages/config/writer/index.ts
+@@ -1 +1,2 @@
++export { ConfigCodec, type ConfigEntries, type ConfigEntriesOf } from '#config/writer/config-codec'
+ export { ConfigWriter } from '#config/writer/config-writer'
+diff --git a/packages/schema/schema-field.ts b/packages/schema/schema-field.ts
+index 2abd82c6d8..0ed7bfd58e 100644
+--- a/packages/schema/schema-field.ts
++++ b/packages/schema/schema-field.ts
+@@ -1,11 +1,5 @@
+ import { Effect, Schema } from 'effect'
+-/*
+- * WORKAROUND(vitejs/vite#23757): not from `effect/schema`, as the web's client reaches this file
+- * and imports `effect/Schema` too: Rolldown renames one of two entries that differ by case alone,
+- * and Vite's dependency bundling, which looks each up by its name, ends the dev server. It goes
+- * when Vite reads the renamed entry.
+- */
+-import * as Model from 'effect/schema/Model'
++import { Model } from 'effect/schema'
+ 
+ export class SchemaField {
+   /**
+diff --git a/runtime/apps/web.app.ts b/runtime/apps/web.app.ts
+index 13617baff9..47d9f00788 100644
+--- a/runtime/apps/web.app.ts
++++ b/runtime/apps/web.app.ts
+@@ -5,7 +5,7 @@ import * as Output from 'alchemy/Output'
+ import { Stage } from 'alchemy/Stage'
+ 
+ import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
+-import { ConfigFields } from '@app-template/packages/config'
++import { ConfigCodec } from '@app-template/packages/config/writer'
+ import { apiRoute, WebEnv } from '@app-template/packages/ui'
+ 
+ import { AppEnvResource } from '#runtime/common/app-env'
+@@ -116,9 +116,7 @@ const WebDev = Effect.fn('WebDev')(function* ({ apiUrl }: WebProps) {
+      */
+     dev: { port: AppEnvResource.buildPorts(base).web, strictPort: true },
+     env: Output.asOutput(apiUrl).pipe(
+-      Output.mapEffect((API_PROXY_URL: string) =>
+-        ConfigFields.encode(WebDevEnv)({ API_PROXY_URL }),
+-      ),
++      Output.mapEffect((API_PROXY_URL: string) => ConfigCodec.encode(WebDevEnv)({ API_PROXY_URL })),
+     ),
+   })
+ })
+diff --git a/runtime/common/app-env.ts b/runtime/common/app-env.ts
+index 65d36e40f6..9e0e897785 100644
+--- a/runtime/common/app-env.ts
++++ b/runtime/common/app-env.ts
+@@ -18,8 +18,7 @@ import { Resource } from 'alchemy/Resource'
+ import { Stage } from 'alchemy/Stage'
+ 
+ import { AlchemyStage, AppEnv, appEnvFileName } from '@app-template/kernel/config'
+-import { type ConfigEntries, ConfigFields } from '@app-template/packages/config'
+-import { ConfigWriter } from '@app-template/packages/config/writer'
++import { ConfigCodec, type ConfigEntries, ConfigWriter } from '@app-template/packages/config/writer'
+ 
+ /** What the stack declared that a process of a tree's stage reaches. */
+ interface AppEnvSources {
+@@ -114,7 +113,7 @@ export class AppEnvResource {
+     const env = pipe(
+       Output.all(databases.app.url, Output.all(...Arr.map(queues, ({ url }) => url))),
+       Output.mapEffect(([DATABASE_URL, urls]: [Redacted.Redacted<string>, Array<string>]) =>
+-        ConfigFields.encode(AppEnv.written)({
++        ConfigCodec.encode(AppEnv.written)({
+           API_PROXY_URL: apiUrl,
+           APP_ENV_FILE: Option.some(path),
+           AWS_ACCESS_KEY_ID: 'test',
+diff --git a/scripts/stage/stage-command.ts b/scripts/stage/stage-command.ts
+index 6abda1798a..6759a03126 100644
+--- a/scripts/stage/stage-command.ts
++++ b/scripts/stage/stage-command.ts
+@@ -1,7 +1,7 @@
+ import { Effect } from 'effect'
+ 
+ import type { AppMode } from '@app-template/kernel/config'
+-import { ConfigFields } from '@app-template/packages/config'
++import { ConfigCodec } from '@app-template/packages/config/writer'
+ 
+ import { StageStartEnv } from '#scripts/stage/stage.model'
+ 
+@@ -42,7 +42,7 @@ export class StageCommand {
+     stage: string,
+     mode: AppMode,
+   ): Effect.Effect<ReadonlyArray<AlchemyCommand>> =>
+-    ConfigFields.encode(StageStartEnv)({ APP_MODE: mode }).pipe(
++    ConfigCodec.encode(StageStartEnv)({ APP_MODE: mode }).pipe(
+       Effect.map((env) => [
+         { args: ['drift', '--repair', ...appStack], env, stage },
+         { args: ['dev', ...appStack], env, stage },
+diff --git a/scripts/stage/stage.service.ts b/scripts/stage/stage.service.ts
+index 7095145b6b..f3b000e5af 100644
+--- a/scripts/stage/stage.service.ts
++++ b/scripts/stage/stage.service.ts
+@@ -10,7 +10,7 @@ import {
+ } from 'effect'
+ 
+ import { AlchemyStage, type AppMode } from '@app-template/kernel/config'
+-import { ConfigFields } from '@app-template/packages/config'
++import { ConfigCodec } from '@app-template/packages/config/writer'
+ 
+ import { ScriptsAppEnv } from '#scripts/scripts-app-env'
+ import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
+@@ -108,7 +108,7 @@ export class StageService extends Context.Service<
+ 
+     const testE2e = Effect.fn('StageService.testE2e')(function* (stage: string) {
+       yield* runAll(StageCommand.buildRepairE2e(stage))
+-      const env = yield* ConfigFields.encode(StageE2eEnv)({ STAGE: Option.some(stage) })
++      const env = yield* ConfigCodec.encode(StageE2eEnv)({ STAGE: Option.some(stage) })
+       yield* programs.run('bun', ['--bun', 'vitest', 'run', '--project', 'e2e'], { env })
+     })
+ 
+diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
+index c62395e30f..c71dd9e84e 100644
+--- a/scripts/worktree/worktree.service.ts
++++ b/scripts/worktree/worktree.service.ts
+@@ -13,8 +13,7 @@ import {
+ } from 'effect'
+ 
+ import { AlchemyStage, AppEnv } from '@app-template/kernel/config'
+-import { ConfigFields } from '@app-template/packages/config'
+-import { ConfigWriter } from '@app-template/packages/config/writer'
++import { ConfigCodec, ConfigWriter } from '@app-template/packages/config/writer'
+ 
+ import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
+ import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
+@@ -155,7 +154,7 @@ export class WorktreeService extends Context.Service<
+       const key = yield* Config.option(AppEnv.config.ANTHROPIC_API_KEY)
+         .parse(ConfigProvider.fromDotEnvContents(mainDotEnv))
+         .pipe(Effect.orDie)
+-      const entries = yield* ConfigFields.encode(TreeDotEnv)({
++      const entries = yield* ConfigCodec.encode(TreeDotEnv)({
+         ANTHROPIC_API_KEY: key,
+         PORT_BASE: portBase,
+         STAGE: Option.some(stage),
+diff --git a/packages/config/__tests__/writer/config-codec.test.ts b/packages/config/__tests__/writer/config-codec.test.ts
+new file mode 100644
+index 0000000000..e79cf1c4ad
+--- /dev/null
++++ b/packages/config/__tests__/writer/config-codec.test.ts
+@@ -0,0 +1,64 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Effect, Option, Record as Rec, Redacted, Schema } from 'effect'
++
++import { issuePathsOf } from '@app-template/packages/testing'
++
++import { ConfigFields } from '#config/config-fields'
++import { ConfigCodec, type ConfigEntries } from '#config/writer/config-codec'
++
++const databaseUrl = 'postgresql://app:0af3@db.example:5432/app?sslmode=verify-full'
++
++/** A declaration as a stage's and a process's are made: optional, required and secret fields. */
++const Settings = Schema.Struct({
++  DATABASE_URL: Schema.Redacted(Schema.String),
++  DOMAIN: Schema.OptionFromUndefinedOr(Schema.String),
++  PORT: ConfigFields.Port,
++  STAGE: Schema.OptionFromUndefinedOr(Schema.String),
++})
++
++/** A whole value of `Settings`, with no stage. */
++const value: typeof Settings.Type = {
++  DATABASE_URL: Redacted.make(databaseUrl),
++  DOMAIN: Option.some('app.example'),
++  PORT: 3010,
++  STAGE: Option.none(),
++}
++
++describe('ConfigCodec.encode', () => {
++  it.effect('keeps a secret a secret and writes an absent setting as no key', () =>
++    Effect.gen(function* () {
++      const entries: ConfigEntries = yield* ConfigCodec.encode(Settings)(value)
++
++      assert.deepStrictEqual(
++        Rec.map(entries, (setting) =>
++          Redacted.isRedacted(setting) ? { secret: Redacted.value(setting) } : setting,
++        ),
++        { DATABASE_URL: { secret: databaseUrl }, DOMAIN: 'app.example', PORT: '3010' },
++      )
++    }),
++  )
++
++  it.effect.each([
++    { port: 1, text: '1' },
++    { port: 65535, text: '65535' },
++  ])('encodes the port $port', ({ port, text }) =>
++    Effect.gen(function* () {
++      const entries = yield* ConfigCodec.encode(Settings)({ ...value, PORT: port })
++
++      assert.strictEqual(entries.PORT, text)
++    }),
++  )
++
++  it.effect.each([{ port: 0 }, { port: 65536 }])(
++    'dies on the port $port, as its codec refuses a value of the type',
++    ({ port }) =>
++      Effect.gen(function* () {
++        const encoded = ConfigCodec.encode(Settings)({ ...value, PORT: port })
++
++        const defect = yield* encoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
++
++        assert.isTrue(Schema.isSchemaError(defect))
++        assert.deepStrictEqual(issuePathsOf(defect), [['PORT']])
++      }),
++  )
++})
+diff --git a/packages/config/writer/config-codec.ts b/packages/config/writer/config-codec.ts
+new file mode 100644
+index 0000000000..28d9eb630b
+--- /dev/null
++++ b/packages/config/writer/config-codec.ts
+@@ -0,0 +1,38 @@
++import { Effect, Option, pipe, Record as Rec, type Redacted, type Schema } from 'effect'
++
++import { SchemaCodec } from '@app-template/packages/schema'
++
++import type { ConfigFieldsOf } from '#config/config-fields'
++
++/** The keys a value of `F` writes, each its encoded text; a field encoded to nothing writes none. */
++export type ConfigEntriesOf<F extends ConfigFieldsOf> = {
++  readonly [K in keyof F]?: Exclude<Schema.Codec.Encoded<F[K]>, undefined>
++}
++
++export type ConfigEntries = { readonly [key: string]: Redacted.Redacted<string> | string }
++
++/**
++ * A whole value of a declaration, coded as the entries an environment holds. Apart from
++ * `ConfigFields`, as a reader of settings, a page in the browser among them, codes none.
++ */
++export class ConfigCodec {
++  /**
++   * The entries a whole value of the declaration writes. A value its codecs refuse is a defect: it
++   * has the declaration's type, so the refusal is a bug no caller settles.
++   */
++  static readonly encode = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) => {
++    const encodeValue = SchemaCodec.encode(schema)
++    // The keys `Rec` widens to `string` are restored; the values keep their encoded types.
++    return (value: Schema.Struct<F>['Type']): Effect.Effect<ConfigEntriesOf<F>> =>
++      encodeValue(value).pipe(
++        Effect.map(
++          (encoded) =>
++            pipe(
++              encoded as Readonly<Record<string, unknown>>,
++              Rec.map((setting) => Option.fromUndefinedOr(setting)),
++              Rec.getSomes,
++            ) as ConfigEntriesOf<F>,
++        ),
++      )
++  }
++}

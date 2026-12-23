@@ -11,8 +11,8 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 - Alchemy is imported only in `runtime/`, and in `kernel/` and `packages/` by a file's subpath
   (`@alchemy.run/<pkg>/<Service>/<File>`) inside a static of a client's or a queue list's class, a
   resource and the type that describes it being that static's argument.
-- From outside, a part is reached as `@app-template/<workspace>/<part>` and its `/domain`,
-  `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; from inside, by `#<part>/…`
+- From outside, a part is reached as `@app-template/<workspace>/<part>` and its `/config`,
+  `/domain`, `/queues`, `/writer`, `/testing`, `/testing/e2e` entries; from inside, by `#<part>/…`
   (`#kernel/<part>/…` in the kernel), its test support by `#testing/<part>/…`.
 - `repos/` holds the vendored libraries' sources, read-only; every other tracked folder is the
   project's own. A worktree is a copy under `.claude/worktrees/<name>/`.
@@ -61,8 +61,8 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   `.test-fixture` `.test-util` `.test-fake` `.test-layer` `.test-setup`; entries keep `index.ts`,
   `main.ts`, `<app>.layer.ts`, `<app>.main.ts`.
 - A Run is the work of answering one user message (`runs`), never a job or task; Effect's `run*`
-  and `DbTransaction`'s `run` never take a Run as object. Its status is `queued` or `generating`
-  (active, one per chat), `done` or `failed`; a chat's state is derived, never stored.
+  and `DbTransaction`'s `run` never take a Run as object. Its status is `queued` or `started`
+  (active, one per chat), `completed` or `failed`; a chat's state is derived, never stored.
 - A message is what the user or the assistant says in a chat; a queue message, a provider's
   message and an error's `message` keep their qualifier. The user asks, the assistant replies
   (never a response); a failed Run is retried by a new Run, a repeated call is `Effect.retry`.
@@ -70,7 +70,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   an anonymous browser recognised by its user secret, never an account or a session. A usage is
   one billed request; a usage recorder is no test recorder; a model is a domain model, the
   language model is `LanguageModel` or `llm…`.
-- A service's or a context reference's key has the package scope `@app-template`.
+- A service or reference key has scope `@app-template`; a literal constant is camelCase (`maxAge`).
 - A workaround's marker is `WORKAROUND(<owner>/<repo>#<number>):`, several references
   comma-separated, or `WORKAROUND(no issue):`; `git grep -n "WORKAROUND("` lists them all.
 - After Effect's `Types`, the utility-type library is `type-fest`.
@@ -78,15 +78,15 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   one included with its cost stated, then Bun's API, then a `node:` module or another package. The
   data layer is the exception: Drizzle over `@effect/sql-pg`, which Effect SQL replaces only after
   the two are built side by side and compared.
-- Domain-driven design is written in Effect's forms: a service is a `Context.Service` with its
-  `Layer`, an error a tagged error, a model a `Schema` class or a `Model.Class`.
+- Domain-driven design is written in Effect's forms: a module's service is a `Context.Service`
+  with its `Layer`, an error a tagged error, a model a `Schema` class, a `Model.Class` or a union.
 - Every resource the app uses is declared in the Alchemy stack of `runtime/` and created by it, for
   a tree's stage, the e2e run and a deploy; a step by hand, or provisioning glue beside the stack,
   is a deviation its design names with its cost.
-- Unit tests sit in a part's `__tests__/` mirroring its source, e2e in `__e2e__/` (a module's at
-  `__e2e__/data/`), flows through the api in `apps/e2e`; shared test support in the part's
-  `__tests__/testing/`, e2e support in its `__tests__/testing/e2e/`. Vitest runs a file's cases
-  concurrently, and `describe(name, { concurrent: false }, …)` runs a suite's cases in turn.
+- Unit tests sit in a part's `__tests__/` and e2e in its `__e2e__/`, each mirroring its source,
+  flows through the api in `apps/e2e`; shared test support in the part's `__tests__/testing/`,
+  e2e support in its `__tests__/testing/e2e/`. Vitest runs a file's cases concurrently, and
+  `describe(name, { concurrent: false }, …)` runs a suite's cases in turn.
 - A test file's parts, in order: imports, constants, fixture variants, doubles, a `<flow>`
   function per operation of the unit under test, then `describe('<Unit>')` with a
   `describe('<method>')` each; a static group's test is `describe('<Group>.<fn>')`.

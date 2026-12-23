@@ -23,7 +23,7 @@ import { type Message, MessageNotFoundError, UserMessage } from '#chat/domain/me
 import {
   type ActiveRun,
   QueuedRun,
-  type Run,
+  Run,
   RunNotFoundError,
   RunStartedError,
   StartedRun,
@@ -161,7 +161,9 @@ const lastFailureOf = (updates: ReadonlyArray<{ readonly set: Run }>) =>
   pipe(
     updates,
     Arr.last,
-    Option.map(({ set }) => (set.status === 'failed' ? set.failure.cause : '')),
+    Option.map(({ set }) => set),
+    Option.filter((run) => Run.guards.failed(run)),
+    Option.map(({ failure }) => failure.cause),
     Option.getOrElse(() => ''),
   )
 
@@ -884,7 +886,7 @@ describe('ReplyToMessageUseCase', () => {
           assert.deepStrictEqual(
             Arr.map(updates, ({ set, where }) => ({
               id: where.id,
-              move: `${Arr.join(where.status ?? [], ' | ')} → ${set.status}`,
+              move: `${Arr.join(where.status, ' | ')} → ${set.status}`,
             })),
             [
               { id: retried.id, move: 'queued → started' },

@@ -45,7 +45,7 @@ export class RunLimiter extends Context.Service<
        */
       const active = yield* runs.count({ status: activeRunStatuses, userId })
 
-      yield* RunLimitPolicy.ensureBelow(active, { limit: limit.value, userId })
+      yield* Effect.fromResult(RunLimitPolicy.ensureBelow(active, { limit: limit.value, userId }))
     })
 
     return { ensureWithinLimits }

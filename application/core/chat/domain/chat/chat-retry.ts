@@ -1,8 +1,12 @@
 import { Option, Result, Struct } from 'effect'
 
 import type { Chat } from '#chat/domain/chat/chat.model'
-import type { RunFields } from '#chat/domain/run/run-factory'
-import { type FailedRun, Run, RunNotRetryableError } from '#chat/domain/run/run.model'
+import {
+  type FailedRun,
+  Run,
+  type RunFields,
+  RunNotRetryableError,
+} from '#chat/domain/run/run.model'
 
 /** A user's retry of a chat: its check and the Run it stores. */
 export class ChatRetry {

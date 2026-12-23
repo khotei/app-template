@@ -28,6 +28,8 @@ paths:
   - a factory named for what it makes, each call declaring or returning one instance: a class a
     caller extends, a resource a deployment stack declares, a component a UI framework renders,
     one per element of a list;
+  - a schema that a group of schemas exports (`MoneySchemas.Cents`), a static of that group, a
+    group of one member included;
   - a list, a lookup table or an object literal;
   - a value written once, inline, at its only use, which no declaration holds.
 
@@ -39,8 +41,8 @@ paths:
 - **Tier:** form
 
 ```diff
-- export const buildOrderLabel = (order: OrderFields) => …   // found only by a search
-+ export class OrderLabel { static readonly build = (order: OrderFields) => … }
+- export const buildOrderLabel = (order: Pick<Order, 'id'>) => …   // found only by a search
++ export class OrderLabel { static readonly build = (order: Pick<Order, 'id'>) => … }
 ```
 
 ### static-calls-static-by-class-name
@@ -54,9 +56,9 @@ paths:
   (`static readonly blank = this.build('')`); for an instance member, whose `this` is the
   instance; nor for a static a base class declares to act on whichever subclass it is called on.
 - **Purpose:** a static written as a method, a `function` or a generator loses `this` once it is
-  held as a value (`{ ship: OrderMove.ship }` in a table) and fails at the call; only an arrow
-  keeps it. Naming the class works in every form, so neither the writer nor the reviewer has to
-  know which form a static has, and any static may be held as a value.
+  held as a value (`const { ship } = OrderFactory`) and fails at the call; only an arrow keeps
+  it. Naming the class works in every form, so neither the writer nor the reviewer has to know
+  which form a static has, and any static may be held as a value.
 - **Tier:** strict: a static written as a method, a `function` or a generator never names `this`
   (held as a value, it fails at the call and the compiler accepts it); form: a static arrow that
   names `this`, which keeps `this` bound to the class.
@@ -74,6 +76,18 @@ paths:
   reorders an intersection's members, aliases by their names, and the lint passes after it,
   while it leaves an object type's call signatures in place.
 - **Tier:** strict.
+
+### generic-carries-the-variant
+- **Subject:** a function whose answer's type depends on which variant of a union its argument is
+  (a read whose where names a status, an insert of one variant's fields).
+- **Requirement:** it carries that variant by a type parameter bound by the union
+  (`insert<F extends OrderFields>(fields: F): F & Pick<Order, 'id'>`), never by an
+  overload per variant or by a wide answer the caller narrows.
+- **Applicability:** TypeScript 7. A function whose answer's type is one whatever variant it is
+  given, or none of whose callers names a variant, takes the union itself.
+- **Purpose:** the caller gets the variant it passed with no cast and no check of its own, and a
+  new variant needs no new overload.
+- **Tier:** form.
 
 ### read-key-order-is-stated
 - **Subject:** an object literal whose keys a library reads in their order (a sort's priority in
