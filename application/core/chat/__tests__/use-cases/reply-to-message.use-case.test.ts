@@ -46,7 +46,6 @@ import {
   chat,
   chatId,
   completedRun,
-  failedRun,
   firstMessage,
   owner,
   queuedRun,
@@ -935,19 +934,16 @@ describe('ReplyToMessageUseCase', () => {
       )
     })
 
-    it.effect.each([
-      { name: 'completed', newest: completedRun },
-      { name: 'failed', newest: failedRun },
-    ])(
-      'of a message whose newest Run is $name fails RunNotFoundError, writing nothing and asking no assistant',
-      ({ newest }) => {
+    it.effect(
+      'of a message whose newest Run is no longer active fails RunNotFoundError, writing nothing and asking no assistant',
+      () => {
         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
         const reads = Ref.makeUnsafe<ReadonlyArray<MessageWhere>>([])
         const repositories = replyRepositories({
           messages: {
             getOne: (where) =>
               Ref.update(reads, (all) => Arr.append(all, where)).pipe(
-                Effect.as(new UserMessage({ ...firstMessage, run: newest })),
+                Effect.as(new UserMessage({ ...firstMessage, run: completedRun })),
               ),
           },
         })

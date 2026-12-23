@@ -22,7 +22,10 @@ export type RunStartOutcome = Data.TaggedEnum<{
 }>
 export const RunStartOutcome = Data.taggedEnum<RunStartOutcome>()
 
-/** A worker's start of the active Run it read. */
+/**
+ * A worker's start from its user message's newest Run: a queued one starts, a started one fails as
+ * a dead worker left it, and one no longer active is no Run to start.
+ */
 export class RunStart {
   /** What a reply makes of its user message's newest Run; one no longer active is none. */
   static readonly decide = (newestRun: Run): Result.Result<RunStartOutcome, RunNotFoundError> =>

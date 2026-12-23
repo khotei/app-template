@@ -10,7 +10,7 @@ import type { RunFields } from '#chat/domain/run/run-factory'
 import { type QueuedRun, Run } from '#chat/domain/run/run.model'
 import type { ChatFields, ChatRepository, ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessageRepository } from '#chat/infra/data/message.repository'
-import type { RunRepository, RunUpdateWhere } from '#chat/infra/data/run.repository'
+import type { RunUpdateWhere } from '#chat/infra/data/run.repository'
 import {
   chat,
   firstMessageStored,
@@ -99,14 +99,11 @@ export function recordMessageWrites(
 }
 
 /**
- * A recorder standing in for `RunRepository`: its reads are `reads`; it keeps what each insert
- * and update is handed, an insert answering `inserted` and an update the Run it was handed with
- * `epoch` as its `updatedAt`; a read left out dies on its first call.
+ * A recorder standing in for `RunRepository`'s writes: it keeps what each insert and update is
+ * handed, an insert answering `inserted` and an update the Run it was handed with `epoch` as its
+ * `updatedAt`; a read dies on its first call.
  */
-export function recordRunWrites(
-  reads: Layer.PartialEffectful<Pick<RunRepository['Service'], 'count' | 'getOne'>> = {},
-  { inserted = queuedRun }: { readonly inserted?: QueuedRun } = {},
-) {
+export function recordRunWrites({ inserted = queuedRun }: { readonly inserted?: QueuedRun } = {}) {
   const inserts = Ref.makeUnsafe<ReadonlyArray<RunFields>>([])
   const updates = Ref.makeUnsafe<
     ReadonlyArray<{ readonly set: Run; readonly where: RunUpdateWhere }>
@@ -114,7 +111,6 @@ export function recordRunWrites(
   return {
     inserts: Ref.get(inserts),
     mock: {
-      ...reads,
       insert: (fields: RunFields) =>
         Ref.update(inserts, (all) => Arr.append(all, fields)).pipe(Effect.as(inserted)),
       update: (set: Run, where: RunUpdateWhere) =>

@@ -1,11 +1,11 @@
-import { Context, Effect, Layer, Option } from 'effect'
+import { Context, Effect, Layer, Option, type Types } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import type { ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import type { MessageNotFoundError } from '#chat/domain/message/message.model'
+import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
 import { MessageText } from '#chat/domain/message/message.util'
 import {
   ChatAssistant,
@@ -13,13 +13,13 @@ import {
   type ChatAssistantPurpose,
 } from '#chat/infra/adapters/chat-assistant.llm'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
-import { MessageRepository, type MessageWhere } from '#chat/infra/data/message.repository'
+import { MessageRepository } from '#chat/infra/data/message.repository'
 
 /**
  * The chat's first message, by its id, in the chat `chatId` names, of the user `userId` names: the
  * where of its read.
  */
-export type TitleChatWhere = MessageWhere
+export type TitleChatWhere = Types.Simplify<Pick<Message, 'chatId' | 'id' | 'userId'>>
 
 /** Titles an untitled chat from its first message. */
 export class TitleChatUseCase extends Context.Service<

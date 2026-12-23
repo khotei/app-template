@@ -104,7 +104,7 @@ describe('RetryMessageUseCase', () => {
       () => {
         const chats = recordChatReads(retriableChat)
         const messages = recordMessageWrites()
-        const runs = recordRunWrites({}, { inserted: retriedRun })
+        const runs = recordRunWrites({ inserted: retriedRun })
         const events = recordMessages(chatQueues)
         // Counted at the transaction's open, and at its close once its write succeeds.
         const counted = Ref.makeUnsafe<ReadonlyArray<Record<string, number>>>([])
@@ -163,7 +163,7 @@ describe('RetryMessageUseCase', () => {
 
     it.effect('a refused send fails the Run it stored, as stored, reading no Run', () => {
       // No read of Runs: a read of the message's active Run, a later retry's, would die on it.
-      const runs = recordRunWrites({}, { inserted: retriedRun })
+      const runs = recordRunWrites({ inserted: retriedRun })
       return Effect.gen(function* () {
         const sent = yield* retry()
 

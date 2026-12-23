@@ -114,7 +114,7 @@ streaming, generating, done
 
 **Active Run**:
 A Run that is not yet terminal (`queued` or `started`). A chat has at most one, and it is its
-newest user message's newest Run. A reply reads its user message, in its chat and of its user, with
+user message's newest Run. A reply reads its user message, in its chat and of its user, with
 its newest Run: one no longer active (completed or failed) fails `RunNotFoundError` by that message,
 and a message gone with its chat `MessageNotFoundError`.
 _Avoid_: Pending run, current reply
