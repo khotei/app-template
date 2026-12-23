@@ -539,21 +539,22 @@ graph LR
 ### 40. `strict-checks`
 
 - **Goal.** `make check` and the pre-commit hook refuse more of the mistakes an agent makes in
-  this code, with no check that refuses a form Effect or a rule of the project asks for: the
-  compiler options, the `bun lint` rules and the Effect diagnostics that can go on are on, each
-  seen failing on a probe first. The owner (2026-12-22) asked how far the TypeScript config and
-  the lint can be turned up to catch bugs without conflicting with Effect, and which lint rules
-  exist for Effect. Check: `make check` green after each step, each ban's probe in its report.
+  this code, and no check refuses a form Effect or a rule of the project asks for. The owner
+  (2026-12-22) asked how far the TypeScript config and the lint can be turned up to catch bugs
+  without conflicting with Effect, and which lint rules exist for Effect; and of the size
+  (2026-12-23): "Changes should be max size utils quality is remain good". Check: `make check`
+  green after each step, the probes `check-change-seen-failing` asks for in the step's report.
 - **Scope.** The full size, the owner's pick (2026-12-23: "full", and "Changes should be max
   size utils quality is remain good"), as the six steps of the lab's Map:
   - `tsc`: an implicit return, an unused local or parameter, code after a call that never
     returns;
-  - the lint: its `correctness` category, an unchecked cast, an undeclared dependency;
+  - the lint: its `correctness` category, an unchecked cast (each cast kept is put to the
+    owner with its diff, the owner's word of 2026-12-23), an undeclared dependency;
   - Effect's bug-class diagnostics, `JSON` and `Schema.Number` outside tests, the ambient
     globals in every workspace;
   - 59 named lint rules and the diagnostics of a form a rule already asks for, at 0 findings;
-  - an `Effect.forEach` with no concurrency option, a one-step generator, a callback passed by
-    name;
+  - an `Effect.forEach` or `Effect.all` with no concurrency option, a one-step generator, a
+    callback passed by name;
   - the diagnostics of a form no rule asks for, `preferEffectArray`, `preferEffectString`,
     `schemaClassMissingBrand`, `erasableSyntaxOnly` and `noPropertyAccessFromIndexSignature`.
 - **Out of scope.** A standalone Oxlint and the Oxlint preset of `@effect/tsgo`; a check that
@@ -564,7 +565,8 @@ graph LR
   `typescript` 7.0.2, `@effect/tsgo` 0.77.1; the reports are the lab's `research/`):
   - `[lint.categories] correctness = "error"` turns on 193 rules against 131, with the 32
     findings of `@typescript-eslint/no-misused-spread`, already off, and no other;
-  - 69 Effect diagnostics that pass `make typecheck` today have 0 findings at `error`;
+  - 73 Effect diagnostics that pass `make typecheck` today have 0 findings at `error`, and
+    the lab's Map turns on 69 of them;
   - `bun lint` passes an unused parameter before a used one and an unused `private` field, which
     `tsc` refuses under `noUnusedParameters` and `noUnusedLocals`;
   - the `vitest/*` rules refuse a plain `it` and pass an `it.effect` case, so a rule at 0
@@ -572,7 +574,10 @@ graph LR
   - `oxlint-plugin-effect` 0.32.4 loads in `bun lint` with no Oxlint installed (2026-12-23).
 - **Open questions.** Whether an override of `@effect/tsgo` exempts other workspaces' tests
   while the tests of `application/` stay banned; how many places `no-unsafe-type-assertion`
-  reports, as two runs differ (12 lines, or 10 with one reported twice).
+  reports, as two runs differ (12 lines, or 10 with one reported twice); whether the 17
+  `correctness` rules that repeat a `tsc` error report a mistake twice; whether
+  `missingEffectServiceDependency` refuses anything under Effect 4. The lab's `Later` holds
+  the rest.
 - **Status.** Started: `init` is done and the size picked, no step run; the owner runs the
   steps in a separate session
   ([docs/tickets/2026-12-22-2022_strict-checks/](../tickets/2026-12-22-2022_strict-checks/lab.md)).

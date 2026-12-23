@@ -227,8 +227,8 @@ unused disable of a rule that is on; it passes an unused parameter before a used
   effect succeeding, P5). Plugins [A2]: none.
 - Instruction lines and docs: the comment at `tsconfig.base.json:30-38`, a reason above each new
   `off` in `bunfig.toml` (neighbour `:21-22`), `docs/knowledge/tooling.md:18-26` and `:580-608`;
-  `docs/knowledge/roadmap.md:1157-1160` ends with A9 and the `lazyEffect` row, `:1161-1163` stays
-  open.
+  of the roadmap's `Later` › From `bun-lint`, the line "Effect diagnostics left off" ends with
+  A9 and the `lazyEffect` row, and the line on `@effect-diagnostics-next-line` stays open.
 - Probes (`check-change-seen-failing`), one a ban, one probe file a tool, deleted before the
   commit. Each ban added: 114 of the 120 lint rules have a "Reported" example and each diagnostic
   a "Preview" (P1, P2); a rule's options are read first, the probe is written in the project's
@@ -366,6 +366,11 @@ separate session, and each opens as `step` does, its Shape shown before its code
   the session, not said by the owner: "max size" means every check that can go on without
   refusing a form Effect or a project rule asks for, so a step's `shaper` leans to on where no
   such form is refused.
+- `[N:ai]` 2026-12-23, the full size holds group (b), A9 and group (c), checks over forms review
+  holds today. The `bun-lint` lab's No-go "no guard for … an Effect idiom" refused such checks,
+  and Context's open question on it got no answer of its own. Read by the session, not said by
+  the owner: the pick of full, shown with the Medium size's trade-off line that names that
+  No-go, lifts it for the checks the Map names.
 - `[D]` 2026-12-23, the twelve casts `no-unsafe-type-assertion` reports (A5) are settled in the
   step that turns the rule on, each put to the owner with its diff. The owner: "ok lets fix in
   dureing implementation, just ask me and show diffs." Shown before that answer: two of the twelve
