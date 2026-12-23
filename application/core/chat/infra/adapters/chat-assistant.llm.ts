@@ -1,15 +1,24 @@
 import { AnthropicLanguageModel } from '@effect/ai-anthropic'
-import { Array as Arr, Context, Effect, Layer, Option, Schema, SchemaTransformation } from 'effect'
+import {
+  Array as Arr,
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Schema,
+  SchemaTransformation,
+  String as Str,
+} from 'effect'
 import type { Prompt } from 'effect/ai'
 
 import type { LlmModel } from '@app-template/application/usage/domain'
 import { LlmCall } from '@app-template/kernel/llm'
 import { LlmError } from '@app-template/kernel/llm/model'
 
-import { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
 import { ChatTitle, maxTitleLength } from '#chat/domain/chat/chat.model'
-import type { ContextMessage } from '#chat/domain/message/message.model'
+import { AssistantMessage, type ContextMessage } from '#chat/domain/message/message.model'
 import { MessageText } from '#chat/domain/message/message.util'
+import { RunUsage } from '#chat/domain/run/run.model'
 
 /** The output a chat's assistant is asked for: the purpose its usage is billed for. */
 export type ChatAssistantPurpose = 'reply' | 'summary' | 'title'
@@ -68,6 +77,23 @@ const TitleObject = Schema.Struct({
   title: Schema.String.pipe(Schema.decodeTo(ChatTitle, SchemaTransformation.trim())),
 })
 
+/**
+ * The reply's answer: its text without the U+0000 a message's `text` refuses, as a reply is not
+ * refused for it.
+ */
+const ReplyAnswer = Schema.Struct({
+  text: Schema.String.pipe(
+    Schema.decodeTo(
+      AssistantMessage.fields.text,
+      SchemaTransformation.transform({
+        decode: (text) => Str.replaceAll(text, '\u0000', ''),
+        encode: (text) => text,
+      }),
+    ),
+  ),
+  usage: RunUsage,
+})
+
 /** The language models the assistant asks, by their names in Anthropic's API. */
 interface ChatAssistantModels {
   /** Answers a reply and a summary. */
@@ -82,7 +108,10 @@ export class ChatAssistant extends Context.Service<
     /** The next message of a chat, after `messages`, sent as they are. */
     readonly reply: (
       messages: ReadonlyArray<ContextMessage>,
-    ) => Effect.Effect<AssistantReply, LlmError>
+    ) => Effect.Effect<
+      { readonly text: AssistantMessage['text']; readonly usage: RunUsage },
+      LlmError
+    >
     /** A summary of `messages`, sent as one transcript, for a context that leaves them out. */
     readonly summarise: (messages: ReadonlyArray<ContextMessage>) => Effect.Effect<string, LlmError>
     /**
@@ -137,7 +166,7 @@ export class ChatAssistant extends Context.Service<
           promptTokens: usage.inputTokens.total,
         },
       })),
-      Effect.flatMap((answer) => Schema.decodeUnknownEffect(AssistantReply)(answer)),
+      Effect.flatMap((answer) => Schema.decodeUnknownEffect(ReplyAnswer)(answer)),
       Effect.catchTag('SchemaError', ({ message }) => Effect.fail(new LlmError({ message }))),
     )
 
@@ -164,6 +193,11 @@ export class ChatAssistant extends Context.Service<
   static readonly layer = (models: ChatAssistantModels) =>
     Layer.effect(ChatAssistant, ChatAssistant.make(models))
 }
+
+/** What the assistant's method `K` answers, named through it as its failures are. */
+export type ChatAssistantAnswer<K extends keyof ChatAssistant['Service']> = Effect.Success<
+  ReturnType<ChatAssistant['Service'][K]>
+>
 
 /**
  * The failures of the assistant's method `K`, named through it, as a service imports no part of

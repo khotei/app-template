@@ -4,7 +4,6 @@ import { UserId } from '@app-template/application/user/domain'
 import { LlmError } from '@app-template/kernel/llm/model'
 import { epoch } from '@app-template/packages/testing'
 
-import { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
 import { Chat } from '#chat/domain/chat/chat.model'
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
@@ -18,6 +17,7 @@ import {
   StartedRun,
 } from '#chat/domain/run/run.model'
 import { RunId } from '#chat/domain/run/run.util'
+import type { ChatAssistantAnswer } from '#chat/infra/adapters/chat-assistant.llm'
 
 /**
  * A fixture: the `LlmError` a case's assistant Fake fails with in place of the LLM's, as a call
@@ -151,4 +151,7 @@ export const answeredBy = (message: UserMessage, usage: RunUsage = runUsage) =>
   })
 
 /** A fixture: the reply a case's assistant Fake returns in place of the LLM's, of `runUsage`. */
-export const sureReply = new AssistantReply({ text: 'Sure.', usage: runUsage })
+export const sureReply = {
+  text: 'Sure.',
+  usage: runUsage,
+} satisfies ChatAssistantAnswer<'reply'>

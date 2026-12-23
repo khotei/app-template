@@ -1,4 +1,3 @@
-export { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
 export { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 export { ChatId } from '#chat/domain/chat/chat.util'
 export {

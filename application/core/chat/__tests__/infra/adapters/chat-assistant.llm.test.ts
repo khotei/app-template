@@ -7,7 +7,6 @@ import { TestClock } from 'effect/testing'
 import { LlmClient } from '@app-template/kernel/llm'
 import { LlmError, type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
 
-import { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
 import { ChatTitle } from '#chat/domain/chat/chat.model'
 import type { ContextMessage } from '#chat/domain/message/message.model'
 import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
@@ -139,16 +138,24 @@ describe('ChatAssistant', () => {
             },
             { content: [{ text: 'A photo.', type: 'text' }], role: 'assistant' },
           ])
-          assert.deepStrictEqual(
-            answer,
-            new AssistantReply({
-              text: 'Hello',
-              usage: runUsage,
-            }),
-          )
+          assert.deepStrictEqual(answer, { text: 'Hello', usage: runUsage })
         }).pipe(Effect.provide(layer))
       },
     )
+
+    it.effect.each([
+      { answer: ' Sure.\n', name: 'keeps the whitespace around its text', text: ' Sure.\n' },
+      {
+        answer: 'a\u0000b',
+        name: 'drops each U+0000 of its text, which a message refuses',
+        text: 'ab',
+      },
+    ])('$name', ({ answer, text }) => {
+      const { layer } = recordAnthropic(() => message(answer))
+      return Effect.gen(function* () {
+        assert.deepStrictEqual(yield* reply(hi), { text, usage: runUsage })
+      }).pipe(Effect.provide(layer))
+    })
 
     it.effect(
       "sends a chat's next request, at a later time, equal to the last one but for the messages it adds, the cache asked for",
@@ -280,6 +287,20 @@ describe('ChatAssistant', () => {
       ask: reply(hi),
       message: 'non-whitespace',
       name: 'reply on a blank text',
+      sentAt: [0],
+    },
+    {
+      answer: () => message(''),
+      ask: reply(hi),
+      message: 'non-whitespace',
+      name: 'reply on an empty text',
+      sentAt: [0],
+    },
+    {
+      answer: () => message('\u0000 '),
+      ask: reply(hi),
+      message: 'non-whitespace',
+      name: 'reply on a text blank once its U+0000 is dropped',
       sentAt: [0],
     },
     {

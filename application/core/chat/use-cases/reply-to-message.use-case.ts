@@ -4,7 +4,6 @@ import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { DbTransaction } from '@app-template/packages/db'
 
-import type { AssistantReply } from '#chat/domain/assistant-reply/assistant-reply.model'
 import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
 import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
@@ -20,6 +19,7 @@ import type {
 } from '#chat/domain/run/run.model'
 import {
   ChatAssistant,
+  type ChatAssistantAnswer,
   type ChatAssistantError,
   type ChatAssistantPurpose,
 } from '#chat/infra/adapters/chat-assistant.llm'
@@ -106,7 +106,10 @@ export class ReplyToMessageUseCase extends Context.Service<
       {
         answered,
         context,
-      }: { readonly answered: AssistantReply; readonly context: Option.Option<ChatContext> },
+      }: {
+        readonly answered: ChatAssistantAnswer<'reply'>
+        readonly context: Option.Option<ChatContext>
+      },
     ) {
       yield* Effect.transposeOption(
         Option.map(context, (next) =>
