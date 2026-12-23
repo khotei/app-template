@@ -1331,3 +1331,217 @@ It answered the main session's question "Делаю A?" on the review of `L2.30`
 exported statics, a departure from `business-rule-is-pure` listed for L3).
 
 > ok
+
+## Part 97 — the owner asks for a `RunRepository` free of business rules, and for options (verbatim)
+
+It opened a new session on 2026-12-23, on the code at `L2.35`.
+
+> Review RunRepository: move getActive. Maybe it generic and use rules from domain instead limit repository to specific cases.
+>
+> I see that repository become more specific and includes business rules. Repositories should be free of them. Only include flexible abilities to interact with database. And logic about what update by business rules, "move" rules should come from domain and puts inside update function of repository.
+>
+> ---
+>
+> Look on it, show me options.
+
+## Part 98 — the owner's questions on `MessageRepository`: the overloads, the names, the order, the two relations (verbatim)
+
+Two messages, sent while the options for `RunRepository` were drawn. The first quoted the
+`insert` overloads of `message.repository.ts:55-58` and the `read` constant of `:42-45`.
+
+> ```
+>     readonly insert: {
+>       (message: UserMessageInput): Effect.Effect<Omit<UserMessage, 'run'>>
+>       (message: AssistantMessageInput): Effect.Effect<Omit<AssistantMessage, 'run'>>
+>     }
+> ```
+>
+> Why this is worth to make overload? And not just Message?
+> And rename input and type to *Fields
+> Where *Where Messages Message
+>
+> ---
+>
+> ```
+> const read = {
+>   orderBy: EntityOrder.inCreationOrder,
+>   with: { newestRun: { orderBy: EntityOrder.newestFirst }, replyOf: true },
+> } as const
+> ```
+>
+>   orderBy: EntityOrder.inCreationOrder - applied to findFirst is order in db before select? Like is it reduce performance?
+>
+> ---
+>
+>   with: { newestRun: { orderBy: EntityOrder.newestFirst }, replyOf: true },
+>
+> Why we have both?? how it deal with message? is it different names in message? Seems like ther are only run?
+
+The second answered the main session's "the order costs nothing on `getOne`; shall I drop it
+there alone?":
+
+> And could we make order like optional and passed from parrent, I belive it takes performance of db, and we need it only for handlers (API) but for internal things we don't need order
+
+## Part 99 — the owner on the three options: repositories take main models, are free of context, and the domain returns domain values (verbatim)
+
+It answered the main session's report of three options for `RunRepository` (`update(set, where)`
+with a domain `RunMoveUpdate.build`; `update(RunUpdateBuilder.build(move))`; `update(move:
+RunMove)`), its account of the overloads, of the relations `newestRun` and `replyOf`, and of the
+order. He quoted the main session's lines he answers.
+
+> Зачем перегрузка в insert OK. Repositories accpet main models. Chat, Message, Run and if needed omit fields from entities,etc. And call them *Fields.
+> --
+>
+> - newestRun (relations.ts:24) идёт по userMessageId. Run'ов несколько, поэтому чтение задаёт порядок newestFirst.
+> - replyOf (relations.ts:26) идёт по assistantMessageId. Он уникален (run.table.ts:69), порядок не нужен.
+>
+> Five it better names, because it is not obvious what and why.
+> ---
+>
+> getOne, а selectMany не трогать.
+> Make it as option and pass where needed.
+>
+> ---
+>
+> Again: Repositories should be free from context and flexible. Don't force some additional rules logic, flexible and pass "rules" from top.
+>
+> ---
+>
+> Тикет: chat-domain-unions — правила чата в типах: варианты Run, фабрики, полный match - OK
+> const update = RunMoveUpdate.build({ from: started, to: replied.run }) I don't like becuase this is specific and reutnr repository shape. But should return Domain like output.
+
+## Part 100 — the owner takes the reading: factories guard the move, the order is an option, the same for the other repositories (verbatim)
+
+It answered the main session's reading of part 99 (`runs.update(replied.run, { id: started.id,
+status: started.status })`, an insert from `<Model>Fields`, the relations named
+`runByUserMessageId` and `runByAssistantMessageId`, `selectMany(where, options?)`).
+
+> Как я понял - Yes, but this move should be guarded by aggregation function or factory, yes? like replied and start is getting by them?
+>
+> --
+>
+> + runByUserMessageId:      r.one.runs({ from: r.messages.id, to: r.runs.userMessageId }),
+> + runByAssistantMessageId: r.one.runs({ from: r.messages.id, to: r.runs.assistantMessageId }),
+>
+> userRun
+> assistantRun
+> wdyt?
+> --
+>
+> Порядок — опция. selectMany(where, options?)  Yes
+>
+> --
+>
+> And yes, gained experience from run repository apply to others.
+
+The main session answered that `runs` also holds `userId`, so `userRun` can read as the Run
+joined by its user, and drew `userMessageRun` and `assistantMessageRun`; he did not object.
+
+## Part 101 — the owner: `RunRepository.insert` accepts any Run (verbatim)
+
+> Same for this:     readonly insert: (run: QueuedRunInput) => Effect.Effect<QueuedRun>
+> It should accept any run
+
+## Part 102 — the owner asks about the title in `ChatRepository.insert` (verbatim)
+
+> readonly insert: (chat: Pick<Chat, 'userId'>) => Effect.Effect<Chat>
+> What about title?
+
+The main session answered with `ChatFields`, `title` and `context` optional and none by the
+model's default; he did not object.
+
+## Part 103 — the owner asks to do without the `<Name>Statement` classes (verbatim)
+
+> And why we need         const statement = yield* ChatStatement.update(set, where)
+> and
+>
+> ```
+> export class RunStatement {
+>   /** The columns an update may write. */
+>   static readonly setColumns = [
+>     'status',
+>     'failure',
+>     'assistantMessageId',
+>     'usage',
+>     'updatedAt',
+>   ] as const satisfies ReadonlyArray<keyof typeof runs.$inferInsert>
+> ```
+>
+> Could we deal  without it?
+
+## Part 104 — the owner asks for a pattern match in `toRow`, and takes the repositories without the statements (verbatim)
+
+The "OK" answers the main session's account that `setColumns` only drops the `id` the update
+variant requires, and that the six unit rows over the statics go with them.
+
+> maybe ues mattcing pattern instead of
+>
+> ```
+> const toRow = ({ newestRun, replyOf, ...message }: MessageRead) => ({
+>   ...message,
+>   run: { assistant: replyOf, user: newestRun }[message.author],
+> })
+> ```
+>
+>  ?
+>
+> ---
+>
+> Что они делают сейчас. SchemaRowCodec.makeUpdate требует id  - OK
+
+## Part 105 — the owner takes the match in `toRow` (verbatim)
+
+> Да, стоит: это та же форма, которую требует Intent OK
+
+## Part 106 — the owner asks for one pass in place of six rounds (verbatim)
+
+It quoted the six rounds the Shape's draft named (the renames; the match in `toRow`; the order as
+an option; an insert of any record; `getOne` by any where; `update(set, where)`).
+
+> Maybe do it at once? Will be in quicker then step by step?
+
+The main session proposed one pass by one implementer in two commits, the renames and then all
+the rest, a step past ~400 changed lines on his word:
+
+> ok
+
+## Part 107 — the owner settles the three open lines of the redraw (verbatim)
+
+It answered the main session's three questions after the redraw's review: 1, what an insert
+answers ((a) what it minted alone; (b) its fields with what it minted, by a generic signature);
+2, the type of the order option ((a) the kernel's `EntityOrder` passed by the caller; (b) a
+closed key the repository maps); 3, the names of the wheres ((a) `<Models>Where` and
+`<Model>Where`; (b) the rule's `<Model><Method>Where`). With them it proposed a new text for the
+Intent's line on a Run's write, which he did not answer, and named what it took without a
+question (the relations `userMessageRun` and `assistantMessageRun`, `title` and `context`
+optional in `ChatFields`, `update` answering `updatedAt`).
+
+> 1. b
+> 2. a
+> 3 a
+
+## Part 108 — the owner questions `new QueuedRun(…)` over an insert's answer (verbatim)
+
+It quoted the call site the main session had shown for "1. b" in `ask-message.use-case.ts`.
+
+> const run = new QueuedRun(yield* runs.insert(RunFactory.queue(message))) Could be that this is will be wrong?
+>
+> Like insert return not Queued?
+> And maybe wrap into factory instead of new?
+
+## Part 109 — the owner takes the generic insert that answers the variant's model (verbatim)
+
+It answered the main session's `insert: <S extends Run['status']>(fields: RunFields<S>) =>
+Effect<(typeof Run.cases)[S]['Type']>`, the call site staying `const run = yield*
+runs.insert(RunFactory.queue(message))`, with a factory in `domain/run/` as the fallback if the
+generic needs a cast.
+
+> Yes, Generics is our power! We should use it where we could for things like this. To make types flexible
+
+## Part 110 — the owner takes `ChatAssistantError<K>` as a commit of its own (verbatim)
+
+It answered the main session's question after the sweep for other generic signatures, "Делаю
+`ChatAssistantError<K>` отдельным коммитом после двух коммитов репозиториев?" (one exported
+alias over the assistant's method in place of three copies of it).
+
+> ok

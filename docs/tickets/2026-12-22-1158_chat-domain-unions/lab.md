@@ -1703,6 +1703,160 @@ The rows above stand as the second draft wrote them but for these, which the cod
 - **`[Q:ai]` 2 is open** with the owner: a chat deleted while the assistant replies now has its summary
   asked and billed before the write dies. Built as drawn meanwhile.
 
+#### Redraw for parts 97 to 107: generic repositories, the domain makes every record (ends in L2.38)
+
+**Already there:**
+- `SchemaRowCodec.makeInsert`, `makeUpdate` (keeps the input's keys and renews `updatedAt`) and
+  `decodeUnknownOne`: `packages/schema/schema-row-codec.ts:107-138`.
+- `Where.encode` and `EntityOrder`.
+- `SelectOptionsOf<'<table>'>` (`kernel/data/relations.ts:41-44`), already taken as an argument
+  by `application/supporting/usage/data/llm-usage.repository.ts:41`.
+- `Run.cases`, `Run.isAnyOf`, `activeRunStatuses`.
+- The arrows of `RunFactory` (`run-factory.ts:26-52`).
+- `Match.discriminatorsExhaustive` (`message.repository.ts:71-76`).
+
+**Decisions:**
+1. A Run's next variant is made only by the factory of an arrow the life cycle allows, from the
+   variant that arrow starts at; any other does not compile. The write stores that variant under
+   the id and the status the Run was read in.
+   - Cost: the repository no longer checks the arrow, and it writes the whole variant's columns,
+     which `update-writes-only-what-it-changes` allows only under the guard the caller passes.
+2. A write answers what it wrote; part 82 stands (my earlier Decision 2 misread it).
+   - A Run's insert answers the variant its fields' status names, decoded from the row it stored.
+   - A message's insert answers its fields with the id and time minted, typed by their author. Its
+     model holds a Run it does not have yet.
+   - A chat's insert answers the `Chat`.
+   - An update answers its `updatedAt`.
+3. A type parameter carries the caller's narrow type to the answer wherever the answer depends on
+   the argument (part 109):
+   - `RunRepository.insert` by the status in its fields, `MessageRepository.insert` by their
+     author, `RunRepository.getOne` by the statuses its where lists;
+   - no overload and no `new` at a call site stands in for them;
+   - none where the answer does not depend on the argument: all five of `ChatRepository` (one
+     model), `MessageRepository.getOne` and `selectMany`, `RunRepository.update` and `count`.
+4. A repository takes the domain's fields and wheres and holds no rule.
+   - `getActive` becomes `getOne` with `status`.
+   - `RunStatement`, `ChatStatement`, `RunMove` and `MovedRun` go.
+
+**Rows** (signatures; each neighbour is its own file today):
+- `domain/run/run-factory.ts`: `RunFields<S extends Run['status'] = Run['status']>`, one member
+  per status of `Omit<(typeof Run.cases)[K]['insert']['~type.make.in'], 'createdAt'|'id'|'status'|'updatedAt'> & Pick<…['Type'], 'status'>`.
+  - `queue` and `retry` return `RunFields<'queued'>`, with `status: 'queued'`.
+  - `RunMove` and `QueuedRunInput` go.
+- `domain/message/message-factory.ts`: `MessageFields<A extends Message['author'] = …>`, of the
+  same form over `Message.cases`, with `author` kept.
+  - `ask` returns `MessageFields<'user'>` and `reply` returns `MessageFields<'assistant'>`.
+- `RunRepository`:
+  - `insert: <F extends RunFields>(fields: F) => Effect<(typeof Run.cases)[F['status']]['Type']>`
+  - `update: (set: Run, where: RunUpdateWhere) => Effect<Pick<Run,'updatedAt'>>`
+  - `getOne: <S extends Run['status'] = Run['status']>(where: RunWhere<S>) => Effect<(typeof Run.cases)[S]['Type'], RunNotFoundError>`
+  - `count: (where: RunsWhere) => Effect<number>`
+  - `RunWhere<S> = RunStatusWhere<S> & (Simplify<Partial<Pick<Run,'chatId'|'userId'>> & Pick<Run,'id'>> | Simplify<… & Pick<Run,'userMessageId'>>)`
+  - `RunStatusWhere<S>` is `{ status?: ReadonlyArray<S> }` while `S` is every status, and
+    `{ status: ReadonlyArray<S> }` once `S` is narrower.
+  - `RunUpdateWhere = Simplify<Pick<Run,'id'> & { status?: ReadonlyArray<Run['status']> }>`, keyed
+    by the id alone, so one update cannot reach every Run of a message.
+  - It is named by the rule's `<Model><Method>Where` form because the recorder and the tests read
+    it too.
+- `MessageRepository`:
+  - `insert: <F extends MessageFields>(fields: F) => Effect<F & Pick<Message,'createdAt'|'id'>>`
+  - `getOne: (where: MessageWhere) => …`
+  - `selectMany: (where: MessagesWhere, options?: SelectOptionsOf<'messages'>) => …`
+  - `toRow` picks the Run by `Match.discriminatorsExhaustive('author')`.
+  - `withRuns = { assistantMessageRun: true, userMessageRun: { orderBy: newestFirst } }`
+- `ChatRepository`:
+  - `insert: (fields: ChatFields) => Effect<Chat>`
+  - `ChatFields = Simplify<Omit<Chat['insert']['~type.make.in'], 'createdAt'|'id'|'updatedAt'>>`,
+    which leaves `title` and `context` optional.
+  - `update: (set: ChatSet, where: ChatWhere) => Effect<Pick<Chat,'updatedAt'>>`
+  - `getOne` and `delete` take `ChatWhere`; `selectMany: (where: ChatsWhere, options?: SelectOptionsOf<'chats'>)`.
+- Kernel: the relations `newestRun` and `replyOf` become `userMessageRun` and `assistantMessageRun`
+  (`kernel/data/relations.ts:22-27`).
+
+**Assumed, with their tags** (a `[D]` line is the owner's, by its part):
+- [D] (part 97) `getActive` goes into `getOne`, and the domain's factories make every set.
+- [D] (part 99) No overloads. The insert types are named `*Fields`.
+- [D] (part 100) A read's order is an option the caller passes:
+  `selectMany(where, options?)` and `findMany({ ...options, where, with })`. With no option,
+  Drizzle emits no ORDER BY (`repos/drizzle/drizzle-orm/src/pg-core/dialect.ts:809-810`, seen by
+  the refuter).
+- [D] (part 101) An insert takes the fields of any variant, and the database's checks refuse a
+  wrong column (`runs_failure_check`, `runs_usage_check`, `runs_assistant_message_id_check`).
+- [D] (parts 103 and 105) No Statement classes. `.set(Struct.omit(made.row, ['id']))` writes the
+  same columns as today's `RunStatement.move` (four arrows) and `ChatStatement.update` (title and
+  context): 6 of 6 equal at run time. `toRow` uses the total match.
+- [D] (part 107.1) Inserts answer their fields with what was minted, by a generic signature.
+- [D] (part 108) A Run's insert answers the made variant by decoding the stored row. The
+  alternatives, `new Run.cases[s](set)` and `.make(set)`, need a cast (TS2351, TS2684).
+  `Effect.fromOption(made).pipe(Effect.orDie)` stands for a `None` the `Option.some` row cannot
+  give. Without it nothing is lost; the type asks for an answer, and the code dies rather than
+  invent one.
+- [D] (part 109) Generics where the answer depends on the argument (Decision 3).
+- [D] (part 107.2) The order stays `SelectOptionsOf` with `EntityOrder`; a `Later` line for L3.
+- [D] (part 107.3) Wheres are named `<Models>Where` and `<Model>Where`; a `Later` line for L3.
+- [N:ai] (taken without a question, the owner told and not objecting) The relation names; `title` and `context` optional in
+  `ChatFields`; `RunRepository.update` answers `Pick<Run,'updatedAt'>`, and `RunSend` builds its
+  `FailedRun` from that.
+- [N:ai] (review, Design) `update`'s where is keyed by the id alone. `getOne` requires `status` once
+  `S` is narrowed (`getOne<'completed'>({ id })` is refused).
+- [N:ai] (review, kept as drawn) The fields types sit in the factory files. A read by message in
+  statuses other than the active ones answers any one of several Runs (a `Later` line).
+  `RunNotFoundError`'s text is unchanged.
+
+**Examples:**
+- `const run = yield* runs.insert(RunFactory.queue(message))` is a `QueuedRun` (`ask-message.use-case.ts:72`, unchanged).
+- `return yield* runs.insert(fields)` is a `QueuedRun` (`retry-message.use-case.ts:56`).
+- `const active = yield* runs.getOne({ ...where, status: activeRunStatuses })` is an `ActiveRun`.
+- `runs.update(to, { id: from.id, status: [from.status] })`
+- `messages.selectMany(where, { orderBy: EntityOrder.inCreationOrder })`
+
+**Rounds.** L2.36 is the main session's record. Two commits by one implementer follow, on the
+owner's word (part 106) against rail 5's ~400 lines a step; the L2.38 commit names that.
+- **L2.37 (OWNER)** renames alone, no behaviour change:
+  - the wheres: `RunWhere`→`RunsWhere` first, then `RunKeyWhere`→`RunWhere`; the same for Message
+    and Chat;
+  - the relations;
+  - `*Input`→`*Fields` and `input`→`fields`.
+  - Files: the three repositories; `relations.ts`; both factories; `message-ask.ts`;
+    `run-retry.ts`; `title-chat.use-case.ts`; `ask-message.use-case.ts` and
+    `retry-message.use-case.ts` (the local variable); test support; the controller, reader and
+    e2e tests; `database.md` and `roadmap.md` lines.
+  - Tests: `make check` green, with no test changed beyond names.
+- **L2.38 (OWNER)** the rest:
+  - the Fields types, the generic inserts and `getOne`, `update(set, where)`, the order options,
+    the `toRow` match;
+  - deleted: the Statement classes, `RunMove`, `getActive`, and both statement unit test files
+    (`__tests__/infra/data/run.repository.test.ts`, `chat.repository.test.ts`).
+  - Call sites: reply, `RunSend`, the reader, the controller.
+  - New e2e cases: an insert of a failed Run's fields is read back as a `FailedRun`; a titled chat
+    insert stores its title; `getOne` by message with the active statuses fails `RunNotFoundError`
+    once the Run is settled. The `move` cases become `update` rows.
+  - Docs.
+
+**Rules:**
+- Met: `overloads-are-call-signatures` (none are left), `business-rule-is-pure`,
+  `status-move-is-a-checked-transition` (factories, and the guard is the status read),
+  `effect-module-for-the-shape`, `absence-spelled-by-its-kind`, `variation-is-a-value` (status and
+  order as values).
+- Bent:
+  - `argument-shapes-derive-from-the-model`'s form clause "the type names" (owner, part 107.3).
+  - Its clause "the declaring file": `RunFields` and `MessageFields` sit in the factories (kept by
+    the review).
+- Held per caller: `update-writes-only-what-it-changes` and `concurrent-rule-is-a-guard-in-the-write`.
+  `status` is optional in `RunUpdateWhere`, so each caller passes the guard.
+- Read two ways: `storage-crossed-in-one-place` on an order passed as the kernel's named value
+  (`Later`).
+
+**Made false:**
+- Docs:
+  - `docs/knowledge/database.md:99-101,192,231-241,269-273,304`;
+  - `glossary.md:443-449`;
+  - `roadmap.md:966-967`;
+  - `.misc/readme/build.py:560-597` and `patterns.svg:40,42,51,82`.
+- `lab.md` lines (numbers at `22c78a51a1`): `:14` (takes Decision 1), `:377`, `:1414-1426`,
+  `:1444-1459`, `:1469`, `:1477-1484`, `:1636-1643`, `:1695`, and `:2204` (`move` "the Run as
+  written" becomes `update` answering its `updatedAt`).
+
 ### Notes
 
 - [N:ai] The Shape above was drawn in five drafts by one `shaper` (agent `ac9edf9d25770eb16`,
@@ -2100,6 +2254,23 @@ The rows above stand as the second draft wrote them but for these, which the cod
   then the chat's context in `domain/chat-context/` (its model, policy and tokenizer; four
   renames, no cycle). `make check` on `L2.17` with this round's lines, run by the main session:
   exit 0, unit 89 files and 534 passed, e2e 20 files and 127 passed.
+- [N:ai] The redraw for parts 97 to 109 (2026-12-23). Three options for `RunRepository` came
+  first, by a workflow of six agents (`opus`: a fact sheet and a rules check at `medium`, three
+  options and a type probe at `high`; 1,128,938 tokens); the owner took none whole and set the
+  form himself (part 99). One `shaper` (`opus high`, 550,812 tokens over two passes) drew the
+  redraw, each claim that something compiles probed by `effect-tsgo -b application` on untracked
+  files it removed. Its review ran before the owner read it: Rules (`opus medium`), Design
+  (`opus high`), a refuter of its unverified claims (`opus high`), then one verifier of their
+  findings (`opus medium`); 591,587 tokens. Applied from it: an update's where is keyed by the
+  id alone; `getOne` requires `status` once its type is narrowed; the order option and the
+  where names went to the owner (part 107). The Intent's sentence on a Run's write stands as
+  written until the owner answers the text of Decision 1.
+- [N:ai] A sweep of the repository for other signatures a type parameter would serve (part 109's
+  "Look if you could apply it to others"; six agents, `opus high`, 1,236,133 tokens): one of
+  seven candidates stands, `ChatAssistantError<K>` in place of three copies of one alias
+  (`services/chat-context-summariser.ts:15`, `use-cases/reply-to-message.use-case.ts:31`,
+  `use-cases/title-chat.use-case.ts:20`), which the owner took as a round of its own after the
+  two of the repositories (part 110: "ok"); it is `L2.39`.
 
 ## Knowledge
 
@@ -2191,9 +2362,10 @@ The rows above stand as the second draft wrote them but for these, which the cod
   (`UserRunLimit`, `ChatContextTokensLimit`) sit in `infra/settings/`.
 - [D] 2026-12-22 (parts 68, 69): `infra/` imports `domain/`, the whole of it; the domain imports
   none of the module's other folders. The fact line that says otherwise changes in L3.
-- [D] 2026-12-22 (parts 72, 73): an insert takes the factory's input and answers the made model,
+- ~~[D] 2026-12-22 (parts 72, 73): an insert takes the factory's input and answers the made model,
   its id and times made inside the repository: "B seems like ok", then "OK". The wheres and
-  sets are typed over the model's fields and declared in the repository's file.
+  sets are typed over the model's fields and declared in the repository's file.~~ → 2026-12-23
+  (parts 99 to 107) below.
 - [D] 2026-12-22 (parts 70, 73, 74): the domain's `ChatContextTokenizer` is the
   `ChatContextBuilder`; the class of that name above it becomes two, `ChatContextReader` and
   `ChatContextSummariser`: "ok". The context stays a list of messages, never one text.
@@ -2201,9 +2373,10 @@ The rows above stand as the second draft wrote them but for these, which the cod
   any use case may call is a service and sits in the module's `services/`, beside
   `use-cases/`: "B — своя папка services/". A domain service is a pure function over several
   models and sits in `domain/`. Part 22's "no `.service` suffix" stands until he says otherwise.
-- [D] 2026-12-22 (part 82): a write answers what it wrote (an insert the made model, `move` the
+- ~~[D] 2026-12-22 (part 82): a write answers what it wrote (an insert the made model, `move` the
   Run as written, the chat's `update` its `updatedAt`); `RunStatement` and `ChatStatement` sit
-  in the repository files, so the columns a write sets are proven by unit tests: "OK".
+  in the repository files, so the columns a write sets are proven by unit tests: "OK".~~ →
+  2026-12-23 (parts 99 to 107) below.
 - [D] 2026-12-22 (parts 80 to 85): the class that refuses a new Run past a limit is `RunLimiter`,
   its method `ensureWithinLimits`; no charge is modelled, a limit runs from zero to its bound.
 - [D] 2026-12-22 (parts 86 to 89): a status change stays a "move", no `RunTransition`. A unit
@@ -2219,6 +2392,42 @@ The rows above stand as the second draft wrote them but for these, which the cod
   taking no repository: "ok". The step's PR opens as a draft before his read of the code: "ok".
 - [D] 2026-12-22 (part 96): a group's pieces that only the group calls stay off its surface:
   `ChatContextCutter` exports `cut` alone, and its cases go through `cut`: "ok".
+- [D] 2026-12-23 (parts 97, 99, 100): a repository is free of the module's rules and takes them
+  from above: "Repositories should be free from context and flexible. Don't force some
+  additional rules logic, flexible and pass "rules" from top." `RunRepository` holds a method
+  per kind of statement (`insert`, `update(set, where)`, `getOne`, `count`), no `getActive` and
+  no `move`; the caller passes the statuses a read names and the guard a write runs under. No
+  domain unit returns a repository's shape ("should return Domain like output"): every Run a
+  write stores is made by a domain act or factory from the Run as read. The Intent's sentence
+  "A write of a Run takes a move the life cycle allows; any other does not compile" then holds
+  at the factories, not at the repository's parameter; its new text is proposed to the owner in
+  the redraw's Decision 1. The same form holds for the chat module's three repositories
+  ("gained experience from run repository apply to others").
+- [D] 2026-12-23 (parts 99, 101, 102, 107): each insert takes `<Model>Fields`, any record of
+  its main model with the minted fields left out ("Repositories accpet main models. Chat,
+  Message, Run and if needed omit fields ... And call them *Fields"; "It should accept any
+  run"; "What about title?"), and answers those fields with what it minted, by a generic
+  signature and no overload ("1. b"); an update answers its `updatedAt`. A write still answers
+  what it wrote, as part 82 said.
+- [D] 2026-12-23 (parts 108, 109): a signature carries its caller's narrow type through by a
+  type parameter where the answer depends on the argument: "Generics is our power! We should
+  use it where we could for things like this. To make types flexible". An insert of a Run
+  answers the model of the variant its fields name, so no caller makes one with `new` from an
+  insert's answer; a factory in `domain/run/` stands in only where the generic needs a cast.
+- [D] 2026-12-23 (parts 103, 104): no `<Name>Statement` class and no `setColumns`; an update's
+  body calls the row codec and drops the `id`, and the repository e2e proves the columns: "OK".
+- [D] 2026-12-23 (parts 98, 99, 100, 107): a read's order is an option its caller passes,
+  `selectMany(where, options?)`, as the kernel's `EntityOrder` value ("Make it as option and
+  pass where needed"; "2. a"); a read of one orders nothing at its root.
+- [D] 2026-12-23 (parts 98, 107): the where of a read of many is `<Models>Where`, of one record
+  `<Model>Where` ("3 a"); the form clause that names them otherwise changes in L3.
+- [D] 2026-12-23 (parts 104, 105): `toRow` picks a message's Run by a total match on its
+  author: "OK". The relations of `messages` are `userMessageRun` and `assistantMessageRun`
+  (part 100: the owner offered `userRun` and `assistantRun`, the main session answered with
+  these, and he did not object).
+- [D] 2026-12-23 (part 106): the redraw is built in one pass by one implementer, in two
+  commits, the renames and then all the rest: "ok". A step past ~400 changed lines stays one
+  step on his word.
 
 ## Later
 
@@ -2350,3 +2559,13 @@ The rows above stand as the second draft wrote them but for these, which the cod
   reviewer of part 91 read it, the context's head stays at the oldest message, so the next reply
   sends the summary and those messages too. As before the remodel; claimed, not run. A case for
   it first. Open.
+- A where of the id and the status read counts as "the record as read" (Decision 1's detail): which rule: `status-move-is-a-checked-transition`; where: `run.repository.ts` `update`, `reply-to-message.use-case.ts` start, complete and onError, `run-send.ts`; status: open, ends in L3.
+- Where names `<Models>Where` and `<Model>Where` (owner, part 107.3): which rule: `argument-shapes-derive-from-the-model`'s form clause "the type names" (`<Model>Where`, `<Model><Method>Where`); where: `RunsWhere`, `RunWhere`, `MessagesWhere`, `MessageWhere`, `ChatsWhere`, `ChatWhere`; status: open, ends in L3.
+- An order passed as the kernel's named value (`SelectOptionsOf` with `EntityOrder`): which rule: `storage-crossed-in-one-place`, whose Applicability "A value already in the storage's own types … crosses nothing" reads two ways; where: `message.repository.ts` and `chat.repository.ts` `selectMany`, `chat-context-reader.ts`, `user-chat-controller.ts` `listChats` and `listMessages`; status: open, ends in L3 (a detail to that rule).
+- A generic that carries the argument's variant to the answer (owner, part 109): which rules: `overloads-are-call-signatures` and `argument-shapes-derive-from-the-model`, beside which a rule line would sit; where: `RunRepository.insert`, `RunRepository.getOne`, `MessageRepository.insert`; status: open, ends in L3.
+- `status: []` renders a filter that matches no row (`getOne` not found, `update` dies; the refuter's reading, not run): which rule: `behaviour-only-as-asked` (whether the type should require a non-empty list); where: `RunWhere`, `RunUpdateWhere`; status: open, ends in L3.
+- A read by message in statuses other than the active ones answers any one of several Runs (no order in `getOne`): which rule: `repository-question-is-a-where`; where: `run.repository.ts` `getOne`, the `userMessageId` member of `RunWhere`; status: open, ends in L3.
+- An update whose where leaves out `status` compiles unguarded: which rule: `concurrent-rule-is-a-guard-in-the-write`; where: `RunUpdateWhere`; status: open, ends in L3.
+- The Move form and `<Model>Store.update(…, <Model>Move…)`: where: `application/CLAUDE.md:51-54`; status: open, ends in L3.
+- The `<Name>Statement` and entity lines: where: `application/CLAUDE.md:73-75`; status: open, ends in L3.
+- A repository's where by `Keyed` and the codec lines: where: `application/CLAUDE.md:88-97`; status: open, ends in L3.
