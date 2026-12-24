@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.84`. The tree is on
+Written 2026-12-24 at `L4.85`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -398,8 +398,9 @@ Written 2026-12-24 at `L4.84`. The tree is on
    workflow of `researcher`s auditing every place of the kind in the tree and in the
    Shapes of L4 to L10, back at `L4.84` (L11's Notes, with two `[Q:ai]` asked of him: how
    far the form reaches, and the order L4 and L6 take it in); part 314 (drafts as models from factories, the writes still
-   accepting fields) was sent to the `shaper`. A third workflow gathers the facts for a
-   global and a local glossary (parts 312, 313). Owed: the Shape's review (Rules and Design) when the draft is
+   accepting fields) was sent to the `shaper`. The facts for a global and a local glossary
+   (parts 312, 313) are back at `L4.85` (Knowledge, the `[Q]` of part 312) and put to him
+   with one `[Q:ai]`. Owed: the Shape's review (Rules and Design) when the draft is
    back, then it is shown to him with the audit's list; the other modules' Shapes take
    the form only once he settles the reference.
 3. **L6's Shape** is written under `## L6` (`L4.15`), changed by
@@ -5441,6 +5442,36 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     model). The facts for his choice are gathered by a workflow since `L4.80`: what the page
     says, each entry's context, each word with two meanings, and the forms a global and a
     local glossary could take under the rules; shown to him with options when back.
+  - [A:ai] Back at `L4.85`: three agents, 501,809 tokens;
+    [research/glossary/glossary-global-and-local.md](research/glossary/glossary-global-and-local.md).
+    None of it rerun here.
+    - **The pages:** one precise vocabulary for each bounded context, every glossary
+      named for its context ("Sales UL", "Billing UL", not "company glossary"), and "You
+      don't chase one global glossary". A sibling page limits it to business words, "not
+      database tables or UI widgets", so a global list of the words of how the code is
+      built is neither asked nor refused.
+    - **The project today:** of the glossary's 96 entries, 14 are chat's, 7 usage's, 2
+      identity's and 1 user's; the other 72 are words of the code. The domain words stand
+      twice: in the glossary, which no agent loads by itself, and in ten lines of the root
+      `CLAUDE.md`, which every agent loads. Thirty words have two meanings or more; five
+      the rules define in another sense than the glossary (aggregate, guard, seam,
+      contract, boundary).
+    - **Five forms drawn, none built:** (A) one file with sections by context; (B) a
+      global file and a file per context under `docs/knowledge/`; (C) a `GLOSSARY.md`
+      beside each module; (D) a short `## Words` section in each module's `CLAUDE.md`,
+      which loads when an agent opens a file there, and the one glossary kept for the
+      code's words; (E) scoped files among the rules, which breaks three strict rules
+      about rules. Its pick is (D): about 45 lines in module files, two new `CLAUDE.md`
+      (usage, identity), the root file three lines shorter, six docs touched; its gap, an
+      agent in `apps/*/chat` or `kernel/data/chat` loads no chat words, and whether it
+      follows a root line that sends it there is untested.
+    - **The words L11 needs:** "aggregate" has four texts in three senses already and his
+      part 307 adds another; "policy" is defined in three places as a check that may hand
+      its value back; "draft" has no entry, and the rules' example `DraftOrder` uses it
+      for a stored status. Sent to L11's `shaper` to weigh in its first decision.
+    - [Q:ai] Which form do the glossaries take? Pick (D). And when: the form decided now,
+      the three words defined with L11, the move of the entries and the audit of the
+      words in a ticket of their own; or all inside this lab. Pick the first.
 - [Q] 2026-12-24 (part 308): "Is it alive?", of the status line "shaper  waiting on 1 shell ·
   Shape L9 kernel with runtime · since 11:13 AM".
   - [A:ai] No, and nothing was lost. L9's `shaper` handed its Shape back at 11:32 (the last
