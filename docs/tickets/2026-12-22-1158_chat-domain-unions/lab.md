@@ -390,11 +390,13 @@ this order:
    five diffs); what the revision added was reviewed again
    ([research/l6/user-identity-shape-v2-review.md](research/l6/user-identity-shape-v2-review.md):
    Rules 7 findings, Design 5, none refuted), each finding decided in L6's Notes, and the
-   same `shaper` makes that fix pass now, on L4's second revision. When L4's `shaper`
-   reports, its two new diffs are sent to L6's `shaper`, which rebuilds its instructions
-   diff on them. When it reports: its Shape and diffs (`-v3` names) are kept in
-   `research/l6/`, its table of the twelve findings is checked against L6's Notes, `git
-   apply --check` is run for the stack, and the Shape is written under L6's heading and
+   same `shaper` made that fix pass on L4's second revision: its Shape is
+   [research/l6/user-identity-shape-v3.md](research/l6/user-identity-shape-v3.md) with five
+   diffs, its table of the twelve findings checked against L6's Notes and the stack seen to
+   apply (`L4.11`). Owed: when L4's `shaper` reports, its two new diffs are sent to L6's
+   `shaper`, which rebuilds its docs diff of commit 2 on them (one hunk, the Aggregates line
+   of `application/CLAUDE.md`, is expected to stop applying); the rebuilt diff is kept, the
+   stack's `git apply --check` is run again, and the Shape is written under L6's heading and
    shown to the owner in three parts with its three questions, after L4's. No third review.
    A session that no longer holds this `shaper` starts a new one from those files and L6's
    Notes. Its branch `refactor/chat-domain-unions-L6` is cut from
@@ -1611,6 +1613,8 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   dropped ("drop unsuded and start from scratch"). Done for the exited containers and the
   volumes no container used; the running two and the images stay.
 - [D] 2026-12-23 (part 268): he asks for the state and what is next; answered in chat, no
+  decision in it.
+- [D] 2026-12-24 (part 269): he asks for the status, "report status"; answered in chat, no
   decision in it.
 
 ## Later

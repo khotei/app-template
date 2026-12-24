@@ -2844,3 +2844,9 @@ pass its hook.
 Sent a few minutes after part 267.
 
 > so what the state and what next?
+
+## Part 269 — the owner asks for the status (verbatim)
+
+Sent on 2026-12-24, after `L4.11`, while L4's `shaper` finishes its fix pass.
+
+> report status
