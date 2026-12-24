@@ -2917,3 +2917,29 @@ the first two rules is from that message's summary of the audit.
 Sent on 2026-12-24, while `L4.18` was being pushed and the review of his question 9 ran.
 
 > apps/e2e -> apps/e2e/core(backend stuff),web(when it will be)
+
+## Part 276 — the owner answers L4's three questions and asks three of his own (verbatim)
+
+Sent on 2026-12-24, in answer to the message that explained option (a) of L4's question 1,
+put questions 1 to 3 to him again and named how his other answers of part 274 were read.
+The first lines quote that message's scheme and its answers on points 4 and 6.
+
+> RefreshLlmPriceUseCase.refresh.
+> update(set, where) остаётся.
+> Why not just where.model = page.model set = page
+>
+> (Struct.omit(made.row, ['id'])),
+> Use Model?
+> ---
+>
+> 1. Тест на настоящей базе через use case, для всех модулей. OK
+> 2. Yes, Just want to not change updateAt if price didn't change. Maybe even make insert and take latest by updatedAt, so we have history of prices. wdyt?
+> 3. ok
+>
+> ---
+>
+> - П. 17, OK
+> - П. 7. OK
+> - П. 9.  ok
+> - apps/e2e.  OK
+> - П. 11–18. OK

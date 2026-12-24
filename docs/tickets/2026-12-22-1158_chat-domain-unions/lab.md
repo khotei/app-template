@@ -362,8 +362,9 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 Resume: L4, `step` for `usage`, its Shape written under its heading and with the owner for
 his answers to two questions; L6, `step` for `user` with `identity`, its Shape written under
-its heading, shown after L4's; L5's units, rows L7 to L10, their Shapes owed; and the review
-of the owner's question on the tests' levels. Written 2026-12-24 at `L4.18`. The tree is on `refactor/chat-domain-unions-L4`. Reread
+its heading, shown after L4's; L5's units, rows L7 to L10, the Shapes of L7 and L8 with
+their `shaper`s; and the review of the owner's question on the tests' levels. Written
+2026-12-24 at `L4.21`. The tree is on `refactor/chat-domain-unions-L4`. Reread
 `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`, then
 this file whole. What is owed, in this order:
 
@@ -372,15 +373,17 @@ this file whole. What is owed, in this order:
    branch. The replays after PR #166 are declined (part 265). Owed of the branches: L6's,
    `refactor/chat-domain-unions-L6`, cut from `origin/refactor/chat-domain-unions-L4` and
    pushed before L6's first round (`branches.md`); until then L6's notes are rounds of L4.
-2. **L4's Shape** is written under `## L4` (`L4.14`), from
-   [research/l4/usage-shape-v3.md](research/l4/usage-shape-v3.md) with its two diffs, and
-   the owner answered it (part 274): question 3 yes, the cut yes, Decisions 2 and 8 kept,
-   the audit's three cases added. Open with him: question 1 (explained to him, asked
-   again) and question 2 with the form of `LlmPriceSet`. Its `shaper` adds the three cases
-   and rebuilds its diffs as `-v4`; when it reports, the diffs are kept in `research/l4/`,
-   `git apply --check` is run, L6's stack is tried over them, and the Shape's changed
-   sections are redrawn under `## L4`. Before its `run`: his answers to 1 and 2, the rule
-   line `red-test-questions-the-code-first` landed (item 5), and his word.
+2. **L4's Shape** is written under `## L4` (`L4.14`), changed by
+   [research/l4/usage-shape-v4-pass.md](research/l4/usage-shape-v4-pass.md) (`L4.20`), and
+   the owner answered all of its questions (parts 274 and 276): 1 (a), 2 (a), 3 yes, the
+   cut yes, Decisions 2 and 8 kept, all four prices required, the audit's three cases in.
+   It is not settled: in part 276 he asked three things about the price's update (by the
+   model's name with the page's listing; the id kept out of the update by the model; a
+   history of prices by insert). They are answered in chat with a recommendation each, and
+   the `shaper` tries the first two and sizes the third. Owed: his word on them; then the
+   `shaper`'s redraw, the Shape under `## L4` rewritten once from it, L6's stack tried over
+   its diffs; then, before `run`, `red-test-questions-the-code-first` landed (item 5) and
+   his word.
 3. **L6's Shape.** Its draft was reviewed
    ([research/l6/user-identity-shape-review.md](research/l6/user-identity-shape-review.md))
    and revised by the `shaper` that drew it
@@ -1416,6 +1419,24 @@ I rebuilt the six commits in order in a clone, starting from the Design reviewer
   `docs/knowledge/tooling.md:105` says the rollbacks of a use case's transaction sit in
   `apps/e2e/api/`, "each a request to the api", which an atomicity case entering at a use
   case makes incomplete; neither step's docs diff changes it.
+- [N:ai] The owner answered questions 1 to 3 (part 276; Knowledge): (a), (a), all four
+  prices required. The Shape is still not settled: he asked three things about the price's
+  update. What the main session read for them, each at its line:
+  - today's update already goes by the model's name
+    (`application/supporting/usage/services/llm-price/llm-price-store.service.ts:68`), after a
+    read of the row by that name whose only use is the id the codec asks for (`:62`); the
+    Shape took the id from the stored row the diff already holds and dropped that read;
+  - the codec asks for an id because Effect's `Model.UuidV7Insert` puts the id into the
+    update variant (`repos/effect/packages/effect/src/schema/Model.ts:939`), so the
+    repository passes it in and omits it from the columns it sets, as chat's does
+    (`application/core/chat/infra/data/chat.repository.ts:91`);
+  - no code reads a past price: a usage stores its cost when it is billed
+    (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:24`), and
+    `llm_prices` holds one row a model under a unique index
+    (`kernel/data/llm/llm-price.table.ts:27`).
+  Sent to the `shaper`: the three answers; a try of the id kept out of `LlmPrice`'s update
+  variant with the update by `{ model }`; and the size of the history form. The redraw of
+  the Shape under this heading waits for his word on those.
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
@@ -2726,6 +2747,28 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   the glossary is asked with the review of his question 9, whose agents started before
   this part and do not hold it: the main session applies it to their answer. Built with
   the rename, in the lab of its own after `main` (part 274, answer 10).
+- [D] 2026-12-24 (part 276, answers 1 to 3, on L4's Shape; they close the `[Q]` line of
+  part 274 above). (1) "OK": a test over the real backend may enter at a use case or a
+  service, in every module, option (a); the entry clause of
+  `backend-behaviour-proven-on-the-backend` is edited on this word, in L4's fifth commit,
+  and L6's atomicity case applies. (2) "Yes, Just want to not change updateAt if price
+  didn't change.": the first reading holds, option (a): a new model is inserted, a model
+  whose listing changed is updated with all four prices, an unchanged one is left with its
+  `updatedAt`; the detail of `update-writes-only-what-it-changes` is edited on this word.
+  (3) "ok": `LlmPriceSet` keeps all four prices required.
+- [Q] 2026-12-24 (part 276), three questions of his, open. (a) "Why not just where.model =
+  page.model set = page": the update by the model's name and the page's listing, where the
+  Shape updates by id. (b) "(Struct.omit(made.row, ['id'])), Use Model?": whether the model
+  can keep the id out of what an update sets, where the repository omits it by hand.
+  (c) "Maybe even make insert and take latest by updatedAt, so we have history of prices.
+  wdyt?": each change of a price a new row, the newest read. Answered in chat from the
+  code, each with a recommendation; (a) and (b) are tried by L4's `shaper` in its copy and
+  (c) sized by it, none built before his word.
+- [D] 2026-12-24 (part 276, the last five lines): "OK" to each reading the main session
+  named: the endpoint renamed `retryMessage` (17); `red-test-questions-the-code-first`
+  first, the other two texts after the review of his question 9 (7); that review an
+  agents' run (9); `apps/e2e/core/` now and `apps/e2e/web/` with its first test; L5's
+  units as rows L7 to L10 (11 to 18).
 
 ## Later
 
