@@ -1,0 +1,95 @@
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 639cc3c2..8417cf7d 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -915,10 +915,8 @@ Prices:
+   request there logs `usage priced by defaults` (Design of L2's Shape, shown). Way out (the owner,
+   2026-12-15): the command takes the stage, as `deploy-app` does (`StagePolicy.ensureKind`), and
+   reads that stage's database address and secret from its Alchemy state, the way the deploy's
+-  `direct` migrations reach Aurora, never from GitHub's environment — `scripts/llm-price/refresh-llm-price.command.ts:24`,
++  `direct` migrations reach Aurora, never from GitHub's environment — `scripts/llm-price/refresh-llm-price.command.ts`,
+   `runtime/templates/aurora-database.template.ts:102`.
+-- Without `.alchemy/app.env` the command fails with the platform's NotFound, not a message that
+-  says to run `make app-start` — `scripts/llm-price/refresh-llm-price.command.ts:24`.
+ - A cell of `$0 / MTok` passes the page's pattern and stores a free model, which no limit would
+   ever stop; refusing a zero price is a rule the Intent does not name (Rules of L3's draft) —
+   `application/supporting/usage/adapters/llm-price-page.client.ts:26`.
+diff --git a/scripts/__tests__/llm-price/refresh-llm-price.command.test.ts b/scripts/__tests__/llm-price/refresh-llm-price.command.test.ts
+new file mode 100644
+index 00000000..e9d0aaee
+--- /dev/null
++++ b/scripts/__tests__/llm-price/refresh-llm-price.command.test.ts
+@@ -0,0 +1,26 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Effect } from 'effect'
++import { CliError, Command } from 'effect/cli'
++
++import { refreshLlmPrice } from '#scripts/llm-price/refresh-llm-price.command'
++import { AppEnvMissingError } from '#scripts/scripts-app-env'
++import { layerCliTest, NoDotEnvTest } from '#testing/cli.test-layer'
++import { recordSpawner } from '#testing/spawner.test-fake'
++
++const runCli = Command.runWith(refreshLlmPrice, { version: '0.0.0' })
++
++describe('refresh-llm-price', () => {
++  it.effect('refuses a tree with no .alchemy/app.env, naming make app-start', () =>
++    Effect.gen(function* () {
++      const spawner = yield* recordSpawner()
++
++      const error = yield* runCli([]).pipe(
++        Effect.provide([spawner.layer, layerCliTest(NoDotEnvTest)]),
++        Effect.flip,
++      )
++
++      assert.instanceOf(error, AppEnvMissingError)
++      assert.include(CliError.getUserMessage(error), 'make app-start')
++    }),
++  )
++})
+diff --git a/scripts/llm-price/refresh-llm-price.command.ts b/scripts/llm-price/refresh-llm-price.command.ts
+index fa01e7e3..f636cd57 100644
+--- a/scripts/llm-price/refresh-llm-price.command.ts
++++ b/scripts/llm-price/refresh-llm-price.command.ts
+@@ -5,7 +5,11 @@ import { FetchHttpClient } from 'effect/http'
+ import type { LlmPrice } from '@app-template/application/usage/domain'
+ import { AppEnv } from '@app-template/kernel/config'
+ 
+-import { ScriptsAppEnv } from '#scripts/scripts-app-env'
++import { AppEnvMissingError, ScriptsAppEnv } from '#scripts/scripts-app-env'
++
++const readAppEnv = ConfigProvider.fromDotEnv({ path: ScriptsAppEnv.path }).pipe(
++  Effect.catchReason('PlatformError', 'NotFound', () => Effect.fail(new AppEnvMissingError())),
++)
+ 
+ const describePrice = (price: LlmPrice) =>
+   `${price.model}: input ${price.inputNanousd}, cache write ${price.cacheWriteNanousd}, cache read ${price.cacheReadNanousd}, output ${price.outputNanousd} nanousd a token`
+@@ -21,7 +25,7 @@ export const refreshLlmPrice = Command.make('refresh-llm-price', {}, () =>
+     const LlmPriceRefresherProcess = LlmPriceRefresher.layer.pipe(
+       Layer.provide([DatabaseClient.layer, FetchHttpClient.layer]),
+       Layer.provide(DatabaseClient.layerClientFromUrl(AppEnv.config.DATABASE_URL)),
+-      Layer.provide(ConfigProvider.layer(ConfigProvider.fromDotEnv({ path: ScriptsAppEnv.path }))),
++      Layer.provide(ConfigProvider.layer(readAppEnv)),
+     )
+ 
+     const { created, updated } = yield* Effect.gen(function* () {
+diff --git a/scripts/scripts-app-env.ts b/scripts/scripts-app-env.ts
+index 7d02f1e9..a565ca91 100644
+--- a/scripts/scripts-app-env.ts
++++ b/scripts/scripts-app-env.ts
+@@ -1,3 +1,6 @@
++import { Data } from 'effect'
++import { CliError } from 'effect/cli'
++
+ import { appEnvFileName } from '@app-template/kernel/config'
+ 
+ /** The env file the stack writes for a tree's processes. */
+@@ -5,3 +8,9 @@ export class ScriptsAppEnv {
+   /** Its path in Alchemy's folder at the root, where `make` runs the scripts. */
+   static readonly path = `.alchemy/${appEnvFileName}`
+ }
++
++export class AppEnvMissingError extends Data.TaggedError('AppEnvMissingError') {
++  override get [CliError.userMessage]() {
++    return `No ${ScriptsAppEnv.path}, which make app-start writes in MODE=dev and MODE=local: run it first.`
++  }
++}

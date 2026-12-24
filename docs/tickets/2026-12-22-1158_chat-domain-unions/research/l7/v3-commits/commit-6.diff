@@ -1,0 +1,137 @@
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 9dbf4be3..8ba51c27 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -367,10 +367,11 @@ must (one from the shell's environment does not), and without `DIR` it offers a
+ `git worktree list`; both prompts need a terminal, and without one the command fails instead. Before
+ the reset it refuses a tree `git worktree remove` would keep (the main tree, a locked one,
+ uncommitted work, a folder git does not list), the tree it runs in and a tree that holds another
+-worktree, which the removal would take with it, and stops where git fails. The reset runs on the
+-floci that serves (Alchemy's `ALCHEMY_FLOCI_EXTERNAL=1`); it neither starts nor recreates the
+-container, which would empty every tree's stage: with floci down, a tree whose stage still holds
+-resources stays until floci serves again (`docker start alchemy-floci`, or a `make app-start`).
++worktree, which the removal would take with it, and stops where git fails; it checks all of it again
++once the prompt is answered. The reset runs on the floci that serves (Alchemy's
++`ALCHEMY_FLOCI_EXTERNAL=1`); it neither starts nor recreates the container, which would empty every
++tree's stage: with floci down, a tree whose stage still holds resources stays until floci serves
++again (`docker start alchemy-floci`, or a `make app-start`).
+ 
+ ## Environment
+ 
+diff --git a/scripts/__tests__/worktree/remove-worktree.command.test.ts b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+index 0d3c0421..f2930490 100644
+--- a/scripts/__tests__/worktree/remove-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+@@ -208,6 +208,44 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+     }),
+   )
+ 
++  it.effect('refuses a tree given work while its prompt waited, before its reset', () =>
++    Effect.gen(function* () {
++      const { a, stdout } = yield* makeWorktrees
++      const spawner = yield* recordSpawner(0, {
++        ...stdout,
++        [`git -C ${a} status --porcelain --untracked-files=normal`]: ['', '?? late.txt\n'],
++      })
++
++      const failure = yield* runCli(['--dir', a]).pipe(
++        Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['y']))),
++        Effect.flip,
++      )
++
++      assert.instanceOf(failure, WorktreeDirtyError)
++      assert.strictEqual(failure.dir, a)
++      assert.deepStrictEqual(findChanges(yield* spawner.calls), [])
++    }),
++  )
++
++  it.effect('names the branch the tree stood on when it was removed, not when it was asked', () =>
++    Effect.gen(function* () {
++      const { a, stdout } = yield* makeWorktrees
++      const spawner = yield* recordSpawner(0, {
++        ...stdout,
++        'git worktree list --porcelain -z': [
++          printWorktrees([[`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a']]),
++          printWorktrees([[`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/late']]),
++        ],
++      })
++
++      yield* runCli(['--dir', a]).pipe(
++        Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['y']))),
++      )
++
++      assert.include(String(yield* TestConsole.logLines), 'its branch wt/late stays')
++    }),
++  )
++
+   it.effect('keeps a tree whose reset fails, as it does with no floci serving', () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+diff --git a/scripts/worktree/remove-worktree.command.ts b/scripts/worktree/remove-worktree.command.ts
+index 522158a1..8bbea496 100644
+--- a/scripts/worktree/remove-worktree.command.ts
++++ b/scripts/worktree/remove-worktree.command.ts
+@@ -37,14 +37,13 @@ export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (fla
+   Effect.gen(function* () {
+     const worktrees = yield* WorktreeService
+ 
+-    const worktree = yield* worktrees.getRemovable(flags.dir)
+-    yield* Confirmation.ask(
+-      `Remove ${worktree.tree} and destroy its stage, its dev data with it?`,
+-      { confirmed: flags.yes },
+-    )
+-    yield* worktrees.remove(worktree)
+-
+-    yield* Console.log(describeRemoved(worktree))
++    const { tree } = yield* worktrees.getRemovable(flags.dir)
++    yield* Confirmation.ask(`Remove ${tree} and destroy its stage, its dev data with it?`, {
++      confirmed: flags.yes,
++    })
++    const removed = yield* worktrees.remove(tree)
++
++    yield* Console.log(describeRemoved(removed))
+   }),
+ ).pipe(
+   Command.withDescription(
+diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
+index 8f25502f..c1f87b17 100644
+--- a/scripts/worktree/worktree.service.ts
++++ b/scripts/worktree/worktree.service.ts
+@@ -88,10 +88,13 @@ export class WorktreeService extends Context.Service<
+       dir: string,
+     ) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
+     /**
+-     * Destroys the worktree's stage on the floci that serves, which it neither starts nor
+-     * recreates, removes the worktree and the symlinks naming it; its branch stays.
++     * Destroys the stage named in the `.env` of the worktree at `dir`, on the floci that serves,
++     * which it neither starts nor recreates, removes the worktree and the symlinks naming it, and
++     * hands back what it removed; its branch stays. It checks the worktree as `getRemovable` does
++     * before the stage goes, as it may have changed while a person was asked; a change made during
++     * the reset is met by git alone, the stage gone.
+      */
+-    readonly remove: (worktree: Worktree) => Effect.Effect<void, ProgramError>
++    readonly remove: (dir: string) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
+   }
+ >()('@app-template/scripts/worktree/WorktreeService', {
+   make: Effect.gen(function* () {
+@@ -217,7 +220,10 @@ export class WorktreeService extends Context.Service<
+       return worktree
+     })
+ 
+-    const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: Worktree) {
++    const remove = Effect.fn('WorktreeService.remove')(function* (dir: string) {
++      const worktree = yield* getRemovable(dir)
++      const { tree } = worktree
++
+       /*
+        * WORKAROUND(no issue): Alchemy recreates the one floci container, every tree's stage with
+        * it, for another image or `FLOCI_*` setting than the container's; told that floci is not its
+@@ -239,6 +245,8 @@ export class WorktreeService extends Context.Service<
+         }),
+       )
+       yield* Effect.forEach(links, (link) => fs.remove(link), { discard: true })
++
++      return worktree
+     })
+ 
+     return { getRemovable, list, remove, setUp }

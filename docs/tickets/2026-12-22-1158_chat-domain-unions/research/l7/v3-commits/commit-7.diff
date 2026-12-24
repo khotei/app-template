@@ -1,0 +1,70 @@
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 8ba51c27..9dd932f4 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -368,10 +368,11 @@ must (one from the shell's environment does not), and without `DIR` it offers a
+ the reset it refuses a tree `git worktree remove` would keep (the main tree, a locked one,
+ uncommitted work, a folder git does not list), the tree it runs in and a tree that holds another
+ worktree, which the removal would take with it, and stops where git fails; it checks all of it again
+-once the prompt is answered. The reset runs on the floci that serves (Alchemy's
+-`ALCHEMY_FLOCI_EXTERNAL=1`); it neither starts nor recreates the container, which would empty every
+-tree's stage: with floci down, a tree whose stage still holds resources stays until floci serves
+-again (`docker start alchemy-floci`, or a `make app-start`).
++once the prompt is answered. The reset is of the stage in the tree's `.env`, whatever `STAGE` make's
++command line sets, and runs on the floci that serves (Alchemy's `ALCHEMY_FLOCI_EXTERNAL=1`); it
++neither starts nor recreates the container, which would empty every tree's stage: with floci down, a
++tree whose stage still holds resources stays until floci serves again (`docker start alchemy-floci`,
++or a `make app-start`).
+ 
+ ## Environment
+ 
+diff --git a/scripts/__tests__/worktree/remove-worktree.command.test.ts b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+index f2930490..1dfdf346 100644
+--- a/scripts/__tests__/worktree/remove-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+@@ -27,8 +27,15 @@ const runCli = (argv: ReadonlyArray<string>) =>
+     Effect.provide(WorktreeService.layer),
+   )
+ 
+-/** The reset of `tree`'s stage, on the floci that serves. */
+-const buildReset = (tree: string) => ['ALCHEMY_FLOCI_EXTERNAL=1', 'make', '-C', tree, 'reset']
++/** The reset of `tree`'s own stage: on the floci that serves, nothing of make's line handed on. */
++const buildReset = (tree: string) => [
++  'ALCHEMY_FLOCI_EXTERNAL=1',
++  'MAKEFLAGS=',
++  'make',
++  '-C',
++  tree,
++  'reset',
++]
+ 
+ /** The calls that destroy: a tree's reset and git's removal of it. */
+ const findChanges = (calls: ReadonlyArray<ReadonlyArray<string>>) =>
+@@ -73,7 +80,7 @@ const makeWorktrees = Effect.gen(function* () {
+ 
+ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktree', (it) => {
+   it.effect(
+-    'resets its stage on the floci that serves, removes the tree and the symlink naming it, and keeps its branch',
++    'resets its own stage on the floci that serves, removes the tree and the symlink naming it, and keeps its branch',
+     () =>
+       Effect.gen(function* () {
+         const fs = yield* FileSystem.FileSystem
+diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
+index c1f87b17..7af9d167 100644
+--- a/scripts/worktree/worktree.service.ts
++++ b/scripts/worktree/worktree.service.ts
+@@ -229,8 +229,13 @@ export class WorktreeService extends Context.Service<
+        * it, for another image or `FLOCI_*` setting than the container's; told that floci is not its
+        * own, it uses the one that serves, and fails where none does. The variable goes when Alchemy
+        * keeps a running floci.
++       *
++       * `MAKEFLAGS` hands a nested make the flags and variables of make's command line: a `STAGE`
++       * there would reset that stage in place of the tree's, and `-i` would pass a failed reset.
+        */
+-      yield* programs.run('make', ['-C', tree, 'reset'], { env: { ALCHEMY_FLOCI_EXTERNAL: '1' } })
++      yield* programs.run('make', ['-C', tree, 'reset'], {
++        env: { ALCHEMY_FLOCI_EXTERNAL: '1', MAKEFLAGS: '' },
++      })
+       yield* programs.run('git', ['worktree', 'remove', tree])
+ 
+       const folder = path.dirname(tree)

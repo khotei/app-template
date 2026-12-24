@@ -1,0 +1,6 @@
+WorktreeSetup.buildPortBase: its whole test file run 20 times under each body, after the property's ports were drawn near the main tree's and a row was added at each edge
+right body: red 0 of 20 runs
+lower edge one shorter: red 20 of 20 runs
+upper edge one shorter: red 20 of 20 runs
+
+Before, with the property as the second revision drew it, its case alone, 20 runs a body: right body red 0; lower edge one shorter red 15; upper edge one shorter red 0.
