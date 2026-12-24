@@ -2993,3 +2993,16 @@ what then marks a file that needs the backend: a word in the name
 
 > Ответ 3, yes
 > ask-message.use-case.test
+
+## Part 282 — the owner on the replays and on L8's `Decisions:` (verbatim)
+
+Sent on 2026-12-24, in answer to the message that reported `L4.38` and `L4.39` and put four
+questions: (1) no replays after the rules of the test levels; (2) `DbTransaction.run`'s
+declared error ended as a doc line in L8, the difference kept in `Later`; (3) the shared
+`Pinged` of the two queue tests holding `{ chatId, messageId }`; (4) the property test of
+the settings writer making 25 runs.
+
+> 1 dont run
+> 2 ok
+> 3 explain Pinged???
+> 4 explain what is ti

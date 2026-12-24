@@ -408,14 +408,14 @@ the tests' levels landed. Written 2026-12-24 at `L4.39`. The tree is on
    its three `Decisions:` lines (the floci guard or Alchemy's own switch on the reset; a
    refusal for a detached tree whose commits no ref holds; the No-go on `CLAUDE.md` lines
    for L7 to L10). L8 (`packages/`): its Shape is under `## L8` (`L4.39`), owed to the
-   owner with its Decisions 3 (`DbTransaction.run` keeps a declared error it never
-   raises), 4 (the shared `Pinged`) and 5 (the property's runs); then a type check over
+   owner with its Decisions 4 (the shared `Pinged`) and 5 (the property's runs), each
+   explained to him at part 282 and waiting for his word; Decision 3 is taken (part 282:
+   the doc line); then a type check over
    L4's sixth revision before its `run`. L9 (`kernel/` with `runtime/`) and L10 (`apps/`)
    get their `shaper`s after L7's and L8's Shapes are settled.
 5. **The tests by level.** Landed at `L4.38` on his word of part 280: the rule file of
    the levels, text 2 (the entry of a backend test and the doubles' two edits), the facts
-   line, the docs. Owed: his answer on the replays
-   (`toolkit-replays-on-the-owners-word`), asked with that round. What marks a file that
+   line, the docs. No replay, on his word (part 282). What marks a file that
    needs the backend, with no word in its name, is a question of the rename's Shape, the
    lab of its own after `main`.
 6. On his word, one at a time: `run` for L4 (one `implementer` building the Shape whole; its
@@ -3344,6 +3344,12 @@ make check
   what is left (a folder inside `__tests__/`), or one file a source with the run split
   some other way. No answer is owed now: it is a question of the rename's Shape, in the
   lab of its own after `main`, which starts from this line.
+- [D] 2026-12-24 (part 282, answers 1 and 2). (1) "dont run": no replay after `L4.38`, the
+  rules of the test levels. (2) "ok": in L8, `DbTransaction.run` keeps its declared
+  `SqlError` and gets the doc line (Decision 3 of L8's Shape, option A); the difference
+  with `error-channel-holds-what-callers-settle` stays a `Later` line, asked at L8's close.
+  Answers 3 and 4 ask for an explanation of the shared `Pinged` and of the property's
+  runs; both stay open until he answers them.
 
 ## Later
 
