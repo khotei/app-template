@@ -1491,6 +1491,38 @@ I rebuilt the six commits in order in a clone, starting from the Design reviewer
   Rules reviewers, one Design reviewer on `opus high` (the table changes, but no deploy
   holds data and the one `init` migration is regenerated, so the notch below `xhigh`
   serves), and a fourth agent that tries to refute their findings.
+- [N:ai] The review of the redraw is back (four `reviewer`s, 822,805 tokens, 113 tool calls,
+  11 minutes) and kept, each finding with the refuter's verdict and its end, as
+  [research/l4/usage-shape-v5-review.md](research/l4/usage-shape-v5-review.md): six Rules
+  findings on the code, ten on the instructions and docs, eight Design ones; none refuted,
+  six holding in part. Its runs, on Postgres containers of the reviewers' own, not rerun
+  here. What they change:
+  - **The owner's question grows.** The guard the Shape priced (`previous_id`, a foreign
+    key, a null rule) is dearer than it need be: an integer `version` with `unique (model,
+    version)` closes the race with one column (D1, the constraint run in SQL by two
+    agents). And the drawn order has a cost the Shape did not name (D2, run through the
+    real use case): `created_at` and the id are both minted from the application's clock,
+    so a row stored by a clock ahead of the present one keeps every read at the old price
+    and makes each refresh store the changed price again, where today's update in place
+    cannot. The `version` form ends both. Its `shaper` builds it as a diff of its own over
+    the drawn Shape, so either answer is ready; the text of Decision 11 is made neutral
+    (RC3: a guard meets both rules' texts, accepting the doubled row stands on his word).
+  - **Two more lines under `Decisions:`.** The order is derived from the kernel's
+    `EntityOrder` by one function in `packages/db`, a second reach outside `usage`, where
+    the Shape called the copy forced (RC2, shown by a probe that renders the same
+    statement). `selectNewest` with no where rests on an exemption written for a table of
+    one row a product (RC5 with D4): a detail in the rule on his word, or a `Later` line.
+  - **Fixed in the draft:** a case for the `id` tiebreak, seen red by the reviewer (RC1);
+    his own sentence on `updatedAt` quoted where the Shape removes that column (RC4); the
+    two rules named in the `Assumed:` lines on the reads' names (RC6); ten doc lines the
+    diff left false or wrote loosely (RD1 to RD10), `tooling.md`'s line on where a use
+    case's rollback is proven among them; a test's title and a false comment (D5 and the
+    refuter's second item).
+  - **A `Later` line:** `LlmPriceChanges.diff` returns one list, where the rule that
+    defines the verb says "what to create and what to update".
+  It goes back to the `shaper` with the corrected entry clause of
+  `backend-behaviour-proven-on-the-backend` and the two edits of the doubles' rules (text
+  2 of part 5 of [levels-review.md](research/test-levels/levels-review.md); part 280).
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
@@ -2989,6 +3021,7 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
 
 ## Later
 
+- From the review of L4's redraw ([research/l4/usage-shape-v5-review.md](research/l4/usage-shape-v5-review.md), what its refuter added): `verb-marks-the-kind-of-work` (`.claude/rules/principles/names.md:72`) says "`diff(wanted, stored)` returns what to create and what to update", and `LlmPriceChanges.diff` returns one list, the prices to insert, since a refresh only inserts (part 277). Form; read, not run. Two ends: the rule's words widened to what a comparison finds to store, on the owner's word, or another verb for the method. Proposed end: asked at L4's close.
 - From L8's review ([research/l8/packages-shape-v1-review.md](research/l8/packages-shape-v1-review.md)), two places the step does not end: `DbTransaction.run` (`packages/db/db-transaction.ts:7-10`) declares a `SqlError` it never raises, where `error-channel-holds-what-callers-settle` asks the declared type to be exactly the failures the body raises (its R2; the typed form failed the type check in the refuter's copy, in three places, one of them the real layer). L8 ends it as a doc line on the real layer, the report's own end for packages-3; the other ends are a type that excludes it with the two test layers changed to match, or an Applicability detail, on the owner's word. And an object with no content type dies with a text that names neither the content type nor the object's key (`packages/aws/s3/s3.client.ts`, `download` and `head`; its D7): a text of its own is behaviour nobody asked for. Proposed end: both asked at L8's close.
 - From L5's pass ([research/l5/report.md](research/l5/report.md), "Left out of the units"), what no unit of L7 to L10 takes; paths as at `f0ec6f42c6`, each read in its folder's file by the main session, none run:
   - `RequestInvalidError` has no `message`, so a log that carries it names no field refused (`apps/rest-api/request/request-api.model.ts:10-14`; `error-carries-what-its-readers-read`, form; apps-13). About five lines. Proposed end: a row of L10's Shape, as its `shaper` judges it there.
