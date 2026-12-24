@@ -360,12 +360,12 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L4, `step` for `usage`, its Shape answered by the owner (part 287) and with its
-`shaper` for an eighth revision; L6, `step` for `user` with `identity`, its Shape written under its heading, shown
-after L4's; L7, `step` for `scripts/`, its Shape settled (part 285); L8, `step` for
+Resume: L4, `step` for `usage`, its Shape answered by the owner (part 287), its eighth
+revision under review; L6, `step` for `user` with `identity`, its Shape written under
+its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (part 285); L8, `step` for
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9 and L10, `step`, their first drafts with their `shaper`s.
-Written 2026-12-24 at `L4.53`. The tree is on
+Written 2026-12-24 at `L4.54`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -374,20 +374,18 @@ Written 2026-12-24 at `L4.53`. The tree is on
    `refactor/chat-domain-unions-L6` cut from `origin/refactor/chat-domain-unions-L4` and
    pushed before L6's first round (`branches.md`), once no agent reads the tree; L7's and
    L8's the same way before theirs.
-2. **L4's Shape.** The text under `## L4` is the seventh revision (`L4.50`,
-   [research/l4/usage-shape-v7.md](research/l4/usage-shape-v7.md) with its diffs). The
-   owner answered it (part 287; Knowledge): the `version` guard, the stored prices listed
-   first, `updated_at` gone, the names kept; the losing refresh fails with a typed error
-   the command prints as a sentence, against the drawn defect; and on the read with no
-   where he named two forms, `selectLatest` or a general select that takes options,
-   picking neither. Owed: the same `shaper` redraws the Shape as an eighth revision
-   (`usage-shape-v8.md` with one code diff, the guard folded in, and its instructions
-   diff, in the scratchpad's `usage-shape-v3/`), the typed error drawn and both forms of
-   the read drawn side by side; Rules and Design with a refuter over what the eighth
-   adds (a new unit, `review.md`'s first row); then the Shape here rewritten and shown
-   to him with two questions: the read's form, and the detail of
-   `repository-question-is-a-where` in plain words. The word on the build is still owed;
-   he did not answer it.
+2. **L4's Shape.** The text under `## L4` is the seventh revision (`L4.50`). The owner
+   answered it (part 287; Knowledge), and the eighth, drawn on his answers, is kept as
+   [research/l4/usage-shape-v8.md](research/l4/usage-shape-v8.md) with its three
+   diffs and is under review since `L4.54` (the last note of L4's Notes). When the
+   review reports: its output read whole, each finding decided and kept as
+   `research/l4/usage-shape-v8-review.md`, the decided ones back to the same `shaper`,
+   then the Shape under `## L4` rewritten and shown to him with what is his: the read's
+   form (Decision 13: `selectMany({ model })`, `selectLatest()` with the rule's detail,
+   or `selectLatest({ model })`), the form of the typed error in its `Assumed:` lines
+   marked new, Decision 15 (an integration test of the command, with a dev dependency
+   and a line of `scripts/CLAUDE.md`, his to strike), and the word on the build, which
+   he has not given.
 3. **L6's Shape** is written under `## L6` (`L4.15`), changed by
    [research/l6/user-identity-shape-v5-pass.md](research/l6/user-identity-shape-v5-pass.md)
    (`L4.20`), its docs diff of commit 2 rebuilt on L4's redraw as
@@ -1758,6 +1756,53 @@ On `5a2ee25dd7`'s code, in my copy. The integration cases are usage's own and th
     statements through drizzle-kit.
   - **Owed:** L6's docs diffs and the one hunk of L7's `tooling.md` rebuilt on this
     revision, and L8's type check over it, each before its step's `run`.
+- [N:ai] The eighth revision is back from the same `shaper` (290,495 tokens, 50 tool
+  calls, 18 minutes), drawn on the owner's answers of part 287, and kept as
+  [research/l4/usage-shape-v8.md](research/l4/usage-shape-v8.md) with one code diff
+  (the `version` guard folded in), `usage-instructions-v8.diff` and
+  `usage-shape-v8-read-form.diff`. The text under `### Shape` above is still the
+  seventh: the eighth is written there once its review is decided.
+  - **What it adds.** Decision 11: `LlmPriceRepository.insert` is
+    `insert … on conflict (model, version) do nothing`, and with no row answered fails
+    `LlmPriceVersionTakenError { model, version }`, any other refusal still a defect;
+    the command turns it into `LlmPriceRefreshOvertakenError` and prints "Another
+    refresh stored a price of <model> first, so this one stored nothing. Run make
+    llm-prices again: it stores what is still missing.", exit 1. Decision 13: the read a
+    refresh compares with the page, drawn as `selectMany({ model: llmModels })`, which
+    it says meets `repository-question-is-a-where` with no detail; `selectLatest()` is
+    the patch and still needs the owner's yes to the rule's detail. Decision 15, a first
+    of its kind it adds unasked, his to strike: an integration test of the command in
+    `scripts/__e2e__/`, with `@effect/sql-pg` as a dev dependency of `scripts` and a
+    line of `scripts/CLAUDE.md`.
+  - **Seen here:** at `2ecbbda530`, `git apply --check` exit 0 for
+    `usage-shape-v8.diff`, `usage-instructions-v8.diff` and
+    `usage-rule-repositories-v6.diff` each alone; in a clean copy the code, the
+    instructions, the read-form patch and the rule's detail apply in that order, and
+    there `application/CLAUDE.md` holds 113 lines, `scripts/CLAUDE.md` 41,
+    `.claude/rules/data/repositories.md` 115.
+  - **The `shaper`'s, not rerun here:** per commit 550, 551, 548, 543, 541, 541 unit
+    cases and 30, 30, 30, 29, 35, 35 integration cases on a Postgres of its own, the
+    type check, lint, format and `make doc-lint` clean, `make migration-check` passing
+    from commit 5; each new case red under its break; the command run as a process,
+    the sentence on stderr and exit 1, a second run storing, a third `unchanged`; two
+    refreshes at once 60 times, the loser failing typed each time. After those runs it
+    reworded one doc comment and reran all but the integration cases.
+  - **A removal outside its folder, without harm.** Its report names a mistyped
+    `rm -rf` in one cleanup command. Its transcript shows `rm -rf ../../../nope` run
+    from the tree's root, so the target was `/Users/nope`. Seen here: `/Users` belongs
+    to root and is not writable by this user, no account `nope` exists
+    (`dscl . -list /Users`), and the command printed no error, which a refused removal
+    there would have; so no such folder stood. The briefs since carry: no relative path
+    with `..` in a removal, the target's absolute path printed first.
+  - **L7:** three hunks of `scripts-shape-v2.diff` no longer apply over this revision
+    (the command's import, the roadmap item, `tooling.md`'s table), by its report; the
+    review is asked to list every refused hunk of L6's to L10's diffs over it.
+  - **Its review runs since `L4.54`:** over what the eighth adds against the seventh
+    with its option, four `reviewer`s as for L9 and L10: Rules on the code and Design
+    at `opus high` (two writers at once, a price a usage is billed by), Rules on the
+    docs and instruction lines at `opus medium`, a refuter at `opus high`.
+  - **Unverified by anyone:** as for the seventh, and the command's integration test
+    on the emulator's Postgres.
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
