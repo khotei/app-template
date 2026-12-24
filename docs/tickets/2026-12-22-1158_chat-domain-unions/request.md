@@ -3199,3 +3199,12 @@ recommendation. L4's message numbered three, so "1-5" is read as L9's; it says n
 L4's decisions 2 and 3, nor of any build.
 
 > 1-5 ok
+
+## Part 299 — the owner says what he meant by part 297: no insert of an unchanged price (verbatim)
+
+Sent on 2026-12-24. He quotes the opening of the answer to part 297 ("Потому что version
+защищён уникальным индексом", the `version` is guarded by the unique index) and says what
+he meant: a price is inserted only where the model has none stored or its price differs.
+It restates his part 277 and matches what L4's Shape draws; it reverses nothing.
+
+> Потому что version защищён уникальным индексом I ment that if nothing chages we   should not insert if   model and price same, only when different or don't exists then insert

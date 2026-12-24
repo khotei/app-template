@@ -366,7 +366,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.70`. The tree is on
+Written 2026-12-24 at `L4.71`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -5088,6 +5088,17 @@ make check
     `created_at` under the same index would agree with `version` on every row but the
     clock's, so it adds a second meaning of "latest" and no case it reads better. The
     decision stays his of part 287, answer 1, until he says otherwise.
+- [D] 2026-12-24 (part 299), on L4's read and write of prices: "if nothing chages we
+  should not insert if model and price same, only when different or don't exists then
+  insert". It is what the Shape under `## L4` draws since his part 277:
+  `LlmPriceChanges.diff` leaves out a model whose four prices equal its stored ones, and
+  the cases "stores nothing when no listed price differs" and "a model whose four prices
+  equal its stored ones is left out" hold it. Nothing is redrawn.
+  - [A:ai] What the comparison alone does not cover is two refreshes at once: each reads
+    the stored prices before the other writes, so each finds the page's price different
+    and inserts it. That is the one case `version` and its unique index are for, and it
+    is why the read sorts by `version`; with one refresh at a time `version` and
+    `created_at` name the same row.
 - [R] 2026-12-24 (part 293), open, a review with options asked, nothing decided: "askable:
   AskableChat - seems like bad name"; "ensure seems like should void or error, and then we
   call function which return value - maybe return ready model? Instead of dump object like
