@@ -6442,6 +6442,17 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     (e) `closedRuns`. Recommended (a). Whichever he takes, the glossary's line and the
     four comments follow it in L11's docs diff, so one word is left for a Run that is
     no longer active.
+- [Q] 2026-12-24 (part 358), under the patch's line of `ActiveRun`: "Active -> Runned?"
+  and "And seme for settledRuns? Finished??".
+  - [A:ai] Answered in chat, nothing decided. On `Active`: advised to keep it. A queued
+    Run has not run yet, so a word for running misnames half of the pair; "Active Run"
+    is an entry of the glossary and a line of `.claude/CLAUDE.md`; the word names a Run
+    in 69 lines of 22 tracked files outside the ticket (`git grep -n -E
+    "ActiveRun|activeRun|RunActive|isActive"`), and `RunActiveError` is the tag the api
+    answers with 409 (`apps/web/shared/api.generated.ts:40`), a deployed contract. On
+    `Finished`: it works and is his; the one doubt is that it sits beside the status
+    `completed`, of which it is a near synonym while a failed Run is in the list too.
+    `endedRuns` stays the recommendation, `finishedRuns` the second; asked as one yes.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price

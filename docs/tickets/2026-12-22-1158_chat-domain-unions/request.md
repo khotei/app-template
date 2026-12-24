@@ -3760,3 +3760,13 @@ closed on the question whether the two lists are taken.
 >
 > and ok
 
+## Part 358 — the owner proposes names for the two lists (verbatim)
+
+Sent on 2026-12-24, a minute after part 357, before its answer reached him. He quotes one
+line of the patch shown for question 6 and asks under it.
+
+> export const ActiveRun = Model.Union(activeRuns).pipe(SchemaUnion.toTagged('status'))
+>
+> Active -> Runned?
+> And seme for settledRuns? Finished??
+
