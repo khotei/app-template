@@ -3072,3 +3072,11 @@ question on the build.
 > 4 ok
 > 5. select Lates or do flexible select may which you could put options
 > 6 ok, but look on 5
+
+## Part 288 — the owner asks for the state (verbatim)
+
+Sent on 2026-12-24, after the report on `L4.54` (usage's eighth revision kept and under
+review, with the reviews of L9's and L10's first drafts running). A question; it decides
+nothing.
+
+> what is state
