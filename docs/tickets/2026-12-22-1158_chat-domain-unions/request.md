@@ -3476,3 +3476,11 @@ Sent on 2026-12-24.
 > prices.selectMany({ isLatest: true, model: llmModels }) show me body how you will return only latest and grouped by model
 >
 > I believe you will use distinct?
+
+## Part 328 — the owner asks for the prices without history (verbatim)
+
+Sent on 2026-12-24, after the main session showed the body of the read by `isLatest` beside
+the read by an option.
+
+> Ok, lets do in another way, could we insert/udpate without history?
+> Just select existed fetch pages -> insert/update

@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.91`. The tree is on
+Written 2026-12-24 at `L4.92`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -396,8 +396,13 @@ Written 2026-12-24 at `L4.91`. The tree is on
    for an empty answer stands only on an update or a delete, in every repository.
    Running since `L4.91`: L4's `shaper` drawing that read and the overloaded plain insert
    as two patches over the ninth revision, and a workflow auditing every repository
-   write in the tree and the drafts with a probe on Postgres. Owed when back: both shown
-   to him, with the read by `isLatest` beside the read by option (part 327). One
+   write in the tree and the drafts with a probe on Postgres. Then part 328 asked
+   for the prices without history ("select existed fetch pages -> insert/update"): a
+   `[D:ai]` in Knowledge, asked of him with the one choice it reopens (two refreshes at
+   once); the `shaper` was told at `L4.92` to hold the read with a group value and draw
+   the form without history as a candidate over HEAD. Owed when back: its size beside
+   the ninth's shown to him; on his yes the `[D:ai]` becomes `[D]` and strikes parts 277,
+   287 (answer 1) and the read's line of part 325. One
    revision of the Shape then takes what he picks, and the form of part 307 where L11's
    audit names a row of usage.
 2a. **L11, the acts of the domain.** He picked (part 307): clean policies under
@@ -5577,6 +5582,28 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
 - [D] 2026-12-24 (part 326), on the second `[Q:ai]` under the `[R]` of parts 310 and 311:
   "Оставляю sum(where) как есть ok". `LlmUsageRepository.sum(where)` stays as it is; grouped
   totals (`sumByModel(where)`) come with their first caller.
+- [Q] 2026-12-24 (part 328): "Ok, lets do in another way, could we insert/udpate without
+  history? Just select existed fetch pages -> insert/update"
+  - [A:ai] Yes: it is what the tree does today. `LlmPriceRefresher.refresh`
+    (`application/supporting/usage/services/facade/llm-price-refresher.service.ts:35-50`)
+    reads the page, lists the stored prices, takes `LlmPricePolicy.diff` of the two, creates
+    the missing and updates the changed in one transaction; the table holds one row a model
+    under a unique index on `model` (`kernel/data/llm/llm-price.table.ts`). The history was
+    his own idea of parts 276 and 277, and the Shape's revisions up to the seventh drew the
+    flow without it.
+  - [D:ai] The prices keep no history. It would strike the `[D]` of part 277, the `version`
+    of part 287 (answer 1), the read's form of part 325 and the taken version as a typed
+    refusal (part 320, second half); it leaves the plain insert, the check only on an update
+    or a delete, the overload for a list, an unchanged price writing nothing (parts 276,
+    299) and the prices through the model (part 278). It ends: the new column and the
+    regenerated migration, the read by `distinct on`, the whole of Decision 13; it returns
+    the update. What it gives up: a past price, which nothing reads; and the answer `version`
+    gave to two refreshes at once, so that question returns with it: (a) the last writer's
+    page wins, as today; (b) the update is guarded by what the refresh read, with no new
+    column, a lost race being "no row" that the kept check turns into a failure. Pick (b),
+    as `concurrent-rule-is-a-guard-in-the-write` (strict) asks of stored state with more
+    than one possible writer. Asked of him; L4's `shaper` holds the read with a group value
+    and draws this form as a candidate over HEAD (`L4.92`).
 - [Q] 2026-12-24 (part 312), a direction for the glossary's audit (part 304), nothing decided
   yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
   conversations, docs, and code. We could use global and local glossary for specific context
