@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.150`. Running since `L4.144`: L11's fifth draft, a new
+Written 2026-12-24 at `L4.151`. Running since `L4.144`: L11's fifth draft, a new
 `shaper` (`opus high`), its output under the scratchpad's `l11-v5/out/`; what is owed
 when it is back is the first note of L11's Notes; a restart of the computer ends it, and
 it is then started again from that note, with part 387 (no where required; the update
@@ -376,9 +376,11 @@ naming pattern for every factory; a unit that checks and makes a model named for
 No name of a unit holds `Aggregate` or `Service`, and none is an act's (part 389, also
 a memory of the project). A factory is pure and the unit that combines rules and factories stays under a name
 for what it does (part 390); the names are back at `L4.150`
-(`research/names/domain-unit-names-from-usage.md`), shown to him as one table and sent
-to the `shaper` as candidates; his picks go to the `shaper` when he gives them. Open
-with him: that table, and the three ways of guarding a write, which wait
+(`research/names/domain-unit-names-from-usage.md`), taken by him as shown (part 392)
+and sent to the `shaper` as picked. He ordered the preparations finished and the build
+started after his restart (part 392): the fifth draft is checked, reviewed once, fixed
+and written under `## L11`, and this note is then rewritten as the steps of `run L11`;
+he is told when a restart ends nothing. Still read by him only at the Shape: the three ways of guarding a write, which wait
 for the draft's counts. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
@@ -7612,6 +7614,28 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     stored, and `verb-marks-the-kind-of-work` says "`create` stores a new
     record", a line his parts 383 and 388 then change on his word. Shown to him as
     one table with one question; the table went to the `shaper` as candidates.
+- [D] 2026-12-24 (part 392), on that table: "Я с этим согласен." The names are taken as
+  shown: `MessageAdmission.createUserMessage`, `RunRetry.createQueuedRun`,
+  `RunPickup.startOrAbandonRun`, `ChatContextCutter.cutIfDue`,
+  `LlmUsagePricing.createLlmUsage`, and no unit for the end of a reply; "admission"
+  and "pickup" enter the glossary with the entries the second reader worded.
+- [D] 2026-12-24 (part 392), an order: "давай завершать все, что нужно … проведи те
+  операции, которые нужны перед имплементацией … Проверь, что все соответствует
+  requirements, правилам … Сохрани это все, чтобы я после перезагрузки компьютера
+  просто записал там lab имплемент или что-то в этом роде, и мы начали работу." What
+  a build of the chat needs is finished without a further question to him, and kept
+  so that after his restart one line starts the build; he calls the day of drafts
+  and audits too long.
+  - [N:ai] Read as: the fifth draft comes back and is checked here; its review
+    runs once (Rules on the code, Rules on the rule and doc edits, Design, a second
+    reader), each finding ended here by its rule and fixed by the `shaper`, only a
+    case of a kind never deferred going to him; the Shape is written under `## L11`
+    with its `Decisions:` in one short list; the Resume note then says what `/lab
+    chat-domain-unions run L11` does first. Not started before his restart, since
+    a restart ends it: the redraws of L4's and L6's Shapes on the reference, which
+    run while the chat is built. His to give at the build, each in one word: the
+    Shape's `Decisions:` as picked, the PR of `-L4` into the lab's branch and its
+    merge (part 367), and the `run`.
 - [D] 2026-12-24 (part 391), on how far part 389 reaches: "есть системные названия, а
   есть бизнес-логика. Ты не путай инфраструктуру и доменные сущности. Может, где-то
   хендлер, и это все нормально, если инфраструктура, и ничего лучше его не назовешь.
