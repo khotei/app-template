@@ -370,9 +370,17 @@ built and reviewed (`L4.159` to `L4.163`), its draft PR open into
 into `refactor/chat-domain-unions-L4`. Each close waits for his yes with the `[D:ai]`
 blocks of its Notes. Then L7 to L10, each `step` settled (parts 285; 282 and 283; 298;
 292), each redrawn only where L11's audit names a row.
-Written 2026-12-24 at `L4.164`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
+Written 2026-12-24 at `L6.1`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
 `review.md` and `branches.md`, then this file: `## L6`, `## L4`'s Notes from "The eleventh
 draft", `## L11`, Knowledge from part 383 and `Later`, whole.
+
+**Where L6's work runs since `L6.1`:** the worktree
+`.claude/worktrees/chat-domain-unions-L6-user-identity` of the main checkout, on
+`refactor/chat-domain-unions-L6`, cut from `refactor/chat-domain-unions-L4-usage` at
+`L4.164`, with a stage and ports of its own (`make worktree
+NAME=chat-domain-unions-L6-user-identity KEEP=1`; its first `make test-e2e` deployed the
+stack and passed, 158 cases). The lab's notes are written there from `L6.1` on, so the
+newest `lab.md` is that branch's; L4's worktree keeps the state of `L4.164`.
 
 **Where L4's work runs since `L4.156`:** the worktree
 `.claude/worktrees/chat-domain-unions-L4-usage` of the main checkout, on
@@ -2510,6 +2518,28 @@ On `5be6fd71f6` with L4's two v3 diffs, each tree a copy of its own:
   prints nothing); `usage` imports `user`'s entry in five places.
 - [N:ai] No branch yet: `refactor/chat-domain-unions-L6` is cut from
   `origin/refactor/chat-domain-unions-L4` once no agent reads the tree (`branches.md`).
+
+- [N:ai] **The sixth draft** is back (`L6.1`), drawn on the chat as L11 built it and on usage
+  as L4 built it, by a new `shaper` (`opus high`: a plan over two modules, one of which
+  recognises a user by a secret; 342,235 tokens, 105 tool calls, about 27 minutes), and kept
+  whole: [research/l6/user-identity-shape-v6.md](research/l6/user-identity-shape-v6.md), its
+  code as `user-identity-shape-v6.diff` (28 files, +646 −457), its docs as
+  `user-identity-docs-v6.diff` (6 files, +110 −133), its rule edits as
+  `user-identity-rules-v6.diff` (not landed), the first two cut by commit under
+  `v6-commits/`, its runs under `v6-runs/`. Seen by the main session at `b2e73053b9`:
+  `git apply --check` of the code and the docs diff, exit 0; the two per-commit diffs in
+  turn give the tree the whole diffs give (`git write-tree`, one id); the kept files hold
+  no home path. The `shaper`'s own, not rerun: each commit's checks, 14 integration cases
+  on a Postgres of its own, 31 wrong bodies each red, and the probe of a secret's round
+  trip, green over the old code and over the draft. The third revision under `### Shape`
+  above stays stale until this draft, reviewed, is written there. It holds two `[Q:ai]`,
+  neither blocking its build: whether a service of `identity` may call `user`'s use case
+  (its pick: yes, `RegisterUserUseCase`), and whether a user with its credential is listed
+  as an aggregate (its pick: the lists stay).
+  - [D:ai] **L6's branch is `refactor/chat-domain-unions-L6`, cut from
+    `refactor/chat-domain-unions-L4-usage`,** not from `…-L4` as the note above planned:
+    the step is drawn on usage as built, and each step's PR sits on the one before (part
+    394). Its PR goes into `refactor/chat-domain-unions-L4-usage`. His to strike.
 
 ## L5 — The code outside the modules, the chat as its reference
 

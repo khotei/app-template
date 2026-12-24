@@ -1,0 +1,16 @@
+## calls the type check refuses
+application/generic/user/probe.types.ts(12,35): error TS2322: Type 'string' is not assignable to type 'string & Brand<"UserSecretHash">'.
+  Type 'string' is not assignable to type 'Brand<"UserSecretHash">'.
+application/generic/user/probe.types.ts(13,25): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Object literal may only specify known properties, and 'id' does not exist in type 'readonly Pick<User, "createdAt" | "id">[]'.
+application/generic/user/probe.types.ts(14,33): error TS2741: Property 'hash' is missing in type 'Omit<UserCredential, "hash"> & { userId: string & Brand<"UserId">; }' but required in type '{ readonly kind: "secret"; readonly hash: string & Brand<"UserSecretHash">; readonly userId: string & Brand<"U
+application/generic/user/probe.types.ts(15,23): error TS2741: Property 'credentials' is missing in type '{}' but required in type 'UserWhere'.
+
+## users gains a not-null column the model lacks
+application/generic/user/data/user.repository.ts(59,56): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type '{ readonly createdAt: Date; readonly id: string; }[] & readonly [{ readonly createdAt: Date; readonly id: string; }, ...{ readonly createdAt: Date; readonly id: string; }[]]' is not assignable to parameter of type '{ createdAt: Date | Placeholder<string, any> | SQL<unknown>; id
+      The types returned by 'pop()' are incompatible between these types.
+
+## users gains a column with a default the model lacks: tsc exits 0
