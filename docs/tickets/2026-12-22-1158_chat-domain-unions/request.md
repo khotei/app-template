@@ -3801,3 +3801,10 @@ Sent on 2026-12-24, in answer to the reply to part 361.
 
 > ok, all others l* ready? chat experience are shaped/audited for other modules?
 
+## Part 363 — the owner orders the applications first (verbatim)
+
+Sent on 2026-12-24, in answer to the report that L8's Shape took its third revision and
+that L9's `shaper` and the workflow on the writes still ran.
+
+> ok, after finish lets apply it to only applications first.
+

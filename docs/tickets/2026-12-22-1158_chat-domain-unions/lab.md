@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.119`. The tree is on
+Written 2026-12-24 at `L4.120`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -511,11 +511,15 @@ Written 2026-12-24 at `L4.119`. The tree is on
    line, the docs. No replay, on his word (part 282). What marks a file that
    needs the backend, with no word in its name, is a question of the rename's Shape, the
    lab of its own after `main`.
-6. On his word, one at a time: `run` for L4 (one `implementer` building the Shape whole; its
-   review as the table of `review.md` sizes it; its draft PR into the lab's branch; its
-   close), then `run` for L6 on a branch stacked on L4's (both edit `application/CLAUDE.md`
-   and the same docs, so the builds do not run side by side), then L7 to L10, then the
-   lab's close.
+6. **The order (part 363): `application/` first, nothing else until it is done.** Once
+   the workflow on the writes and L9's `shaper` are back: L11's fifth draft, its review,
+   its Shape shown; then L4's and L6's redraws under the settled reference, each shown.
+   On his word, one at a time: `run` for each of the three (one `implementer` building
+   the Shape whole; its review as the table of `review.md` sizes it; its draft PR; its
+   close), L4 and L6 never side by side (both edit `application/CLAUDE.md` and the same
+   docs); which of L11 and L4 builds first is asked with L11's Shape. Only then L7 to
+   L10, whose settled Shapes wait as written (L7's two `ensure…` redrawn then), then
+   the lab's close.
 
 A brief that lets an agent run a backend test names the emulator's endpoint it must set or
 forbids the test files that talk to AWS (L5's Notes, the slips of the levels' review).
@@ -6582,6 +6586,25 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     writes and one more pass of L11's `shaper`. L8, L9 and L10 hold Shapes he settled
     (parts 282 and 283, 298, 292); L8's and L9's now take what he added in part 355,
     their `shaper`s started at `L4.118`.
+- [D] 2026-12-24 (part 363), on the order of the steps: "ok, after finish lets apply it
+  to only applications first." Once the running work is back (the workflow on the
+  writes, L9's `shaper`), the form is applied to the modules of `application/` first
+  and to nothing else: L11 (chat), then L4 (usage) and L6 (user with identity), shaped
+  and built before L7 (`scripts/`), L8 (`packages/`), L9 (`kernel/` with `runtime/`)
+  and L10 (`apps/`) are taken up again. It replaces the order of the Resume note's item
+  6 (L4, L6, then L7 to L10) for the steps outside `application/`, which wait; their
+  settled Shapes stand as written.
+  - [N:ai] Read as the folder `application/`, not `apps/`: said to him in chat, his to
+    correct. Each Shape still reaches him before its code and each `run` waits for his
+    word (rail 8); the words order the steps and start no build.
+  - [N:ai] What the order asks of the drafts. The chat's fifth draft must type check
+    with no step outside `application/` under it: the codec's two answers (L8's row
+    16) and the casts of `packages/` then land after the chat, so the respelled
+    `RunRepository.insert` and `update` are drawn over the codec as it stands at HEAD,
+    and L8's hunk in `run.repository.ts` is dropped when L8 is taken up (its
+    `Decisions:` line 9 foresees either order). L4's Shape adds files under
+    `packages/` and `kernel/` only where usage needs them: its `shaper` says which,
+    and they travel with L4. `LlmCall.ensureFinished` (`kernel/`) stays with L9.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
