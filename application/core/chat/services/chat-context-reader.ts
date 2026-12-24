@@ -34,7 +34,7 @@ export class ChatContextReader extends Context.Service<
 
     const read = Effect.fn('ChatContextReader.read')(function* ({ id, userId }: ContextChatWhere) {
       const { context } = yield* chats.getOne({ id, userId })
-      const stored = yield* messages.selectMany(
+      const stored = yield* messages.select(
         {
           chatId: id,
           userId,

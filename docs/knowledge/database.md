@@ -96,18 +96,16 @@ table's full row, its `<Name>Columns` (the entity itself where it nests nothing)
 leaves a column out fails typecheck. An entity is the shape every read returns, one level deep.
 
 Chat's repositories speak its models instead, and keep the row on their side of the crossing: an
-insert takes the fields of any record of its model, those it mints left out (`RunFields<S>`,
-`MessageFields<A>`, `ChatFields`), as the domain's rules build them or a caller writes them, and
-answers what it stored, its id and times minted inside: a Run's the variant its fields' status
-names, decoded from the row it stored, a message's its fields with them, a chat's the `Chat`. A read
-takes a where typed over the model's fields (`ChatWhere`, `RunWhere`, `MessagesWhere`), and the
-caller passes the rules it reads by (a count's statuses, a read's order); it encodes the where, and
-decodes its rows into the model, a chat's and a message's nesting their Run, whose row nests
-nothing. Where a read's shape is not the model's encoded side, the repository's file holds the
-function from the one to the other: a message's Run comes from two relations, the newest that
-answers a user's message and the one that wrote an assistant's, so `toRow` in
-`message.repository.ts` keeps the one its author has and the repository maps every read through it
-before the decode.
+insert takes a whole record of its model less what only a read fills (`RunInsert`, `MessageInsert`,
+`ChatInsert`, each an `InsertOf` its model), its id and times already on it, or a list of them, and
+answers what it was handed. A read takes a where typed over the model's fields (`ChatWhere`,
+`RunWhere`, `MessagesWhere`), and the caller passes the rules it reads by (a count's statuses, a
+read's order); it encodes the where, and decodes its rows into the model, a chat's and a message's
+nesting their Run, whose row nests nothing. Where a read's shape is not the model's encoded side,
+the repository's file holds the function from the one to the other: a message's Run comes from two
+relations, the newest that answers a user's message and the one that wrote an assistant's, so
+`toRow` in `message.repository.ts` keeps the one its author has and the repository maps every read
+through it before the decode.
 
 A model is the codec of its own row: a `Model.Class` that declares each stored value as its row
 holds it, a nullable column as `Schema.OptionFromNullOr(…)` and a timestamp as a `Date`
@@ -115,27 +113,31 @@ holds it, a nullable column as `Schema.OptionFromNullOr(…)` and a timestamp as
 and its type side is what the rules read. No mapper sits between them: the unit that crosses to
 storage (a Store, or chat's repository) codes a row through
 the statics of `SchemaRowCodec` (`@app-template/packages/schema`), which take the model: a read's through
-`decodeOne` or `decodeMany`, a write's through `makeInsert` or `makeUpdate` over its variant
+`decodeOne` or `decodeMany`, a write's through `encodeInsert`, `makeInsert` or `makeUpdate` over
+its variant
 ([storage-crossed-in-one-place](../../.claude/rules/data/models.md#storage-crossed-in-one-place)). A
 read decodes the entity with the model in the read's shape, whose nested models decode their own
-rows. A write builds and encodes a variant: `insert` makes the id and both times, `update` holds
-only the fields an update may set and moves `updatedAt`, and neither holds a nested record, which is
-a field of the select variant alone ([effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)):
+rows. A write encodes a variant: `insert` holds the id and both times, `update` the fields an
+update may set and moves `updatedAt`, and neither holds a nested record, which is a field of the
+select variant alone ([effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)).
+Chat's repositories take the model itself: its caller makes it whole, its id and times from
+`SchemaModel.generateMinted`, and each write takes one or a list:
 
 ```ts
-// ChatRepository: the insert answers the model it made, the read the model or its not-found
-const { row, set } = yield* SchemaRowCodec.makeInsert(Chat)(chat)
-yield* DbQuery.orDie(db.insert(chats).values(row))
-const found = yield* SchemaRowCodec.decodeUnknownOne(Chat)(Option.fromUndefinedOr(read))
-return yield* Effect.fromOption(found, () => new ChatNotFoundError({ id: where.id }))
+const minted = yield* SchemaModel.generateMinted(Chat)
+const chat = yield* chats.insert(new Chat({ ...minted, userId }))
+yield* chats.insert([first, second]) // one statement
+const renamed = yield* chats.update(new Chat({ ...chat, title: Option.some(title) }))
+yield* runs.update(started, { status: ['queued'] }) // while its row is still queued
+yield* chats.update([first, second]) // one statement a chat, in the caller's transaction if any
 ```
 
 - A model's encoded side is the row of its one table. A second stored form of a model brings
   back a mapper of its own, which lays the model's schemas over that form's columns.
 - A Store writes a model encoded through `SchemaRowCodec.makeInsert` into the row the
   repository's `insert` takes, the table's full row, so a column the model lacks fails typecheck
-  at that insert; a read drops it. Chat's repositories encode the same way inside their `insert`. A
-  value already in the data layer's types (brands, literals) is passed as is:
+  at that insert; a read drops it. Chat's repositories encode the model they are handed by
+  `encodeInsert`. A value already in the data layer's types (brands, literals) is passed as is:
   `UserRepository.insertCredential` takes the credential's row `{ hash, kind, userId }` with no
   codec, its caller setting `userId` from the user's row.
 - A `jsonb` column carries its shape's type (`jsonb().$type<RunFailure>()`),
@@ -228,25 +230,23 @@ intent; the row it finds is the entity as Drizzle types it, returned with no dec
 of one row takes the head of its many (`Arr.head`). A filter on a relation (`{ credentials: {
 kind, hash } }`) renders as `exists (…)`.
 
-A write of some fields under a condition takes a `<Name>EntitySet` and a `<Name>EntityWhere`,
-whose key is required, so no write compiles that names no row (`LlmPriceEntityWhere`); a read
-that also finds rows by another field takes its own `<Name>EntitySelectWhere`. Chat's take model
-types declared in the repository's file: a `<Model>Where` that names one record by its id, with
-its user and, below a chat, its chat required, narrowed to one variant of the model by a type
-parameter where a read needs one; a `<Model>UpdateWhere` that names a record by its id alone,
-under the statuses it may still be in; and a `<Models>Where` for a read of many or a count, keyed
-by the user. An update's set, the fields it changes and never the id, which the where names, is
-declared beside what makes it: the model's factory where it makes one for each act, else the
-repository whose callers write it.
-The file lists the columns an update may write once, as `<Name>Statement.setColumns`, typed by
-the table's columns (`satisfies ReadonlyArray<keyof <Name>Columns>`, or `keyof typeof
+A write of some fields under a condition takes a `<Name>EntitySet` and a `<Name>EntityWhere`, whose
+key is required, so no write compiles that names no row (`LlmPriceEntityWhere`); a read that also
+finds rows by another field takes its own `<Name>EntitySelectWhere`. Chat's take model types
+declared in the repository's file: a `<Model>Where` that names one record by its id, with its user
+and, below a chat, its chat required, narrowed to one variant of the model by a type parameter where
+a read needs one; a `<Model>UpdateWhere` that holds only what the row must still hold (a Run's
+statuses, a chat's title), as the record handed to the update names its own row; and a
+`<Models>Where` for a read of many or a count, keyed by the user.
+An entity's file lists the columns an update may write once, as `<Name>Statement.setColumns`, typed
+by the table's columns (`satisfies ReadonlyArray<keyof <Name>Columns>`, or `keyof typeof
 <table>.$inferInsert`), so a name that is no column fails typecheck on the tuple; the repository
-writes `Struct.pick(set, <Name>Statement.setColumns)`, so a whole entity passed as a set writes
-only those columns; a column the set leaves out is not written, and a set that holds an
-`undefined` does not compile. Chat's repositories keep no such list: an update sets the row the
-model's update variant encodes, its id dropped (`Struct.omit(made.row, ['id'])`), so a chat's
-writes the fields of its `ChatSet` and a Run's the whole variant its factory made, both with
-`updatedAt`; the repositories' integration tests prove the columns written.
+writes `Struct.pick(set, <Name>Statement.setColumns)`, so a whole entity passed as a set writes only
+those columns; a column the set leaves out is not written, and a set that holds an `undefined` does
+not compile. Chat's repositories keep no such list: an update sets the row the model's update
+variant encodes, its id dropped (`Struct.omit(row, ['id'])`), so a chat's writes its title and its
+context and a Run's the whole variant its factory made, both with `updatedAt`; the repositories'
+integration tests prove the columns written.
 An entity's `where` type is the table's filter with its key required, `Keyed<TableFilter<typeof <table>>,
 <Name>Columns, '<key>'>` from `@app-template/packages/db`, over the data layer's
 `FilterOf<'<table>'>` where the read is a relational query; a read that finds by either of two
@@ -276,14 +276,15 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
   index, rolled back whole with its message and binds: a lost race of that narrow window responds
   with
   500.
-- **Update under a `where`.** `RunRepository.update(set, where)` writes the Run a factory made
-  of the Run as read, `updatedAt` moved to now, `WHERE id = … AND status IN (…)`: each caller
-  passes the Run as read by its id and the status it was read in
-  (`runs.update(to, { id: from.id, status: [from.status] })`), and the update answers the Run as
-  stored, the row the statement returns decoded as the variant of the set's status. So a write
+- **Update under a `where`.** `RunRepository.update(run, where?)` writes the Run a factory made
+  of the Run as read, `updatedAt` moved to now, `WHERE id = … AND status IN (…)`: the id is the
+  Run's own, and each caller passes the status it was read in
+  (`runs.update(started, { status: [queued.status] })`). No type asks for that `where`: a call
+  without it writes over whatever a rival left, and the use case's own cases hold it. The update
+  answers the Run as stored, the row the statement returns decoded as its variant. So a write
   whose expected status another worker has left, or whose Run is gone, changes nothing and dies,
   in the repository. The reply's tail fails the Run its start wrote, by that write's status, so on
-  a Run settled meanwhile it dies too and leaves the Run as the other writer left it. A Run's
+  a Run finished meanwhile it dies too and leaves the Run as the other writer left it. A Run's
   completion writes the assistant's message, then moves the Run to `completed` naming it, in one
   transaction, so a lost race keeps no reply.
 - **A message is never changed.** `MessageRepository` has no `update`: a user's message is
@@ -297,19 +298,15 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
   first and accepts the overshoot, one row per concurrent create; the `FOR UPDATE` read that
   would close it is rejected in
   [concurrent-rule-is-a-guard-in-the-write](../../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write).
-- **Update of some fields under a `where`.** A caller reads by its `where` to name the
-  refusal, then writes only the changed fields under the same `where`, so a row another writer
-  changed in between is missed and the write dies. A repository's `update(set, where)` takes a
-  set that is `RequireAtLeastOne` from `type-fest`, so an empty write fails typecheck, and a
-  `where` of a key and any field the row must still hold, rendered by `DbFilter.encode`
-  (above); chat's answers the `updatedAt` it wrote. The worked case is a chat's rename: the title
-  renames `where` `title` is still
-  `none`, so a rename landing between its read and its write wins, and the title's handling dies
-  and fails. A write sends no column it leaves as read: a rename and a reply's cut set their own,
-  so whichever commits second keeps the other's (`SchemaRowCodec.makeUpdate` keeps the input's fields
-  alone, [storage-crossed-in-one-place](../../.claude/rules/data/models.md#storage-crossed-in-one-place)).
+- **Update of a chat, whole.** `ChatRepository.update(chat, where?)` writes the title and the
+  context of the chat it is handed, by the chat's id and user, and answers it with the `updatedAt`
+  it wrote. Its caller reads the chat right before, so the copy is as new as it can be. The
+  automatic title adds the `where` `{ title: Option.none() }`: a rename that lands between its read
+  and its write wins, the update fails `ChatNotFoundError`, and the handler logs the title as
+  skipped. What no `where` closes: a rename and a reply's cut whose reads and writes cross in those
+  milliseconds each put back the column the other changed, and the second to commit wins both.
 
-`ChatRepository.delete(where)` is one statement: the chat's messages and Runs go by the cascade, and
+`ChatRepository.delete(chat)` is one statement: the chat's messages and Runs go by the cascade, and
 `UserChatController.deleteChat` is all the api's delete calls. It takes the controller's filter of
 a chat, its id and its user both required, reads the chat under them to name the refusal and
 deletes under them again, so a call that names no user fails typecheck and another user's chat is
@@ -349,11 +346,11 @@ brackets its caller; every move is written under the status read ([Guards](#guar
 
 ```mermaid
 stateDiagram-v2
-  [*] --> queued: RunFactory.queue, ChatRetry.buildRunFields (AskMessageUseCase, RetryMessageUseCase)
-  queued --> started: RunFactory.start (the reply)
-  queued --> failed: RunFactory.fail (the ask's or the retry's refused send)
-  started --> completed: RunFactory.complete (the reply)
-  started --> failed: RunFactory.fail (the reply's tail; its start, on a Run some
+  [*] --> queued: RunFactory.createFirstRun, createRetryRun (AskMessageUseCase, RetryMessageUseCase)
+  queued --> started: RunFactory.moveToStarted (the reply)
+  queued --> failed: RunFactory.moveToFailed (the ask's or the retry's refused send)
+  started --> completed: RunFactory.moveToCompleted (the reply)
+  started --> failed: RunFactory.moveToFailed (the reply's tail; its start, on a Run some
   worker started)
   completed --> [*]
   failed --> [*]
@@ -386,11 +383,11 @@ chat's title) is the one the worker reads
   responds with `500`.
 - **A send SQS refuses** is logged with its event's ids: its chat's, its user's and its message's.
   For the reply's two, `UserMessageCreated` and `MessageRetried`, the use case that sent it also
-  fails the Run sent through `RunFactory.fail` and `RunRepository.update`, by its id, with the queue's
-  error's full text as its failure, and the request responds with `202` and that failed Run, a retry's
-  alone, an ask's inside its message; the message is stored and shown failed with its retry, `POST
-  /chats/:chatId/runs`. `ChatInitialized`'s send only logs it. A send that never happens after the
-  commit: [Stuck Runs](#stuck-runs).
+  fails the Run sent through `RunFactory.moveToFailed` and `RunRepository.update`, by its id, with
+  the queue's error's full text as its failure, and the request responds with `202` and that failed
+  Run, a retry's alone, an ask's inside its message; the message is stored and shown failed with its
+  retry, `POST /chats/:chatId/runs`. `ChatInitialized`'s send only logs it. A send that never
+  happens after the commit: [Stuck Runs](#stuck-runs).
 
 ## Migrations
 

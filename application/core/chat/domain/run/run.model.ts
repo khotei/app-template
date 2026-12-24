@@ -1,4 +1,4 @@
-import { Data, Match, Schema, type Types } from 'effect'
+import { Data, Match, Schema } from 'effect'
 import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
@@ -116,28 +116,22 @@ export class FailedRun extends Model.Class<FailedRun>('FailedRun')({
   status: Schema.tag('failed'),
 }) {}
 
-export const Run = Model.Union([QueuedRun, StartedRun, CompletedRun, FailedRun]).pipe(
+/** Every status is in one of the two: a Run still in flight, or one that has ended. */
+const activeRuns = [QueuedRun, StartedRun] as const
+const finishedRuns = [CompletedRun, FailedRun] as const
+
+export const Run = Model.Union([...activeRuns, ...finishedRuns]).pipe(
   SchemaUnion.toTagged('status'),
 )
 export type Run = typeof Run.Type
 
-/**
- * What a new Run of the status `S` is made of: its variant's insert fields but those minted
- * there, its status a literal, so the insert answers that variant.
- */
-export type RunFields<S extends Run['status'] = Run['status']> = {
-  readonly [K in S]: Types.Simplify<
-    Omit<
-      (typeof Run.cases)[K]['insert']['~type.make.in'],
-      'createdAt' | 'id' | 'status' | 'updatedAt'
-    > &
-      Pick<(typeof Run.cases)[K]['Type'], 'status'>
-  >
-}[S]
-
 /** A Run still in flight: `queued` until a worker starts it, `started` while it works. */
-export const ActiveRun = Model.Union([QueuedRun, StartedRun]).pipe(SchemaUnion.toTagged('status'))
+export const ActiveRun = Model.Union(activeRuns).pipe(SchemaUnion.toTagged('status'))
 export type ActiveRun = typeof ActiveRun.Type
 
-/** The statuses of a Run still in flight, as a read's where names them. */
+/** A Run that has ended, with its reply or without one; no move leaves it. */
+export const FinishedRun = Model.Union(finishedRuns).pipe(SchemaUnion.toTagged('status'))
+export type FinishedRun = typeof FinishedRun.Type
+
+/** The statuses of a Run still in flight. */
 export const activeRunStatuses = ActiveRun.discriminants

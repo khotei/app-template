@@ -563,7 +563,7 @@ moves it into its own `Later` and deletes it here.
   ask with `RunActiveError`, by any of four causes
   ([database.md › Stuck Runs](database.md#stuck-runs)):
   - the database is unavailable under a reply's handling: the handler can neither run nor write
-    the Run's failure (`RunFactory.fail` and `RunRepository.update` in
+    the Run's failure (`RunFactory.moveToFailed` and `RunRepository.update` in
     `application/core/chat/use-cases/reply-to-message.use-case.ts`), so after
     three deliveries the record goes to the dead-letter queue;
   - nothing reads a dead-letter queue: a record that failed `maxReceiveCount` deliveries
@@ -612,7 +612,7 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-13) Two asks or two retries of one chat that arrive within the few milliseconds between
   the check and the insert (two tabs, a client that asks again) both pass their check
-  (the ask's and the retry's `ensureAllowed`); the active Run's index refuses the
+  (`ChatPolicy.ensureNoActiveRun`, `RunPolicy.isRetryable`); the active Run's index refuses the
   second insert, which dies, so the client gets a bare `500`, not a `409`; a double click, its
   second request arriving after the first Run is stored, already gets the `409`
   (`RunRepository.insert`, `AskMessageUseCase.ask`). Left: a lost race dies by [database.md ›
@@ -677,8 +677,8 @@ moves it into its own `Later` and deletes it here.
   `maxLength`, so the web's generated client accepts a blank text the api responds to with
   400 `RequestInvalidError`. Ways out to weigh: a check the JSON Schema expresses
   (a pattern with a non-whitespace character), or accept the round trip.
-- (2026-11-21) The reply's start (`RunFactory.buildStartOutcome` in
-  `application/core/chat/domain/run/run-factory.ts`) cannot tell a Run left `started`
+- (2026-11-21) The reply's start (`ReplyToMessageUseCase`'s `withRun`, by the domain's rule in
+  `application/core/chat/domain/run/`) cannot tell a Run left `started`
   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
   failed Run's event delivered again after a retry fails the retry's Run, and a copy delivered while
   the first is still handled fails a live Run. A Run's age would tell them apart: a started Run

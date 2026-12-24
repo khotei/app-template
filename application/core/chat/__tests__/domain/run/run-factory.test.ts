@@ -1,9 +1,16 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Cause, Option, Struct } from 'effect'
+import { Cause, Option } from 'effect'
 
-import { RunFactory, RunStartOutcome } from '#chat/domain/run/run-factory'
-import { RunStartedError } from '#chat/domain/run/run.model'
-import { completedRun, queuedRun, runUsage, startedRun } from '#testing/chat/chat.test-fixture'
+import { RunFactory } from '#chat/domain/run/run-factory'
+import {
+  completedRun,
+  failedRun,
+  firstMessage,
+  queuedRun,
+  queuedRunMinted,
+  runUsage,
+  startedRun,
+} from '#testing/chat/chat.test-fixture'
 
 /** A refusal whose text nests the cause that made it. */
 const refused = Cause.die(
@@ -11,16 +18,28 @@ const refused = Cause.die(
 )
 
 describe('RunFactory', () => {
-  describe('start', () => {
-    it('starts a queued Run, keeping its id, chat and user message', () => {
-      assert.deepStrictEqual(RunFactory.start(queuedRun), startedRun)
+  describe('createFirstRun', () => {
+    it("makes a queued Run of the user's message, in its chat, for its owner", () => {
+      assert.deepStrictEqual(RunFactory.createFirstRun(firstMessage, queuedRunMinted), queuedRun)
     })
   })
 
-  describe('complete', () => {
+  describe('createRetryRun', () => {
+    it('makes a new queued Run of the user message the failed Run left with no reply', () => {
+      assert.deepStrictEqual(RunFactory.createRetryRun(failedRun, queuedRunMinted), queuedRun)
+    })
+  })
+
+  describe('moveToStarted', () => {
+    it('starts a queued Run, keeping its id, chat and user message', () => {
+      assert.deepStrictEqual(RunFactory.moveToStarted(queuedRun), startedRun)
+    })
+  })
+
+  describe('moveToCompleted', () => {
     it('completes a started Run naming the reply and holding its usage, no failure', () => {
       assert.deepStrictEqual(
-        RunFactory.complete(startedRun, {
+        RunFactory.moveToCompleted(startedRun, {
           assistantMessageId: completedRun.assistantMessageId,
           usage: runUsage,
         }),
@@ -29,11 +48,11 @@ describe('RunFactory', () => {
     })
   })
 
-  describe('fail', () => {
+  describe('moveToFailed', () => {
     it.each([{ active: queuedRun }, { active: startedRun }])(
       'fails a $active.status Run with the full text of the cause, its nested causes included',
       ({ active }) => {
-        const failed = RunFactory.fail(active, refused)
+        const failed = RunFactory.moveToFailed(active, refused)
 
         assert.deepInclude(failed, {
           assistantMessageId: Option.none(),
@@ -45,37 +64,5 @@ describe('RunFactory', () => {
         assert.include(failed.failure.cause, 'Error: the broker is down')
       },
     )
-  })
-
-  describe('buildStartOutcome', () => {
-    it('starts a queued Run, with its started variant to write', () => {
-      assert.deepStrictEqual(
-        RunFactory.buildStartOutcome(queuedRun),
-        RunStartOutcome.Started({ from: queuedRun, to: startedRun }),
-      )
-    })
-
-    it('abandons a Run found started with RunStartedError, naming it, and fails it with its text', () => {
-      const abandoned = RunStartOutcome.$match(RunFactory.buildStartOutcome(startedRun), {
-        Abandoned: (outcome) => outcome,
-        Started: () => assert.fail('a Run found started was started again'),
-      })
-
-      assert.instanceOf(abandoned.error, RunStartedError)
-      assert.deepStrictEqual(Struct.pick(abandoned.error, ['id']), { id: startedRun.id })
-      assert.strictEqual(abandoned.from, startedRun)
-      assert.deepInclude(abandoned.to, {
-        assistantMessageId: Option.none(),
-        id: startedRun.id,
-        status: 'failed',
-        usage: Option.none(),
-      })
-      assert.match(
-        abandoned.to.failure.cause,
-        new RegExp(
-          `^RunStartedError: Run ${startedRun.id} was started by a worker that stopped before it ended(\\n|$)`,
-        ),
-      )
-    })
   })
 })

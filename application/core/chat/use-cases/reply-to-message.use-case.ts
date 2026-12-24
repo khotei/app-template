@@ -1,17 +1,28 @@
-import { Context, Effect, Layer, Match, Option, type Types } from 'effect'
+import { Context, Effect, Layer, Option, type Types } from 'effect'
 
 import { UserLlmUsageMeter } from '@app-template/application/usage'
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { DbTransaction } from '@app-template/packages/db'
+import { SchemaModel } from '@app-template/packages/schema'
 
 import { ChatContextBuilder } from '#chat/domain/chat-context/chat-context-builder'
 import { ChatContextCutter } from '#chat/domain/chat-context/chat-context-cutter'
 import type { ChatContext } from '#chat/domain/chat-context/chat-context.model'
-import { MessageReply } from '#chat/domain/message/message-reply'
-import type { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+import { Chat } from '#chat/domain/chat/chat.model'
+import { MessageFactory } from '#chat/domain/message/message-factory'
+import {
+  AssistantMessage,
+  type MessageNotFoundError,
+  type UserMessage,
+} from '#chat/domain/message/message.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
-import { RunPolicy } from '#chat/domain/run/run-policy'
-import type { Run, RunNotFoundError, RunStartedError, StartedRun } from '#chat/domain/run/run.model'
+import { RunPickup } from '#chat/domain/run/run-pickup'
+import {
+  type Run,
+  type RunNotFoundError,
+  RunStartedError,
+  type StartedRun,
+} from '#chat/domain/run/run.model'
 import {
   ChatAssistant,
   type ChatAssistantAnswer,
@@ -65,28 +76,20 @@ export class ReplyToMessageUseCase extends Context.Service<
     /**
      * Runs `work` with the Run `newest` started: a queued Run starts, a started one fails as
      * abandoned with `RunStartedError`, and any outcome of `work` but success, an interrupt
-     * included, fails the Run it started; the start's and the abandon's writes guarded by the
-     * status the Run was read in, the fail's by the one the start wrote.
+     * included, fails the Run it started. The first write is guarded by the status the Run was read
+     * in, the last by the one the first wrote.
      */
     const withRun = Effect.fn('ReplyToMessageUseCase.withRun')(function* <A, E, R>(
       newest: Run,
       work: (started: StartedRun) => Effect.Effect<A, E, R>,
     ) {
-      const active = yield* Effect.fromResult(RunPolicy.ensureActive(newest))
-      const started = yield* Match.valueTags(RunFactory.buildStartOutcome(active), {
-        Abandoned: ({ error, from, to }) =>
-          runs
-            .update(to, { id: from.id, status: [from.status] })
-            .pipe(Effect.andThen(Effect.fail(error))),
-        Started: ({ from, to }) => runs.update(to, { id: from.id, status: [from.status] }),
-      })
+      const next = yield* Effect.fromResult(RunPickup.startOrAbandonRun(newest))
+      const started = yield* runs.update(next, { status: [newest.status] })
+      if (started.status === 'failed') return yield* new RunStartedError({ id: started.id })
 
       return yield* work(started).pipe(
         Effect.onError((cause) =>
-          runs.update(RunFactory.fail(started, cause), {
-            id: started.id,
-            status: [started.status],
-          }),
+          runs.update(RunFactory.moveToFailed(started, cause), { status: [started.status] }),
         ),
       )
     })
@@ -117,6 +120,12 @@ export class ReplyToMessageUseCase extends Context.Service<
       return { answered, context }
     }, Effect.interruptible)
 
+    /** Keeps `context` on the chat of `started`, read here so the write holds its title of now. */
+    const cutChat = Effect.fnUntraced(function* (started: StartedRun, context: ChatContext) {
+      const chat = yield* chats.getOne({ id: started.chatId, userId: started.userId })
+      yield* chats.update(new Chat({ ...chat, context: Option.some(context) }))
+    })
+
     const completeRun = Effect.fn('ReplyToMessageUseCase.completeRun')(function* (
       started: StartedRun,
       {
@@ -127,20 +136,17 @@ export class ReplyToMessageUseCase extends Context.Service<
         readonly context: Option.Option<ChatContext>
       },
     ) {
-      yield* Effect.transposeOption(
-        Option.map(context, (next) =>
-          chats.update(
-            { context: Option.some(next) },
-            { id: started.chatId, userId: started.userId },
-          ),
-        ),
-      )
-      const message = yield* messages.insert(
-        MessageReply.buildMessageFields(started, answered.text),
-      )
-      const replied = MessageReply.complete(started, { message, usage: answered.usage })
+      yield* Effect.transposeOption(Option.map(context, (next) => cutChat(started, next)))
 
-      yield* runs.update(replied.run, { id: started.id, status: [started.status] })
+      const { createdAt, id } = yield* SchemaModel.generateMinted(AssistantMessage)
+      const completed = RunFactory.moveToCompleted(started, {
+        assistantMessageId: id,
+        usage: answered.usage,
+      })
+      yield* messages.insert(
+        MessageFactory.createAssistantMessage(completed, { createdAt, text: answered.text }),
+      )
+      yield* runs.update(completed, { status: [started.status] })
     }, transaction.run)
 
     /**

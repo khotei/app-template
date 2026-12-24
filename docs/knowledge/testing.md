@@ -26,7 +26,7 @@ Each seam has the test of what it adds, and a rule is tested once, at the lowest
 seam, lowest first        its test checks                                   level
 ─────────────────────     ───────────────────────────────────────────────   ───────────
 domain function           the rule itself, its edge values                  unit
-domain service            its rule over several models, its edge values     unit
+combining group           what it answers and each refusal                  unit
 use case                  the order of its steps, the events it sends       unit
 handler                   what its app adds: a status, a cookie, the wire   unit
 a service over a client   what it sends and reads, at its library seam      unit

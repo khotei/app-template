@@ -22,7 +22,7 @@ const messageFields = {
   chatId: ChatId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
   createdAt: Model.DateTimeInsertFromDate,
   id: Model.UuidV7Insert(MessageId),
-  /** Finished text: a user's as asked, an assistant's as the Run that wrote it settled it. */
+  /** Finished text: a user's as asked, an assistant's as the Run that wrote it ended with. */
   text: Schema.String.check(
     Schema.isPattern(textPattern),
     Schema.makeFilter((text) => !MessageText.isBlank(text), {
@@ -53,24 +53,13 @@ export const Message = Model.Union([UserMessage, AssistantMessage]).pipe(
 export type Message = typeof Message.Type
 
 /**
- * A user's message as an ask stores it: always with its queued Run. Its fields are
+ * A user's message as an ask makes it: always with its queued Run. Its fields are
  * `UserMessage`'s variant fields (`Model.fields`), so each variant but the Run's stays its own.
  */
 export class AskedMessage extends Model.Class<AskedMessage>('AskedMessage')({
   ...Struct.omit(Model.fields(UserMessage), ['run']),
   run: QueuedRun.pipe(Model.FieldOnly(['select'])),
 }) {}
-
-/**
- * What a new message of the author `A` is made of: its variant's insert fields but those minted
- * there, its author a literal, so the insert answers that author's fields.
- */
-export type MessageFields<A extends Message['author'] = Message['author']> = {
-  readonly [K in A]: Types.Simplify<
-    Omit<(typeof Message.cases)[K]['insert']['~type.make.in'], 'author' | 'createdAt' | 'id'> &
-      Pick<(typeof Message.cases)[K]['Type'], 'author'>
-  >
-}[A]
 
 /** A message as a language model is sent it: who wrote it and its text. */
 export type ContextMessage = Types.Simplify<Pick<Message, 'author' | 'text'>>

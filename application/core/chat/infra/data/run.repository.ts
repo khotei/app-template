@@ -1,12 +1,15 @@
-import { count, type TableFilter } from 'drizzle-orm'
+import { count } from 'drizzle-orm'
 
 import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
 
 import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
 import { DbFilter, DbQuery } from '@app-template/packages/db'
-import { SchemaRowCodec } from '@app-template/packages/schema'
+import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
 
-import { Run, type RunFields, RunNotFoundError } from '#chat/domain/run/run.model'
+import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
+
+/** A Run an insert stores, of any status. */
+export type RunInsert = InsertOf<typeof Run>
 
 /** A count names the user whose Runs it counts, narrowed by their statuses. */
 export type RunsWhere = Types.Simplify<
@@ -16,31 +19,41 @@ export type RunsWhere = Types.Simplify<
 /** A Run of a user's chat by its id. */
 export type RunWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
 
-/** The Run an update writes, by its id alone, guarded on the statuses it may still be in. */
-export type RunUpdateWhere = Types.Simplify<
-  Pick<Run, 'id'> & { readonly status: ReadonlyArray<Run['status']> }
->
+/** The statuses a Run's row may still be in for an update to write it, beside the Run's own id. */
+export interface RunUpdateWhere {
+  readonly status: ReadonlyArray<Run['status']>
+}
+
+/** The variant of the status `T` holds. */
+type RunOf<T extends Run> = Extract<Run, { readonly status: T['status'] }>
 
 export class RunRepository extends Context.Service<
   RunRepository,
   {
     /**
-     * Stores the Run `fields` make, its id and times minted here, and returns it as the variant
-     * its status names; dies when its chat already has an active Run, or on a column the database
-     * refuses for that status.
+     * Stores the Run, of any status, or each of a list in one statement, and returns what it was
+     * handed; dies, storing none, when a chat already has an active Run, or on a column the
+     * database refuses for that status.
      */
-    readonly insert: <F extends RunFields>(
-      fields: F,
-    ) => Effect.Effect<(typeof Run.cases)[F['status']]['Type']>
+    readonly insert: {
+      <T extends RunInsert>(run: T): Effect.Effect<T>
+      <T extends RunInsert>(runs: ReadonlyArray<T>): Effect.Effect<ReadonlyArray<T>>
+    }
     /**
-     * Writes `set`'s columns, `updatedAt` moved to now, on the Run `where` names while it is in one
-     * of `where`'s statuses, and returns the Run as stored, the variant of `set`'s status; dies
-     * when it writes nothing.
+     * Writes the Run whole on its own row, found by its id, while the row is in one of `where`'s
+     * statuses, if it states them; returns the Run as stored, `updatedAt` moved to now, and dies
+     * when it writes nothing. With no `where` it writes over whatever status a rival left.
+     *
+     * A list is one statement a Run, in its order, `where` holding for each; it dies at the first
+     * that writes nothing, and only its caller's transaction takes back those before it.
      */
-    readonly update: <T extends Run>(
-      set: T,
-      where: RunUpdateWhere,
-    ) => Effect.Effect<(typeof Run.cases)[T['status']]['Type']>
+    readonly update: {
+      <T extends Run>(run: T, where?: RunUpdateWhere): Effect.Effect<RunOf<T>>
+      <T extends Run>(
+        runs: ReadonlyArray<T>,
+        where?: RunUpdateWhere,
+      ): Effect.Effect<ReadonlyArray<RunOf<T>>>
+    }
     readonly getOne: (where: RunWhere) => Effect.Effect<Run, RunNotFoundError>
     /** How many Runs `where` selects. */
     readonly count: (where: RunsWhere) => Effect.Effect<number>
@@ -49,8 +62,38 @@ export class RunRepository extends Context.Service<
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
 
-    const selectFirst = (filter: TableFilter<typeof runs>) =>
-      db.select().from(runs).where(DbFilter.encode(runs, filter)).limit(1)
+    const updateOne = Effect.fn('RunRepository.update')(function* <T extends Run>(
+      run: T,
+      where?: RunUpdateWhere,
+    ) {
+      const { row } = yield* SchemaRowCodec.makeUpdate(Run.cases[run.status])(run)
+
+      const rows = yield* DbQuery.orDie(
+        db
+          .update(runs)
+          .set(Struct.omit(row, ['id']))
+          .where(DbFilter.encode(runs, Where.encode({ ...where, id: run.id })))
+          .returning(),
+      )
+      const written = yield* SchemaRowCodec.decodeUnknownOne(Run)(Arr.head(rows))
+      return yield* Effect.fromOption(
+        Option.filter(written, Run.isAnyOf([Struct.get(run, 'status')])),
+      ).pipe(Effect.orDie)
+    })
+
+    function update<T extends Run>(run: T, where?: RunUpdateWhere): Effect.Effect<RunOf<T>>
+    function update<T extends Run>(
+      runs: ReadonlyArray<T>,
+      where?: RunUpdateWhere,
+    ): Effect.Effect<ReadonlyArray<RunOf<T>>>
+    function update<T extends Run>(
+      given: ReadonlyArray<T> | T,
+      where?: RunUpdateWhere,
+    ): Effect.Effect<ReadonlyArray<RunOf<T>> | RunOf<T>> {
+      return 'id' in given
+        ? updateOne(given, where)
+        : Effect.forEach(given, (run) => updateOne(run, where))
+    }
 
     return {
       count: Effect.fn('RunRepository.count')(
@@ -64,43 +107,32 @@ export class RunRepository extends Context.Service<
         DbQuery.orDie,
       ),
       getOne: Effect.fn('RunRepository.getOne')(function* (where) {
-        const rows = yield* DbQuery.orDie(selectFirst(Where.encode(where)))
+        const rows = yield* DbQuery.orDie(
+          db
+            .select()
+            .from(runs)
+            .where(DbFilter.encode(runs, Where.encode(where)))
+            .limit(1),
+        )
         const found = yield* SchemaRowCodec.decodeUnknownOne(Run)(Arr.head(rows))
         return yield* Effect.fromOption(
           found,
           () => new RunNotFoundError({ where: { id: where.id } }),
         )
       }),
-      insert: Effect.fn('RunRepository.insert')(function* <F extends RunFields>(fields: F) {
-        const { row } = yield* SchemaRowCodec.makeInsert(Run.cases[fields.status])(fields)
+      insert: Effect.fn('RunRepository.insert')(function* <
+        G extends ReadonlyArray<RunInsert> | RunInsert,
+      >(given: G): Effect.fn.Return<G> {
+        const rows = yield* Effect.forEach(Arr.ensure(given), (run) =>
+          SchemaRowCodec.encodeInsert(Run)(run),
+        )
 
-        yield* DbQuery.orDie(db.insert(runs).values(row))
-        // WORKAROUND(no issue): no constructor picked by a generic status compiles (`new
-        // Run.cases[s](set)` is TS2351, `.make(set)` TS2684), so the stored row is decoded by the
-        // variant its status picks; remove once either call compiles over `F['status']`.
-        const made = yield* SchemaRowCodec.decodeUnknownOne(Run.cases[fields.status])(
-          Option.some(row),
-        )
-        return yield* Effect.fromOption(made).pipe(Effect.orDie)
+        if (Arr.isReadonlyArrayNonEmpty(rows)) {
+          yield* DbQuery.orDie(db.insert(runs).values(rows))
+        }
+        return given
       }),
-      update: Effect.fn('RunRepository.update')(function* <T extends Run>(
-        set: T,
-        where: RunUpdateWhere,
-      ) {
-        const { row } = yield* SchemaRowCodec.makeUpdate(Run.cases[set.status])(set)
-
-        const rows = yield* DbQuery.orDie(
-          db
-            .update(runs)
-            .set(Struct.omit(row, ['id']))
-            .where(DbFilter.encode(runs, Where.encode(where)))
-            .returning(),
-        )
-        const written = yield* SchemaRowCodec.decodeUnknownOne(Run.cases[set.status])(
-          Arr.head(rows),
-        )
-        return yield* Effect.fromOption(written).pipe(Effect.orDie)
-      }),
+      update,
     }
   }),
 }) {

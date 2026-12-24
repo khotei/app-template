@@ -298,16 +298,16 @@ def how_it_works():
     pill("failed", "bad")
     cy = ys + ph / 2
     f.arrow([(px["queued"] + pw, cy), (px["started"], cy)])
-    f.label((px["queued"] + pw + px["started"]) / 2, cy - 8, "`RunFactory.start`")
+    f.label((px["queued"] + pw + px["started"]) / 2, cy - 8, "`moveToStarted`")
     f.arrow([(px["started"] + pw, cy), (px["completed"], cy)])
-    f.label((px["started"] + pw + px["completed"]) / 2, cy - 8, "`RunFactory.complete`")
+    f.label((px["started"] + pw + px["completed"]) / 2, cy - 8, "`moveToCompleted`")
     fy = py["failed"] + ph / 2
     f.arrow([(px["started"] + pw / 2, ys + ph), (px["started"] + pw / 2, fy), (px["failed"], fy)])
-    f.label(px["started"] + pw / 2 + 12, fy - 8, "`RunFactory.fail`: any other end", anchor="start")
+    f.label(px["started"] + pw / 2 + 12, fy - 8, "`moveToFailed`: any other end", anchor="start")
     qy = fy + 44
     fx = px["failed"] + pw / 2
     f.arrow([(px["queued"] + pw / 2, ys + ph), (px["queued"] + pw / 2, qy), (fx, qy), (fx, py["failed"] + ph)])
-    f.label(px["queued"] + pw / 2 + 12, qy + 5, "`RunFactory.fail`: SQS refused the send", anchor="start")
+    f.label(px["queued"] + pw / 2 + 12, qy + 5, "`moveToFailed`: SQS refused the send", anchor="start")
     # retry
     rx = px["failed"] + pw
     ry = qy + 40
@@ -455,7 +455,7 @@ def module_design():
         ("bnd", "handler · `apps/`", ["`ChatHandler` of the api and the worker", ("m", "calls one method, at most after the user's record's read"), ("m", "an event's ends its handling in one tail: what it skips and logs")]),
         ("beh", "a controller or use case · `controllers/` `use-cases/`", ["`UserChatController.askMessage` over `AskMessageUseCase`", "`ReplyToMessageUseCase.reply`", "`TitleChatUseCase.title`"]),
         ("beh", "classes with I/O the use cases call · `services/`", ["`RunLimiter` `ChatContextReader` `ChatContextSummariser`", "`contexts.read(where)`: the stored context, read once", "`limiter.ensureWithinLimits(userId)`: an ask past a limit refused"]),
-        ("beh", "rules and factories · `domain/`", ["`ChatAsk` `ChatRetry` `RunPolicy`", "`RunFactory`", ("m", "a class of statics per kind, in its model's folder")]),
+        ("beh", "rules and factories · `domain/`", ["`ChatPolicy` `RunPolicy`", "`MessageFactory` `RunFactory`", ("m", "a class of statics per kind, in its model's folder")]),
     ]
     y = 66
     tops = []
@@ -557,27 +557,28 @@ def patterns():
     xs = [28, 28 + tw + gap]
     tiles = [
         ("A guarded move", [
-            "runs.update(RunFactory.fail(queued, …),",
-            "  { id: queued.id, status: [queued.status] })",
-            "// in RunRepository.update(set, where):",
+            "runs.update(RunFactory.moveToFailed(queued, …),",
+            "  { status: [queued.status] })",
+            "// in RunRepository.update(run, where):",
             "const { row } = yield* SchemaRowCodec",
-            "  .makeUpdate(Run.cases[set.status])(set)",
+            "  .makeUpdate(Run.cases[run.status])(run)",
             "db.update(runs).set(Struct.omit(row, ['id']))",
-            "  .where(Where.encode(where))",
+            "  .where(Where.encode({ ...where, id: run.id }))",
         ], "the write carries the status the Run was read in, so a Run moved since dies"),
         ("A move typed by its source and target", [
             "class RunFactory {",
-            "  static start = (queued: QueuedRun): StartedRun",
-            "  static complete = (started: StartedRun, …)",
+            "  static moveToStarted = (queued: QueuedRun)",
+            "    : StartedRun",
+            "  static moveToCompleted = (started: …, …)",
             "    : CompletedRun",
-            "  static fail = (active: ActiveRun, …): FailedRun",
+            "  static moveToFailed = (active: ActiveRun, …)",
             "}",
         ], "a move the life cycle has no arrow for fails typecheck"),
         ("The writes in one transaction, sends after it", [
-            "const createMessage = Effect.fnUntraced(…",
+            "const storeMessage = Effect.fnUntraced(…",
             "  … messages.insert, then runs.insert …",
             "}, transaction.run)",
-            "const message = yield* createMessage(…)",
+            "yield* storeMessage(message)",
             "const sent = yield* userMessages",
             "  .send(event)",
             "  .pipe(Effect.catchTag('QueueError', …))",
@@ -601,10 +602,10 @@ def patterns():
             "const started = yield* … runs.update(to, …)",
             "return yield* work(started).pipe(",
             "  Effect.onError((cause) =>",
-            "    runs.update(RunFactory.fail(started, cause),",
-            "      { id: started.id,",
-            "        status: [started.status] })))",
-        ], "an interrupt waits for the Run to start; the answer alone can stop, and `RunFactory.fail` fails the Run it started"),
+            "    runs.update(",
+            "      RunFactory.moveToFailed(started, cause),",
+            "      { status: [started.status] })))",
+        ], "an interrupt waits for the Run to start; the answer alone can stop, and `RunFactory.moveToFailed` fails the Run it started"),
         ("Real services over mocked leaves", [
             "Layer.mock(ChatRepository, chats),",
             "Layer.mock(MessageRepository, messages),",

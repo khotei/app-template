@@ -5,13 +5,15 @@ import type {
   LlmUsageLimitReachedError,
 } from '@app-template/application/usage/domain'
 import { DbTransaction } from '@app-template/packages/db'
+import { SchemaModel } from '@app-template/packages/schema'
 
-import { type AskableChat, ChatAsk } from '#chat/domain/chat/chat-ask'
+import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
+import { MessageAdmission } from '#chat/domain/message/message-admission'
+import { type AskedMessage, UserMessage } from '#chat/domain/message/message.model'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
-import type { RunActiveError } from '#chat/domain/run/run.model'
+import { QueuedRun, type RunActiveError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
@@ -54,11 +56,10 @@ export class AskMessageUseCase extends Context.Service<
     const userMessages = yield* UserMessageCreatedQueue
     const initializations = yield* ChatInitializedQueue
 
-    /** The user's message `text` in the chat `askable`, stored with its queued Run. */
-    const createMessage = Effect.fnUntraced(function* (askable: AskableChat, text: string) {
-      const stored = yield* messages.insert(ChatAsk.buildMessageFields(askable, text))
-      const run = yield* runs.insert(RunFactory.queue(stored))
-      return new AskedMessage({ ...stored, run })
+    /** Stores the user's message, then the Run it queued, whose row references it. */
+    const storeMessage = Effect.fnUntraced(function* (message: AskedMessage) {
+      yield* messages.insert(message)
+      yield* runs.insert(message.run)
     }, transaction.run)
 
     /**
@@ -72,28 +73,33 @@ export class AskMessageUseCase extends Context.Service<
       text: string,
     ) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
-      const askable = yield* Effect.fromResult(ChatAsk.ensureAllowed(chat))
+      const minted = yield* Effect.all({
+        message: SchemaModel.generateMinted(UserMessage),
+        run: SchemaModel.generateMinted(QueuedRun),
+      })
+      const message = yield* Effect.fromResult(
+        MessageAdmission.createUserMessage(chat, { minted, text }),
+      )
       yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
-      const message = yield* createMessage(askable, text)
+      yield* storeMessage(message)
 
       const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
       /*
        * Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
-       * One a worker settled meanwhile, as SQS took the event after all, dies on the write's guard.
+       * One a worker finished meanwhile, as SQS took the event after all, dies on the write's guard.
        */
       const sent = yield* userMessages.send(new UserMessageCreated(ids)).pipe(
         Effect.as(message.run),
         Effect.catchTag('QueueError', (error) =>
-          runs.update(RunFactory.fail(message.run, Cause.fail(error)), {
-            id: message.run.id,
+          runs.update(RunFactory.moveToFailed(message.run, Cause.fail(error)), {
             status: [message.run.status],
           }),
         ),
       )
       const userMessage = new UserMessage({ ...message, run: sent })
-      if (!ChatAsk.isNew(askable)) return userMessage
+      if (!ChatPolicy.isNew(chat)) return userMessage
 
-      // A refusal settles nothing here: the ask goes on, the chat untitled.
+      // A refusal ends nothing here: the ask goes on, the chat untitled.
       yield* initializations
         .send(new ChatInitialized(ids))
         .pipe(Effect.ignore({ log: 'Info', message: 'chat initialization skipped' }))

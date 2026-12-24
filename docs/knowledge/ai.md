@@ -55,7 +55,7 @@ graph LR
 
 A chat's context is what its reply sends the language model, read once per reply by
 `ChatContextReader.read`: the chat, then its messages from the start the chat stores
-(`messages.selectMany` with `id: { from }`), opened by the latest summary of those before it,
+(`messages.select` with `id: { from }`), opened by the latest summary of those before it,
 which `ChatContextBuilder.build` puts first as a user message. The assistant takes that
 list ready and only encode it. The history, every message of the chat, stays in the database and
 in the chat's list. Inside each reply's Run, after the answer and before it is stored, the chat's

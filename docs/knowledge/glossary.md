@@ -81,6 +81,12 @@ asking the assistant for its reply and the assistant asking the language model (
 act, asking for an answer. Never an event put on its queue, which is a send.
 _Avoid_: Send (an event's, below), submit, post
 
+**Admission**:
+The chat's own rule that lets a user's message in: the chat has no active Run
+(`MessageAdmission.createUserMessage`, refused with `RunActiveError`). Not the user's limits, which
+an ask checks right after it (`RunLimiter`).
+_Avoid_: Admission for a limit or a budget, permission
+
 **Run**:
 The work of answering one user message: its status, its failure and, once completed, its usage (the
 model that answered, the tokens of the prompt and of the reply, and how many of the prompt's the
@@ -99,6 +105,12 @@ call repeated after its failure (`Effect.retry`, a `Schedule`, a provider's `ret
 is written with the call it repeats (*the model call's retries*) and never alone.
 _Avoid_: Rerun, resend, regenerate
 
+**Pickup**:
+The moment a worker takes the newest Run of a user's message to answer it
+(`RunPickup.startOrAbandonRun`): a queued Run is started; one found already started is abandoned: it
+is stored as failed. A completed or failed Run is refused (`RunNotFoundError`).
+_Avoid_: Claim, receive (SQS's), start (a move to `started` alone)
+
 **Reply**:
 What the assistant answers to a user's message: the text a Run asks the assistant for and, once
 the Run is completed, the assistant's message that holds it. Never the Run, which is the work.
@@ -108,7 +120,7 @@ _Avoid_: Response (an HTTP response keeps the word), completion
 Where a Run is, as `runs` stores it: `queued` (the chat has asked for it), `started` (the
 assistant reads the chat and writes; the text appears whole when it is completed), `completed`, or
 `failed` (the assistant gave up or declined; the Run keeps the full text of what ended it, off
-the wire). The last two are terminal: a Run in either is settled.
+the wire). The last two are terminal: a Run in either is finished (`FinishedRun`).
 _Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, in-progress, pending,
 streaming, generating, done
 
@@ -233,7 +245,7 @@ a process's `<app>.main.ts`, its *main*.
 _Avoid_: Barrel, entry point, public API
 
 **Unit**: A piece of code with one purpose that a change edits or composes: a model's function, a
-domain service, a repository, a util or a use case
+rule group, a repository, a util or a use case
 ([unit-keeps-one-purpose](../../.claude/rules/principles/units.md#unit-keeps-one-purpose)). A *unit
 test* is its own term. _Avoid_: Part (a folder others import), component, building block
 
@@ -422,10 +434,10 @@ variant*.
 _Avoid_: Subtype, kind, case class
 
 **Rule**:
-A business rule: a pure function over values passed in, a static of a group in the domain, a
-model's by its kind (a Policy, a Factory, a State) or an operation's over several models (a domain
-service); the unit that runs the command reads, calls it and writes. A check that can refuse and
-the build that follows it are two rules. Not a lint rule, written *lint rule*, nor a file of
+A business rule: a pure function over values passed in, a static of a group in the domain, a model's
+by its kind (a Policy, a Factory, a State) or a combining group's; the unit that runs the command
+reads, calls it and writes. A check that can refuse and the making that follows it are two rules,
+which a combining group's static runs as one. Not a lint rule, written *lint rule*, nor a file of
 `.claude/rules/`, the toolkit's rule.
 _Avoid_: validator, business logic
 
@@ -439,18 +451,18 @@ _Avoid_: Status for a derived value, stage
 
 **Policy**:
 A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>`, a `Result` that is a
-refusal, or nothing or the value it checked, narrowed where the check narrows it, or an `is<Rule>`,
-with the `build<Value>` they compare; usage's, the older form, are `Effect`s and a `diff`. Not the
-language model's call policy (`LlmCall`, its retries and finish reasons), nor SQS's
-`RedrivePolicy`.
+refusal or nothing, or an `is<Rule>`, which may narrow the record to the variants it admits
+(`RunPolicy.isRetryable`), with the `build<Value>` they compare; usage's, the older form, are
+`Effect`s and a `diff`. Not the language model's call policy (`LlmCall`, its retries and finish
+reasons), nor SQS's `RedrivePolicy`.
 _Avoid_: Guard (a check by configuration), validator
 
 **Move**:
 A record's change of status to an allowed next one: a pure transition, a static of the model's
-factory named for the act (`RunFactory.start`, `RunFactory.complete`, `RunFactory.fail`), which
-takes only the variant its arrow starts at, so an arrow the life cycle lacks fails typecheck;
-`RunRepository.update` writes the Run it makes, its where naming the record's id and the status it
-was read in (`runs.update(RunFactory.start(queued), { id: queued.id, status: [queued.status] })`).
+factory named for the status it reaches (`RunFactory.moveToStarted`, `moveToCompleted`,
+`moveToFailed`), which takes only the variant its arrow starts at, so an arrow the life cycle lacks
+fails typecheck; `RunRepository.update` writes the Run it makes, its where the status the record was
+read in (`runs.update(RunFactory.moveToStarted(queued), { status: [queued.status] })`).
 _Avoid_: Transition (the move's pure half), state change
 
 **Refusal**:
@@ -475,7 +487,7 @@ _Avoid_: Helper, lib, common, shared
 
 **Port**:
 A contract the domain declares for what it needs from outside the process, in the domain's
-words, with no layer of its own, for a need with several implementations or a domain service
+words, with no layer of its own, for a need with several implementations or a rule group
 that reaches out; a table's or the bucket's repository is the data layer's, and a service in
 `adapters/` with one implementation (the assistant) is its own contract, so neither is a port. Not
 a TCP port, which the code names by its library (`Config.Port`, `url.port`) and prose calls *a
@@ -488,16 +500,17 @@ as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `pa
 for a module's queues' classes (`queues/`).
 _Avoid_: Implementation, provider, store, DAO (a repository)
 
-**Domain service**: A group of pure rules over two or more models that none of them owns, named for
-its first model and its operation, `<FirstModel><Operation>` (`ChatAsk`, `ChatRetry`): statics that
-read nothing, no service of the context and no layer
-([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)).
+**Combining group**: A rule group whose statics apply policies and call factories, named in
+business words for what it lets be made: over one record, given with the records read under it, it
+answers the model a factory made or the refusal of a policy; over several records or values, the
+value made of them (`ChatContextCutter`). It reads and writes nothing and has no layer
+([act-that-refuses-is-one-static](../../.claude/rules/principles/business-rules.md#act-that-refuses-is-one-static)).
 What reads and writes is a use case, or a service named for its role (see Service role). _Avoid_:
 Manager, helper, application service, business logic, service layer
 
 **Repository**:
 `<Name>Repository`, the one unit that reads and writes one kind of stored record, a method per
-question or statement, in its module's data folder (the bucket's in `kernel/data/file/`)
+kind of statement, in its module's data folder (the bucket's in `kernel/data/file/`)
 ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
 It takes and answers models: `getOne` answers the model or its not-found, and a write answers what
 it wrote. It holds no rule and opens no transaction. In user and usage, the older form, it speaks
@@ -665,7 +678,7 @@ The part a test belongs to (a module, a kernel part, a package) or an app, whose
 _Avoid_: Scope, domain, feature
 
 **Seam**:
-A unit's public interface a test calls: a domain function, a domain service, a use case, a
+A unit's public interface a test calls: a domain function, a rule group, a use case, a
 handler. A rule's test sits at the lowest seam that owns it.
 _Avoid_: Layer (for this), boundary, level (a test's: unit, integration, system or end-to-end)
 

@@ -5,6 +5,7 @@ import type {
   LlmUsageLimitReachedError,
 } from '@app-template/application/usage/domain'
 import { EntityOrder } from '@app-template/kernel/data'
+import { SchemaModel } from '@app-template/packages/schema'
 
 import { Chat, type ChatNotFoundError, type ChatTitle } from '#chat/domain/chat/chat.model'
 import type { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
@@ -52,7 +53,7 @@ export class UserChatController extends Context.Service<
     /** The user's chats, the newest created first. */
     readonly listChats: (where: UserChatsWhere) => Effect.Effect<ReadonlyArray<Chat>>
     readonly getChat: (where: UserChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
-    /** Sets the title of the user's chat, and nothing else of it. */
+    /** Sets the title of the user's chat, read right before the write that stores it whole. */
     readonly renameChat: (
       where: UserChatWhere,
       title: ChatTitle,
@@ -90,13 +91,14 @@ export class UserChatController extends Context.Service<
     const createChat = Effect.fn('UserChatController.createChat')(function* ({
       userId,
     }: UserChatFields) {
-      return yield* chats.insert({ userId })
+      const minted = yield* SchemaModel.generateMinted(Chat)
+      return yield* chats.insert(new Chat({ ...minted, userId }))
     })
 
     const listChats = Effect.fn('UserChatController.listChats')(function* ({
       userId,
     }: UserChatsWhere) {
-      return yield* chats.selectMany({ userId }, { orderBy: EntityOrder.newestFirst })
+      return yield* chats.select({ userId }, { orderBy: EntityOrder.newestFirst })
     })
 
     const getChat = Effect.fn('UserChatController.getChat')(function* ({
@@ -111,9 +113,7 @@ export class UserChatController extends Context.Service<
       title: ChatTitle,
     ) {
       const chat = yield* chats.getOne({ id, userId })
-      const renamed = { title: Option.some(title) }
-      const { updatedAt } = yield* chats.update(renamed, { id: chat.id, userId })
-      return new Chat({ ...chat, ...renamed, updatedAt })
+      return yield* chats.update(new Chat({ ...chat, title: Option.some(title) }))
     })
 
     const deleteChat = Effect.fn('UserChatController.deleteChat')(function* ({
@@ -122,7 +122,7 @@ export class UserChatController extends Context.Service<
     }: UserChatWhere) {
       const chat = yield* chats.getOne({ id, userId })
 
-      yield* chats.delete({ id: chat.id, userId })
+      yield* chats.delete(chat)
     })
 
     const listMessages = Effect.fn('UserChatController.listMessages')(function* ({
@@ -130,7 +130,7 @@ export class UserChatController extends Context.Service<
       userId,
     }: UserChatWhere) {
       const chat = yield* chats.getOne({ id, userId })
-      return yield* messages.selectMany(
+      return yield* messages.select(
         { chatId: chat.id, userId },
         { orderBy: EntityOrder.inCreationOrder },
       )
