@@ -2847,6 +2847,12 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   Postgres's `distinct on (model)` under an order, since a `group by` cannot hand back the
   newest row whole. Open, each a `Decisions:` line of the redrawn Shape: two refreshes at
   once both insert; what orders the rows; whether `updatedAt` leaves the table.
+- [D] 2026-12-24 (part 278): "and use models for prices". Read by the main session, told
+  to him to correct: the prices are written and read through the model, `LlmPrice` and its
+  variants (an insert made by its insert variant, a read decoded into it, the argument
+  types derived from it), with no shape kept by hand beside it and no column omitted by
+  hand, his "Use Model?" of part 276 carried over. The Shape as drawn already has that
+  form; the redraw keeps it and names any place where it does not hold.
 
 ## Later
 

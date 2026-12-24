@@ -2956,3 +2956,9 @@ rule on a red test) are not answered in it.
 >
 >
 > --
+
+## Part 278 — the owner adds a line on the prices (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 277, while its round was being pushed.
+
+> and use models for prices
