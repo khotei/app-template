@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.127`. The tree is on
+Written 2026-12-24 at `L4.128`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -481,7 +481,11 @@ Written 2026-12-24 at `L4.127`. The tree is on
    three questions put to him (Knowledge, the note after part 367): the update's form
    (recommended `update({ from, to, where? })`, built as `models-u4-one-record.diff`),
    a rename to the title read writing nothing, and question 11 on the price's update.
-   Nothing runs since `L4.126`; he restarts the computer (item 5a). What he picks of the two forms and of the rule is folded
+   Nothing runs since `L4.126`; he restarts the computer (item 5a). Part 369 opened a
+   fourth form, his: a read that locks the row in the caller's transaction, then
+   `update(model)`; asked whether it is built and probed beside the one-record form
+   before he picks (Knowledge, the `[Q:ai]` under part 369), the workflow to start
+   after the restart on his yes. What he picks of the two forms and of the rule is folded
    into the fourth draft by the same `shaper` in one more pass (the repositories'
    signatures, `MessageFields<A>` and `RunFields<S>`), and into L4's next revision; a
    review of that pass only where it is big; then the Shape written under `## L11`
@@ -6874,6 +6878,37 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     safe, a read that locks the row inside the caller's transaction (`select … for
     update`), which the repositories have no read for today and which each caller
     would have to remember.
+- [Q] 2026-12-24 (part 369), thinking on: "What if inside update select models from
+  args find differences and apply only what changed?"; "we should merge new with old
+  before update", outside or inside the update; "Maybe model has some utils for this";
+  "But issue remain what is true workder title null or title from database"; "select
+  before update, update selected with fields, and then update"; and to write it "as
+  rule or comment or tip".
+  - [A:ai] Answered in chat by reasoning, nothing decided and nothing run. His own
+    question is the point: a difference between the model handed in and the row as
+    stored now cannot say which side is right, a title the worker never touched
+    reading as a title it cleared; what says it is which fields the caller changed,
+    and that is known from the fields named (today's `update(set, where)`), from the
+    model as read beside the next one (`from` and `to`), or by letting nobody change
+    the row between the read and the write. So a select inside the update, compared
+    with the model, loses the same write; a second read by the caller just before the
+    write narrows the window and does not close it; the same read taking the row's
+    lock inside the caller's transaction closes it, and is the one of his three that
+    keeps `update(model)`. Not built by anyone.
+  - Seen here, one command each: the pinned Drizzle's core select has
+    `.for('update')` (`repos/drizzle/drizzle-orm/src/pg-core/query-builders/select.ts:1084`,
+    `LockStrength` in `select.types.ts:171`); a search of `relations.ts` and the pg
+    `query.ts` for a lock finds none, so the chat's `getOne`, a relational query that
+    nests the newest Run, could not take it as it stands (by that search alone).
+    Effect at the pin has the modules `Differ.ts` and `JsonPatch.ts`, not read; the
+    patch's diff is `Equal.equals` over `Struct.pick`. The rule he asks for stands:
+    `update-writes-only-what-it-changes` (strict), its Purpose "a column a rival
+    changed between the read and the write keeps its value", and
+    `concurrent-rule-is-a-guard-in-the-write`.
+  - [Q:ai] Whether the locking form is built and probed beside `update({ from, to })`
+    before he picks (a workflow: a `researcher` at `opus high` building it for the
+    chat's three repositories with the same rival probes, a `reviewer` refuting):
+    recommended yes, started after his restart, which would end it midway.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price

@@ -3849,3 +3849,20 @@ lines of it, in Russian as they were written, and asks under them.
 >
 > Show me how from to works inside repository
 
+## Part 369 — the owner thinks about merging the new model with the stored one (verbatim)
+
+Sent on 2026-12-24, in answer to the reply to part 368, which showed the lost write as two
+processes interleaving and the bodies of the `from` and `to` form.
+
+> Intresting.
+>
+> Lets think more about it. What if inside update select models from args find differences and apply only what changed?
+> --
+>
+> Like I think this is the issues of execution, and we should merge new with old before update.
+> We shoudld do it in outer scope and pass to udpate, or do it inside update. Maybe model has some utils for this.
+> But issue remain what is true workder title null or title from database.
+>
+> Like select before update, update selected with fields, and then update.
+> Like you before prepare model before update and write this is as rule or comment or tip. about these rase concurrency conditions
+
