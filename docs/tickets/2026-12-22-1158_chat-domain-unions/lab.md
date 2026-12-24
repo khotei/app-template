@@ -2206,6 +2206,22 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   the reset (D1), a refusal for a detached tree whose commits no ref holds (D2), and the
   No-go on `CLAUDE.md` lines for L7 to L10 (R3). The draft's own question (a tree git's
   list does not hold) is no question: both passes read it as settled by the step's goal.
+- [N:ai] L8's review is back (three `reviewer`s, Rules on `opus medium`, Design and the
+  refuter on `opus high`; 658,240 tokens, 106 tool calls, 18 minutes) and kept, each
+  finding with the refuter's verdict and its end, as
+  [research/l8/packages-shape-v1-review.md](research/l8/packages-shape-v1-review.md):
+  eight Rules findings and eleven Design ones, four of them "checked, no change"; none
+  refuted, four holding in part; the refuter added one place the passes missed and showed
+  that two proposed fixes do not type-check. Ends: fourteen fixed in the draft by its
+  `shaper` (among them: a failure compared by more than its tag, which the reviewer saw
+  pass on a writer broken on purpose; `QueueError`'s text says a send failed, as a timeout
+  is wrapped too; Decision 1 gives its verdict on a security hole, not on lost data
+  alone); one `Later` line; and one line for the owner under `Decisions:`:
+  `DbTransaction.run` keeps a declared error it never raises, ended as a doc line, the
+  report's own end, against the text of `error-channel-holds-what-callers-settle`. The two
+  `Assumed:` lines tagged `open` (the fields of the shared `Pinged`; 25 runs of the
+  property) reach him with their picks. The Design pass rebuilt the interrupt on real
+  files, 3,000 times, with no leftover and no damaged file: its run, not rerun here.
 - [N:ai] The ends of the findings the report left out of the units
   ([research/l5/report.md](research/l5/report.md), "Left out of the units": its table
   names 30 ids, its answer counts 33 with those a unit takes in part), each read by the
@@ -2973,6 +2989,7 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
 
 ## Later
 
+- From L8's review ([research/l8/packages-shape-v1-review.md](research/l8/packages-shape-v1-review.md)), two places the step does not end: `DbTransaction.run` (`packages/db/db-transaction.ts:7-10`) declares a `SqlError` it never raises, where `error-channel-holds-what-callers-settle` asks the declared type to be exactly the failures the body raises (its R2; the typed form failed the type check in the refuter's copy, in three places, one of them the real layer). L8 ends it as a doc line on the real layer, the report's own end for packages-3; the other ends are a type that excludes it with the two test layers changed to match, or an Applicability detail, on the owner's word. And an object with no content type dies with a text that names neither the content type nor the object's key (`packages/aws/s3/s3.client.ts`, `download` and `head`; its D7): a text of its own is behaviour nobody asked for. Proposed end: both asked at L8's close.
 - From L5's pass ([research/l5/report.md](research/l5/report.md), "Left out of the units"), what no unit of L7 to L10 takes; paths as at `f0ec6f42c6`, each read in its folder's file by the main session, none run:
   - `RequestInvalidError` has no `message`, so a log that carries it names no field refused (`apps/rest-api/request/request-api.model.ts:10-14`; `error-carries-what-its-readers-read`, form; apps-13). About five lines. Proposed end: a row of L10's Shape, as its `shaper` judges it there.
   - `packages/aws/queue/queues.ts` holds three exported classes (`HandledQueue`, `QueueHandlers`, `Queues`; 374 lines), where `packages/CLAUDE.md` says a file holds one service or one group with the types they take (packages-18). Two ends: `HandledQueue` moved to a file of its own (about 85 lines moved; the other two name each other and stay together), or the line saying so. Proposed end: asked at L8's close.
