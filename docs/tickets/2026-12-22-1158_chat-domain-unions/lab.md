@@ -1467,6 +1467,25 @@ I rebuilt the six commits in order in a clone, starting from the Design reviewer
   lines of the data model and of the three open points. A plan with a data-model row gets
   Rules and Design before the owner reads it (`review.md` › When it runs); L6's stack is
   tried over the new diffs.
+- [N:ai] The redraw is back (215,504 tokens, 35 tool calls, 16 minutes) and kept as
+  [research/l4/usage-shape-v5.md](research/l4/usage-shape-v5.md) with
+  `usage-shape-v5.diff` (67 files, the regenerated `init` migration among them) and
+  `usage-instructions-v5.diff` (12 files); L6's docs diff of its second commit is rebuilt
+  on it as `research/l6/user-identity-commit2-docs-v5.diff`. Seen by the main session:
+  `git apply --check` passes for both of L4's on `06e479912f`; in a clean copy the whole
+  stack applies in order (L4's two v5, then L6's commit1 v4, commit1-docs v3, commit2 v4,
+  atomicity v4, commit2-docs v5, the rule line v3); there `application/CLAUDE.md` holds 106
+  lines and `.claude/rules/data/models.md` 119. Its claims, not rerun: type check, lint,
+  format and doc-lint clean at every commit, `make migration-check` passing at commits 5
+  and 6, 539 unit and 28 e2e cases on its own Postgres at commit 6; two refreshes at once
+  run five times each way (two equal rows, every read one price); each new case seen red
+  on its named break. Its `Decisions:`: 9, the table loses `updated_at` and the unique
+  index on `model` and gains an index on `(model, created_at DESC, id DESC)`, `LlmPrice`
+  insert-only; 10, the newest row by `created_at` then `id`; 11, open, two refreshes at
+  once may store one price twice (its pick: accept). It goes to Rules and Design now: two
+  Rules reviewers, one Design reviewer on `opus high` (the table changes, but no deploy
+  holds data and the one `init` migration is regenerated, so the notch below `xhigh`
+  serves), and a fourth agent that tries to refute their findings.
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
