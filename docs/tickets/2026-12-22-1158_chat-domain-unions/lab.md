@@ -367,23 +367,51 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.151`. Running since `L4.144`: L11's fifth draft, a new
-`shaper` (`opus high`), its output under the scratchpad's `l11-v5/out/`; what is owed
-when it is back is the first note of L11's Notes; a restart of the computer ends it, and
-it is then started again from that note, with part 387 (no where required; the update
-of many in the main diff; the two sections on updates and factories) and part 388 (one
-naming pattern for every factory; a unit that checks and makes a model named for that).
-No name of a unit holds `Aggregate` or `Service`, and none is an act's (part 389, also
-a memory of the project). A factory is pure and the unit that combines rules and factories stays under a name
-for what it does (part 390); the names are back at `L4.150`
-(`research/names/domain-unit-names-from-usage.md`), taken by him as shown (part 392)
-and sent to the `shaper` as picked. He ordered the preparations finished and the build
-started after his restart (part 392): the fifth draft is checked, reviewed once, fixed
-and written under `## L11`, and this note is then rewritten as the steps of `run L11`;
-he is told when a restart ends nothing. Still read by him only at the Shape: the three ways of guarding a write, which wait
-for the draft's counts. The tree is on
-`refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
-`step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
+Written 2026-12-24 at `L4.152`. The tree is on `refactor/chat-domain-unions-L4`. Reread
+`.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`, then
+this file whole.
+
+**After his restart** (parts 392, 393: finish the chat, then the same experience over the
+rest of `application/`, then `packages/`, `kernel/`, `runtime/` and `apps/`; no question
+to him that a rule already answers). He types `/lab chat-domain-unions run L11`, having
+started Docker Desktop. In this order:
+
+a. **Is the fifth draft kept?** It is when
+   `research/l11/domain-acts-shape-v5.md` exists in the ticket. If not, its `shaper`
+   died with the restart: start a new one (`shaper`, `opus high`) from
+   [research/l11/fifth-draft-brief.md](research/l11/fifth-draft-brief.md), which folds the
+   first brief and every word of his since. What the first one had made at 20:27 is
+   copied outside the scratchpad, in the session's folder under `~/.claude/projects/`
+   (`…/bb993329-3125-4eee-a8a9-5bf9af0e8a2d/l11-v5-snapshot/`): its eight diffs (the
+   main, the rules, the docs, five patches) and `l11-v5-tree.bundle`, its copy's twelve
+   commits, cloned by `git clone <bundle>`; the new `shaper` is given that folder and
+   finishes from it (the Shape's text and the probes' output were not yet written).
+   Not checked here: whether those diffs apply or are green.
+b. **The draft's check here:** read whole, `git apply --check` of each diff over an
+   export of the commit it names, kept under `research/l11/`.
+c. **Its review, once,** as a workflow: Rules on the code, Rules on the rule and doc
+   edits, Design, then a second reader of each finding (`reviewer`, `opus medium` for
+   the Rules passes, `opus high` for Design and the second reader). Each finding ended
+   here by its rule; the fixes to the `shaper`; only a case of a kind never deferred
+   goes to him.
+d. **`### Shape` under `## L11`**, its `Decisions:` shown to him as one short list: the
+   whole chat on an update and what a rival can still overwrite; the guard's way (read
+   and where picked; the read alone, the locking read and `{ from, to }` as patches
+   with their counts); who makes a new record's id and times.
+e. **On his words, one each:** the Shape as picked; the PR of
+   `refactor/chat-domain-unions-L4` into `refactor/chat-domain-unions` and its merge by
+   a merge commit (part 367); then `refactor/chat-domain-unions-L11` cut from the lab's
+   branch and pushed, and the build by an `implementer` (`step.md` › `run`), a draft PR
+   after its first review (part 366).
+f. **While the chat is built:** the Shapes of L4 (usage) and L6 (user with identity)
+   redrawn on the reference, each by its own `shaper`, then built; then L7 to L10 as
+   their notes below say.
+
+Running at `L4.152`: the fifth draft's `shaper` alone (a container `l11v5-pg` of its
+own, which a restart leaves behind: removed then by its exact name, `docker rm -f -v
+l11v5-pg`, as this session's agent created it). No workflow runs. The numbered items
+below are the older record of what each step holds; item 2a is ended by parts 383 to
+392 as Knowledge has them. What is owed besides, in the older order:
 
 1. **The branches.** Each built step on a branch of its own with a PR he reads (part
    366). Decided (part 367): when the first build is asked, `-L4` as it then stands
@@ -7636,6 +7664,21 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     run while the chat is built. His to give at the build, each in one word: the
     Shape's `Decisions:` as picked, the PR of `-L4` into the lab's branch and its
     merge (part 367), and the `run`.
+- [D] 2026-12-24 (part 393): "заверши уже, как я понимаю, чат-модуль. И методично этот
+  опыт, который мы подчеркнули из эффекта, да, эффект код стайла и DDD, примени к
+  остальным модулям, ну, application и уже последовательно ко всем остальным. Там
+  package, kernel, runtime … давай наконец-то приступать к работе. Но перед этим …
+  сохрани все, что тебе нужно, чтобы я мог перезагрузить компьютер." The chat module
+  is finished first; what it taught (the match over variants, the domain's forms,
+  Effect's style) is then applied module by module, the rest of `application/`, then
+  the others. Everything a restart would lose is kept first.
+  - [N:ai] The order is part 363's and the Map's, unchanged: L11 (chat), L4 (usage),
+    L6 (user with identity), then L7 (`scripts/`), L8 (`packages/`), L9 (`kernel/`
+    with `runtime/`), L10 (`apps/`). Kept at `L4.152`: the Resume note rewritten as
+    the steps after his restart; the fifth draft's brief with every word since
+    ([research/l11/fifth-draft-brief.md](research/l11/fifth-draft-brief.md)); a copy
+    of what the `shaper` had made, outside the scratchpad. He was told that a restart
+    is safe from this round on, and what it costs while the `shaper` still runs.
 - [D] 2026-12-24 (part 391), on how far part 389 reaches: "есть системные названия, а
   есть бизнес-логика. Ты не путай инфраструктуру и доменные сущности. Может, где-то
   хендлер, и это все нормально, если инфраструктура, и ничего лучше его не назовешь.
