@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.148`. Running since `L4.144`: L11's fifth draft, a new
+Written 2026-12-24 at `L4.149`. Running since `L4.144`: L11's fifth draft, a new
 `shaper` (`opus high`), its output under the scratchpad's `l11-v5/out/`; what is owed
 when it is back is the first note of L11's Notes; a restart of the computer ends it, and
 it is then started again from that note, with part 387 (no where required; the update
@@ -7579,6 +7579,17 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     names already refused. The fifth draft's `shaper` was told to keep the unit
     with candidate names in one table, a rename being a mechanical pass once he
     picks.
+- [D] 2026-12-24 (part 391), on how far part 389 reaches: "есть системные названия, а
+  есть бизнес-логика. Ты не путай инфраструктуру и доменные сущности. Может, где-то
+  хендлер, и это все нормально, если инфраструктура, и ничего лучше его не назовешь.
+  Давай вот это без усугубления." The business name of parts 389 and 390 is asked of
+  the domain's units alone. A system name (a handler, and the like) stays in
+  infrastructure where nothing names the unit better; no infrastructure name is
+  changed for it.
+  - [N:ai] The list I gave the naming agents went past his words (`Manager`,
+    `Handler`, `Helper` and others). It binds only the units they name, all of
+    the domain, so the workflow runs on; the `shaper` was told the limit by
+    `SendMessage`, and the memory of the project says it.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
