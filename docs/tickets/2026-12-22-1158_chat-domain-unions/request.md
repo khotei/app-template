@@ -3080,3 +3080,12 @@ review, with the reviews of L9's and L10's first drafts running). A question; it
 nothing.
 
 > what is state
+
+## Part 289 — the owner asks whether the lab is a refactoring alone (verbatim)
+
+Sent on 2026-12-24, while the review of usage's eighth revision was being written into the
+ticket (`L4.57`). A question; it decides nothing until he reads the answer, which lists
+the places where the steps change what the system does.
+
+> I want to verify that we apply rules of matching pattern and DDD, with updated tests, yes?
+> Like code almost should be same, like as runtime, but just with refactoring of matching patters, new rules, DDD?

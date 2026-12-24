@@ -365,7 +365,7 @@ revision with its `shaper`; L6, `step` for `user` with `identity`, its Shape wri
 its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (part 285); L8, `step` for
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9 and L10, `step`, their first drafts with their `shaper`s.
-Written 2026-12-24 at `L4.57`. The tree is on
+Written 2026-12-24 at `L4.58`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -4261,6 +4261,24 @@ make check
   and the rule's detail has no yes, so no rule is edited. Owed: both forms drawn by L4's
   `shaper` with what each costs under the rules, shown to him with the question on the
   rule's detail put again in plain words.
+- [Q] 2026-12-24 (part 289), open until he reads the answer: "I want to verify that we apply
+  rules of matching pattern and DDD, with updated tests, yes? Like code almost should be
+  same, like as runtime, but just with refactoring of matching patters, new rules, DDD?"
+- [A:ai] Mostly, not wholly. L1 to L3 (the chat, built) and the larger part of L4, L6,
+  L8 and L9 change the code's form and its tests and leave what runs as it is. What the
+  drawn steps change in behaviour, each on a word of his or a review's finding he has
+  yet to read: **L4**, the prices keep their history (`llm_prices` gains `version`,
+  loses `updated_at`, rows are inserted and never updated; parts 277, 278) and a refresh
+  that loses a race stores nothing, prints a sentence and exits 1 (part 287, answer 2);
+  **L7**, `make worktree-remove`, `make worktree` and `make test-e2e` refuse before
+  they destroy or write (part 285); **L8**, the table "Behaviour that changes" of its
+  Shape: an interrupted settings write leaves no temporary file, `QueueError` has a
+  text; **L10**, three changes of the HTTP contract, nothing of it deployed: a
+  message's limit counted in code points, the ask's `202` typed as the user's message,
+  the retry's operation renamed (part 274). L9 changes no behaviour of the apps; it
+  drops three dependencies of `kernel/` and renames units. Not run by anyone: a
+  comparison of the running app before and after the steps; each step's own cases and
+  the e2e run are what holds the claim.
 
 ## Later
 
