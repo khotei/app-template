@@ -3026,3 +3026,17 @@ L4's Shape kept, its review started) and said no decision was waiting. It answer
 question and decides nothing.
 
 > ok
+
+## Part 285 — the owner on L7's three `Decisions:` (verbatim)
+
+Sent on 2026-12-24, in answer to the message that showed L7's Shape (`L4.44`) and put its
+three lines, each with a recommendation: (1) the removal's reset runs under Alchemy's own
+`ALCHEMY_FLOCI_EXTERNAL=1`, the floci guard deleted, with the caveat that `make reset`
+through Alchemy's CLI under that switch was run by nobody and that the main session runs it
+on a stage of its own before the build; (2) a detached tree whose commit no branch or tag
+holds gets the report's text alone, no refusal; (3) the No-go on `CLAUDE.md` lines is
+lifted for L7's `scripts/CLAUDE.md` lines, each changed in the commit that makes it false.
+
+> 1 ok
+> 2 ok
+> 3 ok

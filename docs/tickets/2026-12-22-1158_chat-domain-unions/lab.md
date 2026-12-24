@@ -362,9 +362,8 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 Resume: L4, `step` for `usage`, its redrawn Shape reviewed and with its `shaper` for a sixth
 revision; L6, `step` for `user` with `identity`, its Shape written under its heading, shown
-after L4's; L7, `step` for `scripts/`, its Shape written under its heading and owed to the
-owner; L8, `step` for `packages/`, its Shape settled (parts 282, 283); the texts of
-the tests' levels landed. Written 2026-12-24 at `L4.44`. The tree is on
+after L4's; L7, `step` for `scripts/`, its Shape settled (part 285); L8, `step` for `packages/`, its Shape settled (parts 282, 283); the texts of
+the tests' levels landed. Written 2026-12-24 at `L4.45`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -402,12 +401,11 @@ the tests' levels landed. Written 2026-12-24 at `L4.44`. The tree is on
    case with the verb `generateSecret`), after L4's; his answers land as `[D]` lines. No
    third review. A session that no longer holds a `shaper` starts a new one from the
    step's files in `research/` and its Notes.
-4. **L5's units.** L7 (`scripts/`): its Shape is under `## L7` (`L4.44`), owed to the
-   owner with its Decisions 1 (the reset under Alchemy's own switch, or the floci guard
-   corrected), 2 (a detached tree whose commit no ref holds: the report's text, or a
-   refusal too) and 3 (the No-go on `scripts/CLAUDE.md` lines); then one hunk of
-   `tooling.md` rebuilt over L4, and the reset run once under the switch or carried as
-   unverified. L8 (`packages/`): its Shape is under `## L8` (`L4.39`), owed to the
+4. **L5's units.** L7 (`scripts/`): its Shape is under `## L7` (`L4.44`) and settled:
+   the owner took its Decisions 1 to 3 as picked (part 285). Owed before its `run`: the
+   reset run once under `ALCHEMY_FLOCI_EXTERNAL=1` on a stage the session creates (a
+   `researcher` in a worktree of its own, started at `L4.45`), and one hunk of
+   `tooling.md` rebuilt over L4 by its `shaper`. L8 (`packages/`): its Shape is under `## L8` (`L4.39`), owed to the
    owner no more: he took its Decisions 3 (part 282), 4 and 5 (part 283), so its Shape
    is settled; owed, a type check over
    L4's sixth revision before its `run`. L9 (`kernel/` with `runtime/`) and L10 (`apps/`)
@@ -3773,6 +3771,16 @@ make check
   property test of the settings writer makes 25 runs of at least 20 values (Decision 5,
   option a). With part 282's answer 2, every line under `Decisions:` of L8's Shape that
   was his to read is settled.
+- [D] 2026-12-24 (part 285): "1 ok", "2 ok", "3 ok", on L7's Shape. (1) The removal's
+  reset runs under Alchemy's own switch, `ALCHEMY_FLOCI_EXTERNAL=1`, with an empty
+  `MAKEFLAGS`, and the floci guard goes (Decision 1, option b); the refusal "a docker that
+  cannot answer" he took at part 274 goes with it, a floci that does not answer failing
+  the reset in its place. Told to him with it: nobody ran `make reset` through Alchemy's
+  CLI under the switch, and the main session has it run on a stage of its own before the
+  build. (2) A detached tree whose commit no branch or tag holds gets the report's text
+  alone, no fifth refusal (Decision 2, option a). (3) The Intent's No-go on `CLAUDE.md`
+  lines is lifted for L7's `scripts/CLAUDE.md` lines, each in the commit that makes it
+  false (Decision 3, option a); L8 edits none, and L9 and L10 are asked with their Shapes.
 
 ## Later
 
