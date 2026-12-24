@@ -2160,6 +2160,15 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   behaviour put back; the seven commits not built one by one. It goes to Rules and Design
   now, as a plan with new units and a case of a kind never deferred (a stage's data lost);
   its section under a heading of its own is written once the review is settled.
+- [N:ai] L8's first draft is back (140,148 tokens, 69 tool calls, 13 minutes) and kept as
+  [research/l8/packages-shape-v1.md](research/l8/packages-shape-v1.md) with its draft diff:
+  fifteen rows, four commits, four `Decisions:` lines, eight `Assumed:` lines, no question.
+  Its claims, not rerun: built whole in its copy over L4's v4 and L6's stack, each commit
+  passing type check, lint, format and the unit suite (545 to 553 cases); today's writer
+  interrupted 1,700 times lost no settings file and left an empty `.tmp` 464 times, so no
+  case of a kind never deferred is met; each example seen red under its named break. It
+  goes to Rules and Design now, as a plan with new units and `Assumed:` lines; it is
+  type-checked again over L4's v5 before its `run`.
 
 ## Knowledge
 
