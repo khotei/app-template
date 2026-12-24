@@ -3585,3 +3585,53 @@ put into the brief of that workflow's agents.
 > Aggreate also service but very primitive.
 >
 > Put it in context of agent business-names-and-*
+
+## Part 341 — the owner answers the nine questions and proposes models for the writes (verbatim)
+
+Sent on 2026-12-24, after the main session showed the table of names with nine questions,
+each with a recommendation that "да" takes.
+
+> ok.
+>
+> For update and insert we could put model(s) and then just use schmea to decode it to insert/update, OK?
+
+## Part 342 — the owner on one read and `getOne` over it (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 341, while the main session was recording it.
+
+> const [model] = select({ limit: 1 })
+>
+> getOne is a wrapper over select(limit: 1)
+
+## Part 343 — the owner on the optional read (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 342.
+
+> like you could select(limit 1).pipe(Arr.head) or something like this
+
+## Part 344 — the owner's tip on overloads and generics over unions (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 343, while a workflow was starting on parts
+341 to 343. The middle block he pasted into the message; the lines around it are typed.
+
+> And one more tip:
+>
+> (pasted)
+>
+> Use overload genetics unions like we did with runs by status
+>
+> Create powerful and flexible code which strickes by genetics and flexible by them. Look how it in effect, and use where it will fit well.
+>
+> Lest first investigate examples from effect and ts in order to find good examples so agent could think and apply it smartly where the case
+>
+> (end of the pasted block)
+>
+> Like use best of typescript overload and generic where it have good place. like we do with overload we have and generic which we had but deleted for Run by status and corrent return type...
+>
+> Span: Agent to find good examples in typescript, effect, docs... and write rule, and look if we could simplify some already audited code by it.
+
+## Part 345 — the owner asks whether a question is still missing (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 344, while the two workflows were starting.
+
+> are there missing questions?

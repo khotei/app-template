@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.100`. The tree is on
+Written 2026-12-24 at `L4.101`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -434,14 +434,24 @@ Written 2026-12-24 at `L4.100`. The tree is on
    redraws a second draft. The second draft is back at `L4.99`
    (`research/l11/domain-acts-shape-v2.md`, its diffs applying at HEAD), its names
    placeholders. The names and shapes are back at `L4.100`
-   (`research/names/domain-units-names-and-shapes.md`, L11's Notes: what the second
-   reader ended, five `[Q:ai]` put to him with the draft's questions 2 and 3). Owed: on
-   his answers, the names and shapes applied by the same `shaper` as a third draft, with
-   the lines L11's Notes list for it; Rules and Design over what the third adds to the
+   (`research/names/domain-units-names-and-shapes.md`), and he took the seven answers
+   for the chat (part 341, Knowledge). Running since `L4.101`: L11's `shaper` on the
+   third draft, the names alone, the repositories' signatures untouched; a workflow
+   (`repository-forms-models-in-writes-one-read`) drawing his two forms of the
+   repositories, `insert` and `update` taking models (part 341) and one list read with
+   `getOne` over it (parts 342, 343); a workflow
+   (`overloads-and-generics-over-unions-examples-rule-audit`) on part 344: examples, a
+   rule drafted as a diff, the places it simplifies. Owed when each is back: its output
+   read whole in its file and kept under `research/` (`research/repositories/`,
+   `research/generics/`), then shown to him with its questions; the third draft checked
+   by `git apply --check`, kept under `research/l11/`; what he picks of the two forms and
+   of the rule folded into the third draft by the same `shaper` in one more pass, and
+   into L4's next revision; then Rules and Design over what the draft adds to the
    reviewed first (the policy that narrows, `SchemaField.omitMinted`, the two levels of
-   service, the names); then the Shape written under `## L11` with its `Reviewed` line
-   and shown to him in three parts with the audit's list; the table's rows outside the
-   chat go to the `shaper`s of L4, L6 and L7 with the settled reference;
+   service, the names, the repositories' form); then the Shape written under `## L11`
+   with its `Reviewed` line and shown to him in three parts with the audit's list; the
+   names table's rows outside the chat go to the `shaper`s of L4, L6 and L7 with the
+   settled reference;
    the glossaries' form is decided (part 321: a `## Words` section a module, the three
    words with this Shape, the move in a ticket of its own); the other modules' Shapes take
    the form only once he settles the reference.
@@ -5039,7 +5049,8 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   a library's client is outside the rule; no code changes for it. Q1 (A): `RunStart.decide`
   splits into `RunPolicy.ensureActive` and a `RunFactory.buildStartOutcome`, `withRun`
   keeping `Match.valueTags`; D30 (a), `decide` among the vague words, follows with the
-  rules.
+  rules. → Q1's two names: 2026-12-24 (part 341) below, `RunStartPolicy.isActive` and
+  `RunFactory.startOrAbandon` behind `RunStart.start`.
 - [D] 2026-12-23 (part 220): the web's page stops reaching `packages/config` and
   `packages/schema` by option A of `research/web-deps/` ("ok, let's A for now, but leave
   comment about workaround"): `WebEnv` moves behind an entry of its own,
@@ -5884,7 +5895,8 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     each call. L4's `shaper` draws it with three options (the diff answers each change with
     its where; a named function builds an update's where from the record read; the
     repository's `update` takes the read record) and a pick, shown to him with the form.
-- [Q] 2026-12-24 (part 334), open, on the argument of a repository's `update`: "maybe update
+- [Q] 2026-12-24 (part 334), taken further by part 341's second line (below), on the
+  argument of a repository's `update`: "maybe update
   by id?? just put like insert single argument", "Or if update complex by specific where then
   over load it like { set, where } | set and array ({ set, where} | set })[]", "Or model
   insteal of set". Three forms, none picked by his words: (A) `update(set)`, the row found by
@@ -5955,8 +5967,98 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     levels asked of each proposal, with how a name tells a service of the domain from one
     of the `services/` folder (`L4.98`); sent to L11's `shaper` too, which keeps the unit
     pure in `domain/` and says whether the chat needs a composing service today.
-- [Q] 2026-12-24 (part 339), open: "maybe we could do same for select", "remove single One",
-  "and just use const [model] = select(limit: 1)", "wdyt?".
+- [D] 2026-12-24 (part 341): "ok." to the nine questions shown with the table of names
+  (L11's Notes, the note of `L4.100`), each put so that a yes takes its recommendation; read
+  as a yes to each, which he was told in chat. For the chat, the reference:
+  1. A service of the domain is named for its act, one a file: `ChatAsk.ask`,
+     `ChatRetry.retry`, `RunStart.start`; `ChatAggregate` goes.
+  2. A policy is named for its act: `ChatAskPolicy.ensureNoActiveRun`,
+     `RunRetryPolicy.isRetryable`, `RunStartPolicy.isActive`; `ChatContextPolicy` and
+     `RunLimitPolicy` stay.
+  3. A policy may answer yes or no and narrow, by one line of `isAnyOf`
+     (`Run.isAnyOf(['failed'])`, `Run.isAnyOf(activeRunStatuses)`), the service raising the
+     refusal; its cost taken: a status added later is refused with no compile error, and
+     `choice-over-a-closed-set-is-total` gains "or a policy" with the rules. It narrows
+     "policies ensure and void or error" of parts 294 and 307 to the checks that narrow
+     nothing.
+  4. `MessageFactory.draftUserMessage` and `draftAssistantMessage`, in place of `ask` and
+     `reply` (parts 50 and 62).
+  5. `RunFactory.buildStartOutcome` → `startOrAbandon` (part 212, Q1),
+     `ChatContextPolicy.cutShare` → `cutDueShare`, `buildUsageTokensSize` → `buildSize`
+     (parts 91 to 93).
+  6. A Run has one draft, `QueuedRunDraft`; the message keeps two and their union (it
+     reads part 314's "new type and union" as a draft for each variant an act makes).
+  7. A service of the domain holds an act that can be refused; `completeReply` goes and
+     the use case calls `RunFactory.complete` (the successor of `MessageReply.complete`,
+     `L2.62`). `ChatContextCutter` and `LlmUsagePricing`, which refuse nothing, are
+     services of the composing level by what they combine (part 340).
+  Answers 8 (the three reads stay) and 9 (`update` takes the model for a price and a set
+  with its where for the chat) he replaced in the same breath: parts 341's second line,
+  342 and 343, below.
+  - [N:ai] Sent to L11's `shaper` by `SendMessage` (`L4.101`) with the lines L11's Notes
+    list for the third draft; the repositories' signatures stay as its second draft has
+    them until the two forms below are picked.
+- [Q] 2026-12-24 (part 341), on the argument of `insert` and `update`, asked of the main
+  session: "For update and insert we could put model(s) and then just use schmea to decode
+  it to insert/update, OK?". It is form (C) of part 334 for every repository, and for the
+  insert too: a model, or a list of them, the schema turning it into the row to insert or
+  the set to update.
+  - [A:ai] Not answered from memory: a workflow of `researcher`s and `reviewer`s draws it
+    under the compiler on the chat's and the price's repositories (`L4.101`). What it must
+    settle, as read before: an insert's record has no id and no times yet, so "the model"
+    there is the draft (part 314); an update of the whole model writes every column, which
+    `update-writes-only-what-it-changes` (strict) allows only under a guard on the field
+    each rival write moves, so where the guard comes from (the Run's read status, "no
+    title yet", the price's `updatedAt`) when the argument is the model alone; and what an
+    update of one field takes (`chats.update({ title }, where)`, part 335).
+- [D] 2026-12-24 (parts 342 and 343), on the reads, after the `[Q]` of part 339 and the
+  advice against it: "const [model] = select({ limit: 1 })", "getOne is a wrapper over
+  select(limit: 1)", "like you could select(limit 1).pipe(Arr.head) or something like
+  this". A repository has one read that answers a list, taking a limit; `getOne` stays, as
+  a wrapper over that read with a limit of 1, which raises the record's not-found error;
+  `selectOne` goes, a caller that wants an optional taking the head of the list
+  (`Arr.head`, an `Option`). It keeps `getOne` (his parts 67 and 212) and the `Option`,
+  the two costs the advice named.
+  - [N:ai] Left open by his words, drawn by the same workflow and shown to him with their
+    size: whether the read is named `select` or stays `selectMany` (part 332: "no rename"),
+    where the limit is passed, and whether the 42 call lines of `selectOne` in 20 files
+    each write the head themselves or a repository keeps a one-line `selectOne` over the
+    read.
+- [D] 2026-12-24 (part 344), a tip and an order: "Use overload genetics unions like we did
+  with runs by status", "Create powerful and flexible code which strickes by genetics and
+  flexible by them. Look how it in effect, and use where it will fit well.", "Like use best
+  of typescript overload and generic where it have good place. like we do with overload we
+  have and generic which we had but deleted for Run by status and corrent return type...",
+  "Span: Agent to find good examples in typescript, effect, docs... and write rule, and
+  look if we could simplify some already audited code by it." Where a function's answer
+  follows its argument (a variant by its status, one record or a list), it is written
+  with an overload or a generic over the union, strict by the type and one function for
+  its callers, as Effect writes its own; used where it fits, not everywhere. Agents first
+  gather examples from Effect at the pin, TypeScript and their docs; then a rule is
+  written from them, and the code already audited is searched for places it makes
+  simpler.
+  - [N:ai] It returns to what part 212, D9 (A) removed: `RunRepository.getOne` lost its
+    status generic there, "and what exists only for it"; the audit says what that generic
+    cost and whether this form brings it back. The rule is drafted as a diff and shown to
+    him before it lands (`one-home-per-requirement`: its home is searched first among the
+    rules on types, choices and arguments; the No-go on a rule's edit before its code is
+    accepted). Started at `L4.101` as a workflow: three `researcher`s on examples (Effect
+    at the pin; TypeScript's handbook and `type-fest`; the project's own overloads and
+    generics, with the one deleted), one drafting the rule, two searching the tree and
+    the drafted Shapes for places it simplifies, a check of the rule against the rules for
+    rules and a second reader of the places. The workflow on parts 341 to 343 was stopped
+    a minute after its start and started again with these words in its brief.
+- [Q] 2026-12-24 (part 345): "are there missing questions?".
+  - [A:ai] Answered in chat. None blocks the work now running. Waiting for his word, each
+    put again where it is shown: whether "ok." of part 341 was a yes to each of the seven
+    answers above, as read; the typed sentence for a lost price race he asked in part
+    287, answer 2, which L4's tenth revision leaves out at about 250 lines; the three
+    rule lines of the writes' audit (the `[D:ai]` under part 325); L6's three questions,
+    not shown yet. To come with the two workflows: the argument of `insert` and `update`,
+    the read's name, its limit's place and the optional read, the rule on overloads and
+    generics with the places it simplifies.
+- ~~[Q] 2026-12-24 (part 339), open: "maybe we could do same for select", "remove single One",
+  "and just use const [model] = select(limit: 1)", "wdyt?".~~ → 2026-12-24 (parts 342, 343) above
   - [A:ai] Advised against, in chat. Read in the tree: `tsconfig.base.json:26` sets
     `noUncheckedIndexedAccess`, so `model` is `Chat | undefined` at each call; `getOne` is
     where a missing record becomes its typed error once (`chat.repository.ts:71-76`,
