@@ -3178,3 +3178,11 @@ named for aggregating or grouping, that takes a where and options. He picks no f
 > or group
 
 > Flexible aggreate or group
+
+## Part 297 — the owner asks why the latest price is not read by `createdAt` (verbatim)
+
+Sent on 2026-12-24, after the answer to parts 295 and 296, which showed the statement of
+the read. A question on L4's Decision 10 (his part 287, answer 1, took the `version` guard);
+it decides nothing.
+
+> select distinct on (model) … order by model, version desc Why not createdAt?

@@ -366,7 +366,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape written under its heading; L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.68`. The tree is on
+Written 2026-12-24 at `L4.69`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -5057,6 +5057,19 @@ make check
   `L4.67`. He picks no form yet. Part 296 adds a fifth: "or create aggreagate method with
   where and options", "or group", "Flexible aggreate or group", a method of its own named
   for aggregating or grouping; the same `shaper` is asked for it beside the fourth.
+- [Q] 2026-12-24 (part 297), on L4's Decision 10: "select distinct on (model) … order by
+  model, version desc Why not createdAt?"
+  - [A:ai] Because `version` is what the unique index `(model, version)` guards, and
+    `created_at` is guarded by nothing. Each insert carries the stored version plus one,
+    so of two refreshes at once the index refuses the second, and the row read is the
+    one the index let in last. `created_at` is the writer's clock: two rows can share
+    it or come out of order, and no constraint refuses either. Decision 10's table holds
+    the runs (the seventh revision's `shaper`'s, not rerun since): of two refreshes whose
+    pages differ the older page's price was read until the next refresh, and a row
+    stored by a clock an hour ahead kept the old price read for that hour. Sorting by
+    `created_at` under the same index would agree with `version` on every row but the
+    clock's, so it adds a second meaning of "latest" and no case it reads better. The
+    decision stays his of part 287, answer 1, until he says otherwise.
 - [R] 2026-12-24 (part 293), open, a review with options asked, nothing decided: "askable:
   AskableChat - seems like bad name"; "ensure seems like should void or error, and then we
   call function which return value - maybe return ready model? Instead of dump object like
