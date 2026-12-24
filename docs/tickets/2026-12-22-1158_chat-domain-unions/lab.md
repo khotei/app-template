@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.96`. The tree is on
+Written 2026-12-24 at `L4.97`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -429,7 +429,8 @@ Written 2026-12-24 at `L4.96`. The tree is on
    `[D:ai]` put to him (a match where an act needs a variant; a draft only for what an act
    creates; only refusing acts in the aggregate), the fixes with the `shaper`, which
    redraws a second draft. Owed when it is back: its diffs checked by `git apply --check`,
-   kept under `research/l11/`, the Shape written under `## L11` with a `Reviewed` line
+   kept under `research/l11/`, the names he picks from the workflow of part 337 applied
+   by the same `shaper` in one pass, the Shape written under `## L11` with a `Reviewed` line
    (the fixes of a review get no second review but a big one), then shown to him in three
    parts with the audit's list;
    the glossaries' form is decided (part 321: a `## Words` section a module, the three
@@ -5765,6 +5766,21 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     Shape says it in its point on updates.
 - [Q] 2026-12-24 (part 336): "what is state this is last?". Answered in chat with the state
   of each step; nothing decided.
+- [D] 2026-12-24 (part 337), on the names of L11's draft: "chat-aggregate.ts This is dump
+  names, they didn't mean anything. Give more business names. And for other things too." A
+  unit of the domain is not named by its model and the pattern's word (`chat-aggregate.ts`,
+  `ChatAggregate`); it takes a name of the business, and so do "other things".
+  - [N:ai] Read as: the kinds stay (his parts 294, 307 and 314 name them: policies, an
+    aggregate, factories, drafts), the names change; "other things" as the draft's other
+    units (`ChatPolicy`, `RunPolicy`, `MessageFactory`, `RunFactory`, the drafts) and the
+    same kinds in the other modules. Which names, his words do not say: a workflow draws
+    them (`L4.97`: three proposers from three starting points, a reader who sees the names
+    alone, a check against the rules on names and his earlier words, one table, a second
+    reader), and he picks from its table. `application/CLAUDE.md:65-69` fixes the patterns
+    `<Model>Policy` and `<Model>Factory`, and `name-carries-its-role` asks a role as a
+    name's last noun: the table shows each instruction line a pick would edit, edited only
+    on his word. L11's `shaper` keeps the first draft's names in its second draft and
+    gathers them in one table, so the rename is one pass once he picks.
 - [Q] 2026-12-24 (part 312), a direction for the glossary's audit (part 304), nothing decided
   yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
   conversations, docs, and code. We could use global and local glossary for specific context

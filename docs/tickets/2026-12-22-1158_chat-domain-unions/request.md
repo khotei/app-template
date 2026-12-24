@@ -3547,3 +3547,10 @@ Sent on 2026-12-24, while the main session was deciding the findings of the revi
 first draft.
 
 > what is state this is last?
+
+## Part 337 — the owner refuses the pattern names and asks for business names (verbatim)
+
+Sent on 2026-12-24, on the report of the review of L11's first draft, whose diffs name
+`application/core/chat/domain/chat/chat-aggregate.ts`.
+
+> chat-aggregate.ts This is dump names, they didn't mean anything. Give more business names. And for other things too.
