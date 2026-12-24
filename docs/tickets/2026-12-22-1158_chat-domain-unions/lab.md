@@ -2151,6 +2151,15 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   credentials `test`, refused with 403. Nothing of the project's was changed (`git status
   --short` empty, seen by the main session). A later brief that lets an agent run a
   backend test names the endpoint it must set, or forbids the AWS files.
+- [N:ai] L7's first draft is back (191,362 tokens, 64 tool calls, 12 minutes) and kept as
+  [research/l7/scripts-shape-v1.md](research/l7/scripts-shape-v1.md) with its draft diff:
+  ten rows, seven commits, nine `Decisions:` lines, three `Assumed:` lines and one
+  question (a tree the repository's list does not hold: refuse it before the reset). Its
+  claims, not rerun: in its copy with L4's and L6's diffs applied, the type check, lint
+  and `make doc-lint` clean and 564 unit cases passing; each new case seen red on today's
+  behaviour put back; the seven commits not built one by one. It goes to Rules and Design
+  now, as a plan with new units and a case of a kind never deferred (a stage's data lost);
+  its section under a heading of its own is written once the review is settled.
 
 ## Knowledge
 
