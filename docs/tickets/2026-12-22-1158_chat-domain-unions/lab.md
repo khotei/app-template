@@ -6097,6 +6097,18 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     `research/l4/usage-shape-v10-no-history.md`, Decision 20) and as the eighth had it
     (one sentence, `research/l4/usage-shape-v8.md:112`), with what the sentence costs.
     Nothing decided until he answers.
+- [Q] 2026-12-24 (part 349), on the lost price race: "Why this should happen? Like we run
+  it once?".
+  - [A:ai] It should not, today. Read by one search of the tracked files: the refresh is
+    started by `make llm-prices` alone (`Makefile:51-52`, the command
+    `scripts/llm-price/refresh-llm-price.command.ts:13`), by hand, on the tree's own stage
+    (`docs/knowledge/tooling.md:267`); nothing schedules it and no deploy runs it, a daily
+    run being an item of the roadmap's `Later` (`docs/knowledge/roadmap.md:926`). A race
+    needs two terminals started within the same second on one stage. The recommendation
+    is turned: the sentence is not drawn (the tenth revision's Decision 20 stands, a
+    defect with a stack trace), the guarded update of part 333 stays since it costs no
+    line beyond the where, and the roadmap's line on the daily run gains "with it, a lost
+    race gets its sentence". Put to him as one question.
 - ~~[Q] 2026-12-24 (part 339), open: "maybe we could do same for select", "remove single One",
   "and just use const [model] = select(limit: 1)", "wdyt?".~~ → 2026-12-24 (parts 342, 343) above
   - [A:ai] Advised against, in chat. Read in the tree: `tsconfig.base.json:26` sets

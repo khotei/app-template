@@ -3659,3 +3659,10 @@ sentence for a lost price race, about 250 lines, recommended yes).
 > чертить ли типизированную фразу для проигранной гонки цен (около 250 строк)? Рекомендую «да».
 >
 > Show example, I don't understand
+
+## Part 349 — the owner asks why a price race would happen (verbatim)
+
+Sent on 2026-12-24, after the example of part 348 was shown (two operators starting
+`make llm-prices` at once, the loser's stack trace against one sentence).
+
+> Why this should happen? Like we run it once?
