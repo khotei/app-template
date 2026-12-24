@@ -3918,3 +3918,19 @@ Sent on 2026-12-24, right after part 375, before its answer reached him.
 
 > insert accetps model without "relations" which it can't update
 
+## Part 377 — the owner asks for the two options compared end to end (verbatim)
+
+Sent on 2026-12-24, in answer to the drafts shown for part 374 and to the form of an
+insert drawn from parts 375 and 376.
+
+> so, we have 2 options: model,draft -> insert, model,set+where -> update yes?
+> --
+>
+> Could you compare it, with context, like factories, models, how full flow will look like with each, and what code it required to make it happen, like full API and flow to use repository of each option.
+
+## Part 378 — the owner asks how the community settles a repository's contract (verbatim)
+
+Sent on 2026-12-24, while the comparison of part 377 was being started.
+
+> And how commutiny deal with it, like I don't think that we first how face this issue of contracts of repository.
+

@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.134`. The tree is on
+Written 2026-12-24 at `L4.135`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -487,7 +487,10 @@ Written 2026-12-24 at `L4.134`. The tree is on
    One record is `insert(model)` and `update(set, where)` (part 371). Open: an
    update's list as `update([{ set, where }])` (the `[Q:ai]` under part 372; the
    shape was drawn for him in chat as a sketch), which waits for the research of part
-   373. The price's update follows it
+   373, for the comparison of part 377 (whole models against drafts and sets, both
+   built) and for the research of part 378 (the community's contracts); parts 375 and
+   376 already bind an insert (any variant's insert type, no relation), and Decision 9
+   (who mints the id) is asked of him again with the comparison. The price's update follows it
    (question 11, read as answered). What he picks of the two forms and of the rule is folded
    into the fourth draft by the same `shaper` in one more pass (the repositories'
    signatures, `MessageFields<A>` and `RunFields<S>`), and into L4's next revision; a
@@ -530,8 +533,10 @@ Written 2026-12-24 at `L4.134`. The tree is on
    lab of its own after `main`.
 5a. **Before his restart (part 364).** Both are back, and he was told at `L4.126`
    that he may restart. He then ordered research (part 373): a workflow
-   (`lost-update-in-persistence-patterns`) runs since `L4.131`, which a restart would
-   end; he is told so, and told again when it is back and kept. The item as written:
+   (`lost-update-in-persistence-patterns`) runs since `L4.131`, and two more since
+   `L4.135` (`two-write-forms-end-to-end`, whose builders each hold a Postgres
+   container named `twoForms-…-pg` and a scratch copy;
+   `repository-contracts-in-the-community`), which a restart would end; he is told so, and told again when it is back and kept. The item as written:
    He restarts the computer once the workflow on
    the writes and L9's `shaper` are back: start no other agent until then; keep each
    result under the ticket's folder, nothing a later step reads left only in the
@@ -7040,6 +7045,45 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     leaves the relation out with no line written for it. With parts 370, 371 and 375
     the insert's parameter is then one type a model: the insert variant's input, of
     any variant, the id and times minted where absent.
+- [R] 2026-12-24 (part 377): "so, we have 2 options: model,draft -> insert,
+  model,set+where -> update yes? ... Could you compare it, with context, like
+  factories, models, how full flow will look like with each, and what code it required
+  to make it happen, like full API and flow to use repository of each option."
+  - [A:ai] Read as two options, said to him as my reading: **whole models** (a
+    factory answers the whole model of a new record, its id and times included;
+    `insert(model)`; `update(model, where)`) against **drafts and sets** (a factory
+    answers a draft; `insert` takes the insert type of any variant; `update(set,
+    where)`). Insert and update are independent, so the two mixed pairs are compared
+    too.
+  - Running since `L4.135` as a workflow (`two-write-forms-end-to-end`, 3 agents):
+    two `researcher`s at `opus high`, one an option, each building it end to end over
+    `HEAD` with the chat's fourth draft in a scratch copy of its own (models,
+    factories, the three repositories, every caller, doubles, unit and integration
+    cases on its own Postgres, the rival writes in both orders, wrong bodies), each
+    reporting the full API and the five flows as code; then a `reviewer` at `opus
+    high` that applies both patches, reruns what decides, adds probes of its own and
+    compares. Owed when back: its output read whole, the patches and the report kept
+    under `research/repositories/`, the comparison shown to him with the two flows
+    side by side.
+  - Read here before the launch, in the pinned Effect
+    (`repos/effect/packages/effect/src/schema/Model.ts`): `UuidV7Insert`'s insert
+    variant is the id's schema with a constructor default that reads the `Clock`
+    (`:919-947`), and `DateTimeInsertFromDate`'s is overrideable with `DateTime.now`
+    as default (`:499-501`, `:577-581`); so an id handed in is kept and an absent
+    one is minted by an effect, which takes back "Unverified" of part 375's note as
+    far as the type goes (a run that stores a handed id is the builders').
+- [R] 2026-12-24 (part 378): "And how commutiny deal with it, like I don't think that we
+  first how face this issue of contracts of repository."
+  - Running since `L4.135` as a workflow (`repository-contracts-in-the-community`, 6
+    agents): four `researcher`s at `opus high`, one family of primary sources each
+    (the DDD literature on repositories and on where an identity is made; ORMs
+    outside TypeScript; the TypeScript tools, with Drizzle and Effect's own `Model`
+    and repository helper read in `repos/`; languages and tools that give a new
+    record its own type); a `reviewer` at `opus medium` reopening each cited source;
+    a `researcher` at `opus high` mapping what stands onto the two options. A request
+    to an outside site carries nothing of the project. Owed when back: read whole,
+    kept under `research/repositories/`, its answer here and shown to him with the
+    comparison of part 377.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
