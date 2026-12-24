@@ -3770,3 +3770,11 @@ line of the patch shown for question 6 and asks under it.
 > Active -> Runned?
 > And seme for settledRuns? Finished??
 
+## Part 359 — the owner keeps `Active` and names the second list `finished` (verbatim)
+
+Sent on 2026-12-24, in answer to the question that closed the reply to part 358: whether
+the second list is `endedRuns` and `Active` stays, with `finishedRuns` given as the second
+choice.
+
+> ok, and finished
+

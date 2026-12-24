@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.113`. The tree is on
+Written 2026-12-24 at `L4.115`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -464,7 +464,7 @@ Written 2026-12-24 at `L4.113`. The tree is on
    candidates for how an update of a model keeps its guard; owed when back: its output
    read whole, kept under `research/repositories/`, shown to him with what it leaves
    to decide and with question 11, the one still open: he took 7 to 10 (part 355) and
-   6 (part 357, the second list's name asked back with options). What he picks of the two forms and of the rule is folded
+   6 (part 357; the second list is `finishedRuns`, part 359). What he picks of the two forms and of the rule is folded
    into the fourth draft by the same `shaper` in one more pass (the repositories'
    signatures, `MessageFields<A>` and `RunFields<S>`), and into L4's next revision; a
    review of that pass only where it is big; then the Shape written under `## L11`
@@ -6453,6 +6453,13 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     `Finished`: it works and is his; the one doubt is that it sits beside the status
     `completed`, of which it is a near synonym while a failed Run is in the list too.
     `endedRuns` stays the recommendation, `finishedRuns` the second; asked as one yes.
+- [D] 2026-12-24 (part 359), on the two names of part 358: "ok, and finished". `Active`
+  stays, for the type, the list and the error. The second list is `finishedRuns`, his
+  word over the recommended `endedRuns`. A Run that is no longer active is then called
+  finished in one word everywhere: the glossary's "a Run in either is settled"
+  (`docs/knowledge/glossary.md:111`) and the four comments of the chat's code that say
+  "settled" follow it in L11's docs diff and next draft; the status stays `completed`,
+  a failed Run being finished and not completed.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
