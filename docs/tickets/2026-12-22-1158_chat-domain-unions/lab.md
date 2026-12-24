@@ -1437,6 +1437,28 @@ I rebuilt the six commits in order in a clone, starting from the Design reviewer
   Sent to the `shaper`: the three answers; a try of the id kept out of `LlmPrice`'s update
   variant with the update by `{ model }`; and the size of the history form. The redraw of
   the Shape under this heading waits for his word on those.
+- [N:ai] That pass is back (307,732 tokens, 8 tool calls) and kept as
+  [research/l4/usage-update-forms.md](research/l4/usage-update-forms.md). Its claims, not
+  rerun by the main session:
+  - the update by `{ model }` with no id in the update variant works: the id declared as
+    `Model.Field({ insert: Model.UuidV7WithGenerate(LlmPriceId), json, select })`, the
+    repository's `makeUpdate(LlmPrice)(set)` and `.set(made.row)`, the diff's `update` list
+    the page's listings, `refresh` answering those for `updated`; type check, lint, format
+    and doc-lint clean, 539 unit cases, 29 e2e cases on its own Postgres; 8 files, +32 −48
+    against v4. It departs from `effect-model-variants`, strict, which asks for
+    `Model.UuidV7Insert` on an id the insert generates: a `Decisions:` line and an edit of
+    that rule's line on the owner's word, in a file at its limit of 120 lines. Chat's two
+    repositories keep the other form (four files, about 13 lines, counted, not built). One
+    gap: `set` and `where` may name two models, and nothing refuses it;
+  - the update by `{ model }` with the id still fed to the codec is worse than v4; the id
+    out of the variant with the where by id saves one line for the same departure;
+  - the history: about 8 source files (+35 −75), 6 test files (+45 −60), the one `init`
+    migration regenerated, about 5 docs lines, by its estimate; it removes the update, its
+    set type and question 2's rule detail; two refreshes at once would both insert; the
+    Intent's No-go "No new table or column" does not cover it. Built after L4, about 110
+    lines of L4 are written to be deleted.
+  Put to the owner at `L4.23`: the first form, with chat's as a `Later` item, and the
+  history asked again with these sizes.
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
