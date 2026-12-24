@@ -1,0 +1,159 @@
+diff --git a/application/core/chat/__tests__/domain/chat/chat-retry.test.ts b/application/core/chat/__tests__/domain/chat/chat-retry.test.ts
+index d1000876..95b5d978 100644
+--- a/application/core/chat/__tests__/domain/chat/chat-retry.test.ts
++++ b/application/core/chat/__tests__/domain/chat/chat-retry.test.ts
+@@ -10,7 +10,9 @@ import {
+   chat,
+   completedRun,
+   failedRun,
++  queuedRun,
+   queuedRunDraft,
++  startedRun,
+   withNewest,
+ } from '#testing/chat/chat.test-fixture'
+ 
+@@ -21,7 +23,9 @@ describe('ChatRetry.retry', () => {
+ 
+   it.each<{ readonly name: string; readonly chat: Chat }>([
+     { chat, name: 'a chat no ask has reached' },
+-    { chat: withNewest(completedRun), name: 'a chat whose newest Run has not failed' },
++    { chat: withNewest(queuedRun), name: 'a chat whose newest Run is queued' },
++    { chat: withNewest(startedRun), name: 'a chat whose newest Run is started' },
++    { chat: withNewest(completedRun), name: 'a chat whose newest Run is completed' },
+   ])('answers no draft for $name, refused with RunNotRetryableError', ({ chat }) => {
+     const refused = ChatRetry.retry(chat)
+ 
+diff --git a/application/core/chat/__tests__/domain/run/run-retry-policy.test.ts b/application/core/chat/__tests__/domain/run/run-retry-policy.test.ts
+deleted file mode 100644
+index b25d67b4..00000000
+--- a/application/core/chat/__tests__/domain/run/run-retry-policy.test.ts
++++ /dev/null
+@@ -1,16 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-
+-import { RunRetryPolicy } from '#chat/domain/run/run-retry-policy'
+-import type { Run } from '#chat/domain/run/run.model'
+-import { completedRun, failedRun, queuedRun, startedRun } from '#testing/chat/chat.test-fixture'
+-
+-describe('RunRetryPolicy.isRetryable', () => {
+-  it.each<{ readonly run: Run; readonly retryable: boolean }>([
+-    { retryable: false, run: queuedRun },
+-    { retryable: false, run: startedRun },
+-    { retryable: false, run: completedRun },
+-    { retryable: true, run: failedRun },
+-  ])('is $retryable of a $run.status Run', ({ retryable, run }) => {
+-    assert.strictEqual(RunRetryPolicy.isRetryable(run), retryable)
+-  })
+-})
+diff --git a/application/core/chat/__tests__/domain/run/run-start-policy.test.ts b/application/core/chat/__tests__/domain/run/run-start-policy.test.ts
+deleted file mode 100644
+index e3299bb5..00000000
+--- a/application/core/chat/__tests__/domain/run/run-start-policy.test.ts
++++ /dev/null
+@@ -1,16 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-
+-import { RunStartPolicy } from '#chat/domain/run/run-start-policy'
+-import type { Run } from '#chat/domain/run/run.model'
+-import { completedRun, failedRun, queuedRun, startedRun } from '#testing/chat/chat.test-fixture'
+-
+-describe('RunStartPolicy.isActive', () => {
+-  it.each<{ readonly run: Run; readonly active: boolean }>([
+-    { active: true, run: queuedRun },
+-    { active: true, run: startedRun },
+-    { active: false, run: completedRun },
+-    { active: false, run: failedRun },
+-  ])('is $active of a $run.status Run', ({ active, run }) => {
+-    assert.strictEqual(RunStartPolicy.isActive(run), active)
+-  })
+-})
+diff --git a/application/core/chat/domain/chat/chat-retry.ts b/application/core/chat/domain/chat/chat-retry.ts
+index 12f9eb46..55924cac 100644
+--- a/application/core/chat/domain/chat/chat-retry.ts
++++ b/application/core/chat/domain/chat/chat-retry.ts
+@@ -2,8 +2,7 @@ import { Option, Result } from 'effect'
+ 
+ import type { Chat } from '#chat/domain/chat/chat.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+-import { RunRetryPolicy } from '#chat/domain/run/run-retry-policy'
+-import { type QueuedRunDraft, RunNotRetryableError } from '#chat/domain/run/run.model'
++import { type QueuedRunDraft, Run, RunNotRetryableError } from '#chat/domain/run/run.model'
+ 
+ /** A user's retry of a chat's newest Run. */
+ export class ChatRetry {
+@@ -14,9 +13,14 @@ export class ChatRetry {
+   static readonly retry = (
+     chat: Pick<Chat, 'run'>,
+   ): Result.Result<QueuedRunDraft, RunNotRetryableError> =>
+-    chat.run.pipe(
+-      Option.filter((run) => RunRetryPolicy.isRetryable(run)),
+-      Result.fromOption(() => new RunNotRetryableError()),
+-      Result.map((failed) => RunFactory.retry(failed)),
+-    )
++    Option.match(chat.run, {
++      onNone: () => Result.fail(new RunNotRetryableError()),
++      onSome: (newest) =>
++        Run.match(newest, {
++          completed: () => Result.fail(new RunNotRetryableError()),
++          failed: (failed) => Result.succeed(RunFactory.retry(failed)),
++          queued: () => Result.fail(new RunNotRetryableError()),
++          started: () => Result.fail(new RunNotRetryableError()),
++        }),
++    })
+ }
+diff --git a/application/core/chat/domain/run/run-retry-policy.ts b/application/core/chat/domain/run/run-retry-policy.ts
+deleted file mode 100644
+index 38a22ae4..00000000
+--- a/application/core/chat/domain/run/run-retry-policy.ts
++++ /dev/null
+@@ -1,7 +0,0 @@
+-import { Run } from '#chat/domain/run/run.model'
+-
+-/** Which Run a retry may follow. */
+-export class RunRetryPolicy {
+-  /** A Run that left its user message with no reply. */
+-  static readonly isRetryable = Run.isAnyOf(['failed'])
+-}
+diff --git a/application/core/chat/domain/run/run-start-policy.ts b/application/core/chat/domain/run/run-start-policy.ts
+deleted file mode 100644
+index 39e0cdd0..00000000
+--- a/application/core/chat/domain/run/run-start-policy.ts
++++ /dev/null
+@@ -1,7 +0,0 @@
+-import { activeRunStatuses, Run } from '#chat/domain/run/run.model'
+-
+-/** Which Run a reply may take up. */
+-export class RunStartPolicy {
+-  /** A Run still in flight. */
+-  static readonly isActive = Run.isAnyOf(activeRunStatuses)
+-}
+diff --git a/application/core/chat/domain/run/run-start.ts b/application/core/chat/domain/run/run-start.ts
+index 73de1c73..15ace5f1 100644
+--- a/application/core/chat/domain/run/run-start.ts
++++ b/application/core/chat/domain/run/run-start.ts
+@@ -1,16 +1,18 @@
+ import { Result } from 'effect'
+ 
+ import { RunFactory, type RunStartOutcome } from '#chat/domain/run/run-factory'
+-import { RunStartPolicy } from '#chat/domain/run/run-start-policy'
+-import { type Run, RunNotFoundError } from '#chat/domain/run/run.model'
++import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
+ 
+ /** The start of a reply, by its user message's newest Run. */
+ export class RunStart {
+   /** Starts a queued `newest` and abandons one found started; any other is `RunNotFoundError`. */
+   static readonly start = (newest: Run): Result.Result<RunStartOutcome, RunNotFoundError> =>
+-    Result.liftPredicate(
+-      newest,
+-      (run) => RunStartPolicy.isActive(run),
+-      ({ userMessageId }) => new RunNotFoundError({ where: { userMessageId } }),
+-    ).pipe(Result.map((active) => RunFactory.startOrAbandon(active)))
++    Run.match(newest, {
++      completed: ({ userMessageId }) =>
++        Result.fail(new RunNotFoundError({ where: { userMessageId } })),
++      failed: ({ userMessageId }) =>
++        Result.fail(new RunNotFoundError({ where: { userMessageId } })),
++      queued: (queued) => Result.succeed(RunFactory.startOrAbandon(queued)),
++      started: (started) => Result.succeed(RunFactory.startOrAbandon(started)),
++    })
+ }

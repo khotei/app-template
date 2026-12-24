@@ -1,0 +1,206 @@
+diff --git a/.misc/readme/build.py b/.misc/readme/build.py
+index 127ca5a6..877e11f0 100644
+--- a/.misc/readme/build.py
++++ b/.misc/readme/build.py
+@@ -455,7 +455,7 @@ def module_design():
+         ("bnd", "handler · `apps/`", ["`ChatHandler` of the api and the worker", ("m", "calls one method, at most after the user's record's read"), ("m", "an event's ends its handling in one tail: what it skips and logs")]),
+         ("beh", "a controller or use case · `controllers/` `use-cases/`", ["`UserChatController.askMessage` over `AskMessageUseCase`", "`ReplyToMessageUseCase.reply`", "`TitleChatUseCase.title`"]),
+         ("beh", "classes with I/O the use cases call · `services/`", ["`RunLimiter` `ChatContextReader` `ChatContextSummariser`", "`contexts.read(where)`: the stored context, read once", "`limiter.ensureWithinLimits(userId)`: an ask past a limit refused"]),
+-        ("beh", "rules and factories · `domain/`", ["`ChatAsk` `ChatRetry` `RunPolicy`", "`RunFactory`", ("m", "a class of statics per kind, in its model's folder")]),
++        ("beh", "rules and factories · `domain/`", ["`ChatAsk` `ChatRetry` `RunStart`", "`ChatAskPolicy` `MessageFactory` `RunFactory`", ("m", "a class of statics per kind, in its model's folder")]),
+     ]
+     y = 66
+     tops = []
+diff --git a/.misc/readme/module-design.svg b/.misc/readme/module-design.svg
+index 3065e49f..d428f13f 100644
+--- a/.misc/readme/module-design.svg
++++ b/.misc/readme/module-design.svg
+@@ -58,8 +58,8 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
+ <text x="40" y="538" xml:space="preserve">past a limit refused</text>
+ <rect x="28" y="589" width="400" height="100" rx="8" class="box k-beh"/>
+ <text x="40" y="613" class="b a-beh" xml:space="preserve">rules and factories · <tspan class="code">domain/</tspan></text>
+-<text x="40" y="633" xml:space="preserve"><tspan class="code">ChatAsk</tspan> <tspan class="code">ChatRetry</tspan> <tspan class="code">RunPolicy</tspan></text>
+-<text x="40" y="653" xml:space="preserve"><tspan class="code">RunFactory</tspan></text>
++<text x="40" y="633" xml:space="preserve"><tspan class="code">ChatAsk</tspan> <tspan class="code">ChatRetry</tspan> <tspan class="code">RunStart</tspan></text>
++<text x="40" y="653" xml:space="preserve"><tspan class="code">ChatAskPolicy</tspan> <tspan class="code">MessageFactory</tspan> <tspan class="code">RunFactory</tspan></text>
+ <text x="40" y="672" class="m" xml:space="preserve">a class of statics per kind, in its model's folder</text>
+ <polyline points="88,184 88,209" class="ln"/>
+ <polygon points="88,218 83,208 93,208" class="hd"/>
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 76a8513f..ed03c877 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -233,12 +233,12 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
+ 
+ | DDD's block | Our unit | Its box |
+ |---|---|---|
+-| Value object | a brand, a struct, literals, an unstored `Schema.Class` | `domain/<model>/<model>.model.ts`, an id in `<model>.util.ts` |
++| Value object | a brand, a struct, literals, an unstored `Schema.Class` but a draft | `domain/<model>/<model>.model.ts`, an id in `<model>.util.ts` |
+ | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
+ | Aggregate | the models of the table above, each command's writes in its use case | `domain/` and `use-cases/` |
+-| Domain service | a rule group over two or more models, owned by none of them: pure, named `<FirstModel><Operation>` (`ChatAsk`) | `domain/<first-model>/` |
++| Domain service | pure statics that combine policies, factories and models: primitive, one act on one record, given with the records read under it, `<Model><Act>` (`ChatAsk`, `RunStart`); composing, a value made from several records or values it is given (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
+ | Repository | `<Name>Repository`, one kind of record, which takes and answers models; in `user` and `usage` the older pair, a `<Model>Store` over an entity's repository | `infra/data/`; `services/` over `data/` |
+-| Factory | a static of `<Model>Factory` (`RunFactory.queue`), or the model's insert variant | `domain/` |
++| Factory | a static of `<Model>Factory`, a new record's draft (`RunFactory.queue`) or a move (`RunFactory.start`), or the model's insert variant | `domain/` |
+ | Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |
+ | Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `infra/queues/<module>.events.ts` |
+ | Read model | a `Schema.Class` a service's totals read builds | `domain/` |
+@@ -319,9 +319,9 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | What | File | Named |
+ |---|---|---|
+ | model with its errors, the codec of its own row | `application/core/chat/domain/chat/chat.model.ts`, `message/message.model.ts` | `Chat`, `Message` (`Model.Class`, [effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)) |
+-| a model's rules, a class of statics per kind ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)) | `application/core/chat/domain/chat/chat-ask.ts`, `domain/run/run-factory.ts`, `domain/run/run-policy.ts` | `ChatAsk`, `RunFactory`, `RunPolicy` |
++| a model's rules, a class of statics per kind ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)) | `application/core/chat/domain/chat/chat-ask-policy.ts`, `domain/run/run-factory.ts`, `domain/run/run-start-policy.ts` | `ChatAskPolicy`, `RunFactory`, `RunStartPolicy` |
+ | util: a model's branded id with its value schemas, or a pure step its callers share that holds no rule, beside them; what it imports: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) | `application/core/chat/domain/chat/chat.util.ts`, `message/message.util.ts` | `ChatId`, `MessageId`, `MessageText.isBlank` |
+-| domain service | `application/core/chat/domain/chat/chat-ask.ts` | `ChatAsk`, the rules of an ask over a chat, its message and its Run, statics with no layer |
++| domain service | `application/core/chat/domain/chat/chat-ask.ts`, `domain/run/run-start.ts` | `ChatAsk`, the ask of a chat: its policy, then its message's draft; `RunStart`, the start of a reply's Run; statics with no layer |
+ | a service another module, an app or a script calls, named for its role ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)) | `application/core/chat/use-cases/reply-to-message.use-case.ts`, `controllers/user-chat-controller.ts` | `ReplyToMessageUseCase`, the workers' reply; `UserChatController`, a user's chats, their messages and Runs as their owner sees them |
+ | a module's events | `application/core/chat/infra/queues/chat.events.ts` | the events, each a `Schema.TaggedClass` of ids (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`) |
+ | a module's queues, one per event | `application/core/chat/infra/queues/chat.queues.ts` | each a class on `MessageQueue.Class` over its event (`UserMessageCreatedQueue` on `user-message-created`, `MessageRetriedQueue` on `message-retried`, each 15 minutes' visibility; `ChatInitializedQueue` on `chat-initialized`, 2 minutes; 3 deliveries each), each the service of its send, which a service yields in its `make` and the api's root provides |
+@@ -335,7 +335,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `Keyed`, `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
+ | a service's where as its repository's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
+ | the queues: a queue's class with its send, an app's list of queues and its handlers, and the hosts that run them | `packages/aws/queue/message-queue.ts`, `queues.ts`, `queue-poll.ts`, `sqs-event.ts` | `MessageQueue.Class<Self>()(name, { message, visibilityTimeout, maxReceiveCount })`, a queue's class: the `Context.Service` of its send; `MessageQueue.buildSend` and `buildConsume`, a queue's send over a host's and its run of a handler on a batch; `MessageQueue.layerClientFromConfig(config)`, the SQS client a process builds at the address, region and credentials its config reads (floci's `WORKAROUND` once); `Queues.make(<Queue>, …)`, an app's list: `classes`, the queues in the list's order, `decodeUrls` and the environment's URLs read by the list's names, the hosts' sends `layerSendFromUrls(urls)` and `layerSendFromBinding(declare)` (over Alchemy's `SQS.SendMessage`), and `handle`, which starts `QueueHandlers`, a list of pairs of a queue and its handler (`HandledQueue`): `handle`, `provide`, `poll(urls)`, a process's long polls of every queue (`QueuePoll.poll`, each batch handed to its handler and deleted after), `map`, each pair, `fromConfig`, the pair a variable names, and a pair's `consume(declare, leaves)`, a Lambda's, on Alchemy's event source, the services built once on its init's scope ([aws.md](aws.md#queues)) |
+-| codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema; a tagged union of models; the field a variant of a stored union never fills | `packages/schema/` | `SchemaCodec`, `SchemaRowCodec`, `SchemaId.build`, `SchemaUnion.toTagged`, `SchemaField.Never` |
++| codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema; a tagged union of models; the field a variant of a stored union never fills; a new record's fields without those its insert mints | `packages/schema/` | `SchemaCodec`, `SchemaRowCodec`, `SchemaId.build`, `SchemaUnion.toTagged`, `SchemaField.Never`, `SchemaField.omitMinted` |
+ | HTTP group | `apps/rest-api/chat/chat.http.ts` | `ChatHttp` (`HttpApiGroup`) |
+ | a module's wire shapes; the request's | `apps/rest-api/chat/chat-api.model.ts`; `apps/rest-api/request/request-api.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
+ | the API contract: the groups assembled, the middlewares' definitions with the keys they provide; its entry, what the api reads; its snapshot; the client its tests and the e2e send with | `apps/rest-api/api.http.ts`, `apps/rest-api/identity/identity.middleware.ts`, `apps/rest-api/request/request.middleware.ts`; `apps/rest-api/index.ts`; `apps/rest-api/openapi.json`; `apps/rest-api/__tests__/testing/rest-api.test-layer.ts` | `Api`; `IdentityMiddleware`, which provides identity's `IdentityClaims` under the key `Identity`; `SchemaErrors`; `ApiClient`, `StrangerApiClient`, `layerApiClientTest` |
+@@ -499,7 +499,8 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
+    included; the unit tests above it mock it ([tooling.md › Tests](tooling.md#tests)).
+ 2. **The model.** `application/<type>/<module>/domain/<entity>/`: `<entity>.util.ts` (its id), `<entity>.model.ts`
+    (a `Model.Class`, its fields by `effect-model-variants`, its rules in a class per kind
+-   beside it, `<entity>-policy.ts`, which read no clock; a limit, a pattern or an enum's values
++   beside it, `<act>-policy.ts`, `<entity>-policy.ts` or `<entity>-factory.ts`, and an act that
++   can refuse in `<entity>-<act>.ts`, which read no clock; a limit, a pattern or an enum's values
+    declared on its side, never imported from its table,
+    [one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact);
+    each stored value declared as its row holds it, so the model is its row's codec and needs no
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index cd57a7b7..d3468096 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -96,8 +96,8 @@ table's full row, its `<Name>Columns` (the entity itself where it nests nothing)
+ leaves a column out fails typecheck. An entity is the shape every read returns, one level deep.
+ 
+ Chat's repositories speak its models instead, and keep the row on their side of the crossing: an
+-insert takes the fields of any record of its model, those it mints left out (`RunFields<S>`,
+-`MessageFields<A>`, `ChatFields`), as the domain's rules build them or a caller writes them, and
++insert takes a draft (`QueuedRunDraft`, `UserMessageDraft`, `ChatDraft`) or the fields of any record
++of its model, those it mints left out (`RunFields<S>`, `MessageFields<A>`, `ChatFields`), and
+ answers what it stored, its id and times minted inside: a Run's the variant its fields' status
+ names, decoded from the row it stored, a message's its fields with them, a chat's the `Chat`. A read
+ takes a where typed over the model's fields (`ChatWhere`, `RunWhere`, `MessagesWhere`), and the
+@@ -349,7 +349,7 @@ brackets its caller; every move is written under the status read ([Guards](#guar
+ 
+ ```mermaid
+ stateDiagram-v2
+-  [*] --> queued: RunFactory.queue, ChatRetry.buildRunFields (AskMessageUseCase, RetryMessageUseCase)
++  [*] --> queued: RunFactory.queue, RunFactory.retry (AskMessageUseCase, RetryMessageUseCase)
+   queued --> started: RunFactory.start (the reply)
+   queued --> failed: RunFactory.fail (the ask's or the retry's refused send)
+   started --> completed: RunFactory.complete (the reply)
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index 7be3250f..079b5eb1 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -401,6 +401,14 @@ its records has one repository, and each command's writes over them are one use
+ belong together in one transaction.
+ _Avoid_: Entity group, aggregate root
+ 
++**Draft**:
++A new record as an act makes it, not stored yet: its insert mints its id and times. It is a
++`Schema.Class` for each variant an act makes (`UserMessageDraft`, `QueuedRunDraft`), or one for a
++model with no variants (`ChatDraft`), in the model's file; made by a factory where making it
++decides a rule, else by its caller (`new ChatDraft({ userId })`). A repository's insert takes it,
++or its fields as a literal (`MessageFields`). Never a status, nor a stored record.
++_Avoid_: New message, unsaved message
++
+ **Model**:
+ The class of a domain concept as its module sees it, its fields alone (`Chat`, `Message`), its rules
+ in the groups beside it: a stored record's is a `Model.Class`, one no table holds a `Schema.Class`
+@@ -423,10 +431,10 @@ _Avoid_: Subtype, kind, case class
+ 
+ **Rule**:
+ A business rule: a pure function over values passed in, a static of a group in the domain, a
+-model's by its kind (a Policy, a Factory, a State) or an operation's over several models (a domain
++model's by its kind (a Policy, a Factory, a State) or an act's, which combines them (a domain
+ service); the unit that runs the command reads, calls it and writes. A check that can refuse and
+-the build that follows it are two rules. Not a lint rule, written *lint rule*, nor a file of
+-`.claude/rules/`, the toolkit's rule.
++the making that follows it are two rules, combined by the act's static. Not a lint rule, written
++*lint rule*, nor a file of `.claude/rules/`, the toolkit's rule.
+ _Avoid_: validator, business logic
+ 
+ **State**:
+@@ -438,11 +446,12 @@ status`).
+ _Avoid_: Status for a derived value, stage
+ 
+ **Policy**:
+-A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>`, a `Result` that is a
+-refusal, or nothing or the value it checked, narrowed where the check narrows it, or an `is<Rule>`,
+-with the `build<Value>` they compare; usage's, the older form, are `Effect`s and a `diff`. Not the
+-language model's call policy (`LlmCall`, its retries and finish reasons), nor SQS's
+-`RedrivePolicy`.
++The checks of an act before its write, `<Act>Policy` (`ChatAskPolicy`, `RunStartPolicy`), or of a
++model, `<Model>Policy` (`ChatContextPolicy`): each an `ensure<Rule>`, a `Result` that is a refusal
++or nothing, or an `is<Rule>`, which may narrow the record to the variants it admits
++(`RunRetryPolicy.isRetryable`), with the `build<Value>` they compare; usage's, the older form, are
++`Effect`s and a `diff`. Not the language model's call policy (`LlmCall`, its retries and finish
++reasons), nor SQS's `RedrivePolicy`.
+ _Avoid_: Guard (a check by configuration), validator
+ 
+ **Move**:
+@@ -488,9 +497,13 @@ as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `pa
+ for a module's queues' classes (`queues/`).
+ _Avoid_: Implementation, provider, store, DAO (a repository)
+ 
+-**Domain service**: A group of pure rules over two or more models that none of them owns, named for
+-its first model and its operation, `<FirstModel><Operation>` (`ChatAsk`, `ChatRetry`): statics that
+-read nothing, no service of the context and no layer
++**Domain service**: A group of pure statics that combines policies, factories and models. The
++primitive one is one act on one record, given with the records read under it, `<Model><Act>`
++(`ChatAsk`, `ChatRetry`, `RunStart`): it answers what a factory made, or the refusal of the act's
++policy. The composing one makes a value from several records or values it is given (a chat's
++messages, its context and a usage; a request and a price) and may call the primitive ones,
++`<FirstModel><Operation>` (`LlmUsagePricing`; `ChatContextCutter`, under its own name). It reads
++and writes nothing, and is no service of the context, with no layer
+ ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)).
+ What reads and writes is a use case, or a service named for its role (see Service role). _Avoid_:
+ Manager, helper, application service, business logic, service layer
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 5066dde2..d51b4a1f 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -612,7 +612,7 @@ moves it into its own `Later` and deletes it here.
+ 
+ - (2026-11-13) Two asks or two retries of one chat that arrive within the few milliseconds between
+   the check and the insert (two tabs, a client that asks again) both pass their check
+-  (the ask's and the retry's `ensureAllowed`); the active Run's index refuses the
++  (`ChatAsk.ask`, `ChatRetry.retry`); the active Run's index refuses the
+   second insert, which dies, so the client gets a bare `500`, not a `409`; a double click, its
+   second request arriving after the first Run is stored, already gets the `409`
+   (`RunRepository.insert`, `AskMessageUseCase.ask`). Left: a lost race dies by [database.md ›
+@@ -677,7 +677,7 @@ moves it into its own `Later` and deletes it here.
+   `maxLength`, so the web's generated client accepts a blank text the api responds to with
+   400 `RequestInvalidError`. Ways out to weigh: a check the JSON Schema expresses
+   (a pattern with a non-whitespace character), or accept the round trip.
+-- (2026-11-21) The reply's start (`RunFactory.buildStartOutcome` in
++- (2026-11-21) The reply's start (`RunFactory.startOrAbandon` in
+   `application/core/chat/domain/run/run-factory.ts`) cannot tell a Run left `started`
+   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
+   failed Run's event delivered again after a retry fails the retry's Run, and a copy delivered while
+diff --git a/docs/knowledge/testing.md b/docs/knowledge/testing.md
+index 29090e43..58bdd132 100644
+--- a/docs/knowledge/testing.md
++++ b/docs/knowledge/testing.md
+@@ -26,7 +26,7 @@ Each seam has the test of what it adds, and a rule is tested once, at the lowest
+ seam, lowest first        its test checks                                   level
+ ─────────────────────     ───────────────────────────────────────────────   ───────────
+ domain function           the rule itself, its edge values                  unit
+-domain service            its rule over several models, its edge values     unit
++domain service            what it answers and each refusal                  unit
+ use case                  the order of its steps, the events it sends       unit
+ handler                   what its app adds: a status, a cookie, the wire   unit
+ a service over a client   what it sends and reads, at its library seam      unit

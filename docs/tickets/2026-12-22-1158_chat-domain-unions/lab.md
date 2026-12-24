@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.106`. The tree is on
+Written 2026-12-24 at `L4.107`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -439,9 +439,9 @@ Written 2026-12-24 at `L4.106`. The tree is on
    `L4.103` (`research/l11/domain-acts-shape-v3.md`, L11's Notes), and its review runs
    as a workflow (`review-l11-third-draft`). The review is back and decided at `L4.106`
    (`research/l11/domain-acts-shape-v3-review.md`, 21 findings, none a question), its
-   fixes with the same `shaper`, which draws a fourth draft
-   (`scratchpad/l11-shape/domain-acts-shape-v4.md` and its diffs); owed when it is
-   back: read whole, `git apply --check`, kept under `research/l11/`. The two forms of
+   fixes made by the same `shaper` in a fourth draft, back at `L4.107`
+   (`research/l11/domain-acts-shape-v4.md`, L11's Notes), one question put to him
+   (`Run` built from two lists). The two forms of
    the repositories are back at `L4.106`
    (`research/repositories/repository-forms.md`), five questions put to him (Knowledge,
    under parts 341 and 342): a chat's update, a Run's `update(to, from)`, an insert that
@@ -4571,6 +4571,29 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   makes; does the unit hold only acts that can be refused. Owed: the names and shapes he
   picks from the workflow's table, applied by the `shaper` as a third draft; then Rules
   and Design over what the third adds to the reviewed first; then `### Shape` here.
+- [N:ai] The fourth draft is back (`L4.107`), the review's 21 ends applied:
+  [research/l11/domain-acts-shape-v4.md](research/l11/domain-acts-shape-v4.md) with
+  `domain-acts-shape-v4.diff` (51 files, +573 −418), `domain-acts-rules-v4.diff` (10
+  files, +83 −55, `records.md` the tenth), `domain-acts-docs-v4.diff` (7 files, +41 −27),
+  the six patches rebuilt and a seventh, `alt-active-and-settled-lists-v4.diff` (+6 −4 in
+  `run.model.ts`). Run here: `git apply --check` at `a81bf6c45b`, exit 0 for the three;
+  the Shape read against the third by its changed lines, the new patch and the hunks of
+  `business-rules.md` and `records.md` read whole. The `shaper`'s, not rerun (`opus
+  high`, 226,418 tokens, 36 tool calls): each of three commits green alone (type check,
+  lint, format, 560 unit cases, `make doc-lint`), 31 integration cases on a Postgres of
+  its own, each patch under the type check and the unit cases, a fifth status tried
+  with and without the new patch. The repositories' signatures and the `…Fields` names
+  are untouched, waiting for his picks. No second review of this pass: its fixes are
+  the review's own; the new rule block `act-that-refuses-is-one-static` is read by the
+  Rules pass of the next draft, which folds the forms of the repositories and is big.
+  - [Q:ai] One question put to him (`L4.107`), Decision 3's other side: `Run` built
+    from two lists, its active and its settled variants, `ActiveRun` from the first
+    (`alt-active-and-settled-lists-v4.diff`). It adds no compile error of its own (a
+    fifth status fails alike in the repository, the model's test and the e2e); whoever
+    adds a status must put it on one side in the line he edits. Recommended.
+  - [N:ai] Two rule edits are new lines of its `Decisions:` (15: a factory's static is
+    no method of `method-applies-its-own-rules`; 16: `business-rule-is-pure` split, the
+    act in `act-that-refuses-is-one-static`), landing with commit 3 on his word.
 - [N:ai] The third draft is reviewed (`L4.106`):
   [research/l11/domain-acts-shape-v3-review.md](research/l11/domain-acts-shape-v3-review.md),
   four `reviewer`s (Rules on the code and Rules on the rule and doc edits at `opus medium`,
