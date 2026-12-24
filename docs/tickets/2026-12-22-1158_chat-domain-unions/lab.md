@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.111`. The tree is on
+Written 2026-12-24 at `L4.113`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -463,8 +463,8 @@ Written 2026-12-24 at `L4.111`. The tree is on
    building that form for the chat's three repositories over the fourth draft, with the
    candidates for how an update of a model keeps its guard; owed when back: its output
    read whole, kept under `research/repositories/`, shown to him with what it leaves
-   to decide and with questions 6 and 11, the two still open: he took 7 to 10 (part
-   355, a `[D]`). What he picks of the two forms and of the rule is folded
+   to decide and with question 11, the one still open: he took 7 to 10 (part 355) and
+   6 (part 357, the second list's name asked back with options). What he picks of the two forms and of the rule is folded
    into the fourth draft by the same `shaper` in one more pass (the repositories'
    signatures, `MessageFields<A>` and `RunFields<S>`), and into L4's next revision; a
    review of that pass only where it is big; then the Shape written under `## L11`
@@ -6427,6 +6427,21 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     active for the first two readers. What it leaves: the ask's policy still names the
     statuses itself, where the compiler already asks for the fifth arm. Nothing decided
     until he answers.
+- [D] 2026-12-24 (part 357), on question 6 of `L4.107`: "and ok". `Run` is built from two
+  lists of its status classes, and `ActiveRun` from the first of them
+  (`research/l11/alt-active-and-settled-lists-v4.diff`), folded into L11's next draft.
+  The name of the second list is not `settled`: "settled find better names, options.".
+  - [Q:ai] The second list's name, put to him with what the project already says. The
+    glossary has two words for it: "The last two are terminal: a Run in either is
+    settled" (`docs/knowledge/glossary.md:111`), with `done` under its `_Avoid_`; the
+    chat's code says "settled" in four comments and "ended" in three
+    (`git grep -n -i -w` over `application/core/chat`). Options: (a) `endedRuns`, the
+    plain word, as `started-work-always-ends` and the comments have it; (b)
+    `terminalRuns`, the glossary's word for the status; (c) `finishedRuns`, which the
+    glossary uses of a message's text; (d) `inactiveRuns`, the mirror of `ActiveRun`;
+    (e) `closedRuns`. Recommended (a). Whichever he takes, the glossary's line and the
+    four comments follow it in L11's docs diff, so one word is left for a Run that is
+    no longer active.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price

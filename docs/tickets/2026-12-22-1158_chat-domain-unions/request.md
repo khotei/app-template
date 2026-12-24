@@ -3751,3 +3751,12 @@ lists, `activeRuns` and `settledRuns`, +6 −4 lines, recommended yes).
 
 > - 6. Run из двух списков, activeRuns и settledRuns (+6 −4 строки). Рекомендую «да». Shoe me code, explain.
 
+## Part 357 — the owner takes question 6 and asks for a better name than `settled` (verbatim)
+
+Sent on 2026-12-24, in answer to the code and the explanation of part 356, whose reply
+closed on the question whether the two lists are taken.
+
+> settled find better names, options.
+>
+> and ok
+
