@@ -2943,3 +2943,16 @@ The first lines quote that message's scheme and its answers on points 4 and 6.
 > - П. 9.  ok
 > - apps/e2e.  OK
 > - П. 11–18. OK
+
+## Part 277 — the owner takes the history of prices into L4 (verbatim)
+
+Sent on 2026-12-24, in answer to the message that asked again, with the `shaper`'s sizes,
+whether the history of prices stays out of L4 (question 1), and put the update by the model's
+name as question 6. Questions 2 to 5 of the message before it (the tests' levels and the
+rule on a red test) are not answered in it.
+
+> with usages prices - I think we could easy solve this issue with just inserty any new/update. And select only latest and group by model? Like take all latest models with prices. wdyt?
+> Do it in l4
+>
+>
+> --

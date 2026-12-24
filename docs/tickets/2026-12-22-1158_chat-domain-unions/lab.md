@@ -364,7 +364,7 @@ Resume: L4, `step` for `usage`, its Shape written under its heading and with the
 his answers to two questions; L6, `step` for `user` with `identity`, its Shape written under
 its heading, shown after L4's; L5's units, rows L7 to L10, the Shapes of L7 and L8 with
 their `shaper`s; and the review of the owner's question on the tests' levels, back and
-with him. Written 2026-12-24 at `L4.22`. The tree is on `refactor/chat-domain-unions-L4`. Reread
+with him. Written 2026-12-24 at `L4.24`. The tree is on `refactor/chat-domain-unions-L4`. Reread
 `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`, then
 this file whole. What is owed, in this order:
 
@@ -375,14 +375,16 @@ this file whole. What is owed, in this order:
    pushed before L6's first round (`branches.md`); until then L6's notes are rounds of L4.
 2. **L4's Shape** is written under `## L4` (`L4.14`), changed by
    [research/l4/usage-shape-v4-pass.md](research/l4/usage-shape-v4-pass.md) (`L4.20`), and
-   the owner answered all of its questions (parts 274 and 276): 1 (a), 2 (a), 3 yes, the
-   cut yes, Decisions 2 and 8 kept, all four prices required, the audit's three cases in.
-   It is not settled: in part 276 he asked three things about the price's update (by the
-   model's name with the page's listing; the id kept out of the update by the model; a
-   history of prices by insert). They are answered in chat with a recommendation each, and
-   the `shaper` tries the first two and sizes the third. Owed: his word on them; then the
-   `shaper`'s redraw, the Shape under `## L4` rewritten once from it, L6's stack tried over
-   its diffs; then, before `run`, `red-test-questions-the-code-first` landed (item 5) and
+   every question of it is answered (parts 274 and 276). In part 277 the owner took the
+   history of prices into L4: a refresh inserts, a read takes each model's newest row, the
+   update goes. Running: its `shaper` redraws the Shape whole as `usage-shape-v5.md` with
+   `usage-shape-v5.diff` and `usage-instructions-v5.diff` in the session's scratchpad.
+   When it reports: keep the three files in `research/l4/`, `git apply --check`, try L6's
+   stack over them; a workflow of Rules and Design over the redraw; its findings decided
+   and sent back to the same `shaper`; then the Shape under `## L4` rewritten once from
+   the result and shown to him with its `Decisions:` (the data model, two refreshes at
+   once, the order, `updatedAt`). Before `run`: `red-test-questions-the-code-first` landed
+   (item 5), the entry clause's text as his answer on the tests' policy leaves it, and
    his word.
 3. **L6's Shape.** Its draft was reviewed
    ([research/l6/user-identity-shape-review.md](research/l6/user-identity-shape-review.md))
@@ -1459,6 +1461,12 @@ I rebuilt the six commits in order in a clone, starting from the Design reviewer
     lines of L4 are written to be deleted.
   Put to the owner at `L4.23`: the first form, with chat's as a `Later` item, and the
   history asked again with these sizes.
+- [N:ai] The owner took the history into L4 (part 277; Knowledge). The Shape goes back to
+  its `shaper` for a redraw whole, as `usage-shape-v5.md` with its two diffs: rows 7 to 12,
+  the table and the one `init` migration, the tests, the docs lines, the `Decisions:`
+  lines of the data model and of the three open points. A plan with a data-model row gets
+  Rules and Design before the owner reads it (`review.md` › When it runs); L6's stack is
+  tried over the new diffs.
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
@@ -2825,9 +2833,24 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   first, the other two texts after the review of his question 9 (7); that review an
   agents' run (9); `apps/e2e/core/` now and `apps/e2e/web/` with its first test; L5's
   units as rows L7 to L10 (11 to 18).
+- [D] 2026-12-24 (part 277): the prices keep their history, built in L4: "just inserty any
+  new/update. And select only latest and group by model? Like take all latest models with
+  prices. wdyt? Do it in l4". A refresh inserts a row for a new model and for a changed one
+  and updates none; a read takes each model's newest row. It lifts, for this change, the
+  Intent's No-go "No new table or column: the one change of the schema is the values of the
+  Run's status" (the table loses its unique index on `model`, and what else the Shape
+  draws) and its "Preserve existing policies and behavior" (a past price is kept). It
+  answers question (c) of part 276 and ends (a) and (b) for `usage`, whose update goes;
+  with it go `LlmPriceSet`, answer 3 of part 276 and the detail of
+  `update-writes-only-what-it-changes` that answer 2 allowed, which is not edited. Answer
+  2's sense stands: an unchanged price writes nothing. Told to him on "wdyt": the read is
+  Postgres's `distinct on (model)` under an order, since a `group by` cannot hand back the
+  newest row whole. Open, each a `Decisions:` line of the redrawn Shape: two refreshes at
+  once both insert; what orders the rows; whether `updatedAt` leaves the table.
 
 ## Later
 
+- An update's id is omitted by hand in chat's two repositories (`ChatRepository.update`, `RunRepository.update`: `Struct.omit(made.row, ['id'])` after the id is fed to `SchemaRowCodec.makeUpdate`), because `Model.UuidV7Insert` puts the id into the update variant. The owner asked whether the model can say it (part 276: "Use Model?"); L4's `shaper` showed it can, on `LlmPrice`: `Model.Field({ insert: Model.UuidV7WithGenerate(<Id>), json: <Id>, select: <Id> })`, the type check, lint, 539 unit and 29 e2e cases passing in its copy ([research/l4/usage-update-forms.md](research/l4/usage-update-forms.md)). `usage` no longer updates a price (part 277), so the question is chat's alone: four files, about 13 lines by its count, a helper in `packages/schema` if taken, and an edit of the line of `effect-model-variants` that asks for `Model.UuidV7Insert` on an id the insert generates, in a rule file at its limit of 120 lines. Proposed end: asked of the owner at L4's close.
 - From L4's Shape ("Where today's `usage` already departs in a way someone could see"), six places the step does not end, as each fix changes behaviour; paths as at `5be6fd71f6`, under `application/supporting/usage/`. Run or read by the first draft's `shaper`, not by the main session. Each goes to the roadmap at L4's close unless the owner picks it for a hard pass:
   - a usage can count in no period, if its row lands after its period ended (`services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.ts:28-32`; run);
   - a billed answer whose stop reason is `compaction` or `null` leaves no row and the meter dies (`domain/llm-usage/llm-usage.model.ts:25-34`; the roadmap holds the item, which the build makes name `null`);
