@@ -360,10 +360,11 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L4, `step` for `usage`, its redrawn Shape reviewed and with its `shaper` for a sixth
+Resume: L4, `step` for `usage`, its Shape reviewed twice and with its `shaper` for a seventh
 revision; L6, `step` for `user` with `identity`, its Shape written under its heading, shown
-after L4's; L7, `step` for `scripts/`, its Shape settled (part 285); L8, `step` for `packages/`, its Shape settled (parts 282, 283); the texts of
-the tests' levels landed. Written 2026-12-24 at `L4.46`. The tree is on
+after L4's; L7, `step` for `scripts/`, its Shape settled (part 285); L8, `step` for
+`packages/`, its Shape settled (parts 282, 283); the texts of
+the tests' levels landed. Written 2026-12-24 at `L4.47`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -379,17 +380,19 @@ the tests' levels landed. Written 2026-12-24 at `L4.46`. The tree is on
    ([usage-shape-v6.md](research/l4/usage-shape-v6.md) with its four diffs, `L4.42`: the
    doubled row accepted in the main diff, the guard as an integer `version` under a unique
    index in `usage-shape-v6-option-b.diff`, the rule's detail in
-   `usage-rule-repositories-v6.diff`). Running: a workflow of two Rules reviewers, one
-   Design reviewer and a refuter over what the sixth adds. When it reports: its findings
-   with their verdicts and ends kept as `research/l4/usage-shape-v6-review.md`, the
-   decided ones fixed by the same `shaper`, then the Shape
+   `usage-rule-repositories-v6.diff`). What the sixth adds was reviewed
+   ([usage-shape-v6-review.md](research/l4/usage-shape-v6-review.md), `L4.47`), and the
+   same `shaper` fixes the decided findings into a seventh (`usage-shape-v7.md` and its
+   diffs, in the session's scratchpad, `usage-shape-v3/`). When it reports: the files
+   kept in `research/l4/`, `git apply --check` of each, no further review, then the Shape
    under `## L4` rewritten once from it and shown to the owner in three parts with its
    `Decisions:`: the table (it loses `updated_at` and its unique index, `LlmPrice`
    insert-only); the newest row by `created_at` then `id`, with the cost of a clock ahead,
    or by `version`; two refreshes at once (the doubled row accepted on his word, or the
    `version` guard); the order derived from `EntityOrder` by a function in `packages/db`;
    the detail of `repository-question-is-a-where` for a catalogue that keeps its history;
-   and the `Assumed:` lines marked new. Before `run`: his word.
+   the stored prices listed before the page is read (the review's D1); and the `Assumed:`
+   lines marked new. Before `run`: his word.
 3. **L6's Shape** is written under `## L6` (`L4.15`), changed by
    [research/l6/user-identity-shape-v5-pass.md](research/l6/user-identity-shape-v5-pass.md)
    (`L4.20`), its docs diff of commit 2 rebuilt on L4's redraw as
@@ -1546,6 +1549,41 @@ I rebuilt the six commits in order in a clone, starting from the Design reviewer
     `opus medium` on the docs and the rule's detail), one Design reviewer and a refuter
     (`opus high`; a column of a table no deployed database holds, so the notch below
     `xhigh` serves, as at `L4.31`).
+- [N:ai] That review is back (999,605 tokens, 143 tool calls, 22 minutes) and kept, each
+  finding with the refuter's verdict and its end, as
+  [research/l4/usage-shape-v6-review.md](research/l4/usage-shape-v6-review.md): eight
+  Rules findings on the code, six on the docs, nine Design ones; none refuted, four
+  holding in part. The reviewers' runs, on Postgres containers of their own, are not
+  rerun here. What they change:
+  - **A new line for the owner (D1, `Strong`, run 5 of 5 by the reviewer and again by the
+    refuter).** The refresh reads the page before it lists the stored prices, so a refresh
+    that holds an older page than a rival's stores the old price again after the rival,
+    and nobody dies, under either option; by reading, today's refresher has the same
+    window. Listing first ends that case under both. What only the `version` guard then
+    closes is an older page that itself differs from the stored price. Its cost under the
+    guard: the window it guards then holds the page's fetch, so of two overlapping
+    refreshes of one change one dies more often. Drawn as the pick, his to strike.
+  - **The guard as drawn broke the rule it was built to meet (RC1 with RC5 and D2,
+    strict, shown).** `version` had no `check`, on the ground that the model narrows it,
+    though the four prices beside it are narrowed the same way and each has one; a row
+    with version -1 written past the code made both reads and every refresh die. The
+    bound becomes 1 in the model and in the table together.
+  - **Three claims no case held (strict, each shown by a mutation that stayed green):**
+    that a refused version dies (RC2 with D3: with the refusal swallowed the command
+    would print prices it never stored); the order the period calculator reads by (RC3:
+    at `HEAD` the same break fails three cases); the death on a page that cannot be read,
+    which moved into `LlmPricePageClient.read` (RC4). Each gets its case.
+  - **The question's text (D4, D5):** the two rules first; what difference of clocks the
+    fault needs; what an operator sees when the losing refresh dies (a stack trace, exit
+    1, a rerun settles it); the later move from the accepted form to the guard as its five
+    statements.
+  - **Names and docs under the guard (D6 with RD2, RC8 with RD1, RD3):** one word, "latest
+    version", and the read named `selectLatest`, the owner's own word of part 277.
+  - **Under the accepted form:** Decision 12 gains a third option, the order derived
+    inside the repository (D7); `DbOrder` takes Drizzle's own type (RC6).
+  The decided findings went to the same `shaper` for a seventh revision; no further
+  review follows it (`review.md`: a review's fixes take the gates alone, and the one big
+  fix, D1, is a line for the owner).
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
