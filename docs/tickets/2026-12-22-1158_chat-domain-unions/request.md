@@ -3820,3 +3820,9 @@ Sent on 2026-12-24, on a line of the reply to part 363 that named them.
 
 > (decodeUnknownOne, decodeUnknownMany)  what is this?
 
+## Part 366 — the owner asks for a branch and a PR for each big step (verbatim)
+
+Sent on 2026-12-24, in answer to the report that L9's Shape took its third revision.
+
+> And lets do each big step inside new branch and create PR, so I could look the differences.
+

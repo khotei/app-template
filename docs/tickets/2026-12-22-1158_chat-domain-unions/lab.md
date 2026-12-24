@@ -367,12 +367,15 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.123`. The tree is on
+Written 2026-12-24 at `L4.124`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
-1. **The branches.** L4's is level with its target (`git fetch`, seen at `L4.34`). No
-   branch yet for L6, L7 or L8: until each has one, its notes are rounds of L4. Owed:
+1. **The branches.** Each built step on a branch of its own with a PR he reads (part
+   366); where the 124 rounds of notes now on `-L4` go is asked of him (Knowledge, the
+   `[Q:ai]` under part 366), to settle before the first branch is cut. L4's was level
+   with its target at `L4.34` and is 124 commits over it at `L4.124`. No
+   branch yet for L6 to L11: until each has one, its notes are rounds of L4. Owed:
    `refactor/chat-domain-unions-L6` cut from `origin/refactor/chat-domain-unions-L4` and
    pushed before L6's first round (`branches.md`), once no agent reads the tree; L7's and
    L8's the same way before theirs.
@@ -6744,6 +6747,30 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     it is: the answer's type is read from the model's own `Type` as a type parameter
     `A`, in place of `S['Type']` (`research/generics/probe-decode-unknown-over-a.diff`,
     +4 −4), so that the compiler refuses a body that hands back the undecoded row.
+- [D] 2026-12-24 (part 366): "And lets do each big step inside new branch and create PR,
+  so I could look the differences." Each step that is built gets a branch of its own,
+  `refactor/chat-domain-unions-L<n>`, and a PR he reads the difference in. It is the
+  skill's own way (`branches.md`), which L1 to L3 took (PRs 160 to 166, merged) and
+  which the Resume note's item 1 still owed L6 to L11; his words are also the word a
+  step's draft PR waits for, given once for each: it opens after the review of the
+  step's first round built, with no further asking. Each merge still waits for his
+  word.
+  - [N:ai] Read as: a big step is a step of the Map that is built (L4, L6 to L11);
+    the rounds of notes and Shapes are none. Seen at `L4.124` (`git fetch --prune`):
+    `origin` holds the lab's branch and `-L4` alone; `-L4` is 124 commits over the
+    lab's branch, all of them notes, Shapes and the texts of `L4.38`, 16 files outside
+    the ticket's folder (+209 −84: 7 under `.claude`, 8 under `docs`, 1 under
+    `kernel`).
+  - [Q:ai] Where those 124 rounds go, asked of him: a PR that holds a step's code over
+    them shows the code and the notes together. (a) Recommended: before the first
+    build, `-L4` as it stands goes into the lab's branch by a PR of its own (a merge
+    commit, on his word), and each step's branch is then cut from the lab's branch, so
+    each PR shows that step's code and the rounds written while it was built. (b) The
+    steps are stacked on `-L4`, each PR into the branch under it: each shows its step
+    alone, but L4's own PR into the lab's branch shows usage's code with every note,
+    and a step lands only after the one under it. The Shapes kept under `-L4` then
+    reach the lab's branch before their code under (a): they are plans, each marked
+    as not built in the Map.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
