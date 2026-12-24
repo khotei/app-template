@@ -366,7 +366,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.77`. The tree is on
+Written 2026-12-24 at `L4.78`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -1964,6 +1964,14 @@ In my copy, whose code outside `docs/tickets/` is that of `64d5737041`. The inte
     14 Dec) are not this session's and stay. Then `effect-tsgo -b --force` exit 0 and
     `make test-unit`: 87 files, 550 cases passed. No tracked file was touched
     (`git status --short` empty before and after).
+  - **The older ones, on the owner's word (part 306, `L4.78`):** seven links of a
+    package to itself under `node_modules/.bun` (five born 24 Nov, two 14 Dec: `effect`
+    twice, `vitest`, `typescript`, `drizzle-kit`, `markdownlint-cli2`,
+    `@effect/ai-anthropic`), each a symlink with a target inside the tree, removed by
+    its absolute path; the sixty paths listed before were these seven seen through
+    other links. After it: `effect-tsgo -b --force` exit 0, `bun lint` clean on 365
+    files, `make doc-lint` exit 0, `make test-unit` 550 passed. Other worktrees'
+    `node_modules` were not looked at.
   - **For every brief from here:** a copy gets real `node_modules` folders of its own;
     no `ln -s` or `cp -R` whose destination can resolve into the tree. The research of
     part 300, launched before this was found, carries the old instruction for one of
@@ -5174,6 +5182,9 @@ make check
     is this project's word for records that commit together and the statement folds
     nothing, `group` reads as `group by`, which cannot answer the rest of the row. The
     pick is his.
+- [D] 2026-12-24 (part 306): "Убрать и старые? YES". The links of a package to itself that
+  earlier sessions left in the tree's `node_modules` are removed too; done at `L4.78`
+  (L4's Notes, the stop of `L4.76`).
 - [D] 2026-12-24 (part 304): "Don't care we will audit glosaryy", on the reviewers' advice
   against the word `group`. That a word already has a sense in the glossary or in a rule
   is no objection to a name he proposes in this lab; the audit of the glossary is a

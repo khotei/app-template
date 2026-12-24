@@ -3266,3 +3266,12 @@ word already means something else in the rules) and answers it, then sketches a 
 Sent on 2026-12-24, a minute after part 304. "selectMaybe" is read as `selectMany`.
 
 > is is better to selectMaybe({...}, {groupBy: ['model', verstion'], orderBy: ....}
+
+## Part 306 — the owner's yes to removing the older stray links of `node_modules` (verbatim)
+
+Sent on 2026-12-24. He quotes the question that closed the report on the session's slip
+("Убрать и старые?", remove the old ones too: the links of a package to itself inside the
+tree's `node_modules`, dated 24 November and 14 December, which this session did not make)
+and answers it.
+
+> Убрать и старые? YES
