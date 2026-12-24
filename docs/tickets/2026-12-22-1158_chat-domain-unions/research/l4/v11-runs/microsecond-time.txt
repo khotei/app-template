@@ -1,0 +1,1 @@
+a price whose updated_at holds microseconds, updated under the time read: died

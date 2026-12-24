@@ -1,0 +1,63 @@
+import { appendFileSync } from 'node:fs'
+import { it } from '@effect/vitest'
+import { Cause, Deferred, Effect, Exit, Fiber, Layer } from 'effect'
+
+import { DatabaseClient, llmPrices } from '@app-template/kernel/data'
+import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+import { DbTransaction } from '@app-template/packages/db'
+
+import { haiku, sonnet, storedSonnet } from '#testing/usage/llm-price.test-fixture'
+import { LlmPricePageClient } from '#usage/adapters/llm-price-page.client'
+import { LlmPriceRepository } from '#usage/data/llm-price.repository'
+import { LlmPriceRefresher } from '#usage/services/facade/llm-price-refresher.service'
+
+const dearer = { ...sonnet, inputNanousd: 2_010 }
+// Both refreshes read the stored prices, meet at the page, then write at once.
+const live = (listed: ReadonlyArray<typeof sonnet | typeof haiku>) =>
+  LlmPriceRefresher.layerNoDeps.pipe(
+    Layer.provide([
+      DbTransaction.layer,
+      Layer.effect(
+        LlmPricePageClient,
+        Effect.gen(function* () {
+          const both = yield* Deferred.make<void>()
+          let readers = 0
+          return {
+            read: () =>
+              Effect.gen(function* () {
+                readers += 1
+                if (readers === 2) yield* Deferred.succeed(both, undefined)
+                yield* Deferred.await(both)
+                return listed as never
+              }),
+          }
+        }),
+      ),
+    ]),
+    Layer.provideMerge(LlmPriceRepository.layer),
+    Layer.provideMerge(DatabaseClientTest),
+  )
+
+for (const [name, listed] of [
+  ['both update one price', [dearer]],
+  ['both create one price', [haiku]],
+  ['both create one and update one', [dearer, haiku]],
+] as const)
+  it.effect(name, () =>
+    Effect.gen(function* () {
+      const refresher = yield* LlmPriceRefresher
+      const prices = yield* LlmPriceRepository
+      const db = yield* DatabaseClient
+      yield* prices.insert(storedSonnet)
+      const a = yield* Effect.forkChild(Effect.exit(refresher.refresh()))
+      const b = yield* Effect.forkChild(Effect.exit(refresher.refresh()))
+      const exits = [yield* Fiber.join(a), yield* Fiber.join(b)]
+      const rows = yield* db.select({ i: llmPrices.inputNanousd, m: llmPrices.model }).from(llmPrices)
+      yield* Effect.sync(() => appendFileSync('<a temp dir> '\n' +
+        `PROBE ${name}: ` +
+          exits.map((e) => (Exit.isSuccess(e) ? 'stored' : `died: ${Cause.pretty(e.cause).split('\n')[0]}`)).join(' | ') +
+          ' | rows ' +
+          JSON.stringify(rows),
+      ))
+    }).pipe(Effect.provide(live(listed as never))),
+  )
