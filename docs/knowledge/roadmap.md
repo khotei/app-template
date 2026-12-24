@@ -736,9 +736,8 @@ compiled or run.
 - (2026-12-23) A message's text as a branded schema (about 14 signatures of the chat module take a
   plain `string`; every constructor fed one changes, and the summary's text needs its check): to
   weigh with the token counts and `Nanousd`, one pass over the branded values.
-- (2026-12-23) Identity's `UserSecret` has no schema (any cookie text is hashed and looked up), and
-  a credential's hash keeps its format in Postgres alone; drawn by the survey of value objects,
-  for the lab of the other modules.
+- (2026-12-23) Identity's `UserSecret` has no schema (any cookie text is hashed and looked up);
+  drawn by the survey of value objects, for the lab of the other modules.
 
 ### From `context-window`
 
@@ -1115,8 +1114,6 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `readUsages`, `readPrices`), and the read-back in 'of $name stores it whole', left as the Shape's
   Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,
   `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:40` — open
-- L12: a case with no blank line before its act, not on the list —
-  `application/generic/user/__e2e__/data/user.repository.e2e.ts:92-102` — open
 - L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer
   beside it replacing it; the Shape's claim, not run — `packages/db/db.client.ts:14` — open
 - L6: the anchored `paths:` (`/Makefile`, `/package.json`, `/*.ts`) were probed in the main tree

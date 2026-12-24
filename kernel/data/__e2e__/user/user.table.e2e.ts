@@ -1,8 +1,9 @@
 import { eq } from 'drizzle-orm'
 
-import { describe, it } from '@effect/vitest'
+import { assert, describe, it } from '@effect/vitest'
 import { Effect, Schema } from 'effect'
 
+import { flipSqlError } from '@app-template/packages/db/testing/e2e'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { DatabaseClient } from '#kernel/data/database.client'
@@ -18,6 +19,32 @@ const credential: CredentialColumns = {
 }
 
 describe('credentials', () => {
+  it.effect('takes a hash of every lower-case hex digit through its check on hash', () =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      yield* db.insert(users).values({ createdAt: new Date(0), id: userId })
+
+      const everyDigit = { ...credential, hash: '0123456789abcdef'.repeat(4) }
+      const rows = yield* db.insert(credentials).values(everyDigit).returning()
+
+      assertSchemaEquals(Schema.Array(CredentialColumns), rows, [everyDigit])
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
+  it.effect('refuses a hash that is not lower-case hex through its check on hash', () =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      yield* db.insert(users).values({ createdAt: new Date(0), id: userId })
+
+      const error = yield* flipSqlError(
+        db.insert(credentials).values({ ...credential, hash: 'A'.repeat(64) }),
+      )
+
+      assert.strictEqual(error.reason._tag, 'ConstraintError')
+      assert.include(String(error.reason.cause), 'credentials_hash_check')
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
   it.effect("drops a user's credentials with the user", () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient

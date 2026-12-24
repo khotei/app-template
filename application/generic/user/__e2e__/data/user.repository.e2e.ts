@@ -93,40 +93,6 @@ describe('UserRepository', () => {
     }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
   )
 
-  it.effect('accepts a credentials.hash of every hex digit, through its check', () =>
-    Effect.gen(function* () {
-      const users = yield* UserRepository
-      const ada = user('0192d4e0-7b3a-7c00-8000-000000000015')
-
-      yield* users.insert(ada)
-      yield* users.insertCredential({
-        hash: '0123456789abcdef'.repeat(4),
-        kind: 'secret',
-        userId: ada.id,
-      })
-    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
-  )
-
-  it.effect('rejects a credentials.hash that is not lower-case hex, through its check', () =>
-    Effect.gen(function* () {
-      const users = yield* UserRepository
-      const ada = user('0192d4e0-7b3a-7c00-8000-000000000012')
-
-      yield* users.insert(ada)
-
-      const defect = yield* users
-        .insertCredential({ hash: 'A'.repeat(64), kind: 'secret', userId: ada.id })
-        .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
-
-      assert(
-        SqlError.isSqlError(defect),
-        `expected a SqlError defect, got ${Formatter.format(defect)}`,
-      )
-      assert.strictEqual(defect.reason._tag, 'ConstraintError')
-      assert.include(String(defect.reason.cause), 'credentials_hash_check')
-    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
-  )
-
   it.effect('rejects a credential of a user no row holds, through its key', () =>
     Effect.gen(function* () {
       const users = yield* UserRepository

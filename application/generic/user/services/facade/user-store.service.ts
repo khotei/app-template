@@ -5,20 +5,14 @@ import { DbTransaction } from '@app-template/packages/db'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 
 import { UserRepository } from '#user/data/user.repository'
-import { User, UserNotFoundError } from '#user/domain/user/user.model'
-
-/** What a user signs in with, as stored: the hex SHA-256 of a secret, never the secret. */
-export interface UserCredential {
-  readonly kind: 'secret'
-  readonly hash: string
-}
+import { User, type UserCredential, UserNotFoundError } from '#user/domain/user/user.model'
 
 /** The user that holds the credential `credentials` names, the relation's name in the database. */
 export interface UserWhere {
   readonly credentials: UserCredential
 }
 
-/** The users and the credentials they sign in with; their one writer. */
+/** The users and the credentials they are recognised by; their one writer. */
 export class UserStore extends Context.Service<
   UserStore,
   {

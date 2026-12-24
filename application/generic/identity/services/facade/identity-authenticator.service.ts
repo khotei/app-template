@@ -3,6 +3,7 @@ import { Digest, SecureRandom } from 'effect/crypto'
 import { Base64Url } from 'effect/encoding'
 
 import { UserStore } from '@app-template/application/user'
+import { type UserCredential, UserSecretHash } from '@app-template/application/user/domain'
 
 import {
   IdentityClaims,
@@ -32,9 +33,11 @@ export class IdentityAuthenticator extends Context.Service<
     const digest = yield* Digest.Digest
     const random = yield* SecureRandom.SecureRandom
 
-    const hashSecret = Effect.fnUntraced(function* (secret: UserSecret) {
+    const hashSecret = Effect.fnUntraced(function* (
+      secret: UserSecret,
+    ): Effect.fn.Return<UserCredential> {
       const hash = yield* digest.digestHex(Digest.sha256, UserSecretBytes.build(secret))
-      return { hash, kind: 'secret' } as const
+      return { hash: UserSecretHash.make(hash), kind: 'secret' }
     })
 
     const authenticate = Effect.fn('IdentityAuthenticator.authenticate')(

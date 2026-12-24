@@ -5,16 +5,24 @@ import { epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import { layerUserTest } from '#testing/user/user.test-layer'
 import type { UserEntityWhere } from '#user/data/user.entity'
-import { User, UserNotFoundError } from '#user/domain/user/user.model'
+import {
+  User,
+  type UserCredential,
+  UserNotFoundError,
+  UserSecretHash,
+} from '#user/domain/user/user.model'
 import { UserId } from '#user/domain/user/user.util'
-import { type UserCredential, UserStore } from '#user/services/facade/user-store.service'
+import { UserStore } from '#user/services/facade/user-store.service'
 
 const storedUser = {
   createdAt: DateTime.toDateUtc(epoch),
   id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000010'),
 }
 
-const credential: UserCredential = { hash: 'a'.repeat(64), kind: 'secret' }
+const credential: UserCredential = {
+  hash: UserSecretHash.make('a'.repeat(64)),
+  kind: 'secret',
+}
 
 describe('UserStore', () => {
   describe('getOne', () => {

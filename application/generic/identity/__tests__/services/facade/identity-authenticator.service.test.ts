@@ -2,8 +2,14 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Redacted, Result } from 'effect'
 import { Base64Url, Hex } from 'effect/encoding'
 
-import type { UserCredential, UserWhere } from '@app-template/application/user'
-import { User, UserId, UserNotFoundError } from '@app-template/application/user/domain'
+import type { UserWhere } from '@app-template/application/user'
+import {
+  User,
+  type UserCredential,
+  UserId,
+  UserNotFoundError,
+  UserSecretHash,
+} from '@app-template/application/user/domain'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import { IdentityClaims, IdentityUnknownError } from '#identity/domain/identity/identity.model'
@@ -17,7 +23,9 @@ const storedUser = new User({
 
 const unknownSecret = Redacted.make('q3Jx0V8m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jK4')
 
-const unknownSecretHash = 'efa0eb6e0b647dbaa156534db6ca85a066e35f98e1c4c3081de24717a18b35bb'
+const unknownSecretHash = UserSecretHash.make(
+  'efa0eb6e0b647dbaa156534db6ca85a066e35f98e1c4c3081de24717a18b35bb',
+)
 
 describe('IdentityAuthenticator', () => {
   describe('authenticate', () => {
@@ -86,7 +94,7 @@ describe('IdentityAuthenticator', () => {
             Result.succeed(32),
           )
           assert.deepStrictEqual(creates, [
-            { hash: Hex.encode(new Uint8Array(digest)), kind: 'secret' },
+            { hash: UserSecretHash.make(Hex.encode(new Uint8Array(digest))), kind: 'secret' },
           ])
         }).pipe(
           Effect.provide(
