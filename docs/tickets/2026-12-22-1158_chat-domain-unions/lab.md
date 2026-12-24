@@ -361,18 +361,19 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L6, `run` for `user` with `identity`, under the night's leave (parts 394 and
-396): its seventh draft is its `### Shape` (`L6.3`); the step whole by one `implementer`
-from `L6.4`, then its review and its draft PR into `refactor/chat-domain-unions-L4-usage`.
-L7's `shaper` redraws its settled Shape over the tree meanwhile. L4 is
-built and reviewed (`L4.159` to `L4.163`), its draft PR open into
-`refactor/chat-domain-unions-L11`; L11 the same (`L11.2` to `L11.6`), its draft PR #168
-into `refactor/chat-domain-unions-L4`. Each close waits for his yes with the `[D:ai]`
-blocks of its Notes. Then L7 to L10, each `step` settled (parts 285; 282 and 283; 298;
-292), each redrawn only where L11's audit names a row.
-Written 2026-12-25 at `L6.3`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
-`review.md` and `branches.md`, then this file: `## L6`, `## L4`'s Notes from "The eleventh
-draft", `## L11`, Knowledge from part 383 and `Later`, whole.
+Resume: L7, `run` for `scripts/`, under the night's leave (parts 394 and 396): its
+settled Shape is brought up to the tree by its `shaper` (the third revision, redrawn only
+where L11's audit names a row); then its review as a plan where it adds a unit or an
+`Assumed:` line, its `### Shape` here, `run` by one `implementer` on a branch cut from
+`refactor/chat-domain-unions-L6`, its review and its draft PR into that branch. Built and
+reviewed, each with a draft PR on the one before and its close waiting for his yes with
+the `[D:ai]` blocks of its Notes: L11 (`L11.2` to `L11.6`, PR #168), L4 (`L4.159` to
+`L4.163`, PR #169), L6 (`L6.4` to `L6.6`). Then L8 (`packages/`), L9 (`kernel/` with
+`runtime/`), L10 (`apps/`), each `step` settled (parts 282 and 283; 298; 292) and
+brought up the same way.
+Written 2026-12-25 at `L6.7`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
+`review.md` and `branches.md`, then this file: `## L7`, the Notes of `## L6`, `## L4`
+and `## L11`, Knowledge from part 383 and `Later`, whole.
 
 **Where L6's work runs since `L6.1`:** the worktree
 `.claude/worktrees/chat-domain-unions-L6-user-identity` of the main checkout, on
@@ -2485,6 +2486,59 @@ Reading order: `user.model.ts`, `user.repository.ts`, `register-user.use-case.ts
     the user out of those lists and keep its writer named; the `CLAUDE.md` line is drawn
     so in the rules diff, the two doc pages wait for his yes. Does the user leave the
     aggregates' lists?
+
+- [N:ai] **The build is back** (`L6.4`, `L6.5`), the step whole by one `implementer`
+  (`opus high`: code to a settled plan in the part that decides who a request is; 297,421
+  tokens, 43 tool calls, about 6 minutes), started from the seventh draft's two diffs:
+  `L6.4` Give a secret's hash its type, `L6.5` Store users as whole models. Seen by the
+  main session at `e3b67266bc`: `make check` exit 0 (562 unit cases in 91 files, 164 e2e
+  cases in 22); 35 files, +753 −594, none outside `application/generic/`,
+  `application/package.json`, `packages/db/`, `packages/schema/`, `kernel/data/`,
+  `docs/knowledge/` and `README.md`; the built tree is the tree the drawn diffs give
+  (`git diff` of the two, empty); the Visible check's `git grep -nP` prints nothing. The
+  `implementer` reran the probe of the secret and the hash over this tree's Postgres: the
+  secret in no span, log line or error.
+- [N:ai] Reviewed to `L6.5`. The build's review is back and decided: the workflow
+  `review-l6-build`, Intent, Hunt, Rules and an outside read, with a second reader on the
+  seven findings about behaviour (five agents on `opus high`; 711,294 tokens, 152 tool
+  calls, about 11 minutes). 14 findings, none of kind security and none showing the code
+  doing wrong; the seven the second reader read are all confirmed. The whole result:
+  [research/l6/user-identity-build-review.md](research/l6/user-identity-build-review.md).
+  The fixes landed as `L6.6 (REVIEW)` by the same `implementer` (335,715 tokens, 6 tool
+  calls, about 3 minutes); seen by the main session at `151dc90c78`: `make check` exit 0
+  (562 unit cases, 166 e2e cases); 11 files, +35 −32, the one source change the form of
+  `insertCredential`'s `Effect.fn`.
+  - **Fixed, tests.** H2: a case that `insertCredential` answers nothing, red when it
+    answers the credential. R5 (`test-checks-a-requirement`): the table's check refuses a
+    digit short, a digit long and an upper-case digit, each seen red under a check
+    loosened in the case's own database. R7: two recorders keep a `Ref`.
+  - **Fixed, form.** R6: `DbQuery.orDie` and `Effect.asVoid` as `Effect.fn`'s further
+    arguments.
+  - **Fixed, doc sentences the two commits made false** (`one-change-per-commit`). I1 with
+    R1: the hash's form is stated by the table's check and by `UserSecretHash`. H1: a
+    column that is nullable, or has a default, compiles past a model that lacks it. I2:
+    `user`'s entry exports its use case. I3 with R4: a bucket's object is read as its
+    entity. R2, R3: a use case now has an integration test.
+  - **Stated in the PR, no change.** I4 with R8: `L6.4`'s message names one roadmap item
+    where it changes two.
+  - **The outside read** returned nothing in the workflow (the `code-review` skill ended
+    without a report under a structured answer) and ran again as an agent of its own over
+    the build with its fixes (`general-purpose`, `opus high`; 70,541 tokens, 8 tool
+    calls): no findings, by reading alone, and not fully unanchored, as the skill read
+    part of this file. Design did not run: the built tree is the reviewed plan's.
+  - [D:ai] **`recognise` stays on `IdentityAuthenticator`** (the Shape's Decision 9), found
+    missing here by the outside read's first run. It bends
+    `command-runs-in-its-use-case` (strict): the command of `POST /identity` is found
+    under a service's name, as today. Source: the step keeps `apps/api` untouched (part
+    394, behaviour kept; it names `apps` among the places to bring up, so the support is
+    thin). The other option, his to pick: `RecogniseUserUseCase`, with `apps/api` and its
+    test layer edited; a `Later` line holds it.
+  - **For `Later`, from the build:** the lines of `application/CLAUDE.md` (`:16`, `:26`,
+    `:63`, `:73`, `:84-86`, `:104-111`) and `kernel/CLAUDE.md:28` that name user's Store
+    and entity are false since `L6.5`, corrected by `user-identity-rules-v7.diff`;
+    `docs/knowledge/tooling.md:114` and three `.entity.e2e.ts` files of
+    `kernel/data/__e2e__/chat/` name an entity no table has; `selectOne` in
+    `packages/testing/schema.test-util.ts:45` and `docs/knowledge/testing.md:79`.
 
 ## L5 — The code outside the modules, the chat as its reference
 
@@ -8058,6 +8112,7 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
 
 ## Later
 
+- From L6's build (`L6.5`): `application/CLAUDE.md` and `kernel/CLAUDE.md` still name user's Store and entity, corrected by [research/l6/user-identity-rules-v7.diff](research/l6/user-identity-rules-v7.diff), which applies after L11's and L4's rule diffs and lands on the owner's word. `docs/knowledge/tooling.md:114` speaks of an entity's `.entity.e2e.ts`, and `kernel/data/__e2e__/chat/{chat,message,run}.entity.e2e.ts` keep that suffix with no entity behind them; `packages/testing/schema.test-util.ts:45` and `docs/knowledge/testing.md:79` describe `encodeRow` as a stub of a repository's `selectOne`, a method only `FileRepository` still has. Proposed end: the renames with L9 (`kernel/`), the two sentences with L8 (`packages/`). And the detail the review of L6's plan asks of `write-names-its-rows` (a write of a row no model declares, whose value stays out of a span, answers nothing), on the owner's word.
 - From L4's build (`L4.161`, `L4.162`): `application/CLAUDE.md` (its lines on usage's folders, on what `data/` may import, on Stores and `SchemaRowCodec`) and `kernel/CLAUDE.md` (where an entity sits) still describe usage with Stores and entities, which the code no longer has; an agent that follows them would add one back. Their edit is drawn as [research/l4/usage-rules-v12.diff](research/l4/usage-rules-v12.diff), which applies after [research/l11/domain-acts-rules-v5.diff](research/l11/domain-acts-rules-v5.diff) and lands, as every rule's edit, on the owner's word. Proposed end: both diffs land once he accepts L11's and L4's code, then the replays question.
 - From the review of L4's eleventh draft ([research/l4/usage-shape-v11-review.md](research/l4/usage-shape-v11-review.md), its D7, Worth exploring): the dispatch of a repository's `update` over one record or a list (`updateGiven` behind its overload signatures) stands in chat's and Run's repositories and, once L4 is built, in the price's; L6 takes the form next. One helper served chat and price in the second reader's copy with every test green; Run's keeps its own, as it answers the variant of its argument. A new shared unit (`minimal-inside-each-unit`), so the owner's: asked with `SchemaRowCodec.insertWith` at L11's close.
 - From the review of L11's build
