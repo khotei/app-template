@@ -3238,3 +3238,31 @@ read as `selectMany`, as in part 295. A question on the where of that read: the 
 no where is (c) of the Decision. He picks nothing.
 
 > why we pass model to selectMaybe, what if we select all, latest
+
+## Part 303 — the owner's "ok" (verbatim)
+
+Sent on 2026-12-24, while the names review was being read. The question standing then
+was the last line of the answer to part 302: whether to take form (c) of L4's Decision 13,
+`selectLatest()` with no where and three lines in the rule on repositories. His next two
+messages (parts 304 and 305) go on weighing other forms of the same read, so this "ok" is
+recorded with no decision drawn from it; the form is asked again with those.
+
+> ok
+
+## Part 304 — the owner on the word `group`, and a form `groupBy` (verbatim)
+
+Sent on 2026-12-24, minutes after part 303. He quotes one line of the answer to part 302
+(both reviewers advise against `group`: `by` has one value and chooses nothing, and the
+word already means something else in the rules) and answers it, then sketches a form.
+
+> - group брать не советуют оба ревьюера: by имеет одно значение и ничего не выбирает, а слово в правилах уже значит другое.
+>
+> Don't care we will audit glosaryy.
+>
+> groupBy(['model'], {orderBy: { version})???
+
+## Part 305 — the owner asks whether the grouping is better as options of `selectMany` (verbatim)
+
+Sent on 2026-12-24, a minute after part 304. "selectMaybe" is read as `selectMany`.
+
+> is is better to selectMaybe({...}, {groupBy: ['model', verstion'], orderBy: ....}

@@ -366,7 +366,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.75`. The tree is on
+Written 2026-12-24 at `L4.76`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -382,8 +382,14 @@ Written 2026-12-24 at `L4.75`. The tree is on
    296, `selectMany(where, { versions })` and `group(where, { by, take })`, each a patch
    not yet reviewed); the integration test of the command, a
    first of its kind (Decision 15); the `paths:` edit of six test rule files (Decision
-   16); and the word on its build. The review of the names (parts 293, 294) may redraw
-   its checks before the build: asked with its report.
+   16); and the word on its build. Since `L4.76` its `shaper` draws two more forms of
+   the read (parts 304, 305) with the ends of the review of (d) and (e); the research of
+   part 300 (one `insert` for a record or many) runs as a workflow; both are shown to
+   him when back, then one revision of the Shape takes what he picks.
+2a. **The names.** The review of parts 293 and 294 is back and kept under
+   `research/names/` (Knowledge, the `[A:ai]` under its `[R]`). Shown to him at `L4.76`
+   with five options; nothing is drawn until he picks, and his pick redraws the chat's
+   checks (a step of its own, or L4's `LlmUsageTotalsPolicy` with it).
 3. **L6's Shape** is written under `## L6` (`L4.15`), changed by
    [research/l6/user-identity-shape-v5-pass.md](research/l6/user-identity-shape-v5-pass.md)
    (`L4.20`), its docs diff of commit 2 rebuilt on L4's redraw as
@@ -1937,6 +1943,31 @@ In my copy, whose code outside `docs/tickets/` is that of `64d5737041`. The inte
     owner's words were "without this return full list": an `Assumed:` line of the file.
   - **Not done:** no review has read either patch; commits 5 and 6 were not rebuilt
     with either form, the end state alone.
+- [N:ai] The review of forms (d) and (e) is decided (`L4.76`): two passes, each refuted,
+  593,493 tokens;
+  [research/l4/usage-shape-v9-decision13d-review.md](research/l4/usage-shape-v9-decision13d-review.md)
+  holds each finding with its end. Both passes would take (d) over (e) and (a) where no
+  history is wanted. What binds any form goes to the `shaper` with the forms of parts
+  304 and 305: a clock moved in a case that is about no delay (`case-owns-its-environment`,
+  strict, in the ninth's own cases too); the doc comment's "a model with none left
+  out"; a recorded call asserted by named fields; the options type named by its method;
+  the Shape's lines that turn false with an option added.
+- [N:ai] Stop (a slip of this session's agents, found at `L4.76`): the scratch copies of
+  the names review linked the tree's `node_modules` folders, as their brief told them,
+  and then copied and linked into them. Nine packages under `node_modules/.bun` got a
+  copy or a link of themselves inside (born 11:38 to 11:40 on 2026-12-24, by the
+  agents' own `cp -RP` and `ln -s` loops, read in their transcripts), one agent removed
+  five of them by `rm -rf`, and the type checks of the copies wrote the tree's
+  `node_modules/.cache/tsc`.
+  - **Undone by the main session:** the two links and seven folders left, each checked
+    born today and removed by its absolute path; older ones of the same kind (24 Nov,
+    14 Dec) are not this session's and stay. Then `effect-tsgo -b --force` exit 0 and
+    `make test-unit`: 87 files, 550 cases passed. No tracked file was touched
+    (`git status --short` empty before and after).
+  - **For every brief from here:** a copy gets real `node_modules` folders of its own;
+    no `ln -s` or `cp -R` whose destination can resolve into the tree. The research of
+    part 300, launched before this was found, carries the old instruction for one of
+    its agents: the cache is rebuilt again when it ends.
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
@@ -5119,6 +5150,16 @@ make check
     is this project's word for records that commit together and the statement folds
     nothing, `group` reads as `group by`, which cannot answer the rest of the row. The
     pick is his.
+- [D] 2026-12-24 (part 304): "Don't care we will audit glosaryy", on the reviewers' advice
+  against the word `group`. That a word already has a sense in the glossary or in a rule
+  is no objection to a name he proposes in this lab; the audit of the glossary is a
+  `Later` line. A rule line such a name bends is still shown to him as a diff.
+- [Q] 2026-12-24 (parts 304, 305), open, on L4's Decision 13: "groupBy(['model'],
+  {orderBy: { version})???" and "is is better to selectMaybe({...}, {groupBy: ['model',
+  verstion'], orderBy: ....}". Two more forms, (f) a method `groupBy` and (g) the group
+  keys and the order as options of `selectMany`; L4's `shaper` draws both since `L4.76`,
+  with the ends of the review of (d) and (e). His "ok" of part 303 stood between the
+  question "take (c)?" and these two, so no form is recorded as picked.
 - [Q] 2026-12-24 (part 302), open, on L4's Decision 13: "why we pass model to selectMaybe,
   what if we select all, latest".
   - [A:ai] The models are passed for one reason, the strict clause of
@@ -5168,9 +5209,42 @@ make check
   adds a fourth option for it to draw: "Or split policies and aggregations, policies ensure
   and void or error, and aggregator service compose policies and factories for example
   (some how create models,data)".
+  - [A:ai] The review is back (`L4.76`): ten agents, 2,142,493 tokens;
+    [research/names/names-review.md](research/names/names-review.md) holds the map, the
+    four proposals with each refuter's verdict, and the last reviewer's comparison. Each
+    proposal was built green in a scratch copy by its `shaper`; none was rerun here.
+    - **A, names alone:** `require<Model>` for a check that hands a value back, `ensure…`
+      for one that hands nothing; `AskableChat` → `SettledChat`, the same three fields.
+      2 rule edits. He gets true names, no ready model.
+    - **B, ready models:** the same names, and `SettledChat` a whole chat as a class
+      (a `Schema.Class` by the strict clause of `effect-model-variants`, as B's refuter
+      built it). The one form where the three-field literal written by hand no longer
+      compiles. 2 rule edits; a second class of a chat.
+    - **C, one call per act:** `ChatAsk.ask(chat, text)` and `ChatRetry.retry(chat)`
+      refuse or answer the insert's fields; `AskableChat` and both `ensureAllowed` go.
+      4 rule edits. It is the form of `MessageAsk.decide`, which he called "wrong, it
+      outof line" (part 143).
+    - **D, policies apart (part 294):** `ChatPolicy.ensureNoActiveRun` answers nothing
+      and a pure service per act composes it with the build. The split fits the ask
+      alone: the retry and the reply need the narrowed Run. Three `build…` refuse,
+      which `verb-marks-the-kind-of-work` gives to `ensure`. 4 rule edits.
+    - **The mix the last reviewer built** (`research/names/names-mix.diff`, green in
+      its copy: 550 unit cases): D's structure under the acts' own verbs,
+      `ChatAsk.ask`, `ChatRetry.retry`, `MessageReply.start`; it recommends it, with
+      `MessageReply.start` asked apart (it reverses part 212, answer 4), and B for an
+      owner who wants the check as a visible step.
+    - **What no option gives:** a ready message before the write. Only the insert
+      makes the id and the time (`effect-model-variants`), and `DraftMessage` is a
+      No-go of the Intent; the ready model is `AskedMessage`, after the insert, as
+      today.
+    - **What every option reverses** is named in the file: his `[D]` lines of
+      2026-12-23 and the Intent's line 13; C, D and the mix also bring back the
+      one-call form of part 143. Nothing is drawn into a Shape until he picks.
 
 ## Later
 
+- From the owner's part 304: an audit of `docs/knowledge/glossary.md` and of the words the rules define (`group`, `aggregate` among them), which he ordered in passing ("we will audit glosaryy"). Proposed end: asked at the lab's close, as a ticket of its own.
+- From the review of the names ([research/names/names-review.md](research/names/names-review.md), "What all four missed"): names with a doubt no proposal ends: `StoredChatContext`, `ChatContextCut.summarised`, the anonymous shapes of `reply`, the two senses of "context" in `ChatContextBuilder`, `RunStartedError` and `RunNotFoundError`, `AskedMessage`, a budget typed `LlmUsageLimit`, `ContextUsage`, `UserLlmUsageOwner`, `RetryMessageWhere`, `TitleChatWhere`, `ReplyMessageWhere`, `LlmTokenPrices` under the parameter `price`, `RefreshLlmPriceUseCase`. Proposed end: one list he answers name by name, after he picks the form of the checks. And: once `ensure` is edited to hand back nothing, L7's drawn `WorktreePolicy.ensureStage` and `ensureListed` hand a value back: L7 redrawn, or a line here.
 - From the rules pass over L9's second draft ([research/l9/kernel-runtime-shape-v2-rules-review.md](research/l9/kernel-runtime-shape-v2-rules-review.md), finding 5; `rule-loads-where-it-can-be-broken`, form, claimed): `.claude/rules/principles/deliveries.md` loads on `kernel/**/*.ts`, and the pass found no kernel file that imports the queue package. Not read rule by rule: `started-work-always-ends` speaks of "each unit on the path" of started work, and `kernel/llm` is on a Run's path. Proposed end: one `reviewer` reads the file's four rules against the kernel's files, then the owner is asked with question 2's edit or after it, at L9's close.
 - From L9's review ([research/l9/kernel-runtime-shape-v1-review.md](research/l9/kernel-runtime-shape-v1-review.md)), three places the step does not end. `EncodedWhereValue` keeps a bound required that nothing needs once the case of types alone is gone (`kernel/data/data-where.ts:26-33`; `minimal-inside-each-unit`, form; RC2): the type itself is read, and L4's `LlmUsagesWhere` declares a required `from`. Proposed end: asked at L9's close, after L4 is built, the mapped key made optional or left. The two `dev` commands stay written twice and compared by words, where the stack could run each app's `dev` script itself (`one-source-per-fact`; runtime-3's option B; D3): it adds a process and loads `.alchemy/app.env`, and was run on a stand-in alone, never under `alchemy dev`. Proposed end: a `researcher`'s run under `alchemy dev` in a worktree of its own, on the owner's word, asked at L9's close. `.claude/skills/review-brief/example.md:50-51` names an invented `shipment.entity.e2e.ts`, a form no suite has once L9 renames the table suites: a skill's line, edited on the owner's word, asked at the lab's close with the other lines of that example.
 - From the probe of L7's reset (L7's Notes): `make app-start` prints the stage's database URL with its password in its output, as the `researcher` saw in its own deploy logs with `MODE=local` and reported, having deleted those logs; not rerun here, and the line that prints it is not found yet. A stage in floci holds dev data, and the same code path may print a deployed stage's. Proposed end: a `researcher` finds the line and whether `make app-deploy` prints it too, then the owner decides; asked at L7's close, earlier if he says so.
