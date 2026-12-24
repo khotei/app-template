@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.129`. The tree is on
+Written 2026-12-24 at `L4.130`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -484,8 +484,9 @@ Written 2026-12-24 at `L4.129`. The tree is on
    Nothing runs since `L4.126`; he restarts the computer (item 5a). He then decided
    the form (part 370): an insert takes the model's insert type, an update its update
    type with a where, lists added; neither `{ from, to }` nor a lock is built further.
-   Open: the spelling for one and for a list (`update({ set, where })` and a list of
-   them recommended, the `[Q:ai]` under part 370). The price's update follows it
+   One record is `insert(model)` and `update(set, where)` (part 371). Open: an
+   update's list as `update([{ set, where }])` (the `[Q:ai]` under part 372; the
+   shape was drawn for him in chat as a sketch). The price's update follows it
    (question 11, read as answered). What he picks of the two forms and of the rule is folded
    into the fourth draft by the same `shaper` in one more pass (the repositories'
    signatures, `MessageFields<A>` and `RunFields<S>`), and into L4's next revision; a
@@ -6949,6 +6950,27 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     first that writes nothing, those before it taken back by the caller's transaction
     alone; no production code updates a list.
   - [Q:ai] Asked as one yes: `update({ set, where })` and `update([{ set, where }])`.
+    Never put to him so: part 371 came first, and the recommendation moved (below).
+- [D] 2026-12-24 (part 371), two messages: "like insert and update should work similar,
+  but update has one more "where"." and "insert accept model". An insert takes the
+  model (the draft a factory or a caller makes, typed by the model's insert variant),
+  one or a list; an update is spelled as the insert is, with the where as one more
+  argument.
+  - [N:ai] Read as settling the spelling for one record: `insert(model)` and
+    `update(set, where)`, the where a second argument and not a field of a record,
+    which is the tree's spelling and leaves its eight calls as they are. The
+    recommendation of part 370's answer (one record `{ set, where }` for one as for
+    many) is taken back for it. What is left open is the list alone: an insert takes
+    a list of models, and an update's list must pair each set with its where, so its
+    item is `{ set, where }`; asked of him with the shape drawn.
+- [Q] 2026-12-24 (part 372): "draw me shape".
+  - [A:ai] Drawn in chat as signatures and calls for the chat's three repositories,
+    marked a sketch: the inserts as `models-insert-only.diff` builds them (the
+    workflow's run, type check exit 0), the updates as the tree has them with a list
+    overload added, which nobody compiled. The Shape proper, type checked and
+    reviewed, is L11's fifth draft, after his restart.
+  - [Q:ai] Asked as one yes: an update of a list is `update([{ set, where }, …])`
+    beside `update(set, where)` for one.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price

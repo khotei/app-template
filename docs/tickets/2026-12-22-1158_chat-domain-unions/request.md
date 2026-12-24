@@ -3877,3 +3877,18 @@ next one, a lock) and asked whether the form with a lock is built.
 > update(updateSet, where), but issue now how we could bulk change.
 > update({ set, where}) update({set,where}[])??
 
+## Part 371 — the owner: an insert and an update work alike, the update with one more where (verbatim)
+
+Two messages sent on 2026-12-24 while the round of part 370 was being written, before its
+answer reached him.
+
+> like insert and update should work similar, but update has one more "where".
+
+> insert accept model
+
+## Part 372 — the owner asks for the shape drawn (verbatim)
+
+Sent on 2026-12-24, right after part 371.
+
+> draw me shape
+
