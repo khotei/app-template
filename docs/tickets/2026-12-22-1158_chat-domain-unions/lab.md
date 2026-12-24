@@ -367,16 +367,19 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.147`. Running since `L4.144`: L11's fifth draft, a new
+Written 2026-12-24 at `L4.148`. Running since `L4.144`: L11's fifth draft, a new
 `shaper` (`opus high`), its output under the scratchpad's `l11-v5/out/`; what is owed
 when it is back is the first note of L11's Notes; a restart of the computer ends it, and
 it is then started again from that note, with part 387 (no where required; the update
 of many in the main diff; the two sections on updates and factories) and part 388 (one
 naming pattern for every factory; a unit that checks and makes a model named for that).
 No name of a unit holds `Aggregate` or `Service`, and none is an act's (part 389, also
-a memory of the project). Open with him: the `[Q:ai]` of part 389 (the factory that
-creates the model checks the rule inside), and the three ways of guarding a write,
-which wait for the draft's counts. The tree is on
+a memory of the project). A factory is pure and the unit that combines rules and factories stays under a name
+for what it does (part 390); the names are with the workflow
+`domain-unit-names-from-usage`, running since `L4.148`, owed when back: read whole in
+its output file, kept under `research/names/`, shown to him as one table, his picks
+sent to the `shaper`. Open with him: the three ways of guarding a write, which wait
+for the draft's counts. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -7546,13 +7549,36 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     as the draft's pick until the three ways come back with their counts.
   - [N:ai] Kept beyond this lab as a memory of the project, since the same name
     was proposed again after a compaction.
-  - [Q:ai] Put to him in its place: no unit between the policy and the factory.
+  - ~~[Q:ai]~~ Answered by part 390, below: a factory stays pure and the unit that combines stays. Put to him in its place: no unit between the policy and the factory.
     (a) The factory that creates the model checks the rule inside:
     `MessageFactory.createUserMessage(chat, text)` refuses a chat with an active
     Run and answers the `UserMessage` with its queued Run, so a skipped check does
     not compile and two kinds of name are left, a factory's `create…` or
     `transform…` and a policy's `ensure…` or `is…`. (b) The use case reads the
     policy's check and then the factory. Pick (a).
+- [D] 2026-12-24 (part 390): "Нет, фабрика должна быть чистой. Для комбинации правил
+  и фабрик у нас есть aggregate. Но слово aggregate тупорылое слово. Это чисто
+  обозначение сущности в … DDD." A factory is pure and checks no rule. The unit
+  that combines the rules and the factories stays, the kind DDD calls an aggregate,
+  and never carries that word: its class and its method are named for what it does.
+- [R] 2026-12-24 (part 390): "придумай нормальные названия, обозначающие то, чем оно
+  займется. То есть просмотри контексты использования, посмотри, что находится
+  рядом, и придумай название классу, название методу … То, что в себе включает уже
+  агрегаты с разных entity, с разных factory, если нужно." Names for every unit of
+  that kind, the ones over one record and the ones that compose several, from
+  where each is used and what stands beside it.
+  - [N:ai] Running since `L4.148` as a workflow (`domain-unit-names-from-usage`,
+    eight agents): one `researcher` maps each such unit with its callers (`opus
+    high`, wide); three propose a class and a method each from a different side,
+    by what the unit answers, by the business moment in the glossary's words, by
+    what its caller reads aloud (`researcher`, `opus high`, the answer settles a
+    design); two readers who see the calls alone say what each does (`reviewer`,
+    `opus medium`); one picks a table against those readings and the tree's names
+    (`researcher`, `opus high`); one is told to refute it (`reviewer`, `opus
+    high`). It is given his words of parts 337, 338, 340 and 388 to 390 and the
+    names already refused. The fifth draft's `shaper` was told to keep the unit
+    with candidate names in one table, a rename being a mechanical pass once he
+    picks.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
