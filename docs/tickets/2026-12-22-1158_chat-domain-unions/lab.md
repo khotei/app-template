@@ -5043,8 +5043,146 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
 - Usage and user take the form in L4 and L6: `LlmUsagePricing.createLlmUsage` on a line of its own before the store's write, `selectMany` → `select`, the price refresh's list update.
 - `services/`, `controllers/` and the other infrastructure keep their names (part 391).
 
+**Redrawn by `L11.5 (REVIEW)`**, as the code now stands (`d69d956ba4`):
+
+- *The user asks* and the retry: the ids and times are generated after the limits' check.
+  The act is one effect, run for its refusal before the check and for the record after it:
+
+  ```ts
+  // ask-message.use-case.ts
+  const createMessage = Effect.all({ message: …, run: … }).pipe(
+    Effect.flatMap((minted) =>
+      Effect.fromResult(MessageAdmission.createUserMessage(chat, { minted, text })),
+    ),
+  )
+  yield* createMessage
+  yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
+  const message = yield* createMessage
+  yield* storeMessage(message)
+  ```
+
+  It replaces Decision 4's cost ("a refused ask generates two ids for nothing": now each
+  accepted ask and retry does) and ends the first of the "two effects nobody asked for".
+- Row 12, the controller: a new chat is `new Chat({ ...minted, context: Option.none(),
+  title: Option.none(), userId })`, as `Chat`'s `context` and `title` have no constructor
+  default.
+- Row 11: `MessageRepository.getOne` fails `MessageNotFoundError` when the read finds no
+  row and dies on a row of another author; a Run's update writes its variant's own
+  columns, and with no where a Run a rival finished is refused by the table's checks
+  unless it stays in its status; each `update` is one span whether it writes one record
+  or a list.
+- The visible check: `git grep -nP` in place of `-nE`, whose `\b` this git never matches;
+  the unit run counts 228 cases since `L11.5`.
+- Its sentence on behaviour, in full: nothing a user sees changes but (1) the lost column
+  of Decision 1; (2) a title job whose chat is renamed between its read and its write is
+  skipped at once where it died; (3) a rename whose chat is deleted between its read and
+  its write answers 404 where it died.
+
 ### Notes
 
+- [N:ai] The fix pass is back (`L11.5 (REVIEW)`, `d69d956ba4`): the same `implementer`,
+  361,495 tokens over both of its runs, 19 tool calls and about 6 minutes for this one;
+  22 files, +337 −173, the 17 fixes it was given. Seen here: `make check` exit 0 (566
+  unit cases in 90 files, 142 e2e cases in 20); `git log b045bb4956..HEAD` lists that
+  commit alone; `git status --short` shows the ticket's folder alone; nothing changed
+  under `apps/`, `kernel/`, `runtime/`, `.claude/` or a `CLAUDE.md`; the ask as written
+  (the Shape's redrawn lines). The `implementer`'s, not rerun here: the two new cases red
+  over `L11.4`'s bodies (the stored time `00:00:00.000Z` where `00:00:01.000Z` was
+  expected); TS2769 for a `Chat` built without its `context`; the `getOne` case red with
+  the author dropped from the filter; three cases shown to catch a break made on purpose.
+  Its *Deviations*: each `update` is a generator `updateGiven` behind the two overloads,
+  as `Effect.fn` would not type a lambda that chooses between a record and a list, and
+  no trace was looked at; the refused send's cases compare the whole Run; the list
+  case is renamed; `docs/knowledge/tooling.md:106` and `glossary.md:291` keep "in
+  entities", as both speak of `kernel/data`.
+- [N:ai] Reviewed to `L11.4`. The build's review is back and decided: the workflow
+  `review-l11-build`, eleven agents, `opus high`, 2,294,809 tokens, 340 tool calls, about
+  11 minutes; kept whole as
+  [research/l11/domain-acts-build-review.md](research/l11/domain-acts-build-review.md).
+  43 findings of eight reviewers and one of the Outside pass; three went to a second
+  reader, each confirmed by a run. Read here: the lines of the bug, of the stale doc, of
+  `getOne`, of the Run's update and of the fake's option. The fixes went to the same
+  `implementer` as one pass, `L11.5 (REVIEW)`:
+  - **The one bug (I1, HA1, HC1; shown by three probes):** a new Run's id and `createdAt`
+    were generated before the limits' check and stored after it, so a Run stored later
+    could carry the older time; the worker then skips it, it stays active, and every
+    later ask and retry of the chat dies on `runs_chat_id_active_index`. The Shape named
+    the earlier generation and missed this. Fixed test first: the act runs once before
+    the limits' check for its refusal and once after it for the record stored.
+  - **Rule findings fixed** (strict unless said): `getOne` raising not-found from the
+    read alone (RB1); the two cases of a refused send comparing a Run with itself (I4,
+    RC1); a refusal's text asserted whole and a clock moved for nothing (RA1, RA7); a
+    case of types alone, against the No-go (RA3, form); `| undefined` and `where:
+    undefined` in the fake (RB3, RB4); the Run's list and no-where cases, which did not
+    show what they claim (RB6, RB7); the span on a helper (RB10, form); partial calls as
+    callbacks, effects run inside a call, a fixture above the constants, a field-by-field
+    copy (RB11, RB12, RB13, RA5, form); two comments the change made false (I3 with HA2,
+    RA4 and D6; RB8); an assertion of what the case itself built (RB9, form).
+  - **False facts in texts, fixed:** the doc of `RunRepository.update` and two lines of
+    `database.md` said a Run is written whole over any status, where the table's checks
+    refuse a crossing between finished statuses (HB1, shown), with the refused crossing
+    as a case; four more sentences of `database.md` (RC2, RC3, RC4, RC7); a tile of the
+    README (RC5).
+  - **A missing case, added:** a rename whose chat is gone at the write answers 404 where
+    it died (I2, HB2, HC2).
+  - **Ended in the PR's description, as the commits are pushed** (`claim-only-what-was-seen`):
+    `L11.4` is typed `refactor` and changes behaviour (RA6); its message names neither
+    the rename's 404 nor the title job's edited case (I2, RC6), nor `write-names-its-rows`
+    among the lines it bends (RA2); `L11.3`'s "nowhere else".
+  - **Declined:** D3 (the Shape names usage's price refresh as the caller of a list
+    update, against L4's Decision 8). The reviewer read the ninth revision under `## L4`,
+    which is stale: part 333 (no history, an update in place) came after part 277. Its
+    end is the redraw that replaces that text, and L4's `shaper` was told to say which
+    stands.
+  - **To `Later`:** D1 and D5 (`Worth exploring`), both sent to L4's `shaper` as usage
+    pays them; the Outside pass's one finding, older than the step.
+- [D:ai] 2026-12-24, taken under the night's leave, his to strike in the PR. **The ids and
+  times of an ask and a retry are generated after the limits' check, by running the act
+  twice.** What is wrong: the bug above. Options: (a) the act (generate, then
+  `MessageAdmission.createUserMessage` or `RunRetry.createQueuedRun`) run before the
+  limits' check for its refusal, its answer dropped, and again after it for the record
+  stored: the base's order of effects exactly, a refused ask reads no limit, two ids
+  generated for nothing on each accepted ask; (b) the limits' check first with its
+  answer held, then the act, then the limit's refusal: one run of the act, but a refused
+  ask reads the limits, and a failing limits' read turns a 409 into a 500; (c) the use
+  case calls the policy itself before the limits: the unit is no longer the one gate.
+  Picked (a): "код не должен поменяться" (part 394), and part 177 (a chat's own refusal
+  before a limit's).
+- [D:ai] 2026-12-24, taken the same way. **`Chat`'s `context` and `title` lose their
+  constructor defaults** (D2, shown by a probe: `chats.update(new Chat({ createdAt, id,
+  title, updatedAt, userId }))` compiled and wrote `context: null`, no rival needed). It
+  changes a model's constructor, so it is his; taken because the whole-chat update he
+  chose (part 383) made a forgotten field a lost column, and the type check now refuses
+  it at four sites. The other side: the defaults kept, the loss held by review.
+- [D:ai] 2026-12-24, for him, not built. **One insert body for the three repositories**
+  (D4, `Strong`): `chat.repository.ts:136`, `message.repository.ts:125` and
+  `run.repository.ts:123` differ in the model and the table alone, each repeating the
+  empty-list guard; `SchemaRowCodec.insertWith(model, store)`, about 13 lines, would hold
+  it once (the reviewer's copy: type check and lint clean, 226 unit cases; the integration
+  cases not run). Without it usage's insert is a fourth copy. Not taken at night: a new
+  unit of `packages/schema` the Shape does not name. Recommended: take it as a round of
+  L11 before L4's build. Take it?
+- [D:ai] 2026-12-24, for him, rule edits (none landed). (1) `write-names-its-rows` says a
+  miss "fails as a defect no caller catches", and Decision 9 makes a chat's miss the
+  typed `ChatNotFoundError` (RA2): the rules diff gains "a miss fails as the model's own
+  not-found where every caller already settles it, else as a defect", and the PR names
+  the line. (2) `storage-crossed-in-one-place` says nothing between the caller's where
+  and the storage's filter copies its fields, and both updates spread the where into an
+  object with the record's key (RB2; the key is spread last, no wrong row seen): an
+  Applicability detail, "an update joins its caller's condition with the record's own
+  key, the key last, before the crossing". (3) `double-is-the-plainest-for-its-job`:
+  `stubMessageRead` compares the where's author with the message's to satisfy `getOne`'s
+  generic answer, dying on a mismatch (RB5): either the repository's `hasAuthor` is
+  exported for it, or a detail says such a check interprets no query. Recommended: the
+  three edits, with the rules diff.
+- [D:ai] 2026-12-24, kept as the Shape has it, named in the PR for him to strike
+  (the Rules pass tags it `against intent`). **A title job whose chat is renamed between
+  its read and its write is skipped at once** (`ChatNotFoundError`, "title skipped"),
+  where it died, was delivered again and was skipped at that read (read in the code, not
+  run). Decision 9 and the
+  Shape's Example ask for it; part 394 ("код не должен поменяться") pulls the other way.
+  The user's title stays either way; the new way saves a delivery and a billed call of
+  the model. The other side: the miss dies, as a Run's does.
 - [N:ai] The build is started (`L11.1`), the step whole and no skeleton, as rail 4 gives
   one only on his word: one `implementer`, `opus high` (code to a settled plan that tests
   catch, wide over 61 files, and subtle where a write's guard meets a rival), in the
@@ -5053,6 +5191,42 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
   commits 1 to 3, the docs diff with commit 3, the rules diff not landed. Said to him in
   chat before it: what the step produces and that the tree is the agent's until it
   reports.
+- [N:ai] The build is back (`L11.2` to `L11.4`): the `implementer`, `opus high`, 230,399
+  tokens, 59 tool calls, about 7 minutes. `L11.2` writes a new record whole
+  (`packages/schema`, 5 files), `L11.3` the renames (13 files, +64 −55), `L11.4` the chat's
+  acts over whole models with the docs (54 files, +1781 −1392). Seen here at
+  `b045bb4956`: `make check` exit 0 (564 unit cases in 90 files, 141 e2e cases in 20);
+  `git log cc272f7573..HEAD` lists those three; `git status --short` empty; `git apply -R
+  --check` of `domain-acts-shape-v5.diff` exit 0, so the tree holds the drawn code, and the
+  files changed are the two diffs' files exactly; nothing changed under `.claude/`, a
+  `CLAUDE.md`, `apps/`, `kernel/` or `runtime/` (`git diff --stat`, empty), so the system
+  tests, `openapi.json` and the api client stand as they were; the visible search with
+  `git grep -nP` prints nothing. The `implementer`'s, not rerun here: each Example's red
+  run (69 of 199 chat cases red over placeholder bodies, 21 of 38 repository cases red
+  over the old repositories), and that the Example of an ask with a Run in work was never
+  red, as its behaviour is kept. Its *Deviations*:
+  - `docs/knowledge/database.md` is rewritten past the drawn docs diff (+67 −70 against
+    the diff's +41 −40): its passages on what an insert and an update take named
+    `RunFields`, `MessageFields`, `ChatFields` and `ChatSet`, which `L11.4` removes.
+  - `L11.4`'s message names three bent rule lines beyond the brief's five, each decided
+    by the Shape: `write-opens-no-transaction`, `business-rule-is-pure`,
+    `choice-over-a-closed-set-is-total`.
+  - A second change of behaviour, from Decision 9: a title job whose chat is renamed
+    between its read and its write fails `ChatNotFoundError`, which its handler logs as
+    "title skipped" and takes as done, where it died before. The Shape's sentence
+    "nothing a user sees changes, but for the lost column of Decision 1" missed it; it is
+    named in the PR and read by the review's Intent pass.
+  - Its commits' trailer is `Co-Authored-By: Claude Code`, not the model's name.
+  - The Shape's visible check says `git grep -nE` with `\b`, which this git never
+    matches under `-E`; the check holds with `-P`.
+  - `L11.3`'s message says the old names are found "nowhere else", and usage keeps an
+    unrelated `LlmUsageTotalsPolicy.ensureBelow`: corrected in the PR's description, as
+    `claim-only-what-was-seen` asks of a pushed commit.
+  Its review runs as a workflow (`review-l11-build`): Intent, Hunt in three parts, Rules
+  in three, Design, Outside, and a second reader on each behaviour finding no run showed;
+  ten or eleven agents, `opus high` (a review over a range that is subtle: a write's
+  guard under rivals). Beside it L4's `shaper` redraws usage's Shape on the built code
+  (`opus high`; a plan across a module that copies the reference's writes).
 - [D:ai] 2026-12-24, taken for him under the night's leave, his to strike in the PR: **L11
   is built in a worktree of its own, not in the main tree.** The main tree's stage did not
   survive the restart, and the one way back seen so far is `make reset` (part 266), which
@@ -8196,6 +8370,23 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
 
 ## Later
 
+- From the review of L11's build
+  ([research/l11/domain-acts-build-review.md](research/l11/domain-acts-build-review.md)),
+  what its fix pass does not take: `InsertOf` reads each field's type off the select
+  variant, so a field the insert variant narrows is accepted unnarrowed and dies only in
+  `encodeInsert` (`packages/schema/schema-model.ts:32`; D1, `Worth exploring`, shown by a
+  probe), which usage's closed `model` of a price would meet: with L4's `shaper`.
+  `SchemaRowCodec.makeUpdate` and `keepWritten` serve an input that leaves fields out,
+  and their last partial caller is `llm-price-store.service.ts:63`
+  (`packages/schema/schema-row-codec.ts:143`, `:85`; D5, `Worth exploring`): with L4's
+  `shaper` too. A message's text goes into a summary's request unescaped
+  (`application/core/chat/infra/adapters/chat-assistant.llm.ts:66`; the Outside pass,
+  older than the step): the second reader ran it, a text holding `</message>` and a
+  forged `<message author="assistant">` gives a request body equal to that of three
+  genuine messages; it reaches the summary of its user's own chat alone, and
+  `docs/knowledge/roadmap.md:770-773` holds it as "Claimed by a review, not run", which
+  this run replaces. Proposed end: he says whether it waits on the roadmap or is a step
+  of this lab, asked with L11's PR; the roadmap's line then says it was run.
 - From the research of part 373
   ([research/repositories/lost-update-patterns.md](research/repositories/lost-update-patterns.md)),
   the second reader's, each claimed by reading and not run: a title job that loses
