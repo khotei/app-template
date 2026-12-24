@@ -6057,6 +6057,14 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     not shown yet. To come with the two workflows: the argument of `insert` and `update`,
     the read's name, its limit's place and the optional read, the rule on overloads and
     generics with the places it simplifies.
+- [Q] 2026-12-24 (part 346), with a screenshot of the panel's row of L4's `shaper`
+  ("waiting on 1 shell … since 12:53 PM"): "Is it live?".
+  - [A:ai] No, answered in chat. The agent's list gives it as completed, its transcript
+    ends at 11:15 UTC with the report of the tenth revision, and `ps` shows no process
+    under its folder; the row is what the panel kept of a command it had run in the
+    background. Nothing was stopped.
+- [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
+  with each step under those three words; nothing decided.
 - ~~[Q] 2026-12-24 (part 339), open: "maybe we could do same for select", "remove single One",
   "and just use const [model] = select(limit: 1)", "wdyt?".~~ → 2026-12-24 (parts 342, 343) above
   - [A:ai] Advised against, in chat. Read in the tree: `tsconfig.base.json:26` sets

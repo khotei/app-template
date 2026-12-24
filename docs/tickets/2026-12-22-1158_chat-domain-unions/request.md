@@ -3635,3 +3635,17 @@ Sent on 2026-12-24, a few minutes after part 343, while a workflow was starting 
 Sent on 2026-12-24, a few minutes after part 344, while the two workflows were starting.
 
 > are there missing questions?
+
+## Part 346 — the owner asks whether an agent's row is alive (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 345, with a screenshot of the session's panel
+of agents: its first row, framed in red, reads "shaper · waiting on 1 shell · Revise usage
+Shape by review · since 12:53 PM"; under it a second `shaper` and the two workflows.
+
+> Is it live?
+
+## Part 347 — the owner asks for the state (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 346.
+
+> what is state? ready,pending,running.
