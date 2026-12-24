@@ -366,7 +366,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.71`. The tree is on
+Written 2026-12-24 at `L4.72`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -378,7 +378,9 @@ Written 2026-12-24 at `L4.71`. The tree is on
 2. **L4's Shape.** The text under `## L4` is the ninth revision (`L4.66`), drawn on the
    owner's answers of part 287 and the decided review of the eighth. It waits for him on:
    the read's form (Decision 13, question 5: `selectLatest({ model })` drawn, `selectMany({
-   model })` and `selectLatest()` as patches); the integration test of the command, a
+   model })` and `selectLatest()` as patches, and since `L4.72` his two of parts 295 and
+   296, `selectMany(where, { versions })` and `group(where, { by, take })`, each a patch
+   not yet reviewed); the integration test of the command, a
    first of its kind (Decision 15); the `paths:` edit of six test rule files (Decision
    16); and the word on its build. The review of the names (parts 293, 294) may redraw
    its checks before the build: asked with its report.
@@ -1909,6 +1911,32 @@ In my copy, whose code outside `docs/tickets/` is that of `64d5737041`. The inte
   - **Not drawn:** the owner's parts 293 and 294 (the checks' names and what they hand
     back), under review apart; they may touch `LlmUsageTotalsPolicy` and
     `LlmPriceChanges` of this Shape.
+- [N:ai] Decision 13 has five forms since `L4.72`: the same `shaper` built the two the
+  owner asked about (parts 295, 296), each a patch over the ninth's two main diffs, and
+  wrote them beside the three as
+  [research/l4/usage-shape-v9-decision13d.md](research/l4/usage-shape-v9-decision13d.md)
+  (271,272 tokens, 51 tool calls for this pass). The Shape above is not redrawn: its
+  Decision 13 still shows three, until he picks.
+  - **(d)** `selectMany({ model }, { versions: 'latest' | 'all' })`,
+    `usage-shape-v9-read-options.diff`: 7 files, +99 −62; no rule edit; one new
+    integration case, the history. Its `shaper` recommends it.
+  - **(e)** `group({ model }, { by: 'model', take: 'latest' | 'all' })`,
+    `usage-shape-v9-read-group.diff`: 7 files, +95 −58, with `usage-rule-group-v9.diff`
+    (2 rule files, +2 −2), applied only on the owner's word.
+  - **Seen by the main session:** on a clean copy with the ninth's two main diffs
+    applied, `git apply --check` exits 0 for each of the three, and for the rule diff
+    at `HEAD`; with (d) applied the use case reads
+    `prices.selectMany({ model: llmModels }, { versions: 'latest' })`.
+  - **The `shaper`'s, not rerun:** the gates of each form on the ninth's last commit
+    (541 unit, 36 integration cases on its own Postgres 18, `make migration-check`);
+    the history's case red under five breaks; the use case's unit case red when the
+    refresh asks for `'all'`, the one case that holds the option.
+  - **Where it corrected its brief:** `selectLatest`, the drawn form, departs from a
+    form clause too (`name-carries-its-role`: no verb of a repository); `selectMany` is
+    the one name the rules give this read. It made the option required, where the
+    owner's words were "without this return full list": an `Assumed:` line of the file.
+  - **Not done:** no review has read either patch; commits 5 and 6 were not rebuilt
+    with either form, the end state alone.
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
@@ -5075,6 +5103,13 @@ make check
   `L4.67`. He picks no form yet. Part 296 adds a fifth: "or create aggreagate method with
   where and options", "or group", "Flexible aggreate or group", a method of its own named
   for aggregating or grouping; the same `shaper` is asked for it beside the fourth.
+  - [A:ai] Neither is hard: each is seven files over the drawn form, built and green in
+    its `shaper`'s copy (L4's Notes, the note of `L4.72`; the five forms side by side in
+    `research/l4/usage-shape-v9-decision13d.md`). What both cost is the history's
+    branch, which no code calls yet; the method of its own costs a name too: `aggregate`
+    is this project's word for records that commit together and the statement folds
+    nothing, `group` reads as `group by`, which cannot answer the rest of the row. The
+    pick is his.
 - [Q] 2026-12-24 (part 297), on L4's Decision 10: "select distinct on (model) … order by
   model, version desc Why not createdAt?"
   - [A:ai] Because `version` is what the unique index `(model, version)` guards, and
