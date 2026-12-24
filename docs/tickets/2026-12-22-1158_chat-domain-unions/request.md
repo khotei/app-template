@@ -3099,3 +3099,11 @@ text; L10: three changes of the HTTP contract) and asked one question: "Оста
 with the recommendation to keep them, and "если «нет», назовите, что убрать".
 
 > okkkkkk
+
+## Part 291 — the owner asks when something is ready to be shown (verbatim)
+
+Sent on 2026-12-24, after L10's Shape was shown (`L4.59`) with its two questions, while
+L4's ninth revision and L9's second draft were with their `shaper`s. A question; it decides
+nothing.
+
+> When u will ready to show me something?
