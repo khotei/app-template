@@ -1,14 +1,15 @@
 import { Cause, Effect, Layer, Match, Schema, type Types } from 'effect'
 
 import { type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
+import { SchemaModel } from '@app-template/packages/schema'
 
+import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { llmPriceDefaults } from '#usage/domain/llm-price/llm-price.model'
 import { LlmUsagePricing } from '#usage/domain/llm-usage/llm-usage-pricing'
 import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
 import { LlmModel } from '#usage/domain/llm-usage/llm-usage.util'
 import { LlmPriceStore } from '#usage/services/llm-price/llm-price-store.service'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
-import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 
 /** Whom a language model's calls are billed to, a user, and what for. */
 export type UserLlmUsageOwner = Types.Simplify<Pick<LlmUsage, 'purpose' | 'userId'>>
@@ -26,7 +27,7 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
   static readonly layerNoDeps = Layer.effect(
     this,
     Effect.gen(function* () {
-      const usages = yield* LlmUsageStore
+      const usages = yield* LlmUsageRepository
       const prices = yield* LlmPriceStore
       const periods = yield* LlmUsagePeriodCalculator
 
@@ -74,9 +75,12 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
           ),
         )
 
-        yield* usages.create(
-          LlmUsagePricing.build({ ...billed, periodStartedAt: period.startedAt }, price),
+        const minted = yield* SchemaModel.generateMinted(LlmUsage)
+        const llmUsage = LlmUsagePricing.createLlmUsage(
+          { ...billed, periodStartedAt: period.startedAt },
+          { minted, price },
         )
+        yield* usages.insert(llmUsage)
       })
 
       return UserLlmUsageMeter.of(LlmUsageMeter.make(record))
@@ -84,6 +88,6 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
   )
 
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([LlmUsageStore.layer, LlmPriceStore.layer, LlmUsagePeriodCalculator.layer]),
+    Layer.provide([LlmUsageRepository.layer, LlmPriceStore.layer, LlmUsagePeriodCalculator.layer]),
   )
 }

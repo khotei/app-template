@@ -133,9 +133,9 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    usage](glossary.md#usage): what is billed and what is not). A streamed message dies, as the
    client cannot record it.
 3. `UserLlmUsageMeter` is `LlmUsageMeter.make` of a record which reads the model's price, its one
-   row of `llm_prices` (`LlmPriceStore.getOne`), prices each request at it, `LlmUsagePricing.build`
-   (an answer at its exact cost, one with no answer as an estimated `timeout`), and has
-   `LlmUsageStore.create` write the usage as priced, as a `<Model>Store` holds no rule
+   row of `llm_prices` (`LlmPriceStore.getOne`), makes the request's usage priced at it,
+   `LlmUsagePricing.createLlmUsage` (an answer at its exact cost, one with no answer as an estimated
+   `timeout`), and hands it whole to `LlmUsageRepository.insert`, which holds no rule
    ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)).
    A model with no row is priced at the code's `llmPriceDefaults`, with a warning `usage priced by
    defaults` that carries the model, so no request goes unbilled. A call nested inside, such as the

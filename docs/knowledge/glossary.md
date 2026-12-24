@@ -187,7 +187,7 @@ _Avoid_: Reporter, sink
 What bills the language model's requests of the calls it wraps to an owner, `billTo(owner)`: the
 kernel's `LlmUsageMeter`, generic over the owner, which a module extends with its own, as the
 `usage` module's `UserLlmUsageMeter.billTo({ userId, purpose })`, implemented over
-`LlmUsageStore` by `LlmUsageMeter.make`, which a chat service pipes on its call to the
+`LlmUsageRepository` by `LlmUsageMeter.make`, which a chat service pipes on its call to the
 assistant.
 _Avoid_: Payer, billee, billing
 
@@ -220,7 +220,7 @@ _Avoid_: Service's budget, daily budget, limit (a user's), quota
 
 **Sum** (the verb):
 A read of the totals of the records a `where` selects, returning their read model
-(`LlmUsageStore.sum`, totals of usage); a grouping is `sum<By>` of its own.
+(`LlmUsageRepository.sum`, totals of usage); a grouping is `sum<By>` of its own.
 _Avoid_: aggregate (the verb), total, summarise
 
 ## Architecture language

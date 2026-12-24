@@ -875,20 +875,20 @@ row, the first three below.
   (`LlmClient.recordRequests`). Way out: record every failure after a 2xx.
 - A `compaction` answer (`BetaStopReason`), billed, dies in the meter with no row, as
   `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:25-34`,
-  decoded at `services/facade/user-llm-usage-meter.service.ts:45`). Way out:
+  decoded at `services/facade/user-llm-usage-meter.service.ts:42`). Way out:
   `Schema.decodeEffect` in place of `decodeUnknownEffect`, so tsc refuses an unknown stop reason
   (Design, shown).
 - A price read that fails inside the meter loses an answered reply's row and fails the Run: the
   fallback to the code's price catches `LlmPriceNotFoundError` alone, so a failed read still
   dies (Design of L1's recut, shown) —
-  `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:71-79`.
+  `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:68-76`.
 - A 200 whose body is cut mid-read surfaces as `InvalidOutputError`, which `LlmCall.ask`
   retries: each billed send is resent up to three times and none is reported (Hunt probe:
   `sends=3 reports=[]`); the first line covers only the missing row —
   `kernel/llm/llm-call.ts:37-42` (`isWorthRetrying`), `llm.client.ts:98-106`.
 - A usage insert that dies after a title was answered dies the title's handler, so the queue
   delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
-  stops (Hunt, shown) — `user-llm-usage-meter.service.ts:81`,
+  stops (Hunt, shown) — `user-llm-usage-meter.service.ts:83`,
   `apps/queues/chat/chat-initialized.handler.ts:11-25`. On a transport error the cause holds two
   defects, the raw `AiError` one of them, so `LlmCall.failAsLlmError`
   (`kernel/llm/llm-call.ts:66`) maps nothing, the reply's handler skips its `LlmError` branch
@@ -899,7 +899,7 @@ row, the first three below.
 - A recorder that blocks inside the client's `onExit` (an insert that never returns) holds the
   answered reply and an interrupt, so the workers' stop waits on Postgres (Hunt of the recut,
   shown: the interrupt not back after 2 s) — `kernel/llm/llm.client.ts:84`,
-  `user-llm-usage-meter.service.ts:37`. Way out: a timeout in the record, a choice the Intent
+  `user-llm-usage-meter.service.ts:34`. Way out: a timeout in the record, a choice the Intent
   does not name.
 - A lower bound for an interrupted call needs the raw stream's events — `kernel/llm`.
 - `StructuredOutputError.usage` filled upstream, so no telemetry hook is needed — upstream.
@@ -913,11 +913,8 @@ row, the first three below.
   (Hunt of the recut, shown) — `apps/workers/workers.layer.ts:40-43`.
 - `LlmRequestUsage.stopReason` carries the wire's `null` into code; an `Option` per
   `absence-spelled-by-its-kind` (judgement) — `kernel/llm/llm-request-usage.ts:17`.
-- `LlmUsageStore.create` returns the `LlmUsage` it wrote, which the meter's `void` record never
-  reads; return `void` while it stays unread —
-  `application/supporting/usage/services/llm-usage/llm-usage-store.service.ts:26`.
 - The fallback to the code's price as a unit of its own, not a `catchTag` inside the meter's
-  `billTo` (L2's review) — `user-llm-usage-meter.service.ts:71-79`.
+  `billTo` (L2's review) — `user-llm-usage-meter.service.ts:68-76`.
 
 Prices:
 
@@ -1040,7 +1037,7 @@ Tests:
   (`effect-test-is-an-effect`) — `kernel/llm/__tests__/llm.client.test.ts:103,117,154`.
 - The meter's test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
   (`rule-tested-once-at-its-lowest-unit`, judgement) —
-  `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:229-262`.
+  `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:233-266`.
 - `LlmPricePageClient.read` is tested for a page it refuses alone, not for its URL or a non-200
   dying — `llm-price-page.client.ts:137-142`.
 - The refresher's test asserts `update`'s `set` and `where`, which `llm-price-store.service.test.ts`
@@ -1131,12 +1128,10 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   exports (`module-publishes-a-small-surface`); it can go now, as the lint override over a
   module's services' tests that kept it went with `bun-lint` —
   `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open
-- L12: helpers of two e2e files that read a table back for their cases (`insertUser`,
-  `selectUsages`, `selectPrices`), and the read-back in 'inserts $name', left as the Shape's
+- L12: helpers of two e2e files that read a table back for their cases (`seedUsers`,
+  `readUsages`, `selectPrices`), and the read-back in 'inserts $name', left as the Shape's
   Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,
   `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:37` — open
-- L12: a union alias wrapped whole in `Types.Simplify`, where `effect-module-for-the-shape`
-  wraps each member — `application/supporting/usage/data/llm-usage.entity.ts:16` — open
 - L12: a case with no blank line before its act, not on the list —
   `application/generic/user/__e2e__/data/user.repository.e2e.ts:92-102` — open
 - L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer

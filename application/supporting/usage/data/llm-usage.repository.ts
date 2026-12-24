@@ -1,16 +1,39 @@
 import { type Column, count, type SQL, sql, sum } from 'drizzle-orm'
+import type { SetRequired } from 'type-fest'
 
-import { Array as Arr, Context, Effect, Layer, Option } from 'effect'
+import { Array as Arr, Context, Effect, Layer, type Types } from 'effect'
 
 import {
   DatabaseClient,
-  type LlmUsageColumns,
   llmUsages,
   type SelectOptionsOf,
+  Where,
+  type WhereRange,
 } from '@app-template/kernel/data'
 import { DbFilter, DbQuery } from '@app-template/packages/db'
+import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
 
-import type { LlmUsageEntitySelectWhere, LlmUsageEntityTotals } from '#usage/data/llm-usage.entity'
+import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
+
+/** A usage an insert stores, whole, as no read fills any of it. */
+export type LlmUsageInsert = InsertOf<typeof LlmUsage>
+
+/** A read of many names the user whose usages it reads, narrowed by their times. */
+export type LlmUsagesWhere = Types.Simplify<
+  Pick<LlmUsage, 'userId'> & {
+    readonly createdAt?: WhereRange<LlmUsage['createdAt']>
+    readonly periodStartedAt?: WhereRange<LlmUsage['periodStartedAt']>
+  }
+>
+
+/** The usages a sum totals: one user's, or every user's created from a time. */
+export type LlmUsageSumWhere =
+  | LlmUsagesWhere
+  | {
+      readonly createdAt: SetRequired<WhereRange<LlmUsage['createdAt']>, 'from'>
+      readonly userId?: never
+    }
 
 /** A column's sum over the rows, zero where there are none, as a number. */
 const sumOrZero = (column: Column): SQL<number> => sql`coalesce(${sum(column)}, 0)`.mapWith(Number)
@@ -29,35 +52,51 @@ export class LlmUsageRepository extends Context.Service<
   LlmUsageRepository,
   {
     /**
-     * Dies when a count or the cost is negative, when `costEstimated` is not
-     * `outcome === 'timeout'`, or when no user holds `userId`.
+     * Stores the usage, or each of a list in one statement, and returns what it was handed; dies,
+     * storing none, when `costEstimated` is not `outcome === 'timeout'`, or when no user holds
+     * `userId`. A usage is never changed.
      */
-    readonly insert: (usage: LlmUsageColumns) => Effect.Effect<void>
-    /** The totals of the rows where `where` holds, zero of each where none does. */
-    readonly sum: (where: LlmUsageEntitySelectWhere) => Effect.Effect<LlmUsageEntityTotals>
-    /** The first row where `where` holds, in the order `options` names. */
-    readonly selectOne: (
-      where: LlmUsageEntitySelectWhere,
-      options: SelectOptionsOf<'llmUsages'>,
-    ) => Effect.Effect<Option.Option<LlmUsageColumns>>
+    readonly insert: {
+      <U extends LlmUsageInsert>(usage: U): Effect.Effect<U>
+      <U extends LlmUsageInsert>(usages: ReadonlyArray<U>): Effect.Effect<ReadonlyArray<U>>
+    }
+    /** At most `limit` of the usages `where` finds, the first in the order `options` names. */
+    readonly select: (
+      where: LlmUsagesWhere,
+      options: SelectOptionsOf<'llmUsages'> & { readonly limit: number },
+    ) => Effect.Effect<ReadonlyArray<LlmUsage>>
+    /** The totals of the usages `where` finds, zero of each where it finds none. */
+    readonly sum: (where: LlmUsageSumWhere) => Effect.Effect<LlmUsageTotals>
   }
 >()('@app-template/application/supporting/usage/data/LlmUsageRepository', {
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
     return {
-      insert: Effect.fn('LlmUsageRepository.insert')(
-        (usage) => db.insert(llmUsages).values(usage),
+      insert: Effect.fn('LlmUsageRepository.insert')(function* <
+        G extends LlmUsageInsert | ReadonlyArray<LlmUsageInsert>,
+      >(given: G): Effect.fn.Return<G> {
+        const rows = yield* Effect.forEach(Arr.ensure(given), (usage) =>
+          SchemaRowCodec.encodeInsert(LlmUsage)(usage),
+        )
+
+        if (Arr.isReadonlyArrayNonEmpty(rows)) {
+          yield* DbQuery.orDie(db.insert(llmUsages).values(rows))
+        }
+        return given
+      }),
+      select: Effect.fn('LlmUsageRepository.select')(
+        (where, options) => db.query.llmUsages.findMany({ ...options, where: Where.encode(where) }),
         DbQuery.orDie,
-      ),
-      selectOne: Effect.fn('LlmUsageRepository.selectOne')(
-        (where, { orderBy }) => db.query.llmUsages.findFirst({ orderBy, where }),
-        Effect.map((row) => Option.fromUndefinedOr(row)),
-        DbQuery.orDie,
+        Effect.flatMap((rows) => SchemaRowCodec.decodeMany(LlmUsage)(rows)),
       ),
       sum: Effect.fn('LlmUsageRepository.sum')(
-        (where) => db.select(totals).from(llmUsages).where(DbFilter.encode(llmUsages, where)),
+        (where) =>
+          db
+            .select(totals)
+            .from(llmUsages)
+            .where(DbFilter.encode(llmUsages, Where.encode(where))),
         // An aggregate with no `GROUP BY` returns one row, whatever it selects.
-        Effect.map((rows) => Arr.getUnsafe(rows, 0)),
+        Effect.map((rows) => new LlmUsageTotals(Arr.getUnsafe(rows, 0))),
         DbQuery.orDie,
       ),
     }
