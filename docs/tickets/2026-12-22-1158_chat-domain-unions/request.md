@@ -3972,3 +3972,24 @@ Sent on 2026-12-24, quoting one line of the answer to part 381.
 >
 > what doese it mean?
 
+## Part 383 — the owner: factories named by verbs, insert and update take a prepared model, composable generic types (verbatim)
+
+Sent on 2026-12-24, after the answer to part 382, in answer to the three variants of part 381.
+
+> RunFactory.queue
+> RunFactory.create*
+>
+> and any other name it respectily as verb
+> --
+>
+> Accept on insert and update model (model should be prepared) and insert/update just do simple job
+> ---
+>
+> And all factories,services... should have composable types generics in order we don't need every time define type of make type inferences by our self.
+
+## Part 384 — the owner asks whether an update is made by the id alone (verbatim)
+
+Sent on 2026-12-24, right after part 383, while it was being recorded.
+
+> and you I belive make update just by "id", yes?
+

@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.142`. The tree is on
+Written 2026-12-24 at `L4.143`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -6000,7 +6000,7 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
       where, { versions: 'latest' })`. Pick (b): nothing reads the history today.
     - [Q:ai] Grouped totals now? (a) No, `sum(where)` stays; (b) `sumBy(where, Class)` now.
       Pick (a).
-- [D] 2026-12-24 (part 314), on the draft variants of part 307: "instead of these dump fields
+- [D] 2026-12-24 (part 314; → 2026-12-24 (part 383) below: a factory answers the model), on the draft variants of part 307: "instead of these dump fields
   create models like MessageFields -> MessageDraft or something like this to return from
   factories like this and for chat.... new type and union, but repsotirories insert/update
   should flexible enougth to except fields". A factory returns the value an act makes as a
@@ -6925,7 +6925,7 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     chat's three repositories with the same rival probes, a `reviewer` refuting):
     recommended yes, started after his restart, which would end it midway.
     Ended by part 370: he took the fields named; the form with a lock is not built.
-- [D] 2026-12-24 (part 370), on the form of a repository's writes: "ok, so lets for
+- [D] 2026-12-24 (part 370; for an update's set → 2026-12-24 (part 383) below), on the form of a repository's writes: "ok, so lets for
   insert and update expect types Model.update Model.insert. but for update we have
   one more arg where." An insert takes the type of the model's insert variant and an
   update the type of its update variant, with a where as one more argument: the caller
@@ -6964,7 +6964,7 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     alone; no production code updates a list.
   - [Q:ai] Asked as one yes: `update({ set, where })` and `update([{ set, where }])`.
     Never put to him so: part 371 came first, and the recommendation moved (below).
-- [D] 2026-12-24 (part 371), two messages: "like insert and update should work similar,
+- [D] 2026-12-24 (part 371; the draft and the set → 2026-12-24 (part 383) below), two messages: "like insert and update should work similar,
   but update has one more "where"." and "insert accept model". An insert takes the
   model (the draft a factory or a caller makes, typed by the model's insert variant),
   one or a list; an update is spelled as the insert is, with the where as one more
@@ -7334,6 +7334,67 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     (`.claude/rules/principles/business-rules.md:19`). The third way keeps the
     function plain: the use case makes the id and the time and hands them in,
     one more line at each place a record is created; nobody built it.
+- [D] 2026-12-24 (part 383), on a factory's names: "RunFactory.queue RunFactory.create*
+  and any other name it respectily as verb". A factory's function is named by a
+  verb: the domain's own where there is one (`queue`), else `create…`; no function
+  says `draft…`. It replaces answer 4 of part 341 for the message's factory
+  (`draftUserMessage`, `draftAssistantMessage`) and ends the `[Q:ai]` under part
+  379.
+- [D] 2026-12-24 (part 383), on what a repository's writes take: "Accept on insert
+  and update model (model should be prepared) and insert/update just do simple
+  job". An insert and an update take the model, prepared by the caller (a factory
+  for a new record, a rule of the domain for a change), and only write it. It is
+  the first of the three variants of part 381, his own picture, chosen after the
+  second (the model as read beside the next one) was recommended. It replaces, for
+  an update, the set of parts 370 and 371 and, for a new record, the draft of part
+  314; parts 375 and 376 stand (any variant, no relation).
+  - [N:ai] Read as: `insert(model)`, one or a list (part 354), and `update(model,
+    where)`, the where kept as the one more argument of parts 370 and 371, since
+    "just do simple job" speaks of the write and a Run's guard and the title
+    job's "only while untitled" are rules its caller passes (parts 97 to 100).
+    Said to him as my reading, his to correct at the Shape.
+  - [N:ai] The cost, named to him at parts 380 and 381 and again now: a whole chat
+    written from a copy read earlier puts back a column a rival changed meanwhile
+    (a rename against a cut context, an automatic title against a cut), with no
+    error; in the comparer's runs 40 chats of 40 lost a column when the two ran at
+    once ([research/repositories/two-write-forms.md](research/repositories/two-write-forms.md)).
+    It bends `update-writes-only-what-it-changes` (strict) on his explicit
+    instruction: the fifth draft's `Decisions:` and the landing commit name that
+    line and this cost, and no finding is raised (`two-rules-pull-apart`, step 1).
+    The fifth draft narrows it as far as "prepared" allows: the caller prepares
+    the model from a read made in the transaction that writes it, and the other
+    side (`update({ from, to })`) is drawn beside it as a diff he can take.
+  - [N:ai] Not answered by it: who makes a new record's id and times. Drawn in the
+    fifth draft with the use case handing them to a pure factory as the pick and
+    the factory as an effect as the other side (part 382).
+- [D] 2026-12-24 (part 383), on types: "And all factories,services... should have
+  composable types generics in order we don't need every time define type of make
+  type inferences by our self." A factory's and a domain service's types are
+  composed from shared generic ones, read off the models, so that a call names no
+  type and a new unit declares none of its own.
+  - [N:ai] Read with parts 344 and 355 (the answer's type follows the argument,
+    spelled so that the compiler holds the body): the fifth draft names the shared
+    types it rests on and shows, for each call it draws, that no type argument and
+    no annotation is written at it.
+- [Q] 2026-12-24 (part 384): "and you I belive make update just by "id", yes?"
+  - [A:ai] Answered in chat: not today. A chat's update finds its row by the id,
+    its user and, for the title job, the title still being none
+    (`application/core/chat/infra/data/chat.repository.ts`, `ChatWhere`); a Run's
+    by the id and the statuses it may still be in (`run.repository.ts`,
+    `RunUpdateWhere`). By the id alone is Effect's own contract
+    (`repos/effect/packages/effect/src/sql/SqlModel.ts:145-161`, seen at
+    `L4.138`), and here it would drop three guards the rival runs showed holding:
+    one queued Run started once by two deliveries, a refused send not failing a
+    Run a worker started or completed, the user's rename winning over the
+    automatic title.
+  - [Q:ai] Put to him as one choice of three, the fifth draft held for it, as it
+    decides every update the draft draws: (a) the id and a where its caller
+    passes, `update(model, where)`, the guards as today, no change of the schema,
+    recommended; (b) the id and a version number of the row, `update(model)`, one
+    guard for every model, which refuses any write made from a stale copy and
+    asks for a column on each table and a retry, not built or probed (the model
+    guarded by `updatedAt` was, and failed on the times' precision); (c) the id
+    alone, which loses the three guards.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
