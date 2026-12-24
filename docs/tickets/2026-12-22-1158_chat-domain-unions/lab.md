@@ -366,7 +366,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.76`. The tree is on
+Written 2026-12-24 at `L4.77`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -384,8 +384,8 @@ Written 2026-12-24 at `L4.76`. The tree is on
    first of its kind (Decision 15); the `paths:` edit of six test rule files (Decision
    16); and the word on its build. Since `L4.76` its `shaper` draws two more forms of
    the read (parts 304, 305) with the ends of the review of (d) and (e); the research of
-   part 300 (one `insert` for a record or many) runs as a workflow; both are shown to
-   him when back, then one revision of the Shape takes what he picks.
+   part 300 (one `insert` for a record or many) is back (`L4.77`) and shown to him;
+   one revision of the Shape then takes what he picks of both.
 2a. **The names.** The review of parts 293 and 294 is back and kept under
    `research/names/` (Knowledge, the `[A:ai]` under its `[R]`). Shown to him at `L4.76`
    with five options; nothing is drawn until he picks, and his pick redraws the chat's
@@ -5136,6 +5136,30 @@ make check
   Nothing is redrawn until he picks. Part 301 names the pages to read: "Look on Advanced
   of drizzle and insert/update Access your data"; each name those pages give is checked
   against the code at the pin, as `library-facts-from-the-pinned-version` asks.
+  - [A:ai] Back at `L4.77`: four `researcher`s, 782,638 tokens;
+    [research/repositories/insert-one-or-many.md](research/repositories/insert-one-or-many.md).
+    None of it rerun here.
+    - **Drizzle at the pin:** `values()` takes a record or a list, and `returning()`
+      answers a list for either, so "a record in, a model out; a list in, a list out"
+      would be the repository's own overload, not Drizzle's. The pages' `batch` and
+      "Bulk inserts & updates" (`bulkInsert`, `bulkUpdate`) belong to another driver,
+      `drizzle-orm/postgres`, and are absent from the project's `effect-postgres` (a
+      run: none of the five is on its `db`). An update of many rows with different
+      values has no method there: `update … from (values …)` or a `case` in the set.
+    - **The codebase:** with L4's Shape applied, one production flow writes several
+      rows, the refresh of prices, at most two (`llmModels` has two); seven inserts and
+      nine updates write one record each.
+    - **The types:** an overload reads well at the call, and its body goes unproven:
+      with the two answers swapped on purpose it still compiled and answered a list
+      for one record at run time. `Effect.fn` keeps only the last overload. `insert`
+      with `insertMany`, and a list always, compile with no cast and a checked body.
+    - **A fault it found in L4's Shape:** its line that one statement "would commit
+      whole by itself" is false for the conditional insert: a row that conflicts is
+      skipped and the others are stored (run), so every form keeps the transaction.
+      Sent to L4's `shaper`.
+    - **The skeptic's pick:** the form as drawn, one row and the caller's loop, for
+      every repository; `insertMany` on the price's repository alone if he wants a
+      list now (three form lines of the rules to edit); not the overload.
 - [Q] 2026-12-24 (part 295), open, on L4's Decision 13: "Is it hard to use same selectMaybe
   and pass options like grouby model name and take latest -> return unique models with
   latest create at, and whthout this return full list (history)". Read as a fourth form,
