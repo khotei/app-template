@@ -2,7 +2,7 @@ import { Context, Effect, Layer, Redacted } from 'effect'
 import { Digest, SecureRandom } from 'effect/crypto'
 import { Base64Url } from 'effect/encoding'
 
-import { UserStore } from '@app-template/application/user'
+import { RegisterUserUseCase, UserReader } from '@app-template/application/user'
 import { type UserCredential, UserSecretHash } from '@app-template/application/user/domain'
 
 import {
@@ -29,7 +29,8 @@ export class IdentityAuthenticator extends Context.Service<
   }
 >()('@app-template/application/generic/identity/services/facade/IdentityAuthenticator', {
   make: Effect.gen(function* () {
-    const users = yield* UserStore
+    const users = yield* UserReader
+    const registrations = yield* RegisterUserUseCase
     const digest = yield* Digest.Digest
     const random = yield* SecureRandom.SecureRandom
 
@@ -42,7 +43,7 @@ export class IdentityAuthenticator extends Context.Service<
 
     const authenticate = Effect.fn('IdentityAuthenticator.authenticate')(
       (secret: UserSecret) => hashSecret(secret),
-      Effect.flatMap((credential) => users.getOne({ credentials: credential })),
+      Effect.flatMap((credential) => users.read(credential)),
       Effect.map((user) => new IdentityClaims({ userId: user.id })),
       Effect.catchTag('UserNotFoundError', () => Effect.fail(new IdentityUnknownError())),
     )
@@ -53,7 +54,7 @@ export class IdentityAuthenticator extends Context.Service<
       const fresh = Redacted.make(Base64Url.encode(bytes))
 
       const credential = yield* hashSecret(fresh)
-      const user = yield* users.create(credential)
+      const user = yield* registrations.register(credential)
       return { claims: new IdentityClaims({ userId: user.id }), secret: fresh }
     })
 
@@ -69,5 +70,7 @@ export class IdentityAuthenticator extends Context.Service<
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
-  static readonly layer = this.layerNoDeps.pipe(Layer.provide(UserStore.layer))
+  static readonly layer = this.layerNoDeps.pipe(
+    Layer.provide([UserReader.layer, RegisterUserUseCase.layer]),
+  )
 }

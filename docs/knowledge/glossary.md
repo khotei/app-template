@@ -256,7 +256,7 @@ _Avoid_: Interface (TypeScript's `interface` keeps it), API
 
 **Record**:
 One stored instance of a model: a row of its table, or an object in the bucket with its metadata,
-read and written as its entity. Not SQS's record (an `SqsEvent`'s `Records`), written *SQS
+read and written as its model. Not SQS's record (an `SqsEvent`'s `Records`), written *SQS
 record*; not a fake that keeps the
 calls it takes (`record<Thing>()`); TypeScript's `Record` is the library's.
 _Avoid_: Document, item, row (its table's encoded form)
@@ -265,30 +265,22 @@ _Avoid_: Document, item, row (its table's encoded form)
 Postgres and its tables, where every table's records live, reached through
 `DatabaseClient`; each table's records through one repository, in the module that writes it
 (`ChatRepository`). Not the bucket.
-_Avoid_: Store (a module's service), storage, persistence
+_Avoid_: Store, storage, persistence
 
 **Bucket**:
 The S3 bucket that holds files' bytes as objects under their keys, uploaded by `S3Bucket` and
 read and written through `FileRepository` in the data layer; it joins no transaction. Not the
 database.
-_Avoid_: Store (a module's service), storage, object store, database (for the bucket)
-
-**Store**:
-`<Model>Store`, in user alone: the older form of a repository, a service over the model's
-repository that codes its rows and holds no rule. A new module has none: its repository takes and
-answers the models itself. Not where the records live, which is the database or the bucket.
-_Avoid_: DAO, manager
+_Avoid_: Store, storage, object store, database (for the bucket)
 
 **Entity**:
-In user, a record as the data layer reads and writes it, derived from its table in the
-data layer's own types (`UserEntity`, with its `Where`): the one shape every read of its table
-returns, nesting a neighbour's `<Name>Columns` one level deep, and the encoded side of the model
-that decodes it. Chat, whose cut a new module takes, and usage declare none: their repositories
-take and answer their models. DDD's entity is a stored model here.
+The bucket's record as `FileRepository` reads and writes it, in the data layer's own types
+(`FileEntity`, with its `Where`), as no module holds its model yet. A module's record has none: its
+repository takes and answers the model. DDD's entity is a stored model here.
 _Avoid_: Model, row type, record class, DTO
 
 **Data layer**:
-The ring at the centre, `kernel/data`: the database's and the bucket's records, in entities. It
+The ring at the centre, `kernel/data`: the tables, their relations and the bucket's records. It
 holds no rule and knows no module; every module reads and writes it.
 _Avoid_: Persistence layer, DAL, repository layer, shared domain
 
@@ -371,7 +363,7 @@ _Avoid_: Shared service, API, gateway
 
 **Customer–supplier**:
 An edge where the upstream module shapes a service for one downstream module's need (a user by
-its credential, for the module that signs in), and changes it only with that need.
+its credential, for the module that recognises one), and changes it only with that need.
 _Avoid_: Client–server, consumer
 
 **Conformist**:
@@ -511,10 +503,10 @@ Manager, helper, application service, business logic, service layer
 `<Name>Repository`, the one unit that reads and writes one kind of stored record, a method per
 kind of statement, in its module's data folder (the bucket's in `kernel/data/file/`)
 ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
-It takes and answers models: `getOne` answers the model or its not-found, and a write answers what
-it wrote. It holds no rule and opens no transaction. In user, the older form, it speaks
-entities and a `<Model>Store` over it speaks models. DDD's repository covers a whole aggregate; ours
-one kind of record.
+It takes and answers models: `getOne` answers the model or its not-found, and a write of one answers
+what it wrote. It holds no rule and opens no transaction. The bucket's speaks its entity. DDD's
+repository covers a whole aggregate; ours one kind of record, with the rows no model declares that
+are stored with it (a user's credential).
 _Avoid_: DAO, gateway, Store
 
 **Read model**:
@@ -632,7 +624,7 @@ _Avoid_: Fast test, isolated test, mock test
 
 **Integration test**:
 A test of real units over the e2e run's Postgres, S3 or SQS, entering below the assembled app: at
-a repository, an entity or a package's client, for one. It sits in its part's `__e2e__/`.
+a repository, a table or a package's client, for one. It sits in its part's `__e2e__/`.
 _Avoid_: E2E test, database test
 
 **System test**:

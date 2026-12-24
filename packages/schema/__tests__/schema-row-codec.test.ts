@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Cause, DateTime, Effect, Equal, Option, Schema } from 'effect'
 import { Model } from 'effect/schema'
 
-import { epoch, issuesOf, isUuidV7 } from '@app-template/packages/testing'
+import { epoch, issuesOf } from '@app-template/packages/testing'
 
 import { SchemaCodec } from '#schema/schema-codec'
 import { SchemaId } from '#schema/schema-id'
@@ -159,52 +159,6 @@ describe('SchemaRowCodec.encodeInsert', () => {
     Effect.gen(function* () {
       const cause = yield* SchemaRowCodec.encodeInsert(Order)({
         ...order,
-        note: Option.some(''),
-      }).pipe(Effect.sandbox, Effect.flip)
-
-      assert.isTrue(Cause.hasDies(cause))
-      assert.strictEqual(
-        Cause.pretty(cause),
-        'SchemaError: Expected a value with a length of at least 1\n  at ["note"]["value"]',
-      )
-    }),
-  )
-})
-
-describe('SchemaRowCodec.makeInsert', () => {
-  it.effect('makes a new record with its defaults and encodes its row', () =>
-    Effect.gen(function* () {
-      const { set, row } = yield* SchemaRowCodec.makeInsert(Order)({ customerId: order.customerId })
-
-      assert.isTrue(isUuidV7(set.id))
-      assert.deepStrictEqual(
-        [set, row],
-        [
-          {
-            createdAt: epoch,
-            customerId: order.customerId,
-            id: set.id,
-            note: Option.none(),
-            status: 'placed',
-            updatedAt: epoch,
-          },
-          {
-            createdAt: new Date(0),
-            customerId: order.customerId,
-            id: set.id,
-            note: null,
-            status: 'placed',
-            updatedAt: new Date(0),
-          },
-        ],
-      )
-    }),
-  )
-
-  it.effect('dies on a value its variant refuses, the defect reading as its message', () =>
-    Effect.gen(function* () {
-      const cause = yield* SchemaRowCodec.makeInsert(Order)({
-        customerId: order.customerId,
         note: Option.some(''),
       }).pipe(Effect.sandbox, Effect.flip)
 

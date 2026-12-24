@@ -1,39 +1,65 @@
-import { Context, Effect, Layer, Option } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
 
-import {
-  type CredentialColumns,
-  credentials,
-  DatabaseClient,
-  users,
-} from '@app-template/kernel/data'
+import { credentials, DatabaseClient, users, Where } from '@app-template/kernel/data'
 import { DbQuery } from '@app-template/packages/db'
+import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
 
-import type { UserEntity, UserEntityWhere } from '#user/data/user.entity'
+import { User, type UserCredential, UserNotFoundError } from '#user/domain/user/user.model'
+
+/** A user an insert stores, whole, as no read fills any of it. */
+export type UserInsert = InsertOf<typeof User>
+
+/** A credential an insert stores, with the user who holds it. */
+export type UserCredentialInsert = Types.Simplify<UserCredential & { readonly userId: User['id'] }>
+
+/** The user that holds the credential `credentials` names, the relation's name in the database. */
+export interface UserWhere {
+  readonly credentials: UserCredential
+}
 
 export class UserRepository extends Context.Service<
   UserRepository,
   {
-    /** A user is never stored without its credential: its caller commits both in one transaction. */
-    readonly insert: (user: UserEntity) => Effect.Effect<void>
-    readonly insertCredential: (credential: CredentialColumns) => Effect.Effect<void>
-    readonly selectOne: (where: UserEntityWhere) => Effect.Effect<Option.Option<UserEntity>>
+    /**
+     * Stores the user, or each of a list in one statement, and returns what it was handed. A user is
+     * never stored without its credential: its caller commits both in one transaction.
+     */
+    readonly insert: {
+      <U extends UserInsert>(user: U): Effect.Effect<U>
+      <U extends UserInsert>(users: ReadonlyArray<U>): Effect.Effect<ReadonlyArray<U>>
+    }
+    /**
+     * Stores the credential; dies when a user holds it already, or when no row holds its user. It
+     * returns nothing, as a span keeps what its effect returns.
+     */
+    readonly insertCredential: (credential: UserCredentialInsert) => Effect.Effect<void>
+    /** The user that holds the credential `where` names. */
+    readonly getOne: (where: UserWhere) => Effect.Effect<User, UserNotFoundError>
   }
 >()('@app-template/application/generic/user/data/UserRepository', {
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
+
     return {
-      insert: Effect.fn('UserRepository.insert')(
-        (user: UserEntity) => db.insert(users).values(user),
-        DbQuery.orDie,
-      ),
-      insertCredential: Effect.fn('UserRepository.insertCredential')(
-        (credential: CredentialColumns) => db.insert(credentials).values(credential),
-        DbQuery.orDie,
-      ),
-      selectOne: Effect.fn('UserRepository.selectOne')(
-        (where: UserEntityWhere) => db.query.users.findFirst({ where }),
-        Effect.map((row) => Option.fromUndefinedOr(row)),
-        DbQuery.orDie,
+      getOne: Effect.fn('UserRepository.getOne')(function* (where) {
+        const row = yield* DbQuery.orDie(db.query.users.findFirst({ where: Where.encode(where) }))
+        const found = yield* SchemaRowCodec.decodeOne(User)(Option.fromUndefinedOr(row))
+        return yield* Effect.fromOption(found, () => new UserNotFoundError())
+      }),
+      insert: Effect.fn('UserRepository.insert')(function* <
+        G extends ReadonlyArray<UserInsert> | UserInsert,
+      >(given: G): Effect.fn.Return<G> {
+        const rows = yield* Effect.forEach(Arr.ensure(given), (user) =>
+          SchemaRowCodec.encodeInsert(User)(user),
+        )
+
+        if (Arr.isReadonlyArrayNonEmpty(rows)) {
+          yield* DbQuery.orDie(db.insert(users).values(rows))
+        }
+        return given
+      }),
+      insertCredential: Effect.fn('UserRepository.insertCredential')((credential) =>
+        db.insert(credentials).values(credential).pipe(DbQuery.orDie, Effect.asVoid),
       ),
     }
   }),

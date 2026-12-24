@@ -819,9 +819,9 @@ Left open by the lab, each with its place:
 - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
   [D:ai] in L2 — `title-chat.use-case.test.ts:31`; elsewhere a read's `where` is pushed into an
   array by hand (`user-chat-controller.test.ts` › "$name reads the chat by its id and its owner
-  alone"), and identity has no `record<Entity>Writes`, its
-  users' writes and its read's `where` pushed by hand
-  (`application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts`)
+  alone", and identity's and user's reads by a credential:
+  `application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts`,
+  `application/generic/user/__tests__/services/facade/user-reader.service.test.ts`)
 
 ### From `ddd-structure`
 
@@ -989,7 +989,7 @@ The chat and usage code:
 - `db.$count` in place of `select({ count: count() })` —
   `application/core/chat/infra/data/run.repository.ts`, `RunRepository.count`.
 - Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting
-  (`userMessageRun`, `assistantMessageRun`) leaves the kernel — `kernel/data/relations.ts:15-32`;
+  (`userMessageRun`, `assistantMessageRun`) leaves the kernel — `kernel/data/relations.ts:11-28`;
   `repos/drizzle/drizzle-orm/src/relations.ts:1878`.
 - `LlmUsageCost.buildEstimated`, a builder over no field of the model (`business-rule-is-pure`,
   judgement) —

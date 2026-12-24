@@ -8,7 +8,6 @@
     "#user/*": "./generic/user/*.ts",
     "#usage/*": "./supporting/usage/*.ts",
     "#testing/chat/*": "./core/chat/__tests__/testing/*.ts",
-    "#testing/identity/*": "./generic/identity/__tests__/testing/*.ts",
     "#testing/usage/*": "./supporting/usage/__tests__/testing/*.ts",
     "#testing/user/*": "./generic/user/__tests__/testing/*.ts"
   },

@@ -1,1 +1,2 @@
-export { UserStore, type UserWhere } from '#user/services/facade/user-store.service'
+export { UserReader } from '#user/services/facade/user-reader.service'
+export { RegisterUserUseCase } from '#user/use-cases/register-user.use-case'

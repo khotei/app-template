@@ -95,8 +95,9 @@ const keepWritten = <K extends string>(input: object, renewed: ReadonlyArray<K>)
 }
 
 /**
- * How a service codes a model's rows: a read's row decodes into the model, a write's value is
- * made by a variant with its row. A row that does not decode, or a value a variant refuses, dies.
+ * How a repository codes a model's rows: a read's row decodes into the model, a new record encodes
+ * as its row, an update's value is made by its variant with its row. A row that does not decode, or
+ * a value a variant refuses, dies.
  */
 export class SchemaRowCodec {
   /** Decodes the row of a read of one, none when the database found none. */
@@ -130,10 +131,6 @@ export class SchemaRowCodec {
     return (record: InsertOf<M>): Effect.Effect<M['insert']['Encoded']> =>
       encode(record).pipe(Effect.orDie)
   }
-
-  /** Makes a new record through the insert variant, its id and times its defaults: `{ set, row }`. */
-  static readonly makeInsert = <M extends Model.Any>(model: M) =>
-    makeRowWith<M['insert']>(model.insert)
 
   /**
    * Makes an update through the update variant: `set` and `row` hold the fields the input holds

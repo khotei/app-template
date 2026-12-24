@@ -35,17 +35,13 @@ describe('SchemaField.Never', () => {
 
   it.effect('writes null on insert and decodes null back to none', () =>
     Effect.gen(function* () {
-      const { row } = yield* SchemaRowCodec.makeInsert(PlacedOrder)({
-        id: 'order-1',
-        status: 'placed',
-      })
+      const placed = new PlacedOrder({ id: 'order-1', status: 'placed' })
+
+      const row = yield* SchemaRowCodec.encodeInsert(PlacedOrder)(placed)
       const read = yield* SchemaRowCodec.decodeUnknownOne(Order)(Option.some(row))
 
       assert.deepStrictEqual(row, { carrier: null, id: 'order-1', status: 'placed' })
-      assert.deepStrictEqual(
-        read,
-        Option.some(new PlacedOrder({ id: 'order-1', status: 'placed' })),
-      )
+      assert.deepStrictEqual(read, Option.some(placed))
     }),
   )
 

@@ -7,16 +7,7 @@ import {
   type TableFilter,
 } from 'drizzle-orm'
 
-import { type Types, UndefinedOr } from 'effect'
-
-/**
- * `Filter`, the object a query takes as its `where`, with `Key` named by its one value: a write
- * takes one key, and a read that finds by either of several takes them all, one of which the
- * where must name.
- */
-export type Keyed<Filter, Row, Key extends keyof Filter & keyof Row> = Key extends unknown
-  ? Types.Simplify<Omit<Filter, Key> & Pick<Row, Key>>
-  : never
+import { UndefinedOr } from 'effect'
 
 export class DbFilter {
   /**
