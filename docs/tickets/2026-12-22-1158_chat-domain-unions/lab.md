@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.83`. The tree is on
+Written 2026-12-24 at `L4.84`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -396,7 +396,8 @@ Written 2026-12-24 at `L4.83`. The tree is on
    aggregates that answer named variants, `DraftMessage` allowed; over every module
    (part 309). Running since `L4.79`: L11's `shaper` on the chat as the reference, and a
    workflow of `researcher`s auditing every place of the kind in the tree and in the
-   Shapes of L4 to L10; part 314 (drafts as models from factories, the writes still
+   Shapes of L4 to L10, back at `L4.84` (L11's Notes, with two `[Q:ai]` asked of him: how
+   far the form reaches, and the order L4 and L6 take it in); part 314 (drafts as models from factories, the writes still
    accepting fields) was sent to the `shaper`. A third workflow gathers the facts for a
    global and a local glossary (parts 312, 313). Owed: the Shape's review (Rules and Design) when the draft is
    back, then it is shown to him with the audit's list; the other modules' Shapes take
@@ -4365,6 +4366,40 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   factory returns, his example `MessageFields` → `MessageDraft` with the name left to weigh
   against `DraftMessage`; a new type per variant and their union, the chat's too; `insert` and
   `update` still accept fields, both calls shown under the compiler.
+- [N:ai] The audit is back (`L4.84`): six `researcher`s, `opus high`, 1,400,086 tokens;
+  [research/l11/domain-acts-audit.md](research/l11/domain-acts-audit.md). None of it rerun
+  here; it was written before parts 314 and 316, and its critic says which rows they overtook.
+  - **158 places:** 10 checks that hand a value back, 61 bare objects of fields, 55 acts,
+    policies and factories (23 already in the form), 32 doubted names. By area: chat 49,
+    usage 32, user with identity 16, `kernel/` and `packages/` 21, `scripts/`, `apps/` and
+    `runtime/` 40.
+  - **The checks that hand a value back:** `ChatAsk.ensureAllowed`,
+    `ChatRetry.ensureAllowed`, `RunPolicy.ensureActive`, `LlmCall.ensureFinished`,
+    `StagePolicy.ensureKind`, `WorktreePolicy.ensureStage` and `ensureLinked`,
+    `ensureSuccess`, and two only in L7's draft, `ensureListed` and `ensureNameFree`.
+  - **What the form redraws in the drafted Shapes:** L4, rows 3, 7, 9, 10, 11 and the meter
+    of row 1 (the values built and handed on; the reads, both `insert` signatures, the typed
+    refusal and the version rule stay); L6, rows 2, 4, 7, 8 and the "no model" half of
+    Decision 4; L7, if the form reaches `scripts/`, parts of rows 1, 3 and 4; L8, row 2
+    alone; L9, at most three unnamed objects; L10, no row.
+  - **The old form is stated in more texts than the names review listed:**
+    `effect/modules.md:103`, `principles/business-rules.md:23` and `:63`,
+    `principles/names.md:71`, `principles/steps.md:19`, a line of `application/CLAUDE.md`,
+    a comment at `scripts/worktree/worktree-policy.ts:14`, the glossary's Rule and Policy.
+  - **Sent to the `shaper`** with three questions to draw as `Decisions:`: where a draft's
+    id and time come from (the insert mints them today, and a queued Run needs its
+    message's id); what the form binds among writes that check no rule; what a write
+    answers where it does not hold the whole model.
+  - [Q:ai] Does the form reach beyond the modules of `application/`? (a) The check that
+    hands nothing back everywhere, as one rule line binds every `ensure…` (the ten places
+    above, three of them L7's); aggregates and drafts in the modules alone. (b) The
+    modules alone: L7, L8 and L9 stay as drawn, and `ensure…` keeps two meanings. (c)
+    Everything everywhere: also L8's row 2 and L9's unnamed objects. Pick (a).
+  - [Q:ai] In which order do L4 and L6 take the form? (a) Their Shapes are redrawn once
+    the reference is settled, then built: one build each, and they wait for L11's Shape.
+    (b) Built as drawn and changed in a later step: no wait, and `LlmUsageFields`,
+    `LlmPriceFields`, `LlmListedPrice` and `UserCredentialFields` are written and then
+    replaced. Pick (a).
 
 ## Knowledge
 
@@ -5387,6 +5422,12 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   transaction, as L4's Shape draws the refresh of prices. No overload and no `insertMany`. It
   ends the `[R]` of part 300; the false sentence of the Shape on one statement committing
   whole is corrected in its next revision.
+- [Q] 2026-12-24 (part 317): "Show how this is look like from calling side and inside
+  repository", of the overloaded `insert` he had set aside in part 316.
+  - [A:ai] Shown in chat from
+    [research/repositories/insert-overload-declarations.diff](research/repositories/insert-overload-declarations.diff),
+    the form a `researcher` built over L4's ninth revision: the call, the body, the test
+    double. The `[D]` of part 316 stands unless he says otherwise.
 - [Q] 2026-12-24 (part 312), a direction for the glossary's audit (part 304), nothing decided
   yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
   conversations, docs, and code. We could use global and local glossary for specific context

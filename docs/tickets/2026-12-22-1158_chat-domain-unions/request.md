@@ -3359,3 +3359,14 @@ as code (one record a call and the caller's loop, as drawn; an overload for a re
 list; `insert` with `insertMany`), which closed "Оставляю первый?" (do I keep the first).
 
 > ok
+
+## Part 317 — the owner asks to see the overloaded `insert` at its call and inside (verbatim)
+
+Sent on 2026-12-24, after his "ok" of part 316. Its first three lines quote the main
+session's text on the second form; the last is his.
+
+> - Перегрузку компилятор не проверяет. Исследователь нарочно поменял два ответа местами: код скомпилировался и на одну запись вернул массив.
+> - Drizzle такой перегрузки не даёт. Его returning() всегда возвращает массив, разворачивать одну запись пришлось бы нам.
+> Вариант 2, Ваша перегрузка. Один insert для записи и для списка:
+>
+> Show how this is look like from calling side and inside repository
