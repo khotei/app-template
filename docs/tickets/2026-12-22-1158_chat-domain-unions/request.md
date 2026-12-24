@@ -3778,3 +3778,10 @@ choice.
 
 > ok, and finished
 
+## Part 360 — the owner asks whether the finished Runs get a union as the active ones have (verbatim)
+
+Sent on 2026-12-24, in answer to the reply to part 359, which showed the second list
+renamed `finishedRuns` beside `activeRuns`.
+
+> Yes and union should be for ActiveRun and FinishedRun??
+

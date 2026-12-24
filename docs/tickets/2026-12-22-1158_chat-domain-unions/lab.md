@@ -6460,6 +6460,24 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   (`docs/knowledge/glossary.md:111`) and the four comments of the chat's code that say
   "settled" follow it in L11's docs diff and next draft; the status stays `completed`,
   a failed Run being finished and not completed.
+- [Q] 2026-12-24 (part 360): "Yes and union should be for ActiveRun and FinishedRun??".
+  His "Yes" confirms part 359.
+  - [A:ai] Answered in chat, read two ways and answered for both. A `FinishedRun` union
+    exported beside `ActiveRun`: one line,
+    `Model.Union(finishedRuns).pipe(SchemaUnion.toTagged('status'))`, and no reader for
+    it in L11's fourth draft: the one production place typed by the pair at HEAD,
+    `Option.Option<CompletedRun | FailedRun>` in
+    `application/core/chat/domain/chat/chat-ask.ts:9`, goes with the draft, whose ask
+    check hands nothing back (a search of the draft's added lines for the pair and for
+    `FinishedRun` finds none; an integration case alone counts by `['completed',
+    'failed']`). By his answer 7 of part 355 a narrower type is written where code
+    outside tests reads it, so it is advised with its first reader, not now. `Run` as a
+    union of the two unions: not advised; the helpers of a tagged union (`cases`,
+    `match`, `isAnyOf`) are built from members that each carry one status, which the
+    patch keeps by spreading the two lists into one of four (read in
+    `packages/schema/schema-union.ts:12-22`, not run).
+  - [Q:ai] Asked as one yes: `FinishedRun` is not exported until a caller reads it; the
+    list `finishedRuns` stands.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
