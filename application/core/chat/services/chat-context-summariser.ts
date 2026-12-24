@@ -34,15 +34,15 @@ export class ChatContextSummariser extends Context.Service<
 
     const summarise = Effect.fn('ChatContextSummariser.summarise')(function* (
       userId: Chat['userId'],
-      { remain, summarised }: ChatContextCut,
+      { remain, toSummarise }: ChatContextCut,
     ) {
-      const compacted = yield* assistant.summarise(summarised).pipe(
+      const compacted = yield* assistant.summarise(toSummarise).pipe(
         meter.billTo({
           purpose: LlmUsagePurpose.make('summary' satisfies ChatAssistantPurpose),
           userId,
         }),
       )
-      return ChatContextFactory.compact(remain, compacted)
+      return ChatContextFactory.createChatContext(remain, compacted)
     })
 
     return { summarise }

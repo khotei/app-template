@@ -43,9 +43,11 @@ export class RunLimiter extends Context.Service<
        * Parallel asks may overshoot this count, by one Run each; an exact limit is roadmap 39
        * (`active-runs-hardening`).
        */
-      const active = yield* runs.count({ status: activeRunStatuses, userId })
+      const activeCount = yield* runs.count({ status: activeRunStatuses, userId })
 
-      yield* Effect.fromResult(RunLimitPolicy.ensureBelow(active, { limit: limit.value, userId }))
+      yield* Effect.fromResult(
+        RunLimitPolicy.ensureBelowLimit(activeCount, { limit: limit.value, userId }),
+      )
     })
 
     return { ensureWithinLimits }

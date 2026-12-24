@@ -3,13 +3,13 @@ import { assert, describe, it } from '@effect/vitest'
 import { ChatContextPolicy } from '#chat/domain/chat-context/chat-context-policy'
 import { runUsage } from '#testing/chat/chat.test-fixture'
 
-describe('ChatContextPolicy.buildUsageTokensSize', () => {
+describe('ChatContextPolicy.buildSize', () => {
   it("counts a usage's prompt tokens and its output's", () => {
-    assert.strictEqual(ChatContextPolicy.buildUsageTokensSize(runUsage), 135)
+    assert.strictEqual(ChatContextPolicy.buildSize(runUsage), 135)
   })
 })
 
-describe('ChatContextPolicy.isOverLimit', () => {
+describe('ChatContextPolicy.isCutDue', () => {
   it.each([
     { over: false, tokens: 0 },
     { over: false, tokens: 800 },
@@ -19,7 +19,7 @@ describe('ChatContextPolicy.isOverLimit', () => {
     ({ tokens, over }) => {
       const usage = { outputTokens: 0, promptTokens: tokens }
 
-      assert.strictEqual(ChatContextPolicy.isOverLimit(usage, { tokensLimit: 1000 }), over)
+      assert.strictEqual(ChatContextPolicy.isCutDue(usage, { tokensLimit: 1000 }), over)
     },
   )
 })

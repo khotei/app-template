@@ -106,7 +106,7 @@ export class ReplyToMessageUseCase extends Context.Service<
             userId: userMessage.userId,
           }),
         )
-      const due = ChatContextCutter.cut(current.messages, {
+      const due = ChatContextCutter.cutIfDue(current.messages, {
         context: current.context,
         tokensLimit: chatContextTokensLimit,
         usage: answered.usage,
