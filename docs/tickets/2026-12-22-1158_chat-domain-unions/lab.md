@@ -363,11 +363,11 @@ Written 2026-12-24 at `L4.14`. The tree is on `refactor/chat-domain-unions-L4`. 
 `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`, then
 this file whole. What is owed, in this order:
 
-1. **L4's branch merges its target forward.** The fix `L3.39 (OWNER)` (`model: opus` and
-   `effort: medium` in `.claude/agents/implementer.md`) is merged into the lab's branch by PR
-   #166. The merge forward, a round of L4 (`:wrench: chore(chat-domain-unions): L4.<r> Merge
-   the implementer's fallback model`), waits until no agent reads the tree. The replays
-   after that PR are declined (part 265).
+1. **Done: L4's branch merged its target forward** (`L4.16`), taking `L3.39 (OWNER)`
+   (`model: opus` and `effort: medium` in `.claude/agents/implementer.md`) from the lab's
+   branch. The replays after PR #166 are declined (part 265). Owed of the branches: L6's,
+   `refactor/chat-domain-unions-L6`, cut from `origin/refactor/chat-domain-unions-L4` and
+   pushed before L6's first round (`branches.md`); until then L6's notes are rounds of L4.
 2. **L4's Shape** is written under `## L4` (`L4.14`), from
    [research/l4/usage-shape-v3.md](research/l4/usage-shape-v3.md) with its two diffs, after
    two reviews and their fix passes, and was shown to the owner in three parts. Owed: his
@@ -2605,6 +2605,11 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   with L4's three questions, its lines to read, the audit's five and L5's seven. No
   decision in it; L5's questions are thereby put to him before L6's Shape is shown, where
   `L4.6` had them after both Shapes.
+- [D] 2026-12-24 (part 273): he asks the same again and adds "What about tests step?".
+  Answered in chat in one message with part 272's: the audit of the tests by level is no
+  step of the Map yet, its plan and five questions are in
+  [research/test-levels/plan.md](research/test-levels/plan.md), and its stage is his to
+  pick. No decision in it.
 
 ## Later
 

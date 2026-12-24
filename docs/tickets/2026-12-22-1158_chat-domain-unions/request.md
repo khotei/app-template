@@ -2869,3 +2869,10 @@ the main session waited for its report.
 Sent on 2026-12-24 while `L4.14` (L4's Shape written into `lab.md`) was being pushed.
 
 > what are questions for l5 l4?
+
+## Part 273 — the owner asks again, and about the tests' step (verbatim)
+
+Sent on 2026-12-24, some minutes after part 272 and before its answer, while `L4.15` was
+being pushed.
+
+> what are questions for l5 l4? What about tests step?
