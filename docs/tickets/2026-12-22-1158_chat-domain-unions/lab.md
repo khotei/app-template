@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.87`. The tree is on
+Written 2026-12-24 at `L4.88`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -386,7 +386,9 @@ Written 2026-12-24 at `L4.87`. The tree is on
    16); and the word on its build. His two forms of parts 304 and 305 are back as patches
    (`L4.79`, L4's Notes), with the `shaper`'s recommendation moved to `selectLatest()`;
    the research of part 300 (one `insert` for a record or many) is back (`L4.77`) and
-   decided: one record a call, as drawn (part 316). The forms of the read
+   decided: one record a call, as drawn (part 316), and a plain insert whose unique
+   violation is the error, read into the typed refusal (part 320), which the next
+   revision draws in place of `on conflict do nothing`. The forms of the read
    are shown to him; the read's form waits for the research he ordered in parts 310 and
    311 (Drizzle's grouping and aggregations, a flexible read in the repositories' style,
    a where in and a model out; a workflow since `L4.79`, its `[R]` in Knowledge). One
@@ -5448,6 +5450,22 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   `kernel/` too; aggregates and drafts bind the modules of `application/` alone. (2) The
   Shapes of L4 and L6 are redrawn in the form once he settles the reference on the chat, and
   built only then; L7's rows on its three checks that hand a value back the same way.
+- [D] 2026-12-24 (part 320): "no Let's emit error if we try to insert already exited". The
+  insert of a price is a plain insert, with no `on conflict … do nothing`: a version the model
+  already has is refused by the unique index `(model, version)`, and that refusal is the
+  error. It replaces the conditional insert of L4's ninth revision (its `Assumed:` line "the
+  refusal is told by an insert that answers no row", whose option (b) this is) and the
+  comparison of what was sent with what came back. His part 287, answer 2 ("типизированная
+  ошибка с понятной фразой") stands beside it: the repository reads the driver's
+  `UniqueViolation` on that index and fails with `LlmPriceVersionTakenError` for the row it
+  sent, unless he says the refusal may die as a defect. Folded into the Shape's next revision.
+  - [Q] In the same part: "Why it should happen?? like will db emti erorr? How it could loose
+    inserts?" and "from where it would run parallel??"
+  - [A:ai] With `on conflict do nothing` the database emits no error by design: the clause
+    means "skip a row whose key exists". Nothing is lost by accident; the draft chose the
+    clause so that a taken version reads as "no row came back". A second writer is a second
+    `make llm-prices` at the same time: two people, or the daily run the roadmap plans beside
+    one by hand. Rare, and the unique index holds the rule either way.
 - [Q] 2026-12-24 (part 312), a direction for the glossary's audit (part 304), nothing decided
   yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
   conversations, docs, and code. We could use global and local glossary for specific context

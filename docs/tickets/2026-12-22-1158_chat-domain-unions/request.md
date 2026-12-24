@@ -3400,3 +3400,14 @@ settled the reference on the chat, and only then built. The `---` line is his.
 > ---
 >
 > 2. В каком порядке L4 и L6 принимают форму. OK
+
+## Part 320 — the owner: no silent skip, the insert of a taken version is an error (verbatim)
+
+Sent on 2026-12-24, in answer to the main session's account of why the overload's body looks
+for a row that did not come back (part 318). He quotes two of its sentences and answers each.
+
+> - returning отдаёт только вставленные строки. О пропущенной можно узнать, только сравнив отправленное с вернувшимся.
+>
+> Why it should happen?? like will db emti erorr? How it could loose inserts?
+>
+> - Вставка идёт с on conflict (model, version) do nothing. Если версию уже заняло параллельное обновление, - Same, from where it would run parallel?? no Let's emit error if we try to insert already exited
