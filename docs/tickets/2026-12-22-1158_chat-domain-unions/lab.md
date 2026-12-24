@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.109`. The tree is on
+Written 2026-12-24 at `L4.111`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -453,7 +453,18 @@ Written 2026-12-24 at `L4.109`. The tree is on
    force `answer-type-rule-v3.diff`), shown to him as a diff with a fourth question:
    whether the chat's three answers and the codec's two are respelled so that the
    compiler holds their bodies. The rule lands only on his word, after its code is
-   accepted, then the question on replays. Nothing runs. What he picks of the two forms and of the rule is folded
+   accepted, then the question on replays. He answered part of it (part 353, Knowledge):
+   an insert takes the draft alone, a limit needs an order only where several records
+   can come back, a repository's update takes the model and the move is the domain's; he
+   asked why his form was not picked for the chat's update and the read's name, then
+   restated it (part 354, a `[D]`): every repository's `insert` and `update`
+   overloaded for one or a list and taking models, the read named `select`, `getOne`
+   over it. Running since `L4.111`: a workflow (`repository-writes-take-models`)
+   building that form for the chat's three repositories over the fourth draft, with the
+   candidates for how an update of a model keeps its guard; owed when back: its output
+   read whole, kept under `research/repositories/`, shown to him with what it leaves
+   to decide and with questions 6 and 11, the two still open: he took 7 to 10 (part
+   355, a `[D]`). What he picks of the two forms and of the rule is folded
    into the fourth draft by the same `shaper` in one more pass (the repositories'
    signatures, `MessageFields<A>` and `RunFields<S>`), and into L4's next revision; a
    review of that pass only where it is big; then the Shape written under `## L11`
@@ -4863,12 +4874,13 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   Message, Run and if needed omit fields ... And call them *Fields"; "It should accept any
   run"; "What about title?"), and answers those fields with what it minted, by a generic
   signature and no overload ("1. b"); an update answers its `updatedAt`. A write still answers
-  what it wrote, as part 82 said.
+  what it wrote, as part 82 said. → on what an insert takes, 2026-12-24 (part 353) below.
 - [D] 2026-12-23 (parts 108, 109): a signature carries its caller's narrow type through by a
   type parameter where the answer depends on the argument: "Generics is our power! We should
   use it where we could for things like this. To make types flexible". An insert of a Run
   answers the model of the variant its fields name, so no caller makes one with `new` from an
   insert's answer; a factory in `domain/run/` stands in only where the generic needs a cast.
+  → on the insert's own generic, 2026-12-24 (part 353) below.
 - [D] 2026-12-23 (parts 103, 104): no `<Name>Statement` class and no `setColumns`; an update's
   body calls the row codec and drops the `id`, and the repository e2e proves the columns: "OK".
 - [D] 2026-12-23 (parts 98, 99, 100, 107): a read's order is an option its caller passes,
@@ -5761,7 +5773,8 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   should flexible enougth to except fields". A factory returns the value an act makes as a
   model (`MessageDraft`, the name open), for the chat too, a new type per variant and their
   union; a repository's `insert` and `update` are not narrowed to that model and still accept
-  fields. Sent to L11's `shaper` at `L4.82`.
+  fields. Sent to L11's `shaper` at `L4.82`. → on the fields an insert accepts, 2026-12-24
+  (part 353) below.
 - [Q] 2026-12-24 (part 315): "What questions?", of the report's closing question on `insert`
   for a record or many.
   - [A:ai] Asked again in chat in plain words with each form as code: the price repository's
@@ -6315,6 +6328,94 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     with its Shape and not yet asked, the rule edits (L11's Decisions 15 and 16, the
     rule of part 344, the three lines of the writes' audit), L6's three questions, and
     his word on each build.
+- [D] 2026-12-24 (part 353), answer 3, on question 3 under part 341: "3. yes, insert
+  accept model". An insert takes the model a factory or a caller made for it, the draft,
+  alone; it no longer takes plain fields of any status. It takes back, as the question
+  said it would: "It should accept any run" (part 101), the insert's own generic by
+  status (parts 108, 109; the generic on `update` and on the message's insert stand) and
+  the fields part 314 kept. The price's, the user's and the usage's inserts follow in
+  their steps.
+- [D] 2026-12-24 (part 353), answer 4, on the first question under parts 342 and 343: "4.
+  ok, but it could be only where could be multiple records, if we get by Id we don't need
+  it". A limit asks for an order only where the read can answer several records; a read
+  of one record by its id needs none. The drawn types say this: a caller's options carry
+  an order with a limit, `getOne` alone reads one row with none.
+- [D] 2026-12-24 (part 353), answer 2, on question 2 under part 341: "if this repository
+  then it should accept model for update, and any move is domain logic". A repository's
+  update takes the model; the move from one status to the next is made in the domain,
+  and the repository stores what it is handed.
+  - [N:ai] Read as a yes to the next Run handed whole. He does not speak of the second
+    argument, the Run as it was read, from which the repository builds the guard that
+    the row is still in that status; without a guard two deliveries both started one
+    queued Run on Postgres (`research/repositories/repository-forms.md`, way 1). Asked
+    again in chat with that run.
+- [Q] 2026-12-24 (part 353), answers 1 and 5 and its last line: "Like why insert and
+  update of repositoreis with old form? I dont't see any issues with passing model to it
+  and then encode/decode?", "5. Why??? select, select (limit: 1) ...", "I don't know
+  about all 1-5, add more details why y pick it and not what I asked?".
+  - [A:ai] Answered in chat from `research/repositories/repository-forms.md`. On 1: the
+    encode and decode are no issue, `SchemaRowCodec` makes the row from a model on both
+    sides. What went wrong is which columns a whole chat writes: the title and the
+    context together, so on Postgres a write of a cut context erased a rename and a
+    write of a title erased a context; the second reader narrowed it to a rival that
+    commits between one call's own read and its write, as each caller reads the chat
+    just before it writes. And a `Chat` built without its context writes null with no
+    rival at all (by reading, not run). His form for the chat was built three ways
+    (the model by id, the model with a where, the model guarded by its `updatedAt`) and
+    not a fourth: the next chat with the chat as read, `chats.update(to, from)`, the
+    repository writing only the fields that differ, which is what a Run's update would
+    be too. Told to him as not built; a workflow builds it now.
+  - [A:ai] On 5: no reason in the code. The recommendation rested on the size of the
+    rename (85 lines in 31 files) and on the main session's own reading of part 332 as
+    "no rename", which his words of parts 330, 339 and 342 and now these speak against.
+    Recommendation reversed.
+  - [D:ai] Made `[D]` by part 354 below. The list read is named `select`, `getOne` over
+    it with a limit of 1, as he wrote it in parts 330, 339, 342 and 353; the rename and
+    the two lines of the names rule go with the fold of the reads.
+- [D] 2026-12-24 (part 354), sent before the answer to part 353 reached him: "I asked all
+  repositories ovelaod for insert/update and accept model(s)" and "I asked select, on =
+  select (limit:1) getOne = select(limit:1).pipe(arr....)". Every repository's `insert`
+  and `update` are overloaded for one record or a list and take the model, or models;
+  the list read is named `select`, one record is `select` with a limit of 1, and
+  `getOne` is that read piped through the head of the list. It ends, against what the
+  main session recommended or read: question 1 (a chat's update keeps its changed
+  fields), question 5 (the name `selectMany`), the reading under part 324 that a
+  repository gets its overload only when a caller writes many, and, for a repository's
+  `insert` and `update`, question 7 under part 344 (a narrower signature needs a caller
+  outside tests): there the overload stands whoever calls it, and the four lines of
+  `research/generics/rule-revision.md` written for that answer go into the rule's next
+  draft.
+  - [N:ai] What his words leave to be drawn, none of it a refusal of his form: how an
+    update that takes a model keeps the two things the runs on Postgres showed lost
+    without them, a Run's guard on the status it was read in and a chat's write of the
+    changed columns alone. The candidates: the next model beside the model as read; the
+    model alone under a guard built from it; a value of the domain that holds the move.
+    And what an update of a list is in SQL, a statement a record or one statement.
+  - [R] Since `L4.111`, a workflow (`repository-writes-take-models`): his form drawn
+    whole over L11's fourth draft for the chat's three repositories, `insert` and
+    `update` overloaded for one or a list and taking models, each candidate above built
+    and run under the compiler, the unit cases and the integration cases on a Postgres
+    of its own with the rival writes of the earlier probes, a wrong body tried under
+    each overload; then a Rules reader and a second reader who tries to refute it. The
+    reads need no draw: `reads-c1-ordered-limit.diff` holds the form, and the rename is
+    folded by each step's `shaper`.
+- [D] 2026-12-24 (part 355), on questions 7 to 10 as pasted, the three under part 344
+  and the fourth of `L4.109`: "This is OK.". (7) A narrower signature, a type parameter
+  or an overload, is written only where code outside tests reads it; a repository's
+  `insert` and `update` are the exception he made in part 354, overloaded for one or a
+  list whoever calls them, the price's among them. (8) The status generic stays off
+  `RunRepository.getOne` until a caller names a status, as part 212 left it. (9) The six
+  places that reverse no decision of his go into the drafts: `packages/aws/queue/queues.ts`
+  (two casts and two `WORKAROUND` blocks), `packages/config/config-fields.ts` (two
+  casts), the unused `Handled` and `HandledQueue` in L8's; `ChatContextBuilder.build<M>`
+  and `defectOf<A>` in L11's; `AuroraDatabase`'s `const Id` in L9's. (10) The answers of
+  `RunRepository.update`, `MessageRepository.getOne`, `SchemaRowCodec.decodeUnknownOne`
+  and `decodeUnknownMany` are respelled so that the compiler holds their bodies, the
+  doubles rewritten; `RunRepository.insert` takes the draft alone since part 353 and
+  answers a `QueuedRun`, so its generic goes and no respelling is left for it.
+  - [N:ai] The rule of part 344 is not landed by these words: its diff lands on his word
+    after its code is accepted (the Intent's No-go). Its next draft takes part 354's
+    exception.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price

@@ -3687,3 +3687,59 @@ by review · since 12:53 PM`.
 Sent on 2026-12-24, while part 351 was being looked into.
 
 > report me about everything that waits for my attantion
+
+## Part 353 — the owner answers questions 1 to 5 and asks why his form was not picked (verbatim)
+
+Sent on 2026-12-24, in answer to the eleven questions of the reply to part 352; his
+numbers are the first five, on a repository's form (a chat's update, a Run's update, an
+insert's argument, a limit's order, the read's name). The second "5." stands empty in his
+message.
+
+> 1.
+> Add more details.
+>
+> Like why insert and update of repositoreis with old form? I dont't see any issues with passing model to it and then encode/decode?
+>
+> 2.
+> if this repository then it should accept model for update, and any move is domain logic
+>
+> 3. yes, insert accept model
+>
+> 4. ok, but it could be only where could be multiple records, if we get by Id we don't need it
+>
+> 5. Why??? select, select (limit: 1) ...
+>
+> 5.
+>
+> ---
+>
+> I don't know about all 1-5, add more details why y pick it and not what I asked?
+
+## Part 354 — the owner restates what he asked of every repository (verbatim)
+
+Sent on 2026-12-24, minutes after part 353, while its answer was being written.
+
+> I asked all repositories ovelaod for insert/update and accept model(s)
+>
+> I asked select, on = select (limit:1) getOne = select(limit:1).pipe(arr....)
+
+## Part 355 — the owner takes questions 7 to 10 (verbatim)
+
+Sent on 2026-12-24, minutes after part 354. Above his line he pasted four of the eleven
+questions of the reply to part 352, the main session's own Russian words: 7 (a narrower
+signature is written only where production code reads it, the price's overload standing
+on his word), 8 (the status generic stays off `RunRepository.getOne` until a caller names
+a status), 9 (six simplifications that reverse no decision of his go into the drafts) and
+10 (the answers of `runs.insert`, `runs.update`, `messages.getOne` and the two
+`decodeUnknown*` respelled through `Extract` so that the compiler holds the body, at the
+cost of test doubles).
+
+> 7. Узкая сигнатура пишется, только когда её читает рабочий код, не одни тесты; overload цен стоит по Вашему слову. Беру?
+> 8. Generic по статусу на RunRepository.getOne не возвращать, пока вызывающий не назовёт статус. Не возвращаю?
+> 9. Шесть упрощений без отмены Ваших решений (queues.ts, config-fields.ts, Handled, ChatContextBuilder.build<M>, defectOf<A>, AuroraDatabase<const Id>) добавить в чертежи. Добавляю?
+> 10. Ответы runs.insert, runs.update, messages.getOne и двух decodeUnknown* переписать через Extract, чтобы компилятор проверял тело; цена — test doubles. Добавляю?
+>
+> ---
+>
+> This is OK.
+
