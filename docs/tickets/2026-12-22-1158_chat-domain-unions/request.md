@@ -3040,3 +3040,13 @@ lifted for L7's `scripts/CLAUDE.md` lines, each changed in the commit that makes
 > 1 ok
 > 2 ok
 > 3 ok
+
+## Part 286 — the owner's acknowledgement (verbatim)
+
+Sent on 2026-12-24, in answer to the message that reported `L4.47` (the review of the sixth
+revision of L4's Shape kept, its decided findings with the `shaper` for a seventh) and
+`L4.48` (the `shaper`s of L9 and L10 started), said no decision was waiting, and told him
+that after the compaction `lab.md` was reread in part, L6's section to be read before its
+Shape is shown. It answers no question and decides nothing.
+
+> ok
