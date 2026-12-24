@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.107`. The tree is on
+Written 2026-12-24 at `L4.108`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -445,11 +445,15 @@ Written 2026-12-24 at `L4.107`. The tree is on
    the repositories are back at `L4.106`
    (`research/repositories/repository-forms.md`), five questions put to him (Knowledge,
    under parts 341 and 342): a chat's update, a Run's `update(to, from)`, an insert that
-   takes the draft alone, a limit that needs an order, the read's name. Running since
-   `L4.101`: a workflow (`overloads-and-generics-over-unions-examples-rule-audit`) on
-   part 344: examples, a rule drafted as a diff, the places it simplifies; owed when it
-   is back: its output read whole in its file, kept under `research/generics/`, shown
-   to him with its questions. What he picks of the two forms and of the rule is folded
+   takes the draft alone, a limit that needs an order, the read's name. The workflow of
+   part 344 is back at `L4.108` (`research/generics/overloads-and-generics.md`), three
+   questions put to him (Knowledge, under part 344): whether a narrower signature needs
+   a caller outside tests, the Run read's status generic, the six free places. Running
+   since `L4.108`: a workflow (`revise-answer-type-rule`) that redraws the rule by its
+   checkers' findings; owed when it is back: its output read whole, the diff checked by
+   `git apply --check` and kept as `research/generics/answer-type-rule-v2.diff` (or
+   `-v3`), shown to him as a diff, landing only on his word, then the question on
+   replays. What he picks of the two forms and of the rule is folded
    into the fourth draft by the same `shaper` in one more pass (the repositories'
    signatures, `MessageFields<A>` and `RunFields<S>`), and into L4's next revision; a
    review of that pass only where it is big; then the Shape written under `## L11`
@@ -6188,6 +6192,57 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     the drafted Shapes for places it simplifies, a check of the rule against the rules for
     rules and a second reader of the places. The workflow on parts 341 to 343 was stopped
     a minute after its start and started again with these words in its brief.
+  - [N:ai] The workflow is back (`L4.108`):
+    [research/generics/overloads-and-generics.md](research/generics/overloads-and-generics.md),
+    the 46 examples in [research/generics/examples.md](research/generics/examples.md),
+    the drafted rule as `research/generics/answer-type-rule-v1.diff` (a new file
+    `.claude/rules/typescript/signatures.md`, edits of four rule files; `git apply
+    --check` at `4e3c6cd871`, exit 0, run here; nothing applied). The agents' runs, not
+    rerun. The rule, `answer-type-follows-the-argument`, replaces
+    `generic-carries-the-variant` and asks five questions in order: one union parameter
+    and one answer where the answer's type is the same for every form or no caller
+    outside tests reads the narrower one; two named functions where the forms promise
+    different things (an absence, a failure); one type parameter bound by the union where
+    the answer's type is written from the argument's; overloads for two or three shapes
+    that are no variants of one union (one record or a list); else two functions. What
+    the examples showed that no rule states today: an answer read off a type parameter's
+    own member (`(typeof Run.cases)[S]['Type']`, `M['Type']`) is not checked against the
+    body, so a wrong body compiles (every insert decoded as the queued variant: the type
+    check clean, 269 unit cases passing), where `Extract<Run, { status: S }>`, an index
+    into a plain map and `F` itself are refused; and a body under a function's overload
+    declarations is checked only against the union of its answers. Its checker left 13
+    findings and its second reader three, none against the direction: a signature may be
+    generic and overloaded at once, the test of an unchecked answer is a block of its
+    own, the checked spelling comes first, step 1 is judged from the callers as they
+    stand (so `MessageRepository.getOne` keeps its generic, as `553660e3b2` decided), two
+    sentences restate another rule, three read two ways. A second workflow redraws the
+    rule by them (`revise-answer-type-rule`: a probe of what the compiler holds in the
+    chat's repositories, the second draft, a check against the rules for rules, one fix
+    pass), since this round; its text is shown to him as a diff and lands only on his
+    word.
+  - [N:ai] The places, 36 graded. Already in the drafts: the policies that narrow (L11),
+    `ConfigToggle.build<A>` (L4). Free of any earlier decision and built with the gates
+    green: `packages/aws/queue/queues.ts` (two casts and two `WORKAROUND` blocks go, 19
+    lines out and 8 in), `packages/config/config-fields.ts` (two of its casts), the unused
+    exported types `Handled` and `HandledQueue` (L8); `ChatContextBuilder.build<M>` and
+    the test helper `defectOf<A>`, a type parameter each that no caller needs (L11);
+    `AuroraDatabase`'s `const Id`, which changes no answer (L9). Five removals step 1
+    would make reverse a decision of his and are not proposed: `AskedMessage` (parts 7 to
+    20), `ChatAssistantError<K>` (part 110), `MessageRepository.getOne`'s generic
+    (`553660e3b2`), the Run insert that takes any status (parts 101, 108, 109, 314; the
+    same choice as question 3 under part 341), the price's one-record overload (parts
+    324, 332); nor `decodeOne` and `decodeMany` folded (L8's Shape, parts 282, 283), nor
+    `FileRepository` touched. Does not fit, built and refused by the compiler or longer:
+    the Run-status generic on `RunRepository.getOne` (+39 −7, no caller names a status),
+    one overloaded `select` by `limit: 1`, an overloaded file read, a stored-variant
+    insert of messages (49 errors).
+  - [Q:ai] Three questions put to him (`L4.108`): (1) a narrower signature needs a caller
+    outside tests that reads it, the price's one-or-a-list standing on his words of parts
+    324 and 332, and a signature may be generic and overloaded at once; recommended, with
+    parts 108, 109 and 212 beside it, as it limits "Generics is our power". (2) The
+    status generic stays off `RunRepository.getOne` until a caller names a status;
+    recommended. (3) The six free places are folded into the drafts of L8, L9 and L11;
+    recommended.
 - [Q] 2026-12-24 (part 345): "are there missing questions?".
   - [A:ai] Answered in chat. None blocks the work now running. Waiting for his word, each
     put again where it is shown: whether "ok." of part 341 was a yes to each of the seven
@@ -6296,6 +6351,16 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
 
 ## Later
 
+- From the workflow of part 344
+  ([research/generics/overloads-and-generics.md](research/generics/overloads-and-generics.md)),
+  until the rule lands and its steps take them: the answers of `RunRepository.insert`
+  and `update` and of `MessageRepository.getOne` are read off a type parameter's member,
+  which the compiler does not hold against the body
+  (`application/core/chat/infra/data/run.repository.ts:32-43`), and
+  `SchemaRowCodec.decodeUnknownOne` compiles answering the undecoded row
+  (`packages/schema/schema-row-codec.ts`); each needs the checked spelling or a case that
+  reads the value per form, which the rule's second draft probes. Seven of the audit's
+  patches fail `bun fmt --check` and are formatted when folded.
 - From the review of L11's third draft
   ([research/l11/domain-acts-shape-v3-review.md](research/l11/domain-acts-shape-v3-review.md)),
   what the fourth does not end: "which statuses are active" is stated by the ask's policy

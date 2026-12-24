@@ -1,0 +1,11 @@
+diff --git a/application/core/chat/__tests__/testing/chat.test-util.ts b/application/core/chat/__tests__/testing/chat.test-util.ts
+index a6d29fd20..cdce31192 100644
+--- a/application/core/chat/__tests__/testing/chat.test-util.ts
++++ b/application/core/chat/__tests__/testing/chat.test-util.ts
+@@ -51,5 +51,5 @@ export const rowOf =
+     )
+ 
+ /** A helper: the defect a decode dies with, read off as it is. */
+-export const defectOf = <A>(decoded: Effect.Effect<A>) =>
++export const defectOf = (decoded: Effect.Effect<unknown>) =>
+   decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
