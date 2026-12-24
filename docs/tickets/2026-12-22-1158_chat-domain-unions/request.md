@@ -3411,3 +3411,15 @@ for a row that did not come back (part 318). He quotes two of its sentences and 
 > Why it should happen?? like will db emti erorr? How it could loose inserts?
 >
 > - Вставка идёт с on conflict (model, version) do nothing. Если версию уже заняло параллельное обновление, - Same, from where it would run parallel?? no Let's emit error if we try to insert already exited
+
+## Part 321 — the owner takes the glossary's form and its order (verbatim)
+
+Sent on 2026-12-24. He quotes the heading of the main session's report on the glossary's
+research ("Глоссарий: исследование вернулось", the glossary: the research is back), which
+closed with the question "Берём эту форму и этот порядок?" (do we take this form and this
+order): a `## Words` section in each module's `CLAUDE.md` with `docs/knowledge/glossary.md`
+kept for the words of how the code is built; the form decided now, the three words
+(aggregate, policy, draft) defined with the chat's Shape, the move of the entries and the
+audit of the words in a ticket of their own.
+
+> Глоссарий: исследование вернулось OK

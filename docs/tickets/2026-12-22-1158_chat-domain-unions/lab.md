@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.88`. The tree is on
+Written 2026-12-24 at `L4.89`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -405,8 +405,13 @@ Written 2026-12-24 at `L4.88`. The tree is on
    with one `[Q:ai]`. Decided (part 319): the check
    that hands nothing back binds every `ensure…` everywhere, aggregates and drafts the
    modules alone; L4's, L6's and L7's Shapes are redrawn after he settles the reference,
-   each by its own `shaper`, and built only then. Owed: the Shape's review (Rules and Design) when the draft is
-   back, then it is shown to him with the audit's list; the other modules' Shapes take
+   each by its own `shaper`, and built only then. The draft is back at `L4.89`
+   (`research/l11/domain-acts-shape-v1.md`, L11's Notes) and its review runs as a
+   workflow (Rules on the code, Rules on the rule and doc edits, Design, a second
+   reader). Owed: each finding decided (`review.md` step 4), the fixes sent to the same
+   `shaper`, the Shape written under `## L11`, then shown to him with the audit's list;
+   the glossaries' form is decided (part 321: a `## Words` section a module, the three
+   words with this Shape, the move in a ticket of its own); the other modules' Shapes take
    the form only once he settles the reference.
 3. **L6's Shape** is written under `## L6` (`L4.15`), changed by
    [research/l6/user-identity-shape-v5-pass.md](research/l6/user-identity-shape-v5-pass.md)
@@ -4396,6 +4401,18 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     id and time come from (the insert mints them today, and a queued Run needs its
     message's id); what the form binds among writes that check no rule; what a write
     answers where it does not hold the whole model.
+  - [N:ai] The draft is back (`L4.89`): the `shaper`'s first revision, 333,423 tokens, kept
+    as [research/l11/domain-acts-shape-v1.md](research/l11/domain-acts-shape-v1.md) with
+    its code, rules and docs diffs and two diffs of options not taken (ids minted in the
+    act; an update that answers the whole chat). Seen here: `git apply --check` at
+    `a6d9571a61`, exit 0 for the code diff (44 files, +558 −440), the rules diff (7 files,
+    +43 −36) and the docs diff (6 files, +35 −26), and for each option's diff over the
+    code diff. The `shaper`'s, not rerun: the type check, the lint, 556 unit cases, 31
+    integration cases of the chat's repositories on its own Postgres. Its three questions:
+    is the unit `ChatAggregate` or a domain service an act; do ids stay minted by the
+    insert; does an update keep answering `{ updatedAt }`. Not under `### Shape` yet: its
+    review (Rules and Design, with a second reader) runs first, as `review.md` asks of a
+    plan with a new unit.
   - Both questions below are answered by part 319: (a) to each (Knowledge).
   - [Q:ai] Does the form reach beyond the modules of `application/`? (a) The check that
     hands nothing back everywhere, as one rule line binds every `ensure…` (the ten places
@@ -5466,6 +5483,15 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     clause so that a taken version reads as "no row came back". A second writer is a second
     `make llm-prices` at the same time: two people, or the daily run the roadmap plans beside
     one by hand. Rare, and the unique index holds the rule either way.
+- [D] 2026-12-24 (part 321), on the `[Q:ai]` under the `[Q]` of part 312: "Глоссарий:
+  исследование вернулось OK". The glossaries take form (D) of
+  [research/glossary/glossary-global-and-local.md](research/glossary/glossary-global-and-local.md):
+  a module's words are a short `## Words` section of its own `CLAUDE.md` (two new files, usage
+  and identity), and `docs/knowledge/glossary.md` stays the one glossary of the words of how the
+  code is built. The order: the form is decided now; "aggregate", "policy" and "draft" are
+  defined with L11's Shape; the move of the entries and the audit of the words are a ticket of
+  their own, not this lab's. No `CLAUDE.md` line is edited by this lab for it but what L11's
+  Shape proposes for those three words.
 - [Q] 2026-12-24 (part 312), a direction for the glossary's audit (part 304), nothing decided
   yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
   conversations, docs, and code. We could use global and local glossary for specific context
