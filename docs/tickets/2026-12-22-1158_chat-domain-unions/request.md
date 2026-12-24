@@ -3275,3 +3275,48 @@ tree's `node_modules`, dated 24 November and 14 December, which this session did
 and answers it.
 
 > Убрать и старые? YES
+
+## Part 307 — the owner on `DraftMessage` and on clean policies under aggregates (verbatim)
+
+Sent on 2026-12-24, in answer to the report on the review of the names (parts 293, 294). Its
+first line quotes the report's sentence that the Intent forbids `DraftMessage`. The `--` line
+is his.
+
+> а DraftMessage запрещён Intent. Why, it is also ok, we we could create variants and then use them instead dump/trash fields.
+> --
+>
+> I'd better split clean policies and wrap them into DDD aggregatorors where create and return values if policies ok, if policies not ok return error
+
+## Part 308 — the owner asks whether an agent in his status line is alive (verbatim)
+
+Sent on 2026-12-24 with a screenshot of the session's status line, a red frame around its
+last words: "● main", and under it "○ shaper  waiting on 1 shell · Shape L9 kernel with
+runtime · since 11:13 AM".
+
+> [Image #4] Is it alive?
+
+## Part 309 — the owner on the reach of the shape and the audit (verbatim)
+
+Sent on 2026-12-24, after part 307.
+
+> I believe you shape and audit all?
+
+## Part 310 — the owner orders research of Drizzle's grouping and aggregations (verbatim)
+
+Sent on 2026-12-24. Its first paragraph is a line of the session's status he pasted, the
+interface's own summary of the main session's last note to him, followed by "· summary"; the
+patches it speaks of were only checked to apply in a scratch copy, none is applied to the tree.
+The rest is his.
+
+> Патчи автора L4 уже применены; следующим я изучу его отчёт по формам с groupBy, а потом внесу Ваши два последних сообщения. · summary
+>
+> Yes, learn drizzle maybe go to repos, to find way to do thinngs like this grouping, aggregations... Like we already have things like this     readonly sum: (where: LlmUsageEntitySelectWhere) => Effect.Effect<LlmUsageEntityTotals>
+>
+>
+> Maybe you could find better and flexible way of doing this.
+
+## Part 311 — the owner on what the flexible way must keep (verbatim)
+
+Sent on 2026-12-24, right after part 310.
+
+> Wich will be align withhh out style of repositoies  where and return model

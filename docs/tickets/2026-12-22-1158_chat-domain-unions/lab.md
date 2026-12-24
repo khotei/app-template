@@ -357,6 +357,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L8 | L5's unit 2, `packages/`: the interrupted settings write and its silent cleanup, tests for three poll limits and one invariant, `QueueError`'s text, form fixes in the queue, S3 and codec files; type-checked after L4 and L6 · visible: its Shape's cases; `make check` | to settle at its Shape | build | not started |
 | L9 | L5's unit 3, `kernel/` with `runtime/`: the choice over a provider's error reasons made total with today's behaviour kept (part 274: 12), one source for each copied fact, stale docs and names, `ResourceName.buildDeadLetter` folded into its caller (18); after L7, as both edit `runtime/app.stack.ts` · visible: its Shape's cases; `make check` | to settle at its Shape | build | not started |
 | L10 | L5's unit 4, `apps/`: a message's text counted as the contract counts it, the title left (part 274: 16); the ask's answer narrowed and the endpoint named `retryMessage` (17); `WorkersApp.pollProcess` as `pollQueues`, run by the process and the e2e (18); the missing handler cases; after L8 · visible: `make api-snapshot && make api-client-check`; `make check` | to settle at its Shape | build | not started |
+| L11 | The acts of the domain in the form of part 307, the chat first as the reference: a policy checks and hands nothing back; an aggregate of the domain runs an act's policies and answers the values it makes, each a named variant of its model in place of a bare object of fields (`DraftMessage` allowed), or the policy's error; the names the review of parts 293 and 294 doubts. With it an audit of every place of the kind in the tree and in the Shapes of L4 to L10 (part 309); the other modules take the form in their own steps once the reference is settled · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -366,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.78`. The tree is on
+Written 2026-12-24 at `L4.79`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -382,14 +383,21 @@ Written 2026-12-24 at `L4.78`. The tree is on
    296, `selectMany(where, { versions })` and `group(where, { by, take })`, each a patch
    not yet reviewed); the integration test of the command, a
    first of its kind (Decision 15); the `paths:` edit of six test rule files (Decision
-   16); and the word on its build. Since `L4.76` its `shaper` draws two more forms of
-   the read (parts 304, 305) with the ends of the review of (d) and (e); the research of
-   part 300 (one `insert` for a record or many) is back (`L4.77`) and shown to him;
-   one revision of the Shape then takes what he picks of both.
-2a. **The names.** The review of parts 293 and 294 is back and kept under
-   `research/names/` (Knowledge, the `[A:ai]` under its `[R]`). Shown to him at `L4.76`
-   with five options; nothing is drawn until he picks, and his pick redraws the chat's
-   checks (a step of its own, or L4's `LlmUsageTotalsPolicy` with it).
+   16); and the word on its build. His two forms of parts 304 and 305 are back as patches
+   (`L4.79`, L4's Notes), with the `shaper`'s recommendation moved to `selectLatest()`;
+   the research of part 300 (one `insert` for a record or many) is back (`L4.77`). Both
+   are shown to him; the read's form waits for the research he ordered in parts 310 and
+   311 (Drizzle's grouping and aggregations, a flexible read in the repositories' style,
+   a where in and a model out; a workflow since `L4.79`, its `[R]` in Knowledge). One
+   revision of the Shape then takes what he picks, and the form of part 307 where L11's
+   audit names a row of usage.
+2a. **L11, the acts of the domain.** He picked (part 307): clean policies under
+   aggregates that answer named variants, `DraftMessage` allowed; over every module
+   (part 309). Running since `L4.79`: L11's `shaper` on the chat as the reference, and a
+   workflow of `researcher`s auditing every place of the kind in the tree and in the
+   Shapes of L4 to L10. Owed: the Shape's review (Rules and Design) when the draft is
+   back, then it is shown to him with the audit's list; the other modules' Shapes take
+   the form only once he settles the reference.
 3. **L6's Shape** is written under `## L6` (`L4.15`), changed by
    [research/l6/user-identity-shape-v5-pass.md](research/l6/user-identity-shape-v5-pass.md)
    (`L4.20`), its docs diff of commit 2 rebuilt on L4's redraw as
@@ -1977,6 +1985,32 @@ In my copy, whose code outside `docs/tickets/` is that of `64d5737041`. The inte
     part 300, launched before this was found, carries the old instruction for one of
     its agents: the cache is rebuilt again when it ends.
 
+- [N:ai] Forms (f) and (g) of the read are back (`L4.79`), the owner's of parts 304 and
+  305, by L4's `shaper` (355,527 tokens, `opus high`);
+  [research/l4/usage-shape-v9-decision13f.md](research/l4/usage-shape-v9-decision13f.md).
+  - **(f)** `groupBy(['model'], { orderBy: { version: 'desc' } })`:
+    `usage-shape-v9-read-groupby.diff` (7 files, +113 −87) with
+    `usage-rule-groupby-v9.diff`. **(g)** `selectMany({ model }, { groupBy: ['model'],
+    orderBy: { version: 'desc' } })`, the options left out for the history:
+    `usage-shape-v9-read-selectmany-options.diff` (7 files, +184 −66) with
+    `usage-rule-selectmany-options-v9.diff`.
+  - **His question of part 305:** of the two, (g): the models stay in the where, so the
+    strict clause of `repository-question-is-a-where` needs no exception. The group is
+    `['model']` alone: by `['model', 'version']` every row is its own group (the
+    `shaper`'s run: 5 rows of 5), and the types drawn refuse the pair.
+  - **Its recommendation moved to (c)**, `selectLatest()`, from (d): each flexible form
+    lets the refresh ask for the wrong version (`asc`, or in (g) no options) with every
+    integration case green, and its extra paths, one in (f) and four in (g), are reached
+    by tests alone. (c) costs his yes to three rule lines.
+  - **Folded in from the review of (d) and (e):** no clock moved in a case
+    (`usage-shape-v9-clock.diff` alone for (a); `usage-shape-v9-read-all-clock.diff`
+    replaces `usage-shape-v9-read-all.diff` for (c)); the false sentence on one statement
+    committing whole, found by the research of part 300, has its corrected text in the
+    file. (d) and (e) are not redrawn.
+  - **Seen here:** `git apply --check` exit 0 for each of the six patches over a fresh
+    copy holding the ninth's two main diffs, and for the two rule patches at HEAD. Its
+    gates (541 unit cases, 35 to 39 integration cases, each break seen red) are the
+    `shaper`'s, not rerun.
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
 A build step, opened on the owner's word (part 260) while L4's draft is reviewed: its Shape is
@@ -4310,6 +4344,21 @@ make check
     lines name files L6 removes, and L6's docs diffs, which rewrite them, are owed
     (the Resume note, item 3).
 
+## L11 — The acts of the domain: clean policies under aggregates that answer named variants
+
+Opened on the owner's parts 307 and 309. Its Shape is being drafted by a `shaper`, the chat
+module as the reference; no branch yet, so its notes are rounds of L4 until one is cut
+(`branches.md`).
+
+### Notes
+
+- [N:ai] Opened at `L4.79`. Given to its `shaper`: the owner's words of parts 10, 11, 143, 145
+  to 156, 212, 293, 294, 307 and 309; the review under `research/names/` (option D with its
+  refuter's verdict, and the mix the last reviewer built, as the nearest drawn forms); the
+  Intent and the two `[D]` lines part 307 replaces. Beside it runs an audit of every place of
+  the kind in the tree and in the Shapes of L4 to L10, as a workflow of `researcher`s; its
+  list says which rows of those Shapes the form would redraw.
+
 ## Knowledge
 
 - [D] 2026-12-22 (owner, `request.md` parts 7, 10, 11): the variants are `Model.Class`; the Run a
@@ -4528,14 +4577,15 @@ make check
   inside that transaction"; no run shows a cost, as the transaction opens a bare `BEGIN`, the
   read takes no lock and the active Run's index is the guard of two asks at once. → the
   step's name: part 169 below.
-- [D] 2026-12-23 (parts 145, 146, 149, 152, 154): the ask is a domain service, `ChatAsk`, each
+- ~~[D] 2026-12-23 (parts 145, 146, 149, 152, 154): the ask is a domain service, `ChatAsk`, each
   static named for its work: `ensureAllowed` hands back an `AskableChat`, `buildMessageFields`
   takes it and answers the insert's fields, a message's id and time being minted by its
   insert. "We should do it as DDD service"; a name "should reflect action". `MessageAsk`,
   `ChatPolicy.ensureNoActiveRun` and `MessageFactory.ask` go, and the asked message is made by
-  its constructor.
-- [D] 2026-12-23 (part 156): the retry takes the ask's form (`ChatRetry.ensureAllowed`,
-  `buildRunFields`), `isNew` joins `ChatAsk` and `ChatPolicy` goes; the context's cut is one
+  its constructor.~~ → 2026-12-24 (part 307) below.
+- [D] 2026-12-23 (part 156): ~~the retry takes the ask's form (`ChatRetry.ensureAllowed`,
+  `buildRunFields`), `isNew` joins `ChatAsk` and `ChatPolicy` goes~~ → 2026-12-24 (part 307)
+  below; the context's cut is one
   decision of the domain, `ChatContextCutter.cut` answering an `Option` of what to summarise
   and what remains: "1-3 ok".
 - [D] 2026-12-23 (part 148): the chat context's tokens limit is no per-stage setting: its
@@ -5275,6 +5325,51 @@ make check
     - **What every option reverses** is named in the file: his `[D]` lines of
       2026-12-23 and the Intent's line 13; C, D and the mix also bring back the
       one-call form of part 143. Nothing is drawn into a Shape until he picks.
+- [D] 2026-12-24 (part 307), his pick of the names review's options: "I'd better split clean
+  policies and wrap them into DDD aggregatorors where create and return values if policies ok,
+  if policies not ok return error". A policy checks and hands nothing back; an aggregate of the
+  domain runs the policies of an act and answers the values it makes, or the policy's error. It
+  is the fourth option (part 294) and replaces the two `[D]` lines of 2026-12-23 struck above,
+  with the Intent's sentence "its `ensureAllowed` hands back the narrowed value its
+  `build…Fields` takes, so a skipped check does not compile"; it also returns to the one call
+  that checks and makes, which he called "wrong, it outof line" of `MessageAsk.decide` (part
+  143), said to him before the pick. Drawn as L11's Shape; the Intent's text is proposed with
+  it.
+- [D] 2026-12-24 (part 307): "DraftMessage … it is also ok, we we could create variants and
+  then use them instead dump/trash fields". The Intent's No-go "no `DraftMessage`" is lifted: a
+  value an act makes before its write is a named variant of its model, in place of a bare
+  object of fields (`MessageFields`, `RunFields` and their like). Its form is L11's to draw.
+  - [Q] In the same part: "DraftMessage запрещён Intent. Why".
+  - [A:ai] The ban is no word of his. He floated the name himself (part 10: "DraftMessage
+    (without run) or etc."); the main session answered with its view, "no message variants by
+    status and no `DraftMessage`, the Run's variant on `message.run` being the status", and
+    he said "ok" (part 11); the Intent's rewrite of part 55 kept it as a No-go. Its ground
+    then: a stored message always has its Run, so no stored row is a draft. That says nothing
+    against a value that is not stored yet. What stands in the code today is half of it:
+    `MessageFields` is cut by a hand-written type from the insert variant Effect's `Model`
+    already declares for each class (`application/core/chat/domain/message/message.model.ts:68-73`),
+    and `effect-model-variants` gives a record no table holds to a `Schema.Class`.
+- [D] 2026-12-24 (part 309): "I believe you shape and audit all?" The form of part 307 is
+  shaped and audited over every module, not the chat alone. The chat's Shape (L11) is the
+  reference and is drawn first; an audit lists every place of the kind in the tree and in the
+  Shapes of L4 to L10; the other modules' Shapes take the form once he settles the
+  reference.
+- [R] 2026-12-24 (parts 310, 311), open: "learn drizzle maybe go to repos, to find way to do
+  thinngs like this grouping, aggregations... Like we already have things like this `readonly
+  sum: (where: LlmUsageEntitySelectWhere) => Effect.Effect<LlmUsageEntityTotals>`. Maybe you
+  could find better and flexible way of doing this."; "Wich will be align withhh out style of
+  repositoies where and return model". Runs since `L4.79` as a workflow of `researcher`s: what
+  Drizzle at the pin gives for grouping, aggregates and one row of each group under the
+  project's driver, every read of the kind in the tree and the drafted Shapes with the rules
+  that bind it, candidate forms built under the type check, then a skeptic. It bears on L4's
+  read of prices (Decision 13) and on usage's `sum`: neither is picked before it is back.
+- [Q] 2026-12-24 (part 308): "Is it alive?", of the status line "shaper  waiting on 1 shell ·
+  Shape L9 kernel with runtime · since 11:13 AM".
+  - [A:ai] No, and nothing was lost. L9's `shaper` handed its Shape back at 11:32 (the last
+    line of its transcript); the line showed one background command of its, a script that
+    builds its copy of the stack, whose record never got its exit line. No process of it was
+    left (`ps`, nothing under its folder); the main session stopped the record, and the
+    `shaper` confirmed the script had done its work before the Shape was built on it.
 
 ## Later
 
