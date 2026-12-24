@@ -367,13 +367,15 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.124`. The tree is on
+Written 2026-12-24 at `L4.125`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
 1. **The branches.** Each built step on a branch of its own with a PR he reads (part
-   366); where the 124 rounds of notes now on `-L4` go is asked of him (Knowledge, the
-   `[Q:ai]` under part 366), to settle before the first branch is cut. L4's was level
+   366). Decided (part 367): when the first build is asked, `-L4` as it then stands
+   goes into the lab's branch by a PR of its own, merged on his word by a merge commit;
+   each step's branch is then cut from the lab's branch; the name of the branch that
+   takes L4's code is proposed then. L4's was level
    with its target at `L4.34` and is 124 commits over it at `L4.124`. No
    branch yet for L6 to L11: until each has one, its notes are rounds of L4. Owed:
    `refactor/chat-domain-unions-L6` cut from `origin/refactor/chat-domain-unions-L4` and
@@ -6771,6 +6773,17 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     and a step lands only after the one under it. The Shapes kept under `-L4` then
     reach the lab's branch before their code under (a): they are plans, each marked
     as not built in the Map.
+- [D] 2026-12-24 (part 367), on that question: "ok". Option (a): before the first
+  build, `refactor/chat-domain-unions-L4` as it then stands goes into the lab's branch
+  by a PR of its own, merged by a merge commit on his word; each built step's branch
+  is then cut from the lab's branch, and its PR shows that step's code with the rounds
+  written while it was built.
+  - [N:ai] What follows. The PR is opened when the first build is asked, not before,
+    so that it holds every round written until then; its merge is asked then. L4's own
+    code then needs a branch name the notes' branch does not hold: proposed with the
+    first build, as `branches.md` names a step's branch `-L<n>` and that name is taken.
+    A round of notes written after the merge lands on the branch of the step it
+    concerns, or on the lab's branch as an `L0` round where it concerns none.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price

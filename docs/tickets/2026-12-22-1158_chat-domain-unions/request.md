@@ -3826,3 +3826,11 @@ Sent on 2026-12-24, in answer to the report that L9's Shape took its third revis
 
 > And lets do each big step inside new branch and create PR, so I could look the differences.
 
+## Part 367 — the owner takes the notes' own PR (verbatim)
+
+Sent on 2026-12-24, in answer to the question under part 366: whether the 124 rounds of
+notes on `-L4` go into the lab's branch by a PR of their own before the first build
+(option A, recommended), each step's branch then cut from the lab's branch.
+
+> ok
+
