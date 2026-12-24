@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.136`. The tree is on
+Written 2026-12-24 at `L4.137`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -533,7 +533,8 @@ Written 2026-12-24 at `L4.136`. The tree is on
    lab of its own after `main`.
 5a. **Before his restart (part 364).** Both are back, and he was told at `L4.126`
    that he may restart. He then ordered research (part 373): a workflow
-   (`lost-update-in-persistence-patterns`) runs since `L4.131`, and two more since
+   (`lost-update-in-persistence-patterns`) ran from `L4.131` and is back and kept
+   at `L4.137`; two more run since
    `L4.135` (`two-write-forms-end-to-end`, whose builders each hold a Postgres
    container named `twoForms-…-pg` and a scratch copy;
    `repository-contracts-in-the-community`), which a restart would end; he is told so, and told again when it is back and kept. The item as written:
@@ -6994,6 +6995,43 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   an outside site carries nothing of the project. Owed when back: its output read
   whole, kept under `research/repositories/`, its answer here and shown to him before
   he settles an update's list.
+  - [A:ai] Back at `L4.137` (1,667,951 tokens, 180 tool calls, 14.6 minutes), read
+    whole and kept whole as
+    [research/repositories/lost-update-patterns.md](research/repositories/lost-update-patterns.md).
+    The agents', not rerun; the two readers judged 101 claims of the sweeps (92 hold,
+    9 in part), the second reader 33 of the map (18 hold, 11 in part, 3 refuted, 1
+    not judged), its corrections standing over the map:
+    - **By default** none of the 13 tools read guards two writers of one column or
+      two status moves: the last write wins with no error. For two writers of
+      different columns seven tools (Rails, Laravel, SQLAlchemy, EF Core, Doctrine,
+      Ecto, MikroORM) keep the row as loaded and write the changed columns alone,
+      while the loaded object itself is edited; Django's `save()`, Hibernate and
+      Effect's own `SqlModel` repository over a plain model write every column;
+      Prisma and Drizzle write what they are handed.
+    - **On request** seven tools check a version number in the `UPDATE` and raise
+      an error on the loser; a version says that something changed, never who must
+      win. Every tool also sends an `UPDATE` with the caller's condition, which
+      PostgreSQL holds at its default isolation level with no lock (the second
+      writer waits, tests the condition again on the new row, changes nothing).
+      That is `update(set, where)`, the chat's code today.
+    - **The forms on the table.** The map recommends `update(set, where)`; the
+      second reader lets the recommendation stand and refutes its ground: `{ from,
+      to }` holds the three cases as well (it is change tracking with the kept copy
+      passed by hand), so the two differ by the spelling of a call. A model guarded
+      by a version refuses the later writer, the user among them, only where the
+      rival lands between that writer's own read and its write.
+    - **What the map left out and the second reader added.** Today's code is two
+      forms: a chat's update names its columns, a Run's takes the whole next Run
+      under a guard on its status, which `update-writes-only-what-it-changes`
+      allows by name. The whole chat under a where was built before ("way 2",
+      [research/repositories/repository-forms.md](research/repositories/repository-forms.md))
+      and lost writes: a context write erased a rename, a title erased a context.
+      The list form `update([{ set, where }])` was never compiled or run and
+      departs from `write-opens-no-transaction` (strict) and `variation-is-a-value`.
+      L4's tenth revision still guards the price's update by `updatedAt`.
+    - Not settled by it: the shape of a list update; whether a lost race is a
+      defect or a typed answer (the tools return a count or a catchable error);
+      a started Run failed by a duplicate delivery (the roadmap's, 2026-11-21).
 - [Q] 2026-12-24 (part 374): "but why draft for insert?? Our model and factory create
   true model with id, and etc. Show me how Drafts look like?"
   - [A:ai] Answered in chat with the draft classes of the fourth draft
@@ -7096,6 +7134,42 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   - [Q:ai] Held until the comparison of part 377 is back, as whole models would
     leave no draft to name: if drafts stay, one spelling for both factories
     (`draft…` on each, or the arrow's verb on each).
+- [Q] 2026-12-24 (part 380), a lean and two ideas, nothing decided ("давай дождемся
+  ресерча, но мне кажется так"): "делаем самый простой вариант с тем, что insert и
+  update принимают полноценные модели"; a column wiped by a parallel update "реально
+  баг, и его нужно исправить", and "мы должны об этом знать"; a set gives no
+  protection either, as a caller may hand it a stale value or a null. The ideas:
+  separate factories ("Factory -> return real model, DraftFactory -> return draft,
+  Or SetFactory"), and an option that tells a value set by hand from one that came
+  back from the database unchanged.
+  - [A:ai] Answered in chat with the research of part 373, in four facts, the
+    decision left for the builds of part 377, which build his lean exactly (the
+    whole chat written under a where, the rival writes, then the least change that
+    keeps the model and loses nothing):
+    1. A set can be handed a stale value, as he says; what differs is the plain
+       call. The rename as written names its title alone and cannot touch the
+       context; with the whole model the plain call is itself the stale write.
+    2. The wipe is silent: the row matches, no error, no count of zero. "We must
+       know about it" therefore asks for a guard that refuses, a version being the
+       tools' usual one (his own "запишем версии"), with what a version costs: it
+       refuses a writer that conflicts with nobody.
+    3. "У нас такого случая нету, кроме тайтла": two pairs in the chat, both probed
+       on Postgres in the earlier build: the reply's cut context written seconds
+       after its read against a rename
+       (`application/core/chat/use-cases/reply-to-message.use-case.ts:132-135`,
+       `application/core/chat/controllers/user-chat-controller.ts:114-115`), and
+       the automatic title against a rename. A Run already takes its whole model
+       under its status and loses nothing.
+    4. His option that tells a set value from an unchanged one is change tracking,
+       the default of seven of the tools read, and `{ from, to }` here.
+  - [N:ai] If he settles on the whole chat with no guard, it bends
+    `update-writes-only-what-it-changes` (strict) on his explicit instruction: the
+    landing commit names that line and its cost, as `two-rules-pull-apart` asks,
+    and no finding is raised.
+  - [N:ai] The factories: with whole models one factory a model answers models and
+    no draft is left; with drafts and sets his split gives each value its maker
+    (a model's moves, a new record's draft, an update's set). Put to the fifth
+    draft's `shaper` with what he picks.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
@@ -7189,6 +7263,14 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
 
 ## Later
 
+- From the research of part 373
+  ([research/repositories/lost-update-patterns.md](research/repositories/lost-update-patterns.md)),
+  the second reader's, each claimed by reading and not run: a title job that loses
+  its race, or is delivered twice, calls and bills the language model again, as it
+  checks "untitled" only after that call
+  (`application/core/chat/use-cases/title-chat.use-case.ts:48-63`); a chat deleted
+  during a reply or a rename makes an update's zero rows mean "gone", which dies as
+  the same defect as a lost race (`application/core/chat/infra/data/chat.repository.ts:90`).
 - From the workflow of part 344
   ([research/generics/overloads-and-generics.md](research/generics/overloads-and-generics.md)),
   until the rule lands and its steps take them: the answers of `RunRepository.insert`
