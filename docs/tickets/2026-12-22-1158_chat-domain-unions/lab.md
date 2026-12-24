@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.97`. The tree is on
+Written 2026-12-24 at `L4.98`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -403,7 +403,10 @@ Written 2026-12-24 at `L4.97`. The tree is on
    what the refresh read through the where object (part 331), chat's repositories the
    example with `insert` and `update` overloaded (part 332). The ninth revision's
    Decisions 6, 8, 9, 10, 12 and 13 are ended; the text under `## L4` is stale until the
-   next revision. The `shaper` draws the form without history over HEAD since `L4.92`
+   next revision. Back at `L4.98`:
+   `research/l4/usage-shape-v10-no-history.md` with its two diffs (L4's Notes, one
+   `[Q:ai]` on the argument of `update`, put to him). Before that the `shaper` drew the
+   form without history over HEAD since `L4.92`
    (`usage-shape-v10-no-history.md` and its diff, with the guard's where built from the
    record read; since `L4.96` also his three forms of an update's argument, part 334,
    open). Owed when back: shown to him beside the ninth's size, then reviewed
@@ -429,7 +432,8 @@ Written 2026-12-24 at `L4.97`. The tree is on
    `[D:ai]` put to him (a match where an act needs a variant; a draft only for what an act
    creates; only refusing acts in the aggregate), the fixes with the `shaper`, which
    redraws a second draft. Owed when it is back: its diffs checked by `git apply --check`,
-   kept under `research/l11/`, the names he picks from the workflow of part 337 applied
+   kept under `research/l11/`, the names and shapes he picks from the workflow of parts
+   337 and 338 (the unit that combines is named as a regular service) applied
    by the same `shaper` in one pass, the Shape written under `## L11` with a `Reviewed` line
    (the fixes of a review get no second review but a big one), then shown to him in three
    parts with the audit's list;
@@ -2049,6 +2053,39 @@ In my copy, whose code outside `docs/tickets/` is that of `64d5737041`. The inte
     copy holding the ninth's two main diffs, and for the two rule patches at HEAD. Its
     gates (541 unit cases, 35 to 39 integration cases, each break seen red) are the
     `shaper`'s, not rerun.
+- [N:ai] The form without history is back (`L4.98`), the `shaper`'s tenth revision as a
+  delta over the ninth:
+  [research/l4/usage-shape-v10-no-history.md](research/l4/usage-shape-v10-no-history.md),
+  `usage-shape-v10-no-history.diff` (66 files, +1,849 −2,188) and
+  `usage-instructions-v10-no-history.diff` (11 files, +169 −195); `git apply --check` of
+  each at `0900745438`: exit 0, run here. The `shaper`'s, not rerun: the type check, lint,
+  format, `make doc-lint`, `make migration-check`, 540 unit and 35 integration cases on a
+  Postgres of its own, 21 breaks each seen red, two refreshes started together five times
+  (one stores, one dies). What it says: no migration and no `make reset`; Decisions 6, 8
+  to 13, 15 and 16 go with the `version` column and `LlmPriceVersionTakenError`; the
+  guard's where is `{ model, updatedAt }` as listed before the page was read (Decision 17);
+  `insert` of a list is one statement, `update` of a list one guarded statement a record
+  inside the refresh's transaction, which bends `variation-is-a-value` (form) and the
+  letter of `write-opens-no-transaction` (strict) on his word (Decision 19); a lost race is
+  a defect that prints a stack trace and exits 1, the sentence of part 287 not drawn
+  (Decision 20, about 250 lines if he wants it); the read of one is `getOne` (Decision 21).
+  Two facts it found: `Where.encode` hands Drizzle a bare `Date` for a `DateTime`, which
+  builds no condition at all, so the guard needs one line in `kernel/data/data-where.ts`,
+  outside `usage`; and a row whose `updated_at` holds microseconds never matches the guard.
+  Its three unfinished patches are kept beside it (`…-update-set-or-pair-unfinished.diff`,
+  `…-read-group-h-unfinished.md`, `…-insert-overload-unfinished.diff`). Not drawn: parts
+  335, 337 and 338. Owed: his answer to its question below, then its review (Rules and
+  Design) as a redraw, then one revision folded with L11's form and names.
+  - [Q:ai] The argument of `update` (part 334, the `shaper`'s Decision 18). (A)
+    `update(set)` by the id alone: no guard, and in a run the losing refresh overwrites the
+    rival's price. (B) `update(set | { set, where })`: the caller writes the guard; a bare
+    price compiles and loses it without a word. (C) `update(price)`, the price as read with
+    its new values, the repository building `{ model, updatedAt }` from it: the guard is
+    always there, no new type; it departs from the form part of
+    `repository-question-is-a-where` (a write takes a where), as chat's two updates do
+    not. Of chat's 8 update calls none is (A) and all are (B). The `shaper` picks (C) for
+    the price and leaves (B) to the chat.
+
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
 A build step, opened on the owner's word (part 260) while L4's draft is reviewed: its Shape is
@@ -5781,6 +5818,47 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     name's last noun: the table shows each instruction line a pick would edit, edited only
     on his word. L11's `shaper` keeps the first draft's names in its second draft and
     gathers them in one table, so the rename is one pass once he picks.
+- [D] 2026-12-24 (part 338), on the form and its names: "We should have policies and
+  factories and aggregators should combine then. Don't call aggregatroes name it as regular
+  services. And think what they should return via factory, Model, some meaningfule output,
+  take meaningfull input. Names and shapes should reflect business, it should be pronaunsed
+  well when spoken." Policies and factories stand, and a unit combines them for an act;
+  that unit is not called an aggregate or aggregator, it is named as a regular service. A
+  function takes a meaningful input and answers a model or a meaningful output a factory
+  made. Names and shapes say the business and read well aloud.
+  - [N:ai] It narrows the `[N:ai]` under part 337: the word "aggregate" leaves every name,
+    rule line and doc line written for this unit (`one-repository-per-record`'s sense of the
+    word stays). The workflow of part 337 was stopped and started again with these words
+    (`L4.98`), now drawing each function's input and output beside its name, and how a call
+    is said aloud. Open, drawn by L11's `shaper` as a line of `Decisions:`: whether the unit
+    stays a pure group in `domain/` or becomes a `Context.Service` in `services/`. Of the
+    three `[D:ai]` of the review: the third's rule ("an act is the aggregate's static if
+    and only if it can refuse") is to be put again in the new unit's words; the first is
+    read with "We should have policies": the `shaper` first looks for a shape that keeps a
+    policy and a factory input that means a failed Run.
+- [D] 2026-12-24 (part 340): "And services like compositions over these models factories
+  aggregations and over multiple entities. Services which don't live insie services folder,
+  but which leave inside domain. Aggreate also service but very primitive." The units that
+  combine are services of the domain: pure, in a module's `domain/`, not in its `services/`.
+  Two levels: the primitive one over one entity with its records, which the draft called the
+  aggregate; and a service that is a composition over models, factories and those primitive
+  services, over several entities. It ends the placement the note under part 338 left open.
+  - [N:ai] "Put it in context of agent business-names-and-*": the workflow was stopped and
+    started a third time with parts 337, 338 and 340 quoted in every agent's brief, the two
+    levels asked of each proposal, with how a name tells a service of the domain from one
+    of the `services/` folder (`L4.98`); sent to L11's `shaper` too, which keeps the unit
+    pure in `domain/` and says whether the chat needs a composing service today.
+- [Q] 2026-12-24 (part 339), open: "maybe we could do same for select", "remove single One",
+  "and just use const [model] = select(limit: 1)", "wdyt?".
+  - [A:ai] Advised against, in chat. Read in the tree: `tsconfig.base.json:26` sets
+    `noUncheckedIndexedAccess`, so `model` is `Chat | undefined` at each call; `getOne` is
+    where a missing record becomes its typed error once (`chat.repository.ts:71-76`,
+    `Effect.fromOption(found, () => new ChatNotFoundError(…))`), for 111 call lines in 25
+    files, each of which would raise it itself; `selectOne` answers an `Option`, which a
+    caller must open, where a destructured value is used unopened only by an `if`. A where
+    does not say how many rows it matches, as a record or a list handed to `insert` does, so
+    the overload has nothing to switch on. His parts 67 and 212 name `getOne`. Nothing
+    changes until he answers.
 - [Q] 2026-12-24 (part 312), a direction for the glossary's audit (part 304), nothing decided
   yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
   conversations, docs, and code. We could use global and local glossary for specific context

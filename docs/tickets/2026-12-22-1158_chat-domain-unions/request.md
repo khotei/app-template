@@ -3554,3 +3554,34 @@ Sent on 2026-12-24, on the report of the review of L11's first draft, whose diff
 `application/core/chat/domain/chat/chat-aggregate.ts`.
 
 > chat-aggregate.ts This is dump names, they didn't mean anything. Give more business names. And for other things too.
+
+## Part 338 — the owner on the unit that combines, and on names and shapes (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 337, while a workflow was proposing names.
+
+> We should have policies and factories and aggregators should combine then. Don't call aggregatroes name it as regular services.
+> And think what they should return via factory, Model, some meaningfule output, take meaningfull input. Names and shapes should reflect business, it should be pronaunsed well when spoken.
+
+## Part 339 — the owner asks about one read for a repository (verbatim)
+
+Sent on 2026-12-24, after part 338.
+
+> maybe we could do same for select
+>
+> remove single One
+>
+> and just use const [model] = select(limit: 1)
+>
+> wdyt?
+
+## Part 340 — the owner on the services of the domain (verbatim)
+
+Sent on 2026-12-24, after part 339, while the workflow named
+`business-names-and-shapes-for-domain-units` was running; its last line orders these words
+put into the brief of that workflow's agents.
+
+> And services like compositions over these models factories aggregations and over multiple entities.
+> Services which don't live insie services folder, but which leave inside domain.
+> Aggreate also service but very primitive.
+>
+> Put it in context of agent business-names-and-*
