@@ -367,12 +367,14 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.145`. Running since `L4.144`: L11's fifth draft, a new
+Written 2026-12-24 at `L4.146`. Running since `L4.144`: L11's fifth draft, a new
 `shaper` (`opus high`), its output under the scratchpad's `l11-v5/out/`; what is owed
 when it is back is the first note of L11's Notes; a restart of the computer ends it, and
 it is then started again from that note, with part 387 (no where required; the update
-of many in the main diff; the two sections on updates and factories). Nothing is open
-with him until the draft is back. The tree is on
+of many in the main diff; the two sections on updates and factories) and part 388 (one
+naming pattern for every factory; a unit that checks and makes a model named for that).
+Open with him: the two `[Q:ai]` of part 388 (the read before a write with the guard
+kept; the unit as `ChatAggregate.createUserMessage`). The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -6319,7 +6321,7 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     levels asked of each proposal, with how a name tells a service of the domain from one
     of the `services/` folder (`L4.98`); sent to L11's `shaper` too, which keeps the unit
     pure in `domain/` and says whether the chat needs a composing service today.
-- [D] 2026-12-24 (part 341): "ok." to the nine questions shown with the table of names
+- [D] 2026-12-24 (part 341; answer 1 → 2026-12-24 (part 388) below): "ok." to the nine questions shown with the table of names
   (L11's Notes, the note of `L4.100`), each put so that a yes takes its recommendation; read
   as a yes to each, which he was told in chat. For the chat, the reference:
   1. A service of the domain is named for its act, one a file: `ChatAsk.ask`,
@@ -7361,7 +7363,7 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     (`.claude/rules/principles/business-rules.md:19`). The third way keeps the
     function plain: the use case makes the id and the time and hands them in,
     one more line at each place a record is created; nobody built it.
-- [D] 2026-12-24 (part 383), on a factory's names: "RunFactory.queue RunFactory.create*
+- [D] 2026-12-24 (part 383; the bare `queue` → 2026-12-24 (part 388) below), on a factory's names: "RunFactory.queue RunFactory.create*
   and any other name it respectily as verb". A factory's function is named by a
   verb: the domain's own where there is one (`queue`), else `create…`; no function
   says `draft…`. It replaces answer 4 of part 341 for the message's factory
@@ -7480,6 +7482,54 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     a factory). The `shaper` was sent his words by `SendMessage` (`L4.145`): the
     where optional for every repository as the pick, the update of many drawn in
     the main diff, and two sections he reads first in "The flows".
+- [Q] 2026-12-24 (part 388), on `chats.update(titled, { title: Option.none() })`: "Это
+  же тоже по сути баг … Его не находит и не обновляет … не решает проблемы … перед
+  апдейтом еще раз делать select, да, и обновлять … максимум, что будет полезно, то
+  мы получим ошибку, что никакого записи не обновлена." He holds that a where does
+  not help and that the caller selects again before it updates.
+  - [A:ai] Answered in chat, disagreeing in part. For the title job no row changed
+    is the result wanted, not a bug: the user's name wins over the automatic one,
+    as the job's comment says (`title-chat.use-case.ts:60`). The job already
+    selects again before it updates (`:62`, `chats.getOne(untitled)`, then `:63`
+    the update under the same where); the where is that same check made by the
+    database inside the writing statement, with no moment between the read and the
+    write for a rename to land in. A select and then an update with no where
+    leaves that moment open, and `concurrent-rule-is-a-guard-in-the-write`
+    (strict, `.claude/rules/principles/writes.md:58-66`) asks for the guard in the
+    write and forbids the lock that would close it another way. Where he is right:
+    a where on the title protects the title alone, so a whole chat written from an
+    old copy still puts back an old context; with whole models the read just
+    before the write is needed as well, which the fifth draft draws.
+  - [Q:ai] Put to him: both, the model prepared from a read made just before the
+    write, and the guard in the where wherever a rival writer exists, the rule as
+    it stands. The other sides: the read alone, a gap of milliseconds left and the
+    strict rule bent on his word; or a locking read (`SELECT … FOR UPDATE`), which
+    closes the gap with no where and replaces that rule's "Never a lock" on his
+    word, not built or probed here.
+- [D] 2026-12-24 (part 388), on a Run factory's names: "RunFactory.queue(message,
+  fresh) … RunFactory.retry(failed, fresh) Should be also as message create... or
+  transformr or etc, loook on usages". A factory's functions follow one pattern
+  across the models, picked from how each is used: one that creates a new record is
+  named as the message's are (`create…`), one that changes a model by a word of its
+  own kind. No bare `queue` or `retry`.
+  - [N:ai] The fifth draft gives the table, every function with its callers; the
+    names shown to him in chat are candidates.
+- [D] 2026-12-24 (part 388), on `ChatAsk.ask`: "ни хрена непонятно, что это делает …
+  чтобы возвращался нормальная модель максимально. Нормальные названия методов …
+  Ты ожидаешь, что какое-то действие сделается, а в итоге оно просто делает проверку
+  и возвращает тебе поля вот того типа." A unit of the domain that checks a rule and
+  makes a model is named for that, never for the act its use case performs, and
+  answers a model. It takes back answer 1 of part 341 (`ChatAsk.ask`,
+  `ChatRetry.retry`, `RunStart.start` as names) and with it his picks of parts 154
+  and 156; what he asked there, a clear name, stands.
+  - [N:ai] The whole model already ends the half about "поля": the unit answers a
+    `UserMessage`, no draft. The name is open.
+  - [Q:ai] Put to him: (a) the unit is the chat's aggregate, his word of parts 307
+    and 386, and its function says what it makes,
+    `ChatAggregate.createUserMessage(chat, text)`, the check inside it, so that a
+    skipped check does not compile; (b) no unit: the use case reads the policy's
+    check and then the factory, two lines, nothing hidden and a skipped check
+    compiling. Pick (a).
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
