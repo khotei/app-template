@@ -408,9 +408,8 @@ the tests' levels landed. Written 2026-12-24 at `L4.39`. The tree is on
    its three `Decisions:` lines (the floci guard or Alchemy's own switch on the reset; a
    refusal for a detached tree whose commits no ref holds; the No-go on `CLAUDE.md` lines
    for L7 to L10). L8 (`packages/`): its Shape is under `## L8` (`L4.39`), owed to the
-   owner with its Decisions 4 (the shared `Pinged`) and 5 (the property's runs), each
-   explained to him at part 282 and waiting for his word; Decision 3 is taken (part 282:
-   the doc line); then a type check over
+   owner no more: he took its Decisions 3 (part 282), 4 and 5 (part 283), so its Shape
+   is settled; owed, a type check over
    L4's sixth revision before its `run`. L9 (`kernel/` with `runtime/`) and L10 (`apps/`)
    get their `shaper`s after L7's and L8's Shapes are settled.
 5. **The tests by level.** Landed at `L4.38` on his word of part 280: the rule file of
@@ -3350,6 +3349,11 @@ make check
   with `error-channel-holds-what-callers-settle` stays a `Later` line, asked at L8's close.
   Answers 3 and 4 ask for an explanation of the shared `Pinged` and of the property's
   runs; both stay open until he answers them.
+- [D] 2026-12-24 (part 283): "3 ok", "4 ok". In L8 the shared `Pinged` of the two queue
+  tests holds `{ chatId, messageId }` (Decision 4 of its Shape, option a), and the
+  property test of the settings writer makes 25 runs of at least 20 values (Decision 5,
+  option a). With part 282's answer 2, every line under `Decisions:` of L8's Shape that
+  was his to read is settled.
 
 ## Later
 

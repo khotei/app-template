@@ -3006,3 +3006,15 @@ the settings writer making 25 runs.
 > 2 ok
 > 3 explain Pinged???
 > 4 explain what is ti
+
+## Part 283 — the owner on L8's two test choices (verbatim)
+
+Sent on 2026-12-24, in answer to the message that explained questions 3 and 4 of part 282:
+(3) `Pinged` is a made-up queue message of the queue package's tests, declared twice with
+other fields, and the shared one would hold `{ chatId, messageId }`; (4) the property test
+of the settings writer would make 25 runs of at least 20 values, each run starting a Bun
+process, where the library's default is 100.
+
+> 3 ok
+>
+> 4 ok
