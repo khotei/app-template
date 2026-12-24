@@ -367,11 +367,12 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.144`. Running since `L4.144`: L11's fifth draft, a new
+Written 2026-12-24 at `L4.145`. Running since `L4.144`: L11's fifth draft, a new
 `shaper` (`opus high`), its output under the scratchpad's `l11-v5/out/`; what is owed
 when it is back is the first note of L11's Notes; a restart of the computer ends it, and
-it is then started again from that note. Open with him: the `[Q:ai]` of part 385 (a
-Run's where required by type). The tree is on
+it is then started again from that note, with part 387 (no where required; the update
+of many in the main diff; the two sections on updates and factories). Nothing is open
+with him until the draft is back. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -4710,8 +4711,9 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   `finishedRuns` with an exported `FinishedRun`, the glossary's "settled" → "finished"
   (parts 359, 361); the findings on the drafts-and-sets build
   ([research/repositories/two-write-forms.md](research/repositories/two-write-forms.md)).
-  Drawn as a pick with its other side a patch: a Run's where required against optional
-  everywhere; a new record's id and times handed by the use case to a pure factory
+  Drawn as a pick with its other side a patch (the first ended by part 387: the where is
+  optional everywhere, and an update of many is drawn in the main diff): a Run's where
+  required against optional everywhere; a new record's id and times handed by the use case to a pure factory
   against a factory that reads the clock; the whole chat written from a read in the
   writing transaction against `update({ from, to })`. Its `Decisions:` name the strict
   line the whole chat bends on his word and what a rival still overwrites, shown by a run
@@ -7439,7 +7441,7 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     the id with no guard, but `update(model, where?)`, the row found by what the
     model holds and the where saying only the guard beyond it. L11's fifth draft
     is started on it (L11's Notes), his to settle at the Shape.
-  - [Q:ai] One point put to him: a Run's where required by its type, a chat's
+  - ~~[Q:ai]~~ Answered by part 387, below: no where is required. One point put to him: a Run's where required by its type, a chat's
     optional. Every update of a Run passes it, and one left out compiles and lets
     two deliveries of one queue message start one Run. Pick: required for a Run;
     the draft draws the other side, optional everywhere, as a patch.
@@ -7458,6 +7460,26 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     The fifth draft draws `delete(model)` beside `delete(where)` and says what a
     read by a model would take, since a read has no model before it; the pick is
     its `shaper`'s, shown to him at the Shape.
+- [D] 2026-12-24 (part 387), on the `[Q:ai]` of part 385: "Нет, все условия не
+  обязательно. Это уже бизнес-логика обязательно. Вообще мы должны принимать чистую
+  модель. Все. Если мы хотим там что-то уточнить, где-то там что-то поправить и так
+  далее, то мы используем where." No repository requires a where: an update takes
+  the plain model, and a where is passed only where its caller narrows the write;
+  a guard a write must run under is business logic, its caller's.
+  - [N:ai] Its cost, said to him: a Run's update written without its statuses
+    compiles, and only a test of the use case holds the guard. The fifth draft
+    states it in `Decisions:` and tries that edit as a wrong body.
+- [Q] 2026-12-24 (part 387): "покажи мне, как это будет выглядеть, когда мы обновляем
+  одну единицу и когда мы обновляем много единиц. И, собственно, покажи, как будут
+  работать фабрики. Вот учитывая не тот код, который есть, а тот код, который мы уже
+  планируем сделать в конце."
+  - [A:ai] Shown in chat as a sketch, named as one (not compiled; the names the
+    fourth draft's where it has them): an update of one model with and without a
+    where, of a list, and the factories by kind (one that creates a model, one
+    that moves a model to its next variant, a service of an act over a policy and
+    a factory). The `shaper` was sent his words by `SendMessage` (`L4.145`): the
+    where optional for every repository as the pick, the update of many drawn in
+    the main diff, and two sections he reads first in "The flows".
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price

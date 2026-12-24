@@ -4005,3 +4005,9 @@ Sent on 2026-12-24, while part 385 was being recorded.
 
 > Lets better to have different types of factories and aggreations which know how to move (transform) by rules models and then put result (model) into repositories in insert/update maybe event select,getOne,delete.
 
+## Part 387 — the owner: no where is required, a repository takes the plain model; show one, many and the factories (verbatim)
+
+Sent on 2026-12-24, in answer to the question whether a Run's where is required by its type.
+
+> Нет, все условия не обязательно. Это уже бизнес-логика обязательно. Вообще мы должны принимать чистую модель. Все. Если мы хотим там что-то уточнить, где-то там что-то поправить и так далее, то мы используем where. И опять-таки покажи мне, как это будет выглядеть, когда мы обновляем одну единицу и когда мы обновляем много единиц. И, собственно, покажи, как будут работать фабрики. Вот учитывая не тот код, который есть, а тот код, который мы уже планируем сделать в конце.
+
