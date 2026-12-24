@@ -1,0 +1,20 @@
+--- a/application/core/chat/infra/data/message.repository.ts
++++ b/application/core/chat/infra/data/message.repository.ts
+@@ -59,7 +59,7 @@
+ /** Whether a message is by `author`; any message when none is named. */
+ const hasAuthor =
+   <A extends Message['author']>(author: A | undefined) =>
+-  (message: Message): message is (typeof Message.cases)[A]['Type'] =>
++  (message: Message): message is Extract<Message, { readonly author: A }> =>
+     Predicate.isUndefined(author) || Message.isAnyOf([author])(message)
+ 
+ type MessageRead = Types.Simplify<
+@@ -100,7 +100,7 @@
+     /** The message `where` names, with its Run, as the variant of the author `where` names. */
+     readonly getOne: <A extends Message['author'] = Message['author']>(
+       where: MessageWhere<A>,
+-    ) => Effect.Effect<(typeof Message.cases)[A]['Type'], MessageNotFoundError>
++    ) => Effect.Effect<Extract<Message, { readonly author: A }>, MessageNotFoundError>
+     /**
+      * The messages where `where` holds, in the order `options` names; with none, in no stated
+      * order.

@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.108`. The tree is on
+Written 2026-12-24 at `L4.109`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -448,12 +448,12 @@ Written 2026-12-24 at `L4.108`. The tree is on
    takes the draft alone, a limit that needs an order, the read's name. The workflow of
    part 344 is back at `L4.108` (`research/generics/overloads-and-generics.md`), three
    questions put to him (Knowledge, under part 344): whether a narrower signature needs
-   a caller outside tests, the Run read's status generic, the six free places. Running
-   since `L4.108`: a workflow (`revise-answer-type-rule`) that redraws the rule by its
-   checkers' findings; owed when it is back: its output read whole, the diff checked by
-   `git apply --check` and kept as `research/generics/answer-type-rule-v2.diff` (or
-   `-v3`), shown to him as a diff, landing only on his word, then the question on
-   replays. What he picks of the two forms and of the rule is folded
+   a caller outside tests, the Run read's status generic, the six free places. The
+   rule's redraw is back at `L4.109` (`research/generics/rule-revision.md`, the draft in
+   force `answer-type-rule-v3.diff`), shown to him as a diff with a fourth question:
+   whether the chat's three answers and the codec's two are respelled so that the
+   compiler holds their bodies. The rule lands only on his word, after its code is
+   accepted, then the question on replays. Nothing runs. What he picks of the two forms and of the rule is folded
    into the fourth draft by the same `shaper` in one more pass (the repositories'
    signatures, `MessageFields<A>` and `RunFields<S>`), and into L4's next revision; a
    review of that pass only where it is big; then the Shape written under `## L11`
@@ -6220,6 +6220,44 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     chat's repositories, the second draft, a check against the rules for rules, one fix
     pass), since this round; its text is shown to him as a diff and lands only on his
     word.
+  - [N:ai] The redraw is back (`L4.109`):
+    [research/generics/rule-revision.md](research/generics/rule-revision.md), the draft
+    in force `research/generics/answer-type-rule-v3.diff` (`git apply --check` at
+    `4a432810c8`, exit 0, run here; six rule files, nothing applied). The agents' runs,
+    not rerun. Three blocks in a new `.claude/rules/typescript/signatures.md` (116
+    lines): `answer-type-follows-the-argument` (form; five questions, the first yes
+    decides, with Effect 4's `Arr.head` and `Arr.headNonEmpty`, a tagged union's
+    `isAnyOf`, `Effect.catchTag` and `Arr.filter` as its examples; a signature may be
+    generic and overloaded at once; a check over a whole union, such as an `ensure…`,
+    stays one function); `wrong-answer-is-refused` (strict: a body that answers another
+    form's value is refused by the compiler through a spelling it checks, else by a test
+    of the value per variant a caller passes and per shape an overload takes, with a
+    table of which spelling is checked); `overloads-are-call-signatures`, moved whole.
+    It removes `generic-carries-the-variant` and edits one line each of
+    `variation-is-a-value`, `repository-question-is-a-where`, `effect-function-form` and
+    `choice-over-a-closed-set-is-total`. The check against the rules for rules left
+    seven findings, each fixed in the third draft; no second check ran on those fixes
+    (a review's fixes get none).
+  - [N:ai] What the probe showed in the chat's repositories, over L11's fourth draft.
+    `RunRepository.insert`, `RunRepository.update` and `MessageRepository.getOne` answer
+    by two indexes today, and a wrong body compiles in each (every insert decoded as
+    queued; an update answering the Run it was given; a read decoded as the other
+    author), 360 unit cases staying green; their integration cases, read and not run,
+    would turn red. Each compiles with no cast under `Extract`, where the first two
+    wrong bodies are refused: the three patches are kept beside the report. The cost is
+    in tests: the doubles that answer one fixed variant stop compiling, 47 errors for
+    the Run writes (10 after one shared recorder is rewritten) and 14 for the message
+    read, not rewritten. `SchemaRowCodec.decodeUnknownOne` and `decodeUnknownMany`
+    compile answering the undecoded row, and their unit cases already catch it; spelled
+    over the member's type (`<A>(model: … & { readonly Type: A })`) the compiler refuses
+    it too. So the rule's strict block is met today by tests, in the integration cases
+    for the chat and the unit ones for the codec, and the patches are the form half.
+  - [Q:ai] A fourth question put to him (`L4.109`): are the chat's three answers and
+    the codec's two respelled so that the compiler holds their bodies (the three
+    patches, with the doubles rewritten), folded into L11's and L8's drafts;
+    recommended, as it is what the rule's form half asks and it costs test doubles
+    alone. And the rule itself: its diff shown to him whole, landing on his word after
+    its code is accepted (the Intent's No-go), then the question on replays.
   - [N:ai] The places, 36 graded. Already in the drafts: the policies that narrow (L11),
     `ConfigToggle.build<A>` (L4). Free of any earlier decision and built with the gates
     green: `packages/aws/queue/queues.ts` (two casts and two `WORKAROUND` blocks go, 19
@@ -6360,7 +6398,15 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   `SchemaRowCodec.decodeUnknownOne` compiles answering the undecoded row
   (`packages/schema/schema-row-codec.ts`); each needs the checked spelling or a case that
   reads the value per form, which the rule's second draft probes. Seven of the audit's
-  patches fail `bun fmt --check` and are formatted when folded.
+  patches fail `bun fmt --check` and are formatted when folded. When the rule lands:
+  `research/generics/answer-type-rule-v3.diff` and
+  `research/l4/usage-rule-selectmany-options-v9.diff` edit the same lines of
+  `repository-question-is-a-where`, so the second is redrawn over the first; no case
+  reads an assistant's message through `MessageRepository.getOne` with no author named
+  (`application/core/chat/__e2e__/infra/data/message.repository.e2e.ts:198-223`), a
+  form two callers can meet by type; and if he answers that a repository's insert and
+  update always take one or a list, four lines of the draft change, listed in
+  `research/generics/rule-revision.md`.
 - From the review of L11's third draft
   ([research/l11/domain-acts-shape-v3-review.md](research/l11/domain-acts-shape-v3-review.md)),
   what the fourth does not end: "which statuses are active" is stated by the ask's policy
