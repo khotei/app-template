@@ -41,7 +41,8 @@ can pick these. Before you decide on a finding or settle a draft, read it whole 
    `Later` items the owner picked are its request.
 3. **Stop.** `[!]`, or a phrase such as "too much", "hack?", "do we need this?", stops the whole
    move; then show by a run what goes: delete the candidate, run, show what broke. Stop yourself
-   on something not asked for, the same thing fixed twice, or a test weakened. After two failed
+   on something not asked for, the same thing fixed twice, or a test weakened against
+   `red-test-questions-the-code-first`. After two failed
    fixes, and before a build step's 13th round that changes a file outside the ticket's folder,
    counted after its last **Back to the Shape** (the search of **Rounds** with
    `-- . ':!docs/tickets'`, an `OWNER` one counted like any other, one build's commits as one,
