@@ -3153,3 +3153,16 @@ repeats part 293's text whole, word for word, and adds one paragraph under it, q
 It adds an option for the review to draw, and decides none.
 
 > Or split policies and aggregations, policies ensure and void or error, and aggregator service compose policies and factories for example (some how create models,data)
+
+## Part 295 — the owner asks for one `selectMany` with options, on L4's question 5 (verbatim)
+
+Sent on 2026-12-24, after L4's ninth revision was shown (`L4.66`) with three decisions. He
+quotes the heading of the first, "Как называется чтение сохранённых цен" (the name of the
+read of the stored prices: `selectLatest({ model })` drawn, `selectMany({ model })` and
+`selectLatest()` as patches), and asks about a fourth form. "selectMaybe" is read as
+`selectMany`, the method the message named. A question; he picks no form yet, and does not
+answer decisions 2 and 3.
+
+> 1. Как называется чтение сохранённых цен
+>
+> Is it hard to use same selectMaybe and pass options like grouby model name and take latest -> return unique models with latest create at, and whthout this return full list (history)
