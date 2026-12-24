@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.132`. The tree is on
+Written 2026-12-24 at `L4.133`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -7010,6 +7010,26 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     message alone; in its `shaper`'s run production compiled, one test file did not,
     three cases red). It makes the factory read a clock or take the id as an argument.
     Recommended: the insert mints, a new record before it is a draft.
+- [D] 2026-12-24 (part 375), on what an insert accepts: "and insert should accept any
+  type not only draft what if I want create run with failure, this is case for
+  example. repositories should free from busniess logic like." An insert accepts the
+  insert type of any variant of its model, a failed Run as much as a queued one; which
+  variant may be created is the domain's, never the repository's. It is what the tree
+  holds (`RunRepository.insert<F extends RunFields>`, any status) and his word of part
+  101 ("It should accept any run"), which stands again; it takes back, for the insert,
+  "insert takes the draft alone so its generic goes" as answer 10 of part 355 was read
+  and the narrowing of part 353's answer 3 to the queued draft.
+  - [N:ai] What follows for the fifth draft. The Run insert keeps its type parameter,
+    the answer's variant following the argument's status, spelled through `Extract`
+    so that the compiler holds its body (the rest of answer 10 stands). The
+    integration case that stores a failed Run and reads it back, which the workflow's
+    patches removed with the narrowing, stays. A draft is then what a factory answers
+    for a new record (part 314), one of the values an insert accepts, not the type of
+    its parameter; `models-insert-only.diff` narrows to the drafts and is redrawn.
+    Unverified here: that the insert variant's input takes an id and times when given
+    and mints them when absent; it rests on `ChatFields` omitting them by name
+    (`chat.repository.ts:18-20`) and on the refuter's probe, in which a stored chat
+    handed to `insert` compiled and died on the primary key.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price

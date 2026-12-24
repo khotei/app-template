@@ -3906,3 +3906,9 @@ part 372, whose inserts take `ChatDraft`, `QueuedRunDraft` and `MessageDraft`.
 
 > but why draft for insert?? Our model and factory create true model with id, and etc. Show me how Drafts look like?
 
+## Part 375 — the owner: an insert accepts any type, not only a draft (verbatim)
+
+Sent on 2026-12-24, right after part 374, before its answer reached him.
+
+> and insert should accept any type not only draft what if I want create run with failure, this is case for example. repositories should free from busniess logic like.
+
