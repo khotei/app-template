@@ -19,8 +19,8 @@ export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
   id: Model.UuidV7Insert(LlmPriceId),
   /**
    * Text, as stored and as a usage's model is: a new model needs no migration, and a row of a
-   * model the app no longer calls never refuses a read; the closed `LlmModel` is the price's, at
-   * the write.
+   * model the app no longer calls never refuses a read; the closed `LlmModel` is the listed
+   * price's, `LlmModelPrice`.
    */
   model: Schema.String.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
   ...LlmTokenPrices.fields,
@@ -28,7 +28,7 @@ export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
   updatedAt: Model.DateTimeUpdateFromDate,
 }) {}
 
-/** A model the app calls and its four token prices: a price as its import holds it and writes it. */
+/** A model the app calls and its four token prices: a price as the pricing page lists it. */
 export type LlmModelPrice = Types.Simplify<
   Pick<LlmPrice, keyof LlmTokenPrices> & { readonly model: LlmModel }
 >

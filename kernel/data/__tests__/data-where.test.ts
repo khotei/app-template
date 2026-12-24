@@ -55,11 +55,11 @@ describe('Where.encode', () => {
     assert.strictEqual(gte, 1)
   })
 
-  it('turns a DateTime into its Date, alone or as a bound of a range', () => {
+  it('turns a DateTime into its Date, alone, in a list or as a bound of a range', () => {
     const start = DateTime.makeUnsafe('2026-12-15T10:00:00.000Z')
     const end = DateTime.makeUnsafe('2026-12-16T10:00:00.000Z')
 
-    const filter = Where.encode({ at: start, during: { from: start, to: end } })
+    const filter = Where.encode({ at: start, during: { from: start, to: end }, on: [start, end] })
 
     assert.deepStrictEqual(filter, {
       at: new Date('2026-12-15T10:00:00.000Z'),
@@ -67,6 +67,7 @@ describe('Where.encode', () => {
         gte: new Date('2026-12-15T10:00:00.000Z'),
         lte: new Date('2026-12-16T10:00:00.000Z'),
       },
+      on: { in: [new Date('2026-12-15T10:00:00.000Z'), new Date('2026-12-16T10:00:00.000Z')] },
     })
   })
 })

@@ -3,12 +3,12 @@ import { Cause, Effect, Layer, Match, Schema, type Types } from 'effect'
 import { type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
 import { SchemaModel } from '@app-template/packages/schema'
 
+import { LlmPriceRepository } from '#usage/data/llm-price.repository'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { llmPriceDefaults } from '#usage/domain/llm-price/llm-price.model'
 import { LlmUsagePricing } from '#usage/domain/llm-usage/llm-usage-pricing'
 import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
 import { LlmModel } from '#usage/domain/llm-usage/llm-usage.util'
-import { LlmPriceStore } from '#usage/services/llm-price/llm-price-store.service'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
 
 /** Whom a language model's calls are billed to, a user, and what for. */
@@ -28,7 +28,7 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
     this,
     Effect.gen(function* () {
       const usages = yield* LlmUsageRepository
-      const prices = yield* LlmPriceStore
+      const prices = yield* LlmPriceRepository
       const periods = yield* LlmUsagePeriodCalculator
 
       const record = Effect.fn('UserLlmUsageMeter.billTo')(function* (
@@ -88,6 +88,10 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
   )
 
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([LlmUsageRepository.layer, LlmPriceStore.layer, LlmUsagePeriodCalculator.layer]),
+    Layer.provide([
+      LlmUsageRepository.layer,
+      LlmPriceRepository.layer,
+      LlmUsagePeriodCalculator.layer,
+    ]),
   )
 }

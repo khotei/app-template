@@ -92,7 +92,7 @@ graph LR
   `IdentityClaims` under `Identity`.
 - **What the browser's bundle holds** is this ticket's to check: `make check` reads no bundle,
   and only the web's lint zone and its manifest hold the browser's imports (the
-  owner's word, 2026-11-25: [Later › From `pure-models`](#from-pure-models)).
+  owner's word, 2026-11-25).
 - **Decided by the owner (2026-12-02).** The chat UI on `effect/ui`, TanStack Start the
   fallback. The web already renders on it, since `alchemy-move`: its Lambda renders the
   page (`apps/web/app/web-page.ts`) with `HtmlServerHttp.layerHttp`
@@ -695,15 +695,6 @@ moves it into its own `Later` and deletes it here.
   the flag, with those links fixed or `docs/tickets/` left out of it; or an anchor rule in
   `.misc/lint/markdownlint-cli2.mjs`, whose built-in `MD051` checks only a link within its file.
 
-### From `pure-models`
-
-- (2026-11-26, rewritten 2026-12-23) `LlmPriceStatement.setColumns` copies by hand the fields
-  `LlmPrice`'s update variant writes (`application/supporting/usage/data/llm-price.entity.ts`):
-  a field added to the model alone is dropped by the update unseen. The chat's repositories
-  dropped their lists in `chat-domain-unions`, which holds this one in its own `Later`. Ways
-  out: write the codec's row but its id, as they do; derive the list; or compare the two in a
-  test.
-
 ### From the sweep of `chat-domain-unions`
 
 A sweep of 2026-12-23 held `runtime/`, `packages/`, `scripts/` and `.misc/` to what the chat's
@@ -784,9 +775,9 @@ compiled or run.
 - Drizzle 1.0.0-rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` and `parallel` exist only on
   `drizzle-orm/postgres` and its `drizzle-orm/postgres/effect` driver, not on our
   `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md`).
-  `LlmPriceStore.update` writes many prices one statement each (`Effect.forEach` over
-  `LlmPriceRepository.update`). Way out: move to `postgres/effect` and `bulkUpdate` once that
-  loop costs.
+  The price refresh writes many prices one statement each (`Effect.forEach` over
+  `LlmPriceRepository.update`), as each has a guard of its own, and a repository's `update` of a
+  list does the same. Way out: move to `postgres/effect` and `bulkUpdate` once that loop costs.
 
 ### From the pattern audit of 2026-12-09
 
@@ -920,7 +911,9 @@ Prices:
 
 - A price's `updated_at` is when `make llm-prices` saw it, not when Anthropic applied it; exact
   reconciliation needs the release notes' date (L3).
-- A daily run of `make llm-prices` on a schedule, for prices changed between deploys (L3).
+- A daily run of `make llm-prices` on a schedule, for prices changed between deploys (L3). A
+  refresh that loses a race to another stores nothing and exits 1 with a defect: the schedule
+  gives that case its sentence, and chooses whether it reruns by itself.
 - `make llm-prices` reaches only the tree's stage through `.alchemy/app.env`; a deployed stage
   (`prod`, `pr-<n>`) and CI have no such file, so a deployed stage holds no price and each billed
   request there logs `usage priced by defaults` (Design of L2's Shape, shown). Way out (the owner,
@@ -944,11 +937,6 @@ Prices:
   `isInteger`, `llm-price-page.client.ts:72-75`) and `NanousdFromUsd`
   (`application/supporting/usage/domain/llm-usage/llm-usage.util.ts:22-30`), which since L6 the user's
   limit, the global budget and the wire read (Design of L4's Shape, worth exploring).
-- The refresh kills `update`'s error by `Effect.orDie`, which would also kill any typed error a
-  later change adds; `Effect.catchTag('LlmPriceNotFoundError', Effect.die)` in the tail names it
-  (`failures-handled-once-in-a-tail`, judgement; as
-  `ReplyToMessageUseCase` does with a chat gone between its read and its write) —
-  `application/supporting/usage/services/facade/llm-price-refresher.service.ts:44`.
 - The page client's helpers `read*` (`readModelRows`, `readModelId`, `readNanousd`, `readPrice`)
   are pure parses beside `read`, a fetch (`name-and-body-say-one-thing`, a pun), each used once
   (`step-used-once-stays-in-its-flow`, judgement) —
@@ -1037,12 +1025,9 @@ Tests:
   (`effect-test-is-an-effect`) — `kernel/llm/__tests__/llm.client.test.ts:103,117,154`.
 - The meter's test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
   (`rule-tested-once-at-its-lowest-unit`, judgement) —
-  `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:233-266`.
+  `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:228-261`.
 - `LlmPricePageClient.read` is tested for a page it refuses alone, not for its URL or a non-200
   dying — `llm-price-page.client.ts:137-142`.
-- The refresher's test asserts `update`'s `set` and `where`, which `llm-price-store.service.test.ts`
-  owns (`rule-tested-once-at-its-lowest-unit`, judgement) —
-  `application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts:75-86`.
 - `NanousdFromUsd` has no test of its own: its decode is tested through `LlmUsageLimitFromUsd`
   (`llm-usage-limit.model.test.ts`), its encode (`"0.05"`, `"0.0632"`) only on the wire by
   `usage.handler.test.ts` (`rule-tested-once-at-its-lowest-unit`, judgement) —
@@ -1129,9 +1114,9 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   module's services' tests that kept it went with `bun-lint` —
   `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open
 - L12: helpers of two e2e files that read a table back for their cases (`seedUsers`,
-  `readUsages`, `selectPrices`), and the read-back in 'inserts $name', left as the Shape's
+  `readUsages`, `readPrices`), and the read-back in 'of $name stores it whole', left as the Shape's
   Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,
-  `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:37` — open
+  `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:31` — open
 - L12: a case with no blank line before its act, not on the list —
   `application/generic/user/__e2e__/data/user.repository.e2e.ts:92-102` — open
 - L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer

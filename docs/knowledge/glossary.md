@@ -274,17 +274,17 @@ database.
 _Avoid_: Store (a module's service), storage, object store, database (for the bucket)
 
 **Store**:
-`<Model>Store`, in user and usage alone: the older form of a repository, a service over the model's
+`<Model>Store`, in user alone: the older form of a repository, a service over the model's
 repository that codes its rows and holds no rule. A new module has none: its repository takes and
 answers the models itself. Not where the records live, which is the database or the bucket.
 _Avoid_: DAO, manager
 
 **Entity**:
-In user and usage, a record as the data layer reads and writes it, derived from its table in the
+In user, a record as the data layer reads and writes it, derived from its table in the
 data layer's own types (`UserEntity`, with its `Where`): the one shape every read of its table
 returns, nesting a neighbour's `<Name>Columns` one level deep, and the encoded side of the model
-that decodes it. Chat, whose cut a new module takes, declares none: its repositories take and
-answer its models. DDD's entity is a stored model here.
+that decodes it. Chat, whose cut a new module takes, and usage declare none: their repositories
+take and answer their models. DDD's entity is a stored model here.
 _Avoid_: Model, row type, record class, DTO
 
 **Data layer**:
@@ -452,9 +452,8 @@ _Avoid_: Status for a derived value, stage
 **Policy**:
 A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>`, a `Result` that is a
 refusal or nothing, or an `is<Rule>`, which may narrow the record to the variants it admits
-(`RunPolicy.isRetryable`), with the `build<Value>` they compare; usage's price policy holds a
-`diff`. Not the language model's call policy (`LlmCall`, its retries and finish
-reasons), nor SQS's `RedrivePolicy`.
+(`RunPolicy.isRetryable`), with the `build<Value>` they compare. Not the language model's call
+policy (`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
 _Avoid_: Guard (a check by configuration), validator
 
 **Move**:
@@ -513,7 +512,7 @@ Manager, helper, application service, business logic, service layer
 kind of statement, in its module's data folder (the bucket's in `kernel/data/file/`)
 ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
 It takes and answers models: `getOne` answers the model or its not-found, and a write answers what
-it wrote. It holds no rule and opens no transaction. In user and usage, the older form, it speaks
+it wrote. It holds no rule and opens no transaction. In user, the older form, it speaks
 entities and a `<Model>Store` over it speaks models. DDD's repository covers a whole aggregate; ours
 one kind of record.
 _Avoid_: DAO, gateway, Store

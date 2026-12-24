@@ -9,20 +9,19 @@ import {
 } from 'effect/http'
 
 import { UserId } from '@app-template/application/user/domain'
-import type { LlmPriceColumns } from '@app-template/kernel/data'
 import { LlmClient } from '@app-template/kernel/llm'
 import { epoch, isUuidV7, recordLogs } from '@app-template/packages/testing'
 
-import { LlmPriceRepository } from '#usage/data/llm-price.repository'
+import { storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
+import { LlmPriceRepository, type LlmPriceWhere } from '#usage/data/llm-price.repository'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
-import { LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-price.model'
+import { LlmPrice, LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-price.model'
 import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
 import { LlmUsageId } from '#usage/domain/llm-usage/llm-usage.util'
 import {
   UserLlmUsageMeter,
   type UserLlmUsageOwner,
 } from '#usage/services/facade/user-llm-usage-meter.service'
-import { LlmPriceStore } from '#usage/services/llm-price/llm-price-store.service'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
 
 type Respond = (
@@ -31,28 +30,23 @@ type Respond = (
 
 const user = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
 
-/** Sonnet's row, priced apart from the code's defaults so a cost shows which it took. */
-const sonnetPrice: LlmPriceColumns = {
+/** Sonnet's price, apart from the code's defaults so a cost shows which it took. */
+const sonnetPrice = new LlmPrice({
+  ...storedSonnet,
   cacheReadNanousd: 300,
   cacheWriteNanousd: 3_750,
-  createdAt: DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-01T00:00:00.000Z')),
-  id: '0192d4e0-7b3a-7c00-8000-0000000000e1',
   inputNanousd: 3_000,
-  model: 'claude-sonnet-5-5',
   outputNanousd: 15_000,
-  updatedAt: DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-01T00:00:00.000Z')),
-}
+})
 
-/** Haiku's row, priced apart from the code's defaults and from Sonnet's row. */
-const haikuPrice: LlmPriceColumns = {
-  ...sonnetPrice,
+/** Haiku's price, apart from the code's defaults and from Sonnet's. */
+const haikuPrice = new LlmPrice({
+  ...storedHaiku,
   cacheReadNanousd: 20,
   cacheWriteNanousd: 250,
-  id: '0192d4e0-7b3a-7c00-8000-0000000000e2',
   inputNanousd: 200,
-  model: 'claude-haiku-5-5',
   outputNanousd: 1_000,
-}
+})
 
 /** A usage of the user, billed earlier in a period; the case sets its times. */
 const sonnetUsage = new LlmUsage({
@@ -110,10 +104,10 @@ const timedOut: Respond = (request) =>
   )
 
 /**
- * The meter over the price service, a usage repository whose `insert` appends each usage to `rows`
- * and whose `select` finds `open`, the first usage of the user's open period, a price repository
- * whose `selectOne` finds the row of `prices` of the model its where names, and the language
- * model's client a key builds, whose `HttpClient` responds by `respond`.
+ * The meter over a usage repository whose `insert` appends each usage to `rows` and whose `select`
+ * finds `open`, the first usage of the user's open period, a price repository whose `getOne` finds
+ * the one of `prices` of the model its where names, and the language model's client a key builds,
+ * whose `HttpClient` responds by `respond`.
  */
 const userLlmUsageMeterOver = (
   rows: Ref.Ref<ReadonlyArray<LlmUsage>>,
@@ -122,14 +116,13 @@ const userLlmUsageMeterOver = (
     prices = [sonnetPrice, haikuPrice],
     open = [],
   }: {
-    readonly prices?: ReadonlyArray<LlmPriceColumns>
+    readonly prices?: ReadonlyArray<LlmPrice>
     readonly open?: ReadonlyArray<LlmUsage>
   } = {},
 ) =>
   Layer.mergeAll(
     UserLlmUsageMeter.layerNoDeps.pipe(
       Layer.provide(LlmUsagePeriodCalculator.layerNoDeps),
-      Layer.provide(LlmPriceStore.layerNoDeps),
       Layer.provide([
         Layer.mock(LlmUsageRepository, {
           insert: <G extends LlmUsage | ReadonlyArray<LlmUsage>>(given: G) =>
@@ -139,8 +132,10 @@ const userLlmUsageMeterOver = (
           select: () => Effect.succeed(open),
         }),
         Layer.mock(LlmPriceRepository, {
-          selectOne: (where) =>
-            Effect.succeed(Arr.findFirst(prices, (price) => price.model === where.model)),
+          getOne: ({ model }: LlmPriceWhere) =>
+            Arr.findFirst(prices, (price) => price.model === model).pipe(
+              Effect.fromOption(() => new LlmPriceNotFoundError({ model })),
+            ),
         }),
       ]),
     ),
@@ -236,7 +231,7 @@ describe('UserLlmUsageMeter', () => {
       { cost: 210_000, model: 'claude-sonnet-5-5' },
       { cost: 14_000, model: 'claude-haiku-5-5' },
     ] as const)(
-      "of an answered request of $model writes its cost at its model's row",
+      "of an answered request of $model writes its cost at its model's price",
       ({ model, cost }) => {
         const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsage>>([])
         const { logs, layer: logger } = recordLogs()
@@ -256,7 +251,7 @@ describe('UserLlmUsageMeter', () => {
     )
 
     it.effect(
-      "of an answered request of a model with no row writes its cost at llmPriceDefaults' price and warns, naming the model",
+      "of an answered request of a model with no price stored writes its cost at llmPriceDefaults' price and warns, naming the model",
       () => {
         const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsage>>([])
         const { logs, layer: logger } = recordLogs('model')

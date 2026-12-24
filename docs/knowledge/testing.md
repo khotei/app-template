@@ -31,6 +31,7 @@ use case                  the order of its steps, the events it sends       unit
 handler                   what its app adds: a status, a cookie, the wire   unit
 a service over a client   what it sends and reads, at its library seam      unit
 repository, S3 or SQS     what Postgres, S3 or SQS does with a call         integration
+a service's writes        a race or a rollback of them together             integration
 the api, both apps        the journey, a race, a rollback                   system
 ```
 

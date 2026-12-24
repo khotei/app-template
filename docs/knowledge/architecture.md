@@ -29,8 +29,8 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   `services/` the classes with I/O its use cases share, each named for its role; its `infra/` the
   repositories (`data/`), its events and a queue's class per event (`queues/`), the services over a
   client (`adapters/`, the chat's assistant) and its settings (`settings/`). `user`, `usage` and
-  `identity` keep an older cut: `services/`, in `user` and `usage` also `data/` and each model's
-  `<Model>Store` over its repository, and in `usage` `adapters/`
+  `identity` keep an older cut: `services/`, in `user` and `usage` also `data/`, in `user` each
+  model's `<Model>Store` over its repository, and in `usage` `adapters/`
   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
   at its root, the module's public surface:
   `index.ts`, its entry, re-exporting the services another part calls, and `domain/index.ts`,
@@ -237,7 +237,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
 | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
 | Aggregate | the models of the table above, each command's writes in its use case | `domain/` and `use-cases/` |
 | Domain service, here a combining group | a rule group that applies policies and calls factories, pure, named in business words for what it lets be made: over one record with the records read under it, or over several records or values (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
-| Repository | `<Name>Repository`, one kind of record, which takes and answers models; in `user` and `usage` the older pair, a `<Model>Store` over an entity's repository | `infra/data/`; `services/` over `data/` |
+| Repository | `<Name>Repository`, one kind of record, which takes and answers models; in `user` the older pair, a `<Model>Store` over an entity's repository | `infra/data/`, in `usage` `data/`; `services/` over `data/` |
 | Factory | a static of `<Model>Factory`, pure: a new record (`RunFactory.createFirstRun`) or a move (`RunFactory.moveToStarted`) | `domain/` |
 | Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |
 | Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `infra/queues/<module>.events.ts` |
@@ -488,7 +488,7 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
    `<entity>.table.ts` (the table) and an `index.ts`, re-exported by `kernel/data/index.ts`; in the
    module that writes it, `application/<type>/<module>/infra/data/`: `<entity>.repository.ts`
    (`<Name>Repository` over `DatabaseClient`, which takes and answers the model, coding its rows
-   through `SchemaRowCodec`; a module of the older cut keeps `<entity>.entity.ts` beside it in
+   through `SchemaRowCodec`; user, of the older cut, keeps `user.entity.ts` beside it in
    `data/`); the table in `kernel/data/relations.ts` when a relational query reads or nests
    it ([database.md › Repositories](database.md#repositories)); the repository's layer is provided
    by the `layer` of the service that reads it ([layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service));

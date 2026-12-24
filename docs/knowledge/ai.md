@@ -133,7 +133,7 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    usage](glossary.md#usage): what is billed and what is not). A streamed message dies, as the
    client cannot record it.
 3. `UserLlmUsageMeter` is `LlmUsageMeter.make` of a record which reads the model's price, its one
-   row of `llm_prices` (`LlmPriceStore.getOne`), makes the request's usage priced at it,
+   row of `llm_prices` (`LlmPriceRepository.getOne`), makes the request's usage priced at it,
    `LlmUsagePricing.createLlmUsage` (an answer at its exact cost, one with no answer as an estimated
    `timeout`), and hands it whole to `LlmUsageRepository.insert`, which holds no rule
    ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)).
@@ -143,16 +143,16 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    reason the row cannot hold dies naming its model, as a request billed with no row would
    undercount every limit.
 4. A model's price is one row, changed in place; no history is kept, as each usage keeps its own
-   cost. `LlmPricePolicy.diff` compares a list of prices with the rows `LlmPriceStore.list`
-   reads, both of one shape: a model with no row is created, one whose four token prices differ
-   is updated, an equal one is left, and `LlmPriceStore.create` and `update` write them, so the
-   next request is billed at it. `make llm-prices` runs the prices' refresh on the
-   tree's stage: it reads Anthropic's pricing page as Markdown (`LlmPricePageClient`), the first
-   table under `## Model pricing`, outside the transaction, and writes the diff in one; a cell or
-   a model it cannot read dies, and nothing is written. Only the 5-minute cache write is stored,
-   the one the app asks for; no tier is: a title reads its first message's opening 2 000 characters
-   (`MessageText.buildOpening`), so its prompt stays far below the 100 000 tokens past which Haiku
-   costs more.
+   cost. `make llm-prices` runs the prices' refresh on the tree's stage (`LlmPriceRefresher`): it
+   reads the stored prices, then Anthropic's pricing page as Markdown (`LlmPricePageClient`), the
+   first table under `## Model pricing`. `LlmPriceChanges.diff` compares the two: a model with no
+   price is created, one whose four token prices differ is updated, an equal one is left. Both
+   writes are one transaction, after which a request is billed at the new price; a cell or a model
+   the page's parse cannot read, or a price another refresh stored meanwhile
+   ([database.md › Guards](database.md#guards)), ends the run with nothing written. Only the
+   5-minute cache write is stored, the one the app asks for; no tier is: a title reads its first
+   message's opening 2 000 characters (`MessageText.buildOpening`), so its prompt stays far below
+   the 100 000 tokens past which Haiku costs more.
 
 ## Failures and retries
 
