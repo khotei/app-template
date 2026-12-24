@@ -1,0 +1,7 @@
+The fourth revision's tests over the third revision's scripts/worktree/worktree.service.ts, the one source file the fix changes
+      Tests  3 failed | 112 passed (115)
+ FAIL  |unit| scripts/__tests__/worktree/create-worktree.command.test.ts > create-worktree > keeps the tree's port base on a second run where git lists the tree by another path
+ FAIL  |unit| scripts/__tests__/worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree that holds a worktree git lists by another path, before its reset
+ FAIL  |unit| scripts/__tests__/worktree/remove-worktree.command.test.ts > remove-worktree > removes a tree git lists by another path
+ Test Files  2 failed | 10 passed (12)
+AssertionError: expected 'ANTHROPIC_API_KEY=sk-test\nPORT_BASE=…' to include 'PORT_BASE=3010'

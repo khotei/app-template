@@ -1,0 +1,715 @@
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 13e27e55..2bff3867 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -1129,7 +1129,7 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+   `apps/api/__tests__/chat/chat.handler.test.ts` — open
+ - L14: whether a native method of an array (`.map`) is a "hand-written equivalent" under
+   `effect-module-for-the-shape`, whose clause names global functions, an append and a spread
+-  (the Shape's Assumed L14-h kept them) — `scripts/__tests__/testing/spawner.test-fake.ts:22` —
++  (the Shape's Assumed L14-h kept them) — `scripts/__tests__/testing/spawner.test-fake.ts` —
+   open
+ - `Effect.all(workerFunctions)` runs `Effect.all` over a list mapped to effects in another file,
+   where its two neighbours read `Effect.forEach` since L13 and L14
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index a8725c6b..b7b4eebc 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -108,7 +108,7 @@ Which suite runs where:
+ | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/adapters/` | the e2e run's floci; the assistant over a recording client |
+ | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
+ | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
+-| task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and prints what a case gives it (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
++| task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
+ | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
+ 
+ - **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's `.entity.e2e.ts`
+diff --git a/scripts/__tests__/stage/deploy-app.command.test.ts b/scripts/__tests__/stage/deploy-app.command.test.ts
+index 4694c411..476ac6ef 100644
+--- a/scripts/__tests__/stage/deploy-app.command.test.ts
++++ b/scripts/__tests__/stage/deploy-app.command.test.ts
+@@ -1,26 +1,15 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, type FileSystem, Layer } from 'effect'
++import { Effect } from 'effect'
+ import { CliError, Command } from 'effect/cli'
+-import type { ChildProcessSpawner } from 'effect/process'
+ 
+ import { deployApp } from '#scripts/stage/deploy-app.command'
+ import { StageKindError } from '#scripts/stage/stage.model'
+-import { StageService } from '#scripts/stage/stage.service'
+-import { layerCliTest, layerDotEnvTest, NoDotEnvTest } from '#testing/cli.test-layer'
++import { alchemy } from '#testing/alchemy.test-util'
++import { layerDotEnvTest, layerStageCliTest, NoDotEnvTest } from '#testing/cli.test-layer'
+ import { recordSpawner } from '#testing/spawner.test-fake'
+ 
+-/** Runs `deploy-app` with `argv` over the real services, each over the leaves a case provides. */
+-const runCli = (argv: ReadonlyArray<string>) =>
+-  Command.runWith(deployApp, { version: '0.0.0' })(argv).pipe(Effect.provide(StageService.layer))
++const runCli = Command.runWith(deployApp, { version: '0.0.0' })
+ 
+-/** Runs `deploy-app` with `argv` in `tree`, spawning through `spawner`. */
+-const runIn = (
+-  spawner: { layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner> },
+-  argv: ReadonlyArray<string>,
+-  tree: Layer.Layer<FileSystem.FileSystem>,
+-) => runCli(argv).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))))
+-
+-const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
+ const stack = ['-c', 'runtime/app.stack.ts']
+ 
+ describe('deploy-app', () => {
+@@ -28,7 +17,9 @@ describe('deploy-app', () => {
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner()
+ 
+-      yield* runIn(spawner, ['--stage', stage], NoDotEnvTest)
++      yield* runCli(['--stage', stage]).pipe(
++        Effect.provide(layerStageCliTest(spawner, NoDotEnvTest)),
++      )
+ 
+       assert.deepStrictEqual(yield* spawner.calls, [
+         [...alchemy, 'deploy', ...stack, `--stage=${stage}`],
+@@ -40,7 +31,9 @@ describe('deploy-app', () => {
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner()
+ 
+-      yield* runIn(spawner, ['-s', 'prod', '--yes'], NoDotEnvTest)
++      yield* runCli(['-s', 'prod', '--yes']).pipe(
++        Effect.provide(layerStageCliTest(spawner, NoDotEnvTest)),
++      )
+ 
+       assert.deepStrictEqual(yield* spawner.calls, [
+         [...alchemy, 'deploy', ...stack, '--yes', '--stage=prod'],
+@@ -56,7 +49,10 @@ describe('deploy-app', () => {
+       const spawner = yield* recordSpawner()
+       const tree = layerDotEnvTest('STAGE="app-template_main"\n')
+ 
+-      const error = yield* runIn(spawner, argv, tree).pipe(Effect.flip)
++      const error = yield* runCli(argv).pipe(
++        Effect.provide(layerStageCliTest(spawner, tree)),
++        Effect.flip,
++      )
+ 
+       assert.instanceOf(error, StageKindError)
+       assert.include(CliError.getUserMessage(error), 'make app-start')
+diff --git a/scripts/__tests__/stage/reset.command.test.ts b/scripts/__tests__/stage/reset.command.test.ts
+index 858dbd69..262231e2 100644
+--- a/scripts/__tests__/stage/reset.command.test.ts
++++ b/scripts/__tests__/stage/reset.command.test.ts
+@@ -1,24 +1,21 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, Layer, Runtime } from 'effect'
++import { Effect, Runtime } from 'effect'
+ import { CliError, Command } from 'effect/cli'
+ 
+ import { ChildExitError } from '#scripts/scripts-program.service'
+ import { reset } from '#scripts/stage/reset.command'
+ import { StageKindError } from '#scripts/stage/stage.model'
+-import { StageService } from '#scripts/stage/stage.service'
++import { alchemy } from '#testing/alchemy.test-util'
+ import {
+-  layerCliTest,
+   layerDotEnvTest,
++  layerStageCliTest,
+   NoDotEnvTest,
+   recordRemovals,
+ } from '#testing/cli.test-layer'
+ import { recordSpawner } from '#testing/spawner.test-fake'
+ 
+-/** Runs `reset` with `argv` over the real services, each over the leaves a case provides. */
+-const runCli = (argv: ReadonlyArray<string>) =>
+-  Command.runWith(reset, { version: '0.0.0' })(argv).pipe(Effect.provide(StageService.layer))
++const runCli = Command.runWith(reset, { version: '0.0.0' })
+ 
+-const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
+ const stage = '--stage=app-template_main'
+ const treeDotEnv = layerDotEnvTest('STAGE="app-template_main"\n')
+ 
+@@ -27,7 +24,7 @@ describe('reset', () => {
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner()
+ 
+-      yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(treeDotEnv))))
++      yield* runCli([]).pipe(Effect.provide(layerStageCliTest(spawner, treeDotEnv)))
+ 
+       assert.deepStrictEqual(yield* spawner.calls, [
+         [...alchemy, 'destroy', '-c', 'runtime/app.stack.ts', '--yes', stage],
+@@ -41,7 +38,7 @@ describe('reset', () => {
+       const spawner = yield* recordSpawner()
+       const tree = recordRemovals('STAGE="app-template_main"\n')
+ 
+-      yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree.layer))))
++      yield* runCli([]).pipe(Effect.provide(layerStageCliTest(spawner, tree.layer)))
+ 
+       assert.deepStrictEqual(yield* tree.removed, ['.alchemy/app.env'])
+     }),
+@@ -52,28 +49,26 @@ describe('reset', () => {
+       const spawner = yield* recordSpawner()
+       const flagLike = layerDotEnvTest('STAGE="-h"\n')
+ 
+-      yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(flagLike))))
++      yield* runCli([]).pipe(Effect.provide(layerStageCliTest(spawner, flagLike)))
+ 
+       const [destroyApp] = yield* spawner.calls
+       assert.strictEqual(destroyApp?.at(-1), '--stage=-h')
+     }),
+   )
+ 
+-  it.effect.each([{ stage: 'prod' }, { stage: 'pr-12' }])(
+-    'refuses $stage, naming make app-deploy, and destroys nothing',
+-    ({ stage }) =>
+-      Effect.gen(function* () {
+-        const spawner = yield* recordSpawner()
+-
+-        const error = yield* runCli(['-s', stage]).pipe(
+-          Effect.provide(Layer.merge(spawner.layer, layerCliTest(NoDotEnvTest))),
+-          Effect.flip,
+-        )
+-
+-        assert.instanceOf(error, StageKindError)
+-        assert.include(CliError.getUserMessage(error), 'make app-deploy')
+-        assert.deepStrictEqual(yield* spawner.calls, [])
+-      }),
++  it.effect('refuses a stage of a deploy before it runs anything, naming make app-deploy', () =>
++    Effect.gen(function* () {
++      const spawner = yield* recordSpawner()
++
++      const error = yield* runCli(['-s', 'prod']).pipe(
++        Effect.provide(layerStageCliTest(spawner, NoDotEnvTest)),
++        Effect.flip,
++      )
++
++      assert.instanceOf(error, StageKindError)
++      assert.include(CliError.getUserMessage(error), 'make app-deploy')
++      assert.deepStrictEqual(yield* spawner.calls, [])
++    }),
+   )
+ 
+   it.effect("ends with a failed destroy's exit code and destroys nothing after it", () =>
+@@ -81,7 +76,7 @@ describe('reset', () => {
+       const spawner = yield* recordSpawner(3)
+ 
+       const error = yield* runCli([]).pipe(
+-        Effect.provide(Layer.merge(spawner.layer, layerCliTest(treeDotEnv))),
++        Effect.provide(layerStageCliTest(spawner, treeDotEnv)),
+         Effect.flip,
+       )
+ 
+diff --git a/scripts/__tests__/stage/start-app.command.test.ts b/scripts/__tests__/stage/start-app.command.test.ts
+index f13fe616..54120490 100644
+--- a/scripts/__tests__/stage/start-app.command.test.ts
++++ b/scripts/__tests__/stage/start-app.command.test.ts
+@@ -1,32 +1,21 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, type FileSystem, Layer, Runtime } from 'effect'
++import { Effect, Runtime } from 'effect'
+ import { CliError, Command } from 'effect/cli'
+-import type { ChildProcessSpawner } from 'effect/process'
+ 
+ import { ChildExitError } from '#scripts/scripts-program.service'
+ import { StageKindError, StageMissingError } from '#scripts/stage/stage.model'
+-import { StageService } from '#scripts/stage/stage.service'
+ import { startApp } from '#scripts/stage/start-app.command'
++import { alchemy } from '#testing/alchemy.test-util'
+ import {
+-  layerCliTest,
+   layerDotEnvTest,
++  layerStageCliTest,
+   NoDotEnvTest,
+   recordRemovals,
+ } from '#testing/cli.test-layer'
+ import { recordSpawner } from '#testing/spawner.test-fake'
+ 
+-/** Runs `start-app` with `argv` over the real services, each over the leaves a case provides. */
+-const runCli = (argv: ReadonlyArray<string>) =>
+-  Command.runWith(startApp, { version: '0.0.0' })(argv).pipe(Effect.provide(StageService.layer))
++const runCli = Command.runWith(startApp, { version: '0.0.0' })
+ 
+-/** Runs `start-app` with `argv` in `tree`, spawning through `spawner`. */
+-const runIn = (
+-  spawner: { layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner> },
+-  argv: ReadonlyArray<string>,
+-  tree: Layer.Layer<FileSystem.FileSystem>,
+-) => runCli(argv).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))))
+-
+-const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
+ const stack = ['-c', 'runtime/app.stack.ts']
+ const dotEnv = 'ANTHROPIC_API_KEY=""\nSTAGE="app-template_main"\n'
+ const treeDotEnv = layerDotEnvTest(dotEnv)
+@@ -45,7 +34,9 @@ describe('start-app', () => {
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner()
+ 
+-      yield* runIn(spawner, ['-s', 'app-template_flag'], treeDotEnv)
++      yield* runCli(['-s', 'app-template_flag']).pipe(
++        Effect.provide(layerStageCliTest(spawner, treeDotEnv)),
++      )
+ 
+       assert.deepStrictEqual(yield* spawner.calls, [
+         buildRun(['drift', '--repair'], 'dev', 'app-template_flag'),
+@@ -60,7 +51,7 @@ describe('start-app', () => {
+       Effect.gen(function* () {
+         const spawner = yield* recordSpawner()
+ 
+-        yield* runIn(spawner, ['--mode', mode], treeDotEnv)
++        yield* runCli(['--mode', mode]).pipe(Effect.provide(layerStageCliTest(spawner, treeDotEnv)))
+ 
+         assert.deepStrictEqual(yield* spawner.calls, [
+           buildRun(['drift', '--repair'], mode, 'app-template_main'),
+@@ -77,24 +68,25 @@ describe('start-app', () => {
+       const spawner = yield* recordSpawner()
+       const tree = recordRemovals(dotEnv)
+ 
+-      yield* runIn(spawner, ['--mode', mode], tree.layer)
++      yield* runCli(['--mode', mode]).pipe(Effect.provide(layerStageCliTest(spawner, tree.layer)))
+ 
+       assert.deepStrictEqual(yield* tree.removed, removed)
+     }),
+   )
+ 
+-  it.effect.each([{ stage: 'prod' }, { stage: 'pr-12' }])(
+-    'refuses $stage, naming make app-deploy, and runs nothing',
+-    ({ stage }) =>
+-      Effect.gen(function* () {
+-        const spawner = yield* recordSpawner()
++  it.effect('refuses a stage of a deploy before it runs anything, naming make app-deploy', () =>
++    Effect.gen(function* () {
++      const spawner = yield* recordSpawner()
+ 
+-        const error = yield* runIn(spawner, ['-s', stage], NoDotEnvTest).pipe(Effect.flip)
++      const error = yield* runCli(['-s', 'prod']).pipe(
++        Effect.provide(layerStageCliTest(spawner, NoDotEnvTest)),
++        Effect.flip,
++      )
+ 
+-        assert.instanceOf(error, StageKindError)
+-        assert.include(CliError.getUserMessage(error), 'make app-deploy')
+-        assert.deepStrictEqual(yield* spawner.calls, [])
+-      }),
++      assert.instanceOf(error, StageKindError)
++      assert.include(CliError.getUserMessage(error), 'make app-deploy')
++      assert.deepStrictEqual(yield* spawner.calls, [])
++    }),
+   )
+ 
+   it.effect.each([
+@@ -104,7 +96,10 @@ describe('start-app', () => {
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner()
+ 
+-      const error = yield* runIn(spawner, [], tree).pipe(Effect.flip)
++      const error = yield* runCli([]).pipe(
++        Effect.provide(layerStageCliTest(spawner, tree)),
++        Effect.flip,
++      )
+ 
+       assert.instanceOf(error, StageMissingError)
+       assert.include(CliError.getUserMessage(error), '-s <stage>')
+@@ -117,7 +112,10 @@ describe('start-app', () => {
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner(3)
+ 
+-      const error = yield* runIn(spawner, [], treeDotEnv).pipe(Effect.flip)
++      const error = yield* runCli([]).pipe(
++        Effect.provide(layerStageCliTest(spawner, treeDotEnv)),
++        Effect.flip,
++      )
+ 
+       assert.instanceOf(error, ChildExitError)
+       assert.strictEqual(Runtime.getErrorExitCode(error), 3)
+diff --git a/scripts/__tests__/stage/test-e2e.command.test.ts b/scripts/__tests__/stage/test-e2e.command.test.ts
+index 23f8a94e..a9525fb2 100644
+--- a/scripts/__tests__/stage/test-e2e.command.test.ts
++++ b/scripts/__tests__/stage/test-e2e.command.test.ts
+@@ -1,18 +1,15 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, Layer, Runtime } from 'effect'
++import { Effect, Runtime } from 'effect'
+ import { Command } from 'effect/cli'
+ 
+ import { ChildExitError } from '#scripts/scripts-program.service'
+-import { StageService } from '#scripts/stage/stage.service'
+ import { testE2e } from '#scripts/stage/test-e2e.command'
+-import { layerCliTest, layerDotEnvTest } from '#testing/cli.test-layer'
++import { alchemy } from '#testing/alchemy.test-util'
++import { layerDotEnvTest, layerStageCliTest } from '#testing/cli.test-layer'
+ import { recordSpawner } from '#testing/spawner.test-fake'
+ 
+-/** Runs `testE2e` with `argv` over the real services, each over the leaves a case provides. */
+-const runCli = (argv: ReadonlyArray<string>) =>
+-  Command.runWith(testE2e, { version: '0.0.0' })(argv).pipe(Effect.provide(StageService.layer))
++const runCli = Command.runWith(testE2e, { version: '0.0.0' })
+ 
+-const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
+ const stage = '--stage=app-template_main'
+ const treeDotEnv = layerDotEnvTest('STAGE="app-template_main"\n')
+ 
+@@ -21,7 +18,7 @@ describe('test-e2e', () => {
+     Effect.gen(function* () {
+       const spawner = yield* recordSpawner()
+ 
+-      yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(treeDotEnv))))
++      yield* runCli([]).pipe(Effect.provide(layerStageCliTest(spawner, treeDotEnv)))
+ 
+       assert.deepStrictEqual(yield* spawner.calls, [
+         [...alchemy, 'drift', '--repair', '-c', 'runtime/app.e2e.stack.ts', stage],
+@@ -35,7 +32,7 @@ describe('test-e2e', () => {
+       const spawner = yield* recordSpawner(3)
+ 
+       const error = yield* runCli([]).pipe(
+-        Effect.provide(Layer.merge(spawner.layer, layerCliTest(treeDotEnv))),
++        Effect.provide(layerStageCliTest(spawner, treeDotEnv)),
+         Effect.flip,
+       )
+ 
+diff --git a/scripts/__tests__/testing/alchemy.test-util.ts b/scripts/__tests__/testing/alchemy.test-util.ts
+new file mode 100644
+index 00000000..6fb73287
+--- /dev/null
++++ b/scripts/__tests__/testing/alchemy.test-util.ts
+@@ -0,0 +1,2 @@
++/** The argv every command of Alchemy's CLI starts with, as the scripts spawn it. */
++export const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
+diff --git a/scripts/__tests__/testing/cli.test-layer.ts b/scripts/__tests__/testing/cli.test-layer.ts
+index 67c93a27..d3f545fa 100644
+--- a/scripts/__tests__/testing/cli.test-layer.ts
++++ b/scripts/__tests__/testing/cli.test-layer.ts
+@@ -1,6 +1,8 @@
+ import { BunTerminal } from '@effect/platform-bun'
+ import { Array as Arr, Effect, FileSystem, Layer, Path, Ref, Stdio } from 'effect'
++import type { ChildProcessSpawner } from 'effect/process'
+ 
++import { StageService } from '#scripts/stage/stage.service'
+ import { NoTerminalTest } from '#testing/terminal.test-fake'
+ 
+ /** A stub of the file system: a tree without a `.env`. */
+@@ -17,6 +19,15 @@ export const layerDotEnvTest = (content: string) =>
+ export const layerCliTest = (tree: Layer.Layer<FileSystem.FileSystem>) =>
+   Layer.mergeAll(tree, Path.layer, Stdio.layerTest({}), BunTerminal.layer, NoTerminalTest)
+ 
++/**
++ * A fixture: the environment a stage's command runs in, the real `StageService` over `tree` and the
++ * spawner `spawner` stands in for.
++ */
++export const layerStageCliTest = (
++  spawner: { readonly layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner> },
++  tree: Layer.Layer<FileSystem.FileSystem>,
++) => StageService.layer.pipe(Layer.provideMerge(Layer.merge(spawner.layer, layerCliTest(tree))))
++
+ /**
+  * A recorder standing in for the file system: a tree whose `.env` holds `content`, keeping each
+  * path removed in `removed`, in order.
+diff --git a/scripts/__tests__/testing/spawner.test-fake.ts b/scripts/__tests__/testing/spawner.test-fake.ts
+index 4edc4f9b..7520c5eb 100644
+--- a/scripts/__tests__/testing/spawner.test-fake.ts
++++ b/scripts/__tests__/testing/spawner.test-fake.ts
+@@ -1,50 +1,60 @@
+-import { Array as Arr, Effect, Layer, Record as Rec, Ref, Sink, Stream } from 'effect'
+-import { ChildProcessSpawner } from 'effect/process'
++import { Array as Arr, Effect, Layer, Predicate, Record as Rec, Ref, Sink, Stream } from 'effect'
++import { type ChildProcess, ChildProcessSpawner } from 'effect/process'
++
++/** What a child answers: the text it prints on its stdout, or the code it fails with. */
++type Answer = string | { readonly exitCode: number }
++
++/** One answer for every call, or a script, an answer a call. */
++type Answers = Answer | ReadonlyArray<Answer>
++
++const isScript = (answers: Answers): answers is ReadonlyArray<Answer> => Array.isArray(answers)
+ 
+ /**
+  * A recorder standing in for ChildProcessSpawner that runs nothing: it records each command's
+- * argv, in order, after the variables it sets as a shell line writes them (`STAGE=<stage>`),
+- * prints on its stdout what `stdout` holds under its argv joined by spaces (nothing when it holds
+- * none), and ends every child with `exitCode`.
++ * argv, in order, after the variables it sets as a shell line writes them (`STAGE=<stage>`), and
++ * answers it by what `answers` holds under its argv joined by spaces: one answer on every call, or
++ * a script, whose end a further call dies past; a command `answers` leaves out prints nothing. A
++ * child that prints, or nothing, ends with `exitCode`.
+  */
+ export const recordSpawner = Effect.fnUntraced(function* (
+   exitCode: number = 0,
+-  stdout: Readonly<Record<string, string>> = {},
++  answers: Readonly<Record<string, Answers>> = {},
+ ) {
+   const calls = yield* Ref.make<ReadonlyArray<ReadonlyArray<string>>>([])
+ 
+-  const spawn: ChildProcessSpawner.ChildProcessSpawner['Service']['spawn'] = (command) => {
+-    if (command._tag !== 'StandardCommand') return Effect.die('a piped command')
++  const spawn = Effect.fnUntraced(function* (command: ChildProcess.Command) {
++    if (command._tag !== 'StandardCommand') return yield* Effect.die('a piped command')
+     const argv = [command.command, ...command.args.map((arg) => String(arg))]
+-    const printed = Stream.encodeText(Stream.make(stdout[argv.join(' ')] ?? ''))
+-
+     const variables = Rec.toEntries(command.options.env ?? {}).map(
+       ([name, value]) => `${name}=${String(value)}`,
+     )
+     const line = Arr.appendAll(variables, argv)
++    const recorded = yield* Ref.getAndUpdate(calls, (lines) => Arr.append(lines, line))
+ 
+-    return Ref.update(calls, (recorded) => Arr.append(recorded, line)).pipe(
+-      Effect.as(
+-        ChildProcessSpawner.makeHandle({
+-          all: printed,
+-          exitCode: Effect.succeed(ChildProcessSpawner.ExitCode(exitCode)),
+-          exitStatus: Effect.succeed({
+-            _tag: 'Exited',
+-            code: ChildProcessSpawner.ExitCode(exitCode),
+-          }),
+-          getInputFd: () => Sink.drain,
+-          getOutputFd: () => Stream.empty,
+-          isRunning: Effect.succeed(false),
+-          kill: () => Effect.void,
+-          pid: ChildProcessSpawner.ProcessId(1),
+-          stderr: Stream.empty,
+-          stdin: Sink.drain,
+-          stdout: printed,
+-          unref: Effect.succeed(Effect.void),
+-        }),
+-      ),
++    const answered = answers[argv.join(' ')] ?? ''
++    const turn = Arr.countBy(recorded, (other) => other.join(' ') === line.join(' '))
++    const answer = isScript(answered) ? answered[turn] : answered
++    if (answer === undefined) return yield* Effect.die(`a call past the script: ${line.join(' ')}`)
++    const printed = Stream.encodeText(Stream.make(Predicate.isString(answer) ? answer : ''))
++    const code = ChildProcessSpawner.ExitCode(
++      Predicate.isString(answer) ? exitCode : answer.exitCode,
+     )
+-  }
++
++    return ChildProcessSpawner.makeHandle({
++      all: printed,
++      exitCode: Effect.succeed(code),
++      exitStatus: Effect.succeed({ _tag: 'Exited', code }),
++      getInputFd: () => Sink.drain,
++      getOutputFd: () => Stream.empty,
++      isRunning: Effect.succeed(false),
++      kill: () => Effect.void,
++      pid: ChildProcessSpawner.ProcessId(1),
++      stderr: Stream.empty,
++      stdin: Sink.drain,
++      stdout: printed,
++      unref: Effect.succeed(Effect.void),
++    })
++  })
+ 
+   return {
+     calls: Ref.get(calls),
+diff --git a/scripts/__tests__/worktree/remove-worktree.command.test.ts b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+index 9deed8fd..6f574f2b 100644
+--- a/scripts/__tests__/worktree/remove-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+@@ -130,6 +130,27 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+     }),
+   )
+ 
++  it.effect('keeps a tree whose reset fails, as it does with no floci serving', () =>
++    Effect.gen(function* () {
++      const fs = yield* FileSystem.FileSystem
++      const { folder, a, stdout } = yield* makeWorktrees
++      const spawner = yield* recordSpawner(0, {
++        ...stdout,
++        [`make -C ${a} reset`]: { exitCode: 2 },
++      })
++
++      const failure = yield* runCli(['--dir', a, '--yes']).pipe(
++        Effect.provide(spawner.layer),
++        Effect.flip,
++      )
++
++      assert.instanceOf(failure, ChildExitError)
++      assert.strictEqual(failure.code, 2)
++      assert.deepStrictEqual(findChanges(yield* spawner.calls), [buildReset(a)])
++      assert.isTrue(yield* fs.exists(`${folder}/a-name`))
++    }),
++  )
++
+   it.effect('stops where git fails on the tree, printing nothing, before its reset', () =>
+     Effect.gen(function* () {
+       const { a } = yield* makeWorktrees
+diff --git a/scripts/__tests__/worktree/worktree-policy.test.ts b/scripts/__tests__/worktree/worktree-policy.test.ts
+index 008faa55..1e028fe7 100644
+--- a/scripts/__tests__/worktree/worktree-policy.test.ts
++++ b/scripts/__tests__/worktree/worktree-policy.test.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, Exit, Result } from 'effect'
++import { Effect, Exit, Result, Struct } from 'effect'
+ 
+ import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
+ import {
+@@ -10,7 +10,7 @@ import {
+   WorktreeNestedError,
+ } from '#scripts/worktree/worktree.model'
+ 
+-describe('WorktreePolicy', () => {
++describe('WorktreePolicy.ensureStage', () => {
+   it.effect.each([{ stage: 'app_x' }, { stage: 'app-template_feature-1' }])(
+     'passes the stage $stage',
+     ({ stage }) =>
+@@ -29,7 +29,9 @@ describe('WorktreePolicy', () => {
+         assert.strictEqual(error.stage, stage)
+       }),
+   )
++})
+ 
++describe('WorktreePolicy.ensureLinked', () => {
+   it.effect("passes a linked worktree, handing back git's common dir", () =>
+     Effect.gen(function* () {
+       const commonDir = yield* WorktreePolicy.ensureLinked('/trees/a', [
+@@ -62,22 +64,9 @@ describe('WorktreePolicy', () => {
+       )
+     }),
+   )
++})
+ 
+-  it.effect('passes a tree whose status is empty', () =>
+-    WorktreePolicy.ensureClean('/trees/a', { status: '' }),
+-  )
+-
+-  it.effect('refuses a tree with uncommitted work', () =>
+-    Effect.gen(function* () {
+-      const error = yield* WorktreePolicy.ensureClean('/trees/a', { status: ' M Makefile' }).pipe(
+-        Effect.flip,
+-      )
+-
+-      assert.instanceOf(error, WorktreeDirtyError)
+-      assert.strictEqual(error.dir, '/trees/a')
+-    }),
+-  )
+-
++describe('WorktreePolicy.ensureOutside', () => {
+   it.effect('passes a tree the command runs outside', () =>
+     WorktreePolicy.ensureOutside('/trees/a', '/repo'),
+   )
+@@ -90,7 +79,9 @@ describe('WorktreePolicy', () => {
+       assert.strictEqual(error.dir, '/trees/a')
+     }),
+   )
++})
+ 
++describe('WorktreePolicy.ensureHoldsNone', () => {
+   it.effect('passes a tree that holds no other worktree, beside one sharing its prefix', () =>
+     WorktreePolicy.ensureHoldsNone('/trees/a', ['/trees/a', '/trees/ab']),
+   )
+@@ -103,10 +94,27 @@ describe('WorktreePolicy', () => {
+       ]).pipe(Effect.flip)
+ 
+       assert.instanceOf(error, WorktreeNestedError)
+-      assert.deepStrictEqual(
+-        { dir: error.dir, worktree: error.worktree },
+-        { dir: '/trees/a', worktree: '/trees/a/.claude/worktrees/c' },
++      assert.deepStrictEqual(Struct.pick(error, ['dir', 'worktree']), {
++        dir: '/trees/a',
++        worktree: '/trees/a/.claude/worktrees/c',
++      })
++    }),
++  )
++})
++
++describe('WorktreePolicy.ensureClean', () => {
++  it.effect('passes a tree whose status is empty', () =>
++    WorktreePolicy.ensureClean('/trees/a', { status: '' }),
++  )
++
++  it.effect('refuses a tree with uncommitted work', () =>
++    Effect.gen(function* () {
++      const error = yield* WorktreePolicy.ensureClean('/trees/a', { status: ' M Makefile' }).pipe(
++        Effect.flip,
+       )
++
++      assert.instanceOf(error, WorktreeDirtyError)
++      assert.strictEqual(error.dir, '/trees/a')
+     }),
+   )
+ })
+diff --git a/scripts/__tests__/worktree/worktree-setup.test.ts b/scripts/__tests__/worktree/worktree-setup.test.ts
+index 876579a3..98d99946 100644
+--- a/scripts/__tests__/worktree/worktree-setup.test.ts
++++ b/scripts/__tests__/worktree/worktree-setup.test.ts
+@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url'
+ 
+ import { BunFileSystem } from '@effect/platform-bun'
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, FileSystem } from 'effect'
++import { Array as Arr, Effect, FileSystem, Schema } from 'effect'
+ 
+ import { AlchemyStage } from '@app-template/kernel/config'
+ 
+@@ -11,27 +11,52 @@ import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
+ /** The root `Makefile`, which writes and reads the main tree's `.env` in another language. */
+ const makefile = fileURLToPath(new URL('../../../Makefile', import.meta.url))
+ 
+-describe('WorktreeSetup', () => {
++/** A main tree's port base, leaving room on both sides for the other trees'. */
++const PortBase = Schema.Int.check(Schema.isBetween({ maximum: 60_000, minimum: 1000 }))
++
++/** How far from it another tree's base sits: near enough for their ports to meet in most cases. */
++const Offset = Schema.Int.check(Schema.isBetween({ maximum: 100, minimum: -100 }))
++
++describe('WorktreeSetup.buildStage', () => {
+   it('builds the stage <app>_<name>', () => {
+     assert.strictEqual(WorktreeSetup.buildStage('app', { name: 'x' }), 'app_x')
+   })
++})
+ 
++describe('WorktreeSetup.buildBranch', () => {
+   it('builds the branch wt/<name>', () => {
+     assert.strictEqual(WorktreeSetup.buildBranch('x'), 'wt/x')
+   })
++})
+ 
++describe('WorktreeSetup.buildPortBase', () => {
+   it.each([
+     { built: 3010, mainPortBase: 3000, taken: [] },
+     { built: 3020, mainPortBase: 3000, taken: [3000, 3010] },
+     { built: 3020, mainPortBase: 3000, taken: [3010, 3030] },
+     { built: 3025, mainPortBase: 3005, taken: [3010] },
+     { built: 3030, mainPortBase: 3000, taken: [3015] },
++    { built: 3020, mainPortBase: 3000, taken: [3001] },
++    { built: 3030, mainPortBase: 3000, taken: [3019] },
+   ])(
+     "builds the port base past the main tree's $mainPortBase whose ports no tree in $taken holds",
+     ({ taken, mainPortBase, built }) => {
+       assert.strictEqual(WorktreeSetup.buildPortBase(taken, { mainPortBase }), built)
+     },
+   )
++
++  it.prop(
++    "keeps a step from every base taken, and starts past the main tree's",
++    { mainPortBase: PortBase, offsets: Schema.Array(Offset) },
++    ({ mainPortBase, offsets }) => {
++      const taken = Arr.map(offsets, (offset) => mainPortBase + offset)
++
++      const built = WorktreeSetup.buildPortBase(taken, { mainPortBase })
++
++      assert.isAtLeast(built, mainPortBase + WorktreeSetup.portStep)
++      assert.isTrue(Arr.every(taken, (other) => Math.abs(other - built) >= WorktreeSetup.portStep))
++    },
++  )
+ })
+ 
+ describe('Makefile', () => {
+diff --git a/scripts/__tests__/worktree/worktree-state.test.ts b/scripts/__tests__/worktree/worktree-state.test.ts
+index e7c7a783..73c13a1a 100644
+--- a/scripts/__tests__/worktree/worktree-state.test.ts
++++ b/scripts/__tests__/worktree/worktree-state.test.ts
+@@ -2,14 +2,16 @@ import { assert, describe, it } from '@effect/vitest'
+ 
+ import { WorktreeState } from '#scripts/worktree/worktree-state'
+ 
+-describe('WorktreeState', () => {
++describe('WorktreeState.isLinked', () => {
+   it.each([
+     { dirs: ['/repo/.git/worktrees/a', '/repo/.git'], linked: true, tree: 'a linked worktree' },
+     { dirs: ['/repo/.git', '/repo/.git'], linked: false, tree: 'the main tree' },
+   ])('tells $tree by its git dirs', ({ dirs, linked }) => {
+     assert.strictEqual(WorktreeState.isLinked(dirs), linked)
+   })
++})
+ 
++describe('WorktreeState.buildLinkedPaths', () => {
+   it("builds the linked worktrees' paths of git's list, the main tree left out", () => {
+     const printed =
+       'worktree /repo\nbranch refs/heads/main\n\nworktree /trees/a\nbranch refs/heads/wt/a\n\nworktree /trees/b\ndetached\n'

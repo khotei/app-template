@@ -1,0 +1,122 @@
+diff --git a/scripts/__tests__/worktree/create-worktree.command.test.ts b/scripts/__tests__/worktree/create-worktree.command.test.ts
+index e5d2496e..7e06f8ba 100644
+--- a/scripts/__tests__/worktree/create-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/create-worktree.command.test.ts
+@@ -90,6 +90,29 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
+     }),
+   )
+ 
++  // By a symlink, as a Linux disk opens no folder by a second letter case.
++  it.effect(
++    "keeps the tree's port base on a second run where git lists the tree by another path",
++    () =>
++      Effect.gen(function* () {
++        const fs = yield* FileSystem.FileSystem
++        const { folder, tree, stdout } = yield* makeWorktree
++        yield* fs.symlink(folder, `${folder}/alias`)
++        const spawner = yield* recordSpawner(0, {
++          ...stdout,
++          'git worktree list --porcelain -z': printWorktrees([
++            [`worktree ${folder}/alias/agent-1`, 'HEAD 1a2b', 'branch refs/heads/agent-1'],
++          ]),
++        })
++        const create = runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
++        yield* create
++
++        yield* create
++
++        assert.include(yield* fs.readFileString(`${tree}/.env`), 'PORT_BASE=3010')
++      }),
++  )
++
+   it.effect("leaves the tree's .env readable and writable by its owner alone", () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+diff --git a/scripts/__tests__/worktree/remove-worktree.command.test.ts b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+index 0a77853e..b6145a12 100644
+--- a/scripts/__tests__/worktree/remove-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+@@ -137,6 +137,38 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+     }),
+   )
+ 
++  // By a symlink, as a Linux disk opens no folder by a second letter case.
++  it.effect(
++    'refuses a tree that holds a worktree git lists by another path, before its reset',
++    () =>
++      Effect.gen(function* () {
++        const fs = yield* FileSystem.FileSystem
++        const { a, folder, stdout } = yield* makeWorktrees
++        yield* fs.makeDirectory(`${a}/.claude/worktrees/c`, { recursive: true })
++        yield* fs.symlink(folder, `${folder}/alias`)
++        const spawner = yield* recordSpawner(0, {
++          ...stdout,
++          'git worktree list --porcelain -z': printWorktrees([
++            [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a'],
++            [
++              `worktree ${folder}/alias/a/.claude/worktrees/c`,
++              'HEAD 1a2b',
++              'branch refs/heads/wt/c',
++            ],
++          ]),
++        })
++
++        const failure = yield* runCli(['--dir', a, '--yes']).pipe(
++          Effect.provide(spawner.layer),
++          Effect.flip,
++        )
++
++        assert.instanceOf(failure, WorktreeNestedError)
++        assert.strictEqual(failure.worktree, `${a}/.claude/worktrees/c`)
++        assert.deepStrictEqual(findChanges(yield* spawner.calls), [])
++      }),
++  )
++
+   it.effect('keeps a tree whose reset fails, as it does with no floci serving', () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
+index d45a6f5f..dc0ebfba 100644
+--- a/scripts/worktree/worktree.service.ts
++++ b/scripts/worktree/worktree.service.ts
+@@ -22,7 +22,7 @@ import {
+   RemovableWorktree,
+   type StageInvalidError,
+   TreeDotEnv,
+-  type Worktree,
++  Worktree,
+   type WorktreeCurrentError,
+   type WorktreeDirtyError,
+   WorktreeEnvInvalidError,
+@@ -51,7 +51,10 @@ const parsePortBase = (dotEnv: string, { path }: { readonly path: string }) =>
+ export class WorktreeService extends Context.Service<
+   WorktreeService,
+   {
+-    /** The linked worktrees, git's list without the main tree, which no removal takes. */
++    /**
++     * The linked worktrees, git's list without the main tree, which no removal takes; each by the
++     * real path of its folder, or as git prints it where the folder is gone.
++     */
+     readonly list: () => Effect.Effect<ReadonlyArray<Worktree>, ProgramError>
+     /**
+      * Sets up the linked worktree git runs in: its branch renamed `wt/<name>` unless `keep`, a
+@@ -121,6 +124,19 @@ export class WorktreeService extends Context.Service<
+           () => 'git listed a worktree without its path or its commit',
+         ).pipe(Effect.orDie),
+       ),
++      /*
++       * Git keeps the letter case a tree was added with, and a disk that ignores case opens the
++       * folder by any other: compared as printed, a tree is missed in the list, and so is one it
++       * holds, which its removal would delete. Bun's `realpath` answers the disk's own spelling.
++       */
++      Effect.flatMap((worktrees) =>
++        Effect.forEach(worktrees, (worktree) =>
++          fs.realPath(worktree.tree).pipe(
++            Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(worktree.tree)),
++            Effect.map((tree) => new Worktree({ ...worktree, tree })),
++          ),
++        ),
++      ),
+     )
+ 
+     const setUp = Effect.fn('WorktreeService.setUp')(function* ({ app, name, keep }: SetUpOptions) {

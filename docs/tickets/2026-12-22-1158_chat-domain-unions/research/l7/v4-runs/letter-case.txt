@@ -1,0 +1,86 @@
+The scripts' own commands in a scratch repository on a disk that ignores letter case (git version 2.54.0 (Apple Git-157), bun 1.5.0); its make reset only prints. <s> is its folder.
+
+== the fourth revision's code (all 12 commits)
+
+1. A worktree inside a tree, added in another letter case, holding an untracked file
+<s>/Case/wt-P           f00aaed [oP]
+<s>/Case/WT-P/nested/in f00aaed [iP]
+$ remove-worktree --dir ../wt-P --yes
+ERROR
+  <s>/Case/wt-P holds the worktree <s>/Case/wt-P/nested/in, which its removal would take with it: remove that one first.
+exit 1
+the inner file: x
+
+2. A tree added through another letter case of its parent folder
+<s>/case/wt-a           f00aaed [b1]
+$ remove-worktree --dir ../wt-a --yes
+RESET of <s>/Case/wt-a floci=1
+Removed <s>/Case/wt-a; its branch b1 stays: git branch -D b1 deletes it.
+exit 0
+listed no more
+
+3. make worktree's command twice in such a tree
+<s>/case/n4             f00aaed [b4]
+$ create-worktree --app app --name four
+exit 0
+PORT_BASE=3010
+$ create-worktree --app app --name four
+exit 0
+PORT_BASE=3010
+from a shell in case/n4:
+$ create-worktree --app app --name four
+exit 0
+PORT_BASE=3010
+
+== the third revision's code, for contrast
+
+1. A worktree inside a tree, added in another letter case, holding an untracked file
+<s>/Case/wt-P           30a6aee [oP]
+<s>/Case/WT-P/nested/in 30a6aee [iP]
+$ remove-worktree --dir ../wt-P --yes
+RESET of <s>/Case/wt-P floci=1
+Removed <s>/Case/wt-P; its branch oP stays: git branch -D oP deletes it.
+exit 0
+the inner file: gone
+
+2. A tree added through another letter case of its parent folder
+<s>/case/wt-a           30a6aee [b1]
+$ remove-worktree --dir ../wt-a --yes
+ERROR
+  <s>/Case/wt-a is no folder git lists as a linked worktree: check git worktree list; git worktree prune drops an entry whose folder is gone, git worktree repair <path> finds one moved by hand.
+exit 1
+still listed
+
+3. make worktree's command twice in such a tree
+<s>/case/n4             30a6aee [b4]
+$ create-worktree --app app --name four
+exit 0
+PORT_BASE=3010
+$ create-worktree --app app --name four
+exit 0
+PORT_BASE=3020
+from a shell in case/n4:
+$ create-worktree --app app --name four
+exit 0
+PORT_BASE=3010
+
+== the fourth revision's code, with an entry in git's list whose folder is gone
+<s>/Case/wt-gone        f00aaed [bg] prunable
+<s>/Case/wt-z           f00aaed [bz]
+$ remove-worktree --dir ../wt-z --yes
+RESET of <s>/Case/wt-z floci=1
+Removed <s>/Case/wt-z; its branch bz stays: git branch -D bz deletes it.
+exit 0
+
+== the fourth revision's code, run from inside the tree through another letter case of its path
+$ cd <s>/case/WT-HERE; git rev-parse --show-toplevel
+<s>/Case/wt-here
+$ remove-worktree --dir . --yes
+ERROR
+  <s>/Case/wt-here is the tree this command runs in, which its removal would take from under it: run it from another tree.
+exit 1
+$ remove-worktree --dir <s>/Case/wt-here --yes
+ERROR
+  <s>/Case/wt-here is the tree this command runs in, which its removal would take from under it: run it from another tree.
+exit 1
+<s>/Case/wt-here

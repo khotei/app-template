@@ -1,0 +1,7 @@
+WorktreeSetup.buildPortBase as drawn, 20 runs a body, each measurement named
+the right body, the property alone: red 0 of 20 runs
+the right body, the property and the table: red 0 of 20 runs
+the step one shorter at the lower edge, the property alone: red 19 of 20 runs
+the step one shorter at the lower edge, the property and the table: red 20 of 20 runs
+the step one shorter at the upper edge, the property alone: red 10 of 20 runs
+the step one shorter at the upper edge, the property and the table: red 20 of 20 runs

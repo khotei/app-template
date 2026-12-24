@@ -1,0 +1,957 @@
+diff --git a/scripts/__tests__/stage/stage-policy.test.ts b/scripts/__tests__/stage/stage-policy.test.ts
+index 580f049c..a3c9f95d 100644
+--- a/scripts/__tests__/stage/stage-policy.test.ts
++++ b/scripts/__tests__/stage/stage-policy.test.ts
+@@ -1,30 +1,26 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect } from 'effect'
++import { Result, Struct } from 'effect'
+ 
+ import { StagePolicy } from '#scripts/stage/stage-policy'
+ import { StageKindError } from '#scripts/stage/stage.model'
+ 
+ describe('StagePolicy.ensureKind', () => {
+-  it.effect.each([
++  it.each([
+     { kind: 'dev', stage: 'app-template_main' },
+     { kind: 'deploy', stage: 'prod' },
+     { kind: 'deploy', stage: 'pr-12' },
+-  ] as const)('passes $stage to a $kind command', ({ stage, kind }) =>
+-    Effect.gen(function* () {
+-      assert.strictEqual(yield* StagePolicy.ensureKind(stage, kind), stage)
+-    }),
+-  )
++  ] as const)('passes $stage to a $kind command', ({ stage, kind }) => {
++    assert.isTrue(Result.isSuccess(StagePolicy.ensureKind(stage, kind)))
++  })
+ 
+-  it.effect.each([
++  it.each([
+     { kind: 'dev', stage: 'prod' },
+     { kind: 'dev', stage: 'pr-12' },
+     { kind: 'deploy', stage: 'app-template_main' },
+-  ] as const)('refuses $stage to a $kind command', ({ stage, kind }) =>
+-    Effect.gen(function* () {
+-      const error = yield* StagePolicy.ensureKind(stage, kind).pipe(Effect.flip)
++  ] as const)('refuses $stage to a $kind command', ({ stage, kind }) => {
++    const error = Result.merge(StagePolicy.ensureKind(stage, kind))
+ 
+-      assert.instanceOf(error, StageKindError)
+-      assert.deepStrictEqual({ kind: error.kind, stage: error.stage }, { kind, stage })
+-    }),
+-  )
++    assert.instanceOf(error, StageKindError)
++    assert.deepStrictEqual(Struct.pick(error, ['kind', 'stage']), { kind, stage })
++  })
+ })
+diff --git a/scripts/__tests__/testing/git.test-util.ts b/scripts/__tests__/testing/git.test-util.ts
+new file mode 100644
+index 00000000..93a4e8e0
+--- /dev/null
++++ b/scripts/__tests__/testing/git.test-util.ts
+@@ -0,0 +1,8 @@
++/**
++ * What `git worktree list --porcelain -z` prints: the main tree `/repo`, then `linked`, each entry
++ * by its lines.
++ */
++export const printWorktrees = (linked: ReadonlyArray<ReadonlyArray<string>>) =>
++  [['worktree /repo', 'HEAD 1a2b', 'branch refs/heads/main'], ...linked]
++    .map((lines) => `${lines.join('\0')}\0\0`)
++    .join('')
+diff --git a/scripts/__tests__/worktree/create-worktree.command.test.ts b/scripts/__tests__/worktree/create-worktree.command.test.ts
+index 503d8538..e5d2496e 100644
+--- a/scripts/__tests__/worktree/create-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/create-worktree.command.test.ts
+@@ -13,6 +13,7 @@ import {
+ } from '#scripts/worktree/worktree.model'
+ import { WorktreeService } from '#scripts/worktree/worktree.service'
+ import { layerCliTest } from '#testing/cli.test-layer'
++import { printWorktrees } from '#testing/git.test-util'
+ import { recordSpawner } from '#testing/spawner.test-fake'
+ import { layerTerminalTest } from '#testing/terminal.test-fake'
+ 
+@@ -128,13 +129,16 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
+   it.effect("gives the tree a port base no other linked tree's .env holds", () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+-      const { folder, main, tree, stdout } = yield* makeWorktree
++      const { folder, tree, stdout } = yield* makeWorktree
+       const other = `${folder}/agent-2`
+       yield* fs.makeDirectory(other)
+       yield* fs.writeFileString(`${other}/.env`, 'STAGE="app_y"\nPORT_BASE=3010\n')
+       const spawner = yield* recordSpawner(0, {
+         ...stdout,
+-        'git worktree list --porcelain': `worktree ${main}\nbranch refs/heads/main\n\nworktree ${other}\nbranch refs/heads/wt/y\n\nworktree ${tree}\nbranch refs/heads/agent-1\n`,
++        'git worktree list --porcelain -z': printWorktrees([
++          [`worktree ${other}`, 'HEAD 1a2b', 'branch refs/heads/wt/y'],
++          [`worktree ${tree}`, 'HEAD 1a2b', 'branch refs/heads/agent-1'],
++        ]),
+       })
+ 
+       yield* runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
+@@ -209,13 +213,16 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
+     () =>
+       Effect.gen(function* () {
+         const fs = yield* FileSystem.FileSystem
+-        const { folder, main, tree, stdout } = yield* makeWorktree
++        const { folder, tree, stdout } = yield* makeWorktree
+         const other = `${folder}/agent-2`
+         yield* fs.makeDirectory(other)
+         yield* fs.writeFileString(`${other}/.env`, 'STAGE="app_y"\nPORT_BASE=abc\n')
+         const spawner = yield* recordSpawner(0, {
+           ...stdout,
+-          'git worktree list --porcelain': `worktree ${main}\nbranch refs/heads/main\n\nworktree ${other}\nbranch refs/heads/wt/y\n\nworktree ${tree}\nbranch refs/heads/agent-1\n`,
++          'git worktree list --porcelain -z': printWorktrees([
++            [`worktree ${other}`, 'HEAD 1a2b', 'branch refs/heads/wt/y'],
++            [`worktree ${tree}`, 'HEAD 1a2b', 'branch refs/heads/agent-1'],
++          ]),
+         })
+ 
+         const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+diff --git a/scripts/__tests__/worktree/remove-worktree.command.test.ts b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+index 6f574f2b..0a77853e 100644
+--- a/scripts/__tests__/worktree/remove-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+@@ -15,6 +15,7 @@ import {
+ } from '#scripts/worktree/worktree.model'
+ import { WorktreeService } from '#scripts/worktree/worktree.service'
+ import { layerCliTest } from '#testing/cli.test-layer'
++import { printWorktrees } from '#testing/git.test-util'
+ import { recordSpawner } from '#testing/spawner.test-fake'
+ import { layerTerminalTest } from '#testing/terminal.test-fake'
+ 
+@@ -55,7 +56,10 @@ const makeWorktrees = Effect.gen(function* () {
+     [`git -C ${a} rev-parse --path-format=absolute --git-dir --git-common-dir`]: `/repo/.git/worktrees/a\n/repo/.git\n`,
+     [`git -C ${a} status --porcelain`]: '',
+     'git rev-parse --show-toplevel': '/repo\n',
+-    'git worktree list --porcelain': `worktree /repo\nbranch refs/heads/main\n\nworktree ${a}\nbranch refs/heads/wt/a\n\nworktree ${b}\nbranch refs/heads/wt/b\n`,
++    'git worktree list --porcelain -z': printWorktrees([
++      [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a'],
++      [`worktree ${b}`, 'HEAD 1a2b', 'branch refs/heads/wt/b'],
++    ]),
+   }
+   return { a, folder, stdout }
+ })
+@@ -107,7 +111,10 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       error: WorktreeNestedError,
+       fields: (a: string) => ({ dir: a, worktree: `${a}/.claude/worktrees/c` }),
+       printed: (a: string) => ({
+-        'git worktree list --porcelain': `worktree /repo\nbranch refs/heads/main\n\nworktree ${a}\nbranch refs/heads/wt/a\n\nworktree ${a}/.claude/worktrees/c\nbranch refs/heads/wt/c\n`,
++        'git worktree list --porcelain -z': printWorktrees([
++          [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a'],
++          [`worktree ${a}/.claude/worktrees/c`, 'HEAD 1a2b', 'branch refs/heads/wt/c'],
++        ]),
+       }),
+       refusal: 'a tree that holds another worktree',
+     },
+diff --git a/scripts/__tests__/worktree/worktree-policy.test.ts b/scripts/__tests__/worktree/worktree-policy.test.ts
+index 1e028fe7..0e015c79 100644
+--- a/scripts/__tests__/worktree/worktree-policy.test.ts
++++ b/scripts/__tests__/worktree/worktree-policy.test.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, Exit, Result, Struct } from 'effect'
++import { Result, Struct } from 'effect'
+ 
+ import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
+ import {
+@@ -11,110 +11,83 @@ import {
+ } from '#scripts/worktree/worktree.model'
+ 
+ describe('WorktreePolicy.ensureStage', () => {
+-  it.effect.each([{ stage: 'app_x' }, { stage: 'app-template_feature-1' }])(
++  it.each([{ stage: 'app_x' }, { stage: 'app-template_feature-1' }])(
+     'passes the stage $stage',
+-    ({ stage }) =>
+-      Effect.gen(function* () {
+-        assert.strictEqual(yield* WorktreePolicy.ensureStage(stage), stage)
+-      }),
++    ({ stage }) => {
++      assert.isTrue(Result.isSuccess(WorktreePolicy.ensureStage(stage)))
++    },
+   )
+ 
+-  it.effect.each([{ stage: 'app_my.feature' }, { stage: '_x' }, { stage: 'app x' }])(
++  it.each([{ stage: 'app_my.feature' }, { stage: '_x' }, { stage: 'app x' }])(
+     'refuses the stage $stage, which Alchemy takes as no name',
+-    ({ stage }) =>
+-      Effect.gen(function* () {
+-        const error = yield* WorktreePolicy.ensureStage(stage).pipe(Effect.flip)
++    ({ stage }) => {
++      const error = Result.merge(WorktreePolicy.ensureStage(stage))
+ 
+-        assert.instanceOf(error, StageInvalidError)
+-        assert.strictEqual(error.stage, stage)
+-      }),
++      assert.instanceOf(error, StageInvalidError)
++      assert.strictEqual(error.stage, stage)
++    },
+   )
+ })
+ 
+ describe('WorktreePolicy.ensureLinked', () => {
+-  it.effect("passes a linked worktree, handing back git's common dir", () =>
+-    Effect.gen(function* () {
+-      const commonDir = yield* WorktreePolicy.ensureLinked('/trees/a', [
+-        '/repo/.git/worktrees/a',
+-        '/repo/.git',
+-      ])
+-
+-      assert.strictEqual(commonDir, '/repo/.git')
+-    }),
+-  )
++  it('passes a linked worktree', () => {
++    const dirs = { commonDir: '/repo/.git', gitDir: '/repo/.git/worktrees/a' }
+ 
+-  it.effect('refuses the main tree', () =>
+-    Effect.gen(function* () {
+-      const error = yield* WorktreePolicy.ensureLinked('/repo', ['/repo/.git', '/repo/.git']).pipe(
+-        Effect.flip,
+-      )
++    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureLinked('/trees/a', dirs)))
++  })
+ 
+-      assert.instanceOf(error, WorktreeMainError)
+-      assert.strictEqual(error.dir, '/repo')
+-    }),
+-  )
++  it('refuses the main tree', () => {
++    const dirs = { commonDir: '/repo/.git', gitDir: '/repo/.git' }
+ 
+-  it.effect('refuses git dirs of one line', () =>
+-    Effect.gen(function* () {
+-      const exit = yield* WorktreePolicy.ensureLinked('/trees/a', ['/repo/.git']).pipe(Effect.exit)
++    const error = Result.merge(WorktreePolicy.ensureLinked('/repo', dirs))
+ 
+-      assert.deepStrictEqual(
+-        Exit.findDefect(exit),
+-        Result.succeed('git printed no common dir of /trees/a'),
+-      )
+-    }),
+-  )
++    assert.instanceOf(error, WorktreeMainError)
++    assert.strictEqual(error.dir, '/repo')
++  })
+ })
+ 
+ describe('WorktreePolicy.ensureOutside', () => {
+-  it.effect('passes a tree the command runs outside', () =>
+-    WorktreePolicy.ensureOutside('/trees/a', '/repo'),
+-  )
++  it('passes a tree the command runs outside', () => {
++    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureOutside('/trees/a', '/repo')))
++  })
+ 
+-  it.effect('refuses the tree the command runs in', () =>
+-    Effect.gen(function* () {
+-      const error = yield* WorktreePolicy.ensureOutside('/trees/a', '/trees/a').pipe(Effect.flip)
++  it('refuses the tree the command runs in', () => {
++    const error = Result.merge(WorktreePolicy.ensureOutside('/trees/a', '/trees/a'))
+ 
+-      assert.instanceOf(error, WorktreeCurrentError)
+-      assert.strictEqual(error.dir, '/trees/a')
+-    }),
+-  )
++    assert.instanceOf(error, WorktreeCurrentError)
++    assert.strictEqual(error.dir, '/trees/a')
++  })
+ })
+ 
+ describe('WorktreePolicy.ensureHoldsNone', () => {
+-  it.effect('passes a tree that holds no other worktree, beside one sharing its prefix', () =>
+-    WorktreePolicy.ensureHoldsNone('/trees/a', ['/trees/a', '/trees/ab']),
+-  )
++  it('passes a tree that holds no other worktree, beside one sharing its prefix', () => {
++    const trees = [{ tree: '/trees/a' }, { tree: '/trees/ab' }]
+ 
+-  it.effect('refuses a tree that holds another worktree', () =>
+-    Effect.gen(function* () {
+-      const error = yield* WorktreePolicy.ensureHoldsNone('/trees/a', [
+-        '/trees/a',
+-        '/trees/a/.claude/worktrees/c',
+-      ]).pipe(Effect.flip)
+-
+-      assert.instanceOf(error, WorktreeNestedError)
+-      assert.deepStrictEqual(Struct.pick(error, ['dir', 'worktree']), {
+-        dir: '/trees/a',
+-        worktree: '/trees/a/.claude/worktrees/c',
+-      })
+-    }),
+-  )
++    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureHoldsNone('/trees/a', trees)))
++  })
++
++  it('refuses a tree that holds another worktree', () => {
++    const trees = [{ tree: '/trees/a' }, { tree: '/trees/a/.claude/worktrees/c' }]
++
++    const error = Result.merge(WorktreePolicy.ensureHoldsNone('/trees/a', trees))
++
++    assert.instanceOf(error, WorktreeNestedError)
++    assert.deepStrictEqual(Struct.pick(error, ['dir', 'worktree']), {
++      dir: '/trees/a',
++      worktree: '/trees/a/.claude/worktrees/c',
++    })
++  })
+ })
+ 
+ describe('WorktreePolicy.ensureClean', () => {
+-  it.effect('passes a tree whose status is empty', () =>
+-    WorktreePolicy.ensureClean('/trees/a', { status: '' }),
+-  )
++  it('passes a tree whose status is empty', () => {
++    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureClean('/trees/a', { status: '' })))
++  })
+ 
+-  it.effect('refuses a tree with uncommitted work', () =>
+-    Effect.gen(function* () {
+-      const error = yield* WorktreePolicy.ensureClean('/trees/a', { status: ' M Makefile' }).pipe(
+-        Effect.flip,
+-      )
++  it('refuses a tree with uncommitted work', () => {
++    const error = Result.merge(WorktreePolicy.ensureClean('/trees/a', { status: ' M Makefile' }))
+ 
+-      assert.instanceOf(error, WorktreeDirtyError)
+-      assert.strictEqual(error.dir, '/trees/a')
+-    }),
+-  )
++    assert.instanceOf(error, WorktreeDirtyError)
++    assert.strictEqual(error.dir, '/trees/a')
++  })
+ })
+diff --git a/scripts/__tests__/worktree/worktree-state.test.ts b/scripts/__tests__/worktree/worktree-state.test.ts
+index 73c13a1a..4107543d 100644
+--- a/scripts/__tests__/worktree/worktree-state.test.ts
++++ b/scripts/__tests__/worktree/worktree-state.test.ts
+@@ -1,21 +1,69 @@
+ import { assert, describe, it } from '@effect/vitest'
++import { Option } from 'effect'
+ 
+ import { WorktreeState } from '#scripts/worktree/worktree-state'
++import { Worktree } from '#scripts/worktree/worktree.model'
++import { printWorktrees } from '#testing/git.test-util'
++
++describe('WorktreeState.buildGitDirs', () => {
++  it.each([
++    {
++      dirs: Option.some({ commonDir: '/repo/.git', gitDir: '/repo/.git/worktrees/a' }),
++      lines: 'both lines',
++      printed: '/repo/.git/worktrees/a\n/repo/.git',
++    },
++    { dirs: Option.none(), lines: 'one line', printed: '/repo/.git' },
++  ])('builds the git dirs of $lines', ({ printed, dirs }) => {
++    assert.deepStrictEqual(WorktreeState.buildGitDirs(printed), dirs)
++  })
++})
+ 
+ describe('WorktreeState.isLinked', () => {
+   it.each([
+-    { dirs: ['/repo/.git/worktrees/a', '/repo/.git'], linked: true, tree: 'a linked worktree' },
+-    { dirs: ['/repo/.git', '/repo/.git'], linked: false, tree: 'the main tree' },
+-  ])('tells $tree by its git dirs', ({ dirs, linked }) => {
+-    assert.strictEqual(WorktreeState.isLinked(dirs), linked)
++    { gitDir: '/repo/.git/worktrees/a', linked: true, tree: 'a linked worktree' },
++    { gitDir: '/repo/.git', linked: false, tree: 'the main tree' },
++  ])('tells $tree by its git dirs', ({ gitDir, linked }) => {
++    assert.strictEqual(WorktreeState.isLinked({ commonDir: '/repo/.git', gitDir }), linked)
+   })
+ })
+ 
+-describe('WorktreeState.buildLinkedPaths', () => {
+-  it("builds the linked worktrees' paths of git's list, the main tree left out", () => {
+-    const printed =
+-      'worktree /repo\nbranch refs/heads/main\n\nworktree /trees/a\nbranch refs/heads/wt/a\n\nworktree /trees/b\ndetached\n'
++describe('WorktreeState.buildLinked', () => {
++  it.each([
++    {
++      lines: ['branch refs/heads/wt/a'],
++      name: 'a tree on a branch',
++      worktree: { branch: Option.some('wt/a'), lock: Option.none() },
++    },
++    {
++      lines: ['detached'],
++      name: 'a detached tree',
++      worktree: { branch: Option.none(), lock: Option.none() },
++    },
++    {
++      lines: ['detached', 'locked агент\nработает'],
++      name: 'a tree locked for a reason of two lines',
++      worktree: {
++        branch: Option.none(),
++        lock: Option.some({ reason: Option.some('агент\nработает') }),
++      },
++    },
++    {
++      lines: ['detached', 'locked'],
++      name: 'a tree locked for none',
++      worktree: { branch: Option.none(), lock: Option.some({ reason: Option.none() }) },
++    },
++  ])("builds $name of git's list, the main tree left out", ({ lines, worktree }) => {
++    const printed = printWorktrees([['worktree /trees/a', 'HEAD 1a2b', ...lines]])
++
++    assert.deepStrictEqual(
++      WorktreeState.buildLinked(printed),
++      Option.some([new Worktree({ ...worktree, head: '1a2b', tree: '/trees/a' })]),
++    )
++  })
++
++  it('builds nothing of a list with an entry that lacks its path', () => {
++    const printed = printWorktrees([['worktree /trees/a', 'HEAD 1a2b', 'detached'], ['HEAD 1a2b']])
+ 
+-    assert.deepStrictEqual(WorktreeState.buildLinkedPaths(printed), ['/trees/a', '/trees/b'])
++    assert.deepStrictEqual(WorktreeState.buildLinked(printed), Option.none())
+   })
+ })
+diff --git a/scripts/scripts-program.service.ts b/scripts/scripts-program.service.ts
+index b3b6a103..52dea110 100644
+--- a/scripts/scripts-program.service.ts
++++ b/scripts/scripts-program.service.ts
+@@ -23,6 +23,9 @@ export class ChildExitError extends Data.TaggedError('ChildExitError')<{
+   }
+ }
+ 
++/** How a program a script runs fails: it exits non-zero, or it does not start. */
++export type ProgramError = ChildExitError | PlatformError.PlatformError
++
+ const isSuccess = (code: ChildProcessSpawner.ExitCode) => code === 0
+ 
+ const ensureSuccess = <E>(exitCode: Effect.Effect<ChildProcessSpawner.ExitCode, E>) =>
+@@ -31,6 +34,7 @@ const ensureSuccess = <E>(exitCode: Effect.Effect<ChildProcessSpawner.ExitCode,
+       (code) => isSuccess(code),
+       (code) => new ChildExitError({ code }),
+     ),
++    Effect.asVoid,
+   )
+ 
+ /** The programs a script runs: Alchemy's CLI, git, make and the e2e run. */
+@@ -46,7 +50,7 @@ export class ProgramService extends Context.Service<
+       command: string,
+       args: ReadonlyArray<string>,
+       options?: { readonly env?: Record<string, string> },
+-    ) => Effect.Effect<void, ChildExitError | PlatformError.PlatformError>
++    ) => Effect.Effect<void, ProgramError>
+     /**
+      * What a program prints on its stdout, trimmed; its stderr reaches ours, and a non-zero exit
+      * fails with its code, where a shell's `set -e` stops: an empty stdout would pass every refusal.
+@@ -54,7 +58,7 @@ export class ProgramService extends Context.Service<
+     readonly read: (
+       command: string,
+       args: ReadonlyArray<string>,
+-    ) => Effect.Effect<string, ChildExitError | PlatformError.PlatformError>
++    ) => Effect.Effect<string, ProgramError>
+   }
+ >()('@app-template/scripts/ProgramService', {
+   make: Effect.gen(function* () {
+@@ -78,7 +82,6 @@ export class ProgramService extends Context.Service<
+           }),
+         ),
+       ensureSuccess,
+-      Effect.asVoid,
+     )
+ 
+     const read = Effect.fn('ProgramService.read')(function* (
+diff --git a/scripts/stage/alchemy.client.ts b/scripts/stage/alchemy.client.ts
+index 48049e68..b7ea7205 100644
+--- a/scripts/stage/alchemy.client.ts
++++ b/scripts/stage/alchemy.client.ts
+@@ -1,6 +1,6 @@
+-import { Context, Effect, Layer, type PlatformError } from 'effect'
++import { Context, Effect, Layer } from 'effect'
+ 
+-import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
++import { type ProgramError, ProgramService } from '#scripts/scripts-program.service'
+ import type { AlchemyCommand } from '#scripts/stage/stage-command'
+ 
+ /** Alchemy's CLI, as the root's `runtime` workspace installs it. */
+@@ -12,9 +12,7 @@ export class AlchemyClient extends Context.Service<
+      * runs, the state of every stage lands in `.alchemy/`, the CLI loads the root `.env` itself,
+      * and `alchemy dev` plans the stack again on a save of any file the stack imports.
+      */
+-    readonly run: (
+-      command: AlchemyCommand,
+-    ) => Effect.Effect<void, ChildExitError | PlatformError.PlatformError>
++    readonly run: (command: AlchemyCommand) => Effect.Effect<void, ProgramError>
+   }
+ >()('@app-template/scripts/stage/AlchemyClient', {
+   make: Effect.gen(function* () {
+diff --git a/scripts/stage/stage-policy.ts b/scripts/stage/stage-policy.ts
+index f22960ce..24db2669 100644
+--- a/scripts/stage/stage-policy.ts
++++ b/scripts/stage/stage-policy.ts
+@@ -1,14 +1,17 @@
+-import { Effect } from 'effect'
++import { Result } from 'effect'
+ 
+ import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
+ 
+ import { StageKindError } from '#scripts/stage/stage.model'
+ 
+-/** The checks a stage passes before a script runs Alchemy on it; each fails or hands it back. */
++/** The checks a stage passes before a script runs Alchemy on it. */
+ export class StagePolicy {
+   /** A command runs a stage of its own `kind` alone: a tree's on floci, or `prod` and `pr-<n>`. */
+-  static readonly ensureKind = Effect.fnUntraced(function* (stage: string, kind: StageKind) {
+-    if (AlchemyStage.buildKind(stage) !== kind) return yield* new StageKindError({ kind, stage })
+-    return stage
+-  })
++  static readonly ensureKind = (
++    stage: string,
++    kind: StageKind,
++  ): Result.Result<void, StageKindError> =>
++    AlchemyStage.buildKind(stage) === kind
++      ? Result.void
++      : Result.fail(new StageKindError({ kind, stage }))
+ }
+diff --git a/scripts/stage/stage.service.ts b/scripts/stage/stage.service.ts
+index 7095145b..4da8d86b 100644
+--- a/scripts/stage/stage.service.ts
++++ b/scripts/stage/stage.service.ts
+@@ -13,14 +13,12 @@ import { AlchemyStage, type AppMode } from '@app-template/kernel/config'
+ import { ConfigFields } from '@app-template/packages/config'
+ 
+ import { ScriptsAppEnv } from '#scripts/scripts-app-env'
+-import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
++import { type ProgramError, ProgramService } from '#scripts/scripts-program.service'
+ import { AlchemyClient } from '#scripts/stage/alchemy.client'
+ import { type AlchemyCommand, StageCommand } from '#scripts/stage/stage-command'
+ import { StagePolicy } from '#scripts/stage/stage-policy'
+ import { StageE2eEnv, type StageKindError, StageMissingError } from '#scripts/stage/stage.model'
+ 
+-type ProgramError = ChildExitError | PlatformError.PlatformError
+-
+ /** What the scripts run on an Alchemy stage, each Alchemy command in turn, stopping at a failed one. */
+ export class StageService extends Context.Service<
+   StageService,
+@@ -87,7 +85,7 @@ export class StageService extends Context.Service<
+       .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.void))
+ 
+     const start = Effect.fn('StageService.start')(function* (stage: string, mode: AppMode) {
+-      yield* StagePolicy.ensureKind(stage, 'dev')
++      yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'dev'))
+       yield* { dev: Effect.void, local: Effect.void, stack: removeAppEnv }[mode]
+       yield* runAll(yield* StageCommand.buildStart(stage, mode))
+     })
+@@ -96,12 +94,12 @@ export class StageService extends Context.Service<
+       stage: string,
+       { yes }: { readonly yes: boolean },
+     ) {
+-      yield* StagePolicy.ensureKind(stage, 'deploy')
++      yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'deploy'))
+       yield* runAll(StageCommand.buildDeploy(stage, { yes }))
+     })
+ 
+     const reset = Effect.fn('StageService.reset')(function* (stage: string) {
+-      yield* StagePolicy.ensureKind(stage, 'dev')
++      yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'dev'))
+       yield* runAll(StageCommand.buildReset(stage))
+       yield* removeAppEnv
+     })
+diff --git a/scripts/worktree/create-worktree.command.ts b/scripts/worktree/create-worktree.command.ts
+index f0f90c5b..cf4210b7 100644
+--- a/scripts/worktree/create-worktree.command.ts
++++ b/scripts/worktree/create-worktree.command.ts
+@@ -22,7 +22,7 @@ const keep = Flag.Boolean('keep').pipe(
+ export const createWorktree = Command.make('create-worktree', { app, keep, name }, (flags) =>
+   Effect.gen(function* () {
+     const worktrees = yield* WorktreeService
+-    yield* worktrees.create(flags)
++    yield* worktrees.setUp(flags)
+   }),
+ ).pipe(
+   Command.withDescription(
+diff --git a/scripts/worktree/remove-worktree.command.ts b/scripts/worktree/remove-worktree.command.ts
+index ea6f293a..2d62d6b4 100644
+--- a/scripts/worktree/remove-worktree.command.ts
++++ b/scripts/worktree/remove-worktree.command.ts
+@@ -7,9 +7,9 @@ import { WorktreeService } from '#scripts/worktree/worktree.service'
+ const pickWorktree = Effect.gen(function* () {
+   const worktrees = yield* WorktreeService
+ 
+-  const paths = yield* worktrees.list()
++  const linked = yield* worktrees.list()
+   return Prompt.Select({
+-    choices: Arr.map(paths, (path) => ({ title: path, value: path })),
++    choices: Arr.map(linked, ({ tree }) => ({ title: tree, value: tree })),
+     message: 'Worktree to remove',
+   })
+ }).pipe(
+diff --git a/scripts/worktree/worktree-policy.ts b/scripts/worktree/worktree-policy.ts
+index d6007a34..b0628782 100644
+--- a/scripts/worktree/worktree-policy.ts
++++ b/scripts/worktree/worktree-policy.ts
+@@ -1,58 +1,56 @@
+-import { Array as Arr, Effect, Option, Schema, String as Str } from 'effect'
++import { Array as Arr, Option, Result, Schema, String as Str } from 'effect'
+ 
+ import { WorktreeState } from '#scripts/worktree/worktree-state'
+ import {
+   StageInvalidError,
+   StageName,
++  type Worktree,
+   WorktreeCurrentError,
+   WorktreeDirtyError,
++  type WorktreeGitDirs,
+   WorktreeMainError,
+   WorktreeNestedError,
+ } from '#scripts/worktree/worktree.model'
+ 
+-/** The checks a worktree passes before the scripts change it; each fails or hands its value back. */
++/** The checks a worktree passes before the scripts change it. */
+ export class WorktreePolicy {
+   /** A worktree's stage is a name Alchemy's CLI takes. */
+-  static readonly ensureStage = Effect.fnUntraced(function* (stage: string) {
+-    if (!Schema.is(StageName)(stage)) return yield* new StageInvalidError({ stage })
+-    return stage
+-  })
++  static readonly ensureStage = (stage: string): Result.Result<void, StageInvalidError> =>
++    Schema.is(StageName)(stage) ? Result.void : Result.fail(new StageInvalidError({ stage }))
+ 
+-  /**
+-   * `tree` is a linked worktree, by its git dirs `[gitDir, commonDir]`; hands back the common dir,
+-   * whose folder is the main tree. Dirs with no common dir are a defect: no caller settles them.
+-   */
+-  static readonly ensureLinked = Effect.fnUntraced(function* (
++  /** `tree` is a linked worktree, by its git dirs. */
++  static readonly ensureLinked = (
+     tree: string,
+-    dirs: ReadonlyArray<string>,
+-  ) {
+-    const commonDir = Arr.get(dirs, 1)
+-    if (Option.isNone(commonDir)) return yield* Effect.die(`git printed no common dir of ${tree}`)
+-    if (!WorktreeState.isLinked(dirs)) return yield* new WorktreeMainError({ dir: tree })
+-    return commonDir.value
+-  })
++    dirs: WorktreeGitDirs,
++  ): Result.Result<void, WorktreeMainError> =>
++    WorktreeState.isLinked(dirs) ? Result.void : Result.fail(new WorktreeMainError({ dir: tree }))
+ 
+   /** The command runs outside `tree`: `here`, the tree it runs in, is another one. */
+-  static readonly ensureOutside = Effect.fnUntraced(function* (tree: string, here: string) {
+-    if (here === tree) return yield* new WorktreeCurrentError({ dir: tree })
+-  })
++  static readonly ensureOutside = (
++    tree: string,
++    here: string,
++  ): Result.Result<void, WorktreeCurrentError> =>
++    here === tree ? Result.fail(new WorktreeCurrentError({ dir: tree })) : Result.void
+ 
+-  /** `tree` holds no other worktree: no path of `worktrees`, git's list, lies under it. */
+-  static readonly ensureHoldsNone = Effect.fnUntraced(function* (
++  /** `tree` holds no other worktree: none of `worktrees`, git's list, lies under it. */
++  static readonly ensureHoldsNone = (
+     tree: string,
+-    worktrees: ReadonlyArray<string>,
+-  ) {
+-    const held = Arr.findFirst(worktrees, (worktree) => Str.startsWith(worktree, `${tree}/`))
+-    if (Option.isSome(held)) {
+-      return yield* new WorktreeNestedError({ dir: tree, worktree: held.value })
+-    }
+-  })
++    worktrees: ReadonlyArray<Pick<Worktree, 'tree'>>,
++  ): Result.Result<void, WorktreeNestedError> =>
++    Option.match(
++      Arr.findFirst(worktrees, (worktree) => Str.startsWith(worktree.tree, `${tree}/`)),
++      {
++        onNone: () => Result.void,
++        onSome: (held) => Result.fail(new WorktreeNestedError({ dir: tree, worktree: held.tree })),
++      },
++    )
+ 
+-  /** `tree` holds no uncommitted work: its `git status --porcelain` printed nothing. */
+-  static readonly ensureClean = Effect.fnUntraced(function* (
++  /**
++   * `tree` holds no uncommitted work: its `git status --porcelain` printed nothing.
++   */
++  static readonly ensureClean = (
+     tree: string,
+     { status }: { readonly status: string },
+-  ) {
+-    if (!Str.isEmpty(status)) return yield* new WorktreeDirtyError({ dir: tree })
+-  })
++  ): Result.Result<void, WorktreeDirtyError> =>
++    Str.isEmpty(status) ? Result.void : Result.fail(new WorktreeDirtyError({ dir: tree }))
+ }
+diff --git a/scripts/worktree/worktree-state.ts b/scripts/worktree/worktree-state.ts
+index beaa152d..18e0165a 100644
+--- a/scripts/worktree/worktree-state.ts
++++ b/scripts/worktree/worktree-state.ts
+@@ -1,24 +1,57 @@
+-import { Array as Arr, Filter, Option, pipe, String as Str } from 'effect'
++import { Array as Arr, Option, pipe, String as Str } from 'effect'
++
++import { Worktree, type WorktreeGitDirs } from '#scripts/worktree/worktree.model'
++
++/** What the line `name` of an entry of git's list says, empty where the name stands alone. */
++const findAttribute = (lines: ReadonlyArray<string>, { name }: { readonly name: string }) =>
++  pipe(
++    lines,
++    Arr.findFirst((line) => line === name || Str.startsWith(line, `${name} `)),
++    Option.map((line) => Str.slice(name.length + 1)(line)),
++  )
+ 
+ /** What git says of a worktree. */
+ export class WorktreeState {
+-  /** A linked worktree's git dir differs from the common one, `git rev-parse`'s two lines. */
+-  static readonly isLinked = ([gitDir, commonDir]: ReadonlyArray<string>) => gitDir !== commonDir
++  /** The two lines of `git rev-parse --git-dir --git-common-dir`; none where one is missing. */
++  static readonly buildGitDirs = (printed: string): Option.Option<WorktreeGitDirs> => {
++    const lines = Str.split(printed, '\n')
++    return Option.all({ commonDir: Arr.get(lines, 1), gitDir: Arr.get(lines, 0) })
++  }
++
++  /** A linked worktree's git dir differs from the common one. */
++  static readonly isLinked = ({ gitDir, commonDir }: WorktreeGitDirs) => gitDir !== commonDir
+ 
+-  /** The paths of `git worktree list --porcelain` but the first, the main tree, which no removal takes. */
+-  static readonly buildLinkedPaths = (printed: string) =>
++  /**
++   * `git worktree list --porcelain -z` but its first, the main tree, which no removal takes; none
++   * where an entry lacks its path or its commit.
++   */
++  static readonly buildLinked = (printed: string): Option.Option<ReadonlyArray<Worktree>> =>
+     pipe(
+       printed,
+-      Str.split('\n'),
+-      Arr.filterMap(
+-        Filter.fromPredicateOption((line: string) =>
+-          pipe(
+-            line,
+-            Str.match(/^worktree (.+)$/),
+-            Option.flatMap((groups) => Arr.get(groups, 1)),
+-          ),
+-        ),
+-      ),
++      Str.split('\0\0'),
++      // The list ends as each of its entries does, so its last piece is empty.
++      Arr.filter((entry) => Str.isNonEmpty(entry)),
+       Arr.drop(1),
++      Arr.map((entry) => {
++        const lines = Str.split(entry, '\0')
++        return Option.map(
++          Option.all({
++            head: findAttribute(lines, { name: 'HEAD' }),
++            tree: findAttribute(lines, { name: 'worktree' }),
++          }),
++          ({ head, tree }) =>
++            new Worktree({
++              branch: Option.map(findAttribute(lines, { name: 'branch' }), (ref) =>
++                Str.replace('refs/heads/', '')(ref),
++              ),
++              head,
++              lock: Option.map(findAttribute(lines, { name: 'locked' }), (reason) => ({
++                reason: Option.liftPredicate(reason, (text) => Str.isNonEmpty(text)),
++              })),
++              tree,
++            }),
++        )
++      }),
++      (worktrees) => Option.all(worktrees),
+     )
+ }
+diff --git a/scripts/worktree/worktree.model.ts b/scripts/worktree/worktree.model.ts
+index 628a0b7f..4814c8c3 100644
+--- a/scripts/worktree/worktree.model.ts
++++ b/scripts/worktree/worktree.model.ts
+@@ -77,8 +77,25 @@ export class WorktreeDirtyError extends Data.TaggedError('WorktreeDirtyError')<{
+   }
+ }
+ 
+-/** A linked worktree: its folder `tree`, on the branch `branch`. */
++/**
++ * A linked worktree as git lists it: its folder `tree`, at the commit `head`, on its `branch`, none
++ * on a detached HEAD, under its `lock`, whose reason git takes as optional.
++ */
+ export class Worktree extends Schema.Class<Worktree>('Worktree')({
++  branch: Schema.Option(Schema.String),
++  head: Schema.String,
++  lock: Schema.Option(Schema.Struct({ reason: Schema.Option(Schema.String) })),
++  tree: Schema.String,
++}) {}
++
++/** A worktree a removal may take: its folder `tree`, on the branch `branch`. */
++export class RemovableWorktree extends Schema.Class<RemovableWorktree>('RemovableWorktree')({
+   branch: Schema.String,
+   tree: Schema.String,
+ }) {}
++
++/** A tree's git dir, and the one its repository's trees share. */
++export interface WorktreeGitDirs {
++  readonly gitDir: string
++  readonly commonDir: string
++}
+diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
+index d6f924bc..d45a6f5f 100644
+--- a/scripts/worktree/worktree.service.ts
++++ b/scripts/worktree/worktree.service.ts
+@@ -8,22 +8,21 @@ import {
+   Layer,
+   Option,
+   Path,
+-  type PlatformError,
+-  String as Str,
+ } from 'effect'
+ 
+ import { AlchemyStage, AppEnv } from '@app-template/kernel/config'
+ import { ConfigFields } from '@app-template/packages/config'
+ import { ConfigWriter } from '@app-template/packages/config/writer'
+ 
+-import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
++import { type ProgramError, ProgramService } from '#scripts/scripts-program.service'
+ import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
+ import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
+ import { WorktreeState } from '#scripts/worktree/worktree-state'
+ import {
++  RemovableWorktree,
+   type StageInvalidError,
+   TreeDotEnv,
+-  Worktree,
++  type Worktree,
+   type WorktreeCurrentError,
+   type WorktreeDirtyError,
+   WorktreeEnvInvalidError,
+@@ -33,10 +32,8 @@ import {
+   type WorktreeNestedError,
+ } from '#scripts/worktree/worktree.model'
+ 
+-type ProgramError = ChildExitError | PlatformError.PlatformError
+-
+-/** A new worktree's app, its name and whether it keeps its branch. */
+-export interface WorktreeCreate {
++/** What a worktree is set up by: its app, its name and whether it keeps its branch. */
++export interface SetUpOptions {
+   readonly app: string
+   readonly name: string
+   readonly keep: boolean
+@@ -54,16 +51,16 @@ const parsePortBase = (dotEnv: string, { path }: { readonly path: string }) =>
+ export class WorktreeService extends Context.Service<
+   WorktreeService,
+   {
+-    /** The linked worktrees' paths, git's list without the main tree, which no removal takes. */
+-    readonly list: () => Effect.Effect<ReadonlyArray<string>, ProgramError>
++    /** The linked worktrees, git's list without the main tree, which no removal takes. */
++    readonly list: () => Effect.Effect<ReadonlyArray<Worktree>, ProgramError>
+     /**
+      * Sets up the linked worktree git runs in: its branch renamed `wt/<name>` unless `keep`, a
+      * symlink `<name>` beside it unless its folder has the name, and its `.env`, the main tree's
+      * key, its stage `<app>_<name>` and the first port base past the main tree's whose ports no
+      * other tree's `.env` base overlaps; every check comes before the first change.
+      */
+-    readonly create: (
+-      worktree: WorktreeCreate,
++    readonly setUp: (
++      options: SetUpOptions,
+     ) => Effect.Effect<
+       void,
+       | ProgramError
+@@ -80,7 +77,7 @@ export class WorktreeService extends Context.Service<
+     readonly getRemovable: (
+       dir: string,
+     ) => Effect.Effect<
+-      Worktree,
++      RemovableWorktree,
+       | ProgramError
+       | WorktreeCurrentError
+       | WorktreeDirtyError
+@@ -91,7 +88,7 @@ export class WorktreeService extends Context.Service<
+      * Destroys the worktree's stage on the floci that serves, which it neither starts nor
+      * recreates, removes the worktree and the symlinks naming it; its branch stays.
+      */
+-    readonly remove: (worktree: Worktree) => Effect.Effect<void, ProgramError>
++    readonly remove: (worktree: RemovableWorktree) => Effect.Effect<void, ProgramError>
+   }
+ >()('@app-template/scripts/worktree/WorktreeService', {
+   make: Effect.gen(function* () {
+@@ -104,25 +101,31 @@ export class WorktreeService extends Context.Service<
+ 
+     /** The main tree of the linked worktree `tree`, refusing the main tree itself. */
+     const getMain = Effect.fnUntraced(function* (tree: string) {
+-      const dirs = yield* readGit(
++      const printed = yield* readGit(
+         ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'],
+         { tree },
+-      ).pipe(Effect.map((printed) => Str.split(printed, '\n')))
+-      const commonDir = yield* WorktreePolicy.ensureLinked(tree, dirs)
+-      return path.dirname(commonDir)
++      )
++      const dirs = yield* Effect.fromOption(
++        WorktreeState.buildGitDirs(printed),
++        () => `git printed no common dir of ${tree}`,
++      ).pipe(Effect.orDie)
++      yield* Effect.fromResult(WorktreePolicy.ensureLinked(tree, dirs))
++      return path.dirname(dirs.commonDir)
+     })
+ 
+     const list = Effect.fn('WorktreeService.list')(
+-      () => programs.read('git', ['worktree', 'list', '--porcelain']),
+-      Effect.map((printed) => WorktreeState.buildLinkedPaths(printed)),
++      () => programs.read('git', ['worktree', 'list', '--porcelain', '-z']),
++      Effect.flatMap((printed) =>
++        Effect.fromOption(
++          WorktreeState.buildLinked(printed),
++          () => 'git listed a worktree without its path or its commit',
++        ).pipe(Effect.orDie),
++      ),
+     )
+ 
+-    const create = Effect.fn('WorktreeService.create')(function* ({
+-      app,
+-      name,
+-      keep,
+-    }: WorktreeCreate) {
+-      const stage = yield* WorktreePolicy.ensureStage(WorktreeSetup.buildStage(app, { name }))
++    const setUp = Effect.fn('WorktreeService.setUp')(function* ({ app, name, keep }: SetUpOptions) {
++      const stage = WorktreeSetup.buildStage(app, { name })
++      yield* Effect.fromResult(WorktreePolicy.ensureStage(stage))
+ 
+       const tree = yield* programs.read('git', ['rev-parse', '--show-toplevel'])
+       const main = yield* getMain(tree)
+@@ -139,15 +142,15 @@ export class WorktreeService extends Context.Service<
+         ),
+       )
+ 
+-      const others = Arr.filter(yield* list(), (other) => other !== tree)
++      const others = Arr.filter(yield* list(), (other) => other.tree !== tree)
+       const otherDotEnvs = yield* Effect.forEach(others, (other) =>
+         fs
+-          .readFileString(path.join(other, '.env'))
++          .readFileString(path.join(other.tree, '.env'))
+           .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(''))),
+       )
+       const dotEnvs = Arr.zip(others, otherDotEnvs)
+-      const taken = yield* Effect.forEach(dotEnvs, ([dir, dotEnv]) =>
+-        parsePortBase(dotEnv, { path: path.join(dir, '.env') }),
++      const taken = yield* Effect.forEach(dotEnvs, ([other, dotEnv]) =>
++        parsePortBase(dotEnv, { path: path.join(other.tree, '.env') }),
+       )
+       const portBase = WorktreeSetup.buildPortBase(Arr.getSomes(taken), { mainPortBase })
+       const key = yield* Config.option(AppEnv.config.ANTHROPIC_API_KEY)
+@@ -190,16 +193,16 @@ export class WorktreeService extends Context.Service<
+ 
+       yield* getMain(tree)
+       const here = yield* programs.read('git', ['rev-parse', '--show-toplevel'])
+-      yield* WorktreePolicy.ensureOutside(tree, here)
+-      yield* WorktreePolicy.ensureHoldsNone(tree, yield* list())
++      yield* Effect.fromResult(WorktreePolicy.ensureOutside(tree, here))
++      yield* Effect.fromResult(WorktreePolicy.ensureHoldsNone(tree, yield* list()))
+       const status = yield* readGit(['status', '--porcelain'], { tree })
+-      yield* WorktreePolicy.ensureClean(tree, { status })
++      yield* Effect.fromResult(WorktreePolicy.ensureClean(tree, { status }))
+       const branch = yield* readGit(['branch', '--show-current'], { tree })
+ 
+-      return new Worktree({ branch, tree })
++      return new RemovableWorktree({ branch, tree })
+     })
+ 
+-    const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: Worktree) {
++    const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: RemovableWorktree) {
+       /*
+        * WORKAROUND(no issue): Alchemy recreates the one floci container, every tree's stage with
+        * it, for another image or `FLOCI_*` setting than the container's; told that floci is not its
+@@ -223,7 +226,7 @@ export class WorktreeService extends Context.Service<
+       yield* Effect.forEach(links, (link) => fs.remove(link), { discard: true })
+     })
+ 
+-    return { create, getRemovable, list, remove }
++    return { getRemovable, list, remove, setUp }
+   }),
+ }) {
+   static readonly layerNoDeps = Layer.effect(this, this.make)
