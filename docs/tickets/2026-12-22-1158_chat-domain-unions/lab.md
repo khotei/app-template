@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.118`. The tree is on
+Written 2026-12-24 at `L4.119`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -469,9 +469,9 @@ Written 2026-12-24 at `L4.118`. The tree is on
    `shaper`s, each folding into its settled Shape what part 355 added (L8: the queue's
    and the config's casts, the unused `Handled` types, the codec's two answers; L9:
    `AuroraDatabase`'s `Id`, the comment that names `Handled`, `LlmCall.ensureFinished`
-   as a check that hands nothing back); owed when back: each revision's files kept
-   under `research/l8/` and `research/l9/`, the rows it changes redrawn under `## L8`
-   and `## L9`. What he picks of the two forms and of the rule is folded
+   as a check that hands nothing back). L8's is back at `L4.119` and written under
+   `## L8` as its third revision; owed when L9's is back: its files kept under
+   `research/l9/`, the Shape under `## L9` rewritten from it. What he picks of the two forms and of the rule is folded
    into the fourth draft by the same `shaper` in one more pass (the repositories'
    signatures, `MessageFields<A>` and `RunFields<S>`), and into L4's next revision; a
    review of that pass only where it is big; then the Shape written under `## L11`
@@ -3489,20 +3489,24 @@ I also ran the draft's `remove-worktree` in a scratch repository with real git a
 
 ## L8 — L5's unit 2, `packages/`: the interrupted settings write, the queue's limits, stated types
 
-The second revision of its `shaper`'s draft, after the review kept as
-[research/l8/packages-shape-v1-review.md](research/l8/packages-shape-v1-review.md); the code
-is [research/l8/packages-shape-v2.diff](research/l8/packages-shape-v2.diff). Not yet read by
-the owner.
+The third revision of its `shaper`'s draft: the second, which the owner settled (parts 282
+and 283) after the review kept as
+[research/l8/packages-shape-v1-review.md](research/l8/packages-shape-v1-review.md), with
+what he added in part 355, each altered row or line marked *Changed (part 355)*. The code
+is [research/l8/packages-shape-v3.diff](research/l8/packages-shape-v3.diff); the second
+revision stays beside it as `packages-shape-v2.md` and `packages-shape-v2.diff`.
 
 ### Shape
 
-L5's unit 2, `packages/`: an interrupted settings write leaves no file behind and a failed cleanup is heard, `QueueError` says what failed, the tests hold three poll limits and one invariant, and the queue, S3 and codec files take their final form. "packages-N" is a finding of [research/l5/packages.md](research/l5/packages.md). The code is drawn whole in `packages-shape-v2.diff`, and `git apply --check` passes on `HEAD` `8c6ff1dd70`.
+L5's unit 2, `packages/`: an interrupted settings write leaves no file behind and a failed cleanup is heard, `QueueError` says what failed, the tests hold three poll limits and one invariant, and the queue, S3 and codec files take their final form. "packages-N" is a finding of [research/l5/packages.md](research/l5/packages.md). The code is drawn whole in `packages-shape-v3.diff`, and `git apply --check` passes on `HEAD` `b2bb260e24`.
+
+Third revision: it adds what the owner took in part 355, and each row or line it alters is marked *Changed (part 355)*. The rest stands as settled by parts 282 and 283. "The second revision" is `packages-shape-v2.diff`.
 
 **Already there:**
 - The settings file is replaced only by an atomic rename (`packages/config/writer/config-writer.ts:80-86`).
 - `QueuePoll`, `SqsEvent`, `S3Bucket`'s service shape and `DbClient.create` are not edited.
-- A stated result type is already the form of `SchemaRowCodec.decodeUnknownOne` and `HandledQueue.buildConsume`.
-- No doc names a unit renamed here, and the glossary's *a refused send* stays the word for a send that failed. No doc line changes.
+- A stated result type is already the form of `SchemaRowCodec.decodeUnknownOne` and `HandledQueue.buildConsume`; row 16 respells the first one's answer.
+- No doc names a unit renamed here, and the glossary's *a refused send* stays the word for a send that failed. No doc line changes. *Changed (part 355):* one comment outside this step goes false with row 4, `runtime/templates/lambda-worker.template.ts:15`, which names `Handled<…>`; L9 rewords it.
 
 **Decisions:**
 
@@ -3529,21 +3533,25 @@ L5's unit 2, `packages/`: an interrupted settings write leaves no file behind an
 5. **How much does the property run?** (a) 25 runs, each a file of at least 20 values; (b) the library's default count. Row 10. Pick (a): each run starts a Bun process, and the writer's test file takes about half a second. With these numbers five broken writers were caught 50 times of 50. With few values a run, 25 runs missed the break in 5 tries of 18. No rule names a count.
 6. **No commit edits a rule file or a `CLAUDE.md`**, so the No-go on those lines is not touched.
 7. **`first of its kind` rows:** none.
+8. ***Changed (part 355):* what the owner took.** All of it is types and casts; nothing a user or an operator sees changes.
+   - Taken: two casts and two `WORKAROUND` blocks of `queues.ts` (row 4); the cast of `ConfigFields.buildKeys` and one of the two of `ConfigFields.encode` (row 8); the exported types `Handled` and `HandledQueue` (row 4); the answers of `SchemaRowCodec.decodeUnknownOne` and `decodeUnknownMany`, so that the compiler holds their bodies (row 16).
+   - Not taken: the cast of `ConfigFields.build` stays as it is; `decodeOne` and `decodeMany` stay two functions, as rows 6 and 7 draw them; `FileRepository` is not touched.
+9. ***Changed (part 355):* row 16 reaches one file outside `packages/`.** `RunRepository.insert` and `update` decode by a variant their type parameter picks, and tsc cannot infer the answer there: 2 errors in `application/core/chat/infra/data/run.repository.ts`. (a) Each of the two calls names its answer as a type argument, the same type the method already declares; (b) the codec's change waits for L11, which redraws both methods. Pick (a): L8 is then green alone, and what runs is the same. Cost: L11 rewrites those two calls. If L11 lands first, that file's hunk is left out of L8. Commit 5 holds row 16 alone, so (b) stays one commit left out.
 
 Decided by the `shaper`: 6, the `Assumed:` lines below.
 
-**Rows.** "Stack" marks a file that L6's diff also changes (`user-identity-commit2-v4.diff`). L4's diff changes none of these files: in `packages/` it adds `config-toggle.ts` with its test and edits `packages/config/index.ts`.
+**Rows.** "Stack" marks a file that L6's diff also changes (`user-identity-commit2-v4.diff`). The diffs of L4 (tenth revision), L7, L9 and L10 change none of these files. L11's fourth draft changes two: `run.repository.ts` (row 16) and `schema-field.test.ts` (row 12), where two of its hunks do not apply over this step's.
 
 | # | Unit | Finding | Neighbour |
 |---|---|---|---|
 | 1 | `packages/config/writer/config-writer.ts`: `write` shields its file write, logs a failed cleanup | 1, 5 | `application/core/chat/use-cases/ask-message.use-case.ts:101`; `packages/aws/queue/queue-poll.ts:181` |
 | 2 | same file: `toDotEnvLine`, `toDotEnvLines`, `ensureWritable` | 8, 9 | `application/core/chat/domain/chat/chat-ask.ts:29` (`Result`); `kernel/data/data-where.ts:49` (`Match.when`) |
 | 3 | `packages/aws/queue/queue-error.ts`: `QueueError`; the docs of `QueueSend.send` (`message-queue.ts:24`) and `layerSend` (`queues.ts`) say "fails", not "refuses" | 4 | `application/core/chat/domain/run/run.model.ts:38` |
-| 4 | `packages/aws/queue/queues.ts`: names, `consume` as a pipe, `fromConfig`'s defect, stated types, marker | 10, 11, 12, 15, 19 | `HandledQueue.poll` in the same file |
+| 4 | *Changed (part 355).* `packages/aws/queue/queues.ts`: names, `consume` as a pipe, `fromConfig`'s defect, stated types, marker; `toQueueHandlers` and two casts go; `Handled` goes, and `index.ts` no longer exports `HandledQueue` | 10, 11, 12, 15, 19; part 355 | `HandledQueue.poll` in the same file; for `& this` and `& Q`, `QueueHandlers.handle`'s `queue: Admitted<Q, H, K> & K` |
 | 5 | `packages/aws/s3/s3.client.ts`: `ObjectMetadata.decode`, `.build`, `buildUpload` | 7, 12 | `ObjectMetadata.buildInlineFileName`, same file |
 | 6 | `packages/schema/schema-codec.ts`: `encode`, `decode` | 15 | `SchemaRowCodec.decodeUnknownOne` |
 | 7 | `packages/schema/schema-row-codec.ts` (stack): four statics, `Written`, marker | 15, 19 | the same; `packages/db/db-migrate.ts:16` (`Effect.fn.Return`) |
-| 8 | `packages/config/config-fields.ts`, `packages/db/db-filter.ts` (stack): a marker at each cast | 19 | the marker over `toProvidedHandle`'s cast in `queues.ts` |
+| 8 | *Changed (part 355).* `packages/config/config-fields.ts`, `packages/db/db-filter.ts` (stack): a marker at each cast; `buildKeys` with no cast, `encode` with one | 19; part 355 | the marker over `toProvidedHandle`'s cast in `queues.ts`; for `buildKeys`, `ConfigFields.build` beside it |
 | 9 | `packages/db/db-transaction.ts`: doc of `run` | 3 | — |
 | 10 | `config-writer.test.ts`: three cases, one renamed, a property | 1, 5, 13 | `application/core/chat/__tests__/domain/run/run.model.test.ts:36`; `scripts/__tests__/testing/cli.test-layer.ts:7` |
 | 11 | `queue-poll.test.ts`: three limits | 2 | its own `yieldNow` counts |
@@ -3551,6 +3559,7 @@ Decided by the `shaper`: 6, the `Assumed:` lines below.
 | 13 | new `packages/aws/queue/__tests__/testing/queue.test-fixture.ts`, used by `message-queue.test.ts` and `queues.test.ts` | 16 | `application/generic/user/__tests__/testing/user.test-fixture.ts` |
 | 14 | `packages/aws/__tests__/testing/e2e/queue.test-util.ts`: `createQueue` takes `Attributes`; `queue-poll.e2e.ts` drops its own | 16 | itself |
 | 15 | `queue-poll.e2e.ts:6`, `s3.client.e2e.ts:6`: inner aliases | 17 | `packages/db/__e2e__/db-transaction.e2e.ts:6` |
+| 16 | *New (part 355).* `packages/schema/schema-row-codec.ts` (stack): `decodeUnknownOne`, `decodeUnknownMany` answer by the member's own type; two calls in `application/core/chat/infra/data/run.repository.ts` name their answer | part 355 | `UpdatableModel`'s `readonly Type` in the same file; the `<A>` of `kernel/data/file/file.repository.ts:29` |
 
 **Rows 1 and 2, `config-writer.ts`:**
 
@@ -3608,7 +3617,7 @@ export class QueueError extends Data.TaggedError('QueueError')<{
 - Chat's double `application/core/chat/__tests__/testing/chat-queue.test-fake.ts:27` adds `queue: UserMessageCreatedQueue.queueName`, a queue of its own list.
 - Its two `catchTag` readers stay (`ask-message.use-case.ts:86`, `retry-message.use-case.ts:70`). Their cases read of the stored text only that it includes `SQS is unavailable`, and they pass.
 
-**Row 4, `queues.ts`:**
+**Row 4, `queues.ts`.** *Changed (part 355):* `map`, `fromConfig`, `Queues.make` and what goes.
 
 ```ts
 const toProvidedHandle = …                              // was provideHandle, body unchanged
@@ -3626,12 +3635,16 @@ consume<RQ, ROut, E2, RIn>(declare, leaves):
 }
 // QueueHandlers
 provide<ROut, E2, RIn>(layer): QueueHandlers<Q, H, E | E2, Exclude<R, ROut> | RIn, ROut | S>
-map<X>(this, build): Array<X>
-fromConfig(this, key: string): Config.Config<HandledOf<Q, E, R, S>>
+map<X>(this: Complete<Q, H, E, R, S> & this, build: (handled: HandledOf<Q, E, R, S>) => X): Array<X>
+//   Arr.map(this.handled, (handled) => build(toHandledOf(handled)))
+fromConfig(this: Complete<Q, H, E, R, S> & this, key: string): Config.Config<HandledOf<Q, E, R, S>>
+//   const { handled } = this
 //   its inner mapError to a ConfigError becomes:
 //   // `Config.Literals` admits only a name of the list.
 //   Effect.orDie
 // Queues
+static make<const Q extends ReadonlyArray<QueueClass>>(...queues: OneQueueEach<Q> & Q): Queues<Q>
+//   return new Queues<Q>(queues)
 decodeUrls(urls): Config.Config<ByQueue<Q, string>>
 layerSendFromUrls(urls): Layer.Layer<QueueServices<Q>, never, SQSService>
 layerSendFromBinding<RQ>(declare):
@@ -3639,6 +3652,8 @@ layerSendFromBinding<RQ>(declare):
 ```
 
 - **`fromConfig`'s old error could not be reached:** the names given to `Config.Literals` and the list searched for the name are the same `handled` (`queues.ts:265-281`), and `Config.Literals` refuses any other name first (`repos/effect/packages/effect/src/Config.ts:1147`).
+- **What goes:** the function `toQueueHandlers` with its cast and its `WORKAROUND`, the cast and the `WORKAROUND` in `Queues.make`, and the exported type `Handled`. Both markers stood before this step. The class `HandledQueue` stays exported from `queues.ts`, as its unit file builds it; only the type export of `packages/aws/queue/index.ts` goes, which nobody imports.
+- **What a wrong list gets** (compared before and after on a probe file): a queue left unhandled is still refused with `noHandlerFor: "b"`, one handled twice with `handledTwice: "a"`. Two queues of one name are still refused with `two queues share the name: a`, in four lines where it was one.
 - The last type is nested because tsc refuses `Exclude<RQ, Scope.Scope | SendMessage>` while `RQ` is open.
 - `getQueueName`'s doc opens its reason with `WORKAROUND(no issue):` and says when it goes.
 - `consumeQueueMessages`: `repos/alchemy/packages/aws/src/SQS/QueueEventSource.ts:98-121`. I ran `consume` on a stand-in event source before and after: the same declaration, batch size, handled messages and one build of the services.
@@ -3678,16 +3693,42 @@ makeUpdate(model): (input /* unchanged */) => Effect.fn.Return<
 
 What this buys: with `Effect.orDie` dropped from `SchemaCodec.encode`, tsc reports the slip in three other files today. With the stated types it reports it on the line itself.
 
-**Row 8, the markers.** Each is `WORKAROUND(no issue):`, at its own cast, with what the cast asserts.
+**Row 8, the markers.** *Changed (part 355).* Each is `WORKAROUND(no issue):`, at its own cast, with what the cast asserts. The marker the second revision added at `ConfigFields.buildKeys` is deleted with that cast, and the one at `encode` is reworded for the one cast left there.
+
+```ts
+/** Each field's key, for a text that names it. */
+static readonly buildKeys = <K extends string>({ fields }: {
+  readonly fields: Readonly<Record<K, ConfigField>>
+}): Readonly<Record<K, string>> => Rec.map(fields, (_, key) => key)
+// encode, inside its Effect.map
+(encoded) =>
+  Rec.filter(encoded, (setting) => Predicate.isNotUndefined(setting)) as ConfigEntriesOf<F>
+```
+
+`buildKeys` answers a `string` a key where it answered the key's own literal; no caller reads the literal (`kernel/config/app-env.ts:56`, `config-stage.ts:48`). `Rec.filter` keeps the same entries as the `Option` round trip did: `repos/effect/packages/effect/src/Record.ts:817-831`.
 
 | Cast | Asserts | Goes when |
 |---|---|---|
 | `ConfigFields.build` | each field's key and the type its `Config` reads | `Rec.map` keeps a generic record's keys |
-| `ConfigFields.buildKeys` | each key holds itself | a map over a generic record keeps each key with its own value type |
-| `ConfigFields.encode` | each field's key and its encoded type: "the values keep theirs" | the same |
+| `ConfigFields.encode` | each field's key and its encoded type: "the values keep theirs" | a filter over a generic record keeps each key with its own value type |
 | `DbFilter.encode` | a table's filter is one Drizzle's own queries take | `relationsFilterToSQL` takes a table's own filter |
 
 **Row 9, doc of `run`:** "Runs `self` in one transaction. Under `DbTransaction.layer` a `SqlError` is a defect, the transaction's own and one `self` fails with, which the type still carries: a catch of it past `run` never runs there, though it does under the two test layers, which hand it on."
+
+**Row 16, the codec's answers.** *New (part 355).*
+
+```ts
+static readonly decodeUnknownOne =
+  <A>(model: Schema.Top & { readonly DecodingServices: never; readonly Type: A }) =>
+  (row: Option.Option<unknown>): Effect.Effect<Option.Option<A>> => …     // body unchanged
+static readonly decodeUnknownMany =
+  <A>(model: Schema.Top & { readonly DecodingServices: never; readonly Type: A }) =>
+  (rows: ReadonlyArray<unknown>): Effect.Effect<ReadonlyArray<A>> => …    // body unchanged
+// run.repository.ts, insert; update the same with T and set
+SchemaRowCodec.decodeUnknownOne<(typeof Run.cases)[F['status']]['Type']>(Run.cases[fields.status])
+```
+
+What this buys: a body that answers the undecoded row is refused by tsc at its own line (TS2375, each of the two tried). Today it compiles and only the unit cases catch it. The other callers, the chat's and the message's repositories and the tests, compile unchanged.
 
 **Rows 13 and 14, test support:**
 
@@ -3731,6 +3772,7 @@ export const createQueue = Effect.fnUntraced(function* (
 - The property asks the writer what it accepts: its pieces include the four refused ones, and each value first passes `ConfigWriter.ensureWritable`. Its title names the pieces, as a lone surrogate, which no setting holds, is accepted and reads back changed.
 - The old case "leaves no file behind when interrupted while it writes" interrupts at `chmod`, so it becomes "… interrupted after its write, before the rename".
 - The case of the refused column reads the issue from `makeEffect`: `new PlacedOrder(…)` throws a plain `Error`, not a schema error.
+- *Changed (part 355):* rows 4, 8 and 16 owe no new case, as no behaviour changes. `ConfigFields.encode`'s own case turns red when the filter keeps an absent setting.
 - `red-test-questions-the-code-first`: no existing case turns red under this step. Two are made stricter (row 12), one gains an assertion (row 3), one is renamed.
 
 **Assumed:**
@@ -3746,22 +3788,23 @@ export const createQueue = Effect.fnUntraced(function* (
 **What stays because a rule already holds there:**
 - `Effect.orDie` at `queue-poll.ts:174`.
 - `MessageQueue.layerSends`, `HandledQueue.buildConsume` and `HandledQueue.provide`, which are internal.
-- The casts of rows 7 and 8: only their reason gains the marker.
+- *Changed (part 355):* the casts of row 7, of `ConfigFields.build` and of `DbFilter.encode`: only their reason gains the marker.
 
 **For `Later`:** packages-3's end (Decision 3); a text that names the object's key when a stored object has no content type.
 
-**Commits, in order.** Each passed type check, lint, format and the whole unit suite on L4's and L6's stack.
-1. `:bug: fix`: row 1, with its three cases and the renamed one (548 cases).
-2. `:bug: fix`: row 3, its assertion and chat's double (548).
-3. `:white_check_mark: test`: the property with `settingValue`, `isAccepted` and `readBack` of row 10, and rows 11 to 15 (553). It is green on today's writer, so it guards commit 4.
-4. `:recycle: refactor`: rows 2 and 4 to 9 (553). Its message names the S3 defect's new text as a side effect of the form, and `fromConfig`'s old error as unreachable.
+**Commits, in order.** *Changed (part 355):* the second revision's four, and a fifth. The first three are as they were, each green then on the stack of L4's fifth revision and L6. Commits 4 and 5 were checked on `HEAD`: type check, lint and format clean, 558 unit cases each.
+1. `:bug: fix`: row 1, with its three cases and the renamed one.
+2. `:bug: fix`: row 3, its assertion and chat's double.
+3. `:white_check_mark: test`: the property with `settingValue`, `isAccepted` and `readBack` of row 10, and rows 11 to 15. It is green on today's writer, so it guards commit 4.
+4. `:recycle: refactor`: rows 2 and 4 to 9. Its message names the S3 defect's new text as a side effect of the form, and `fromConfig`'s old error as unreachable.
+5. `:recycle: refactor`: row 16.
 
-**Size:** source 10 files, +171 −70; tests 11 files, +342 −105.
+**Size:** *Changed (part 355):* source 12 files, +195 −117; tests 11 files, +342 −105. Against the second revision: 5 files, +38 −61.
 
 **Visible check:**
 
 ```sh
-bun --bun vitest run --project unit packages   # 86 cases on the stack
+bun --bun vitest run --project unit packages   # 80 cases on HEAD; more once L4 has landed
 make check
 ```
 
@@ -3770,11 +3813,42 @@ make check
 - **Row 9's sentence** on Postgres. The refuter showed it over the real layer on a stubbed `SqlClient`.
 - **A send that times out after SQS took the message** was not provoked.
 - **The interrupt runs** were made on macOS under Bun alone, not on Linux.
-- **L4 as its review will leave it.** The stack held v5.
+- **The whole stack.** *Changed (part 355):* over L4's tenth revision, L6's code and L7's v2 this diff applies whole, the type check is clean and 565 of 566 unit cases pass. The one red case is there without this diff too: a hunk of L7's `refresh-llm-price.command.ts` does not apply over L4's tenth revision. With L10's v2 and L11's fourth draft added, and L11's own text of `schema-field.test.ts` taken for the two hunks that clash, the type check is clean. L11's next draft is not seen.
 
 ### Notes
 
-- [N:ai] The Shape above is the `shaper`'s second revision (`opus high`, 237,074 tokens, 19
+- [N:ai] The Shape above is the third revision since `L4.119` (the same `shaper`, `opus
+  high`, 325,535 tokens, 17 tool calls, 6 minutes), written into this file as it came;
+  the note below describes the second. What changed: rows 4 and 8 redrawn, row 16 new,
+  `Decisions:` lines 8 and 9. In it, on his words of part 355: `toQueueHandlers`, two
+  casts and two `WORKAROUND` blocks of `queues.ts` gone; the cast of `buildKeys` and one
+  of `encode`'s two gone, the `WORKAROUND` the second revision added at `buildKeys`
+  deleted and the one at `encode` reworded; the type `Handled` deleted and
+  `HandledQueue` no longer exported as a type from the queue's `index.ts` (the class
+  stays, its unit file builds it); `decodeUnknownOne` and `decodeUnknownMany` answering
+  by the member's own type. Left out as he did not take them: the single cast of
+  `ConfigFields.build` (the patch carried it; put back), the fold of `decodeOne` and
+  `decodeMany`, `FileRepository`. Seen here: `git apply --check` of
+  `packages-shape-v3.diff` exit 0 at `b2bb260e24` (23 files, +537 −222). The
+  `shaper`'s, not rerun: type check exit 0, lint and format clean, 229 unit cases of
+  `packages`, `kernel`, `scripts` and `runtime` and 558 of the whole unit project; a body
+  answering the undecoded row refused by the compiler (TS2375) for each of the two; on a
+  probe file a queue left unhandled, one handled twice and two of one name still
+  refused, the last error four lines where it was one. No review: the redraw adds no
+  unit, and each change was built and read by a second reader in the workflow of part
+  344 (`review.md`, When it runs).
+  - [N:ai] What it leaves for other steps. Row 16 alone leaves two errors in
+    `application/core/chat/infra/data/run.repository.ts`, so its diff names the answer
+    as a type argument at those two calls until L11 respells them; it is a commit of its
+    own and can wait for L11, whichever lands first dropping the other's hunk (its
+    `Decisions:` line 9). The comment at `runtime/templates/lambda-worker.template.ts:15`
+    names `Handled<…>` and goes false with L8: given to L9's `shaper` at `L4.118`. Two
+    hunks of L11's fourth draft in `schema-field.test.ts` clash with row 12, as they did
+    with the second revision. Over L4's tenth draft with L6 and L7, one unit case fails
+    with or without L8, `refresh-llm-price.command.test.ts`, a hunk of L7's
+    `refresh-llm-price.command.ts` not applying over L4's tenth; and one hunk of L6's
+    `data-where.ts` does not apply there either: both go to those steps' redraws.
+- [N:ai] The second revision (`opus high`, 237,074 tokens, 19
   tool calls, 8 minutes), written into this file as it came. It applied every decided
   finding of the review and refused none; where it went further (the property's generator
   asks `ConfigWriter.ensureWritable`, and its first form missed a broken writer in 5 tries
