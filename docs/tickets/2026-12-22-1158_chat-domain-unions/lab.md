@@ -364,7 +364,8 @@ Resume: L4, `step` for `usage`, its Shape reviewed twice and with its `shaper` f
 revision; L6, `step` for `user` with `identity`, its Shape written under its heading, shown
 after L4's; L7, `step` for `scripts/`, its Shape settled (part 285); L8, `step` for
 `packages/`, its Shape settled (parts 282, 283); the texts of
-the tests' levels landed. Written 2026-12-24 at `L4.47`. The tree is on
+the tests' levels landed; L9 and L10, `step`, their first drafts with their `shaper`s.
+Written 2026-12-24 at `L4.48`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -411,8 +412,12 @@ the tests' levels landed. Written 2026-12-24 at `L4.47`. The tree is on
    `shaper`. L8 (`packages/`): its Shape is under `## L8` (`L4.39`), owed to the
    owner no more: he took its Decisions 3 (part 282), 4 and 5 (part 283), so its Shape
    is settled; owed, a type check over
-   L4's sixth revision before its `run`. L9 (`kernel/` with `runtime/`) and L10 (`apps/`)
-   get their `shaper`s after L7's and L8's Shapes are settled.
+   L4's sixth revision before its `run`. L9 (`kernel/` with `runtime/`) and L10 (`apps/`):
+   their `shaper`s draw the first drafts since `L4.48` (the session's scratchpad,
+   `l9-shape/` and `l10-shape/`; the note at the end of L5's Notes). When each reports:
+   its files kept in `research/l9/` or `research/l10/`, `git apply --check` over the
+   stack, Rules and Design with a refuter, the decided findings back to the same
+   `shaper`, then its section written and shown to the owner.
 5. **The tests by level.** Landed at `L4.38` on his word of part 280: the rule file of
    the levels, text 2 (the entry of a backend test and the doubles' two edits), the facts
    line, the docs. No replay, on his word (part 282). What marks a file that
@@ -2371,6 +2376,19 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
     Sent to L4's `shaper`.
   - **Not done:** no replay of the new rule; the question of
     `toolkit-replays-on-the-owners-word` goes to the owner with this round.
+- [N:ai] The `shaper`s of L9 (`kernel/` with `runtime/`) and L10 (`apps/`) were started at
+  `L4.48`, once L7's and L8's Shapes were settled (parts 282, 283, 285), each on
+  `opus high`: a plan across several folders, and for L10 a change of the HTTP contract
+  that no deploy holds yet, so the notch below `xhigh` serves. Each draws in a copy of its
+  own on `HEAD` with the stack applied (L4's sixth revision, L6's, L7's and L8's diffs)
+  and hands back its Shape with one diff. Each brief carries the unit's findings from the
+  report and its folder's file, the owner's answers 12 and 16 to 18 quoted, the `Later`
+  lines that name L5 for its folders, and a `Decisions:` line on the No-go for `CLAUDE.md`
+  lines, which he is asked with each Shape. L9's also carries the question on a total
+  choice written as a table of functions; L10's, apps-13 and the contract's changes as
+  lines under `Decisions:`. Their Shapes get Rules and Design before the owner reads them.
+  The two draw side by side and may meet in `runtime/apps/` and in the docs: each names
+  the files both could edit, and the main session orders them.
 
 ## L7 — L5's unit 1, `scripts/`: checks before anything is destroyed
 
