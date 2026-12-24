@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.125`. The tree is on
+Written 2026-12-24 at `L4.126`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -475,7 +475,13 @@ Written 2026-12-24 at `L4.125`. The tree is on
    and the config's casts, the unused `Handled` types, the codec's two answers; L9:
    `AuroraDatabase`'s `Id`, the comment that names `Handled`, `LlmCall.ensureFinished`
    as a check that hands nothing back). L8's is back at `L4.119` and written under
-   `## L8` as its third revision, L9's at `L4.123` under `## L9` as its third. What he picks of the two forms and of the rule is folded
+   `## L8` as its third revision, L9's at `L4.123` under `## L9` as its third. The
+   workflow on the writes is back at `L4.126`
+   (`research/repositories/writes-take-models.md`, six patches, the probes' output):
+   three questions put to him (Knowledge, the note after part 367): the update's form
+   (recommended `update({ from, to, where? })`, built as `models-u4-one-record.diff`),
+   a rename to the title read writing nothing, and question 11 on the price's update.
+   Nothing runs since `L4.126`; he restarts the computer (item 5a). What he picks of the two forms and of the rule is folded
    into the fourth draft by the same `shaper` in one more pass (the repositories'
    signatures, `MessageFields<A>` and `RunFields<S>`), and into L4's next revision; a
    review of that pass only where it is big; then the Shape written under `## L11`
@@ -6784,6 +6790,73 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     first build, as `branches.md` names a step's branch `-L<n>` and that name is taken.
     A round of notes written after the merge lands on the branch of the step it
     concerns, or on the lab's branch as an `L0` round where it concerns none.
+- [N:ai] The workflow of part 354 is back (`L4.126`): a `researcher` (`opus high`), a
+  `reviewer` on the rules (`opus medium`) and a `reviewer` refuting (`opus high`),
+  726,296 tokens, 168 tool calls, 44 minutes;
+  [research/repositories/writes-take-models.md](research/repositories/writes-take-models.md)
+  with six patches (`models-*.diff`) and the probes' output (`models-runs/`). None of
+  it rerun here. Seen here: each patch passes `git apply --check` over `HEAD`
+  (`364cb4fa28`) with the chat's fourth draft, in a scratch copy.
+  - **His form holds for the inserts and the lists.** In the chat's three repositories
+    `insert` takes a draft or a list of drafts and `update` one record or a list, each
+    answering in kind and in the order given; a message's insert is generic and
+    overloaded at once with no cast. Built three ways for how an update keeps its
+    guard, each with the type check, the lint, the format, 560 or 563 unit cases and 36
+    integration cases on the agent's own Postgres.
+  - **`update(model)` alone (U3) loses writes.** Guarded by `updatedAt` as read: one
+    second apart the user's rename after an automatic title is refused, as is a cut
+    context after a rename; within one millisecond the automatic title overwrites the
+    rename, a cut context wipes a title, a title wipes a context, and a refused send
+    fails a Run a worker started; a chat whose `updated_at` holds microseconds cannot
+    be updated at all. Without `updatedAt` the overwrites happen at any distance.
+  - **The model as read beside the next one keeps every guard.** U1, `update(to,
+    from)`: a Run's guard is the id and the status of `from`, a chat's write the fields
+    of `to` that differ from `from`; the automatic title adds a guard `{ title:
+    Option.none() }`, which the use case states, and with it the user's rename won in
+    every order run, the refuter's 40 repeats on two connections and an uncommitted
+    rival included. U2, a domain value that holds the move: the same results, the
+    largest change, a chat factory he removed (parts 162, 163) back, and the
+    repository deciding that a title needs an untitled chat.
+  - **Both readers refuse U1's spelling and put one form first, which the refuter
+    built** (`models-u4-one-record.diff`): `update({ from, to, where? })`, one named
+    record or a list of them, the row's key taken from `to`. Positional `(to, from)`
+    breaks `parameters-readable-at-the-call` (strict): two chats swap unseen, and a
+    swap wrote a stored title back to null on Postgres; a pair of two different
+    records wrote one chat's title and context into the other. In the record form the
+    mixed pair writes the right record; type check, lint, 560 unit and 36 integration
+    cases pass, the rivals equal U1's; source 11 files, +261 −159. A swap of two chats
+    still compiles there, the names making it visible.
+  - **What every form with changed fields does:** a rename to the title the chat was
+    read with writes no title, so a rival rename landed in between stays and the call
+    answers it (the base writes the asked title again). No case pins it.
+  - **A list update is one statement a record,** in the list's order, in the caller's
+    transaction: the third of five failing takes back the first two only inside a
+    transaction. One `UPDATE … FROM (VALUES …)` misses silently, answers in another
+    order, needs casts, and for a record given twice applies one of the two, which one
+    not defined (the two agents saw different ones). No production code updates a list.
+  - **What no check catches:** a list insert of messages that answers each message
+    with another's id passes the compiler and every case, the case sorting both sides
+    (to be compared in place); a list answered for one record, a dropped guard and a
+    dropped `where` pass the compiler and turn an integration case red, never a unit
+    case.
+  - **Words of his it touches:** "pass rules from top" (parts 97, 99, 100), as the
+    repository now builds the status guard from `from`; part 324's "by one statement",
+    the main session's wording, for a list update. Rule lines that need new words on
+    his word, with the rule's next draft: `write-opens-no-transaction`,
+    `variation-is-a-value`, `repository-question-is-a-where`,
+    `argument-shapes-derive-from-the-model`, `storage-crossed-in-one-place`,
+    `write-names-its-rows`, and steps 4 and 5 of the drafted
+    `answer-type-follows-the-argument`; `models.md` and `effect/functions.md` stand at
+    their line limit. Docs that still describe the old form:
+    `docs/knowledge/database.md:279-282` and `:300-306`, `docs/knowledge/glossary.md:453`.
+  - [Q:ai] Three questions put to him. (1) The form of an update: recommended the one
+    record, `update({ from, to, where? })` or a list of them, over `update(to, from)`,
+    `update(move)` and `update(model)`. (2) Whether a rename to the title read may
+    write nothing: recommended yes, with one integration case and the method's doc
+    saying so. (3) Question 11: `LlmPriceRepository.update(price)` stays as L4 drew
+    it, the price alone and guarded by `updatedAt`, a refresh writing all of a price's
+    fields and being its one writer (taken from `repository-forms.md`; nothing was run
+    on prices): recommended yes.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
