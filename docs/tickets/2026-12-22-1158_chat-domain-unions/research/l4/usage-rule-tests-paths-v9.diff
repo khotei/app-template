@@ -1,0 +1,90 @@
+diff --git a/.claude/rules/tests/backend.md b/.claude/rules/tests/backend.md
+index af398ae9b2..6ab1b239ed 100644
+--- a/.claude/rules/tests/backend.md
++++ b/.claude/rules/tests/backend.md
+@@ -6,9 +6,7 @@ paths:
+   - "packages/**/__tests__/**"
+   - "runtime/**/__tests__/**"
+   - "scripts/**/__tests__/**"
+-  - "application/**/__e2e__/**"
+-  - "kernel/**/__e2e__/**"
+-  - "packages/**/__e2e__/**"
++  - "**/__e2e__/**"
+   - "apps/e2e/**"
+   - "packages/testing/**"
+   - "kernel/data/**"
+diff --git a/.claude/rules/tests/cases.md b/.claude/rules/tests/cases.md
+index fef7347495..6f3596513a 100644
+--- a/.claude/rules/tests/cases.md
++++ b/.claude/rules/tests/cases.md
+@@ -6,9 +6,7 @@ paths:
+   - "packages/**/__tests__/**"
+   - "runtime/**/__tests__/**"
+   - "scripts/**/__tests__/**"
+-  - "application/**/__e2e__/**"
+-  - "kernel/**/__e2e__/**"
+-  - "packages/**/__e2e__/**"
++  - "**/__e2e__/**"
+   - "apps/e2e/**"
+   - "packages/testing/**"
+ ---
+diff --git a/.claude/rules/tests/doubles.md b/.claude/rules/tests/doubles.md
+index d66b105714..89deee1f5c 100644
+--- a/.claude/rules/tests/doubles.md
++++ b/.claude/rules/tests/doubles.md
+@@ -6,9 +6,7 @@ paths:
+   - "packages/**/__tests__/**"
+   - "runtime/**/__tests__/**"
+   - "scripts/**/__tests__/**"
+-  - "application/**/__e2e__/**"
+-  - "kernel/**/__e2e__/**"
+-  - "packages/**/__e2e__/**"
++  - "**/__e2e__/**"
+   - "apps/e2e/**"
+   - "packages/testing/**"
+ ---
+diff --git a/.claude/rules/tests/effect.md b/.claude/rules/tests/effect.md
+index 7306220b79..be379e37b6 100644
+--- a/.claude/rules/tests/effect.md
++++ b/.claude/rules/tests/effect.md
+@@ -6,9 +6,7 @@ paths:
+   - "packages/**/__tests__/**"
+   - "runtime/**/__tests__/**"
+   - "scripts/**/__tests__/**"
+-  - "application/**/__e2e__/**"
+-  - "kernel/**/__e2e__/**"
+-  - "packages/**/__e2e__/**"
++  - "**/__e2e__/**"
+   - "apps/e2e/**"
+   - "packages/testing/**"
+ ---
+diff --git a/.claude/rules/tests/levels.md b/.claude/rules/tests/levels.md
+index 9cebde8d8a..311e5e910f 100644
+--- a/.claude/rules/tests/levels.md
++++ b/.claude/rules/tests/levels.md
+@@ -6,9 +6,7 @@ paths:
+   - "packages/**/__tests__/**"
+   - "runtime/**/__tests__/**"
+   - "scripts/**/__tests__/**"
+-  - "application/**/__e2e__/**"
+-  - "kernel/**/__e2e__/**"
+-  - "packages/**/__e2e__/**"
++  - "**/__e2e__/**"
+   - "apps/e2e/**"
+   - "packages/testing/**"
+ ---
+diff --git a/.claude/rules/tests/verdicts.md b/.claude/rules/tests/verdicts.md
+index fe693e41f3..913ae18077 100644
+--- a/.claude/rules/tests/verdicts.md
++++ b/.claude/rules/tests/verdicts.md
+@@ -6,9 +6,7 @@ paths:
+   - "packages/**/__tests__/**"
+   - "runtime/**/__tests__/**"
+   - "scripts/**/__tests__/**"
+-  - "application/**/__e2e__/**"
+-  - "kernel/**/__e2e__/**"
+-  - "packages/**/__e2e__/**"
++  - "**/__e2e__/**"
+   - "apps/e2e/**"
+   - "packages/testing/**"
+ ---
