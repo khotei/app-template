@@ -2918,6 +2918,14 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   unit project's glob takes every `*.test.ts` under `__tests__/`. It binds the rename, the
   lab of its own after `main`, and the second version of the facts line; nothing landed
   now names a suffix of an integration file.
+- [D] 2026-12-24 (part 281): "Ответ 3, yes / ask-message.use-case.test": the reading of
+  part 280's answer 3 holds, and a test file's name is `<source>.test.ts` with no word for
+  its level in it, an integration file's too. Read by the main session, told to him: it
+  declines the word in the name (`….integration.test.ts`) and does not say what tells the
+  unit run which files need the backend; with the name carrying no mark, the folder is
+  what is left (a folder inside `__tests__/`), or one file a source with the run split
+  some other way. No answer is owed now: it is a question of the rename's Shape, in the
+  lab of its own after `main`, which starts from this line.
 
 ## Later
 

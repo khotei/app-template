@@ -2983,3 +2983,13 @@ word "system" for the level of `apps/e2e/core/`; 5, the corrected text of
 > 3. juar .test e2e will inside apps/e2e
 > 4. yes
 > 5. ok
+
+## Part 281 — the owner on the name of a test file (verbatim)
+
+Sent on 2026-12-24, in answer to the message that read his answer 3 of part 280 (one
+folder, both kinds of file ending in `.test.ts`, `.e2e.ts` in `apps/e2e` alone) and asked
+what then marks a file that needs the backend: a word in the name
+(`ask-message.use-case.integration.test.ts`) or a folder (`__tests__/integration/`).
+
+> Ответ 3, yes
+> ask-message.use-case.test
