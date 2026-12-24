@@ -360,70 +360,64 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L4, `step` for `usage`, its Shape redrawn with the history of prices and read by
-Rules and Design; L6, `step` for `user` with `identity`, its Shape written under its
-heading, shown after L4's; L7 and L8, `step` for `scripts/` and `packages/`, each a first
-draft, reviewed (L7) or in review (L8); the texts of the tests' levels drafted as a diff.
-Written 2026-12-24 at `L4.34`. The tree is on `refactor/chat-domain-unions-L4`. Reread
-`.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`, then
-this file whole. What is owed, in this order:
+Resume: L4, `step` for `usage`, its redrawn Shape reviewed and with its `shaper` for a sixth
+revision; L6, `step` for `user` with `identity`, its Shape written under its heading, shown
+after L4's; L7, `step` for `scripts/`, with its `shaper` for a second revision; L8, `step`
+for `packages/`, its Shape written under its heading and owed to the owner; the texts of
+the tests' levels landed. Written 2026-12-24 at `L4.39`. The tree is on
+`refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
+`step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
 1. **The branches.** L4's is level with its target (`git fetch`, seen at `L4.34`). No
    branch yet for L6, L7 or L8: until each has one, its notes are rounds of L4. Owed:
    `refactor/chat-domain-unions-L6` cut from `origin/refactor/chat-domain-unions-L4` and
    pushed before L6's first round (`branches.md`), once no agent reads the tree; L7's and
    L8's the same way before theirs.
-2. **L4's Shape.** The text under `## L4` is the third revision and is stale: the owner
-   took the history of prices into the step (part 277), and its `shaper` redrew the Shape
-   whole as [research/l4/usage-shape-v5.md](research/l4/usage-shape-v5.md) with
-   `usage-shape-v5.diff` and `usage-instructions-v5.diff` (`L4.31`). Running: a workflow of
-   two Rules reviewers, one Design reviewer and a refuter over that redraw. When it
-   reports: its findings with their verdicts and ends kept as
-   `research/l4/usage-shape-v5-review.md`; the decided ones sent to the same `shaper` in
-   one message with the corrected entry clause of `backend-behaviour-proven-on-the-backend`
-   and the two edits of the doubles' rules (text 2 of part 5 of
-   [levels-review.md](research/test-levels/levels-review.md), allowed by part 280); then
-   the Shape under `## L4` rewritten once from the result and shown to him in three parts
-   with its `Decisions:`: 9 (the table loses `updated_at` and its unique index and gains a
-   plain index, `LlmPrice` insert-only), 10 (the newest row by `created_at`, then `id`),
-   11 with question 4 (two refreshes at once may store one price twice), and the three
-   `Assumed:` lines marked new. Before `run`: the docs round of item 5 landed, and his
-   word.
+2. **L4's Shape.** The text under `## L4` is the third revision and is stale. The fifth
+   ([research/l4/usage-shape-v5.md](research/l4/usage-shape-v5.md), the history of prices)
+   was reviewed ([usage-shape-v5-review.md](research/l4/usage-shape-v5-review.md),
+   `L4.37`), and its `shaper` revises it by the decided findings into `usage-shape-v6.md`,
+   `usage-shape-v6.diff` (the doubled row accepted), `usage-instructions-v6.diff`,
+   `usage-shape-v6-option-b.diff` (the guard as an integer `version` under a unique index)
+   and `usage-rule-repositories-v6.diff`, in the session's scratchpad
+   (`usage-shape-v3/`), rebased on `L4.38`, which holds text 2 of the tests' policy. When
+   it reports: the files kept in `research/l4/`, `git apply --check` of each, the Shape
+   under `## L4` rewritten once from it and shown to the owner in three parts with its
+   `Decisions:`: the table (it loses `updated_at` and its unique index, `LlmPrice`
+   insert-only); the newest row by `created_at` then `id`, with the cost of a clock ahead,
+   or by `version`; two refreshes at once (the doubled row accepted on his word, or the
+   `version` guard); the order derived from `EntityOrder` by a function in `packages/db`;
+   the detail of `repository-question-is-a-where` for a catalogue that keeps its history;
+   and the `Assumed:` lines marked new. Before `run`: his word.
 3. **L6's Shape** is written under `## L6` (`L4.15`), changed by
    [research/l6/user-identity-shape-v5-pass.md](research/l6/user-identity-shape-v5-pass.md)
    (`L4.20`), its docs diff of commit 2 rebuilt on L4's redraw as
    `user-identity-commit2-docs-v5.diff` (`L4.31`); the stack's order is in the note of
-   `L4.31` under L4's Notes. Owed: it is shown to the owner in three parts with its three
-   questions (may identity's use case call user's; the fold of `UserSecretBytes`;
-   `recognise` as a use case with the verb `generateSecret`), after L4's; his answers land
-   as `[D]` lines; a fix of L4's review that moves a line both steps edit goes to L6's
-   `shaper` for a rebuilt diff. No third review. A session that no longer holds a `shaper`
-   starts a new one from the step's files in `research/` and its Notes.
-4. **L5's units.** L7 (`scripts/`): its first draft
-   ([research/l7/scripts-shape-v1.md](research/l7/scripts-shape-v1.md)) was reviewed
+   `L4.31` under L4's Notes. Owed: its docs diffs rebuilt on `L4.38` and on L4's sixth
+   revision by its `shaper` (the lines `L4.38` left for it are in the note of that round,
+   L5's Notes); then it is shown to the owner in three parts with its three questions (may
+   identity's use case call user's; the fold of `UserSecretBytes`; `recognise` as a use
+   case with the verb `generateSecret`), after L4's; his answers land as `[D]` lines. No
+   third review. A session that no longer holds a `shaper` starts a new one from the
+   step's files in `research/` and its Notes.
+4. **L5's units.** L7 (`scripts/`): its first draft was reviewed
    ([scripts-shape-v1-review.md](research/l7/scripts-shape-v1-review.md), `L4.33`) and its
-   `shaper` revises it by the decided findings into `scripts-shape-v2.md` and
-   `scripts-shape-v2.diff` in the session's scratchpad (`l7-shape/`). When it reports:
-   both kept in `research/l7/`, `git apply --check` over L4's and L6's stack, a section
-   `## L7` written with the Shape, and shown to him with its three `Decisions:` lines (the
-   floci guard or Alchemy's own switch on the reset; a refusal for a detached tree whose
-   commits no ref holds; the No-go on `CLAUDE.md` lines for L7 to L10). L8 (`packages/`):
-   its first draft ([research/l8/packages-shape-v1.md](research/l8/packages-shape-v1.md))
-   is with a workflow of Rules, Design and a refuter; then the same path, and a type check
-   over L4's redraw before its `run`. L9 (`kernel/` with `runtime/`) and L10 (`apps/`) get
-   their `shaper`s after L7's and L8's Shapes are settled. The 33 findings outside the
-   units each still take the line that names their end, in L5's Notes.
-5. **The tests by level.** Decided (parts 280 and 281): both kinds of test for a use
-   case, split by claim; one folder `__tests__/`; a test file is `<source>.test.ts`
-   whatever its level; "system" for `apps/e2e/core/`; `red-test-questions-the-code-first`
-   landed (`L4.30`). Running: a workflow that drafts the docs round as a diff (the new rule
-   file of the levels, the first version of the root `CLAUDE.md`'s facts line, the doc
-   lines that must change with them), has a Rules pass read it and revises it, into
-   `levels-texts/levels-texts-v2.diff` in the session's scratchpad. When it reports: the
-   diff read whole, applied, `make doc-lint` and `make link-check`, one docs round on his
-   word of part 280, before L4's `run`; then the replays question of
-   `toolkit-replays-on-the-owners-word`. What marks a file that needs the backend, with no
-   word in its name, is a question of the rename's Shape, the lab of its own after `main`.
+   `shaper` revises it into `scripts-shape-v2.md` and `scripts-shape-v2.diff` in the
+   session's scratchpad (`l7-shape/`). When it reports: both kept in `research/l7/`,
+   `git apply --check`, a section `## L7` written with the Shape, and shown to him with
+   its three `Decisions:` lines (the floci guard or Alchemy's own switch on the reset; a
+   refusal for a detached tree whose commits no ref holds; the No-go on `CLAUDE.md` lines
+   for L7 to L10). L8 (`packages/`): its Shape is under `## L8` (`L4.39`), owed to the
+   owner with its Decisions 3 (`DbTransaction.run` keeps a declared error it never
+   raises), 4 (the shared `Pinged`) and 5 (the property's runs); then a type check over
+   L4's sixth revision before its `run`. L9 (`kernel/` with `runtime/`) and L10 (`apps/`)
+   get their `shaper`s after L7's and L8's Shapes are settled.
+5. **The tests by level.** Landed at `L4.38` on his word of part 280: the rule file of
+   the levels, text 2 (the entry of a backend test and the doubles' two edits), the facts
+   line, the docs. Owed: his answer on the replays
+   (`toolkit-replays-on-the-owners-word`), asked with that round. What marks a file that
+   needs the backend, with no word in its name, is a question of the rename's Shape, the
+   lab of its own after `main`.
 6. On his word, one at a time: `run` for L4 (one `implementer` building the Shape whole; its
    review as the table of `review.md` sizes it; its draft PR into the lab's branch; its
    close), then `run` for L6 on a branch stacked on L4's (both edit `application/CLAUDE.md`
@@ -2310,6 +2304,308 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
     Sent to L4's `shaper`.
   - **Not done:** no replay of the new rule; the question of
     `toolkit-replays-on-the-owners-word` goes to the owner with this round.
+
+## L8 — L5's unit 2, `packages/`: the interrupted settings write, the queue's limits, stated types
+
+The second revision of its `shaper`'s draft, after the review kept as
+[research/l8/packages-shape-v1-review.md](research/l8/packages-shape-v1-review.md); the code
+is [research/l8/packages-shape-v2.diff](research/l8/packages-shape-v2.diff). Not yet read by
+the owner.
+
+### Shape
+
+L5's unit 2, `packages/`: an interrupted settings write leaves no file behind and a failed cleanup is heard, `QueueError` says what failed, the tests hold three poll limits and one invariant, and the queue, S3 and codec files take their final form. "packages-N" is a finding of [research/l5/packages.md](research/l5/packages.md). The code is drawn whole in `packages-shape-v2.diff`, and `git apply --check` passes on `HEAD` `8c6ff1dd70`.
+
+**Already there:**
+- The settings file is replaced only by an atomic rename (`packages/config/writer/config-writer.ts:80-86`).
+- `QueuePoll`, `SqsEvent`, `S3Bucket`'s service shape and `DbClient.create` are not edited.
+- A stated result type is already the form of `SchemaRowCodec.decodeUnknownOne` and `HandledQueue.buildConsume`.
+- No doc names a unit renamed here, and the glossary's *a refused send* stays the word for a send that failed. No doc line changes.
+
+**Decisions:**
+
+1. **None of the three kinds never deferred is met.**
+   - **A security hole: no.** A settings file holds secrets (the database's URL, keys). Its temporary copy is created at mode 0600, so its owner alone reads it, and git ignores both places (`.gitignore:10,24`). I interrupted today's writer 1,700 times (20 bytes, 200 kB, 3 MB): 464 temporary files stayed, every one empty. The Design pass interrupted it 12,000 times: 2,943 stayed, every one empty. With the fix my 1,700 interrupts left none, and neither did the Design pass's 3,000. What remains: a killed process may leave a copy with content, at 0600, and so may a removal the system refuses, which now warns.
+   - **A loss of stored data: no.** In my 1,700 interrupts of today's writer the settings file was always whole: the old one 1,699 times, the new one once.
+   - **An irreversible contract: no.** No table, queue message, queue name or endpoint changes.
+2. **Behaviour that changes:**
+
+   | Who | Before | After |
+   |---|---|---|
+   | Operator who interrupts a command while it writes settings (`runtime/common/app-env.ts:71`, `scripts/worktree/worktree.service.ts:182`) | may find an empty `app.env.<x>.tmp` or `.env.<x>.tmp` | finds none; the interrupt waits for that one small write |
+   | The same, when the removal itself fails | silence | one `Warn`, `temporary settings file not removed`, with the platform's error, which names the path and no value |
+   | Operator reading the log, or the stored text of a Run whose send failed | `QueueError: ` and an empty text, then `[cause]: Error: …` | `QueueError: a send to the queue user-message-created failed`, then the same `[cause]` |
+   | Operator reading the defect of a stored object with no content type | `NoSuchElementError` with an empty text | the same error, its text `Effect.fromOption: Option.none` |
+   | User | — | nothing: neither text is served |
+
+   The third text says a send failed, never that the queue refused it: a timeout is wrapped too, and SQS may hold the message all the same. The fourth is a side effect of row 5's form.
+3. **A rule the step leaves departed from: `error-channel-holds-what-callers-settle`, by `DbTransaction.run`** (packages-3). `run` turns every `SqlError` into a defect, but its type still carries the one `self` fails with. This step only says so in the doc, the end L5's report chose, so the difference stays open as a `Later` line.
+   - **Cost:** a `catchTag('SqlError')` past `run` compiles, is green over `DbTransaction.layerTest` and dies in production. No caller writes one today.
+   - **Other end, the type excludes it:** `run` returns `Effect<A, Exclude<E, SqlError.SqlError>, R>`. Written plainly, tsc refuses it at the layer and at both doubles. It takes one helper whose result is asserted by a cast, with the language service's `unsafeEffectTypeAssertion` switched off on that line (the code has no such directive today), used by the layer and both doubles. Tried so in my copy: the whole repository type-checks and all 553 unit cases pass, and the doubles then die as the real layer does.
+   - **Other end, the rule:** an Applicability detail, on the owner's word.
+4. **Which `Pinged` do the two queue tests share?** (a) `{ chatId, messageId }`; (b) `{ id }`. Row 13. Pick (a): the log case checks two ids, and (b) would lose that. No rule decides it.
+5. **How much does the property run?** (a) 25 runs, each a file of at least 20 values; (b) the library's default count. Row 10. Pick (a): each run starts a Bun process, and the writer's test file takes about half a second. With these numbers five broken writers were caught 50 times of 50. With few values a run, 25 runs missed the break in 5 tries of 18. No rule names a count.
+6. **No commit edits a rule file or a `CLAUDE.md`**, so the No-go on those lines is not touched.
+7. **`first of its kind` rows:** none.
+
+Decided by the `shaper`: 6, the `Assumed:` lines below.
+
+**Rows.** "Stack" marks a file that L6's diff also changes (`user-identity-commit2-v4.diff`). L4's diff changes none of these files: in `packages/` it adds `config-toggle.ts` with its test and edits `packages/config/index.ts`.
+
+| # | Unit | Finding | Neighbour |
+|---|---|---|---|
+| 1 | `packages/config/writer/config-writer.ts`: `write` shields its file write, logs a failed cleanup | 1, 5 | `application/core/chat/use-cases/ask-message.use-case.ts:101`; `packages/aws/queue/queue-poll.ts:181` |
+| 2 | same file: `toDotEnvLine`, `toDotEnvLines`, `ensureWritable` | 8, 9 | `application/core/chat/domain/chat/chat-ask.ts:29` (`Result`); `kernel/data/data-where.ts:49` (`Match.when`) |
+| 3 | `packages/aws/queue/queue-error.ts`: `QueueError`; the docs of `QueueSend.send` (`message-queue.ts:24`) and `layerSend` (`queues.ts`) say "fails", not "refuses" | 4 | `application/core/chat/domain/run/run.model.ts:38` |
+| 4 | `packages/aws/queue/queues.ts`: names, `consume` as a pipe, `fromConfig`'s defect, stated types, marker | 10, 11, 12, 15, 19 | `HandledQueue.poll` in the same file |
+| 5 | `packages/aws/s3/s3.client.ts`: `ObjectMetadata.decode`, `.build`, `buildUpload` | 7, 12 | `ObjectMetadata.buildInlineFileName`, same file |
+| 6 | `packages/schema/schema-codec.ts`: `encode`, `decode` | 15 | `SchemaRowCodec.decodeUnknownOne` |
+| 7 | `packages/schema/schema-row-codec.ts` (stack): four statics, `Written`, marker | 15, 19 | the same; `packages/db/db-migrate.ts:16` (`Effect.fn.Return`) |
+| 8 | `packages/config/config-fields.ts`, `packages/db/db-filter.ts` (stack): a marker at each cast | 19 | the marker over `toProvidedHandle`'s cast in `queues.ts` |
+| 9 | `packages/db/db-transaction.ts`: doc of `run` | 3 | — |
+| 10 | `config-writer.test.ts`: three cases, one renamed, a property | 1, 5, 13 | `application/core/chat/__tests__/domain/run/run.model.test.ts:36`; `scripts/__tests__/testing/cli.test-layer.ts:7` |
+| 11 | `queue-poll.test.ts`: three limits | 2 | its own `yieldNow` counts |
+| 12 | `schema-row-codec.test.ts`, `schema-field.test.ts`: the refused path | 14 | `run.model.test.ts:75` |
+| 13 | new `packages/aws/queue/__tests__/testing/queue.test-fixture.ts`, used by `message-queue.test.ts` and `queues.test.ts` | 16 | `application/generic/user/__tests__/testing/user.test-fixture.ts` |
+| 14 | `packages/aws/__tests__/testing/e2e/queue.test-util.ts`: `createQueue` takes `Attributes`; `queue-poll.e2e.ts` drops its own | 16 | itself |
+| 15 | `queue-poll.e2e.ts:6`, `s3.client.e2e.ts:6`: inner aliases | 17 | `packages/db/__e2e__/db-transaction.e2e.ts:6` |
+
+**Rows 1 and 2, `config-writer.ts`:**
+
+```ts
+type ConfigEntry = readonly [key: string, value: ConfigEntries[string]]
+
+const toDotEnvLine = ([key, value]: ConfigEntry): Result.Result<string, string> => {
+  const text = Match.value(value).pipe(
+    Match.when((candidate: unknown) => Predicate.isString(candidate), (plain) => plain),
+    Match.when((candidate: unknown) => Redacted.isRedacted(candidate), (secret) => Redacted.value(secret)),
+    Match.exhaustive,
+  )
+  if (unwritableValue.test(text)) return Result.fail(`${key}: …`) // today's text, unchanged
+  return Result.succeed(bareValue.test(text) ? `${key}=${text}` : `${key}="${text}"`)
+}
+const toDotEnvLines = (entries: ReadonlyArray<ConfigEntry>) =>
+  Result.all(Arr.map(entries, (entry) => toDotEnvLine(entry)))
+
+// write
+const lines = yield* Effect.fromResult(toDotEnvLines(sorted)).pipe(Effect.orDie)
+yield* fs.writeFileString(temporary, text, { mode: 0o600 }).pipe(
+  // An interrupted write is not awaited, so its file could land after the removal.
+  Effect.uninterruptible,
+  Effect.andThen(fs.chmod(temporary, 0o600)),
+  Effect.andThen(fs.rename(temporary, path)),
+  // On an interrupt or a defect too, as the file holds the secrets.
+  Effect.onError(() =>
+    fs.remove(temporary, { force: true })
+      .pipe(Effect.ignore({ log: 'Warn', message: 'temporary settings file not removed' })),
+  ),
+)
+
+static readonly ensureWritable = (entries: ConfigEntries): Effect.Effect<void> =>
+  Effect.fromResult(toDotEnvLines(Rec.toEntries(entries))).pipe(Effect.asVoid, Effect.orDie)
+```
+
+Library facts, under `repos/effect/packages/`:
+- Node's write gets an abort `signal` and is not awaited after it: `platform/node-shared/src/NodeFileSystem.ts:743-760`.
+- `force`: `effect/src/FileSystem.ts:351`. `Result.all` stops at the first failure: `effect/src/Result.ts:1429`.
+- `Effect.fromResult`: `effect/src/Effect.ts:1964`; `Effect.ignore`'s options: `:4610`.
+
+**Row 3, `queue-error.ts`:**
+
+```ts
+/** The queue may hold the message all the same, as a send that timed out fails so too. */
+export class QueueError extends Data.TaggedError('QueueError')<{
+  readonly cause: unknown
+  readonly queue: string
+}> {
+  override get message() { return `a send to the queue ${this.queue} failed` }
+}
+```
+
+- It is built once in source, in `Queues`' private `layerSend`: `new QueueError({ cause, queue: queue.queueName })`.
+- Chat's double `application/core/chat/__tests__/testing/chat-queue.test-fake.ts:27` adds `queue: UserMessageCreatedQueue.queueName`, a queue of its own list.
+- Its two `catchTag` readers stay (`ask-message.use-case.ts:86`, `retry-message.use-case.ts:70`). Their cases read of the stored text only that it includes `SQS is unavailable`, and they pass.
+
+**Row 4, `queues.ts`:**
+
+```ts
+const toProvidedHandle = …                              // was provideHandle, body unchanged
+// HandledQueue
+poll(url: string): Effect.Effect<void, E, Exclude<R, Scope.Scope> | SQSService>
+consume<RQ, ROut, E2, RIn>(declare, leaves):
+  Effect.Effect<void, E | E2, Exclude<R, ROut> | QueueEventSource | RIn | RQ | Scope.Scope> {
+  const handled = this.provide(leaves)
+  return buildContext(handled.services).pipe(
+    Effect.map((context) => handled.buildConsume(context)),
+    Effect.flatMap((consume) =>
+      consumeQueueMessages(declare(handled.queue), { batchSize: 1 }, (event) => consume(event)),
+    ),
+  )
+}
+// QueueHandlers
+provide<ROut, E2, RIn>(layer): QueueHandlers<Q, H, E | E2, Exclude<R, ROut> | RIn, ROut | S>
+map<X>(this, build): Array<X>
+fromConfig(this, key: string): Config.Config<HandledOf<Q, E, R, S>>
+//   its inner mapError to a ConfigError becomes:
+//   // `Config.Literals` admits only a name of the list.
+//   Effect.orDie
+// Queues
+decodeUrls(urls): Config.Config<ByQueue<Q, string>>
+layerSendFromUrls(urls): Layer.Layer<QueueServices<Q>, never, SQSService>
+layerSendFromBinding<RQ>(declare):
+  Layer.Layer<QueueServices<Q>, never, Exclude<Exclude<RQ, Scope.Scope>, SendMessage>>
+```
+
+- **`fromConfig`'s old error could not be reached:** the names given to `Config.Literals` and the list searched for the name are the same `handled` (`queues.ts:265-281`), and `Config.Literals` refuses any other name first (`repos/effect/packages/effect/src/Config.ts:1147`).
+- The last type is nested because tsc refuses `Exclude<RQ, Scope.Scope | SendMessage>` while `RQ` is open.
+- `getQueueName`'s doc opens its reason with `WORKAROUND(no issue):` and says when it goes.
+- `consumeQueueMessages`: `repos/alchemy/packages/aws/src/SQS/QueueEventSource.ts:98-121`. I ran `consume` on a stand-in event source before and after: the same declaration, batch size, handled messages and one build of the services.
+
+**Row 5, `s3.client.ts`:**
+
+```ts
+static readonly decode = ({ ContentDisposition, ContentType }): Option.Option<ObjectHead>
+// download and head: Effect.fromOption(ObjectMetadata.decode(object))
+ContentDisposition: UndefinedOr.map(fileName, (name) => ObjectMetadata.buildInlineDisposition(name)),
+function buildUpload(key: string, options: PutOptions)   // was createUpload
+```
+
+On a stubbed S3, `put`, `head` and `download` gave the same results before and after, but for the text in Decision 2.
+
+**Rows 6 and 7, the codecs:**
+
+```ts
+// SchemaCodec
+encode(codec): (value: Codec['Type']) => Effect.Effect<Codec['Encoded'], never, Codec['EncodingServices']>
+decode(codec): (encoded: Codec['Encoded']) => Effect.Effect<Codec['Type'], never, Codec['DecodingServices']>
+// SchemaRowCodec
+decodeOne(model): (row: Option.Option<M['Encoded']>) =>
+  Effect.Effect<Option.Option<M['Type']>, never, M['DecodingServices']>
+decodeMany(model): (rows: ReadonlyArray<M['Encoded']>) =>
+  Effect.Effect<ReadonlyArray<M['Type']>, never, M['DecodingServices']>
+makeInsert(model): (input: M['insert']['~type.make.in']) => Effect.Effect<
+  { readonly row: M['insert']['Encoded']; readonly set: M['insert']['Type'] },
+  never, M['insert']['EncodingServices']>
+/** What an update writes of its variant's value or row `A`: the keys its input holds, and `K`. */
+type Written<A, K> = Types.Simplify<Partial<A> & Pick<A, Extract<K, keyof A>>>
+makeUpdate(model): (input /* unchanged */) => Effect.fn.Return<
+  { readonly row: Written<M['update']['Encoded'], Renewed<M>>
+    readonly set: Written<M['update']['Type'], Renewed<M>> },
+  never, M['update']['EncodingServices']>
+```
+
+What this buys: with `Effect.orDie` dropped from `SchemaCodec.encode`, tsc reports the slip in three other files today. With the stated types it reports it on the line itself.
+
+**Row 8, the markers.** Each is `WORKAROUND(no issue):`, at its own cast, with what the cast asserts.
+
+| Cast | Asserts | Goes when |
+|---|---|---|
+| `ConfigFields.build` | each field's key and the type its `Config` reads | `Rec.map` keeps a generic record's keys |
+| `ConfigFields.buildKeys` | each key holds itself | a map over a generic record keeps each key with its own value type |
+| `ConfigFields.encode` | each field's key and its encoded type: "the values keep theirs" | the same |
+| `DbFilter.encode` | a table's filter is one Drizzle's own queries take | `relationsFilterToSQL` takes a table's own filter |
+
+**Row 9, doc of `run`:** "Runs `self` in one transaction. Under `DbTransaction.layer` a `SqlError` is a defect, the transaction's own and one `self` fails with, which the type still carries: a catch of it past `run` never runs there, though it does under the two test layers, which hand it on."
+
+**Rows 13 and 14, test support:**
+
+```ts
+// queue.test-fixture.ts, by '#testing/aws/queue/queue.test-fixture'; not exported from the entry
+export class Pinged  // { chatId, messageId }
+export class Ponged  // { ping }
+export class PingedQueue; export class PongedQueue
+export const urls
+export const buildPingedBody = (messageId: string) => string
+// queue.test-util.ts
+export const createQueue = Effect.fnUntraced(function* (
+  name: string,
+  { Attributes }: { readonly Attributes?: { readonly VisibilityTimeout: string } } = {},
+)   // sqs.createQueue({ Attributes, QueueName: … })
+```
+
+`apps/e2e/testing/stand.test-layer.ts:41` passes no options, so its queue keeps SQS's own attributes. `sendPinged` moves into the one case that uses it.
+
+**Who calls what is retyped.** The whole repository type-checks with these types.
+- **L10 (`apps/`):** `HandledQueue.poll` at `apps/workers/workers.layer.ts:68`, in `WorkersApp.pollProcess`, which becomes `pollQueues`; `QueueHandlers.map` at `apps/workers/workers.main.ts:19`; `layerSendFromUrls` at `apps/api/api.layer.ts:80`; `provide` and `decodeUrls` at `apps/queues/queues.ts:32,52`.
+- **L9 (`runtime/`):** `consume` at `runtime/templates/lambda-worker.template.ts:69`; `map` and `fromConfig` at `runtime/apps/workers.app.ts:30,38`; `layerSendFromBinding` at `runtime/apps/api.app.ts:30`.
+- **L7 (`scripts/`):** `ConfigWriter` at `scripts/worktree/worktree.service.ts:163,182`, signatures unchanged.
+- **L4 and L6:** the repositories' calls of `SchemaRowCodec`, whose arguments are unchanged.
+
+**Examples.** Each was seen red in a copy under the break named.
+
+| Given / When / Then | Seam | Turned red by |
+|---|---|---|
+| Given a settings write held open, when its fiber is interrupted and the write then ends, then the temporary file is removed after it | `ConfigWriter.write` over `FileSystem.layerNoop` | today's code (`['removed']`) |
+| Given a refused `chmod` and a refused removal, when settings are written, then the write fails with the `chmod`'s error and one `Warn` carries the removal's | same | today's code (no log) |
+| Given a missing folder, when settings are written, then `writeFile` fails `NotFound` on a path that starts `<folder>/absent/app.env.`, and nothing is logged | `ConfigWriter.write` on real files | the fix without `force: true`; a temporary file made elsewhere, so that `chmod` or `rename` fails instead |
+| Given any value the writer accepts, of the pieces a reader treats apart, when it is written, then Bun and Effect read it back alike (property) | same | the writer accepting `$`, `"`, `\` or a carriage return, or writing bare all but blanks, `#`, quotes, `$` and `\`: 10 of 10 runs each |
+| Given ten batches in handling, when one ends, then the eleventh is received and not before | `QueuePoll.poll` over the test's SQS | `batchesInFlight` 9, 11 or 100,000 |
+| Given five failed receives, when 12,499 ms have passed, then there were five receives, and at 12,500 six | same | the cap at 4 s, 5.001 s or 60 s |
+| Given a message its consume reported failed, when the batch settles, then it is hidden for 900 s, the queue's own visibility | same | `hide(retried, 0)`, or the poll's own visibility |
+| Given a send SQS's client fails, when it fails, then `error.message` is `a send to the queue pinged failed` | the queue class's `send` | an empty text, as today |
+| Given a row of another shape, when it is decoded, then it dies at `['value', 'createdAt']` | `SchemaRowCodec.decodeOne` | a codec that decodes no row; today's case stays green under it |
+| Given a value for a column the variant never fills, when the variant is made, then it is refused at `['carrier', 'value']` | `SchemaField.Never` through `makeEffect` | `Schema.String` in place of `Schema.Never` |
+
+- The property asks the writer what it accepts: its pieces include the four refused ones, and each value first passes `ConfigWriter.ensureWritable`. Its title names the pieces, as a lone surrogate, which no setting holds, is accepted and reads back changed.
+- The old case "leaves no file behind when interrupted while it writes" interrupts at `chmod`, so it becomes "… interrupted after its write, before the rename".
+- The case of the refused column reads the issue from `makeEffect`: `new PlacedOrder(…)` throws a plain `Error`, not a schema error.
+- `red-test-questions-the-code-first`: no existing case turns red under this step. Two are made stricter (row 12), one gains an assertion (row 3), one is renamed.
+
+**Assumed:**
+- [N:ai] Assumed (decided, `behaviour-only-as-asked`): what does the shield cover? (a) the file write alone; (b) write, `chmod` and rename. Row 1. Pick (a): an interrupt at the other two leaves nothing behind.
+- [N:ai] Assumed (decided, `log-recover-annotate-apart`): how does a failed cleanup speak? (a) `Warn`, "temporary settings file not removed"; (b) `Error`. Row 1. Pick (a): the write already fails with its own error.
+- [N:ai] Assumed (decided, `error-carries-what-its-readers-read`): what does `QueueError` carry? (a) the queue's name in a field and in its text; (b) a fixed text. Row 3. Pick (a): a failed Run's text then says which queue.
+- [N:ai] Assumed (decided, the Intent's "Preserve existing policies and behavior"): which of two bad keys does `ensureWritable` name? (a) the first as given, as today; (b) the first sorted, as `write` does. Row 2. Pick (a).
+- [N:ai] Assumed (decided, `test-verdict-is-determined`): how is the interrupt shown? (a) by call order over the library's no-op file system; (b) on real files. Row 10. Pick (a): on real files today's code left no file about two times in three, so the case would often pass.
+- [N:ai] Assumed (decided, `variation-is-a-value`): how does `createQueue` take a visibility? (a) an optional `Attributes`, as SQS names it; (b) a second helper. Row 14. Pick (a).
+
+**Asked of each added thing** (`behaviour-only-as-asked`): the shield is packages-1, the warning and `force: true` are packages-5, and the text is packages-4. Without `force: true` the new warning would fire each time the write failed before making its file. No setting, option or export is added outside test support.
+
+**What stays because a rule already holds there:**
+- `Effect.orDie` at `queue-poll.ts:174`.
+- `MessageQueue.layerSends`, `HandledQueue.buildConsume` and `HandledQueue.provide`, which are internal.
+- The casts of rows 7 and 8: only their reason gains the marker.
+
+**For `Later`:** packages-3's end (Decision 3); a text that names the object's key when a stored object has no content type.
+
+**Commits, in order.** Each passed type check, lint, format and the whole unit suite on L4's and L6's stack.
+1. `:bug: fix`: row 1, with its three cases and the renamed one (548 cases).
+2. `:bug: fix`: row 3, its assertion and chat's double (548).
+3. `:white_check_mark: test`: the property with `settingValue`, `isAccepted` and `readBack` of row 10, and rows 11 to 15 (553). It is green on today's writer, so it guards commit 4.
+4. `:recycle: refactor`: rows 2 and 4 to 9 (553). Its message names the S3 defect's new text as a side effect of the form, and `fromConfig`'s old error as unreachable.
+
+**Size:** source 10 files, +171 −70; tests 11 files, +342 −105.
+
+**Visible check:**
+
+```sh
+bun --bun vitest run --project unit packages   # 86 cases on the stack
+make check
+```
+
+`Unverified:`
+- **The e2e run and what else `make check` holds** beyond type check, lint, format and unit tests. Not run: `createQueue` with `VisibilityTimeout: '0'`, `QueuePoll` and `S3Bucket` on floci, and `HandledQueue.consume` in a real Lambda.
+- **Row 9's sentence** on Postgres. The refuter showed it over the real layer on a stubbed `SqlClient`.
+- **A send that times out after SQS took the message** was not provoked.
+- **The interrupt runs** were made on macOS under Bun alone, not on Linux.
+- **L4 as its review will leave it.** The stack held v5.
+
+### Notes
+
+- [N:ai] The Shape above is the `shaper`'s second revision (`opus high`, 237,074 tokens, 19
+  tool calls, 8 minutes), written into this file as it came. It applied every decided
+  finding of the review and refused none; where it went further (the property's generator
+  asks `ConfigWriter.ensureWritable`, and its first form missed a broken writer in 5 tries
+  of 18; the docs of `QueueSend.send` and `layerSend` say "fails") the Shape says so.
+  Seen here: `git apply --check` of `packages-shape-v2.diff` exit 0 on `812ca19416`. The
+  `shaper`'s, not rerun here: type check, lint and format clean and 548, 548, 553 and 553
+  unit cases for its four commits over L4's fifth revision and L6's stack; 1,700
+  interrupts of the fixed writer with no file left; each example's red run. No second
+  review: the redraw adds no unit and no `Decisions:` line the first review did not read
+  (`review.md`, When it runs). Owed before its `run`: the owner's word on Decisions 3, 4
+  and 5; a type check over L4's Shape as its review leaves it (L4's sixth revision adds a
+  function beside `DbFilter.encode` in `packages/db/db-filter.ts`, a file of row 8); its
+  branch `refactor/chat-domain-unions-L8`.
 
 ## Knowledge
 
