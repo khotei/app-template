@@ -353,13 +353,17 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L4 | The other modules brought to the rules L3 wrote, the chat as their example, module by module: this row is `usage` alone; `user` with `identity` is L6, and what lies outside the modules is L5 (part 238); each one unit of change by one agent, its commits split as it reads best (part 193) · visible: `make review-rules BASE=main` over each module's files; `make check` | to settle at its Shape | build | in progress |
 | L6 | `user` with `identity` brought to the rules L3 wrote, the chat as their example, the two as one unit of change by one agent (`identity` reads `user`'s store), built after L4 and before L5; its Shape is drafted beside L4's review (part 260) · visible: `make review-rules BASE=main` over the two modules' files; `make check` | to settle at its Shape | build | in progress |
 | L5 | The code outside the modules (`kernel/`, `packages/`, `runtime/`, `apps/`, `scripts/`) held to the rules as L3 left them: first a read-only pass over each folder against the rules `make review-rules PATHS=…` lists for its files, every clause read from its text, which gives the list of differences and their size; then their ends, by folder, each one unit of change by one agent (part 238). The pass's measure is the rules and, with them, the chat module as the reference: its Effect patterns and its DDD approach, wherever they make sense there, adapted to each folder's own role (part 261) · visible: the pass's list with each item ended in a rule or in code; `make check` | — | build | in progress |
+| L7 | L5's unit 1, `scripts/`: checks before anything is destroyed. The checks become plain `Result` functions and git's output is decoded once; `make worktree-remove` refuses a locked tree, a tree changed while its prompt waited and a docker that cannot answer; `make worktree` leaves no link behind when it refuses; `make test-e2e` refuses `prod` and `pr-<n>`; the false reason about `drift` goes from every text (parts 274: 11, 13 to 15) · visible: its Shape's cases seen failing first; `make check` | to settle at its Shape | build | not started |
+| L8 | L5's unit 2, `packages/`: the interrupted settings write and its silent cleanup, tests for three poll limits and one invariant, `QueueError`'s text, form fixes in the queue, S3 and codec files; type-checked after L4 and L6 · visible: its Shape's cases; `make check` | to settle at its Shape | build | not started |
+| L9 | L5's unit 3, `kernel/` with `runtime/`: the choice over a provider's error reasons made total with today's behaviour kept (part 274: 12), one source for each copied fact, stale docs and names, `ResourceName.buildDeadLetter` folded into its caller (18); after L7, as both edit `runtime/app.stack.ts` · visible: its Shape's cases; `make check` | to settle at its Shape | build | not started |
+| L10 | L5's unit 4, `apps/`: a message's text counted as the contract counts it, the title left (part 274: 16); the ask's answer narrowed and the endpoint named `retryMessage` (17); `WorkersApp.pollProcess` as `pollQueues`, run by the process and the e2e (18); the missing handler cases; after L8 · visible: `make api-snapshot && make api-client-check`; `make check` | to settle at its Shape | build | not started |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
 Resume: L4, `step` for `usage`, its Shape written under its heading and with the owner for
-his answers; L6, `step` for `user` with `identity`, its Shape written under its heading,
-shown after L4's; L5's read-only pass, back; and the audit of the tests by level (part 262), back.
-Written 2026-12-24 at `L4.14`. The tree is on `refactor/chat-domain-unions-L4`. Reread
+his answers to two questions; L6, `step` for `user` with `identity`, its Shape written under
+its heading, shown after L4's; L5's units, rows L7 to L10, their Shapes owed; and the review
+of the owner's question on the tests' levels. Written 2026-12-24 at `L4.18`. The tree is on `refactor/chat-domain-unions-L4`. Reread
 `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`, then
 this file whole. What is owed, in this order:
 
@@ -369,17 +373,14 @@ this file whole. What is owed, in this order:
    `refactor/chat-domain-unions-L6`, cut from `origin/refactor/chat-domain-unions-L4` and
    pushed before L6's first round (`branches.md`); until then L6's notes are rounds of L4.
 2. **L4's Shape** is written under `## L4` (`L4.14`), from
-   [research/l4/usage-shape-v3.md](research/l4/usage-shape-v3.md) with its two diffs, after
-   two reviews and their fix passes, and was shown to the owner in three parts. Owed: his
-   answers to its three questions (the entry of a backend test; an update that writes all
-   four prices; when the instruction lines change, and the cut), his reading of Decision 2
-   (the shared `ConfigToggle`, which he can strike), of Decision 8 (`update(set, where)`
-   kept) and of the last `Assumed:` line (one type `LlmPriceFields`), and his answers to
-   the audit's five questions (item 5). Each answer lands as a `[D]` line of Knowledge; an
-   answer that changes a row goes to the same `shaper` for a redraw (a session that no
-   longer holds it starts a new one from those files and L4's Notes), with its diffs
-   rebuilt. Then, on his word, `run` (item 6). No third review: a review's fixes take the
-   checks alone (`review.md`).
+   [research/l4/usage-shape-v3.md](research/l4/usage-shape-v3.md) with its two diffs, and
+   the owner answered it (part 274): question 3 yes, the cut yes, Decisions 2 and 8 kept,
+   the audit's three cases added. Open with him: question 1 (explained to him, asked
+   again) and question 2 with the form of `LlmPriceSet`. Its `shaper` adds the three cases
+   and rebuilds its diffs as `-v4`; when it reports, the diffs are kept in `research/l4/`,
+   `git apply --check` is run, L6's stack is tried over them, and the Shape's changed
+   sections are redrawn under `## L4`. Before its `run`: his answers to 1 and 2, the rule
+   line `red-test-questions-the-code-first` landed (item 5), and his word.
 3. **L6's Shape.** Its draft was reviewed
    ([research/l6/user-identity-shape-review.md](research/l6/user-identity-shape-review.md))
    and revised by the `shaper` that drew it
@@ -400,27 +401,22 @@ this file whole. What is owed, in this order:
    A session that no longer holds this `shaper` starts a new one from those files and L6's
    Notes. Its branch `refactor/chat-domain-unions-L6` is cut from
    `origin/refactor/chat-domain-unions-L4` once no agent reads the tree.
-4. **L5's read-only pass** (part 261) is back and kept in `research/l5/`:
-   [report.md](research/l5/report.md), the gathered report;
-   [reference.md](research/l5/reference.md), the 30 patterns the chat teaches; a file a
-   folder (`kernel.md`, `packages.md`, `runtime.md`, `apps.md`, `scripts.md`) with each
-   finding and its second reader's verdict. It kept 102 findings and refuted 2; 69 fit four
-   units of change (`scripts/`; `packages/`; `kernel/` with `runtime/`; `apps/`), 10 are of
-   kind `bug`, 7 of them in `scripts/`. Owed: the report's seven questions go to the owner,
-   after L4's and L6's Shapes; its units become Map rows on his word; each finding left out
-   of a unit takes its end as L5's Notes say.
-5. **The audit of the tests by level** (part 262) is back and kept in `research/test-levels/`:
-   [plan.md](research/test-levels/plan.md), the levels, the names, three proposed rule texts,
-   the options (minimal, medium, full), the stage and five questions;
-   [sources.md](research/test-levels/sources.md);
-   [project.md](research/test-levels/project.md);
-   [findings.md](research/test-levels/findings.md), 43 duplicates, 57 gaps and 21 misplaced
-   cases kept, 11 refuted; [inventory.md](research/test-levels/inventory.md), the 110 test
-   files. Owed: its questions go to the owner with L4's Shape, as its first (may a backend
-   test enter at a service or use case) rewrites the rule line of L4's first question and its
-   second (rule lines now, before L4's build) is the No-go L4's third question asks about.
-   Nothing of it is built or edited before his answer; a rule line is edited only on his
-   word.
+4. **L5's pass** is kept in `research/l5/` ([report.md](research/l5/report.md) first) and
+   answered (part 274): its four units are the Map's rows L7 to L10, its seven questions
+   decided in Knowledge. Owed: a `shaper` a unit, L7 (`scripts/`) and L8 (`packages/`)
+   first, each Shape read by Rules and Design before he reads it; the 33 findings outside
+   the units each take the line that names their end, in L5's Notes.
+5. **The audit of the tests by level** (part 262) is kept in `research/test-levels/`
+   ([plan.md](research/test-levels/plan.md) first). Answered (part 274): the rule lines
+   before L4's build, the five small cases inside L4 and L6, the rest a lab of its own after
+   `main`, the levels renamed. Running: a workflow that reviews his question 9 (which level
+   tests a use case or a service, one folder or two) and checks the text of
+   `red-test-questions-the-code-first` against the rules for rules. When it reports: its
+   answer is kept in `research/test-levels/`, shown to him with at most three questions;
+   that rule's checked text is shown to him and landed on his yes as a docs round before
+   L4's `run`; `behaviour-proven-at-its-lowest-level`, the entry line of
+   `backend-behaviour-proven-on-the-backend` beyond L4's question 1 and the facts line of
+   the root `CLAUDE.md` wait for his answer to that review.
 6. On his word, one at a time: `run` for L4 (one `implementer` building the Shape whole; its
    review as the table of `review.md` sizes it; its draft PR into the lab's branch; its
    close), then `run` for L6 on a branch stacked on L4's (both edit `application/CLAUDE.md`,
@@ -1383,6 +1379,13 @@ I rebuilt the six commits in order in a clone, starting from the Design reviewer
   fourth and fifth (the rename, a lab of its own) touch no row of this Shape.
 - [N:ai] The six places where today's `usage` departs and this step ends none are a `Later`
   item since `L4.14`, each with the roadmap as its proposed end.
+- [N:ai] The owner's answers on the Shape (part 274; Knowledge): question 3 yes, the cut
+  yes, Decision 2 kept, Decision 8 kept, the audit's three cases added. Open: question 1,
+  which he asked to have explained, and question 2, whose answer reads two ways; with it,
+  whether `LlmPriceSet` takes `ChatSet`'s form (at least one of the four,
+  `application/core/chat/infra/data/chat.repository.ts:26`) or keeps all four required.
+  The `shaper` adds the three cases and rebuilds its diffs now; the Shape above is redrawn
+  from its answer, and again if questions 1 and 2 move a row.
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
@@ -1925,6 +1928,10 @@ On `5be6fd71f6` with L4's two v3 diffs, each tree a copy of its own:
 - [N:ai] The Shape is written above at `L4.15`, the v3 text with the six changes that pass
   names and its table of `application/CLAUDE.md` lines. It is shown to the owner after
   L4's.
+- [N:ai] The owner took the audit's two cases for this step (part 274, answer 8). The
+  `shaper` adds them now: "a read that dies registers nobody" into commit 1 and its form of
+  commit 2; the registration's atomicity at `RegisterUserUseCase` as a diff of its own,
+  applied only on a yes to option (a) of L4's question 1, which is still open.
 - [N:ai] Sized by the main session before the brief (`git ls-files <dir> | xargs cat | wc
   -l`, tests and e2e apart): `application/generic/user/` 7 source files and 145 lines, tests
   239; `application/generic/identity/` 5 source files and 105 lines, tests 115. Neither
@@ -2001,6 +2008,13 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   the stage: the rule lines before L4's `run`, five small test changes inside L4's and L6's
   Shapes, the rest as a lab of its own after this one reaches `main`. Its five questions go
   to the owner with L4's Shape (the Resume note, item 5).
+- [N:ai] The owner answered the report's seven questions and took its four units (part 274,
+  answers 11 to 18; Knowledge). The units are the Map's rows L7 to L10; this row stays the
+  pass and the 33 findings outside the units, each still owed the line that names its end
+  (`difference-ends-in-rule-or-code`). Owed next: a `shaper` a unit, L7 and L8 first, as
+  L9 follows L7 and L10 follows L8; each brief carries the unit's findings from
+  [research/l5/report.md](research/l5/report.md) and its folder's file, his answers, and
+  the diffs of L4 and L6 the unit must type-check on.
 
 ## Knowledge
 
@@ -2610,6 +2624,48 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   step of the Map yet, its plan and five questions are in
   [research/test-levels/plan.md](research/test-levels/plan.md), and its stage is his to
   pick. No decision in it.
+- [D] 2026-12-24 (part 274, answers 3 to 6, on L4's Shape): (3) "ok": the Intent's No-go on
+  instruction lines is lifted for L4, each `CLAUDE.md` line changing in the commit that
+  makes it false. (4) "yes": the stale example "the columns a write may set" is cut from
+  `one-source-per-fact` and `stored-record-declared-once`, commit 6; he asks whether it is
+  because of the matching pattern, and is answered that it is because an update's columns
+  come from the row codec since parts 103 and 104. (5) "You could change it here": the
+  shared `ConfigToggle` lands in this step, rail 5 lifted for it. (6) "Leave as it is, and
+  just refactor repository as we have on chat": `LlmPriceRepository.update(set, where)`
+  stays. His "we could pass in set anyting what we want?" is read by the main session as
+  pointing at chat's `ChatSet`, at least one of the fields an update may change, where the
+  Shape's `LlmPriceSet` requires all four prices; asked back with answer 2.
+- [Q] 2026-12-24 (part 274, answers 1 and 2), open until he answers again. (1) He asks what
+  option (a) means: "Mock? Mare real db calls? Fetch page?"; explained in chat (the use
+  case over its real repository and transaction on Postgres, the page client alone
+  doubled, no page fetched) and asked again. (2) "We should save all, but update only what
+  changed or new.": read by the main session as rows (a new model is inserted, a model
+  whose listing changed is updated, the others are left) with all four prices written in
+  an updated row, which is option (a); the rule's detail is edited only on a plain yes,
+  so it is asked again with an example.
+- [D] 2026-12-24 (part 274, answers 7 to 10 and the line between, on the tests): the levels
+  are renamed ("Yes we should update namings"). (7) "ok": the rule lines land before L4's
+  build, once an agent has checked their texts. (8) "ok": L4 and L6 take the five small
+  test changes of the audit's section 5. (10) "ok": the rest is a lab of its own after
+  this one reaches `main`. (9) is no answer but a question he asks to have reviewed: unit
+  tests for the domain; for what connects to the infrastructure, integration tests with
+  live connections, or a unit and an integration test side by side for one use case, the
+  unit one removed where both stand; and one folder, `__tests__/`, holding both, with
+  `__e2e__/` gone. Read by the main session, told to him: `red-test-questions-the-code-first`
+  does not depend on that and goes first; `behaviour-proven-at-its-lowest-level` and the
+  facts line of the root `CLAUDE.md` state the very policy and folders he is rethinking,
+  so they wait for the review's answer; the review is research, an agents' run.
+- [D] 2026-12-24 (part 274, answers 11 to 18, on L5): "ok" to each recommendation. (11) The
+  four units are rows of the Map in the order `scripts/`, `packages/`, `kernel/` with
+  `runtime/`, `apps/`: L7 to L10. (12) A provider's cut answer: the choice is made total
+  and today's behaviour kept; billing stays the roadmap's. (13) All four refusals of the
+  commands. (14) Two worktrees with one stage name: no check, the roadmap's. (15) No
+  branded type for a stage's kind; the missing check in `test-e2e` alone. (16) A message's
+  text is counted as the contract counts it; the title keeps its count. (17) "ok.
+  retryMessage": the ask's answer is narrowed, and the endpoint is named `retryMessage`,
+  read by the main session as option B (the operation's name changes in `openapi.json` and
+  the generated client), against the recommendation to keep `retryRun`; told to him. (18)
+  Both folds: `pollQueues`, and `ResourceName.buildDeadLetter` into its caller.
 
 ## Later
 

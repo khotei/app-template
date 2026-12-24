@@ -2876,3 +2876,38 @@ Sent on 2026-12-24, some minutes after part 272 and before its answer, while `L4
 being pushed.
 
 > what are questions for l5 l4? What about tests step?
+
+## Part 274 — the owner answers the eighteen questions (verbatim)
+
+Sent on 2026-12-24, in answer to the message that put eighteen questions to him: 1 to 6 on
+L4's Shape, 7 to 10 on the tests' audit, 11 to 18 on L5's pass. The line he quotes between
+the first two rules is from that message's summary of the audit.
+
+> 1. What do you mean? By A. Mock? Mare real db calls? Fetch page?
+> 2. We should save all, but update only what changed or new.
+> 3. ok
+> 4. yes, it is because we use mathing pattern?
+> 5. You could change it here
+> 6. why? we could pass in set anyting what we want? Leave as it is, and just refactor repository as we have on chat.
+>
+> ---
+>
+> - имена: в __e2e__ лежат интеграционные тесты, в apps/e2e — системные; - Yes we should update namings
+>
+> ---
+>
+> 7. ok
+> 8. ok
+> 9. Lets think we write unit tests for domains. But from anything which connects to infra should use write integrations (with live connections) or we could do it as unit tests and in parallel like integration (2 tests for example for same use case - unit and integration)? And then decide if only one unit -> __tests__ only one integrations also __tests___ but remove unit if both... Review how it is correct. Should top level be unit integration both? I assume they should be integration inside __tests__ and we could remove __e2e__ because all __e2e__ will be inside __tests__
+> 10. ok
+>
+> ---
+>
+> 11. ok
+> 12. ok
+> 13. ok
+> 14. ok
+> 15. ok
+> 16. ok
+> 17. ok. retryMessage
+> 18. ok
