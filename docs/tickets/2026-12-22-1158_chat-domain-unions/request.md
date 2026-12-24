@@ -3330,3 +3330,9 @@ Sent on 2026-12-24, after the report that opened L11. The link is his.
 > Ubiquitous Language: the set of domain terms everyone uses consistently in conversations, docs, and code.
 >
 > We could use global  and local glossary for specific context (domain)
+
+## Part 313 — the owner's second link on the glossary (verbatim)
+
+Sent on 2026-12-24, a minute after part 312, with no other word.
+
+> https://software-architecture-guild.com/guide/architecture/domains/bounded-contexts/#language-is-always-context-bound

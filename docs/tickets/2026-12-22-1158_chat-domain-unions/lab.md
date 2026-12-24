@@ -5367,7 +5367,8 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
   conversations, docs, and code. We could use global and local glossary for specific context
   (domain)", with a link to software-architecture-guild.com, "Shared language as the main
-  deliverable".
+  deliverable". Part 313 adds a second link of the same guide, "Language is always
+  context-bound"; both pages are given to the workflow below.
   - [A:ai] What stands today, read: `docs/knowledge/glossary.md` is one file of 706 lines
     whose sections are already by context (`## Chat`, `## Usage`, `## Architecture language`,
     `## Queues`, `## Tests`, `## Observability`), and the words an agent must keep sit a
