@@ -5102,7 +5102,9 @@ make check
   with options, by agents since `L4.73`: Drizzle's many-row insert and update and its
   batch at the pin, under its Effect driver; every `insert` and `update` of the
   repositories with its callers; what an overload costs in the types and in the rules.
-  Nothing is redrawn until he picks.
+  Nothing is redrawn until he picks. Part 301 names the pages to read: "Look on Advanced
+  of drizzle and insert/update Access your data"; each name those pages give is checked
+  against the code at the pin, as `library-facts-from-the-pinned-version` asks.
 - [Q] 2026-12-24 (part 295), open, on L4's Decision 13: "Is it hard to use same selectMaybe
   and pass options like grouby model name and take latest -> return unique models with
   latest create at, and whthout this return full list (history)". Read as a fourth form,

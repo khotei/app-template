@@ -3223,3 +3223,10 @@ research order; it decides nothing.
 > What if we overload insert update inrepositories with single many? if insert record model returned, if array of records models array returned.
 >
 > Look on drizzle butch insert update and how it do with Effect
+
+## Part 301 — the owner names the pages of Drizzle's docs to read (verbatim)
+
+Sent on 2026-12-24, minutes after part 300, as an addition to its research order: the
+"Advanced" section of Drizzle's docs, and "Insert" and "Update" under "Access your data".
+
+> Look on Advanced of drizzle and insert/update Access your data
