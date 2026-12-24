@@ -360,12 +360,12 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L4, `step` for `usage`, its Shape answered by the owner (part 287), its eighth
-revision under review; L6, `step` for `user` with `identity`, its Shape written under
+Resume: L4, `step` for `usage`, its Shape answered by the owner (part 287), its ninth
+revision with its `shaper`; L6, `step` for `user` with `identity`, its Shape written under
 its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (part 285); L8, `step` for
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9 and L10, `step`, their first drafts with their `shaper`s.
-Written 2026-12-24 at `L4.56`. The tree is on
+Written 2026-12-24 at `L4.57`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -375,17 +375,17 @@ Written 2026-12-24 at `L4.56`. The tree is on
    pushed before L6's first round (`branches.md`), once no agent reads the tree; L7's and
    L8's the same way before theirs.
 2. **L4's Shape.** The text under `## L4` is the seventh revision (`L4.50`). The owner
-   answered it (part 287; Knowledge), and the eighth, drawn on his answers, is kept as
-   [research/l4/usage-shape-v8.md](research/l4/usage-shape-v8.md) with its three
-   diffs and is under review since `L4.54` (the last note of L4's Notes). When the
-   review reports: its output read whole, each finding decided and kept as
-   `research/l4/usage-shape-v8-review.md`, the decided ones back to the same `shaper`,
-   then the Shape under `## L4` rewritten and shown to him with what is his: the read's
-   form (Decision 13: `selectMany({ model })`, `selectLatest()` with the rule's detail,
-   or `selectLatest({ model })`), the form of the typed error in its `Assumed:` lines
-   marked new, Decision 15 (an integration test of the command, with a dev dependency
-   and a line of `scripts/CLAUDE.md`, his to strike), and the word on the build, which
-   he has not given.
+   answered it (part 287; Knowledge); the eighth, drawn on his answers, is reviewed and
+   decided ([research/l4/usage-shape-v8-review.md](research/l4/usage-shape-v8-review.md);
+   the last note of L4's Notes), and the same `shaper` draws the ninth on its ends (the
+   scratchpad's `usage-shape-v3/`, files named `…-v9…`). When it reports: its files
+   kept in `research/l4/`, each diff's apply check, its fixes checked against the
+   review's ends, then the Shape under `## L4` rewritten and shown to him with what is
+   his: the read's form, three (`selectLatest({ model })` drawn, `selectMany({ model })`
+   and `selectLatest()` with the rule's detail as patches); the integration test of the
+   command as a first of its kind, with the `paths:` edit of six test rule files; the
+   form of the typed error in its `Assumed:` lines marked new; and the word on the
+   build, which he has not given.
 3. **L6's Shape** is written under `## L6` (`L4.15`), changed by
    [research/l6/user-identity-shape-v5-pass.md](research/l6/user-identity-shape-v5-pass.md)
    (`L4.20`), its docs diff of commit 2 rebuilt on L4's redraw as
@@ -1808,6 +1808,44 @@ On `5a2ee25dd7`'s code, in my copy. The integration cases are usage's own and th
     docs and instruction lines at `opus medium`, a refuter at `opus high`.
   - **Unverified by anyone:** as for the seventh, and the command's integration test
     on the emulator's Postgres.
+- [N:ai] The eighth's review is back and decided:
+  [research/l4/usage-shape-v8-review.md](research/l4/usage-shape-v8-review.md), every
+  finding with the refuter's verdict and its end (four `reviewer`s, 952,674 tokens, 160
+  tool calls, 24 minutes). 24 findings, none refuted, six holding in part.
+  - **What it showed by runs.** The new integration test of the command does not run
+    the command on its own database client: the case provides the test's client around
+    it, and Effect reuses a layer an enclosing `provide` already built, so the inserts
+    and the transaction sit on two pools. The case stays green with the address of a
+    database that has no `llm_prices`, and with the rival's row made Haiku's it shows a
+    Sonnet row kept after "this one stored nothing" (D1). Production is right: in a
+    real process the rival's row alone stays. The rule for this,
+    `effect-app-layer-fresh-in-a-test`, does not load on the file: of the rules of
+    `.claude/rules/tests/` only `source.md` names `scripts/**/__e2e__/**` (RC2). With
+    the read's where, a refresh that names one model of two passes every case, and in
+    a real process then fails for good with the sentence of a lost race (RC1). Two new
+    cases compare a failure by its class or one phrase alone (RC3, RC4). The docs give
+    `make llm-prices` the script's exit status, 1, where `make` exits 2 (RC5, RD1).
+  - **Its ends, the main session's** (`review.md`, step 4): each rule finding fixed in
+    the draft, the command's case redrawn once for D1, RC4 and RC6, the dev dependency
+    `@effect/sql-pg` gone with it. The read's form stays the owner's question, now
+    three forms: the pick drawn is `selectLatest({ model: llmModels })`, the Design
+    pass's, `selectMany` left with chat's meaning of every row its where names (D2,
+    RC7). Commit 5 splits in two, the history and then the typed answer to a lost race
+    (RC10). The integration test is no longer drawn as his to strike, as
+    `behaviour-lands-with-its-failing-test` asks for it; what stays his beside it is
+    one edit of the rules: `**/__e2e__/**` in the `paths:` of six test rule files, in
+    place of three lines each, so they load on `scripts/__e2e__/`.
+  - **Confirmed with no finding:** the conditional insert hides no other unique index;
+    the race table in 40 runs through the real command on a client of its own, every
+    five alike; the lost race in a real process (the sentence on stderr, exit 1, the
+    rerun storing); `make migration-check` exit 0 on the reviewer's copy; the 35
+    integration cases in 5 of 5 whole runs.
+  - **The reviewers' own slips**, reported by them: one `git reset --hard HEAD` inside
+    a reviewer's own copy, dropping its own probe edits, and two `rm -rf` of a folder
+    name not printed first, each folder absent and inside the agent's own folder.
+    `git status --short` in the tree printed nothing after the review. The next brief
+    says both limits once more, a copy of one's own included.
+  - **Sent** to L4's `shaper` (the same agent, `opus high`) for a ninth revision.
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
