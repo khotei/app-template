@@ -3814,3 +3814,9 @@ Sent on 2026-12-24, while the round of part 363 was being pushed.
 
 > but after we will finish with current preparations I'll want to restart computer. So ping me when finish shape,audit...
 
+## Part 365 — the owner asks what the codec's two functions are (verbatim)
+
+Sent on 2026-12-24, on a line of the reply to part 363 that named them.
+
+> (decodeUnknownOne, decodeUnknownMany)  what is this?
+

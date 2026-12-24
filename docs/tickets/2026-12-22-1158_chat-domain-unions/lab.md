@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.121`. The tree is on
+Written 2026-12-24 at `L4.122`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -6623,6 +6623,15 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     running. After the restart Docker Desktop is started by hand before the first push,
     the hook's e2e run needing it, and each `shaper` is a new one started from its
     step's files.
+- [Q] 2026-12-24 (part 365): "(decodeUnknownOne, decodeUnknownMany)  what is this?"
+  - [A:ai] Answered in chat, nothing decided: two statics of `SchemaRowCodec`
+    (`packages/schema/schema-row-codec.ts:107-115`) that decode what a read of the
+    database returned into a model, one record or none and a list; the chat's three
+    repositories call them at seven places (`git grep` outside tests). The change he
+    took as answer 10 of part 355 touches their signature alone, the body staying as
+    it is: the answer's type is read from the model's own `Type` as a type parameter
+    `A`, in place of `S['Type']` (`research/generics/probe-decode-unknown-over-a.diff`,
+    +4 −4), so that the compiler refuses a body that hands back the undecoded row.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
