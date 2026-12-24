@@ -1,0 +1,140 @@
+diff --git a/scripts/__tests__/worktree/remove-worktree.command.test.ts b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+index 9be3afa..c8fc016 100644
+--- a/scripts/__tests__/worktree/remove-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+@@ -8,6 +8,7 @@ import { ConfirmationRefusedError, ConfirmationRequiredError } from '#scripts/sc
+ import { ChildExitError } from '#scripts/scripts-program.service'
+ import { removeWorktree } from '#scripts/worktree/remove-worktree.command'
+ import {
++  WorktreeCommitsError,
+   WorktreeCurrentError,
+   WorktreeDirtyError,
+   WorktreeLockedError,
+@@ -42,6 +43,7 @@ const findChanges = (calls: ReadonlyArray<ReadonlyArray<string>>) =>
+   Arr.filter(calls, (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'))
+ 
+ type Refusal =
++  | WorktreeCommitsError
+   | WorktreeCurrentError
+   | WorktreeDirtyError
+   | WorktreeLockedError
+@@ -134,6 +136,16 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       }),
+       refusal: 'a tree that holds another worktree',
+     },
++    {
++      error: WorktreeCommitsError,
++      fields: (a: string) => ({ dir: a, head: '1a2b' }),
++      printed: (a: string) => ({
++        'git worktree list --porcelain -z': printWorktrees([
++          [`worktree ${a}`, 'HEAD 1a2b', 'detached'],
++        ]),
++      }),
++      refusal: 'a detached tree whose commit no ref holds',
++    },
+     {
+       error: WorktreeLockedError,
+       fields: (a: string) => ({ dir: a, reason: Option.some('an agent works here') }),
+@@ -191,6 +203,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       const { a, stdout } = yield* makeWorktrees
+       const spawner = yield* recordSpawner(0, {
+         ...stdout,
++        'git for-each-ref --count=1 --contains=1a2b': '1a2b commit\trefs/tags/v1\n',
+         'git worktree list --porcelain -z': printWorktrees([
+           [`worktree ${a}`, 'HEAD 1a2b', 'detached'],
+         ]),
+diff --git a/scripts/worktree/worktree-policy.ts b/scripts/worktree/worktree-policy.ts
+index 8237276..349c873 100644
+--- a/scripts/worktree/worktree-policy.ts
++++ b/scripts/worktree/worktree-policy.ts
+@@ -5,6 +5,7 @@ import {
+   StageInvalidError,
+   StageName,
+   type Worktree,
++  WorktreeCommitsError,
+   WorktreeCurrentError,
+   WorktreeDirtyError,
+   type WorktreeGitDirs,
+@@ -69,6 +70,13 @@ export class WorktreePolicy {
+       },
+     )
+ 
++  /** A ref holds the commit a worktree stands at: `ref`, the first git finds, is not empty. */
++  static readonly ensureCommitsKept = (
++    { head, tree }: Pick<Worktree, 'head' | 'tree'>,
++    { ref }: { readonly ref: string },
++  ): Result.Result<void, WorktreeCommitsError> =>
++    Str.isEmpty(ref) ? Result.fail(new WorktreeCommitsError({ dir: tree, head })) : Result.void
++
+   /**
+    * `tree` holds no uncommitted work: its `git status --porcelain` printed no change and
+    * no untracked file.
+diff --git a/scripts/worktree/worktree.model.ts b/scripts/worktree/worktree.model.ts
+index 5623807..1e8507e 100644
+--- a/scripts/worktree/worktree.model.ts
++++ b/scripts/worktree/worktree.model.ts
+@@ -68,6 +68,15 @@ export class WorktreeCurrentError extends Data.TaggedError('WorktreeCurrentError
+   }
+ }
+ 
++export class WorktreeCommitsError extends Data.TaggedError('WorktreeCommitsError')<{
++  readonly dir: string
++  readonly head: string
++}> {
++  override get [CliError.userMessage]() {
++    return `${this.dir} stands at ${this.head}, on no branch, and no branch or tag holds that commit: git branch <name> ${this.head} first.`
++  }
++}
++
+ export class WorktreeNestedError extends Data.TaggedError('WorktreeNestedError')<{
+   readonly dir: string
+   readonly worktree: string
+diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
+index 0b2b8f3..c59c09f 100644
+--- a/scripts/worktree/worktree.service.ts
++++ b/scripts/worktree/worktree.service.ts
+@@ -22,6 +22,7 @@ import type { Worktree } from '#scripts/worktree/worktree.model'
+ import {
+   type StageInvalidError,
+   TreeDotEnv,
++  type WorktreeCommitsError,
+   type WorktreeCurrentError,
+   type WorktreeDirtyError,
+   WorktreeEnvInvalidError,
+@@ -42,6 +43,7 @@ export interface SetUpOptions {
+ 
+ /** Why a worktree is kept, not removed. */
+ type WorktreeKeptError =
++  | WorktreeCommitsError
+   | WorktreeCurrentError
+   | WorktreeDirtyError
+   | WorktreeLockedError
+@@ -207,6 +209,20 @@ export class WorktreeService extends Context.Service<
+       )
+     })
+ 
++    /**
++     * Refuses a detached worktree whose commit no ref holds. Asked outside its tree, whose own refs
++     * (`refs/bisect`, `refs/worktree`) go with it.
++     */
++    const ensureCommitsKept = Effect.fnUntraced(function* (worktree: Worktree) {
++      if (Option.isSome(worktree.branch)) return
++      const ref = yield* programs.read('git', [
++        'for-each-ref',
++        '--count=1',
++        `--contains=${worktree.head}`,
++      ])
++      yield* Effect.fromResult(WorktreePolicy.ensureCommitsKept(worktree, { ref }))
++    })
++
+     const getRemovable = Effect.fn('WorktreeService.getRemovable')(function* (dir: string) {
+       const tree = yield* fs
+         .realPath(dir)
+@@ -226,6 +242,7 @@ export class WorktreeService extends Context.Service<
+       // Said here, as a user's `status.showUntrackedFiles=no` hides the files git would delete.
+       const status = yield* readGit(['status', '--porcelain', '--untracked-files=normal'], { tree })
+       yield* Effect.fromResult(WorktreePolicy.ensureClean(tree, { status }))
++      yield* ensureCommitsKept(worktree)
+ 
+       return worktree
+     })
