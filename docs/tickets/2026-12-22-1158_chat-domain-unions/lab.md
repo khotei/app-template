@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.140`. The tree is on
+Written 2026-12-24 at `L4.141`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -7301,6 +7301,23 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     no draft is left; with drafts and sets his split gives each value its maker
     (a model's moves, a new record's draft, an update's set). Put to the fifth
     draft's `shaper` with what he picks.
+- [Q] 2026-12-24 (part 381): he does not see the options in one picture ("какие-то
+  куски кода присылаешь, но это ни хрена не видно в общей картине") and restates
+  his own: factories that make whole models, rules that know how to change them
+  ("те же агрегаты или сервисы"), and a repository that takes the prepared model
+  and inserts or updates it, "и все"; less code.
+  - [A:ai] Answered in chat from scratch, the four questions of part 377 taken
+    back as put and replaced by one: three variants drawn as one flow each
+    (factory, rule, repository), over the same two operations. (1) His picture as
+    it is: `insert(model)`, `update(model, where)`; it loses a chat's column in a
+    race, silently. (2) His picture with the model as read beside the next one,
+    `update({ from, to })`, the repository writing what differs: built in the
+    earlier workflow for one record
+    (`research/repositories/models-u4-one-record.diff`, 22 files, +759 −424 by
+    `git apply --numstat`), no column lost in its kept runs. (3) Drafts and a set
+    with a where, the tree's form, built whole at `L4.139`. Recommended: (2), as
+    the one that keeps his picture and loses nothing; its insert half (whole
+    models from factories) stands only as the failed builder's source.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
