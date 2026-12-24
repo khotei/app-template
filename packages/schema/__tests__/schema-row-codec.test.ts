@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Cause, DateTime, Effect, Equal, Option, Schema } from 'effect'
 import { Model } from 'effect/schema'
+import { TestClock } from 'effect/testing'
 
 import { epoch, issuesOf, isUuidV7 } from '@app-template/packages/testing'
 
@@ -126,6 +127,46 @@ describe('SchemaRowCodec.decodeUnknownMany', () => {
 
       // A strict deep equality compares prototypes too, so each row's member is checked with it.
       assert.deepStrictEqual(decoded, [refund, order])
+    }),
+  )
+})
+
+describe('SchemaRowCodec.encodeInsert', () => {
+  it.effect("encodes a record of either variant as it is, its id and times the record's own", () =>
+    Effect.gen(function* () {
+      yield* TestClock.adjust('1 second')
+
+      const encode = SchemaRowCodec.encodeInsert(Entry)
+
+      assert.deepStrictEqual(
+        [yield* encode(order), yield* encode(refund)],
+        [yield* SchemaCodec.encode(Order)(order), yield* SchemaCodec.encode(Refund)(refund)],
+      )
+    }),
+  )
+
+  it.effect('leaves a relation the record holds out of its row', () =>
+    Effect.gen(function* () {
+      class Line extends Model.Class<Line>('Line')({
+        id: Schema.String,
+        order: Order.pipe(Model.FieldOnly(['select'])),
+      }) {}
+
+      const row = yield* SchemaRowCodec.encodeInsert(Line)(new Line({ id: 'line-1', order }))
+
+      assert.deepStrictEqual(row, { id: 'line-1' })
+    }),
+  )
+
+  it.effect('dies on a value its variant refuses', () =>
+    Effect.gen(function* () {
+      const cause = yield* SchemaRowCodec.encodeInsert(Order)({
+        ...order,
+        note: Option.some(''),
+      }).pipe(Effect.sandbox, Effect.flip)
+
+      assert.isTrue(Cause.hasDies(cause))
+      assert.include(Cause.pretty(cause), 'at ["note"]')
     }),
   )
 })

@@ -13,6 +13,12 @@ import {
 import type { Model } from 'effect/schema'
 
 import { SchemaCodec } from '#schema/schema-codec'
+import type { InsertOf } from '#schema/schema-model'
+
+/** A model, or a union of them, whose insert variant encodes with no service. */
+interface WritableModel {
+  readonly insert: Schema.Top & { readonly EncodingServices: never }
+}
 
 /** A model whose update variant is a struct, as a `Model.Class`'s is. */
 type UpdatableModel = Model.Any & {
@@ -113,6 +119,17 @@ export class SchemaRowCodec {
     <S extends Schema.Top & { readonly DecodingServices: never }>(model: S) =>
     (rows: ReadonlyArray<unknown>): Effect.Effect<ReadonlyArray<S['Type']>> =>
       Schema.decodeUnknownEffect(Schema.Array(model))(rows).pipe(Effect.orDie)
+
+  /**
+   * Encodes a new record as its row, `model`'s columns alone: a relation it holds is left out. A
+   * record the insert variant refuses dies.
+   */
+  static readonly encodeInsert = <M extends WritableModel>(model: M) => {
+    // Unchecked here, as the variant's type brands each time it generates and a record's is plain.
+    const encode = Schema.encodeUnknownEffect(model.insert)
+    return (record: InsertOf<M>): Effect.Effect<M['insert']['Encoded']> =>
+      encode(record).pipe(Effect.orDie)
+  }
 
   /** Makes a new record through the insert variant, its id and times its defaults: `{ set, row }`. */
   static readonly makeInsert = <M extends Model.Any>(model: M) =>
