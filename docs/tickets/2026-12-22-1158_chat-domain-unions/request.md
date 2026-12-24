@@ -3499,3 +3499,18 @@ repository has today (`selectMany`, `selectOne`, `getOne`).
 
 > fix it, select,get selectOne select
 > insert,update with overloads
+
+## Part 331 — the owner on the form of an update's where (verbatim)
+
+Sent on 2026-12-24 as two messages a moment apart, of the main session's sketch of a guarded
+update written with `and(eq(…), eq(…))`.
+
+> and where like this           .where(DbFilter.encode(chats, Where.encode(where)))
+
+> in update
+
+## Part 332 — the owner: the chat is the example, with overloads for insert and update (verbatim)
+
+Sent on 2026-12-24, while the main session was recording part 331.
+
+> Like chat is exaple just need to select selectOneee ...  and add overload for insert/update

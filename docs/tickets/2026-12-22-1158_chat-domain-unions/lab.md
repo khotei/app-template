@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.93`. The tree is on
+Written 2026-12-24 at `L4.94`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -5640,9 +5640,16 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     (the record or a typed not-found error). There is no `selectMaybe` and no bare `select`.
     The refresh reads the stored prices by `selectMany`; the meter reads one model's price by
     `getOne` in L4's draft, by `selectOne` in the tree today.
+- [D] 2026-12-24 (part 332), on part 330: "Like chat is exaple just need to select
+  selectOneee ... and add overload for insert/update". The chat's repositories are the example
+  for the price repository: its reads are the chat's, and its `insert` and `update` are
+  overloaded for one record or a list. Read by the main session as no rename of the verbs,
+  which withdraws the `[D:ai]` under part 330 below; told to him so, his to correct. What a
+  list's `update` is, each record setting other values, is drawn by L4's `shaper` with its
+  options (`L4.94`); it bends `variation-is-a-value`, a form clause, on his word.
 - [Q] 2026-12-24 (part 330): "fix it, select,get selectOne select" and "insert,update with
   overloads".
-  - [D:ai] Read as, and asked of him before any agent draws it: a repository's reads are
+  - [D:ai] Withdrawn by part 332 above. Read as, and asked of him before any agent draws it: a repository's reads are
     renamed `selectMany` → `select` (a list) and `getOne` → `get` (the record or its typed
     not-found error), `selectOne` (an `Option`) stays; `insert` and `update` are overloaded for
     one record or a list (part 324, which he repeats). His words name `select` twice and no
@@ -5653,6 +5660,13 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     and `repositories.md:22`, each edited only on his word; `getOne` is his own name of part
     67. It would land module by module in the steps that own the repositories (L11 the
     chat's, L4 usage's, L6 user's, L9 the kernel's file repository).
+- [D] 2026-12-24 (part 331): "and where like this .where(DbFilter.encode(chats,
+  Where.encode(where)))" and "in update". An update's statement takes its where as the where
+  object through `DbFilter.encode(<table>, Where.encode(where))`, as chat's update does
+  (`chat.repository.ts:98`), never as conditions written by hand; a guard on what the caller
+  read is a field of that where (`prices.update(set, { model, updatedAt })`). It corrects the
+  sketch the main session showed him and is what `drizzle-where-is-its-filter` asks. Sent to
+  L4's `shaper` for the form without history (`L4.94`).
 - [Q] 2026-12-24 (part 312), a direction for the glossary's audit (part 304), nothing decided
   yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
   conversations, docs, and code. We could use global and local glossary for specific context
