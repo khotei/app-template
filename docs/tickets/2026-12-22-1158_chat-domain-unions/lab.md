@@ -361,16 +361,18 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L4, `step` for `usage`, under the night's leave (parts 394 and 396): its twelfth
-draft is its `### Shape` (`L4.158`), settled under the leave; now `run`, the step whole by
-one `implementer` from `L4.159`, then its review and its draft PR into `refactor/chat-domain-unions-L11`. L11 is built and reviewed
-(`L11.2` to `L11.6`), its draft PR #168 open into `refactor/chat-domain-unions-L4`, its
-close waiting for his yes with the `[D:ai]` blocks of its Notes. Then L6, `step` for
-`user` with `identity`, redrawn the same way after L4's build; L7 to L10, each `step`
-settled (parts 285; 282 and 283; 298; 292).
-Written 2026-12-24 at `L4.158`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
-`review.md` and `branches.md`, then this file: `## L4`'s Notes from "The eleventh draft",
-`## L11`, Knowledge from part 383 and `Later`, whole.
+Resume: L6, `step` for `user` with `identity`, under the night's leave (parts 394 and
+396): its `shaper` redraws its Shape on the chat and usage as built; then its review as a
+plan, its `### Shape` here, `run` by one `implementer` on a branch cut from
+`refactor/chat-domain-unions-L4-usage`, its review and its draft PR into that branch. L4 is
+built and reviewed (`L4.159` to `L4.163`), its draft PR open into
+`refactor/chat-domain-unions-L11`; L11 the same (`L11.2` to `L11.6`), its draft PR #168
+into `refactor/chat-domain-unions-L4`. Each close waits for his yes with the `[D:ai]`
+blocks of its Notes. Then L7 to L10, each `step` settled (parts 285; 282 and 283; 298;
+292), each redrawn only where L11's audit names a row.
+Written 2026-12-24 at `L4.164`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
+`review.md` and `branches.md`, then this file: `## L6`, `## L4`'s Notes from "The eleventh
+draft", `## L11`, Knowledge from part 383 and `Later`, whole.
 
 **Where L4's work runs since `L4.156`:** the worktree
 `.claude/worktrees/chat-domain-unions-L4-usage` of the main checkout, on
@@ -1868,6 +1870,72 @@ Commit 2's message names items 2 and 3 of what an operator sees, commit 4's item
     refactor, "no behaviour change", and the Shape's own list of what an operator sees.
     The three changes an operator sees are each asked by a part the Shape cites (274,
     answer 5; 331, 333, 350); the fourth (D2) follows from the guard of part 331.
+
+- [N:ai] **The build is back** (`L4.159` to `L4.162`), the step whole by one `implementer`
+  (`opus high`: code to a settled plan, subtle where two refreshes race and where money is
+  billed; 208,514 tokens, 64 tool calls, about 11 minutes), started from the twelfth
+  draft's four diffs: `L4.159` Answer usage's checks as results, `L4.160` Read each
+  toggled setting one way, `L4.161` Store usages as whole models, `L4.162` Refresh prices
+  as whole models. Seen by the main session at `15fb83128c`: `make check` exit 0 (556 unit
+  cases in 89 files, 157 e2e cases in 21); 54 files, +1721 −1888, none outside usage,
+  `packages/config/`, `kernel/data/`, chat's `infra/settings/` with its test and
+  `docs/knowledge/`; the changed files are exactly the drawn diffs' files, the built tree
+  differing from the drawn one in five (two integration cases added, a comment's form,
+  `Schema.FiniteFromString` in the toggle's test, a reflow of `database.md`); the Visible
+  check's `git grep -nP` prints nothing. Its report's own slips: the trailer is
+  `Co-Authored-By: Claude Code`, and `L4.162`'s message counts failed cases wrongly
+  (below); the PR's description corrects them, as a commit is not amended.
+- [N:ai] Reviewed to `L4.162`. The build's review is back and decided: the workflow
+  `review-l4-build`, Intent, Hunt in two parts, Rules in two parts, and a second reader on
+  the five findings about behaviour (six agents, `reviewer` on `opus`, `high` but Rules on
+  the files outside usage at `medium`; 1,569,185 tokens, 227 tool calls, about 10
+  minutes). 19 findings: none shows the code at HEAD doing wrong; five, each confirmed by
+  the second reader's run, are proofs the tests lacked or words that said more than the
+  code does; 14 are rule, doc and message points. The whole result:
+  [research/l4/usage-build-review.md](research/l4/usage-build-review.md). The fixes landed
+  as `L4.163 (REVIEW)` by the same `implementer` (280,409 tokens, 11 tool calls, about 5
+  minutes), each new or changed case seen red under its finding's wrong body; seen by the
+  main session at `6e0f0d497f`: `make check` exit 0 (557 unit cases, 158 e2e cases); 12
+  files, +191 −148, the only source change two comments of the refresher.
+  - **Fixed, tests.** I1 (`removed-case-leaves-its-claim-proven`): the price fixtures
+    differ in all four token prices, so an update that drops a column is red. HD1: a case
+    that an update under a where still finds its row by the price's id. HD2: the list
+    update's where, its death at the first refused and what a transaction takes back, as
+    chat's case. HS1: a usage's id and time are generated after its period is read. RU4:
+    the added case of distinct ids moved to the refresher's unit test. RU1
+    (`case-owns-its-environment`), RU2 (`double-is-the-plainest-for-its-job`), RU6
+    (`absence-spelled-by-its-kind`), RU3, RU5, RU7: the tests' rules.
+  - **Fixed, words.** HS2: the refresher's two comments and `ai.md` said a refresh dies
+    when another stored a price meanwhile; it dies only for a price it writes. RR2: the
+    script exits 1 and `make` then 2. RR1: `architecture.md`'s dependency table gains
+    `ConfigToggle`. RR3, RR5, RR4: a read's `limit`, five anchors, a roadmap item that
+    was already done.
+  - **Stated in the PR, no change.** I2: `L4.162`'s message says 15 of 28 integration
+    cases failed over the old code, where 16 of 29 did, and 19 of 70 unit cases, seven of
+    them over a placeholder. I3: three doc lines `L4.161` makes false are corrected in
+    `L4.162` (`database.md`, `architecture.md`); HEAD is right.
+  - **Tags of the build's departures** (the Rules pass): four `decided`, one of them
+    against the pick (RU4, fixed); the reflow of `database.md` `open`, left as built.
+  - [D:ai] **Design and Outside did not run on the build.** The table of `review.md` gives
+    them where a build departs from its plan; this one's departures are two added cases, a
+    comment, a schema in a test and a reflow, no unit moved, split or of a changed
+    signature, and its plan had Design an hour before. Cost: nothing unanchored read the
+    code. His to order: `/lab review L4 design`, or the lab's close reads it (`review all`).
+  - [D:ai] **A sixth thing an operator can see, which the Shape did not list** (HS2, the
+    `implementer`'s reading of `526701b1c3`, not run there). Before, a refresh read the
+    page first and the stored prices after it, so a price a rival stored while the page was
+    read was seen, and written back to the listed one. Now the stored prices are read
+    first (Decision 3; part 287, answer 3, kept by part 333): a rival's change to a price
+    this refresh found equal to the page is not seen, the refresh answers "unchanged", and
+    the row keeps the rival's value until the next refresh (seen on Postgres by the
+    `implementer` and by the Hunt pass). A rival's change to a price this refresh writes
+    ends it as a lost race, as listed. Source: his answer 3. The other option, his to
+    pick: read the stored prices after the page, as before, the guard by `updatedAt`
+    then covering only the gap between that read and the write.
+  - **For `Later`, from the build:** the lines of `application/CLAUDE.md` (`:16`, `:63`,
+    `:84`, `:105-107`) and `kernel/CLAUDE.md:28` that still give usage Stores and
+    entities are false since `L4.161`, and are corrected by `usage-rules-v12.diff`, which
+    lands on his word after L11's.
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
@@ -8015,6 +8083,7 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
 
 ## Later
 
+- From L4's build (`L4.161`, `L4.162`): `application/CLAUDE.md` (its lines on usage's folders, on what `data/` may import, on Stores and `SchemaRowCodec`) and `kernel/CLAUDE.md` (where an entity sits) still describe usage with Stores and entities, which the code no longer has; an agent that follows them would add one back. Their edit is drawn as [research/l4/usage-rules-v12.diff](research/l4/usage-rules-v12.diff), which applies after [research/l11/domain-acts-rules-v5.diff](research/l11/domain-acts-rules-v5.diff) and lands, as every rule's edit, on the owner's word. Proposed end: both diffs land once he accepts L11's and L4's code, then the replays question.
 - From the review of L4's eleventh draft ([research/l4/usage-shape-v11-review.md](research/l4/usage-shape-v11-review.md), its D7, Worth exploring): the dispatch of a repository's `update` over one record or a list (`updateGiven` behind its overload signatures) stands in chat's and Run's repositories and, once L4 is built, in the price's; L6 takes the form next. One helper served chat and price in the second reader's copy with every test green; Run's keeps its own, as it answers the variant of its argument. A new shared unit (`minimal-inside-each-unit`), so the owner's: asked with `SchemaRowCodec.insertWith` at L11's close.
 - From the review of L11's build
   ([research/l11/domain-acts-build-review.md](research/l11/domain-acts-build-review.md)),
