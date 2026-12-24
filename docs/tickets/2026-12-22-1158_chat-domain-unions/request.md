@@ -3089,3 +3089,13 @@ the places where the steps change what the system does.
 
 > I want to verify that we apply rules of matching pattern and DDD, with updated tests, yes?
 > Like code almost should be same, like as runtime, but just with refactoring of matching patters, new rules, DDD?
+
+## Part 290 — the owner keeps the behaviour changes (verbatim)
+
+Sent on 2026-12-24, after the answer to part 289. That answer listed where the drawn steps
+change what the system does (L4: the prices' history and the lost race's sentence; L7: the
+scripts refuse before they destroy; L8: the interrupted settings write and `QueueError`'s
+text; L10: three changes of the HTTP contract) and asked one question: "Оставляю как есть?",
+with the recommendation to keep them, and "если «нет», назовите, что убрать".
+
+> okkkkkk

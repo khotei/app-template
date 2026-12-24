@@ -366,7 +366,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its second draft with its `shaper`; L10, `step`, its
 Shape written under its heading.
-Written 2026-12-24 at `L4.59`. The tree is on
+Written 2026-12-24 at `L4.60`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -4534,7 +4534,7 @@ make check
   and the rule's detail has no yes, so no rule is edited. Owed: both forms drawn by L4's
   `shaper` with what each costs under the rules, shown to him with the question on the
   rule's detail put again in plain words.
-- [Q] 2026-12-24 (part 289), open until he reads the answer: "I want to verify that we apply
+- [Q] 2026-12-24 (part 289), answered by part 290 (the `[D]` below): "I want to verify that we apply
   rules of matching pattern and DDD, with updated tests, yes? Like code almost should be
   same, like as runtime, but just with refactoring of matching patters, new rules, DDD?"
 - [A:ai] Mostly, not wholly. L1 to L3 (the chat, built) and the larger part of L4, L6,
@@ -4552,6 +4552,11 @@ make check
   drops three dependencies of `kernel/` and renames units. Not run by anyone: a
   comparison of the running app before and after the steps; each step's own cases and
   the e2e run are what holds the claim.
+- [D] 2026-12-24 (part 290, "okkkkkk" to "Оставляю как есть?"): the lab is a refactoring
+  to the matching, the DDD forms and the rules, and the behaviour changes the `[A:ai]`
+  above lists stay in it, each in its step: L4's price history and its sentence for a
+  lost race, L7's refusals before a removal, L8's table "Behaviour that changes", L10's
+  three changes of the HTTP contract. It settles no question of those steps' Shapes.
 
 ## Later
 
