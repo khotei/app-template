@@ -2188,6 +2188,19 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   case of a kind never deferred is met; each example seen red under its named break. It
   goes to Rules and Design now, as a plan with new units and `Assumed:` lines; it is
   type-checked again over L4's v5 before its `run`.
+- [N:ai] L7's review is back (three `reviewer`s on `opus high`, 710,333 tokens, 93 tool
+  calls, 14 minutes) and kept, each finding with the refuter's verdict and its end, as
+  [research/l7/scripts-shape-v1-review.md](research/l7/scripts-shape-v1-review.md):
+  fourteen Rules findings and eight Design ones, none refuted, six holding in part; the
+  refuter added four the passes missed. Ends: seventeen fixed in the draft by its `shaper`
+  (among them: the image read as Alchemy reads it; a pin file with no pin stops the
+  removal; git's list read with `-z`; the commits reordered and built one by one; a tree
+  with an untracked file hidden by the user's git config no longer passes as clean); one
+  declined on the refuter's showing; three `Later` lines; and three for the owner, as
+  `Decisions:` lines of the redraw: the floci guard replaced by Alchemy's own switch on
+  the reset (D1), a refusal for a detached tree whose commits no ref holds (D2), and the
+  No-go on `CLAUDE.md` lines for L7 to L10 (R3). The draft's own question (a tree git's
+  list does not hold) is no question: both passes read it as settled by the step's goal.
 
 ## Knowledge
 
@@ -2929,6 +2942,7 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
 
 ## Later
 
+- From L7's review ([research/l7/scripts-shape-v1-review.md](research/l7/scripts-shape-v1-review.md)), three places the step does not end: `scripts/CLAUDE.md` says a topic's refusals sit in `<topic>.model.ts`, while the root's `scripts-*` files keep theirs beside what raises them (`scripts/scripts-confirm.ts:4`, `scripts/scripts-program.service.ts:14`; R13): the line's wording, on the owner's word; the removal reads the main tree by `git rev-parse` though the first block of git's list names it (D7); a rerun of `make worktree` replaces the tree's whole `.env` with three keys (`scripts/worktree/worktree.service.ts:183`; D8). Proposed end: each asked at L7's close.
 - An update's id is omitted by hand in chat's two repositories (`ChatRepository.update`, `RunRepository.update`: `Struct.omit(made.row, ['id'])` after the id is fed to `SchemaRowCodec.makeUpdate`), because `Model.UuidV7Insert` puts the id into the update variant. The owner asked whether the model can say it (part 276: "Use Model?"); L4's `shaper` showed it can, on `LlmPrice`: `Model.Field({ insert: Model.UuidV7WithGenerate(<Id>), json: <Id>, select: <Id> })`, the type check, lint, 539 unit and 29 e2e cases passing in its copy ([research/l4/usage-update-forms.md](research/l4/usage-update-forms.md)). `usage` no longer updates a price (part 277), so the question is chat's alone: four files, about 13 lines by its count, a helper in `packages/schema` if taken, and an edit of the line of `effect-model-variants` that asks for `Model.UuidV7Insert` on an id the insert generates, in a rule file at its limit of 120 lines. Proposed end: asked of the owner at L4's close.
 - From L4's Shape ("Where today's `usage` already departs in a way someone could see"), six places the step does not end, as each fix changes behaviour; paths as at `5be6fd71f6`, under `application/supporting/usage/`. Run or read by the first draft's `shaper`, not by the main session. Each goes to the roadmap at L4's close unless the owner picks it for a hard pass:
   - a usage can count in no period, if its row lands after its period ended (`services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.ts:28-32`; run);
