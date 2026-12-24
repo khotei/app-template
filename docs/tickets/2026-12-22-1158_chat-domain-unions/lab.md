@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.122`. The tree is on
+Written 2026-12-24 at `L4.123`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -470,8 +470,7 @@ Written 2026-12-24 at `L4.122`. The tree is on
    and the config's casts, the unused `Handled` types, the codec's two answers; L9:
    `AuroraDatabase`'s `Id`, the comment that names `Handled`, `LlmCall.ensureFinished`
    as a check that hands nothing back). L8's is back at `L4.119` and written under
-   `## L8` as its third revision; owed when L9's is back: its files kept under
-   `research/l9/`, the Shape under `## L9` rewritten from it. What he picks of the two forms and of the rule is folded
+   `## L8` as its third revision, L9's at `L4.123` under `## L9` as its third. What he picks of the two forms and of the rule is folded
    into the fourth draft by the same `shaper` in one more pass (the repositories'
    signatures, `MessageFields<A>` and `RunFields<S>`), and into L4's next revision; a
    review of that pass only where it is big; then the Shape written under `## L11`
@@ -3875,15 +3874,21 @@ make check
 
 ## L9 — L5's unit 3, `kernel/` with `runtime/`: every reason named, one source a fact, true names
 
-The second draft of its `shaper`, after the review kept as
+The third revision of its `shaper` (`L4.123`): the second draft, which the owner settled,
+with what parts 319 and 355 added, each such row or line marked *Changed (part 319)* or
+*Changed (part 355)*. The second draft came after the review kept as
 [research/l9/kernel-runtime-shape-v1-review.md](research/l9/kernel-runtime-shape-v1-review.md);
-the code is [research/l9/kernel-runtime-shape-v2.diff](research/l9/kernel-runtime-shape-v2.diff).
+the code is [research/l9/kernel-runtime-shape-v3.diff](research/l9/kernel-runtime-shape-v3.diff)
+on `HEAD` and
+[research/l9/kernel-runtime-shape-v3-stack.diff](research/l9/kernel-runtime-shape-v3-stack.diff)
+on a tree that holds L4 and L6.
 "I" in it is the `shaper`. Three of its texts are the main session's, each marked where it
 stands, after one `reviewer` read its instruction lines against the rules for rules
 ([research/l9/kernel-runtime-shape-v2-rules-review.md](research/l9/kernel-runtime-shape-v2-rules-review.md)):
 the `CLAUDE.md` clause of decision 1, the two rule edits of question 1 (b), a note under
-question 2. The draft as it returned is
-[research/l9/kernel-runtime-shape-v2.md](research/l9/kernel-runtime-shape-v2.md).
+question 2. The revision as it returned is
+[research/l9/kernel-runtime-shape-v3.md](research/l9/kernel-runtime-shape-v3.md), the second
+draft beside it as `kernel-runtime-shape-v2.md` and `kernel-runtime-shape-v2.diff`.
 Settled by the owner (part 298, "1-5 ok"): decision 1 as (a), decision 2 as (b), decision
 3 as (a), question 1 as (b), question 2 as yes; each `[D]` is in Knowledge. The word on
 its build is not given: nothing of it is built, and no rule or `CLAUDE.md` line is edited,
@@ -3891,13 +3896,18 @@ before that.
 
 ### Shape
 
-Second draft, redrawn on the [review of the first](research/l9/kernel-runtime-shape-v1-review.md). "I" is the `shaper`; what I ran, I ran in my own copy: `4c985ed4e3` with the drafts of L4 (eighth revision), L6 (its three code diffs), L7 and L8 applied, called *the stack* here. Line numbers are the stack's. The change is [kernel-runtime-shape-v2.diff](research/l9/kernel-runtime-shape-v2.diff); the instruction texts are proposed apart and are not in it.
+Third revision. It adds what you decided in parts 319 and 355, each such row or line marked *Changed (part 319)* or *Changed (part 355)*; the rest stands as you settled it in part 298. "I" is the `shaper`. The other marks (*as in the first draft*, *changed (review: …)*, *new*) compare the second draft with the first and its [review](research/l9/kernel-runtime-shape-v1-review.md).
 
-**In short:** no behaviour a user sees changes; the one visible trace is a tracing span's new name. The choice over a provider's error reasons names all 19 reasons. Five facts written twice get one source or a comparing test. Names, docs, entries and unused dependencies that no longer say the truth go.
+What I ran, I ran in my own copy. *The stack* there is now `HEAD` (`54dbabf062`) with L4's eighth revision, L6's three code diffs, L7's second and L8's third. Line numbers are the stack's.
 
-**Five things wait for the owner:** decisions 1 to 3 (one idle clause in a `CLAUDE.md`; the folder of one file; printed numbers no test compares), question 1 (tables whose rows are functions) and question 2 (where two rule files load).
+- [kernel-runtime-shape-v3.diff](research/l9/kernel-runtime-shape-v3.diff) applies on `HEAD`. It type checks only with L4 and L6 under it.
+- [kernel-runtime-shape-v3-stack.diff](research/l9/kernel-runtime-shape-v3-stack.diff) is the same change for a tree that holds L4 and L6; it differs in two lines of docs context and one test file's imports, which those steps move.
 
-**What moved since the first draft:** one row changes code, row 5, whose function now picks the port itself; before, the two ports could be swapped in the stack with every test green. The tests of the ports and of the cascades are sharper (rows 5, 6, 13). Seven doc lines are corrected with the commits that make them false. Question 1 (b) is now two rule edits, and (a) has its true cost. Each line below is marked *as in the first draft*, *changed* with the review's finding, or *new*.
+**In short:** no behaviour a user sees changes; the one visible trace is a tracing span's new name. The choice over a provider's error reasons names all 19 reasons. Five facts written twice get one source or a comparing test. Names, docs, entries and unused dependencies that no longer say the truth go. *Changed (part 319):* the check on an unfinished answer hands nothing back. *Changed (part 355):* one type parameter that changed no answer goes, and one comment stops naming a type L8 deletes.
+
+**Nothing waits for you in it but the word on the build.** Part 298 settled decision 1 as (a), 2 as (b), 3 as (a), question 1 as (b), question 2 as yes. This revision asks nothing new.
+
+**What moved from the first draft to the second:** one row changes code, row 5, whose function now picks the port itself; before, the two ports could be swapped in the stack with every test green. The tests of the ports and of the cascades are sharper (rows 5, 6, 13). Seven doc lines are corrected with the commits that make them false. Question 1 (b) is now two rule edits, and (a) has its true cost. Each line below is marked *as in the first draft*, *changed* with the review's finding, or *new*.
 
 #### Already there
 
@@ -3910,7 +3920,7 @@ Second draft, redrawn on the [review of the first](research/l9/kernel-runtime-sh
 
 #### Decisions
 
-**Yours, three.**
+**Yours, three, settled in part 298:** 1 as (a), 2 as (b), 3 as (a). Their texts stand as you read them.
 
 **1. The No-go on `CLAUDE.md` lines, for one clause.** *Changed (review: RD9).* The Intent says "No edit of a rule or a `CLAUDE.md` line before the code is accepted"; you lifted it for L4 and L7. My commits make no line false. One becomes idle: `application/CLAUDE.md:31-32` forbids three things of `@app-template/kernel/data`, and commit 7 stops exporting two of them, `relations` and `migrationsFolder`.
 ```diff
@@ -3936,7 +3946,7 @@ Second draft, redrawn on the [review of the first](research/l9/kernel-runtime-sh
 
    My pick: **(a)**. **Do we leave them uncompared?**
 
-**Decided, eight:** the five below and the three `Assumed:` lines. A line already written settles each, so nothing here asks you.
+**Decided, eleven:** the eight below and the three `Assumed:` lines. A line already written, or your word, settles each, so nothing here asks you.
 
 **4. A cut answer from the provider keeps today's behaviour** (your answer 12). *As in the first draft (there 2).* `InvalidOutputError` stays "not a transport error", so a 200 with a cut body is still sent again, up to three times, and billed. No test fixes that: with the arm turned to `true`, the 206 unit cases of `kernel/llm` and the chat pass. I add no case, as it would protect a defect the roadmap lists under "Billing and metering"; the change that ends it writes the case.
 
@@ -3948,9 +3958,18 @@ Second draft, redrawn on the [review of the first](research/l9/kernel-runtime-sh
 
 **8. First of its kind:** none. *As in the first draft (there 6).* Each new unit has a neighbour below.
 
+**9. `LlmCall.ensureFinished` answers `Result<void, LlmError>`** (your word, part 319: a check hands nothing back). *Changed (part 319).* It takes the answer, no longer an `Effect` of it. The form fits the pipe, so there is no question: `LlmCall.ask` runs the check in an `Effect.tap`, which raises its failure and passes the answer on.
+   - **Callers.** One changes: `LlmCall.ask`, the only caller in production. Its signature stays, so its own three callers (`application/core/chat/infra/adapters/chat-assistant.llm.ts:154`, `:176`, `:186`) keep every line.
+   - **No refinement beside it.** Nothing is narrowed: no caller reads `finishReason` after the check.
+   - **Cost.** The step is no longer one bare name in the pipe. A `Result` left unraised (`Effect.succeed` for `Effect.fromResult`) passes the type check and the lint, so a case has to hold it; two do today (Examples).
+
+**10. `AuroraDatabase` takes `id: string`** (your word, part 355: "This is OK."). *Changed (part 355).* The literal type reached no answer: the id goes into resource names and a label. The two callers keep their lines.
+
+**11. One comment stops naming `Handled<…>`,** a type L8 deletes (part 355). *Changed (part 355).* It names `QueueHandlers`, which the package still exports, with the two methods that give the pair: `map` for each queue, `fromConfig` for the one a Lambda's variable names. It is true before L8 lands and after.
+
 #### Rows
 
-All still to build. The last column says what moved since the first draft; "=" is *as in the first draft*.
+All still to build. The last column says what moved in the second draft; "=" is *as in the first draft*. Rows 16 to 18 are this revision's; rows 1 to 15 keep their text.
 
 | # | Unit | Change | Finding | Neighbour | Since the first draft |
 |---|---|---|---|---|---|
@@ -3969,6 +3988,9 @@ All still to build. The last column says what moved since the first draft; "=" i
 | 13 | `chat.table.ts`, `user.table.ts`, `message.table.ts`, `run.table.ts` in `kernel/data/` | two unread schemas go; three stale docs go | kernel-5; `Later` | | changed (review: RC5, RD5, D6 and the refuter's second item) |
 | 14 | `kernel/data/__e2e__/chat/`, `kernel/data/__tests__/data-where.test.ts` | three renames; one row more, one case less | kernel-7, 8, 14 | `kernel/data/__e2e__/user/user.table.e2e.ts` | changed (review: RC7, RD8): two commits; `tooling.md:106` |
 | 15 | `kernel/package.json`, `bun.lock` | three dependencies go, one becomes a dev dependency | kernel-15 | | = |
+| 16 | `kernel/llm/llm-call.ts:84` (`ensureFinished`), `:107` (`ask`) | the check takes the answer and hands nothing back; `ask` raises it in a tap; the two private helpers it alone used go into its body | part 319 | `application/core/chat/domain/run-limit/run-limit-policy.ts:10` (the check), `application/core/chat/services/run-limiter.ts:48` (raised by `Effect.fromResult`), `packages/aws/queue/queue-poll.ts:158` (the tap) | *Changed (part 319)* |
+| 17 | `runtime/templates/aurora-database.template.ts:93` | `id: string`; the type parameter `Id` goes | part 355 | `kernel/config/config-stage.ts`, `buildHostName(…): string` of row 12: a name built from plain strings | *Changed (part 355)* |
+| 18 | `runtime/templates/lambda-worker.template.ts:14` | the comment names `QueueHandlers`, its `map` and `fromConfig` | part 355 | `apps/workers/workers.layer.ts:10` ("as `AppQueues.map` gives each") | *Changed (part 355)* |
 
 **1. The reasons** (`Match.valueTags` `repos/effect/packages/effect/src/Match.ts:481`; the 19 members `ai/AiError.ts:1552`; `NetworkError.reason` `:102`)
 ```ts
@@ -4059,6 +4081,51 @@ export { LlmCall } from '#kernel/llm/llm-call'
 
 **13. The unread schemas.** *Changed (review: RC5).* `ChatColumns` and `CredentialColumns` are read only by their tables' tests, so they go. `ChatContext`, then a schema nobody decodes with, becomes an interface of the same two fields. The two cascade cases stay and compare a count, `assert.lengthOf(rows, 0)`.
 
+**16. The finish check.** *Changed (part 319).* (`Result.void` `repos/effect/packages/effect/src/Result.ts:347`, `Effect.fromResult` `Effect.ts:1964`, `Effect.tap` `:2352`: "ignores the result of the function passed to it", and "if the side effect fails, the entire chain will fail too")
+```diff
+-static readonly ensureFinished = <A extends { readonly finishReason: Response.FinishReason }, E, R>(
+-  answer: Effect.Effect<A, E, R>,
+-): Effect.Effect<A, E | LlmError, R> =>
+-  answer.pipe(Effect.filterOrFail((answer) => LlmCall.isFinished(answer), (answer) => LlmCall.toUnfinishedError(answer)))
++/** An answer the language model did not finish is an `LlmError` naming its finish reason. */
++static readonly ensureFinished = ({
++  finishReason,
++}: {
++  readonly finishReason: Response.FinishReason
++}): Result.Result<void, LlmError> =>
++  LlmCall.finishes[finishReason]
++    ? Result.void
++    : Result.fail(
++        new LlmError({ message: `the model stopped with finish reason ${finishReason}` }),
++      )
+
+ // ask, its signature as it was
+-request.pipe(LlmCall.retry, LlmCall.failAsLlmError, LlmCall.ensureFinished)
++request.pipe(
++  LlmCall.retry,
++  LlmCall.failAsLlmError,
++  Effect.tap((answer) => Effect.fromResult(LlmCall.ensureFinished(answer))),
++)
+```
+The doc of `ask` says its pieces stand "in their one order tsc admits". It stays true: I ran the check first, the check second, and `failAsLlmError` first, and the type check refused each (`TS2345`). The three lines of `docs/knowledge/ai.md` that name `ensureFinished` (`:12`, `:28`, `:182`) stay true too.
+
+**17. The id.** *Changed (part 355).*
+```diff
+-export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
+-  id: Id,
++export const AuroraDatabase = <RCapacity, RSsl>(
++  id: string,
+```
+
+**18. The comment.** *Changed (part 355).*
+```diff
+- * A queue with its handler, as a list of handlers maps each (`Handled<…>` of
+- * `@app-template/packages/aws/queue`): its run on the event source of the queue `declare`
++ * A queue with its handler, as an app's `QueueHandlers` (`@app-template/packages/aws/queue`) gives
++ * each by `map` and one by `fromConfig`: its run on the event source of the queue `declare`
+  * declares, over `leaves`, requiring no more than a Lambda's init provides and the event source.
+```
+
 **Doc lines corrected, and where L6 meets them.** *New (review: RD5, RD8, RD10, D6, RD7).*
 
 | Line | New text | Commit | L6's docs diff (`user-identity-commit2-docs-v5.diff`) |
@@ -4088,6 +4155,10 @@ These three hunks of L6's docs diff (`architecture.md:86`, `:328`, `database.md:
 | *Changed (RC5).* A user with a chat, with a credential / the user deleted / no row left | integration, edited | the key dropped: "expected … to have a length of +0 but got 1", in each. Its cascade alone dropped: red at the delete |
 | a kernel file importing `type-fest`, the SQS client or `platform-bun` / the type check / `TS2307` | `tsc` | before the change all three compile |
 | a file of `runtime/` importing `relations` or `migrationsFolder` from `/data` / the type check / `TS2305` | `tsc` | |
+| *Changed (part 319).* An answer ended by `stop` / `LlmCall.ensureFinished` / `Result.void`, nothing handed back | unit, redrawn | `stop: false` in `finishes`: this case red, with 14 more of `kernel/llm` and the chat |
+| *Changed (part 319).* An answer ended by `length` / `LlmCall.ensureFinished` / an `LlmError` naming the reason | unit, redrawn | `length: true`: red, and the next row's |
+| *Changed (part 319).* An unfinished answer / `LlmCall.ask` / asked once, an `LlmError` | unit, there today | the check left out of `ask`, or its `Result` not raised: this case and the assistant's "reply on a refusal" red, each time |
+| *Changed (part 319).* One retryable failure, then an answer / `LlmCall.ask` / that answer | unit, there today, now compares it | `Effect.flatMap` for `Effect.tap`: refused by the type check (`TS2375`); with a cast to silence it, red |
 
 **Cases that go or change, and what holds their claim** (`removed-case-leaves-its-claim-proven`):
 
@@ -4097,6 +4168,8 @@ These three hunks of L6's docs diff (`architecture.md:86`, `:328`, `database.md:
 | `AppEnvResource.File › writes values Bun reads back …`, its check of the destroy | `removes the file on a destroy` |
 | The cascade cases of chats and credentials, by their column schemas | the same cases, by the count of rows left |
 | The three suites `<name>.entity.e2e.ts` | the same cases under `<name>.table.e2e.ts` |
+| *Changed (part 319).* `LlmCall.ensureFinished › an answer the language model finished passes as it is` | that it passes: the redrawn case. That the answer comes back whole: `LlmCall.ask › a retryable failure is asked again, then answered`, which now compares the answer |
+| *Changed (part 319).* `LlmCall.ensureFinished › an unfinished answer fails as an LlmError …` | the same claim over the `Result`, "is refused with" |
 
 #### Assumed
 
@@ -4107,6 +4180,8 @@ All three *as in the first draft* and `decided`; two more lines are now decision
 - [N:ai] Assumed: **`ChatColumns` and `CredentialColumns`** (the `Later` item "settled once for both in L5"). (a) Kept for their tests. (b) Removed: two table files, two tests. Taken: (b), by `minimal-inside-each-unit`. `LlmPriceColumns` and `LlmUsageColumns` are in the same state once L4 is built. I leave them, as L4 still moves those files; a `Later` line below.
 
 #### Questions
+
+Both settled in part 298: 1 as (b), 2 as yes.
 
 - [Q:ai] **1. A total choice written as a table whose rows are functions or effects: a match, or a table by the rule?** *Changed (review: RD1, RD2, RD3, RD4, D4, RC6, D5).* Two rules ask for a match today, and both load on every code file: `choice-over-a-closed-set-is-total` (an arm that calls something is a match, a row of data a table) and `effect-module-for-the-shape` (a total choice of behaviour over a literal is `Match.value`). Their strict half holds everywhere: each table is checked total. Eight places break the form:
 
@@ -4200,11 +4275,13 @@ All three *as in the first draft* and `decided`; two more lines are now decision
 | Four rows over the `dev` scripts and the `Makefile` | runtime-2, 3 | a debugger's address differs between `make app-start` and `make api-dev` |
 | The row on a queued Run's failure | kernel-7 | a check weakened in one direction passes the suite |
 
+*Changed (parts 319, 355):* rows 16 to 18 add no unit; they change one signature each, or a comment.
+
 No setting, no option and no new behaviour is added.
 
 #### Commits, in order
 
-*Changed (review: RC7, RD7): twelve, the renames of the table suites apart; each says its docs.* Each was built on the one before and seen green there: type check, lint, format and the unit project.
+*Changed (review: RC7, RD7): the renames of the table suites apart; each says its docs. Changed (parts 319, 355): thirteen, the last one new; rows 17 and 18 join the commits that touch the same thing.* Each was built on the one before, over the new stack, and seen green there: type check, lint, format and the unit project (567 cases before the first).
 
 | # | Commit | Rows | Docs it carries (`docs/knowledge/`) | Unit cases |
 |---|---|---|---|---|
@@ -4212,23 +4289,24 @@ No setting, no option and no new behaviour is added.
 | 2 | Give three copied facts one source | 2, 3, 4 | `architecture.md:103`; two items leave `roadmap.md` | 567 |
 | 3 | Compare the dev commands and the inspectors' ports | 5, 6 | `architecture.md`, the paragraph on `runtime/common/` | 571 |
 | 4 | Rename and fold what the names no longer say | 7, 8 | `architecture.md` and `tooling.md`, `declare`; `aws.md:7` | 571 |
-| 5 | Mark two workarounds; services first; docs that restate go | 9 | two rows of `roadmap.md`'s table of workarounds | 571 |
+| 5 | Mark two workarounds; services first; docs that restate go; *changed:* one comment reworded | 9, 18 | two rows of `roadmap.md`'s table of workarounds | 571 |
 | 6 | Split the env file's case (tests only) | 10 | | 572 |
 | 7 | Export by name; one entry for the migrations; with decision 1 (a), the clause | 11 | `architecture.md:89` | 572 |
-| 8 | State two return types | 12 | | 572 |
+| 8 | State two return types; *changed:* one id as a `string` | 12, 17 | | 572 |
 | 9 | Drop two unread column schemas and three stale docs | 13 | `architecture.md:332`, `database.md:144-145` | 572 |
 | 10 | Name the table suites for their tables (tests only) | 14, the renames | `tooling.md:106` and its item on the data layer's suites | 572 |
 | 11 | Test a queued Run's failure; drop a case of types alone (tests only) | 14, the cases | | 571 |
 | 12 | Drop the kernel's unused dependencies | 15 | | 571 |
+| 13 | *New (part 319).* Hand nothing back from the finish check | 16 | | 571 |
 
 `make doc-lint` reports two errors on the stack before and after every commit, both at `docs/knowledge/architecture.md:332-333`: paths L6's code moves and its docs diff, not in this stack, corrects.
 
-**Size**, by `git diff --numstat`:
+**Size**, by `git diff --numstat` over the stack. *Changed (parts 319, 355):* counted the same way, the second draft had 22 source files, +123 −100, and 8 test files, +88 −28 (its table put `runtime/app.e2e.stack.ts` among the tests; it is source here).
 
 | | Files | Added | Removed |
 |---|---|---|---|
-| Source | 21 | 122 | 99 |
-| Tests | 9 | 89 | 29 |
+| Source | 23 | 143 | 131 |
+| Tests | 9 | 98 | 46 |
 | Docs | 5 | 21 | 25 |
 | Manifest and lock file | 2 | 3 | 9 |
 
@@ -4242,11 +4320,15 @@ make check
 
 #### What the other steps can move
 
-*Changed.*
+*Changed (this revision): checked again on the diffs as they stand on 2026-12-24.*
 
-- **L4:** built over its eighth revision. The one variant it leaves open, `usage-shape-v8-read-form.diff`, still applies over this step. No row edits a file of `usage`, `llm-price.table.ts` or its migration. Decision 7 and the second and third `Later` lines describe L4's code, so they are read again once it lands.
-- **L7:** over L4's eighth, three hunks of `scripts-shape-v2.diff` are refused. In my copy I merged one by hand, `scripts/llm-price/refresh-llm-price.command.ts`: the import of `AppEnvMissingError` and `readAppEnv`, beside L4's own import. The other two, in `roadmap.md` and `tooling.md`, are left out.
-- **L10** shares `architecture.md`, `roadmap.md` and, since commit 4 corrects `aws.md:7`, `aws.md`. Either order applies, but for one hunk of `architecture.md`: row `:332` here stands three lines below the one L10 edits, so the step that lands second redraws that hunk.
+- **L4:** built over its eighth revision. Over its tenth (the form without history) two hunks of this step are refused, `docs/knowledge/tooling.md:103` and `kernel/data/__tests__/data-where.test.ts:46`; they are redrawn if it lands. Decision 7 and the second and third `Later` lines describe L4's code, so they are read again then.
+- **L6:** its docs diff meets three hunks of this one, named above.
+- **L7:** over L4's eighth, three hunks of `scripts-shape-v2.diff` are refused with or without this step. In my copy I merged one by hand, `scripts/llm-price/refresh-llm-price.command.ts`; the other two, in `roadmap.md` and `tooling.md`, are left out.
+- **L8:** its third revision applies under this one, and rows 1 to 18 hold over it.
+- **L10** meets this step in one hunk, `docs/knowledge/architecture.md:326`; the step that lands second redraws it.
+- **L11:** its fourth draft meets no file of this step. Its rule text on checks (`names.md`, `pure-code-returns-plain-values`) is what row 16 is written to; under today's text the row holds too, as `RunLimitPolicy.ensureBelow` does.
+- **Decision 1's clause:** `claude-line-v3.diff` is refused on `HEAD` and applies once L4's instruction diff is in, which moves the lines beside it.
 
 **Unverified:**
 - `make test-e2e`, `make app-start` and a deploy were not run: they reach the shared floci. So commit 7's import in `runtime/__tests__/testing/e2e/e2e.test-setup.ts` is type-checked, not run. My own setup read the folder from the same entry and applied it. The two dev commands and the queue's logical id are the same by reading alone.
@@ -4254,9 +4336,39 @@ make check
 - *Changed (review: D7).* No Lambda was started from the smaller manifest. The review built both with rolldown 1.2.16 and Alchemy's options, on two fresh installs: the api's bundle holds 902 modules before and after, the workers' 842 and 841, differing only by the files this step adds and removes. It is still a stand-in: Alchemy's own plugins and minifying are left out. I did not repeat it.
 - That the edge waits 60 s, and what CloudFront does at the limit, is read, never run on AWS.
 - floci's choice of its Postgres image is read at the tag, not run. The review adds that the pinned floci's image override for RDS is commented out.
+- *Changed (parts 319, 355).* The integration suites were type-checked, not run again, for this revision: I was to use no container. Their code is the second draft's but for `user.table.e2e.ts` in the diff for `HEAD`, whose imports and assertion I fitted to `HEAD`'s text.
+- *Changed (part 355).* That the resources' names and the label stay the same under `id: string` is by reading: the template strings do not change.
 
 ### Notes
 
+- [N:ai] The Shape above is the third revision since `L4.123` (the same `shaper`, `opus
+  high`, 174,437 tokens, 50 tool calls, 19 minutes), written into this file as it came.
+  What changed: rows 16 to 18 new, decisions 9 to 11, commits 5, 8 and a new 13; rows 1
+  to 15 keep their text, and it asks nothing new. Row 16, on part 319:
+  `LlmCall.ensureFinished` answers `Result<void, LlmError>`, and the step of `LlmCall.ask`
+  becomes `Effect.tap((answer) => Effect.fromResult(LlmCall.ensureFinished(answer)))`;
+  `ask` keeps its signature and the three callers in `chat-assistant.llm.ts` every line;
+  no refinement beside it, no caller reading `finishReason` after the check. Row 17, on
+  part 355: `AuroraDatabase` takes `id: string`. Row 18: the comment of
+  `lambda-worker.template.ts` names `QueueHandlers` with `map` and `fromConfig`, true
+  before L8 and after. Seen here: `git apply --check` of `kernel-runtime-shape-v3.diff`
+  exit 0 at `b7752983e9` (39 files, +266 −213). The `shaper`'s, not rerun: over `HEAD`
+  with L4's eighth revision and L6's code, type check exit 0, lint and format clean,
+  551 unit cases; with L7's second and L8's third under it too, the same after each of
+  its 13 commits, 571 cases after the last; each break of `ensureFinished` seen red or
+  refused. Over `HEAD` alone it does not type check (3 errors in
+  `application/generic/user/data/`), as the second draft did not. No review: the redraw
+  adds no unit; row 16 follows the form L11's reviews read, and `ensureFinished` was
+  left for this revision by name in the review of L11's first draft (RD16).
+  - [N:ai] The cost the `shaper` names for row 16: a `Result` nobody raises passes the
+    type check and the lint; two existing unit cases catch it, both seen red by it.
+  - [N:ai] Owed before its `run`, which by part 363 comes after the modules of
+    `application/`: the stack diff refused over L4's tenth revision at `tooling.md:103`
+    and `data-where.test.ts:46`, and never type checked over it; the `architecture.md:326`
+    hunk shared with L10; `claude-line-v3.diff` applying only once L4's instruction diff
+    is in. Unverified by it: the integration suites, type-checked alone; that Aurora's
+    resource names stay the same, by reading. Outside this step and already L7's:
+    `WorktreePolicy.ensureStage` and `ensureListed` still hand a value back.
 - [N:ai] The rules pass over the draft's instruction texts is decided (`L4.67`): five
   findings, four strict. Three are fixed in the diffs by the main session, as each is a
   wording of a few lines: `rule-choices-v3.diff` in place of `-v2` (the second rule no
