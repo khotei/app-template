@@ -2666,6 +2666,15 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   read by the main session as option B (the operation's name changes in `openapi.json` and
   the generated client), against the recommendation to keep `retryRun`; told to him. (18)
   Both folds: `pollQueues`, and `ResourceName.buildDeadLetter` into its caller.
+- [D] 2026-12-24 (part 275): `apps/e2e` keeps its name and gets a folder a client:
+  "apps/e2e -> apps/e2e/core(backend stuff),web(when it will be)". Read by the main
+  session, told to him: today's flows through the api move to `apps/e2e/core/`;
+  `apps/e2e/web/` is made when a test through the web exists, not before; so `apps/e2e` is
+  not renamed to a "system" folder, which narrows the audit's fourth question. Whether the
+  word for the level of `apps/e2e/core` is then "system" or "e2e" in the instructions and
+  the glossary is asked with the review of his question 9, whose agents started before
+  this part and do not hold it: the main session applies it to their answer. Built with
+  the rename, in the lab of its own after `main` (part 274, answer 10).
 
 ## Later
 

@@ -2911,3 +2911,9 @@ the first two rules is from that message's summary of the audit.
 > 16. ok
 > 17. ok. retryMessage
 > 18. ok
+
+## Part 275 — the owner on the folder of the system tests (verbatim)
+
+Sent on 2026-12-24, while `L4.18` was being pushed and the review of his question 9 ran.
+
+> apps/e2e -> apps/e2e/core(backend stuff),web(when it will be)
