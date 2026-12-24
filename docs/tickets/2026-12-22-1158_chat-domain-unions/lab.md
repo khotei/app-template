@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.99`. The tree is on
+Written 2026-12-24 at `L4.100`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -433,14 +433,15 @@ Written 2026-12-24 at `L4.99`. The tree is on
    creates; only refusing acts in the aggregate), the fixes with the `shaper`, which
    redraws a second draft. The second draft is back at `L4.99`
    (`research/l11/domain-acts-shape-v2.md`, its diffs applying at HEAD), its names
-   placeholders. Running: the workflow that proposes names and shapes
-   (`business-names-and-shapes-for-domain-units`, third start, with parts 337, 338 and 340
-   in its brief). Owed: its table shown to him with the draft's three questions; the
-   names and shapes he picks applied by the same `shaper` as a third draft; Rules and
-   Design over what the third adds to the reviewed first (the policy that narrows,
-   `SchemaField.omitMinted`, the two levels of service, the names); then the Shape
-   written under `## L11` with its `Reviewed` line and shown to him in three parts with
-   the audit's list;
+   placeholders. The names and shapes are back at `L4.100`
+   (`research/names/domain-units-names-and-shapes.md`, L11's Notes: what the second
+   reader ended, five `[Q:ai]` put to him with the draft's questions 2 and 3). Owed: on
+   his answers, the names and shapes applied by the same `shaper` as a third draft, with
+   the lines L11's Notes list for it; Rules and Design over what the third adds to the
+   reviewed first (the policy that narrows, `SchemaField.omitMinted`, the two levels of
+   service, the names); then the Shape written under `## L11` with its `Reviewed` line
+   and shown to him in three parts with the audit's list; the table's rows outside the
+   chat go to the `shaper`s of L4, L6 and L7 with the settled reference;
    the glossaries' form is decided (part 321: a `## Words` section a module, the three
    words with this Shape, the move in a ticket of its own); the other modules' Shapes take
    the form only once he settles the reference.
@@ -4556,6 +4557,83 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   makes; does the unit hold only acts that can be refused. Owed: the names and shapes he
   picks from the workflow's table, applied by the `shaper` as a third draft; then Rules
   and Design over what the third adds to the reviewed first; then `### Shape` here.
+- [N:ai] The names and shapes are back (`L4.100`), asked by parts 337, 338 and 340:
+  [research/names/domain-units-names-and-shapes.md](research/names/domain-units-names-and-shapes.md),
+  a workflow of seven agents (three `researcher`s proposing, `opus high`; a reader of the
+  names alone and a rules check, `reviewer`, `opus medium`; a `researcher` picking one
+  table, `opus high`; a second reader told to refute it, `reviewer`, `opus high`),
+  1,964,327 tokens, 228 tool calls. 90 rows over the chat, usage, user, identity,
+  `scripts/` and `kernel/`; the second reader holds 73, holds 14 in part, refutes 3. Read
+  here whole; no compile, probe or search of theirs rerun here.
+  - **What the table gives the chat.** Three services of the domain, each one act that
+    combines its policy and its factory, named for the act as the glossary says it:
+    `ChatAsk.ask(chat, text)` and `ChatRetry.retry(chat)` in `domain/chat/`, the two names
+    he took in parts 154 and 156, and `RunStart.start(newest)` in `domain/run/`;
+    `ChatAggregate` goes. A policy a service; the factories and the drafts keep their
+    names. Each row has its signature, how it is said aloud and what the reader with names
+    alone took it to do.
+  - **Ended here by the second reader's verdict, no question:** `ChatAsk.isNew` stays
+    (`isFirst` refuted: the argument is a chat, the glossary's word is new, his part 156);
+    a service of the domain is defined by what it combines and spans, his part 340, not by
+    whether it can refuse and not by an `-ing` word, so `ChatContextCutter` and
+    `LlmUsagePricing` are both of the composing level under their names and
+    `<FirstModel><Operation>` stays the pattern over several models; `StoredChatContext` is
+    not moved into `domain/` and `ChatContextCutter.cut` keeps its arguments (the name is
+    doubted, `Later`); a narrowing policy's type is written with the model's word
+    (`run is ActiveRun`, `run is FailedRun`).
+  - **For the other steps' `shaper`s, with the settled reference (part 319), none taken
+    here:** usage: `LlmUsagePricing.build` → `price`, `LlmUsageDraft`, the totals' policy
+    split in two by its rules, the three `…State` groups as factories, the even signatures
+    of `LlmUsageCost`; the tenth revision holds where the table is behind it
+    (`LlmPriceDiff`'s `update` of `LlmPrice`, `LlmPriceChanges.diff`'s `stored`);
+    `buildEarliestStart` is refused as false at its edge, `buildOpenFrom` stays. User:
+    `UserCredentialFields` stays (`UserCredentialDraft` refuted: its insert mints
+    nothing). `scripts/`: `StageKindPolicy`, `ensureStageName`, `ensureHoldsNoWorktree`;
+    `ensureListed` becomes a find written in its one caller, no unit; `ensureNameFree`
+    passes on a name a link holds, `ensureLinkable` proposed. Three units the table has
+    no row for: the price a usage is billed at with no stored row, the kernel's usage made
+    a billed request, a new user with its credential.
+  - **For L11's `shaper` with the third draft:** rows for `SchemaField.omitMinted`,
+    `MintedKeys`, `MessageFields<A>` and `RunFields<S>` (the last two the names he called
+    "dump" in part 314); the instruction lines the table missed (`lab.md`'s Intent and its
+    No-go on `DraftMessage`, `.claude/rules/principles/deliveries.md:76`,
+    `docs/knowledge/ai.md:12`, `:28` and `:178`); the line of `application/CLAUDE.md` it
+    proposes worded by the pick of question 2 below.
+  - **Put to him**, five `[Q:ai]`, more than three: the workflow's rules check stands as
+    their Rules pass, and each is a name or a form only he picks.
+  - [Q:ai] 1. The service of an act: (a) named for the act, one a file, `ChatAsk.ask`,
+    `ChatRetry.retry`, `RunStart.start`; (b) for the doer, as `services/` names its own,
+    `ChatAsker`, `ChatRetrier`, `RunStarter` (read low by the reader of names alone, and
+    no longer telling a pure unit from a `Context.Service`); (c) one for the chat,
+    `ChatPreparer`. Pick (a).
+  - [Q:ai] 2. A policy's name: (a) for its act, `ChatAskPolicy.ensureNoActiveRun`,
+    `RunRetryPolicy.isRetryable`, `RunStartPolicy.isActive`, one pattern (the second
+    reader's); (b) for its rule where it holds one, `OneActiveRunPolicy` (the picker's;
+    it claims more than the ask's check holds and is heard as `RunLimitPolicy`'s rule);
+    (c) for its model, `ChatPolicy`, `RunPolicy`, as the second draft (read low).
+    `ChatContextPolicy` and `RunLimitPolicy`, his picks of parts 91 to 93, stay under
+    each. Pick (a).
+  - [Q:ai] 3. The policy that narrows, in place of the second draft's question 1: (a) one
+    line, `Run.isAnyOf(['failed'])` and `Run.isAnyOf(activeRunStatuses)`: its type cannot
+    differ from its body and the active statuses stay one list; a status added later is
+    refused with no compile error, and `choice-over-a-closed-set-is-total` gains "or a
+    policy"; (b) a table of all four statuses, the picker's: a status left out or one the
+    factory does not take fails to compile, about six lines more a policy, no rule edit;
+    but a negated body or the right status set to false compiles (the second reader's
+    runs), and the start's table is a third list of the active statuses
+    (`one-source-per-fact`); (c) every policy answers nothing or its error, parts 294 and
+    307 to the letter: the factory takes any Run and tests alone hold a skipped check.
+    Pick (a), the `shaper`'s; the picker took (b) on a claim the second reader halved.
+  - [Q:ai] 4. The message factory's statics, his `ask` and `reply` of part 50: (a)
+    `draftUserMessage` and `draftAssistantMessage`, the first the second reader's, the
+    second its pair: the name says the type it answers, and `MessageFactory.ask(chat,
+    text)` no longer reads as `ChatAsk.ask(chat, text)`, the one call that skips a check
+    and compiles; (b) `draftAsk` and `draftReply`, the picker's (an Ask is the user's act
+    in the glossary, not the message); (c) `ask` and `reply` stay. Pick (a).
+  - [Q:ai] 5. Three small renames, each of a name he picked: `RunFactory.buildStartOutcome`
+    → `startOrAbandon` (read exactly by the reader of names alone; the old one "nobody
+    would say"), `ChatContextPolicy.cutShare` → `cutDueShare` (the share at which a cut is
+    due, not the share cut away), `buildUsageTokensSize` → `buildSize`. Pick: all three.
 
 ## Knowledge
 
@@ -5943,7 +6021,7 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
 
 - From the review of L11's first draft ([research/l11/domain-acts-shape-v1-review.md](research/l11/domain-acts-shape-v1-review.md)), what the second draft does not end: `RunFactory.buildStartOutcome` matches the status `ChatAggregate.startReply` already matched, and folding it into the two arms touches part 212, answer 4, and `docs/knowledge/roadmap.md:680` (RC8); whether a pair a service answers to one caller gets a class (`{ credential, secret }`, `{ claims, secret }`, L6's rows 7 and 8; G15); whether a user with its credential is an aggregate, `.claude/rules/principles/records.md:24-27` reading it as one kind of record and `application/CLAUDE.md:72` as an aggregate, older than the draft, asked with L6's Shape (RD3, G3); `LlmCall.ensureFinished` hands its value back and has no step, to go into L9's next revision by name (RD16, G8).
 - From the owner's part 304: an audit of `docs/knowledge/glossary.md` and of the words the rules define (`group`, `aggregate` among them), which he ordered in passing ("we will audit glosaryy"). Proposed end: asked at the lab's close, as a ticket of its own.
-- From the review of the names ([research/names/names-review.md](research/names/names-review.md), "What all four missed"): names with a doubt no proposal ends: `StoredChatContext`, `ChatContextCut.summarised`, the anonymous shapes of `reply`, the two senses of "context" in `ChatContextBuilder`, `RunStartedError` and `RunNotFoundError`, `AskedMessage`, a budget typed `LlmUsageLimit`, `ContextUsage`, `UserLlmUsageOwner`, `RetryMessageWhere`, `TitleChatWhere`, `ReplyMessageWhere`, `LlmTokenPrices` under the parameter `price`, `RefreshLlmPriceUseCase`. Proposed end: one list he answers name by name, after he picks the form of the checks. And: once `ensure` is edited to hand back nothing, L7's drawn `WorktreePolicy.ensureStage` and `ensureListed` hand a value back: L7 redrawn, or a line here.
+- From the review of the names ([research/names/names-review.md](research/names/names-review.md), "What all four missed"): names with a doubt no proposal ends: `StoredChatContext`, `ChatContextCut.summarised`, the anonymous shapes of `reply`, the two senses of "context" in `ChatContextBuilder`, `RunStartedError` and `RunNotFoundError`, `AskedMessage`, a budget typed `LlmUsageLimit`, `ContextUsage`, `UserLlmUsageOwner`, `RetryMessageWhere`, `TitleChatWhere`, `ReplyMessageWhere`, `LlmTokenPrices` under the parameter `price`, `RefreshLlmPriceUseCase`. Proposed end: one list he answers name by name, after he picks the form of the checks. Added by the names table of `L4.100` ([research/names/domain-units-names-and-shapes.md](research/names/domain-units-names-and-shapes.md)): `StoredChatContext` moved into `domain/` as the cutter's one argument, once its name is settled (the second reader proposes `CurrentChatContext`); `ChatContextBuilder` beside `ChatContextFactory`, the first answering a list of messages and the second the context; whether `ChatContextPolicy`, holding one check, is named for it (`ChatContextCutPolicy`). And: once `ensure` is edited to hand back nothing, L7's drawn `WorktreePolicy.ensureStage` and `ensureListed` hand a value back: L7 redrawn, or a line here.
 - From the rules pass over L9's second draft ([research/l9/kernel-runtime-shape-v2-rules-review.md](research/l9/kernel-runtime-shape-v2-rules-review.md), finding 5; `rule-loads-where-it-can-be-broken`, form, claimed): `.claude/rules/principles/deliveries.md` loads on `kernel/**/*.ts`, and the pass found no kernel file that imports the queue package. Not read rule by rule: `started-work-always-ends` speaks of "each unit on the path" of started work, and `kernel/llm` is on a Run's path. Proposed end: one `reviewer` reads the file's four rules against the kernel's files, then the owner is asked with question 2's edit or after it, at L9's close.
 - From L9's review ([research/l9/kernel-runtime-shape-v1-review.md](research/l9/kernel-runtime-shape-v1-review.md)), three places the step does not end. `EncodedWhereValue` keeps a bound required that nothing needs once the case of types alone is gone (`kernel/data/data-where.ts:26-33`; `minimal-inside-each-unit`, form; RC2): the type itself is read, and L4's `LlmUsagesWhere` declares a required `from`. Proposed end: asked at L9's close, after L4 is built, the mapped key made optional or left. The two `dev` commands stay written twice and compared by words, where the stack could run each app's `dev` script itself (`one-source-per-fact`; runtime-3's option B; D3): it adds a process and loads `.alchemy/app.env`, and was run on a stand-in alone, never under `alchemy dev`. Proposed end: a `researcher`'s run under `alchemy dev` in a worktree of its own, on the owner's word, asked at L9's close. `.claude/skills/review-brief/example.md:50-51` names an invented `shipment.entity.e2e.ts`, a form no suite has once L9 renames the table suites: a skill's line, edited on the owner's word, asked at the lab's close with the other lines of that example.
 - From the probe of L7's reset (L7's Notes): `make app-start` prints the stage's database URL with its password in its output, as the `researcher` saw in its own deploy logs with `MODE=local` and reported, having deleted those logs; not rerun here, and the line that prints it is not found yet. A stage in floci holds dev data, and the same code path may print a deployed stage's. Proposed end: a `researcher` finds the line and whether `make app-deploy` prints it too, then the owner decides; asked at L7's close, earlier if he says so.
