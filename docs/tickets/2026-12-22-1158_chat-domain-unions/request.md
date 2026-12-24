@@ -3523,3 +3523,27 @@ prices, the update conditioned on what was read, in the form above, which was
 `prices.update(set, { model, updatedAt })` through `DbFilter.encode`) and answers it.
 
 > Решение. Убираю историю цен, update с условием на прочитанное (в форме выше)? ok but maybe we could construct it  in some way (params)
+
+## Part 334 — the owner proposes forms for an update's argument (verbatim)
+
+Sent on 2026-12-24, after part 333, of the guarded update `prices.update(set, { model,
+updatedAt })`.
+
+> maybe update by id?? just put like insert single argument
+>
+> Or if update complex by specific where then over load it like { set, where } | set and array ({ set, where} | set })[]
+>
+> Or model insteal of set
+
+## Part 335 — the owner on what an update's set writes (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 334.
+
+> and update as insert flexible null -> update valuue to null, if option(undefined) didn't update value...
+
+## Part 336 — the owner asks for the state (verbatim)
+
+Sent on 2026-12-24, while the main session was deciding the findings of the review of L11's
+first draft.
+
+> what is state this is last?

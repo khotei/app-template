@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.95`. The tree is on
+Written 2026-12-24 at `L4.96`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -405,7 +405,8 @@ Written 2026-12-24 at `L4.95`. The tree is on
    Decisions 6, 8, 9, 10, 12 and 13 are ended; the text under `## L4` is stale until the
    next revision. The `shaper` draws the form without history over HEAD since `L4.92`
    (`usage-shape-v10-no-history.md` and its diff, with the guard's where built from the
-   record read). Owed when back: shown to him beside the ninth's size, then reviewed
+   record read; since `L4.96` also his three forms of an update's argument, part 334,
+   open). Owed when back: shown to him beside the ninth's size, then reviewed
    (Rules and Design) as a redraw, then folded with L11's form into one revision. One
    revision of the Shape then takes what he picks, and the form of part 307 where L11's
    audit names a row of usage.
@@ -423,8 +424,14 @@ Written 2026-12-24 at `L4.95`. The tree is on
    each by its own `shaper`, and built only then. The draft is back at `L4.89`
    (`research/l11/domain-acts-shape-v1.md`, L11's Notes) and its review runs as a
    workflow (Rules on the code, Rules on the rule and doc edits, Design, a second
-   reader). Owed: each finding decided (`review.md` step 4), the fixes sent to the same
-   `shaper`, the Shape written under `## L11`, then shown to him with the audit's list;
+   reader). The review is back and decided at `L4.96`
+   (`research/l11/domain-acts-shape-v1-review.md`, 56 findings, L11's Notes): three
+   `[D:ai]` put to him (a match where an act needs a variant; a draft only for what an act
+   creates; only refusing acts in the aggregate), the fixes with the `shaper`, which
+   redraws a second draft. Owed when it is back: its diffs checked by `git apply --check`,
+   kept under `research/l11/`, the Shape written under `## L11` with a `Reviewed` line
+   (the fixes of a review get no second review but a big one), then shown to him in three
+   parts with the audit's list;
    the glossaries' form is decided (part 321: a `## Words` section a module, the three
    words with this Shape, the move in a ticket of its own); the other modules' Shapes take
    the form only once he settles the reference.
@@ -4439,6 +4446,49 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     (b) Built as drawn and changed in a later step: no wait, and `LlmUsageFields`,
     `LlmPriceFields`, `LlmListedPrice` and `UserCredentialFields` are written and then
     replaced. Pick (a).
+- [N:ai] Reviewed, the first draft (`L4.96`): Rules over the code and tests, Rules over the
+  rule and doc edits, Design over the chat as drawn, Design over the form as the other
+  modules copy it, and a second reader of each pair; six `reviewer`s, `opus high`,
+  1,606,698 tokens, 251 tool calls. 56 findings, none refuted, 22 holding in part. Each
+  with its second reader's verdict and its end:
+  [research/l11/domain-acts-shape-v1-review.md](research/l11/domain-acts-shape-v1-review.md).
+  The runs are the reviewers', not rerun here; read here: `stage-policy.ts:7` and `:9`,
+  `names.md:70-72`, `records.md:15-17`, and in the copy with the draft applied that
+  `completeReply`, `ChatAggregate.rename` and the three Run drafts have the callers the
+  findings say. The brief quoted part 316 as in force after part 324 replaced it; RD18 ends
+  that. Ended without a question: `ChatAggregate.rename` goes, the Shape's own option (a'),
+  as his parts 163, 165 and 177 already say. The fixes went to the same `shaper` by
+  `SendMessage` with his words since the draft (parts 324, 325, 331 to 335); it redraws the
+  Shape as a second draft, each pick below in its main diff and the other side as a patch.
+  Unverified still: the system tests of `apps/e2e`, `make check`, a rename racing a reply's
+  cut, and whether the api's payload and the adapter refuse every text a draft refuses.
+  - [D:ai] Where an act needs one variant of the Run (RC2, RD9, D1). Wrong: `retry` is drawn
+    with a check that hands nothing back, so `RunFactory.retry` was widened from `FailedRun`
+    to any Run; `startReply`, in the same place, matches and keeps the type. It leads to:
+    three wrong edits (the `started` arm let through, the check dropped, the factory called
+    from the use case) compile with no error and fail one or two cases, where the match
+    refuses each by type (the reviewers' runs); the rule "a retry needs a failed newest Run"
+    sits in two units, the `onNone` arm and the policy. Options: (a) a total match in the
+    aggregate for both acts, the factory typed on its variant, `RunPolicy` gone, a check
+    that hands nothing back kept where nothing is narrowed (`ChatPolicy.ensureNoActiveRun`,
+    the limits); it bends part 307's "runs the policies" for two of three acts. (b) as
+    drawn; it bends `method-applies-its-own-rules` (strict) on his word, and tests alone
+    hold the rule. Pick (a). Question: the match where a variant is needed, the policy
+    elsewhere?
+  - [D:ai] The Run's drafts (RC3, D3). Wrong: `StartedRunDraft`, `CompletedRunDraft` and
+    `FailedRunDraft` are constructed nowhere, tests included, and the reason given for them
+    is false (`QueuedRunDraft` alone still lets the insert take every status). Options: (a)
+    a draft for each variant an act creates: `QueuedRunDraft` alone, `RunFields` of the
+    other statuses from the model's insert variant, the message keeping two drafts and
+    their union; 18 lines fewer. (b) four classes and the union, part 314's "new type and
+    union" read word for word. Pick (a). Question: a draft only for what an act creates?
+  - [D:ai] What belongs in the aggregate (RC9, D4, G6). Wrong: two of its five statics
+    refuse nothing, and `completeReply` builds a whole message of which its one caller
+    reads `.run`. Options: (a) an act is the aggregate's static if and only if it can
+    refuse (`ask`, `retry`, `startReply`); the use case calls `RunFactory.complete`; it
+    removes the successor of `MessageReply.complete`, a unit he accepted at `L2.62`. (b) it
+    stays, and the rule reads "refuses, or acts over two records of one root". Pick (a).
+    Question: only the acts that can refuse?
 
 ## Knowledge
 
@@ -5689,6 +5739,32 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     each call. L4's `shaper` draws it with three options (the diff answers each change with
     its where; a named function builds an update's where from the record read; the
     repository's `update` takes the read record) and a pick, shown to him with the form.
+- [Q] 2026-12-24 (part 334), open, on the argument of a repository's `update`: "maybe update
+  by id?? just put like insert single argument", "Or if update complex by specific where then
+  over load it like { set, where } | set and array ({ set, where} | set })[]", "Or model
+  insteal of set". Three forms, none picked by his words: (A) `update(set)`, the row found by
+  the id the set carries; (B) `update({ set, where })` where an update needs a where of its
+  own, the overload taking either and a list of either; (C) the model in place of the set.
+  - [A:ai] Read in the tree: every update of the chat carries a where beyond the id
+    (`ChatWhere` holds the owner's `userId`, `chat.repository.ts:29`; `RunRepository.update`
+    a guard on the status, `run.repository.ts:86-102`), and the price's update is guarded by
+    what the refresh read (part 333), so none of today's three updates is form (A). Form (C)
+    meets `update-writes-only-what-it-changes` (strict: "only the fields it changes"), whose
+    Applicability lets a whole record be written only under a guard on the field each rival
+    write moves. Sent to L4's `shaper`, which draws the three for the price repository under
+    the type check with a pick and counts the chat's calls; it replaces the three options of
+    the note under part 333. Shown to him with the form without history.
+- [D] 2026-12-24 (part 335): "and update as insert flexible null -> update valuue to null, if
+  option(undefined) didn't update value...". An update's set is as free as an insert's
+  fields: a field passed empty sets its column to null, a field left out is not written.
+  - [N:ai] Already so, read at `packages/schema/schema-row-codec.ts`, `makeUpdate`: "`set`
+    and `row` hold the fields the input holds … so a field left out keeps its column"; an
+    empty optional is `Option.none()` in a model and encodes to null
+    (`title-chat.use-case.ts:61-63` writes and reads one). It is also what
+    `update-writes-only-what-it-changes` asks. No code changes; the form's list in L11's
+    Shape says it in its point on updates.
+- [Q] 2026-12-24 (part 336): "what is state this is last?". Answered in chat with the state
+  of each step; nothing decided.
 - [Q] 2026-12-24 (part 312), a direction for the glossary's audit (part 304), nothing decided
   yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
   conversations, docs, and code. We could use global and local glossary for specific context
@@ -5742,6 +5818,7 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
 
 ## Later
 
+- From the review of L11's first draft ([research/l11/domain-acts-shape-v1-review.md](research/l11/domain-acts-shape-v1-review.md)), what the second draft does not end: `RunFactory.buildStartOutcome` matches the status `ChatAggregate.startReply` already matched, and folding it into the two arms touches part 212, answer 4, and `docs/knowledge/roadmap.md:680` (RC8); whether a pair a service answers to one caller gets a class (`{ credential, secret }`, `{ claims, secret }`, L6's rows 7 and 8; G15); whether a user with its credential is an aggregate, `.claude/rules/principles/records.md:24-27` reading it as one kind of record and `application/CLAUDE.md:72` as an aggregate, older than the draft, asked with L6's Shape (RD3, G3); `LlmCall.ensureFinished` hands its value back and has no step, to go into L9's next revision by name (RD16, G8).
 - From the owner's part 304: an audit of `docs/knowledge/glossary.md` and of the words the rules define (`group`, `aggregate` among them), which he ordered in passing ("we will audit glosaryy"). Proposed end: asked at the lab's close, as a ticket of its own.
 - From the review of the names ([research/names/names-review.md](research/names/names-review.md), "What all four missed"): names with a doubt no proposal ends: `StoredChatContext`, `ChatContextCut.summarised`, the anonymous shapes of `reply`, the two senses of "context" in `ChatContextBuilder`, `RunStartedError` and `RunNotFoundError`, `AskedMessage`, a budget typed `LlmUsageLimit`, `ContextUsage`, `UserLlmUsageOwner`, `RetryMessageWhere`, `TitleChatWhere`, `ReplyMessageWhere`, `LlmTokenPrices` under the parameter `price`, `RefreshLlmPriceUseCase`. Proposed end: one list he answers name by name, after he picks the form of the checks. And: once `ensure` is edited to hand back nothing, L7's drawn `WorktreePolicy.ensureStage` and `ensureListed` hand a value back: L7 redrawn, or a line here.
 - From the rules pass over L9's second draft ([research/l9/kernel-runtime-shape-v2-rules-review.md](research/l9/kernel-runtime-shape-v2-rules-review.md), finding 5; `rule-loads-where-it-can-be-broken`, form, claimed): `.claude/rules/principles/deliveries.md` loads on `kernel/**/*.ts`, and the pass found no kernel file that imports the queue package. Not read rule by rule: `started-work-always-ends` speaks of "each unit on the path" of started work, and `kernel/llm` is on a Run's path. Proposed end: one `reviewer` reads the file's four rules against the kernel's files, then the owner is asked with question 2's edit or after it, at L9's close.
