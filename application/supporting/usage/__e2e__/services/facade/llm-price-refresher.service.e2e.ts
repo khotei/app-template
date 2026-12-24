@@ -1,20 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
-import {
-  Array as Arr,
-  DateTime,
-  Deferred,
-  Effect,
-  Exit,
-  Layer,
-  Number as Num,
-  Order,
-  Ref,
-} from 'effect'
-import { TestClock } from 'effect/testing'
+import { Array as Arr, Deferred, Effect, Exit, Layer, Number as Num, Order, Ref } from 'effect'
 
 import { DatabaseClient, llmPrices } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { DbTransaction } from '@app-template/packages/db'
+import { epoch } from '@app-template/packages/testing'
 
 import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
 import { LlmPricePageClient } from '#usage/adapters/llm-price-page.client'
@@ -25,11 +15,8 @@ import { LlmPriceRefresher } from '#usage/services/facade/llm-price-refresher.se
 /** Haiku's price past the column's `integer`, which Postgres refuses. */
 const refusedHaiku = { ...haiku, outputNanousd: 3_000_000_000 }
 
-/** Sonnet's price as stored, last changed a day after Haiku's. */
-const laterSonnet = new LlmPrice({
-  ...storedSonnet,
-  updatedAt: DateTime.add(storedHaiku.updatedAt, { days: 1 }),
-})
+/** Sonnet's price as stored, last changed at the test clock's now, another time than Haiku's. */
+const currentSonnet = new LlmPrice({ ...storedSonnet, updatedAt: epoch })
 
 /** Both models' prices after a rise, and each as a rival refresh stores it. */
 const dearerHaiku = { ...haiku, inputNanousd: 110 }
@@ -47,7 +34,7 @@ const readInputPrices = Effect.gen(function* () {
 })
 
 /** The refresh over Postgres and a page that lists `listed`, `meanwhile` run as it is read. */
-const refreshOver = (
+const llmPriceRefresherOver = (
   listed: ReadonlyArray<LlmModelPrice>,
   meanwhile: (prices: LlmPriceRepository['Service']) => Effect.Effect<unknown> = () => Effect.void,
 ) =>
@@ -79,24 +66,11 @@ function holdForSecond() {
 
 describe('LlmPriceRefresher', () => {
   describe('refresh', () => {
-    it.effect('creates the price of every model with none', () =>
-      Effect.gen(function* () {
-        const refresher = yield* LlmPriceRefresher
-
-        yield* refresher.refresh()
-
-        assert.deepStrictEqual(yield* readInputPrices, [
-          { inputNanousd: haiku.inputNanousd, model: haiku.model },
-          { inputNanousd: sonnet.inputNanousd, model: sonnet.model },
-        ])
-      }).pipe(Effect.provide(refreshOver([sonnet, haiku]))),
-    )
-
     it.effect('updates every price that differs, each last changed at its own time', () =>
       Effect.gen(function* () {
         const refresher = yield* LlmPriceRefresher
         const prices = yield* LlmPriceRepository
-        yield* prices.insert([storedHaiku, laterSonnet])
+        yield* prices.insert([storedHaiku, currentSonnet])
 
         yield* refresher.refresh()
 
@@ -104,7 +78,7 @@ describe('LlmPriceRefresher', () => {
           { inputNanousd: dearerHaiku.inputNanousd, model: haiku.model },
           { inputNanousd: dearerSonnet.inputNanousd, model: sonnet.model },
         ])
-      }).pipe(Effect.provide(refreshOver([dearerSonnet, dearerHaiku]))),
+      }).pipe(Effect.provide(llmPriceRefresherOver([dearerSonnet, dearerHaiku]))),
     )
 
     it.effect('dies and stores no new price when Postgres refuses a changed one', () =>
@@ -119,7 +93,7 @@ describe('LlmPriceRefresher', () => {
         assert.deepStrictEqual(yield* readInputPrices, [
           { inputNanousd: storedHaiku.inputNanousd, model: haiku.model },
         ])
-      }).pipe(Effect.provide(refreshOver([sonnet, refusedHaiku]))),
+      }).pipe(Effect.provide(llmPriceRefresherOver([sonnet, refusedHaiku]))),
     )
 
     it.effect('dies and changes no price when a rival updates one while the page is read', () =>
@@ -137,7 +111,9 @@ describe('LlmPriceRefresher', () => {
         ])
       }).pipe(
         Effect.provide(
-          refreshOver([dearerHaiku, dearerSonnet], (prices) => prices.update(rivalSonnet)),
+          llmPriceRefresherOver([dearerHaiku, dearerSonnet], (prices) =>
+            prices.update(rivalSonnet),
+          ),
         ),
       ),
     )
@@ -148,19 +124,20 @@ describe('LlmPriceRefresher', () => {
         Effect.gen(function* () {
           const refresher = yield* LlmPriceRefresher
           const prices = yield* LlmPriceRepository
-          yield* prices.insert([storedHaiku, laterSonnet])
-          yield* TestClock.setTime(DateTime.toEpochMillis(laterSonnet.updatedAt))
+          yield* prices.insert([storedHaiku, currentSonnet])
 
           const exit = yield* refresher.refresh().pipe(Effect.exit)
 
           assert.isTrue(Exit.hasDies(exit))
           assert.deepStrictEqual(yield* readInputPrices, [
             { inputNanousd: rivalHaiku.inputNanousd, model: haiku.model },
-            { inputNanousd: laterSonnet.inputNanousd, model: sonnet.model },
+            { inputNanousd: currentSonnet.inputNanousd, model: sonnet.model },
           ])
         }).pipe(
           Effect.provide(
-            refreshOver([dearerHaiku, dearerSonnet], (prices) => prices.update(rivalHaiku)),
+            llmPriceRefresherOver([dearerHaiku, dearerSonnet], (prices) =>
+              prices.update(rivalHaiku),
+            ),
           ),
         ),
     )
@@ -185,7 +162,7 @@ describe('LlmPriceRefresher', () => {
         assert.deepStrictEqual(yield* readInputPrices, [
           { inputNanousd: listed.inputNanousd, model: sonnet.model },
         ])
-      }).pipe(Effect.provide(refreshOver([listed], () => second)))
+      }).pipe(Effect.provide(llmPriceRefresherOver([listed], () => second)))
     })
   })
 })

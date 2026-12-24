@@ -865,7 +865,7 @@ row, the first three below.
   records it (Hunt of L1's piece 4, shown) — `kernel/llm/llm.client.ts:98-106`
   (`LlmClient.recordRequests`). Way out: record every failure after a 2xx.
 - A `compaction` answer (`BetaStopReason`), billed, dies in the meter with no row, as
-  `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:25-34`,
+  `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:34-43`,
   decoded at `services/facade/user-llm-usage-meter.service.ts:42`). Way out:
   `Schema.decodeEffect` in place of `decodeUnknownEffect`, so tsc refuses an unknown stop reason
   (Design, shown).
@@ -912,8 +912,9 @@ Prices:
 - A price's `updated_at` is when `make llm-prices` saw it, not when Anthropic applied it; exact
   reconciliation needs the release notes' date (L3).
 - A daily run of `make llm-prices` on a schedule, for prices changed between deploys (L3). A
-  refresh that loses a race to another stores nothing and exits 1 with a defect: the schedule
-  gives that case its sentence, and chooses whether it reruns by itself.
+  refresh that loses a race to another stores nothing and fails with a defect (the script exits
+  1, `make` 2): the schedule gives that case its sentence, and chooses whether it reruns by
+  itself.
 - `make llm-prices` reaches only the tree's stage through `.alchemy/app.env`; a deployed stage
   (`prod`, `pr-<n>`) and CI have no such file, so a deployed stage holds no price and each billed
   request there logs `usage priced by defaults` (Design of L2's Shape, shown). Way out (the owner,
@@ -935,7 +936,7 @@ Prices:
   (`new-abstraction-copies-its-precedent`, judgement) — `llm-price-page.client.ts:135`.
 - Dollars to whole nanousd are written twice: the page client's chain (`fromString`, `multiply`,
   `isInteger`, `llm-price-page.client.ts:72-75`) and `NanousdFromUsd`
-  (`application/supporting/usage/domain/llm-usage/llm-usage.util.ts:22-30`), which since L6 the user's
+  (`application/supporting/usage/domain/llm-usage/llm-usage.util.ts:20-28`), which since L6 the user's
   limit, the global budget and the wire read (Design of L4's Shape, worth exploring).
 - The page client's helpers `read*` (`readModelRows`, `readModelId`, `readNanousd`, `readPrice`)
   are pure parses beside `read`, a fetch (`name-and-body-say-one-thing`, a pun), each used once
@@ -994,9 +995,6 @@ The chat and usage code:
 - `LlmUsageCost.buildEstimated`, a builder over no field of the model (`business-rule-is-pure`,
   judgement) —
   `application/supporting/usage/domain/llm-usage/llm-usage-cost.ts:24`.
-- `LlmUsage`'s fields the insert alone writes (`model`, `outcome`, the counts, the cost) without
-  `Model.FieldExcept(['update', 'jsonUpdate'])` (`effect-model-variants`, judgement) —
-  `application/supporting/usage/domain/llm-usage/llm-usage.model.ts:25-46`.
 - Older than the lab, from L1's Shape review: `toUnfinishedError`, `toLlmError` not verb-first by
   the list (`kernel/llm/llm-call.ts:26,32`); a predicate inline in
   `filterOrFail` (`application/core/chat/infra/adapters/chat-assistant.llm.ts:149`); `ApiLeavesLayer`
@@ -1025,13 +1023,13 @@ Tests:
   (`effect-test-is-an-effect`) — `kernel/llm/__tests__/llm.client.test.ts:103,117,154`.
 - The meter's test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
   (`rule-tested-once-at-its-lowest-unit`, judgement) —
-  `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:228-261`.
+  `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:212-257`.
 - `LlmPricePageClient.read` is tested for a page it refuses alone, not for its URL or a non-200
   dying — `llm-price-page.client.ts:137-142`.
 - `NanousdFromUsd` has no test of its own: its decode is tested through `LlmUsageLimitFromUsd`
   (`llm-usage-limit.model.test.ts`), its encode (`"0.05"`, `"0.0632"`) only on the wire by
   `usage.handler.test.ts` (`rule-tested-once-at-its-lowest-unit`, judgement) —
-  `application/supporting/usage/domain/llm-usage/llm-usage.util.ts:22`.
+  `application/supporting/usage/domain/llm-usage/llm-usage.util.ts:20`.
 
 ### From `rules-cleanup`
 
@@ -1116,7 +1114,7 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
 - L12: helpers of two e2e files that read a table back for their cases (`seedUsers`,
   `readUsages`, `readPrices`), and the read-back in 'of $name stores it whole', left as the Shape's
   Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,
-  `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:31` — open
+  `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:40` — open
 - L12: a case with no blank line before its act, not on the list —
   `application/generic/user/__e2e__/data/user.repository.e2e.ts:92-102` — open
 - L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer

@@ -215,7 +215,8 @@ repository's key refuses the second.
 A read that nests a relation or filters on one is a relational query (`db.query.<table>.findFirst`
 and `findMany`), and so is a read that takes its order from its caller: its options are
 `SelectOptionsOf<'<table>'>` of `@app-template/kernel/data`, picked from Drizzle's
-`DBQueryConfig` as `orderBy` alone, as any other key would change the row it returns
+`DBQueryConfig` as `orderBy` alone, beside which a read may add a `limit` of its own, as usage's
+`select` requires; a key that picks columns or relations would change the row it returns
 ([repository-question-is-a-where](../../.claude/rules/data/repositories.md#repository-question-is-a-where));
 a read of one table with neither goes through the core builder
 (`db.select().from(<table>)`), and so do the writes
@@ -287,11 +288,11 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
   since the read is not written over. A refresh reads the stored prices, then the page, then
   writes, so of two at once the second waits for the first's row, finds its time gone and dies; one
   that creates a price the other has just created is refused by `llm_prices_model_index`. Either
-  way it is rolled back whole, `make llm-prices` prints the defect and exits 1, and a rerun stores
-  what still differs. As with a Run, no type asks for that `where`, and the refresh's own cases hold
-  it. A model holds a time to the millisecond, so a row written by hand with `now()` never matches
-  the time read, and each refresh that changes its price dies until its `updated_at` is one a model
-  can hold.
+  way it is rolled back whole, `make llm-prices` prints the defect and fails (the script exits 1,
+  `make` 2), and a rerun stores what still differs. As with a Run, no type asks for that `where`,
+  and the refresh's own cases hold it. A model holds a time to the millisecond, so a row written by
+  hand with `now()` never matches the time read, and each refresh that changes its price dies until
+  its `updated_at` is one a model can hold.
 - **A message is never changed.** `MessageRepository` has no `update`: a user's message is
   finished when the user asks, an assistant's when its Run writes it. The Run names its reply:
   `runs_assistant_message_id_check` holds that a Run names one exactly when it is `completed`, and

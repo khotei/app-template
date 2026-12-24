@@ -1,13 +1,10 @@
 import { assert, describe, it } from '@effect/vitest'
 import { DateTime } from 'effect'
 
-import { UserId } from '@app-template/application/user/domain'
-
+import { user } from '#testing/usage/llm-usage.test-fixture'
 import { type LlmBilledRequest, LlmUsagePricing } from '#usage/domain/llm-usage/llm-usage-pricing'
 import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
 import { LlmUsageId } from '#usage/domain/llm-usage/llm-usage.util'
-
-const user = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
 
 const periodStartedAt = DateTime.makeUnsafe('2026-12-15T10:00:00.000Z')
 

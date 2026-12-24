@@ -1,11 +1,11 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Layer, Ref } from 'effect'
 
-import { EntityOrder } from '@app-template/kernel/data'
+import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
 import { epoch } from '@app-template/packages/testing'
 
 import { firstUsage, startedAt, user } from '#testing/usage/llm-usage.test-fixture'
-import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
+import { LlmUsageRepository, type LlmUsagesWhere } from '#usage/data/llm-usage.repository'
 import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
 
@@ -36,7 +36,10 @@ describe('LlmUsagePeriodCalculator', () => {
       },
     ])("is $name, one read among the user's usages of the last 24 hours", ({ found, period }) => {
       const reads = Ref.makeUnsafe<
-        ReadonlyArray<Parameters<LlmUsageRepository['Service']['select']>>
+        ReadonlyArray<{
+          readonly options: SelectOptionsOf<'llmUsages'> & { readonly limit: number }
+          readonly where: LlmUsagesWhere
+        }>
       >([])
       const openFrom = DateTime.makeUnsafe('1969-12-31T00:00:00.000Z')
       return Effect.gen(function* () {
@@ -46,16 +49,22 @@ describe('LlmUsagePeriodCalculator', () => {
 
         assert.deepStrictEqual(current, period)
         assert.deepStrictEqual(yield* Ref.get(reads), [
-          [
-            { createdAt: { from: openFrom }, periodStartedAt: { from: openFrom }, userId: user },
-            { limit: 1, orderBy: EntityOrder.inCreationOrder },
-          ],
+          {
+            options: { limit: 1, orderBy: EntityOrder.inCreationOrder },
+            where: {
+              createdAt: { from: openFrom },
+              periodStartedAt: { from: openFrom },
+              userId: user,
+            },
+          },
         ])
       }).pipe(
         Effect.provide(
           llmUsagePeriodCalculatorOver({
-            select: (...read) =>
-              Ref.update(reads, (all) => Arr.append(all, read)).pipe(Effect.as(found)),
+            select: (where, options) =>
+              Ref.update(reads, (all) => Arr.append(all, { options, where })).pipe(
+                Effect.as(found),
+              ),
           }),
         ),
       )

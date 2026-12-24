@@ -8,8 +8,10 @@ import { ConfigToggle } from '#config/config-toggle'
 const count = ConfigToggle.build('COUNT_ENABLED', Config.schema(Schema.FiniteFromString, 'COUNT'))
 
 describe('ConfigToggle.build', () => {
-  // No variable is `undefined`, as a process's environment with none has no node at its root,
-  // where `{}` is a record to read.
+  /*
+   * No variable is `undefined`, as a process's environment with none has no node at its root,
+   * where `{}` is a record to read.
+   */
   it.effect.each([
     { env: undefined, name: 'no variable is set' },
     { env: { COUNT: 'abc' }, name: 'the toggle is unset' },

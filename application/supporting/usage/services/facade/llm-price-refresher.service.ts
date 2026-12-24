@@ -21,7 +21,7 @@ export class LlmPriceRefresher extends Context.Service<
     /**
      * Stores the prices the pricing page lists today: creates the row of a model with none,
      * updates one whose prices differ, and returns them; dies, writing nothing, when the page
-     * cannot be read or another refresh stored one of them meanwhile.
+     * cannot be read or another refresh stored a price it writes meanwhile.
      */
     readonly refresh: () => Effect.Effect<LlmPriceRefresh>
   }
@@ -33,8 +33,9 @@ export class LlmPriceRefresher extends Context.Service<
 
     /*
      * Both reads come before the transaction opens, so none waits on the network, and the stored
-     * prices before the page, so a price another refresh stores after them is a lost race, which
-     * no caller settles: the write finds its row changed, or its model with a row, and dies.
+     * prices before the page. Where another refresh stored a price this one writes meanwhile, the
+     * write finds its row changed, or its model with a row, and dies: a lost race, which no caller
+     * settles. A rival's change to a price found equal to the page waits for the next refresh.
      */
     const refresh = Effect.fn('LlmPriceRefresher.refresh')(function* () {
       const current = yield* prices.select()

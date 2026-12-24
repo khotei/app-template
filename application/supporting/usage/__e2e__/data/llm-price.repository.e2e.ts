@@ -3,6 +3,7 @@ import { Array as Arr, DateTime, Effect, Exit, Layer, Order, Schema } from 'effe
 
 import { DatabaseClient, llmPrices } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+import { DbTransaction } from '@app-template/packages/db'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
@@ -11,7 +12,9 @@ import { LlmPriceRepository } from '#usage/data/llm-price.repository'
 import { LlmPrice, LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-price.model'
 import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
 
-const RepositoryTest = LlmPriceRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
+const RepositoryTest = Layer.mergeAll(LlmPriceRepository.layer, DbTransaction.layer).pipe(
+  Layer.provideMerge(DatabaseClientTest),
+)
 
 /** The price of a model the app no longer calls. */
 const goneOpus = new LlmPrice({
@@ -20,8 +23,14 @@ const goneOpus = new LlmPrice({
   model: 'claude-opus-4-1',
 })
 
-/** Sonnet's and Haiku's prices as stored, changed. */
-const dearerSonnet = new LlmPrice({ ...storedSonnet, inputNanousd: 2_010 })
+/** Sonnet's price as stored, each of the four changed by its own amount, and Haiku's, by one. */
+const dearerSonnet = new LlmPrice({
+  ...storedSonnet,
+  cacheReadNanousd: 101,
+  cacheWriteNanousd: 2_502,
+  inputNanousd: 2_003,
+  outputNanousd: 10_004,
+})
 const dearerHaiku = new LlmPrice({ ...storedHaiku, outputNanousd: 510 })
 
 /** The prices by model, as the repository states no order. */
@@ -152,6 +161,45 @@ describe('LlmPriceRepository', () => {
         assert.isTrue(Exit.hasDies(exit))
         assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, [storedSonnet])
       }).pipe(Effect.provide(RepositoryTest)),
+    )
+
+    it.effect('of a price under a where leaves another price changed at the time it names', () =>
+      Effect.gen(function* () {
+        const prices = yield* LlmPriceRepository
+        yield* prices.insert([storedHaiku, storedSonnet])
+
+        const written = yield* prices.update(dearerSonnet, { updatedAt: [storedSonnet.updatedAt] })
+
+        assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, [storedHaiku, written])
+      }).pipe(Effect.provide(RepositoryTest)),
+    )
+
+    it.effect(
+      'of a list holds its where for each price: the first refused dies, those before it taken back by a transaction alone',
+      () =>
+        Effect.gen(function* () {
+          const prices = yield* LlmPriceRepository
+          const transaction = yield* DbTransaction
+          const laterHaiku = new LlmPrice({
+            ...storedHaiku,
+            updatedAt: DateTime.add(storedHaiku.updatedAt, { days: 1 }),
+          })
+          yield* prices.insert([laterHaiku, storedSonnet])
+          const update = prices.update([dearerSonnet, dearerHaiku], {
+            updatedAt: [storedSonnet.updatedAt],
+          })
+
+          const together = yield* transaction.run(update).pipe(Effect.exit)
+          const takenBack = yield* readPrices
+          const alone = yield* Effect.exit(update)
+
+          assert.isTrue(Exit.hasDies(together) && Exit.hasDies(alone))
+          assertSchemaEquals(Schema.Array(LlmPrice), takenBack, [laterHaiku, storedSonnet])
+          assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, [
+            laterHaiku,
+            new LlmPrice({ ...dearerSonnet, updatedAt: epoch }),
+          ])
+        }).pipe(Effect.provide(RepositoryTest)),
     )
   })
 })
