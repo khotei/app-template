@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.79`. The tree is on
+Written 2026-12-24 at `L4.82`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -395,7 +395,9 @@ Written 2026-12-24 at `L4.79`. The tree is on
    aggregates that answer named variants, `DraftMessage` allowed; over every module
    (part 309). Running since `L4.79`: L11's `shaper` on the chat as the reference, and a
    workflow of `researcher`s auditing every place of the kind in the tree and in the
-   Shapes of L4 to L10. Owed: the Shape's review (Rules and Design) when the draft is
+   Shapes of L4 to L10; part 314 (drafts as models from factories, the writes still
+   accepting fields) was sent to the `shaper`. A third workflow gathers the facts for a
+   global and a local glossary (parts 312, 313). Owed: the Shape's review (Rules and Design) when the draft is
    back, then it is shown to him with the audit's list; the other modules' Shapes take
    the form only once he settles the reference.
 3. **L6's Shape** is written under `## L6` (`L4.15`), changed by
@@ -4358,6 +4360,10 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   Intent and the two `[D]` lines part 307 replaces. Beside it runs an audit of every place of
   the kind in the tree and in the Shapes of L4 to L10, as a workflow of `researcher`s; its
   list says which rows of those Shapes the form would redraw.
+- [N:ai] Part 314 went to the `shaper` by `SendMessage` (`L4.82`): the draft is a model a
+  factory returns, his example `MessageFields` → `MessageDraft` with the name left to weigh
+  against `DraftMessage`; a new type per variant and their union, the chat's too; `insert` and
+  `update` still accept fields, both calls shown under the compiler.
 
 ## Knowledge
 
@@ -5363,6 +5369,18 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   project's driver, every read of the kind in the tree and the drafted Shapes with the rules
   that bind it, candidate forms built under the type check, then a skeptic. It bears on L4's
   read of prices (Decision 13) and on usage's `sum`: neither is picked before it is back.
+- [D] 2026-12-24 (part 314), on the draft variants of part 307: "instead of these dump fields
+  create models like MessageFields -> MessageDraft or something like this to return from
+  factories like this and for chat.... new type and union, but repsotirories insert/update
+  should flexible enougth to except fields". A factory returns the value an act makes as a
+  model (`MessageDraft`, the name open), for the chat too, a new type per variant and their
+  union; a repository's `insert` and `update` are not narrowed to that model and still accept
+  fields. Sent to L11's `shaper` at `L4.82`.
+- [Q] 2026-12-24 (part 315): "What questions?", of the report's closing question on `insert`
+  for a record or many.
+  - [A:ai] Asked again in chat in plain words with each form as code: the price repository's
+    `insert` takes one record and the refresh loops (as drawn), or takes a list by an overload
+    (his idea of part 300), or gains `insertMany`. Nothing decided yet.
 - [Q] 2026-12-24 (part 312), a direction for the glossary's audit (part 304), nothing decided
   yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
   conversations, docs, and code. We could use global and local glossary for specific context

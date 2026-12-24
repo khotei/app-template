@@ -3336,3 +3336,18 @@ Sent on 2026-12-24, after the report that opened L11. The link is his.
 Sent on 2026-12-24, a minute after part 312, with no other word.
 
 > https://software-architecture-guild.com/guide/architecture/domains/bounded-contexts/#language-is-always-context-bound
+
+## Part 314 — the owner on drafts as models and on what a repository's write accepts (verbatim)
+
+Sent on 2026-12-24, after the report that opened L11.
+
+> Yes instead of these dump fields create models like MessageFields -> MessageDraft or something like this to return from factories like this and for chat.... new type and union, but repsotirories insert/update should flexible enougth to except fields
+
+## Part 315 — the owner asks what the question on `insert` is (verbatim)
+
+Sent on 2026-12-24. Its first paragraph quotes the question that closed the main session's
+report; the second is his.
+
+> insert для одной записи или многих. Рекомендация прежняя: одна строка на вызов, цикл в use case. Оставляю как нарисовано?
+>
+> What questions?
