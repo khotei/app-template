@@ -360,12 +360,12 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L4, `step` for `usage`, its Shape in its seventh revision, shown to the owner and
-waiting for his word; L6, `step` for `user` with `identity`, its Shape written under its heading, shown
+Resume: L4, `step` for `usage`, its Shape answered by the owner (part 287) and with its
+`shaper` for an eighth revision; L6, `step` for `user` with `identity`, its Shape written under its heading, shown
 after L4's; L7, `step` for `scripts/`, its Shape settled (part 285); L8, `step` for
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9 and L10, `step`, their first drafts with their `shaper`s.
-Written 2026-12-24 at `L4.50`. The tree is on
+Written 2026-12-24 at `L4.51`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -375,15 +375,19 @@ Written 2026-12-24 at `L4.50`. The tree is on
    pushed before L6's first round (`branches.md`), once no agent reads the tree; L7's and
    L8's the same way before theirs.
 2. **L4's Shape.** The text under `## L4` is the seventh revision (`L4.50`,
-   [research/l4/usage-shape-v7.md](research/l4/usage-shape-v7.md) with its diffs; the
-   reviews of the fifth and the sixth are beside it). Shown to the owner in three parts
-   at `L4.50`; owed, his word on: question 4 (two equal rows accepted, or the `version`
-   guard, the `shaper`'s pick) and, inside the guard, the losing refresh dying as a
-   defect; Decision 14, the stored prices listed before the page is read; Decision 9,
-   `updated_at` removed; Decision 13, the detail of `repository-question-is-a-where`;
-   Decision 12, only if he takes the accepted form; the `Assumed:` lines he may strike.
-   His answers land as `[D]` lines; an answer that moves a row goes to the same `shaper`
-   first. Before `run`: his word.
+   [research/l4/usage-shape-v7.md](research/l4/usage-shape-v7.md) with its diffs). The
+   owner answered it (part 287; Knowledge): the `version` guard, the stored prices listed
+   first, `updated_at` gone, the names kept; the losing refresh fails with a typed error
+   the command prints as a sentence, against the drawn defect; and on the read with no
+   where he named two forms, `selectLatest` or a general select that takes options,
+   picking neither. Owed: the same `shaper` redraws the Shape as an eighth revision
+   (`usage-shape-v8.md` with one code diff, the guard folded in, and its instructions
+   diff, in the scratchpad's `usage-shape-v3/`), the typed error drawn and both forms of
+   the read drawn side by side; Rules and Design with a refuter over what the eighth
+   adds (a new unit, `review.md`'s first row); then the Shape here rewritten and shown
+   to him with two questions: the read's form, and the detail of
+   `repository-question-is-a-where` in plain words. The word on the build is still owed;
+   he did not answer it.
 3. **L6's Shape** is written under `## L6` (`L4.15`), changed by
    [research/l6/user-identity-shape-v5-pass.md](research/l6/user-identity-shape-v5-pass.md)
    (`L4.20`), its docs diff of commit 2 rebuilt on L4's redraw as
@@ -4027,6 +4031,27 @@ make check
   alone, no fifth refusal (Decision 2, option a). (3) The Intent's No-go on `CLAUDE.md`
   lines is lifted for L7's `scripts/CLAUDE.md` lines, each in the commit that makes it
   false (Decision 3, option a); L8 edits none, and L9 and L10 are asked with their Shapes.
+- [D] 2026-12-24 (part 287, answers 1, 3, 4 and 6, on L4's Shape, seventh revision).
+  (1) "ok": two refreshes at once are told apart by a `version` on each price, option (b)
+  of question 4: `version integer not null` with its check and the unique index on
+  `(model, version DESC)`, the reads by version. It lifts, for this column, the Intent's
+  "No new table or column", and Decision 12 (`DbOrder`) falls away. (3) "ok": a refresh
+  lists the stored prices before it reads the page (Decision 14). (4) "ok": `updated_at`
+  leaves `llm_prices` (Decision 9). (6) "ok, but look on 5": the printed `stored` and
+  `getOne`'s name stand; the name of the read of every model's price follows answer 5.
+- [D] 2026-12-24 (part 287, answer 2): "Альтернативы — типизированная ошибка с понятной
+  фразой". Under the guard the refresh that loses the race does not die as a defect: it
+  fails with a typed error the command prints as a plain sentence. Against the drawn
+  pick; told to him with it that this is behaviour the step adds. Its form (which unit
+  raises it, what it carries, what the command prints and exits with) is redrawn by L4's
+  `shaper`, and what the redraw adds is reviewed before he reads it.
+- [Q] 2026-12-24 (part 287, answer 5), open: "select Lates or do flexible select may which
+  you could put options". Read by the main session as an answer on the form of the read,
+  not on the rule's detail the question asked about: the read of every model's price is
+  `selectLatest`, or a general select that takes options. Neither is picked by his words,
+  and the rule's detail has no yes, so no rule is edited. Owed: both forms drawn by L4's
+  `shaper` with what each costs under the rules, shown to him with the question on the
+  rule's detail put again in plain words.
 
 ## Later
 

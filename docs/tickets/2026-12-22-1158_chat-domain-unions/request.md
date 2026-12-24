@@ -3050,3 +3050,25 @@ that after the compaction `lab.md` was reread in part, L6's section to be read b
 Shape is shown. It answers no question and decides nothing.
 
 > ok
+
+## Part 287 — the owner on L4's Shape, seventh revision (verbatim)
+
+Sent on 2026-12-24, in answer to the message that showed L4's Shape (`L4.50`) in three
+parts and put six numbered decisions, each with a recommendation, then asked whether the
+build starts once the answers are recorded: (1) two refreshes at once: two equal rows
+accepted, or a `version` column that refuses the second, recommended; (2) under the
+`version` guard, the losing refresh dies as a defect, the alternatives being a typed error
+with a plain sentence or a retry; (3) the stored prices are listed before the page is read;
+(4) `updated_at` leaves `llm_prices`; (5) a detail in the rule
+`repository-question-is-a-where` for a catalogue that keeps its history, as `selectNewest`
+takes no where, or a `Later` line; (6) the names he may strike: `selectLatest` under the
+guard, the printed `stored`, `getOne` kept. His answer 2 quotes the message's own Russian
+words for the alternative, "a typed error with a plain sentence". He did not answer the
+question on the build.
+
+> 1 ok
+> 2 Альтернативы — типизированная ошибка с понятной фразой
+> 3 ok
+> 4 ok
+> 5. select Lates or do flexible select may which you could put options
+> 6 ok, but look on 5
