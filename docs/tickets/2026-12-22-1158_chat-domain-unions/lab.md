@@ -2541,6 +2541,57 @@ On `5be6fd71f6` with L4's two v3 diffs, each tree a copy of its own:
     the step is drawn on usage as built, and each step's PR sits on the one before (part
     394). Its PR goes into `refactor/chat-domain-unions-L4-usage`. His to strike.
 
+- [N:ai] **The sixth draft is reviewed** (`L6.2`), as a plan before its build: the workflow
+  `review-l6-shape-v6`, Rules (with the tags of the `Assumed:` lines and of its two
+  questions) and Design, then a second reader for each (four agents, `reviewer`, each
+  `opus high`: the range decides who a request is; 670,441 tokens, 153 tool calls, about 12
+  minutes). 12 findings, 11 confirmed and 1 refuted; none of kind security, and the Design
+  pass found the secret's path as it was. The whole result:
+  [research/l6/user-identity-shape-v6-review.md](research/l6/user-identity-shape-v6-review.md).
+  Each ends as follows; the fixes go to the same `shaper`, which hands back the seventh,
+  built and run in its copy, and the build starts from it with no further review of the
+  draft.
+  - **Fixed in the draft, strict.** R1 with D1 (shown): the docs diff's re-wrap swallowed
+    steps 2 and 3 of `architecture.md`'s checklist "Add a new entity", green under
+    `make doc-lint`. R2 (`case-owns-its-environment`): a case moved the clock for two ids.
+    R5 (`removed-case-leaves-its-claim-proven`): each message carries its rows of the
+    removed cases. D2 (`claim-only-what-was-seen`): Decision 2 said a refused hash's
+    defect prints the hash; it names no value.
+  - **Fixed in the draft, form.** R6: a row read back compared through its schema. R7: a
+    test layer one file uses moves into that file. R8: Question 1's citation, which named
+    a rule about a command writing two modules.
+  - **Refuted.** R4 (the bend of `command-runs-in-its-use-case` by `recognise` staying a
+    service has no instruction in a message): the plan names the line and its cost, which
+    the rule accepts; commit 2's message gets its `Decision:` paragraph all the same.
+  - [D:ai] **`UserRepository.insertCredential` answers nothing** (D3, D4; shown). As drawn
+    it returned the credential, which put a new user's hash into the success exit of its
+    span, where today's method answers nothing; no exporter sends a success value today,
+    and the secret itself is in no span. Source: part 394 (the code answers what it answers
+    today), and a credential's hash stays out of a trace. Cost: one write departs from "an
+    insert returns what it was handed" (L11's text of `write-names-its-rows`, form); it
+    takes a row's three fields, not a model. The other option, which the second reader
+    preferred: keep the answer and state the span among what an operator can see.
+  - [D:ai] **A service of `identity` calls `user`'s use case, `RegisterUserUseCase`**
+    (the draft's Question 1, its pick (a); the stale Shape's question 1, never answered).
+    Source: `command-runs-in-its-use-case` (strict), its first sentence: one use case,
+    named for the command, holds the order of its calls and the transaction it opens; and
+    `two-rules-pull-apart`, step 4, as the Rules pass reads it, neither side a concrete
+    harm. It bends his sentence of parts 75 and 77 ("a use case is the top level of
+    execution; a class with I/O that any use case may call is a service"). The other
+    option, his to pick: (b) a service `UserRegistrar.register` in `services/facade/`, a
+    new role in the closed list and a transaction outside a use case; the unit's name and
+    folder change, its body stays.
+  - [Q:ai] **Is a user with its credential listed as an aggregate?** (the draft's Question
+    2; R3, strict, confirmed; `Later`'s RD3 and G3 of L11's review.)
+    `one-repository-per-record` defines an aggregate as two or more kinds of record under
+    one root, and a credential stored with its user as part of the parent's kind of record;
+    `application/CLAUDE.md`'s "Aggregates" line, `architecture.md` (`:222`, the table row
+    at `:231`) and the glossary's Aggregate entry list `User` with its credential as one.
+    No code depends on it, and the build changes none of these lines. Recommended: take
+    the user out of those lists and keep its writer named; the `CLAUDE.md` line is drawn
+    so in the rules diff, the two doc pages wait for his yes. Does the user leave the
+    aggregates' lists?
+
 ## L5 — The code outside the modules, the chat as its reference
 
 A build step whose first half is a read-only pass, opened on the owner's word (part 261) beside
