@@ -256,8 +256,8 @@ _Avoid_: Interface (TypeScript's `interface` keeps it), API
 
 **Record**:
 One stored instance of a model: a row of its table, or an object in the bucket with its metadata,
-read and written as its model. Not SQS's record (an `SqsEvent`'s `Records`), written *SQS
-record*; not a fake that keeps the
+read and written as its model, the bucket's as its entity. Not SQS's record (an `SqsEvent`'s
+`Records`), written *SQS record*; not a fake that keeps the
 calls it takes (`record<Thing>()`); TypeScript's `Record` is the library's.
 _Avoid_: Document, item, row (its table's encoded form)
 

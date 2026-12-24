@@ -42,10 +42,10 @@ The tables are the one declaration of the schema: the migrations are generated f
   text that is not spaces alone), so a row written by hand cannot break the rule it states. A model
   that holds the value declares it again on its side and checks the rule there too, often with
   more, never importing the table's
-  ([one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact)); a
-  value no model holds,
-  such as the hash its service computes, has the check alone. drizzle-kit inlines the values
-  into the DDL, so a changed literal, pattern or limit changes the schema, and
+  ([one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact)). A
+  credential has no model, and its hash's form is stated twice all the same, by the table's check
+  and by `UserSecretHash` in user's domain, as a domain imports no kernel. drizzle-kit inlines the
+  values into the DDL, so a changed literal, pattern or limit changes the schema, and
   `make migration-check` fails until a migration exists.
 - **A check holds a business rule, not the model's form.** Each repository of `chats`,
   `messages`, `runs`, `llm_prices` and `llm_usages` encodes the row it writes through
@@ -127,8 +127,8 @@ yield* chats.update([first, second]) // one statement a chat, in the caller's tr
 - A model's encoded side is the row of its one table. A second stored form of a model brings
   back a mapper of its own, which lays the model's schemas over that form's columns.
 - A repository encodes the model it is handed by `encodeInsert`, so a column the model lacks fails
-  typecheck at Drizzle's `values`, but for one with a default in the database; a read drops it. A
-  value whose types are the row's own (brands, literals) is passed as is:
+  typecheck at Drizzle's `values`, but for one that is nullable or has a default in the database; a
+  read drops it. A value whose types are the row's own (brands, literals) is passed as is:
   `UserRepository.insertCredential` takes the credential `{ hash, kind, userId }` with no codec, as
   no model declares its row, its caller setting `userId` from the user it stored; it takes one, no
   list, and answers nothing, as a span keeps what its effect answers and a hash belongs in none.

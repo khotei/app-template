@@ -56,19 +56,19 @@ const identityAuthenticatorOver = (
 describe('IdentityAuthenticator', () => {
   describe('authenticate', () => {
     it.effect('reads the user by the hex SHA-256 of the secret and answers its claims', () => {
-      const reads: Array<UserCredential> = []
+      const reads = Ref.makeUnsafe<ReadonlyArray<UserCredential>>([])
       return Effect.gen(function* () {
         const service = yield* IdentityAuthenticator
 
         const claims = yield* service.authenticate(unknownSecret)
 
-        assert.deepStrictEqual(reads, [{ hash: unknownSecretHash, kind: 'secret' }])
+        assert.deepStrictEqual(yield* Ref.get(reads), [{ hash: unknownSecretHash, kind: 'secret' }])
         assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
       }).pipe(
         Effect.provide(
           identityAuthenticatorOver({
             read: (credential) =>
-              Effect.sync(() => reads.push(credential)).pipe(Effect.as(storedUser)),
+              Ref.update(reads, (all) => Arr.append(all, credential)).pipe(Effect.as(storedUser)),
           }),
         ),
       )

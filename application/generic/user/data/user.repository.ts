@@ -58,8 +58,10 @@ export class UserRepository extends Context.Service<
         }
         return given
       }),
-      insertCredential: Effect.fn('UserRepository.insertCredential')((credential) =>
-        db.insert(credentials).values(credential).pipe(DbQuery.orDie, Effect.asVoid),
+      insertCredential: Effect.fn('UserRepository.insertCredential')(
+        (credential) => db.insert(credentials).values(credential),
+        DbQuery.orDie,
+        Effect.asVoid,
       ),
     }
   }),

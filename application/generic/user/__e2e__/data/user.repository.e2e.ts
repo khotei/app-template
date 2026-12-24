@@ -82,15 +82,16 @@ describe('UserRepository', () => {
   })
 
   describe('insertCredential', () => {
-    it.effect('stores the credential with its user', () =>
+    it.effect('stores the credential with its user and returns nothing', () =>
       Effect.gen(function* () {
         const repository = yield* UserRepository
         const db = yield* DatabaseClient
         yield* repository.insert(ada)
 
         const credential = { ...adaCredential, userId: ada.id }
-        yield* repository.insertCredential(credential)
+        const answered = yield* repository.insertCredential(credential)
 
+        assert.isUndefined(answered)
         assertSchemaEquals(Schema.Array(CredentialColumns), yield* db.select().from(credentials), [
           credential,
         ])

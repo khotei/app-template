@@ -817,11 +817,7 @@ Left open by the lab, each with its place:
 - recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
   (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
 - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
-  [D:ai] in L2 — `title-chat.use-case.test.ts:31`; elsewhere a read's `where` is pushed into an
-  array by hand (`user-chat-controller.test.ts` › "$name reads the chat by its id and its owner
-  alone", and identity's and user's reads by a credential:
-  `application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts`,
-  `application/generic/user/__tests__/services/facade/user-reader.service.test.ts`)
+  [D:ai] in L2 — `title-chat.use-case.test.ts:31`
 
 ### From `ddd-structure`
 

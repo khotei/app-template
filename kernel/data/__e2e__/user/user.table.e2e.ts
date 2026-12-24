@@ -31,14 +31,16 @@ describe('credentials', () => {
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 
-  it.effect('refuses a hash that is not lower-case hex through its check on hash', () =>
+  it.effect.each([
+    { hash: 'a'.repeat(63), name: 'a digit short' },
+    { hash: 'a'.repeat(65), name: 'a digit long' },
+    { hash: `${'a'.repeat(63)}A`, name: 'of an upper-case digit' },
+  ])('refuses a hash $name through its check on hash', ({ hash }) =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
       yield* db.insert(users).values({ createdAt: new Date(0), id: userId })
 
-      const error = yield* flipSqlError(
-        db.insert(credentials).values({ ...credential, hash: 'A'.repeat(64) }),
-      )
+      const error = yield* flipSqlError(db.insert(credentials).values({ ...credential, hash }))
 
       assert.strictEqual(error.reason._tag, 'ConstraintError')
       assert.include(String(error.reason.cause), 'credentials_hash_check')

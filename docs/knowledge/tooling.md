@@ -104,7 +104,7 @@ Which suite runs where:
 |---|---|---|
 | behaviour | `application/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `DbTransaction.layerTest` |
 | data | `kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in rows and the bucket's entity |
-| flow | `application/<type>/<module>/__e2e__/services/`, `__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a service's or a use case's writes together that no request of the api reaches, its repositories real, its outside client doubled |
+| flow | `application/<type>/<module>/__e2e__/services/`, `__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a service's writes together that no request of the api reaches, or of a use case's, its repositories real, its outside client doubled |
 | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/adapters/` | the e2e run's floci; the assistant over a recording client |
 | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
 | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
