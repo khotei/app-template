@@ -366,7 +366,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its second draft with its `shaper`; L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.62`. The tree is on
+Written 2026-12-24 at `L4.63`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -4564,6 +4564,16 @@ make check
   reason (the Shape's Decision 8). (2) The Intent's No-go on `CLAUDE.md` lines stays for
   L10. The two `Assumed:` lines of that Shape he was told he may strike (`pollQueues` a
   value; the double named `unrecognised`) he did not mention, so they stand.
+- [R] 2026-12-24 (part 293), open, a review with options asked, nothing decided: "askable:
+  AskableChat - seems like bad name"; "ensure seems like should void or error, and then we
+  call function which return value - maybe return ready model? Instead of dump object like
+  askable"; "Apply for other same classes"; "Instead dump chunks of objects it is better to
+  return ready to use models, and audit names of classes and methods." It returns to two
+  `[D]` lines above, of 2026-12-23: `ChatAsk.ensureAllowed` handing back an `AskableChat`
+  (parts 145 to 154) and the retry in the ask's form (part 156), and to the Intent's line
+  "its `ensureAllowed` hands back the narrowed value its `build…Fields` takes, so a skipped
+  check does not compile". Those stand until he picks an option. The review runs as a
+  workflow of agents since `L4.63`; its report is kept under `research/names/`.
 
 ## Later
 

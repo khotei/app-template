@@ -3120,3 +3120,28 @@ message said he may strike he does not mention.
 >
 > OK
 > __________
+
+## Part 293 — the owner asks for a review of `AskableChat`, `ensure…` and the names (verbatim)
+
+Sent on 2026-12-24, after L10's Shape was settled (`L4.62`). "Span agent on:" is his order to
+spawn an agent on what follows. The code he quotes is the parameter `askable` of
+`createMessage` in `application/core/chat/use-cases/ask-message.use-case.ts:58`, of the type
+`AskableChat` (`application/core/chat/domain/chat/chat-ask.ts:8`), which
+`ChatAsk.ensureAllowed` hands back. He asks for options, and decides none.
+
+> Span agent on:
+>
+> askable: AskableChat - seems like bad name, look on props where there anything about chat?
+> And askable don't tell anyting about what it is
+>
+> (parameter) askable: {
+>     readonly id: string & Brand<"ChatId">;
+>     readonly userId: string & Brand<"UserId">;
+>     readonly run: Option<CompletedRun | FailedRun>;
+> }
+>
+> Ensure validate and return values which is not obvious, like ensure seems like should void or error, and then we call function which return value - maybe return ready model? Instead of dump object like askable. Or ok,  it just rename it so it obvious that this is aggregator like "valdate business reule"" and reutnr value of specific ready model. Apply for other same classes.
+>
+> Review and propose options.
+>
+> Instead dump chunks of objects it is better to return ready to use models, and audit names of classes and methods.
