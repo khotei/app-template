@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.131`. The tree is on
+Written 2026-12-24 at `L4.132`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -6989,6 +6989,27 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   an outside site carries nothing of the project. Owed when back: its output read
   whole, kept under `research/repositories/`, its answer here and shown to him before
   he settles an update's list.
+- [Q] 2026-12-24 (part 374): "but why draft for insert?? Our model and factory create
+  true model with id, and etc. Show me how Drafts look like?"
+  - [A:ai] Answered in chat with the draft classes of the fourth draft
+    (`research/l11/domain-acts-shape-v4.diff`: `ChatDraft`, `UserMessageDraft`,
+    `AssistantMessageDraft`, `QueuedRunDraft`, each `Schema.Class` over
+    `SchemaField.omitMinted(<Model>)`, the insert variant's fields less its id and
+    times). The reason given: a new record's id and times are minted when the insert
+    variant is made (`Model.UuidV7Insert`, `Model.DateTimeInsertFromDate`,
+    `Model.DateTimeUpdateFromDate`), which reads the clock, and a factory is pure; so a
+    factory answers a whole model only where it moves a stored one (`RunFactory.start`,
+    `complete`, `fail`), and for a new record what it can answer has no id yet. His
+    premise holds for the moves and not for a new record: at `HEAD` `RunFactory.queue`
+    answers fields without an id (`run-factory.ts:33`, read here). The draft is his own
+    word of part 314, and its type is the insert variant's less what the insert mints,
+    so it is what "expect types Model.insert" (part 370) names.
+  - [Q:ai] The other side, asked of him as the fourth draft's Decision 9 not yet
+    settled: the id minted before the insert, so that a factory answers the whole
+    model (`research/l11/alt-id-in-the-act-v4.diff`, +19 −8, drawn for the user's
+    message alone; in its `shaper`'s run production compiled, one test file did not,
+    three cases red). It makes the factory read a clock or take the id as an argument.
+    Recommended: the insert mints, a new record before it is a draft.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price

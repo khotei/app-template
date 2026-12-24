@@ -3899,3 +3899,10 @@ question on an update's list.
 
 > could you research how db patterns like active record and etc solve issues like that which we face with concurrency
 
+## Part 374 — the owner asks why an insert takes a draft (verbatim)
+
+Sent on 2026-12-24, while the round of part 373 was being written, on the shape drawn for
+part 372, whose inserts take `ChatDraft`, `QueuedRunDraft` and `MessageDraft`.
+
+> but why draft for insert?? Our model and factory create true model with id, and etc. Show me how Drafts look like?
+
