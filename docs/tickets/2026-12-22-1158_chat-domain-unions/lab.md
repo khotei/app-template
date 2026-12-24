@@ -366,7 +366,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.72`. The tree is on
+Written 2026-12-24 at `L4.73`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -5096,6 +5096,13 @@ make check
     narrowed as `research/l9/rule-scopes-v2.diff` draws, in L9's build.
   - Not said: the word on L9's build; the replays after a rule's change
     (`toolkit-replays-on-the-owners-word`), asked when the edits land.
+- [R] 2026-12-24 (part 300), open: "What if we overload insert update inrepositories with
+  single many? if insert record model returned, if array of records models array
+  returned. Look on drizzle butch insert update and how it do with Effect". Research
+  with options, by agents since `L4.73`: Drizzle's many-row insert and update and its
+  batch at the pin, under its Effect driver; every `insert` and `update` of the
+  repositories with its callers; what an overload costs in the types and in the rules.
+  Nothing is redrawn until he picks.
 - [Q] 2026-12-24 (part 295), open, on L4's Decision 13: "Is it hard to use same selectMaybe
   and pass options like grouby model name and take latest -> return unique models with
   latest create at, and whthout this return full list (history)". Read as a fourth form,

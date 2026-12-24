@@ -3208,3 +3208,18 @@ he meant: a price is inserted only where the model has none stored or its price 
 It restates his part 277 and matches what L4's Shape draws; it reverses nothing.
 
 > Потому что version защищён уникальным индексом I ment that if nothing chages we   should not insert if   model and price same, only when different or don't exists then insert
+
+## Part 300 — the owner asks about one `insert` and `update` for a record or many (verbatim)
+
+Sent on 2026-12-24, after the answer to part 299, which showed the refresh's three lines.
+He quotes them and asks what an overloaded `insert` and `update` of the repositories would
+be, and orders a look at Drizzle's batch insert and update under Effect. A question and a
+research order; it decides nothing.
+
+> return yield* Effect.forEach(LlmPriceChanges.diff(listed, stored), (price) =>
+>   prices.insert(price),
+> ).pipe(transaction.run)
+>
+> What if we overload insert update inrepositories with single many? if insert record model returned, if array of records models array returned.
+>
+> Look on drizzle butch insert update and how it do with Effect
