@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.152`. The tree is on `refactor/chat-domain-unions-L4`. Reread
+Written 2026-12-24 at `L4.153`. The tree is on `refactor/chat-domain-unions-L4`. Reread
 `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`, then
 this file whole.
 
@@ -398,14 +398,22 @@ d. **`### Shape` under `## L11`**, its `Decisions:` shown to him as one short li
    whole chat on an update and what a rival can still overwrite; the guard's way (read
    and where picked; the read alone, the locking read and `{ from, to }` as patches
    with their counts); who makes a new record's id and times.
-e. **On his words, one each:** the Shape as picked; the PR of
-   `refactor/chat-domain-unions-L4` into `refactor/chat-domain-unions` and its merge by
-   a merge commit (part 367); then `refactor/chat-domain-unions-L11` cut from the lab's
-   branch and pushed, and the build by an `implementer` (`step.md` › `run`), a draft PR
-   after its first review (part 366).
-f. **While the chat is built:** the Shapes of L4 (usage) and L6 (user with identity)
-   redrawn on the reference, each by its own `shaper`, then built; then L7 to L10 as
-   their notes below say.
+e. **Without a further word of his** (the night's leave, part 394, Knowledge: read
+   both entries before the first step): the Shape's picks stand; the PR of
+   `refactor/chat-domain-unions-L4` into `refactor/chat-domain-unions` is opened as a
+   draft and NOT merged; `refactor/chat-domain-unions-L11` is cut from
+   `origin/refactor/chat-domain-unions-L4` and pushed (`branches.md`: the newest step's
+   branch not yet merged), and the chat is built by an `implementer` (`step.md` ›
+   `run`), then reviewed, then its draft PR opened into `-L4`'s branch. No merge, no
+   rule or `CLAUDE.md` edit, no `opus xhigh` or `fable`.
+f. **Then, each stacked on the one before, the same way:** L4 (usage) and L6 (user
+   with identity), each Shape redrawn on the reference by its own `shaper` and
+   reviewed before its build; then L7 (`scripts/`), L8 (`packages/`), L9 (`kernel/`
+   with `runtime/`), L10 (`apps/`), whose Shapes are settled and are redrawn only
+   where L11's audit names a row. A question the rules leave open is answered from
+   `repos/*` and the two guide pages of part 394, as a `[D:ai]` with its source in the
+   step's Notes and its PR. A step stops, with those stacked on it, as the third note
+   under part 394's second entry says.
 
 Running at `L4.152`: the fifth draft's `shaper` alone (a container `l11v5-pg` of its
 own, which a restart leaves behind: removed then by its exact name, `docker rm -f -v
@@ -7679,6 +7687,44 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     ([research/l11/fifth-draft-brief.md](research/l11/fifth-draft-brief.md)); a copy
     of what the `shaper` had made, outside the scratchpad. He was told that a restart
     is safe from this round on, and what it costs while the `shaper` still runs.
+- [D] 2026-12-24 (part 394), the night's leave: "Давай я тебя запущу после
+  перезагрузки. Сейчас у тебя там какой-то шейпер еще работает, давай закончим. И как
+  только у тебя будут появляться вопросы, какие-то уточнения, я тебя на ночь оставлю.
+  И если что-то не так, у тебя есть вопросы … ты всегда можешь обратиться к" the two
+  guide pages (`software-architecture-guild.com`, its architecture guide on domains
+  and on boundaries) "and in repos/*". The `shaper` finishes first; he restarts the
+  computer and starts the session, which then works through the night without him:
+  a question the rules leave open is answered from those pages and the vendored
+  sources, not put to him.
+- [D] 2026-12-24 (part 394), how the night's work lands: "шаг за шагом там создавать
+  отдельные ветки, pull-реквесты, чтобы я потом мог это проревьюить … обратись за
+  лучшими практиками в эффект … Но в целом код не должен поменяться, он должен,
+  конечно, немножко реструктуризироваться, но он должен соответствовать тому, что
+  сейчас есть. Просто должен быть немножко проапгрейджен, да, особенно в application
+  и в apps." The chat is the start; each step lands on a branch of its own with a PR
+  he reviews afterwards; Effect's own practice is read in `repos/`; the code keeps
+  its behaviour and is restructured, not rewritten.
+  - [N:ai] Read as his word for the whole night, lifting for it the waits the skill
+    puts on him: a Shape's picks stand as settled once its review is ended here;
+    a step's `run`, its draft PR and the next step's start need no further word.
+    What it does not lift, as he names none of it: a merge of any PR (the steps
+    stack, each branch cut from the one before and its PR aimed at it, so `-L4`'s
+    PR into the lab's branch is opened and left for him); an edit of a rule, a
+    skill, a `CLAUDE.md` or an agent's definition (kept as diffs, listed in the
+    PR); an `opus xhigh` or `fable` spawn; anything
+    `destroy-or-expose-only-on-the-owners-word` forbids.
+  - [N:ai] "The code keeps its behaviour" is held by the checks that exist: the
+    system tests of `apps/e2e` and the api client's check stay as they are, and a
+    step that needs one of them changed stops and leaves the question. One
+    behaviour he chose to change is named in its PR: a whole chat on an update
+    (part 383), with what the fifth draft measured.
+  - [N:ai] Each answer taken for him at night is written as a `[D:ai]` with its
+    source in the step's Notes and in its PR's body, so that he strikes it there.
+    The night stops a step, and with it the steps stacked on it, at: a case of a
+    kind never deferred (a security hole, a loss of stored data, a contract that
+    cannot change once deployed); the command that runs every gate red after two
+    fixes (rail 3); a report that opens `BLOCKED:` on a choice no source settles.
+    Kept as a memory of the project: the three sources.
 - [D] 2026-12-24 (part 391), on how far part 389 reaches: "есть системные названия, а
   есть бизнес-логика. Ты не путай инфраструктуру и доменные сущности. Может, где-то
   хендлер, и это все нормально, если инфраструктура, и ничего лучше его не назовешь.
