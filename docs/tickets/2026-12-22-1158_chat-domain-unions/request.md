@@ -3673,3 +3673,17 @@ Sent on 2026-12-24, in answer to the question that closed the reply to part 349:
 the sentence is left undrawn and the tenth revision stands as it is, recommended.
 
 > yes
+
+## Part 351 — the owner asks again whether L4's `shaper` is alive (verbatim)
+
+Sent on 2026-12-24 at 15:49, after the tenth question was put to him, with a screenshot of
+the agents panel: under `main`, one row, `shaper  waiting on 1 shell · Revise usage Shape
+by review · since 12:53 PM`.
+
+> Is it alive?
+
+## Part 352 — the owner asks for everything that waits for him (verbatim)
+
+Sent on 2026-12-24, while part 351 was being looked into.
+
+> report me about everything that waits for my attantion

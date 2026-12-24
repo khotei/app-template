@@ -6296,6 +6296,25 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     ends at 11:15 UTC with the report of the tenth revision, and `ps` shows no process
     under its folder; the row is what the panel kept of a command it had run in the
     background. Nothing was stopped.
+- [Q] 2026-12-24 (part 351), with the same row of the panel three hours on: "Is it
+  alive?".
+  - [A:ai] The agent no, one shell of its yes, until now. The answer under part 346 was
+    wrong in one fact: `ps` did show a process, missed by a search of command lines for
+    the folder's name. A background command of the `shaper`'s, started at 12:53 over its
+    scratch copy `usage-shape-v3`, stood for three hours on a `cat` that read a terminal
+    nobody writes to (`ps`: the shell, elapsed 02:56, its one child `cat`). Stopped by
+    its task id, as the session's own; `ps` then lists neither. The `shaper`, woken by
+    the stop, reports its copy clean on the tenth revision and
+    `usage-shape-v10-no-history.diff` equal to the kept one byte for byte (its claim,
+    not rerun), and names the one question it still has for him: the argument of the
+    price's `update` (L4's Notes).
+- [Q] 2026-12-24 (part 352): "report me about everything that waits for my attantion".
+  - [A:ai] Answered in chat, nothing decided: eleven questions (five on a repository's
+    form, the two lists of `Run`'s statuses, four on overloads and generics, and the
+    argument of the price's `update`, asked at `L4.98` and still open); then, each shown
+    with its Shape and not yet asked, the rule edits (L11's Decisions 15 and 16, the
+    rule of part 344, the three lines of the writes' audit), L6's three questions, and
+    his word on each build.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
