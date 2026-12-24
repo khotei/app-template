@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.85`. The tree is on
+Written 2026-12-24 at `L4.87`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -400,7 +400,10 @@ Written 2026-12-24 at `L4.85`. The tree is on
    far the form reaches, and the order L4 and L6 take it in); part 314 (drafts as models from factories, the writes still
    accepting fields) was sent to the `shaper`. The facts for a global and a local glossary
    (parts 312, 313) are back at `L4.85` (Knowledge, the `[Q]` of part 312) and put to him
-   with one `[Q:ai]`. Owed: the Shape's review (Rules and Design) when the draft is
+   with one `[Q:ai]`. Decided (part 319): the check
+   that hands nothing back binds every `ensure…` everywhere, aggregates and drafts the
+   modules alone; L4's, L6's and L7's Shapes are redrawn after he settles the reference,
+   each by its own `shaper`, and built only then. Owed: the Shape's review (Rules and Design) when the draft is
    back, then it is shown to him with the audit's list; the other modules' Shapes take
    the form only once he settles the reference.
 3. **L6's Shape** is written under `## L6` (`L4.15`), changed by
@@ -4391,6 +4394,7 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     id and time come from (the insert mints them today, and a queued Run needs its
     message's id); what the form binds among writes that check no rule; what a write
     answers where it does not hold the whole model.
+  - Both questions below are answered by part 319: (a) to each (Knowledge).
   - [Q:ai] Does the form reach beyond the modules of `application/`? (a) The check that
     hands nothing back everywhere, as one rule line binds every `ensure…` (the ten places
     above, three of them L7's); aggregates and drafts in the modules alone. (b) The
@@ -5438,6 +5442,12 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     and the refresh's transaction rolls the other rows back. The drawn one-record form holds
     the same check as "no row came back". "seems like ok" yields no `[D]`: whether it takes
     the overload over part 316 is asked.
+- [D] 2026-12-24 (part 319), on the two `[Q:ai]` of L11's Notes: "Делаю так? YES" and "2. В
+  каком порядке L4 и L6 принимают форму. OK". (1) A check that hands nothing back binds every
+  `ensure…` everywhere, as one rule line: the ten places the audit lists, in `scripts/` and
+  `kernel/` too; aggregates and drafts bind the modules of `application/` alone. (2) The
+  Shapes of L4 and L6 are redrawn in the form once he settles the reference on the chat, and
+  built only then; L7's rows on its three checks that hand a value back the same way.
 - [Q] 2026-12-24 (part 312), a direction for the glossary's audit (part 304), nothing decided
   yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
   conversations, docs, and code. We could use global and local glossary for specific context

@@ -3386,3 +3386,17 @@ inside the repository (part 317). The four lines of code are a paste of his from
 > ```
 >
 > Why it this needed?
+
+## Part 319 — the owner's answers to the two questions on the form's reach and order (verbatim)
+
+Sent on 2026-12-24. He quotes the closing words of each question of the main session's report
+on the audit and answers it: the first ("Делаю так?", do I do so) asked whether the check that
+hands nothing back binds every `ensure…` everywhere while aggregates and drafts stay in the
+modules of `application/`; the second, whether the Shapes of L4 and L6 are redrawn once he has
+settled the reference on the chat, and only then built. The `---` line is his.
+
+> Делаю так? YES
+>
+> ---
+>
+> 2. В каком порядке L4 и L6 принимают форму. OK
