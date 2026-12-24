@@ -5429,6 +5429,15 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     [research/repositories/insert-overload-declarations.diff](research/repositories/insert-overload-declarations.diff),
     the form a `researcher` built over L4's ninth revision: the call, the body, the test
     double. The `[D]` of part 316 stands unless he says otherwise.
+- [Q] 2026-12-24 (part 318): "seems like ok." and, of the lines of the overload's body that
+  look for a row that did not come back, "Why it this needed?"
+  - [A:ai] The insert is `on conflict (model, version) do nothing`: a version another refresh
+    took is skipped with no error, and `returning` answers the stored rows alone. Without
+    the lines the method would answer a price the table does not hold; with them it fails
+    with `LlmPriceVersionTakenError`, the typed refusal he asked for in part 287 (answer 2),
+    and the refresh's transaction rolls the other rows back. The drawn one-record form holds
+    the same check as "no row came back". "seems like ok" yields no `[D]`: whether it takes
+    the overload over part 316 is asked.
 - [Q] 2026-12-24 (part 312), a direction for the glossary's audit (part 304), nothing decided
   yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
   conversations, docs, and code. We could use global and local glossary for specific context

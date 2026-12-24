@@ -3370,3 +3370,19 @@ session's text on the second form; the last is his.
 > Вариант 2, Ваша перегрузка. Один insert для записи и для списка:
 >
 > Show how this is look like from calling side and inside repository
+
+## Part 318 — the owner on the overload as shown, and a question on its check (verbatim)
+
+Sent on 2026-12-24, after the main session showed the overloaded `insert` at its call and
+inside the repository (part 317). The four lines of code are a paste of his from that body.
+
+> seems like ok.
+>
+> ```ts
+> const taken = Arr.findFirst(made, ({ set }) => !stored.some(({ id }) => id === set.id))
+>   if (Option.isSome(taken)) {
+>     return yield* new LlmPriceVersionTakenError(Struct.pick(taken.value.set, ['model', 'version']))
+>   }
+> ```
+>
+> Why it this needed?
