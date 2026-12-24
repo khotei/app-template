@@ -3351,3 +3351,11 @@ report; the second is his.
 > insert для одной записи или многих. Рекомендация прежняя: одна строка на вызов, цикл в use case. Оставляю как нарисовано?
 >
 > What questions?
+
+## Part 316 — the owner's "ok" to `insert` as drawn (verbatim)
+
+Sent on 2026-12-24, in answer to the question of part 315 asked again with its three forms
+as code (one record a call and the caller's loop, as drawn; an overload for a record or a
+list; `insert` with `insertMany`), which closed "Оставляю первый?" (do I keep the first).
+
+> ok

@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.82`. The tree is on
+Written 2026-12-24 at `L4.83`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -385,7 +385,8 @@ Written 2026-12-24 at `L4.82`. The tree is on
    first of its kind (Decision 15); the `paths:` edit of six test rule files (Decision
    16); and the word on its build. His two forms of parts 304 and 305 are back as patches
    (`L4.79`, L4's Notes), with the `shaper`'s recommendation moved to `selectLatest()`;
-   the research of part 300 (one `insert` for a record or many) is back (`L4.77`). Both
+   the research of part 300 (one `insert` for a record or many) is back (`L4.77`) and
+   decided: one record a call, as drawn (part 316). The forms of the read
    are shown to him; the read's form waits for the research he ordered in parts 310 and
    311 (Drizzle's grouping and aggregations, a flexible read in the repositories' style,
    a where in and a model out; a workflow since `L4.79`, its `[R]` in Knowledge). One
@@ -5381,6 +5382,11 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   - [A:ai] Asked again in chat in plain words with each form as code: the price repository's
     `insert` takes one record and the refresh loops (as drawn), or takes a list by an overload
     (his idea of part 300), or gains `insertMany`. Nothing decided yet.
+- [D] 2026-12-24 (part 316): "ok" to the first form. A repository's `insert` takes one record
+  and answers its model; several are one call each, looped by the caller inside its
+  transaction, as L4's Shape draws the refresh of prices. No overload and no `insertMany`. It
+  ends the `[R]` of part 300; the false sentence of the Shape on one statement committing
+  whole is corrected in its next revision.
 - [Q] 2026-12-24 (part 312), a direction for the glossary's audit (part 304), nothing decided
   yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
   conversations, docs, and code. We could use global and local glossary for specific context
