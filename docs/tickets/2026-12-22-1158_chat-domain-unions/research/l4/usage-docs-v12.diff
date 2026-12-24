@@ -1,0 +1,626 @@
+diff --git a/docs/knowledge/ai.md b/docs/knowledge/ai.md
+index 7e7b66e2..ec1d7976 100644
+--- a/docs/knowledge/ai.md
++++ b/docs/knowledge/ai.md
+@@ -133,9 +133,9 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
+    usage](glossary.md#usage): what is billed and what is not). A streamed message dies, as the
+    client cannot record it.
+ 3. `UserLlmUsageMeter` is `LlmUsageMeter.make` of a record which reads the model's price, its one
+-   row of `llm_prices` (`LlmPriceStore.getOne`), prices each request at it, `LlmUsagePricing.build`
+-   (an answer at its exact cost, one with no answer as an estimated `timeout`), and has
+-   `LlmUsageStore.create` write the usage as priced, as a `<Model>Store` holds no rule
++   row of `llm_prices` (`LlmPriceRepository.getOne`), makes the request's usage priced at it,
++   `LlmUsagePricing.createLlmUsage` (an answer at its exact cost, one with no answer as an estimated
++   `timeout`), and hands it whole to `LlmUsageRepository.insert`, which holds no rule
+    ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)).
+    A model with no row is priced at the code's `llmPriceDefaults`, with a warning `usage priced by
+    defaults` that carries the model, so no request goes unbilled. A call nested inside, such as the
+@@ -143,16 +143,16 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
+    reason the row cannot hold dies naming its model, as a request billed with no row would
+    undercount every limit.
+ 4. A model's price is one row, changed in place; no history is kept, as each usage keeps its own
+-   cost. `LlmPricePolicy.diff` compares a list of prices with the rows `LlmPriceStore.list`
+-   reads, both of one shape: a model with no row is created, one whose four token prices differ
+-   is updated, an equal one is left, and `LlmPriceStore.create` and `update` write them, so the
+-   next request is billed at it. `make llm-prices` runs the prices' refresh on the
+-   tree's stage: it reads Anthropic's pricing page as Markdown (`LlmPricePageClient`), the first
+-   table under `## Model pricing`, outside the transaction, and writes the diff in one; a cell or
+-   a model it cannot read dies, and nothing is written. Only the 5-minute cache write is stored,
+-   the one the app asks for; no tier is: a title reads its first message's opening 2 000 characters
+-   (`MessageText.buildOpening`), so its prompt stays far below the 100 000 tokens past which Haiku
+-   costs more.
++   cost. `make llm-prices` runs the prices' refresh on the tree's stage (`LlmPriceRefresher`): it
++   reads the stored prices, then Anthropic's pricing page as Markdown (`LlmPricePageClient`), the
++   first table under `## Model pricing`. `LlmPriceChanges.diff` compares the two: a model with no
++   price is created, one whose four token prices differ is updated, an equal one is left. Both
++   writes are one transaction, after which a request is billed at the new price; a cell or a model
++   the page's parse cannot read, or a price another refresh stored meanwhile
++   ([database.md › Guards](database.md#guards)), ends the run with nothing written. Only the
++   5-minute cache write is stored, the one the app asks for; no tier is: a title reads its first
++   message's opening 2 000 characters (`MessageText.buildOpening`), so its prompt stays far below
++   the 100 000 tokens past which Haiku costs more.
+ 
+ ## Failures and retries
+ 
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 045d4a2b..4fcb9f1c 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -29,8 +29,8 @@ Every dependency points inward, from the boundary to the behaviour to the data:
+   `services/` the classes with I/O its use cases share, each named for its role; its `infra/` the
+   repositories (`data/`), its events and a queue's class per event (`queues/`), the services over a
+   client (`adapters/`, the chat's assistant) and its settings (`settings/`). `user`, `usage` and
+-  `identity` keep an older cut: `services/`, in `user` and `usage` also `data/` and each model's
+-  `<Model>Store` over its repository, and in `usage` `adapters/`
++  `identity` keep an older cut: `services/`, in `user` and `usage` also `data/`, in `user` each
++  model's `<Model>Store` over its repository, and in `usage` `adapters/`
+   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
+   at its root, the module's public surface:
+   `index.ts`, its entry, re-exporting the services another part calls, and `domain/index.ts`,
+@@ -229,7 +229,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
+ |---|---|---|---|
+ | `chat` | `Chat`, with `Message` and `Run` | one active Run per chat; a user message never stored without its Run; a Run `completed` only with its reply | `AskMessageUseCase`, `RetryMessageUseCase` and `ReplyToMessageUseCase` write Message and Run, a Run's move by its factory and `RunRepository.update`; `UserChatController`, `TitleChatUseCase` and the reply's cut the chat's own fields |
+ | `user` | `User`, with its credential | a user never stored without its credential | `UserStore.create` |
+-| `usage` | each `LlmUsage`, each `LlmPrice` | none across rows: a usage is appended alone | the meter, through `LlmUsageStore.create`; the price refresh |
++| `usage` | each `LlmUsage`, each `LlmPrice` | none across rows: a usage is appended alone | the meter, through `LlmUsageRepository.insert`; the price refresh |
+ 
+ | DDD's block | Our unit | Its box |
+ |---|---|---|
+@@ -237,7 +237,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
+ | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
+ | Aggregate | the models of the table above, each command's writes in its use case | `domain/` and `use-cases/` |
+ | Domain service, here a combining group | a rule group that applies policies and calls factories, pure, named in business words for what it lets be made: over one record with the records read under it, or over several records or values (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
+-| Repository | `<Name>Repository`, one kind of record, which takes and answers models; in `user` and `usage` the older pair, a `<Model>Store` over an entity's repository | `infra/data/`; `services/` over `data/` |
++| Repository | `<Name>Repository`, one kind of record, which takes and answers models; in `user` the older pair, a `<Model>Store` over an entity's repository | `infra/data/`, in `usage` `data/`; `services/` over `data/` |
+ | Factory | a static of `<Model>Factory`, pure: a new record (`RunFactory.createFirstRun`) or a move (`RunFactory.moveToStarted`) | `domain/` |
+ | Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |
+ | Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `infra/queues/<module>.events.ts` |
+@@ -328,7 +328,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | a module's queue messages' handlers | `apps/queues/chat/chat-initialized.handler.ts`, `reply-to-message.handler.ts` | `<Message>Handler.handle`, one message's handling ended in one tail, what it skips and logs, over the module's services through its entry; `ReplyToMessageHandler.handle`, the one handler of both reply messages, `UserMessageCreated` and `MessageRetried`, which ask the same work |
+ | the app's queues and their handlers | `apps/queues/queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
+ | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/core/chat/infra/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's message text and Run usage; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
+-| service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, which dies on a cell or a model it cannot read |
++| service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, a `Result` failed on a cell or a model it cannot read, of which the client dies |
+ | tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its reads return, with the types its repository's verbs take ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/chat.table.ts`, `application/generic/user/data/user.entity.ts`; `kernel/data/relations.ts` | `chats`, `UserEntity`, `relations` |
+ | repository and entity, in the module that writes the table; the bucket's in the kernel | `application/generic/user/data/user.repository.ts`, `user.entity.ts`; `application/supporting/usage/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
+ | database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
+@@ -340,7 +340,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | a module's wire shapes; the request's | `apps/rest-api/chat/chat-api.model.ts`; `apps/rest-api/request/request-api.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
+ | the API contract: the groups assembled, the middlewares' definitions with the keys they provide; its entry, what the api reads; its snapshot; the client its tests and the e2e send with | `apps/rest-api/api.http.ts`, `apps/rest-api/identity/identity.middleware.ts`, `apps/rest-api/request/request.middleware.ts`; `apps/rest-api/index.ts`; `apps/rest-api/openapi.json`; `apps/rest-api/__tests__/testing/rest-api.test-layer.ts` | `Api`; `IdentityMiddleware`, which provides identity's `IdentityClaims` under the key `Identity`; `SchemaErrors`; `ApiClient`, `StrangerApiClient`, `layerApiClientTest` |
+ | a middleware's layer, in the api's folder named as the contract's that holds the definition | `apps/api/identity/identity-middleware.layer.ts`, `apps/api/request/request-middleware.layer.ts` | `IdentityMiddlewareLayer`, `SchemaErrorsLayer` |
+-| a module's service another module takes through its entry, one operation that hides the module's inner shape; here a kernel's generic tag extended with the module's owner type | `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts` | `UserLlmUsageMeter`, `LlmUsageMeter.Class` over `UserLlmUsageOwner` (`{ userId, purpose }`), implemented by `LlmUsageMeter.make` over `LlmUsageStore`, which the chat's use cases bill through |
++| a module's service another module takes through its entry, one operation that hides the module's inner shape; here a kernel's generic tag extended with the module's owner type | `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts` | `UserLlmUsageMeter`, `LlmUsageMeter.Class` over `UserLlmUsageOwner` (`{ userId, purpose }`), implemented by `LlmUsageMeter.make` over `LlmUsageRepository`, which the chat's use cases bill through |
+ | api handler | `apps/api/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
+ | a stack, the composition root, the file the scripts hand the CLI | `runtime/app.stack.ts`, `runtime/app.e2e.stack.ts` | the stack `app-template`, one file for `make app-start` and `make app-deploy`: its state store by the stage's kind (the tree's `.alchemy/` or AWS's), the database, a queue per queue of `AppQueues` (`SQSQueue`), then the apps by the shape (`appsByShape`): in `dev` the processes' `Command.Dev`s and `WebSite`, in `local` none, in `stack` and a deploy `workerFunctions`, `ApiFunction` and `WebSite` over the api's Function URL, and in `dev` and `local` `AppEnvResource.write`, the processes' settings in `.alchemy/app.env`; the stack `app-template-e2e`, the e2e run's cluster, `E2eDatabase`, an `AuroraDatabase` of the app's database name with no migrations |
+ | a template, what knows no app and no module: a kind of resource, named `<Tech><Kind>`, a class factory whose instance is `class <Name> extends <Template>(id, props) {}`, the resource's Effect, its statics what a consumer connects with; the class it builds on | `runtime/templates/aurora-database.template.ts`, `sqs-queue.template.ts`, `lambda-worker.template.ts`; `runtime/common/effect-class.ts` | `SQSQueue(queue)`, a queue with its dead-letter queue, from the queue's class, which the stack and a binding call for each queue of `AppQueues`; `LambdaWorker(handled, { main, leaves, env })`, the Lambda `worker-<queue>` that runs a queue's handler on its event source, one message per invocation, its timeout a minute below the queue's visibility, called for each pair of a list of handlers, its queue's name in `WORKER_QUEUE` (`workerQueueKey`), by which its entry picks it; `AuroraDatabase(id, props)`, an Aurora cluster with its network and its master user's secret, the password an `Alchemy.Random` (`AuroraMasterUser.buildSecretString`), returning `url`, the master user's URL (`AuroraMasterUser.buildDatabaseUrl`), and `lambdaEnv`, what a Lambda that connects sets; its instance gives `capacity` and `ssl`, the certificate check, as effects (`runtime/resources/database.resource.ts`: by the stage's mode and kind), and its statics keep `databaseName`, `capacity` and `ssl`, which `DatabaseClient.layerClientFromAurora` reads; `EffectClass`, a class that is an Effect and holds statics, by `Effectable.Prototype`, as Alchemy's `Lambda.Function` class is |
+@@ -488,7 +488,7 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
+    `<entity>.table.ts` (the table) and an `index.ts`, re-exported by `kernel/data/index.ts`; in the
+    module that writes it, `application/<type>/<module>/infra/data/`: `<entity>.repository.ts`
+    (`<Name>Repository` over `DatabaseClient`, which takes and answers the model, coding its rows
+-   through `SchemaRowCodec`; a module of the older cut keeps `<entity>.entity.ts` beside it in
++   through `SchemaRowCodec`; user, of the older cut, keeps `user.entity.ts` beside it in
+    `data/`); the table in `kernel/data/relations.ts` when a relational query reads or nests
+    it ([database.md › Repositories](database.md#repositories)); the repository's layer is provided
+    by the `layer` of the service that reads it ([layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service));
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index 5b22e4ef..391c2352 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -17,8 +17,8 @@ is reached only through Effect: every query is an `Effect`, never a promise.
+ The data layer, `kernel/data/<topic>/`, declares each table in `<name>.table.ts`, with its
+ columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a neighbour's entity nests
+ it; its entities, the schemas read from it, sit in `<name>.entity.ts` in the `data/` of the module
+-that writes the table, except chat's, whose repositories speak its models and keep the shape of a
+-read's row in their own file; what each may import:
++that writes the table, except chat's and usage's, whose repositories speak their models, chat's
++keeping the shape of a read's row in their own file; what each may import:
+ [kernel/CLAUDE.md](../../kernel/CLAUDE.md), and for a module's `data/`,
+ [application/CLAUDE.md](../../application/CLAUDE.md).
+ The tables form a DAG and import no entity, so a read's row nests a neighbour's `<Name>Columns`
+@@ -50,18 +50,17 @@ the entities derived from them.
+   into the DDL, so a changed literal, pattern or limit changes the schema, and
+   `make migration-check` fails until a migration exists.
+ - **A check holds a business rule, not the model's form.** Each repository of `chats`,
+-  `messages` and `runs`, and each Store of `llm_prices` and `llm_usages`, encodes the row it
+-  writes through `SchemaRowCodec`, which runs
+-  the model's schema, and each read decodes by it; what that schema holds of a value's form takes
+-  no check. So `chats_title_check` and `messages_text_check` trim spaces only:
+-  `chats_title_check` caps no length, where `ChatTitle` trims every whitespace and caps the
+-  length, and `messages_text_check` lets through a text of tabs or line breaks alone, which
++  `messages`, `runs`, `llm_prices` and `llm_usages` encodes the row it writes through
++  `SchemaRowCodec`, which runs the model's schema, and each read decodes by it; what that schema
++  holds of a value's form takes no check. So `chats_title_check` and `messages_text_check` trim
++  spaces only: `chats_title_check` caps no length, where `ChatTitle` trims every whitespace and caps
++  the length, and `messages_text_check` lets through a text of tabs or line breaks alone, which
+   `Message`'s text refuses as blank. A `jsonb` column
+   (`chats.context`, `runs.failure`, `runs.usage`) has none
+   ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)).
+   A row written past them can hold what a read then refuses. A `model` column is text in
+   the model too, so a row of a model the app never called reads back; the closed `LlmModel` is
+-  checked above the Stores, by the meter's decode and the price page's list.
++  checked above the repositories, by the meter's decode and the price page's list.
+   Constraints and indexes are named as `kernel/CLAUDE.md` says (`runs_chat_id_active_index`).
+ - **A rule across rows is a partial unique index.** `runs_chat_id_active_index` allows one
+   active Run per chat; its predicate reads the active statuses from `activeRunStatuses`, exported
+@@ -89,29 +88,30 @@ the entities derived from them.
+ 
+ ## Entities and models
+ 
+-An entity file (user's and usage's) lays its entity over the table's columns, in the data layer's
+-own types (`string`, `string | null`, `Date`), beside the `<Name>EntityWhere` and
+-`<Name>EntitySet` its reads and writes filter and change by. Such a repository's `insert` takes the
+-table's full row, its `<Name>Columns` (the entity itself where it nests nothing), so a row that
+-leaves a column out fails typecheck. An entity is the shape every read returns, one level deep.
+-
+-Chat's repositories speak its models instead, and keep the row on their side of the crossing: an
+-insert takes a whole record of its model less what only a read fills (`RunInsert`, `MessageInsert`,
+-`ChatInsert`, each an `InsertOf` its model), its id and times already on it, or a list of them, and
+-answers what it was handed. A read takes a where typed over the model's fields (`ChatWhere`,
+-`RunWhere`, `MessagesWhere`), and the caller passes the rules it reads by (a count's statuses, a
+-read's order); it encodes the where, and decodes its rows into the model, a chat's and a message's
+-nesting their Run, whose row nests nothing. Where a read's shape is not the model's encoded side,
+-the repository's file holds the function from the one to the other: a message's Run comes from two
+-relations, the newest that answers a user's message and the one that wrote an assistant's, so
+-`toRow` in `message.repository.ts` keeps the one its author has and the repository maps every read
+-through it before the decode.
++An entity file (user's) lays its entity over the table's columns, in the data layer's own types
++(`string`, `string | null`, `Date`), beside the `<Name>EntityWhere` its reads filter by. Such a
++repository's `insert` takes the table's full row, its `<Name>Columns` (the entity itself where it
++nests nothing), so a row that leaves a column out fails typecheck. An entity is the shape every read
++returns, one level deep.
++
++Chat's and usage's repositories speak their models instead, and keep the row on their side of the
++crossing: an insert takes a whole record of its model less what only a read fills (`RunInsert`,
++`MessageInsert`, `ChatInsert`, `LlmUsageInsert`, `LlmPriceInsert`, each an `InsertOf` its model), its
++id and times already on it, or a list of them, and answers what it was handed. A read takes a where
++typed over the model's fields (`ChatWhere`, `RunWhere`, `MessagesWhere`, `LlmUsagesWhere`), and the
++caller passes the rules it reads by (a count's statuses, a read's order); it encodes the where, and
++decodes its rows into the model, a
++chat's and a message's nesting their Run, whose row nests nothing. Where a read's shape is not the
++model's encoded side, the repository's file holds the function from the one to the other: a
++message's Run comes from two relations, the newest that answers a user's message and the one that
++wrote an assistant's, so `toRow` in `message.repository.ts` keeps the one its author has and the
++repository maps every read through it before the decode.
+ 
+ A model is the codec of its own row: a `Model.Class` that declares each stored value as its row
+ holds it, a nullable column as `Schema.OptionFromNullOr(…)` and a timestamp as a `Date`
+ (`Model.DateTimeInsertFromDate`, `Model.DateTimeUpdateFromDate`), so its encoded side is its entity
+ and its type side is what the rules read. No mapper sits between them: the unit that crosses to
+-storage (a Store, or chat's repository) codes a row through
++storage (user's Store, or a repository that speaks models) codes a row through
+ the statics of `SchemaRowCodec` (`@app-template/packages/schema`), which take the model: a read's through
+ `decodeOne` or `decodeMany`, a write's through `encodeInsert`, `makeInsert` or `makeUpdate` over
+ its variant
+@@ -120,7 +120,7 @@ read decodes the entity with the model in the read's shape, whose nested models
+ rows. A write encodes a variant: `insert` holds the id and both times, `update` the fields an
+ update may set and moves `updatedAt`, and neither holds a nested record, which is a field of the
+ select variant alone ([effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)).
+-Chat's repositories take the model itself: its caller makes it whole, its id and times from
++Chat's and usage's repositories take the model itself: its caller makes it whole, its id and times from
+ `SchemaModel.generateMinted`, and each write takes one or a list:
+ 
+ ```ts
+@@ -134,12 +134,12 @@ yield* chats.update([first, second]) // one statement a chat, in the caller's tr
+ 
+ - A model's encoded side is the row of its one table. A second stored form of a model brings
+   back a mapper of its own, which lays the model's schemas over that form's columns.
+-- A Store writes a model encoded through `SchemaRowCodec.makeInsert` into the row the
++- User's Store writes a model encoded through `SchemaRowCodec.makeInsert` into the row the
+   repository's `insert` takes, the table's full row, so a column the model lacks fails typecheck
+-  at that insert; a read drops it. Chat's repositories encode the model they are handed by
+-  `encodeInsert`. A value already in the data layer's types (brands, literals) is passed as is:
+-  `UserRepository.insertCredential` takes the credential's row `{ hash, kind, userId }` with no
+-  codec, its caller setting `userId` from the user's row.
++  at that insert; a read drops it. Chat's and usage's repositories encode the model they are
++  handed by `encodeInsert`. A value already in the data layer's types (brands, literals) is passed
++  as is: `UserRepository.insertCredential` takes the credential's row `{ hash, kind, userId }` with
++  no codec, its caller setting `userId` from the user's row.
+ - A `jsonb` column carries its shape's type (`jsonb().$type<RunFailure>()`),
+   declared as a schema beside the table, so the row Drizzle returns fits the entity.
+ 
+@@ -172,13 +172,13 @@ A repository is a `Layer` over `DatabaseClient` in its entity's `.repository.ts`
+ [verb-marks-the-kind-of-work](../../.claude/rules/principles/names.md#verb-marks-the-kind-of-work)),
+ in the `data/` of the module that writes its table (user's `UserRepository`), or in
+ `kernel/data/file/`, `FileRepository` over the bucket's objects ([aws.md › Files](aws.md#files)).
+-User's and usage's speak entities: they take a table's row (a bucket a `<Name>EntityInsert`), a
+-`<Name>EntitySet` and a `<Name>EntityWhere` and return `<Name>Entity`, and a module's service
++User's and the bucket's speak entities: they take a table's row (the bucket a
++`<Name>EntityInsert`) and a `<Name>EntityWhere` and return `<Name>Entity`, and a module's service
+ calls one directly, with no port in front, and codes its rows through its models (`UserStore` over
+-`UserRepository`). Chat's speak its models, as [above](#entities-and-models): each has a `getOne`
+-that answers the model or fails the record's not-found by its key (`ChatNotFoundError { id }`),
++`UserRepository`). Chat's and usage's speak their models, as [above](#entities-and-models): a
++`getOne` answers the model or fails the record's not-found by its key (`ChatNotFoundError { id }`),
+ and a write answers what it wrote (an insert what it was handed, a Run's update the Run it stored, a
+-chat's the chat with its new `updatedAt`). Rows of
++chat's and a price's the record with its new `updatedAt`). Rows of
+ several tables that commit together are a method each, which their service commits in one
+ transaction ([Transactions](#transactions)), as `UserStore` does a user and its credential
+ ([write-opens-no-transaction](../../.claude/rules/data/repositories.md#write-opens-no-transaction)).
+@@ -190,27 +190,28 @@ its fields from that row, and a read decodes the rows into models; a mapping fai
+ variant refuses included, dies as a `Schema.SchemaError`, whose message is the issue's text, so no
+ caller settles it.
+ 
+-A `where` has two forms, one on each side of the crossing. What a caller hands a service, or one
+-of chat's repositories, is model
++A `where` has two forms, one on each side of the crossing. What a caller hands a service, or a
++repository that speaks models, is model
+ values alone: a branded id, an `Option` for a field that may be null (`{ id, title: Option.none() }`
+-is a chat still untitled), a list for one of several (`status: activeRunStatuses`). It is one plain
+-type whose key is a required field, and so is the owner on a type only a call on a user's behalf
+-takes (a `Pick` of the model's key and owner, `ChatWhere`'s `Pick<Chat, 'id' | 'userId'>`);
+-a narrowing a caller may leave out is an absent key, never an `Option`
+-nor an `undefined`
++is a chat still untitled), a list for one of several (`status: activeRunStatuses`). It is a plain
++type whose key is a required field, or a union where one of two keys serves (`LlmUsageSumWhere`),
++and so is the owner on a type only a call on a user's behalf takes (a `Pick` of the model's key and
++owner, `ChatWhere`'s `Pick<Chat, 'id' | 'userId'>`); a narrowing a caller may leave out is an absent
++key, never an `Option` nor an `undefined`
+ ([absence-spelled-by-its-kind](../../.claude/rules/effect/schemas.md#absence-spelled-by-its-kind)).
+ What reaches Drizzle is its filter object, which `Where.encode(where)` of
+ `@app-template/kernel/data` makes of that where, in the service over an entity's repository or
+-inside chat's repository: an `Option` of none becomes `{ isNull: true }`, of some its value, a list
+-`{ in:
++inside a repository that speaks models: an `Option` of none becomes `{ isNull: true }`, of some its
++value, a list `{ in:
+ […] }`, a range (`WhereRange`, `{ from, to }`) its bounds `{ gte, lte }` with either left out, a
+-`DateTime` a `Date`, any other value stays itself (`db.query.chats.findMany({ where:
+-Where.encode(where) })`); a field
++`DateTime` a `Date`, in a list or a range too, any other value stays itself
++(`db.query.chats.findMany({ where: Where.encode(where) })`); a field
+ a caller asks any of
+ those three ways is typed `WhereValue<T>`. Every field of the value becomes a condition, so a caller
+ writes its where as a literal of the type's fields, which the compiler checks, and never hands a
+ record whole. So Drizzle's operators appear in that one function, never
+-in a service, a handler or a use case, and in chat no code above `infra/data/` calls it. Neither an
++in a service, a handler or a use case, and in chat and usage no code above the data folder calls it.
++Neither an
+ `undefined` field, which
+ `exactOptionalPropertyTypes` ([tooling.md › TypeScript](tooling.md#typescript)) refuses at `make
+ typecheck`, nor an empty where has a rule: Drizzle throws on the first, and the repository's key
+@@ -223,31 +224,26 @@ and `findMany`), and so is a read that takes its order from its caller: its opti
+ ([repository-question-is-a-where](../../.claude/rules/data/repositories.md#repository-question-is-a-where));
+ a read of one table with neither goes through the core builder
+ (`db.select().from(<table>)`), and so do the writes
+-(`db.insert`, `db.update`, `db.delete`). In user's and usage's repositories a relational read of at
++(`db.insert`, `db.update`, `db.delete`). In user's repository a relational read of at
+ most one row is a `findFirst`, which emits the `limit 1` itself, even where a key makes the row
+ unique, so the query states its intent; the row it finds is the entity as Drizzle types it, returned
+ with no decode, and `Option.fromUndefinedOr` turns the `undefined` of none into `Option.none()`.
+-Chat's read one row as the head (`Arr.head`) of their many, read with `limit: 1` and decoded into
+-the model, and so does a core-builder read of one row. A filter on a relation (`{ credentials: {
+-kind, hash } }`) renders as `exists (…)`.
++Chat's and usage's read one row as the head (`Arr.head`) of their many, read with `limit: 1` and
++decoded into the model, and so does a core-builder read of one row. A filter on a relation
++(`{ credentials: { kind, hash } }`) renders as `exists (…)`.
+ 
+-A write of some fields under a condition takes a `<Name>EntitySet` and a `<Name>EntityWhere`, whose
+-key is required, so no write compiles that names no row (`LlmPriceEntityWhere`); a read that also
+-finds rows by another field takes its own `<Name>EntitySelectWhere`. Chat's take model types
++The where types of chat's and usage's repositories are model types
+ declared in the repository's file: a `<Model>Where` that names one record by its id, with its user
+ and, below a chat, its chat required, narrowed to one variant of the model by a type parameter where
+ a read needs one; a `<Model>UpdateWhere` that holds only what the row must still hold (a Run's
+-statuses, a chat's title), as the record handed to the update names its own row; and a
+-`<Models>Where` for a read of many or a count, keyed by the user.
+-An entity's file lists the columns an update may write once, as `<Name>Statement.setColumns`, typed
+-by the table's columns (`satisfies ReadonlyArray<keyof <Name>Columns>`, or `keyof typeof
+-<table>.$inferInsert`), so a name that is no column fails typecheck on the tuple; the repository
+-writes `Struct.pick(set, <Name>Statement.setColumns)`, so a whole entity passed as a set writes only
+-those columns; a column the set leaves out is not written, and a set that holds an `undefined` does
+-not compile. Chat's repositories keep no such list: an update sets the row the model's update
++statuses, a chat's title, the time a price last changed at), as the record handed to the update
++names its own row; and a `<Models>Where` for a read of many or a count, keyed by the user. A price
++is named by its model (`LlmPriceWhere`), the refresh reads them all with no where, and a sum of
++usages is keyed by the user or, for every user's, by the time they start from (`LlmUsageSumWhere`).
++No repository lists the columns an update may write: an update sets the row the model's update
+ variant encodes, its id dropped (`Struct.omit(row, ['id'])`), so a chat's writes its title and its
+-context and a Run's its status with the columns that status fills, both with `updatedAt`; the repositories'
+-integration tests prove the columns written.
++context, a price's its four token prices and a Run's its status with the columns that status fills,
++each with `updatedAt`; the repositories' integration tests prove the columns written.
+ An entity's `where` type is the table's filter with its key required, `Keyed<TableFilter<typeof <table>>,
+ <Name>Columns, '<key>'>` from `@app-template/packages/db`, over the data layer's
+ `FilterOf<'<table>'>` where the read is a relational query; a read that finds by either of two
+@@ -290,6 +286,17 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
+   a Run finished meanwhile it dies too and leaves the Run as the other writer left it. A Run's
+   completion writes the assistant's message, then moves the Run to `completed` naming it, in one
+   transaction, so a lost race keeps no reply.
++- **Update of the prices a refresh read.** `LlmPriceRepository.update(price, where?)` writes a price
++  by its id, `WHERE id = … AND updated_at IN (…)`: the refresh hands each price alone, under the
++  time it read that price at, and every update moves its row's `updated_at`, so a price changed
++  since the read is not written over. A refresh reads the stored prices, then the page, then
++  writes, so of two at once the second waits for the first's row, finds its time gone and dies; one
++  that creates a price the other has just created is refused by `llm_prices_model_index`. Either
++  way it is rolled back whole, `make llm-prices` prints the defect and exits 1, and a rerun stores
++  what still differs. As with a Run, no type asks for that `where`, and the refresh's own cases hold
++  it. A model holds a time to the millisecond, so a row written by hand with `now()` never matches
++  the time read, and each refresh that changes its price dies until its `updated_at` is one a model
++  can hold.
+ - **A message is never changed.** `MessageRepository` has no `update`: a user's message is
+   finished when the user asks, an assistant's when its Run writes it. The Run names its reply:
+   `runs_assistant_message_id_check` holds that a Run names one exactly when it is `completed`, and
+@@ -443,11 +450,11 @@ cluster ([Tests](#tests)).
+ ## Tests
+ 
+ A repository's integration test runs on `DatabaseClientTest`, in what the repository speaks
+-(entities, or chat's models), its parent rows written through `DatabaseClient`. An entity's
+-integration test checks, in entities only, what the schema itself refuses (a check, a foreign key, a
+-partial unique index) and reads the `SqlError` of a refused statement with `flipSqlError`. Each
+-[guard](#guards) the database adds, and each constraint and each delete action of its [foreign
+-keys](#schema-and-entity-files), has its integration case
++(models; in user and for the bucket, entities), its parent rows written through `DatabaseClient`. An
++entity's integration test checks, in entities only, what the schema itself refuses (a check, a
++foreign key, a partial unique index) and reads the `SqlError` of a refused statement with
++`flipSqlError`. Each [guard](#guards) the database adds, and each constraint and each delete action
++of its [foreign keys](#schema-and-entity-files), has its integration case
+ ([backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend)):
+ a unit test mocks the repository, so it sees none.
+ Where each suite and its support live, and the tests of a service's or use case's transaction:
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index 125fb97b..09b90435 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -187,7 +187,7 @@ _Avoid_: Reporter, sink
+ What bills the language model's requests of the calls it wraps to an owner, `billTo(owner)`: the
+ kernel's `LlmUsageMeter`, generic over the owner, which a module extends with its own, as the
+ `usage` module's `UserLlmUsageMeter.billTo({ userId, purpose })`, implemented over
+-`LlmUsageStore` by `LlmUsageMeter.make`, which a chat service pipes on its call to the
++`LlmUsageRepository` by `LlmUsageMeter.make`, which a chat service pipes on its call to the
+ assistant.
+ _Avoid_: Payer, billee, billing
+ 
+@@ -220,7 +220,7 @@ _Avoid_: Service's budget, daily budget, limit (a user's), quota
+ 
+ **Sum** (the verb):
+ A read of the totals of the records a `where` selects, returning their read model
+-(`LlmUsageStore.sum`, totals of usage); a grouping is `sum<By>` of its own.
++(`LlmUsageRepository.sum`, totals of usage); a grouping is `sum<By>` of its own.
+ _Avoid_: aggregate (the verb), total, summarise
+ 
+ ## Architecture language
+@@ -274,17 +274,17 @@ database.
+ _Avoid_: Store (a module's service), storage, object store, database (for the bucket)
+ 
+ **Store**:
+-`<Model>Store`, in user and usage alone: the older form of a repository, a service over the model's
++`<Model>Store`, in user alone: the older form of a repository, a service over the model's
+ repository that codes its rows and holds no rule. A new module has none: its repository takes and
+ answers the models itself. Not where the records live, which is the database or the bucket.
+ _Avoid_: DAO, manager
+ 
+ **Entity**:
+-In user and usage, a record as the data layer reads and writes it, derived from its table in the
++In user, a record as the data layer reads and writes it, derived from its table in the
+ data layer's own types (`UserEntity`, with its `Where`): the one shape every read of its table
+ returns, nesting a neighbour's `<Name>Columns` one level deep, and the encoded side of the model
+-that decodes it. Chat, whose cut a new module takes, declares none: its repositories take and
+-answer its models. DDD's entity is a stored model here.
++that decodes it. Chat, whose cut a new module takes, and usage declare none: their repositories
++take and answer their models. DDD's entity is a stored model here.
+ _Avoid_: Model, row type, record class, DTO
+ 
+ **Data layer**:
+@@ -452,9 +452,8 @@ _Avoid_: Status for a derived value, stage
+ **Policy**:
+ A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>`, a `Result` that is a
+ refusal or nothing, or an `is<Rule>`, which may narrow the record to the variants it admits
+-(`RunPolicy.isRetryable`), with the `build<Value>` they compare; usage's, the older form, are
+-`Effect`s and a `diff`. Not the language model's call policy (`LlmCall`, its retries and finish
+-reasons), nor SQS's `RedrivePolicy`.
++(`RunPolicy.isRetryable`), with the `build<Value>` they compare. Not the language model's call
++policy (`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
+ _Avoid_: Guard (a check by configuration), validator
+ 
+ **Move**:
+@@ -513,7 +512,7 @@ Manager, helper, application service, business logic, service layer
+ kind of statement, in its module's data folder (the bucket's in `kernel/data/file/`)
+ ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
+ It takes and answers models: `getOne` answers the model or its not-found, and a write answers what
+-it wrote. It holds no rule and opens no transaction. In user and usage, the older form, it speaks
++it wrote. It holds no rule and opens no transaction. In user, the older form, it speaks
+ entities and a `<Model>Store` over it speaks models. DDD's repository covers a whole aggregate; ours
+ one kind of record.
+ _Avoid_: DAO, gateway, Store
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 37e00375..9c62556a 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -92,7 +92,7 @@ graph LR
+   `IdentityClaims` under `Identity`.
+ - **What the browser's bundle holds** is this ticket's to check: `make check` reads no bundle,
+   and only the web's lint zone and its manifest hold the browser's imports (the
+-  owner's word, 2026-11-25: [Later › From `pure-models`](#from-pure-models)).
++  owner's word, 2026-11-25).
+ - **Decided by the owner (2026-12-02).** The chat UI on `effect/ui`, TanStack Start the
+   fallback. The web already renders on it, since `alchemy-move`: its Lambda renders the
+   page (`apps/web/app/web-page.ts`) with `HtmlServerHttp.layerHttp`
+@@ -695,15 +695,6 @@ moves it into its own `Later` and deletes it here.
+   the flag, with those links fixed or `docs/tickets/` left out of it; or an anchor rule in
+   `.misc/lint/markdownlint-cli2.mjs`, whose built-in `MD051` checks only a link within its file.
+ 
+-### From `pure-models`
+-
+-- (2026-11-26, rewritten 2026-12-23) `LlmPriceStatement.setColumns` copies by hand the fields
+-  `LlmPrice`'s update variant writes (`application/supporting/usage/data/llm-price.entity.ts`):
+-  a field added to the model alone is dropped by the update unseen. The chat's repositories
+-  dropped their lists in `chat-domain-unions`, which holds this one in its own `Later`. Ways
+-  out: write the codec's row but its id, as they do; derive the list; or compare the two in a
+-  test.
+-
+ ### From the sweep of `chat-domain-unions`
+ 
+ A sweep of 2026-12-23 held `runtime/`, `packages/`, `scripts/` and `.misc/` to what the chat's
+@@ -784,9 +775,9 @@ compiled or run.
+ - Drizzle 1.0.0-rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` and `parallel` exist only on
+   `drizzle-orm/postgres` and its `drizzle-orm/postgres/effect` driver, not on our
+   `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md`).
+-  `LlmPriceStore.update` writes many prices one statement each (`Effect.forEach` over
+-  `LlmPriceRepository.update`). Way out: move to `postgres/effect` and `bulkUpdate` once that
+-  loop costs.
++  The price refresh writes many prices one statement each (`Effect.forEach` over
++  `LlmPriceRepository.update`), as each has a guard of its own, and a repository's `update` of a
++  list does the same. Way out: move to `postgres/effect` and `bulkUpdate` once that loop costs.
+ 
+ ### From the pattern audit of 2026-12-09
+ 
+@@ -875,20 +866,20 @@ row, the first three below.
+   (`LlmClient.recordRequests`). Way out: record every failure after a 2xx.
+ - A `compaction` answer (`BetaStopReason`), billed, dies in the meter with no row, as
+   `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:25-34`,
+-  decoded at `services/facade/user-llm-usage-meter.service.ts:45`). Way out:
++  decoded at `services/facade/user-llm-usage-meter.service.ts:42`). Way out:
+   `Schema.decodeEffect` in place of `decodeUnknownEffect`, so tsc refuses an unknown stop reason
+   (Design, shown).
+ - A price read that fails inside the meter loses an answered reply's row and fails the Run: the
+   fallback to the code's price catches `LlmPriceNotFoundError` alone, so a failed read still
+   dies (Design of L1's recut, shown) —
+-  `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:71-79`.
++  `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:68-76`.
+ - A 200 whose body is cut mid-read surfaces as `InvalidOutputError`, which `LlmCall.ask`
+   retries: each billed send is resent up to three times and none is reported (Hunt probe:
+   `sends=3 reports=[]`); the first line covers only the missing row —
+   `kernel/llm/llm-call.ts:37-42` (`isWorthRetrying`), `llm.client.ts:98-106`.
+ - A usage insert that dies after a title was answered dies the title's handler, so the queue
+   delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
+-  stops (Hunt, shown) — `user-llm-usage-meter.service.ts:81`,
++  stops (Hunt, shown) — `user-llm-usage-meter.service.ts:83`,
+   `apps/queues/chat/chat-initialized.handler.ts:11-25`. On a transport error the cause holds two
+   defects, the raw `AiError` one of them, so `LlmCall.failAsLlmError`
+   (`kernel/llm/llm-call.ts:66`) maps nothing, the reply's handler skips its `LlmError` branch
+@@ -899,7 +890,7 @@ row, the first three below.
+ - A recorder that blocks inside the client's `onExit` (an insert that never returns) holds the
+   answered reply and an interrupt, so the workers' stop waits on Postgres (Hunt of the recut,
+   shown: the interrupt not back after 2 s) — `kernel/llm/llm.client.ts:84`,
+-  `user-llm-usage-meter.service.ts:37`. Way out: a timeout in the record, a choice the Intent
++  `user-llm-usage-meter.service.ts:34`. Way out: a timeout in the record, a choice the Intent
+   does not name.
+ - A lower bound for an interrupted call needs the raw stream's events — `kernel/llm`.
+ - `StructuredOutputError.usage` filled upstream, so no telemetry hook is needed — upstream.
+@@ -913,17 +904,16 @@ row, the first three below.
+   (Hunt of the recut, shown) — `apps/workers/workers.layer.ts:40-43`.
+ - `LlmRequestUsage.stopReason` carries the wire's `null` into code; an `Option` per
+   `absence-spelled-by-its-kind` (judgement) — `kernel/llm/llm-request-usage.ts:17`.
+-- `LlmUsageStore.create` returns the `LlmUsage` it wrote, which the meter's `void` record never
+-  reads; return `void` while it stays unread —
+-  `application/supporting/usage/services/llm-usage/llm-usage-store.service.ts:26`.
+ - The fallback to the code's price as a unit of its own, not a `catchTag` inside the meter's
+-  `billTo` (L2's review) — `user-llm-usage-meter.service.ts:71-79`.
++  `billTo` (L2's review) — `user-llm-usage-meter.service.ts:68-76`.
+ 
+ Prices:
+ 
+ - A price's `updated_at` is when `make llm-prices` saw it, not when Anthropic applied it; exact
+   reconciliation needs the release notes' date (L3).
+-- A daily run of `make llm-prices` on a schedule, for prices changed between deploys (L3).
++- A daily run of `make llm-prices` on a schedule, for prices changed between deploys (L3). A
++  refresh that loses a race to another stores nothing and exits 1 with a defect: the schedule
++  gives that case its sentence, and chooses whether it reruns by itself.
+ - `make llm-prices` reaches only the tree's stage through `.alchemy/app.env`; a deployed stage
+   (`prod`, `pr-<n>`) and CI have no such file, so a deployed stage holds no price and each billed
+   request there logs `usage priced by defaults` (Design of L2's Shape, shown). Way out (the owner,
+@@ -935,27 +925,22 @@ Prices:
+   says to run `make app-start` — `scripts/llm-price/refresh-llm-price.command.ts:24`.
+ - A cell of `$0 / MTok` passes the page's pattern and stores a free model, which no limit would
+   ever stop; refusing a zero price is a rule the Intent does not name (Rules of L3's draft) —
+-  `application/supporting/usage/adapters/llm-price-page.client.ts:25`.
++  `application/supporting/usage/adapters/llm-price-page.client.ts:26`.
+ - The page's columns are read by position: a page that adds or moves a column stores another
+-  column's price without an error — `llm-price-page.client.ts:18-23`.
++  column's price without an error — `llm-price-page.client.ts:19-24`.
+ - A model's first row wins: a page listing Haiku's "over 100,000 tokens" row first would store its
+-  5× price — `llm-price-page.client.ts:105-107`.
++  5× price — `llm-price-page.client.ts:109-111`.
+ - The client's precedent (`repos/effect/ai-docs/src/50_http-client/10_basics.ts`) retries a
+   transient failure (`HttpClient.retryTransient`); L3's Shape gives no reason for none
+-  (`new-abstraction-copies-its-precedent`, judgement) — `llm-price-page.client.ts:130`.
++  (`new-abstraction-copies-its-precedent`, judgement) — `llm-price-page.client.ts:135`.
+ - Dollars to whole nanousd are written twice: the page client's chain (`fromString`, `multiply`,
+-  `isInteger`, `llm-price-page.client.ts:71-74`) and `NanousdFromUsd`
++  `isInteger`, `llm-price-page.client.ts:72-75`) and `NanousdFromUsd`
+   (`application/supporting/usage/domain/llm-usage/llm-usage.util.ts:22-30`), which since L6 the user's
+   limit, the global budget and the wire read (Design of L4's Shape, worth exploring).
+-- The refresh kills `update`'s error by `Effect.orDie`, which would also kill any typed error a
+-  later change adds; `Effect.catchTag('LlmPriceNotFoundError', Effect.die)` in the tail names it
+-  (`failures-handled-once-in-a-tail`, judgement; as
+-  `ReplyToMessageUseCase` does with a chat gone between its read and its write) —
+-  `application/supporting/usage/services/facade/llm-price-refresher.service.ts:44`.
+ - The page client's helpers `read*` (`readModelRows`, `readModelId`, `readNanousd`, `readPrice`)
+   are pure parses beside `read`, a fetch (`name-and-body-say-one-thing`, a pun), each used once
+   (`step-used-once-stays-in-its-flow`, judgement) —
+-  `llm-price-page.client.ts:36-88`.
++  `llm-price-page.client.ts:37-89`.
+ 
+ Limits:
+ 
+@@ -975,13 +960,8 @@ Limits:
+   (`application/core/chat/services/run-limiter.ts:37-39`; the
+   owner, 2026-12-16).
+ - The global budget's own brand: `LlmUsageGlobalBudget` holds the user's `LlmUsageLimit`
+-  (`application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts:18-20`),
++  (`application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts:11-14`),
+   so a budget and a user's limit pass for each other (the owner, 2026-12-16).
+-- A toggle read into an `Option` has three copies (L4, L5, L7; Design):
+-  `user-llm-usage-limit.ts`, `infra/settings/user-run-limit.ts`, `llm-usage-global-budget.ts`, each
+-  provided in `apps/api/api.layer.ts:62-66`; usage's two read it by a union of two shapes, the
+-  chat's reads the toggle, unset as `false`, then the count by `Config.flatMap` only while it is
+-  on, the form usage's two are still to take.
+ - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
+   OpenFeature) or an own admin page, raised by the owner 2026-12-13. Research of 2026-12-13: when
+   the owner needs such a change twice, a row in Postgres read through a service with a TTL cache
+@@ -1045,12 +1025,9 @@ Tests:
+   (`effect-test-is-an-effect`) — `kernel/llm/__tests__/llm.client.test.ts:103,117,154`.
+ - The meter's test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
+   (`rule-tested-once-at-its-lowest-unit`, judgement) —
+-  `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:229-262`.
+-- `LlmPricePageClient.read` has no test of its own (the URL, a non-200 dying); its test file
+-  covers `LlmPricePage.decode` alone — `llm-price-page.client.ts:132-137`.
+-- The refresher's test asserts `update`'s `set` and `where`, which `llm-price-store.service.test.ts`
+-  owns (`rule-tested-once-at-its-lowest-unit`, judgement) —
+-  `application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts:75-86`.
++  `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:228-261`.
++- `LlmPricePageClient.read` is tested for a page it refuses alone, not for its URL or a non-200
++  dying — `llm-price-page.client.ts:137-142`.
+ - `NanousdFromUsd` has no test of its own: its decode is tested through `LlmUsageLimitFromUsd`
+   (`llm-usage-limit.model.test.ts`), its encode (`"0.05"`, `"0.0632"`) only on the wire by
+   `usage.handler.test.ts` (`rule-tested-once-at-its-lowest-unit`, judgement) —
+@@ -1136,12 +1113,10 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+   exports (`module-publishes-a-small-surface`); it can go now, as the lint override over a
+   module's services' tests that kept it went with `bun-lint` —
+   `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open
+-- L12: helpers of two e2e files that read a table back for their cases (`insertUser`,
+-  `selectUsages`, `selectPrices`), and the read-back in 'inserts $name', left as the Shape's
++- L12: helpers of two e2e files that read a table back for their cases (`seedUsers`,
++  `readUsages`, `readPrices`), and the read-back in 'of $name stores it whole', left as the Shape's
+   Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,
+-  `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:37` — open
+-- L12: a union alias wrapped whole in `Types.Simplify`, where `effect-module-for-the-shape`
+-  wraps each member — `application/supporting/usage/data/llm-usage.entity.ts:16` — open
++  `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:31` — open
+ - L12: a case with no blank line before its act, not on the list —
+   `application/generic/user/__e2e__/data/user.repository.e2e.ts:92-102` — open
+ - L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer
+diff --git a/docs/knowledge/testing.md b/docs/knowledge/testing.md
+index d61dc843..533a38e3 100644
+--- a/docs/knowledge/testing.md
++++ b/docs/knowledge/testing.md
+@@ -31,6 +31,7 @@ use case                  the order of its steps, the events it sends       unit
+ handler                   what its app adds: a status, a cookie, the wire   unit
+ a service over a client   what it sends and reads, at its library seam      unit
+ repository, S3 or SQS     what Postgres, S3 or SQS does with a call         integration
++a service's writes        a race or a rollback of them together             integration
+ the api, both apps        the journey, a race, a rollback                   system
+ ```
+ 
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 7817ddbb..e8099d91 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -104,6 +104,7 @@ Which suite runs where:
+ |---|---|---|
+ | behaviour | `application/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `DbTransaction.layerTest` |
+ | data | `kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in entities |
++| flow | `application/<type>/<module>/__e2e__/services/` | Postgres (`DatabaseClientTest`): a race or a rollback of a service's writes together that no request of the api reaches, its repositories real, its outside client doubled |
+ | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/adapters/` | the e2e run's floci; the assistant over a recording client |
+ | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
+ | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |

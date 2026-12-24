@@ -1,0 +1,2263 @@
+diff --git a/application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts b/application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts
+index fd8bdab5..c26b0de2 100644
+--- a/application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts
++++ b/application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts
+@@ -1,125 +1,157 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, DateTime, Effect, Exit, Layer, Option, Order, Schema } from 'effect'
++import { Array as Arr, DateTime, Effect, Exit, Layer, Order, Schema } from 'effect'
+ 
+-import { DatabaseClient, LlmPriceColumns, llmPrices } from '@app-template/kernel/data'
++import { DatabaseClient, llmPrices } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+-import { assertSchemaEquals } from '@app-template/packages/testing'
++import { SchemaRowCodec } from '@app-template/packages/schema'
++import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
++import { sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
+ import { LlmPriceRepository } from '#usage/data/llm-price.repository'
++import { LlmPrice, LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-price.model'
++import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
+ 
+ const RepositoryTest = LlmPriceRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
+ 
+-const createdAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-01T00:00:00.000Z'))
+-
+-const sonnet: LlmPriceColumns = {
+-  cacheReadNanousd: 100,
+-  cacheWriteNanousd: 2_500,
+-  createdAt,
+-  id: '0192d4e0-7b3a-7c00-8000-0000000000f1',
+-  inputNanousd: 2_000,
+-  model: 'claude-sonnet-5-5',
+-  outputNanousd: 10_000,
+-  updatedAt: createdAt,
+-}
+-
+-const haiku: LlmPriceColumns = {
+-  cacheReadNanousd: 10,
+-  cacheWriteNanousd: 125,
+-  createdAt,
+-  id: '0192d4e0-7b3a-7c00-8000-0000000000f2',
+-  inputNanousd: 100,
+-  model: 'claude-haiku-5-5',
+-  outputNanousd: 500,
+-  updatedAt: createdAt,
+-}
+-
+-/** Every row, by model, so a case asserts no order the repository leaves undefined. */
+-const selectPrices = Effect.gen(function* () {
++/** The price of a model the app no longer calls. */
++const goneOpus = new LlmPrice({
++  ...storedSonnet,
++  id: LlmPriceId.make('0192d4e0-7b3a-7c00-8000-0000000000e3'),
++  model: 'claude-opus-4-1',
++})
++
++/** Sonnet's and Haiku's prices as stored, changed. */
++const dearerSonnet = new LlmPrice({ ...storedSonnet, inputNanousd: 2_010 })
++const dearerHaiku = new LlmPrice({ ...storedHaiku, outputNanousd: 510 })
++
++/** The prices by model, as the repository states no order. */
++const sortByModel = Arr.sortWith((price: LlmPrice) => price.model, Order.String)
++
++/** Every stored price, by model. */
++const readPrices = Effect.gen(function* () {
+   const db = yield* DatabaseClient
+-  return yield* db.select().from(llmPrices).orderBy(llmPrices.model)
++  const rows = yield* db.select().from(llmPrices).orderBy(llmPrices.model)
++  return yield* SchemaRowCodec.decodeMany(LlmPrice)(rows)
+ })
+ 
+ describe('LlmPriceRepository', () => {
+-  it.effect('inserts the prices, each column as written', () =>
+-    Effect.gen(function* () {
+-      const prices = yield* LlmPriceRepository
+-
+-      yield* prices.insert([sonnet, haiku])
+-
+-      assertSchemaEquals(Schema.Array(LlmPriceColumns), yield* selectPrices, [haiku, sonnet])
+-    }).pipe(Effect.provide(RepositoryTest)),
+-  )
+-
+-  it.effect("selectOne returns the row of the where's model, past another model's", () =>
+-    Effect.gen(function* () {
+-      const prices = yield* LlmPriceRepository
+-      yield* prices.insert([haiku, sonnet])
+-
+-      const selected = yield* prices.selectOne({ model: 'claude-sonnet-5-5' })
+-
+-      assertSchemaEquals(Schema.Array(LlmPriceColumns), Option.toArray(selected), [sonnet])
+-    }).pipe(Effect.provide(RepositoryTest)),
+-  )
+-
+-  it.effect('selectOne of a model no row holds returns none', () =>
+-    Effect.gen(function* () {
+-      const prices = yield* LlmPriceRepository
+-      yield* prices.insert([haiku])
+-
+-      const selected = yield* prices.selectOne({ model: 'claude-sonnet-5-5' })
+-
+-      assert.isTrue(Option.isNone(selected))
+-    }).pipe(Effect.provide(RepositoryTest)),
+-  )
+-
+-  it.effect('selectMany returns every row', () =>
+-    Effect.gen(function* () {
+-      const prices = yield* LlmPriceRepository
+-      yield* prices.insert([sonnet, haiku])
+-
+-      const selected = yield* prices.selectMany()
+-
+-      // By model, as the repository leaves the order undefined.
+-      assertSchemaEquals(
+-        Schema.Array(LlmPriceColumns),
+-        Arr.sort(
+-          selected,
+-          Order.mapInput(Order.String, (row: LlmPriceColumns) => row.model),
+-        ),
+-        [haiku, sonnet],
+-      )
+-    }).pipe(Effect.provide(RepositoryTest)),
+-  )
+-
+-  it.effect("update writes the set's prices on its model's row alone", () =>
+-    Effect.gen(function* () {
+-      const prices = yield* LlmPriceRepository
+-      const updatedAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-14T00:00:00.123Z'))
+-      yield* prices.insert([sonnet, haiku])
+-
+-      yield* prices.update(
+-        { id: sonnet.id, inputNanousd: 2_010, updatedAt },
+-        { model: 'claude-sonnet-5-5' },
+-      )
+-
+-      assertSchemaEquals(Schema.Array(LlmPriceColumns), yield* selectPrices, [
+-        haiku,
+-        { ...sonnet, inputNanousd: 2_010, updatedAt },
+-      ])
+-    }).pipe(Effect.provide(RepositoryTest)),
+-  )
+-
+-  it.effect('update of a model no row holds dies and writes nothing', () =>
+-    Effect.gen(function* () {
+-      const prices = yield* LlmPriceRepository
+-      yield* prices.insert([haiku])
+-
+-      const exit = yield* prices
+-        .update({ inputNanousd: 2_010 }, { model: 'claude-sonnet-5-5' })
+-        .pipe(Effect.exit)
+-
+-      assert.isTrue(Exit.hasDies(exit))
+-      assertSchemaEquals(Schema.Array(LlmPriceColumns), yield* selectPrices, [haiku])
+-    }).pipe(Effect.provide(RepositoryTest)),
+-  )
++  describe('insert', () => {
++    it.effect('of a price stores it whole and returns it', () =>
++      Effect.gen(function* () {
++        const prices = yield* LlmPriceRepository
++
++        const inserted = yield* prices.insert(storedSonnet)
++
++        assert.strictEqual(inserted, storedSonnet)
++        assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, [storedSonnet])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('of an empty list stores nothing and returns none', () =>
++      Effect.gen(function* () {
++        const prices = yield* LlmPriceRepository
++
++        assert.deepStrictEqual(yield* prices.insert([]), [])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('of a list with a model that has a price dies and stores none of it', () =>
++      Effect.gen(function* () {
++        const prices = yield* LlmPriceRepository
++        yield* prices.insert(storedSonnet)
++
++        const second = new LlmPrice({ ...storedSonnet, id: goneOpus.id })
++        const exit = yield* prices.insert([storedHaiku, second]).pipe(Effect.exit)
++
++        assert.isTrue(Exit.hasDies(exit))
++        assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, [storedSonnet])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++  })
++
++  describe('getOne', () => {
++    it.effect("is the price of the model it names, past another model's", () =>
++      Effect.gen(function* () {
++        const prices = yield* LlmPriceRepository
++        yield* prices.insert([storedHaiku, storedSonnet])
++
++        const price = yield* prices.getOne({ model: sonnet.model })
++
++        assertSchemaEquals(LlmPrice, price, storedSonnet)
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect("fails LlmPriceNotFoundError, naming the model, past another model's price", () =>
++      Effect.gen(function* () {
++        const prices = yield* LlmPriceRepository
++        yield* prices.insert(storedHaiku)
++
++        const error = yield* prices.getOne({ model: sonnet.model }).pipe(Effect.flip)
++
++        assert.instanceOf(error, LlmPriceNotFoundError)
++        assert.strictEqual(error.model, sonnet.model)
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++  })
++
++  describe('select', () => {
++    it.effect('is every price, that of a model the app no longer calls too', () =>
++      Effect.gen(function* () {
++        const prices = yield* LlmPriceRepository
++        yield* prices.insert([storedSonnet, goneOpus, storedHaiku])
++
++        const selected = yield* prices.select()
++
++        assertSchemaEquals(Schema.Array(LlmPrice), sortByModel(selected), [
++          storedHaiku,
++          goneOpus,
++          storedSonnet,
++        ])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++  })
++
++  describe('update', () => {
++    it.effect('writes the four prices and a moved updatedAt on its own row, and returns it', () =>
++      Effect.gen(function* () {
++        const prices = yield* LlmPriceRepository
++        yield* prices.insert([storedHaiku, storedSonnet])
++
++        const written = yield* prices.update(dearerSonnet)
++
++        assertSchemaEquals(LlmPrice, written, new LlmPrice({ ...dearerSonnet, updatedAt: epoch }))
++        assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, [storedHaiku, written])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('of a list writes each its own prices and returns them in its order', () =>
++      Effect.gen(function* () {
++        const prices = yield* LlmPriceRepository
++        yield* prices.insert([storedHaiku, storedSonnet])
++
++        const written = yield* prices.update([dearerSonnet, dearerHaiku])
++
++        assertSchemaEquals(Schema.Array(LlmPrice), written, [
++          new LlmPrice({ ...dearerSonnet, updatedAt: epoch }),
++          new LlmPrice({ ...dearerHaiku, updatedAt: epoch }),
++        ])
++        assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, sortByModel(written))
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('of a price changed at another time than its where names dies and leaves it', () =>
++      Effect.gen(function* () {
++        const prices = yield* LlmPriceRepository
++        yield* prices.insert(storedSonnet)
++
++        const readEarlier = DateTime.subtract(storedSonnet.updatedAt, { seconds: 1 })
++        const exit = yield* prices
++          .update(dearerSonnet, { updatedAt: [readEarlier] })
++          .pipe(Effect.exit)
++
++        assert.isTrue(Exit.hasDies(exit))
++        assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, [storedSonnet])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++  })
+ })
+diff --git a/application/supporting/usage/__e2e__/services/facade/llm-price-refresher.service.e2e.ts b/application/supporting/usage/__e2e__/services/facade/llm-price-refresher.service.e2e.ts
+new file mode 100644
+index 00000000..f657c78b
+--- /dev/null
++++ b/application/supporting/usage/__e2e__/services/facade/llm-price-refresher.service.e2e.ts
+@@ -0,0 +1,178 @@
++import { assert, describe, it } from '@effect/vitest'
++import {
++  Array as Arr,
++  DateTime,
++  Deferred,
++  Effect,
++  Exit,
++  Layer,
++  Number as Num,
++  Order,
++  Ref,
++} from 'effect'
++import { TestClock } from 'effect/testing'
++
++import { DatabaseClient, llmPrices } from '@app-template/kernel/data'
++import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
++import { DbTransaction } from '@app-template/packages/db'
++
++import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
++import { LlmPricePageClient } from '#usage/adapters/llm-price-page.client'
++import { LlmPriceRepository } from '#usage/data/llm-price.repository'
++import { type LlmModelPrice, LlmPrice } from '#usage/domain/llm-price/llm-price.model'
++import { LlmPriceRefresher } from '#usage/services/facade/llm-price-refresher.service'
++
++/** Haiku's price past the column's `integer`, which Postgres refuses. */
++const refusedHaiku = { ...haiku, outputNanousd: 3_000_000_000 }
++
++/** Sonnet's price as stored, last changed a day after Haiku's. */
++const laterSonnet = new LlmPrice({
++  ...storedSonnet,
++  updatedAt: DateTime.add(storedHaiku.updatedAt, { days: 1 }),
++})
++
++/** Both models' prices after a rise, and each as a rival refresh stores it. */
++const dearerHaiku = { ...haiku, inputNanousd: 110 }
++const dearerSonnet = { ...sonnet, inputNanousd: 2_010 }
++const rivalHaiku = new LlmPrice({ ...storedHaiku, inputNanousd: 120 })
++const rivalSonnet = new LlmPrice({ ...storedSonnet, inputNanousd: 2_020 })
++
++/** The input price of each model with one stored, by model. */
++const readInputPrices = Effect.gen(function* () {
++  const db = yield* DatabaseClient
++  return yield* db
++    .select({ inputNanousd: llmPrices.inputNanousd, model: llmPrices.model })
++    .from(llmPrices)
++    .orderBy(llmPrices.model)
++})
++
++/** The refresh over Postgres and a page that lists `listed`, `meanwhile` run as it is read. */
++const refreshOver = (
++  listed: ReadonlyArray<LlmModelPrice>,
++  meanwhile: (prices: LlmPriceRepository['Service']) => Effect.Effect<unknown> = () => Effect.void,
++) =>
++  LlmPriceRefresher.layerNoDeps.pipe(
++    Layer.provide([
++      DbTransaction.layer,
++      Layer.effect(
++        LlmPricePageClient,
++        Effect.gen(function* () {
++          const prices = yield* LlmPriceRepository
++          return { read: () => meanwhile(prices).pipe(Effect.as(listed)) }
++        }),
++      ),
++    ]),
++    Layer.provideMerge(LlmPriceRepository.layer),
++    Layer.provideMerge(DatabaseClientTest),
++  )
++
++/** Holds a reader of the page until a second reads it too, so both have read the stored prices. */
++function holdForSecond() {
++  const readers = Ref.makeUnsafe(0)
++  const second = Deferred.makeUnsafe<void>()
++  return Ref.updateAndGet(readers, (count) => Num.increment(count)).pipe(
++    Effect.flatMap((count) =>
++      count < 2 ? Deferred.await(second) : Deferred.succeed(second, undefined),
++    ),
++  )
++}
++
++describe('LlmPriceRefresher', () => {
++  describe('refresh', () => {
++    it.effect('updates every price that differs, each last changed at its own time', () =>
++      Effect.gen(function* () {
++        const refresher = yield* LlmPriceRefresher
++        const prices = yield* LlmPriceRepository
++        yield* prices.insert([storedHaiku, laterSonnet])
++
++        yield* refresher.refresh()
++
++        assert.deepStrictEqual(yield* readInputPrices, [
++          { inputNanousd: dearerHaiku.inputNanousd, model: haiku.model },
++          { inputNanousd: dearerSonnet.inputNanousd, model: sonnet.model },
++        ])
++      }).pipe(Effect.provide(refreshOver([dearerSonnet, dearerHaiku]))),
++    )
++
++    it.effect('dies and stores no new price when Postgres refuses a changed one', () =>
++      Effect.gen(function* () {
++        const refresher = yield* LlmPriceRefresher
++        const prices = yield* LlmPriceRepository
++        yield* prices.insert(storedHaiku)
++
++        const exit = yield* refresher.refresh().pipe(Effect.exit)
++
++        assert.isTrue(Exit.hasDies(exit))
++        assert.deepStrictEqual(yield* readInputPrices, [
++          { inputNanousd: storedHaiku.inputNanousd, model: haiku.model },
++        ])
++      }).pipe(Effect.provide(refreshOver([sonnet, refusedHaiku]))),
++    )
++
++    it.effect('dies and changes no price when a rival updates one while the page is read', () =>
++      Effect.gen(function* () {
++        const refresher = yield* LlmPriceRefresher
++        const prices = yield* LlmPriceRepository
++        yield* prices.insert([storedHaiku, storedSonnet])
++
++        const exit = yield* refresher.refresh().pipe(Effect.exit)
++
++        assert.isTrue(Exit.hasDies(exit))
++        assert.deepStrictEqual(yield* readInputPrices, [
++          { inputNanousd: storedHaiku.inputNanousd, model: haiku.model },
++          { inputNanousd: rivalSonnet.inputNanousd, model: sonnet.model },
++        ])
++      }).pipe(
++        Effect.provide(
++          refreshOver([dearerHaiku, dearerSonnet], (prices) => prices.update(rivalSonnet)),
++        ),
++      ),
++    )
++
++    it.effect(
++      'dies and changes no price when a rival updates one at the time another was read',
++      () =>
++        Effect.gen(function* () {
++          const refresher = yield* LlmPriceRefresher
++          const prices = yield* LlmPriceRepository
++          yield* prices.insert([storedHaiku, laterSonnet])
++          yield* TestClock.setTime(DateTime.toEpochMillis(laterSonnet.updatedAt))
++
++          const exit = yield* refresher.refresh().pipe(Effect.exit)
++
++          assert.isTrue(Exit.hasDies(exit))
++          assert.deepStrictEqual(yield* readInputPrices, [
++            { inputNanousd: rivalHaiku.inputNanousd, model: haiku.model },
++            { inputNanousd: laterSonnet.inputNanousd, model: sonnet.model },
++          ])
++        }).pipe(
++          Effect.provide(
++            refreshOver([dearerHaiku, dearerSonnet], (prices) => prices.update(rivalHaiku)),
++          ),
++        ),
++    )
++
++    it.effect.each([
++      { listed: dearerSonnet, name: 'raise a stored price', stored: [storedSonnet] },
++      { listed: sonnet, name: 'create a price', stored: [] },
++    ])('of two at once that $name stores one and dies in the other', ({ listed, stored }) => {
++      const second = holdForSecond()
++      return Effect.gen(function* () {
++        const refresher = yield* LlmPriceRefresher
++        const prices = yield* LlmPriceRepository
++        yield* prices.insert(stored)
++        const refresh = refresher.refresh().pipe(
++          Effect.as('stored'),
++          Effect.catchDefect(() => Effect.succeed('died')),
++        )
++
++        const outcomes = yield* Effect.all([refresh, refresh], { concurrency: 'unbounded' })
++
++        assert.deepStrictEqual(Arr.sort(outcomes, Order.String), ['died', 'stored'])
++        assert.deepStrictEqual(yield* readInputPrices, [
++          { inputNanousd: listed.inputNanousd, model: sonnet.model },
++        ])
++      }).pipe(Effect.provide(refreshOver([listed], () => second)))
++    })
++  })
++})
+diff --git a/application/supporting/usage/__tests__/domain/llm-price/llm-price-changes.test.ts b/application/supporting/usage/__tests__/domain/llm-price/llm-price-changes.test.ts
+new file mode 100644
+index 00000000..b48699ee
+--- /dev/null
++++ b/application/supporting/usage/__tests__/domain/llm-price/llm-price-changes.test.ts
+@@ -0,0 +1,41 @@
++import { assert, describe, it } from '@effect/vitest'
++
++import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
++import { LlmPriceChanges } from '#usage/domain/llm-price/llm-price-changes'
++import { LlmPrice } from '#usage/domain/llm-price/llm-price.model'
++
++describe('LlmPriceChanges.diff', () => {
++  it("creates the price of a model with none stored, though another model's equals it", () => {
++    const haikuAtSonnetPrices = new LlmPrice({ ...storedSonnet, model: haiku.model })
++
++    const changes = LlmPriceChanges.diff([sonnet], [haikuAtSonnetPrices])
++
++    assert.deepStrictEqual(changes, { create: [sonnet], update: [] })
++  })
++
++  it('leaves a model whose four prices equal its stored ones', () => {
++    const changes = LlmPriceChanges.diff([sonnet], [storedSonnet])
++
++    assert.deepStrictEqual(changes, { create: [], update: [] })
++  })
++
++  it('leaves a stored model the list lacks', () => {
++    const changes = LlmPriceChanges.diff([sonnet], [storedSonnet, storedHaiku])
++
++    assert.deepStrictEqual(changes, { create: [], update: [] })
++  })
++
++  it.each([
++    { name: 'input', price: { inputNanousd: 2_010 } },
++    { name: 'cache-write', price: { cacheWriteNanousd: 2_510 } },
++    { name: 'cache-read', price: { cacheReadNanousd: 110 } },
++    { name: 'output', price: { outputNanousd: 10_010 } },
++  ])('updates a stored price to the listed one when its $name price differs', ({ price }) => {
++    const changes = LlmPriceChanges.diff([{ ...sonnet, ...price }], [storedHaiku, storedSonnet])
++
++    assert.deepStrictEqual(changes, {
++      create: [],
++      update: [new LlmPrice({ ...storedSonnet, ...price })],
++    })
++  })
++})
+diff --git a/application/supporting/usage/__tests__/domain/llm-price/llm-price-policy.test.ts b/application/supporting/usage/__tests__/domain/llm-price/llm-price-policy.test.ts
+deleted file mode 100644
+index 5d78ef4a..00000000
+--- a/application/supporting/usage/__tests__/domain/llm-price/llm-price-policy.test.ts
++++ /dev/null
+@@ -1,53 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-
+-import { epoch } from '@app-template/packages/testing'
+-
+-import { LlmPricePolicy } from '#usage/domain/llm-price/llm-price-policy'
+-import { LlmPrice, llmPriceDefaults } from '#usage/domain/llm-price/llm-price.model'
+-import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
+-
+-/** Sonnet's price, the page's. */
+-const sonnet = { model: 'claude-sonnet-5-5', ...llmPriceDefaults['claude-sonnet-5-5'] } as const
+-
+-/** Haiku's price, the page's. */
+-const haiku = { model: 'claude-haiku-5-5', ...llmPriceDefaults['claude-haiku-5-5'] } as const
+-
+-describe('LlmPricePolicy.diff', () => {
+-  it('creates the price of a model the stored ones lack', () => {
+-    const changes = LlmPricePolicy.diff([sonnet, haiku], [haiku])
+-
+-    assert.deepStrictEqual(changes, { create: [sonnet], update: [] })
+-  })
+-
+-  it("leaves a model whose prices equal its stored row's, whatever the row's id and times", () => {
+-    const sonnetRow = new LlmPrice({
+-      id: LlmPriceId.make('0192d4e0-7b3a-7c00-8000-0000000000e1'),
+-      ...sonnet,
+-      createdAt: epoch,
+-      updatedAt: epoch,
+-    })
+-
+-    const changes = LlmPricePolicy.diff([sonnet], [sonnetRow])
+-
+-    assert.deepStrictEqual(changes, { create: [], update: [] })
+-  })
+-
+-  it.each([
+-    { name: 'input', price: { ...sonnet, inputNanousd: 2_010 } },
+-    { name: 'cache-write', price: { ...sonnet, cacheWriteNanousd: 2_510 } },
+-    { name: 'cache-read', price: { ...sonnet, cacheReadNanousd: 110 } },
+-    { name: 'output', price: { ...sonnet, outputNanousd: 10_010 } },
+-  ])('updates a stored model to the wanted price when its $name price differs', ({ price }) => {
+-    const changes = LlmPricePolicy.diff([price], [sonnet])
+-
+-    assert.deepStrictEqual(changes, { create: [], update: [price] })
+-  })
+-
+-  it('creates a new model and updates a changed one in one diff', () => {
+-    const changed = { ...haiku, outputNanousd: 510 }
+-
+-    const changes = LlmPricePolicy.diff([sonnet, changed], [haiku])
+-
+-    assert.deepStrictEqual(changes, { create: [sonnet], update: [changed] })
+-  })
+-})
+diff --git a/application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts b/application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts
+index f7157c96..6c0a7d83 100644
+--- a/application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts
++++ b/application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts
+@@ -1,159 +1,130 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, DateTime, Effect, Exit, Layer, Number as Num, Ref, Result } from 'effect'
++import { Array as Arr, Effect, Exit, Layer, Ref, Result } from 'effect'
+ 
+-import type { LlmPriceColumns } from '@app-template/kernel/data'
+ import { DbTransaction } from '@app-template/packages/db'
+-import { epoch } from '@app-template/packages/testing'
++import { epoch, isUuidV7 } from '@app-template/packages/testing'
+ 
++import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
+ import { LlmPricePageClient } from '#usage/adapters/llm-price-page.client'
+-import type { LlmPriceEntitySet } from '#usage/data/llm-price.entity'
+-import { LlmPriceRepository } from '#usage/data/llm-price.repository'
+-import {
+-  type LlmModelPrice,
+-  LlmPrice,
+-  llmPriceDefaults,
+-} from '#usage/domain/llm-price/llm-price.model'
+-import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
++import { LlmPriceRepository, type LlmPriceUpdateWhere } from '#usage/data/llm-price.repository'
++import { type LlmModelPrice, LlmPrice } from '#usage/domain/llm-price/llm-price.model'
+ import { LlmPriceRefresher } from '#usage/services/facade/llm-price-refresher.service'
+-import { LlmPriceStore } from '#usage/services/llm-price/llm-price-store.service'
+ 
+-/** Sonnet's price, the page's. */
+-const sonnet = { model: 'claude-sonnet-5-5', ...llmPriceDefaults['claude-sonnet-5-5'] } as const
+-
+-/** Haiku's price, the page's. */
+-const haiku = { model: 'claude-haiku-5-5', ...llmPriceDefaults['claude-haiku-5-5'] } as const
+-
+-const storedAt = DateTime.makeUnsafe('2026-12-01T00:00:00.000Z')
+-
+-/** A model's row as the table holds it, written at `storedAt`. */
+-const rowOf = (id: LlmPriceId, price: LlmModelPrice): LlmPriceColumns => ({
+-  ...price,
+-  createdAt: DateTime.toDateUtc(storedAt),
+-  id,
+-  updatedAt: DateTime.toDateUtc(storedAt),
+-})
+-
+-const haikuId = LlmPriceId.make('0192d4e0-7b3a-7c00-8000-0000000000e2')
+-
+-const sonnetRow = rowOf(LlmPriceId.make('0192d4e0-7b3a-7c00-8000-0000000000e1'), sonnet)
++/** Haiku's price as stored, at an older output price. */
++const olderHaiku = new LlmPrice({ ...storedHaiku, outputNanousd: 400 })
++
++/**
++ * A recorder standing in for `LlmPriceRepository` over the prices `stored`: it keeps each price an
++ * insert is handed and answers it, and each update with its where, answering the price with `epoch`
++ * as its `updatedAt`.
++ */
++function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
++  const inserts = Ref.makeUnsafe<ReadonlyArray<LlmPrice>>([])
++  const updates = Ref.makeUnsafe<
++    ReadonlyArray<{ readonly price: LlmPrice; readonly where: LlmPriceUpdateWhere | undefined }>
++  >([])
++
++  const updateOne = (price: LlmPrice, where?: LlmPriceUpdateWhere) =>
++    Ref.update(updates, (all) => Arr.append(all, { price, where })).pipe(
++      Effect.as(new LlmPrice({ ...price, updatedAt: epoch })),
++    )
+ 
+-/** Haiku's row at an older output price. */
+-const olderHaikuRow = rowOf(haikuId, {
+-  ...haiku,
+-  outputNanousd: 400,
+-})
++  function update(price: LlmPrice, where?: LlmPriceUpdateWhere): Effect.Effect<LlmPrice>
++  function update(
++    prices: ReadonlyArray<LlmPrice>,
++    where?: LlmPriceUpdateWhere,
++  ): Effect.Effect<ReadonlyArray<LlmPrice>>
++  function update(
++    given: LlmPrice | ReadonlyArray<LlmPrice>,
++    where?: LlmPriceUpdateWhere,
++  ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
++    return 'id' in given
++      ? updateOne(given, where)
++      : Effect.forEach(given, (price) => updateOne(price, where))
++  }
++
++  return {
++    inserts: Ref.get(inserts),
++    mock: {
++      insert: <G extends LlmPrice | ReadonlyArray<LlmPrice>>(given: G) =>
++        Ref.update(inserts, (all) => Arr.appendAll(all, Arr.ensure<LlmPrice>(given))).pipe(
++          Effect.as(given),
++        ),
++      select: () => Effect.succeed(stored),
++      update,
++    },
++    updates: Ref.get(updates),
++  }
++}
+ 
+-/** The refresh over the real price service, a repository that has only `prices`, and `page`. */
+ const refreshOver = (
+   prices: Layer.PartialEffectful<LlmPriceRepository['Service']>,
+-  page: Layer.PartialEffectful<LlmPricePageClient['Service']>,
++  read: Effect.Effect<ReadonlyArray<LlmModelPrice>>,
+ ) =>
+   LlmPriceRefresher.layerNoDeps.pipe(
+     Layer.provide([
+-      LlmPriceStore.layerNoDeps.pipe(Layer.provide(Layer.mock(LlmPriceRepository, prices))),
+-      Layer.mock(LlmPricePageClient, page),
++      Layer.mock(LlmPriceRepository, prices),
++      Layer.mock(LlmPricePageClient, { read: () => read }),
+       DbTransaction.layerTest,
+     ]),
+   )
+ 
+-describe('LlmPriceRefresher.refresh', () => {
+-  it.effect("updates only the model whose stored prices differ from the page's", () => {
+-    const updates = Ref.makeUnsafe<
+-      ReadonlyArray<{ readonly set: LlmPriceEntitySet; readonly where: object }>
+-    >([])
+-    return Effect.gen(function* () {
+-      const service = yield* LlmPriceRefresher
+-
+-      const refreshed = yield* service.refresh()
+-
+-      assert.deepStrictEqual(refreshed.created, [])
+-      assert.deepStrictEqual(refreshed.updated, [
+-        new LlmPrice({
+-          ...haiku,
+-          createdAt: storedAt,
+-          id: haikuId,
+-          updatedAt: epoch,
+-        }),
+-      ])
+-      assert.deepStrictEqual(yield* Ref.get(updates), [
+-        {
+-          set: {
+-            cacheReadNanousd: 10,
+-            cacheWriteNanousd: 125,
+-            id: haikuId,
+-            inputNanousd: 100,
+-            outputNanousd: 500,
+-            updatedAt: DateTime.toDateUtc(epoch),
+-          },
+-          where: { model: 'claude-haiku-5-5' },
+-        },
+-      ])
+-    }).pipe(
+-      Effect.provide(
+-        refreshOver(
+-          {
+-            selectMany: () => Effect.succeed([sonnetRow, olderHaikuRow]),
+-            selectOne: () => Effect.succeedSome(olderHaikuRow),
+-            update: (set, where) => Ref.update(updates, (all) => Arr.append(all, { set, where })),
+-          },
+-          { read: () => Effect.succeed([sonnet, haiku]) },
+-        ),
+-      ),
++describe('LlmPriceRefresher', () => {
++  describe('refresh', () => {
++    it.effect(
++      'creates the price of a model with none, updates one that differs while it is as read, and returns both',
++      () => {
++        const prices = recordLlmPriceWrites([olderHaiku])
++        return Effect.gen(function* () {
++          const refresher = yield* LlmPriceRefresher
++
++          const refreshed = yield* refresher.refresh()
++
++          const created = yield* prices.inserts
++          assert.isTrue(Arr.every(created, ({ id }) => isUuidV7(id)))
++          assert.deepStrictEqual(
++            created,
++            Arr.map(
++              created,
++              ({ id }) => new LlmPrice({ ...sonnet, createdAt: epoch, id, updatedAt: epoch }),
++            ),
++          )
++          assert.lengthOf(created, 1)
++          assert.deepStrictEqual(yield* prices.updates, [
++            { price: storedHaiku, where: { updatedAt: [olderHaiku.updatedAt] } },
++          ])
++          assert.deepStrictEqual(refreshed, {
++            created,
++            updated: [new LlmPrice({ ...storedHaiku, updatedAt: epoch })],
++          })
++        }).pipe(Effect.provide(refreshOver(prices.mock, Effect.succeed([sonnet, haiku]))))
++      },
+     )
+-  })
+ 
+-  it.effect('leaves the row of a model the page no longer lists, as stored', () => {
+-    const writes = Ref.makeUnsafe(0)
+-    return Effect.gen(function* () {
+-      const service = yield* LlmPriceRefresher
+-
+-      const refreshed = yield* service.refresh()
+-
+-      assert.deepStrictEqual(refreshed, { created: [], updated: [] })
+-      assert.strictEqual(yield* Ref.get(writes), 0)
+-    }).pipe(
+-      Effect.provide(
+-        refreshOver(
+-          {
+-            insert: () => Ref.update(writes, (count) => Num.increment(count)),
+-            selectMany: () =>
+-              Effect.succeed([
+-                sonnetRow,
+-                rowOf(haikuId, haiku),
+-                {
+-                  ...sonnetRow,
+-                  id: LlmPriceId.make('0192d4e0-7b3a-7c00-8000-0000000000e3'),
+-                  model: 'claude-opus-4-1',
+-                },
+-              ]),
+-            update: () => Ref.update(writes, (count) => Num.increment(count)),
+-          },
+-          { read: () => Effect.succeed([sonnet, haiku]) },
+-        ),
+-      ),
+-    )
+-  })
++    it.effect('writes nothing when no listed price differs', () => {
++      const prices = recordLlmPriceWrites([storedSonnet, storedHaiku])
++      return Effect.gen(function* () {
++        const refresher = yield* LlmPriceRefresher
+ 
+-  it.effect('writes nothing when the page cannot be read', () => {
+-    const writes = Ref.makeUnsafe(0)
+-    return Effect.gen(function* () {
+-      const service = yield* LlmPriceRefresher
+-
+-      const exit = yield* service.refresh().pipe(Effect.exit)
+-
+-      assert.deepStrictEqual(Exit.findDefect(exit), Result.succeed('the page is gone'))
+-      assert.strictEqual(yield* Ref.get(writes), 0)
+-    }).pipe(
+-      Effect.provide(
+-        refreshOver(
+-          {
+-            insert: () => Ref.update(writes, (count) => Num.increment(count)),
+-            selectMany: () => Effect.succeed([]),
+-            update: () => Ref.update(writes, (count) => Num.increment(count)),
+-          },
+-          { read: () => Effect.die('the page is gone') },
+-        ),
+-      ),
+-    )
++        const refreshed = yield* refresher.refresh()
++
++        assert.deepStrictEqual(refreshed, { created: [], updated: [] })
++        assert.deepStrictEqual(yield* prices.inserts, [])
++        assert.deepStrictEqual(yield* prices.updates, [])
++      }).pipe(Effect.provide(refreshOver(prices.mock, Effect.succeed([sonnet, haiku]))))
++    })
++
++    it.effect('writes nothing when the page cannot be read', () => {
++      const prices = recordLlmPriceWrites([])
++      return Effect.gen(function* () {
++        const refresher = yield* LlmPriceRefresher
++
++        const exit = yield* refresher.refresh().pipe(Effect.exit)
++
++        assert.deepStrictEqual(Exit.findDefect(exit), Result.succeed('the page is gone'))
++        assert.deepStrictEqual(yield* prices.inserts, [])
++        assert.deepStrictEqual(yield* prices.updates, [])
++      }).pipe(Effect.provide(refreshOver(prices.mock, Effect.die('the page is gone'))))
++    })
+   })
+ })
+diff --git a/application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts b/application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts
+index b5259551..b642a5e9 100644
+--- a/application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts
++++ b/application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts
+@@ -9,20 +9,19 @@ import {
+ } from 'effect/http'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+-import type { LlmPriceColumns } from '@app-template/kernel/data'
+ import { LlmClient } from '@app-template/kernel/llm'
+ import { epoch, isUuidV7, recordLogs } from '@app-template/packages/testing'
+ 
+-import { LlmPriceRepository } from '#usage/data/llm-price.repository'
++import { storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
++import { LlmPriceRepository, type LlmPriceWhere } from '#usage/data/llm-price.repository'
+ import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
+-import { LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-price.model'
++import { LlmPrice, LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-price.model'
+ import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+ import { LlmUsageId } from '#usage/domain/llm-usage/llm-usage.util'
+ import {
+   UserLlmUsageMeter,
+   type UserLlmUsageOwner,
+ } from '#usage/services/facade/user-llm-usage-meter.service'
+-import { LlmPriceStore } from '#usage/services/llm-price/llm-price-store.service'
+ import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
+ 
+ type Respond = (
+@@ -31,28 +30,23 @@ type Respond = (
+ 
+ const user = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
+ 
+-/** Sonnet's row, priced apart from the code's defaults so a cost shows which it took. */
+-const sonnetPrice: LlmPriceColumns = {
++/** Sonnet's price, apart from the code's defaults so a cost shows which it took. */
++const sonnetPrice = new LlmPrice({
++  ...storedSonnet,
+   cacheReadNanousd: 300,
+   cacheWriteNanousd: 3_750,
+-  createdAt: DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-01T00:00:00.000Z')),
+-  id: '0192d4e0-7b3a-7c00-8000-0000000000e1',
+   inputNanousd: 3_000,
+-  model: 'claude-sonnet-5-5',
+   outputNanousd: 15_000,
+-  updatedAt: DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-01T00:00:00.000Z')),
+-}
++})
+ 
+-/** Haiku's row, priced apart from the code's defaults and from Sonnet's row. */
+-const haikuPrice: LlmPriceColumns = {
+-  ...sonnetPrice,
++/** Haiku's price, apart from the code's defaults and from Sonnet's. */
++const haikuPrice = new LlmPrice({
++  ...storedHaiku,
+   cacheReadNanousd: 20,
+   cacheWriteNanousd: 250,
+-  id: '0192d4e0-7b3a-7c00-8000-0000000000e2',
+   inputNanousd: 200,
+-  model: 'claude-haiku-5-5',
+   outputNanousd: 1_000,
+-}
++})
+ 
+ /** A usage of the user, billed earlier in a period; the case sets its times. */
+ const sonnetUsage = new LlmUsage({
+@@ -110,10 +104,10 @@ const timedOut: Respond = (request) =>
+   )
+ 
+ /**
+- * The meter over the price service, a usage repository whose `insert` appends each usage to `rows`
+- * and whose `select` finds `open`, the first usage of the user's open period, a price repository
+- * whose `selectOne` finds the row of `prices` of the model its where names, and the language
+- * model's client a key builds, whose `HttpClient` responds by `respond`.
++ * The meter over a usage repository whose `insert` appends each usage to `rows` and whose `select`
++ * finds `open`, the first usage of the user's open period, a price repository whose `getOne` finds
++ * the one of `prices` of the model its where names, and the language model's client a key builds,
++ * whose `HttpClient` responds by `respond`.
+  */
+ const userLlmUsageMeterOver = (
+   rows: Ref.Ref<ReadonlyArray<LlmUsage>>,
+@@ -122,14 +116,13 @@ const userLlmUsageMeterOver = (
+     prices = [sonnetPrice, haikuPrice],
+     open = [],
+   }: {
+-    readonly prices?: ReadonlyArray<LlmPriceColumns>
++    readonly prices?: ReadonlyArray<LlmPrice>
+     readonly open?: ReadonlyArray<LlmUsage>
+   } = {},
+ ) =>
+   Layer.mergeAll(
+     UserLlmUsageMeter.layerNoDeps.pipe(
+       Layer.provide(LlmUsagePeriodCalculator.layerNoDeps),
+-      Layer.provide(LlmPriceStore.layerNoDeps),
+       Layer.provide([
+         Layer.mock(LlmUsageRepository, {
+           insert: <G extends LlmUsage | ReadonlyArray<LlmUsage>>(given: G) =>
+@@ -139,8 +132,10 @@ const userLlmUsageMeterOver = (
+           select: () => Effect.succeed(open),
+         }),
+         Layer.mock(LlmPriceRepository, {
+-          selectOne: (where) =>
+-            Effect.succeed(Arr.findFirst(prices, (price) => price.model === where.model)),
++          getOne: ({ model }: LlmPriceWhere) =>
++            Arr.findFirst(prices, (price) => price.model === model).pipe(
++              Effect.fromOption(() => new LlmPriceNotFoundError({ model })),
++            ),
+         }),
+       ]),
+     ),
+@@ -236,7 +231,7 @@ describe('UserLlmUsageMeter', () => {
+       { cost: 210_000, model: 'claude-sonnet-5-5' },
+       { cost: 14_000, model: 'claude-haiku-5-5' },
+     ] as const)(
+-      "of an answered request of $model writes its cost at its model's row",
++      "of an answered request of $model writes its cost at its model's price",
+       ({ model, cost }) => {
+         const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsage>>([])
+         const { logs, layer: logger } = recordLogs()
+@@ -256,7 +251,7 @@ describe('UserLlmUsageMeter', () => {
+     )
+ 
+     it.effect(
+-      "of an answered request of a model with no row writes its cost at llmPriceDefaults' price and warns, naming the model",
++      "of an answered request of a model with no price stored writes its cost at llmPriceDefaults' price and warns, naming the model",
+       () => {
+         const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsage>>([])
+         const { logs, layer: logger } = recordLogs('model')
+diff --git a/application/supporting/usage/__tests__/services/llm-price/llm-price-store.service.test.ts b/application/supporting/usage/__tests__/services/llm-price/llm-price-store.service.test.ts
+deleted file mode 100644
+index 2a27e4ab..00000000
+--- a/application/supporting/usage/__tests__/services/llm-price/llm-price-store.service.test.ts
++++ /dev/null
+@@ -1,150 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, DateTime, Effect, Layer, Ref } from 'effect'
+-
+-import type { LlmPriceColumns } from '@app-template/kernel/data'
+-import { epoch, isUuidV7 } from '@app-template/packages/testing'
+-
+-import type { LlmPriceEntitySet } from '#usage/data/llm-price.entity'
+-import { LlmPriceRepository } from '#usage/data/llm-price.repository'
+-import { LlmPrice, llmPriceDefaults } from '#usage/domain/llm-price/llm-price.model'
+-import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
+-import { LlmPriceStore } from '#usage/services/llm-price/llm-price-store.service'
+-
+-/** The service over a repository that implements only the methods the case gives; any other dies. */
+-const llmPriceServiceOver = (prices: Layer.PartialEffectful<LlmPriceRepository['Service']>) =>
+-  LlmPriceStore.layerNoDeps.pipe(Layer.provide(Layer.mock(LlmPriceRepository, prices)))
+-
+-const sonnet = { model: 'claude-sonnet-5-5', ...llmPriceDefaults['claude-sonnet-5-5'] } as const
+-
+-const haiku = { model: 'claude-haiku-5-5', ...llmPriceDefaults['claude-haiku-5-5'] } as const
+-
+-const createdAt = DateTime.makeUnsafe('2026-12-01T00:00:00.000Z')
+-
+-/** Sonnet's row, at the page's price. */
+-const sonnetRow = new LlmPrice({
+-  id: LlmPriceId.make('0192d4e0-7b3a-7c00-8000-0000000000e1'),
+-  ...sonnet,
+-  createdAt,
+-  updatedAt: createdAt,
+-})
+-
+-/** Sonnet's row as the table holds it. */
+-const sonnetEntity: LlmPriceColumns = {
+-  ...sonnet,
+-  createdAt: DateTime.toDateUtc(createdAt),
+-  id: sonnetRow.id,
+-  updatedAt: DateTime.toDateUtc(createdAt),
+-}
+-
+-describe('LlmPriceStore', () => {
+-  describe('create', () => {
+-    // The id's random bits come from `globalThis.crypto`, so the case asserts its form.
+-    it.effect('inserts the prices in one call, each with a UUIDv7 id at the clock time', () => {
+-      const inserts = Ref.makeUnsafe<ReadonlyArray<ReadonlyArray<LlmPriceColumns>>>([])
+-      return Effect.gen(function* () {
+-        const service = yield* LlmPriceStore
+-
+-        const created = yield* service.create([sonnet, haiku])
+-
+-        assert.isTrue(Arr.every(created, (price) => isUuidV7(price.id)))
+-        assert.deepStrictEqual(
+-          created,
+-          Arr.zipWith(
+-            created,
+-            [sonnet, haiku],
+-            ({ id }, price) => new LlmPrice({ id, ...price, createdAt: epoch, updatedAt: epoch }),
+-          ),
+-        )
+-        assert.deepStrictEqual(yield* Ref.get(inserts), [
+-          Arr.map(created, (price) => ({
+-            cacheReadNanousd: price.cacheReadNanousd,
+-            cacheWriteNanousd: price.cacheWriteNanousd,
+-            createdAt: DateTime.toDateUtc(epoch),
+-            id: price.id,
+-            inputNanousd: price.inputNanousd,
+-            model: price.model,
+-            outputNanousd: price.outputNanousd,
+-            updatedAt: DateTime.toDateUtc(epoch),
+-          })),
+-        ])
+-      }).pipe(
+-        Effect.provide(
+-          llmPriceServiceOver({
+-            insert: (rows) => Ref.update(inserts, (all) => Arr.append(all, rows)),
+-          }),
+-        ),
+-      )
+-    })
+-
+-    it.effect('of no price inserts nothing', () =>
+-      Effect.gen(function* () {
+-        const service = yield* LlmPriceStore
+-
+-        const created = yield* service.create([])
+-
+-        assert.deepStrictEqual(created, [])
+-      }).pipe(Effect.provide(llmPriceServiceOver({}))),
+-    )
+-  })
+-
+-  describe('update', () => {
+-    it.live(
+-      "writes each price's four prices and a moved updatedAt under its model, and returns it",
+-      () => {
+-        const updates = Ref.makeUnsafe<
+-          ReadonlyArray<{ readonly set: LlmPriceEntitySet; readonly where: object }>
+-        >([])
+-        const changed = { ...sonnet, outputNanousd: 12_000 }
+-        return Effect.gen(function* () {
+-          const service = yield* LlmPriceStore
+-
+-          const updated = yield* service.update([changed])
+-
+-          const moved = Arr.map(updated, ({ updatedAt }) => updatedAt)
+-          assert.isTrue(
+-            Arr.every(moved, (updatedAt) => DateTime.isGreaterThan(updatedAt, createdAt)),
+-          )
+-          assert.deepStrictEqual(
+-            updated,
+-            Arr.map(moved, (updatedAt) => new LlmPrice({ ...sonnetRow, ...changed, updatedAt })),
+-          )
+-          assert.deepStrictEqual(
+-            yield* Ref.get(updates),
+-            Arr.map(moved, (updatedAt) => ({
+-              set: {
+-                cacheReadNanousd: 100,
+-                cacheWriteNanousd: 2_500,
+-                id: sonnetRow.id,
+-                inputNanousd: 2_000,
+-                outputNanousd: 12_000,
+-                updatedAt: DateTime.toDateUtc(updatedAt),
+-              },
+-              where: { model: 'claude-sonnet-5-5' },
+-            })),
+-          )
+-        }).pipe(
+-          Effect.provide(
+-            llmPriceServiceOver({
+-              selectOne: () => Effect.succeedSome(sonnetEntity),
+-              update: (set, where) => Ref.update(updates, (all) => Arr.append(all, { set, where })),
+-            }),
+-          ),
+-        )
+-      },
+-    )
+-  })
+-
+-  describe('list', () => {
+-    it.effect('reads every row', () =>
+-      Effect.gen(function* () {
+-        const service = yield* LlmPriceStore
+-
+-        const found = yield* service.list()
+-
+-        assert.deepStrictEqual(found, [sonnetRow])
+-      }).pipe(
+-        Effect.provide(llmPriceServiceOver({ selectMany: () => Effect.succeed([sonnetEntity]) })),
+-      ),
+-    )
+-  })
+-})
+diff --git a/application/supporting/usage/__tests__/testing/llm-price.test-fixture.ts b/application/supporting/usage/__tests__/testing/llm-price.test-fixture.ts
+new file mode 100644
+index 00000000..189aa943
+--- /dev/null
++++ b/application/supporting/usage/__tests__/testing/llm-price.test-fixture.ts
+@@ -0,0 +1,38 @@
++import { DateTime } from 'effect'
++
++import {
++  type LlmModelPrice,
++  LlmPrice,
++  llmPriceDefaults,
++} from '#usage/domain/llm-price/llm-price.model'
++import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
++
++/** A fixture: Sonnet's price, as the pricing page lists it. */
++export const sonnet = {
++  model: 'claude-sonnet-5-5',
++  ...llmPriceDefaults['claude-sonnet-5-5'],
++} as const satisfies LlmModelPrice
++
++/** A fixture: Haiku's price, as the pricing page lists it. */
++export const haiku = {
++  model: 'claude-haiku-5-5',
++  ...llmPriceDefaults['claude-haiku-5-5'],
++} as const satisfies LlmModelPrice
++
++const storedAt = DateTime.makeUnsafe('2026-12-01T00:00:00.000Z')
++
++/** A fixture: Sonnet's price as stored, at the page's prices. */
++export const storedSonnet = new LlmPrice({
++  ...sonnet,
++  createdAt: storedAt,
++  id: LlmPriceId.make('0192d4e0-7b3a-7c00-8000-0000000000e1'),
++  updatedAt: storedAt,
++})
++
++/** A fixture: Haiku's price as stored, at the page's prices. */
++export const storedHaiku = new LlmPrice({
++  ...haiku,
++  createdAt: storedAt,
++  id: LlmPriceId.make('0192d4e0-7b3a-7c00-8000-0000000000e2'),
++  updatedAt: storedAt,
++})
+diff --git a/application/supporting/usage/data/llm-price.entity.ts b/application/supporting/usage/data/llm-price.entity.ts
+deleted file mode 100644
+index fa522b1e..00000000
+--- a/application/supporting/usage/data/llm-price.entity.ts
++++ /dev/null
+@@ -1,28 +0,0 @@
+-import type { TableFilter } from 'drizzle-orm'
+-import type { RequireAtLeastOne } from 'type-fest'
+-
+-import type { Types } from 'effect'
+-
+-import type { LlmPriceColumns, llmPrices } from '@app-template/kernel/data'
+-import type { Keyed } from '@app-template/packages/db'
+-
+-/** A price nests nothing, so every read returns its `LlmPriceColumns`. A read of one row and a write find it by its model. */
+-export type LlmPriceEntityWhere = Keyed<TableFilter<typeof llmPrices>, LlmPriceColumns, 'model'>
+-
+-/** What `LlmPriceRepository` builds its statements from. */
+-export class LlmPriceStatement {
+-  /** The columns an update may write. */
+-  static readonly setColumns = [
+-    'inputNanousd',
+-    'cacheWriteNanousd',
+-    'cacheReadNanousd',
+-    'outputNanousd',
+-    'updatedAt',
+-  ] as const satisfies ReadonlyArray<keyof LlmPriceColumns>
+-}
+-
+-/** What an update is handed: the columns it writes, and the row's key it leaves as it is. */
+-export type LlmPriceEntitySet = Types.Simplify<
+-  Partial<Pick<LlmPriceColumns, 'id'>> &
+-    RequireAtLeastOne<Pick<LlmPriceColumns, (typeof LlmPriceStatement.setColumns)[number]>>
+->
+diff --git a/application/supporting/usage/data/llm-price.repository.ts b/application/supporting/usage/data/llm-price.repository.ts
+index 2cc83ccf..6b9561fd 100644
+--- a/application/supporting/usage/data/llm-price.repository.ts
++++ b/application/supporting/usage/data/llm-price.repository.ts
+@@ -1,55 +1,126 @@
+-import { Array as Arr, Context, Effect, Layer, type Option, Struct } from 'effect'
++import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
+ 
+-import { DatabaseClient, type LlmPriceColumns, llmPrices } from '@app-template/kernel/data'
++import { DatabaseClient, llmPrices, Where } from '@app-template/kernel/data'
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
++import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
+ 
+-import {
+-  type LlmPriceEntitySet,
+-  type LlmPriceEntityWhere,
+-  LlmPriceStatement,
+-} from '#usage/data/llm-price.entity'
++import { LlmPrice, LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-price.model'
++
++/** A price an insert stores, whole, as no read fills any of it. */
++export type LlmPriceInsert = InsertOf<typeof LlmPrice>
++
++/** A model's price, its one row. */
++export type LlmPriceWhere = Types.Simplify<Pick<LlmPrice, 'model'>>
++
++/** The times a price's row may still have last changed at for an update to write it, beside its id. */
++export interface LlmPriceUpdateWhere {
++  readonly updatedAt: ReadonlyArray<LlmPrice['updatedAt']>
++}
+ 
+ export class LlmPriceRepository extends Context.Service<
+   LlmPriceRepository,
+   {
+-    /** Writes every row in one statement; dies when a price is negative or its model has a row. */
+-    readonly insert: (prices: Arr.NonEmptyReadonlyArray<LlmPriceColumns>) => Effect.Effect<void>
+-    /** Writes the fields of `set` a price may change on its model's row; dies when it writes nothing. */
+-    readonly update: (set: LlmPriceEntitySet, where: LlmPriceEntityWhere) => Effect.Effect<void>
+-    readonly selectOne: (
+-      where: LlmPriceEntityWhere,
+-    ) => Effect.Effect<Option.Option<LlmPriceColumns>>
+-    /** Every row. */
+-    readonly selectMany: () => Effect.Effect<ReadonlyArray<LlmPriceColumns>>
++    /**
++     * Stores the price, or each of a list in one statement, and returns what it was handed; dies,
++     * storing none, when a price is negative or its model has a row.
++     */
++    readonly insert: {
++      <P extends LlmPriceInsert>(price: P): Effect.Effect<P>
++      <P extends LlmPriceInsert>(prices: ReadonlyArray<P>): Effect.Effect<ReadonlyArray<P>>
++    }
++    /**
++     * Writes the price's four token prices on its own row, found by its id, while the row last
++     * changed at one of `where`'s times, if it states them; returns the price with `updatedAt`
++     * moved to now, and dies when it writes nothing. With no `where` it writes over whatever a
++     * rival left.
++     *
++     * A list is one statement a price, in its order, `where` holding for each; it dies at the first
++     * that writes nothing, and only its caller's transaction takes back those before it.
++     */
++    readonly update: {
++      (price: LlmPrice, where?: LlmPriceUpdateWhere): Effect.Effect<LlmPrice>
++      (
++        prices: ReadonlyArray<LlmPrice>,
++        where?: LlmPriceUpdateWhere,
++      ): Effect.Effect<ReadonlyArray<LlmPrice>>
++    }
++    /** The price of the model `where` names. */
++    readonly getOne: (where: LlmPriceWhere) => Effect.Effect<LlmPrice, LlmPriceNotFoundError>
++    /** Every price, in no stated order. */
++    readonly select: () => Effect.Effect<ReadonlyArray<LlmPrice>>
+   }
+ >()('@app-template/application/supporting/usage/data/LlmPriceRepository', {
+   make: Effect.gen(function* () {
+     const db = yield* DatabaseClient
++
++    const updateOne = Effect.fnUntraced(function* (price: LlmPrice, where?: LlmPriceUpdateWhere) {
++      const { row, set } = yield* SchemaRowCodec.makeUpdate(LlmPrice)(price)
++
++      yield* db
++        .update(llmPrices)
++        .set(Struct.omit(row, ['id']))
++        .where(DbFilter.encode(llmPrices, Where.encode({ ...where, id: price.id })))
++        .returning({ id: llmPrices.id })
++        .pipe(
++          Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
++          DbQuery.orDie,
++        )
++      return new LlmPrice({ ...price, updatedAt: set.updatedAt })
++    })
++
++    const updateGiven = Effect.fn('LlmPriceRepository.update')(function* (
++      given: LlmPrice | ReadonlyArray<LlmPrice>,
++      where?: LlmPriceUpdateWhere,
++    ) {
++      if ('id' in given) return yield* updateOne(given, where)
++      return yield* Effect.forEach(given, (price) => updateOne(price, where))
++    })
++
++    function update(price: LlmPrice, where?: LlmPriceUpdateWhere): Effect.Effect<LlmPrice>
++    function update(
++      prices: ReadonlyArray<LlmPrice>,
++      where?: LlmPriceUpdateWhere,
++    ): Effect.Effect<ReadonlyArray<LlmPrice>>
++    function update(
++      given: LlmPrice | ReadonlyArray<LlmPrice>,
++      where?: LlmPriceUpdateWhere,
++    ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
++      return updateGiven(given, where)
++    }
++
+     return {
+-      insert: Effect.fn('LlmPriceRepository.insert')(
+-        (prices) => db.insert(llmPrices).values(Arr.copy(prices)),
+-        DbQuery.orDie,
+-      ),
+-      selectMany: Effect.fn('LlmPriceRepository.selectMany')(
+-        () => db.select().from(llmPrices),
+-        DbQuery.orDie,
+-      ),
+-      selectOne: Effect.fn('LlmPriceRepository.selectOne')(
+-        (where) => db.select().from(llmPrices).where(DbFilter.encode(llmPrices, where)).limit(1),
+-        Effect.map((rows) => Arr.head(rows)),
+-        DbQuery.orDie,
+-      ),
+-      update: Effect.fn('LlmPriceRepository.update')(
+-        (set, where) =>
++      getOne: Effect.fn('LlmPriceRepository.getOne')(function* (where) {
++        const rows = yield* DbQuery.orDie(
+           db
+-            .update(llmPrices)
+-            .set(Struct.pick(set, LlmPriceStatement.setColumns))
+-            .where(DbFilter.encode(llmPrices, where))
+-            .returning({ id: llmPrices.id }),
+-        Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
+-        Effect.asVoid,
++            .select()
++            .from(llmPrices)
++            .where(DbFilter.encode(llmPrices, Where.encode(where)))
++            .limit(1),
++        )
++        const found = yield* SchemaRowCodec.decodeOne(LlmPrice)(Arr.head(rows))
++        return yield* Effect.fromOption(
++          found,
++          () => new LlmPriceNotFoundError({ model: where.model }),
++        )
++      }),
++      insert: Effect.fn('LlmPriceRepository.insert')(function* <
++        G extends LlmPriceInsert | ReadonlyArray<LlmPriceInsert>,
++      >(given: G): Effect.fn.Return<G> {
++        const rows = yield* Effect.forEach(Arr.ensure(given), (price) =>
++          SchemaRowCodec.encodeInsert(LlmPrice)(price),
++        )
++
++        if (Arr.isReadonlyArrayNonEmpty(rows)) {
++          yield* DbQuery.orDie(db.insert(llmPrices).values(rows))
++        }
++        return given
++      }),
++      select: Effect.fn('LlmPriceRepository.select')(
++        () => db.select().from(llmPrices),
+         DbQuery.orDie,
++        Effect.flatMap((rows) => SchemaRowCodec.decodeMany(LlmPrice)(rows)),
+       ),
++      update,
+     }
+   }),
+ }) {
+diff --git a/application/supporting/usage/domain/llm-price/llm-price-changes.ts b/application/supporting/usage/domain/llm-price/llm-price-changes.ts
+new file mode 100644
+index 00000000..1b136771
+--- /dev/null
++++ b/application/supporting/usage/domain/llm-price/llm-price-changes.ts
+@@ -0,0 +1,37 @@
++import { Array as Arr, Option, pipe, Result, Schema } from 'effect'
++
++import {
++  type LlmModelPrice,
++  LlmPrice,
++  LlmTokenPrices,
++} from '#usage/domain/llm-price/llm-price.model'
++
++/** Two prices of one model, compared by its text, as a row stores it. */
++const isSamePrice = Schema.toEquivalence(
++  Schema.Struct({ model: Schema.String, ...LlmTokenPrices.fields }),
++)
++
++/** What a list of prices changes of the stored ones. */
++export class LlmPriceChanges {
++  /**
++   * What the listed `prices` change of the `current` ones: a model none of them holds is created,
++   * one whose four token prices differ is updated, as its current price at the listed ones, an
++   * equal one is left as it is.
++   */
++  static readonly diff = (
++    prices: ReadonlyArray<LlmModelPrice>,
++    current: ReadonlyArray<LlmPrice>,
++  ) => {
++    const [update, create] = pipe(
++      prices,
++      Arr.filter((price) => !Arr.some(current, (row) => isSamePrice(price, row))),
++      Arr.partition((price) =>
++        Arr.findFirst(current, (row) => row.model === price.model).pipe(
++          Option.map((row) => new LlmPrice({ ...row, ...price })),
++          Result.fromOption(() => price),
++        ),
++      ),
++    )
++    return { create, update }
++  }
++}
+diff --git a/application/supporting/usage/domain/llm-price/llm-price-policy.ts b/application/supporting/usage/domain/llm-price/llm-price-policy.ts
+deleted file mode 100644
+index ce1e91d3..00000000
+--- a/application/supporting/usage/domain/llm-price/llm-price-policy.ts
++++ /dev/null
+@@ -1,32 +0,0 @@
+-import { Array as Arr, pipe, Result, Schema, type Types } from 'effect'
+-
+-import type { LlmModelPrice, LlmPrice } from '#usage/domain/llm-price/llm-price.model'
+-import { LlmTokenPrices } from '#usage/domain/llm-price/llm-price.model'
+-
+-/** Two prices of one model, compared by its text, as a row stores it. */
+-const isSamePrice = Schema.toEquivalence(
+-  Schema.Struct({ model: Schema.String, ...LlmTokenPrices.fields }),
+-)
+-
+-/** The rules of a language model's price. */
+-export class LlmPricePolicy {
+-  /**
+-   * What the wanted `prices` change of the `current` ones: a model none of them holds is created,
+-   * one whose four token prices differ is updated to them, an equal one is left as it is.
+-   */
+-  static readonly diff = (
+-    prices: ReadonlyArray<LlmModelPrice>,
+-    current: ReadonlyArray<Types.Simplify<Pick<LlmPrice, keyof LlmTokenPrices | 'model'>>>,
+-  ) => {
+-    const [update, create] = pipe(
+-      prices,
+-      Arr.filter((price) => !Arr.some(current, (row) => isSamePrice(price, row))),
+-      Arr.partition((price) =>
+-        Arr.some(current, (row) => row.model === price.model)
+-          ? Result.succeed(price)
+-          : Result.fail(price),
+-      ),
+-    )
+-    return { create, update }
+-  }
+-}
+diff --git a/application/supporting/usage/domain/llm-price/llm-price.model.ts b/application/supporting/usage/domain/llm-price/llm-price.model.ts
+index ed885208..700be2d1 100644
+--- a/application/supporting/usage/domain/llm-price/llm-price.model.ts
++++ b/application/supporting/usage/domain/llm-price/llm-price.model.ts
+@@ -19,8 +19,8 @@ export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
+   id: Model.UuidV7Insert(LlmPriceId),
+   /**
+    * Text, as stored and as a usage's model is: a new model needs no migration, and a row of a
+-   * model the app no longer calls never refuses a read; the closed `LlmModel` is the price's, at
+-   * the write.
++   * model the app no longer calls never refuses a read; the closed `LlmModel` is the listed
++   * price's, `LlmModelPrice`.
+    */
+   model: Schema.String.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+   ...LlmTokenPrices.fields,
+@@ -28,7 +28,7 @@ export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
+   updatedAt: Model.DateTimeUpdateFromDate,
+ }) {}
+ 
+-/** A model the app calls and its four token prices: a price as its import holds it and writes it. */
++/** A model the app calls and its four token prices: a price as the pricing page lists it. */
+ export type LlmModelPrice = Types.Simplify<
+   Pick<LlmPrice, keyof LlmTokenPrices> & { readonly model: LlmModel }
+ >
+diff --git a/application/supporting/usage/services/facade/llm-price-refresher.service.ts b/application/supporting/usage/services/facade/llm-price-refresher.service.ts
+index 64ae8123..33112ef6 100644
+--- a/application/supporting/usage/services/facade/llm-price-refresher.service.ts
++++ b/application/supporting/usage/services/facade/llm-price-refresher.service.ts
+@@ -1,11 +1,12 @@
+ import { Context, Effect, Layer } from 'effect'
+ 
+ import { DbTransaction } from '@app-template/packages/db'
++import { SchemaModel } from '@app-template/packages/schema'
+ 
+ import { LlmPricePageClient } from '#usage/adapters/llm-price-page.client'
+-import { LlmPricePolicy } from '#usage/domain/llm-price/llm-price-policy'
+-import type { LlmPrice } from '#usage/domain/llm-price/llm-price.model'
+-import { LlmPriceStore } from '#usage/services/llm-price/llm-price-store.service'
++import { LlmPriceRepository } from '#usage/data/llm-price.repository'
++import { LlmPriceChanges } from '#usage/domain/llm-price/llm-price-changes'
++import { LlmPrice } from '#usage/domain/llm-price/llm-price.model'
+ 
+ /** What a refresh of the prices wrote: the rows it created and those it updated. */
+ export interface LlmPriceRefresh {
+@@ -20,30 +21,39 @@ export class LlmPriceRefresher extends Context.Service<
+     /**
+      * Stores the prices the pricing page lists today: creates the row of a model with none,
+      * updates one whose prices differ, and returns them; dies, writing nothing, when the page
+-     * cannot be read.
++     * cannot be read or another refresh stored one of them meanwhile.
+      */
+     readonly refresh: () => Effect.Effect<LlmPriceRefresh>
+   }
+ >()('@app-template/application/supporting/usage/services/facade/LlmPriceRefresher', {
+   make: Effect.gen(function* () {
+-    const prices = yield* LlmPriceStore
++    const prices = yield* LlmPriceRepository
+     const page = yield* LlmPricePageClient
+     const transaction = yield* DbTransaction
+ 
+-    // The page is read before the transaction opens, so no transaction waits on the network.
++    /*
++     * Both reads come before the transaction opens, so none waits on the network, and the stored
++     * prices before the page, so a price another refresh stores after them is a lost race, which
++     * no caller settles: the write finds its row changed, or its model with a row, and dies.
++     */
+     const refresh = Effect.fn('LlmPriceRefresher.refresh')(function* () {
++      const current = yield* prices.select()
+       const listed = yield* page.read()
+ 
+-      return yield* Effect.gen(function* () {
+-        const current = yield* prices.list()
+-
+-        const { create, update } = LlmPricePolicy.diff(listed, current)
+-
+-        const created = yield* prices.create(create)
+-        // A row gone between the list and its update is a lost race, which no caller settles.
+-        const updated = yield* prices.update(update).pipe(Effect.orDie)
++      const { create, update } = LlmPriceChanges.diff(listed, current)
++      const creations = yield* Effect.forEach(create, (price) =>
++        SchemaModel.generateMinted(LlmPrice).pipe(
++          Effect.map((minted) => new LlmPrice({ ...minted, ...price })),
++        ),
++      )
+ 
+-        return { created, updated }
++      return yield* Effect.all({
++        created: prices.insert(creations),
++        // Each under its own time: under a list of them all, a price a rival changed at the very
++        // time another holds would be written over.
++        updated: Effect.forEach(update, (price) =>
++          prices.update(price, { updatedAt: [price.updatedAt] }),
++        ),
+       }).pipe(transaction.run)
+     })
+ 
+@@ -52,6 +62,6 @@ export class LlmPriceRefresher extends Context.Service<
+ }) {
+   static readonly layerNoDeps = Layer.effect(this, this.make)
+   static readonly layer = this.layerNoDeps.pipe(
+-    Layer.provide([LlmPriceStore.layer, DbTransaction.layer, LlmPricePageClient.layer]),
++    Layer.provide([LlmPriceRepository.layer, DbTransaction.layer, LlmPricePageClient.layer]),
+   )
+ }
+diff --git a/application/supporting/usage/services/facade/user-llm-usage-meter.service.ts b/application/supporting/usage/services/facade/user-llm-usage-meter.service.ts
+index df236be0..47c3bb1a 100644
+--- a/application/supporting/usage/services/facade/user-llm-usage-meter.service.ts
++++ b/application/supporting/usage/services/facade/user-llm-usage-meter.service.ts
+@@ -3,12 +3,12 @@ import { Cause, Effect, Layer, Match, Schema, type Types } from 'effect'
+ import { type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
+ import { SchemaModel } from '@app-template/packages/schema'
+ 
++import { LlmPriceRepository } from '#usage/data/llm-price.repository'
+ import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
+ import { llmPriceDefaults } from '#usage/domain/llm-price/llm-price.model'
+ import { LlmUsagePricing } from '#usage/domain/llm-usage/llm-usage-pricing'
+ import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
+ import { LlmModel } from '#usage/domain/llm-usage/llm-usage.util'
+-import { LlmPriceStore } from '#usage/services/llm-price/llm-price-store.service'
+ import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
+ 
+ /** Whom a language model's calls are billed to, a user, and what for. */
+@@ -28,7 +28,7 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
+     this,
+     Effect.gen(function* () {
+       const usages = yield* LlmUsageRepository
+-      const prices = yield* LlmPriceStore
++      const prices = yield* LlmPriceRepository
+       const periods = yield* LlmUsagePeriodCalculator
+ 
+       const record = Effect.fn('UserLlmUsageMeter.billTo')(function* (
+@@ -88,6 +88,10 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
+   )
+ 
+   static readonly layer = this.layerNoDeps.pipe(
+-    Layer.provide([LlmUsageRepository.layer, LlmPriceStore.layer, LlmUsagePeriodCalculator.layer]),
++    Layer.provide([
++      LlmUsageRepository.layer,
++      LlmPriceRepository.layer,
++      LlmUsagePeriodCalculator.layer,
++    ]),
+   )
+ }
+diff --git a/application/supporting/usage/services/llm-price/llm-price-store.service.ts b/application/supporting/usage/services/llm-price/llm-price-store.service.ts
+deleted file mode 100644
+index c700fe81..00000000
+--- a/application/supporting/usage/services/llm-price/llm-price-store.service.ts
++++ /dev/null
+@@ -1,84 +0,0 @@
+-import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
+-
+-import { Where } from '@app-template/kernel/data'
+-import { SchemaRowCodec } from '@app-template/packages/schema'
+-
+-import { LlmPriceRepository } from '#usage/data/llm-price.repository'
+-import {
+-  type LlmModelPrice,
+-  LlmPrice,
+-  LlmPriceNotFoundError,
+-  LlmTokenPrices,
+-} from '#usage/domain/llm-price/llm-price.model'
+-
+-/** A model's price, its one row. */
+-export type LlmPriceWhere = Types.Simplify<Pick<LlmPrice, 'model'>>
+-
+-export class LlmPriceStore extends Context.Service<
+-  LlmPriceStore,
+-  {
+-    /** Stores the prices of models with none yet, in one statement. */
+-    readonly create: (
+-      prices: ReadonlyArray<LlmModelPrice>,
+-    ) => Effect.Effect<ReadonlyArray<LlmPrice>>
+-    /** Writes each price's four token prices on its model's row and moves its `updatedAt`. */
+-    readonly update: (
+-      prices: ReadonlyArray<LlmModelPrice>,
+-    ) => Effect.Effect<ReadonlyArray<LlmPrice>, LlmPriceNotFoundError>
+-    /** The price of the model `where` names, its one row. */
+-    readonly getOne: (where: LlmPriceWhere) => Effect.Effect<LlmPrice, LlmPriceNotFoundError>
+-    /** Every model's price. */
+-    readonly list: () => Effect.Effect<ReadonlyArray<LlmPrice>>
+-  }
+->()('@app-template/application/supporting/usage/services/llm-price/LlmPriceStore', {
+-  make: Effect.gen(function* () {
+-    const prices = yield* LlmPriceRepository
+-
+-    const create = Effect.fn('LlmPriceStore.create')(function* (
+-      created: ReadonlyArray<LlmModelPrice>,
+-    ) {
+-      const made = yield* Effect.forEach(created, (price) =>
+-        SchemaRowCodec.makeInsert(LlmPrice)(price),
+-      )
+-
+-      if (Arr.isReadonlyArrayNonEmpty(made)) {
+-        yield* prices.insert(Arr.map(made, ({ row }) => row))
+-      }
+-      return Arr.map(made, ({ set }) => new LlmPrice(set))
+-    })
+-
+-    const getOne = Effect.fn('LlmPriceStore.getOne')(
+-      (where: LlmPriceWhere) => prices.selectOne(Where.encode(where)),
+-      Effect.flatMap((row) => SchemaRowCodec.decodeOne(LlmPrice)(row)),
+-      (found, where) =>
+-        Effect.flatMap(found, (price) =>
+-          Effect.fromOption(price, () => new LlmPriceNotFoundError({ model: where.model })),
+-        ),
+-    )
+-
+-    const update = Effect.fn('LlmPriceStore.update')((updated: ReadonlyArray<LlmModelPrice>) =>
+-      Effect.forEach(updated, (price) =>
+-        Effect.gen(function* () {
+-          const stored = yield* getOne({ model: price.model })
+-          const { set, row } = yield* SchemaRowCodec.makeUpdate(LlmPrice)({
+-            id: stored.id,
+-            ...Struct.pick(price, Struct.keys(LlmTokenPrices.fields)),
+-          })
+-
+-          yield* prices.update(row, Where.encode({ model: price.model }))
+-          return new LlmPrice({ ...stored, ...set })
+-        }),
+-      ),
+-    )
+-
+-    const list = Effect.fn('LlmPriceStore.list')(
+-      () => prices.selectMany(),
+-      Effect.flatMap((rows) => SchemaRowCodec.decodeMany(LlmPrice)(rows)),
+-    )
+-
+-    return { create, getOne, list, update }
+-  }),
+-}) {
+-  static readonly layerNoDeps = Layer.effect(this, this.make)
+-  static readonly layer = this.layerNoDeps.pipe(Layer.provide(LlmPriceRepository.layer))
+-}
+diff --git a/docs/knowledge/ai.md b/docs/knowledge/ai.md
+index 1d0ce439..ec1d7976 100644
+--- a/docs/knowledge/ai.md
++++ b/docs/knowledge/ai.md
+@@ -133,7 +133,7 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
+    usage](glossary.md#usage): what is billed and what is not). A streamed message dies, as the
+    client cannot record it.
+ 3. `UserLlmUsageMeter` is `LlmUsageMeter.make` of a record which reads the model's price, its one
+-   row of `llm_prices` (`LlmPriceStore.getOne`), makes the request's usage priced at it,
++   row of `llm_prices` (`LlmPriceRepository.getOne`), makes the request's usage priced at it,
+    `LlmUsagePricing.createLlmUsage` (an answer at its exact cost, one with no answer as an estimated
+    `timeout`), and hands it whole to `LlmUsageRepository.insert`, which holds no rule
+    ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)).
+@@ -143,16 +143,16 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
+    reason the row cannot hold dies naming its model, as a request billed with no row would
+    undercount every limit.
+ 4. A model's price is one row, changed in place; no history is kept, as each usage keeps its own
+-   cost. `LlmPricePolicy.diff` compares a list of prices with the rows `LlmPriceStore.list`
+-   reads, both of one shape: a model with no row is created, one whose four token prices differ
+-   is updated, an equal one is left, and `LlmPriceStore.create` and `update` write them, so the
+-   next request is billed at it. `make llm-prices` runs the prices' refresh on the
+-   tree's stage: it reads Anthropic's pricing page as Markdown (`LlmPricePageClient`), the first
+-   table under `## Model pricing`, outside the transaction, and writes the diff in one; a cell or
+-   a model it cannot read dies, and nothing is written. Only the 5-minute cache write is stored,
+-   the one the app asks for; no tier is: a title reads its first message's opening 2 000 characters
+-   (`MessageText.buildOpening`), so its prompt stays far below the 100 000 tokens past which Haiku
+-   costs more.
++   cost. `make llm-prices` runs the prices' refresh on the tree's stage (`LlmPriceRefresher`): it
++   reads the stored prices, then Anthropic's pricing page as Markdown (`LlmPricePageClient`), the
++   first table under `## Model pricing`. `LlmPriceChanges.diff` compares the two: a model with no
++   price is created, one whose four token prices differ is updated, an equal one is left. Both
++   writes are one transaction, after which a request is billed at the new price; a cell or a model
++   the page's parse cannot read, or a price another refresh stored meanwhile
++   ([database.md › Guards](database.md#guards)), ends the run with nothing written. Only the
++   5-minute cache write is stored, the one the app asks for; no tier is: a title reads its first
++   message's opening 2 000 characters (`MessageText.buildOpening`), so its prompt stays far below
++   the 100 000 tokens past which Haiku costs more.
+ 
+ ## Failures and retries
+ 
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 9dd41d5b..4fcb9f1c 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -29,8 +29,8 @@ Every dependency points inward, from the boundary to the behaviour to the data:
+   `services/` the classes with I/O its use cases share, each named for its role; its `infra/` the
+   repositories (`data/`), its events and a queue's class per event (`queues/`), the services over a
+   client (`adapters/`, the chat's assistant) and its settings (`settings/`). `user`, `usage` and
+-  `identity` keep an older cut: `services/`, in `user` and `usage` also `data/` and each model's
+-  `<Model>Store` over its repository, and in `usage` `adapters/`
++  `identity` keep an older cut: `services/`, in `user` and `usage` also `data/`, in `user` each
++  model's `<Model>Store` over its repository, and in `usage` `adapters/`
+   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
+   at its root, the module's public surface:
+   `index.ts`, its entry, re-exporting the services another part calls, and `domain/index.ts`,
+@@ -237,7 +237,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
+ | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
+ | Aggregate | the models of the table above, each command's writes in its use case | `domain/` and `use-cases/` |
+ | Domain service, here a combining group | a rule group that applies policies and calls factories, pure, named in business words for what it lets be made: over one record with the records read under it, or over several records or values (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
+-| Repository | `<Name>Repository`, one kind of record, which takes and answers models; in `user` and `usage` the older pair, a `<Model>Store` over an entity's repository | `infra/data/`; `services/` over `data/` |
++| Repository | `<Name>Repository`, one kind of record, which takes and answers models; in `user` the older pair, a `<Model>Store` over an entity's repository | `infra/data/`, in `usage` `data/`; `services/` over `data/` |
+ | Factory | a static of `<Model>Factory`, pure: a new record (`RunFactory.createFirstRun`) or a move (`RunFactory.moveToStarted`) | `domain/` |
+ | Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |
+ | Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `infra/queues/<module>.events.ts` |
+@@ -488,7 +488,7 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
+    `<entity>.table.ts` (the table) and an `index.ts`, re-exported by `kernel/data/index.ts`; in the
+    module that writes it, `application/<type>/<module>/infra/data/`: `<entity>.repository.ts`
+    (`<Name>Repository` over `DatabaseClient`, which takes and answers the model, coding its rows
+-   through `SchemaRowCodec`; a module of the older cut keeps `<entity>.entity.ts` beside it in
++   through `SchemaRowCodec`; user, of the older cut, keeps `user.entity.ts` beside it in
+    `data/`); the table in `kernel/data/relations.ts` when a relational query reads or nests
+    it ([database.md › Repositories](database.md#repositories)); the repository's layer is provided
+    by the `layer` of the service that reads it ([layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service));
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index 5b22e4ef..391c2352 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -17,8 +17,8 @@ is reached only through Effect: every query is an `Effect`, never a promise.
+ The data layer, `kernel/data/<topic>/`, declares each table in `<name>.table.ts`, with its
+ columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a neighbour's entity nests
+ it; its entities, the schemas read from it, sit in `<name>.entity.ts` in the `data/` of the module
+-that writes the table, except chat's, whose repositories speak its models and keep the shape of a
+-read's row in their own file; what each may import:
++that writes the table, except chat's and usage's, whose repositories speak their models, chat's
++keeping the shape of a read's row in their own file; what each may import:
+ [kernel/CLAUDE.md](../../kernel/CLAUDE.md), and for a module's `data/`,
+ [application/CLAUDE.md](../../application/CLAUDE.md).
+ The tables form a DAG and import no entity, so a read's row nests a neighbour's `<Name>Columns`
+@@ -50,18 +50,17 @@ the entities derived from them.
+   into the DDL, so a changed literal, pattern or limit changes the schema, and
+   `make migration-check` fails until a migration exists.
+ - **A check holds a business rule, not the model's form.** Each repository of `chats`,
+-  `messages` and `runs`, and each Store of `llm_prices` and `llm_usages`, encodes the row it
+-  writes through `SchemaRowCodec`, which runs
+-  the model's schema, and each read decodes by it; what that schema holds of a value's form takes
+-  no check. So `chats_title_check` and `messages_text_check` trim spaces only:
+-  `chats_title_check` caps no length, where `ChatTitle` trims every whitespace and caps the
+-  length, and `messages_text_check` lets through a text of tabs or line breaks alone, which
++  `messages`, `runs`, `llm_prices` and `llm_usages` encodes the row it writes through
++  `SchemaRowCodec`, which runs the model's schema, and each read decodes by it; what that schema
++  holds of a value's form takes no check. So `chats_title_check` and `messages_text_check` trim
++  spaces only: `chats_title_check` caps no length, where `ChatTitle` trims every whitespace and caps
++  the length, and `messages_text_check` lets through a text of tabs or line breaks alone, which
+   `Message`'s text refuses as blank. A `jsonb` column
+   (`chats.context`, `runs.failure`, `runs.usage`) has none
+   ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)).
+   A row written past them can hold what a read then refuses. A `model` column is text in
+   the model too, so a row of a model the app never called reads back; the closed `LlmModel` is
+-  checked above the Stores, by the meter's decode and the price page's list.
++  checked above the repositories, by the meter's decode and the price page's list.
+   Constraints and indexes are named as `kernel/CLAUDE.md` says (`runs_chat_id_active_index`).
+ - **A rule across rows is a partial unique index.** `runs_chat_id_active_index` allows one
+   active Run per chat; its predicate reads the active statuses from `activeRunStatuses`, exported
+@@ -89,29 +88,30 @@ the entities derived from them.
+ 
+ ## Entities and models
+ 
+-An entity file (user's and usage's) lays its entity over the table's columns, in the data layer's
+-own types (`string`, `string | null`, `Date`), beside the `<Name>EntityWhere` and
+-`<Name>EntitySet` its reads and writes filter and change by. Such a repository's `insert` takes the
+-table's full row, its `<Name>Columns` (the entity itself where it nests nothing), so a row that
+-leaves a column out fails typecheck. An entity is the shape every read returns, one level deep.
+-
+-Chat's repositories speak its models instead, and keep the row on their side of the crossing: an
+-insert takes a whole record of its model less what only a read fills (`RunInsert`, `MessageInsert`,
+-`ChatInsert`, each an `InsertOf` its model), its id and times already on it, or a list of them, and
+-answers what it was handed. A read takes a where typed over the model's fields (`ChatWhere`,
+-`RunWhere`, `MessagesWhere`), and the caller passes the rules it reads by (a count's statuses, a
+-read's order); it encodes the where, and decodes its rows into the model, a chat's and a message's
+-nesting their Run, whose row nests nothing. Where a read's shape is not the model's encoded side,
+-the repository's file holds the function from the one to the other: a message's Run comes from two
+-relations, the newest that answers a user's message and the one that wrote an assistant's, so
+-`toRow` in `message.repository.ts` keeps the one its author has and the repository maps every read
+-through it before the decode.
++An entity file (user's) lays its entity over the table's columns, in the data layer's own types
++(`string`, `string | null`, `Date`), beside the `<Name>EntityWhere` its reads filter by. Such a
++repository's `insert` takes the table's full row, its `<Name>Columns` (the entity itself where it
++nests nothing), so a row that leaves a column out fails typecheck. An entity is the shape every read
++returns, one level deep.
++
++Chat's and usage's repositories speak their models instead, and keep the row on their side of the
++crossing: an insert takes a whole record of its model less what only a read fills (`RunInsert`,
++`MessageInsert`, `ChatInsert`, `LlmUsageInsert`, `LlmPriceInsert`, each an `InsertOf` its model), its
++id and times already on it, or a list of them, and answers what it was handed. A read takes a where
++typed over the model's fields (`ChatWhere`, `RunWhere`, `MessagesWhere`, `LlmUsagesWhere`), and the
++caller passes the rules it reads by (a count's statuses, a read's order); it encodes the where, and
++decodes its rows into the model, a
++chat's and a message's nesting their Run, whose row nests nothing. Where a read's shape is not the
++model's encoded side, the repository's file holds the function from the one to the other: a
++message's Run comes from two relations, the newest that answers a user's message and the one that
++wrote an assistant's, so `toRow` in `message.repository.ts` keeps the one its author has and the
++repository maps every read through it before the decode.
+ 
+ A model is the codec of its own row: a `Model.Class` that declares each stored value as its row
+ holds it, a nullable column as `Schema.OptionFromNullOr(…)` and a timestamp as a `Date`
+ (`Model.DateTimeInsertFromDate`, `Model.DateTimeUpdateFromDate`), so its encoded side is its entity
+ and its type side is what the rules read. No mapper sits between them: the unit that crosses to
+-storage (a Store, or chat's repository) codes a row through
++storage (user's Store, or a repository that speaks models) codes a row through
+ the statics of `SchemaRowCodec` (`@app-template/packages/schema`), which take the model: a read's through
+ `decodeOne` or `decodeMany`, a write's through `encodeInsert`, `makeInsert` or `makeUpdate` over
+ its variant
+@@ -120,7 +120,7 @@ read decodes the entity with the model in the read's shape, whose nested models
+ rows. A write encodes a variant: `insert` holds the id and both times, `update` the fields an
+ update may set and moves `updatedAt`, and neither holds a nested record, which is a field of the
+ select variant alone ([effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)).
+-Chat's repositories take the model itself: its caller makes it whole, its id and times from
++Chat's and usage's repositories take the model itself: its caller makes it whole, its id and times from
+ `SchemaModel.generateMinted`, and each write takes one or a list:
+ 
+ ```ts
+@@ -134,12 +134,12 @@ yield* chats.update([first, second]) // one statement a chat, in the caller's tr
+ 
+ - A model's encoded side is the row of its one table. A second stored form of a model brings
+   back a mapper of its own, which lays the model's schemas over that form's columns.
+-- A Store writes a model encoded through `SchemaRowCodec.makeInsert` into the row the
++- User's Store writes a model encoded through `SchemaRowCodec.makeInsert` into the row the
+   repository's `insert` takes, the table's full row, so a column the model lacks fails typecheck
+-  at that insert; a read drops it. Chat's repositories encode the model they are handed by
+-  `encodeInsert`. A value already in the data layer's types (brands, literals) is passed as is:
+-  `UserRepository.insertCredential` takes the credential's row `{ hash, kind, userId }` with no
+-  codec, its caller setting `userId` from the user's row.
++  at that insert; a read drops it. Chat's and usage's repositories encode the model they are
++  handed by `encodeInsert`. A value already in the data layer's types (brands, literals) is passed
++  as is: `UserRepository.insertCredential` takes the credential's row `{ hash, kind, userId }` with
++  no codec, its caller setting `userId` from the user's row.
+ - A `jsonb` column carries its shape's type (`jsonb().$type<RunFailure>()`),
+   declared as a schema beside the table, so the row Drizzle returns fits the entity.
+ 
+@@ -172,13 +172,13 @@ A repository is a `Layer` over `DatabaseClient` in its entity's `.repository.ts`
+ [verb-marks-the-kind-of-work](../../.claude/rules/principles/names.md#verb-marks-the-kind-of-work)),
+ in the `data/` of the module that writes its table (user's `UserRepository`), or in
+ `kernel/data/file/`, `FileRepository` over the bucket's objects ([aws.md › Files](aws.md#files)).
+-User's and usage's speak entities: they take a table's row (a bucket a `<Name>EntityInsert`), a
+-`<Name>EntitySet` and a `<Name>EntityWhere` and return `<Name>Entity`, and a module's service
++User's and the bucket's speak entities: they take a table's row (the bucket a
++`<Name>EntityInsert`) and a `<Name>EntityWhere` and return `<Name>Entity`, and a module's service
+ calls one directly, with no port in front, and codes its rows through its models (`UserStore` over
+-`UserRepository`). Chat's speak its models, as [above](#entities-and-models): each has a `getOne`
+-that answers the model or fails the record's not-found by its key (`ChatNotFoundError { id }`),
++`UserRepository`). Chat's and usage's speak their models, as [above](#entities-and-models): a
++`getOne` answers the model or fails the record's not-found by its key (`ChatNotFoundError { id }`),
+ and a write answers what it wrote (an insert what it was handed, a Run's update the Run it stored, a
+-chat's the chat with its new `updatedAt`). Rows of
++chat's and a price's the record with its new `updatedAt`). Rows of
+ several tables that commit together are a method each, which their service commits in one
+ transaction ([Transactions](#transactions)), as `UserStore` does a user and its credential
+ ([write-opens-no-transaction](../../.claude/rules/data/repositories.md#write-opens-no-transaction)).
+@@ -190,27 +190,28 @@ its fields from that row, and a read decodes the rows into models; a mapping fai
+ variant refuses included, dies as a `Schema.SchemaError`, whose message is the issue's text, so no
+ caller settles it.
+ 
+-A `where` has two forms, one on each side of the crossing. What a caller hands a service, or one
+-of chat's repositories, is model
++A `where` has two forms, one on each side of the crossing. What a caller hands a service, or a
++repository that speaks models, is model
+ values alone: a branded id, an `Option` for a field that may be null (`{ id, title: Option.none() }`
+-is a chat still untitled), a list for one of several (`status: activeRunStatuses`). It is one plain
+-type whose key is a required field, and so is the owner on a type only a call on a user's behalf
+-takes (a `Pick` of the model's key and owner, `ChatWhere`'s `Pick<Chat, 'id' | 'userId'>`);
+-a narrowing a caller may leave out is an absent key, never an `Option`
+-nor an `undefined`
++is a chat still untitled), a list for one of several (`status: activeRunStatuses`). It is a plain
++type whose key is a required field, or a union where one of two keys serves (`LlmUsageSumWhere`),
++and so is the owner on a type only a call on a user's behalf takes (a `Pick` of the model's key and
++owner, `ChatWhere`'s `Pick<Chat, 'id' | 'userId'>`); a narrowing a caller may leave out is an absent
++key, never an `Option` nor an `undefined`
+ ([absence-spelled-by-its-kind](../../.claude/rules/effect/schemas.md#absence-spelled-by-its-kind)).
+ What reaches Drizzle is its filter object, which `Where.encode(where)` of
+ `@app-template/kernel/data` makes of that where, in the service over an entity's repository or
+-inside chat's repository: an `Option` of none becomes `{ isNull: true }`, of some its value, a list
+-`{ in:
++inside a repository that speaks models: an `Option` of none becomes `{ isNull: true }`, of some its
++value, a list `{ in:
+ […] }`, a range (`WhereRange`, `{ from, to }`) its bounds `{ gte, lte }` with either left out, a
+-`DateTime` a `Date`, any other value stays itself (`db.query.chats.findMany({ where:
+-Where.encode(where) })`); a field
++`DateTime` a `Date`, in a list or a range too, any other value stays itself
++(`db.query.chats.findMany({ where: Where.encode(where) })`); a field
+ a caller asks any of
+ those three ways is typed `WhereValue<T>`. Every field of the value becomes a condition, so a caller
+ writes its where as a literal of the type's fields, which the compiler checks, and never hands a
+ record whole. So Drizzle's operators appear in that one function, never
+-in a service, a handler or a use case, and in chat no code above `infra/data/` calls it. Neither an
++in a service, a handler or a use case, and in chat and usage no code above the data folder calls it.
++Neither an
+ `undefined` field, which
+ `exactOptionalPropertyTypes` ([tooling.md › TypeScript](tooling.md#typescript)) refuses at `make
+ typecheck`, nor an empty where has a rule: Drizzle throws on the first, and the repository's key
+@@ -223,31 +224,26 @@ and `findMany`), and so is a read that takes its order from its caller: its opti
+ ([repository-question-is-a-where](../../.claude/rules/data/repositories.md#repository-question-is-a-where));
+ a read of one table with neither goes through the core builder
+ (`db.select().from(<table>)`), and so do the writes
+-(`db.insert`, `db.update`, `db.delete`). In user's and usage's repositories a relational read of at
++(`db.insert`, `db.update`, `db.delete`). In user's repository a relational read of at
+ most one row is a `findFirst`, which emits the `limit 1` itself, even where a key makes the row
+ unique, so the query states its intent; the row it finds is the entity as Drizzle types it, returned
+ with no decode, and `Option.fromUndefinedOr` turns the `undefined` of none into `Option.none()`.
+-Chat's read one row as the head (`Arr.head`) of their many, read with `limit: 1` and decoded into
+-the model, and so does a core-builder read of one row. A filter on a relation (`{ credentials: {
+-kind, hash } }`) renders as `exists (…)`.
++Chat's and usage's read one row as the head (`Arr.head`) of their many, read with `limit: 1` and
++decoded into the model, and so does a core-builder read of one row. A filter on a relation
++(`{ credentials: { kind, hash } }`) renders as `exists (…)`.
+ 
+-A write of some fields under a condition takes a `<Name>EntitySet` and a `<Name>EntityWhere`, whose
+-key is required, so no write compiles that names no row (`LlmPriceEntityWhere`); a read that also
+-finds rows by another field takes its own `<Name>EntitySelectWhere`. Chat's take model types
++The where types of chat's and usage's repositories are model types
+ declared in the repository's file: a `<Model>Where` that names one record by its id, with its user
+ and, below a chat, its chat required, narrowed to one variant of the model by a type parameter where
+ a read needs one; a `<Model>UpdateWhere` that holds only what the row must still hold (a Run's
+-statuses, a chat's title), as the record handed to the update names its own row; and a
+-`<Models>Where` for a read of many or a count, keyed by the user.
+-An entity's file lists the columns an update may write once, as `<Name>Statement.setColumns`, typed
+-by the table's columns (`satisfies ReadonlyArray<keyof <Name>Columns>`, or `keyof typeof
+-<table>.$inferInsert`), so a name that is no column fails typecheck on the tuple; the repository
+-writes `Struct.pick(set, <Name>Statement.setColumns)`, so a whole entity passed as a set writes only
+-those columns; a column the set leaves out is not written, and a set that holds an `undefined` does
+-not compile. Chat's repositories keep no such list: an update sets the row the model's update
++statuses, a chat's title, the time a price last changed at), as the record handed to the update
++names its own row; and a `<Models>Where` for a read of many or a count, keyed by the user. A price
++is named by its model (`LlmPriceWhere`), the refresh reads them all with no where, and a sum of
++usages is keyed by the user or, for every user's, by the time they start from (`LlmUsageSumWhere`).
++No repository lists the columns an update may write: an update sets the row the model's update
+ variant encodes, its id dropped (`Struct.omit(row, ['id'])`), so a chat's writes its title and its
+-context and a Run's its status with the columns that status fills, both with `updatedAt`; the repositories'
+-integration tests prove the columns written.
++context, a price's its four token prices and a Run's its status with the columns that status fills,
++each with `updatedAt`; the repositories' integration tests prove the columns written.
+ An entity's `where` type is the table's filter with its key required, `Keyed<TableFilter<typeof <table>>,
+ <Name>Columns, '<key>'>` from `@app-template/packages/db`, over the data layer's
+ `FilterOf<'<table>'>` where the read is a relational query; a read that finds by either of two
+@@ -290,6 +286,17 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
+   a Run finished meanwhile it dies too and leaves the Run as the other writer left it. A Run's
+   completion writes the assistant's message, then moves the Run to `completed` naming it, in one
+   transaction, so a lost race keeps no reply.
++- **Update of the prices a refresh read.** `LlmPriceRepository.update(price, where?)` writes a price
++  by its id, `WHERE id = … AND updated_at IN (…)`: the refresh hands each price alone, under the
++  time it read that price at, and every update moves its row's `updated_at`, so a price changed
++  since the read is not written over. A refresh reads the stored prices, then the page, then
++  writes, so of two at once the second waits for the first's row, finds its time gone and dies; one
++  that creates a price the other has just created is refused by `llm_prices_model_index`. Either
++  way it is rolled back whole, `make llm-prices` prints the defect and exits 1, and a rerun stores
++  what still differs. As with a Run, no type asks for that `where`, and the refresh's own cases hold
++  it. A model holds a time to the millisecond, so a row written by hand with `now()` never matches
++  the time read, and each refresh that changes its price dies until its `updated_at` is one a model
++  can hold.
+ - **A message is never changed.** `MessageRepository` has no `update`: a user's message is
+   finished when the user asks, an assistant's when its Run writes it. The Run names its reply:
+   `runs_assistant_message_id_check` holds that a Run names one exactly when it is `completed`, and
+@@ -443,11 +450,11 @@ cluster ([Tests](#tests)).
+ ## Tests
+ 
+ A repository's integration test runs on `DatabaseClientTest`, in what the repository speaks
+-(entities, or chat's models), its parent rows written through `DatabaseClient`. An entity's
+-integration test checks, in entities only, what the schema itself refuses (a check, a foreign key, a
+-partial unique index) and reads the `SqlError` of a refused statement with `flipSqlError`. Each
+-[guard](#guards) the database adds, and each constraint and each delete action of its [foreign
+-keys](#schema-and-entity-files), has its integration case
++(models; in user and for the bucket, entities), its parent rows written through `DatabaseClient`. An
++entity's integration test checks, in entities only, what the schema itself refuses (a check, a
++foreign key, a partial unique index) and reads the `SqlError` of a refused statement with
++`flipSqlError`. Each [guard](#guards) the database adds, and each constraint and each delete action
++of its [foreign keys](#schema-and-entity-files), has its integration case
+ ([backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend)):
+ a unit test mocks the repository, so it sees none.
+ Where each suite and its support live, and the tests of a service's or use case's transaction:
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index 7c5994f7..09b90435 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -274,17 +274,17 @@ database.
+ _Avoid_: Store (a module's service), storage, object store, database (for the bucket)
+ 
+ **Store**:
+-`<Model>Store`, in user and usage alone: the older form of a repository, a service over the model's
++`<Model>Store`, in user alone: the older form of a repository, a service over the model's
+ repository that codes its rows and holds no rule. A new module has none: its repository takes and
+ answers the models itself. Not where the records live, which is the database or the bucket.
+ _Avoid_: DAO, manager
+ 
+ **Entity**:
+-In user and usage, a record as the data layer reads and writes it, derived from its table in the
++In user, a record as the data layer reads and writes it, derived from its table in the
+ data layer's own types (`UserEntity`, with its `Where`): the one shape every read of its table
+ returns, nesting a neighbour's `<Name>Columns` one level deep, and the encoded side of the model
+-that decodes it. Chat, whose cut a new module takes, declares none: its repositories take and
+-answer its models. DDD's entity is a stored model here.
++that decodes it. Chat, whose cut a new module takes, and usage declare none: their repositories
++take and answer their models. DDD's entity is a stored model here.
+ _Avoid_: Model, row type, record class, DTO
+ 
+ **Data layer**:
+@@ -452,9 +452,8 @@ _Avoid_: Status for a derived value, stage
+ **Policy**:
+ A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>`, a `Result` that is a
+ refusal or nothing, or an `is<Rule>`, which may narrow the record to the variants it admits
+-(`RunPolicy.isRetryable`), with the `build<Value>` they compare; usage's price policy holds a
+-`diff`. Not the language model's call policy (`LlmCall`, its retries and finish
+-reasons), nor SQS's `RedrivePolicy`.
++(`RunPolicy.isRetryable`), with the `build<Value>` they compare. Not the language model's call
++policy (`LlmCall`, its retries and finish reasons), nor SQS's `RedrivePolicy`.
+ _Avoid_: Guard (a check by configuration), validator
+ 
+ **Move**:
+@@ -513,7 +512,7 @@ Manager, helper, application service, business logic, service layer
+ kind of statement, in its module's data folder (the bucket's in `kernel/data/file/`)
+ ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
+ It takes and answers models: `getOne` answers the model or its not-found, and a write answers what
+-it wrote. It holds no rule and opens no transaction. In user and usage, the older form, it speaks
++it wrote. It holds no rule and opens no transaction. In user, the older form, it speaks
+ entities and a `<Model>Store` over it speaks models. DDD's repository covers a whole aggregate; ours
+ one kind of record.
+ _Avoid_: DAO, gateway, Store
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 981c83eb..9c62556a 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -92,7 +92,7 @@ graph LR
+   `IdentityClaims` under `Identity`.
+ - **What the browser's bundle holds** is this ticket's to check: `make check` reads no bundle,
+   and only the web's lint zone and its manifest hold the browser's imports (the
+-  owner's word, 2026-11-25: [Later › From `pure-models`](#from-pure-models)).
++  owner's word, 2026-11-25).
+ - **Decided by the owner (2026-12-02).** The chat UI on `effect/ui`, TanStack Start the
+   fallback. The web already renders on it, since `alchemy-move`: its Lambda renders the
+   page (`apps/web/app/web-page.ts`) with `HtmlServerHttp.layerHttp`
+@@ -695,15 +695,6 @@ moves it into its own `Later` and deletes it here.
+   the flag, with those links fixed or `docs/tickets/` left out of it; or an anchor rule in
+   `.misc/lint/markdownlint-cli2.mjs`, whose built-in `MD051` checks only a link within its file.
+ 
+-### From `pure-models`
+-
+-- (2026-11-26, rewritten 2026-12-23) `LlmPriceStatement.setColumns` copies by hand the fields
+-  `LlmPrice`'s update variant writes (`application/supporting/usage/data/llm-price.entity.ts`):
+-  a field added to the model alone is dropped by the update unseen. The chat's repositories
+-  dropped their lists in `chat-domain-unions`, which holds this one in its own `Later`. Ways
+-  out: write the codec's row but its id, as they do; derive the list; or compare the two in a
+-  test.
+-
+ ### From the sweep of `chat-domain-unions`
+ 
+ A sweep of 2026-12-23 held `runtime/`, `packages/`, `scripts/` and `.misc/` to what the chat's
+@@ -784,9 +775,9 @@ compiled or run.
+ - Drizzle 1.0.0-rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` and `parallel` exist only on
+   `drizzle-orm/postgres` and its `drizzle-orm/postgres/effect` driver, not on our
+   `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md`).
+-  `LlmPriceStore.update` writes many prices one statement each (`Effect.forEach` over
+-  `LlmPriceRepository.update`). Way out: move to `postgres/effect` and `bulkUpdate` once that
+-  loop costs.
++  The price refresh writes many prices one statement each (`Effect.forEach` over
++  `LlmPriceRepository.update`), as each has a guard of its own, and a repository's `update` of a
++  list does the same. Way out: move to `postgres/effect` and `bulkUpdate` once that loop costs.
+ 
+ ### From the pattern audit of 2026-12-09
+ 
+@@ -920,7 +911,9 @@ Prices:
+ 
+ - A price's `updated_at` is when `make llm-prices` saw it, not when Anthropic applied it; exact
+   reconciliation needs the release notes' date (L3).
+-- A daily run of `make llm-prices` on a schedule, for prices changed between deploys (L3).
++- A daily run of `make llm-prices` on a schedule, for prices changed between deploys (L3). A
++  refresh that loses a race to another stores nothing and exits 1 with a defect: the schedule
++  gives that case its sentence, and chooses whether it reruns by itself.
+ - `make llm-prices` reaches only the tree's stage through `.alchemy/app.env`; a deployed stage
+   (`prod`, `pr-<n>`) and CI have no such file, so a deployed stage holds no price and each billed
+   request there logs `usage priced by defaults` (Design of L2's Shape, shown). Way out (the owner,
+@@ -944,11 +937,6 @@ Prices:
+   `isInteger`, `llm-price-page.client.ts:72-75`) and `NanousdFromUsd`
+   (`application/supporting/usage/domain/llm-usage/llm-usage.util.ts:22-30`), which since L6 the user's
+   limit, the global budget and the wire read (Design of L4's Shape, worth exploring).
+-- The refresh kills `update`'s error by `Effect.orDie`, which would also kill any typed error a
+-  later change adds; `Effect.catchTag('LlmPriceNotFoundError', Effect.die)` in the tail names it
+-  (`failures-handled-once-in-a-tail`, judgement; as
+-  `ReplyToMessageUseCase` does with a chat gone between its read and its write) —
+-  `application/supporting/usage/services/facade/llm-price-refresher.service.ts:44`.
+ - The page client's helpers `read*` (`readModelRows`, `readModelId`, `readNanousd`, `readPrice`)
+   are pure parses beside `read`, a fetch (`name-and-body-say-one-thing`, a pun), each used once
+   (`step-used-once-stays-in-its-flow`, judgement) —
+@@ -1037,12 +1025,9 @@ Tests:
+   (`effect-test-is-an-effect`) — `kernel/llm/__tests__/llm.client.test.ts:103,117,154`.
+ - The meter's test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
+   (`rule-tested-once-at-its-lowest-unit`, judgement) —
+-  `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:233-266`.
++  `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:228-261`.
+ - `LlmPricePageClient.read` is tested for a page it refuses alone, not for its URL or a non-200
+   dying — `llm-price-page.client.ts:137-142`.
+-- The refresher's test asserts `update`'s `set` and `where`, which `llm-price-store.service.test.ts`
+-  owns (`rule-tested-once-at-its-lowest-unit`, judgement) —
+-  `application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts:75-86`.
+ - `NanousdFromUsd` has no test of its own: its decode is tested through `LlmUsageLimitFromUsd`
+   (`llm-usage-limit.model.test.ts`), its encode (`"0.05"`, `"0.0632"`) only on the wire by
+   `usage.handler.test.ts` (`rule-tested-once-at-its-lowest-unit`, judgement) —
+@@ -1129,9 +1114,9 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+   module's services' tests that kept it went with `bun-lint` —
+   `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open
+ - L12: helpers of two e2e files that read a table back for their cases (`seedUsers`,
+-  `readUsages`, `selectPrices`), and the read-back in 'inserts $name', left as the Shape's
++  `readUsages`, `readPrices`), and the read-back in 'of $name stores it whole', left as the Shape's
+   Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,
+-  `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:37` — open
++  `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:31` — open
+ - L12: a case with no blank line before its act, not on the list —
+   `application/generic/user/__e2e__/data/user.repository.e2e.ts:92-102` — open
+ - L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer
+diff --git a/docs/knowledge/testing.md b/docs/knowledge/testing.md
+index d61dc843..533a38e3 100644
+--- a/docs/knowledge/testing.md
++++ b/docs/knowledge/testing.md
+@@ -31,6 +31,7 @@ use case                  the order of its steps, the events it sends       unit
+ handler                   what its app adds: a status, a cookie, the wire   unit
+ a service over a client   what it sends and reads, at its library seam      unit
+ repository, S3 or SQS     what Postgres, S3 or SQS does with a call         integration
++a service's writes        a race or a rollback of them together             integration
+ the api, both apps        the journey, a race, a rollback                   system
+ ```
+ 
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 7817ddbb..e8099d91 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -104,6 +104,7 @@ Which suite runs where:
+ |---|---|---|
+ | behaviour | `application/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `DbTransaction.layerTest` |
+ | data | `kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in entities |
++| flow | `application/<type>/<module>/__e2e__/services/` | Postgres (`DatabaseClientTest`): a race or a rollback of a service's writes together that no request of the api reaches, its repositories real, its outside client doubled |
+ | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/adapters/` | the e2e run's floci; the assistant over a recording client |
+ | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
+ | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
+diff --git a/kernel/data/__tests__/data-where.test.ts b/kernel/data/__tests__/data-where.test.ts
+index 7d482190..ee1ab7c4 100644
+--- a/kernel/data/__tests__/data-where.test.ts
++++ b/kernel/data/__tests__/data-where.test.ts
+@@ -55,11 +55,11 @@ describe('Where.encode', () => {
+     assert.strictEqual(gte, 1)
+   })
+ 
+-  it('turns a DateTime into its Date, alone or as a bound of a range', () => {
++  it('turns a DateTime into its Date, alone, in a list or as a bound of a range', () => {
+     const start = DateTime.makeUnsafe('2026-12-15T10:00:00.000Z')
+     const end = DateTime.makeUnsafe('2026-12-16T10:00:00.000Z')
+ 
+-    const filter = Where.encode({ at: start, during: { from: start, to: end } })
++    const filter = Where.encode({ at: start, during: { from: start, to: end }, on: [start, end] })
+ 
+     assert.deepStrictEqual(filter, {
+       at: new Date('2026-12-15T10:00:00.000Z'),
+@@ -67,6 +67,7 @@ describe('Where.encode', () => {
+         gte: new Date('2026-12-15T10:00:00.000Z'),
+         lte: new Date('2026-12-16T10:00:00.000Z'),
+       },
++      on: { in: [new Date('2026-12-15T10:00:00.000Z'), new Date('2026-12-16T10:00:00.000Z')] },
+     })
+   })
+ })
+diff --git a/kernel/data/data-where.ts b/kernel/data/data-where.ts
+index 82129a12..bd39e49a 100644
+--- a/kernel/data/data-where.ts
++++ b/kernel/data/data-where.ts
+@@ -6,7 +6,8 @@ export type WhereRange<A> = { readonly from?: A; readonly to?: A }
+ /** What a where may ask of a field of `A`: the value itself, any of a list, or a range. */
+ export type WhereValue<A> = A | ReadonlyArray<A> | WhereRange<A>
+ 
+-type EncodedWhereBound<A> = A extends DateTime.DateTime ? Date : A
++/** One value of a list or a range. */
++type EncodedWhereItem<A> = A extends DateTime.DateTime ? Date : A
+ 
+ type EncodedWhereValue<Value> =
+   // `Struct.lambda` types the encoder's own result by this over `unknown`, which its match returns.
+@@ -20,13 +21,11 @@ type EncodedWhereValue<Value> =
+         : Value extends DateTime.DateTime
+           ? Date
+           : Value extends ReadonlyArray<infer A>
+-            ? { in: Array<A> }
++            ? { in: Array<EncodedWhereItem<A>> }
+             : [keyof Value] extends ['from' | 'to']
+               ? // Mapped over the range's own keys, so a bound it requires stays required.
+                 {
+-                  [K in keyof Value as K extends 'from' ? 'gte' : 'lte']: EncodedWhereBound<
+-                    Value[K]
+-                  >
++                  [K in keyof Value as K extends 'from' ? 'gte' : 'lte']: EncodedWhereItem<Value[K]>
+                 }
+               : Value
+ 
+@@ -41,8 +40,8 @@ const isWhereRange = Predicate.and(
+ )
+ 
+ // Drizzle's filter on a timestamp takes a `Date`, which a model's `DateTime` is not.
+-const encodeWhereBound = (bound: unknown) =>
+-  DateTime.isDateTime(bound) ? DateTime.toDateUtc(bound) : bound
++const encodeWhereItem = (item: unknown) =>
++  DateTime.isDateTime(item) ? DateTime.toDateUtc(item) : item
+ 
+ const encodeWhereValue = Struct.lambda<EncodeWhereValue>((value) =>
+   Match.value(value).pipe(
+@@ -56,13 +55,13 @@ const encodeWhereValue = Struct.lambda<EncodeWhereValue>((value) =>
+     ),
+     Match.when(
+       (value: unknown) => Arr.isArray(value),
+-      (values) => ({ in: Arr.copy(values) }),
++      (values) => ({ in: Arr.map(values, (value) => encodeWhereItem(value)) }),
+     ),
+     Match.when(
+       (value: unknown) => isWhereRange(value),
+       ({ from, to }) => ({
+-        ...UndefinedOr.map(from, (gte) => ({ gte: encodeWhereBound(gte) })),
+-        ...UndefinedOr.map(to, (lte) => ({ lte: encodeWhereBound(lte) })),
++        ...UndefinedOr.map(from, (gte) => ({ gte: encodeWhereItem(gte) })),
++        ...UndefinedOr.map(to, (lte) => ({ lte: encodeWhereItem(lte) })),
+       }),
+     ),
+     Match.orElse((other) => other),
+@@ -73,8 +72,8 @@ const encodeWhereValue = Struct.lambda<EncodeWhereValue>((value) =>
+ export class Where {
+   /**
+    * `where` as the filter object a repository takes: an `Option` of none is a column that is
+-   * null, a `DateTime` its `Date`, a list any of its values, a `WhereRange` the values between its
+-   * bounds, any other value itself.
++   * null, a `DateTime` its `Date`, alone, in a list or as a bound, a list any of its values, a
++   * `WhereRange` the values between its bounds, any other value itself.
+    */
+   static readonly encode = <TWhere extends object>(where: TWhere) =>
+     Struct.map(where, encodeWhereValue)
