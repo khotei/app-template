@@ -3484,3 +3484,18 @@ the read by an option.
 
 > Ok, lets do in another way, could we insert/udpate without history?
 > Just select existed fetch pages -> insert/update
+
+## Part 329 — the owner asks which reads a repository has (verbatim)
+
+Sent on 2026-12-24, of `prices.selectMany({ model: llmModels })` in the main session's
+account of the prices without history.
+
+> prices.selectMany there are no selectMaybe, selere select and selectOne, no?
+
+## Part 330 — the owner orders the repositories' verbs fixed (verbatim)
+
+Sent on 2026-12-24, after the main session answered part 329 with the three reads a
+repository has today (`selectMany`, `selectOne`, `getOne`).
+
+> fix it, select,get selectOne select
+> insert,update with overloads

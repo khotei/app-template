@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.92`. The tree is on
+Written 2026-12-24 at `L4.93`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -396,7 +396,9 @@ Written 2026-12-24 at `L4.92`. The tree is on
    for an empty answer stands only on an update or a delete, in every repository.
    Running since `L4.91`: L4's `shaper` drawing that read and the overloaded plain insert
    as two patches over the ninth revision, and a workflow auditing every repository
-   write in the tree and the drafts with a probe on Postgres. Then part 328 asked
+   write in the tree and the drafts with a probe on Postgres (back at `L4.93`: the tree
+   changes nothing, L4's drafted insert alone does; three rule lines as a `[D:ai]` for
+   L4's Shape; `research/repositories/writes-check-audit.md`). Then part 328 asked
    for the prices without history ("select existed fetch pages -> insert/update"): a
    `[D:ai]` in Knowledge, asked of him with the one choice it reopens (two refreshes at
    once); the `shaper` was told at `L4.92` to hold the read with a group value and draw
@@ -5551,8 +5553,9 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     for an empty answer was needed only by the conditional insert that part 320 removed. An
     update or a delete: no. A statement whose where matches no row is a success to Postgres
     ("UPDATE 0"), so the rows it returns are the only sign, and the check stays there; it
-    stands on exactly three writes today (`chat.repository.ts:67` the delete, `:99` the
-    update, `llm-price.repository.ts:49` the update), as `write-names-its-rows` asks: a write
+    stands on four writes today (`chat.repository.ts:67` the delete, `:99` the
+    update, `llm-price.repository.ts:49` the update, and `run.repository.ts:99-102` the
+    update, as an `Option` made a defect; "three" here until `L4.93`, corrected by the audit), as `write-names-its-rows` asks: a write
     that changes no row it names fails as a defect.
 - [D] 2026-12-24 (part 325), on the `[Q]` of parts 322 and 323: "OK, so put check only there.
   Apply these changes to all repositories". The check for an empty answer stands only on a
@@ -5560,6 +5563,32 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   row; an insert carries none and relies on the database's error. It holds in every
   repository. An audit of every write in the tree and in the drafted Shapes runs as a workflow
   since `L4.91`; what it finds to change goes to the step that owns each file.
+  - [A:ai] The audit is back (`L4.93`): three `researcher`s and a skeptic, 772,646 tokens;
+    [research/repositories/writes-check-audit.md](research/repositories/writes-check-audit.md).
+    None of it rerun here.
+    - **The tree changes nothing.** Its 11 relational writes in 6 repositories are already
+      as he decided: 7 inserts, all plain with no conflict clause and no check; 3 updates
+      and 1 delete, all with the check. The file repository writes to object storage, which
+      `write-names-its-rows` exempts.
+    - **One draft changes,** L4's insert of a price (`on conflict do nothing` and its check
+      go; a list is one statement, which then needs no transaction of its own, as
+      `flow-commits-whole-or-writes-nothing` says). The drafts of L6, L8, L9 and L11 change
+      no write. All of it falls away if he confirms part 328.
+    - **The probe** (Postgres 18.7, the project's driver): an update or a delete of no row
+      raises nothing, and no setting makes it raise; a refused insert is a `SqlError` whose
+      reason `UniqueViolation` carries the constraint's name typed, the taken key only in
+      the detail's text; a list with one taken key stores nothing and names only the first
+      taken key; a refusal caught inside one `DbTransaction.run` leaves it aborted. The
+      smallest typed form is `DbQuery.unwrapError`, then `Effect.catchReason('SqlError',
+      'UniqueViolation', …)` on the constraint's name, every other refusal dying.
+    - [D:ai] Three rule lines do not yet say what he decided, each put to him with L4's
+      Shape, as the Intent keeps a rule's edit until its code is accepted:
+      `write-names-its-rows` (the check on an update or a delete, none on an insert);
+      `concurrent-rule-is-a-guard-in-the-write` ("a conditional insert under a unique
+      index" reads as `on conflict do nothing`, which L4's draft took it for; proposed "a
+      plain insert that a unique index refuses"); `variation-is-a-value` ("a write that
+      sets other values on each record is one call per record" pulls against the list
+      insert of part 324). The proposed texts are in the report.
 - [D] 2026-12-24 (part 325), on the price's read (L4's Decision 13): "don't care just create
   type like Group.Latest,Oldest and ok, and pass like we do in Entity.Order or something like
   this" and "Cre ate reusable thing - orderBy: EntityOrder.inCreationOrder". The read takes
@@ -5604,6 +5633,26 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     as `concurrent-rule-is-a-guard-in-the-write` (strict) asks of stored state with more
     than one possible writer. Asked of him; L4's `shaper` holds the read with a group value
     and draws this form as a candidate over HEAD (`L4.92`).
+- [Q] 2026-12-24 (part 329): "prices.selectMany there are no selectMaybe, selere select and
+  selectOne, no?"
+  - [A:ai] A repository has three reads, as `name-carries-its-role` lists its verbs:
+    `selectMany` (a list, empty when nothing matches), `selectOne` (an `Option`) and `getOne`
+    (the record or a typed not-found error). There is no `selectMaybe` and no bare `select`.
+    The refresh reads the stored prices by `selectMany`; the meter reads one model's price by
+    `getOne` in L4's draft, by `selectOne` in the tree today.
+- [Q] 2026-12-24 (part 330): "fix it, select,get selectOne select" and "insert,update with
+  overloads".
+  - [D:ai] Read as, and asked of him before any agent draws it: a repository's reads are
+    renamed `selectMany` → `select` (a list) and `getOne` → `get` (the record or its typed
+    not-found error), `selectOne` (an `Option`) stays; `insert` and `update` are overloaded for
+    one record or a list (part 324, which he repeats). His words name `select` twice and no
+    `selectMany`, so the reading is not certain. Its reach, counted over `application`,
+    `kernel`, `packages`, `apps`, `scripts` and `runtime`: `selectMany` on 40 lines of 17
+    files, `getOne` on 111 lines of 25 files; the verbs' list is a line of
+    `name-carries-its-role` (`.claude/rules/principles/names.md:58`, with `:77` and `:85-86`)
+    and `repositories.md:22`, each edited only on his word; `getOne` is his own name of part
+    67. It would land module by module in the steps that own the repositories (L11 the
+    chat's, L4 usage's, L6 user's, L9 the kernel's file repository).
 - [Q] 2026-12-24 (part 312), a direction for the glossary's audit (part 304), nothing decided
   yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
   conversations, docs, and code. We could use global and local glossary for specific context
