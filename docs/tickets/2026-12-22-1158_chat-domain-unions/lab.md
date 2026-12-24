@@ -361,15 +361,28 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L4, `step` for `usage`, its Shape answered by the owner (part 287), its ninth
-revision written and waiting for him; L6, `step` for `user` with `identity`, its Shape written under
-its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (part 285); L8, `step` for
-`packages/`, its Shape settled (parts 282, 283); the texts of
-the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
-Shape settled (part 292).
-Written 2026-12-24 at `L4.155`. The tree is on `refactor/chat-domain-unions-L4`. Reread
-`.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`, then
-this file whole.
+Resume: L11, `run`, the step whole by one `implementer`, under the night's leave (parts 394
+and 396); then its review, its draft PR into `refactor/chat-domain-unions-L4`, and items e
+and f below. L4, `step` for `usage`, its ninth revision stale, redrawn on L11's reference by
+a new `shaper` once the chat is built; L6, `step` for `user` with `identity`, the same
+after L4; L7 to L10, each `step` settled (parts 285; 282 and 283; 298; 292).
+Written 2026-12-24 at `L11.1`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
+`review.md` and `branches.md`, then this file: `## L11`, Knowledge from part 383 and
+`Later`, whole.
+
+**Where the work runs since `L11.1`:** the worktree
+`.claude/worktrees/chat-domain-unions-L11-domain-acts` of the main checkout, on
+`refactor/chat-domain-unions-L11`, with a stage and ports of its own (`make worktree
+NAME=chat-domain-unions-L11-domain-acts KEEP=1`; its first `make test-e2e` deployed the e2e
+stack and passed, 20 files and 134 cases). The main tree stays on
+`refactor/chat-domain-unions-L4` and its stage is lost: Docker Desktop was down at the
+session's start, was started by `open -a Docker`, and `make test-e2e` there stopped in the
+repair at `InvalidVpcID.NotFound`, as on 2026-12-23; `make reset` there waits for his
+word, and nothing of the night needs it. A session that goes on with this lab starts in
+the worktree (`rex session new <name> --cwd <that path>`), or enters it by
+`EnterWorktree`. The PR of `-L4` into the lab's branch is #167, a draft, not merged.
+The copy of item d is not removed: it waits for his word, as this session did not make
+it (`l11-v5-snapshot/` in the earlier session's folder under `~/.claude/projects/`).
 
 **After his restart** (parts 392, 393: finish the chat, then the same experience over the
 rest of `application/`, then `packages/`, `kernel/`, `runtime/` and `apps/`; no question
@@ -4733,16 +4746,20 @@ make check
 
 ## L11 — The acts of the domain: clean policies under aggregates that answer named variants
 
-Opened on the owner's parts 307 and 309. Its Shape is being drafted by a `shaper`, the chat
-module as the reference; no branch yet, so its notes are rounds of L4 until one is cut
-(`branches.md`).
+Opened on the owner's parts 307 and 309, the chat module as the reference. Its branch is
+`refactor/chat-domain-unions-L11`, cut from `origin/refactor/chat-domain-unions-L4` at
+`L4.155` and its target; its rounds are `L11.<n>` from `L11.1`, and its notes before that
+are rounds of L4.
 
 ### Shape
 
 The fifth draft (`L4.155`), drawn over `f70bf6363f` and applying at `6c7800801e`; kept as
 [research/l11/domain-acts-shape-v5.md](research/l11/domain-acts-shape-v5.md) with its diffs
-beside it. Reviewed: not yet (the question of part 395, whether the draft's own review is
-skipped, is open). The `Assumed:` tags are its `shaper`'s proposals.
+beside it. Reviewed: no review of its own. The question of part 395 had no answer when he
+started the session (part 396), so the pick stands under the night's leave: the build's
+review reads the same code, with Design and Outside, as no review read its plan. The
+`Assumed:` tags are its `shaper`'s proposals; the `open` ones stand as picked until he
+strikes one in the PR.
 
 `Already there:` whole models with minted ids and times on their insert variant (`Model.UuidV7Insert`, `repos/effect/packages/effect/src/schema/Model.ts:939`); a factory whose move answers the next variant (`RunFactory.start`, `domain/run/run-factory.ts:42`); a check that answers nothing (`RunLimitPolicy.ensureBelow`, `domain/run-limit/run-limit-policy.ts:10`); a predicate that narrows to the statuses it names (`isAnyOf`, `repos/effect/packages/effect/src/Schema.ts:6441`); the user's answer to a missed title, "title skipped" (`apps/queues/chat/chat-initialized.handler.ts:22`).
 
@@ -5028,6 +5045,23 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
 
 ### Notes
 
+- [N:ai] The build is started (`L11.1`), the step whole and no skeleton, as rail 4 gives
+  one only on his word: one `implementer`, `opus high` (code to a settled plan that tests
+  catch, wide over 61 files, and subtle where a write's guard meets a rival), in the
+  worktree the Resume note names, its first round `L11.2`. Its input: the Shape above,
+  `research/l11/domain-acts-shape-v5.diff` as the form to reach, landed as the Shape's
+  commits 1 to 3, the docs diff with commit 3, the rules diff not landed. Said to him in
+  chat before it: what the step produces and that the tree is the agent's until it
+  reports.
+- [D:ai] 2026-12-24, taken for him under the night's leave, his to strike in the PR: **L11
+  is built in a worktree of its own, not in the main tree.** The main tree's stage did not
+  survive the restart, and the one way back seen so far is `make reset` (part 266), which
+  `destroy-or-expose-only-on-the-owners-word` gives to his word alone and the night's
+  leave does not lift. A worktree made by this session has a stage it may deploy. Source:
+  `docs/knowledge/tooling.md`, Worktrees ("A worktree is a full copy of the environment
+  with a stage of its own"; `KEEP=1` "for a lab's worktree"). Cost: the lab's later steps
+  stack in worktrees too, or wait for his `make reset`; an agent spawned here loads the
+  main checkout's unscoped rules, the same text at `L4.155`.
 - [N:ai] The fifth draft is back (`L4.155`) and written above as `### Shape`: its
   `shaper`, `opus high`, 342,432 tokens, 198 tool calls, 53 minutes of work after its
   last message. Kept under `research/l11/`: `domain-acts-shape-v5.md`,
@@ -8048,6 +8082,16 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
     committed; the draft is checked here (it applies, its runs read), written
     under `## L11`, and built from. It skips the Rules and Design passes the
     skill puts before a plan with a new unit, on his word. Pick: skip.
+- [D] 2026-12-24 (part 396): "/lab chat-domain-unions", typed in a new session after his
+  restart, no move named.
+  - [N:ai] Read as the start he promised in part 394 ("Давай я тебя запущу после
+    перезагрузки … я тебя на ночь оставлю"), not as a move of its own: the Resume note's
+    steps run under the night's leave, `run L11` first. No open marker of his stood in
+    the code. The question of part 395 stays unanswered, so its pick holds (the draft's
+    own review skipped, said in L11's PR). What this session did not read of this file
+    at its start, against "this file whole" (737 KB): the sections of L1 to L10 and
+    Knowledge before part 383; it read the Intent, the Map, the Resume note, `## L11`,
+    Knowledge from part 390, `Later`, and the fifth draft's brief.
 - [D] 2026-12-24 (part 391), on how far part 389 reaches: "есть системные названия, а
   есть бизнес-логика. Ты не путай инфраструктуру и доменные сущности. Может, где-то
   хендлер, и это все нормально, если инфраструктура, и ничего лучше его не назовешь.
