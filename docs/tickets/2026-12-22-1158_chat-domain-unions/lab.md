@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.98`. The tree is on
+Written 2026-12-24 at `L4.99`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -431,12 +431,16 @@ Written 2026-12-24 at `L4.98`. The tree is on
    (`research/l11/domain-acts-shape-v1-review.md`, 56 findings, L11's Notes): three
    `[D:ai]` put to him (a match where an act needs a variant; a draft only for what an act
    creates; only refusing acts in the aggregate), the fixes with the `shaper`, which
-   redraws a second draft. Owed when it is back: its diffs checked by `git apply --check`,
-   kept under `research/l11/`, the names and shapes he picks from the workflow of parts
-   337 and 338 (the unit that combines is named as a regular service) applied
-   by the same `shaper` in one pass, the Shape written under `## L11` with a `Reviewed` line
-   (the fixes of a review get no second review but a big one), then shown to him in three
-   parts with the audit's list;
+   redraws a second draft. The second draft is back at `L4.99`
+   (`research/l11/domain-acts-shape-v2.md`, its diffs applying at HEAD), its names
+   placeholders. Running: the workflow that proposes names and shapes
+   (`business-names-and-shapes-for-domain-units`, third start, with parts 337, 338 and 340
+   in its brief). Owed: its table shown to him with the draft's three questions; the
+   names and shapes he picks applied by the same `shaper` as a third draft; Rules and
+   Design over what the third adds to the reviewed first (the policy that narrows,
+   `SchemaField.omitMinted`, the two levels of service, the names); then the Shape
+   written under `## L11` with its `Reviewed` line and shown to him in three parts with
+   the audit's list;
    the glossaries' form is decided (part 321: a `## Words` section a module, the three
    words with this Shape, the move in a ticket of its own); the other modules' Shapes take
    the form only once he settles the reference.
@@ -4527,6 +4531,31 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     removes the successor of `MessageReply.complete`, a unit he accepted at `L2.62`. (b) it
     stays, and the rule reads "refuses, or acts over two records of one root". Pick (a).
     Question: only the acts that can refuse?
+- [N:ai] The second draft is back (`L4.99`), kept as
+  [research/l11/domain-acts-shape-v2.md](research/l11/domain-acts-shape-v2.md) with
+  `domain-acts-shape-v2.diff` (47 files, +588 −457), `domain-acts-rules-v2.diff` (8 files,
+  +61 −49), `domain-acts-docs-v2.diff` (7 files, +33 −23) and six patches, one a choice
+  (`alt-retry-by-a-match`, `alt-retry-by-a-void-policy`, `alt-a-draft-for-every-status`,
+  `alt-complete-reply-kept`, `alt-id-in-the-act`, `alt-update-answers-the-chat`). Run here:
+  `git apply --check` at `102a809304`, exit 0 for the three diffs; `isAnyOf` read at
+  `repos/effect/packages/effect/src/Schema.ts:6441`. The `shaper`'s, not rerun: each of its
+  three commits green alone (type check, lint, format, 560 unit cases, `make doc-lint`),
+  31 integration cases on a Postgres of its own, each patch under the type check and the
+  unit cases, 11 wrong edits each caught (194,133 tokens, 86 tool calls). It reports one
+  slip on the limits: a redirect made an empty `/tmp/null`, which it removed (seen here:
+  the path does not exist). Its names are the first draft's, as placeholders in one table
+  with each function's input and output (155 of 535 added code lines hold one); no rule
+  or doc line calls the unit an aggregate. What is new beside the review's ends, so not
+  yet reviewed: a policy that narrows (`RunPolicy.isRetryable = Run.isAnyOf(['failed'])`,
+  `isActive` in place of `ensureActive`), which keeps both a policy and a factory typed on
+  the failed Run and for which `choice-over-a-closed-set-is-total` gains "or a policy", a
+  new status then being refused with no compile error; `SchemaField.omitMinted` in
+  `packages/schema`; the two levels of a domain's service (part 340), the chat needing
+  the primitive one alone. Its three questions replace the three `[D:ai]` above in the new
+  words: does the retry keep a policy that narrows; does a Run have the one draft an act
+  makes; does the unit hold only acts that can be refused. Owed: the names and shapes he
+  picks from the workflow's table, applied by the `shaper` as a third draft; then Rules
+  and Design over what the third adds to the reviewed first; then `### Shape` here.
 
 ## Knowledge
 
