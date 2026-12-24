@@ -3166,3 +3166,15 @@ answer decisions 2 and 3.
 > 1. Как называется чтение сохранённых цен
 >
 > Is it hard to use same selectMaybe and pass options like grouby model name and take latest -> return unique models with latest create at, and whthout this return full list (history)
+
+## Part 296 — the owner adds a method of its own to the forms of L4's read (verbatim)
+
+Sent on 2026-12-24, minutes after part 295, as three short messages in a row, quoted in
+their order. They add a fifth form to L4's Decision 13: a method apart from `selectMany`,
+named for aggregating or grouping, that takes a where and options. He picks no form yet.
+
+> or create aggreagate method with where and options
+
+> or group
+
+> Flexible aggreate or group

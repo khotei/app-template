@@ -366,7 +366,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape written under its heading; L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.67`. The tree is on
+Written 2026-12-24 at `L4.68`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -5054,7 +5054,9 @@ make check
   and pass options like grouby model name and take latest -> return unique models with
   latest create at, and whthout this return full list (history)". Read as a fourth form,
   one `selectMany(where, options)`; L4's `shaper` draws it as a patch over the ninth since
-  `L4.67`. He picks no form yet.
+  `L4.67`. He picks no form yet. Part 296 adds a fifth: "or create aggreagate method with
+  where and options", "or group", "Flexible aggreate or group", a method of its own named
+  for aggregating or grouping; the same `shaper` is asked for it beside the fourth.
 - [R] 2026-12-24 (part 293), open, a review with options asked, nothing decided: "askable:
   AskableChat - seems like bad name"; "ensure seems like should void or error, and then we
   call function which return value - maybe return ready model? Instead of dump object like
