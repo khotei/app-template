@@ -3834,3 +3834,18 @@ notes on `-L4` go into the lab's branch by a PR of their own before the first bu
 
 > ok
 
+## Part 368 — the owner asks whose issue a lost write is, and how `from` and `to` work (verbatim)
+
+Sent on 2026-12-24, in answer to the report of the workflow on the writes. He quotes three
+lines of it, in Russian as they were written, and asks under them.
+
+> - автоматический заголовок затёр переименование пользователя (две записи в одну миллисекунду);
+> - переименование через секунду после автоматического заголовка было отклонено;
+> - обрезка контекста стёрла заголовок.
+>
+> Why is this issue? If issue is how we call it? If we run it wrongly this is not issue of repositroy?
+>
+> ---
+>
+> Show me how from to works inside repository
+

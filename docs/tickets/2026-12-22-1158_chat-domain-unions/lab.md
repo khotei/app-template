@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.126`. The tree is on
+Written 2026-12-24 at `L4.127`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -6857,6 +6857,23 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     it, the price alone and guarded by `updatedAt`, a refresh writing all of a price's
     fields and being its one writer (taken from `repository-forms.md`; nothing was run
     on prices): recommended yes.
+- [Q] 2026-12-24 (part 368), on three lost writes of `update(model)`: "Why is this
+  issue? If issue is how we call it? If we run it wrongly this is not issue of
+  repositroy?", and "Show me how from to works inside repository".
+  - [A:ai] Answered in chat, nothing decided. No caller calls it wrongly: each reads
+    the chat and writes it, and the loss needs two processes (the api's rename, a
+    worker's title or reply) whose read and write interleave, which no caller orders.
+    What is written is the repository's statement: the whole chat from a model read
+    earlier puts back the columns a rival changed since. In the drawn form the reply
+    reads the chat before the language model's call and writes the cut context after
+    it (`reply-to-message.use-case.ts` under `models-u4-one-record.diff`, read here),
+    so that window is the length of a reply, not a millisecond. Shown to him: the two
+    bodies of the one-record form (`chat.repository.ts`, `buildChanges` and
+    `updateOne`; `run.repository.ts`, `updateOne`), read here in a scratch copy with
+    the patch applied. Said as not built: the caller's own way to make `update(model)`
+    safe, a read that locks the row inside the caller's transaction (`select … for
+    update`), which the repositories have no read for today and which each caller
+    would have to remember.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
