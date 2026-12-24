@@ -366,7 +366,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.73`. The tree is on
+Written 2026-12-24 at `L4.75`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -5119,6 +5119,18 @@ make check
     is this project's word for records that commit together and the statement folds
     nothing, `group` reads as `group by`, which cannot answer the rest of the row. The
     pick is his.
+- [Q] 2026-12-24 (part 302), open, on L4's Decision 13: "why we pass model to selectMaybe,
+  what if we select all, latest".
+  - [A:ai] The models are passed for one reason, the strict clause of
+    `repository-question-is-a-where`: a where requires a record key, "so no where
+    matches every row". The same rule excepts this very reader: a catalogue's "one
+    reader that compares the catalogue whole against its source (a sync from a
+    supplier's price list): that read takes no where". Its words describe a catalogue
+    of one row a product, and ours keeps several a model, so the form with no where,
+    (c) of Decision 13, comes with a detail of three lines in that rule
+    (`research/l4/usage-rule-repositories-v9.diff`), on his yes. It is built:
+    `usage-shape-v9-read-all.diff`, 7 files, +34 −45. What changes in a run: the rows of
+    a model the app no longer calls are read too, and the comparison passes them by.
 - [Q] 2026-12-24 (part 297), on L4's Decision 10: "select distinct on (model) … order by
   model, version desc Why not createdAt?"
   - [A:ai] Because `version` is what the unique index `(model, version)` guards, and

@@ -3230,3 +3230,11 @@ Sent on 2026-12-24, minutes after part 300, as an addition to its research order
 "Advanced" section of Drizzle's docs, and "Insert" and "Update" under "Access your data".
 
 > Look on Advanced of drizzle and insert/update Access your data
+
+## Part 302 — the owner asks why the read of prices takes the models (verbatim)
+
+Sent on 2026-12-24, after the five forms of L4's Decision 13 were shown. "selectMaybe" is
+read as `selectMany`, as in part 295. A question on the where of that read: the form with
+no where is (c) of the Decision. He picks nothing.
+
+> why we pass model to selectMaybe, what if we select all, latest
