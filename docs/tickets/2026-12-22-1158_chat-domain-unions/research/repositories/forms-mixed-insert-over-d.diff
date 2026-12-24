@@ -1,0 +1,133 @@
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index 5a57d3c4..9ff53927 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -10,12 +10,12 @@ import {
+   Where,
+ } from '@app-template/kernel/data'
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+-import { SchemaRowCodec } from '@app-template/packages/schema'
++import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
+ 
+ import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ 
+ /** What a new chat is stored from: its draft, or its insert variant's fields, minted where absent. */
+-export type ChatFields = (typeof Chat.insert)['~type.make.in']
++export type ChatFields = (typeof Chat.insert)['~type.make.in'] | InsertOf<typeof Chat>
+ 
+ /** A read of many names the user whose chats it reads. */
+ export type ChatsWhere = Types.Simplify<Pick<Chat, 'userId'>>
+diff --git a/application/core/chat/infra/data/message.repository.ts b/application/core/chat/infra/data/message.repository.ts
+index 7b6ee0f0..b56ad912 100644
+--- a/application/core/chat/infra/data/message.repository.ts
++++ b/application/core/chat/infra/data/message.repository.ts
+@@ -23,7 +23,7 @@ import {
+   type WhereRange,
+ } from '@app-template/kernel/data'
+ import { DbQuery } from '@app-template/packages/db'
+-import { SchemaRowCodec } from '@app-template/packages/schema'
++import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
+ 
+ import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
+ 
+@@ -32,10 +32,12 @@ import { Message, MessageNotFoundError } from '#chat/domain/message/message.mode
+  * minted where absent, its author named, so the insert answers that author's fields.
+  */
+ export type MessageFields<A extends Message['author'] = Message['author']> = {
+-  readonly [K in A]: Types.Simplify<
+-    Omit<(typeof Message.cases)[K]['insert']['~type.make.in'], 'author'> &
+-      Pick<(typeof Message.cases)[K]['Type'], 'author'>
+-  >
++  readonly [K in A]:
++    | InsertOf<(typeof Message.cases)[K]>
++    | Types.Simplify<
++        Omit<(typeof Message.cases)[K]['insert']['~type.make.in'], 'author'> &
++          Pick<(typeof Message.cases)[K]['Type'], 'author'>
++      >
+ }[A]
+ 
+ /** What an insert mints for a message that leaves it out. */
+diff --git a/application/core/chat/infra/data/run.repository.ts b/application/core/chat/infra/data/run.repository.ts
+index 9d955620..16a2d5d9 100644
+--- a/application/core/chat/infra/data/run.repository.ts
++++ b/application/core/chat/infra/data/run.repository.ts
+@@ -4,7 +4,7 @@ import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from
+ 
+ import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+-import { SchemaRowCodec } from '@app-template/packages/schema'
++import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
+ 
+ import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
+ 
+@@ -14,10 +14,12 @@ import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
+  * them for `queued`.
+  */
+ export type RunFields<S extends Run['status'] = Run['status']> = {
+-  readonly [K in S]: Types.Simplify<
+-    Omit<(typeof Run.cases)[K]['insert']['~type.make.in'], 'status'> &
+-      Pick<(typeof Run.cases)[K]['Type'], 'status'>
+-  >
++  readonly [K in S]:
++    | InsertOf<(typeof Run.cases)[K]>
++    | Types.Simplify<
++        Omit<(typeof Run.cases)[K]['insert']['~type.make.in'], 'status'> &
++          Pick<(typeof Run.cases)[K]['Type'], 'status'>
++      >
+ }[S]
+ 
+ /** A count names the user whose Runs it counts, narrowed by their statuses. */
+diff --git a/packages/schema/index.ts b/packages/schema/index.ts
+index aaa6dc19..1d794d77 100644
+--- a/packages/schema/index.ts
++++ b/packages/schema/index.ts
+@@ -1,5 +1,5 @@
+ export { SchemaCodec } from '#schema/schema-codec'
+ export { SchemaField } from '#schema/schema-field'
+ export { SchemaId } from '#schema/schema-id'
+-export { SchemaRowCodec } from '#schema/schema-row-codec'
++export { type InsertOf, SchemaRowCodec } from '#schema/schema-row-codec'
+ export { SchemaUnion } from '#schema/schema-union'
+diff --git a/packages/schema/schema-row-codec.ts b/packages/schema/schema-row-codec.ts
+index 986a5388..17fd39fa 100644
+--- a/packages/schema/schema-row-codec.ts
++++ b/packages/schema/schema-row-codec.ts
+@@ -23,6 +23,19 @@ type UpdatableModel = Model.Any & {
+   }
+ }
+ 
++/** A model whose insert variant is a struct, as a `Model.Class`'s is. */
++type InsertableModel = Model.Any & {
++  readonly insert: Schema.Top & {
++    readonly fields: Schema.Struct.Fields
++    readonly '~type.make.in': object
++  }
++}
++
++/** A whole record as its insert stores it: the model without the fields only a read fills. */
++export type InsertOf<M extends InsertableModel> = M extends unknown
++  ? Pick<M['Type'], keyof M['Type'] & keyof M['insert']['fields']>
++  : never
++
+ /**
+  * The keys the update variant fills itself: `Model.DateTimeUpdate*`, typed `Override`, of a field
+  * the select variant holds too.
+@@ -114,9 +127,15 @@ export class SchemaRowCodec {
+     (rows: ReadonlyArray<unknown>): Effect.Effect<ReadonlyArray<S['Type']>> =>
+       Schema.decodeUnknownEffect(Schema.Array(model))(rows).pipe(Effect.orDie)
+ 
+-  /** Makes a new record through the insert variant, its id and times its defaults: `{ set, row }`. */
+-  static readonly makeInsert = <M extends Model.Any>(model: M) =>
+-    makeRowWith<M['insert']>(model.insert)
++  /**
++   * Makes a new record through the insert variant: `{ set, row }`. An id or a time `input` holds is
++   * kept, one it leaves out is the variant's default; a field only a read fills is dropped.
++   */
++  static readonly makeInsert = <M extends InsertableModel>(model: M) => {
++    const make = makeRowWith<M['insert']>(model.insert)
++    // The variant brands a time handed to it `Override`, a mark a record's own time does not carry.
++    return (input: InsertOf<M> | M['insert']['~type.make.in']) => make(input)
++  }
+ 
+   /**
+    * Makes an update through the update variant: `set` and `row` hold the fields the input holds

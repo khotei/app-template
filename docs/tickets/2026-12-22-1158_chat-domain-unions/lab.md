@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.138`. The tree is on
+Written 2026-12-24 at `L4.139`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -489,7 +489,8 @@ Written 2026-12-24 at `L4.138`. The tree is on
    shape was drawn for him in chat as a sketch), which waits for the research of part
    373, for the comparison of part 377 (whole models against drafts and sets, both
    built) and for the research of part 378 (the community's contracts); parts 375 and
-   376 already bind an insert (any variant's insert type, no relation), and Decision 9
+   376 already bind an insert, and the comparison is back at `L4.139` with four
+   questions put to him (the `[Q:ai]` under part 377) (any variant's insert type, no relation), and Decision 9
    (who mints the id) is asked of him again with the comparison. The price's update follows it
    (question 11, read as answered). What he picks of the two forms and of the rule is folded
    into the fourth draft by the same `shaper` in one more pass (the repositories'
@@ -535,10 +536,10 @@ Written 2026-12-24 at `L4.138`. The tree is on
    that he may restart. He then ordered research (part 373): a workflow
    (`lost-update-in-persistence-patterns`) ran from `L4.131` and is back and kept
    at `L4.137`; `repository-contracts-in-the-community` is back and kept at
-   `L4.138`, its second reading running since as a workflow of its own; one more
-   runs since
-   `L4.135` (`two-write-forms-end-to-end`, whose builders each hold a Postgres
-   container named `twoForms-…-pg` and a scratch copy), which a restart would end; he is told so, and told again when it is back and kept. The item as written:
+   `L4.138`, its second reading (`repository-contracts-second-reading`) running
+   since as a workflow of its own, which a restart would end;
+   `two-write-forms-end-to-end` is back and kept at `L4.139`, its containers
+   removed; he is told so, and told again when it is back and kept. The item as written:
    He restarts the computer once the workflow on
    the writes and L9's `shaper` are back: start no other agent until then; keep each
    result under the ticket's folder, nothing a later step reads left only in the
@@ -7111,6 +7112,59 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     as default (`:499-501`, `:577-581`); so an id handed in is kept and an absent
     one is minted by an effect, which takes back "Unverified" of part 375's note as
     far as the type goes (a run that stores a handed id is the builders').
+  - [A:ai] Back at `L4.139` (851,016 tokens, 114 tool calls, 97 minutes), read whole
+    and kept as
+    [research/repositories/two-write-forms.md](research/repositories/two-write-forms.md)
+    with three patches and the probe output beside it (`forms-*.diff`,
+    `forms-runs/`). **The builder of whole models failed on a network error**: it
+    left source (21 files, +312 −280), no test and no report; the comparer made the
+    source compile and ran the rivals and its own probes on it. Seen here: each
+    patch `git apply --check` exit 0 over `HEAD` with the fourth draft, in fresh
+    copies; no connection string or home path in the kept files. The agents', not
+    rerun:
+    - **Insert loses nothing in either form.** A whole chat, a message with its Run
+      and a whole failed Run handed to M's insert read back equal, field for field.
+      With whole models seven domain functions become effects, as a factory then
+      reads the clock (`business-rule-is-pure`, strict, bent); with drafts the
+      domain stays pure, at four draft classes, and a Run is made only after its
+      message is stored.
+    - **A whole chat on update loses.** `update(chat, where)` lost a title or a
+      context in three pairs whenever the rival landed after the read, at 0 ms and
+      at one second; a rename and a cut at once on two connections lost a column in
+      40 chats of 40. The title as read added to the where did not repair it: the
+      context is still lost, and the user's rename dies when an automatic title
+      landed first. `update(set, where)` lost nothing in any order, its 40 distinct
+      rival lines equal to the base's. A Run's update is the same in both.
+    - **D as delivered** (13 files, +600 −164; source 4 files, +253 −99; no model,
+      factory, policy, use case or controller changed): type check 0, lint and
+      format clean, 560 unit cases, 38 integration cases, rerun by the comparer.
+      Its insert takes any variant's fields and refuses a stored model by type;
+      its list update is one statement a record. Of 38 wrong bodies the compiler
+      refuses 10, integration cases catch 27, one is caught by nothing (a chat's
+      list update answered in reverse).
+    - **The comparer's pick, built over D** (5 files, +39 −16; type check, lint,
+      222 unit cases and the integration cases, its run): an insert that takes a
+      draft or a whole model of any variant, with `update(set, where)`. It meets
+      part 375 in full and lets a factory move to whole models later with no
+      repository touched.
+    - Findings on D to fold into the fifth draft: a whole chat is accepted as the
+      set and brings the loss back (a type that refuses a set holding `id` is not
+      built); `docs/knowledge/database.md:124-131` still shows the one-row insert;
+      the list update bends `write-opens-no-transaction` (strict) and
+      `variation-is-a-value`, and `choice-over-a-closed-set-is-total` by its
+      ternary, each needing words in its rule on his word.
+  - [Q:ai] Put to him as four questions, each with its pick: an insert takes a
+    draft or a whole model of any variant; a chat's update is `update(set, where)`
+    with a whole chat refused as the set by type; the insert mints the id, so
+    factories stay pure and answer drafts, both factories then saying `draft…`;
+    whether an update's list is built now, as no production code updates a list
+    and the pinned driver has no guarded bulk update.
+  - [N:ai] Whole models were not built to the end. Finishing them (15 test files,
+    the docs, the report) is held for his answer: what decides between the forms,
+    the loss on a chat's update, is shown, and the insert half is in the pick.
+  - [N:ai] The failed builder's container `twoForms-models-pg` (created
+    2026-12-24T15:24Z by this session's agent) was removed by the main session at
+    `L4.139`; `docker ps` then lists `alchemy-floci` and the stage's cluster alone.
 - [R] 2026-12-24 (part 378): "And how commutiny deal with it, like I don't think that we
   first how face this issue of contracts of repository."
   - Running since `L4.135` as a workflow (`repository-contracts-in-the-community`, 6

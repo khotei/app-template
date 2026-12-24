@@ -1,0 +1,38 @@
+chats.insert: a list answered for one | compiles | unit red 0 | integration red 15: keeps the id its fields name ; mints the id and the times, stores the chat untitled with no context, and returns the chat getO
+chats.insert: one answered for a list | compiles | unit red 0 | integration red 1: of a list stores each chat and returns them in the order given
+chats.insert: a list answered reversed | compiles | unit red 0 | integration red 1: of a list stores each chat and returns them in the order given
+chats.insert: the argument handed back, one | COMPILER REFUSES TS2375 in chat.repository.ts
+chats.insert: the argument handed back, a list | COMPILER REFUSES TS2375 in chat.repository.ts
+chats.insert: nothing stored, the made value answered | compiles | unit red 0 | integration red 16: keeps the id its fields name ; mints the id and the times, stores the chat untitled with no context, and returns the chat getO
+messages.insert: a list answered for one | compiles | unit red 0 | integration red 7: bounded by two ids reads the chat's messages from the first to the second ; mints the id and the time, and returns the message without its Run
+messages.insert: one answered for a list | compiles | unit red 0 | integration red 1: of a list stores each message, and returns each with its own id, as given
+messages.insert: a list answered reversed | compiles | unit red 0 | integration red 1: of a list stores each message, and returns each with its own id, as given
+messages.insert: the argument handed back, one | COMPILER REFUSES TS2375 in message.repository.ts
+messages.insert: the argument handed back, a list | COMPILER REFUSES TS2375 in message.repository.ts
+messages.insert: nothing stored, the made value answered | compiles | unit red 0 | integration red 7: bounded by two ids reads the chat's messages from the first to the second ; narrowed to a user's, reads a user's message with its newest Run, and fails MessageNotFoundErro
+runs.insert: a list answered for one | compiles | unit red 0 | integration red 18: bounded by two ids reads the chat's messages from the first to the second ; dies once a rival's write moved the Run from the status it was read in, writing nothing
+runs.insert: one answered for a list | compiles | unit red 0 | integration red 1: of a list stores a Run of each status, and returns each as its variant, as given
+runs.insert: a list answered reversed | compiles | unit red 0 | integration red 1: of a list stores a Run of each status, and returns each as its variant, as given
+runs.insert: the argument handed back, one | COMPILER REFUSES TS2375 in run.repository.ts
+runs.insert: the argument handed back, a list | COMPILER REFUSES TS2375 in run.repository.ts
+runs.insert: nothing stored, the made value answered | compiles | unit red 0 | integration red 21: bounded by two ids reads the chat's messages from the first to the second ; counts the one user's Runs in the statuses its where lists, no other's
+chats.update: a list answered for one | compiles | unit red 0 | integration red 1: writes only the columns it sets, never the id, keeping a title written since the read, and retu
+chats.update: one answered for a list | compiles | unit red 0 | integration red 1: of a list writes each chat's own set, and returns their times in the order given
+chats.update: a list answered reversed | compiles | unit red 0 | integration red 0: 
+chats.update: a list written last to first | compiles | unit red 0 | integration red 1: of a list whose second chat misses its where dies, taking the first back only in a transaction
+chats.update: the set handed back, one | COMPILER REFUSES TS2375 in chat.repository.ts
+runs.update: a list answered for one | compiles | unit red 0 | integration red 5: queued → failed stores the factory's Run but for updatedAt, moved to now, under the status it w ; queued → started stores the factory's Run but for updatedAt, moved to now, under the status it 
+runs.update: one answered for a list | compiles | unit red 0 | integration red 1: of a list moves each Run under its own where, and returns them as given
+runs.update: a list answered reversed | compiles | unit red 0 | integration red 1: of a list moves each Run under its own where, and returns them as given
+runs.update: a list written last to first | compiles | unit red 0 | integration red 1: of a list moves each Run under its own where, and returns them as given
+runs.update: the set handed back, one | compiles | unit red 0 | integration red 12: bounded by two ids reads the chat's messages from the first to the second ; dies once a rival's write moved the Run from the status it was read in, writing nothing
+chats.update: nothing stored | compiles | unit red 0 | integration red 7: of a list whose second chat misses its where dies, taking the first back only in a transaction ; of a list writes each chat's own set, and returns their times in the order given
+chats.update: the where loses its title | compiles | unit red 0 | integration red 1: where the chat is untitled dies on a titled one, writing nothing
+messages.insert: another author answered | compiles | unit red 0 | integration red 2: of a list stores each message, and returns each with its own id, as given ; reads a user's message with the newest Run that answers it, a reply with the Run that wrote it
+messages.insert: the draft dropped from the answer | COMPILER REFUSES TS2375 in message.repository.ts
+messages.insert: each answered with another's id | compiles | unit red 0 | integration red 1: of a list stores each message, and returns each with its own id, as given
+runs: any variant answered, no narrowing | COMPILER REFUSES TS2375 in run.repository.ts
+runs: the queued variant answered always | COMPILER REFUSES TS2375 in run.repository.ts
+runs: the status typed by hand, wrong | compiles | unit red 0 | integration red 16: bounded by two ids reads the chat's messages from the first to the second ; dies once a rival's write moved the Run from the status it was read in, writing nothing
+runs.update: the set handed back unstored, inside | compiles | unit red 0 | integration red 6: dies once a rival's write moved the Run from the status it was read in, writing nothing ; queued → failed stores the factory's Run but for updatedAt, moved to now, under the status it w
+runs.update: the where loses its status | compiles | unit red 0 | integration red 1: dies once a rival's write moved the Run from the status it was read in, writing nothing

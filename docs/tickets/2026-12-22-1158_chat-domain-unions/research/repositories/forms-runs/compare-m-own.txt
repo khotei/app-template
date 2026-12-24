@@ -1,0 +1,13 @@
+OWN M | O1 the stored chat, a whole model, given to insert again: DIED (duplicate key value violates unique constraint "chats_pkey"); rows 1
+OWN M | O10 rename and cut at once, each reading then writing at once, 40 chats: {"title=null context=cut":34,"title=ByUser context=null":6}
+OWN M | O1b a list, one new and one id already stored: DIED (duplicate key value violates unique constraint "chats_pkey"); rows 1
+OWN M | O2 set names the field the where guards (title B where title A): first WROTE, the same call again DIED (NoSuchElementError: Effect.fromOption: Option.none); title=B context=null
+OWN M | O3 a list naming one chat twice, a title then a context, both made from one read: WROTE; title=null context=cut
+OWN M | O4 a chat holding a failed Run: update answers a chat whose Run is failed, the stored Run is queued
+OWN M | O4b a chat read before the ask, then renamed: update answers Run none, stored some
+OWN M | O6 a list of two queued Runs for a busy chat: DIED (duplicate key value violates unique constraint "runs_chat_id_active_index")
+OWN M | O7 a whole new chat: WROTE; fields that differ between model and row read back: none
+OWN M | O7b message and queued Run: differ from the message read back: none; insert answers the object it was given: true
+OWN M | O7c a time below a millisecond: answered 1000, stored 1000
+OWN M | O8 a whole failed Run: WROTE; differ: none
+OWN M | O9 chat A given under the where of chat B: WROTE; B now title=FromA context=null
