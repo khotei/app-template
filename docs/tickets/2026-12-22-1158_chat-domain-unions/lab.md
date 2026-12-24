@@ -688,6 +688,15 @@ questions, his reading of Decisions 2 and 8 and of the last `Assumed:` line, and
 on the tests' audit. Nothing of it is built, and no rule or `CLAUDE.md` line is edited,
 before that.
 
+[N:ai] Since `L4.20` these sections of it are replaced by section 3 of
+[research/l4/usage-shape-v4-pass.md](research/l4/usage-shape-v4-pass.md), after the owner's
+answers of part 274: Decisions 2 and 8 and the Counts line (decided), Tests (three bullets),
+"Waiting for the owner's answer on the tests' audit" (gone: its three cases are in commit
+4), question 3 (answered yes, the cut allowed), commits 4 and 6, and the tests row of Size
+(29 files, +1,000 −1,431). Its code is `research/l4/usage-shape-v4.diff` (63 files); the
+instructions diff stays v3. The text below is redrawn once, when questions 1 and 2 are
+answered.
+
 **Output.** `application/supporting/usage/` takes chat's layout: `domain/`, `use-cases/`, `services/`, `infra/{data,adapters,settings}`.
 - The two repositories take and answer models.
 - The price refresh is a use case.
@@ -1386,6 +1395,27 @@ I rebuilt the six commits in order in a clone, starting from the Design reviewer
   `application/core/chat/infra/data/chat.repository.ts:26`) or keeps all four required.
   The `shaper` adds the three cases and rebuilds its diffs now; the Shape above is redrawn
   from its answer, and again if questions 1 and 2 move a row.
+- [N:ai] That pass is back (235,468 tokens, 29 tool calls) and kept as
+  [research/l4/usage-shape-v4-pass.md](research/l4/usage-shape-v4-pass.md) with
+  `usage-shape-v4.diff`; all three cases land in commit 4. Seen by the main session: `git
+  apply --check` passes on `94317a608d`; the instructions diff it wrote as v4 is
+  byte-identical to v3 (`cmp`). Its claims, not rerun: each new assertion seen red on the
+  meter broken as the audit names (the bytes or `max_tokens` zeroed on the way to pricing;
+  the insert's death swallowed), each of which v3's test left green; the dropped row's
+  behaviour still held by a case of `llm-usage-period-state.test.ts`, seen red on a changed
+  start; commits 4, 5 and 6 clean on type check, lint, format and doc-lint, 543, 539 and
+  539 unit cases. No e2e rerun on v4, as two unit test files alone differ from v3.
+- [N:ai] What `LlmPriceSet` in `ChatSet`'s form would need, tried by the `shaper` as a
+  throwaway and not in the diffs: the type alone fails the type check at `makeUpdate`, as
+  `LlmPrice`'s update variant requires all four prices, so each price field takes
+  `Model.fieldEvolve({ update: () => Schema.optionalKey(…) })`; the use case and every test
+  stand, and the repository's e2e would gain one case. Chat needs none of it, its `title`
+  and `context` having defaults. Its cost: the type then lets a caller write one price
+  alone, the mix the races showed. Put to the owner with question 2.
+- [N:ai] Found by L6's `shaper`, owed at the redraw if question 1 ends in (a):
+  `docs/knowledge/tooling.md:105` says the rollbacks of a use case's transaction sit in
+  `apps/e2e/api/`, "each a request to the api", which an atomicity case entering at a use
+  case makes incomplete; neither step's docs diff changes it.
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
@@ -1407,6 +1437,18 @@ Its diffs, in `research/l6/`, apply in this order over L4's two v3 diffs:
 `user-identity-rule-v3.diff` only on a yes to question 1. Not settled: it waits for the
 owner's answers to its three questions and to L4's, which it follows (Decision 8). Nothing
 of it is built, and no rule or `CLAUDE.md` line is edited, before that.
+
+[N:ai] Since `L4.20` these sections of it are replaced by section 2 of
+[research/l6/user-identity-shape-v5-pass.md](research/l6/user-identity-shape-v5-pass.md),
+after the owner took the audit's two cases (part 274, answer 8): Tests (the numbers of the
+first bullet, two new bullets), "Waiting for the owner's answer on the tests' audit" (now
+"The tests audit's two cases"), the Atomicity sentence of "Already there", Size and the
+commit list. The stack's order is then: L4's `usage-shape-v4.diff` and
+`usage-instructions-v3.diff`; `user-identity-commit1-v4.diff`,
+`user-identity-commit1-docs-v3.diff`, `user-identity-commit2-v4.diff`,
+`user-identity-atomicity-v4.diff` (only on a yes to option (a) of L4's question 1),
+`user-identity-commit2-docs-v4.diff`, `user-identity-rule-v3.diff` (only on a yes to L6's
+question 1). The text below is redrawn once, with the owner's answers to its questions.
 
 The step is `user` with `identity`, built after L4 by one `implementer`. Paths starting `user/` and `identity/` are under `application/generic/`.
 
@@ -1932,6 +1974,15 @@ On `5be6fd71f6` with L4's two v3 diffs, each tree a copy of its own:
   `shaper` adds them now: "a read that dies registers nobody" into commit 1 and its form of
   commit 2; the registration's atomicity at `RegisterUserUseCase` as a diff of its own,
   applied only on a yes to option (a) of L4's question 1, which is still open.
+- [N:ai] That pass is back (286,920 tokens, 5 tool calls) and kept as
+  [research/l6/user-identity-shape-v5-pass.md](research/l6/user-identity-shape-v5-pass.md)
+  with three diffs. Seen by the main session, in a clean copy of `94317a608d`: the whole
+  stack applies in the order the Shape's second note gives, the atomicity diff and the rule
+  line included. Its claims, not rerun: on L4's v3 diffs, each tree clean on type check,
+  lint, format and `make doc-lint`, 541 unit cases on commit 1 and 545 on commit 2; the
+  read-that-dies case alone red with the catch widened in `authenticate` or in `recognise`,
+  in both commits; 10 e2e cases on a Postgres container of its own, the atomicity case
+  alone red without `transaction.run`. On L4's v4 it ran the apply alone.
 - [N:ai] Sized by the main session before the brief (`git ls-files <dir> | xargs cat | wc
   -l`, tests and e2e apart): `application/generic/user/` 7 source files and 145 lines, tests
   239; `application/generic/identity/` 5 source files and 105 lines, tests 115. Neither
