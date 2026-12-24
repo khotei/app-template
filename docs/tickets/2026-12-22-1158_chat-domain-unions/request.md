@@ -3892,3 +3892,10 @@ Sent on 2026-12-24, right after part 371.
 
 > draw me shape
 
+## Part 373 — the owner orders research on how persistence patterns handle the concurrency (verbatim)
+
+Sent on 2026-12-24, in answer to the shape drawn for part 372, before he answered its
+question on an update's list.
+
+> could you research how db patterns like active record and etc solve issues like that which we face with concurrency
+

@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.130`. The tree is on
+Written 2026-12-24 at `L4.131`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -486,7 +486,8 @@ Written 2026-12-24 at `L4.130`. The tree is on
    type with a where, lists added; neither `{ from, to }` nor a lock is built further.
    One record is `insert(model)` and `update(set, where)` (part 371). Open: an
    update's list as `update([{ set, where }])` (the `[Q:ai]` under part 372; the
-   shape was drawn for him in chat as a sketch). The price's update follows it
+   shape was drawn for him in chat as a sketch), which waits for the research of part
+   373. The price's update follows it
    (question 11, read as answered). What he picks of the two forms and of the rule is folded
    into the fourth draft by the same `shaper` in one more pass (the repositories'
    signatures, `MessageFields<A>` and `RunFields<S>`), and into L4's next revision; a
@@ -527,7 +528,11 @@ Written 2026-12-24 at `L4.130`. The tree is on
    line, the docs. No replay, on his word (part 282). What marks a file that
    needs the backend, with no word in its name, is a question of the rename's Shape, the
    lab of its own after `main`.
-5a. **Before his restart (part 364).** He restarts the computer once the workflow on
+5a. **Before his restart (part 364).** Both are back, and he was told at `L4.126`
+   that he may restart. He then ordered research (part 373): a workflow
+   (`lost-update-in-persistence-patterns`) runs since `L4.131`, which a restart would
+   end; he is told so, and told again when it is back and kept. The item as written:
+   He restarts the computer once the workflow on
    the writes and L9's `shaper` are back: start no other agent until then; keep each
    result under the ticket's folder, nothing a later step reads left only in the
    scratchpad; rewrite this note; push; see that no agent or background command of the
@@ -6971,6 +6976,19 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     reviewed, is L11's fifth draft, after his restart.
   - [Q:ai] Asked as one yes: an update of a list is `update([{ set, where }, …])`
     beside `update(set, where)` for one.
+- [R] 2026-12-24 (part 373): "could you research how db patterns like active record
+  and etc solve issues like that which we face with concurrency". Running since
+  `L4.131` as a workflow (`lost-update-in-persistence-patterns`, 9 agents): five
+  `researcher`s at `opus high`, one family of primary sources each (Active Record
+  tools; Data Mapper and Unit of Work tools; changeset libraries and the TypeScript
+  tools, Drizzle and Effect read in `repos/`; PostgreSQL's own docs; the pattern
+  literature); two `reviewer`s at `opus medium` reopening each cited source to refute
+  the claims; a `researcher` at `opus high` mapping what stands onto the chat's three
+  cases and the four forms on the table; a `reviewer` at `opus high` refuting the map.
+  Every claim is to carry its source's passage or be marked unverified; a request to
+  an outside site carries nothing of the project. Owed when back: its output read
+  whole, kept under `research/repositories/`, its answer here and shown to him before
+  he settles an update's list.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
