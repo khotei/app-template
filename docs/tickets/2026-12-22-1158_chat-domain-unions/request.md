@@ -2863,3 +2863,9 @@ Sent on 2026-12-24, two minutes after part 270, while L4's `shaper` was still at
 the main session waited for its report.
 
 > resume work
+
+## Part 272 — the owner asks for the questions of L5 and L4 (verbatim)
+
+Sent on 2026-12-24 while `L4.14` (L4's Shape written into `lab.md`) was being pushed.
+
+> what are questions for l5 l4?
