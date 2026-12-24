@@ -364,7 +364,7 @@ Resume: L4, `step` for `usage`, its Shape written under its heading and with the
 his answers to two questions; L6, `step` for `user` with `identity`, its Shape written under
 its heading, shown after L4's; L5's units, rows L7 to L10, the Shapes of L7 and L8 with
 their `shaper`s; and the review of the owner's question on the tests' levels, back and
-with him. Written 2026-12-24 at `L4.24`. The tree is on `refactor/chat-domain-unions-L4`. Reread
+answered. Written 2026-12-24 at `L4.29`. The tree is on `refactor/chat-domain-unions-L4`. Reread
 `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`, then
 this file whole. What is owed, in this order:
 
@@ -411,17 +411,17 @@ this file whole. What is owed, in this order:
    decided in Knowledge. Owed: a `shaper` a unit, L7 (`scripts/`) and L8 (`packages/`)
    first, each Shape read by Rules and Design before he reads it; the 33 findings outside
    the units each take the line that names their end, in L5's Notes.
-5. **The tests by level.** The audit (part 262) is kept in `research/test-levels/`
-   ([plan.md](research/test-levels/plan.md)); the review of his question 9 is back and
-   kept beside it ([levels-review.md](research/test-levels/levels-review.md)), shown to him
-   at `L4.22` with three questions (which tests a use case gets; one folder; the word for
-   the level of `apps/e2e/core/`) and the checked text of
-   `red-test-questions-the-code-first`, to land on his yes with one line of the lab
-   skill's rail 3. Owed on his answers: that rule as a docs round before L4's `run`; on a
-   yes to the policy, the new rule file, the facts line's first version and the doc lines
-   that must change with it (the review's part 5) as a docs round, and the entry clause's
-   corrected text with the two edits of the doubles' rules sent to L4's `shaper` for its
-   instructions diff. The rename and the moved cases stay the lab of its own after `main`.
+5. **The tests by level.** Decided (part 280): both kinds of test for a use case, split
+   by claim; one folder `__tests__/`; "system" for `apps/e2e/core/`;
+   `red-test-questions-the-code-first` landed (`L4.30`) with the lab skill's rail 3. Owed:
+   (a) a docs round before L4's `run` with the new rule file of the levels, the first
+   version of the root `CLAUDE.md`'s facts line and the doc lines that must change with it
+   (part 5 of [levels-review.md](research/test-levels/levels-review.md)), drafted as a diff
+   by an agent and read by a Rules pass before it is applied; (b) the corrected entry
+   clause with the two edits of the doubles' rules sent to L4's `shaper` for its
+   instructions diff, with its v5; (c) his word on what marks an integration file once
+   both kinds end in `.test.ts` (asked at `L4.29`), which binds only the rename, the lab
+   of its own after `main`.
 6. On his word, one at a time: `run` for L4 (one `implementer` building the Shape whole; its
    review as the table of `review.md` sizes it; its draft PR into the lab's branch; its
    close), then `run` for L6 on a branch stacked on L4's (both edit `application/CLAUDE.md`,
@@ -2877,6 +2877,28 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   message named only by number (the tests' policy, one folder, the word "system", the text
   of `red-test-questions-the-code-first`): each edits a rule or a skill, so each waits for
   a yes that names it, and they are put to him again in short.
+- [D] 2026-12-24 (part 280, answers 2, 4 and 5, on the tests). (2) "ok": a use case or a
+  service gets both kinds of test, split by claim, option A of
+  [research/test-levels/levels-review.md](research/test-levels/levels-review.md): integration
+  cases for the units where the database decides more than one statement (ask, reply,
+  retry, the user's registration, the price refresh), the rest on doubles. With it, on
+  this word: the new rule file of the levels (`behaviour-proven-at-its-lowest-level`,
+  `removed-case-leaves-its-claim-proven`), the first version of the facts line of the root
+  `CLAUDE.md`, the lines of the glossary and of `testing.md` and `tooling.md` that say the
+  opposite, and the corrected entry clause of `backend-behaviour-proven-on-the-backend`
+  with the two edits of the doubles' rules, in L4's instructions diff. (4) "yes": the level
+  of `apps/e2e/core/` is called "system", its files staying `*.e2e.ts`. (5) "ok":
+  `red-test-questions-the-code-first` lands with the checked text of
+  [research/test-levels/red-test-rule-check.md](research/test-levels/red-test-rule-check.md)
+  and the lab skill's rail 3 naming it by its id; no replay is run.
+- [D] 2026-12-24 (part 280, answer 3): "juar .test e2e will inside apps/e2e". Read by the
+  main session as: one folder, `__tests__/`, taken; the unit and the integration files both
+  end in `.test.ts`, with no `.integration.ts`; `.e2e.ts` is the suffix of `apps/e2e`
+  alone. The reading leaves one point open, put to him: with one folder and one suffix
+  nothing tells the unit run which files need the backend, and the review found that the
+  unit project's glob takes every `*.test.ts` under `__tests__/`. It binds the rename, the
+  lab of its own after `main`, and the second version of the facts line; nothing landed
+  now names a suffix of an integration file.
 
 ## Later
 

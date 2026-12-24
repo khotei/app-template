@@ -2970,3 +2970,16 @@ history of prices, its reading of "use models for prices" with "correct it if yo
 something else", and the three decisions the redrawn Shape will bring.
 
 > ok
+
+## Part 280 — the owner answers the four questions on the tests (verbatim)
+
+Sent on 2026-12-24, in answer to the message that put questions 2 to 5 to him again in
+short: 2, both kinds of test for a use case, split by claim, with the rule texts that state
+it; 3, one folder `__tests__/` with the suffixes `.test.ts` and `.integration.ts`; 4, the
+word "system" for the level of `apps/e2e/core/`; 5, the corrected text of
+`red-test-questions-the-code-first` with one line of the lab skill, no replays run.
+
+> 2. ok
+> 3. juar .test e2e will inside apps/e2e
+> 4. yes
+> 5. ok
