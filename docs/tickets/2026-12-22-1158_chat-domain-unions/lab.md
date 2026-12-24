@@ -365,7 +365,7 @@ Resume: L4, `step` for `usage`, its Shape answered by the owner (part 287) and w
 after L4's; L7, `step` for `scripts/`, its Shape settled (part 285); L8, `step` for
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9 and L10, `step`, their first drafts with their `shaper`s.
-Written 2026-12-24 at `L4.52`. The tree is on
+Written 2026-12-24 at `L4.53`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -411,9 +411,10 @@ Written 2026-12-24 at `L4.52`. The tree is on
    the review reports: its output read whole, each finding decided and kept as
    `research/l9/kernel-runtime-shape-v1-review.md`, the decided ones back to its
    `shaper`, then a section `## L9` written and shown to the owner with Decision 1 and
-   its two questions. L10 (`apps/`): its `shaper` draws the first draft since `L4.48`
-   (the scratchpad's `l10-shape/`); when it reports, the same path: kept in
-   `research/l10/`, the apply check over the stack, Rules and Design with a refuter.
+   its two questions. L10 (`apps/`): its first draft is kept in `research/l10/` and
+   under review since `L4.53`; when the review reports, the same path, its review kept
+   as `research/l10/apps-shape-v1-review.md`, then a section `## L10` shown to the owner
+   with its Decisions 2, 3 and 5.
 5. **The tests by level.** Landed at `L4.38` on his word of part 280: the rule file of
    the levels, text 2 (the entry of a backend test and the doubles' two edits), the facts
    line, the docs. No replay, on his word (part 282). What marks a file that
@@ -2587,6 +2588,36 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
     (`opus high`: a secret's encoding and a retry's choice), Rules on the docs and the
     three proposed instruction and rule lines (`opus medium`), Design (`opus high`), then
     one that tries to refute each finding (`opus high`).
+- [N:ai] L10's first draft is back (228,297 tokens, 104 tool calls, 26 minutes) and kept
+  as [research/l10/apps-shape-v1.md](research/l10/apps-shape-v1.md) with its diff: ten
+  rows, ten commits, seven `Decisions:` lines, five `Assumed:` lines it marks decided,
+  one `first of its kind` row. Source 11 files, +36 −43; tests 11 files, +297 −237.
+  - **What it changes that a client sees** (the owner's answers 16 and 17 of part 274,
+    and part 276): a message's text is counted in code points, so 10,001 to 20,000 emoji
+    are accepted where the api refused them and its own generated client let them
+    through; the ask's `202` is typed `ApiUserMessage`, the same bytes; the retry's
+    operation is `chats.retryMessage`, the same path and bytes.
+  - **What waits for the owner in it:** Decision 2, whether the No-go on `CLAUDE.md`
+    lines stays for L10, its pick that it stays; Decision 3, a text for
+    `RequestInvalidError` (apps-13), which it draws and calls droppable alone;
+    Decision 5, the title's count left as it is though it has the text's mismatch.
+  - **Seen here:** in the clean copy that holds L4's seventh revision with its option,
+    L6's code, L7's, L8's and L9's draft, `apps-shape-v1.diff` applies whole
+    (`git apply --check` exit 0, then applied, no rejected hunk).
+  - **The `shaper`'s, not rerun here:** type check, lint, format and the unit project at
+    each of the ten commits, 569 to 576 cases; `make api-snapshot` and
+    `make api-client-check` passing with no file left changed; the six texts' edges
+    against the api, the generated client and the model; the two `202` bodies the same
+    bytes before and after; L9's diff applying over its own, 580 unit cases together.
+    A slip it reports and fixed: a rewritten table had dropped the ask's own `202` case
+    while the suite stayed green; the review is asked to compare every case name.
+  - **Run by nobody:** `apps/e2e` (`retryMessage` through the real api, `pollQueues`
+    over the emulator), a text of 40,000 UTF-16 units in Postgres and at the language
+    model, `make check` whole.
+  - **Its review runs since `L4.53`:** the same four passes as L9's, Rules on the code
+    and Design at `opus high` (a contract's change, nothing deployed), Rules on the docs
+    and the Shape's own facts at `opus medium`, a refuter at `opus high`; its stack
+    leaves L9's draft out.
 
 ## L7 — L5's unit 1, `scripts/`: checks before anything is destroyed
 
