@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.133`. The tree is on
+Written 2026-12-24 at `L4.134`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -7030,6 +7030,16 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     and mints them when absent; it rests on `ChatFields` omitting them by name
     (`chat.repository.ts:18-20`) and on the refuter's probe, in which a stored chat
     handed to `insert` compiled and died on the primary key.
+- [D] 2026-12-24 (part 376): "insert accetps model without "relations" which it can't
+  update". What an insert takes is the model less the relations a write does not hold:
+  a field only a read fills is no part of it.
+  - [N:ai] It is what the model's insert variant already is: a relation is declared
+    `Model.FieldOnly(['select'])` (a chat's newest Run, `chat.model.ts`; seen by `git
+    grep` at `L4.134`), so the insert variant and the update variant hold no such
+    field, and a type read off them (`ChatFields` today, part 370's "Model.insert")
+    leaves the relation out with no line written for it. With parts 370, 371 and 375
+    the insert's parameter is then one type a model: the insert variant's input, of
+    any variant, the id and times minted where absent.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price

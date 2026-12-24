@@ -3912,3 +3912,9 @@ Sent on 2026-12-24, right after part 374, before its answer reached him.
 
 > and insert should accept any type not only draft what if I want create run with failure, this is case for example. repositories should free from busniess logic like.
 
+## Part 376 — the owner: an insert accepts the model without the relations it cannot write (verbatim)
+
+Sent on 2026-12-24, right after part 375, before its answer reached him.
+
+> insert accetps model without "relations" which it can't update
+
