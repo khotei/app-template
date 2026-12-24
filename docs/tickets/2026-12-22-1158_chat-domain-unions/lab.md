@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.137`. The tree is on
+Written 2026-12-24 at `L4.138`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -534,10 +534,11 @@ Written 2026-12-24 at `L4.137`. The tree is on
 5a. **Before his restart (part 364).** Both are back, and he was told at `L4.126`
    that he may restart. He then ordered research (part 373): a workflow
    (`lost-update-in-persistence-patterns`) ran from `L4.131` and is back and kept
-   at `L4.137`; two more run since
+   at `L4.137`; `repository-contracts-in-the-community` is back and kept at
+   `L4.138`, its second reading running since as a workflow of its own; one more
+   runs since
    `L4.135` (`two-write-forms-end-to-end`, whose builders each hold a Postgres
-   container named `twoForms-…-pg` and a scratch copy;
-   `repository-contracts-in-the-community`), which a restart would end; he is told so, and told again when it is back and kept. The item as written:
+   container named `twoForms-…-pg` and a scratch copy), which a restart would end; he is told so, and told again when it is back and kept. The item as written:
    He restarts the computer once the workflow on
    the writes and L9's `shaper` are back: start no other agent until then; keep each
    result under the ticket's folder, nothing a later step reads left only in the
@@ -7122,6 +7123,47 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     to an outside site carries nothing of the project. Owed when back: read whole,
     kept under `research/repositories/`, its answer here and shown to him with the
     comparison of part 377.
+  - [A:ai] Back at `L4.138` (947,868 tokens, 129 tool calls, 88 minutes), read whole
+    and kept whole as
+    [research/repositories/repository-contracts.md](research/repositories/repository-contracts.md).
+    **Its second reader failed on a network error and returned nothing**, so the
+    sweeps carry no verdict; the map's author reopened the main quotes itself and
+    marks each cell it did not. A second reading runs since `L4.138` as a workflow
+    of its own (`repository-contracts-second-reading`, two `reviewer`s at `opus
+    medium` over the kept file). The agents', not rerun but where "seen here" says:
+    - **Two settled answers, not one.** The DDD line takes the whole object for both
+      writes and makes the id first (Vernon's sample: `nextIdentity()`, then the
+      entity, then `save`); the typed SQL tools (Drizzle, Kysely, Prisma, Diesel,
+      sqlc) take a new-record type on create, the fields the tool fills optional,
+      and the changed fields with a filter on update.
+    - **Insert:** both forms are ordinary, so it is a choice of where the id is
+      made, not of safety. No source read names a "draft" as a domain object: the
+      tools call it the insert type.
+    - **Update:** the tools that save a whole object add change tracking or a
+      version column; "only if still in this status" is in no save method read, it
+      is one more term of the filter, and a miss is a count of zero, a null or an
+      error. A list of updates each with its own values and condition is rare
+      (MikroORM's internal `nativeUpdateMany(where[], data[])`); the pinned
+      Drizzle driver the project uses has none.
+    - **Effect's own contract**, seen here in
+      `repos/effect/packages/effect/src/sql/SqlModel.ts:46-62` and `:145-161`:
+      `insert(S["insert"]["Type"])` and `update(S["update"]["Type"])`, the update
+      matching by id alone and dying on a miss; its example fills the id and times
+      before the call, `Group.insert.makeEffect(…)`
+      (`repos/effect/ai-docs/src/40_sql/10_basics.ts:115-117`). The project does
+      not use `makeRepository` (`git grep` over `application`, `kernel`,
+      `packages`, `apps`: none) and departs from it on purpose in the where and in
+      writing the given fields alone.
+    - **For whole models here:** a new `UserMessage` cannot be the whole model
+      before its Run exists, as its `run` is a required field of the read
+      (`application/core/chat/domain/message/message.model.ts:41`, seen at
+      `L4.134`), and the Run needs the message's id; a whole chat is unsafe with
+      no version column.
+    - Its recommendation: `update(set, where)` is well supported; for an insert
+      either form; the two halves are independent. Left open by it: whether any
+      flow needs the id before the insert, whether a draft deserves its name,
+      whether `update` needs a list now (every production update of the chat writes
+      one record; the one loop is the prices'), what a list answers on a miss.
 - [Q] 2026-12-24 (part 379): "why message draft but run not? const run = yield*
   runs.insert(RunFactory.queue(stored))".
   - [A:ai] The Run is a draft too: in the fourth draft `RunFactory.queue` and
