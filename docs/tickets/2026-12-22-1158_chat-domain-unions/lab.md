@@ -367,7 +367,11 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.143`. The tree is on
+Written 2026-12-24 at `L4.144`. Running since `L4.144`: L11's fifth draft, a new
+`shaper` (`opus high`), its output under the scratchpad's `l11-v5/out/`; what is owed
+when it is back is the first note of L11's Notes; a restart of the computer ends it, and
+it is then started again from that note. Open with him: the `[Q:ai]` of part 385 (a
+Run's where required by type). The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -4694,6 +4698,27 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
 
 ### Notes
 
+- [N:ai] The fifth draft is started (`L4.144`), by a new `shaper` (`opus high`: a plan
+  across the chat's layers whose subject is a write's guard under rivals), briefed from
+  the step's files, as no session holds the fourth's. It folds what he decided since the
+  fourth: a factory's function named by a verb and no `draft…` (part 383); `insert(model)`
+  of any variant, one or a list, no relation (parts 354, 375, 376, 383); `update(model,
+  where?)`, the row found by the id the model holds (parts 383, 385); composable generic
+  types (part 383, with parts 344 and 355); the kinds of factories and of the units
+  that move a model by its rules, and a `delete` or a read that takes a model as an
+  option (part 386); `select` and `getOne` (part 354);
+  `finishedRuns` with an exported `FinishedRun`, the glossary's "settled" → "finished"
+  (parts 359, 361); the findings on the drafts-and-sets build
+  ([research/repositories/two-write-forms.md](research/repositories/two-write-forms.md)).
+  Drawn as a pick with its other side a patch: a Run's where required against optional
+  everywhere; a new record's id and times handed by the use case to a pure factory
+  against a factory that reads the clock; the whole chat written from a read in the
+  writing transaction against `update({ from, to })`. Its `Decisions:` name the strict
+  line the whole chat bends on his word and what a rival still overwrites, shown by a run
+  on a Postgres of its own. Owed when back: read whole, `git apply --check` here, kept
+  under `research/l11/`, then its review as a workflow (Rules on the code, Rules on the
+  rule and doc edits, Design, a second reader), then `### Shape` under this heading. His
+  words meanwhile go to it by `SendMessage`.
 - [N:ai] Opened at `L4.79`. Given to its `shaper`: the owner's words of parts 10, 11, 143, 145
   to 156, 212, 293, 294, 307 and 309; the review under `research/names/` (option D with its
   refuter's verdict, and the mix the last reviewer built, as the nearest drawn forms); the
@@ -7395,6 +7420,44 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     asks for a column on each table and a retry, not built or probed (the model
     guarded by `updatedAt` was, and failed on the times' precision); (c) the id
     alone, which loses the three guards.
+- [Q] 2026-12-24 (part 385): "model already has everything, so when update you could
+  take "id" from model, is it good solution? How often we have or need where?? Even
+  if need we could add it as optional"
+  - [A:ai] Answered in chat: yes for the id, and for a chat's user, both fields of
+    the model. How often a where says more than the model holds, counted by `git
+    grep` over the production `update` calls of a repository, nine in all: six.
+    A Run's five each pass the statuses the Run may still be in
+    (`ask-message.use-case.ts:87`, `reply-to-message.use-case.ts:81`, `:86` and
+    `:143`, `retry-message.use-case.ts:71`), which the model handed in no longer
+    holds, since it is the next one (`started`) and the guard is the status read
+    (`queued`). A chat's three each pass its id and its user
+    (`user-chat-controller.ts:115`, `reply-to-message.use-case.ts:132`), and one
+    adds the title still being none (`title-chat.use-case.ts:63`). The price's one
+    finds its row by the `model` name, a field of the model
+    (`llm-price-store.service.ts:68`).
+  - [N:ai] Read as his answer to the `[Q:ai]` of part 384: neither a version nor
+    the id with no guard, but `update(model, where?)`, the row found by what the
+    model holds and the where saying only the guard beyond it. L11's fifth draft
+    is started on it (L11's Notes), his to settle at the Shape.
+  - [Q:ai] One point put to him: a Run's where required by its type, a chat's
+    optional. Every update of a Run passes it, and one left out compiles and lets
+    two deliveries of one queue message start one Run. Pick: required for a Run;
+    the draft draws the other side, optional everywhere, as a patch.
+- [D] 2026-12-24 (part 386): "Lets better to have different types of factories and
+  aggreations which know how to move (transform) by rules models and then put result
+  (model) into repositories in insert/update maybe event select,getOne,delete." The
+  domain holds the kinds of units that make and move a model by its rules (factories
+  of more than one kind, and the units that combine them); what they answer is a
+  model, and a repository's `insert` and `update` take it.
+  - [N:ai] Read with part 380's kinds (a factory for the whole model, one for what
+    is not yet whole, one for a change) and with the names of part 341, which stand
+    (a service of the domain named for its act; no unit called an aggregate), his
+    "aggreations" taken as those units. The fifth draft names each kind it keeps
+    and what tells them apart, and says where one kind is enough.
+  - [N:ai] "maybe event select,getOne,delete": read as an option, not a decision.
+    The fifth draft draws `delete(model)` beside `delete(where)` and says what a
+    read by a model would take, since a read has no model before it; the pick is
+    its `shaper`'s, shown to him at the Shape.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price

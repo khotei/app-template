@@ -3993,3 +3993,15 @@ Sent on 2026-12-24, right after part 383, while it was being recorded.
 
 > and you I belive make update just by "id", yes?
 
+## Part 385 — the owner: an update takes the id from the model, a where is optional (verbatim)
+
+Sent on 2026-12-24, in answer to the three ways an update finds its row (part 384).
+
+> model already has everything, so when update you could take "id" from model, is it good solution? How often we have or need where?? Even if need we could add it as optional
+
+## Part 386 — the owner: kinds of factories and aggregates move models by rules, repositories take the result (verbatim)
+
+Sent on 2026-12-24, while part 385 was being recorded.
+
+> Lets better to have different types of factories and aggreations which know how to move (transform) by rules models and then put result (model) into repositories in insert/update maybe event select,getOne,delete.
+
