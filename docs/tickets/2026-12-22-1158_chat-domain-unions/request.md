@@ -3443,3 +3443,36 @@ Sent on 2026-12-24, right after part 322.
 Sent on 2026-12-24.
 
 > So, let's pick overload insert/update/delete and use it any where where we need to deal with "many"
+
+## Part 325 — the owner: the check only where the database cannot raise, and a reusable group value (verbatim)
+
+Sent on 2026-12-24, in answer to the main session's report of `L4.90`. He quotes its heading
+"Должна ли база сама выдавать ошибку" (should the database raise the error itself) and its
+line "Опция groupBy принимает 'asc'" (the `groupBy` option accepts `'asc'`), and answers each.
+The `--` and `---` lines are his.
+
+> Должна ли база сама выдавать ошибку - OK, so put check only there
+> Apply these changes to all repositories
+> --
+>
+>  Опция groupBy принимает 'asc' don't care just create type like  Group.Latest,Oldest and ok, and pass like we do in Entity.Order or something like this
+>
+> Cre ate reusable thing - orderBy: EntityOrder.inCreationOrder
+>
+> ---
+
+## Part 326 — the owner keeps `sum(where)` (verbatim)
+
+Sent on 2026-12-24. He quotes the closing question of the same report on grouped totals
+("Оставляю sum(where) как есть", I leave `sum(where)` as it is, `sumByModel(where)` with its
+first caller) and answers it.
+
+> Оставляю sum(where) как есть ok
+
+## Part 327 — the owner asks for the body of the read by `isLatest` (verbatim)
+
+Sent on 2026-12-24.
+
+> prices.selectMany({ isLatest: true, model: llmModels }) show me body how you will return only latest and grouped by model
+>
+> I believe you will use distinct?

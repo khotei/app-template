@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.90`. The tree is on
+Written 2026-12-24 at `L4.91`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -390,9 +390,14 @@ Written 2026-12-24 at `L4.90`. The tree is on
    324, which struck part 316), and a plain insert whose unique violation is the error,
    read into the typed refusal (part 320), which the next revision draws in place of `on
    conflict do nothing` and of the loop. The research he ordered in parts 310 and 311 is
-   back (`L4.90`, `research/repositories/grouped-read.md`, the `[R]` in Knowledge) and
-   asks him two things: the price's read (its pick `selectMany({ isLatest: true, model
-   })`, mine with the field required) and grouped totals (pick: not now). One
+   back (`L4.90`, `research/repositories/grouped-read.md`, the `[R]` in Knowledge). He
+   answered (parts 325, 326): the read is the form with options and a named reusable
+   value for the group's pick, as `EntityOrder` is passed; `sum(where)` stays; the check
+   for an empty answer stands only on an update or a delete, in every repository.
+   Running since `L4.91`: L4's `shaper` drawing that read and the overloaded plain insert
+   as two patches over the ninth revision, and a workflow auditing every repository
+   write in the tree and the drafts with a probe on Postgres. Owed when back: both shown
+   to him, with the read by `isLatest` beside the read by option (part 327). One
    revision of the Shape then takes what he picks, and the form of part 307 where L11's
    audit names a row of usage.
 2a. **L11, the acts of the domain.** He picked (part 307): clean policies under
@@ -5544,6 +5549,34 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     stands on exactly three writes today (`chat.repository.ts:67` the delete, `:99` the
     update, `llm-price.repository.ts:49` the update), as `write-names-its-rows` asks: a write
     that changes no row it names fails as a defect.
+- [D] 2026-12-24 (part 325), on the `[Q]` of parts 322 and 323: "OK, so put check only there.
+  Apply these changes to all repositories". The check for an empty answer stands only on a
+  write where the database raises nothing by itself, an update or a delete that matches no
+  row; an insert carries none and relies on the database's error. It holds in every
+  repository. An audit of every write in the tree and in the drafted Shapes runs as a workflow
+  since `L4.91`; what it finds to change goes to the step that owns each file.
+- [D] 2026-12-24 (part 325), on the price's read (L4's Decision 13): "don't care just create
+  type like Group.Latest,Oldest and ok, and pass like we do in Entity.Order or something like
+  this" and "Cre ate reusable thing - orderBy: EntityOrder.inCreationOrder". The read takes
+  the flexible form with options (his parts 304 and 305), and what picks the row of each
+  group is a named reusable value, passed as the kernel's `EntityOrder.inCreationOrder` is
+  today, not an order written at the call; that a hand-written `'asc'` would compile is
+  accepted. The value's name and place are drawn by L4's `shaper` as a patch over the ninth
+  revision (`L4.91`), with the question the price adds: its latest is the highest `version`,
+  not the newest `createdAt` (part 287, answer 1).
+  - [Q] 2026-12-24 (part 327): "prices.selectMany({ isLatest: true, model: llmModels }) show
+    me body how you will return only latest and grouped by model. I believe you will use
+    distinct?"
+  - [A:ai] Yes, Postgres's `distinct on (model)` ordered by `version desc`, in both forms.
+    In the research's form it stands once as a named subquery beside the table
+    (`read-s1-where-field-one-latest.diff`: `kernel/data/llm/llm-price.table.ts`, a relation
+    in `kernel/data/relations.ts`), and the repository's body is chat's plain
+    `db.query.llmPrices.findMany({ ...options, where })`, the where rendered as `exists`
+    over that subquery. In the form with options the repository's body builds
+    `selectDistinctOn` from the option. Shown to him in chat.
+- [D] 2026-12-24 (part 326), on the second `[Q:ai]` under the `[R]` of parts 310 and 311:
+  "Оставляю sum(where) как есть ok". `LlmUsageRepository.sum(where)` stays as it is; grouped
+  totals (`sumByModel(where)`) come with their first caller.
 - [Q] 2026-12-24 (part 312), a direction for the glossary's audit (part 304), nothing decided
   yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
   conversations, docs, and code. We could use global and local glossary for specific context
