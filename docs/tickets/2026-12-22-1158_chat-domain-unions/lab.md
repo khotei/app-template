@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.89`. The tree is on
+Written 2026-12-24 at `L4.90`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -386,12 +386,13 @@ Written 2026-12-24 at `L4.89`. The tree is on
    16); and the word on its build. His two forms of parts 304 and 305 are back as patches
    (`L4.79`, L4's Notes), with the `shaper`'s recommendation moved to `selectLatest()`;
    the research of part 300 (one `insert` for a record or many) is back (`L4.77`) and
-   decided: one record a call, as drawn (part 316), and a plain insert whose unique
-   violation is the error, read into the typed refusal (part 320), which the next
-   revision draws in place of `on conflict do nothing`. The forms of the read
-   are shown to him; the read's form waits for the research he ordered in parts 310 and
-   311 (Drizzle's grouping and aggregations, a flexible read in the repositories' style,
-   a where in and a model out; a workflow since `L4.79`, its `[R]` in Knowledge). One
+   decided: `insert` overloaded for a record or a list where a caller writes many (part
+   324, which struck part 316), and a plain insert whose unique violation is the error,
+   read into the typed refusal (part 320), which the next revision draws in place of `on
+   conflict do nothing` and of the loop. The research he ordered in parts 310 and 311 is
+   back (`L4.90`, `research/repositories/grouped-read.md`, the `[R]` in Knowledge) and
+   asks him two things: the price's read (its pick `selectMany({ isLatest: true, model
+   })`, mine with the field required) and grouped totals (pick: not now). One
    revision of the Shape then takes what he picks, and the form of part 307 where L11's
    audit names a row of usage.
 2a. **L11, the acts of the domain.** He picked (part 307): clean policies under
@@ -5429,6 +5430,31 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   project's driver, every read of the kind in the tree and the drafted Shapes with the rules
   that bind it, candidate forms built under the type check, then a skeptic. It bears on L4's
   read of prices (Decision 13) and on usage's `sum`: neither is picked before it is back.
+  - [A:ai] Back at `L4.90`: three `researcher`s and a skeptic, 972,162 tokens;
+    [research/repositories/grouped-read.md](research/repositories/grouped-read.md) with eight
+    patches `read-*.diff`. None of it rerun here.
+    - **Drizzle at the pin:** `groupBy`, `having`, the aggregates and `selectDistinctOn` are
+      on the database object; a relational query (`db.query…`) has no `groupBy` and no
+      `distinct`. Since rc.5 a named subquery may stand in `relations` like a table, and a
+      where may ask whether a row belongs to it.
+    - **The price, its pick:** `prices.selectMany({ isLatest: true, model: llmModels })`
+      answers the latest `LlmPrice` of each model, and without `isLatest` every version;
+      "latest" is written once, beside the table, and `getOne` reads the same definition.
+      Built over the ninth revision: source +37 −28, no migration, no strict rule line; two
+      form lines gain a few words (a where's condition may be on a relation; a subquery may
+      stand in `relations`). One wrong call compiles: a refresh that leaves `isLatest` out
+      can store nothing where a price changed back, and one unit case catches it.
+    - **The totals, its pick:** `sum(where)` stays, as it is a where in and a model out
+      already; `sumByModel(where)` comes with its first caller. The most flexible form,
+      `sumBy(where, Class)`, changes two strict lines of the rules on models and has no
+      caller today. A general `aggregate` or a `groupBy` option it turns down: one answers
+      fields that may be missing, the other accepts `'asc'`, the oldest price.
+    - [Q:ai] The price's read: (a) `selectMany({ isLatest: true, model })`, the history
+      when the field is left out; (b) the same with `isLatest: true` required, so the
+      mistake does not compile and the history waits for its first reader; (c) `selectMany(
+      where, { versions: 'latest' })`. Pick (b): nothing reads the history today.
+    - [Q:ai] Grouped totals now? (a) No, `sum(where)` stays; (b) `sumBy(where, Class)` now.
+      Pick (a).
 - [D] 2026-12-24 (part 314), on the draft variants of part 307: "instead of these dump fields
   create models like MessageFields -> MessageDraft or something like this to return from
   factories like this and for chat.... new type and union, but repsotirories insert/update
@@ -5441,11 +5467,11 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   - [A:ai] Asked again in chat in plain words with each form as code: the price repository's
     `insert` takes one record and the refresh loops (as drawn), or takes a list by an overload
     (his idea of part 300), or gains `insertMany`. Nothing decided yet.
-- [D] 2026-12-24 (part 316): "ok" to the first form. A repository's `insert` takes one record
+- ~~[D] 2026-12-24 (part 316): "ok" to the first form. A repository's `insert` takes one record
   and answers its model; several are one call each, looped by the caller inside its
-  transaction, as L4's Shape draws the refresh of prices. No overload and no `insertMany`. It
-  ends the `[R]` of part 300; the false sentence of the Shape on one statement committing
-  whole is corrected in its next revision.
+  transaction, as L4's Shape draws the refresh of prices. No overload and no `insertMany`.~~ It
+  ended the `[R]` of part 300; the false sentence of the Shape on one statement committing
+  whole is corrected in its next revision. → 2026-12-24 (part 324) below.
 - [Q] 2026-12-24 (part 317): "Show how this is look like from calling side and inside
   repository", of the overloaded `insert` he had set aside in part 316.
   - [A:ai] Shown in chat from
@@ -5492,6 +5518,32 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   defined with L11's Shape; the move of the entries and the audit of the words are a ticket of
   their own, not this lab's. No `CLAUDE.md` line is edited by this lab for it but what L11's
   Shape proposes for those three words.
+- [D] 2026-12-24 (part 324): "So, let's pick overload insert/update/delete and use it any where
+  where we need to deal with "many"". A repository's write is overloaded where a caller writes
+  many: one record in answers one, as today, and a list in answers a list, by one statement.
+  It replaces the one-record-a-call `[D]` of part 316 and the loop L4's Shape draws in the
+  refresh of prices. He was shown its costs in part 317: the compiler does not hold an
+  overload's body to its declarations (a `researcher` swapped the two answers and it
+  compiled), Drizzle's `returning()` answers an array either way, and a test double needs the
+  same overload.
+  - [N:ai] Read as: the overload is written on the write that has a caller of many, which
+    today is `LlmPriceRepository.insert` alone; no `update` or `delete` of a list has a caller,
+    so none is drawn until one exists (`behaviour-only-as-asked`). With part 320 a list is one
+    plain insert that the unique index refuses whole, so the body compares nothing; which
+    row the typed refusal then names is for L4's next revision to draw. L11's form says "one
+    record a call" in its point 8, which its `shaper` rewords with the review's fixes.
+- [Q] 2026-12-24 (parts 322, 323): of `Effect.filterOrFail((rows) =>
+  Arr.isReadonlyArrayNonEmpty(rows))`, "Should Database error on such issue no?" and "and on
+  insert maybe/update/delete..."
+  - [A:ai] An insert: yes. A plain insert of a taken key is refused by the unique index and
+    the driver fails, which is what every insert of the tree does today
+    (`chat.repository.ts:81`, `message.repository.ts:126`, `run.repository.ts:77`); the check
+    for an empty answer was needed only by the conditional insert that part 320 removed. An
+    update or a delete: no. A statement whose where matches no row is a success to Postgres
+    ("UPDATE 0"), so the rows it returns are the only sign, and the check stays there; it
+    stands on exactly three writes today (`chat.repository.ts:67` the delete, `:99` the
+    update, `llm-price.repository.ts:49` the update), as `write-names-its-rows` asks: a write
+    that changes no row it names fails as a defect.
 - [Q] 2026-12-24 (part 312), a direction for the glossary's audit (part 304), nothing decided
   yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
   conversations, docs, and code. We could use global and local glossary for specific context

@@ -3423,3 +3423,23 @@ kept for the words of how the code is built; the form decided now, the three wor
 audit of the words in a ticket of their own.
 
 > Глоссарий: исследование вернулось OK
+
+## Part 322 — the owner: should the database not raise the error itself (verbatim)
+
+Sent on 2026-12-24, of the check for an empty answer that the main session quoted from the
+drawn price repository.
+
+> Like any thinks like this             Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
+> Should Database error on such issue no?
+
+## Part 323 — the owner extends the question to every write (verbatim)
+
+Sent on 2026-12-24, right after part 322.
+
+> and on insert maybe/update/delete...
+
+## Part 324 — the owner picks the overload for writes of many (verbatim)
+
+Sent on 2026-12-24.
+
+> So, let's pick overload insert/update/delete and use it any where where we need to deal with "many"
