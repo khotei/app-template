@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.149`. Running since `L4.144`: L11's fifth draft, a new
+Written 2026-12-24 at `L4.150`. Running since `L4.144`: L11's fifth draft, a new
 `shaper` (`opus high`), its output under the scratchpad's `l11-v5/out/`; what is owed
 when it is back is the first note of L11's Notes; a restart of the computer ends it, and
 it is then started again from that note, with part 387 (no where required; the update
@@ -375,10 +375,10 @@ of many in the main diff; the two sections on updates and factories) and part 38
 naming pattern for every factory; a unit that checks and makes a model named for that).
 No name of a unit holds `Aggregate` or `Service`, and none is an act's (part 389, also
 a memory of the project). A factory is pure and the unit that combines rules and factories stays under a name
-for what it does (part 390); the names are with the workflow
-`domain-unit-names-from-usage`, running since `L4.148`, owed when back: read whole in
-its output file, kept under `research/names/`, shown to him as one table, his picks
-sent to the `shaper`. Open with him: the three ways of guarding a write, which wait
+for what it does (part 390); the names are back at `L4.150`
+(`research/names/domain-unit-names-from-usage.md`), shown to him as one table and sent
+to the `shaper` as candidates; his picks go to the `shaper` when he gives them. Open
+with him: that table, and the three ways of guarding a write, which wait
 for the draft's counts. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
@@ -7579,6 +7579,39 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     names already refused. The fifth draft's `shaper` was told to keep the unit
     with candidate names in one table, a rename being a mechanical pass once he
     picks.
+  - [A:ai] Back at `L4.150`, read whole and kept as
+    [research/names/domain-unit-names-from-usage.md](research/names/domain-unit-names-from-usage.md)
+    (eight agents, 1,171,518 tokens, 108 tool calls; nothing compiled, none of it
+    rerun here). Four units of the kind in the tree, each with one production
+    caller, and two at its edge; none in `user`, `identity` or `kernel/`. 46
+    candidate calls, each read by two readers who saw the call and the glossary
+    alone. The table picked, with the second reader's verdict:
+    - the user's ask: `MessageAdmission.createUserMessage(chat, text)`, holds in
+      part. The one candidate from which a reader named the rule (no active Run)
+      unprompted; "admission" is a new glossary word and must mean the chat's own
+      rule, not the limits checked on the next line; the use case's local
+      `createMessage`, which stores, is renamed so that two `create…` do not
+      stand two lines apart; `ChatAsk.isNew` needs a home.
+    - a retry: `RunRetry.createQueuedRun(chat)`, holds in part. Read right by both
+      at the highest sureness; the class still carries the use case's word, as a
+      noun, which his part 389 may refuse.
+    - a Run's start by a worker: `RunPickup.startOrAbandonRun(newest)`, holds in
+      part. "Pickup" is a new glossary word; both readers took the call to launch
+      the work, which it does not; its answer becomes `RunPickupOutcome`; the
+      entry says "one found already started is abandoned: stored as failed".
+    - the context's cut: `ChatContextCutter.cutIfDue(…)`, holds. The class stays;
+      the method changes what he accepted in parts 93 and 96 (`cut`), so it is
+      asked.
+    - the pricing of a usage: `LlmUsagePricing.createLlmUsage(…)`, holds in part:
+      the class is today's, the method stands inside `usages.create(…)`, a
+      `create` that stores around one that does not, so the value takes its own
+      line.
+    - the end of a reply: no unit (refuted as one: it applies no policy, and
+      answer 7 of part 341 dropped it); the use case calls the two factories.
+    One cost under every `create…`: both readers noted that it may read as
+    stored, and `verb-marks-the-kind-of-work` says "`create` stores a new
+    record", a line his parts 383 and 388 then change on his word. Shown to him as
+    one table with one question; the table went to the `shaper` as candidates.
 - [D] 2026-12-24 (part 391), on how far part 389 reaches: "есть системные названия, а
   есть бизнес-логика. Ты не путай инфраструктуру и доменные сущности. Может, где-то
   хендлер, и это все нормально, если инфраструктура, и ничего лучше его не назовешь.
