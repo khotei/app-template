@@ -3785,3 +3785,13 @@ renamed `finishedRuns` beside `activeRuns`.
 
 > Yes and union should be for ActiveRun and FinishedRun??
 
+## Part 361 — the owner takes the `FinishedRun` union and leaves `Run` as it is drawn (verbatim)
+
+Sent on 2026-12-24, in answer to the reply to part 360, which showed the three lines of
+a `FinishedRun` union and, as not advised, `Run` as a union of the two unions, and asked
+whether `FinishedRun` waits for its first reader.
+
+> Just export const FinishedRun = Model.Union(finishedRuns).pipe(SchemaUnion.toTagged('status'))
+> + export type FinishedRun = typeof FinishedRun.Type
+> without export const Run = Model.Union([ActiveRun, FinishedRun])
+

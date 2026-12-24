@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.115`. The tree is on
+Written 2026-12-24 at `L4.117`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -464,7 +464,8 @@ Written 2026-12-24 at `L4.115`. The tree is on
    candidates for how an update of a model keeps its guard; owed when back: its output
    read whole, kept under `research/repositories/`, shown to him with what it leaves
    to decide and with question 11, the one still open: he took 7 to 10 (part 355) and
-   6 (part 357; the second list is `finishedRuns`, part 359). What he picks of the two forms and of the rule is folded
+   6 (part 357; the second list is `finishedRuns`, part 359, with a `FinishedRun`
+   union exported beside `ActiveRun`, part 361). What he picks of the two forms and of the rule is folded
    into the fourth draft by the same `shaper` in one more pass (the repositories'
    signatures, `MessageFields<A>` and `RunFields<S>`), and into L4's next revision; a
    review of that pass only where it is big; then the Shape written under `## L11`
@@ -6478,6 +6479,18 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     `packages/schema/schema-union.ts:12-22`, not run).
   - [Q:ai] Asked as one yes: `FinishedRun` is not exported until a caller reads it; the
     list `finishedRuns` stands.
+- [D] 2026-12-24 (part 361), on the question under part 360: "Just export const
+  FinishedRun = Model.Union(finishedRuns).pipe(SchemaUnion.toTagged('status'))", "+ export
+  type FinishedRun = typeof FinishedRun.Type", "without export const Run =
+  Model.Union([ActiveRun, FinishedRun])". `FinishedRun` is exported now, the union and
+  its type, beside `ActiveRun`; `Run` stays the one union of the four classes, the two
+  lists spread into it. Folded into L11's next draft with `finishedRuns`.
+  - [N:ai] It is his word against the advice to wait for a reader: the type has no
+    caller outside tests in the fourth draft, which his answer 7 of part 355 and the
+    dead-code clause of `minimal-inside-each-unit` (form) would leave out. The commit
+    that lands it names that line and the cost, a type nobody reads yet, as
+    `two-rules-pull-apart` asks of an owner's instruction; no finding is raised against
+    it.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
