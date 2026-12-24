@@ -1,0 +1,26 @@
+== over f70bf6363f
+domain-acts-shape-v5: applies alone
+domain-acts-rules-v5: applies alone
+domain-acts-docs-v5: applies alone
+domain-acts-rules-v5.diff: applies over the code diff
+domain-acts-docs-v5.diff: applies over the code diff
+alt-delete-by-where-v5.diff: applies over the code diff
+alt-factory-as-effect-v5.diff: applies over the code diff
+alt-locking-read-v5.diff: applies over the code diff
+alt-read-then-write-no-where-v5.diff: applies over the code diff
+alt-update-from-to-v5.diff: applies over the code diff
+docs diff, locking patch: apply over code and rules
+removing the export
+== over HEAD
+domain-acts-shape-v5: applies alone
+domain-acts-rules-v5: applies alone
+domain-acts-docs-v5: applies alone
+domain-acts-rules-v5.diff: applies over the code diff
+domain-acts-docs-v5.diff: applies over the code diff
+alt-delete-by-where-v5.diff: applies over the code diff
+alt-factory-as-effect-v5.diff: applies over the code diff
+alt-locking-read-v5.diff: applies over the code diff
+alt-read-then-write-no-where-v5.diff: applies over the code diff
+alt-update-from-to-v5.diff: applies over the code diff
+docs diff, locking patch: apply over code and rules
+removing the export
