@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.153`. The tree is on `refactor/chat-domain-unions-L4`. Reread
+Written 2026-12-24 at `L4.154`. The tree is on `refactor/chat-domain-unions-L4`. Reread
 `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`, then
 this file whole.
 
@@ -7725,6 +7725,25 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     cannot change once deployed); the command that runs every gate red after two
     fixes (rail 3); a report that opens `BLOCKED:` on a choice no source settles.
     Kept as a memory of the project: the three sources.
+- [Q] 2026-12-24 (part 395): "Что там проверяет вот активный шейпер? … Что там он
+  проверяет, уже чего мы еще не знаем. Уже столько токенов потрачено … Я уверен, что
+  просто в итоге мы все равно будем это все потом рефакторить."
+  - [A:ai] Answered in chat. It checks nothing known: it writes the chat's code in
+    the form he decided today, as a diff over HEAD, and runs it. Seen in its
+    folder at 20:34: the main diff is 61 files, +1859 −1288 (`git apply
+    --numstat`), with a rules diff, a docs diff, five patches and seven files of
+    runs (the checks, the rival writes, the wrong bodies); the Shape's text is
+    what it still owes. What was not known before it: whether today's form (whole
+    models, `update(model, where?)`, the new names) compiles and passes, and the
+    counts of the two guard ways nobody had built. Said plainly: the four drafts
+    before it each cost what this one costs and each was overtaken by a decision
+    made after it; and a refactor after his reading of the PRs is likely for
+    parts of it.
+  - [Q:ai] Put to him, to cut what is left: no separate review of the draft. It
+    is code already, and the build's own review reads the same code once it is
+    committed; the draft is checked here (it applies, its runs read), written
+    under `## L11`, and built from. It skips the Rules and Design passes the
+    skill puts before a plan with a new unit, on his word. Pick: skip.
 - [D] 2026-12-24 (part 391), on how far part 389 reaches: "есть системные названия, а
   есть бизнес-логика. Ты не путай инфраструктуру и доменные сущности. Может, где-то
   хендлер, и это все нормально, если инфраструктура, и ничего лучше его не назовешь.
