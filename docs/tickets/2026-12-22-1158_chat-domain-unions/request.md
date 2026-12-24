@@ -2850,3 +2850,16 @@ Sent a few minutes after part 267.
 Sent on 2026-12-24, after `L4.11`, while L4's `shaper` finishes its fix pass.
 
 > report status
+
+## Part 270 — the owner answers the status report (verbatim)
+
+Sent on 2026-12-24, after the status report of part 269, which asked him nothing.
+
+> ok
+
+## Part 271 — the owner tells the session to go on (verbatim)
+
+Sent on 2026-12-24, two minutes after part 270, while L4's `shaper` was still at work and
+the main session waited for its report.
+
+> resume work

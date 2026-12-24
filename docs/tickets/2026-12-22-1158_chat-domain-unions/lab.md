@@ -1616,6 +1616,15 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   decision in it.
 - [D] 2026-12-24 (part 269): he asks for the status, "report status"; answered in chat, no
   decision in it.
+- [D] 2026-12-24 (part 270): "ok" to the status report, which put no question to him. Read
+  by the main session as taken note of, with no objection to the order it named (L4's Shape
+  with the tests audit's questions, then L6's, then L5's seven questions; the builds one at
+  a time on his word); it starts no build and answers no question.
+- [D] 2026-12-24 (part 271): "resume work": the work goes on. Nothing was stopped: L4's
+  `shaper` was running (`ListAgents`: running; its record's last step two minutes before),
+  and the main session waited for its report. Read by the main session, told to him: no
+  build starts on these words, as no Shape is settled yet; what does not wait for the
+  `shaper` is done meanwhile.
 
 ## Later
 
