@@ -3326,6 +3326,55 @@ I also ran the draft's `remove-worktree` in a scratch repository with real git a
     that stood before; `git status --short` is empty; its branch is gone; the container's
     Id and `StartedAt` read as the report gives them.
 
+- [N:ai] **The third revision is kept** (`L7.1`), under the night's leave (parts 394 and
+  396): the settled Shape above, the second revision, no longer applies to the tree, as
+  L4, L6 and L11 moved the files it changes. Its `shaper` (`opus high`: a plan for the
+  commands that remove a tree and reset a stage; 319,075 tokens, 115 tool calls, about 36
+  minutes) brought it up to the tree and redrew only what L11's audit names and a rule
+  settles: `ensureStage`, the service's `ensureNameFree` and `ensureSuccess` answer
+  nothing (`verb-marks-the-kind-of-work`), `WorktreePolicy.ensureListed` goes into
+  `getRemovable` as an `Effect.fromOption`, and the property on `buildPortBase` draws
+  ports near the main tree's with a row at each edge. Nothing a person running `make`
+  sees differs from the second revision. Files:
+  [research/l7/scripts-shape-v3.md](research/l7/scripts-shape-v3.md),
+  `scripts-shape-v3.diff`, `v3-commits/`, `v3-runs/`. Seen by the main session at
+  `c94dca6027`: the whole diff applies (37 files, +943 −647) and its eleven commits in
+  turn give the same tree. The work runs in the worktree
+  `.claude/worktrees/chat-domain-unions-L7-scripts`, on `refactor/chat-domain-unions-L7`,
+  cut from `refactor/chat-domain-unions-L6` at `L6.7`, with a stage and ports of its own
+  (its first `make test-e2e`: exit 0, 166 cases).
+- [N:ai] **Its review as a plan is back and decided** (`L7.2`): the workflow
+  `review-l7-shape-v3`, Rules (`opus medium`) and Design (`opus high`) over what the
+  third revision changes against the reviewed second, with a second reader (`opus high`)
+  on each finding; 369,730 tokens, 84 tool calls, about 10 minutes. 4 findings, all
+  confirmed, each shown by a run against a scratch repository whose `reset` only prints.
+  The whole result:
+  [research/l7/scripts-shape-v3-review.md](research/l7/scripts-shape-v3-review.md).
+  - **D1, a loss of data, in today's code too.** Git lists a worktree in the letter case
+    it was added with. On a case-insensitive disk `ensureHoldsNone` (`Str.startsWith`,
+    today `scripts/worktree/worktree-policy.ts:46`) misses a worktree nested in the tree
+    and listed under another case: `make worktree-remove` resets and removes the outer
+    tree with the inner worktree and its uncommitted files. Shown on the plan's code and
+    on the code as it stands. None of this repository's worktrees is listed under two
+    spellings now (the Design pass's reading of `git worktree list`); it takes one
+    `git worktree add` with a path typed in another case, and a worktree nested in
+    another.
+  - **D2** (new against today's code, nothing lost): `listed.tree === tree` refuses a
+    tree git lists under another case as "no folder git lists". **D3** (today too): a
+    rerun of `make worktree` in such a tree moves its own `PORT_BASE`.
+  - **One fix for the three**, built and run by the Design pass and again by the second
+    reader: `WorktreeService.list` passes each entry's `tree` through `fs.realPath`, an
+    entry whose folder is gone keeping the path git printed.
+  - **R1** (`claim-only-what-was-seen`): the Shape gave the whole file's "20 of 20" to
+    the port property alone; the row `taken: [3019]` is what always holds the upper edge.
+    The text is corrected, the test stays.
+  - [N:ai] Stop (a case of a kind never deferred): D1 is a loss of stored data the owner
+    has not seen, so by the night's own line (part 394's note) **L7's build waits for his
+    word**. Its `shaper` draws the fourth revision with the fix as its pick, the first
+    item of `Decisions:` as a `[Q:ai]`, and a patch that takes the fix back, so that
+    either answer costs one command. L8 is cut from L6's branch instead of this one, as
+    `packages/` does not need `scripts/`.
+
 ## L8 — L5's unit 2, `packages/`: the interrupted settings write, the queue's limits, stated types
 
 The third revision of its `shaper`'s draft: the second, which the owner settled (parts 282
