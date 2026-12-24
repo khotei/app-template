@@ -2962,3 +2962,11 @@ rule on a red test) are not answered in it.
 Sent on 2026-12-24, a few minutes after part 277, while its round was being pushed.
 
 > and use models for prices
+
+## Part 279 — the owner's "ok" (verbatim)
+
+Sent on 2026-12-24, in answer to the message that gave the main session's view on the
+history of prices, its reading of "use models for prices" with "correct it if you meant
+something else", and the three decisions the redrawn Shape will bring.
+
+> ok

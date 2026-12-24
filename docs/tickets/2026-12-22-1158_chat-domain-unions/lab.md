@@ -2853,6 +2853,12 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   types derived from it), with no shape kept by hand beside it and no column omitted by
   hand, his "Use Model?" of part 276 carried over. The Shape as drawn already has that
   form; the redraw keeps it and names any place where it does not hold.
+- [D] 2026-12-24 (part 279): "ok" to that reading and to the redraw's course (the read by
+  `distinct on`, the three decisions brought with the new Shape, chat's id asked at L4's
+  close). It is not read as an answer to the four questions still with him, which that
+  message named only by number (the tests' policy, one folder, the word "system", the text
+  of `red-test-questions-the-code-first`): each edits a rule or a skill, so each waits for
+  a yes that names it, and they are put to him again in short.
 
 ## Later
 
