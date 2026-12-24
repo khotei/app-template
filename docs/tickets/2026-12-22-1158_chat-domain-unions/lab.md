@@ -5363,6 +5363,18 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   project's driver, every read of the kind in the tree and the drafted Shapes with the rules
   that bind it, candidate forms built under the type check, then a skeptic. It bears on L4's
   read of prices (Decision 13) and on usage's `sum`: neither is picked before it is back.
+- [Q] 2026-12-24 (part 312), a direction for the glossary's audit (part 304), nothing decided
+  yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
+  conversations, docs, and code. We could use global and local glossary for specific context
+  (domain)", with a link to software-architecture-guild.com, "Shared language as the main
+  deliverable".
+  - [A:ai] What stands today, read: `docs/knowledge/glossary.md` is one file of 706 lines
+    whose sections are already by context (`## Chat`, `## Usage`, `## Architecture language`,
+    `## Queues`, `## Tests`, `## Observability`), and the words an agent must keep sit a
+    second time in the root `CLAUDE.md` (its lines on a Run, a message, a context, a usage, a
+    model). The facts for his choice are gathered by a workflow since `L4.80`: what the page
+    says, each entry's context, each word with two meanings, and the forms a global and a
+    local glossary could take under the rules; shown to him with options when back.
 - [Q] 2026-12-24 (part 308): "Is it alive?", of the status line "shaper  waiting on 1 shell ·
   Shape L9 kernel with runtime · since 11:13 AM".
   - [A:ai] No, and nothing was lost. L9's `shaper` handed its Shape back at 11:32 (the last

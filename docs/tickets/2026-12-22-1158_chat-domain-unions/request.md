@@ -3320,3 +3320,13 @@ The rest is his.
 Sent on 2026-12-24, right after part 310.
 
 > Wich will be align withhh out style of repositoies  where and return model
+
+## Part 312 — the owner on the glossary: a shared language, global and per context (verbatim)
+
+Sent on 2026-12-24, after the report that opened L11. The link is his.
+
+> About glossary:
+>     https://software-architecture-guild.com/guide/architecture/domains/discovering-domains-and-contexts/#shared-language-as-the-main-deliverable
+> Ubiquitous Language: the set of domain terms everyone uses consistently in conversations, docs, and code.
+>
+> We could use global  and local glossary for specific context (domain)
