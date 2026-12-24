@@ -363,7 +363,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 Resume: L4, `step` for `usage`, its redrawn Shape reviewed and with its `shaper` for a sixth
 revision; L6, `step` for `user` with `identity`, its Shape written under its heading, shown
 after L4's; L7, `step` for `scripts/`, its Shape settled (part 285); L8, `step` for `packages/`, its Shape settled (parts 282, 283); the texts of
-the tests' levels landed. Written 2026-12-24 at `L4.45`. The tree is on
+the tests' levels landed. Written 2026-12-24 at `L4.46`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -402,10 +402,10 @@ the tests' levels landed. Written 2026-12-24 at `L4.45`. The tree is on
    third review. A session that no longer holds a `shaper` starts a new one from the
    step's files in `research/` and its Notes.
 4. **L5's units.** L7 (`scripts/`): its Shape is under `## L7` (`L4.44`) and settled:
-   the owner took its Decisions 1 to 3 as picked (part 285). Owed before its `run`: the
-   reset run once under `ALCHEMY_FLOCI_EXTERNAL=1` on a stage the session creates (a
-   `researcher` in a worktree of its own, started at `L4.45`), and one hunk of
-   `tooling.md` rebuilt over L4 by its `shaper`. L8 (`packages/`): its Shape is under `## L8` (`L4.39`), owed to the
+   the owner took its Decisions 1 to 3 as picked (part 285). The reset under
+   `ALCHEMY_FLOCI_EXTERNAL=1` was run on a stage of the session's own and holds (`L4.46`,
+   L7's Notes). Owed before its `run`: one hunk of `tooling.md` rebuilt over L4 by its
+   `shaper`. L8 (`packages/`): its Shape is under `## L8` (`L4.39`), owed to the
    owner no more: he took its Decisions 3 (part 282), 4 and 5 (part 283), so its Shape
    is settled; owed, a type check over
    L4's sixth revision before its `run`. L9 (`kernel/` with `runtime/`) and L10 (`apps/`)
@@ -2716,10 +2716,38 @@ I also ran the draft's `remove-worktree` in a scratch repository with real git a
   - **Not run by anyone:** `make reset` through Alchemy's CLI under
     `ALCHEMY_FLOCI_EXTERNAL=1` (the pick of Decision 1 rests on the installed
     `ensureFloci` over a fake docker and on reading); `alchemy drift` without `APP_MODE`.
-  - **Owed before its `run`:** the owner's word on Decisions 1 to 3; the hunk of
-    `tooling.md` rebuilt over L4 by its `shaper`; a run of the reset under the switch on a
-    stage the session creates for it, or the claim carried as unverified into the build's
-    brief; its branch `refactor/chat-domain-unions-L7`.
+  - **Owed before its `run`:** the hunk of `tooling.md` rebuilt over L4 by its `shaper`;
+    its branch `refactor/chat-domain-unions-L7`. The owner's word on Decisions 1 to 3 came
+    at part 285, and the reset's run under the switch is the next note.
+- [A:ai] Does `make reset` work when spawned with `ALCHEMY_FLOCI_EXTERNAL=1` and an empty
+  `MAKEFLAGS`, and leave the shared floci container alone? Yes, by a `researcher`'s run
+  (`opus high`, 147,446 tokens, 28 tool calls, 6 minutes) on a stage of its own, in a
+  worktree it created and removed (`chat-domain-unions-L7-floci-switch`), its runs not
+  repeated here:
+  - **The planned command,** `env ALCHEMY_FLOCI_EXTERNAL=1 MAKEFLAGS= make -C <tree> reset`,
+    from the main tree's folder: exit 0, the app stack's 27 resources destroyed (6 queues,
+    a cluster, an instance, a secret, a VPC and the stage's Postgres among them), no state
+    file left; run again on the empty stage, exit 0, "no resources".
+  - **That the switch is honoured:** with a logging `docker` first on `PATH`, a reset of a
+    redeployed stage under the switch made no `docker` call; the same reset without it
+    made two, both `docker inspect`.
+  - **The container:** Id, `StartedAt` and image of `alchemy-floci` the same before, after
+    each reset and after the cleanup. The control is weak: the main tree's stage held
+    nothing in floci; the other stage present and two other VPCs were unchanged.
+  - **`MAKEFLAGS`,** by a nested `make -n`: with an outer `STAGE=<other>`, the nested make
+    asks `reset -s <other>`; with `MAKEFLAGS` empty, the tree's own stage.
+  - **Read at the pin, the installed copies compared equal:** the process's variable wins
+    over `.env` (`repos/alchemy/packages/alchemy/src/Util/ConfigProvider.ts:138-145`); the
+    switch returns before any docker call
+    (`repos/alchemy/packages/aws/src/Local/Floci.ts:515-533`); `stopFloci` and
+    `destroyFloci` have no caller outside Alchemy's tests.
+  - **Still not run, on purpose:** a reset under the switch where the image, a `FLOCI_*`
+    setting or the ports differ, and Docker or floci down; each could recreate or needs
+    stopping a container the session did not create, so those rows of Decision 1's table
+    rest on the lines read. A stage deployed with `MODE=stack` was not reset either.
+  - **Seen here after it:** `git worktree list` shows the main tree and the eight trees
+    that stood before; `git status --short` is empty; its branch is gone; the container's
+    Id and `StartedAt` read as the report gives them.
 
 ## L8 — L5's unit 2, `packages/`: the interrupted settings write, the queue's limits, stated types
 
@@ -3784,6 +3812,7 @@ make check
 
 ## Later
 
+- From the probe of L7's reset (L7's Notes): `make app-start` prints the stage's database URL with its password in its output, as the `researcher` saw in its own deploy logs with `MODE=local` and reported, having deleted those logs; not rerun here, and the line that prints it is not found yet. A stage in floci holds dev data, and the same code path may print a deployed stage's. Proposed end: a `researcher` finds the line and whether `make app-deploy` prints it too, then the owner decides; asked at L7's close, earlier if he says so.
 - From the docs round of the test levels (`L4.38`), lines that still say "e2e" for a kind of test or "the e2e tests" for the run, left as they are: `.claude/skills/review-brief/example.md:10` ("240 unit, 80 e2e", a skill's sample text, edited only on the owner's word); `Makefile:169` and `:176`, `scripts/stage/test-e2e.command.ts:14`, `scripts/stage/stage.service.ts:54` and `scripts/__tests__/stage/test-e2e.command.test.ts:20` (true by the glossary's "E2E run", which says the e2e tests are the tests of both levels the run runs). `docs/knowledge/roadmap.md:1139` ("helpers of two e2e files") goes with the item L4's instructions diff deletes. Proposed end: the first six with the rename of the test folders, the lab of its own after `main` (part 281).
 - From the review of L4's redraw ([research/l4/usage-shape-v5-review.md](research/l4/usage-shape-v5-review.md), what its refuter added): `verb-marks-the-kind-of-work` (`.claude/rules/principles/names.md:72`) says "`diff(wanted, stored)` returns what to create and what to update", and `LlmPriceChanges.diff` returns one list, the prices to insert, since a refresh only inserts (part 277). Form; read, not run. Two ends: the rule's words widened to what a comparison finds to store, on the owner's word, or another verb for the method. Proposed end: asked at L4's close.
 - From L8's review ([research/l8/packages-shape-v1-review.md](research/l8/packages-shape-v1-review.md)), two places the step does not end: `DbTransaction.run` (`packages/db/db-transaction.ts:7-10`) declares a `SqlError` it never raises, where `error-channel-holds-what-callers-settle` asks the declared type to be exactly the failures the body raises (its R2; the typed form failed the type check in the refuter's copy, in three places, one of them the real layer). L8 ends it as a doc line on the real layer, the report's own end for packages-3; the other ends are a type that excludes it with the two test layers changed to match, or an Applicability detail, on the owner's word. And an object with no content type dies with a text that names neither the content type nor the object's key (`packages/aws/s3/s3.client.ts`, `download` and `head`; its D7): a text of its own is behaviour nobody asked for. Proposed end: both asked at L8's close.
