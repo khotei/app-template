@@ -1,0 +1,23 @@
+
+ RUN  v5.1.0 <a temp dir>
+
+ ✓ |pg| kernel/data/__e2e__/user/user.table.e2e.ts > credentials > takes a hash of every lower-case hex digit through its check on hash 182ms
+ ✓ |pg| kernel/data/__e2e__/user/user.table.e2e.ts > credentials > refuses a hash that is not lower-case hex through its check on hash 182ms
+ ✓ |pg| kernel/data/__e2e__/user/user.table.e2e.ts > credentials > drops a user's credentials with the user 187ms
+ ✓ |pg| application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts > RegisterUserUseCase > register > of two at once with one credential stores one user and dies in the other 146ms
+ ✓ |pg| application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts > RegisterUserUseCase > register > of a credential another user holds dies and stores no user 147ms
+ ✓ |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > insert > of an empty list stores nothing and returns none 142ms
+ ✓ |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > insertCredential > stores the credential with its user 143ms
+ ✓ |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > insert > of a user stores it whole and returns it 145ms
+ ✓ |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > insert > of a list with an id a user has dies and stores none of it 145ms
+ ✓ |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > insert > of a list stores each and returns them in its order 146ms
+ ✓ |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > insertCredential > dies with a UniqueViolation on a credential another user holds 80ms
+ ✓ |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > insertCredential > dies on a credential of a user no row holds, through its key 79ms
+ ✓ |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > getOne > is the user that holds the credential, past another's 80ms
+ ✓ |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > getOne > of a credential no user holds fails UserNotFoundError, past another's 80ms
+
+ Test Files  3 passed (3)
+      Tests  14 passed (14)
+   Start at  00:11:35
+   Duration  675ms (tests 51%, import 48%, worker 1%)
+

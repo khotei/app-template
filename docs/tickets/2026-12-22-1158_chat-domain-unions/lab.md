@@ -361,16 +361,16 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L6, `step` for `user` with `identity`, under the night's leave (parts 394 and
-396): its `shaper` redraws its Shape on the chat and usage as built; then its review as a
-plan, its `### Shape` here, `run` by one `implementer` on a branch cut from
-`refactor/chat-domain-unions-L4-usage`, its review and its draft PR into that branch. L4 is
+Resume: L6, `run` for `user` with `identity`, under the night's leave (parts 394 and
+396): its seventh draft is its `### Shape` (`L6.3`); the step whole by one `implementer`
+from `L6.4`, then its review and its draft PR into `refactor/chat-domain-unions-L4-usage`.
+L7's `shaper` redraws its settled Shape over the tree meanwhile. L4 is
 built and reviewed (`L4.159` to `L4.163`), its draft PR open into
 `refactor/chat-domain-unions-L11`; L11 the same (`L11.2` to `L11.6`), its draft PR #168
 into `refactor/chat-domain-unions-L4`. Each close waits for his yes with the `[D:ai]`
 blocks of its Notes. Then L7 to L10, each `step` settled (parts 285; 282 and 283; 298;
 292), each redrawn only where L11's audit names a row.
-Written 2026-12-24 at `L6.1`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
+Written 2026-12-25 at `L6.3`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
 `review.md` and `branches.md`, then this file: `## L6`, `## L4`'s Notes from "The eleventh
 draft", `## L11`, Knowledge from part 383 and `Later`, whole.
 
@@ -1954,398 +1954,292 @@ L5.
 
 ### Shape
 
-[N:ai] Written at `L4.15` from
-[research/l6/user-identity-shape-v3.md](research/l6/user-identity-shape-v3.md), as its
-`shaper` returned it after two reviews and their fix passes, with the six changes of
-[research/l6/user-identity-shape-v4-pass.md](research/l6/user-identity-shape-v4-pass.md),
-made when L4's third revision moved one line both steps rewrite; "I" in it is the `shaper`.
-Its diffs, in `research/l6/`, apply in this order over L4's two v3 diffs:
-`user-identity-commit1-v3.diff`, `user-identity-commit1-docs-v3.diff`,
-`user-identity-commit2-v3.diff`, `user-identity-commit2-docs-v4.diff`, and
-`user-identity-rule-v3.diff` only on a yes to question 1. Not settled: it waits for the
-owner's answers to its three questions and to L4's, which it follows (Decision 8). Nothing
-of it is built, and no rule or `CLAUDE.md` line is edited, before that.
+[N:ai] Written at `L6.3` from
+[research/l6/user-identity-shape-v7.md](research/l6/user-identity-shape-v7.md), the seventh
+draft, as its `shaper` returned it: the sixth, drawn on the chat as L11 built it and on
+usage as L4 built it, with the ends of its review built in (`L6.2`). "I" in it is the
+`shaper`. It replaces the third revision with its two passes, which stood here since
+`L4.15`, is in git at `L6.2` and is kept as
+[research/l6/user-identity-shape-v3.md](research/l6/user-identity-shape-v3.md). Its files
+are in `research/l6/`: the code as `user-identity-shape-v7.diff`, the docs as
+`user-identity-docs-v7.diff`, the rule edits as `user-identity-rules-v7.diff` (not
+landed), the first two cut by commit under `v7-commits/`, its runs under `v7-runs/`. Seen
+by the main session at `af198e7052`: `git apply --check` of the code and the docs diff,
+exit 0 (29 files, +649 −468; 6 files, +104 −126); the two per-commit diffs applied in turn
+give the tree the two whole diffs give (`git write-tree`, one id). Settled under the
+night's leave (parts 394 and 396): its one `[Q:ai]` (whether the user leaves the lists of
+aggregates) changes no code and waits for the owner; each choice taken for him is a
+`[D:ai]` of the Notes, his to strike. Its build is `run`, by one `implementer`, from
+`L6.4`.
 
-[N:ai] Since `L4.20` these sections of it are replaced by section 2 of
-[research/l6/user-identity-shape-v5-pass.md](research/l6/user-identity-shape-v5-pass.md),
-after the owner took the audit's two cases (part 274, answer 8): Tests (the numbers of the
-first bullet, two new bullets), "Waiting for the owner's answer on the tests' audit" (now
-"The tests audit's two cases"), the Atomicity sentence of "Already there", Size and the
-commit list. The stack's order is then: L4's `usage-shape-v4.diff` and
-`usage-instructions-v3.diff`; `user-identity-commit1-v4.diff`,
-`user-identity-commit1-docs-v3.diff`, `user-identity-commit2-v4.diff`,
-`user-identity-atomicity-v4.diff` (only on a yes to option (a) of L4's question 1),
-`user-identity-commit2-docs-v4.diff`, `user-identity-rule-v3.diff` (only on a yes to L6's
-question 1). The text below is redrawn once, with the owner's answers to its questions.
+The seventh draft: `user` and `identity` in the form chat has since `L11.5` and `usage` since L4. Drawn over `7af7c09a32`, checked at the tree's HEAD `af198e7052` (`L6.2`); no source file differs from `b2e73053b9` (`L4.164`). It ends the review of the sixth draft as `L6.2` decided. Files: `user-identity-shape-v7.diff` (code and tests, 29 files, +649 −468), `user-identity-docs-v7.diff` (6 files, +104 −126), `user-identity-rules-v7.diff` (2 files, +22 −27, not to land), `commits/commit-1.diff` and `commit-2.diff` (the first two cut by commit; both ways give one tree), `runs/`.
 
-The step is `user` with `identity`, built after L4 by one `implementer`. Paths starting `user/` and `identity/` are under `application/generic/`.
+`Already there:` (neighbours at `af198e7052`)
 
-**Output.** Both modules take chat's layout.
-- `UserRepository` takes and answers the model. `UserStore`, `user.entity.ts` and `services/facade/` go.
-- Registering a user and recognising a browser are use cases.
-- A user secret's hash is a checked, branded value.
-- Unchanged: routes, cookie, user secret, stored rows, refusals, and what each route serves.
+- A repository that takes and answers its model: `insert` of one or a list (`application/core/chat/infra/data/chat.repository.ts:39`, `:139`; `application/supporting/usage/data/llm-price.repository.ts:27`, `:106`), `getOne` that fails not-found from the read alone (`llm-price.repository.ts:92`), `<Model>Insert = InsertOf<typeof Model>` (`chat.repository.ts:16`).
+- `SchemaModel.generateMinted` (`packages/schema/schema-model.ts:59`), `SchemaRowCodec.encodeInsert` and `decodeOne` (`packages/schema/schema-row-codec.ts:127`, `:103`), `Where.encode` (`kernel/data/data-where.ts:78`), `DbTransaction.run`, `DbTransaction.layerTest`.
+- A record made of its minted fields with no factory: `application/core/chat/controllers/user-chat-controller.ts:94-96`.
+- Writes of one transaction in a use case, `transaction.run` as the last argument: `application/core/chat/use-cases/ask-message.use-case.ts:63`.
+- The role `Reader`: `application/core/chat/services/chat-context-reader.ts:24`.
 
-#### Already there
+`Decisions:` what is picked, its cost, what settles it.
 
-- **One step, not two.** `identity`'s only use of `user` is `UserStore`, which goes, so the two cannot change apart.
-- **`user/domain/`**: `User`, `UserId` and `UserNotFoundError` stay. The entry's path and present names do not change, so chat's, `usage`'s and the apps' imports stay.
-- **`identity/domain/`**: `IdentityClaims`, the type `UserSecret` and `randomBytesPerSecret` stay.
-- **Tables**: no column, check or migration changes in `kernel/data/user/user.table.ts`.
-- **Apps**: `apps/rest-api/identity/`, `apps/api/identity/identity-middleware.layer.ts` and `apps/e2e/api/identity.e2e.ts` are untouched.
-- **Atomicity** already has its case through the public API: `apps/e2e/api/identity.e2e.ts:24`. So no case enters at a use case here, unlike L4. Option (a) of L4's question 1 would permit one here, and would not require it.
-- **Rule globs** for `infra/data`, `services` and `use-cases` already cover the new paths.
+1. **The user secret, first, as nothing about it may be put off.** How it is made (32 bytes of `SecureRandom`, base64url), stored (its lower-case hex SHA-256 alone), compared (by Postgres, on the hash) and shown (never: a `Redacted`, and two errors that carry no key) is unchanged. I found no security hole, loss of stored data or irreversible contract in the step. The secret is in no span, log line or error, and the hash is nowhere it was not before ("What a user or an operator can see"). Shown by one probe over the real layers on Postgres, green over the old code and over the draft (`runs/secret-round-trip.txt`), and by the unit case over a literal secret and its literal hash, kept as it was. Two wrong bodies the old tests let through (`runs/old-tests-wrong-bodies.txt`) now fail a case: one secret drawn once for every user, and a read that dies registering a user.
+2. **`UserSecretHash`, a branded string of 64 lower-case hex digits, in `user`'s domain; `UserCredential` moves there.** Today any string compiles as a hash, a raw secret too. Settled by `invariant-lives-in-the-schema` (strict). The table keeps its own pattern, as a domain imports no kernel. Were a hash ever refused, the defect says `Schema validation failed` and names no value. Cost: a digest of the wrong form would now make `authenticate` die, where the old code answered `IdentityUnknownError` (both seen, `runs/hash-of-the-wrong-form.txt`). `Digest.digestHex` cannot produce one: it gives lower-case hex (`Digest.ts:143`, `Hex.ts:39`), 64 digits for SHA-256.
+3. **The entity and the Store go; `UserRepository` takes and answers `User`.** Settled by parts 319, 354 and 383. Cost: `user`'s `data/` now imports its `domain/`, as usage's and chat's do.
+4. **The credential gets no model and no repository.** `UserRepository.insertCredential` takes its row's three fields, one record, no list. Settled by `one-repository-per-record` (a row stored with its parent is part of the parent's kind of record) and part 355 (answer 7).
+5. **`UserRepository.insertCredential` answers nothing,** as today. A span keeps what its effect answers, so an answered credential would put a new user's hash into the span of every first visit (seen: the control in `runs/secret-and-hash-in-traces.txt`). Settled by part 394 (the code answers what it answers today). Cost: it departs from "an insert returns what it was handed", L11's text of `write-names-its-rows` (form), which every model's insert follows; this write takes a row's three fields and no model. A `Later` line puts the detail to the rule.
+6. **`UserStore.create` becomes `RegisterUserUseCase.register`, which `IdentityAuthenticator` calls.** The two writes stay in one transaction. Settled by the first sentence of `command-runs-in-its-use-case` (strict): one use case, named for the command, holds the order of its calls and the transaction it opens. The call between the modules is synchronous by `sync-call-or-event`: `identity` needs the user to answer. It bends the owner's sentence of parts 75 and 77 ("a use case is the top level of execution; a class with I/O that any use case may call is a service"). Neither side loses a behaviour a run could show, so step 4 of `two-rules-pull-apart` leaves the side open where no neighbour agrees. Cost: a use case entered from another module's service. The other option, (b): a service, `UserRegistrar.register`, in `services/facade/`; cost, a new role in the closed list and a transaction outside a use case. Going over to (b) changes the unit's name and folder; its body stays.
+7. **`User` gets no factory:** `new User(minted)`, as copying decides no rule (`business-rule-is-pure`; a new chat's neighbour above).
+8. **`identity` reads a user through `UserReader`, not through the repository.** Published, the repository would hand another module its raw inserts, so a user with no credential would be one call away. Settled by `module-publishes-a-small-surface`; `unit-keeps-one-purpose` allows a unit that only forwards when it is a published surface.
+9. **`recognise` stays on `IdentityAuthenticator`.** It bends `command-runs-in-its-use-case`, by step 1 of `two-rules-pull-apart`. Part 394 asks that behaviour be kept and names `apps` among the places to bring up to the form, so "`apps/` untouched" rests on it thinly: it is this step's brief that keeps `apps/api` out. Cost: the command of `POST /identity` is found under a service's name, as today. A `Later` line.
+10. **Dead code goes with its tests:** `Keyed` (`packages/db`), `FilterOf` (`kernel/data`), `SchemaRowCodec.makeInsert`. The step takes the last production caller of each (`minimal-inside-each-unit`). Cost: `makeRowWith` is left with one caller, `makeUpdate`; folding it is a `Later` line.
+11. **A credential two registrations share is stopped by `credentials_pkey`,** in the write, as today (part 325; `concurrent-rule-is-a-guard-in-the-write`). Two requests at once with an unknown secret still make two users, each with its own secret, as today.
+12. **`user` and `identity` keep `data/`, `services/facade/` and the `.service` suffix.** `user` gains `use-cases/` alone.
 
-#### Decisions
+What the form costs, and the case that holds it:
 
-1. **`POST /identity` is a command, so it gets a use case** (`command-runs-in-its-use-case`, strict).
-   - `recognise` moves from `IdentityAuthenticator` to `RecogniseUserUseCase`.
-   - Cost: the handler, `api.layer.ts` and the api's test layer name a second unit. The span is renamed too. See question 3.
-2. **`open` — `first of its kind`: row 8, a use case that calls another module's use case.**
-   - Searched: `git grep -n "yield\* [A-Za-z]*UseCase" -- application`, outside tests. Today it prints only `application/core/chat/controllers/user-chat-controller.ts:87-88`.
-   - Nearest support: `cross-module-flow-is-one-use-case` lets a use case call "a module's own use case included". It was written for writes spanning two modules or more, which this is not.
-   - Your sentence it bends (parts 75, 77): "a use case is the top level of execution; a class with I/O that any use case may call is a service". See question 1.
-3. **The user and its credential are two writes in one transaction, ordered by `RegisterUserUseCase`** (`write-opens-no-transaction`). It replaces `UserStore.create`.
-4. **The credential row gets no model and no repository.** `one-repository-per-record` gives a credential stored with its user to the parent's repository.
-5. **Data model: `UserSecretHash`, a branded string of 64 lower-case hex digits** (`invariant-lives-in-the-schema`, strict).
-   - Today Postgres alone checks the format, and any string compiles as a hash.
-   - Stored text and table do not change.
-6. **`open` — `UserSecret` keeps no schema.**
-   - The strict clause it leaves open: "a brand is `Schema.brand` … where … a port or a use case takes the value" (`invariant-lives-in-the-schema`).
-   - What the use case takes is any cookie text. A brand would live only between `generateSecret` and its hash.
-   - You put off the same kind of brand for a message's text (part 148). The difference stays an open item, and the roadmap's item stays, reworded. Its line is under "For `Later`".
-7. **`IdentityUnknownError` gets a `message`** (`error-carries-what-its-readers-read`, form). The wire is unchanged: it encodes to `{"_tag":"IdentityUnknownError"}`. The text holds no secret.
-8. **The instruction lines follow your answer to L4's question 3.** The Intent's No-go is "No edit of a rule or a `CLAUDE.md` line before the code is accepted".
-   - **On a yes**, each line lands in the commit that makes the old one false. Question 1's rule line lands in commit 2, beside the call it explains.
-   - **On a no**, the lines of `application/CLAUDE.md` and `kernel/CLAUDE.md` and question 1's rule line wait together for one commit after the code is accepted. Both commits stay clean under the docs lint without the `CLAUDE.md` lines (run).
-   - **Row 11 cannot wait even then**, because `make doc-lint` refuses a glob that matches no file. A no needs that one exception.
-   - `docs/knowledge/` is outside the No-go and lands either way.
-9. **Never deferred:** I found no new security hole, loss of stored data or irreversible contract.
+- `users.insert` with no `insertCredential` compiles, as before: `RegisterUserUseCase`, "stores a new user … then the credential as theirs, …".
+- An id drawn once for every user compiles: "gives each user registered an id of their own". A time alone drawn once, beside a fresh id, stays green under every case (seen): `generateMinted` makes both in one call, and a case for it would move the clock, which `case-owns-its-environment` keeps for a delay or an expiry.
+- `register` without `transaction.run` compiles: "of a credential another user holds dies and stores no user".
+- A not-null column the model lacks is refused at Drizzle's `values`; one with a default in the database compiles, where the entity's full row refused it. No case holds that. `database.md` says it, and it is true of chat and usage already.
 
-#### Rows
+**Names**
 
-| # | Unit | Change | Neighbour | Commit | Needs L4 first |
-|---|---|---|---|---|---|
-| 1 | `user/domain/user/user.util.ts` | + `UserSecretHash` | `application/core/chat/domain/chat/chat.model.ts:18` | 2 | no |
-| 2 | `user/domain/user/user.model.ts`, `domain/index.ts` | + `UserCredential`; both names exported | today's `user/services/facade/user-store.service.ts:11` | 2 | no |
-| 3 | `user/infra/data/user.repository.ts` | moved from `data/`; speaks the model; `user.entity.ts` goes | `application/core/chat/infra/data/chat.repository.ts:71-83` | 2 | no |
-| 4 | `user/use-cases/register-user.use-case.ts` | new; replaces `UserStore.create` | `application/core/chat/use-cases/ask-message.use-case.ts:58` | 2 | no |
-| 5 | `user/services/user-reader.ts` | new; replaces `UserStore.getOne` | `application/core/chat/services/chat-context-reader.ts` | 2 | no |
-| 6 | `user/index.ts` | exports `UserReader`, `RegisterUserUseCase` | `application/core/chat/index.ts` | 2 | no |
-| 7 | `identity/services/identity-authenticator.ts` | moved; + `generateSecret`; `recognise` leaves; `user-secret-bytes.ts` folded in | `application/core/chat/services/run-limiter.ts:18` | 1 | no |
-| 8 | `identity/use-cases/recognise-user.use-case.ts` | new | `first of its kind` (Decision 2) | 1 | no |
-| 9 | `identity/domain/identity/identity.model.ts`, `domain/index.ts`, `index.ts` | the message; the type `UserSecret` and the use case exported | rows 2 and 6 | 1 | no |
-| 10 | `apps/api/api.layer.ts`, `apps/api/identity/identity.handler.ts`; `application/package.json` | provide and call the use case; + `"./user/testing"` | `api.layer.ts:40`; `"./usage/testing"` | 1 | no |
-| 11 | the glob `application/*/*/data/**` in `.claude/rules/data/{models,repositories,tables}.md` and `.claude/rules/tests/backend.md` | removed: it then matches no file | — | 2 | **yes** |
-| 12 | `Keyed` (`packages/db/db-filter.ts:17`, `index.ts`), `FilterOf` (`kernel/data/relations.ts:35`) | removed: commit 2 takes their last user | — | 2 | **`Keyed` only** |
-| 13 | the docs of `Where` and its `encode` (`kernel/data/data-where.ts:72-79`) and of `SchemaRowCodec` (`packages/schema/schema-row-codec.ts:92`) | name no caller | — | 2 | **yes** |
+| Unit | Was | Takes | Answers |
+|---|---|---|---|
+| `UserSecretHash` | `string` | — | 64 lower-case hex digits, branded |
+| `UserCredential` | in `user-store.service.ts` | — | `{ kind, hash: UserSecretHash }`, a type of the domain |
+| `UserRepository.insert` | the same, of `UserEntity` | a `UserInsert`, or a list | what it was handed |
+| `UserRepository.insertCredential` | the same, of `CredentialColumns` | `UserCredentialInsert` | nothing, as before |
+| `UserRepository.getOne` | `selectOne`, and the Store's `getOne` | `UserWhere`, `{ credentials }` | `User`, or `UserNotFoundError` |
+| `UserReader.read` | `UserStore.getOne` | the credential | the same |
+| `RegisterUserUseCase.register` | `UserStore.create` | the credential | `User` |
 
-Row 13's texts:
+**The flows**
 
-```diff
--/** A service's `where`, model values alone, which its repository takes as Drizzle's filter object. */
-+/** A where of model values alone, as Drizzle's filter object. */
--   * `where` as the filter object a repository takes: an `Option` of none …
-+   * `where` as that filter object: an `Option` of none …
-- * How a service codes a model's rows: a read's row decodes into the model, …
-+ * The coding of a model's rows: a read's row decodes into the model, …
+```
+POST /identity ─▶ IdentityAuthenticator.recognise(secret)
+                    │ hashSecret: SHA-256 ─▶ UserCredential
+                    ├─ UserReader.read ─▶ UserRepository.getOne ─▶ found ─▶ claims, the same secret
+                    └─ IdentityUnknownError ─▶ 32 new bytes ─▶ their hash
+                         └─ RegisterUserUseCase.register
+                              BEGIN  insert(user)  insertCredential  COMMIT ─▶ claims, the new secret
 ```
 
-The second pair is mine: the method's doc named the same caller two lines below.
-
-#### Signatures
+*A registration* (`application/generic/user/use-cases/register-user.use-case.ts`)
 
 ```ts
-// user/domain
-export const UserSecretHash = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/)).pipe(
-  Schema.brand('UserSecretHash'),
-)
-export interface UserCredential { readonly kind: 'secret'; readonly hash: UserSecretHash }
-
-// user/infra/data/user.repository.ts — key …/generic/user/infra/data/UserRepository
-export interface UserWhere { readonly credentials: UserCredential } // the relation's name
-export type UserCredentialFields = Types.Simplify<UserCredential & { readonly userId: User['id'] }>
-
-insert: Effect.fn('UserRepository.insert')(function* () {
-  const { row, set } = yield* SchemaRowCodec.makeInsert(User)({})
-
-  yield* db.insert(users).values(row).pipe(DbQuery.orDie)
-  return new User(set)
-}),
-insertCredential: Effect.fn('UserRepository.insertCredential')(
-  (fields) => db.insert(credentials).values(fields),
-  DbQuery.orDie,
-  (stored, fields) => Effect.as(stored, fields),
-),
-// getOne: (where: UserWhere) => Effect<User, UserNotFoundError>
-
-// user/use-cases/register-user.use-case.ts
 const register = Effect.fn('RegisterUserUseCase.register')(function* (credential: UserCredential) {
-  const user = yield* users.insert()
+  const minted = yield* SchemaModel.generateMinted(User)
+  const user = yield* users.insert(new User(minted))
   yield* users.insertCredential({ ...credential, userId: user.id })
   return user
 }, transaction.run)
+```
 
-// user/services/user-reader.ts
+The id and the time are generated once the transaction is open, right before the write.
+
+*A read by a credential* (`application/generic/user/data/user.repository.ts`)
+
+```ts
+const row = yield* DbQuery.orDie(db.query.users.findFirst({ where: Where.encode(where) }))
+const found = yield* SchemaRowCodec.decodeOne(User)(Option.fromUndefinedOr(row))
+return yield* Effect.fromOption(found, () => new UserNotFoundError())
+```
+
+*Identity's side* (`identity-authenticator.service.ts`): three calls change.
+
+```diff
+- return { hash, kind: 'secret' } as const
++ return { hash: UserSecretHash.make(hash), kind: 'secret' }
+- users.getOne({ credentials: credential })
++ users.read(credential)
+- const user = yield* users.create(credential)
++ const user = yield* registrations.register(credential)
+```
+
+**Units**
+
+| # | Unit | Change | Neighbour |
+|---|---|---|---|
+| 1 | `user/domain/user/user.model.ts`: `UserSecretHash`, `UserCredential` | new; moved | `ChatTitle`, `application/core/chat/domain/chat/chat.model.ts:14` |
+| 2 | `kernel/data/__e2e__/user/user.table.e2e.ts` | the check's two cases come here from the repository's test | `kernel/data/__e2e__/llm/llm-price.table.e2e.ts:25` |
+| 3 | `user/data/user.repository.ts` | speaks `User`; `selectOne` → `getOne` | `application/supporting/usage/data/llm-price.repository.ts:92`, `:106` |
+| 4 | `user/data/user.entity.ts`, `user/services/facade/user-store.service.ts` | go | L4 did the same with usage's |
+| 5 | `user/use-cases/register-user.use-case.ts` | new, in place of `UserStore.create` | `application/core/chat/use-cases/ask-message.use-case.ts:63` |
+| 6 | `user/services/facade/user-reader.service.ts` | new, in place of `UserStore.getOne` | `application/core/chat/services/chat-context-reader.ts:24` |
+| 7 | `identity/services/facade/identity-authenticator.service.ts` | reads row 6, calls row 5 | a service that calls another module's use case: first of its kind, searched: `git grep -n "yield\* [A-Za-z]*UseCase$" -- application`; inside a module, `user-chat-controller.ts:88-89` |
+| 8 | `packages/db/db-filter.ts` (`Keyed`), `kernel/data/relations.ts` (`FilterOf`), `packages/schema/schema-row-codec.ts` (`makeInsert`) | go, with their docs and tests; `Where`'s and the codec's docs name a repository | — |
+| 9 | test support: `user.test-fixture.ts` (`ada`, `adaCredential`) | new. `user.test-layer.ts` and `identity.test-layer.ts` go, each unit built by a function of its one test file (`registerUserUseCaseOver`, `identityAuthenticatorOver`); `#testing/identity/*` leaves `application/package.json`, with no file and no importer left | `application/supporting/usage/__tests__/testing/llm-price.test-fixture.ts:25` |
+| 10 | tests: `user.model.test.ts`, `user-reader.service.test.ts`, `register-user.use-case.test.ts`, `user.repository.e2e.ts`, `register-user.use-case.e2e.ts`, identity's | new, or rewritten per method | `recordLlmPriceWrites` and `llmPriceRefresherOver`, `llm-price-refresher.service.test.ts:21`, `:60`, the names' form |
+
+**Signatures** (library lines: `repos/effect/packages/effect/src/`)
+
+```ts
+// domain/user/user.model.ts · Schema.isPattern: Schema.ts:6947; Schema.brand: Schema.ts:5370
+const UserSecretHash = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/)).pipe(
+  Schema.brand('UserSecretHash'),
+)
+interface UserCredential { readonly kind: 'secret'; readonly hash: UserSecretHash }
+
+// data/user.repository.ts · Array.ensure: Array.ts:349; Option.fromUndefinedOr: Option.ts:833;
+// Effect.fromOption: Effect.ts:2006; findFirst: repos/drizzle/drizzle-orm/src/pg-core/query-builders/query.ts:74
+type UserInsert = InsertOf<typeof User> // packages/schema/schema-model.ts:32
+type UserCredentialInsert = Types.Simplify<UserCredential & { readonly userId: User['id'] }>
+interface UserWhere { readonly credentials: UserCredential }
+insert: {
+  <U extends UserInsert>(user: U): Effect.Effect<U>
+  <U extends UserInsert>(users: ReadonlyArray<U>): Effect.Effect<ReadonlyArray<U>>
+}
+insertCredential: (credential: UserCredentialInsert) => Effect.Effect<void> // Effect.asVoid
+getOne: (where: UserWhere) => Effect.Effect<User, UserNotFoundError>
+
+// services/facade/user-reader.service.ts
 read: (credential: UserCredential) => Effect.Effect<User, UserNotFoundError>
 
-// identity/services/identity-authenticator.ts
-authenticate: (secret: UserSecret) => Effect.Effect<IdentityClaims, IdentityUnknownError>
-generateSecret: () => Effect.Effect<{ readonly credential: UserCredential; readonly secret: UserSecret }>
+// use-cases/register-user.use-case.ts · Effect.fn: Effect.ts:15318
+register: (credential: UserCredential) => Effect.Effect<User>
 
-// identity/use-cases/recognise-user.use-case.ts
-const register = Effect.fnUntraced(function* () {
-  const { credential, secret } = yield* authenticator.generateSecret()
-  const user = yield* registrations.register(credential)
-  return { claims: new IdentityClaims({ userId: user.id }), secret }
-})
-recognise: (secret: UserSecret) =>
-  Effect.Effect<{ readonly claims: IdentityClaims; readonly secret: UserSecret }>
-
-// identity/__tests__/testing/identity.test-util.ts, as commit 2 leaves it
-/**
- * A helper: the hex SHA-256 of `secret`, by Web Crypto. Hashed by the service's `Digest`, an
- * expected value would repeat a mistake of the service's own hash, and its case would pass.
- */
-export const hashOf = (secret: UserSecret) =>
-  Effect.promise(() =>
-    crypto.subtle.digest('SHA-256', new TextEncoder().encode(Redacted.value(secret))),
-  ).pipe(Effect.map((digest) => UserSecretHash.make(Hex.encode(new Uint8Array(digest)))))
+// identity: unchanged. Digest.digestHex: crypto/Digest.ts:143; randomBytes: crypto/SecureRandom.ts:61
 ```
 
-Library, read at the pin:
-- `Schema.isPattern`: `repos/effect/packages/effect/src/Schema.ts:6947`
-- `digestHex`: `repos/effect/packages/effect/src/crypto/Digest.ts:143`
-- `randomBytes`: `repos/effect/packages/effect/src/crypto/SecureRandom.ts:61`
+`user/index.ts` exports `UserReader` and `RegisterUserUseCase`; `user/domain` gains `UserCredential` and `UserSecretHash`. `UserStore` and `UserWhere` leave the entry; no code outside `identity` read them. `User` has no constructor default on a stored column beyond its id and time.
 
-#### Tests
+**Examples** (each seen to fail under a wrong body, `runs/wrong-bodies.txt`: 31 bodies of the code and 2 of the table's check, none stayed green)
 
-- **`recognise-user.use-case.test.ts`**: the unknown-secret case compares the registered credential with the hash of the secret returned.
-  - **This is the one unit assertion that holds the pairing; no type does.**
-  - With credential and secret taken from two `generateSecret()` calls, the type check passes and this case alone fails, in both commits (commit 1: 1 of 45; commit 2: 1 of 49).
-- **One helper, `hashOf(secret)`**, in `identity/__tests__/testing/identity.test-util.ts`. Both identity test files call it.
-  - **Name:** `verb-marks-the-kind-of-work` says "A test's own helper is named for what it gives: … a value it reads off the outcome (`totalsOf(rows)`)". The outcome is the secret; the helper gives its hash. `build` is that rule's verb for deriving a domain value. The neighbours are `rowOf` and `defectOf` in `chat.test-util.ts`.
-  - Each case then states `{ hash: yield* hashOf(secret), kind: 'secret' }`, so the expected value names its own fields.
-  - **Commit 1:** it answers a plain `string`, as `UserSecretHash` does not exist yet. **Commit 2:** it gains the import and `UserSecretHash.make(…)`; the calls in the cases do not change.
-  - The literal `sentSecretHash` stays in the authenticator's test: one hash stated by value, independent of any code.
-- **`identity`'s doubles**: each recorder answers `{ credentials, layer }`, with `layer` a `Layer.mock`. `layerIdentityTest` takes layers, as chat's does.
-- **`user/__tests__/testing/`** has an entry `/testing` that exports `ada`. Identity's fixture builds `adaClaims` from it, and identity's two test files import `ada`.
-- **`register-user.use-case.test.ts`** replaces the Store's test. Its recorder answers the credential's fields. New beside it: `user.util.test.ts` and `user-reader.test.ts`.
-- **`user.repository.e2e.ts`** moves to `user/__e2e__/infra/data/`, with one `describe` each for `insert`, `insertCredential` and `getOne`. The first case makes one write.
-- **The bad-hash case moves** to `kernel/data/__e2e__/user/user.table.e2e.ts`, with its pair "accepts a hash over every lower-case hex digit".
-  - In that pair the user's insert now stands under `const db`, then a blank line, then the credential's insert (`case-reads-whole`). Only this ends the roadmap's L12 item.
-  - The unique-key and foreign-key cases stay, as they show `insertCredential` dying.
-- **`apps/api`**: `ApiServiceMocks` gains `recognitions`.
-- **Wording**: "signs in" becomes "recognised by" in the four new docs, `identity.model.ts` and `apps/api/__tests__/testing/api.test-layer.ts`. The glossary says "there is nothing to sign in to".
+- Seam `UserSecretHash`. Given 64 lower-case hex digits, Then it is one. Given 63, 65, an upper-case digit or a `g`, Then it is refused.
+- Seam `IdentityAuthenticator.authenticate`. Given a literal secret, Then the user is read by its literal hex SHA-256. Given one no user holds, Then `IdentityUnknownError`.
+- Seam `IdentityAuthenticator.recognise`. Given a secret a user holds, Then their claims and the same secret, and no registration. Given an unknown one, Then a registration under the hash of a new 32-byte secret, which is answered.
+- The same seam. Given an unknown secret twice, Then two secrets and two hashes.
+- The same seam. Given a read that dies, Then the same defect, and no registration.
+- Seam `RegisterUserUseCase.register`. Given a credential, Then a user with a UUIDv7 id at the clock's time is inserted, then the credential under that id. Given two registrations, Then two ids.
+- The same seam, on Postgres. Given a credential another user holds, Then it dies and no second user is stored. Given two at once with one credential, Then one user is stored and the other dies.
+- Seam `UserRepository.insert`, on Postgres. Given a list with an id a user has, Then it dies and stores none. Given an empty list, Then none.
+- Seam `UserRepository.insertCredential`, on Postgres. Given a stored user, Then the row holds the credential's three fields. Given a credential another user holds, Then `UniqueViolation` on `credentials_pkey`. Given a user no row holds, Then the foreign key refuses it.
+- Seam `UserRepository.getOne`, on Postgres. Given Ada's and Bob's credentials stored, Then Bob's finds Bob. Given Ada's alone, Then Bob's fails `UserNotFoundError`, whose message names no key.
 
-#### Docs and instructions
+**Assumed**
 
-Commit 1's lines are in `user-identity-commit1-docs-v3.diff`. Commit 2's are in `user-identity-commit2-docs-v4.diff`. Row 11's globs are in commit 2's code diff, because they cannot wait. Line numbers are those of L4's v3 text. `application/CLAUDE.md` goes from 113 lines to 106.
+- `[N:ai] Assumed:` (`decided`, parts 319, 354, 383) **does `user` keep its entity and Store?** No. Touches rows 3, 4. Other option: keep them as "the older form"; every other module has dropped it.
+- `[N:ai] Assumed:` (`decided`, `module-publishes-a-small-surface`, `unit-keeps-one-purpose`) **how does `identity` read a user?** Through `UserReader`. Touches rows 6, 7. Other option: the entry exports `UserRepository`; one unit fewer, and the raw inserts within reach of another module.
+- `[N:ai] Assumed:` (`decided`, part 394) **does `recognise` become `RecogniseUserUseCase`?** The stale Shape's question 3. No. Touches row 7. Other option: yes, with `apps/api` and its test layer edited.
+- `[N:ai] Assumed:` (`decided`, `minimal-inside-each-unit`) **does `UserSecretBytes` stay a file?** The stale Shape's question 2. Yes, as a fold is the owner's to order. Touches nothing.
+- `[N:ai] Assumed:` (`decided`, part 394) **does `IdentityUnknownError` get a `message`?** The stale Shape's Decision 7. No: nobody asked, and `docs/knowledge/roadmap.md` says it stays empty. Touches nothing.
+- `[N:ai] Assumed:` (`decided`, `minimal-inside-each-unit`, its clause on dead code) **does the read by a user's id stay?** No: no production code asks it, and `UserWhere` has the one key. Touches row 3. Other option: a where of either key, held by tests alone.
+- `[N:ai] Assumed:` (`decided`, the same clause) **does `makeInsert` go now?** Yes. Touches row 8. Other option: leave it for the `Later` line on `makeUpdate`; an exported unit no code calls until then.
+- `[N:ai] Assumed:` (`decided`, the first sentence of `command-runs-in-its-use-case`; Decision 6) **may a service of `identity` call `user`'s use case?** Yes, `RegisterUserUseCase`; the owner's to strike, as it bends his sentence of parts 75 and 77. Touches rows 5, 7. Other option: (b) of Decision 6, the service `UserRegistrar.register`.
 
-**`application/CLAUDE.md`**
+**Questions**
 
-| Lines | Commit | New text |
+1. `[Q:ai]` **Does a user with its credential leave the lists of aggregates?** (`lab.md`'s `Later` holds it: RD3 and G3 of L11's review.) `one-repository-per-record` defines an aggregate as two or more kinds of record under one root, and reads a credential stored with its user as part of the parent's kind of record; Decision 4 rests on it. Four places use the word in a second sense: `application/CLAUDE.md`, "Aggregates"; `docs/knowledge/architecture.md:222` ("the records that must never disagree … and so commit together") and its table's row at `:231`; the glossary's Aggregate entry ("a chat with its messages and Runs, a user"). No code depends on it.
+   - I recommend: the user leaves the lists, and its writer stays named: "user's `User`, its credential a row of the same kind of record, is written by `RegisterUserUseCase`". The rules diff draws the `CLAUDE.md` line so. The docs diff leaves the other three places for his yes, but for the writer's name at `:231`, where `UserStore.create` is gone. Does the user leave the lists?
+
+The two pages of the architecture guide do not settle it, so neither is cited.
+
+**Rules the step changes** (`user-identity-rules-v7.diff`; it applies after the code, the docs, L11's `domain-acts-rules-v5.diff` and L4's `usage-rules-v12.diff`). It lands on the owner's word; the code is green without it.
+
+| Line | Edit | What the code costs until it lands |
 |---|---|---|
-| `:16-20` | 1 | "- `user` holds `domain/`, `data/` (entities and repositories) and `services/facade/` (what the root `index.ts` exports), its service a `.service`; a file added to it follows its layout, and a queue of any module sits in its `infra/queues/`." (the rest as in L4) |
-| `:25-26` | 1 | "- Inside user's layout, `domain/` and `data/` import none of its other folders; `services/` import `domain/` and `data/`." |
-| `:55-56` | 1 | "`Authenticator`, it recognises a caller by a credential (`authenticate`) and makes a new credential (`generateSecret`);" |
-| `:7` | 2 | "- A module `application/<type>/<module>/` holds, each folder where it has such a unit," (the list as today) |
-| `:16-20` | 2 | "- `__tests__/` mirrors a module, its support entry `/testing`. Only an entry is an `index.ts`, and every module's root one imports no workspace and no `@effect/*` package." |
-| `:21` | 2 | "- Inside a module, `domain/` imports none of its other folders;" (the rest as today) |
-| `:25-26` | 2 | goes |
-| `:27` | 2 | "- Only a module's `infra/data/` imports `drizzle-orm`; …" |
-| `:60-61` | 2 | "role: a setting, a package's or kernel part's `.client`, a script's `<topic>.service.ts`." |
-| `:70-71` | 2 | "user's `User` with its credential, written by `RegisterUserUseCase`; usage appends each `LlmUsage` alone, and its price refresh's writes sit in its use case." |
-| `:80` | 2 | "- A repository codes rows only through `SchemaRowCodec`" |
-| `:98-99` | 2 | "- A module's repository answers the model through `SchemaRowCodec`; its where is typed over the model's fields, a condition on a child row under its relation's name." |
-| `:100-102` | 2 | goes, `Keyed` with it |
-| `:111` | 2 | "a repository's `record<Model>Writes(…)`" |
+| `application/CLAUDE.md`, the folders of `user`, `usage`, `identity` | the entity goes, `user` gains `use-cases/` | an agent would add an entity, or put a use case elsewhere |
+| the same, what each folder imports | one sentence for `data/` of both modules; `use-cases/` imports `domain/` and `data/` | the line forbids the import row 3 makes |
+| the same, roles; `SchemaRowCodec`; "Aggregates" | the Store and `makeInsert` go; `RegisterUserUseCase` is named, and the user leaves the aggregates (question 1) | three lines name code that is gone |
+| the same, "Data" | one line for every module; the entity's and `Keyed`'s line goes | the same |
+| `kernel/CLAUDE.md`, where an entity sits | "in user" goes | the same |
 
-- **Need nothing here:** today's `:31` and the bullet on `Where.encode`. L4 already made both true of every module.
+`application/CLAUDE.md` is then 114 lines of its 120. On (b) of Decision 6, two of these lines name the service instead; on a no to question 1, the "Aggregates" line changes the writer's name alone.
 
-**`kernel/CLAUDE.md`** (commit 2)
-- `:26`: "`data/<topic>/<model>.table.ts`". I reworded it. The revised glossary says a table's record has no entity, so `<entity>` would name something that no longer exists. The files are named for their models (`chat`, `run`, `llm-price`, `user`).
-- `:27`: "repository sits in the module that writes it. drizzle-kit reads only `kernel/data/*/*.table.ts`."
-- `architecture.md:481` keeps `<entity>`: that section defines the word itself.
+**What each added thing is for** (`behaviour-only-as-asked`)
 
-**`docs/knowledge/`**
-
-| File | Commit | What changes |
+| Added | Asked by | Lost without it |
 |---|---|---|
-| `architecture.md` | 1 | the older cut names `user` alone |
-| | 2 | the older cut goes; the import table; the edge `identity` → `user`; the aggregates' table; the repository, table and entity rows; `Keyed` leaves the list of `packages/db`; `:334` reads "a where of model values, as Drizzle's filter object" |
-| `database.md` | 2 | the hash is checked by the model too; entities are the bucket's alone; Stores, `Keyed` and `FilterOf` go |
-| `glossary.md` | 1 | Identity; Facade names `user` alone |
-| | 2 | Store and Facade go; **Entity stays, as the bucket's record**; Record, Data layer, Module entry, Customer–supplier, Repository |
-| `roadmap.md` | 1 | identity's part of the recorders' item ends |
-| | 2 | the L12 blank-line item ends; the `UserSecret` item loses its half on the hash and names the rule |
+| `UserSecretHash` | `invariant-lives-in-the-schema` | a raw secret compiles as a hash |
+| `insert` of a list | part 354 (the form of every repository) | no production caller hands one: the form alone |
+| `UserReader` | `module-publishes-a-small-surface` | `identity` holds the raw inserts |
+| `RegisterUserUseCase` | `command-runs-in-its-use-case` | — |
+| the integration case of a taken credential | parts 276 and 280 | the rollback is proven through the api alone |
+| the cases of a dead read, of two secrets, of two ids | the lessons of L4's build | three wrong bodies stay green |
 
-#### Examples
+**What a user or an operator can see.** A user: nothing. An operator, in the traces alone (commit 2; asked by parts 354 and 383, as `L4.161`):
 
-- **A browser is recognised**, seam `recognise-user.use-case.test.ts`
-  - Given a secret a user holds, when it is recognised, then the answer is that user's claims and the same secret, and nobody is registered.
-  - Given a secret no user holds, then one user is registered, and its credential is the hash of the new secret returned.
-- **A user is never stored without its credential**, seams `register-user.use-case.test.ts` and `apps/e2e/api/identity.e2e.ts:24`
-  - Given a credential, when a user is registered, then the user is written first and the credential second, under that user's id.
-  - Given a database that refuses the credential, when `POST /identity` runs, then no user row is left.
-- **Only the hash is stored**, seams `identity-authenticator.test.ts` and `user.util.test.ts`
-  - Given a generated secret, then it decodes to 32 bytes, and its credential holds only its hex SHA-256.
-  - Given 64 upper-case hex digits, then they are no `UserSecretHash`.
+1. `UserStore.create`, `UserStore.getOne` and `UserRepository.selectOne` go; `RegisterUserUseCase.register`, `UserReader.read` and `UserRepository.getOne` appear.
+2. On an unknown secret, which every first visit is, two of `user`'s spans end failed, `UserReader.read` and `UserRepository.getOne`, where one did, `UserStore.getOne`: the repository's own read ended well before.
 
-#### Assumed
+Where the secret and the hash show, by a recording tracer and logger over the real layers on Postgres, the old code and the draft side by side (`runs/secret-and-hash-in-traces.txt`: a first visit, a return, both answers of `authenticate`, a hash a user holds already):
 
-- `[N:ai] Assumed:` **what `user` publishes for the read.** Options: (a) `UserReader`; (b) `UserRepository` itself, one file fewer. Pick (a): (b) lets another module insert a user with no credential. Units: rows 5 and 6.
-- `[N:ai] Assumed:` **who makes a new secret.** Options and cost:
-  - (a) `generateSecret` on the authenticator adds a **verb** to the `Authenticator` line.
-  - (b) A hashing service adds a **role** to the closed list, and a third unit.
+- The secret is in no span, log line or error, before or after. `recognise` answers it as a `Redacted`, as before.
+- The hash is where it was, and in no new place: the `params` of the `sql` log lines, at `Debug` alone (`packages/db/db.client.ts:23`; the level is `Info` unless `LOG_LEVEL` says otherwise), and, when a user holds that hash already, Postgres's own `detail` inside the defect, which the failed spans carry. No span's attribute, no success and no `UserNotFoundError` or `IdentityUnknownError` holds it.
 
-  Pick (a): the hash stays defined once and private. Units: row 7.
-- `[N:ai] Assumed:` **what the two inserts take and answer.** `insert()` takes nothing, as every field of a user is minted there. `insertCredential` answers its fields, as `write-names-its-rows` asks. Cost: no caller reads that answer today. Units: row 3.
-- `[N:ai] Assumed:` **the name `RecogniseUserUseCase`.** The other option was `RecogniseIdentityUseCase`. The glossary says identity "recognises a user by their user secret". Units: row 8.
+The SQL, the wire, the cookie, the logs' texts and the stored rows are the same. No migration.
 
-#### Questions
+**Visible check:** `bun --bun vitest run --project unit application/generic packages/schema packages/db kernel/data` passes, and `git grep -nE 'UserStore|UserEntity|\bKeyed\b|FilterOf|makeInsert|#testing/identity' -- '*.ts' '*package.json' docs/knowledge README.md ':!repos'` prints nothing. The build's session also runs `make test-e2e`, which this draft may not.
 
-**1. `[Q:ai]` May identity's use case call user's use case?**
+**Commits** (each checked alone in a clean copy of `af198e7052`: type check, lint, format, unit tests, `make doc-lint`, all exit 0)
 
-Two texts pull apart: your sentence in Decision 2, and `command-runs-in-its-use-case`, which says every write of an aggregate but a plain act's "is a step of such a use case".
+| # | Commit | Holds | Code | Docs that go with it | Unit tests |
+|---|---|---|---|---|---|
+| 1 | `:recycle: refactor` Give a secret's hash its type | rows 1, 2 | 11 files, +100 −60 | `roadmap.md` (the hash's half of an item, L12's item on a blank line) | 562 |
+| 2 | `:recycle: refactor` Store users as whole models | rows 3 to 10 | 24 files, +564 −423 | `architecture.md`, `database.md`, `glossary.md` (Store goes, Entity is the bucket's), `roadmap.md`, `tooling.md`, `README.md` | 562 |
+| 3 | `:memo: docs` | the rules, on the owner's word, after L11's and L4's | — | 2 files, +22 −27 | — |
 
-- **(a) Keep it** (recommended; the draft is built so). `RecogniseUserUseCase` calls `RegisterUserUseCase`.
-  - Cost: a use case is no longer entered only from outside `application/`.
-  - It needs one line in `command-runs-in-its-use-case`, which keeps your sentence true inside a module. It lands in commit 2, or waits with the other lines on a no to L4's question 3:
-    > Where a use case calls another module's command, it calls that module's use case; inside one module a use case calls no other use case.
-- **(b) The registration is a service**, for example `user/services/user-registrar.ts`.
-  - Cost: a new role in the closed list (`Registrar`, `register`).
-  - The transaction would open in that service, as `UserStore` does today. `write-opens-no-transaction` allows that. `command-runs-in-its-use-case` gives the transaction and the order of the writes to a use case, so it needs an exception.
-  - Rows 4, 6 and 8 and their tests change name and folder.
-  - Five docs lines would name the service instead (numbers on the full stack): `application/CLAUDE.md:66`, `docs/knowledge/architecture.md:167` and `:229`, `docs/knowledge/database.md:174` and `:318`. The list of roles gains `Registrar`, and the rule line above is not written.
-- **(c) Other forms fail a rule.** Identity's use case opening the transaction itself would teach it that a registration is two writes. One statement over both tables is refused by `write-opens-no-transaction`.
+Each commit's message carries its own rows of "Cases removed or edited, by commit": commit 1 its two, commit 2 the rest (`removed-case-leaves-its-claim-proven`). Commit 2's message also has:
 
-Under both (a) and (b) the transaction stays inside `user`, so that does not decide it. I recommend (a) because it follows the strict rule's text and needs one line, where (b) needs a role and an exception. Do we take (a)?
+- a `Decision:` paragraph for `recognise` staying on `IdentityAuthenticator`: the line it bends, `command-runs-in-its-use-case`, and the cost, a command found under a service's name;
+- one for `RegisterUserUseCase` called by a service: the sentence of parts 75 and 77 it bends, the cost, and option (b);
+- one for `insertCredential` answering nothing: the form clause of `write-names-its-rows` it departs from;
+- both items of the traces. Its type follows `L4.161`, which changed spans and no more.
 
-*The line against its neighbours, for the main session.* By reading, it can go in as written:
-- **The bullet above it** ("A command whose writes span two modules is outside this rule") still keeps out a use case that writes its own records too. `recognise` writes none of identity's.
-- **`sync-call-or-event`:** the line starts from a call already made, so it does not say when to call and when to send an event.
-- **`cross-module-flow-is-one-use-case`:** it permits "a module's own use case included"; the line names the unit where the call is a command. A plain act stays outside, as `command-runs-in-its-use-case` already says.
-- `records.md` ends at 76 lines.
+Reading order: `user.model.ts`, `user.repository.ts`, `register-user.use-case.ts`, `user-reader.service.ts`, the authenticator, their tests, then the dead code, then the docs.
 
-**2. `[Q:ai]` Is `UserSecretBytes` folded into the authenticator's file?**
+**Cases removed or edited, by commit** (no claim is lost)
 
-I recommend yes: it is one line with one caller and holds no rule (`step-used-once-stays-in-its-flow`). `minimal-inside-each-unit` asks that a fold be put to you. If no, the file stays as it is. Fold it?
-
-**3. `[Q:ai]` Does `recognise` become `RecogniseUserUseCase`, and does the `Authenticator` line gain the verb `generateSecret`?**
-
-The line would read "it recognises a caller by a credential (`authenticate`) and makes a new credential (`generateSecret`)". L4's question 3 covers when lines change, not this change of the closed list. I recommend yes: `command-runs-in-its-use-case` is strict, and L4 reads the price refresh the same way. If no:
-- `recognise` stays on the authenticator, and that rule needs an exception for it.
-- **Row 7:** `generateSecret` goes; the move and the fold stay.
-- **Row 8** goes.
-- **Row 9:** the two new exports go; the message stays.
-- **Row 10:** the app's part goes; `"./user/testing"` stays.
-- **Docs:** the `Authenticator` line (`application/CLAUDE.md:55-56`) keeps L4's words, and the glossary's Identity entry keeps `recognise` on the authenticator.
-- Question 1 then asks whether a service, the authenticator, may call `RegisterUserUseCase`, and (b) becomes the nearer fit.
-
-Do we do it so?
-
-#### Waiting for the owner's answer on the tests' audit
-
-The audit (`research/test-levels/plan.md`, section 5) names two cases for L6. Neither is in the diffs. I ran both as throwaways in commit 2's tree.
-
-1. **A registration Postgres refuses leaves no user**
-   - **File:** `application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts`, new, in commit 2.
-   - **Case:** `RegisterUserUseCase › register › of a credential another user holds stores no second user`. The table's own key refuses the second credential, so the case alters no schema.
-   - **Run:** it passes, and fails when `transaction.run` is removed.
-   - **Replaces:** nothing in L6. Later, the audit's row T3 removes `apps/e2e/api/identity.e2e.ts:24` in its favour.
-   - **Needs also:** a yes to option (a) of L4's question 1, whose text lets a backend test enter at the use case for writes that commit as one. Under its option (b) or (c) the case stays refused, as `POST /identity` reaches this flow.
-2. **A read that dies registers nobody**
-   - **File:** `application/generic/identity/__tests__/use-cases/recognise-user.use-case.test.ts`, in commit 1, over `UserStore` there and `UserReader` from commit 2.
-   - **Case:** `RecogniseUserUseCase › recognise › of a read that dies registers no one and dies with its defect`.
-   - **Run:** it passes. It alone fails when the catch in `authenticate`, or the one in `recognise`, is widened to every cause.
-   - **Replaces:** nothing.
-
-#### For `Later`, for the main session to write
-
-- `UserSecret` (`application/generic/identity/domain/identity/identity.model.ts`) has no brand, where `invariant-lives-in-the-schema` asks one of a value a use case takes (`RecogniseUserUseCase.recognise`); with part 148's text of a message. Its two ends: a brand between `generateSecret` and the hash, the presented text under a plain type of its own; or an Applicability detail for a credential as presented, on the owner's word.
-- For L5: `CredentialColumns` (`kernel/data/user/user.table.ts:35`) is read only by its table's e2e after L6, as `ChatColumns` (`kernel/data/chat/chat.table.ts:46`) is today; settled once for both.
-- For L5: "signed in" stays in `apps/api/__tests__/chat/chat.handler.test.ts:37` and in the fixture's name `signedIn`, where the glossary says "recognised".
-
-**For L5's Notes, one line:** L6's commit 2 ends the fourth text of kernel-5, the doc of `Where` (`kernel/data/data-where.ts:72`), and with it two texts kernel-5 never named (`packages/schema/schema-row-codec.ts:92`, `docs/knowledge/architecture.md:334`); its three docs in `kernel/data/chat/{chat,message,run}.table.ts` and the question on `ChatColumns` stay with L5's unit 3.
-
-#### Commits, in order
-
-1. **`identity` in chat's layout:** rows 7 to 10 over today's `UserStore`, `user`'s `/testing` entry with `ada`, `hashOf`, their tests and docs lines.
-   - Its message names the probe of the new entry (`check-change-seen-failing`). The probe is a file in `apps/api/__tests__/identity/` that imports both specifiers. The import of `@app-template/application/user/testing` resolves, the one behind it is refused, and the check is clean again once the probe is removed:
-     ```
-     $ "$(bunx effect-tsgo get-exe-path)" -b
-     apps/api/__tests__/identity/probe.test.ts(2,32): error TS2307: Cannot find module '@app-template/application/user/testing/user.test-fixture' or its corresponding type declarations.
-     ```
-2. **`user` in chat's layout:** rows 1 to 6 and 11 to 13, identity's calls re-pointed, the table's e2e, their docs lines. On your yes to question 1, the rule's line goes here too.
-
-#### Visible check
-
-```
-make review-rules BASE=main
-bun --bun vitest run --project unit application/generic apps/api
-make test-e2e
-make check
-git grep -nE "UserStore|UserEntity|Keyed|FilterOf|services/facade" -- application apps kernel packages   # nothing
-# commit 1: an import of @app-template/application/user/testing/user.test-fixture from apps/api, refused with TS2307, then removed
-```
-
-In my copy, with all the diffs applied, the `git grep` prints nothing.
-
-#### What is added, and what is lost without it
-
-- `UserSecretHash`: any string, a raw secret included, compiles as a hash.
-- `UserReader`: `identity` reaches the repository's raw writes.
-- `RegisterUserUseCase`: no unit holds the transaction.
-- `RecogniseUserUseCase`: a command's order sits in a role service.
-- `generateSecret`: the hash is defined twice.
-- The error's message: a log line names no cause.
-- `"./user/testing"`: the same user is built in two fixtures.
-- `hashOf`: two test files repeat the same hashing steps.
-
-No timeout, retry, cap or option is added.
-
-#### Size
-
-| | Files | Added | Removed |
+| # | Case that goes | What it held | The case that holds it now |
 |---|---|---|---|
-| Source, with `application/package.json`, rows 12 and 13 | 25 | 275 | 244 |
-| Tests | 18 | 486 | 354 |
-| Docs and instructions, with row 11, without question 1's line | 10 | 99 | 148 |
+| 1 | user integration, "accepts a credentials.hash of every hex digit, through its check" | the check lets every digit in | `credentials`, "takes a hash of every lower-case hex digit through its check on hash", which also reads the row back |
+| 1 | the same, "rejects a credentials.hash that is not lower-case hex, through its check" | the check refuses it | `credentials`, "refuses a hash that is not lower-case hex through its check on hash" |
+| 2 | `UserStore.getOne`, "reads the user by the credential it holds and answers it" | the where; the decode | `UserReader.read`, "reads the user by the credential it is handed and returns them"; on Postgres `getOne`, "is the user that holds the credential, past another's" |
+| 2 | the same, "of a credential no user holds fails UserNotFoundError" | the not-found | on Postgres `getOne`, "of a credential no user holds fails UserNotFoundError, past another's" |
+| 2 | `UserStore.create`, "stores a new user with a UUIDv7 id at the clock time, then its credential, and answers the user" | the id, the time, the order, the answer | `register`, "stores a new user with a UUIDv7 id at the clock time, then the credential as theirs, and returns the user" |
+| 2 | user integration, "selects an inserted user back by its id and by its credential" | the round trip | `insert`, "of a user stores it whole and returns it"; `getOne`, "is the user that holds the credential, …". By an id: the query goes |
+| 2 | the same, "selects none for an unknown credential or id" | the absence | `getOne`, "of a credential no user holds …". By an id: goes |
+| 2 | the same, "selects none for an id with another user's credential" | both keys hold at once | none: a where of two keys no longer exists |
+| 2 | the same, "dies with a UniqueViolation …", "rejects a credential of a user no row holds, …" (edited) | the guard; the key | the same two under `insertCredential`, over models |
+| 2 | identity, "… inserting none", "… creates a user holding only the hex SHA-256 of a new secret …" (edited) | no write; the hash alone stored | the same two, "… registering none", which now has a recorder in place of a mock that dies, and "… registers a user holding only …" |
+| 2 | `makeInsert`, "makes a new record with its defaults and encodes its row" | the id and the times; the row | `SchemaModel.generateMinted`'s and `encodeInsert`'s own cases |
+| 2 | the same, "dies on a value its variant refuses, the defect reading as its message" | the death and its text | `encodeInsert`, "dies on a value its variant refuses" |
+| 2 | `SchemaField.Never`, "writes null on insert and decodes null back to none" (edited) | the null written | the same case, over `encodeInsert` |
 
-From `git diff --shortstat` in my copy, with `-M50` for the first two rows. This is one step.
+**Size:** two modules in one step, as the brief sets, where rail 5 gives a step one. They cannot be cut: `identity` is the only reader of what `user` publishes, and its own change is three calls. One build holds it.
 
-#### Bugs a test or a user could see today
+**For `Later`**
 
-This step ends only the last one.
+- `recognise` as `RecogniseUserUseCase`, with `apps/api` edited (Decision 9).
+- `UserSecret` has no schema, so any cookie text is hashed and looked up; its roadmap item stays, less the hash's half.
+- `UserSecretBytes` is one line with one caller: a fold to put to the owner.
+- `user`, `identity` and `usage` keep the older layout (`services/`, `data/`, `.service`).
+- D4: the body of `insert` now stands in six repositories; `insertWith` waits for the owner.
+- D5: beside `makeUpdate` and `keepWritten`, `makeRowWith` now has one caller (`packages/schema/schema-row-codec.ts:69`).
+- `CredentialColumns` (`kernel/data/user/user.table.ts:35`) is read by two integration tests, its table's and `user.repository.e2e.ts`, and by no production code.
+- `write-names-its-rows` asks an insert to answer what it was handed; `insertCredential` does not (Decision 5). A detail for the rule, on the owner's word: a write of a row no model declares, whose value must stay out of a span, answers nothing.
+- The audit's T3: `apps/e2e/api/identity.e2e.ts` holds the rollback that `register-user.use-case.e2e.ts` now holds on its own seam; its removal belongs to the lab of the system tests.
+- `database.md`'s titles "Schema and entity files" and "Entities and models" outlive the last table's entity; other pages link to them.
 
-- `apps/api/identity/identity.handler.ts:30`: a form on another site can post to `POST /identity` and replace a visitor's user. On the roadmap (security-hardening).
-- The same route creates users without limit. On the roadmap (identity-cost).
-- A client that aborts after the commit and before `Set-Cookie` leaves a user nobody holds. Read, not run.
-- **Ended:** `insertCredential` takes any string as a hash, and only Postgres refuses it. No caller does it today.
+**What was run** (`runs/`, over copies of `7af7c09a32` and `af198e7052`)
 
-#### What its `shaper` ran
+- Each commit alone in a clean copy of `af198e7052`, the second over the first: type check, lint, format, 562 unit tests, `make doc-lint`, all exit 0 (`commit-<n>-checks.txt`). The commit diffs, the whole ones, and the three rule diffs after them apply in turn; `make doc-lint` then exits 0 and `make link-check` finds no error. `make migration-check` and `make api-client-check` exit 0 (`apply-check.txt`).
+- On a Postgres 18 of my own, removed after: 8 of 8 at commit 1, 14 of 14 at commit 2 (`commit-<n>-postgres.txt`); the use case's integration file ten times over, 2 of 2 each time.
+- The secret's round trip over `IdentityAuthenticator.layer` and Postgres, over the old code and the draft (`secret-round-trip.txt`, the probe with it; it is in no diff).
+- Where the secret and the hash show, over both (`secret-and-hash-in-traces.txt`). Its control: with the sixth draft's answer put back, the probe finds the hash in `insertCredential`'s span.
+- A digest of the wrong form, over both: `IdentityUnknownError` before, a defect now, six printed forms of it naming no value (`hash-of-the-wrong-form.txt`).
+- 33 wrong bodies, each red (`wrong-bodies.txt`), one id for every user among them; the calls the type check refuses (`type-refusals.txt`).
+- The docs diff read whole for the slip that joined steps 2 and 3 of "Add a new entity": both start their own lines again, word for word as at HEAD. In the six files every other list item, table row and heading is counted before and after (`docs-lists-and-tables.txt`): no other was swallowed. The counts differ only where an entry goes, the glossary's Store and one roadmap item.
+- The visible check: 10 files, 50 tests passed; the search prints nothing.
 
-On `5be6fd71f6` with L4's two v3 diffs, each tree a copy of its own:
+**Unverified:**
 
-| Tree | Type check, lint, format | `make doc-lint` | Unit tests |
-|---|---|---|---|
-| Final tree, with the rule line | clean | exit 0 | 89 files, 544 passed |
-| Commit 1 alone | clean | exit 0 | 87 files, 540 passed |
-
-- `make doc-lint` also exits 0 on commit 2 without the rule line, and on the final tree with L4's two `CLAUDE.md` files put back (a no to L4's question 3).
-- The search for old names of the visible check prints nothing.
-- **On L4's second revision, not rerun on the third**, as no code diff changed: the e2e on a Postgres 18 container of its own (8 cases passed for commit 1; 11 for commit 2, two of them throwaways: the audit's first case and a round trip of `recognise` over the real layers), `migration-check` and `api-client-check`.
-
-#### Unverified
-
-- The e2e, `migration-check` and `api-client-check` on L4's third revision.
-- `make test-e2e`, `make check` as a whole and `apps/e2e`: they need a stage.
-- The stack under another answer to L4's questions 1 to 3, but for the `make doc-lint` run above.
-- The rule line of question 1, as an instruction to an agent: no replay was run.
-- The audit's second case in commit 1's form, over `UserStore`.
-- Whether a dashboard reads the old span name `IdentityAuthenticator.recognise`.
-
+- `make check`, `make test-e2e` and the system tests of `apps/e2e` were not run (not allowed here), so the api over the draft was not seen to answer. `apps/`, `shared/`, `openapi.json` and the migrations are in none of the diffs.
+- The integration cases ran through a test setup of the draft's own, on a plain Postgres 18, not on `make test-e2e`'s stage.
+- `runs/old-tests-wrong-bodies.txt` and the last two entries of `type-refusals.txt` (a column the model lacks) are the sixth draft's runs; the code they read is unchanged.
 
 ### Notes
 
