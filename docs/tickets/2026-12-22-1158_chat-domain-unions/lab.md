@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.139`. The tree is on
+Written 2026-12-24 at `L4.140`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -536,10 +536,10 @@ Written 2026-12-24 at `L4.139`. The tree is on
    that he may restart. He then ordered research (part 373): a workflow
    (`lost-update-in-persistence-patterns`) ran from `L4.131` and is back and kept
    at `L4.137`; `repository-contracts-in-the-community` is back and kept at
-   `L4.138`, its second reading (`repository-contracts-second-reading`) running
-   since as a workflow of its own, which a restart would end;
+   `L4.138`, its second reading back and kept at `L4.140`;
    `two-write-forms-end-to-end` is back and kept at `L4.139`, its containers
-   removed; he is told so, and told again when it is back and kept. The item as written:
+   removed. No workflow, agent or background command runs after `L4.140`, so a
+   restart ends nothing; he is told so, and told again when it is back and kept. The item as written:
    He restarts the computer once the workflow on
    the writes and L9's `shaper` are back: start no other agent until then; keep each
    result under the ticket's folder, nothing a later step reads left only in the
@@ -7218,6 +7218,41 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
       flow needs the id before the insert, whether a draft deserves its name,
       whether `update` needs a list now (every production update of the chat writes
       one record; the one loop is the prices'), what a list answers on a miss.
+  - [A:ai] The second reading is back at `L4.140` (433,946 tokens, 46 tool calls, 7
+    minutes) and kept as the last section of the same file. Of the sweeps' 96
+    claims 84 hold, 11 in part, 1 not opened; of the map's 119, 78 hold, 33 in
+    part, 6 are refuted, 2 not judged. What it changes, the readers' but where
+    "seen here" says:
+    - **Refuted: "saving the whole object is safe in the ORMs".** Neither change
+      tracking nor a version is on by default everywhere: Hibernate writes every
+      column unless `@DynamicUpdate` is declared, Django's `save()` writes all
+      fields, TypeORM's `save` compares with a row it reads again and updates by
+      the key alone, Microsoft's eShop marks the whole Order modified with no
+      token. Safety comes from a version or a token someone declared.
+    - **Refuted: the id column has no database default.** Seen here: it has one,
+      `uuidv7()` (`packages/db/db-column.ts:12-15`,
+      `kernel/data/migrations/20261222142056_init/migration.sql:6`); the two time
+      columns have none. So the database making the id is a third option, and the
+      application makes it today by choice.
+    - **A record beside a condition exists as a form:** jOOQ's
+      `executeUpdate(record, condition)`, SeaORM's `Entity::update(model).filter(…)`,
+      Diesel's `set(&whole_struct)` with a filter; the project's Run update is one.
+      So `update(model, where)` has precedent; what it lacks for a chat is a guard
+      on each column a rival moves.
+    - **Named precedent for a whole model with a caller-made id, insert and update
+      apart:** Spring Data JDBC's `insert(instance)` and `update(instance)`, and
+      Jakarta Data's `CrudRepository.insert(entity)`; both left out of the sweeps.
+    - **Refuted: no source names a draft.** eShop has `Order.NewDraft()`, an Order
+      that is never stored, so the word is taken there for another thing.
+    - Left out and bearing on the list question: SQLAlchemy runs one `UPDATE` with
+      a list of parameter sets; Sequelize's `update(values, { where })` is the
+      form literally; the pinned Drizzle has `createInsertSchema` and
+      `createUpdateSchema` for Effect (`repos/drizzle/drizzle-orm/src/effect-schema/schema.ts:111-125`,
+      the reader's) and an Effect-native driver with `bulkUpdate`, which is not
+      the driver the project uses.
+    - Corrected in Effect's contract: `updateVoid` gives no sign of a miss; a
+      stored entity is refused by `insert` only where its times are
+      `Overrideable`, as the project's are.
 - [Q] 2026-12-24 (part 379): "why message draft but run not? const run = yield*
   runs.insert(RunFactory.queue(stored))".
   - [A:ai] The Run is a draft too: in the fourth draft `RunFactory.queue` and

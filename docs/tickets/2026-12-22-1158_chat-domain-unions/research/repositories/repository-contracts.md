@@ -4,9 +4,11 @@ The whole result of the workflow `repository-contracts-in-the-community`, ordere
 part 378 of `request.md` and kept at `L4.138`. Four `researcher`s at `opus high` swept one family
 of sources each; a `researcher` at `opus high` mapped them onto the two options (the map).
 947,868 tokens, 129 tool calls, 88 minutes. **The second reader that was to reopen every cited
-source failed on a network error and returned nothing**, so no entry of the sweeps carries a
-verdict: the map's author reopened the main quotes itself and marks with a dagger each cell it
-did not. Every statement is an agent's, not rerun by the main session. Paths are relative to the
+source failed on a network error and returned nothing**, so the map was written with no verdict:
+its author reopened the main quotes itself and marks with a dagger each cell it did not. **A
+second reading was run afterwards and is the last section of this file** (kept at `L4.140`): it
+refutes six of the map's claims, among them the ground of its safety argument, and stands over
+the map where the two differ. Every statement is an agent's, not rerun by the main session. Paths are relative to the
 repository root.
 
 ## The map: answer
@@ -535,4 +537,583 @@ Unverified in this family:
 - sqlc: the quotes are from v1.31.1. The insert, update and annotations pages at /latest showed the same Params examples; the named-parameters page was not opened there. Whether /latest already describes v1.32.0 was not checked.
 - jOOQ: whether batchUpdate applies optimistic locking per record was not checked.
 - Diesel: the guides carry no version number of their own. The inserts guide links to the 2.4.x API docs.
+
+## The second reading
+
+The result of the workflow `repository-contracts-second-reading`, run over this file as kept at
+`L4.138`: two `reviewer`s at `opus medium`, two families of sources each, reopening every cited
+source and judging the map's claims that rest on their families. 433,946 tokens, 46 tool calls,
+7.3 minutes. The agents', not rerun by the main session but one fact, named in `lab.md`.
+
+### Reader: literature-and-orms
+
+#### The sweeps' entries
+
+- **holds.** Evans, DDD Reference 2015: Create accepts the whole object, through add and remove methods; no separate new-record type
+  - What is true: As claimed. The absence of a new-record type holds for the sections read.
+  - Shown by: https://www.domainlanguage.com/wp-content/uploads/2016/05/DDD_Reference_2015-03.pdf printed p.17: "Provide methods to add and remove objects, which will encapsulate the actual insertion or removal of data in the data store."; p.18: "Create an entire aggregate as a piece"
+- **holds in part.** Evans, DDD Reference 2015: Id made by: not stated in the Repositories, Aggregates or Factories sections read
+  - What is true: True of those three sections, but the same PDF does speak of it under Entities, printed p.11: "This means of identification may come from the outside, or it may be an arbitrary identifier created by and for the system". So Evans allows either and names no layer.
+  - Shown by: Same PDF, printed p.11
+- **holds.** Evans, DDD Reference 2015: Update: no update or save method is named; only add, remove and select
+  - Shown by: Same PDF, printed p.17: "Provide methods to add and remove objects" and "Provide methods that select objects based on criteria meaningful to domain experts."
+- **holds.** Fowler, Repository page and DDD_Aggregate note: Create accepts the whole object; id not stated; no update method on the Repository page
+  - Shown by: https://martinfowler.com/eaaCatalog/repository.html: "Objects can be added to and removed from the Repository, as they can from a simple collection of objects"
+- **holds.** Fowler, Repository page and DDD_Aggregate note: Update: whole aggregates are loaded or saved, one aggregate per transaction
+  - Shown by: https://martinfowler.com/bliki/DDD_Aggregate.html: "you request to load or save whole aggregates. Transactions should not cross aggregate boundaries."
+- **holds.** Vernon IDDD_Samples 9b27b117, iddd_identityaccess (Hibernate): Create accepts the whole Tenant with its id: void add(Tenant aTenant)
+  - What is true: As claimed. One detail the entry leaves out: the implementation is `this.session().saveOrUpdate(aTenant);`, so add would also update a known instance.
+  - Shown by: TenantRepository.java:19 `public void add(Tenant aTenant);`; TenantProvisioningService.java:50-56; HibernateTenantRepository.java, method add
+- **holds.** Vernon IDDD_Samples 9b27b117, iddd_identityaccess (Hibernate): Id made by the application through nextIdentity(), plus a hidden database surrogate key
+  - Shown by: HibernateTenantRepository.java: `return new TenantId(UUID.randomUUID().toString().toUpperCase());`; Tenant.hbm.xml: `<generator class="native"/>`
+- **holds.** Vernon IDDD_Samples 9b27b117, iddd_identityaccess (Hibernate): Update: no update method; load, call the entity, nothing called after; a mapped version column
+  - What is true: As claimed. The stale-row refusal is by mapping, not run.
+  - Shown by: IdentityApplicationService.java:133-138 `tenant.deactivate();`; Tenant.hbm.xml: `<version column="concurrency_version" name="concurrencyVersion" type="int" />`
+- **holds.** Vernon IDDD_Samples 9b27b117, iddd_agilepm and iddd_collaboration: Create accepts the whole Product through save; id from nextIdentity() before construction
+  - Shown by: ProductApplicationService.java, newProductWith: `productId = this.productRepository().nextIdentity();` then `new Product(tenantId, productId, ...)` then `this.productRepository().save(product);`; LevelDBProductRepository.java:63-66
+- **holds.** Vernon IDDD_Samples 9b27b117, iddd_agilepm and iddd_collaboration: Update accepts the whole aggregate through save; no condition argument; event store refuses a stale version by primary key
+  - What is true: As claimed. The LevelDB save has only a tenant lock and shows no version check.
+  - Shown by: LevelDBProductRepository.java, save: `uow.lock(lockKey.key());`; EventStoreCalendarRepository.java, save: `aCalendar.mutatedVersion()`; MySQLJDBCEventStore.java: "appending a stale version will fail the pk constraint"
+- **holds.** Vernon IDDD_Samples 9b27b117, iddd_agilepm and iddd_collaboration: Many at once: saveAll(Collection<Product>) loops, no per-record condition; all writes void
+  - Shown by: ProductRepository.java: `public void saveAll(Collection<Product> aProductCollection);`; LevelDBProductRepository.java: `for (Product product : aProductCollection) { ... this.save(product, uow); }`
+- **holds.** Vernon, Implementing DDD (2013) public sample: Create accepts the whole entity with its id; nextIdentity() makes a UUID before the object exists
+  - Shown by: https://www.ciscopress.com/content/images/9780321834577/samplepages/0321834577.pdf PDF p.78: "ProductRepository has nextIdentity() generate ProductId as a UUID"; `this.productRepository.add(product);`
+- **holds in part.** Vernon, Implementing DDD (2013) and Effective Aggregate Design Part I (2011): Update: whole aggregate, guarded by a version, stale updates rejected
+  - What is true: The quote is there. The entry leaves out that Vernon also treats a whole-root version as sometimes unnecessary, PDF p.82: "this may be difficult to manage, and even unnecessary", and describes a tuned mapping, PDF p.50: "By setting our Hibernate mapping optimistic-lock option to false, we make the transaction failure domino effect go away."
+  - Shown by: Same PDF p.47: "the client's is considered stale and updates are rejected."; also pp.50 and 82; https://www.dddcommunity.org/wp-content/uploads/files/pdf_articles/Vernon_2011_1.pdf (same version passage)
+- **holds.** Vernon, Implementing DDD (2013) public sample: One aggregate per transaction is a rule of thumb
+  - Shown by: Same PDF p.51: "Limiting modification to one Aggregate instance per transaction may sound overly strict. However, it is a rule of thumb and should be the goal in most cases."
+- **holds.** Microsoft .NET guide and eShop f75cb1d7: Create accepts the whole Order with no caller id: Order Add(Order order)
+  - What is true: As claimed. A small slip of form: eShop writes `return this.Id == default;`, while `default(Int32)` is the guide's text.
+  - Shown by: eShop IOrderRepository.cs: `Order Add(Order order);`; CreateOrderCommandHandler.cs: `new Order(message.UserId, message.UserName, address, message.PaymentToken)`; Ordering.Domain/SeedWork/Entity.cs, IsTransient
+- **holds.** Microsoft .NET guide and eShop f75cb1d7: Id made by a database sequence through EF Hi/Lo, usable before commit; Id has a protected setter
+  - What is true: As claimed. The quoted two-argument UseHiLo is the guide's; eShop's line is `.UseHiLo("orderseq");`.
+  - Shown by: eShop OrderEntityTypeConfiguration.cs; dotnet/docs infrastructure-persistence-layer-implementation-entity-framework-core.md:344 "This lets you start using the identifiers right away"; Entity.cs `protected set`
+- **holds.** Microsoft .NET guide and eShop f75cb1d7: Update: void Update(Order order) marks the entity Modified; status checked in the entity; the cancel handler calls no Update; no concurrency token
+  - What is true: As claimed. I searched the Ordering entity configurations for "concurrency" and "rowversion" and found none; I did not search the whole project. This makes eShop a whole-entity save with no guard at the row.
+  - Shown by: OrderRepository.cs: `_context.Entry(order).State = EntityState.Modified;`; Order.cs, SetCancelledStatus: `StatusChangeException(OrderStatus.Cancelled);`; CancelOrderCommandHandler.cs
+- **holds.** Microsoft .NET guide and eShop f75cb1d7: Add returns the entity, Update void, Buyer Update returns Buyer, SaveEntitiesAsync drops the count
+  - Shown by: OrderRepository.cs: `return _context.Orders.Add(order).Entity;`; IBuyerRepository.cs: `Buyer Update(Buyer buyer);`; OrderingContext.cs: `_ = await base.SaveChangesAsync(cancellationToken); return true;`
+- **holds.** Protean, Creating Identities Early: Id made by the application or the caller, before the write; the case against a database id
+  - What is true: As claimed. The page was read by search for the quoted passages, not whole.
+  - Shown by: https://docs.proteanhq.com/latest/patterns/creating-identities-early/: "Auto takes an explicit value and uses it as given."; "A retry cannot be spotted by identity."; "Auto-increment depends on a single sequence."
+- **holds in part.** Family summary: The mainstream is whole entity in, id before the insert, load-change-save, rules in the aggregate, and a version for races
+  - What is true: "A version for races" is Vernon's, not the whole family's. eShop's Ordering entity configurations have none, Evans and Fowler's pages name none, and the LevelDB save shows only a lock.
+  - Shown by: eShop EntityConfigurations folder at f75cb1d7 (no match for concurrency or rowversion); OrderRepository.cs, Update; LevelDBProductRepository.java, save
+- **holds.** Spring Data JPA: Create accepts the whole entity through save, persist if new, else merge; new is decided by version, then id
+  - Shown by: https://docs.spring.io/spring-data/jpa/reference/jpa/entity-persistence.html: "Without such a Version-property Spring Data JPA inspects the identifier property"; SimpleJpaRepository.java at 4.1.0: `if (entityInformation.isNew(entity)) { entityManager.persist(entity); return entity; } else { return entityManager.merge(entity); }`
+- **holds.** Spring Data JPA: A caller-made id with no version attribute defeats the default check; Persistable is the remedy
+  - Shown by: Same page: "Option 1 is not an option for entities that use manually assigned identifiers and no version attribute as with those the identifier will always be non-null."
+- **holds.** Spring Data JPA: Update: whole entity guarded by a version attribute; set + where through @Modifying @Query
+  - What is true: As claimed. The guard exists only where a version attribute is declared.
+  - Shown by: CrudRepository Javadoc: "when the entity uses optimistic locking and has a version attribute with a different value"; https://docs.spring.io/spring-data/jpa/reference/jpa/query-methods.html: `@Query("update User u set u.firstname = ?1 where u.lastname = ?2") int setFixedFirstnameFor(...)`
+- **holds.** Spring Data JPA: saveAll loops over save; a modifying query returns void, int or long
+  - Shown by: SimpleJpaRepository.java at 4.1.0: `for (S entity : entities) { result.add(save(entity)); }`; JpaQueryExecution.java at 4.1.0: "Modifying queries can only use void, int/Integer, or long/Long as return type"
+- **holds.** Jakarta Persistence 3.2: Create: void persist(Object entity); id by provider or database through GenerationType
+  - Shown by: https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2: `void persist(Object entity);`; "the persistence provider should assign an RFC 4122 Universally Unique IDentifier"
+- **holds.** Jakarta Persistence 3.2: Update: managed entity or merge, with a version check only if a version column exists; bulk update bypasses it
+  - Shown by: Section 3.3.7.1: "In the absence of Version columns there is no additional version checking done by the persistence provider runtime during the merge operation."; section 4.11: "bypassing optimistic locking checks"
+- **holds.** Jakarta Persistence 3.2: persist answers nothing, merge the managed instance, executeUpdate a count
+  - Shown by: Same spec: "the managed instance that the state was merged to"; `int executeUpdate();` "the number of entities updated or deleted"
+- **holds.** Hibernate ORM 7.1: Create: persist(Object), or StatelessSession insert(Object); id by application, Hibernate or database
+  - Shown by: hibernate-orm 7.1 StatelessSession.java:101 `Object insert(Object entity);`; introduction/Entities.adoc: "assigned by the application, that is, by your Java code, or generated and assigned by Hibernate"; "this UUID is generated in Java code"
+- **holds in part.** Hibernate ORM 7.1: Family summary: EF Core and Hibernate find the changed fields themselves
+  - What is true: Hibernate finds that an entity changed, but by default its UPDATE writes every column: "By default, when you modify an entity, all columns but the identifier are being set during update." Writing only changed columns needs @DynamicUpdate. EF Core does write only the changed properties of a loaded entity.
+  - Shown by: https://raw.githubusercontent.com/hibernate/hibernate-orm/7.1/documentation/src/main/asciidoc/userguide/chapters/pc/PersistenceContext.adoc:774; DynamicUpdate.java Javadoc: "only include columns which are actually being updated"; EF saving/index.md: "only updates those properties in the database"
+- **holds in part.** Hibernate ORM 7.1: Update: no update() on a stateful session; stateless update takes the whole entity; HQL set + where as the escape hatch
+  - What is true: The quotes are there. The entry leaves out that Hibernate can guard without a version column, in the save form: "Hibernate supports a form of optimistic locking that does not require a dedicated "version attribute"", comparing ALL or DIRTY columns in the WHERE.
+  - Shown by: Interacting.adoc:272-273; StatelessSession.java:134; userguide/chapters/locking/Locking.adoc:189-213; OptimisticLockType.java
+- **holds.** Hibernate ORM 7.1: insertMultiple, updateMultiple, upsertMultiple take a list, are incubating, return void, with no per-record condition parameter
+  - What is true: As claimed for the parameters.
+  - Shown by: StatelessSession.java:111, 144, 223, `@since 7.0`, `@Incubating`
+- **holds.** EF Core: Create accepts the whole entity, key usually unset
+  - Shown by: EntityFramework.Docs live, samples/core/Saving/Basics/Sample.cs: `var blog = new Blog { Url = "http://example.com" }; context.Blogs.Add(blog);`
+- **holds in part.** EF Core: Id made by tool or database if not provided; the caller may hand its own
+  - What is true: True, but the passage quoted goes on with a limit the entry drops: "Some database configurations, including SQL Server with Identity columns, do not support such inserts and will throw".
+  - Shown by: modeling/generated-properties.md:56 and :88; change-tracking/explicit-tracking.md:306
+- **holds.** EF Core: Update: tracked entity plus concurrency token, or Where(...).ExecuteUpdateAsync, one of two fundamental approaches
+  - Shown by: saving/index.md: "two fundamental approaches for saving data"; saving/concurrency.md:49 `WHERE [PersonId] = @p1 AND [Version] = @p2;`; saving/execute-insert-update-delete.md: `if (numUpdated == 0)`
+- **holds.** EF Core: AddRange for many creates; SaveChanges batches one UPDATE per entity, each with its own token; ExecuteUpdate cannot be batched
+  - Shown by: performance/efficient-updating.md: "EF Core still sends an UPDATE statement per employee"; execute-insert-update-delete.md: "Multiple invocations of these methods cannot be batched."; learn.microsoft.com DbSet.AddRange, efcore-10.0
+- **holds.** EF Core: SaveChangesAsync and ExecuteUpdateAsync answer a count
+  - Shown by: learn.microsoft.com, efcore-10.0: "number of state entries written to the database"; "The total number of rows updated in the database."
+- **holds.** Rails Active Record 8.1.4.1: Create takes plain attributes; answers the object whether saved or not
+  - Shown by: https://api.rubyonrails.org/classes/ActiveRecord/Persistence/ClassMethods.html (v8.1.4.1): "The resulting object is returned whether the object was saved successfully to the database or not."
+- **holds.** Rails Active Record 8.1.4.1: Id by the database by default, also for UUID in the PostgreSQL guide; the caller may hand its own
+  - What is true: As claimed. The explicit-id example is for a composite key.
+  - Shown by: guides active_record_basics: "the `id` is assigned as this record is committed to the database"; active_record_postgresql: "gen_random_uuid() (from pgcrypto) is assumed if no :default option"; composite keys guide: `Order.create!(id: [1, 2], status: "pending")`
+- **holds in part.** Rails Active Record 8.1.4.1: Update: changed fields on a loaded record, guarded by lock_version; or where + update_all, which bypasses callbacks
+  - What is true: True, but the guard is optional: "Active Record supports optimistic locking if the lock_version field is present." Without that column there is no check.
+  - Shown by: https://api.rubyonrails.org/classes/ActiveRecord/Locking/Optimistic.html; Relation.html, update_all: "does not trigger Active Record callbacks or validations"
+- **holds.** Rails Active Record 8.1.4.1: Person.update(keys, values) runs one UPDATE per record; update_all returns a count
+  - Shown by: ClassMethods.html: "will run an UPDATE query for each record"; Relation.html: "Returns the number of rows affected."
+- **holds.** Django 6.1: Create takes fields or an instance, stated as equivalent
+  - Shown by: https://docs.djangoproject.com/en/6.1/ref/models/querysets/: `Person.objects.create(...)` and `p.save(force_insert=True)` "are equivalent."
+- **holds.** Django 6.1: Id by the database by default, by the application for UUID; save() with an existing key overwrites the row
+  - Shown by: ref/models/instances/: "that value is calculated by your database, not by Django"; `b4.save()  # Overrides the previous blog with ID=3!`; ref/models/fields/: "The database will not generate the UUID for you"
+- **holds.** Django 6.1: Update: whole instance save writes all fields unless update_fields is given; filter(...).update(...) is a documented first choice
+  - What is true: As claimed. The queries topic page and the instances page mention no optimistic lock.
+  - Shown by: ref/models/instances/: "A value of None will perform an update on all fields."; ref/models/querysets/: "the most efficient approach is to call update()" and "also prevents a race condition"
+- **holds.** Django 6.1: bulk_update filters by primary key only, one field list for all; update() returns rows matched
+  - Shown by: django stable/6.1.x db/models/query.py, bulk_update: `queryset.filter(pk__in=pks).update(**update_kwargs)`; querysets page: "the number of rows matched"
+- **holds in part.** Family summary: None of the pages read offers a different condition per row in one call
+  - What is true: No method takes a condition as a parameter per row. But each entity's own version is such a condition: one EF Core SaveChanges sends one UPDATE per entity, each with its own token in WHERE.
+  - Shown by: EF saving/concurrency.md:49 and performance/efficient-updating.md: "automatically batching together all updates in a single roundtrip"
+
+#### The map's claims
+
+- **holds in part.** Answer: the community has two settled answers; the DDD books' is that the repository takes the whole object, to add it and to save it
+  - What is true: The whole object is taken in every DDD source opened. But in the collection style there is no save at all: the object is loaded and changed. The two answers also sit inside one tool: EF Core calls them "two fundamental approaches".
+  - Shown by: IDDD_Samples IdentityApplicationService.java:133-138; Evans p.17; EF saving/index.md
+- **holds.** Answer: Vernon's sample gets the id first with nextIdentity(), builds the Product, then calls save(product)
+  - What is true: As claimed.
+  - Shown by: IDDD_Samples 9b27b117, ProductApplicationService.java, newProductWith
+- **holds in part.** Answer: both sides allow the application to make the id before the write; UUIDs are commonly made in application code; a caller may usually hand in its own
+  - What is true: True for Vernon, Hibernate, EF Core and Django. Exceptions in these families: eShop's Order id has a protected setter, Rails' PostgreSQL guide lets the database make the UUID, and EF on a SQL Server identity column throws on an explicit id.
+  - Shown by: Entity.cs `protected set`; Rails active_record_postgresql guide, gen_random_uuid(); EF explicit-tracking.md:306
+- **holds in part.** Answer: for the insert there is no single winner; a whole model with its id and a new-record value without one are both normal
+  - What is true: In my families a third form is the usual one: the entity class itself with its id unset (EF Core, Spring Data, eShop, Django). None of them has a separate new-record type.
+  - Shown by: EF Sample.cs `new Blog { Url = ... }`; eShop CreateOrderCommandHandler.cs `new Order(...)`; Spring: "If the identifier property is null, then the entity is assumed to be new."
+- **refuted.** Answer: saving the whole object is safe in the ORMs because they compare the object with what was loaded, or they check a version column
+  - What is true: Neither is on by default everywhere. Hibernate's comparison only detects that something changed; then "all columns but the identifier are being set during update", so an old value can be written back. Django's save() writes all fields and shows no check. JPA: "In the absence of Version columns there is no additional version checking". Rails checks only "if the lock_version field is present". eShop's Update marks the whole Order Modified, with no token configured. Even EF's snapshot comparison protects only fields the caller did not touch. Safety comes from a declared version or token.
+  - Shown by: Hibernate 7.1 PersistenceContext.adoc:774; Django 6.1 ref/models/instances/; Jakarta Persistence 3.2 section 3.3.7.1; Rails Locking/Optimistic; eShop OrderRepository.cs
+- **holds.** Answer: plain save-the-object without either lets one writer silently put back an old value
+  - What is true: As claimed. It is also what Hibernate without a version column and Django do by default, by their documented SQL. Not run.
+  - Shown by: Hibernate PersistenceContext.adoc:774; Django querysets page: update() "prevents a race condition wherein something might change in your database in the short period of time between loading the object and calling save()"
+- **holds in part.** Answer: 'only if the row is still in this status' is nowhere an argument of a save method; it is one more term of the filter; a miss shows as 0, null, an empty list or an error
+  - What is true: No save method read takes it as an argument. But it is not only a filter term: a status can be declared as the guard of a save. EF makes any property a concurrency token (its example uses FirstName and LastName), and Hibernate's DIRTY or ALL locking puts old column values in the WHERE.
+  - Shown by: EF saving/concurrency.md:19 and :155; Hibernate 7.1 OptimisticLockType.java and Locking.adoc:189-213
+- **holds in part.** Answer: a list of updates where each has its own values and its own condition is rare: MikroORM does it internally
+  - What is true: As a public argument it is rare, but MikroORM is not the only case. EF Core's SaveChanges sends one UPDATE per tracked entity, each with its own token. SQLAlchemy, not in the research, does it publicly: `update(User).where(User.name == bindparam("u_name"))` run with a list of parameter sets.
+  - Shown by: EF performance/efficient-updating.md and saving/concurrency.md:49; https://docs.sqlalchemy.org/en/20/orm/queryguide/dml.html, "Disabling Bulk ORM Update by Primary Key for an UPDATE statement with multiple parameter sets"
+- **holds.** Answer: the evidence backs drafts and sets on the update side, because the chat row has two independent fields written by different flows and no version column
+  - What is true: As claimed. Title is written by rename and by titling, context by a finished reply. The titling flow already guards its write: `title: Option.none()` in the where.
+  - Shown by: application/core/chat/controllers/user-chat-controller.ts:113-115; application/core/chat/use-cases/title-chat.use-case.ts:61-63; reply-to-message.use-case.ts:131-136; kernel/data/chat/chat.table.ts
+- **holds in part.** Answer: on the insert side it backs either form, a choice about where the id is made, not about safety
+  - What is true: True where insert and update are separate methods. Where one save serves both, an id made early is a safety question: Django overwrites an existing row.
+  - Shown by: Django ref/models/instances/: `b4.save()  # Overrides the previous blog with ID=3!`; Spring, "Option 1 is not an option ..."
+- **holds.** Table, Vernon, Create accepts
+  - What is true: As claimed.
+  - Shown by: ProductRepository.java, TenantRepository.java
+- **holds.** Table, Vernon, Id made by
+  - What is true: As claimed.
+  - Shown by: LevelDBProductRepository.java:63-66
+- **holds in part.** Table, Vernon, Update accepts: whole entity, save again; the Hibernate style adds a version column
+  - What is true: The Hibernate style does not add a version to a second save: it has no save and nothing is called after the change. The style that calls save again (LevelDB) shows a lock and no version check.
+  - Shown by: IdentityApplicationService.java:133-138; Tenant.hbm.xml; LevelDBProductRepository.java, save
+- **holds.** Table, Vernon, Many at once and Answers
+  - What is true: As claimed, for the persistence-oriented samples only.
+  - Shown by: ProductRepository.java; LevelDBProductRepository.java, saveAll
+- **holds.** Table, Microsoft eShop, all five cells
+  - What is true: As claimed. Update for Buyer returns the Buyer; only Order's is void.
+  - Shown by: IOrderRepository.cs; OrderEntityTypeConfiguration.cs `.UseHiLo("orderseq")`; Order.cs, SetCancelledStatus; IBuyerRepository.cs
+- **holds.** Table, Spring Data JPA, Create accepts and Id made by
+  - What is true: As claimed.
+  - Shown by: https://docs.spring.io/spring-data/jpa/reference/jpa/entity-persistence.html
+- **holds in part.** Table, Spring Data JPA, Update accepts: whole entity guarded by a version attribute; set + where through @Modifying @Query (dagger)
+  - What is true: The dagger part holds. The guard is there only if the entity declares a version attribute.
+  - Shown by: CrudRepository Javadoc: "when the entity uses optimistic locking and has a version attribute"; query-methods.html, setFixedFirstnameFor
+- **holds.** Table, Spring Data JPA, Many at once and Answers: the saved entity; a modifying query a count (dagger)
+  - What is true: A modifying query may also be declared void.
+  - Shown by: JpaQueryExecution.java at 4.1.0: "Modifying queries can only use void, int/Integer, or long/Long as return type"
+- **holds.** Table, Jakarta Persistence / Hibernate, Create accepts and Id made by
+  - What is true: As claimed.
+  - Shown by: Jakarta Persistence 3.2 `void persist(Object entity);`; StatelessSession.java:101; Entities.adoc
+- **holds in part.** Table, Jakarta Persistence / Hibernate, Update accepts
+  - What is true: The quotes are right. Left out: merge and the stateless update do take a whole entity, and the default UPDATE writes all columns.
+  - Shown by: Interacting.adoc:272; `<T> T merge(T entity);`; StatelessSession.java:134; PersistenceContext.adoc:774
+- **holds.** Table, Jakarta Persistence / Hibernate, Many at once
+  - What is true: As claimed; both are marked @Incubating.
+  - Shown by: StatelessSession.java:111, 144
+- **holds.** Table, Jakarta Persistence / Hibernate, Answers: persist nothing; bulk UPDATE a count (dagger)
+  - What is true: As claimed. Hibernate's stateless insert answers the id.
+  - Shown by: Jakarta Persistence 3.2, `int executeUpdate();` "the number of entities updated or deleted"; StatelessSession.java:101
+- **holds.** Table, EF Core, Create accepts, Id made by, Update accepts
+  - What is true: As claimed. The token clause appears only where a concurrency token is configured.
+  - Shown by: EF Sample.cs; generated-properties.md:56; concurrency.md:45-49; execute-insert-update-delete.md
+- **holds in part.** Table, EF Core, Many at once: AddRange (dagger); ExecuteUpdate cannot be batched
+  - What is true: Both statements hold. The cell leaves out the ordinary form: many tracked entities saved by one SaveChanges, one UPDATE each, batched in one round trip.
+  - Shown by: learn.microsoft.com DbSet.AddRange, efcore-10.0; performance/efficient-updating.md
+- **holds.** Table, EF Core, Answers
+  - What is true: As claimed.
+  - Shown by: execute-insert-update-delete.md: `if (numUpdated == 0)`
+- **holds.** Table, Rails, Create accepts: plain fields (dagger); Id: database by default (dagger)
+  - What is true: As claimed.
+  - Shown by: ClassMethods.html, create; active_record_basics guide
+- **holds.** Table, Rails, Update accepts and Many at once
+  - What is true: As claimed. lock_version guards only where the column exists.
+  - Shown by: Locking/Optimistic.html; ClassMethods.html: "will run an UPDATE query for each record"
+- **holds in part.** Table, Rails, Answers: object (dagger); update_all a count
+  - What is true: create answers the object. The instance's update answers true or false.
+  - Shown by: ClassMethods.html, create; Persistence.html, update: "the saving will fail and false will be returned"
+- **holds.** Table, Django, Create accepts: fields or an instance (dagger); Id made by
+  - What is true: As claimed.
+  - Shown by: Django 6.1 querysets, instances and fields pages
+- **holds.** Table, Django, Update accepts: the instance's save() (dagger), or filter().update()
+  - What is true: As claimed. save() writes all fields by default, which the cell does not say.
+  - Shown by: ref/models/instances/: "A value of None will perform an update on all fields."
+- **holds.** Table, Django, Many at once and Answers
+  - What is true: As claimed.
+  - Shown by: query.py, bulk_update; querysets page: "the number of rows matched"
+- **holds.** Whole models, who does it: Vernon, eShop, Fowler; Spring Data, JPA, Hibernate and EF Core take an entity on create
+  - What is true: As claimed.
+  - Shown by: ProductApplicationService.java; IOrderRepository.cs; DDD_Aggregate.html; the entries above
+- **holds in part.** Whole models: none of these shows update(model, where); they show save(model) and keep the condition in the object's version or in its method
+  - What is true: No update(model, where) was found. But some keep no condition at the row at all (eShop, Django), and Vernon's Hibernate style has no save(model). The jOOQ half is not my family and was not judged.
+  - Shown by: eShop OrderRepository.cs, Update; IdentityApplicationService.java:133-138
+- **refuted.** Whole models, change tracking: the ORM remembers the loaded values and writes only what changed (EF Core, Hibernate, MikroORM)
+  - What is true: False for Hibernate by default: "By default, when you modify an entity, all columns but the identifier are being set during update." Only @DynamicUpdate narrows it. True for EF Core on a loaded entity. MikroORM not judged. Change tracking alone is then no protection against a rival's column in Hibernate.
+  - Shown by: https://raw.githubusercontent.com/hibernate/hibernate-orm/7.1/documentation/src/main/asciidoc/userguide/chapters/pc/PersistenceContext.adoc:774; DynamicUpdate.java
+- **holds.** Whole models, a version column: EF Core, Rails, Vernon's Hibernate mapping
+  - What is true: As claimed, each optional. Hibernate also has versionless locking on ALL or DIRTY columns. MikroORM not judged.
+  - Shown by: concurrency.md:49; Locking/Optimistic.html; Tenant.hbm.xml; Locking.adoc:189-213
+- **holds.** Whole models, cost: with a caller-made id, one save cannot tell new from old; separate insert and update methods avoid this
+  - What is true: As claimed, with the quote's limit: no version attribute. Spring Data JDBC gives the same reason for a separate insert: "This is useful if the client provides an id for new aggregate roots."
+  - Shown by: Spring entity-persistence.html; spring-data-relational 4.1.0 JdbcAggregateOperations.java:69-104
+- **holds in part.** Whole models, cost: a version check refuses any overlap, even when two writers touch different fields
+  - What is true: True of one version for the whole row. Not true of finer guards: Hibernate's DIRTY locking compares only the changed columns, and an EF application-managed token "can provide fine-grained control on exactly which column changes cause the token to be regenerated".
+  - Shown by: Hibernate Locking.adoc:212-213; EF saving/concurrency.md:93; Vernon PDF p.82
+- **holds.** Whole models, cost: bulk statements step around the guard
+  - What is true: As claimed; EF says the same of ExecuteUpdate.
+  - Shown by: Jakarta Persistence 3.2 section 4.11; EF execute-insert-update-delete.md: "they cannot automatically apply concurrency control"
+- **holds.** In this codebase, insert: the id comes from the clock and random bytes through a constructor default, so a factory must become an Effect or be handed id and time, which is Vernon's form
+  - What is true: The library lines are as said. Vernon's constructor is handed the id; the sample shows no time argument.
+  - Shown by: repos/effect/packages/effect/src/schema/Model.ts:919-932 (`Effect.clockWith`, `Uuid.v7Monotonic`); ProductApplicationService.java
+- **holds.** In this codebase, insert, relations: UserMessage.run is required on the select model
+  - What is true: As claimed. For a Chat the same field is an option with a default of none, so a new Chat can be whole.
+  - Shown by: application/core/chat/domain/message/message.model.ts:41 `run: Run.pipe(Model.FieldOnly(['select']))`; chat.model.ts, field run
+- **holds.** In this codebase, update of a Run: it is what the code does today, under the status it was read in
+  - What is true: As claimed.
+  - Shown by: application/core/chat/use-cases/reply-to-message.use-case.ts:79-81; run.repository.ts, update
+- **holds.** In this codebase, update of a chat: a whole write is unsafe as the table stands
+  - What is true: As claimed by reading; not run. The rule's Applicability allows a whole write "under a guard on the field each rival write moves".
+  - Shown by: kernel/data/chat/chat.table.ts (no version column); .claude/rules/data/repositories.md:87-93
+- **holds.** Drafts and sets, who does it: EF Core recommends the set form if you already know the entities and the change; Django says update() also prevents a race condition
+  - What is true: As claimed. The tools of the other families in this bullet were not judged.
+  - Shown by: EF saving/index.md, Summary; Django 6.1 querysets page, update
+- **holds.** Drafts and sets, cost: the write does not run the entity's own checks
+  - What is true: Rails and Django say it of their set forms.
+  - Shown by: Rails Relation.html: "does not trigger Active Record callbacks or validations"; Django querysets page: update() "does an update at the SQL level"
+- **holds.** Drafts and sets, cost: a missed condition is quiet unless the code looks; EF Core checks numUpdated == 0 by hand; the project turns a miss into a defect
+  - What is true: As claimed. Prisma's part was not judged.
+  - Shown by: EF execute-insert-update-delete.md; application/core/chat/infra/data/chat.repository.ts:98-101
+- **refuted.** The draft itself: none of the sources shows a domain factory that answers a draft as a named domain object
+  - What is true: The cited eShop file has one: `public static Order NewDraft()` with `_isDraft = true`, used by CreateOrderDraftCommandHandler to compute a total. It means something else than here: an Order that is not stored, with "Currently we don't check anywhere the draft status of an Order". So the word is taken in a source the map cites, but it is no precedent for a value handed to an insert.
+  - Shown by: eShop f75cb1d7, src/Ordering.Domain/AggregatesModel/OrderAggregate/Order.cs:22-44; src/Ordering.API/Application/Commands/CreateOrderDraftCommandHandler.cs
+- **not judged.** The list form: two forms are left, one hand-written statement over a values list, or one update per record in the caller's transaction
+  - What is true: It rests on Drizzle and MikroORM, not my families. In mine, Django builds one statement with CASE per key, and EF, Rails and SQLAlchemy send one UPDATE per record.
+  - Shown by: Django query.py, bulk_update; EF efficient-updating.md; Rails ClassMethods.html
+- **holds.** Effect's contract: insert and update signatures, update by id only, a miss is a defect
+  - What is true: As claimed; read in passing.
+  - Shown by: repos/effect/packages/effect/src/sql/SqlModel.ts:46-62, 145-163
+- **refuted.** Effect's contract, the project: the id and time columns have no database default, so the application must make them
+  - What is true: The id column has a database default: `.default(sql`uuidv7()`)`. Only the two time columns have none. So a chat, message or run row could be inserted without an id; the application makes it by choice.
+  - Shown by: packages/db/db-column.ts:12-19; kernel/data/migrations/20261222142056_init/migration.sql:6 `"id" uuid PRIMARY KEY DEFAULT uuidv7()`
+- **holds.** Effect's contract, the project: it does not use makeRepository; the repositories take fields without id or times; ChatSet is partial, the Run update is whole plus a guard
+  - What is true: As claimed. `git grep makeRepository -- application kernel packages apps` finds nothing.
+  - Shown by: chat.repository.ts:18-26; run.repository.ts, RunUpdateWhere and update; run.model.ts:128-136; message.model.ts:68-73; schema-row-codec.ts, makeInsert and makeUpdate
+- **holds.** Recommendation: update(set, where) is the second form in the big ORMs
+  - What is true: As claimed. EF and Django recommend it outright for a known row and change.
+  - Shown by: EF saving/index.md; Django querysets page
+- **holds in part.** Recommendation: it is the only form read here in which the caller states 'only if still in this status' in the write itself
+  - What is true: True as an argument of the call. But a save can carry the same condition by declaration: an EF concurrency token on the status, or Hibernate's DIRTY locking.
+  - Shown by: EF concurrency.md:19, 155; Hibernate OptimisticLockType.java
+- **holds in part.** Recommendation: whole-model update is respectable, but the tools that do it add change tracking or a version column
+  - What is true: Not all do. Django's save() and eShop's Update add neither by default, and Hibernate's change tracking still writes every column.
+  - Shown by: Django ref/models/instances/; eShop OrderRepository.cs; Hibernate PersistenceContext.adoc:774
+- **holds in part.** Recommendation: for chats, whole-model update would need a version column, and a rename during a long reply would make one write fail
+  - What is true: A version is one way, not the only one. Hibernate's versionless locking compares old column values in the WHERE, and the project's rule asks only for a guard on the field each rival moves. With any whole-row guard one of the two writes would still fail.
+  - Shown by: Hibernate Locking.adoc:189-213; .claude/rules/data/repositories.md:91-93
+- **holds.** Recommendation, insert table: whole model with the id made first (Vernon) lets the record be linked, logged or retried by id before the write
+  - What is true: Protean's page argues exactly this; Vernon's public text shows the form but its argued section was not read.
+  - Shown by: Protean, Creating Identities Early: "A retry cannot be spotted by identity"; Vernon PDF p.78
+- **refuted.** Recommendation, left open: whether draft deserves a name of its own; no source uses it as a domain object
+  - What is true: eShop uses it as one, for an unsaved Order: `Order.NewDraft()`.
+  - Shown by: eShop f75cb1d7, Order.cs:37-44
+- **holds.** Unverified: Evans, Vernon's book and paper, Fowler's Repository page and Protean were not reopened
+  - What is true: I opened them now; the quotes in those entries are there word for word.
+  - Shown by: The five URLs named in the DDD verdicts
+
+#### Left out of the research
+
+- SQLAlchemy 2.0, a widely used Python ORM, is absent. It has a public list update with per-record values: `session.execute(update(User), [{"id": 1, "fullname": ...}, ...])`, where Update.where() may add shared criteria since 2.0.11. Run on the Connection, `update(User).where(User.name == bindparam("u_name"))` with a list of parameter sets gives each record its own condition value. This bears directly on the list question. Source: https://docs.sqlalchemy.org/en/20/orm/queryguide/dml.html. Its version_id_col writes `WHERE user.id = :user_id AND user.version_id = :user_version_id` and raises StaleDataError: https://docs.sqlalchemy.org/en/20/orm/versioning.html
+- Spring Data JDBC, the Spring module built around aggregates, has separate methods next to save: `<T> T insert(T instance)` ("useful if the client provides an id for new aggregate roots"), `<T> T update(T instance)`, `insertAll`, `updateAll`. This is the closest named precedent for a whole model with a caller-made id. Source: https://raw.githubusercontent.com/spring-projects/spring-data-relational/4.1.0/spring-data-jdbc/src/main/java/org/springframework/data/jdbc/core/JdbcAggregateOperations.java lines 46-116
+- Jakarta Data 1.0, the Java repository standard: CrudRepository has `<S extends T> S insert(S entity)`, raising EntityExistsException on a known id, `insertAll(List<S>)`, and an update that needs a matching row. Whole entity in, stored entity out, insert and update apart. Source: https://raw.githubusercontent.com/jakartaee/data/1.0.1/api/src/main/java/jakarta/data/repository/CrudRepository.java
+- Hibernate's own pages on the default all-column UPDATE, @DynamicUpdate and versionless locking (OptimisticLockType ALL and DIRTY) are left out, and they change the map's safety argument. Sources: https://raw.githubusercontent.com/hibernate/hibernate-orm/7.1/documentation/src/main/asciidoc/userguide/chapters/pc/PersistenceContext.adoc line 774; .../userguide/chapters/locking/Locking.adoc lines 189-213
+- Percival and Gregory, Architecture Patterns with Python (free online), a widely read text on the repository pattern: its abstract repository has only add(batch) and get(reference), whole object in, and its aggregate chapter guards races with a version number. Sources: https://raw.githubusercontent.com/cosmicpython/book/master/chapter_02_repository.asciidoc lines 531-538; .../chapter_07_aggregate.asciidoc lines 592-660
+- Still unread and worth naming as a gap: Vernon's chapter 12 on the two repository styles and pages 184-186 on when the id is made, and Evans's 2003 book. I did not try to open them either.
+
+### Reader: typescript-and-typed
+
+#### The sweeps' entries
+
+- **holds in part.** repos/effect/packages/effect/src/sql/SqlModel.ts: Create accepts the insert variant S["insert"]["Type"]; it is neither the select-variant entity nor loose fields
+  - What is true: The signature is right. The refusal of a stored entity is not general: it comes from the brand Override on library-filled times. A model whose id is GeneratedByApp and whose time is a plain schema takes the whole entity on insert and update. The entry's own experiment says so too.
+  - Shown by: SqlModel.ts:46-52 `insert: S["insert"]["Type"]`. I recompiled the first report's t.ts (tsc 7.0.2, effect 4.2.1): t.ts(24,22) "Type 'Utc' is not assignable to type 'Utc & Brand<"Override">'"; the appRepo.insert(app) and appRepo.update(app) lines gave no error
+- **holds.** repos/effect/packages/effect/src/sql/SqlModel.ts; ai-docs/src/40_sql/10_basics.ts: Id made by: before the call by Model.insert.makeEffect, or by the database; never inside the repository; the caller may hand its own
+  - Shown by: repos/effect/ai-docs/src/40_sql/10_basics.ts:113-124 "`Group.insert.makeEffect` fills in the generated id and timestamps using the Effect clock". I reran r.ts: it printed `my-own-id`. repos/effect/packages/sql/mysql2/test/Model.integration.test.ts:7-13 `id: Schema.Int.pipe(Model.FieldExcept(["insert"]))`
+- **holds.** repos/effect/packages/effect/src/sql/SqlModel.ts:130-185: Update accepts the whole update variant, matched by id only plus the soft-delete filter, with no other condition
+  - Shown by: SqlModel.ts `where ${withSoftDeleteFilter(sql`${sql(idColumn)} = ${request[idColumn]}`)} returning *`. Recompiled: t.ts(26,53) "Property 'note' is missing" when note is left out
+- **holds.** repos/effect/packages/effect/src/sql/SqlModel.ts:161-185, 249-282; Statement.ts:585-611: Many: none in makeRepository, resolvers for insert, insertVoid, findById, delete; updateValues is a fragment. Answers: stored model, void forms nothing; a missed update is a defect and a missed updateVoid is silent
+  - Shown by: SqlModel.ts `Effect.catchTag("NoSuchElementError", Effect.die)` in insert and update; updateVoid has only withSpan. makeResolvers lists insert, insertVoid, findById, delete. Statement.ts "Update multiple rows ... Not supported in sqlite"
+- **holds.** repos/effect/packages/effect/src/schema/Model.ts, VariantSchema.ts: One declaration yields six variants; GeneratedByDb is only in select and json; GeneratedByApp has no default; UuidV7Insert has a default on insert; times are Overrideable
+  - Shown by: Model.ts:38-39 `variants: ["select", "insert", "update", "json", "jsonCreate", "jsonUpdate"]`; :210-211 "omitted from `insert`, `update`, `jsonCreate`, and `jsonUpdate`"; :937-946 `insert: UuidV7WithGenerate(schema)`; VariantSchema.ts Overrideable `readonly "Type": S["Type"] & Brand<"Override">`; migration/annotations/effect__sql__Model.yaml:27 "Renamed and now read-only"
+- **holds.** repos/effect/packages/effect/src/schema/Model.ts: Update variant is a full schema of the updatable fields; no variant states a condition on the current row
+  - Shown by: Model.ts:152-168 FieldExcept "every variant except the supplied keys", FieldOnly "only to the supplied variants"; 10_basics.ts `slug: Schema.NonEmptyString.pipe(Model.FieldExcept(["update", "jsonUpdate"]))`
+- **holds.** repos/drizzle/drizzle-orm/src/pg-core/query-builders/insert.ts; operations.ts; table.ts: Create accepts InferInsertModel values, one or an array; only NOT NULL columns without a default are required
+  - Shown by: insert.ts:151-152 `values(value: PgInsertValue<TTable, OverrideT, TColumnList>)` and the `[]` overload; operations.ts:9-11 `T['_']['notNull'] extends true ? T['_']['hasDefault'] extends false ? TKey : never`
+- **holds.** repos/drizzle/drizzle-orm/src/column-builder.ts:315-364: Id made by the database default, $defaultFn at write time, or the caller; identity always needs overridingSystemValue()
+  - Shown by: column-builder.ts "The function will be called when the row is inserted, and the returned value will be used as the column value"; operations.ts `extends 'always' ? OverrideT extends true ? TKey : never`; insert.ts:143 `overridingSystemValue()`
+- **holds.** repos/drizzle/drizzle-orm/src/pg-core/query-builders/update.ts; utils.ts: Update accepts set of optional keys, then an optional where; an empty set throws
+  - Shown by: update.ts:70-82 `[Key in keyof TModel & string]?:`; :606 `.where(and(eq(cars.color, 'green'), eq(cars.brand, 'BMW')))`; `where(where: SQL | undefined)`; utils.ts `throw new Error('No values to set')`
+- **holds.** repos/drizzle/drizzle-orm/src/pg-core/query-builders/update.ts:403: Answers the driver result, or rows with returning(); no per-record update on this builder
+  - Shown by: update.ts `result: TReturning extends undefined ? PgQueryResultKind<TQueryResult, never> : TReturning[]`; the builder takes one `set`. An unmet condition showing as an empty array is read from the type, not run
+- **holds.** repos/drizzle/drizzle-orm/src/postgres/driver-core.ts, session.ts, utils.ts; repos/drizzle/postgres/src/connection.ts: bulkInsert takes new-record rows; bulkUpdate takes rows plus `by`, matches by key equality, leaves the `by` columns out of SET, has no where, and answers a count
+  - Shown by: utils.ts:262-265 `if (keyNames.includes(col.name)) return false`; connection.ts `where ${by.map((k) => `_t.${qIdent(k)} = _u.${pos(k)}`).join(' and ')}`; connection.ts comment "rowCount = rows actually updated — keys that match nothing simply don't count"; session.ts options Pick 'chunk' | 'atomic' | 'onProgress' | 'timeout' | 'signal'
+- **holds.** https://www.prisma.io/docs/orm/v7/reference/prisma-client-reference and /prisma-client/type-safety: Create accepts XOR<UserCreateInput, UserUncheckedCreateInput>, fields with defaults optional
+  - Shown by: Reference page: "XOR<UserCreateInput, UserUncheckedCreateInput>" and "Fields that are marked as optional or have default values in the datamodel are optional"; type-safety page: `type PostUncheckedCreateInput = { id?: number; ...`
+- **holds.** https://www.prisma.io/docs/orm/v7/reference/prisma-schema-reference: Id made by the database or by Prisma (uuid()), or by the caller
+  - Shown by: "Implemented by Prisma ORM and therefore not 'visible' in the underlying database schema"; transactions page: "If you pre-compute IDs (e.g., using UUIDs)"; `id?: number` in the Unchecked type
+- **holds.** https://www.prisma.io/docs/orm/v7/reference/prisma-client-reference; .../queries/transactions: Update accepts where with one unique field plus any others, and data; updateMany with id and version, then a count check
+  - Shown by: "you can specify any number of additional unique and non-unique fields"; `where: { id: user.id, version: user.version }`; transactions page `if (seats.count === 0) {`
+- **holds.** same reference page: No update with per-record values; answers the record, P2025, or { count }
+  - Shown by: updateManyAndReturn takes one `data` of `XOR<UserUpdateManyMutationInput, UserUncheckedUpdateManyInput>`; "if the record to update does not exist" beside P2025. The absence covers this page only
+- **holds.** https://www.prisma.io/docs/orm/reference/orm-client: Create takes plain fields; id and defaults may be left out; an explicit id is accepted
+  - Shown by: "you may leave out any field your contract gives a default or generates a value for on create, including the id. Passing an explicit id is accepted."
+- **holds.** https://www.prisma.io/docs/orm/reference/orm-client: Update is where(...).updateFirst(changes); a filter is mandatory; a miss is null; no per-record bulk update found
+  - Shown by: `updateFirst({ displayName: 'Bob Updated' })`; "The updated row, or null if none matched"; "do not compile when the query may have no filter"; "such as where({}), throws an error whose code is ORM.WHERE_MISSING". The absence covers this page only
+- **holds.** https://raw.githubusercontent.com/typeorm/typeorm/1.1.4/packages/typeorm/src/repository/Repository.ts: Create accepts save(entity) as DeepPartial, or insert(QueryDeepPartialEntity or an array); a missing field is no compile error
+  - Shown by: Repository.ts "If entity does not exist in the database then inserts, otherwise updates" with `save<T extends DeepPartial<Entity>>`; insert `QueryDeepPartialEntity<Entity> | QueryDeepPartialEntity<Entity>[]`; QueryPartialEntity.ts "Make all properties in T optional"
+- **holds.** .../1.1.4/apps/website/docs/entity/1-entities.md: Id made by the column decorator, or the application with @PrimaryColumn
+  - Shown by: "`@PrimaryGeneratedColumn()` creates a primary column which value will be automatically generated with an auto-increment value ... You don't have to manually assign its value before save". The page does not say who makes the uuid, which the sweep admits
+- **holds.** Repository.ts; docs 6-repository-api.md; persistence/SubjectExecutor.ts, SubjectDatabaseEntityLoader.ts, SubjectChangedColumnsComputer.ts at 1.1.4: Update accepts save(entity) with no condition parameter, or update(criteria, partialEntity); whether save checks the version was left unverified
+  - What is true: The open point can be closed. save does not check the version. It reads the row again, compares the passed entity with that fresh row, and updates by identifier alone. A stale entity therefore puts its old values back.
+  - Shown by: SubjectExecutor.ts `.set(updateMap)` then `updateQueryBuilder.whereEntity(subject.identifier)`; SubjectChangedColumnsComputer.ts "Differentiate columns from the updated entity and entity stored in the database"; SubjectDatabaseEntityLoader.ts "load database entities for all given ids"; UpdateQueryBuilder.ts:683-690 only adds version `+ 1` to the SET
+- **holds.** docs 6-repository-api.md; UpdateResult.ts: save([...]) carries per-record values and no condition; update answers UpdateResult.affected
+  - Shown by: "It saves all given entities in a single transaction"; `await repository.save([category1, category2, category3])`; UpdateResult.ts "Number of affected rows/documents. Not all drivers support this"
+- **holds.** https://raw.githubusercontent.com/mikro-orm/mikro-orm/v7.2.16/packages/core/src/EntityManager.ts: Create accepts em.create with RequiredEntityData, or insert(name, RequiredEntityData | Entity)
+  - Shown by: EntityManager.ts `data?: NoInfer<RequiredEntityData<Entity> | Entity>` with `Promise<Primary<Entity>>`; "automatically marked for persistence"; typings.ts `type ProbablyOptionalProps<T> = | PrimaryProperty<T>`
+- **holds.** v7.2.16 docs/docs/unit-of-work.md, entity-manager.md: Id made by the database or the application; the caller may hand it
+  - Shown by: unit-of-work.md "primary key value provided, will be added to the identity map"; entity-manager.md:742 "you generate the primary key via property initializer, e.g. with `uuid.v4()`"
+- **holds in part.** v7.2.16 EntityManager.ts, ChangeSetPersister.ts, transactions.md: Update accepts a changed managed entity, with a condition declared on the entity and not passed by the caller, or nativeUpdate(name, where, data)
+  - What is true: The forms are right. The caller can also pass the version it expects: "await orm.em.lock(entity, LockMode.OPTIMISTIC, expectedVersion);".
+  - Shown by: ChangeSetPersister.ts `cond[key] = changeSet.originalEntity![key]`; EntityManager.ts nativeUpdate returns `res.affectedRows`; transactions.md, the em.lock example before "Concurrency Checks"
+- **holds.** v7.2.16 packages/core/src/unit-of-work/ChangeSetPersister.ts: A flush batches updates with per-record values; version or concurrency values go into the batch's conditions; fewer rows throws OptimisticLockError
+  - Shown by: ChangeSetPersister.ts `nativeUpdateMany(meta.class, cond, payload, options)`, then `(meta.ownsVersionProperty() || meta.getOwnConcurrencyCheckKeys().length > 0) && res.affectedRows < changeSets.length` before `throw OptimisticLockError.lockFailed`
+- **holds.** https://raw.githubusercontent.com/kysely-org/kysely/v0.29.10/site/docs/getting-started/snippets.ts; src/util/column-type.ts: Create accepts Insertable<PersonTable>: createPerson(person: NewPerson)
+  - Shown by: snippets.ts `export type NewPerson = Insertable<PersonTable>` and `createPerson(person: NewPerson)`
+- **holds.** v0.29.10 src/util/column-type.ts: Id made by the database when Generated, still accepted from the caller; GeneratedAlways forbids it
+  - Shown by: `export type Generated<S> = ColumnType<S, S | undefined, S>`; `export type GeneratedAlways<S> = ColumnType<S, never, never>`
+- **holds.** v0.29.10 snippets.ts; update-query-builder.ts; update-result.ts: Update accepts set(PersonUpdate) plus where; the answer is numUpdatedRows, or rows with returning; no per-record bulk update found
+  - Shown by: snippets.ts:198-199 `updatePerson(id: number, updateWith: PersonUpdate)` with `.set(updateWith).where('id', '=', id).execute()`; update-result.ts `readonly numUpdatedRows: bigint`. The absence covers the files read
+- **holds.** https://diesel.rs/guides/getting-started; /all-about-inserts/: Create accepts a hand-written NewPost with no id; column tuples are accepted; None means default
+  - Shown by: "We'll want a struct to use for inserting a new record"; "If one of the fields is None, the default value will be inserted for that field"
+- **holds.** https://diesel.rs/guides/all-about-inserts/: Id made by the database in the examples; the caller may hand it
+  - Shown by: `(id.eq(1), name.eq("Sean"))`; "With Diesel, you typically won't set those values in Rust" (said of times)
+- **holds.** https://diesel.rs/guides/all-about-updates/; https://docs.rs/diesel/2.4.1/diesel/fn.update.html: Update accepts update(target).set(changes) with a filter, a partial struct or the whole entity; the batch form forbids filter
+  - Shown by: "The SQL will set every field present on the Post struct except for the primary key"; fn.update "You cannot call filter, since a special WHERE clause will be auto-generated instead"; CHANGELOG.md:67-72 "[2.4.0] 2026-11-13 ... Add support for Batch-Update"
+- **holds.** https://docs.rs/diesel/2.4.1/diesel/query_dsl/trait.RunQueryDsl.html: Answers a count by execute or rows by get_result; zero rows from get_result is an error
+  - Shown by: "Executes the given command, returning the number of rows affected"; "Err(NotFound) will be returned if the query affected 0 rows"; the quoted wording "is considered an error condition by default" is in the all-about-updates guide
+- **holds.** https://www.sea-ql.org/SeaORM/docs/basic-crud/insert/; docs.rs sea-orm 2.0.4 ActiveValue: Create accepts one ActiveModel with Set, Unchanged and NotSet; the database makes the id when NotSet
+  - Shown by: ActiveValue page: "A Value that's explicitly set by the application and sent to the database" and "we use `NotSet` to let the database automatically generate an `id`"
+- **holds.** https://www.sea-ql.org/SeaORM/docs/basic-crud/update/; docs.rs sea-orm 2.0.4 EntityTrait: Update writes only Set attributes; one record can also carry a filter; update_many gives one SET
+  - Shown by: "The generated query will only include the Set attributes"; EntityTrait `fruit::Entity::update(orange.clone()).validate()?.filter(fruit::Column::Name.contains("orange")).exec(&db)`
+- **holds.** docs.rs sea-orm 2.0.4 ActiveModelTrait, UpdateResult: insert answers the stored Model; update_many answers rows_affected; a miss is RecordNotUpdated
+  - Shown by: "get back a fresh Model. Its value is retrieved from database"; `rows_affected: u64`; ActiveModelTrait "Returns DbErr::RecordNotUpdated if no row matches"
+- **holds.** https://ecto.hexdocs.pm/Ecto.Repo.html: Create accepts a struct or changeset; no separate new-record type
+  - Shown by: `insert(struct_or_changeset :: Ecto.Schema.t() | Ecto.Changeset.t(), opts :: Keyword.t())`; "the struct is converted into a changeset with all non-nil fields as part of the changeset"
+- **holds.** ecto v3.15.0 lib/ecto/repo/schema.ex; ecto_sql v3.15.0 lib/ecto/adapters/sql.ex: Id: set by the user first, then autogenerated by the adapter, then in storage
+  - Shown by: schema.ex autogenerate_id comments "# Set by user", "# Autogenerated now", "# Autogenerated in storage"; sql.ex `def autogenerate(:binary_id), do: Ecto.UUID.bingenerate()`
+- **holds.** https://ecto.hexdocs.pm/Ecto.Repo.html; ecto v3.15.0 changeset.ex: Update accepts only a changeset; the public per-record condition is optimistic_lock; other conditions go through update_all; filters is private
+  - Shown by: "A changeset is required as it is the only mechanism for tracking dirty changes"; changeset.ex "The following fields are private and must not be accessed directly", listing `filters`
+- **holds.** https://ecto.hexdocs.pm/Ecto.Repo.html: insert_all leaves timestamps to the caller; a gone row raises StaleEntryError
+  - Shown by: "any other primary key type or autogenerated value, like Ecto.UUID and timestamps, won't be autogenerated when using insert_all/3"; "If the struct cannot be found, Ecto.StaleEntryError will be raised"
+- **holds.** https://docs.sqlc.dev/en/v1.31.1/howto/insert.html: Create accepts a generated CreateAuthorParams with no id; the database makes the id in the examples
+  - Shown by: `type CreateAuthorParams struct { Name string Bio sql.NullString }`; `id BIGSERIAL PRIMARY KEY`
+- **holds.** https://docs.sqlc.dev/en/v1.31.1/howto/update.html: Update accepts a Params struct mixing the set and the filter values
+  - Shown by: `type UpdateAuthorParams struct { ID int32 Bio string }`; `UpdateAuthor(ctx context.Context, arg UpdateAuthorParams) error`
+- **holds.** https://docs.sqlc.dev/en/v1.31.1/reference/query-annotations.html: :batchexec runs one query for many parameter sets, so each record can carry its own values and condition; :execrows answers a count
+  - Shown by: `DeleteBook(ctx context.Context, bookID []int32) *DeleteBookBatchResults`; "will return the number of affected rows". The guarded batch update is an inference, as the entry says; the page's only :batchexec example is a delete
+- **holds.** https://www.jooq.org/doc/latest/manual/sql-execution/crud-with-updatablerecords/simple-crud/crud-insert/ and crud-store/: Create accepts the generated record with some fields set; the database's id is read back
+  - Shown by: `BookRecord book = create.newRecord(BOOK);`; crud-store "jOOQ sets only modified values in INSERT statements or UPDATE statements" and "attempts to load any generated keys from the database back into the record"
+- **holds.** https://www.jooq.org/javadoc/latest/org.jooq/org/jooq/DSLContext.html: Update accepts the record by primary key, set plus where, or executeUpdate(record, condition), which writes touched or modified values
+  - Shown by: `executeUpdate(TableRecord<?> record, Condition condition)`; "UPDATE [table] SET [touched or modified values in record] WHERE [condition]"
+- **holds in part.** DSLContext.html; UpdatableRecord.html: batchUpdate takes no condition per record
+  - What is true: The signature takes none. But the batch runs "according to UpdatableRecord.update() semantics", and the record's own UPDATE is documented with "AND [version/timestamp fields = version/timestamp values]". So a version check per record is likely when optimistic locking is on. No page I opened states it for batches.
+  - Shown by: DSLContext.html "a set of UPDATE queries in batch mode (with bind values) according to UpdatableRecord.update() semantics"; UpdatableRecord.html the store() SQL template
+- **holds.** DSLContext.html; UpdatableRecord.html: store, insert and update answer 1 or 0; executeUpdate answers the number of updated records
+  - Shown by: "1 if the record was stored to the database. 0 if storing was not necessary"; "The number of updated records"
+- **not opened.** the entry cites no page for this answer: A batch answers an int[], one entry per record
+  - What is true: The Batch interface's own page is not among the cited pages and I did not open it.
+  - Shown by: none
+- **holds.** https://www.jetbrains.com/help/exposed/dsl-crud-operations.html; dao-crud-operations.html: Create accepts a block of column values, or Entity.new { }
+  - Shown by: `it[sequelId] = MOVIE_SEQUEL_ID`; DAO page "schedules the entity for insert in the transaction's cache"
+- **holds.** https://www.jetbrains.com/help/exposed/dao-table-types.html; dao-crud-operations.html: Id depends on the table class; UuidTable makes it on the client; the caller may hand it
+  - Shown by: "automatically generates a random Kotlin Uuid instance on the client side before an insert, as long as a value is not manually assigned"; `StarWarsFilmEntity.new(id = 2)`
+- **holds.** dsl-crud-operations.html; Exposed 1.6.1 API BatchUpdateStatement: Update accepts a condition and a block; BatchUpdateStatement is keyed by id with no condition; answers the number of updated rows
+  - Shown by: `StarWarsFilmsTable.update({ StarWarsFilmsTable.name like`; "By default, it returns the number of updated rows"; API page `addBatch(id: EntityID<*>)` and "batch updates rows of a table"
+- **holds.** the summary paragraph of the family: Only two of the six give a new record its own named type: Diesel by hand, sqlc generated
+  - Shown by: The pages above: Diesel NewPost, sqlc CreateAuthorParams; SeaORM ActiveModel for both writes; Ecto struct_or_changeset; jOOQ newRecord(BOOK); Exposed insert block
+
+#### The map's claims
+
+- **holds.** Answer: The second answer comes from the typed SQL tools (Drizzle, Kysely, Prisma): a create takes a new-record type with fillable fields optional, an update takes changed fields plus a filter
+  - Shown by: Drizzle insert.ts:151 and update.ts:70-82; Kysely snippets.ts `createPerson(person: NewPerson)`, `.set(updateWith).where('id', '=', id)`; Prisma 7 reference `XOR<UserCreateInput, UserUncheckedCreateInput>`
+- **holds.** Answer: both sides allow the application to make the id; UUIDs are commonly made in application code; a caller may usually hand in its own id
+  - Shown by: Prisma uuid() "Implemented by Prisma ORM"; Ecto `autogenerate(:binary_id), do: Ecto.UUID.bingenerate()`; Exposed UuidTable "on the client side"; Prisma 8 "Passing an explicit id is accepted"
+- **holds in part.** Answer: saving the whole object is safe in the ORMs because they compare it with what was loaded, or check a version column
+  - What is true: It is not true of TypeORM, which is in the map's own table. TypeORM's save compares the passed entity with a row it reads again at save time and updates by identifier alone, so a stale entity writes its old values back. A @VersionColumn is only raised, never checked. MikroORM fits the sentence.
+  - Shown by: TypeORM 1.1.4 SubjectExecutor.ts `updateQueryBuilder.whereEntity(subject.identifier)`; SubjectChangedColumnsComputer.ts "entity stored in the database"; UpdateQueryBuilder.ts:683-690 adds version `+ 1` to the SET
+- **holds in part.** Answer: "only if the row is still in this status" is nowhere an argument of a save method; it is one more term of the filter; a miss is a count of 0, a null, an empty list or an error
+  - What is true: True of methods named save. But three tools read pair a record with a condition in one update: jOOQ `executeUpdate(TableRecord<?> record, Condition condition)`, SeaORM `Entity::update(model).validate()?.filter(...)`, and Diesel, whose set also takes the whole entity struct beside a filter.
+  - Shown by: jOOQ DSLContext.html; sea-orm 2.0.4 EntityTrait page; diesel.rs all-about-updates "The SQL will set every field present on the Post struct except for the primary key"
+- **holds in part.** Answer: a list of updates with own values and own conditions is rare; MikroORM does it internally with one array of conditions and one of values; Drizzle's bulkUpdate matches by key columns only
+  - What is true: MikroORM's array is typed FilterQuery[], but the SQL uses only the primary key, the declared concurrencyCheck fields and the version. Any other condition is not rendered. The sentence also leaves out sqlc's :batchexec, the only one read where each item fills the query's own WHERE; the map's table lists it.
+  - Shown by: MikroORM v7.2.16 AbstractSqlDriver.ts `const pkProps = meta.primaryKeys.concat(...meta.getOwnConcurrencyCheckKeys())`, then `pkProps.push(meta.versionProperty)`, then params taken only from pkProps; sqlc 1.31.1 query-annotations :batchexec
+- **holds.** Answer: Effect's helper: insert takes the insert type with id and times filled; update takes the whole update type and matches by id alone, no status guard
+  - Shown by: SqlModel.ts:46-62 and 147-150; t.ts(25,22) "missing the following properties ... id, createdAt, updatedAt". A database-made field is absent from the insert type
+- **holds.** Answer: the evidence backs drafts and sets on the update side, because the chat row has two independent fields written by different flows and no version column
+  - Shown by: application/core/chat/controllers/user-chat-controller.ts:113-115 writes title; use-cases/reply-to-message.use-case.ts:131-136 writes context; kernel/data/chat/chat.table.ts:21-33 has no version column. A third flow, use-cases/title-chat.use-case.ts:62-64, also writes title, guarded by `title: Option.none()`
+- **holds.** Answer: on the insert side it backs either form; the choice is where the id is made, not safety
+  - Shown by: MikroORM `RequiredEntityData<Entity> | Entity`; Drizzle and Kysely insert types; Effect insert variant. The Domain-Driven Design half is not in my families
+- **holds in part.** Table, Prisma 7: Create generated UserCreateInput†
+  - What is true: The type is `XOR<UserCreateInput, UserUncheckedCreateInput>`; the Unchecked form, with `id?`, is left out.
+  - Shown by: Prisma 7 client reference and type-safety pages
+- **holds.** Table, Prisma 7: Id by database or Prisma, or the caller†; Update { where, data } with extra non-unique fields; no per-record update†; record, P2025 or { count }
+  - Shown by: The Prisma 7 verdicts above; the absence covers the reference page
+- **holds.** Table, Prisma 8: all cells, with no per-record update found†
+  - Shown by: https://www.prisma.io/docs/orm/reference/orm-client: "Passing an explicit id is accepted", "The updated row, or null if none matched"; writes listed are create, createAll, createAndCount, updateFirst, updateAll, updateAndCount, deleteFirst, deleteAll, deleteAndCount, upsert
+- **holds.** Table, TypeORM: Create save or insert; Id by decorator or caller†; save(entity) or update(criteria, partialEntity); save([...]) with no condition†; entity or UpdateResult†
+  - What is true: The cells are right but omit that save(entity) has no guard at all, not even with a version column.
+  - Shown by: Repository.ts at 1.1.4; SubjectExecutor.ts `whereEntity(subject.identifier)`
+- **holds.** Table, MikroORM: insert(RequiredEntityData | Entity); Id database or application†; tracked entity plus version, or nativeUpdate; answers
+  - Shown by: EntityManager.ts at v7.2.16; entity-manager.md:742 for the application-made id; transactions.md "a `OptimisticLockError` is thrown"
+- **holds in part.** Table, MikroORM, Many: a flush calls nativeUpdateMany(entity, where[], data[]), a condition per record
+  - What is true: The condition per record is equality on the primary key, the version and declared concurrencyCheck fields only, not a free where.
+  - Shown by: AbstractSqlDriver.ts at v7.2.16, the block after `sql += ' where '`
+- **holds.** Table, Kysely: all cells, with array insert†, no per-record update† and answers†
+  - Shown by: insert-query-builder.ts "you can insert multiple rows by providing an array"; update-result.ts `numUpdatedRows: bigint`; snippets.ts `.returningAll()`. The absence covers the files read
+- **holds.** Table, Drizzle: all cells
+  - What is true: The other driver that has bulkUpdate also has an Effect form, drizzle-orm/postgres/effect.
+  - Shown by: insert.ts:151-155; update.ts:70-82, 606; utils.ts:262-265; repos/drizzle/drizzle-orm/src/postgres/effect/driver.ts bulkUpdate; kernel/data/database.client.ts:1 `drizzle-orm/effect-postgres`
+- **holds in part.** Table, Effect: all cells, ending "an update that misses is a defect"
+  - What is true: Only update dies. updateVoid does not check: a miss passes in silence.
+  - Shown by: SqlModel.ts:158-168 has `Effect.catchTag("NoSuchElementError", Effect.die)`; updateVoid at :169-185 only runs the statement
+- **holds.** Table, Diesel: NewPost; Id database or caller†; update(target).set(changes) with a filter†; batch by key; count or row†
+  - Shown by: all-about-inserts `(id.eq(1), name.eq("Sean"))`; all-about-updates `.filter`; fn.update "You cannot call filter"; RunQueryDsl "returning the number of rows affected"
+- **holds in part.** Table, SeaORM: one ActiveModel†; Id database if unset†; Set attributes, update_many; insert_many†, no per-record update†; stored row† or UpdateResult
+  - What is true: The Update cell omits the form nearest to a guarded update of one record: `Entity::update(model).validate()?.filter(...)`, which adds a condition to the id.
+  - Shown by: docs.rs sea-orm 2.0.4 EntityTrait example `.filter(fruit::Column::Name.contains("orange"))`; other cells by the SeaORM verdicts above
+- **holds in part.** Table, Ecto: struct or changeset†; Id database or adapter†; changeset or update_all; insert_all leaves timestamps; StaleEntryError
+  - What is true: The Id cell omits the caller, whose id is tested first ("# Set by user"). The rest is right.
+  - Shown by: ecto v3.15.0 schema.ex autogenerate_id; https://ecto.hexdocs.pm/Ecto.Repo.html
+- **holds.** Table, sqlc: CreateAuthorParams; Id database in the examples†; Params of the author's UPDATE†; :batchexec; row, count or nothing
+  - Shown by: sqlc v1.31.1 insert.html, update.html, query-annotations.html as quoted above
+- **holds in part.** Table, jOOQ: record with some fields set†; Id database in the example†; executeUpdate(record, condition); batchUpdate with no condition; a count†
+  - What is true: batchUpdate has no condition parameter, but it follows update() semantics, whose documented WHERE can hold the version or timestamp field.
+  - Shown by: DSLContext.html; UpdatableRecord.html "AND [version/timestamp fields = version/timestamp values]"
+- **holds.** Table, Exposed: block of column values†; table class decides the id†; update({ condition }) { }†; addBatch(id); the number of updated rows
+  - Shown by: dsl-crud-operations.html, dao-table-types.html, BatchUpdateStatement API page as quoted above
+- **holds in part.** Whole models: none of these shows update(model, where); jOOQ's executeUpdate is closest and writes only the touched fields (not reopened)
+  - What is true: The part about jOOQ is confirmed. But two other tools in the same map pair a record with a filter: SeaORM's Entity::update(model).filter(...) and Diesel's set(&whole_struct) with a filter.
+  - Shown by: jOOQ "[touched or modified values in record] WHERE [condition]"; SeaORM EntityTrait; Diesel all-about-updates
+- **holds.** Whole models: change tracking: the ORM remembers the loaded values and writes only what changed (MikroORM)
+  - What is true: For MikroORM. This alone does not guard the same field against a rival. TypeORM works differently: it compares with a fresh read.
+  - Shown by: MikroORM unit-of-work.md:85 "Only the fields that actually changed are updated"
+- **holds.** Whole models: a version column: MikroORM throws OptimisticLockError
+  - Shown by: MikroORM transactions.md:503 "if they don't match, a `OptimisticLockError` is thrown"
+- **holds.** Whole models: a version check refuses any overlap, even when two writers touch different fields
+  - Shown by: Follows from ChangeSetPersister.ts, where the version sits in every record's condition whatever fields changed; read, not run
+- **holds.** Whole models, Insert: the id comes from the clock and random bytes, through a constructor default (Model.ts:919-930)
+  - Shown by: Model.ts UuidV7WithGenerate `Uuid.v7Monotonic(clock.currentTimeMillisUnsafe(), SecureRandom.randomBytesUnsafe(16))`; application/core/chat/domain/chat/chat.model.ts:43 `id: Model.UuidV7Insert(ChatId)`
+- **holds.** Whole models, Insert, relations: UserMessage.run is required on the select model, so a new user message cannot be a whole UserMessage before its Run exists
+  - Shown by: application/core/chat/domain/message/message.model.ts:41 `run: Run.pipe(Model.FieldOnly(['select']))`; use-cases/ask-message.use-case.ts:59-61 builds AskedMessage only after both inserts
+- **holds.** Whole models, Update of a Run: the factory answers a whole next Run and the where holds the status it was read in
+  - Shown by: application/core/chat/use-cases/reply-to-message.use-case.ts:79-81 `runs.update(to, { id: from.id, status: [from.status] })`; domain/run/run-factory.ts `new StartedRun({ ...queued, status: 'started' })`
+- **holds.** Whole models, Update of a chat: unsafe as the table stands; no version column; the rule allows a whole write only under a guard on each field a rival moves
+  - What is true: The danger is reasoned from the code, as the map says, not shown by a run. The map omits the third writer, title-chat.use-case.ts:62-64.
+  - Shown by: user-chat-controller.ts:113-115; reply-to-message.use-case.ts:131-136; chat.table.ts:21-33; .claude/rules/data/repositories.md:91-93 "runs under a guard on the field each rival write moves"
+- **holds.** Drafts and sets: insert of a new-record type in Drizzle, Kysely, Diesel, sqlc and Prisma 8 (five bullets)
+  - Shown by: insert.ts:151-155; Kysely snippets.ts; Diesel getting-started; sqlc insert.html; Prisma 8 orm-client, each quoted above
+- **holds.** Drafts and sets: Drizzle's where names the old value of the very column being set (update.ts:606); Kysely, Prisma, TypeORM and MikroORM have the same form
+  - Shown by: update.ts:605-606 `.set({ color: 'red' }) .where(and(eq(cars.color, 'green'), eq(cars.brand, 'BMW')))`; Repository.ts update; EntityManager.ts nativeUpdate
+- **holds.** Drafts and sets: Kysely and Drizzle derive all three types from one table; Effect's Model.Class derives them from one model
+  - Shown by: Kysely snippets.ts Person, NewPerson, PersonUpdate; Drizzle table.ts InferSelectModel and InferInsertModel, update.ts PgUpdateSetSource; Model.ts:38
+- **holds.** Drafts and sets: a missed condition is quiet; Prisma's guide checks count === 0; the project turns a miss into a defect
+  - Shown by: Prisma transactions page `if (seats.count === 0) {`; chat.repository.ts:98-101 `Effect.filterOrFail(...)` with `DbQuery.orDie`; run.repository.ts:99-102
+- **holds.** Drafts and sets: with a bare set, a Run "completed" with no usage would type-check; a set typed by variant prevents that
+  - Shown by: Every key of PgUpdateSetSource is optional, update.ts:75; run.model.ts:107-112 CompletedRun requires assistantMessageId and usage. Read, not compiled
+- **holds.** The draft itself: none of the sources shows a domain factory that answers a named draft
+  - Shown by: None of my families' cited pages shows one; Diesel's NewPost and Kysely's NewPerson are insert inputs. It covers only the pages read
+- **holds in part.** List form: MikroORM's nativeUpdateMany is the nearest match; it throws when fewer rows changed than were sent
+  - What is true: nativeUpdateMany itself does not throw. The check is in ChangeSetPersister, and only for entities with a version or a concurrencyCheck field. The where array is also not free: only key, concurrencyCheck and version values are used.
+  - Shown by: AbstractSqlDriver.ts:1580 ends in `return res`; ChangeSetPersister.ts `(meta.ownsVersionProperty() || meta.getOwnConcurrencyCheckKeys().length > 0) && res.affectedRows < changeSets.length`
+- **holds.** List form: bulkUpdate matches by key equality, cannot test a status and change it, and is not in the project's driver, where a search for bulk finds nothing
+  - What is true: It can guard on a column it does not change, through a second `by` column.
+  - Shown by: utils.ts:262-265; `git grep -i bulk` over repos/drizzle/drizzle-orm/src/effect-postgres and pg-core gave no line; kernel/data/database.client.ts:1
+- **holds in part.** List form: two forms are left, one hand-written statement or one update per record in the caller's transaction; a loop in the repository would break write-opens-no-transaction
+  - What is true: The rule is read correctly. "Two forms" assumes the driver stays; moving to drizzle-orm/postgres/effect would add bulkUpdate with `by: [id, status]`, but only where the status itself does not change.
+  - Shown by: .claude/rules/data/repositories.md:78 "a write is one statement and opens no transaction"; repos/drizzle/drizzle-orm/src/postgres/effect/driver.ts bulkUpdate
+- **holds.** Effect: insert and update signatures at SqlModel.ts:46-62; the caller fills id and times with Group.insert.makeEffect
+  - Shown by: SqlModel.ts:46-62; 10_basics.ts:113-124
+- **holds in part.** Effect: a stored entity is not that insert value
+  - What is true: Only for models with Overrideable times, which the project's models have. With an application-made id and a plain time field the stored entity is accepted.
+  - Shown by: Recompiled t.ts: error at line 24 for Order, none for AppOrder; the project uses Model.DateTimeInsertFromDate (chat.model.ts:42, run.model.ts:71)
+- **holds in part.** Effect: update matches by id only plus the soft-delete filter; a miss is a defect (SqlModel.ts:161)
+  - What is true: True of update. updateVoid gives no sign of a miss.
+  - Shown by: SqlModel.ts:158-185
+- **holds.** Effect, many: makeResolvers batches insert, insertVoid, findById and delete, not update; updateValues is only a fragment
+  - Shown by: SqlModel.ts makeResolvers result type; Statement.ts:598-611 "Update multiple rows"; packages/sql/pg/test/Client.integration.test.ts:67-80
+- **holds.** Project: uses Model.Class but not makeRepository
+  - Shown by: `git grep -n -E 'makeRepository|makeResolvers' -- application kernel packages apps` printed nothing; chat.model.ts:36 `Model.Class<Chat>`
+- **holds.** Project, Insert: the repository runs the insert constructor and encodes the row; the three repositories take fields without id or times
+  - Shown by: packages/schema/schema-row-codec.ts:63-72, 118-119; chat.repository.ts:18-20; run.model.ts:128-136; message.model.ts:68-73
+- **refuted.** Project, Insert: the id and time columns have no database default (packages/db/db-column.ts:12-19), so the application must make them
+  - What is true: The id column has a database default: `uuid().primaryKey().default(sql`uuidv7()`)`. Only createdAt and updatedAt have none. The application makes the id by choice, so "let the database make the id" is a real option the map rules out by mistake.
+  - Shown by: packages/db/db-column.ts:12-15; kernel/data/migrations/20261222142056_init/migration.sql:6 `"id" uuid PRIMARY KEY DEFAULT uuidv7()`; the times at db-column.ts:17-19 have only `.notNull()`
+- **holds.** Project, Update: takes a where with a guard, and writes only the fields given plus updatedAt
+  - Shown by: run.repository.ts:20-22, 40-43; schema-row-codec.ts:121-138; chat.model.ts:38-49 `Schema.withConstructorDefault(Effect.succeedNone)` on context and title. For a Run the given set is the whole next Run
+- **holds.** Project: the repositories are mixed; a miss is a defect
+  - Shown by: chat.repository.ts:26 ChatSet and :98-101; run.repository.ts:40-43 and :99-102
+- **holds.** Recommendation, Update: ordinary in Drizzle, Kysely and Prisma
+  - Shown by: The three tools' update verdicts above
+- **holds in part.** Recommendation, Update: set + where is the only form read here in which the caller states the condition in the write itself
+  - What is true: The where is what carries the condition, not the partial set. jOOQ's executeUpdate(record, condition) and SeaORM's update(model).filter(...) state it beside a record. The project's own Run update is a whole variant plus a where too.
+  - Shown by: jOOQ DSLContext.html; SeaORM EntityTrait; run.repository.ts:40-43 `update: <T extends Run>(set: T, where: RunUpdateWhere)`
+- **holds in part.** Recommendation: whole-model tools add change tracking or a version column; this codebase has neither
+  - What is true: The codebase has neither. But TypeORM's save adds neither in a way that protects a stale write.
+  - Shown by: chat.table.ts:21-33; TypeORM SubjectExecutor.ts `whereEntity(subject.identifier)`
+- **not judged.** Recommendation: for chats a whole-model update would need a version column, and a rename during a long reply would make one write fail
+  - What is true: It depends on where a future flow would read the version. completeRun today reads no chat; it writes by started.chatId.
+  - Shown by: reply-to-message.use-case.ts:131-136
+- **holds.** Recommendation: for Runs both options come out nearly the same
+  - Shown by: run.model.ts:69-117: every variant holds all columns, and chatId, userId and userMessageId are kept out of the update variant; run.repository.ts:40-43
+- **holds.** Recommendation, Insert: Effect's own form, the caller runs Model.insert.makeEffect and the repository takes the result
+  - Shown by: 10_basics.ts:113-124
+- **holds.** Recommendation: an insert type with id and times optional is the closest match to Drizzle, Kysely and Prisma 8, as it also accepts an id the caller has
+  - Shown by: Drizzle operations.ts OptionalKeyOnly; Kysely `Generated<S> = ColumnType<S, S | undefined, S>`; Prisma 8 "Passing an explicit id is accepted"
+- **holds.** Recommendation: MikroORM offers insert(entity or new-record data) beside nativeUpdate(where, data)
+  - Shown by: EntityManager.ts at v7.2.16, insert and nativeUpdate signatures
+- **holds.** Left open 1: in the ask flow the Run is built from the stored message (ask-message.use-case.ts:59-60)
+  - Shown by: ask-message.use-case.ts:59-60 `const stored = yield* messages.insert(...)`, `runs.insert(RunFactory.queue(stored))`
+- **holds.** Left open 3: every chat update call writes one record; the one loop is over prices; no ready-made call in the pinned Drizzle driver gives a guarded list
+  - Shown by: `git grep -n -E '\.update\('` over application, kernel, packages and apps shows single-record chat and Run calls; llm-price-store.service.ts:59-73 `Effect.forEach(updated, ...)`; no bulk method in effect-postgres
+- **holds.** Left open 4: MikroORM fails the whole flush when conditions miss
+  - What is true: Only for entities with a version or a concurrencyCheck field.
+  - Shown by: transactions.md:529 "a `OptimisticLockError` is thrown and the active transaction rolled back"; ChangeSetPersister.ts guard
+- **holds in part.** Unverified section: no tool's docs show a literal "only if the status is still X" update; nearest are Prisma's version, EF Core's token and Drizzle's colour
+  - What is true: No docs in my families show a status transition. But TypeORM's docs filter an update by a status column: `await repository.update([{ status: "expired" }, { flagged: true }], { active: false })`, commented "WHERE status = 'expired' OR flagged = true". That is closer than the map's list.
+  - Shown by: https://raw.githubusercontent.com/typeorm/typeorm/1.1.4/apps/website/docs/working-with-entity-manager/6-repository-api.md:157-160
+- **holds.** Unverified section: that Effect refuses a stored entity rests on a check not rerun
+  - What is true: I reran it. It is refused for the model with Overrideable times and accepted for the model with an application-made id and a plain time.
+  - Shown by: tsc 7.0.2 on a copy of t.ts: errors at 24, 25 and 26 only
+
+#### Left out of the research
+
+- Drizzle's own Effect schemas for writes: createInsertSchema and createUpdateSchema in drizzle-orm/effect-schema give a checked new-record schema and a checked partial-update schema from the table. The project already uses createSelectSchema from that module (kernel/data/chat/chat.table.ts:2, 46). Source: repos/drizzle/drizzle-orm/src/effect-schema/schema.ts:111-125.
+- Drizzle's Effect-native driver, drizzle-orm/postgres/effect, has bulkInsert and bulkUpdate as Effects. The sweep cites the file, but the map says only "another driver than the project's" and does not name it as an option. Sources: repos/drizzle/drizzle-orm/src/postgres/effect/driver.ts; repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md ("Added Effect drivers for Drizzle Postgres ... Require `effect` 4.1.3 or later").
+- SeaORM's guarded update of one record, `Entity::update(model).validate()?.filter(...)`, is in the sweep but missing from the map's table and from its argument on update(model, where). Source: https://docs.rs/sea-orm/2.0.4/sea_orm/entity/trait.EntityTrait.html.
+- TypeORM's save path: it reads the row again, compares with that, and updates by identifier with no version check, so it is a widely used whole-object save without the safety the map ascribes to ORMs. Sources at https://github.com/typeorm/typeorm/tree/1.1.4/packages/typeorm/src/persistence: SubjectExecutor.ts, SubjectDatabaseEntityLoader.ts, SubjectChangedColumnsComputer.ts.
+- Sequelize, a widely used TypeScript and JavaScript ORM: `User.update({ lastName: 'Doe' }, { where: { lastName: null } })` is literally update(set, where), and it has an optional version lock. Sources: https://sequelize.org/docs/v6/core-concepts/model-querying-basics/ ("Simple UPDATE queries"); https://sequelize.org/docs/v6/other-topics/optimistic-locking/ ("Optimistic locking is disabled by default and can be enabled by setting the version property to true").
+- Haskell's persistent, for the family that types a new record apart: insert takes the record and answers its key, insertKey takes a caller-made key, and updateWhere takes filters plus updates. Source: https://hackage.haskell.org/package/persistent/docs/Database-Persist-Class.html (`insert :: ... record -> ReaderT backend m (Key record)`; `insertKey :: ... Key record -> record -> ...`; `updateWhere :: ... [Filter record] -> [Update record] -> ...`).
 
