@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.94`. The tree is on
+Written 2026-12-24 at `L4.95`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -398,13 +398,15 @@ Written 2026-12-24 at `L4.94`. The tree is on
    as two patches over the ninth revision, and a workflow auditing every repository
    write in the tree and the drafts with a probe on Postgres (back at `L4.93`: the tree
    changes nothing, L4's drafted insert alone does; three rule lines as a `[D:ai]` for
-   L4's Shape; `research/repositories/writes-check-audit.md`). Then part 328 asked
-   for the prices without history ("select existed fetch pages -> insert/update"): a
-   `[D:ai]` in Knowledge, asked of him with the one choice it reopens (two refreshes at
-   once); the `shaper` was told at `L4.92` to hold the read with a group value and draw
-   the form without history as a candidate over HEAD. Owed when back: its size beside
-   the ninth's shown to him; on his yes the `[D:ai]` becomes `[D]` and strikes parts 277,
-   287 (answer 1) and the read's line of part 325. One
+   L4's Shape; `research/repositories/writes-check-audit.md`). Then parts 328 to 333
+   turned it: **the prices keep no history** (`[D]` of part 333), the update guarded by
+   what the refresh read through the where object (part 331), chat's repositories the
+   example with `insert` and `update` overloaded (part 332). The ninth revision's
+   Decisions 6, 8, 9, 10, 12 and 13 are ended; the text under `## L4` is stale until the
+   next revision. The `shaper` draws the form without history over HEAD since `L4.92`
+   (`usage-shape-v10-no-history.md` and its diff, with the guard's where built from the
+   record read). Owed when back: shown to him beside the ninth's size, then reviewed
+   (Rules and Design) as a redraw, then folded with L11's form into one revision. One
    revision of the Shape then takes what he picks, and the form of part 307 where L11's
    audit names a row of usage.
 2a. **L11, the acts of the domain.** He picked (part 307): clean policies under
@@ -5120,7 +5122,7 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   first, the other two texts after the review of his question 9 (7); that review an
   agents' run (9); `apps/e2e/core/` now and `apps/e2e/web/` with its first test; L5's
   units as rows L7 to L10 (11 to 18).
-- [D] 2026-12-24 (part 277): the prices keep their history, built in L4: "just inserty any
+- ~~[D] 2026-12-24 (part 277): the prices keep their history, built in L4~~ → 2026-12-24 (part 333) below: "just inserty any
   new/update. And select only latest and group by model? Like take all latest models with
   prices. wdyt? Do it in l4". A refresh inserts a row for a new model and for a changed one
   and updates none; a read takes each model's newest row. It lifts, for this change, the
@@ -5198,6 +5200,7 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   lines is lifted for L7's `scripts/CLAUDE.md` lines, each in the commit that makes it
   false (Decision 3, option a); L8 edits none, and L9 and L10 are asked with their Shapes.
 - [D] 2026-12-24 (part 287, answers 1, 3, 4 and 6, on L4's Shape, seventh revision).
+  ~~Answers 1 and 4~~ → 2026-12-24 (part 333) below; 3 and 6 stand.
   (1) "ok": two refreshes at once are told apart by a `version` on each price, option (b)
   of question 4: `version integer not null` with its check and the unique index on
   `(model, version DESC)`, the reads by version. It lifts, for this column, the Intent's
@@ -5505,7 +5508,8 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   `kernel/` too; aggregates and drafts bind the modules of `application/` alone. (2) The
   Shapes of L4 and L6 are redrawn in the form once he settles the reference on the chat, and
   built only then; L7's rows on its three checks that hand a value back the same way.
-- [D] 2026-12-24 (part 320): "no Let's emit error if we try to insert already exited". The
+- [D] 2026-12-24 (part 320), its plain insert standing, its taken `version` gone with part
+  333 below: "no Let's emit error if we try to insert already exited". The
   insert of a price is a plain insert, with no `on conflict … do nothing`: a version the model
   already has is refused by the unique index `(model, version)`, and that refusal is the
   error. It replaces the conditional insert of L4's ninth revision (its `Assumed:` line "the
@@ -5589,7 +5593,7 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
       plain insert that a unique index refuses"); `variation-is-a-value` ("a write that
       sets other values on each record is one call per record" pulls against the list
       insert of part 324). The proposed texts are in the report.
-- [D] 2026-12-24 (part 325), on the price's read (L4's Decision 13): "don't care just create
+- ~~[D] 2026-12-24 (part 325), on the price's read (L4's Decision 13)~~ → 2026-12-24 (part 333) below: "don't care just create
   type like Group.Latest,Oldest and ok, and pass like we do in Entity.Order or something like
   this" and "Cre ate reusable thing - orderBy: EntityOrder.inCreationOrder". The read takes
   the flexible form with options (his parts 304 and 305), and what picks the row of each
@@ -5620,7 +5624,7 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     under a unique index on `model` (`kernel/data/llm/llm-price.table.ts`). The history was
     his own idea of parts 276 and 277, and the Shape's revisions up to the seventh drew the
     flow without it.
-  - [D:ai] The prices keep no history. It would strike the `[D]` of part 277, the `version`
+  - [D:ai] Made `[D]` by part 333 below. The prices keep no history. It would strike the `[D]` of part 277, the `version`
     of part 287 (answer 1), the read's form of part 325 and the taken version as a typed
     refusal (part 320, second half); it leaves the plain insert, the check only on an update
     or a delete, the overload for a list, an unchanged price writing nothing (parts 276,
@@ -5667,6 +5671,24 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   read is a field of that where (`prices.update(set, { model, updatedAt })`). It corrects the
   sketch the main session showed him and is what `drizzle-where-is-its-filter` asks. Sent to
   L4's `shaper` for the form without history (`L4.94`).
+- [D] 2026-12-24 (part 333), on the `[D:ai]` under part 328: "ok but maybe we could
+  construct it in some way (params)". The prices keep no history: one row a model under the
+  unique index on `model`, as the tree has it, a refresh reading the stored prices and the
+  page, inserting the missing and updating the changed, an unchanged price writing nothing.
+  The update is guarded by what the refresh read, with no new column, its where the where
+  object through `DbFilter.encode` (part 331); a lost race is "no row", which the kept check
+  fails. It strikes the history of part 277, answers 1 and 4 of part 287 (`version`;
+  `updated_at` leaving the table) and the read's form of part 325, and ends L4's Decisions 6,
+  8, 9, 10, 12 and 13 as drawn; the Intent's "No new table or column" holds again for usage.
+  Standing: the plain insert and the check only on an update or a delete (parts 320, 325),
+  the overloads of `insert` and `update` with chat as the example (parts 324, 332), the
+  prices through the model (part 278), `sum(where)` (part 326), a typed error with a clear
+  sentence for a lost race (part 287, answer 2), the list before the page (answer 3).
+  - [N:ai] "maybe we could construct it in some way (params)" is read as: the guard's where
+    is built from the record that was read by something named, not picked field by field at
+    each call. L4's `shaper` draws it with three options (the diff answers each change with
+    its where; a named function builds an update's where from the record read; the
+    repository's `update` takes the read record) and a pick, shown to him with the form.
 - [Q] 2026-12-24 (part 312), a direction for the glossary's audit (part 304), nothing decided
   yet: "Ubiquitous Language: the set of domain terms everyone uses consistently in
   conversations, docs, and code. We could use global and local glossary for specific context

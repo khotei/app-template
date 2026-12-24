@@ -3514,3 +3514,12 @@ update written with `and(eq(…), eq(…))`.
 Sent on 2026-12-24, while the main session was recording part 331.
 
 > Like chat is exaple just need to select selectOneee ...  and add overload for insert/update
+
+## Part 333 — the owner's yes to the prices without history, with a wish on the guard (verbatim)
+
+Sent on 2026-12-24. He quotes the main session's question ("Решение. Убираю историю цен,
+update с условием на прочитанное (в форме выше)?": the decision, do I remove the history of
+prices, the update conditioned on what was read, in the form above, which was
+`prices.update(set, { model, updatedAt })` through `DbFilter.encode`) and answers it.
+
+> Решение. Убираю историю цен, update с условием на прочитанное (в форме выше)? ok but maybe we could construct it  in some way (params)
