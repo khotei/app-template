@@ -360,73 +360,78 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L4, `step` for `usage`, its Shape written under its heading and with the owner for
-his answers to two questions; L6, `step` for `user` with `identity`, its Shape written under
-its heading, shown after L4's; L5's units, rows L7 to L10, the Shapes of L7 and L8 with
-their `shaper`s; and the review of the owner's question on the tests' levels, back and
-answered. Written 2026-12-24 at `L4.29`. The tree is on `refactor/chat-domain-unions-L4`. Reread
+Resume: L4, `step` for `usage`, its Shape redrawn with the history of prices and read by
+Rules and Design; L6, `step` for `user` with `identity`, its Shape written under its
+heading, shown after L4's; L7 and L8, `step` for `scripts/` and `packages/`, each a first
+draft, reviewed (L7) or in review (L8); the texts of the tests' levels drafted as a diff.
+Written 2026-12-24 at `L4.34`. The tree is on `refactor/chat-domain-unions-L4`. Reread
 `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`, then
 this file whole. What is owed, in this order:
 
-1. **Done: L4's branch merged its target forward** (`L4.16`), taking `L3.39 (OWNER)`
-   (`model: opus` and `effort: medium` in `.claude/agents/implementer.md`) from the lab's
-   branch. The replays after PR #166 are declined (part 265). Owed of the branches: L6's,
-   `refactor/chat-domain-unions-L6`, cut from `origin/refactor/chat-domain-unions-L4` and
-   pushed before L6's first round (`branches.md`); until then L6's notes are rounds of L4.
-2. **L4's Shape** is written under `## L4` (`L4.14`), changed by
-   [research/l4/usage-shape-v4-pass.md](research/l4/usage-shape-v4-pass.md) (`L4.20`), and
-   every question of it is answered (parts 274 and 276). In part 277 the owner took the
-   history of prices into L4: a refresh inserts, a read takes each model's newest row, the
-   update goes. Running: its `shaper` redraws the Shape whole as `usage-shape-v5.md` with
-   `usage-shape-v5.diff` and `usage-instructions-v5.diff` in the session's scratchpad.
-   When it reports: keep the three files in `research/l4/`, `git apply --check`, try L6's
-   stack over them; a workflow of Rules and Design over the redraw; its findings decided
-   and sent back to the same `shaper`; then the Shape under `## L4` rewritten once from
-   the result and shown to him with its `Decisions:` (the data model, two refreshes at
-   once, the order, `updatedAt`). Before `run`: `red-test-questions-the-code-first` landed
-   (item 5), the entry clause's text as his answer on the tests' policy leaves it, and
-   his word.
-3. **L6's Shape.** Its draft was reviewed
-   ([research/l6/user-identity-shape-review.md](research/l6/user-identity-shape-review.md))
-   and revised by the `shaper` that drew it
-   ([research/l6/user-identity-shape-v2.md](research/l6/user-identity-shape-v2.md) with its
-   five diffs); what the revision added was reviewed again
-   ([research/l6/user-identity-shape-v2-review.md](research/l6/user-identity-shape-v2-review.md):
-   Rules 7 findings, Design 5, none refuted), each finding decided in L6's Notes, and the
-   same `shaper` made that fix pass on L4's second revision: its Shape is
-   [research/l6/user-identity-shape-v3.md](research/l6/user-identity-shape-v3.md) with five
-   diffs, its table of the twelve findings checked against L6's Notes and the stack seen to
-   apply (`L4.11`). L4's third revision broke one hunk of its docs diff of commit 2, rebuilt
-   as `user-identity-commit2-docs-v4.diff`, and the Shape is written under `## L6`
-   (`L4.15`). Owed: it is shown to the owner in three parts with its three questions (may
-   identity's use case call user's; the fold of `UserSecretBytes`; `recognise` as a use
-   case with the verb `generateSecret`), after L4's; his answers land as `[D]` lines, and
-   an answer to L4's questions that moves its lines goes to the same `shaper`. No third
-   review.
-   A session that no longer holds this `shaper` starts a new one from those files and L6's
-   Notes. Its branch `refactor/chat-domain-unions-L6` is cut from
-   `origin/refactor/chat-domain-unions-L4` once no agent reads the tree.
-4. **L5's pass** is kept in `research/l5/` ([report.md](research/l5/report.md) first) and
-   answered (part 274): its four units are the Map's rows L7 to L10, its seven questions
-   decided in Knowledge. Owed: a `shaper` a unit, L7 (`scripts/`) and L8 (`packages/`)
-   first, each Shape read by Rules and Design before he reads it; the 33 findings outside
-   the units each take the line that names their end, in L5's Notes.
-5. **The tests by level.** Decided (part 280): both kinds of test for a use case, split
-   by claim; one folder `__tests__/`; "system" for `apps/e2e/core/`;
-   `red-test-questions-the-code-first` landed (`L4.30`) with the lab skill's rail 3. Owed:
-   (a) a docs round before L4's `run` with the new rule file of the levels, the first
-   version of the root `CLAUDE.md`'s facts line and the doc lines that must change with it
-   (part 5 of [levels-review.md](research/test-levels/levels-review.md)), drafted as a diff
-   by an agent and read by a Rules pass before it is applied; (b) the corrected entry
-   clause with the two edits of the doubles' rules sent to L4's `shaper` for its
-   instructions diff, with its v5; (c) his word on what marks an integration file once
-   both kinds end in `.test.ts` (asked at `L4.29`), which binds only the rename, the lab
-   of its own after `main`.
+1. **The branches.** L4's is level with its target (`git fetch`, seen at `L4.34`). No
+   branch yet for L6, L7 or L8: until each has one, its notes are rounds of L4. Owed:
+   `refactor/chat-domain-unions-L6` cut from `origin/refactor/chat-domain-unions-L4` and
+   pushed before L6's first round (`branches.md`), once no agent reads the tree; L7's and
+   L8's the same way before theirs.
+2. **L4's Shape.** The text under `## L4` is the third revision and is stale: the owner
+   took the history of prices into the step (part 277), and its `shaper` redrew the Shape
+   whole as [research/l4/usage-shape-v5.md](research/l4/usage-shape-v5.md) with
+   `usage-shape-v5.diff` and `usage-instructions-v5.diff` (`L4.31`). Running: a workflow of
+   two Rules reviewers, one Design reviewer and a refuter over that redraw. When it
+   reports: its findings with their verdicts and ends kept as
+   `research/l4/usage-shape-v5-review.md`; the decided ones sent to the same `shaper` in
+   one message with the corrected entry clause of `backend-behaviour-proven-on-the-backend`
+   and the two edits of the doubles' rules (text 2 of part 5 of
+   [levels-review.md](research/test-levels/levels-review.md), allowed by part 280); then
+   the Shape under `## L4` rewritten once from the result and shown to him in three parts
+   with its `Decisions:`: 9 (the table loses `updated_at` and its unique index and gains a
+   plain index, `LlmPrice` insert-only), 10 (the newest row by `created_at`, then `id`),
+   11 with question 4 (two refreshes at once may store one price twice), and the three
+   `Assumed:` lines marked new. Before `run`: the docs round of item 5 landed, and his
+   word.
+3. **L6's Shape** is written under `## L6` (`L4.15`), changed by
+   [research/l6/user-identity-shape-v5-pass.md](research/l6/user-identity-shape-v5-pass.md)
+   (`L4.20`), its docs diff of commit 2 rebuilt on L4's redraw as
+   `user-identity-commit2-docs-v5.diff` (`L4.31`); the stack's order is in the note of
+   `L4.31` under L4's Notes. Owed: it is shown to the owner in three parts with its three
+   questions (may identity's use case call user's; the fold of `UserSecretBytes`;
+   `recognise` as a use case with the verb `generateSecret`), after L4's; his answers land
+   as `[D]` lines; a fix of L4's review that moves a line both steps edit goes to L6's
+   `shaper` for a rebuilt diff. No third review. A session that no longer holds a `shaper`
+   starts a new one from the step's files in `research/` and its Notes.
+4. **L5's units.** L7 (`scripts/`): its first draft
+   ([research/l7/scripts-shape-v1.md](research/l7/scripts-shape-v1.md)) was reviewed
+   ([scripts-shape-v1-review.md](research/l7/scripts-shape-v1-review.md), `L4.33`) and its
+   `shaper` revises it by the decided findings into `scripts-shape-v2.md` and
+   `scripts-shape-v2.diff` in the session's scratchpad (`l7-shape/`). When it reports:
+   both kept in `research/l7/`, `git apply --check` over L4's and L6's stack, a section
+   `## L7` written with the Shape, and shown to him with its three `Decisions:` lines (the
+   floci guard or Alchemy's own switch on the reset; a refusal for a detached tree whose
+   commits no ref holds; the No-go on `CLAUDE.md` lines for L7 to L10). L8 (`packages/`):
+   its first draft ([research/l8/packages-shape-v1.md](research/l8/packages-shape-v1.md))
+   is with a workflow of Rules, Design and a refuter; then the same path, and a type check
+   over L4's redraw before its `run`. L9 (`kernel/` with `runtime/`) and L10 (`apps/`) get
+   their `shaper`s after L7's and L8's Shapes are settled. The 33 findings outside the
+   units each still take the line that names their end, in L5's Notes.
+5. **The tests by level.** Decided (parts 280 and 281): both kinds of test for a use
+   case, split by claim; one folder `__tests__/`; a test file is `<source>.test.ts`
+   whatever its level; "system" for `apps/e2e/core/`; `red-test-questions-the-code-first`
+   landed (`L4.30`). Running: a workflow that drafts the docs round as a diff (the new rule
+   file of the levels, the first version of the root `CLAUDE.md`'s facts line, the doc
+   lines that must change with them), has a Rules pass read it and revises it, into
+   `levels-texts/levels-texts-v2.diff` in the session's scratchpad. When it reports: the
+   diff read whole, applied, `make doc-lint` and `make link-check`, one docs round on his
+   word of part 280, before L4's `run`; then the replays question of
+   `toolkit-replays-on-the-owners-word`. What marks a file that needs the backend, with no
+   word in its name, is a question of the rename's Shape, the lab of its own after `main`.
 6. On his word, one at a time: `run` for L4 (one `implementer` building the Shape whole; its
    review as the table of `review.md` sizes it; its draft PR into the lab's branch; its
-   close), then `run` for L6 on a branch stacked on L4's (both edit `application/CLAUDE.md`,
-   at its 120 lines, and the same docs, so the builds do not run side by side), then L5's
-   units, then the lab's close.
+   close), then `run` for L6 on a branch stacked on L4's (both edit `application/CLAUDE.md`
+   and the same docs, so the builds do not run side by side), then L7 to L10, then the
+   lab's close.
+
+A brief that lets an agent run a backend test names the emulator's endpoint it must set or
+forbids the test files that talk to AWS (L5's Notes, the slips of the levels' review).
 
 Docker was down after the restart and the owner started it (part 265); the `shaper` of item 2
 was told so, and a draft's e2e it could not run meanwhile is marked unverified in its report.
