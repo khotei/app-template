@@ -1,4 +1,4 @@
-import { Effect, type Types } from 'effect'
+import { Result } from 'effect'
 
 import type { LlmUsageGlobalBudgetTerm } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term.model'
 import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
@@ -15,37 +15,35 @@ export class LlmUsageTotalsPolicy {
    * A new call takes a spend below `limit`; one at it or past it is `LlmUsageLimitReachedError`,
    * renewing at the end of the `period` it was spent in.
    */
-  static readonly ensureBelow = Effect.fnUntraced(function* (
-    totals: Types.Simplify<Pick<LlmUsageTotals, 'costNanousd'>>,
+  static readonly ensureBelowLimit = (
+    totals: Pick<LlmUsageTotals, 'costNanousd'>,
     {
       limit,
       period,
     }: {
       readonly limit: LlmUsageLimit
-      readonly period: Types.Simplify<Pick<LlmUsagePeriod, 'endsAt'>>
+      readonly period: Pick<LlmUsagePeriod, 'endsAt'>
     },
-  ) {
-    if (totals.costNanousd >= limit) {
-      return yield* new LlmUsageLimitReachedError({ renewsAt: period.endsAt })
-    }
-  })
+  ): Result.Result<void, LlmUsageLimitReachedError> =>
+    totals.costNanousd >= limit
+      ? Result.fail(new LlmUsageLimitReachedError({ renewsAt: period.endsAt }))
+      : Result.void
 
   /**
    * A new call takes every user's spend below `budget`; one at it or past it is
    * `LlmUsageGlobalBudgetReachedError`, renewing at the end of the `term` it was spent in.
    */
-  static readonly ensureBelowBudget = Effect.fnUntraced(function* (
-    totals: Types.Simplify<Pick<LlmUsageTotals, 'costNanousd'>>,
+  static readonly ensureBelowBudget = (
+    totals: Pick<LlmUsageTotals, 'costNanousd'>,
     {
       budget,
       term,
     }: {
       readonly budget: LlmUsageLimit
-      readonly term: Types.Simplify<Pick<LlmUsageGlobalBudgetTerm, 'endsAt'>>
+      readonly term: Pick<LlmUsageGlobalBudgetTerm, 'endsAt'>
     },
-  ) {
-    if (totals.costNanousd >= budget) {
-      return yield* new LlmUsageGlobalBudgetReachedError({ renewsAt: term.endsAt })
-    }
-  })
+  ): Result.Result<void, LlmUsageGlobalBudgetReachedError> =>
+    totals.costNanousd >= budget
+      ? Result.fail(new LlmUsageGlobalBudgetReachedError({ renewsAt: term.endsAt }))
+      : Result.void
 }

@@ -452,8 +452,8 @@ _Avoid_: Status for a derived value, stage
 **Policy**:
 A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>`, a `Result` that is a
 refusal or nothing, or an `is<Rule>`, which may narrow the record to the variants it admits
-(`RunPolicy.isRetryable`), with the `build<Value>` they compare; usage's, the older form, are
-`Effect`s and a `diff`. Not the language model's call policy (`LlmCall`, its retries and finish
+(`RunPolicy.isRetryable`), with the `build<Value>` they compare; usage's price policy holds a
+`diff`. Not the language model's call policy (`LlmCall`, its retries and finish
 reasons), nor SQS's `RedrivePolicy`.
 _Avoid_: Guard (a check by configuration), validator
 

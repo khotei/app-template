@@ -935,16 +935,16 @@ Prices:
   says to run `make app-start` — `scripts/llm-price/refresh-llm-price.command.ts:24`.
 - A cell of `$0 / MTok` passes the page's pattern and stores a free model, which no limit would
   ever stop; refusing a zero price is a rule the Intent does not name (Rules of L3's draft) —
-  `application/supporting/usage/adapters/llm-price-page.client.ts:25`.
+  `application/supporting/usage/adapters/llm-price-page.client.ts:26`.
 - The page's columns are read by position: a page that adds or moves a column stores another
-  column's price without an error — `llm-price-page.client.ts:18-23`.
+  column's price without an error — `llm-price-page.client.ts:19-24`.
 - A model's first row wins: a page listing Haiku's "over 100,000 tokens" row first would store its
-  5× price — `llm-price-page.client.ts:105-107`.
+  5× price — `llm-price-page.client.ts:109-111`.
 - The client's precedent (`repos/effect/ai-docs/src/50_http-client/10_basics.ts`) retries a
   transient failure (`HttpClient.retryTransient`); L3's Shape gives no reason for none
-  (`new-abstraction-copies-its-precedent`, judgement) — `llm-price-page.client.ts:130`.
+  (`new-abstraction-copies-its-precedent`, judgement) — `llm-price-page.client.ts:135`.
 - Dollars to whole nanousd are written twice: the page client's chain (`fromString`, `multiply`,
-  `isInteger`, `llm-price-page.client.ts:71-74`) and `NanousdFromUsd`
+  `isInteger`, `llm-price-page.client.ts:72-75`) and `NanousdFromUsd`
   (`application/supporting/usage/domain/llm-usage/llm-usage.util.ts:22-30`), which since L6 the user's
   limit, the global budget and the wire read (Design of L4's Shape, worth exploring).
 - The refresh kills `update`'s error by `Effect.orDie`, which would also kill any typed error a
@@ -955,7 +955,7 @@ Prices:
 - The page client's helpers `read*` (`readModelRows`, `readModelId`, `readNanousd`, `readPrice`)
   are pure parses beside `read`, a fetch (`name-and-body-say-one-thing`, a pun), each used once
   (`step-used-once-stays-in-its-flow`, judgement) —
-  `llm-price-page.client.ts:36-88`.
+  `llm-price-page.client.ts:37-89`.
 
 Limits:
 
@@ -1046,8 +1046,8 @@ Tests:
 - The meter's test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
   (`rule-tested-once-at-its-lowest-unit`, judgement) —
   `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:229-262`.
-- `LlmPricePageClient.read` has no test of its own (the URL, a non-200 dying); its test file
-  covers `LlmPricePage.decode` alone — `llm-price-page.client.ts:132-137`.
+- `LlmPricePageClient.read` is tested for a page it refuses alone, not for its URL or a non-200
+  dying — `llm-price-page.client.ts:137-142`.
 - The refresher's test asserts `update`'s `set` and `where`, which `llm-price-store.service.test.ts`
   owns (`rule-tested-once-at-its-lowest-unit`, judgement) —
   `application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts:75-86`.
