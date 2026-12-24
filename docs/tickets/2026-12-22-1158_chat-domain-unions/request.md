@@ -3145,3 +3145,11 @@ spawn an agent on what follows. The code he quotes is the parameter `askable` of
 > Review and propose options.
 >
 > Instead dump chunks of objects it is better to return ready to use models, and audit names of classes and methods.
+
+## Part 294 — the owner adds an option to the review of part 293 (verbatim)
+
+Sent on 2026-12-24, minutes after part 293, while its review was being started. The message
+repeats part 293's text whole, word for word, and adds one paragraph under it, quoted here.
+It adds an option for the review to draw, and decides none.
+
+> Or split policies and aggregations, policies ensure and void or error, and aggregator service compose policies and factories for example (some how create models,data)

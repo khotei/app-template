@@ -366,7 +366,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its second draft with its `shaper`; L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.63`. The tree is on
+Written 2026-12-24 at `L4.64`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -4573,7 +4573,10 @@ make check
   (parts 145 to 154) and the retry in the ask's form (part 156), and to the Intent's line
   "its `ensureAllowed` hands back the narrowed value its `build…Fields` takes, so a skipped
   check does not compile". Those stand until he picks an option. The review runs as a
-  workflow of agents since `L4.63`; its report is kept under `research/names/`.
+  workflow of agents since `L4.63`; its report is kept under `research/names/`. Part 294
+  adds a fourth option for it to draw: "Or split policies and aggregations, policies ensure
+  and void or error, and aggregator service compose policies and factories for example
+  (some how create models,data)".
 
 ## Later
 
