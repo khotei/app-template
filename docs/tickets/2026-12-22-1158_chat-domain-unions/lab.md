@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.141`. The tree is on
+Written 2026-12-24 at `L4.142`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -7318,6 +7318,22 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     with a where, the tree's form, built whole at `L4.139`. Recommended: (2), as
     the one that keeps his picture and loses nothing; its insert half (whole
     models from factories) stands only as the failed builder's source.
+- [Q] 2026-12-24 (part 382): "what doese it mean?", of the line that a whole model
+  holds an id and times, so its factory reads the clock and is no pure function,
+  or its caller passes them.
+  - [A:ai] Answered in chat with the same factory three ways. Today
+    `RunFactory.queue` is a plain function that answers a draft, and a test
+    compares its answer with a value. A whole `QueuedRun` needs an id (a UUID v7,
+    made from the current time and random bytes) and two times, which no argument
+    of the function holds: in the whole-models source it becomes an effect,
+    `Effect.fnUntraced(function* …  yield* SchemaModel.generate(QueuedRun)(…))`
+    (`research/repositories/forms-m-whole-models-source.diff`, read here), its
+    callers gain a `yield*`, and its test needs a clock and cannot name the id it
+    expects. `business-rule-is-pure` (strict) asks for "a pure function of the
+    values passed in (the time and ids included)"
+    (`.claude/rules/principles/business-rules.md:19`). The third way keeps the
+    function plain: the use case makes the id and the time and hands them in,
+    one more line at each place a record is created; nobody built it.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
