@@ -3666,3 +3666,10 @@ Sent on 2026-12-24, after the example of part 348 was shown (two operators start
 `make llm-prices` at once, the loser's stack trace against one sentence).
 
 > Why this should happen? Like we run it once?
+
+## Part 350 — the owner drops the typed sentence for a lost price race (verbatim)
+
+Sent on 2026-12-24, in answer to the question that closed the reply to part 349: whether
+the sentence is left undrawn and the tenth revision stands as it is, recommended.
+
+> yes

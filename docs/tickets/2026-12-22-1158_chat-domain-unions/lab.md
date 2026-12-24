@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.103`. The tree is on
+Written 2026-12-24 at `L4.105`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -5439,12 +5439,13 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   lists the stored prices before it reads the page (Decision 14). (4) "ok": `updated_at`
   leaves `llm_prices` (Decision 9). (6) "ok, but look on 5": the printed `stored` and
   `getOne`'s name stand; the name of the read of every model's price follows answer 5.
-- [D] 2026-12-24 (part 287, answer 2): "Альтернативы — типизированная ошибка с понятной
+- ~~[D] 2026-12-24 (part 287, answer 2): "Альтернативы — типизированная ошибка с понятной
   фразой". Under the guard the refresh that loses the race does not die as a defect: it
   fails with a typed error the command prints as a plain sentence. Against the drawn
   pick; told to him with it that this is behaviour the step adds. Its form (which unit
   raises it, what it carries, what the command prints and exits with) is redrawn by L4's
-  `shaper`, and what the redraw adds is reviewed before he reads it.
+  `shaper`, and what the redraw adds is reviewed before he reads it.~~ → 2026-12-24
+  (part 350) below
 - [Q] 2026-12-24 (part 287, answer 5), open: "select Lates or do flexible select may which
   you could put options". Read by the main session as an answer on the form of the read,
   not on the rule's detail the question asked about: the read of every model's price is
@@ -6109,6 +6110,14 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     defect with a stack trace), the guarded update of part 333 stays since it costs no
     line beyond the where, and the roadmap's line on the daily run gains "with it, a lost
     race gets its sentence". Put to him as one question.
+- [D] 2026-12-24 (part 350), on the question after part 349: "yes". The typed sentence
+  for a lost price race is not drawn. A refresh that loses a race dies as a defect,
+  stores nothing and exits 1, as L4's tenth revision has it (its Decision 20); the
+  guarded update of part 333 stays. It strikes part 287, answer 2.
+  - [N:ai] For L4's next revision: its `Assumed:` line "a lost race stays a defect"
+    becomes decided, and the roadmap's line on a daily run of `make llm-prices`
+    (`docs/knowledge/roadmap.md:926`) gains that a lost race then gets its sentence, in
+    the step's docs diff.
 - ~~[Q] 2026-12-24 (part 339), open: "maybe we could do same for select", "remove single One",
   "and just use const [model] = select(limit: 1)", "wdyt?".~~ → 2026-12-24 (parts 342, 343) above
   - [A:ai] Advised against, in chat. Read in the tree: `tsconfig.base.json:26` sets
