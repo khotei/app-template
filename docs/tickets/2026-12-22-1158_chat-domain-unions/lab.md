@@ -364,9 +364,9 @@ Resume: L4, `step` for `usage`, its Shape answered by the owner (part 287), its 
 revision with its `shaper`; L6, `step` for `user` with `identity`, its Shape written under
 its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (part 285); L8, `step` for
 `packages/`, its Shape settled (parts 282, 283); the texts of
-the tests' levels landed; L9, `step`, its second draft with its `shaper`; L10, `step`, its
+the tests' levels landed; L9, `step`, its second draft kept and its rule edits under review; L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.64`. The tree is on
+Written 2026-12-24 at `L4.65`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -405,16 +405,14 @@ Written 2026-12-24 at `L4.64`. The tree is on
    `shaper`. L8 (`packages/`): its Shape is under `## L8` (`L4.39`), owed to the
    owner no more: he took its Decisions 3 (part 282), 4 and 5 (part 283), so its Shape
    is settled; owed, a type check over
-   L4's sixth revision before its `run`. L9 (`kernel/` with `runtime/`): its first draft is reviewed and
-   decided (`research/l9/kernel-runtime-shape-v1-review.md`; L5's Notes), and its
-   `shaper` redraws a second draft over a stack that holds L4's eighth revision (the
-   scratchpad's `l9-shape/`, files named `…-v2…`). When it reports: its files kept in
-   `research/l9/`, the apply check over the stack, its fixes checked against the
-   review's ends (its two rule edits read by one `reviewer` against the rules for
-   rules), then a section `## L9` written and shown to the owner with Decision 1 (one
-   idle clause of `application/CLAUDE.md`), question 1 (tables of functions: a match
-   each, or two rule edits), question 2 (two rule files' scope) and its two `open`
-   lines. L10 (`apps/`): its Shape under `## L10` (`L4.59`) is settled (part 292;
+   L4's sixth revision before its `run`. L9 (`kernel/` with `runtime/`): its second draft is kept
+   (`research/l9/kernel-runtime-shape-v2.md`; the last note of L5's Notes) and its
+   rule edits are with one `reviewer`. When it reports: each finding decided, a fix of
+   the rules' wording made by the same `shaper` or by hand in the diff, then a section
+   `## L9` written and shown to the owner with its decisions 1 to 3 (one idle clause of
+   `application/CLAUDE.md`; the folder of `api-deadline.ts`; printed numbers left
+   uncompared), question 1 (tables of functions: a match each, or two rule edits) and
+   question 2 (two rule files' scope). lines. L10 (`apps/`): its Shape under `## L10` (`L4.59`) is settled (part 292;
    Knowledge). Owed before its `run`, which waits for his word and for L6 and L8: its
    diff checked once more over the stack as it then stands, and the row of
    `apps-shape-v2-vite-match.diff` added if he takes answer (a) of L9's question 1.
@@ -2764,6 +2762,33 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
     reviewer's own Postgres 18; L9's diff over L10's, 580 unit cases.
   - **Sent** to L10's `shaper` (the same agent, `opus high`) for a second draft, its
     stack holding L4's eighth revision and not L9's draft.
+- [N:ai] L9's second draft is back from the same `shaper` (258,772 tokens, 47 tool
+  calls for this pass), kept as it returned:
+  [research/l9/kernel-runtime-shape-v2.md](research/l9/kernel-runtime-shape-v2.md),
+  `kernel-runtime-shape-v2.diff` and four small diffs (`claude-line-v2.diff`,
+  `rule-choices-v2.diff`, `rule-scopes-v2.diff`, `option-a-matches-v2.diff`). Twelve
+  commits, where the first draft had eleven.
+  - **Seen by the main session:** on a clean copy of `HEAD` with L4's eighth revision,
+    L6's three code diffs, L7's v2 (three hunks refused, left unmerged) and L8's v2,
+    `git apply --check` of the code diff exits 0 (37 files, +235 −162), and each of the
+    four small diffs applies over it. `claude-line-v2.diff` does not apply at `HEAD`
+    alone, as L4's instructions diff rewraps the same paragraph. L10's second draft
+    over L9's is refused one hunk, `docs/knowledge/architecture.md:326`: the step that
+    lands second redraws it.
+  - **Where it departed from its ends, each read by the main session.** RC4: the end
+    asked the workaround's note to say "a common word of four letters or more". That
+    limit, `SHORT_SECRET_LENGTH`, binds `redactText` alone; what a process prints goes
+    through `redactStream`, whose doc says "Every form of every secret matches as a
+    substring" (`repos/alchemy/packages/alchemy/src/Util/Redaction.ts:98`, `:118`,
+    `:162-168`). The note says "whatever its length". D11: `docs/knowledge/aws.md` is
+    shared with L10 too.
+  - **The `shaper`'s, not rerun:** type check, lint and format on each of the twelve
+    commits; 567 to 572 unit cases; 102 integration cases on its own Postgres 18; a
+    fresh install with `--frozen-lockfile`; the breaks of its Examples table.
+  - **Running since `L4.65`:** one `reviewer` (`opus medium`, a review against written
+    lines) reads the two rule edits of question 1 (b), the two narrowed `paths:` and
+    the `CLAUDE.md` clause against the rules for rules, and each of the eight tables
+    against the new text. The section `## L9` is written once it reports.
 
 ## L7 — L5's unit 1, `scripts/`: checks before anything is destroyed
 
