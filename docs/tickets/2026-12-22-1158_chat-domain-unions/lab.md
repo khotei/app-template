@@ -364,7 +364,7 @@ Resume: L4, `step` for `usage`, its redrawn Shape reviewed and with its `shaper`
 revision; L6, `step` for `user` with `identity`, its Shape written under its heading, shown
 after L4's; L7, `step` for `scripts/`, with its `shaper` for a second revision; L8, `step`
 for `packages/`, its Shape written under its heading and owed to the owner; the texts of
-the tests' levels landed. Written 2026-12-24 at `L4.39`. The tree is on
+the tests' levels landed. Written 2026-12-24 at `L4.42`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -376,12 +376,14 @@ the tests' levels landed. Written 2026-12-24 at `L4.39`. The tree is on
 2. **L4's Shape.** The text under `## L4` is the third revision and is stale. The fifth
    ([research/l4/usage-shape-v5.md](research/l4/usage-shape-v5.md), the history of prices)
    was reviewed ([usage-shape-v5-review.md](research/l4/usage-shape-v5-review.md),
-   `L4.37`), and its `shaper` revises it by the decided findings into `usage-shape-v6.md`,
-   `usage-shape-v6.diff` (the doubled row accepted), `usage-instructions-v6.diff`,
-   `usage-shape-v6-option-b.diff` (the guard as an integer `version` under a unique index)
-   and `usage-rule-repositories-v6.diff`, in the session's scratchpad
-   (`usage-shape-v3/`), rebased on `L4.38`, which holds text 2 of the tests' policy. When
-   it reports: the files kept in `research/l4/`, `git apply --check` of each, the Shape
+   `L4.37`) and revised into the sixth
+   ([usage-shape-v6.md](research/l4/usage-shape-v6.md) with its four diffs, `L4.42`: the
+   doubled row accepted in the main diff, the guard as an integer `version` under a unique
+   index in `usage-shape-v6-option-b.diff`, the rule's detail in
+   `usage-rule-repositories-v6.diff`). Running: a workflow of two Rules reviewers, one
+   Design reviewer and a refuter over what the sixth adds. When it reports: its findings
+   with their verdicts and ends kept as `research/l4/usage-shape-v6-review.md`, the
+   decided ones fixed by the same `shaper`, then the Shape
    under `## L4` rewritten once from it and shown to the owner in three parts with its
    `Decisions:`: the table (it loses `updated_at` and its unique index, `LlmPrice`
    insert-only); the newest row by `created_at` then `id`, with the cost of a clock ahead,
@@ -1516,6 +1518,38 @@ I rebuilt the six commits in order in a clone, starting from the Design reviewer
   It goes back to the `shaper` with the corrected entry clause of
   `backend-behaviour-proven-on-the-backend` and the two edits of the doubles' rules (text
   2 of part 5 of [levels-review.md](research/test-levels/levels-review.md); part 280).
+- [N:ai] The `shaper` revised the Shape by that review into its sixth revision (`opus high`,
+  167,877 tokens, 39 tool calls, 25 minutes), kept whole as
+  [research/l4/usage-shape-v6.md](research/l4/usage-shape-v6.md) with four diffs beside
+  it: `usage-shape-v6.diff` (the code, the doubled row accepted), `usage-instructions-v6.diff`
+  (rebased on `L4.38`, nothing of the tests' rules left in it), `usage-shape-v6-option-b.diff`
+  (the guard as an integer `version` under a unique index, over the first two) and
+  `usage-rule-repositories-v6.diff` (three lines for `repository-question-is-a-where`,
+  applied only on the owner's yes). It applied every decided finding and refused none.
+  - **What it now recommends, against its own fifth revision:** the `version` form. Its
+    runs through the real use case: with a row stored by a clock one hour ahead, three
+    refreshes of a changed price each stored a row under the order by time and `getOne`
+    still read the old price; under `version` the first stored one row, the next two none,
+    and `getOne` read the new price. Two refreshes at once: both store under the order by
+    time; under `version` one stores and the other dies whole. Size, source and tests
+    together, about the same for both (the Shape's table).
+  - **A choice inside the guard it drew for the owner:** the losing refresh dies as a
+    defect, as a Run's insert does today; a typed error or a retry are named.
+  - **Seen here:** `git apply --check` exit 0 on `12da623482` for the code, the
+    instructions and the rule diff, each alone. Not rerun here: the option's diff over the
+    two; the `shaper`'s runs (type check, lint, format and `make doc-lint` clean for each
+    of six commits and for the sixth with the option; 550, 551, 548, 543, 541, 541 unit
+    cases, 539 with the option; 29 or 30 integration cases on its own Postgres;
+    `make migration-check` at commits 5 and 6 and with the option; the races five times
+    each; the red runs). One run it could not explain: a mutation run that also failed
+    seven usage cases that read no price, not seen again in eight more runs.
+  - **Its review is running:** what the revision adds was read by no reviewer (a new unit,
+    `DbOrder` in `packages/db`; a column and a unique index in the option; a rule's
+    detail; new lines under `Decisions:`), so by `review.md`'s table it gets Rules and
+    Design before the owner reads it: two Rules reviewers (`opus high` on the code,
+    `opus medium` on the docs and the rule's detail), one Design reviewer and a refuter
+    (`opus high`; a column of a table no deployed database holds, so the notch below
+    `xhigh` serves, as at `L4.31`).
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
