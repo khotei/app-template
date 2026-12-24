@@ -365,7 +365,7 @@ revision under review; L6, `step` for `user` with `identity`, its Shape written 
 its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (part 285); L8, `step` for
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9 and L10, `step`, their first drafts with their `shaper`s.
-Written 2026-12-24 at `L4.54`. The tree is on
+Written 2026-12-24 at `L4.56`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -404,15 +404,20 @@ Written 2026-12-24 at `L4.54`. The tree is on
    `shaper`. L8 (`packages/`): its Shape is under `## L8` (`L4.39`), owed to the
    owner no more: he took its Decisions 3 (part 282), 4 and 5 (part 283), so its Shape
    is settled; owed, a type check over
-   L4's sixth revision before its `run`. L9 (`kernel/` with `runtime/`): its first draft is kept in
-   `research/l9/` and under review since `L4.52` (the last note of L5's Notes). When
-   the review reports: its output read whole, each finding decided and kept as
-   `research/l9/kernel-runtime-shape-v1-review.md`, the decided ones back to its
-   `shaper`, then a section `## L9` written and shown to the owner with Decision 1 and
-   its two questions. L10 (`apps/`): its first draft is kept in `research/l10/` and
-   under review since `L4.53`; when the review reports, the same path, its review kept
-   as `research/l10/apps-shape-v1-review.md`, then a section `## L10` shown to the owner
-   with its Decisions 2, 3 and 5.
+   L4's sixth revision before its `run`. L9 (`kernel/` with `runtime/`) and L10 (`apps/`): each first draft
+   is reviewed and decided (`research/l9/kernel-runtime-shape-v1-review.md`,
+   `research/l10/apps-shape-v1-review.md`; the last two notes of L5's Notes), and each
+   `shaper` redraws a second draft over a stack that holds L4's eighth revision
+   (the scratchpad's `l9-shape/` and `l10-shape/`, files named `…-v2…`). When each
+   reports: its files kept in its `research/` folder, the apply check over the stack,
+   its fixes checked against the review's ends (L9's two rule edits read by one
+   `reviewer` against the rules for rules), then a section `## L9` or `## L10` written
+   and shown to the owner: L9 with Decision 1 (one idle clause of
+   `application/CLAUDE.md`), question 1 (tables of functions: a match each, or two rule
+   edits), question 2 (two rule files' scope) and its two `open` lines; L10 with
+   Decision 2 (the No-go stays), Decision 3 (the text of `RequestInvalidError`, drawn
+   as dropped) and what the contract's change does to a title and to an unanswered
+   request's estimate.
 5. **The tests by level.** Landed at `L4.38` on his word of part 280: the rule file of
    the levels, text 2 (the entry of a backend test and the doubles' two edits), the facts
    line, the docs. No replay, on his word (part 282). What marks a file that
@@ -2663,6 +2668,64 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
     and Design at `opus high` (a contract's change, nothing deployed), Rules on the docs
     and the Shape's own facts at `opus medium`, a refuter at `opus high`; its stack
     leaves L9's draft out.
+- [N:ai] L9's review is back and decided:
+  [research/l9/kernel-runtime-shape-v1-review.md](research/l9/kernel-runtime-shape-v1-review.md),
+  every finding with the refuter's verdict and its end (four `reviewer`s, 1,021,229
+  tokens, 171 tool calls, 26 minutes). 29 findings, none refuted, four holding in part.
+  - **What it showed by runs.** The new case over the `Makefile` stays green with the
+    recipes of `api-dev` and `workers-dev` swapped, and goes red on a respaced line
+    (RC1, D2). `AppProcess.buildCommand` takes the app and its port as two free values,
+    so with the two ports swapped in the stack the type check and 12 of 12 cases pass
+    (D1). The rule's detail as drawn does not end question 1: `effect-module-for-the-shape`
+    loads on the same files and still asks for a match, one of the five tables of
+    `runtime/` is not called "at once", and "one shape" and "may" each read two ways
+    (RD1 to RD4, D4). The new workaround note states a false fact of Alchemy's
+    redactor, which matches a secret under four characters as a whole word alone (the
+    refuter). Four docs lines the diff leaves false.
+  - **Its ends, the main session's** (`review.md`, step 4): each rule finding fixed in
+    the draft; D1 fixed in the draft, the signature taking the ports whole, as without
+    it the step's own claim is false; option (b) of question 1 redrawn as two rule
+    edits shown together, read once more against the rules for rules before the owner
+    sees them; option (a)'s cost line corrected; RC2, D3 and one line of a skill to
+    `Later`. Nothing new is put to the owner but two `Assumed:` lines the Rules pass
+    tags `open`: where the 60 seconds sit, and the printed numbers of `README.md` and
+    `tooling.md` left uncompared.
+  - **Confirmed with no finding:** the match over the 19 reasons total and equal to
+    today's, 21 of 21, an arm removed refused by the type check; the secret's text the
+    same for 8 passwords; each of the eleven commits green alone (567 to 572 unit
+    cases), 100 integration cases on the reviewer's own Postgres; the three removed
+    packages unresolvable in `kernel/` after the change; a rolldown build with
+    Alchemy's options, the Lambdas' module lists differing by the step's own files
+    alone; `rule-scopes-v1.diff` as it says.
+  - **Sent** to L9's `shaper` (the same agent, `opus high`) for a second draft over a
+    stack that holds L4's eighth revision.
+- [N:ai] L10's review is back and decided:
+  [research/l10/apps-shape-v1-review.md](research/l10/apps-shape-v1-review.md) (four
+  `reviewer`s, 921,642 tokens, 161 tool calls, 24 minutes). 19 findings, none refuted,
+  five holding in part; none against the three changes of the contract.
+  - **What it showed by runs.** Decision 5 stated a false fact: the rename request
+    publishes no limit at all, so a title of 121 letters, not only of 61 emoji, passes
+    the generated client and gets a `400` (RC1, RD1, D1). The option the owner took at
+    answer 16 of part 274 also sends "the missing title limit in the rename request"
+    to the roadmap, which the `[D]` line of Knowledge did not repeat and nothing
+    recorded (RD2). The two emoji cases do not tell 20,000 code points from 40,000
+    UTF-16 units: with the limit so miscounted only the snapshot goes red (RC4). No
+    log, record or span holds a `RequestInvalidError` (D2). Commit 10 is a remainder
+    of five unrelated edits (RC3).
+  - **Its ends:** each rule finding fixed in the draft; the roadmap item on the
+    title's missing limit written in commit 1; row 5, the text of
+    `RequestInvalidError`, drawn as dropped with the kept form as a patch, one question
+    for the owner (Decision 3); the row L9's answer (a) would add to
+    `apps/web/vite.config.ts` kept as
+    [research/l10/vite-option-a.diff](research/l10/vite-option-a.diff), the review's.
+  - **Confirmed with no finding:** 20 bodies before and after give the same status and
+    issues but the limit's text; `make api-snapshot` and `make api-client-check` leave
+    the tree clean; every case that left `apps/` is in the Shape's table (`vitest list`
+    before and after, 19 mutations each turning a remaining case red); the ten commits
+    green alone; a message of 20,000 emoji stored and read back whole on the
+    reviewer's own Postgres 18; L9's diff over L10's, 580 unit cases.
+  - **Sent** to L10's `shaper` (the same agent, `opus high`) for a second draft, its
+    stack holding L4's eighth revision and not L9's draft.
 
 ## L7 — L5's unit 1, `scripts/`: checks before anything is destroyed
 
@@ -4163,6 +4226,7 @@ make check
 
 ## Later
 
+- From L9's review ([research/l9/kernel-runtime-shape-v1-review.md](research/l9/kernel-runtime-shape-v1-review.md)), three places the step does not end. `EncodedWhereValue` keeps a bound required that nothing needs once the case of types alone is gone (`kernel/data/data-where.ts:26-33`; `minimal-inside-each-unit`, form; RC2): the type itself is read, and L4's `LlmUsagesWhere` declares a required `from`. Proposed end: asked at L9's close, after L4 is built, the mapped key made optional or left. The two `dev` commands stay written twice and compared by words, where the stack could run each app's `dev` script itself (`one-source-per-fact`; runtime-3's option B; D3): it adds a process and loads `.alchemy/app.env`, and was run on a stand-in alone, never under `alchemy dev`. Proposed end: a `researcher`'s run under `alchemy dev` in a worktree of its own, on the owner's word, asked at L9's close. `.claude/skills/review-brief/example.md:50-51` names an invented `shipment.entity.e2e.ts`, a form no suite has once L9 renames the table suites: a skill's line, edited on the owner's word, asked at the lab's close with the other lines of that example.
 - From the probe of L7's reset (L7's Notes): `make app-start` prints the stage's database URL with its password in its output, as the `researcher` saw in its own deploy logs with `MODE=local` and reported, having deleted those logs; not rerun here, and the line that prints it is not found yet. A stage in floci holds dev data, and the same code path may print a deployed stage's. Proposed end: a `researcher` finds the line and whether `make app-deploy` prints it too, then the owner decides; asked at L7's close, earlier if he says so.
 - From the docs round of the test levels (`L4.38`), lines that still say "e2e" for a kind of test or "the e2e tests" for the run, left as they are: `.claude/skills/review-brief/example.md:10` ("240 unit, 80 e2e", a skill's sample text, edited only on the owner's word); `Makefile:169` and `:176`, `scripts/stage/test-e2e.command.ts:14`, `scripts/stage/stage.service.ts:54` and `scripts/__tests__/stage/test-e2e.command.test.ts:20` (true by the glossary's "E2E run", which says the e2e tests are the tests of both levels the run runs). `docs/knowledge/roadmap.md:1139` ("helpers of two e2e files") goes with the item L4's instructions diff deletes. Proposed end: the first six with the rename of the test folders, the lab of its own after `main` (part 281).
 - From the review of L4's redraw ([research/l4/usage-shape-v5-review.md](research/l4/usage-shape-v5-review.md), what its refuter added): `verb-marks-the-kind-of-work` (`.claude/rules/principles/names.md:72`) says "`diff(wanted, stored)` returns what to create and what to update", and `LlmPriceChanges.diff` returns one list, the prices to insert, since a refresh only inserts (part 277). Form; read, not run. Two ends: the rule's words widened to what a comparison finds to store, on the owner's word, or another verb for the method. Proposed end: asked at L4's close.
