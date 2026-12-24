@@ -3649,3 +3649,13 @@ Shape by review · since 12:53 PM"; under it a second `shaper` and the two workf
 Sent on 2026-12-24, a few minutes after part 346.
 
 > what is state? ready,pending,running.
+
+## Part 348 — the owner asks for an example of the typed sentence (verbatim)
+
+Sent on 2026-12-24, after the state was shown with one question left to him. His first
+line quotes that question, the main session's own Russian words (whether to draw the typed
+sentence for a lost price race, about 250 lines, recommended yes).
+
+> чертить ли типизированную фразу для проигранной гонки цен (около 250 строк)? Рекомендую «да».
+>
+> Show example, I don't understand

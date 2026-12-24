@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.101`. The tree is on
+Written 2026-12-24 at `L4.103`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -435,16 +435,18 @@ Written 2026-12-24 at `L4.101`. The tree is on
    (`research/l11/domain-acts-shape-v2.md`, its diffs applying at HEAD), its names
    placeholders. The names and shapes are back at `L4.100`
    (`research/names/domain-units-names-and-shapes.md`), and he took the seven answers
-   for the chat (part 341, Knowledge). Running since `L4.101`: L11's `shaper` on the
-   third draft, the names alone, the repositories' signatures untouched; a workflow
+   for the chat (part 341, Knowledge). The third draft, the names alone, is back at
+   `L4.103` (`research/l11/domain-acts-shape-v3.md`, L11's Notes), and its review runs
+   as a workflow (`review-l11-third-draft`); owed when it is back: its output read
+   whole, kept as `research/l11/domain-acts-shape-v3-review.md`, each finding decided,
+   the fixes to the same `shaper` with the folds below. Running since `L4.101`: a workflow
    (`repository-forms-models-in-writes-one-read`) drawing his two forms of the
    repositories, `insert` and `update` taking models (part 341) and one list read with
    `getOne` over it (parts 342, 343); a workflow
    (`overloads-and-generics-over-unions-examples-rule-audit`) on part 344: examples, a
    rule drafted as a diff, the places it simplifies. Owed when each is back: its output
    read whole in its file and kept under `research/` (`research/repositories/`,
-   `research/generics/`), then shown to him with its questions; the third draft checked
-   by `git apply --check`, kept under `research/l11/`; what he picks of the two forms and
+   `research/generics/`), then shown to him with its questions; what he picks of the two forms and
    of the rule folded into the third draft by the same `shaper` in one more pass, and
    into L4's next revision; then Rules and Design over what the draft adds to the
    reviewed first (the policy that narrows, `SchemaField.omitMinted`, the two levels of
@@ -4567,6 +4569,29 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   makes; does the unit hold only acts that can be refused. Owed: the names and shapes he
   picks from the workflow's table, applied by the `shaper` as a third draft; then Rules
   and Design over what the third adds to the reviewed first; then `### Shape` here.
+- [N:ai] The third draft is back (`L4.103`), the names he took in part 341 applied:
+  [research/l11/domain-acts-shape-v3.md](research/l11/domain-acts-shape-v3.md) with
+  `domain-acts-shape-v3.diff` (51 files, +571 −417), `domain-acts-rules-v3.diff` (9 files,
+  +64 −52), `domain-acts-docs-v3.diff` (7 files, +37 −25) and the six patches rebuilt
+  over the new names (`…-v3.diff`). Run here: `git apply --check` at `1f858508ac`, exit 0
+  for the three; all three applied over an export of HEAD in a scratch copy, where no
+  `.ts` file of the chat says `Aggregate` and `application/CLAUDE.md` has 119 lines. The
+  `shaper`'s, not rerun (343,592 tokens, 29 tool calls): each of three commits green
+  alone (type check, lint, format, 560 unit cases, `make doc-lint`), 31 integration
+  cases on a Postgres of its own, each patch under the type check and the chat's unit
+  cases, every case of the new units seen red first, 11 wrong edits each caught. No new
+  question. Beyond a rename: `draftAssistantMessage` takes a whole `StartedRun`;
+  `ChatContextCutter` is named a service of the composing level; `application/CLAUDE.md`
+  lines 10 to 11 say a group's file is its class's name; `deliveries.md:76` says "a
+  domain service". It proposes the Intent's line 13 and the No-go's first sentence,
+  written by the main session once he settles the Shape. It left `MessageFields<A>` and
+  `RunFields<S>` under their names until the form of the writes is picked (`MessageDraft`
+  and `QueuedRunDraft` if an insert takes models; `NewMessage<A>`, `NewRun<S>` if the
+  fields stay). It reports a file `/tmp/null` of 87 KB written at 14:22 that is not its
+  own; seen here a minute later, the path does not exist, so one of the workflows'
+  agents made and removed it. Its review runs as a workflow since this round
+  (`review-l11-third-draft`: Rules over the code, Rules over the rule and doc edits,
+  Design, then a second reader of each finding), before the Shape goes under its heading.
 - [N:ai] The names and shapes are back (`L4.100`), asked by parts 337, 338 and 340:
   [research/names/domain-units-names-and-shapes.md](research/names/domain-units-names-and-shapes.md),
   a workflow of seven agents (three `researcher`s proposing, `opus high`; a reader of the
@@ -6065,6 +6090,13 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     background. Nothing was stopped.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
+- [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
+  race is drawn: "Show example, I don't understand".
+  - [A:ai] Shown in chat, from the drafts: two `make llm-prices` started at once, what the
+    loser prints as the tenth revision has it (a stack trace,
+    `research/l4/usage-shape-v10-no-history.md`, Decision 20) and as the eighth had it
+    (one sentence, `research/l4/usage-shape-v8.md:112`), with what the sentence costs.
+    Nothing decided until he answers.
 - ~~[Q] 2026-12-24 (part 339), open: "maybe we could do same for select", "remove single One",
   "and just use const [model] = select(limit: 1)", "wdyt?".~~ → 2026-12-24 (parts 342, 343) above
   - [A:ai] Advised against, in chat. Read in the tree: `tsconfig.base.json:26` sets
