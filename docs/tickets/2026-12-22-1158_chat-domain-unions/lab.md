@@ -361,14 +361,25 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L11, `run`, the step whole by one `implementer`, under the night's leave (parts 394
-and 396); then its review, its draft PR into `refactor/chat-domain-unions-L4`, and items e
-and f below. L4, `step` for `usage`, its ninth revision stale, redrawn on L11's reference by
-a new `shaper` once the chat is built; L6, `step` for `user` with `identity`, the same
-after L4; L7 to L10, each `step` settled (parts 285; 282 and 283; 298; 292).
-Written 2026-12-24 at `L11.1`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
-`review.md` and `branches.md`, then this file: `## L11`, Knowledge from part 383 and
-`Later`, whole.
+Resume: L4, `step` for `usage`, under the night's leave (parts 394 and 396): its eleventh
+draft is reviewed (`L4.157`) and its `shaper` revises it once as the twelfth; then its
+`### Shape` is written here, then `run`, the step whole by one `implementer`, its review
+and its draft PR into `refactor/chat-domain-unions-L11`. L11 is built and reviewed
+(`L11.2` to `L11.6`), its draft PR #168 open into `refactor/chat-domain-unions-L4`, its
+close waiting for his yes with the `[D:ai]` blocks of its Notes. Then L6, `step` for
+`user` with `identity`, redrawn the same way after L4's build; L7 to L10, each `step`
+settled (parts 285; 282 and 283; 298; 292).
+Written 2026-12-24 at `L4.157`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
+`review.md` and `branches.md`, then this file: `## L4`'s Notes from "The eleventh draft",
+`## L11`, Knowledge from part 383 and `Later`, whole.
+
+**Where L4's work runs since `L4.156`:** the worktree
+`.claude/worktrees/chat-domain-unions-L4-usage` of the main checkout, on
+`refactor/chat-domain-unions-L4-usage`, cut from `refactor/chat-domain-unions-L11` at
+`L11.6`, with a stage and ports of its own (`make worktree
+NAME=chat-domain-unions-L4-usage KEEP=1`; its first `make test-e2e` deployed the stack
+and passed, 20 files and 142 cases). The lab's notes are written there from `L4.156` on,
+so the newest `lab.md` is that branch's; L11's worktree keeps the state of `L11.6`.
 
 **Where the work runs since `L11.1`:** the worktree
 `.claude/worktrees/chat-domain-unions-L11-domain-acts` of the main checkout, on
@@ -2223,6 +2234,74 @@ In my copy, whose code outside `docs/tickets/` is that of `64d5737041`. The inte
     `repository-question-is-a-where` (a write takes a where), as chat's two updates do
     not. Of chat's 8 update calls none is (A) and all are (B). The `shaper` picks (C) for
     the price and leaves (B) to the chat.
+
+- [N:ai] **The eleventh draft** is back (`L4.156`), drawn over the chat as `L11.4` built it
+  by a new `shaper` (`opus high`: the draft settles a module's design and its concurrency;
+  241,791 tokens, 128 tool calls, about 30 minutes), and kept whole:
+  [research/l4/usage-shape-v11.md](research/l4/usage-shape-v11.md), its code as
+  [usage-shape-v11.diff](research/l4/usage-shape-v11.diff) (44 files, +1435 −1683), its docs,
+  its rule edits (not landed) and [v11-runs/](research/l4/v11-runs/). Seen by the main
+  session at `3edd060c15`: `git apply --check` of the code diff and of the docs diff drawn
+  over `L11.6`, exit 0. The `shaper`'s own, not rerun: the checks of each of its four
+  commits, 40 integration cases on a Postgres of its own, 25 wrong bodies each caught. The
+  ninth revision under `### Shape` above stays stale until the twelfth is written there.
+  - [D:ai] **Usage's code has a branch of its own, `refactor/chat-domain-unions-L4-usage`,**
+    cut from L11's, its PR into `refactor/chat-domain-unions-L11`. The name the skill gives
+    a step, `refactor/chat-domain-unions-L4`, is taken: it holds the lab's notes of PR #167
+    and is L11's target, and usage is built on the reference, so it stacks on L11 (part 394:
+    a branch and a PR a step, each on the one before). Cost: the step's rounds sit on two
+    branches, the notes up to `L4.155` on the first. His to strike.
+- [N:ai] **The eleventh draft is reviewed** (`L4.157`), as a plan before its build: the workflow
+  `review-l4-shape-v11`, Rules (with the tags of the `Assumed:` lines) and Design, then a
+  second reader for each (four agents, `reviewer`, each `opus high`: a review over a range
+  that is subtle, a guard under concurrency and money; 956,070 tokens, 149 tool calls, about
+  12 minutes). 20 findings, 19 confirmed by the second readers and 1 refuted; none of a kind
+  never deferred; no `Assumed:` line tagged `pull` or `against intent`. The whole result:
+  [research/l4/usage-shape-v11-review.md](research/l4/usage-shape-v11-review.md). Each ends
+  as follows; the fixes go to the same `shaper`, which hands back the twelfth, built and run
+  in its copy, and the build starts from it with no further review of the draft (the
+  build's review reads the code again; part 395).
+  - **Fixed in the draft, strict.** R1 with D1 (shown by a run, confirmed by a run): one `IN`
+    list of every read time guarded every price, so a rival's write to one price passed when
+    its new `updated_at` equalled another listed price's read time, and the refresh wrote
+    over it and answered success → one `update` a price under its own time. R2
+    (`backend-behaviour-proven-on-the-backend`): the race is also shown by two refreshes
+    sent at once, one that only raises a stored price (red without the where) and one where
+    both create a price (the unique index); the placed case stays. R5
+    (`one-change-per-commit`): each doc line lands in the commit that makes it false. R6
+    (`removed-case-leaves-its-claim-proven`): the Shape gains the table of removed cases
+    and the case that holds each. R3: the rules diff's new Applicability line reworded for
+    one record under its own time, its example in a neutral domain.
+  - **Fixed in the draft, form.** R7 with D5: `LlmUsageInsert`, `LlmPriceInsert`. R8: the
+    comparison of prices leaves the policy for `LlmPriceChanges.diff`. R4: commits 2 and 4
+    typed `:bug: fix`, as each changes what an operator sees. D6: `Config.withDefault` in
+    place of a schema default built by hand. R10, R11, R12, D4: a fixture declared twice, a
+    service read by a combinator, `recordLlmPriceWrites`, two comments gone stale.
+  - **Stated in the Shape, no code.** D2 (shown): a price row written by hand with
+    microseconds is healed by today's refresh and is never updated under the draft; a fourth
+    item of what an operator sees. D3 (shown): a dropped `Result` of a limit's check
+    compiles, where a dropped `yield*` is refused today; Decision 6 names it and the two
+    cases that hold it. D8: the spans' names change.
+  - **Declined.** R9 (the `false` row of each setting's test repeats `ConfigToggle`'s):
+    refuted by its second reader's run; the row alone shows the setting is switched by its
+    toggle. The rows stay.
+  - **To `Later`, for the owner.** D7: the dispatch of `update` over one record or a list
+    stands in three repositories; a helper is a new unit, put to him beside `insertWith`.
+  - [D:ai] **Each price is updated under its own time, by one call a price** (R1, D1), where
+    the eleventh draft handed the list overload one where for all. Source: the run of both
+    passes, and `concurrent-rule-is-a-guard-in-the-write` (strict). Cost: one repository
+    span a price in place of one for the list, and the list overload of `update` keeps its
+    cases with no production caller, which part 354 (one or a list) leaves standing. The
+    other option, his to pick: the shared where kept, its cost stated in Decision 2.
+  - [D:ai] **`LlmPricePolicy.diff` becomes `LlmPriceChanges.diff`** (R8), a group in a file
+    of its own. Source: `application/CLAUDE.md`'s line on what a `<Model>Policy` holds and
+    `verb-marks-the-kind-of-work`; the name is a value's, not an act's or a role's (his
+    rule on names). Cost: one word in `application/CLAUDE.md`, kept in the rules diff that
+    lands on his word. The other option: one word there that admits `diff` in a policy.
+  - [D:ai] **Commits 2 and 4 are `:bug: fix`** (R4). Source: `.claude/CLAUDE.md`'s pair for
+    refactor, "no behaviour change", and the Shape's own list of what an operator sees.
+    The three changes an operator sees are each asked by a part the Shape cites (274,
+    answer 5; 331, 333, 350); the fourth (D2) follows from the guard of part 331.
 
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
@@ -8370,6 +8449,7 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
 
 ## Later
 
+- From the review of L4's eleventh draft ([research/l4/usage-shape-v11-review.md](research/l4/usage-shape-v11-review.md), its D7, Worth exploring): the dispatch of a repository's `update` over one record or a list (`updateGiven` behind its overload signatures) stands in chat's and Run's repositories and, once L4 is built, in the price's; L6 takes the form next. One helper served chat and price in the second reader's copy with every test green; Run's keeps its own, as it answers the variant of its argument. A new shared unit (`minimal-inside-each-unit`), so the owner's: asked with `SchemaRowCodec.insertWith` at L11's close.
 - From the review of L11's build
   ([research/l11/domain-acts-build-review.md](research/l11/domain-acts-build-review.md)),
   what its fix pass does not take: `InsertOf` reads each field's type off the select
