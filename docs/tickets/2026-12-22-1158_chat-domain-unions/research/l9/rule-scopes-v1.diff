@@ -1,0 +1,29 @@
+diff --git a/.claude/rules/principles/arguments.md b/.claude/rules/principles/arguments.md
+index 4f44cfaa..45056bed 100644
+--- a/.claude/rules/principles/arguments.md
++++ b/.claude/rules/principles/arguments.md
+@@ -2,9 +2,7 @@
+ paths:
+   - "application/**/*.ts"
+   - "apps/**/*.ts"
+-  - "kernel/**/*.ts"
+-  - "packages/**/*.ts"
+-  - "runtime/**/*.ts"
++  - "kernel/data/**/*.ts"
+   - "scripts/**/*.ts"
+ ---
+ 
+diff --git a/.claude/rules/principles/module-flows.md b/.claude/rules/principles/module-flows.md
+index 7fa52dae..12c2614b 100644
+--- a/.claude/rules/principles/module-flows.md
++++ b/.claude/rules/principles/module-flows.md
+@@ -2,9 +2,6 @@
+ paths:
+   - "application/**/*.ts"
+   - "apps/**/*.ts"
+-  - "kernel/**/*.ts"
+-  - "packages/**/*.ts"
+-  - "runtime/**/*.ts"
+   - "scripts/**/*.ts"
+ ---
+ 

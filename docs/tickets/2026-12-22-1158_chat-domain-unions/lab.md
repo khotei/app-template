@@ -365,7 +365,7 @@ Resume: L4, `step` for `usage`, its Shape answered by the owner (part 287) and w
 after L4's; L7, `step` for `scripts/`, its Shape settled (part 285); L8, `step` for
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9 and L10, `step`, their first drafts with their `shaper`s.
-Written 2026-12-24 at `L4.51`. The tree is on
+Written 2026-12-24 at `L4.52`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -406,12 +406,14 @@ Written 2026-12-24 at `L4.51`. The tree is on
    `shaper`. L8 (`packages/`): its Shape is under `## L8` (`L4.39`), owed to the
    owner no more: he took its Decisions 3 (part 282), 4 and 5 (part 283), so its Shape
    is settled; owed, a type check over
-   L4's sixth revision before its `run`. L9 (`kernel/` with `runtime/`) and L10 (`apps/`):
-   their `shaper`s draw the first drafts since `L4.48` (the session's scratchpad,
-   `l9-shape/` and `l10-shape/`; the note at the end of L5's Notes). When each reports:
-   its files kept in `research/l9/` or `research/l10/`, `git apply --check` over the
-   stack, Rules and Design with a refuter, the decided findings back to the same
-   `shaper`, then its section written and shown to the owner.
+   L4's sixth revision before its `run`. L9 (`kernel/` with `runtime/`): its first draft is kept in
+   `research/l9/` and under review since `L4.52` (the last note of L5's Notes). When
+   the review reports: its output read whole, each finding decided and kept as
+   `research/l9/kernel-runtime-shape-v1-review.md`, the decided ones back to its
+   `shaper`, then a section `## L9` written and shown to the owner with Decision 1 and
+   its two questions. L10 (`apps/`): its `shaper` draws the first draft since `L4.48`
+   (the scratchpad's `l10-shape/`); when it reports, the same path: kept in
+   `research/l10/`, the apply check over the stack, Rules and Design with a refuter.
 5. **The tests by level.** Landed at `L4.38` on his word of part 280: the rule file of
    the levels, text 2 (the entry of a backend test and the doubles' two edits), the facts
    line, the docs. No replay, on his word (part 282). What marks a file that
@@ -2555,6 +2557,36 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   lines under `Decisions:`. Their Shapes get Rules and Design before the owner reads them.
   The two draw side by side and may meet in `runtime/apps/` and in the docs: each names
   the files both could edit, and the main session orders them.
+- [N:ai] L9's first draft is back (346,135 tokens, 118 tool calls, 24 minutes) and kept
+  as [research/l9/kernel-runtime-shape-v1.md](research/l9/kernel-runtime-shape-v1.md)
+  with its diff (35 files) and four small diffs for its lines that wait on the owner:
+  fifteen rows, eleven commits, six `Decisions:` lines, five `Assumed:` lines, two
+  questions. Source 22 files, +118 −100; tests 8 files, +95 −28; no behaviour a user
+  sees changes but one tracing span's name.
+  - **What waits for the owner in it:** Decision 1, the No-go for one clause of
+    `application/CLAUDE.md` that commit 7 leaves idle; question 1, a total choice written
+    as a table of functions (eight places by its count, five in `runtime/`): a match
+    each, or a four-line detail of `choice-over-a-closed-set-is-total`, its pick;
+    question 2, the `paths:` of `principles/arguments.md` and `principles/module-flows.md`
+    narrowed, as neither can be broken in `packages/` or `runtime/`.
+  - **Findings of the pass it found false or ended:** part of runtime-4 (the comment on
+    the parameter group gives a reason floci's code at the pinned tag does not bear out;
+    read, not run); the reason of kernel-8; runtime-1 and the fourth doc of kernel-5,
+    ended by L7's and L6's drafts.
+  - **Seen here:** in a clean copy of `32810ab7bc` with L4's seventh revision and its
+    option, L6's three code diffs, L7's (one docs hunk refused, `tooling.md`) and L8's
+    applied in order, `kernel-runtime-shape-v1.diff` applies whole.
+  - **The `shaper`'s, not rerun here:** each of the eleven commits built on the one
+    before, type check, lint and format clean, 567 to 572 unit cases; 97 integration cases
+    on a Postgres of its own; old and new `isTransportError` equal over all reasons, 21
+    of 21; the master user's secret the same text, 4 of 4; each new or split case red
+    under a named break; a `Bun.build` of the two Lambda entries succeeding.
+  - **Run by nobody:** `make test-e2e`, the kernel's S3 suite, Alchemy's own Lambda
+    bundle (kernel-15 rests on a `Bun.build` stand-in).
+  - **Its review runs since `L4.52`:** a workflow of four `reviewer`s, Rules on the code
+    (`opus high`: a secret's encoding and a retry's choice), Rules on the docs and the
+    three proposed instruction and rule lines (`opus medium`), Design (`opus high`), then
+    one that tries to refute each finding (`opus high`).
 
 ## L7 — L5's unit 1, `scripts/`: checks before anything is destroyed
 
