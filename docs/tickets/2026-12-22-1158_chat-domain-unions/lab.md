@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.135`. The tree is on
+Written 2026-12-24 at `L4.136`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -7084,6 +7084,18 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     to an outside site carries nothing of the project. Owed when back: read whole,
     kept under `research/repositories/`, its answer here and shown to him with the
     comparison of part 377.
+- [Q] 2026-12-24 (part 379): "why message draft but run not? const run = yield*
+  runs.insert(RunFactory.queue(stored))".
+  - [A:ai] The Run is a draft too: in the fourth draft `RunFactory.queue` and
+    `.retry` answer `QueuedRunDraft` (`research/l11/domain-acts-shape-v4.diff`, the
+    hunk of `run-factory.ts`, read here). Only the names differ: the message's
+    factory says `draft…` and the Run's keeps the verb of its arrow, both his picks,
+    which the draft's account records as bending `one-concept-one-form`
+    (`research/l11/domain-acts-shape-v4.md`, Decision 4). His question shows the
+    cost: the call reads as if a Run were made whole.
+  - [Q:ai] Held until the comparison of part 377 is back, as whole models would
+    leave no draft to name: if drafts stay, one spelling for both factories
+    (`draft…` on each, or the arrow's verb on each).
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price

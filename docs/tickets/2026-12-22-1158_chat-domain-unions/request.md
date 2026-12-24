@@ -3934,3 +3934,11 @@ Sent on 2026-12-24, while the comparison of part 377 was being started.
 
 > And how commutiny deal with it, like I don't think that we first how face this issue of contracts of repository.
 
+## Part 379 — the owner asks why a message is a draft and a Run is not (verbatim)
+
+Sent on 2026-12-24, on the sketch of the two flows given for part 377.
+
+> why message draft but run not?
+> const run = yield* runs.insert(RunFactory.queue(stored))
+> --
+
