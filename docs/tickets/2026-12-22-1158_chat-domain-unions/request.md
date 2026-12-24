@@ -3107,3 +3107,16 @@ L4's ninth revision and L9's second draft were with their `shaper`s. A question;
 nothing.
 
 > When u will ready to show me something?
+
+## Part 292 — the owner answers L10's two questions (verbatim)
+
+Sent on 2026-12-24, after L10's Shape was shown (`L4.59`). He quotes the two questions of
+that message, each ending in a question a yes takes the recommendation of ("Оставляю без
+текста?", "Оставляю?"), and answers both with one word. The two `Assumed:` lines the same
+message said he may strike he does not mention.
+
+> 1. Давать ли RequestInvalidError текст? Правило error-carries-what-its-readers-read его просит. Но эту ошибку не держит ни один лог, запись или span (поиск и прогон ревьюера), её видит только разработчик на упавшем тесте. Нарисовано без текста; вариант с текстом — патч apps-shape-v2-error-text.diff (геттер и один тест). Рекомендую без текста. Оставляю без текста?
+> 2. Остаётся ли для L10 запрет править строки CLAUDE.md? Шаг ни одну такую строку не делает ложной, разрешение ему не нужно. Рекомендую оставить запрет. Оставляю?
+>
+> OK
+> __________

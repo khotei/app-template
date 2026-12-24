@@ -365,8 +365,8 @@ revision with its `shaper`; L6, `step` for `user` with `identity`, its Shape wri
 its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (part 285); L8, `step` for
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its second draft with its `shaper`; L10, `step`, its
-Shape written under its heading.
-Written 2026-12-24 at `L4.60`. The tree is on
+Shape settled (part 292).
+Written 2026-12-24 at `L4.62`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -414,10 +414,10 @@ Written 2026-12-24 at `L4.60`. The tree is on
    rules), then a section `## L9` written and shown to the owner with Decision 1 (one
    idle clause of `application/CLAUDE.md`), question 1 (tables of functions: a match
    each, or two rule edits), question 2 (two rule files' scope) and its two `open`
-   lines. L10 (`apps/`): its second draft is written under `## L10` (`L4.59`) and waits
-   for the owner: Decision 2 (the No-go stays), Decision 3 (the text of
-   `RequestInvalidError`, drawn as dropped), two `Assumed:` lines he may strike, and
-   what the contract's change does to a title and to an unanswered request's estimate.
+   lines. L10 (`apps/`): its Shape under `## L10` (`L4.59`) is settled (part 292;
+   Knowledge). Owed before its `run`, which waits for his word and for L6 and L8: its
+   diff checked once more over the stack as it then stands, and the row of
+   `apps-shape-v2-vite-match.diff` added if he takes answer (a) of L9's question 1.
 5. **The tests by level.** Landed at `L4.38` on his word of part 280: the rule file of
    the levels, text 2 (the entry of a backend test and the doubles' two edits), the facts
    line, the docs. No replay, on his word (part 282). What marks a file that
@@ -3490,8 +3490,9 @@ The second draft of its `shaper`, after the review kept as
 did not draw are patches over it,
 [apps-shape-v2-error-text.diff](research/l10/apps-shape-v2-error-text.diff) and
 [apps-shape-v2-vite-match.diff](research/l10/apps-shape-v2-vite-match.diff). "I" in it is
-the `shaper`. Its Decisions 2 and 3 and two `Assumed:` lines wait for the owner. Nothing of
-it is built.
+the `shaper`. Settled by the owner (part 292): Decision 2 as (a), Decision 3 as (a); the two
+`Assumed:` lines he may strike stand, unmentioned. The word on its build is not given. Nothing
+of it is built.
 
 ### Shape
 
@@ -4557,6 +4558,12 @@ make check
   above lists stay in it, each in its step: L4's price history and its sentence for a
   lost race, L7's refusals before a removal, L8's table "Behaviour that changes", L10's
   three changes of the HTTP contract. It settles no question of those steps' Shapes.
+- [D] 2026-12-24 (part 292, "OK" to both questions of L10's Shape): (1) `RequestInvalidError`
+  gets no text: L10's row 5 stays dropped, and `apps-shape-v2-error-text.diff` is not
+  built; the `Later` line on it is struck at L10's close with the review's search as its
+  reason (the Shape's Decision 8). (2) The Intent's No-go on `CLAUDE.md` lines stays for
+  L10. The two `Assumed:` lines of that Shape he was told he may strike (`pollQueues` a
+  value; the double named `unrecognised`) he did not mention, so they stand.
 
 ## Later
 
