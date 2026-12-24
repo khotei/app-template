@@ -3018,3 +3018,11 @@ process, where the library's default is 100.
 > 3 ok
 >
 > 4 ok
+
+## Part 284 — the owner's acknowledgement (verbatim)
+
+Sent on 2026-12-24, in answer to the message that reported `L4.42` (the sixth revision of
+L4's Shape kept, its review started) and said no decision was waiting. It answers no
+question and decides nothing.
+
+> ok
