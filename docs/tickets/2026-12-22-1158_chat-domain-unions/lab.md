@@ -2206,6 +2206,32 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   the reset (D1), a refusal for a detached tree whose commits no ref holds (D2), and the
   No-go on `CLAUDE.md` lines for L7 to L10 (R3). The draft's own question (a tree git's
   list does not hold) is no question: both passes read it as settled by the step's goal.
+- [N:ai] The ends of the findings the report left out of the units
+  ([research/l5/report.md](research/l5/report.md), "Left out of the units": its table
+  names 30 ids, its answer counts 33 with those a unit takes in part), each read by the
+  main session in its folder's file, paths as at `f0ec6f42c6`:
+  - **Ended by the owner's answers (part 274).** kernel-9: the choice made total and
+    today's behaviour kept, built in L9; its billing gap is already the roadmap's.
+    apps-21: the endpoint is renamed `retryMessage`, built in L10. scripts-6: no branded
+    type for a stage's kind (a pattern, no rule asks for it); the check it showed missing
+    is scripts-5, built in L7. scripts-2: no check that two trees hold one stage name; a
+    `Later` line until the roadmap takes it.
+  - **Already an item of the open work, where it stays.** On the roadmap: kernel-6 (the
+    throw in `kernel/data/file/file.repository.ts:21`), kernel-13 (four form items of
+    `kernel/llm/` and `kernel/data/relations.ts`), runtime-13, the rest of scripts-23 (the
+    six lines that provide `ConfigWriter` written twice; the scripts' three services not
+    named by role), and of apps-24 the docs' "the workers' handlers" and the api's test
+    layout. In this file's `Later`: kernel-11 (a where type accepts a whole record),
+    kernel-12 (`RunUsage` keeps `Schema.Int`), kernel-2 (the stage's ternary), and of
+    apps-24 `ApiRun`'s own `Schema.toTaggedUnion` and the folders named for being shared.
+  - **New `Later` lines, written with this note:** the three form findings no unit takes
+    (apps-13, packages-18, and scripts-14 with apps-14 as one question on a rule's word);
+    the seven candidates the report proposes to drop, which go only on the owner's word
+    (rail of Passes and `Later`); apps-22, an addition nobody asked for.
+  - **No difference to end:** kernel-16, kernel-17, packages-22, packages-23, apps-23 and
+    scripts-22 propose no change of code and name no rule the code departs from. Each is
+    a form the code already has and no rule states; they are kept in the folders' files
+    and proposed with the lessons at the lab's close, where a rule's line is the owner's.
 
 ## Knowledge
 
@@ -2947,6 +2973,13 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
 
 ## Later
 
+- From L5's pass ([research/l5/report.md](research/l5/report.md), "Left out of the units"), what no unit of L7 to L10 takes; paths as at `f0ec6f42c6`, each read in its folder's file by the main session, none run:
+  - `RequestInvalidError` has no `message`, so a log that carries it names no field refused (`apps/rest-api/request/request-api.model.ts:10-14`; `error-carries-what-its-readers-read`, form; apps-13). About five lines. Proposed end: a row of L10's Shape, as its `shaper` judges it there.
+  - `packages/aws/queue/queues.ts` holds three exported classes (`HandledQueue`, `QueueHandlers`, `Queues`; 374 lines), where `packages/CLAUDE.md` says a file holds one service or one group with the types they take (packages-18). Two ends: `HandledQueue` moved to a file of its own (about 85 lines moved; the other two name each other and stay together), or the line saying so. Proposed end: asked at L8's close.
+  - A total choice written as a table whose rows are effects or functions: `scripts/stage/stage.service.ts:91` (scripts-14) and `apps/web/vite.config.ts:80-83` (apps-14), against the form clause of `choice-over-a-closed-set-is-total` (a match for behaviour, a table for data); `runtime/` keeps like tables. Two ends: each becomes a match, or a detail of the rule admits a table of functions, on the owner's word. Proposed end: one question for the owner at L9's Shape, which draws `runtime/`.
+  - Two worktrees can hold one stage name (`make worktree NAME=main`, or a taken name with `KEEP=1`; `scripts/worktree/worktree.service.ts:122-163`; scripts-2). The owner left the check out (part 274, answer 14); the second reader refuted the loss of the other tree's database by reading Alchemy's code. Proposed end: a roadmap entry at the lab's close.
+  - The chat's events, which another process reads across a deploy, have no checked-in snapshot as the HTTP contract has (`apps/rest-api/__tests__/openapi.test.ts:8-12`; apps-22): a renamed tag passes the type check. An addition nobody asked for. Proposed end: a roadmap entry at the lab's close.
+  - Seven candidates the report proposes to drop, each `Speculative`, none showing harm today; dropped only on the owner's word, asked at the lab's close: `packages/aws/queue/queue-poll.ts:115-119` reads a visibility timeout by `Number(…)` after an `Option` check (packages-6); `UploadState` in `packages/aws/s3/s3.client.ts:77-95` is one record that admits states its fold never makes (packages-20); a `chmod` to 0600 after a create at 0600 in `packages/config/writer/config-writer.ts:80-82` (packages-21, which L8's Shape may already touch); the database's capacity picked by Alchemy's provider mode where its neighbours pick by the stage's kind (`runtime/resources/database.resource.ts:17-20`; runtime-6); `AsyncResult.builder` with no arm for a defect or an interrupt (`apps/web/features/health/health-panel.ts:42-57`; apps-20); `StageCommand.buildStart` alone of four builders answers an `Effect` (`scripts/stage/stage-command.ts:41-50`; scripts-24); a Ctrl+C between `git worktree remove` and the removal of the links leaves a dangling link (`scripts/worktree/worktree.service.ts:220-233`; scripts-25, which L7's Shape may already touch).
 - From L7's review ([research/l7/scripts-shape-v1-review.md](research/l7/scripts-shape-v1-review.md)), three places the step does not end: `scripts/CLAUDE.md` says a topic's refusals sit in `<topic>.model.ts`, while the root's `scripts-*` files keep theirs beside what raises them (`scripts/scripts-confirm.ts:4`, `scripts/scripts-program.service.ts:14`; R13): the line's wording, on the owner's word; the removal reads the main tree by `git rev-parse` though the first block of git's list names it (D7); a rerun of `make worktree` replaces the tree's whole `.env` with three keys (`scripts/worktree/worktree.service.ts:183`; D8). Proposed end: each asked at L7's close.
 - An update's id is omitted by hand in chat's two repositories (`ChatRepository.update`, `RunRepository.update`: `Struct.omit(made.row, ['id'])` after the id is fed to `SchemaRowCodec.makeUpdate`), because `Model.UuidV7Insert` puts the id into the update variant. The owner asked whether the model can say it (part 276: "Use Model?"); L4's `shaper` showed it can, on `LlmPrice`: `Model.Field({ insert: Model.UuidV7WithGenerate(<Id>), json: <Id>, select: <Id> })`, the type check, lint, 539 unit and 29 e2e cases passing in its copy ([research/l4/usage-update-forms.md](research/l4/usage-update-forms.md)). `usage` no longer updates a price (part 277), so the question is chat's alone: four files, about 13 lines by its count, a helper in `packages/schema` if taken, and an edit of the line of `effect-model-variants` that asks for `Model.UuidV7Insert` on an id the insert generates, in a rule file at its limit of 120 lines. Proposed end: asked of the owner at L4's close.
 - From L4's Shape ("Where today's `usage` already departs in a way someone could see"), six places the step does not end, as each fix changes behaviour; paths as at `5be6fd71f6`, under `application/supporting/usage/`. Run or read by the first draft's `shaper`, not by the main session. Each goes to the roadmap at L4's close unless the owner picks it for a hard pass:
