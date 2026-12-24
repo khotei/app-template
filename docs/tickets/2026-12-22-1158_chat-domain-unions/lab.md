@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.120`. The tree is on
+Written 2026-12-24 at `L4.121`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -511,6 +511,12 @@ Written 2026-12-24 at `L4.120`. The tree is on
    line, the docs. No replay, on his word (part 282). What marks a file that
    needs the backend, with no word in its name, is a question of the rename's Shape, the
    lab of its own after `main`.
+5a. **Before his restart (part 364).** He restarts the computer once the workflow on
+   the writes and L9's `shaper` are back: start no other agent until then; keep each
+   result under the ticket's folder, nothing a later step reads left only in the
+   scratchpad; rewrite this note; push; see that no agent or background command of the
+   session runs; then tell him. After the restart: Docker Desktop is his to start
+   before the first push; every `shaper` is a new one, briefed from its step's files.
 6. **The order (part 363): `application/` first, nothing else until it is done.** Once
    the workflow on the writes and L9's `shaper` are back: L11's fifth draft, its review,
    its Shape shown; then L4's and L6's redraws under the settled reference, each shown.
@@ -6605,6 +6611,18 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     `Decisions:` line 9 foresees either order). L4's Shape adds files under
     `packages/` and `kernel/` only where usage needs them: its `shaper` says which,
     and they travel with L4. `LlmCall.ensureFinished` (`kernel/`) stays with L9.
+- [D] 2026-12-24 (part 364): "but after we will finish with current preparations I'll
+  want to restart computer. So ping me when finish shape,audit...". He restarts the
+  computer once the work now running is back, and is told when it is.
+  - [N:ai] Read as: the workflow on the writes and L9's `shaper`, the two that run. No
+    new agent is started before the restart (the chat's fifth draft waits for it), as
+    a restart ends every agent and its context. He is pinged when both are back and
+    this holds: each result kept in the ticket's folder (the scratchpad may not outlive
+    a restart, so nothing a later step reads stays only there), the Resume note
+    rewritten, the round pushed, no agent and no background command of the session left
+    running. After the restart Docker Desktop is started by hand before the first push,
+    the hook's e2e run needing it, and each `shaper` is a new one started from its
+    step's files.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price

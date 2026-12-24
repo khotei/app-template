@@ -3808,3 +3808,9 @@ that L9's `shaper` and the workflow on the writes still ran.
 
 > ok, after finish lets apply it to only applications first.
 
+## Part 364 — the owner will restart the computer once the preparations are done (verbatim)
+
+Sent on 2026-12-24, while the round of part 363 was being pushed.
+
+> but after we will finish with current preparations I'll want to restart computer. So ping me when finish shape,audit...
+
