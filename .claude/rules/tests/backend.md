@@ -26,9 +26,10 @@ paths:
   is the local stand-in a project runs for one. Such code: a repository, a storage or queue client,
   a transaction's atomicity, a guard against rival writers, a constraint the schema adds.
 - **Requirement:** a test proves that outcome over a real instance of the backend, or over the
-  emulator the project runs for it, entering at code that talks to the backend (the test's own
-  statements included) or at the public API, never at a unit between them and never over a
-  double:
+  emulator the project runs for it, never over a double of the backend, entering at code that
+  talks to the backend (the test's own statements included), at the public API, or, for the
+  outcome of a flow that reads or writes more than once (writes that commit as one, a read and the
+  write that follows it), at the service or use case that runs the flow:
   - each constraint the schema adds (a check, a unique or partial index, a foreign key and its
     delete action) has its case, writing its rows by a statement of the test's own or through the
     repository that writes them;
@@ -46,6 +47,11 @@ paths:
   - The unit that runs transactions, whose contract is a rollback on any failure of the work
     handed to it, shows its atomicity by a failure the case raises inside that work: a backend's
     refusal is one such failure, and no flow's write exists there to refuse.
+  - A case that enters at a service or a use case doubles what decides none of its outcome (a
+    language model's API, a queue in a case about a rollback) and runs every other unit real:
+    `OrderService.place over a double of its repository` →
+    `over its real repository, the payment client doubled`.
+  - Which of the open entries a case takes is not covered here.
 - **Purpose:** only the real backend refuses, races and rolls back, so a double that imitates it
   proves only the double; a constraint with no case can be dropped unseen, and a delete action
   nothing runs today is the one a later delete meets first.

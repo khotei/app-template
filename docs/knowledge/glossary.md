@@ -618,9 +618,26 @@ A test over mocks of the repositories and fakes of the other leaves (the assista
 (`Queue`), the files), needing no process outside the test runner.
 _Avoid_: Fast test, isolated test, mock test
 
-**E2E test**:
-A test over the e2e stack its run deploys into floci (Postgres) and floci's SQS and S3.
-_Avoid_: Integration test, system test, functional test
+**Integration test**:
+A test of real units over the e2e run's Postgres, S3 or SQS, entering below the assembled app: at
+a repository, an entity or a package's client, for one. It sits in its part's `__e2e__/`.
+_Avoid_: E2E test, database test
+
+**System test**:
+A test that enters the assembled app through the api, the api's and the workers' layers running in
+one test process over the e2e run's Postgres and SQS. It sits in `apps/e2e`.
+_Avoid_: E2E test, functional test
+
+**End-to-end test**:
+A test that drives the app through a client a person uses, such as the web in a browser. The app
+has none yet.
+_Avoid_: E2E test, browser test
+
+**E2E run**:
+One run of `make test-e2e`: the integration and the system tests, over the e2e stack it deploys into
+floci (Postgres) and floci's SQS and S3. `e2e` in the name of a folder, a file, an entry or a stack
+means this run, not the end-to-end level, and "the e2e tests" are the tests of both levels it runs.
+_Avoid_: Integration run
 
 **Leaf**:
 A service of this app with none of this app's below it, which reaches outside the process: a
@@ -650,7 +667,7 @@ _Avoid_: Scope, domain, feature
 **Seam**:
 A unit's public interface a test calls: a domain function, a domain service, a use case, a
 handler. A rule's test sits at the lowest seam that owns it.
-_Avoid_: Layer (for this), boundary, level
+_Avoid_: Layer (for this), boundary, level (a test's: unit, integration, system or end-to-end)
 
 **Library seam**:
 The place a library gives to swap its behaviour without editing the code that calls it

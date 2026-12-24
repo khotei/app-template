@@ -512,8 +512,8 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
    event, is a [use case](#a-use-case) over the repositories; a read and a plain act are methods of
    the actor's controller
    ([one-unit-per-actor-and-aggregate](../../.claude/rules/principles/flows.md#one-unit-per-actor-and-aggregate)).
-   Each is tested over mocks of the repositories it calls and provided by its `layer`, which closes
-   them, in the services the api's routes or the app's queues read (`ApiServicesLayer`,
+   Each has unit tests over mocks of the repositories it calls, and is provided by its `layer`,
+   which closes them, in the services the api's routes or the app's queues read (`ApiServicesLayer`,
    `AppQueues`)
    ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)).
    Whether a behaviour wraps a unit, composes one or is a line of the operation:

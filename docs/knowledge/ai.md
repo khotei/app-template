@@ -96,7 +96,7 @@ and the start are one write, so two replies of one chat that cut at once each st
 A cut context always holds a summary: one that fails fails the Run as a failed answer does, no
 reply stored and the context left as it was.
 
-The e2e journey runs no language model: its stand gives the worker a scripted `ChatAssistant`
+The system tests run no language model: their stand gives the worker a scripted `ChatAssistant`
 ([tooling.md › Tests](tooling.md#tests)), so only the assistant's suite
 covers these steps.
 

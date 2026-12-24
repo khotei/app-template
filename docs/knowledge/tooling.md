@@ -57,26 +57,31 @@ inside them. Bun's own runner is not used, because `@effect/vitest` (`it.effect`
 [testing.md](testing.md).
 
 Each folder exists so its path tells what a file is. A workspace's unit tests sit in
-`__tests__/` and its e2e in `__e2e__/`, as vitest picks a project by folder and a reader tells a
-unit test from an e2e and from source by its path. Their support sits in `__tests__/testing/`,
-behind a `/testing` entry a test imports and source may not, and the support only the e2e read in
-its `e2e/`, behind an entry of its own, so a unit test reaches no database or bucket. The journey
-has a test app, `apps/e2e`, since in either app it would make the api import the worker, and apps
-never import each other; `packages/testing` holds what several parts share. Why:
+`__tests__/` and its integration tests in `__e2e__/`, as vitest picks a project by folder and a
+reader tells one from the other and from source by its path. Their support sits in
+`__tests__/testing/`, behind a `/testing` entry a test imports and source may not, and the support
+only the e2e run reads in its `e2e/`, behind an entry of its own, so a unit test reaches no database
+or bucket. The system tests have a test app, `apps/e2e`, since in either app they would make the api
+import the worker, and apps never import each other; `packages/testing` holds what several parts
+share. Why:
 [test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
 
-- **Unit and e2e.** What each kind checks and how to write it: [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
-- **A folder per kind, beside the source.** Each part keeps its unit tests in its own `__tests__/`
-  and its e2e in `__e2e__/`: a module (`application/<type>/<module>/__tests__/`), a kernel part
+- **The levels.** Which level shows a behaviour:
+  [behaviour-proven-at-its-lowest-level](../../.claude/rules/tests/levels.md#behaviour-proven-at-its-lowest-level);
+  what only a test over the backend proves:
+  [backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend).
+- **A folder per level, beside the source.** Each part keeps its unit tests in its own `__tests__/`
+  and its integration tests in `__e2e__/`: a module (`application/<type>/<module>/__tests__/`,
+  `application/<type>/<module>/__e2e__/`), a kernel part
   (`kernel/<part>/__tests__/`, `kernel/<part>/__e2e__/`), a package or a package's sub-entry
   (`packages/aws/queue/__e2e__/`), and an app, `runtime` and `scripts` at their top; the test app
-  `apps/e2e` is all e2e. A test mirrors its source path there, and a suite with no source is named
-  for what it checks. Why:
+  `apps/e2e` holds the system tests. A test mirrors its source path there, and a suite with no
+  source is named for what it checks. Why:
   [test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
 - **Test support in `__tests__/testing/`,** the files ending in a `.test-<role>` suffix
   ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)), imported
   as `@app-template/<folder>/testing` and aliased `#testing/<part>/*` (`#testing/*` in a workspace
-  of one part, as an app). The support only the e2e use, since it reads the e2e run's floci, sits in
+  of one part, as an app). The support only the e2e run uses, as it reads that run's floci, sits in
   `__tests__/testing/e2e/` (the e2e run's `globalSetup` in `runtime/`'s), behind an `index.ts` of
   its own that `__tests__/testing/index.ts` does not re-export: imported as
   `@app-template/<folder>/testing/e2e` and aliased `#testing/<part>/e2e/*`. Support one part alone
@@ -86,11 +91,12 @@ never import each other; `packages/testing` holds what several parts share. Why:
   only the support several parts use; a package's own (its Postgres or SQS and S3 clients) lives in
   that package, as a kernel part's does.
 - **What a test may import.** A unit test imports its workspace's source and the `/testing` of
-  the parts its workspace declares; an e2e suite also their `/testing/e2e`; a unit test never
-  imports e2e support. The `apps/e2e` test app holds e2e alone, the suites through the api in
-  `apps/e2e/api/`, aliases its own support `#testing/*` (`apps/e2e/testing/`) and is the one
-  workspace that imports the processes' `./testing`, so an app has no `__e2e__/` of its own; the
-  API contract's, the client (`@app-template/rest-api/testing`), the api's unit tests take too.
+  the parts its workspace declares; an integration or a system suite also their `/testing/e2e`,
+  which a unit test never imports. The `apps/e2e` test app holds the system tests alone, the suites
+  through the api in `apps/e2e/api/`, aliases its own support `#testing/*` (`apps/e2e/testing/`) and
+  is the one workspace that imports the processes' `./testing`, so an app has no `__e2e__/` of its
+  own; the API contract's, the client (`@app-template/rest-api/testing`), the api's unit tests take
+  too.
 
 Which suite runs where:
 
@@ -110,8 +116,8 @@ Which suite runs where:
   `flipSqlError`, which reads the `SqlError` of a refused statement, comes from
   `@app-template/packages/db/testing/e2e`. What they check: [database.md ›
   Tests](database.md#tests). A limit, a pattern or an enum's values is declared in its table, and a
-  model that holds it declares its own. The data layer's e2e accept a check's extreme value and
-  refuse what is just past it.
+  model that holds it declares its own. The data layer's integration tests accept a check's
+  extreme value and refuse what is just past it.
 - **One root `vitest.config.ts`, two projects,** chosen by `--project`: `unit` runs
   `__tests__/**/*.test.ts`; `e2e` runs `__e2e__/**/*.e2e.ts` and the test app's
   `apps/e2e/**/*.e2e.ts`, on Docker, and alone has the `globalSetup`. Each project lists the
@@ -128,8 +134,9 @@ Which suite runs where:
   `PgClientTest` from `@app-template/packages/db/testing/e2e`, a fresh database copied from the
   template, and a test on S3 or SQS its own bucket (`layerS3BucketTest`) or queue (`createQueue`)
   from `@app-template/packages/aws/testing/e2e`
-  ([aws.md › Tests on Docker](aws.md#tests-on-docker)). The unit suites run on neither. E2e tests
-  need Docker and nothing else: no `.env`, no `make app-start`, and two trees run them side by side.
+  ([aws.md › Tests on Docker](aws.md#tests-on-docker)). The unit suites run on neither. The e2e
+  run's tests need Docker and nothing else: no `.env`, no `make app-start`, and two trees run them
+  side by side.
 - **The journey, in the `apps/e2e` test app.** `StandTest`, in the test app's support, runs the
   api's and the worker's layers in the test's runtime over a `PgClientTest` database, queues of
   its own over `SqsClientTest` and the chat module's scripted assistant ([ai.md](ai.md)). The

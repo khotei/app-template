@@ -247,7 +247,7 @@ graph LR
   owner's draft idea (2026-11-19): a library file copied into a chat before the ask, so the
   draft lives on the server.
 - **Left in the generic core, for the redesign to keep or drop.** `FileRepository.selectMany` and
-  `FileEntity`'s metadata have no reader outside their own e2e test; no test covers
+  `FileEntity`'s metadata have no reader outside their own integration test; no test covers
   `FileRepository`'s one throw, a stored object with no name (`Option.getOrThrowWith` in
   `kernel/data/file/file.repository.ts`), left open by PR #50.
 - **Status.** Paused: attachments removed, to be rethought. Its lab:
@@ -623,7 +623,7 @@ moves it into its own `Later` and deletes it here.
   takes. Bound to the same window: the ask and the retry check a chat read before the write (the
   ask's transaction, the retry's one insert), the owner's form for the ask since
   `chat-domain-unions` (`RetryMessageUseCase` in
-  `application/core/chat/use-cases/retry-message.use-case.ts`); the e2e of the retry race pins
+  `application/core/chat/use-cases/retry-message.use-case.ts`); the system test of the retry race pins
   today's bare `500` as a refusal (`apps/e2e/api/chat.e2e.ts`, the loser that "dies on a write"),
   to narrow once the fix lands; `database.md › Insert under a partial unique index` names asks
   only, where retries hit the same window.
@@ -643,12 +643,12 @@ moves it into its own `Later` and deletes it here.
   `404`. Way out: one query that reads the chat with its messages, or the two reads in one
   `REPEATABLE READ` transaction: `Transaction` opens with a plain `BEGIN`, so Postgres's default
   `READ COMMITTED` gives each statement its own snapshot.
-- (2026-11-13) No e2e runs a worker's lost race of a completion against a rival that settles the
-  Run first, where the update matches no row
+- (2026-11-13) No test over Postgres runs a worker's lost race of a completion against a rival
+  that settles the Run first, where the update matches no row
   (`application/core/chat/use-cases/reply-to-message.use-case.ts`,
-  `ReplyToMessageUseCase.reply`); an e2e holds
-  the case Postgres refuses, its reply taken back (`apps/e2e/api/chat.e2e.ts`). Way out: an e2e of
-  the rival's settlement.
+  `ReplyToMessageUseCase.reply`); a system test holds the case Postgres refuses, its reply
+  taken back (`apps/e2e/api/chat.e2e.ts`). Way out: a test over Postgres of the rival's
+  settlement.
 - (2026-11-13) Errors without context: `RunNotRetryableError` not why, the assistant's errors
   only `error.message`
   (`LlmCall.toLlmError` in `kernel/llm/llm-call.ts`); `IdentityUnknownError`
@@ -1254,11 +1254,10 @@ For `aws-deployment` (9), and the decision
   queues, their dead letters and the worker Lambdas' event source mappings in `runtime/`.
 - **What Postgres would bring.**
   - The queued event commits with its record: `offer` writes through the current `SqlClient`, so
-    inside
-    the send's transaction (assumed from the code, to prove by one e2e), and a process that dies
-    after the commit no longer leaves its Run queued unsent. One system holds a queued event's whole
-    state, so the question "what the worker does when Postgres refuses an outcome SQS has
-    already settled" disappears.
+    inside the send's transaction (assumed from the code, to prove by one test over Postgres), and a
+    process that dies after the commit no longer leaves its Run queued unsent. One system holds
+    a queued event's whole state, so the question "what the worker does when Postgres refuses an
+    outcome SQS has already settled" disappears.
   - Per row `state` (`pending` → `processing` → `completed` or `failed`), `attempts` and
     `last_failure`: most of a ledger of messages without writing it. `layerCleanup` for retention.
   - Retries by `maxAttempts` and a `retrySchedule` replayed from the stored attempt count;
@@ -1287,10 +1286,10 @@ For `aws-deployment` (9), and the decision
   reverses `aws-local` D1.
 - **Rejected already.** Postgres locally and SQS on AWS: `aws-local` D1 refused two queue
   semantics under one interface.
-- **Check before deciding.** An e2e that a rolled-back send leaves no queued event; the lines of
-  code and
-  tests it would delete; the cost of an always-on ECS worker against Lambda at this template's
-  load; whether CloudWatch's SQS metrics are something the team would really watch.
+- **Check before deciding.** A test over Postgres that a rolled-back send leaves no queued event;
+  the lines of code and tests it would delete; the cost of an always-on ECS worker against
+  Lambda at this template's load; whether CloudWatch's SQS metrics are something the team would
+  really watch.
 
 ### Authentication with Jose
 

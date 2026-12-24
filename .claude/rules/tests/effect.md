@@ -47,7 +47,7 @@ paths:
 - **Tier:** form.
 
 ### effect-double-is-a-layer
-- **Subject:** a double in a unit test of Effect services.
+- **Subject:** a double in a test of Effect services.
 - **Requirement:** the double is a `Layer` of the service it replaces:
   `Layer.mock(OrderRepository, { … })` (`Layer.mock(OrderRepository, {})` when the case calls
   none of its methods), or a recorder that keeps its calls in a `Ref`. It is given to the unit
@@ -55,8 +55,9 @@ paths:
   construction (the `Layer` that leaves its dependencies open, `layerNoDeps` in Effect's naming).
 - **Applicability:** Effect 4 services that declare a `Layer` with their dependencies open beside
   the one that provides them. A `Layer` that provides its own dependencies is not the one a unit
-  test builds. A logger a case installs to capture the lines it asserts is no double: the runtime,
-  not the unit, hands it the lines, and the case reads them as plain data.
+  test builds; a test over a real backend may build it where it leaves the doubled service open. A
+  logger a case installs to capture the lines it asserts is no double: the runtime, not the unit,
+  hands it the lines, and the case reads them as plain data.
 - **Purpose:**
   - `Layer.mock` makes each method it is not given die with `UnimplementedError`, so a call the
     flow should not make fails the case;

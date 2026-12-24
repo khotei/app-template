@@ -246,7 +246,7 @@ only those columns; a column the set leaves out is not written, and a set that h
 `undefined` does not compile. Chat's repositories keep no such list: an update sets the row the
 model's update variant encodes, its id dropped (`Struct.omit(made.row, ['id'])`), so a chat's
 writes the fields of its `ChatSet` and a Run's the whole variant its factory made, both with
-`updatedAt`; the repositories' e2e proves the columns written.
+`updatedAt`; the repositories' integration tests prove the columns written.
 An entity's `where` type is the table's filter with its key required, `Keyed<TableFilter<typeof <table>>,
 <Name>Columns, '<key>'>` from `@app-template/packages/db`, over the data layer's
 `FilterOf<'<table>'>` where the read is a relational query; a read that finds by either of two
@@ -327,9 +327,9 @@ the
 `SQL.PostgresLayer` in a Lambda and `PgClientTest` in the e2e, so it runs
 on the connection `DatabaseClient` uses), the one way to open a transaction. A `run` inside a `run`
 is a savepoint of the outer one: it rolls back alone on its own failure and commits with the outer
-([its e2e](../../packages/db/__e2e__/db-transaction.e2e.ts)). A service whose writes commit together
-passes `transaction.run` as the last argument of the function that holds them, or pipes it on them
-inside a longer flow: a new user and its credential, `AskMessageUseCase.ask`'s
+([its integration test](../../packages/db/__e2e__/db-transaction.e2e.ts)). A service whose writes
+commit together passes `transaction.run` as the last argument of the function that holds them, or
+pipes it on them inside a longer flow: a new user and its credential, `AskMessageUseCase.ask`'s
 the user's message and its queued Run, `ReplyToMessageUseCase.reply`'s the cut of the chat's
 context and the reply with the Run's `completed`, written once the language model's calls end, so no
 transaction or pooled connection waits on them. Every repository call inside joins the transaction
@@ -442,12 +442,12 @@ cluster ([Tests](#tests)).
 
 ## Tests
 
-A repository's e2e runs on `DatabaseClientTest`, in entities, its parent rows written through
-`DatabaseClient`. An entity's e2e checks, in entities only, what the schema itself refuses (a check,
-a foreign key, a partial unique index) and reads the `SqlError` of a refused statement with
-`flipSqlError`. Each [guard](#guards) the database adds, and each constraint and each delete action
-of its [foreign keys](#schema-and-entity-files), has its e2e case
+A repository's integration test runs on `DatabaseClientTest`, in entities, its parent rows written
+through `DatabaseClient`. An entity's integration test checks, in entities only, what the schema
+itself refuses (a check, a foreign key, a partial unique index) and reads the `SqlError` of a
+refused statement with `flipSqlError`. Each [guard](#guards) the database adds, and each constraint
+and each delete action of its [foreign keys](#schema-and-entity-files), has its integration case
 ([backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend)):
 a unit test mocks the repository, so it sees none.
-Where each suite and its support live and the e2e of a service's or use case's transaction:
+Where each suite and its support live, and the tests of a service's or use case's transaction:
 [tooling.md › Tests](tooling.md#tests).

@@ -2280,6 +2280,36 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
     scripts-22 propose no change of code and name no rule the code departs from. Each is
     a form the code already has and no rule states; they are kept in the folders' files
     and proposed with the lessons at the lab's close, where a rule's line is the owner's.
+- [N:ai] The texts of the test levels are landed, on the owner's word of part 280, as one
+  docs round (`L4.38`): the new rule file `.claude/rules/tests/levels.md`
+  (`behaviour-proven-at-its-lowest-level`, `removed-case-leaves-its-claim-proven`), the
+  root `CLAUDE.md`'s facts line in its first version, one line of `kernel/CLAUDE.md`, and
+  in `docs/knowledge/` the glossary's four entries for the levels with "E2E run", the
+  levels in `testing.md` and `tooling.md`, and the lines of `database.md`, `aws.md`,
+  `ai.md`, `architecture.md` and the roadmap that used "e2e" for a kind of test. Drafted,
+  read by a Rules pass and revised by a workflow of three agents (473,589 tokens, 59 tool
+  calls, 26 minutes); the rule's blocks and the facts line equal texts 1 and 3 of part 5 of
+  [levels-review.md](research/test-levels/levels-review.md) word for word, by the
+  reviser's `diff`, not rerun here. Seen here: the diff read whole; `git apply --check`
+  exit 0 on `8c6ff1dd70`; `make doc-lint` and `make link-check` exit 0; no line over 100
+  characters and no file over its limit; `make review-rules` lists the new file for a
+  unit test, an `__e2e__` file and a file of `apps/e2e`.
+  - **The Rules pass, eight findings.** R1 (strict, `rules-agree-where-they-meet`): the
+    new rule's example, "two deliveries at once, at the use case over the real database",
+    was refused by `backend-behaviour-proven-on-the-backend` as it stood ("never at a unit
+    between them"). End, a change of the rules: text 2 of part 5 (that rule's entry clause
+    with its two Applicability lines, and the edits of `double-is-the-plainest-for-its-job`
+    and `effect-double-is-a-layer`) lands in this round, not in L4's instructions diff
+    where the `[D]` of part 280 placed it; the words are the ones he took, only the commit
+    is earlier, and L4's diff drops them. R2 to R7 fixed in the draft. R8: seven roadmap
+    lines reworded; two left, below.
+  - **Left for L4's and L6's docs diffs,** which now need a rebase on this round
+    (`database.md` and `testing.md`): the row of `testing.md`'s table and the two
+    sentences that say a use case's race or rollback is proven by a system test "as no
+    use case has an integration test yet", and `tooling.md`'s line on `apps/e2e/api/`.
+    Sent to L4's `shaper`.
+  - **Not done:** no replay of the new rule; the question of
+    `toolkit-replays-on-the-owners-word` goes to the owner with this round.
 
 ## Knowledge
 
@@ -3021,6 +3051,7 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
 
 ## Later
 
+- From the docs round of the test levels (`L4.38`), lines that still say "e2e" for a kind of test or "the e2e tests" for the run, left as they are: `.claude/skills/review-brief/example.md:10` ("240 unit, 80 e2e", a skill's sample text, edited only on the owner's word); `Makefile:169` and `:176`, `scripts/stage/test-e2e.command.ts:14`, `scripts/stage/stage.service.ts:54` and `scripts/__tests__/stage/test-e2e.command.test.ts:20` (true by the glossary's "E2E run", which says the e2e tests are the tests of both levels the run runs). `docs/knowledge/roadmap.md:1139` ("helpers of two e2e files") goes with the item L4's instructions diff deletes. Proposed end: the first six with the rename of the test folders, the lab of its own after `main` (part 281).
 - From the review of L4's redraw ([research/l4/usage-shape-v5-review.md](research/l4/usage-shape-v5-review.md), what its refuter added): `verb-marks-the-kind-of-work` (`.claude/rules/principles/names.md:72`) says "`diff(wanted, stored)` returns what to create and what to update", and `LlmPriceChanges.diff` returns one list, the prices to insert, since a refresh only inserts (part 277). Form; read, not run. Two ends: the rule's words widened to what a comparison finds to store, on the owner's word, or another verb for the method. Proposed end: asked at L4's close.
 - From L8's review ([research/l8/packages-shape-v1-review.md](research/l8/packages-shape-v1-review.md)), two places the step does not end: `DbTransaction.run` (`packages/db/db-transaction.ts:7-10`) declares a `SqlError` it never raises, where `error-channel-holds-what-callers-settle` asks the declared type to be exactly the failures the body raises (its R2; the typed form failed the type check in the refuter's copy, in three places, one of them the real layer). L8 ends it as a doc line on the real layer, the report's own end for packages-3; the other ends are a type that excludes it with the two test layers changed to match, or an Applicability detail, on the owner's word. And an object with no content type dies with a text that names neither the content type nor the object's key (`packages/aws/s3/s3.client.ts`, `download` and `head`; its D7): a text of its own is behaviour nobody asked for. Proposed end: both asked at L8's close.
 - From L5's pass ([research/l5/report.md](research/l5/report.md), "Left out of the units"), what no unit of L7 to L10 takes; paths as at `f0ec6f42c6`, each read in its folder's file by the main session, none run:
