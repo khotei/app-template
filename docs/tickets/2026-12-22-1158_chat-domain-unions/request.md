@@ -3743,3 +3743,11 @@ cost of test doubles).
 >
 > This is OK.
 
+## Part 356 — the owner asks to see the code of question 6 (verbatim)
+
+Sent on 2026-12-24, after the reply to parts 353 to 355 listed question 6 as still open.
+His first words quote that line, the main session's own Russian (`Run` built from two
+lists, `activeRuns` and `settledRuns`, +6 −4 lines, recommended yes).
+
+> - 6. Run из двух списков, activeRuns и settledRuns (+6 −4 строки). Рекомендую «да». Shoe me code, explain.
+

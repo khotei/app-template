@@ -6416,6 +6416,17 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
   - [N:ai] The rule of part 344 is not landed by these words: its diff lands on his word
     after its code is accepted (the Intent's No-go). Its next draft takes part 354's
     exception.
+- [Q] 2026-12-24 (part 356), on question 6 (`Run` built from two lists): "Shoe me code,
+  explain.".
+  - [A:ai] Shown in chat: the patch `research/l11/alt-active-and-settled-lists-v4.diff`
+    whole, and the three places of the fourth draft that say which statuses are active
+    (`Run` and `ActiveRun` in `run.model.ts`, each its own list of classes today;
+    `activeRunStatuses`, read by `RunStartPolicy.isActive` and by the count of a user's
+    active Runs; the four arms of `ChatAskPolicy.ensureNoActiveRun`). What the patch
+    ends: a fifth status added to `Run` alone, which compiles today and is silently not
+    active for the first two readers. What it leaves: the ask's policy still names the
+    statuses itself, where the compiler already asks for the fifth arm. Nothing decided
+    until he answers.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
