@@ -3795,3 +3795,9 @@ whether `FinishedRun` waits for its first reader.
 > + export type FinishedRun = typeof FinishedRun.Type
 > without export const Run = Model.Union([ActiveRun, FinishedRun])
 
+## Part 362 — the owner asks whether the other steps are ready (verbatim)
+
+Sent on 2026-12-24, in answer to the reply to part 361.
+
+> ok, all others l* ready? chat experience are shaped/audited for other modules?
+

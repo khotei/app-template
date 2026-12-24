@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.117`. The tree is on
+Written 2026-12-24 at `L4.118`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -465,7 +465,13 @@ Written 2026-12-24 at `L4.117`. The tree is on
    read whole, kept under `research/repositories/`, shown to him with what it leaves
    to decide and with question 11, the one still open: he took 7 to 10 (part 355) and
    6 (part 357; the second list is `finishedRuns`, part 359, with a `FinishedRun`
-   union exported beside `ActiveRun`, part 361). What he picks of the two forms and of the rule is folded
+   union exported beside `ActiveRun`, part 361). Running since `L4.118`: L8's and L9's
+   `shaper`s, each folding into its settled Shape what part 355 added (L8: the queue's
+   and the config's casts, the unused `Handled` types, the codec's two answers; L9:
+   `AuroraDatabase`'s `Id`, the comment that names `Handled`, `LlmCall.ensureFinished`
+   as a check that hands nothing back); owed when back: each revision's files kept
+   under `research/l8/` and `research/l9/`, the rows it changes redrawn under `## L8`
+   and `## L9`. What he picks of the two forms and of the rule is folded
    into the fourth draft by the same `shaper` in one more pass (the repositories'
    signatures, `MessageFields<A>` and `RunFields<S>`), and into L4's next revision; a
    review of that pass only where it is big; then the Shape written under `## L11`
@@ -6491,6 +6497,17 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     that lands it names that line and the cost, a type nobody reads yet, as
     `two-rules-pull-apart` asks of an owner's instruction; no finding is raised against
     it.
+- [Q] 2026-12-24 (part 362): "ok, all others l* ready? chat experience are shaped/audited
+  for other modules?". His "ok" closes part 361.
+  - [A:ai] Answered in chat with each step's state; nothing decided. None is ready to
+    build. Audited, yes, four times over every module: the acts of the domain (`L4.84`,
+    158 places, 109 of them outside the chat), the writes of every repository
+    (`L4.93`), the names of the units (`L4.100`), overloads and generics (`L4.108`, 36
+    places). Shaped in the chat's form, not yet: by part 319 the Shapes of L4, L6 and
+    L7 are redrawn once he settles the chat's, which waits for the workflow on the
+    writes and one more pass of L11's `shaper`. L8, L9 and L10 hold Shapes he settled
+    (parts 282 and 283, 298, 292); L8's and L9's now take what he added in part 355,
+    their `shaper`s started at `L4.118`.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price
