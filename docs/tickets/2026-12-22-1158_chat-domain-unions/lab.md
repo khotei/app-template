@@ -363,8 +363,8 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 Resume: L4, `step` for `usage`, its Shape written under its heading and with the owner for
 his answers to two questions; L6, `step` for `user` with `identity`, its Shape written under
 its heading, shown after L4's; L5's units, rows L7 to L10, the Shapes of L7 and L8 with
-their `shaper`s; and the review of the owner's question on the tests' levels. Written
-2026-12-24 at `L4.21`. The tree is on `refactor/chat-domain-unions-L4`. Reread
+their `shaper`s; and the review of the owner's question on the tests' levels, back and
+with him. Written 2026-12-24 at `L4.22`. The tree is on `refactor/chat-domain-unions-L4`. Reread
 `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`, then
 this file whole. What is owed, in this order:
 
@@ -409,17 +409,17 @@ this file whole. What is owed, in this order:
    decided in Knowledge. Owed: a `shaper` a unit, L7 (`scripts/`) and L8 (`packages/`)
    first, each Shape read by Rules and Design before he reads it; the 33 findings outside
    the units each take the line that names their end, in L5's Notes.
-5. **The audit of the tests by level** (part 262) is kept in `research/test-levels/`
-   ([plan.md](research/test-levels/plan.md) first). Answered (part 274): the rule lines
-   before L4's build, the five small cases inside L4 and L6, the rest a lab of its own after
-   `main`, the levels renamed. Running: a workflow that reviews his question 9 (which level
-   tests a use case or a service, one folder or two) and checks the text of
-   `red-test-questions-the-code-first` against the rules for rules. When it reports: its
-   answer is kept in `research/test-levels/`, shown to him with at most three questions;
-   that rule's checked text is shown to him and landed on his yes as a docs round before
-   L4's `run`; `behaviour-proven-at-its-lowest-level`, the entry line of
-   `backend-behaviour-proven-on-the-backend` beyond L4's question 1 and the facts line of
-   the root `CLAUDE.md` wait for his answer to that review.
+5. **The tests by level.** The audit (part 262) is kept in `research/test-levels/`
+   ([plan.md](research/test-levels/plan.md)); the review of his question 9 is back and
+   kept beside it ([levels-review.md](research/test-levels/levels-review.md)), shown to him
+   at `L4.22` with three questions (which tests a use case gets; one folder; the word for
+   the level of `apps/e2e/core/`) and the checked text of
+   `red-test-questions-the-code-first`, to land on his yes with one line of the lab
+   skill's rail 3. Owed on his answers: that rule as a docs round before L4's `run`; on a
+   yes to the policy, the new rule file, the facts line's first version and the doc lines
+   that must change with it (the review's part 5) as a docs round, and the entry clause's
+   corrected text with the two edits of the doubles' rules sent to L4's `shaper` for its
+   instructions diff. The rename and the moved cases stay the lab of its own after `main`.
 6. On his word, one at a time: `run` for L4 (one `implementer` building the Shape whole; its
    review as the table of `review.md` sizes it; its draft PR into the lab's branch; its
    close), then `run` for L6 on a branch stacked on L4's (both edit `application/CLAUDE.md`,
@@ -2087,6 +2087,40 @@ L4's review and L6's Shape. No Shape yet: the pass gives the list its Shapes are
   L9 follows L7 and L10 follows L8; each brief carries the unit's findings from
   [research/l5/report.md](research/l5/report.md) and its folder's file, his answers, and
   the diffs of L4 and L6 the unit must type-check on.
+- [N:ai] The `shaper`s of L7 (`scripts/`) and L8 (`packages/`) were started at `L4.21`, each
+  on `opus high` (a plan across several folders), each drawing on `HEAD` with the stack of
+  L4's and L6's diffs applied in a copy of its own. Their Shapes get Rules and Design before
+  the owner reads them.
+- [N:ai] The review of the owner's question on the tests' levels (part 274, answer 9) is
+  back: seven agents, 1,402,305 tokens, 216 tool calls, 22 minutes. Kept as
+  [research/test-levels/levels-review.md](research/test-levels/levels-review.md) (the plan
+  revised by its refuter, three questions, what stays unverified), with its reports and
+  verdicts beside it and the check of one rule's text,
+  [research/test-levels/red-test-rule-check.md](research/test-levels/red-test-rule-check.md).
+  Not rerun by the main session; its claims, in short:
+  - the policy it recommends: a unit and an integration case may stand for one unit, each
+    holding what only it shows; five units get integration cases (ask, reply, retry, the
+    user's registration, the price refresh), the other 13 of the 18 test files of use
+    cases, services and the controller stay on doubles; about 8 cases are added, 2 unit
+    cases go and 2 are narrowed. Integration only would rewrite 93 of 112 cases. Its first
+    reason against integration only (16 cases need a double in the database's path) was
+    refuted to about 8: the refuter held a real repository mid-call on Postgres;
+  - the layout: one `__tests__/` with the suffix `.integration.ts`, `__e2e__/` gone; tried
+    by the refuter in a copy: 550 unit cases, 102 integration cases on its own Postgres,
+    type check, lint and format clean; S3, SQS and system cases not run;
+  - three texts, written out: a new rule file with `behaviour-proven-at-its-lowest-level`
+    and `removed-case-leaves-its-claim-proven`; the entry clause of
+    `backend-behaviour-proven-on-the-backend`, L4's option (a) with three corrections and
+    two small edits of the rules on doubles, which L4's instructions diff must take; the
+    facts line of the root `CLAUDE.md` in two versions, before and after the rename;
+  - `red-test-questions-the-code-first`: fifteen findings, the text corrected, and one line
+    of the lab skill's rail 3 that must name the rule by its id in the same commit.
+- [N:ai] Slips of that run's agents, against their brief's limits: one wrote and deleted
+  `/tmp/x`, another `/tmp/none`, outside the scratchpad; the refuter's run of an S3
+  integration file with no endpoint set sent requests to real AWS under the fake
+  credentials `test`, refused with 403. Nothing of the project's was changed (`git status
+  --short` empty, seen by the main session). A later brief that lets an agent run a
+  backend test names the endpoint it must set, or forbids the AWS files.
 
 ## Knowledge
 
