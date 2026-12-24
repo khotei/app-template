@@ -3186,3 +3186,16 @@ the read. A question on L4's Decision 10 (his part 287, answer 1, took the `vers
 it decides nothing.
 
 > select distinct on (model) … order by model, version desc Why not createdAt?
+
+## Part 298 — the owner's yes to L9's five decisions (verbatim)
+
+Sent on 2026-12-24, after the answer to part 297. The last message that numbered decisions
+1 to 5 was the one that showed L9's Shape (`kernel/` with `runtime/`): 1, one clause of
+`application/CLAUDE.md` edited in the step; 2, the api's 60 seconds in
+`runtime/apps/api-deadline.ts`; 3, the printed numbers of `README.md` and `tooling.md` left
+without a comparing test; 4, tables whose rows are functions allowed by two rule edits; 5,
+the `paths:` of two rule files narrowed. Each was put as a question whose yes takes the
+recommendation. L4's message numbered three, so "1-5" is read as L9's; it says nothing of
+L4's decisions 2 and 3, nor of any build.
+
+> 1-5 ok

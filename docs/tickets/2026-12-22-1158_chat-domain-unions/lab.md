@@ -364,9 +364,9 @@ Resume: L4, `step` for `usage`, its Shape answered by the owner (part 287), its 
 revision written and waiting for him; L6, `step` for `user` with `identity`, its Shape written under
 its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (part 285); L8, `step` for
 `packages/`, its Shape settled (parts 282, 283); the texts of
-the tests' levels landed; L9, `step`, its Shape written under its heading; L10, `step`, its
+the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.69`. The tree is on
+Written 2026-12-24 at `L4.70`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -400,11 +400,10 @@ Written 2026-12-24 at `L4.69`. The tree is on
    `shaper`. L8 (`packages/`): its Shape is under `## L8` (`L4.39`), owed to the
    owner no more: he took its Decisions 3 (part 282), 4 and 5 (part 283), so its Shape
    is settled; owed, a type check over
-   L4's sixth revision before its `run`. L9 (`kernel/` with `runtime/`): its Shape is written under `## L9`
-   (`L4.67`), its instruction texts read once against the rules for rules. It waits for
-   the owner: decisions 1 to 3 (one clause of `application/CLAUDE.md`; the folder of
-   `api-deadline.ts`; printed numbers left uncompared), question 1 (tables of functions:
-   a match each, or two rule edits) and question 2 (two rule files' scope). L10 (`apps/`): its Shape under `## L10` (`L4.59`) is settled (part 292;
+   L4's sixth revision before its `run`. L9 (`kernel/` with `runtime/`): its Shape under `## L9`
+   (`L4.67`) is settled (part 298; Knowledge). Owed before its `run`, which waits for
+   his word and for L8: its diff checked over the stack as it then stands, and the
+   `architecture.md:326` hunk it shares with L10 redrawn by whichever lands second. L10 (`apps/`): its Shape under `## L10` (`L4.59`) is settled (part 292;
    Knowledge). Owed before its `run`, which waits for his word and for L6 and L8: its
    diff checked once more over the stack as it then stands, and the row of
    `apps-shape-v2-vite-match.diff` added if he takes answer (a) of L9's question 1.
@@ -3583,9 +3582,11 @@ stands, after one `reviewer` read its instruction lines against the rules for ru
 ([research/l9/kernel-runtime-shape-v2-rules-review.md](research/l9/kernel-runtime-shape-v2-rules-review.md)):
 the `CLAUDE.md` clause of decision 1, the two rule edits of question 1 (b), a note under
 question 2. The draft as it returned is
-[research/l9/kernel-runtime-shape-v2.md](research/l9/kernel-runtime-shape-v2.md). Its
-decisions 1 to 3 and questions 1 and 2 wait for the owner. Nothing of it is built, and no
-rule or `CLAUDE.md` line is edited, before that.
+[research/l9/kernel-runtime-shape-v2.md](research/l9/kernel-runtime-shape-v2.md).
+Settled by the owner (part 298, "1-5 ok"): decision 1 as (a), decision 2 as (b), decision
+3 as (a), question 1 as (b), question 2 as yes; each `[D]` is in Knowledge. The word on
+its build is not given: nothing of it is built, and no rule or `CLAUDE.md` line is edited,
+before that.
 
 ### Shape
 
@@ -5050,6 +5051,23 @@ make check
   reason (the Shape's Decision 8). (2) The Intent's No-go on `CLAUDE.md` lines stays for
   L10. The two `Assumed:` lines of that Shape he was told he may strike (`pollQueues` a
   value; the double named `unrecognised`) he did not mention, so they stand.
+- [D] 2026-12-24 (part 298), on L9's Shape: "1-5 ok", the five put to him numbered, each a
+  question whose yes takes the recommendation.
+  - **1.** The No-go on `CLAUDE.md` lines is lifted for L9 for one clause of
+    `application/CLAUDE.md`, edited in the commit that takes `relations` and
+    `migrationsFolder` out of the entry of `@app-template/kernel/data`
+    (`research/l9/claude-line-v3.diff`).
+  - **2.** The api's deadline of 60 seconds lives in `runtime/apps/api-deadline.ts`.
+  - **3.** The numbers printed in `README.md` and `docs/knowledge/tooling.md` are compared
+    by no test.
+  - **4.** A table whose rows are functions or effects stands: the two rule edits of
+    `research/l9/rule-choices-v3.diff`, in `choice-over-a-closed-set-is-total` and
+    `effect-module-for-the-shape`, land with L9's build, and the eight places keep their
+    code. This is his word for those two edits as that diff words them.
+  - **5.** The `paths:` of `principles/arguments.md` and `principles/module-flows.md` are
+    narrowed as `research/l9/rule-scopes-v2.diff` draws, in L9's build.
+  - Not said: the word on L9's build; the replays after a rule's change
+    (`toolkit-replays-on-the-owners-word`), asked when the edits land.
 - [Q] 2026-12-24 (part 295), open, on L4's Decision 13: "Is it hard to use same selectMaybe
   and pass options like grouby model name and take latest -> return unique models with
   latest create at, and whthout this return full list (history)". Read as a fourth form,
