@@ -599,7 +599,7 @@ def patterns():
             "      (started) => answer(userMessage).pipe(…))",
             "  }, Effect.uninterruptible)",
             "// withRun(newest, work):",
-            "const started = yield* … runs.update(to, …)",
+            "const started = yield* runs.update(next, …)",
             "return yield* work(started).pipe(",
             "  Effect.onError((cause) =>",
             "    runs.update(",

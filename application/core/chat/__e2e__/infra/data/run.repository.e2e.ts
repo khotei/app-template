@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Cause, DateTime, Effect, Exit, Layer, Struct } from 'effect'
+import { SqlError } from 'effect/sql'
 import { TestClock } from 'effect/testing'
 
 import { UserId } from '@app-template/application/user/domain'
@@ -50,11 +51,6 @@ const userMessage = {
   userId,
 } satisfies MessageColumns
 
-/** A new queued Run of `userMessage`, not stored. */
-const createQueued = SchemaModel.generateMinted(QueuedRun).pipe(
-  Effect.map((minted) => RunFactory.createFirstRun(userMessageOfRun, minted)),
-)
-
 /** What ended each Run a case fails. */
 const overloaded = Cause.fail('529 overloaded')
 
@@ -71,6 +67,11 @@ const usage = {
   outputTokens: 5,
   promptTokens: 130,
 }
+
+/** A new queued Run of `userMessage`, not stored. */
+const createQueued = SchemaModel.generateMinted(QueuedRun).pipe(
+  Effect.map((minted) => RunFactory.createFirstRun(userMessageOfRun, minted)),
+)
 
 /** The user, the chat, the user message a Run answers, and the assistant's reply to it. */
 const seed = Effect.gen(function* () {
@@ -109,7 +110,8 @@ const arrows: ReadonlyArray<{
   {
     arrow: Effect.gen(function* () {
       const runs = yield* RunRepository
-      const queued = yield* runs.insert(yield* createQueued)
+      const created = yield* createQueued
+      const queued = yield* runs.insert(created)
       return { from: queued, to: RunFactory.moveToStarted(queued) }
     }),
     name: 'queued → started',
@@ -117,7 +119,8 @@ const arrows: ReadonlyArray<{
   {
     arrow: Effect.gen(function* () {
       const runs = yield* RunRepository
-      const queued = yield* runs.insert(yield* createQueued)
+      const created = yield* createQueued
+      const queued = yield* runs.insert(created)
       return { from: queued, to: RunFactory.moveToFailed(queued, overloaded) }
     }),
     name: 'queued → failed',
@@ -125,7 +128,8 @@ const arrows: ReadonlyArray<{
   {
     arrow: Effect.gen(function* () {
       const runs = yield* RunRepository
-      const started = yield* runs.insert(RunFactory.moveToStarted(yield* createQueued))
+      const created = yield* createQueued
+      const started = yield* runs.insert(RunFactory.moveToStarted(created))
       return {
         from: started,
         to: RunFactory.moveToCompleted(started, { assistantMessageId: replyId, usage }),
@@ -136,7 +140,8 @@ const arrows: ReadonlyArray<{
   {
     arrow: Effect.gen(function* () {
       const runs = yield* RunRepository
-      const started = yield* runs.insert(RunFactory.moveToStarted(yield* createQueued))
+      const created = yield* createQueued
+      const started = yield* runs.insert(RunFactory.moveToStarted(created))
       return { from: started, to: RunFactory.moveToFailed(started, overloaded) }
     }),
     name: 'started → failed',
@@ -154,7 +159,6 @@ describe('RunRepository', () => {
         Effect.gen(function* () {
           const runs = yield* RunRepository
           yield* seed
-
           const queued = yield* createQueued
 
           const inserted = yield* runs.insert(queued)
@@ -173,9 +177,11 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
-        yield* runs.insert(yield* createQueued)
+        const first = yield* createQueued
+        yield* runs.insert(first)
+        const second = yield* createQueued
 
-        const exit = yield* runs.insert(yield* createQueued).pipe(Effect.exit)
+        const exit = yield* runs.insert(second).pipe(Effect.exit)
 
         assert.isTrue(Exit.hasDies(exit))
         assert.strictEqual(yield* runs.count({ userId }), 1)
@@ -186,13 +192,10 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
+        const created = yield* createQueued
 
         const failed = yield* runs.insert(
-          new FailedRun({
-            ...(yield* createQueued),
-            failure: { cause: '529 overloaded' },
-            status: 'failed',
-          }),
+          new FailedRun({ ...created, failure: { cause: '529 overloaded' }, status: 'failed' }),
         )
 
         assert.deepStrictEqual(yield* runs.getOne(keyOf(failed)), failed)
@@ -210,7 +213,8 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
-        const failed = RunFactory.moveToFailed(yield* createQueued, overloaded)
+        const created = yield* createQueued
+        const failed = RunFactory.moveToFailed(created, overloaded)
         const queued = yield* createQueued
 
         const inserted = yield* runs.insert([failed, queued])
@@ -226,10 +230,10 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
+        const first = yield* createQueued
+        const second = yield* createQueued
 
-        const exit = yield* runs
-          .insert([yield* createQueued, yield* createQueued])
-          .pipe(Effect.exit)
+        const exit = yield* runs.insert([first, second]).pipe(Effect.exit)
 
         assert.isTrue(Exit.hasDies(exit))
         assert.strictEqual(yield* runs.count({ userId }), 0)
@@ -244,7 +248,8 @@ describe('RunRepository', () => {
         Effect.gen(function* () {
           const runs = yield* RunRepository
           yield* seed
-          const queued = yield* runs.insert(yield* createQueued)
+          const created = yield* createQueued
+          const queued = yield* runs.insert(created)
 
           const owned = yield* runs.getOne(keyOf(queued))
           const foreign = yield* runs
@@ -264,8 +269,9 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
+        const created = yield* createQueued
         const completed = yield* runs.insert(
-          RunFactory.moveToCompleted(RunFactory.moveToStarted(yield* createQueued), {
+          RunFactory.moveToCompleted(RunFactory.moveToStarted(created), {
             assistantMessageId: replyId,
             usage,
           }),
@@ -305,7 +311,8 @@ describe('RunRepository', () => {
         Effect.gen(function* () {
           const runs = yield* RunRepository
           yield* seed
-          const queued = yield* runs.insert(yield* createQueued)
+          const created = yield* createQueued
+          const queued = yield* runs.insert(created)
           const failed = RunFactory.moveToFailed(queued, overloaded)
           yield* runs.update(failed, { status: [queued.status] })
 
@@ -326,7 +333,8 @@ describe('RunRepository', () => {
         Effect.gen(function* () {
           const runs = yield* RunRepository
           yield* seed
-          const queued = yield* runs.insert(yield* createQueued)
+          const created = yield* createQueued
+          const queued = yield* runs.insert(created)
           const started = new StartedRun({
             ...RunFactory.moveToStarted(queued),
             createdAt: movedAt,
@@ -349,43 +357,67 @@ describe('RunRepository', () => {
         }).pipe(Effect.provide(RepositoryTest)),
     )
 
-    it.effect('with no where writes over the status a rival left', () =>
+    it.effect('with no where writes a failed Run over the one a rival failed', () =>
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
-        const queued = yield* runs.insert(yield* createQueued)
+        const created = yield* createQueued
+        const queued = yield* runs.insert(created)
         yield* runs.update(RunFactory.moveToFailed(queued, overloaded))
+        const later = RunFactory.moveToFailed(queued, Cause.fail('SQS is unavailable'))
 
-        const written = yield* runs
-          .update(RunFactory.moveToFailed(queued, Cause.fail('SQS is unavailable')))
-          .pipe(Effect.map(({ failure }) => failure.cause))
+        const written = yield* runs.update(later)
 
-        assert.include(written, 'SQS is unavailable')
+        assert.deepStrictEqual(written, later)
+        assert.deepStrictEqual(yield* runs.getOne(keyOf(queued)), later)
+      }).pipe(Effect.provide(RepositoryTest)),
+    )
+
+    it.effect('with no where dies failing a Run a rival completed, which stays completed', () =>
+      Effect.gen(function* () {
+        const runs = yield* RunRepository
+        yield* seed
+        const created = yield* createQueued
+        const started = yield* runs.insert(RunFactory.moveToStarted(created))
+        const completed = yield* runs.update(
+          RunFactory.moveToCompleted(started, { assistantMessageId: replyId, usage }),
+        )
+
+        const defect = yield* runs
+          .update(RunFactory.moveToFailed(started, overloaded))
+          .pipe(Effect.catchDefect((died) => Effect.succeed(died)))
+
+        assert(SqlError.isSqlError(defect))
+        assert.instanceOf(defect.reason, SqlError.ConstraintError)
+        assert.include(String(defect.reason.cause), 'runs_assistant_message_id_check')
+        assert.deepStrictEqual(yield* runs.getOne(keyOf(started)), completed)
       }).pipe(Effect.provide(RepositoryTest)),
     )
 
     it.effect(
-      'of a list writes each Run in the order given, its where held for each: one refused dies, and a transaction takes the others back',
+      'of a list writes each Run in the order given, its where held for each: the first refused dies, those before it taken back by a transaction alone',
       () =>
         Effect.gen(function* () {
           const runs = yield* RunRepository
           const transaction = yield* DbTransaction
           yield* seed
-          const older = RunFactory.moveToFailed(yield* createQueued, overloaded)
+          const created = yield* createQueued
+          const older = RunFactory.moveToFailed(created, overloaded)
           const newer = yield* createQueued
           yield* runs.insert([older, newer])
-          const failed = [RunFactory.moveToFailed(newer, overloaded), older]
+          const newerFailed = RunFactory.moveToFailed(newer, overloaded)
+          const update = runs.update([newerFailed, older], { status: ['queued'] })
 
-          const exit = yield* runs
-            .update(failed, { status: ['queued'] })
-            .pipe(transaction.run, Effect.exit)
-          const kept = yield* runs.getOne(keyOf(newer))
-          const written = yield* runs.update(failed)
+          const together = yield* transaction.run(update).pipe(Effect.exit)
+          const takenBack = yield* runs.getOne(keyOf(newer))
+          const alone = yield* Effect.exit(update)
+          const leftWritten = yield* runs.getOne(keyOf(newer))
+          const written = yield* runs.update([newerFailed, older])
 
-          assert.isTrue(Exit.hasDies(exit))
-          assert.deepStrictEqual(kept, newer)
-          assert.deepStrictEqual(written, failed)
-          assert.deepStrictEqual(yield* runs.getOne(keyOf(newer)), written[0])
+          assert.isTrue(Exit.hasDies(together) && Exit.hasDies(alone))
+          assert.deepStrictEqual(takenBack, newer)
+          assert.deepStrictEqual(leftWritten, newerFailed)
+          assert.deepStrictEqual(written, [newerFailed, older])
         }).pipe(Effect.provide(RepositoryTest)),
     )
 
@@ -393,7 +425,8 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
-        const started = yield* runs.insert(RunFactory.moveToStarted(yield* createQueued))
+        const created = yield* createQueued
+        const started = yield* runs.insert(RunFactory.moveToStarted(created))
         const completed = RunFactory.moveToCompleted(started, {
           assistantMessageId: replyId,
           usage,
@@ -416,7 +449,8 @@ describe('RunRepository', () => {
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
-        yield* runs.insert(yield* createQueued)
+        const queued = yield* createQueued
+        yield* runs.insert(queued)
 
         const active = yield* runs.count({ status: ['queued', 'started'], userId })
         const finished = yield* runs.count({ status: ['completed', 'failed'], userId })

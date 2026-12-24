@@ -1,7 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Cause, DateTime, Effect, Equal, Option, Schema } from 'effect'
 import { Model } from 'effect/schema'
-import { TestClock } from 'effect/testing'
 
 import { epoch, issuesOf, isUuidV7 } from '@app-template/packages/testing'
 
@@ -134,8 +133,6 @@ describe('SchemaRowCodec.decodeUnknownMany', () => {
 describe('SchemaRowCodec.encodeInsert', () => {
   it.effect("encodes a record of either variant as it is, its id and times the record's own", () =>
     Effect.gen(function* () {
-      yield* TestClock.adjust('1 second')
-
       const encode = SchemaRowCodec.encodeInsert(Entry)
 
       assert.deepStrictEqual(
@@ -166,7 +163,10 @@ describe('SchemaRowCodec.encodeInsert', () => {
       }).pipe(Effect.sandbox, Effect.flip)
 
       assert.isTrue(Cause.hasDies(cause))
-      assert.include(Cause.pretty(cause), 'at ["note"]')
+      assert.strictEqual(
+        Cause.pretty(cause),
+        'SchemaError: Expected a value with a length of at least 1\n  at ["note"]["value"]',
+      )
     }),
   )
 })

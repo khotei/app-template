@@ -40,9 +40,10 @@ export class RunRepository extends Context.Service<
       <T extends RunInsert>(runs: ReadonlyArray<T>): Effect.Effect<ReadonlyArray<T>>
     }
     /**
-     * Writes the Run whole on its own row, found by its id, while the row is in one of `where`'s
-     * statuses, if it states them; returns the Run as stored, `updatedAt` moved to now, and dies
-     * when it writes nothing. With no `where` it writes over whatever status a rival left.
+     * Writes the columns the Run's status fills on its own row, found by its id, while the row is in
+     * one of `where`'s statuses, if it states them; returns the Run as stored, `updatedAt` moved to
+     * now, and dies when it writes nothing. With no `where` it writes over a rival's move, but for a
+     * Run the rival finished: the table's checks refuse it any other status, and the write dies.
      *
      * A list is one statement a Run, in its order, `where` holding for each; it dies at the first
      * that writes nothing, and only its caller's transaction takes back those before it.
@@ -62,10 +63,7 @@ export class RunRepository extends Context.Service<
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
 
-    const updateOne = Effect.fn('RunRepository.update')(function* <T extends Run>(
-      run: T,
-      where?: RunUpdateWhere,
-    ) {
+    const updateOne = Effect.fnUntraced(function* <T extends Run>(run: T, where?: RunUpdateWhere) {
       const { row } = yield* SchemaRowCodec.makeUpdate(Run.cases[run.status])(run)
 
       const rows = yield* DbQuery.orDie(
@@ -77,8 +75,16 @@ export class RunRepository extends Context.Service<
       )
       const written = yield* SchemaRowCodec.decodeUnknownOne(Run)(Arr.head(rows))
       return yield* Effect.fromOption(
-        Option.filter(written, Run.isAnyOf([Struct.get(run, 'status')])),
+        Option.filter(written, (stored) => Run.isAnyOf([Struct.get(run, 'status')])(stored)),
       ).pipe(Effect.orDie)
+    })
+
+    const updateGiven = Effect.fn('RunRepository.update')(function* <T extends Run>(
+      given: ReadonlyArray<T> | T,
+      where?: RunUpdateWhere,
+    ) {
+      if ('id' in given) return yield* updateOne(given, where)
+      return yield* Effect.forEach(given, (run) => updateOne(run, where))
     })
 
     function update<T extends Run>(run: T, where?: RunUpdateWhere): Effect.Effect<RunOf<T>>
@@ -90,9 +96,7 @@ export class RunRepository extends Context.Service<
       given: ReadonlyArray<T> | T,
       where?: RunUpdateWhere,
     ): Effect.Effect<ReadonlyArray<RunOf<T>> | RunOf<T>> {
-      return 'id' in given
-        ? updateOne(given, where)
-        : Effect.forEach(given, (run) => updateOne(run, where))
+      return updateGiven(given, where)
     }
 
     return {

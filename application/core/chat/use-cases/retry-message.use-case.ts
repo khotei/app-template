@@ -54,9 +54,17 @@ export class RetryMessageUseCase extends Context.Service<
      */
     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
-      const minted = yield* SchemaModel.generateMinted(QueuedRun)
-      const queued = yield* Effect.fromResult(RunRetry.createQueuedRun(chat, minted))
+      const createRun = SchemaModel.generateMinted(QueuedRun).pipe(
+        Effect.flatMap((minted) => Effect.fromResult(RunRetry.createQueuedRun(chat, minted))),
+      )
+
+      /*
+       * Made twice, as the ask's message: first for its refusal alone, which comes before a
+       * limit's; then for the Run stored, dated after the limits' wait so it is the chat's newest.
+       */
+      yield* createRun
       yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
+      const queued = yield* createRun
       yield* runs.insert(queued)
 
       const event = new MessageRetried({

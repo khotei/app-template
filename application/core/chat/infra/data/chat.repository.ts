@@ -83,10 +83,7 @@ export class ChatRepository extends Context.Service<
         Effect.flatMap((rows) => SchemaRowCodec.decodeUnknownMany(Chat)(rows)),
       )
 
-    const updateOne = Effect.fn('ChatRepository.update')(function* (
-      chat: Chat,
-      where?: ChatUpdateWhere,
-    ) {
+    const updateOne = Effect.fnUntraced(function* (chat: Chat, where?: ChatUpdateWhere) {
       const { row, set } = yield* SchemaRowCodec.makeUpdate(Chat)(chat)
 
       const written = yield* DbQuery.orDie(
@@ -101,6 +98,14 @@ export class ChatRepository extends Context.Service<
       return new Chat({ ...chat, updatedAt: set.updatedAt })
     })
 
+    const updateGiven = Effect.fn('ChatRepository.update')(function* (
+      given: Chat | ReadonlyArray<Chat>,
+      where?: ChatUpdateWhere,
+    ) {
+      if ('id' in given) return yield* updateOne(given, where)
+      return yield* Effect.forEach(given, (chat) => updateOne(chat, where))
+    })
+
     function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat, ChatNotFoundError>
     function update(
       chats: ReadonlyArray<Chat>,
@@ -110,9 +115,7 @@ export class ChatRepository extends Context.Service<
       given: Chat | ReadonlyArray<Chat>,
       where?: ChatUpdateWhere,
     ): Effect.Effect<Chat | ReadonlyArray<Chat>, ChatNotFoundError> {
-      return 'id' in given
-        ? updateOne(given, where)
-        : Effect.forEach(given, (chat) => updateOne(chat, where))
+      return updateGiven(given, where)
     }
 
     return {

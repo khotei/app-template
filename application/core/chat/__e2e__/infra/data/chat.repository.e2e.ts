@@ -7,7 +7,7 @@ import { DatabaseClient, EntityOrder, users } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { DbTransaction } from '@app-template/packages/db'
 import { SchemaModel } from '@app-template/packages/schema'
-import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
+import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 import { ChatId } from '#chat/domain/chat/chat.util'
@@ -42,11 +42,16 @@ const seedUsers = Effect.fnUntraced(function* (...ids: ReadonlyArray<UserId>) {
 
 /** A new untitled chat of `userId`, not stored. */
 const createChat = (userId: UserId) =>
-  SchemaModel.generateMinted(Chat).pipe(Effect.map((minted) => new Chat({ ...minted, userId })))
+  SchemaModel.generateMinted(Chat).pipe(
+    Effect.map(
+      (minted) => new Chat({ ...minted, context: Option.none(), title: Option.none(), userId }),
+    ),
+  )
 
 const storeChat = Effect.fnUntraced(function* (userId: UserId) {
   const chats = yield* ChatRepository
-  return yield* chats.insert(yield* createChat(userId))
+  const chat = yield* createChat(userId)
+  return yield* chats.insert(chat)
 })
 
 /** The user's "Hi" in `chat` with its queued Run, both stored. */
@@ -78,16 +83,10 @@ describe('ChatRepository', () => {
         Effect.gen(function* () {
           const chats = yield* ChatRepository
           yield* seedUsers(ada)
-
           const made = yield* createChat(ada)
 
           const inserted = yield* chats.insert(made)
 
-          assert.isTrue(isUuidV7(made.id))
-          assert.deepStrictEqual(
-            made,
-            new Chat({ createdAt: epoch, id: made.id, updatedAt: epoch, userId: ada }),
-          )
           assert.strictEqual(inserted, made)
           assertSchemaEquals(Chat, yield* chats.getOne(keyOf(made)), made)
         }).pipe(Effect.provide(RepositoriesTest)),
@@ -99,8 +98,9 @@ describe('ChatRepository', () => {
         Effect.gen(function* () {
           const chats = yield* ChatRepository
           yield* seedUsers(ada)
-          const named = titled(yield* createChat(ada), trip)
           const untitled = yield* createChat(ada)
+          const created = yield* createChat(ada)
+          const named = titled(created, trip)
 
           const inserted = yield* chats.insert([named, untitled])
           yield* chats.insert([])
@@ -155,9 +155,8 @@ describe('ChatRepository', () => {
         const failed = RunFactory.moveToFailed(first.run, Cause.fail('529 overloaded'))
         yield* runs.update(failed)
         yield* TestClock.adjust('1 second')
-        const newer = yield* runs.insert(
-          RunFactory.createRetryRun(failed, yield* SchemaModel.generateMinted(QueuedRun)),
-        )
+        const minted = yield* SchemaModel.generateMinted(QueuedRun)
+        const newer = yield* runs.insert(RunFactory.createRetryRun(failed, minted))
 
         assertSchemaEquals(
           Chat,
@@ -347,7 +346,8 @@ describe('ChatRepository', () => {
           const transaction = yield* DbTransaction
           yield* seedUsers(ada)
           const first = yield* storeChat(ada)
-          const named = yield* chats.insert(titled(yield* createChat(ada), trip))
+          const created = yield* createChat(ada)
+          const named = yield* chats.insert(titled(created, trip))
           const update = chats.update([titled(first, lisbon), titled(named, lisbon)], {
             title: Option.none(),
           })

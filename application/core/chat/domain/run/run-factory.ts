@@ -25,9 +25,8 @@ export class RunFactory {
   ): QueuedRun =>
     new QueuedRun({
       ...minted,
-      chatId: message.chatId,
+      ...Struct.pick(message, ['chatId', 'userId']),
       status: 'queued',
-      userId: message.userId,
       userMessageId: message.id,
     })
 

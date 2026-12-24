@@ -92,7 +92,9 @@ export class UserChatController extends Context.Service<
       userId,
     }: UserChatFields) {
       const minted = yield* SchemaModel.generateMinted(Chat)
-      return yield* chats.insert(new Chat({ ...minted, userId }))
+      return yield* chats.insert(
+        new Chat({ ...minted, context: Option.none(), title: Option.none(), userId }),
+      )
     })
 
     const listChats = Effect.fn('UserChatController.listChats')(function* ({

@@ -38,7 +38,14 @@ export const owner = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
  * A fixture: an untitled chat of `owner`, created at `epoch`, so a later write shows as a moved
  * `updatedAt`.
  */
-export const chat = new Chat({ createdAt: epoch, id: chatId, updatedAt: epoch, userId: owner })
+export const chat = new Chat({
+  context: Option.none(),
+  createdAt: epoch,
+  id: chatId,
+  title: Option.none(),
+  updatedAt: epoch,
+  userId: owner,
+})
 
 /** A fixture: a reply's usage whose prompt the cache served in part. */
 export const runUsage: RunUsage = {

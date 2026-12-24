@@ -76,7 +76,8 @@ const createAsked = Effect.fnUntraced(function* (inChat: ChatId, text: string) {
 const askFailed = Effect.fnUntraced(function* (inChat: ChatId, text: string) {
   const messages = yield* MessageRepository
   const runs = yield* RunRepository
-  const asked = yield* messages.insert(yield* createAsked(inChat, text))
+  const created = yield* createAsked(inChat, text)
+  const asked = yield* messages.insert(created)
   const failed = RunFactory.moveToFailed(asked.run, Cause.fail('529 overloaded'))
   yield* runs.insert(failed)
   return { ...asked, run: failed }
@@ -87,10 +88,8 @@ const storeReply = Effect.fnUntraced(function* (question: { readonly run: Failed
   const messages = yield* MessageRepository
   const runs = yield* RunRepository
   const { createdAt, id } = yield* SchemaModel.generateMinted(AssistantMessage)
-  const retry = RunFactory.createRetryRun(
-    question.run,
-    yield* SchemaModel.generateMinted(QueuedRun),
-  )
+  const minted = yield* SchemaModel.generateMinted(QueuedRun)
+  const retry = RunFactory.createRetryRun(question.run, minted)
   const completed = RunFactory.moveToCompleted(RunFactory.moveToStarted(retry), {
     assistantMessageId: id,
     usage,
@@ -164,7 +163,10 @@ describe('MessageRepository', () => {
         const later = DateTime.toDateUtc(DateTime.makeUnsafe(1000))
         const question = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000052')
         const followUp = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000051')
-        // Seeded by row: an insert mints ids in creation order, which would hide the order read.
+        /*
+         * Seeded by row: `generateMinted` makes ids in creation order, which would hide the order
+         * read.
+         */
         yield* db.insert(messageTable).values([
           { author: 'user', chatId, createdAt: parentCreatedAt, id: question, text: 'Hi', userId },
           { author: 'user', chatId, createdAt: later, id: followUp, text: 'And?', userId },

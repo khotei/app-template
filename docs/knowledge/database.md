@@ -177,8 +177,8 @@ User's and usage's speak entities: they take a table's row (a bucket a `<Name>En
 calls one directly, with no port in front, and codes its rows through its models (`UserStore` over
 `UserRepository`). Chat's speak its models, as [above](#entities-and-models): each has a `getOne`
 that answers the model or fails the record's not-found by its key (`ChatNotFoundError { id }`),
-and a write answers what it wrote (an insert what it stored, a Run's update the Run it stored, a
-chat's its `updatedAt`). Rows of
+and a write answers what it wrote (an insert what it was handed, a Run's update the Run it stored, a
+chat's the chat with its new `updatedAt`). Rows of
 several tables that commit together are a method each, which their service commits in one
 transaction ([Transactions](#transactions)), as `UserStore` does a user and its credential
 ([write-opens-no-transaction](../../.claude/rules/data/repositories.md#write-opens-no-transaction)).
@@ -204,7 +204,7 @@ What reaches Drizzle is its filter object, which `Where.encode(where)` of
 inside chat's repository: an `Option` of none becomes `{ isNull: true }`, of some its value, a list
 `{ in:
 […] }`, a range (`WhereRange`, `{ from, to }`) its bounds `{ gte, lte }` with either left out, a
-`DateTime` a `Date`, any other value stays itself (`db.query.chats.findFirst({ where:
+`DateTime` a `Date`, any other value stays itself (`db.query.chats.findMany({ where:
 Where.encode(where) })`); a field
 a caller asks any of
 those three ways is typed `WhereValue<T>`. Every field of the value becomes a condition, so a caller
@@ -223,11 +223,12 @@ and `findMany`), and so is a read that takes its order from its caller: its opti
 ([repository-question-is-a-where](../../.claude/rules/data/repositories.md#repository-question-is-a-where));
 a read of one table with neither goes through the core builder
 (`db.select().from(<table>)`), and so do the writes
-(`db.insert`, `db.update`, `db.delete`). A relational read of at most one row is a `findFirst`,
-which emits the `limit 1` itself, even where a key makes the row unique, so the query states its
-intent; the row it finds is the entity as Drizzle types it, returned with no decode, and
-`Option.fromUndefinedOr` turns the `undefined` of none into `Option.none()`. A core-builder read
-of one row takes the head of its many (`Arr.head`). A filter on a relation (`{ credentials: {
+(`db.insert`, `db.update`, `db.delete`). In user's and usage's repositories a relational read of at
+most one row is a `findFirst`, which emits the `limit 1` itself, even where a key makes the row
+unique, so the query states its intent; the row it finds is the entity as Drizzle types it, returned
+with no decode, and `Option.fromUndefinedOr` turns the `undefined` of none into `Option.none()`.
+Chat's read one row as the head (`Arr.head`) of their many, read with `limit: 1` and decoded into
+the model, and so does a core-builder read of one row. A filter on a relation (`{ credentials: {
 kind, hash } }`) renders as `exists (…)`.
 
 A write of some fields under a condition takes a `<Name>EntitySet` and a `<Name>EntityWhere`, whose
@@ -245,7 +246,7 @@ writes `Struct.pick(set, <Name>Statement.setColumns)`, so a whole entity passed 
 those columns; a column the set leaves out is not written, and a set that holds an `undefined` does
 not compile. Chat's repositories keep no such list: an update sets the row the model's update
 variant encodes, its id dropped (`Struct.omit(row, ['id'])`), so a chat's writes its title and its
-context and a Run's the whole variant its factory made, both with `updatedAt`; the repositories'
+context and a Run's its status with the columns that status fills, both with `updatedAt`; the repositories'
 integration tests prove the columns written.
 An entity's `where` type is the table's filter with its key required, `Keyed<TableFilter<typeof <table>>,
 <Name>Columns, '<key>'>` from `@app-template/packages/db`, over the data layer's
@@ -263,7 +264,8 @@ as on an `undefined`.
 A rule that two writers could break between a read and a write is held by the database, in the
 statement that writes. The caller checks the rule first, so a write the guard refuses only lost
 a race: every repository's `insert`, `update` and `delete` dies when Postgres refuses it, and an
-update or a delete also when it touches no row. A write whose `RETURNING` holds only the id
+update or a delete also when it touches no row, but for a chat's update, which fails
+`ChatNotFoundError`. A write whose `RETURNING` holds only the id
 fails on an empty list by `Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty`, its
 `NoSuchElementError` made a defect by the db package's die; an update that answers its whole row
 decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
@@ -280,7 +282,8 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
   of the Run as read, `updatedAt` moved to now, `WHERE id = … AND status IN (…)`: the id is the
   Run's own, and each caller passes the status it was read in
   (`runs.update(started, { status: [queued.status] })`). No type asks for that `where`: a call
-  without it writes over whatever a rival left, and the use case's own cases hold it. The update
+  without it writes over a rival's move, but for a Run the rival finished, which the table's checks
+  refuse any other status; the use case's own cases hold that it is passed. The update
   answers the Run as stored, the row the statement returns decoded as its variant. So a write
   whose expected status another worker has left, or whose Run is gone, changes nothing and dies,
   in the repository. The reply's tail fails the Run its start wrote, by that write's status, so on
@@ -439,11 +442,12 @@ cluster ([Tests](#tests)).
 
 ## Tests
 
-A repository's integration test runs on `DatabaseClientTest`, in entities, its parent rows written
-through `DatabaseClient`. An entity's integration test checks, in entities only, what the schema
-itself refuses (a check, a foreign key, a partial unique index) and reads the `SqlError` of a
-refused statement with `flipSqlError`. Each [guard](#guards) the database adds, and each constraint
-and each delete action of its [foreign keys](#schema-and-entity-files), has its integration case
+A repository's integration test runs on `DatabaseClientTest`, in what the repository speaks
+(entities, or chat's models), its parent rows written through `DatabaseClient`. An entity's
+integration test checks, in entities only, what the schema itself refuses (a check, a foreign key, a
+partial unique index) and reads the `SqlError` of a refused statement with `flipSqlError`. Each
+[guard](#guards) the database adds, and each constraint and each delete action of its [foreign
+keys](#schema-and-entity-files), has its integration case
 ([backend-behaviour-proven-on-the-backend](../../.claude/rules/tests/backend.md#backend-behaviour-proven-on-the-backend)):
 a unit test mocks the repository, so it sees none.
 Where each suite and its support live, and the tests of a service's or use case's transaction:

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
+import { Array as Arr, DateTime, Effect, Fiber, Layer, Option, Ref } from 'effect'
 import { TestClock } from 'effect/testing'
 
 import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
@@ -135,13 +135,18 @@ describe('RetryMessageUseCase', () => {
           const sent = yield* retry()
 
           const [stored] = yield* runs.inserts
-          const updates = yield* runs.updates
+          assert.instanceOf(stored, QueuedRun)
           assert.instanceOf(sent, FailedRun)
           assert.include(sent.failure.cause, 'SQS is unavailable')
-          const failed = new FailedRun({ ...sent, updatedAt: DateTime.makeUnsafe(1000) })
-          assert.deepStrictEqual(updates, [{ run: failed, where: { status: ['queued'] } }])
-          assert.strictEqual(failed.id, stored?.id)
-          assert.deepStrictEqual(sent.updatedAt, epoch)
+          const failed = new FailedRun({
+            ...stored,
+            failure: sent.failure,
+            status: 'failed',
+          })
+          assert.deepStrictEqual(yield* runs.updates, [
+            { run: failed, where: { status: ['queued'] } },
+          ])
+          assert.deepStrictEqual(sent, new FailedRun({ ...failed, updatedAt: epoch }))
         }).pipe(
           Effect.provide(
             layerChatTest(
@@ -242,6 +247,34 @@ describe('RetryMessageUseCase', () => {
         )
       },
     )
+
+    it.effect('whose limits take a second to check stores the Run as created after them', () => {
+      const held = holdCall()
+      const runs = recordRunWrites()
+      return Effect.gen(function* () {
+        const retrying = yield* Effect.forkChild(retry())
+        yield* held.reached
+        yield* TestClock.adjust('1 second')
+        yield* held.release
+        yield* Fiber.join(retrying)
+
+        assert.deepStrictEqual(
+          Arr.map(yield* runs.inserts, ({ createdAt }) => createdAt),
+          [DateTime.makeUnsafe(1000)],
+        )
+      }).pipe(
+        Effect.provide(
+          layerChatTest(
+            { chats: chatsReading(retriableChat), runs: runs.mock },
+            {
+              budgets: budgetsPassing,
+              queue: recordMessages(chatQueues).layer,
+              usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => held.hold }),
+            },
+          ),
+        ),
+      )
+    })
 
     it.effect(
       'of a user past their spend fails with LlmUsageLimitReachedError, storing nothing',

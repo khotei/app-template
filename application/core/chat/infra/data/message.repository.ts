@@ -1,14 +1,4 @@
-import {
-  Array as Arr,
-  Context,
-  Effect,
-  Layer,
-  Match,
-  Option,
-  pipe,
-  Predicate,
-  type Types,
-} from 'effect'
+import { Array as Arr, Context, Effect, Layer, Match, Option, Predicate, type Types } from 'effect'
 
 import {
   DatabaseClient,
@@ -116,11 +106,14 @@ export class MessageRepository extends Context.Service<
         A extends Message['author'] = Message['author'],
       >(where: MessageWhere<A>) {
         const found = yield* read(where, { limit: 1 })
-        return yield* pipe(
+        const message = yield* Effect.fromOption(
           Arr.head(found),
-          Option.filter(hasAuthor(where.author)),
-          Effect.fromOption(() => new MessageNotFoundError({ id: where.id })),
+          () => new MessageNotFoundError({ id: where.id }),
         )
+        // The read filters by the author, so a row by another is a defect, not an absence.
+        return yield* Effect.fromOption(
+          Option.liftPredicate(message, (read) => hasAuthor(where.author)(read)),
+        ).pipe(Effect.orDie)
       }),
       insert: Effect.fn('MessageRepository.insert')(function* <
         G extends MessageInsert | ReadonlyArray<MessageInsert>,

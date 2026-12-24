@@ -12,6 +12,7 @@ import {
   Ref,
   Schema,
   Struct,
+  UndefinedOr,
 } from 'effect'
 import { TestClock } from 'effect/testing'
 
@@ -120,7 +121,7 @@ function replyRepositories({
   readonly asked?: Chat
   readonly guard?: NonNullable<Parameters<typeof recordRunWrites>[0]>['guard']
 } = {}) {
-  const runWrites = recordRunWrites({ guard })
+  const runWrites = recordRunWrites({ ...UndefinedOr.map(guard, (guard) => ({ guard })) })
   const chatReads = recordChatReads(asked)
   const chatWrites = recordChatWrites(chatReads.mock)
   const messageWrites = recordMessageWrites({
@@ -175,8 +176,8 @@ const lastFailureOf = (updates: ReadonlyArray<{ readonly run: Run }>) =>
   )
 
 /** Each of `updates` by its row: the Run's id and the statuses it may still be in. */
-const rowsOf = (updates: ReadonlyArray<{ readonly run: Run; readonly where: unknown }>) =>
-  Arr.map(updates, ({ run, where }) => ({ id: run.id, where }))
+const rowsOf = (updates: ReadonlyArray<{ readonly run: Run; readonly where?: unknown }>) =>
+  Arr.map(updates, ({ run, ...guarded }) => ({ id: run.id, ...guarded }))
 
 /** What the event of `run` names: its user message, chat and user. */
 const eventOf = (run: Run) => ({ chatId: run.chatId, id: run.userMessageId, userId: run.userId })
@@ -465,7 +466,6 @@ describe('ReplyToMessageUseCase', () => {
                 ...renamed,
                 context: Option.some({ compacted: 'A summary.', headMessageId: short.id }),
               }),
-              where: undefined,
             },
           ])
           assert.deepStrictEqual(yield* assistant.summarised, [[long, longReply]])

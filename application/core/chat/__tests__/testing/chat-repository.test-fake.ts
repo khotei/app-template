@@ -1,4 +1,13 @@
-import { Array as Arr, Effect, type Layer, Option, Predicate, Ref, Struct } from 'effect'
+import {
+  Array as Arr,
+  Effect,
+  type Layer,
+  Option,
+  Predicate,
+  Ref,
+  Struct,
+  UndefinedOr,
+} from 'effect'
 
 import { epoch } from '@app-template/packages/testing'
 
@@ -18,6 +27,9 @@ import type {
   MessageWhere,
 } from '#chat/infra/data/message.repository'
 import type { RunInsert, RunUpdateWhere } from '#chat/infra/data/run.repository'
+
+/** The `where` an update was handed, as a key a recorder keeps only when there was one. */
+const keepWhere = <W>(where: W | undefined) => UndefinedOr.map(where, (given) => ({ where: given }))
 
 /** A recorder's insert: runs `before`, then keeps each record it is handed and answers them. */
 function recordInserts<I extends object>(before: Effect.Effect<void> = Effect.void) {
@@ -42,12 +54,12 @@ export function recordChatWrites(
 ) {
   const { insert, inserts } = recordInserts<ChatInsert>()
   const updates = Ref.makeUnsafe<
-    ReadonlyArray<{ readonly chat: Chat; readonly where: ChatUpdateWhere | undefined }>
+    ReadonlyArray<{ readonly chat: Chat; readonly where?: ChatUpdateWhere }>
   >([])
   const deletes = Ref.makeUnsafe<ReadonlyArray<ChatKey>>([])
 
   const updateOne = (chat: Chat, where?: ChatUpdateWhere) =>
-    Ref.update(updates, (all) => Arr.append(all, { chat, where })).pipe(
+    Ref.update(updates, (all) => Arr.append(all, { chat, ...keepWhere(where) })).pipe(
       Effect.as(new Chat({ ...chat, updatedAt: epoch })),
     )
 
@@ -133,19 +145,22 @@ export function recordRunWrites({
   guard = () => Effect.void,
 }: {
   readonly before?: Effect.Effect<void>
-  readonly guard?: ((where: RunUpdateWhere | undefined) => Effect.Effect<void>) | undefined
+  readonly guard?: (where: RunUpdateWhere | undefined) => Effect.Effect<void>
 } = {}) {
   const { insert, inserts } = recordInserts<RunInsert>(before)
   const updates = Ref.makeUnsafe<
-    ReadonlyArray<{ readonly run: Run; readonly where: RunUpdateWhere | undefined }>
+    ReadonlyArray<{ readonly run: Run; readonly where?: RunUpdateWhere }>
   >([])
 
   const updateOne = <T extends Run>(run: T, where?: RunUpdateWhere) =>
     guard(where).pipe(
-      Effect.andThen(Ref.update(updates, (all) => Arr.append(all, { run, where }))),
+      Effect.andThen(Ref.update(updates, (all) => Arr.append(all, { run, ...keepWhere(where) }))),
       Effect.andThen(Run.makeEffect({ ...run, updatedAt: epoch })),
-      Effect.map(Option.liftPredicate(Run.isAnyOf([Struct.get(run, 'status')]))),
-      Effect.flatMap((written) => Effect.fromOption(written)),
+      Effect.flatMap((written) =>
+        Effect.fromOption(
+          Option.liftPredicate(written, (moved) => Run.isAnyOf([Struct.get(run, 'status')])(moved)),
+        ),
+      ),
       Effect.orDie,
     )
 

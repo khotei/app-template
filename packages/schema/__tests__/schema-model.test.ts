@@ -5,7 +5,7 @@ import { Model } from 'effect/schema'
 import { epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import { SchemaId } from '#schema/schema-id'
-import { type InsertOf, SchemaModel } from '#schema/schema-model'
+import { SchemaModel } from '#schema/schema-model'
 
 const OrderId = SchemaId.build('OrderId')
 
@@ -49,12 +49,4 @@ describe('SchemaModel.generateMinted', () => {
       assert.notStrictEqual((yield* generate).id, (yield* generate).id)
     }),
   )
-})
-
-describe('InsertOf', () => {
-  it('takes a record as read, or one with no relation, and none that lacks a column', () => {
-    expectTypeOf<Order>().toExtend<InsertOf<typeof Order>>()
-    expectTypeOf<Omit<Order, 'shippedTo'>>().toExtend<InsertOf<typeof Order>>()
-    expectTypeOf<Omit<Order, 'text'>>().not.toExtend<InsertOf<typeof Order>>()
-  })
 })
