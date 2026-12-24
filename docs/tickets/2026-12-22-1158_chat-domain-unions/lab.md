@@ -367,7 +367,7 @@ its heading, shown after L4's; L7, `step` for `scripts/`, its Shape settled (par
 `packages/`, its Shape settled (parts 282, 283); the texts of
 the tests' levels landed; L9, `step`, its Shape settled (part 298); L10, `step`, its
 Shape settled (part 292).
-Written 2026-12-24 at `L4.128`. The tree is on
+Written 2026-12-24 at `L4.129`. The tree is on
 `refactor/chat-domain-unions-L4`. Reread `.claude/skills/lab/SKILL.md` first, then
 `step.md`, `review.md` and `branches.md`, then this file whole. What is owed, in this order:
 
@@ -481,11 +481,12 @@ Written 2026-12-24 at `L4.128`. The tree is on
    three questions put to him (Knowledge, the note after part 367): the update's form
    (recommended `update({ from, to, where? })`, built as `models-u4-one-record.diff`),
    a rename to the title read writing nothing, and question 11 on the price's update.
-   Nothing runs since `L4.126`; he restarts the computer (item 5a). Part 369 opened a
-   fourth form, his: a read that locks the row in the caller's transaction, then
-   `update(model)`; asked whether it is built and probed beside the one-record form
-   before he picks (Knowledge, the `[Q:ai]` under part 369), the workflow to start
-   after the restart on his yes. What he picks of the two forms and of the rule is folded
+   Nothing runs since `L4.126`; he restarts the computer (item 5a). He then decided
+   the form (part 370): an insert takes the model's insert type, an update its update
+   type with a where, lists added; neither `{ from, to }` nor a lock is built further.
+   Open: the spelling for one and for a list (`update({ set, where })` and a list of
+   them recommended, the `[Q:ai]` under part 370). The price's update follows it
+   (question 11, read as answered). What he picks of the two forms and of the rule is folded
    into the fourth draft by the same `shaper` in one more pass (the repositories'
    signatures, `MessageFields<A>` and `RunFields<S>`), and into L4's next revision; a
    review of that pass only where it is big; then the Shape written under `## L11`
@@ -6909,6 +6910,45 @@ module as the reference; no branch yet, so its notes are rounds of L4 until one 
     before he picks (a workflow: a `researcher` at `opus high` building it for the
     chat's three repositories with the same rival probes, a `reviewer` refuting):
     recommended yes, started after his restart, which would end it midway.
+    Ended by part 370: he took the fields named; the form with a lock is not built.
+- [D] 2026-12-24 (part 370), on the form of a repository's writes: "ok, so lets for
+  insert and update expect types Model.update Model.insert. but for update we have
+  one more arg where." An insert takes the type of the model's insert variant and an
+  update the type of its update variant, with a where as one more argument: the caller
+  names the fields it changes and the guard its write runs under. It is the form the
+  tree holds (`ChatRepository.update(set, where)`, `RunRepository.update(set, where)`,
+  `ChatFields` already read off `Chat.insert`), the probes' base, in which every guard
+  held and no field was lost; with the lists of part 354 added. It ends the first of
+  the three questions under the workflow's note (not `update({ from, to })`, not
+  `update(move)`, not `update(model)`) and the second (a set names its title, so a
+  rename to the title read is written again, as today); for a repository's update it
+  replaces "it should accept model for update" of part 353 and "accept model(s)" of
+  part 354 by the model's update type with a where, and keeps "pass rules from top"
+  (parts 97, 99, 100).
+  - [N:ai] Read as also answering question 11, his to correct:
+    `LlmPriceRepository.update` takes the set and a where built from what the refresh
+    read (part 331), not the price alone; it goes into L4's next revision.
+  - [N:ai] What the fifth draft still has to show. The types as they stand: `ChatSet`
+    is written by hand (`RequireAtLeastOne<Pick<Chat, 'context' | 'title'>>`,
+    `chat.repository.ts:26`), and the update variant's own input also holds `id`,
+    which the where names, and `updatedAt`, which the write renews
+    (`SchemaRowCodec.makeUpdate`), so the type is the variant's less those; a Run's
+    set is the next variant's whole model, as today. Whether a draft a factory makes
+    (`QueuedRunDraft`, part 341) is passed as the insert variant's input unchanged is
+    the `shaper`'s to show by the type check. From the workflow it keeps: the insert
+    overloads (`models-insert-only.diff`), the case that compares a list insert's
+    answer in place, a list as one statement a record.
+- [Q] 2026-12-24 (part 370), on a list: "update(updateSet, where), but issue now how we
+  could bulk change. update({ set, where}) update({set,where}[])??"
+  - [A:ai] Answered in chat: recommended his own spelling, one record `{ set, where }`
+    or a list of them, the one call being one item of the list, over `update(set,
+    where)` kept for one with the list beside it (no call of the eight in production
+    changes then, but the two shapes differ in their count of arguments and the body
+    tells them apart by it, the form the rules reader marked in the draw's first
+    option). Either way a list is one statement a record in its order, dying at the
+    first that writes nothing, those before it taken back by the caller's transaction
+    alone; no production code updates a list.
+  - [Q:ai] Asked as one yes: `update({ set, where })` and `update([{ set, where }])`.
 - [Q] 2026-12-24 (part 347): "what is state? ready,pending,running.". Answered in chat
   with each step under those three words; nothing decided.
 - [Q] 2026-12-24 (part 348), on the question whether the typed sentence for a lost price

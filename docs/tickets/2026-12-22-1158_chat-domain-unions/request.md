@@ -3866,3 +3866,14 @@ processes interleaving and the bodies of the `from` and `to` form.
 > Like select before update, update selected with fields, and then update.
 > Like you before prepare model before update and write this is as rule or comment or tip. about these rase concurrency conditions
 
+## Part 370 — the owner takes the model's insert and update types, with a where for the update (verbatim)
+
+Sent on 2026-12-24, in answer to the reply to part 369, which set three ways for a
+repository to know what a caller changed (the fields named, the model as read beside the
+next one, a lock) and asked whether the form with a lock is built.
+
+> ok, so lets for insert and update expect types Model.update Model.insert. but for update we have one more arg where.
+>
+> update(updateSet, where), but issue now how we could bulk change.
+> update({ set, where}) update({set,where}[])??
+
