@@ -40,7 +40,7 @@ import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
  * The user's message a reply answers, by its `id`, in the chat `chatId` names, of the user
  * `userId` names.
  */
-export type ReplyMessageWhere = Types.Simplify<Pick<UserMessage, 'chatId' | 'id' | 'userId'>>
+export type ReplyToMessageWhere = Types.Simplify<Pick<UserMessage, 'chatId' | 'id' | 'userId'>>
 
 /** The assistant replies to a user's message through its active Run. */
 export class ReplyToMessageUseCase extends Context.Service<
@@ -55,7 +55,7 @@ export class ReplyToMessageUseCase extends Context.Service<
      * active `RunNotFoundError`, both unwritten.
      */
     readonly reply: (
-      where: ReplyMessageWhere,
+      where: ReplyToMessageWhere,
     ) => Effect.Effect<
       void,
       ChatAssistantError<'reply'> | MessageNotFoundError | RunNotFoundError | RunStartedError
@@ -155,7 +155,7 @@ export class ReplyToMessageUseCase extends Context.Service<
      * `started`, and one that lands while the Run's end is written waits for the commit.
      */
     const reply = Effect.fn('ReplyToMessageUseCase.reply')(
-      function* (where: ReplyMessageWhere) {
+      function* (where: ReplyToMessageWhere) {
         const userMessage = yield* messages.getOne({
           author: 'user',
           chatId: where.chatId,

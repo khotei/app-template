@@ -34,7 +34,7 @@ export class RetryMessageUseCase extends Context.Service<
     const chats = yield* ChatRepository
     const runs = yield* RunRepository
     const limiter = yield* RunLimiter
-    const retries = yield* MessageRetriedQueue
+    const retriedMessages = yield* MessageRetriedQueue
 
     /** Uninterruptible whole, as the ask. */
     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
@@ -52,7 +52,7 @@ export class RetryMessageUseCase extends Context.Service<
        * Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
        * One a worker finished meanwhile, as SQS took the event after all, dies on the write's guard.
        */
-      return yield* retries.send(event).pipe(
+      return yield* retriedMessages.send(event).pipe(
         Effect.as(queued),
         Effect.catchTag('QueueError', (error) =>
           runs.update(RunFactory.moveToFailed(queued, Cause.fail(error)), {
