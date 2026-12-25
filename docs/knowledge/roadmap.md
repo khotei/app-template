@@ -1050,7 +1050,7 @@ Tests:
 - The meter's test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
   (`rule-tested-once-at-its-lowest-unit`, judgement) —
   `application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts:209-254`.
-- `LlmPricePageClient.read` is tested for a page it refuses alone, not for its URL or a non-200
+- `LlmPricePageClient.read` is tested over a page it is answered, not for its URL or a non-200
   dying — `llm-price-page.client.ts:137-142`.
 - `NanousdFromUsd` has no test of its own: its decode is tested through `LlmUsageLimitFromUsd`
   (`llm-usage-limit.model.test.ts`), its encode (`"0.05"`, `"0.0632"`) only on the wire by

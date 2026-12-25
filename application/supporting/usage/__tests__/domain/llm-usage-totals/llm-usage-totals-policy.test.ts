@@ -49,9 +49,12 @@ describe('LlmUsageTotalsPolicy.ensureBelowBudget', () => {
     assert.deepStrictEqual(checked, Result.void)
   })
 
-  it("fails a spend at the budget, renewing at the term's end", () => {
+  it.each([
+    { costNanousd: 1_000_000_000, name: 'a spend at the budget' },
+    { costNanousd: 1_020_000_000, name: 'a spend past it' },
+  ])("fails $name, renewing at the term's end", ({ costNanousd }) => {
     const checked = LlmUsageTotalsPolicy.ensureBelowBudget(
-      { costNanousd: 1_000_000_000 },
+      { costNanousd },
       { budget: oneUsdBudget, term },
     )
 

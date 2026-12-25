@@ -130,6 +130,16 @@ describe('LlmPricePage.decode', () => {
 
 describe('LlmPricePageClient', () => {
   describe('read', () => {
+    it.effect('answers the prices of the page it is answered', () =>
+      Effect.gen(function* () {
+        const client = yield* LlmPricePageClient
+
+        const prices = yield* client.read
+
+        assert.deepStrictEqual(Result.succeed(prices), LlmPricePage.decode(page))
+      }).pipe(Effect.provide(layerLlmPricePageClientTest(page))),
+    )
+
     it.effect('dies naming what the page it is answered lacks', () =>
       Effect.gen(function* () {
         const client = yield* LlmPricePageClient

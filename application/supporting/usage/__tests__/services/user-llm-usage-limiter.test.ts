@@ -1,8 +1,9 @@
-import { describe, it } from '@effect/vitest'
-import { DateTime, Effect, Layer, Option } from 'effect'
+import { assert, describe, it } from '@effect/vitest'
+import { Array as Arr, DateTime, Effect, Layer, Option } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
+import { recordLlmUsageSums } from '#testing/usage/llm-usage-repository.test-fake'
 import { firstUsage, noTotals, oneUsd, user } from '#testing/usage/llm-usage.test-fixture'
 import {
   type LlmUsageLimit,
@@ -53,8 +54,18 @@ describe('UserLlmUsageLimiter', () => {
 
     it.effect(
       "of a user who spent their limit in their period fails, renewing at the period's end",
-      () =>
-        Effect.gen(function* () {
+      () => {
+        const usages = recordLlmUsageSums(
+          new LlmUsageTotals({
+            cacheReadTokens: 300,
+            cacheWriteTokens: 60,
+            calls: 3,
+            costNanousd: 1_020_000_000,
+            inputTokens: 30,
+            outputTokens: 15,
+          }),
+        )
+        return Effect.gen(function* () {
           const error = yield* ensureBelowLimit().pipe(Effect.flip)
 
           assertSchemaEquals(
@@ -64,27 +75,19 @@ describe('UserLlmUsageLimiter', () => {
               renewsAt: DateTime.makeUnsafe('1970-01-01T14:00:00.000Z'),
             }),
           )
+          assert.deepStrictEqual(
+            Arr.map(yield* usages.sums, ({ userId }) => userId),
+            [user],
+          )
         }).pipe(
           Effect.provide(
             layerUserLlmUsageLimiterTest(
-              {
-                select: () => Effect.succeed([firstUsage]),
-                sum: () =>
-                  Effect.succeed(
-                    new LlmUsageTotals({
-                      cacheReadTokens: 300,
-                      cacheWriteTokens: 60,
-                      calls: 3,
-                      costNanousd: 1_020_000_000,
-                      inputTokens: 30,
-                      outputTokens: 15,
-                    }),
-                  ),
-              },
+              { ...usages.mock, select: () => Effect.succeed([firstUsage]) },
               Option.some(oneUsd),
             ),
           ),
-        ),
+        )
+      },
     )
   })
 })
