@@ -369,7 +369,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | built, reviewed, fixed and merged into the lab's branch (#189); its close open |
 | L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | merged into the lab's branch (#188); the five `[D:ai]` of its review answered (part 473) and built on the fix branch `refactor/chat-domain-unions-L19.29`, reviewed to `L19.34`, its fixes `L19.38` (part 478), merged into the lab's branch (#190); its close open |
 | L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; built (`L21.2`, `L21.4` to `L21.8`), reviewed to `L21.8`, its fixes `L21.10`, merged into the lab's branch (#191); its close open |
-| L22 | The gates repaired, the first group of the stricter gates ([research/lint-strict/research.md](research/lint-strict/research.md)), on parts 476 and 479: a recipe fails when its pipe does, each custom doc rule is on by its list, the root's config is type-checked, the git hooks are linted, links are checked to their heading, `.env.example` is held to the settings the code declares, CI's actions are pinned by commit; and the Applicability of `difference-ends-in-rule-or-code` for a gate the owner orders. No application code · visible: `make check`; `GIT_DIR=/nonexistent make sh-lint` exits 2 | hard | build | opened at `L22.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L22-gates`, `chore/chat-domain-unions-L22`), its Shape written and checked; built to `L22.8` (the rule's Applicability and six repairs), its review running; the `.env.example` row with its `CLAUDE.md` line and three optional rows wait for the owner's word |
+| L22 | The gates repaired, the first group of the stricter gates ([research/lint-strict/research.md](research/lint-strict/research.md)), on parts 476 and 479: a recipe fails when its pipe does, each custom doc rule is on by its list, the root's config is type-checked, the git hooks are linted, links are checked to their heading, `.env.example` is held to the settings the code declares, CI's actions are pinned by commit; and the Applicability of `difference-ends-in-rule-or-code` for a gate the owner orders. No application code · visible: `make check`; `GIT_DIR=/nonexistent make sh-lint` exits 2 | hard | build | opened at `L22.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L22-gates`, `chore/chat-domain-unions-L22`), its Shape written and checked; built to `L22.8` (the rule's Applicability and six repairs), reviewed to `L22.8`, its fix `L22.10`, PR #192; the `.env.example` row with its `CLAUDE.md` line and three optional rows wait for the owner's word, to land as a fix of the step |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -9475,6 +9475,24 @@ git grep -nE '(user|chat|reply) no row holds|layerSqsDeliveringOnceTest|text not
   unit and 144 e2e cases. Not shown by any run here: the pins, the token and the
   limits on CI (the PR shows `ci.yml`'s; `claude.yml` runs only once merged), and
   the new `SHELL` on CI's GNU Make.
+- [N:ai] The step's draft PR is #192. Its CI on `8f3e0c48c1`: the nine jobs of
+  `ci.yml` green (`gh pr checks 192`: 9 success, 1 skipped), so the pinned actions,
+  the read-only token, the limits and `SHELL = /bin/bash -o pipefail` on the
+  runner's GNU Make are seen there.
+- [N:ai] Reviewed to `L22.8`: Intent and Rules (`opus medium`), Hunt (`opus high`),
+  then a second reader of every finding (`opus high`); four agents, 505,876 tokens
+  ([research/l22/build-review.md](research/l22/build-review.md)). Three findings,
+  three confirmed, all small, none the owner's; the Hunt found no clean tree a
+  repaired gate fails and no break in a gate's scope that it passes, and read each
+  pin as the commit of both its major tag and the tag in its comment. Ended in
+  `L22.10` (`(REVIEW)`): the comment of `tsconfig.base.json:17`, which `L22.6` made
+  false (the root project emits too), says "each project's"; and two refusals the
+  range adds that no commit had shown failing are on record there, from the
+  reviewers' runs (an Effect diagnostic on `vitest.config.ts`; a generator that
+  fails after printing the whole client). A slip of that run: the hunter's probe
+  Makefiles `new.mk` and `old.mk` stood untracked in the main session's own tree
+  (`chat-domain-unions-L13-instructions`) for some minutes after a failed `cd`; it
+  moved both out by name, and `git status --short` there is empty.
 
 ### Shape
 
@@ -13069,6 +13087,13 @@ today), and the PR's CI is green on the pinned actions.
 
 ## Later
 
+- From L22's review: `make link-check` passes an anchor in the wrong case
+  (`#Plain-Heading`), an anchor on a file that is no Markdown and a `{#custom-id}`;
+  after an error of the tool itself `make migration-check` and
+  `make api-client-check` still print their "differ" and "stale" advice under the
+  tool's own error; under the new `SHELL` a recipe's bash reads `$BASH_ENV`, which
+  `/bin/sh` did not; `Makefile:174`'s help says `typecheck` reads every workspace,
+  and it reads the root's own files too.
 - From L21's build: `docs/knowledge/roadmap.md:887` says the test services' keys leave
   out `__tests__`, while the keys at `packages/aws/queue/__tests__/queues.test.ts:35`
   and `:40` hold it, and the lines it cites no longer match; the wiring of
