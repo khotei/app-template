@@ -365,6 +365,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L14 | What the lab built for cases that are very unlikely, taken out on the owner's word (part 445) after the audit of parts 442 and 443: the price refresh's guard on `updatedAt`, the re-checks of a worktree's removal, the ask's and the retry's record made twice, the poll's delete past a failed hide and the settings writer's interrupted write, and the cases and doc sentences that only stage or tell such a race; then, on part 451, a message read with its active Run (`L11.9`) and the interruptible limits' check too, every remove-candidate of the audit; its keeps, the trunk's own handling among them, stay · visible: `make check`; `git diff --stat` of the step against the audit's lines | minimal | build | in progress: built (`L14.8` to `L14.18`), reviewed to `L14.18`, its fixes `L14.20`; merged into the lab's branch (#182); its close open |
 | L15 | Values written out in several places given one shared name each, from the review of part 453 ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)), on the owner's yes of part 455: the three limits of an ask as one type and one list of the contract; the path of the stack's env file and its advice; the e2e's wait; the destroying command's predicate of the worktree's tests; the queues' receive count; the Postgres version; the default mode; floci's endpoint; the limiters' doubles of the chat's tests; the test clock's start; and `SchemaField.insertOnly` for a column only the insert sets, with the sentence of `.claude/rules/data/models.md` that asks for the inline form; behaviour kept; after L14 · visible: `make check`; `git grep` of each value finds its one name | minimal | build | in progress: its Shape drawn and checked (`L15.3`), three questions with the owner; its build `L15.4` to `L15.14`, its last commit after L16 |
 | L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: its Shape drawn and checked, three questions with the owner; built so far `L16.1` to `L16.9`, what no question changes; its review after his answers |
+| L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | planned: opens when L15 and L16 are merged |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -6989,6 +6990,15 @@ kept.
   `appEnvFilePath` in the map's row of `architecture.md` (I4, R5), with the fold of
   `ScriptsAppEnv`; four facts of the build's messages corrected in the review's commit
   (I1, I2, I3, R2, with the two known).
+- [N:ai] Reviewed to L15.20. The owner's answers and the review's fixes are built by the
+  same `implementer` as `L15.17` (the capital letter, part 461), `L15.18` (the static
+  named in `application/CLAUDE.md` and the rule's clause, part 460), `L15.19` (the class
+  `ScriptsAppEnv` folded, with the map's row) and `L15.20` (the review's fixes and the
+  corrected facts of four messages); a network error cut its run once, and it finished on
+  a second message. On `L15.20` the main session's `make check`: exit 0, 598 unit and 156
+  e2e cases, link check 0 errors. `.claude/rules/data/models.md` stands at its limit of
+  120 lines. Left: the Shape's last commit (usage's fields through `InsertOnly`), after
+  L16 merges; its drawn diff still spells `insertOnly`.
 
 ### Shape
 
@@ -10785,6 +10795,10 @@ git grep -nP 'LlmUsageTotalsFields|annotateCurrentSpan|identity\.model|\b(?!refr
   refresh), the chat's three do not, the system suite is untrimmed and both renames are
   not made; the plan staged those as a lab of its own after `main`
   ([research/test-levels/plan.md](research/test-levels/plan.md), part 5). No new decision.
+- [D] 2026-12-25, part 463: "Lets run after we stabalise current changes. Look in code
+  base seems liike it is good." Read as a yes to the split asked: the tests' step (L17,
+  the chat's integration cases and the system suite's trim) runs in this lab once L15 and
+  L16 are merged and green, and both renames stay a lab of its own after `main`.
 
 ## Later
 

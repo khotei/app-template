@@ -4638,3 +4638,12 @@ Sent on 2026-12-25 at about 15:08 (the machine's clock), after his answers of pa
 Sent on 2026-12-25 at about 15:14 (the machine's clock), while L16's build review ran:
 
 > What about testing step? We approached new strategy did it applied?
+
+## Part 463 — the owner on when the tests' step runs (verbatim)
+
+Sent on 2026-12-25 at about 15:19 (the machine's clock), in answer to the message that said
+what of the tests' strategy is in the tree and asked "Строю L17 сейчас, переименования оставляю
+на потом?" (L17: the chat's six integration cases and the system suite's trim, now; both
+renames a lab of its own after #173 reaches `main`):
+
+> Lets run after we stabalise current changes. Look in code base seems liike it is good.
