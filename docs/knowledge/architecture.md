@@ -26,7 +26,7 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   ([A use case](#a-use-case)). A module is cut as `chat` is, the layout a new module takes: its
   `domain/` holds its models, errors, pure rules and the utils they share; its `use-cases/` a
   class per command; its `controllers/` a class per actor, for the reads and the plain acts; its
-  `services/` the classes with I/O its use cases share, each named for its role; its `infra/` the
+  `services/` the classes with I/O of a role, each named for it; its `infra/` the
   repositories (`data/`), its events and a queue's class per event (`queues/`), the services over a
   client (`adapters/`, the chat's assistant) and its settings (`settings/`)
   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
@@ -104,7 +104,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 
 - **Inside a module** the layers point inward too: `domain/` imports none of the module's other
   folders, `infra/` its `domain/` alone, `services/` those two, `use-cases/` those and `services/`,
-  `controllers/` those and `use-cases/`; what each folder may take in each module's cut:
+  `controllers/` those and `use-cases/`; what each folder may take:
   [application/CLAUDE.md](../../application/CLAUDE.md). A module reaches its own files through
   `#<module>/…`, never its entry. A module's `domain/` takes another module only through its model
   entry, and its other layers take the names of another module's entry or model entry; review holds
@@ -226,7 +226,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
 |---|---|---|---|
 | `chat` | `Chat`, with `Message` and `Run` | one active Run per chat; a user message never stored without its Run; a Run `completed` only with its reply | `AskMessageUseCase`, `RetryMessageUseCase` and `ReplyToMessageUseCase` write Message and Run, a Run's move by its factory and `RunRepository.update`; `UserChatController`, `TitleChatUseCase` and the reply's cut the chat's own fields |
 | `user` | `User`, with its credential | a user never stored without its credential | `RegisterUserUseCase` |
-| `usage` | each `LlmUsage`, each `LlmPrice` | none across rows: a usage is appended alone | the meter, through `LlmUsageRepository.insert`; the price refresh |
+| `usage` | each `LlmUsage`, each `LlmPrice` | none across rows: a usage is appended alone | the meter, through `LlmUsageRepository.insert`; `RefreshLlmPriceUseCase` |
 
 | DDD's block | Our unit | Its box |
 |---|---|---|

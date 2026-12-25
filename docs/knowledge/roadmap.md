@@ -971,8 +971,8 @@ Limits:
 
 The chat and usage code:
 
-- `LlmError` crosses `ReplyToMessageUseCase` and `TitleChatUseCase`, against the facade's check on
-  its types — `application/core/chat/infra/adapters/chat-assistant.llm.ts:172`,
+- `LlmError` crosses `ReplyToMessageUseCase` and `TitleChatUseCase`, against the check on the
+  types of a module's entry — `application/core/chat/infra/adapters/chat-assistant.llm.ts:172`,
   `use-cases/reply-to-message.use-case.ts:53`, `title-chat.use-case.ts:37`.
 - Outside the module only review keeps `AskMessageUseCase` out of its entry, and TS2307 refuses
   its file (Hunt) — `ask-message.use-case.ts`, its `layerNoDeps`. Every construction of the ask
