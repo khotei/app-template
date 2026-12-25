@@ -1,0 +1,14 @@
+diff --git a/.claude/rules/effect/modules.md b/.claude/rules/effect/modules.md
+index 4dd3bc0..2d39cc8 100644
+--- a/.claude/rules/effect/modules.md
++++ b/.claude/rules/effect/modules.md
+@@ -44,7 +44,8 @@ paths:
+   - **effect operations:** an effect per element of a list `Effect.forEach`, with
+     `{ discard: true }` where its results are not read, never `Effect.all` over the list mapped
+     to effects; a refusal of the domain on a piped effect's result `Effect.flatMap` into
+-    `Effect.fromResult` of the check, and a check of open data (an outside answer, a row count)
++    `Effect.fromResult` of the check, `Effect.tap` where the check hands nothing back, and a check
++    of open data (an outside answer, a row count)
+     `Effect.filterOrFail` over a named predicate (`(page) => Arr.isReadonlyArrayNonEmpty(page.items)`);
+     an absence that fails `Effect.fromOption`;
+     failures settled by tag `Effect.catchTag` or `catchTags`, kinds under one `reason`

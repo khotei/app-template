@@ -1,0 +1,45 @@
+diff --git a/bun.lock b/bun.lock
+index f4ea75c3..0a954e20 100644
+--- a/bun.lock
++++ b/bun.lock
+@@ -120,16 +120,13 @@
+         "@alchemy.run/aws": "catalog:alchemy",
+         "@alchemy.run/sql": "catalog:alchemy",
+         "@app-template/packages": "workspace:*",
+-        "@effect-aws/client-s3": "catalog:effect-aws",
+-        "@effect-aws/client-sqs": "catalog:effect-aws",
+         "@effect/ai-anthropic": "catalog:effect",
+-        "@effect/platform-bun": "catalog:effect",
+         "@effect/sql-pg": "catalog:effect",
+         "drizzle-orm": "catalog:drizzle",
+         "effect": "catalog:effect",
+-        "type-fest": "catalog:runtime",
+       },
+       "devDependencies": {
++        "@effect-aws/client-s3": "catalog:effect-aws",
+         "@effect/vitest": "catalog:effect",
+         "vitest": "catalog:tools",
+       },
+diff --git a/kernel/package.json b/kernel/package.json
+index 7b042c8d..6a842305 100644
+--- a/kernel/package.json
++++ b/kernel/package.json
+@@ -19,16 +19,13 @@
+     "@alchemy.run/aws": "catalog:alchemy",
+     "@alchemy.run/sql": "catalog:alchemy",
+     "@app-template/packages": "workspace:*",
+-    "@effect-aws/client-s3": "catalog:effect-aws",
+-    "@effect-aws/client-sqs": "catalog:effect-aws",
+     "@effect/ai-anthropic": "catalog:effect",
+-    "@effect/platform-bun": "catalog:effect",
+     "@effect/sql-pg": "catalog:effect",
+     "drizzle-orm": "catalog:drizzle",
+-    "effect": "catalog:effect",
+-    "type-fest": "catalog:runtime"
++    "effect": "catalog:effect"
+   },
+   "devDependencies": {
++    "@effect-aws/client-s3": "catalog:effect-aws",
+     "@effect/vitest": "catalog:effect",
+     "vitest": "catalog:tools"
+   }

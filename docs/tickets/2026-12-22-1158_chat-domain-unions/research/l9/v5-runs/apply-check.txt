@@ -1,0 +1,5 @@
+BASE: 1356ea0752 with domain-acts-rules-v5, usage-rules-v12, user-identity-rules-v7, claude-line-v4, rule-choices-v4 and rule-scopes-v2 applied; all six apply, make doc-lint exits 0.
+Trees by git write-tree: BASE + commit-1..13 in turn, BASE + kernel-runtime-shape-v5.diff, the last commit: 01063fbaa8e477c96a7dba38d49a34867d5f5fe6 all.
+rule-tap-v5.diff: applies on BASE and on the last commit; the file has then 112 lines.
+L12's modules-layout-shape-v1.diff over the last commit, by git cherry-pick from its own base: conflicts in docs/knowledge/architecture.md alone, two places; user.repository.e2e.ts follows its rename with this step's hunks. Over BASE alone: no conflict.
+make migration-check on the last commit: exit 0.

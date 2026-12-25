@@ -1,0 +1,187 @@
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index fd2aba97..06f8ce6a 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -100,7 +100,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
+ | `apps/queues`, the app's queues with their handlers | ✓, a module's entry and `/queues` | ✓ | ✗ | ✗ | `/config` only | `aws/queue` only; no app | TS2307, a module's files, an app; review, the rest of the ✗ |
+ | `apps/workers` | ✓ | ✓ | ✓ | `<app>.layer.ts` only | ✓ | ✓; and `apps/queues` | TS2307, another app but `apps/queues`, and `runtime`; review, the data |
+ | `apps/web` | ✗ | ✗ | ✗ | ✗ | ✗ | `ui` only | `import/no-restricted-paths`, a package but `ui`; TS2307, any workspace but `packages` |
+-| `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts` | its entry, by `import type` only | ✗ | ✗ | `/migrations` only | `/config`: the settings | `ui`; `aws/queue`; of the apps `apps/queues` alone | TS2307, an undeclared workspace and a subpath an entry's `exports` lack; review, the rest of the ✗ |
++| `runtime`, the stack's static graph: `runtime/app.stack.ts`, `runtime/resources/`, `runtime/templates/`, `runtime/common/`, `runtime/apps/web.app.ts`, `runtime/apps/api-deadline.ts` | its entry, by `import type` only | ✗ | ✗ | `/migrations` only | `/config`: the settings | `ui`; `aws/queue`; of the apps `apps/queues` alone | TS2307, an undeclared workspace and a subpath an entry's `exports` lack; review, the rest of the ✗ |
+ | `runtime`, a Lambda's entry: `runtime/apps/api.app.ts`, `runtime/apps/workers.app.ts` | its entry only | ✓, through a module's entry only | ✗ | `DatabaseClient` | `/config` | ✓; and `apps/queues`, the entries of `apps/api` and `apps/workers`, their `layer.ts`, never another Lambda's class | the same; review, the kernel's names |
+ | `apps/e2e` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓; and `apps/rest-api`'s and the api's `./testing`, `apps/queues` | the apps' `exports`, their `./testing` only |
+ | `scripts` | `usage`'s entry, lazily in the command that refreshes the prices alone | `usage`'s, for its types | ✗ | `DatabaseClient`, lazily in that command alone | `/config` only | ✓ | TS2307, any workspace but `application`, the kernel and `packages`; review, the rest of the ✗ |
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 8cf7a258..f49c4261 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -712,13 +712,6 @@ compiled or run.
+   folder to the list. A glob over every package would hash `packages/node_modules`, as
+   Alchemy walks a path outside the working folder without the gitignore rules. Whether such a
+   change alters the built bundle is unverified.
+-- `runtime/templates/aurora-database.template.ts`: the master user is declared twice, an
+-  interface and a schema that differ in the password's wrapper, and `buildSecretString` copies
+-  the fields by hand. Way out: one schema with `Schema.RedactedFromValue`, the type taken from
+-  it; the secret's JSON keeps its two keys.
+-- `runtime/apps/api.app.ts` and `runtime/apps/web.app.ts`: the api's deadline, 60 seconds, is
+-  written in both, and a comment says they must agree. Way out: one value in
+-  `runtime/common/`, as the web's file may not import a Lambda's.
+ - `packages/aws/queue/queue-poll.ts`, `QueuePoll.batchesInFlight`: a package holds a number its
+   own doc grounds in this app's work (a long reply, a title, another user's events). Way out:
+   an option of `poll` its caller in `apps/workers` passes; the number there, or a setting.
+@@ -914,7 +907,7 @@ Prices:
+   2026-12-15): the command takes the stage, as `deploy-app` does (`StagePolicy.ensureKind`), and
+   reads that stage's database address and secret from its Alchemy state, the way the deploy's
+   `direct` migrations reach Aurora, never from GitHub's environment — `scripts/llm-price/refresh-llm-price.command.ts`,
+-  `runtime/templates/aurora-database.template.ts:102`.
++  `runtime/templates/aurora-database.template.ts` (`network`).
+ - A cell of `$0 / MTok` passes the page's pattern and stores a free model, which no limit would
+   ever stop; refusing a zero price is a rule the Intent does not name (Rules of L3's draft) —
+   `application/supporting/usage/adapters/llm-price-page.client.ts:26`.
+@@ -1138,7 +1131,7 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+ - The three decodes of the stack's optional addresses spell
+   `Schema.decodeUnknownEffect(X)(x).pipe(Effect.orDie)` each; a `SchemaCodec.decodeUnknown` would
+   hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts`,
+-  `runtime/templates/aurora-database.template.ts:142,147` — open
++  `runtime/templates/aurora-database.template.ts` (`ClusterEndpoint`, `ClusterPort`) — open
+ - For `lab-team-harness`, from the close's Outside pass run once with a base alone, claimed, no
+   line read against them: the lab skill's Outside pass hands `code-review` a base where the skill
+   takes a range (`<base>..<end>`); its brief and the reviewers' carry no limits of
+diff --git a/kernel/config/app-env.ts b/kernel/config/app-env.ts
+index 76a40395..db9c653f 100644
+--- a/kernel/config/app-env.ts
++++ b/kernel/config/app-env.ts
+@@ -81,7 +81,7 @@ export class AppEnv {
+     yield* Effect.logInfo(
+       Option.match(file, {
+         onNone: () =>
+-          'no .alchemy/app.env loaded (make app-start writes it); reading the environment',
++          `no .alchemy/${appEnvFileName} loaded (make app-start writes it); reading the environment`,
+         onSome: (path) => `settings from ${path}`,
+       }),
+     )
+diff --git a/runtime/apps/api-deadline.ts b/runtime/apps/api-deadline.ts
+new file mode 100644
+index 00000000..a6d4989e
+--- /dev/null
++++ b/runtime/apps/api-deadline.ts
+@@ -0,0 +1,8 @@
++import { Duration } from 'effect'
++
++/**
++ * How long the api may work on a request before its Lambda cuts it: past the 45 s a connection may
++ * wait for a database that wakes. The edge waits as long for the answer, as a write the api commits
++ * after the edge gave up looks failed.
++ */
++export const apiDeadline = Duration.seconds(60)
+diff --git a/runtime/apps/api.app.ts b/runtime/apps/api.app.ts
+index 0faac5b0..47b28615 100644
+--- a/runtime/apps/api.app.ts
++++ b/runtime/apps/api.app.ts
+@@ -1,4 +1,4 @@
+-import { Deferred, Duration, Effect, Layer } from 'effect'
++import { Deferred, Effect, Layer } from 'effect'
+ import { HttpEffect, HttpMiddleware, HttpRouter, type HttpServerResponse } from 'effect/http'
+ 
+ import * as Lambda from '@alchemy.run/aws/Lambda'
+@@ -9,6 +9,7 @@ import type { StageKind } from '@app-template/kernel/config'
+ import { DatabaseClient } from '@app-template/kernel/data'
+ import { AppQueues } from '@app-template/queues'
+ 
++import { apiDeadline } from '#runtime/apps/api-deadline'
+ import { CurrentStage } from '#runtime/common/current-stage'
+ import { Database } from '#runtime/resources/database.resource'
+ import { SQSQueue } from '#runtime/templates/sqs-queue.template'
+@@ -57,9 +58,9 @@ const runAsRequestRoot = Effect.fnUntraced(function* <E, R>(
+ 
+ /**
+  * The Lambda that serves the api's routes on its Function URL, under `make app-start MODE=stack` in
+- * floci and on a deploy on AWS alike. A request is cut at `timeout`, past the 45 s its connection may wait for a database that wakes; at
+- * 128 MB, Lambda's default, its init is killed (floci: exit 137). Its props are an Effect for the
+- * database's `lambdaEnv`, which orders its update after the migrations.
++ * floci and on a deploy on AWS alike. At 128 MB, Lambda's default, its init is killed (floci: exit
++ * 137). Its props are an Effect for the database's `lambdaEnv`, which orders its update after the
++ * migrations.
+  *
+  * WORKAROUND(alchemy-run/alchemy#3753): a `Function`, not a `WebFunction`, as Alchemy's bundle
+  * leaves `@aws-sdk/*` out, which a Web Function's runtime does not provide; a `WebFunction` once
+@@ -75,7 +76,7 @@ export default class ApiFunction extends Lambda.Function<ApiFunction>()(
+       functionUrl: true,
+       main: import.meta.url,
+       memorySize: 256,
+-      timeout: Duration.seconds(60),
++      timeout: apiDeadline,
+     }
+   }),
+   Effect.gen(function* () {
+diff --git a/runtime/apps/web.app.ts b/runtime/apps/web.app.ts
+index 30cdd42f..fb82dd22 100644
+--- a/runtime/apps/web.app.ts
++++ b/runtime/apps/web.app.ts
+@@ -1,4 +1,4 @@
+-import { Effect, Option, Path, Struct } from 'effect'
++import { Duration, Effect, Option, Path, Struct } from 'effect'
+ 
+ import * as AWS from '@alchemy.run/aws'
+ import * as Output from 'alchemy/Output'
+@@ -9,6 +9,7 @@ import { ConfigFields } from '@app-template/packages/config'
+ import { apiRoute } from '@app-template/packages/ui'
+ import { WebEnv } from '@app-template/packages/ui/config'
+ 
++import { apiDeadline } from '#runtime/apps/api-deadline'
+ import { AppEnvResource } from '#runtime/common/app-env'
+ import { CurrentStage } from '#runtime/common/current-stage'
+ 
+@@ -33,12 +34,8 @@ const buildWebMemo = ({ resolve }: Path.Path) => ({
+   lockfile: true,
+ })
+ 
+-/**
+- * How long the edge waits for the api's answer: as long as the api's Lambda may run, 60 s, past
+- * the 45 s it may wait for a database that wakes. The Router's origin waits 20 s alone, and a
+- * write the api commits after the edge gave up looks failed.
+- */
+-const apiOrigin = { timeouts: { readTimeout: 60 } } as const
++/** The api as the Router's origin, which waits 20 s for an answer unless told longer. */
++const apiOrigin = { timeouts: { readTimeout: Duration.toSeconds(apiDeadline) } }
+ 
+ /** What the web's site takes: the api's address, which it sends `/api` to. */
+ interface WebProps {
+diff --git a/runtime/templates/aurora-database.template.ts b/runtime/templates/aurora-database.template.ts
+index c399875c..1941ef09 100644
+--- a/runtime/templates/aurora-database.template.ts
++++ b/runtime/templates/aurora-database.template.ts
+@@ -21,27 +21,17 @@ const ClusterPort = Schema.Number.annotate({ identifier: 'the cluster port' })
+ /** The name of a cluster's master user. */
+ const masterUsername = 'app'
+ 
+-/** A cluster's master user. */
+-export interface MasterUser {
+-  readonly username: string
+-  readonly password: Redacted.Redacted<string>
+-}
+-
+-/** The cluster's master user, as the JSON of its secret holds it. */
+-const MasterUser = Schema.fromJsonString(
+-  Schema.Struct({ password: Schema.String, username: Schema.String }),
+-)
++const MasterUser = Schema.Struct({
++  password: Schema.RedactedFromValue(Schema.String),
++  username: Schema.String,
++})
++type MasterUser = typeof MasterUser.Type
+ 
+ /** What a cluster's master user is written as: its secret's JSON and its URL. */
+ export class AuroraMasterUser {
+   /** The JSON of a cluster's secret, which `RDS.Connect` reads, holding its master user. */
+   static readonly buildSecretString = (user: MasterUser) =>
+-    Redacted.make(
+-      Schema.encodeSync(MasterUser)({
+-        password: Redacted.value(user.password),
+-        username: user.username,
+-      }),
+-    )
++    Redacted.make(Schema.encodeSync(Schema.fromJsonString(MasterUser))(user))
+ 
+   /** The URL of `user` on the database `databaseName` at `host:port`, its certificate verified. */
+   static readonly buildDatabaseUrl = ({

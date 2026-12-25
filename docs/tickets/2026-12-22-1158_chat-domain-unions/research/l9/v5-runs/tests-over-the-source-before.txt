@@ -1,0 +1,10 @@
+Each commit's tests over the source before it: the commit's test files on the tree of the commit before. Only the commits whose tests differ from the fourth revision's; the other rows are in ../v4-runs/.
+
+commit 3 (unit, runtime/)
+ResolveMessage: Cannot find package '#runtime'
+ Test Files  1 failed | 3 passed (4)
+      Tests  7 passed (7)
+
+commit 9 (Postgres)
+ Test Files  14 passed (14)
+      Tests  127 passed (127)
