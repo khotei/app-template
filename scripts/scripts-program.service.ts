@@ -33,7 +33,7 @@ const ensureSuccess = <E>(exitCode: Effect.Effect<ChildProcessSpawner.ExitCode, 
     ),
   )
 
-/** The programs a script runs: Alchemy's CLI, git, docker, make and the e2e run. */
+/** The programs a script runs: Alchemy's CLI, git, make and the e2e run. */
 export class ProgramService extends Context.Service<
   ProgramService,
   {
@@ -55,11 +55,6 @@ export class ProgramService extends Context.Service<
       command: string,
       args: ReadonlyArray<string>,
     ) => Effect.Effect<string, ChildExitError | PlatformError.PlatformError>
-    /** What a program prints on its stdout, trimmed; its stderr and exit code are dropped. */
-    readonly readUnchecked: (
-      command: string,
-      args: ReadonlyArray<string>,
-    ) => Effect.Effect<string, PlatformError.PlatformError>
   }
 >()('@app-template/scripts/ProgramService', {
   make: Effect.gen(function* () {
@@ -98,13 +93,7 @@ export class ProgramService extends Context.Service<
       return Str.trim(printed)
     }, Effect.scoped)
 
-    const readUnchecked = Effect.fn('ProgramService.readUnchecked')(
-      (command: string, args: ReadonlyArray<string>) =>
-        spawner.string(ChildProcess.make(command, args)),
-      Effect.map((printed) => Str.trim(printed)),
-    )
-
-    return { read, readUnchecked, run }
+    return { read, run }
   }),
 }) {
   static readonly layer = Layer.effect(this, this.make)

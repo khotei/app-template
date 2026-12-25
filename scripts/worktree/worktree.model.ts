@@ -77,16 +77,6 @@ export class WorktreeDirtyError extends Data.TaggedError('WorktreeDirtyError')<{
   }
 }
 
-export class FlociImageMismatchError extends Data.TaggedError('FlociImageMismatchError')<{
-  readonly dir: string
-  readonly image: string
-  readonly running: string
-}> {
-  override get [CliError.userMessage]() {
-    return `${this.dir} runs floci on ${this.image}, alchemy-floci on ${this.running}: its reset would recreate alchemy-floci and empty every tree's stage.`
-  }
-}
-
 /** A linked worktree: its folder `tree`, on the branch `branch`. */
 export class Worktree extends Schema.Class<Worktree>('Worktree')({
   branch: Schema.String,

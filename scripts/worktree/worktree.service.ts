@@ -21,7 +21,6 @@ import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
 import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
 import { WorktreeState } from '#scripts/worktree/worktree-state'
 import {
-  type FlociImageMismatchError,
   type StageInvalidError,
   TreeDotEnv,
   Worktree,
@@ -42,9 +41,6 @@ export interface WorktreeCreate {
   readonly name: string
   readonly keep: boolean
 }
-
-/** The source that pins a tree's floci image, in its installed Alchemy. */
-const flociImageSource = 'runtime/node_modules/@alchemy.run/aws/src/Local/Floci.ts'
 
 const isLink = (info: FileSystem.File.Info) => info.type === 'SymbolicLink'
 
@@ -79,20 +75,22 @@ export class WorktreeService extends Context.Service<
     >
     /**
      * The linked worktree at `dir`, a removal may take: not the tree the command runs in, holding
-     * no other worktree, clean, and its reset recreating no floci of another image.
+     * no other worktree, and clean.
      */
     readonly getRemovable: (
       dir: string,
     ) => Effect.Effect<
       Worktree,
-      | FlociImageMismatchError
       | ProgramError
       | WorktreeCurrentError
       | WorktreeDirtyError
       | WorktreeMainError
       | WorktreeNestedError
     >
-    /** Destroys the worktree's stage, removes it and the symlinks naming it; its branch stays. */
+    /**
+     * Destroys the worktree's stage on the floci that serves, which it neither starts nor
+     * recreates, removes the worktree and the symlinks naming it; its branch stays.
+     */
     readonly remove: (worktree: Worktree) => Effect.Effect<void, ProgramError>
   }
 >()('@app-template/scripts/worktree/WorktreeService', {
@@ -196,27 +194,19 @@ export class WorktreeService extends Context.Service<
       yield* WorktreePolicy.ensureHoldsNone(tree, yield* list())
       const status = yield* readGit(['status', '--porcelain'], { tree })
       yield* WorktreePolicy.ensureClean(tree, { status })
-
-      const image = yield* fs.readFileString(path.join(tree, flociImageSource)).pipe(
-        Effect.map((source) => WorktreeState.buildFlociImage(source)),
-        Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeedNone),
-      )
-      if (Option.isSome(image)) {
-        const running = yield* programs.readUnchecked('docker', [
-          'inspect',
-          '--format',
-          '{{.Config.Image}}',
-          'alchemy-floci',
-        ])
-        yield* WorktreePolicy.ensureFlociImage(tree, { pinned: image.value, running })
-      }
       const branch = yield* readGit(['branch', '--show-current'], { tree })
 
       return new Worktree({ branch, tree })
     })
 
     const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: Worktree) {
-      yield* programs.run('make', ['-C', tree, 'reset'])
+      /*
+       * WORKAROUND(no issue): Alchemy recreates the one floci container, every tree's stage with
+       * it, for another image or `FLOCI_*` setting than the container's; told that floci is not its
+       * own, it uses the one that serves, and fails where none does. The variable goes when Alchemy
+       * keeps a running floci.
+       */
+      yield* programs.run('make', ['-C', tree, 'reset'], { env: { ALCHEMY_FLOCI_EXTERNAL: '1' } })
       yield* programs.run('git', ['worktree', 'remove', tree])
 
       const folder = path.dirname(tree)

@@ -3,15 +3,12 @@ import { Effect, Exit, Result } from 'effect'
 
 import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
 import {
-  FlociImageMismatchError,
   StageInvalidError,
   WorktreeCurrentError,
   WorktreeDirtyError,
   WorktreeMainError,
   WorktreeNestedError,
 } from '#scripts/worktree/worktree.model'
-
-const pinned = 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.3'
 
 describe('WorktreePolicy', () => {
   it.effect.each([{ stage: 'app_x' }, { stage: 'app-template_feature-1' }])(
@@ -109,29 +106,6 @@ describe('WorktreePolicy', () => {
       assert.deepStrictEqual(
         { dir: error.dir, worktree: error.worktree },
         { dir: '/trees/a', worktree: '/trees/a/.claude/worktrees/c' },
-      )
-    }),
-  )
-
-  it.effect.each([
-    { floci: 'on the pinned image', running: pinned },
-    { floci: 'not running', running: '' },
-  ])('passes a tree whose floci runs $floci', ({ running }) =>
-    WorktreePolicy.ensureFlociImage('/trees/a', { pinned, running }),
-  )
-
-  it.effect('refuses a tree whose pinned image differs from the running one', () =>
-    Effect.gen(function* () {
-      const running = 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.6-jvm'
-
-      const error = yield* WorktreePolicy.ensureFlociImage('/trees/a', { pinned, running }).pipe(
-        Effect.flip,
-      )
-
-      assert.instanceOf(error, FlociImageMismatchError)
-      assert.deepStrictEqual(
-        { dir: error.dir, image: error.image, running: error.running },
-        { dir: '/trees/a', image: pinned, running },
       )
     }),
   )

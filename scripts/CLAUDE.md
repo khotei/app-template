@@ -7,7 +7,7 @@ one entry: a target maps its variables to flags and leaves an empty one out.
 
 - A command reads its flags, calls a service and reports, as a handler does: the values and the
   refusals they raise sit in `<topic>.model.ts`, their rules in a class of statics per kind beside
-  them, and every effect (Alchemy, git, docker, make, the files) behind a service whose layer
+  them, and every effect (Alchemy, git, make, the files) behind a service whose layer
   `main.ts` provides, but the writer of a file of settings, whose layer the service that computes
   the file's path provides.
 - `scripts` imports `@app-template/kernel/config`, `@app-template/packages/config` and its
