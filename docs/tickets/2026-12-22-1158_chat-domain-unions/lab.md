@@ -367,7 +367,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: built (`L16.1` to `L16.12`), reviewed to `L16.12`, its fixes `L16.13` and `L16.14`; merged into the lab's branch (#183); its close open |
 | L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | in progress: opened at `L17.1` in its own tree; built (`L17.7` to `L17.9`), reviewed to `L17.10`, merged into the lab's branch (#187); its close open |
 | L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | built, reviewed, fixed and merged into the lab's branch (#189); its close open |
-| L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | merged into the lab's branch (#188); the five `[D:ai]` of its review answered (part 473) and built on the fix branch `refactor/chat-domain-unions-L19.29`; its close open |
+| L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | merged into the lab's branch (#188); the five `[D:ai]` of its review answered (part 473) and built on the fix branch `refactor/chat-domain-unions-L19.29`, reviewed to `L19.34`, its fixes `L19.38` (part 478); its close open |
 | L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | its Shape being drawn, in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`) |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
@@ -8576,6 +8576,18 @@ An answer other than the pick replaces its commit by the alternative's diff, whi
   (`rule-reads-whole-alone` allows a term's sense in a few words) and stays, the
   departure named in the fix's message and to the owner. Built as one `(REVIEW)`
   commit by the step's `implementer`.
+- [N:ai] The review's fixes are built as `L19.38` (`(REVIEW)`, nine files, +48 −32;
+  the `implementer`'s tokens 288,939 in all): `AppEnv.awsClient` hands the secret on
+  `Redacted` and `MessageQueue.layerClientFromConfig` unwraps it in the call of
+  `SQSService.layer` (its two consumers hand the config on whole; by a run,
+  `JSON.stringify` of the struct prints `<redacted>` and the client signs with the
+  plain key); the two rule edits of part 478; the words of `names.md` and of
+  `application/CLAUDE.md`; three doc lines. The sentence of `observability.md` says
+  what Alchemy does at the pin: the whole prefix of a child's line goes (time, level,
+  fiber), not the level alone. Its trailer names "Claude Code", the implementer's own
+  attribution. The main session's `make check` on `23f6cf4796`: exit 0, 598 unit and
+  152 e2e cases. A review's fixes take `make check` alone. Then its PR into the lab's
+  branch and the merge, on the standing word of part 400.
 - [N:ai] The test by hand of part 477 is done (two agents on `opus high`, 403,711
   tokens; [research/manual-test/report.md](research/manual-test/report.md)): 37
   steps, 28 as expected, 12 billed asks. The journey works as processes and as
@@ -11973,14 +11985,10 @@ edit of the drawn text: R8 (only the reason for leaving `400` out was false) and
 
 ## Later
 
-- From L19's build review, answered in part 473 and open until the fix branch
-  `refactor/chat-domain-unions-L19.29` is merged: `repository-question-is-a-where` (the Tier of an empty list) at
-  `.claude/rules/data/repositories.md:53`; `other-aggregate-held-by-its-id` and
-  `one-repository-per-record` (two senses of an aggregate) at
-  `.claude/rules/principles/records.md:15,63` with `repositories.md:31`;
-  `secret-is-redacted` against `user-secret-bytes.ts:9`; `effect-function-form` against
-  `.claude/rules/principles/names.md:94` and `.claude/rules/effect/errors.md:96`;
-  `layers-are-statics-of-their-service` against `apps/queues/app.queues.ts:40`.
+- From the review of the fix branch `refactor/chat-domain-unions-L19.29`, not made by it:
+  `MessageQueue.layerClientFromConfig` has no case of its success path
+  (`packages/aws/queue/message-queue.ts:100`; the roadmap lists it), so no test sees the
+  secret unwrapped for the client; the type checker refuses a plain one.
 - From the same review, not made by the step: no unit case sees a defect pass through the
   title handler's tail (`apps/queues/__tests__/chat/chat-initialized.handler.test.ts:38`; its
   sibling has one at `reply-to-message.handler.test.ts:92`); the calls of the budget, the
