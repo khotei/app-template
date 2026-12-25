@@ -10,8 +10,8 @@ import { SchemaModel } from '#schema/schema-model'
 const OrderId = SchemaId.build('OrderId')
 
 /**
- * An order whose insert mints its id and times; `status` defaults on a read too, and `source` is a
- * column the insert alone holds.
+ * An order whose insert mints its id and times; `status` defaults on a read too, and `source`,
+ * which the insert alone holds, has a default as well.
  */
 class Order extends Model.Class<Order>('Order')({
   createdAt: Model.DateTimeInsertFromDate,
