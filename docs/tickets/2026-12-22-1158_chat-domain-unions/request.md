@@ -4411,3 +4411,40 @@ his answer after each:
 >   3. Оговорка в .claude/rules/principles/writes.md:70 про «a typed answer to a lost race». Рекомендую убрать. Убираю? Explain
 >   4. Имя операции ask рядом с retryMessage. Рекомендую оставить ask; сборка L10 идёт с ним. Оставляю? Where ti? use case? Should be similary ask retry
 >   5. Replays после правок правил. Рекомендую один прогон в конце лаборатории. Откладываю? whait
+
+## Part 438 — the owner asks why a worker reads the older Run, and says OK twice (verbatim)
+
+Three messages sent on 2026-12-25 at about 11:35, while L10 was being built, each under a line
+of the explanations he had asked for (part 437). Under the diagram's line "worker ──читает M с
+активным Run B──▶ отвечает, B completed, списание 1":
+
+> WHY?
+>
+> Message has latest  failed. Why worker read oldest?
+>
+> Don't understand at all how it could happen if we every time on retry, ask, inside worker get latest?
+
+Under "Рекомендую первую. Беру askMessage и retryMessage?":
+
+> OK
+
+Under the heading "3. Оговорка в правиле — что это":
+
+> OK
+
+## Part 439 — the owner doubts a clock five seconds ahead (verbatim)
+
+Sent on 2026-12-25 at about 11:50, under the line "api X (часы +5 с)" of the timeline that
+explained how a retry's Run is dated before the failed Run it follows:
+
+> This should not be case. Are u shure? We should have standarts for such cases or on database side (datetime with zones) and then when compare transformmmmt ect get  current times/daaates
+
+## Part 440 — the owner says ok to the roadmap and no build (verbatim)
+
+Sent on 2026-12-25 at about 11:55, to "Записываю в roadmap как редкий случай с тремя
+вариантами исправления и не строю?", asked after he was told that five seconds was the probe's
+own offset, that the clocks of two instances differ by milliseconds as far as is known (not
+measured here), and that times are `timestamptz` made from the app's clock by the project's
+own standard:
+
+> okkkkkk

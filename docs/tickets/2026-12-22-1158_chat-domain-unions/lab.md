@@ -9315,6 +9315,28 @@ domain file, a chat repository and a usage repository before and after.
   answers ("Explain") ask for the retry of an answered message and for the clause of
   `concurrent-rule-is-a-guard-in-the-write` to be explained; neither is built or edited.
 
+- [D] 2026-12-25, part 438 ("OK" under "Беру askMessage и retryMessage?"): the operations
+  of the ask and the retry are `askMessage` and `retryMessage`, the controller's methods;
+  it answers Decision 8 of L10's Shape as (a) and keeps answer 17 of part 274. Built as
+  one `(OWNER)` commit after L10's twelve, before its PR.
+- [D] 2026-12-25, part 438 ("OK" under the explanation of the clause):
+  `concurrent-rule-is-a-guard-in-the-write` drops "and a typed answer to a lost race" from
+  what it leaves outside itself (`.claude/rules/principles/writes.md`), the twin of the
+  sentence `L11.14` replaced. One `(OWNER)` commit on the branch of `L11.16`.
+- [D] 2026-12-25, parts 438 to 440 ("Message has latest  failed. Why worker read oldest?";
+  "This should not be case. Are u shure? We should have standarts for such cases or on
+  database side…"; "okkkkkk"): the retry of an answered message is not fixed in this lab.
+  A user message can hold an active Run stored later and dated earlier than a failed one,
+  as each api process dates a Run from its own clock; the chat then reads as failed after
+  the reply, a retry is accepted, and the user is billed twice
+  ([research/l11/later-failed-run.md](research/l11/later-failed-run.md): shown by real
+  calls with one clock five seconds ahead, the probe's own offset, and once in 150 trials
+  of four retries at once on one clock; the real difference between two instances' clocks
+  is not measured). It goes to the roadmap as a rare case with its ways out (a retry's Run
+  dated after the Run it follows; the retry in a transaction under a lock, the roadmap's
+  item 39; times from the database's clock, against the standard of
+  `docs/knowledge/database.md`), and nothing is built.
+
 ## Later
 
 - From the fix of L11 (`L11.7` to `L11.15`) and its review
