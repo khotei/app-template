@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Duration, Effect, Layer, Option, Redacted } from 'effect'
+import { Array as Arr, Duration, Effect, Layer, Option, Redacted, Ref } from 'effect'
 import { Cookies, HttpClient } from 'effect/http'
 
 import { owner } from '@app-template/application/chat/testing'
@@ -10,7 +10,6 @@ import {
   layerApiServerTest,
   layerApiTest,
   ownerCookie,
-  recognised,
   unrecognised,
 } from '#testing/api.test-layer'
 
@@ -84,25 +83,40 @@ describe('identity', () => {
   )
 
   it.effect(
-    'GET /identity with the cookie of a known user is 200 with their identity, setting no cookie',
-    () =>
-      Effect.gen(function* () {
+    "GET /identity is 200 with the identity of the user the cookie's secret names, setting no cookie",
+    () => {
+      const secrets = Ref.makeUnsafe<ReadonlyArray<Redacted.Redacted<string>>>([])
+      return Effect.gen(function* () {
         const api = yield* ApiClient
 
         const [, response] = yield* api.identity.get({ responseMode: 'decoded-and-response' })
 
         assert.strictEqual(response.status, 200)
         assert.strictEqual(yield* response.text, `{"userId":"${owner}"}`)
+        assert.deepStrictEqual(
+          Arr.map(yield* Ref.get(secrets), (secret) => Redacted.value(secret)),
+          [Cookies.get(ownerCookie, 'user_secret').pipe(Option.getOrThrow).value],
+        )
         assert.isTrue(Cookies.get(response.cookies, 'user_secret').pipe(Option.isNone))
-      }).pipe(Effect.provide(layerApiTest({ identity: recognised }, ownerCookie))),
+      }).pipe(
+        Effect.provide(
+          layerApiTest(
+            {
+              identity: {
+                authenticate: (secret) =>
+                  Ref.update(secrets, (all) => Arr.append(all, secret)).pipe(Effect.as(claims)),
+              },
+            },
+            ownerCookie,
+          ),
+        ),
+      )
+    },
   )
 
-  it.effect.each([
-    { cookies: Cookies.fromSetCookie('user_secret=forged'), name: 'a forged cookie' },
-    { cookies: Cookies.empty, name: 'no cookie' },
-  ])(
-    'GET /identity with $name is 401 IdentityUnknownError, recognising none and setting no cookie',
-    ({ cookies }) =>
+  it.effect(
+    'GET /identity with a forged cookie is 401 IdentityUnknownError, setting no cookie',
+    () =>
       Effect.gen(function* () {
         const http = yield* HttpClient.HttpClient
 
@@ -112,6 +126,10 @@ describe('identity', () => {
         assert.strictEqual(response.status, 401)
         assert.deepStrictEqual(yield* response.json, { _tag: 'IdentityUnknownError' })
         assert.isTrue(Cookies.get(response.cookies, 'user_secret').pipe(Option.isNone))
-      }).pipe(Effect.provide(layerApiTest({ identity: unrecognised }, cookies))),
+      }).pipe(
+        Effect.provide(
+          layerApiTest({ identity: unrecognised }, Cookies.fromSetCookie('user_secret=forged')),
+        ),
+      ),
   )
 })

@@ -1,5 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
-import { DateTime, Effect, Layer, Option } from 'effect'
+import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
+
+import type { UserId } from '@app-template/application/user/domain'
 
 import { recordLlmUsageSums } from '#testing/usage/llm-usage-repository.test-fake'
 import { firstUsage, oneUsd, startedAt, user } from '#testing/usage/llm-usage.test-fixture'
@@ -47,6 +49,7 @@ describe('UserLlmUsageCalculator', () => {
       { limit: Option.none(), name: 'with the limit off' },
     ])("is the user's open period and the totals read over its range, $name", ({ limit }) => {
       const usages = recordLlmUsageSums(totals)
+      const readFor = Ref.makeUnsafe<ReadonlyArray<UserId>>([])
       return Effect.gen(function* () {
         const calculator = yield* UserLlmUsageCalculator
 
@@ -61,6 +64,7 @@ describe('UserLlmUsageCalculator', () => {
             totals,
           }),
         )
+        assert.deepStrictEqual(yield* Ref.get(readFor), [user])
         assert.deepStrictEqual(yield* usages.sums, [
           {
             createdAt: {
@@ -73,7 +77,11 @@ describe('UserLlmUsageCalculator', () => {
       }).pipe(
         Effect.provide(
           layerUserLlmUsageCalculatorTest(
-            { ...usages.mock, select: () => Effect.succeed([firstUsage]) },
+            {
+              ...usages.mock,
+              select: ({ userId }) =>
+                Ref.update(readFor, (all) => Arr.append(all, userId)).pipe(Effect.as([firstUsage])),
+            },
             limit,
           ),
         ),

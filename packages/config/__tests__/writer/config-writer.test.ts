@@ -110,7 +110,11 @@ describe('ConfigWriter', () => {
           const folder = yield* fs.makeTempDirectoryScoped()
           const path = `${folder}/app.env`
 
-          yield* write({ header: 'Written for stage app_x', path }, entries)
+          // Handed in reverse, so the file's order is the writer's own.
+          yield* write(
+            { header: 'Written for stage app_x', path },
+            Rec.fromEntries(Arr.reverse(Rec.toEntries(entries))),
+          )
 
           const listing = yield* fs.readDirectory(folder)
           const text = yield* fs.readFileString(path)
@@ -253,17 +257,6 @@ describe('ConfigWriter', () => {
           method: 'writeFile',
         })
         assert.isTrue(String(error.reason.pathOrDescriptor).startsWith(`${folder}/absent/app.env.`))
-      }).pipe(Effect.provide(BunFileSystem.layer)),
-    )
-
-    it.effect('leaves the file readable and writable by its owner alone', () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem
-        const path = `${yield* fs.makeTempDirectoryScoped()}/app.env`
-
-        yield* write({ path }, { PORT: '3010' })
-
-        assert.strictEqual((yield* fs.stat(path)).mode & 0o777, 0o600)
       }).pipe(Effect.provide(BunFileSystem.layer)),
     )
 

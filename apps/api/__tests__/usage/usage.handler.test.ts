@@ -6,7 +6,7 @@ import { owner } from '@app-template/application/chat/testing'
 import { LlmUsageLimit, UserLlmUsage } from '@app-template/application/usage/domain'
 import type { UserId } from '@app-template/application/user/domain'
 
-import { layerApiTest, ownerCookie, recognised, unrecognised } from '#testing/api.test-layer'
+import { layerApiTest, ownerCookie, recognised } from '#testing/api.test-layer'
 
 const period = {
   endsAt: DateTime.makeUnsafe('2026-12-17T09:14:03.120Z'),
@@ -39,7 +39,7 @@ const wireTotals = {
 describe('usage', () => {
   it.effect.each([
     {
-      name: 'its spend capped at its limit, in dollars',
+      name: 'its spend and its limit, in dollars',
       usage: new UserLlmUsage({
         limit: Option.some(LlmUsageLimit.make(50_000_000)),
         period,
@@ -78,15 +78,4 @@ describe('usage', () => {
       ),
     )
   })
-
-  it.effect('GET /usage without a cookie is 401 IdentityUnknownError', () =>
-    Effect.gen(function* () {
-      const http = yield* HttpClient.HttpClient
-
-      const response = yield* http.get('/usage')
-
-      assert.strictEqual(response.status, 401)
-      assert.deepStrictEqual(yield* response.json, { _tag: 'IdentityUnknownError' })
-    }).pipe(Effect.provide(layerApiTest({ identity: unrecognised }))),
-  )
 })

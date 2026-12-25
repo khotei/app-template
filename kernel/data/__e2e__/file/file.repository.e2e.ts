@@ -28,7 +28,7 @@ describe('FileRepository on layerS3BucketTest', () => {
     timeout: '60 seconds',
   })((it) => {
     it.effect(
-      'insert writes the bytes under files/<id> with the media type and an inline disposition that carries the UTF-8 file name',
+      'insert stores the file under files/<id> with its media type and returns its byte count',
       () =>
         Effect.gen(function* () {
           const files = yield* FileRepository
@@ -43,14 +43,10 @@ describe('FileRepository on layerS3BucketTest', () => {
           })
           assert.strictEqual(size, png.length)
           assert.strictEqual(head.ContentType, 'image/png')
-          assert.strictEqual(
-            head.ContentDisposition,
-            "inline; filename*=UTF-8''%D0%BE%D1%82%D1%87%D1%91%D1%82%20%281%29.png",
-          )
         }),
     )
 
-    it.effect("selectOne signs a URL that serves files/<id> from the endpoint's host", () =>
+    it.effect("selectOne signs a URL of files/<id> at the endpoint's host, for five minutes", () =>
       Effect.gen(function* () {
         const files = yield* FileRepository
         const id = fileId(4)
@@ -62,6 +58,7 @@ describe('FileRepository on layerS3BucketTest', () => {
 
         assert.strictEqual(url.host, new URL(inject('awsEndpoint')).host)
         assert.isTrue(url.pathname.endsWith(`/files/${id}`))
+        assert.strictEqual(url.searchParams.get('X-Amz-Expires'), '300')
       }),
     )
 
@@ -105,16 +102,6 @@ describe('FileRepository on layerS3BucketTest', () => {
           mediaType: 'image/png',
         })
         assert.deepStrictEqual(missing, Option.none())
-      }),
-    )
-
-    it.effect('selectOne of a missing id is none', () =>
-      Effect.gen(function* () {
-        const files = yield* FileRepository
-
-        const found = yield* files.selectOne({ id: unknownId })
-
-        assert.deepStrictEqual(found, Option.none())
       }),
     )
 

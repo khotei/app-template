@@ -367,12 +367,12 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: built (`L16.1` to `L16.12`), reviewed to `L16.12`, its fixes `L16.13` and `L16.14`; merged into the lab's branch (#183); its close open |
 | L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | in progress: opened at `L17.1` in its own tree; built (`L17.7` to `L17.9`), reviewed to `L17.10`, merged into the lab's branch (#187); its close open |
 | L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | built, reviewed, fixed and merged into the lab's branch (#189); its close open |
-| L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | merged into the lab's branch (#188); the five `[D:ai]` of its review answered (part 473) and built on the fix branch `refactor/chat-domain-unions-L19.29`, reviewed to `L19.34`, its fixes `L19.38` (part 478); its close open |
-| L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | its Shape being drawn, in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`) |
+| L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | merged into the lab's branch (#188); the five `[D:ai]` of its review answered (part 473) and built on the fix branch `refactor/chat-domain-unions-L19.29`, reviewed to `L19.34`, its fixes `L19.38` (part 478), merged into the lab's branch (#190); its close open |
+| L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; built (`L21.2`, `L21.4` to `L21.8`), reviewed to `L21.8`, its fixes `L21.10`; its close open |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-25, the owner present (parts 397 to 478). The lab's branch
+Resume: 2026-12-25, the owner present (parts 397 to 479). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -401,18 +401,22 @@ from the lab's branch with L17, a stage and ports of its own). Where it stands:
    (`refactor/chat-domain-unions-L18`), `L18.2` to `L18.5`; it took the lab's branch
    with L19 forward (`L18.6`, four files resolved by meaning) and is merged into the
    lab's branch (#189).
-4. **The fix branch's review** (nine findings, all confirmed) is answered (part 478)
-   and its fixes are built there as one `(REVIEW)` commit; then its PR and merge.
+4. **The fix branch** is reviewed (nine findings, all confirmed), answered (part 478),
+   fixed (`L19.38`) and merged into the lab's branch (#190); PR #173's checks after
+   it: 9 success, 1 skipped.
 5. **The test by hand** (part 477) is done: no defect that counts
    ([research/manual-test/report.md](research/manual-test/report.md)).
 6. **L21**, the tests by level beyond the chat (parts 474 to 476): audited, its Shape
-   being drawn in `.claude/worktrees/chat-domain-unions-L21-tests-levels`
-   (`refactor/chat-domain-unions-L21`); built without waiting for him, a question only
-   where the standard of part 476 leaves it open.
-7. **The stricter lint** (part 476): no written ticket of it was found; a read-only
-   research runs over the tree of L18 under the reading put to him (the linter, the
-   formatter, the Effect diagnostics, the compiler, the shell and CI, the docs' lint),
-   its answer a plan with decisions for him, as a lab of its own.
+   written under `## L21` (`L21.1`) in `.claude/worktrees/chat-domain-unions-L21-tests-levels`
+   (`refactor/chat-domain-unions-L21`, cut from the lab's branch, a stage and ports of
+   its own), where the lab's notes are written from `L21.1` on. One step on his word
+   (part 479); built (`L21.2`, `L21.4` to `L21.8`), reviewed, fixed (`L21.10`),
+   `make check` green at 594 unit and 144 e2e cases; then its PR and merge.
+7. **The stricter gates** (parts 476 and 479): researched
+   ([research/lint-strict/research.md](research/lint-strict/research.md), 107
+   candidates). He took groups 1 to 5, as steps of this lab, with one Applicability
+   added to `difference-ends-in-rule-or-code`. The first, the gates repaired, has its
+   Shape drawn read-only; it opens as L22 after L21.
 At the close: the Intent's sentences of L10's Decision 7 as its review's I2 corrects
 them, PR #173's description, `Later`'s triage, the replays (part 437; L14 edits two
 rules, L15 one and a `CLAUDE.md` line, L16 two), the questions kept for him. Written at
@@ -8863,6 +8867,560 @@ edit of the drawn text: R8 (only the reason for leaving `400` out was false) and
 - That an edited line changes what an agent does: no replay.
 - The count of 22 `Later` lines is a reading of the list by the first draft, not counted again.
 
+## L21 — The tests by level, beyond the chat
+
+### Notes
+
+- [N:ai] Opened on parts 474 to 476, in a tree of its own cut from the lab's branch
+  (`make worktree NAME=chat-domain-unions-L21-tests-levels KEEP=1`, exit 0), which took
+  the lab's branch with #190 by a fast-forward before its first round. Its input is the
+  audit ([research/l21/tests-audit.md](research/l21/tests-audit.md)).
+- [N:ai] The Shape below is the second draft of a `shaper` (`opus high`), checked by a
+  Rules reviewer (`opus medium`) and a hunter of removed cases (`opus high`) who broke
+  the code behind each removed or folded unit case in a copy: 18 findings, 17 taken,
+  one put as the question; four agents, 903,340 tokens
+  ([research/l21/shape-check.md](research/l21/shape-check.md)). The hunt withdrew two
+  removals the audit's second readers had confirmed (USAGE-7, and the calculator's row
+  of USAGE-9), each the only case red under a break of its unit, and found two claims
+  no case saw: whose usage the three usage services read, and the env file's sort.
+- [Q:ai] One step or three (rail 5): put to the owner with the Shape; the build starts
+  with usage, the first commit under both answers.
+- [A] Part 479, "ok": one step, his word lifting rail 5 for it.
+- [N:ai] `L21.2`, usage's commit, is built by the step's `implementer` (`opus high`,
+  212,737 tokens): 11 files, +112 −59, no production file. Each row's break was made
+  and its holder seen red, the integration row's by `make test-e2e` (with
+  `transaction.run` off the refresh that case alone fails, Sonnet's new price left
+  stored); Postgres's cause names the added constraint, as the Shape assumed. The
+  main session's `make check` on `41f6e39c0a`: exit 0, 601 unit and 152 e2e cases.
+  The notes' rounds take ids between the build's, so the Shape's `L21.3` to `L21.7`
+  land as `L21.4` to `L21.8`.
+- [N:ai] `L21.4` to `L21.8` are built by the same `implementer` (355,373 tokens in
+  all): the handlers (3 files, +40 −55), the tables with user's repository (6, +21
+  −86), the queue (5, +69 −86), S3 and the files (2, +77 −17), configuration with
+  the database's client, `Where` and the env file (7, +71 −117). Every file is a
+  test's or its support's. Each row's break was made and its holder seen red: the
+  unit rows over the unit project, the integration rows by `make test-e2e` (the
+  tables' keys and checks broken in `migration.sql`, from which the e2e database is
+  built, and put back); on the code as it stands floci's two counts fell to 0 within
+  the poll case's ten seconds in every run. One departure: APPS-1's case keeps the
+  secrets it records `Redacted` and unwraps them in the assertion
+  (`secret-is-redacted`), where the Shape drew plain strings. The main session's
+  `make check` on `e44ae5cc04`: exit 0, 594 unit and 144 e2e cases, as the Shape
+  counted. Its review runs next: Intent, Rules in two parts, Hunt, a second reader.
+- [N:ai] Reviewed to `L21.8` (`57e5804cb4..e44ae5cc04`): Intent, Rules in two parts,
+  Hunt, then a second reader (five agents, 1,059,254 tokens;
+  [research/l21/build-review.md](research/l21/build-review.md)). Seven findings, six
+  confirmed, two of them one defect, one refuted; all small, in tests alone, none the
+  owner's. The Hunt made 65 mutants of its own over the step's end and its base: two
+  were red before and green after, so two removals had lost a proof (H1: "setting no
+  cookie" for a request with no cookie; H2: a new period starting at the instant it
+  was asked for), neither a wrong outcome of today's code; no flaky case in 570 runs
+  of the changed files and five of the whole unit project. RK-1: the database client's
+  new unit case failed in a shell with neither `USER` nor `USERNAME`. RK-2 with H3: a
+  title claimed a call its double does not record. RA-1: a fixture restated counts no
+  assertion reads. Refuted, RK-3: the config writer's one rule, mode 0600, still turns
+  two of its own cases red. Fixed as `L21.10` (`(REVIEW)`, five files, +12 −12; the
+  `implementer`'s tokens 367,298 in all), each of H1 and H2 seen red under its break;
+  its message corrects those of `L21.4` and `L21.2`, which named no holder, or one that
+  could not see the claim. The main session's `make check` on `ba06e85a64`: exit 0,
+  594 unit and 144 e2e cases. Then its PR into the lab's branch and the merge, on the
+  standing word of part 400.
+- [N:ai] Its `Assumed:` lines, each decided by the standard of part 476 and none
+  against the intent: (a) a price of zero gets its case, as the code takes zero in
+  both places it says so and the roadmap's open item is the page's cell; (b) the
+  retry's three `429` rows stay; (c) "the chat's tests stay" covers
+  `application/core/chat`, not the api's chat handler nor the kernel's chat tables;
+  (d) the signed URL is a unit case over the library's own client; (e) each foreign
+  key keeps one case; (f) one file of `runtime/` is in the step; (g) the user's id is
+  recorded inline.
+
+### Shape
+
+Second draft, by a `shaper` (`opus high`), against `e925503fcf`; every `path:line` of a present case
+is of that commit. It takes the 18 findings of the Rules review and of the hunt for lost proofs, one
+of them (R5) as the question below. All rows are still to build. Every unit row was drafted in a
+copy, seen green, and its holder seen red on the break the row names
+(`bun --bun vitest run --project unit`), but where the row says "read"; an integration row was
+type-checked and linted only, as no backend run was allowed.
+
+**What.** `L17` proved each of the chat's behaviours once, at the lowest level that can show it.
+This step does the same for usage, user, the api's handlers, the kernel and the packages: 8 cases are
+added, one moves from integration to unit, 15 cases and one fixture are made to prove what they
+claim, one is cut to its claim, and 20 cases go, nearly all of them repeats of another. The system
+suite's five cases, the chat module's own tests and all production code stay as they are.
+
+**Examples:**
+
+- *A user's limit does not renew early.* Given a period started a millisecond less than 24 hours
+  ago; when a call is billed; then it is counted in that period. Unit:
+  `LlmUsagePeriodState.buildCurrent`.
+- *A user is billed, shown and limited by their own spend.* Given a user; when a call of theirs is
+  billed, their usage read or their limit checked; then the period and the sum asked for are that
+  user's. Unit: the three usage services.
+- *A user is known by their own secret.* Given a browser holding a cookie; when it asks who it is;
+  then the api authenticates exactly that cookie's secret. Unit: the api's route.
+- *A handled message leaves the queue.* Given a queue polled by a worker; when a batch is handled;
+  then SQS holds none of its messages, visible or hidden. Integration: `QueuePoll.poll` on floci.
+- *A refresh of prices is kept whole or not at all.* Given a Postgres that refuses a changed price;
+  when prices are refreshed; then the refresh dies on that refusal and the new price is not stored.
+  Integration: `RefreshLlmPriceUseCase.refresh`.
+
+**Already there:** what the step would otherwise have drawn, and a case already proves.
+
+| Asked | Proven by |
+|---|---|
+| One success per user flow, then the faults that cross a process | the five cases of `apps/e2e/api/chat.e2e.ts` |
+| A registration taken back when Postgres refuses the credential | `application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts:29` 'of a credential another user holds dies and stores no user' |
+| `DbQuery.orDie` dies with the `SqlError` Drizzle wraps | `application/generic/user/__e2e__/infra/data/user.repository.e2e.ts:102` 'dies with a UniqueViolation on a credential another user holds' |
+| The worktree's `.env`, which holds a key, is its owner's alone | its own case in `scripts/` (KERNEL-PACKAGES-12c, refuted as a repeat) |
+| Identity, all of it | the audit found nothing to change in `application/generic/identity` |
+
+**Decisions:**
+
+Rules departed from: none.
+
+`[Q:ai]` **One step, or three?** The lab skill's rail 5 gives a step at most one module, and "only
+the owner's explicit word lifts one, for one step" (`.claude/skills/lab/SKILL.md:18`). Row `L21` of the
+Map crosses four parts. The owner speaks of "the tests" as one work (part 476: "И когда закончишь
+тесты, можешь, в принципе, приступать к задаче по … линтера"), but names no rail, so this draft does
+not count that as the lift.
+
+- (a) One step, the six commits below, on his word; cost: one longer review.
+- (b) Three steps, no word needed, each a Map row with its own review and close: *usage* (`L21.2`);
+  *the apps' handlers* (`L21.3`); *the kernel, the packages, `user` and `runtime/`* (`L21.4` to
+  `L21.7`). The rows and commits are the same; cost: two more reviews and closes.
+
+Recommendation: (a), as it holds tests alone, no row of one part needs another's, and each commit is
+green alone. The build waits for nothing: usage comes first under both. Do I keep it one step?
+
+Removals that could cost a proof:
+
+1. **No removed case rests on a higher level alone.** One half rests on the type checker alone: the
+   three rows of `data-where.test.ts:7` also typed a field as `WhereValue`, which the repositories'
+   own calls now hold, where `test-checks-a-requirement` wants it.
+2. **Two rows go with no holder owed**, as they checked nothing of ours: 'a text not a string'
+   (`chat.handler.test.ts:97`, Schema's own type test) and `db.client.e2e.ts:44`'s Info row (Effect's
+   own filter; the level we choose is compared by the Debug case).
+3. **Four removals undo cases `L10` drew on purpose** (`lab.md:5036`, `lab.md:5052`): its `401` through
+   chats, usage and identity, by a raw and a typed client, and its U+0000 row of a text. Parts 474 to
+   476 came after it, and each claim keeps a holder (APPS-3, 5, 6, 7). One `401` without a cookie
+   stays, on chats, and one with a forged cookie, on identity.
+
+Where the second reader's smallest change is not what the row does:
+
+4. **USAGE-7, a confirmed repeat, is not taken: the case stays.** With 'writes nothing when no
+   listed price differs' removed, a refresh that rewrites equal prices leaves every unit case of
+   usage green, and tells the operator prices changed that did not (run); with the case back it is
+   the one red. His way to keep that sight, giving one stored price of 'updates the price of every
+   model that differs' its listed value, loses the sight of a second update that is never made: now
+   red, then unseen. `removed-case-leaves-its-claim-proven` (strict) keeps the case; cost: one small
+   unit case.
+5. **USAGE-9 keeps the calculator's row 'with the limit off'.** With it gone, a calculator that reads
+   no totals when no limit is set, as both limiters beside it do, shows a user zero spend and every
+   unit case stays green; with it, it is the one red (run, for two such breaks). His other half, the
+   state's new row, is taken. Cost: one small unit row.
+6. **APPS-3 keeps the forged cookie and drops 'no cookie'**, the reverse of his pick:
+   `chat.handler.test.ts:75` already holds a request with no cookie, and nothing else sends one the authenticator
+   refuses (run: a refusal turned into a `500` for a sent cookie alone is red in the kept case only).
+7. **KERNEL-PACKAGES-15b goes further than removing the Info row: the Debug case moves to unit.**
+   Postgres decides none of it, as an earlier audit confirmed (`research/test-levels/findings.md:1020`).
+   That audit wanted the Info row kept if the case did not move; it moves. A `Layer.mock` of
+   `PgClient` does not fit (it asks for 15 members that are no effects, TS2740 seen), so the case runs
+   the library's own client on a closed socket.
+8. **USAGE-1 takes the success row alone, not the 500.** Without the status check an error page
+   still dies in the decode: a loud error, which by the owner's standard (parts 430, 445, 451) earns
+   no case.
+9. **USAGE-3 refuses the write by a constraint the case adds**, as the chat's
+   `ask-message.use-case.e2e.ts:43` does, not by a number past the column: that refusal has no class
+   of its own (`UnknownError`) and no name to compare.
+10. **KERNEL-PACKAGES-3 writes its two batches in the case**, the second offered once the
+   first is handled, as the poll leaves the order of two batches at once open; so
+   `layerSqsDeliveringOnceTest`, which no other file uses, is deleted with its export.
+11. **KERNEL-PACKAGES-5's recorder dies once it has kept the header.** `S3Service.putObject` has two
+   overloads, one answering a presigned URL, and an answer fits only one of them (TS2322, seen); a
+   death fits both and needs no cast.
+
+Beyond the audit, found by the hunt and taken, as each is an assertion in a file the step edits or
+one beside it: **whose usage is read** (three usage services; no unit case saw another user's id
+handed on, and by reading no system case would see the meter's), and **the env file's sort**, which
+its own unit's case claims but did not see (three cases of `scripts/` did).
+
+Money and access, never deferred: the period's last open instant, the budget's row past it, the
+cookie's own secret, whose spend is counted, the signed URL's method and five minutes. All are drawn.
+
+The two points the brief thought open are answered by the standard: see `Assumed:` (a) and (b).
+
+#### Usage (`application/supporting/usage/`)
+
+"Seen" is a break made in the copy and the holder seen red; "read" is judged from the code, for the
+build to see on the backend.
+
+| Audit | Case at `e925503fcf` | Change | Holder afterwards, and its break |
+|---|---|---|---|
+| USAGE-1 | none; beside `__tests__/infra/adapters/llm-price-page.client.test.ts:133` | **add**, unit, `LlmPricePageClient` › `read`, before the dying case: 'answers the prices of the page it is answered', over `layerLlmPricePageClientTest(page)`: `assert.deepStrictEqual(Result.succeed(prices), LlmPricePage.decode(page))`. `docs/knowledge/roadmap.md:1053` then reads "is tested over a page it is answered, not for its URL or a non-200 dying" | itself: `read` answering `[]` (seen) |
+| USAGE-2 | `__tests__/testing/llm-usage.test-fixture.ts:23`, `firstUsage` | **strengthen** the fixture: `createdAt: DateTime.add(startedAt, { seconds: 1 })`; its doc: "the first usage of the user's open period, written a second after the period's start". No integration case reads it | row 'the open period of its first usage' (`llm-usage-period-calculator.test.ts:23`) and four more: `usage.createdAt` for `usage.periodStartedAt` in the period calculator (seen) |
+| USAGE-3 | `__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts:39` 'dies and stores no new price when Postgres refuses a changed one' | **strengthen**, title kept: the refusal is a constraint, the defect is compared (code below); `refusedHaiku` becomes `changedHaiku`, `{ ...haiku, outputNanousd: 600 }` | itself: `transaction.run` off the refresh leaves Sonnet's new price stored; a refresh that dies earlier holds another defect (both read) |
+| USAGE-5 | none; `__tests__/use-cases/refresh-llm-price.use-case.test.ts` | **add**, unit, `RefreshLlmPriceUseCase` › `refresh`: 'reads the page before its transaction opens' (code below). `layerRefreshLlmPriceUseCaseTest` takes a third argument, `transaction = DbTransaction.layerTest` | itself: `page.read` moved inside `transaction.run` (seen) |
+| USAGE-6 | `__tests__/domain/llm-usage-period/llm-usage-period-state.test.ts:21`, row 'the open period, ending 24 hours after its start' | **strengthen**: start `2026-12-14T20:00:00.001Z`, end `2026-12-15T20:00:00.001Z`; **retitle** 'the open period up to a millisecond before its end, 24 hours after its start' | itself: a period that closes an hour early (seen) |
+| USAGE-8 | `__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts:52` "fails a spend at the budget, renewing at the term's end" | **strengthen** into a two-row table as `:23-26`: 'a spend at the budget' (1_000_000_000) and 'a spend past it' (1_020_000_000), titled "fails $name, renewing at the term's end" | the second row: `=== budget` for `>= budget` (seen) |
+| USAGE-9 | `__tests__/services/user-llm-usage-calculator.test.ts:47`, both rows of "is the user's open period and the totals read over its range, $name" | **strengthen**, rows and title kept: `select` records the `userId` of its where in a `Ref`, `readFor`, and still answers `[firstUsage]`; `assert.deepStrictEqual(yield* Ref.get(readFor), [user])` before the comparison of the sums | itself: the period asked for another user (seen, both rows). Row 'with the limit off': zero totals, or a sum with no range, where no limit is set (seen, each its one red) |
+| USAGE-9 | none; the table of `user-llm-usage-state.test.ts:26` | **add** a row, unit: `limit: Option.some(LlmUsageLimit.make(63_200_001))`, 'the whole spend a nanousd below its limit', `spentNanousd: 63_200_000` | itself: the limit shown in place of the spend (seen) |
+| new, hunt | `__tests__/services/user-llm-usage-limiter.test.ts:55` "of a user who spent their limit in their period fails, renewing at the period's end" | **strengthen**, title kept: its `sum` becomes `recordLlmUsageSums(<the same totals>)` of the shared test support, `{ ...usages.mock, select: () => Effect.succeed([firstUsage]) }`; after the error, `assert.deepStrictEqual(Arr.map(yield* usages.sums, ({ userId }) => userId), [user])` | itself: the calculator asked for another user (seen) |
+| USAGE-10 | `__tests__/services/user-llm-usage-meter.test.ts:296` 'of a user with an open period writes the request in it' | **fold** into the table of `:165`: its `select` answers `[firstUsage]` after its second, both rows expect `periodStartedAt: startedAt`; `select` records its `userId` in `readFor` as USAGE-9's does, compared to `[user]` last; **retitle** "of the client's request writes $name, billed to its owner in their open period, made once that period is read" | that table: `minted.createdAt` for `period.startedAt` in the meter; the period asked for another user (both seen, both rows). The title's lost 'in a period starting now': `llm-usage-period-calculator.test.ts:23`, row 'a new period at now when none is open', a period opened at another time (seen) |
+
+```ts
+// user-llm-usage-meter.test.ts, USAGE-10; the calculator's is the same without the clock
+const readFor = Ref.makeUnsafe<ReadonlyArray<UserId>>([])
+select: ({ userId }) =>
+  Ref.update(readFor, (all) => Arr.append(all, userId)).pipe(
+    Effect.andThen(TestClock.adjust('1 second')),
+    Effect.as([firstUsage]),
+  ),
+```
+
+```ts
+// refresh-llm-price.use-case.test.ts, USAGE-5, as ask-message.use-case.test.ts:307 records its steps
+it.effect('reads the page before its transaction opens', () => {
+  const calls = Ref.makeUnsafe<ReadonlyArray<string>>([])
+  const record = (call: string) => Ref.update(calls, (all) => Arr.append(all, call))
+  return Effect.gen(function* () {
+    yield* refresh()
+
+    assert.deepStrictEqual(yield* Ref.get(calls), [
+      'page read',
+      'transaction', // at its open
+      'transaction', // at its close
+    ])
+  }).pipe(
+    Effect.provide(
+      layerRefreshLlmPriceUseCaseTest(
+        recordLlmPriceWrites([]).mock,
+        record('page read').pipe(Effect.as([sonnet, haiku])),
+        DbTransaction.layerTestAround(record('transaction')),
+      ),
+    ),
+  )
+})
+```
+
+```ts
+// refresh-llm-price.use-case.e2e.ts, USAGE-3: after `yield* prices.insert(storedHaiku)`
+// The update is the last write of a refresh, after the new price's insert.
+yield* db.execute(
+  `ALTER TABLE llm_prices ADD CONSTRAINT refuse_price CHECK (output_nanousd <> 600)`,
+)
+
+const defect = yield* refreshes.refresh.pipe(
+  Effect.catchDefect((defect) => Effect.succeed(defect)),
+)
+
+assert(SqlError.isSqlError(defect))
+assert.strictEqual(defect.reason._tag, 'ConstraintError')
+assert.include(String(defect.reason.cause), 'refuse_price')
+// then the present comparison of `readInputPrices`
+```
+
+#### User and identity (`application/generic/`)
+
+| Audit | Case at `e925503fcf` | Change | Holder afterwards, and its break |
+|---|---|---|---|
+| KERNEL-PACKAGES-10 | `user/__e2e__/infra/data/user.repository.e2e.ts:118` 'dies on a credential of a user no row holds, through its key' | **remove** | the key: `kernel/data/__e2e__/user/user.table.e2e.ts:51` "drops a user's credentials with the user", the reference gone from `credentials` (read); the death: `user.repository.e2e.ts:102` 'dies with a UniqueViolation on a credential another user holds', `DbQuery.orDie` off the insert (read) |
+
+It lands with the kernel's tables, whose key it repeats. Identity has no row.
+
+#### The apps (`apps/api/__tests__/`)
+
+`apps/queues`, `apps/workers`, `apps/rest-api` and `apps/e2e` have no row.
+
+| Audit | Case at `e925503fcf` | Change | Holder afterwards, and its break |
+|---|---|---|---|
+| APPS-1 | `identity/identity.handler.test.ts:87` 'GET /identity with the cookie of a known user is 200 with their identity, setting no cookie' | **strengthen**: `authenticate` records each secret it is handed (code below) in place of `recognised`; **retitle** "GET /identity is 200 with the identity of the user the cookie's secret names, setting no cookie" | itself: the middleware authenticating another secret (seen; the only unit case red) |
+| APPS-3 | the same file `:101`, the table 'GET /identity with $name is 401 IdentityUnknownError, recognising none and setting no cookie' | **remove** row 'no cookie'; the row left becomes a plain case 'GET /identity with a forged cookie is 401 IdentityUnknownError, setting no cookie', over `layerApiTest({ identity: unrecognised }, Cookies.fromSetCookie('user_secret=forged'))` | no cookie: `chat/chat.handler.test.ts:75` 'GET /chats without a cookie is 401 IdentityUnknownError', an absent cookie refused by a defect, or recognised as a new user (both seen). The kept case itself: a sent cookie's refusal made a defect (seen, the only red). 'Recognising none': `unrecognised` has no `recognise`, so a call of it dies; both cases red (seen) |
+| APPS-2 | `chat/chat.handler.test.ts:477` "PATCH /chats/:chatId renames the user's chat to the title sent" | **strengthen**: the raw `HttpClient` patches `/chats/${chat.id}` with `HttpBody.jsonUnsafe({ title: ` ${title} ` })`; status 200, the controller's call as now, `assert.deepInclude(yield* response.json, { title })`; **retitle** '…, trimmed' | itself: `Schema.Trim` gone from the contract (seen, beside the snapshot) |
+| APPS-5 | `usage/usage.handler.test.ts:82` 'GET /usage without a cookie is 401 IdentityUnknownError' | **remove**, `unrecognised` with it | the 401: `chat/chat.handler.test.ts:75` 'GET /chats without a cookie is 401 IdentityUnknownError', the middleware refusing by a defect (seen); that usage sits behind the middleware: both rows of 'GET /usage is 200 …', `UsageHttp` moved past `.middleware(IdentityMiddleware)` (seen; `tsc -b` refuses it too) |
+| APPS-6 | `chat/chat.handler.test.ts:86` "a read without a cookie reaches the api's client as IdentityUnknownError" | **remove**, the import of `IdentityUnknownError` with it | the refusal and its body: `:75`, `IdentityMiddleware` declaring no error (seen); that the client decodes a refusal: `:333` "an ask past the limit reaches the api's client with the time it renews", that refusal made a defect in the ask's handler (seen) |
+| APPS-7 | the same file `:119`, row 'a text holding U+0000' of 'a payload with $name is 400 …' | **remove** | `application/core/chat/__tests__/domain/message/message.model.test.ts:24` 'rejects a text holding U+0000, which Postgres refuses', the pattern gone (seen); that the contract takes the model's text: row 'a blank text', any string taken (seen) |
+| APPS-7 | the same table `:97`, row 'a text not a string' | **remove** | none needed: Schema's own type test. The field named in a 400: the four rows left, the path dropped (seen) |
+| APPS-9 | `usage/usage.handler.test.ts:42`, row 'its spend capped at its limit, in dollars' | **retitle** 'its spend and its limit, in dollars' | itself: the spend served in nanousd (seen); the cap: `user-llm-usage-state.test.ts` 'the spend capped at a limit it passed' |
+
+```ts
+// identity.handler.test.ts, APPS-1: `const secrets = Ref.makeUnsafe<ReadonlyArray<string>>([])`
+// opens the case, and beside its present assertions:
+assert.deepStrictEqual(yield* Ref.get(secrets), [
+  Cookies.get(ownerCookie, 'user_secret').pipe(Option.getOrThrow).value,
+])
+// over layerApiTest({ identity: { authenticate } }, ownerCookie), where
+authenticate: (secret) =>
+  Ref.update(secrets, (all) => Arr.append(all, Redacted.value(secret))).pipe(Effect.as(claims)),
+```
+
+#### The kernel and the packages
+
+The tables. Every break is read: the key or the check dropped from the table's declaration.
+
+| Audit | Case at `e925503fcf`, under `kernel/data/__e2e__/` | Change | Holder afterwards |
+|---|---|---|---|
+| 9a | `llm/llm-usage.table.e2e.ts:65` 'refuses a usage of a user no row holds through its key' | **remove** | same file `:76` "refuses a user's delete while a usage names them through its key" |
+| 9b | `chat/chat.table.e2e.ts:49` 'refuses a chat of a user no row holds through its key' | **remove** | same file `:60` "drops a user's chats with the user" |
+| 9c | `chat/message.table.e2e.ts:65` 'refuses a message in a chat no row holds through its key' | **remove** | same file `:76` "refuses a message of another user than its chat's through the key over both"; its cascade: `:49` "drops a chat's messages with the chat" |
+| 9d | `chat/run.table.e2e.ts:197` 'refuses a Run in a chat no row holds through its key' | **remove** | same file `:215` "refuses a Run of another user than its chat's through the key over both" |
+| 9e | `chat/run.table.e2e.ts:260` 'refuses a completed Run naming a reply no row holds through its key' | **remove** | same file `:229` 'refuses a completed Run naming a reply of another chat through the key over both'; its cascade: `:280` "drops a Run with its assistant's message" |
+| 16 | none; first in `llm/llm-price.table.e2e.ts` | **add**, integration, `llm_prices`: 'takes a price of zero in each column through its four checks'. `{ ...sonnet }` with its four prices 0, inserted with `.returning()`, compared by `assertSchemaEquals(Schema.Array(createSelectSchema(llmPrices)), rows, [free])`, as `user/user.table.e2e.ts:23` does | itself: any of the four checks `> 0` |
+
+The queue, under `packages/aws/queue/`:
+
+| Audit | Case at `e925503fcf` | Change | Holder afterwards, and its break |
+|---|---|---|---|
+| 1 | `__e2e__/queue-poll.e2e.ts:18` 'runs consume on each batch of the queue at the URL, then deletes the batch' | **strengthen**, title kept (code below): after `second`, wait until SQS counts none left. The queue is `createQueue('polled')`; `redelivering` stays for the next case, its comment corrected: "No visibility of its own, so a message the poll hands back is received again at once." | itself: `deleteMessageBatch` gone from the poll (read) |
+| 3 | `__tests__/queues.test.ts:61` 'polls its queue at the URL given, by its handler, over a build of its services' | **strengthen**: two batches, the second offered once the first is handled, and the URLs asked (code below); **retitle** 'polls its queue at the URL given, each batch by its handler, over one build of its services'. `layerSqsDeliveringOnceTest` goes from `__tests__/testing/queue.test-fake.ts` and `index.ts` | itself: the services built for each batch (seen); the receive at another URL (seen) |
+| 11 | `__tests__/queue-poll.test.ts:333` "names a batch call's entries by their messages' indexes in the call" | **strengthen** by the folded case's own assertion, last: `assert.deepStrictEqual(Arr.dedupe(Arr.map(calls, ({ url }) => url)), [queueUrl])`; **retitle** "names its queue in each call, and a batch's entries by their messages' indexes" | itself: the receive, the hide or the delete at another URL (each seen) |
+| 11 | `__tests__/queue-poll.test.ts:125` 'runs consume on each batch of the queue at the URL given' | **fold** into the row above, once it holds the URL | each batch handled: 'handles a later batch while an earlier batch is still being handled' and eight more, `consume` never run (seen); the URL of the receive, the hide and the delete: the row above (seen) |
+
+```ts
+// queue-poll.e2e.ts, 1: `countLeft` is set before the poll starts; Schedule joins the imports
+const countLeft = sqs
+  .getQueueAttributes({
+    AttributeNames: ['ApproximateNumberOfMessages', 'ApproximateNumberOfMessagesNotVisible'],
+    QueueUrl: url,
+  })
+  .pipe(
+    Effect.map(({ Attributes }) => ({
+      hidden: Number(Attributes?.ApproximateNumberOfMessagesNotVisible),
+      visible: Number(Attributes?.ApproximateNumberOfMessages),
+    })),
+  )
+// … after `second`:
+// Within ten seconds, as a batch left undeleted stays hidden for 30.
+const left = yield* countLeft.pipe(
+  Effect.repeat({
+    schedule: Schedule.spaced('100 millis'),
+    until: ({ hidden, visible }) => hidden + visible === 0,
+  }),
+  Effect.timeout('10 seconds'),
+)
+// … the present comparison, then:
+assert.deepStrictEqual(left, { hidden: 0, visible: 0 })
+```
+
+```ts
+// queues.test.ts, 3 (`Queue as EffectQueue` joins the imports, `Deferred` leaves them)
+const builds = yield* Ref.make(0)
+const asked = yield* Ref.make<ReadonlyArray<string | undefined>>([])
+const seen = yield* EffectQueue.unbounded<string>()
+const batches = yield* EffectQueue.unbounded<string>()
+const sqs = Layer.mock(SQSService, {
+  deleteMessageBatch: () => Effect.succeed({ $metadata: {}, Failed: [], Successful: [] }),
+  getQueueAttributes: () =>
+    Effect.succeed({ $metadata: {}, Attributes: { VisibilityTimeout: '30' } }),
+  receiveMessage: ({ QueueUrl }) =>
+    Ref.update(asked, (all) => Arr.append(all, QueueUrl)).pipe(
+      Effect.andThen(EffectQueue.take(batches)),
+      Effect.map((id) => ({
+        $metadata: {},
+        Messages: [{ Body: buildPingedBody(id), MessageId: id }],
+      })),
+    ),
+})
+// the handler offers `${label} ping ${messageId}` to `seen`; the poll is forked as now
+yield* EffectQueue.offer(batches, 'm1')
+const first = yield* EffectQueue.take(seen)
+yield* EffectQueue.offer(batches, 'm2')
+const second = yield* EffectQueue.take(seen)
+yield* Fiber.interrupt(polling)
+
+assert.deepStrictEqual([first, second], ['build 1 ping m1', 'build 1 ping m2'])
+assert.strictEqual(yield* Ref.get(builds), 1)
+assert.deepStrictEqual(Arr.dedupe(yield* Ref.get(asked)), [urls.pinged])
+```
+
+S3 and the files. The unit cases go in `packages/aws/s3/__tests__/s3.client.test.ts`, the integration
+ones stand in `kernel/data/__e2e__/file/file.repository.e2e.ts`:
+
+| Audit | Case at `e925503fcf` | Change | Holder afterwards, and its break |
+|---|---|---|---|
+| 2 | none | **add**, unit, `S3Bucket` › `deleteMany`: 'dies where S3 kept a key, with its errors as the cause' | itself: `Errors` ignored (seen) |
+| 7 | none | **add**, unit, `S3Bucket` › `signUrl`: 'signs a GET of the key for the lifetime given' | itself: `putObject` signed for `getObject`, whose URL would let its holder overwrite the file; another lifetime; the signing time not the clock's (each seen) |
+| 7 | `file.repository.e2e.ts:53` "selectOne signs a URL that serves files/<id> from the endpoint's host" | **strengthen**: `assert.strictEqual(url.searchParams.get('X-Amz-Expires'), '300')`; **retitle** "selectOne signs a URL of files/<id> at the endpoint's host, for five minutes" | itself: another `urlLifetime` (read) |
+| 5 | none | **add**, unit, `S3Bucket` › `put`: 'sends the file name in an inline disposition, percent-encoded as UTF-8' | itself: `attachment` for `inline`; a quote left as it is (both seen) |
+| 5 | `file.repository.e2e.ts:31` 'insert writes the bytes under files/<id> with the media type and an inline disposition that carries the UTF-8 file name' | **strengthen by a cut**: the `ContentDisposition` assertion goes; **retitle** 'insert stores the file under files/<id> with its media type and returns its byte count' | the header: the unit case above; the bytes: `:90` 'download returns the file with its bytes, and none for a missing id' (read); that the repository hands the name on: `:69` 'selectMany returns the stored files … with their media type and file name, …', the name not handed (read) |
+| 8 | `file.repository.e2e.ts:111` 'selectOne of a missing id is none' | **remove** | same file `:121` 'delete removes every file it names and skips a missing id', which reads two deleted ids as none; `packages/aws/s3/__e2e__/s3.client.e2e.ts:176` 'head returns none for a missing key': `head`'s catch of `NotFound` gone (read) |
+
+```ts
+// s3.client.test.ts, 2
+const kept = [{ Code: 'AccessDenied', Key: 'k1' }]
+const s3 = Layer.mock(S3Service, {
+  deleteObjects: () => Effect.succeed({ $metadata: {}, Errors: kept }),
+})
+// `defect` caught from deleteMany(['k0', 'k1']) by Effect.catchDefect
+assert.instanceOf(defect, Error)
+assert.strictEqual(defect.message, 'S3 kept keys asked to delete')
+assert.strictEqual(defect.cause, kept)
+
+// 7, over the library's own client, which signs in memory and sends no request:
+S3Service.layer({
+  credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
+  endpoint: 'http://s3.test',
+  forcePathStyle: true,
+  region: 'us-east-1',
+})
+const url = yield* files.signUrl('files/k1', Duration.minutes(5))
+assert.strictEqual(url.pathname, `/${bucket}/files/k1`)
+assert.strictEqual(url.searchParams.get('x-id'), 'GetObject')
+assert.strictEqual(url.searchParams.get('X-Amz-Date'), '19700101T000000Z')
+assert.strictEqual(url.searchParams.get('X-Amz-Expires'), '300')
+assert.match(url.searchParams.get('X-Amz-Signature') ?? '', /^[0-9a-f]{64}$/)
+
+// 5: a put of `{ contentType: 'image/png', fileName: "отчёт (1)'s.png" }`, run to its `Effect.exit`
+const sent = Ref.makeUnsafe<ReadonlyArray<string | undefined>>([])
+// Dies once it has kept the header: no answer fits both of `putObject`'s overloads.
+const s3 = Layer.mock(S3Service, {
+  putObject: ({ ContentDisposition }) =>
+    Ref.update(sent, (all) => Arr.append(all, ContentDisposition)).pipe(
+      Effect.andThen(Effect.die('put recorded')),
+    ),
+})
+assert.deepStrictEqual(yield* Ref.get(sent), [
+  "inline; filename*=UTF-8''%D0%BE%D1%82%D1%87%D1%91%D1%82%20%281%29%27s.png",
+])
+```
+
+Configuration, the database's client and the env file:
+
+| Audit | Case at `e925503fcf` | Change | Holder afterwards, and its break |
+|---|---|---|---|
+| 12a | `packages/config/__tests__/writer/config-writer.test.ts:259` 'leaves the file readable and writable by its owner alone' | **remove** | same file `:270` 'replaces a file whole, keeping neither its lines nor its mode' and `:197` 'makes its file at mode 0600, …': the mode left out (seen, both red). The final mode of a file that was not there before: `runtime/__tests__/common/app-env.test.ts:28`, as 12b leaves it, and `scripts/__tests__/worktree/create-worktree.command.test.ts` "leaves the tree's .env readable and writable by its owner alone", a new file opened after the rename (seen, both red) |
+| new, hunt | the same file `:106` 'writes each value bare or in double quotes, sorted under the header, …' | **strengthen**, title kept: the entries handed over in reverse, `Rec.fromEntries(Arr.reverse(Rec.toEntries(entries)))`, under the comment "Handed in reverse, so the file's order is the writer's own." | itself: the sort gone (seen) |
+| 12b | `runtime/__tests__/common/app-env.test.ts:28` 'writes values Bun reads back as they were, # and a space included, for its owner alone' | **strengthen**, no Bun process: the case's own two values stay, and the whole text is compared to `` `# Written for stage app_tree\nDATABASE_URL=${databaseUrl}\nPASSWORD="p#a ss"\n` ``, the mode kept; **retitle** 'writes its env under its header, each value whole, for its owner alone' | itself: a value cut at `#`; a secret encoded again; the header not handed on; the file's mode opened (each seen). That Bun reads such a line back: `config-writer.test.ts:106`, the quotes left out (seen) |
+| 13 | `kernel/data/__tests__/data-where.test.ts:7`, the three rows of 'takes $name of one field typed WhereValue' | **remove**, the import of `WhereValue` with them | same file `:15` 'leaves a plain value as it is', `:33` 'turns a list into any of its values, as a copy', `:42` 'turns a range into its bounds, …': each encoding changed (seen, each) |
+| 15a | `packages/config/__tests__/config-fields.test.ts:50` 'reads a setting from an environment that holds no other' | **remove** | same file `:61` "reads a deploy's settings without its stage's: …" and rows 1 and 65535 of 'reads $text as Config.Port does': each setting read through the whole declaration (seen) |
+| 15b | `packages/db/__e2e__/db.client.e2e.ts:44`, the Info row of 'logs a statement with its parameters at $level' | **remove** | the level: the case below |
+| 15b | the same table, the Debug row | **move** to unit, a new `packages/db/__tests__/db.client.test.ts`, `DbClient.create` › 'logs a statement with its parameters at Debug' (code below); the integration file is deleted | itself: the statement logged at Info; its parameters left out; Drizzle's own logger in place of ours (each seen) |
+| 1b | `packages/db/__e2e__/db-transaction.e2e.ts:71` "run's own SqlError is a defect" | **strengthen**, title kept: the defect caught by `Effect.catchDefect`, `assert(SqlError.isSqlError(defect))`, its reason's `_tag` `'SqlSyntaxError'` (state `42P01`, by `repos/effect/packages/sql/pg/src/internal/sqlError.ts`) and its cause naming `no_such_table` | itself: a death before the statement, which passes today (read) |
+
+```ts
+// packages/db/__tests__/db.client.test.ts, 15b; `logs` compared as in the present case
+const db = yield* DbClient.create(defineRelations({}))
+
+yield* db.execute(sql`select ${'hello'}::text as greeting`, 'objects').pipe(Effect.exit)
+// over, with `References.MinimumLogLevel` at 'Debug':
+// The library's own client on a closed socket: a statement is logged, then fails unsent.
+Effect.provide([PgClient.layer({ stream: () => new Socket().destroy() }), logger])
+```
+
+**Not taken:**
+
+| Audit | Why |
+|---|---|
+| USAGE-4 (a nit) | tsc keeps an unknown model out of the app's calls, and without the check the request still dies loudly: the owner's standard |
+| USAGE-7 (a repeat) | Decision 4: removed, a break of the use case goes unseen |
+| APPS-4 (unsettled) | `Assumed:` (b): the three rows stay |
+| APPS-8, USER-IDENTITY-1, KERNEL-PACKAGES-12c | refuted by their second readers |
+| KERNEL-PACKAGES-4 | optional by its second reader: he counts four integration cases that prove it, and a hand-built wrapper would not show that Drizzle wraps a `SqlError` |
+| KERNEL-PACKAGES-6 (a nit) | one case at the same level already turns red for both units; a second buys nothing |
+| KERNEL-PACKAGES-14 (a nit) | two pure rows, which by its second reader cost almost nothing; removing them opens a fifth folder for no gain |
+
+**Assumed:**
+
+- `[N:ai] Assumed:` (a) **a price of zero gets its case now.** Options: add it; ask first whether a
+  free model is refused. Pick: add. The code takes zero in both places it says so, `Nanousd` as
+  `Schema.Natural` (`application/supporting/usage/domain/llm-usage/llm-usage.util.ts:15`) and the four
+  checks `>= 0` (`kernel/data/llm/llm-price.table.ts:22-25`), and `test-checks-a-requirement` (strict)
+  asks a limit's last accepted value. What `docs/knowledge/roadmap.md:956` leaves open is a rule on the
+  page's cell, a change of `LlmPricePage.decode`; it stays open there.
+- `[N:ai] Assumed:` (b) **the retry's three `429` rows stay** (`chat.handler.test.ts:272`, `:292`,
+  `:312`). Options: keep; remove, naming the ask's rows. Pick: keep. With any of the three errors
+  made a defect in the retry's handler, its own row is the only case red (seen, for each), so
+  `removed-case-leaves-its-claim-proven` (strict) keeps them, and `case-reads-whole` gives each route
+  its row.
+- `[N:ai] Assumed:` (c) **"the chat's tests stay" covers `application/core/chat`**, not the api's chat
+  handler nor the kernel's chat tables, which the step's goal names by their parts. Options: change
+  them; leave APPS-2, 6, 7 and 9b to 9e. Pick: change them; every case `L17` drew stays.
+- `[N:ai] Assumed:` (d) **the signed URL is a unit's, over the library's real client.** Options: a
+  stub of `getObject`; the real client; S3. Pick: the client, `double-is-the-plainest-for-its-job`'s
+  first kind. It passed with no home folder and a foreign `AWS_PROFILE` and `AWS_REGION` (seen).
+- `[N:ai] Assumed:` (e) **the foreign keys keep one case each**, the delete's or the stronger insert's,
+  which is what `backend-behaviour-proven-on-the-backend` (strict) names for a key with a delete
+  action or a total over its rows.
+- `[N:ai] Assumed:` (f) **one file of `runtime/` is in the step.** The Map's row does not name the
+  folder. Options: take KERNEL-PACKAGES-12b; leave it out. Pick: take it, as the audit read it with
+  `packages/config`, whose writer it repeats, and it then holds the mode 12a's case leaves.
+- `[N:ai] Assumed:` (g) **the user's id is recorded inline in two files, with no shared double.**
+  Options: a recorder of reads in `llm-usage-repository.test-fake.ts`; one `Ref.update` in each case.
+  Pick: inline, as `llm-usage-period-calculator.test.ts:67` does; each is one expression, and the
+  meter's also moves the clock.
+
+**Rule or `CLAUDE.md` edits:** none needed.
+
+**Commits**, in order; each was type-checked, linted, format-checked and run over the unit project on
+the one before. The ids are placeholders.
+
+| Commit | Files | Lines | Unit | E2e |
+|---|---|---|---|---|
+| before | | | 598 | 152 |
+| `:white_check_mark: test(chat-domain-unions): L21.2 Prove usage's edges and its page's read` | the 10 test files of usage's rows, `docs/knowledge/roadmap.md` | +110 −59 | 601 | 152 |
+| `:white_check_mark: test(chat-domain-unions): L21.3 Cut the handlers' repeats, see the secret` | the 3 handler tests of `apps/api` | +41 −55 | 596 | 152 |
+| `:white_check_mark: test(chat-domain-unions): L21.4 Keep one case for each foreign key` | the 5 table files, `user.repository.e2e.ts` | +21 −86 | 596 | 147 |
+| `:white_check_mark: test(chat-domain-unions): L21.5 See the poll delete, build once, name its URL` | the 5 of `packages/aws/queue` | +69 −86 | 595 | 147 |
+| `:white_check_mark: test(chat-domain-unions): L21.6 Prove the S3 client's rules in memory` | `s3.client.test.ts`, `file.repository.e2e.ts` | +77 −17 | 598 | 146 |
+| `:white_check_mark: test(chat-domain-unions): L21.7 Cut repeats in config, db, where and app env` | the 7 of the last table, `db.client.test.ts` new and `db.client.e2e.ts` gone among them | +69 −115 | 594 | 144 |
+| **All** | 34 | +387 −418 | 594 | 144 |
+
+What each message names, for `removed-case-leaves-its-claim-proven`:
+
+- `L21.2`: the holder of USAGE-10's case, and of its table's 'in a period starting now', the period
+  calculator's row 'a new period at now when none is open'; a `Decision:` that USAGE-7's case and the
+  calculator's row 'with the limit off' stay; that no case saw whose usage is read.
+- `L21.3`: the holders of identity's 'no cookie', of 'recognising none' (the stub `unrecognised`, which
+  has no `recognise`), usage's 401, the client's decode and U+0000; that 'a text not a string'
+  checked nothing of ours; a `Decision:` that these undo cases of `L10`.
+- `L21.4`: one line for each of the six removed cases with its holder; a `Decision:` on the zero
+  price, naming the roadmap's open item.
+- `L21.5`: the holders of `queue-poll.test.ts:125`; that the integration case's old comment was
+  false; the deleted fake.
+- `L21.6`: the holders of 'selectOne of a missing id is none' and of the header's assertion.
+- `L21.7`: the holders of the five unit cases and rows, the owner-alone mode's four among them; the
+  value read back by Bun, now `config-writer.test.ts:106`; the Debug case moved to unit, naming it, and
+  that the Info row checked Effect's filter.
+
+Each ends with `Refs: docs/tickets/2026-12-22-1158_chat-domain-unions/`.
+
+**The counts.** A row of a table counts as a case. Unit: 598 → 594, eight in (usage's four, S3's
+three, the moved Debug case), twelve out (usage 1, the apps 5, the queue 1, configuration and `Where`
+5). E2e: 152 → 144, one in (the zero price), nine out (the keys 5, user 1, the files 1, the Info row,
+the moved Debug case). The unit counts are runs, commit by commit; the e2e ones are counted from the
+rows.
+
+**The visible check:** `make check`, exit 0, with 594 unit and 144 e2e cases (the base's own later
+commits aside), and this finds nothing:
+
+```sh
+git grep -nE '(user|chat|reply) no row holds|layerSqsDeliveringOnceTest|text not a string' \
+  -- application apps kernel packages
+```
+
+**For `Later`**
+
+- No case, and not judged by the audit: the wiring of `apps/api/api.main.ts` and
+  `apps/workers/workers.main.ts` with their `layerProcess`; the Lambda paths `HandledQueue.consume`,
+  `Queues.layerSendFromBinding` and `DatabaseClient.layerClientFromAurora`.
+- The URL `QueuePoll.poll` reads the queue's attributes at is seen by no unit case, before or after;
+  a wrong one ends the process, loudly.
+- `LlmPricePageClient.read`'s URL and a page answered with a bad status stay without a case, as the
+  roadmap's item now says.
+- No bug was found in the code under test.
+
+**Unverified:**
+
+- Every integration row: type-checked and linted, never run; each break marked "read" is for the
+  build to see red. Least sure: that floci's two message counts fall to 0 within ten seconds of the
+  delete (`docs/knowledge/tooling.md:226` reads the same two attributes there by hand).
+- That Postgres's cause text for the added constraint and for the absent table names them as the
+  neighbours' cases do.
+- The e2e counts, 147, 146 and 144, and `make check` whole, `doc-lint` included: it did not start in
+  the copy, which is no git repository. The one edited doc line is 94 characters wide.
+- That no system case sees the meter bill another user's period: read in `apps/e2e/api/chat.e2e.ts`,
+  not run.
+
 ## Knowledge
 
 - [D] 2026-12-22 (owner, `request.md` parts 7, 10, 11): the variants are `Model.Class`; the Run a
@@ -11982,9 +12540,30 @@ edit of the drawn text: R8 (only the reason for leaving `400` out was false) and
   call. The words of `names.md` and of the aggregates' line of
   `application/CLAUDE.md` are made exact, their meaning kept. His word for each of
   these edits of a rule or a `CLAUDE.md` line.
+- [D] 2026-12-25, part 479, "ok" to four questions, read as a yes to each
+  recommendation. The stricter gates take groups 1 to 5 of the research
+  ([research/lint-strict/research.md](research/lint-strict/research.md)): the gates
+  repaired; the import boundaries as zones of `import/no-restricted-paths`; the bug
+  finders with little or no code change; the Effect diagnostics that hold a written
+  clause; nine selectors and the ban on `AnthropicClient` outside `kernel/llm`.
+  Groups 6 and 7 and a commit-message hook are left. `difference-ends-in-rule-or-code`
+  gains the Applicability "a gate the owner orders as a change of its own is no such
+  end", and his decision of 2026-12-15 that folders are held by rules and review alone
+  is lifted for the zones: planted illegal imports passed the type check and the lint.
+  The work runs as steps of this lab, a group a step. L21 stays one step across four
+  parts, his word lifting rail 5 for it.
 
 ## Later
 
+- From L21's build: `docs/knowledge/roadmap.md:887` says the test services' keys leave
+  out `__tests__`, while the keys at `packages/aws/queue/__tests__/queues.test.ts:35`
+  and `:40` hold it, and the lines it cites no longer match; the wiring of
+  `apps/api/api.main.ts` and `apps/workers/workers.main.ts`, and the Lambda paths
+  `HandledQueue.consume`, `Queues.layerSendFromBinding` and
+  `DatabaseClient.layerClientFromAurora`, have no case and were not judged by the
+  audit; the URL `QueuePoll.poll` reads the queue's attributes at is seen by no unit
+  case; `LlmPricePageClient.read`'s URL and a page answered with a bad status have no
+  case, as the roadmap's item says.
 - From the review of the fix branch `refactor/chat-domain-unions-L19.29`, not made by it:
   `MessageQueue.layerClientFromConfig` has no case of its success path
   (`packages/aws/queue/message-queue.ts:100`; the roadmap lists it), so no test sees the

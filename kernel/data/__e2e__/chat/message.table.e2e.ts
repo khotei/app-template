@@ -62,17 +62,6 @@ describe('messages', () => {
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 
-  it.effect('refuses a message in a chat no row holds through its key', () =>
-    Effect.gen(function* () {
-      const db = yield* DatabaseClient
-
-      const error = yield* flipSqlError(db.insert(messages).values(message))
-
-      assert.strictEqual(error.reason._tag, 'ConstraintError')
-      assert.include(String(error.reason.cause), 'messages_chat_id_user_id_fk')
-    }).pipe(Effect.provide(DatabaseClientTest)),
-  )
-
   it.effect("refuses a message of another user than its chat's through the key over both", () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient

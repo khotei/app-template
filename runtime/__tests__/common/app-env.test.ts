@@ -24,35 +24,29 @@ const envFilePath = Effect.gen(function* () {
 })
 
 describe('AppEnvResource.File', () => {
-  test.provider(
-    'writes values Bun reads back as they were, # and a space included, for its owner alone',
-    (stack) =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem
-        const file = yield* envFilePath
-        const databaseUrl =
-          'postgresql://app:p%40ss%2Fw%3Ard%23@db.example:5432/app_template?sslmode=verify-full'
-        const password = 'p#a ss'
+  test.provider('writes its env under its header, each value whole, for its owner alone', (stack) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const file = yield* envFilePath
+      const databaseUrl =
+        'postgresql://app:p%40ss%2Fw%3Ard%23@db.example:5432/app_template?sslmode=verify-full'
 
-        yield* stack.deploy(
-          AppEnvResource.File('env', {
-            env: { DATABASE_URL: Redacted.make(databaseUrl), PASSWORD: password },
-            header: 'Written for stage app_tree',
-            path: file,
-          }),
-        )
+      yield* stack.deploy(
+        AppEnvResource.File('env', {
+          env: { DATABASE_URL: Redacted.make(databaseUrl), PASSWORD: 'p#a ss' },
+          header: 'Written for stage app_tree',
+          path: file,
+        }),
+      )
 
-        const read = yield* Effect.sync(() => {
-          const script = `console.log(JSON.stringify(['DATABASE_URL', 'PASSWORD'].map((key) => process.env[key])))`
-          const run = Bun.spawnSync(['bun', `--env-file=${file}`, '-e', script])
-          return JSON.parse(run.stdout.toString()) as ReadonlyArray<string>
-        })
-        const info = yield* fs.stat(file)
-        const text = yield* fs.readFileString(file)
-        assert.deepStrictEqual(read, [databaseUrl, password])
-        assert.strictEqual(info.mode & 0o777, 0o600)
-        assert.match(text, /^# Written for stage app_tree\n/)
-      }),
+      const info = yield* fs.stat(file)
+      const text = yield* fs.readFileString(file)
+      assert.strictEqual(
+        text,
+        `# Written for stage app_tree\nDATABASE_URL=${databaseUrl}\nPASSWORD="p#a ss"\n`,
+      )
+      assert.strictEqual(info.mode & 0o777, 0o600)
+    }),
   )
 
   test.provider('removes the file on a destroy', (stack) =>

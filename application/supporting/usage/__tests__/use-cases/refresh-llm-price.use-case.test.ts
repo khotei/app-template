@@ -55,12 +55,13 @@ function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
 const layerRefreshLlmPriceUseCaseTest = (
   prices: Layer.PartialEffectful<LlmPriceRepository['Service']>,
   read: Effect.Effect<ReadonlyArray<LlmModelPrice>>,
+  transaction = DbTransaction.layerTest,
 ) =>
   RefreshLlmPriceUseCase.layerNoDeps.pipe(
     Layer.provide([
       Layer.mock(LlmPriceRepository, prices),
       Layer.mock(LlmPricePageClient, { read }),
-      DbTransaction.layerTest,
+      transaction,
     ]),
   )
 
@@ -144,6 +145,28 @@ describe('RefreshLlmPriceUseCase', () => {
       }).pipe(
         Effect.provide(
           layerRefreshLlmPriceUseCaseTest(prices.mock, Effect.succeed([sonnet, haiku])),
+        ),
+      )
+    })
+
+    it.effect('reads the page before its transaction opens', () => {
+      const calls = Ref.makeUnsafe<ReadonlyArray<string>>([])
+      const record = (call: string) => Ref.update(calls, (all) => Arr.append(all, call))
+      return Effect.gen(function* () {
+        yield* refresh()
+
+        assert.deepStrictEqual(yield* Ref.get(calls), [
+          'page read',
+          'transaction', // at its open
+          'transaction', // at its close
+        ])
+      }).pipe(
+        Effect.provide(
+          layerRefreshLlmPriceUseCaseTest(
+            recordLlmPriceWrites([]).mock,
+            record('page read').pipe(Effect.as([sonnet, haiku])),
+            DbTransaction.layerTestAround(record('transaction')),
+          ),
         ),
       )
     })

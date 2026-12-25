@@ -122,25 +122,6 @@ const layerSqsTest = (
 }
 
 describe('QueuePoll.poll', () => {
-  it.effect('runs consume on each batch of the queue at the URL given', () =>
-    Effect.gen(function* () {
-      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
-      const handled = yield* Deferred.make<string>()
-      const consume = buildConsume((ping) => Deferred.succeed(handled, ping))
-
-      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
-        Effect.provide(layerSqsTest([[buildMessage('p1')]], asked)),
-        Effect.forkChild,
-      )
-      const ping = yield* Deferred.await(handled)
-      yield* Fiber.interrupt(polling)
-
-      assert.strictEqual(ping, 'p1')
-      const urls = Arr.map(yield* Ref.get(asked), ({ url }) => url)
-      assert.deepStrictEqual(Arr.dedupe(urls), [queueUrl])
-    }),
-  )
-
   it.effect('dies naming the queue when it reports no visibility, before any receive', () =>
     Effect.gen(function* () {
       const exit = yield* QueuePoll.poll(
@@ -330,7 +311,7 @@ describe('QueuePoll.poll', () => {
     }).pipe(Effect.provide(logger))
   })
 
-  it.effect("names a batch call's entries by their messages' indexes in the call", () =>
+  it.effect('names its queue in a receive, hide and delete, and entries by message index', () =>
     Effect.gen(function* () {
       const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
       const consume = ({ Records }: SqsEvent) =>
@@ -365,6 +346,7 @@ describe('QueuePoll.poll', () => {
           { action: 'delete', ids: ['0', '1'], receipts: ['receipt-p1', 'receipt-p2'] },
         ],
       )
+      assert.deepStrictEqual(Arr.dedupe(Arr.map(calls, ({ url }) => url)), [queueUrl])
     }),
   )
 

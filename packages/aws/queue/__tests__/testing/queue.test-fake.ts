@@ -1,6 +1,4 @@
-import { SQSService } from '@effect-aws/client-sqs'
-
-import { Array as Arr, Effect, Layer, pipe, Ref } from 'effect'
+import { Array as Arr, Effect, Ref } from 'effect'
 
 import { type MessageOf, MessageQueue, type QueueClass } from '#aws/queue/message-queue'
 import type { QueueError } from '#aws/queue/queue-error'
@@ -21,33 +19,4 @@ export function recordMessages<const Q extends ReadonlyArray<QueueClass>>(queues
     Ref.update(sent, (all) => Arr.append(all, message)),
   )
   return { layer, sent: Ref.get(sent) }
-}
-
-/**
- * A scripted sequence standing in for SQS as a poll reads it: hands out the body `bodies` holds for
- * a queue's URL once, as a message whose id is that URL, then nothing; every hide and delete
- * succeeds.
- */
-export const layerSqsDeliveringOnceTest = (bodies: ReadonlyMap<string, string>) => {
-  const pending = new Map(bodies)
-  return Layer.mock(SQSService, {
-    changeMessageVisibilityBatch: () =>
-      Effect.succeed({ $metadata: {}, Failed: [], Successful: [] }),
-    deleteMessageBatch: () => Effect.succeed({ $metadata: {}, Failed: [], Successful: [] }),
-    getQueueAttributes: () =>
-      Effect.succeed({ $metadata: {}, Attributes: { VisibilityTimeout: '30' } }),
-    receiveMessage: ({ QueueUrl = '' }) => {
-      const Body = pending.get(QueueUrl)
-      pending.delete(QueueUrl)
-      return pipe(
-        Body,
-        Effect.fromNullishOr,
-        Effect.map((found) => ({
-          $metadata: {},
-          Messages: [{ Body: found, MessageId: QueueUrl }],
-        })),
-        Effect.catch(() => Effect.never),
-      )
-    },
-  })
 }

@@ -9,6 +9,7 @@ import {
 } from 'effect/http'
 import { TestClock } from 'effect/testing'
 
+import type { UserId } from '@app-template/application/user/domain'
 import { LlmClient } from '@app-template/kernel/llm'
 import { buildAnthropicAnswer } from '@app-template/kernel/llm/testing'
 import { epoch, isUuidV7, recordLogs } from '@app-template/packages/testing'
@@ -135,7 +136,7 @@ describe('UserLlmUsageMeter', () => {
           model: 'claude-sonnet-5-5',
           outcome: 'end_turn',
           outputTokens: 5,
-          periodStartedAt: epoch,
+          periodStartedAt: startedAt,
           purpose: LlmUsagePurpose.make('reply'),
           userId: user,
         },
@@ -154,7 +155,7 @@ describe('UserLlmUsageMeter', () => {
           model: 'claude-sonnet-5-5',
           outcome: 'timeout',
           outputTokens: 0,
-          periodStartedAt: epoch,
+          periodStartedAt: startedAt,
           purpose: LlmUsagePurpose.make('reply'),
           userId: user,
         },
@@ -162,9 +163,10 @@ describe('UserLlmUsageMeter', () => {
         respond: timedOut,
       },
     ])(
-      "of the client's request writes $name, billed to its owner in a period starting now, made once that period is read",
+      "of the client's request writes $name, billed to its owner in their open period, made once that period is read",
       ({ respond, expected }) => {
         const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsage>>([])
+        const readFor = Ref.makeUnsafe<ReadonlyArray<UserId>>([])
         return Effect.gen(function* () {
           yield* sendBilledTo({ purpose: LlmUsagePurpose.make('reply'), userId: user }).pipe(
             Effect.exit,
@@ -177,10 +179,15 @@ describe('UserLlmUsageMeter', () => {
             Arr.map(written, ({ id }) => new LlmUsage({ ...expected, id })),
           )
           assert.lengthOf(written, 1)
+          assert.deepStrictEqual(yield* Ref.get(readFor), [user])
         }).pipe(
           Effect.provide(
             layerUserLlmUsageMeterTest(rows, respond, {
-              select: () => TestClock.adjust('1 second').pipe(Effect.as([])),
+              select: ({ userId }) =>
+                Ref.update(readFor, (all) => Arr.append(all, userId)).pipe(
+                  Effect.andThen(TestClock.adjust('1 second')),
+                  Effect.as([firstUsage]),
+                ),
             }),
           ),
         )
@@ -289,24 +296,6 @@ describe('UserLlmUsageMeter', () => {
           layerUserLlmUsageMeterTest(rows, () =>
             Effect.succeed(buildAnthropicAnswer('Hello', null)),
           ),
-        ),
-      )
-    })
-
-    it.effect('of a user with an open period writes the request in it', () => {
-      const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsage>>([])
-      return Effect.gen(function* () {
-        yield* sendBilledTo({ purpose: LlmUsagePurpose.make('title'), userId: user })
-
-        assert.deepStrictEqual(
-          Arr.map(yield* Ref.get(rows), ({ periodStartedAt }) => periodStartedAt),
-          [startedAt],
-        )
-      }).pipe(
-        Effect.provide(
-          layerUserLlmUsageMeterTest(rows, answered, {
-            select: () => Effect.succeed([firstUsage]),
-          }),
         ),
       )
     })
