@@ -61,7 +61,7 @@ const logRefused = (
           reason: Message,
         }),
       ),
-    { discard: true },
+    { concurrency: 1, discard: true },
   )
 
 /** A queue's long poll in a process, as a Lambda's event source hands it batches. */

@@ -59,7 +59,7 @@ export class LlmPriceRepository extends Context.Service<
       given: LlmPrice | ReadonlyArray<LlmPrice>,
     ) {
       if ('id' in given) return yield* updateOne(given)
-      return yield* Effect.forEach(given, (price) => updateOne(price))
+      return yield* Effect.forEach(given, (price) => updateOne(price), { concurrency: 1 })
     })
 
     function update(price: LlmPrice): Effect.Effect<LlmPrice>
@@ -88,8 +88,10 @@ export class LlmPriceRepository extends Context.Service<
       insert: Effect.fn('LlmPriceRepository.insert')(function* <
         G extends LlmPriceInsert | ReadonlyArray<LlmPriceInsert>,
       >(given: G): Effect.fn.Return<G> {
-        const rows = yield* Effect.forEach(Arr.ensure(given), (price) =>
-          SchemaRowCodec.encodeInsert(LlmPrice)(price),
+        const rows = yield* Effect.forEach(
+          Arr.ensure(given),
+          (price) => SchemaRowCodec.encodeInsert(LlmPrice)(price),
+          { concurrency: 1 },
         )
 
         if (Arr.isReadonlyArrayNonEmpty(rows)) {

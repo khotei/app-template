@@ -11,6 +11,7 @@ export const deleteBucket = Effect.fnUntraced(function* (bucket: string) {
   const s3 = yield* S3Service
   const { Contents = [] } = yield* s3.listObjectsV2({ Bucket: bucket })
   yield* Effect.forEach(Contents, ({ Key }) => s3.deleteObject({ Bucket: bucket, Key }), {
+    concurrency: 1,
     discard: true,
   })
   yield* s3.deleteBucket({ Bucket: bucket })

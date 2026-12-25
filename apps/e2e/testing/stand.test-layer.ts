@@ -55,8 +55,11 @@ const layerAppsTest = ({
 }: StandOptions) =>
   Layer.unwrap(
     Effect.gen(function* () {
-      const created = yield* Effect.forEach(AppQueues.queues.classes, (queue) =>
-        createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)),
+      const created = yield* Effect.forEach(
+        AppQueues.queues.classes,
+        (queue) =>
+          createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)),
+        { concurrency: 1 },
       )
       // Decoded by the list's names, as a process decodes `QUEUE_URLS`.
       const queueUrls = yield* AppQueues.queues.decodeUrls(

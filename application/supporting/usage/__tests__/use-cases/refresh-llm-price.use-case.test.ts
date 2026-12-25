@@ -33,7 +33,9 @@ function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
   function update(
     given: LlmPrice | ReadonlyArray<LlmPrice>,
   ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
-    return 'id' in given ? updateOne(given) : Effect.forEach(given, (price) => updateOne(price))
+    return 'id' in given
+      ? updateOne(given)
+      : Effect.forEach(given, (price) => updateOne(price), { concurrency: 1 })
   }
 
   return {

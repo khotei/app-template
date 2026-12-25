@@ -97,7 +97,7 @@ export class ChatRepository extends Context.Service<
       where?: ChatUpdateWhere,
     ) {
       if ('id' in given) return yield* updateOne(given, where)
-      return yield* Effect.forEach(given, (chat) => updateOne(chat, where))
+      return yield* Effect.forEach(given, (chat) => updateOne(chat, where), { concurrency: 1 })
     })
 
     function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
@@ -133,8 +133,10 @@ export class ChatRepository extends Context.Service<
       insert: Effect.fn('ChatRepository.insert')(function* <
         G extends ChatInsert | ReadonlyArray<ChatInsert>,
       >(given: G): Effect.fn.Return<G> {
-        const rows = yield* Effect.forEach(Arr.ensure(given), (chat) =>
-          SchemaRowCodec.encodeInsert(Chat)(chat),
+        const rows = yield* Effect.forEach(
+          Arr.ensure(given),
+          (chat) => SchemaRowCodec.encodeInsert(Chat)(chat),
+          { concurrency: 1 },
         )
 
         if (Arr.isReadonlyArrayNonEmpty(rows)) {

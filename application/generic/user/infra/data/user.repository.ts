@@ -49,8 +49,10 @@ export class UserRepository extends Context.Service<
       insert: Effect.fn('UserRepository.insert')(function* <
         G extends ReadonlyArray<UserInsert> | UserInsert,
       >(given: G): Effect.fn.Return<G> {
-        const rows = yield* Effect.forEach(Arr.ensure(given), (user) =>
-          SchemaRowCodec.encodeInsert(User)(user),
+        const rows = yield* Effect.forEach(
+          Arr.ensure(given),
+          (user) => SchemaRowCodec.encodeInsert(User)(user),
+          { concurrency: 1 },
         )
 
         if (Arr.isReadonlyArrayNonEmpty(rows)) {

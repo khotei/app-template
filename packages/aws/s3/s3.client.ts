@@ -260,10 +260,13 @@ export class S3Bucket extends Context.Service<
     const download = Effect.fn('S3Bucket.download')(
       (key: string) => s3.getObject(buildObjectRef(key)),
       Effect.flatMap((object) =>
-        Effect.all({
-          blob: readBody(object),
-          head: Effect.fromOption(ObjectMetadata.decode(object)),
-        }),
+        Effect.all(
+          {
+            blob: readBody(object),
+            head: Effect.fromOption(ObjectMetadata.decode(object)),
+          },
+          { concurrency: 1 },
+        ),
       ),
       Effect.asSome,
       Effect.catchTag('NoSuchKey', () => Effect.succeedNone),
@@ -310,7 +313,7 @@ export class S3Bucket extends Context.Service<
       pipe(
         keys,
         Arr.chunksOf(deleteBatchSize),
-        Effect.forEach((batch) => deleteBatch(batch), { discard: true }),
+        Effect.forEach((batch) => deleteBatch(batch), { concurrency: 1, discard: true }),
       ),
     )
 

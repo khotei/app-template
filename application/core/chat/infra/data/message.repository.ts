@@ -118,8 +118,10 @@ export class MessageRepository extends Context.Service<
       insert: Effect.fn('MessageRepository.insert')(function* <
         G extends MessageInsert | ReadonlyArray<MessageInsert>,
       >(given: G): Effect.fn.Return<G> {
-        const rows = yield* Effect.forEach(Arr.ensure(given), (message) =>
-          SchemaRowCodec.encodeInsert(Message)(message),
+        const rows = yield* Effect.forEach(
+          Arr.ensure(given),
+          (message) => SchemaRowCodec.encodeInsert(Message)(message),
+          { concurrency: 1 },
         )
 
         if (Arr.isReadonlyArrayNonEmpty(rows)) {

@@ -614,6 +614,12 @@ version.
   `s ? 1 : 0` over a string fails (TS377029) and is written as a comparison, as the tree writes
   `root === null` and `modules.length > 0`; `s || 'x'` as a value passes. An `overrides` entry
   adds to the base map for its files; it does not replace it.
+- **`missingConcurrencyOption` is an error everywhere, tests included:** an `Effect.forEach` or an
+  `Effect.all` states its `concurrency` (TS377188), `1` where its steps run in turn, which is also
+  what Effect does when it is left out. Its default is `off`. It passes over `Effect.partition`,
+  `Effect.filter`, `Effect.validate` and `Stream.mapEffect`, which run in turn unsaid too. It also
+  passes options handed over as a variable, `concurrency: undefined`, `Effect.all` passed by its
+  name and a `forEach` destructured from `Effect`.
 - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at

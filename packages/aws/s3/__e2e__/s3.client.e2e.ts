@@ -130,12 +130,17 @@ describe('S3Bucket over layerS3BucketTest against floci', () => {
         Effect.gen(function* () {
           const files = yield* S3Bucket
           const put = (key: string) => files.put(key, Stream.make(buildContent(1)), octetStream)
-          yield* Effect.forEach(['drop-1', 'drop-2', 'keep'], (key) => put(key), { discard: true })
+          yield* Effect.forEach(['drop-1', 'drop-2', 'keep'], (key) => put(key), {
+            concurrency: 1,
+            discard: true,
+          })
 
           yield* files.deleteMany(['drop-1', 'drop-2', 'missing'])
 
-          const heads = yield* Effect.forEach(['drop-1', 'drop-2', 'keep'], (key) =>
-            files.head(key),
+          const heads = yield* Effect.forEach(
+            ['drop-1', 'drop-2', 'keep'],
+            (key) => files.head(key),
+            { concurrency: 1 },
           )
           assert.deepStrictEqual(
             Arr.map(heads, (head) => Option.isSome(head)),

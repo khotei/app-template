@@ -60,10 +60,13 @@ export class AskMessageUseCase extends Context.Service<
       text: string,
     ) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
-      const minted = yield* Effect.all({
-        message: SchemaModel.generateMinted(UserMessage),
-        run: SchemaModel.generateMinted(QueuedRun),
-      })
+      const minted = yield* Effect.all(
+        {
+          message: SchemaModel.generateMinted(UserMessage),
+          run: SchemaModel.generateMinted(QueuedRun),
+        },
+        { concurrency: 1 },
+      )
       const message = yield* Effect.fromResult(
         MessageAdmission.createUserMessage(chat, { minted, text }),
       )

@@ -56,10 +56,13 @@ const storeChat = Effect.fnUntraced(function* (userId: UserId, createdAt: DateTi
 const storeAsked = Effect.fnUntraced(function* (chat: Chat) {
   const messages = yield* MessageRepository
   const runs = yield* RunRepository
-  const minted = yield* Effect.all({
-    message: SchemaModel.generateMinted(UserMessage),
-    run: SchemaModel.generateMinted(QueuedRun),
-  })
+  const minted = yield* Effect.all(
+    {
+      message: SchemaModel.generateMinted(UserMessage),
+      run: SchemaModel.generateMinted(QueuedRun),
+    },
+    { concurrency: 1 },
+  )
   const asked = yield* messages.insert(
     MessageFactory.createUserMessage(chat, { minted, text: 'Hi' }),
   )

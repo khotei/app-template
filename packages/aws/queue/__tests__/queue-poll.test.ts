@@ -25,7 +25,7 @@ import type { SqsEvent } from '#aws/queue/sqs-event'
 const buildConsume =
   (handle: (body: string) => Effect.Effect<unknown>) =>
   ({ Records }: SqsEvent) =>
-    Effect.forEach(Records, ({ body }) => handle(body), { discard: true }).pipe(
+    Effect.forEach(Records, ({ body }) => handle(body), { concurrency: 1, discard: true }).pipe(
       Effect.as({ batchItemFailures: [] }),
     )
 

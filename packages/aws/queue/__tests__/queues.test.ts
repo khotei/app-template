@@ -189,9 +189,9 @@ describe('HandledQueue.buildConsume', () => {
                   Effect.provideService(Scope.Scope, scope),
                   Effect.annotateLogs({ run: String(run) }),
                 ),
-              { discard: true },
+              { concurrency: 1, discard: true },
             ),
-          { discard: true },
+          { concurrency: 1, discard: true },
         ).pipe(Effect.annotateLogs({ run: 'build' }))
 
         assert.deepStrictEqual(

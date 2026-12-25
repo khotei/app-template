@@ -115,8 +115,11 @@ export class MessageQueue {
     build: (queue: Q[number]) => Effect.Effect<QueueSend<never>, E, R>,
   ) =>
     Layer.effectContext(
-      Effect.forEach(queues, (queue: Q[number]) =>
-        build(queue).pipe(Effect.map((service) => [queue.key, service] as const)),
+      Effect.forEach(
+        queues,
+        (queue: Q[number]) =>
+          build(queue).pipe(Effect.map((service) => [queue.key, service] as const)),
+        { concurrency: 1 },
       ).pipe(Effect.map((entries) => Context.makeUnsafe<QueueServices<Q>>(new Map(entries)))),
     )
 

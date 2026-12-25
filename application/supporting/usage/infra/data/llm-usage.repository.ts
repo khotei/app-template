@@ -75,8 +75,10 @@ export class LlmUsageRepository extends Context.Service<
       insert: Effect.fn('LlmUsageRepository.insert')(function* <
         G extends LlmUsageInsert | ReadonlyArray<LlmUsageInsert>,
       >(given: G): Effect.fn.Return<G> {
-        const rows = yield* Effect.forEach(Arr.ensure(given), (usage) =>
-          SchemaRowCodec.encodeInsert(LlmUsage)(usage),
+        const rows = yield* Effect.forEach(
+          Arr.ensure(given),
+          (usage) => SchemaRowCodec.encodeInsert(LlmUsage)(usage),
+          { concurrency: 1 },
         )
 
         if (Arr.isReadonlyArrayNonEmpty(rows)) {
