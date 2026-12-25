@@ -91,9 +91,9 @@ paths:
     that makes a record's next variant is `moveTo<Status>`.
 - **Applicability:** functions and methods. A service's `ensure<Condition>` reads what the pure
   check needs, calls it and writes nothing. A role's own verbs hold for its methods in place of
-  this list. Classes, types and files are named for their role, and a value that is no function
-  and a library's dependency-injection construction (a layer, a provider) by their own rules, all
-  outside this rule.
+  this list. Classes, types and files are named for their role, and a value that is no function, a
+  service's operation aside, and a library's dependency-injection construction (a layer, a provider)
+  by their own rules, all outside this rule.
   - A name a library, a format or a protocol fixes for its kind of work stays, verb or not:
     `encode`, `decode`, `parse`; a client's method named for the protocol operation it sends
     (`head`, `put`); a combinator that runs the computation it is given with a value provided,
