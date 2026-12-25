@@ -88,12 +88,13 @@ paths:
     data: `assert.strictEqual` on one field, `assert.deepStrictEqual` on a `Struct.pick` of several
     (`assert.deepStrictEqual(Struct.pick(error, ['id', 'status']), { id, status })`), and
     `assert.strictEqual` on a field `Struct.pick` does not copy (an `Error`'s `message`);
-  - a row or rows a storage read returns, in a test over a real backend: the actual and the
-    expected encoded through the read's shape (`Schema.Array(Order)`, `Schema.Option(Order)`),
+  - a row or rows a storage read or an update returns, in a test over a real backend: the actual and
+    the expected encoded through their shape (`Schema.Array(Order)`, `Schema.Option(Order)`),
     compared as an error of a `Schema` class is;
-  - a model or plain data built in the test, returned by the unit or recorded by a double, and a
-    body read off the wire, an error's `_tag` in it included, compared to a literal:
-    `assert.deepStrictEqual`, or `assert.deepInclude` for the fields a case is about.
+  - a model or plain data built in the test, returned by the unit (the rows of a storage read or an
+    update are the item above) or recorded by a double, and a body read off the wire, an error's
+    `_tag` in it included, compared to a literal: `assert.deepStrictEqual`, or `assert.deepInclude`
+    for the fields a case is about.
 
   Never `Equal.equals` (`assertEquals`) on an error, `assert.deepStrictEqual` on an `Error`
   itself, or the `_tag` string of an error class the codebase declares outside a body read off
