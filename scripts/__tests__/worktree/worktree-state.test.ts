@@ -40,11 +40,11 @@ describe('WorktreeState.buildLinked', () => {
       worktree: { branch: Option.none(), lock: Option.none() },
     },
     {
-      lines: ['detached', 'locked агент\nработает'],
+      lines: ['detached', 'locked an agent\nworks here'],
       name: 'a tree locked for a reason of two lines',
       worktree: {
         branch: Option.none(),
-        lock: Option.some({ reason: Option.some('агент\nработает') }),
+        lock: Option.some({ reason: Option.some('an agent\nworks here') }),
       },
     },
     {
@@ -61,8 +61,11 @@ describe('WorktreeState.buildLinked', () => {
     )
   })
 
-  it('builds nothing of a list with an entry that lacks its path', () => {
-    const printed = printWorktrees([['worktree /trees/a', 'HEAD 1a2b', 'detached'], ['HEAD 1a2b']])
+  it.each([
+    { entry: ['HEAD 1a2b', 'detached'], lacked: 'path' },
+    { entry: ['worktree /trees/b', 'detached'], lacked: 'commit' },
+  ])('builds nothing of a list with an entry that lacks its $lacked', ({ entry }) => {
+    const printed = printWorktrees([['worktree /trees/a', 'HEAD 1a2b', 'detached'], entry])
 
     assert.deepStrictEqual(WorktreeState.buildLinked(printed), Option.none())
   })

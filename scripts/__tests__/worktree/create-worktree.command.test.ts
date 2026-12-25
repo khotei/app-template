@@ -18,12 +18,6 @@ import { printWorktrees } from '#testing/git.test-util'
 import { recordSpawner } from '#testing/spawner.test-fake'
 import { layerTerminalTest } from '#testing/terminal.test-fake'
 
-/** Runs `createWorktree` with `argv` over the real services, each over the leaves a case provides. */
-const runCli = (argv: ReadonlyArray<string>) =>
-  Command.runWith(createWorktree, { version: '0.0.0' })(argv).pipe(
-    Effect.provide(WorktreeService.layer),
-  )
-
 /**
  * The main tree `repo`, whose `.env` holds a secret beside the key a worktree copies, and a
  * linked worktree `agent-1` beside it, in a folder of the real file system; and what git prints
@@ -49,6 +43,12 @@ const makeWorktree = Effect.gen(function* () {
   }
   return { folder, main, stdout, tree }
 })
+
+/** Runs `createWorktree` with `argv` over the real services, each over the leaves a case provides. */
+const runCli = (argv: ReadonlyArray<string>) =>
+  Command.runWith(createWorktree, { version: '0.0.0' })(argv).pipe(
+    Effect.provide(WorktreeService.layer),
+  )
 
 layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktree', (it) => {
   it.effect(
@@ -92,26 +92,27 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
   )
 
   // By a symlink, as a Linux disk opens no folder by a second letter case.
-  it.effect(
-    "keeps the tree's port base on a second run where git lists the tree by another path",
-    () =>
-      Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem
-        const { folder, tree, stdout } = yield* makeWorktree
-        yield* fs.symlink(folder, `${folder}/alias`)
-        const spawner = yield* recordSpawner(0, {
-          ...stdout,
-          'git worktree list --porcelain -z': printWorktrees([
-            [`worktree ${folder}/alias/agent-1`, 'HEAD 1a2b', 'branch refs/heads/agent-1'],
-          ]),
-        })
-        const create = runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
-        yield* create
+  it.effect.each([
+    { listed: ['alias/agent-1'], name: 'the tree by another path' },
+    { listed: ['x', 'agent-1'], name: 'a tree gone from the disk whose name the tree now takes' },
+  ])("keeps the tree's port base on a second run where git lists $name", ({ listed }) =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { folder, tree, stdout } = yield* makeWorktree
+      yield* fs.symlink(folder, `${folder}/alias`)
+      const spawner = yield* recordSpawner(0, {
+        ...stdout,
+        'git worktree list --porcelain -z': printWorktrees(
+          listed.map((path) => [`worktree ${folder}/${path}`, 'HEAD 1a2b', 'detached']),
+        ),
+      })
+      const create = runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
+      yield* create
 
-        yield* create
+      yield* create
 
-        assert.include(yield* fs.readFileString(`${tree}/.env`), 'PORT_BASE=3010')
-      }),
+      assert.include(yield* fs.readFileString(`${tree}/.env`), 'PORT_BASE=3010')
+    }),
   )
 
   it.effect("leaves the tree's .env readable and writable by its owner alone", () =>

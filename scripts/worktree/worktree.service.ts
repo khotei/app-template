@@ -7,7 +7,9 @@ import {
   FileSystem,
   Layer,
   Option,
+  Order,
   Path,
+  pipe,
 } from 'effect'
 
 import { AlchemyStage, AppEnv } from '@app-template/kernel/config'
@@ -63,7 +65,8 @@ export class WorktreeService extends Context.Service<
   {
     /**
      * The linked worktrees, git's list without the main tree, which no removal takes; each by the
-     * real path of its folder, or as git prints it where the folder is gone.
+     * real path of its folder, or as git prints it where the folder is gone. A folder two of git's
+     * entries lead to is answered once, by the entry of the folder itself.
      */
     readonly list: () => Effect.Effect<ReadonlyArray<Worktree>, ProgramError>
     /**
@@ -92,13 +95,14 @@ export class WorktreeService extends Context.Service<
       dir: string,
     ) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
     /**
-     * Destroys the stage named in the `.env` of the worktree at `dir`, on the floci that serves,
-     * which it neither starts nor recreates, removes the worktree and the symlinks naming it, and
-     * hands back what it removed; its branch stays. It checks the worktree as `getRemovable` does
-     * before the stage goes, as it may have changed while a person was asked; a change made during
-     * the reset is met by git alone, the stage gone.
+     * Destroys the stage named in the `.env` of the worktree at `tree`, a real path, on the floci
+     * that serves, which it neither starts nor recreates, removes the worktree and the symlinks
+     * naming it, and hands back what it removed; its branch stays. It checks the worktree as
+     * `getRemovable` does, and that no link took the folder's place, before the stage goes, as it
+     * may have changed while a person was asked, and again before git removes it: a tree refused
+     * then is kept, its stage gone, and one taken is handed back as that last check read it.
      */
-    readonly remove: (dir: string) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
+    readonly remove: (tree: string) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
   }
 >()('@app-template/scripts/worktree/WorktreeService', {
   make: Effect.gen(function* () {
@@ -138,10 +142,30 @@ export class WorktreeService extends Context.Service<
        */
       Effect.flatMap((worktrees) =>
         Effect.forEach(worktrees, (worktree) =>
-          fs.realPath(worktree.tree).pipe(
-            Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(worktree.tree)),
-            Effect.map((tree) => new Worktree({ ...worktree, tree })),
+          Effect.all({
+            isByLink: Effect.map(fs.lstat(worktree.tree), (info) => isLink(info)),
+            tree: fs.realPath(worktree.tree),
+          }).pipe(
+            Effect.catchReason('PlatformError', 'NotFound', () =>
+              Effect.succeed({ isByLink: false, tree: worktree.tree }),
+            ),
+            Effect.map(({ isByLink, tree }) => ({
+              isByLink,
+              worktree: new Worktree({ ...worktree, tree }),
+            })),
           ),
+        ),
+      ),
+      /*
+       * Git keeps the entry of a folder deleted by hand, and a link that takes its name leads that
+       * entry to another tree, whose branch, commit and lock are not the entry's.
+       */
+      Effect.map((listed) =>
+        pipe(
+          listed,
+          Arr.sortWith(({ isByLink }) => isByLink, Order.Boolean),
+          Arr.map(({ worktree }) => worktree),
+          Arr.dedupeWith((worktree, other) => worktree.tree === other.tree),
         ),
       ),
     )
@@ -249,24 +273,19 @@ export class WorktreeService extends Context.Service<
       return worktree
     })
 
-    const remove = Effect.fn('WorktreeService.remove')(function* (dir: string) {
-      const worktree = yield* getRemovable(dir)
-      const { tree } = worktree
+    /** The worktree at `tree`, its real path, a removal may take; refused where a link took its place. */
+    const getRemovableAt = (tree: string) =>
+      getRemovable(tree).pipe(
+        Effect.filterOrFail(
+          (worktree) => worktree.tree === tree,
+          () => new WorktreeNotFoundError({ dir: tree }),
+        ),
+      )
 
-      /*
-       * WORKAROUND(no issue): Alchemy recreates the one floci container, every tree's stage with
-       * it, for another image or `FLOCI_*` setting than the container's; told that floci is not its
-       * own, it uses the one that serves, and fails where none does. The variable goes when Alchemy
-       * keeps a running floci.
-       *
-       * `MAKEFLAGS` hands a nested make the flags and variables of make's command line: a `STAGE`
-       * there would reset that stage in place of the tree's, and `-i` would pass a failed reset.
-       */
-      yield* programs.run('make', ['-C', tree, 'reset'], {
-        env: { ALCHEMY_FLOCI_EXTERNAL: '1', MAKEFLAGS: '' },
-      })
-      yield* programs.run('git', ['worktree', 'remove', tree])
+    const remove = Effect.fn('WorktreeService.remove')(function* (tree: string) {
+      yield* getRemovableAt(tree)
 
+      // Read before the tree goes: a read that fails after it would hide what was removed.
       const folder = path.dirname(tree)
       const entries = yield* fs.readDirectory(folder)
       const links = yield* Effect.filter(
@@ -278,7 +297,25 @@ export class WorktreeService extends Context.Service<
           return target === path.basename(tree)
         }),
       )
-      yield* Effect.forEach(links, (link) => fs.remove(link), { discard: true })
+
+      /*
+       * WORKAROUND(no issue): Alchemy recreates the one floci container, every tree's stage with
+       * it, for another image or `FLOCI_*` setting than the container's; told that floci is not its
+       * own, it uses the one that serves, and fails where none does. The variable goes when Alchemy
+       * keeps a running floci.
+       *
+       * `MAKEFLAGS`, and `GNUMAKEFLAGS` from GNU Make 4, hand a nested make the flags and variables
+       * of make's command line: a `STAGE` there would reset that stage in place of the tree's, and
+       * `-i` would pass a failed reset.
+       */
+      yield* programs.run('make', ['-C', tree, 'reset'], {
+        env: { ALCHEMY_FLOCI_EXTERNAL: '1', GNUMAKEFLAGS: '', MAKEFLAGS: '' },
+      })
+
+      // Git would delete a worktree added inside the tree, and a file the user's config hides.
+      const worktree = yield* getRemovableAt(tree)
+      yield* programs.run('git', ['worktree', 'remove', tree])
+      yield* Effect.forEach(links, (link) => fs.remove(link, { force: true }), { discard: true })
 
       return worktree
     })

@@ -48,7 +48,7 @@ export class WorktreeNotFoundError extends Data.TaggedError('WorktreeNotFoundErr
   readonly dir: string
 }> {
   override get [CliError.userMessage]() {
-    return `${this.dir} is no folder git lists as a linked worktree: check git worktree list; git worktree prune drops an entry whose folder is gone, git worktree repair <path> finds one moved by hand.`
+    return `${this.dir} is no folder git lists as a linked worktree: check git worktree list; git worktree prune drops an entry whose folder is gone, git worktree repair <path> finds one moved by hand, each worktree it holds by a path of its own.`
   }
 }
 

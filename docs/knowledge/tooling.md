@@ -359,6 +359,7 @@ file or folder already named `<name>`; its first change is the branch's rename, 
 branch has, or a detached HEAD, which git refuses there, leaves nothing behind; without `NAME` it
 asks on a terminal, and fails without one. Every step is safe to repeat, so a rerun finishes a run
 that stopped midway.
+This target and the next read `git worktree list --porcelain -z`, which needs git 2.36 or newer.
 `make worktree-remove DIR=<path>` removes one, run from another tree whose `Makefile` has the
 target: the main tree, or, while the main tree is on a commit before the target (it stops with
 `No rule to make target 'worktree-remove'`), any other worktree. It asks, runs the
@@ -369,8 +370,10 @@ must (one from the shell's environment does not), and without `DIR` it offers a 
 `git worktree list`; both prompts need a terminal, and without one the command fails instead. Before
 the reset it refuses a tree `git worktree remove` would keep (the main tree, a locked one,
 uncommitted work, a folder git does not list), the tree it runs in and a tree that holds another
-worktree, which the removal would take with it, and stops where git fails; it checks all of it again
-once the prompt is answered. The reset is of the stage in the tree's `.env`, whatever `STAGE` make's
+worktree, which the removal would take with it, and stops where git fails. A tree with an
+initialised submodule is no such refusal: it is reset, then git keeps it. All of it is checked again
+once the prompt is answered, and once more after the reset, when a tree it refuses stays with its
+stage gone. The reset is of the stage in the tree's `.env`, whatever `STAGE` make's
 command line sets, and runs on the floci that serves (Alchemy's `ALCHEMY_FLOCI_EXTERNAL=1`); it
 neither starts nor recreates the container, which would empty every tree's stage: with floci down, a
 tree whose stage still holds resources stays until floci serves again (`docker start alchemy-floci`,

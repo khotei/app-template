@@ -9,10 +9,10 @@ import { alchemy } from '#testing/alchemy.test-util'
 import { layerDotEnvTest, layerStageCliTest, NoDotEnvTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
-const runCli = Command.runWith(testE2e, { version: '0.0.0' })
-
 const stage = '--stage=app-template_main'
 const treeDotEnv = layerDotEnvTest('STAGE="app-template_main"\n')
+
+const runCli = Command.runWith(testE2e, { version: '0.0.0' })
 
 describe('test-e2e', () => {
   it.effect("repairs the stage's e2e stack, then runs the e2e tests with STAGE set to it", () =>
@@ -38,6 +38,7 @@ describe('test-e2e', () => {
       )
 
       assert.instanceOf(error, StageKindError)
+      assert.include(CliError.getUserMessage(error), 'deploys to AWS')
       assert.include(CliError.getUserMessage(error), 'make app-deploy')
       assert.deepStrictEqual(yield* spawner.calls, [])
     }),

@@ -14,13 +14,10 @@ import {
 } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
-const runCli = Command.runWith(startApp, { version: '0.0.0' })
-
 const stack = ['-c', 'runtime/app.stack.ts']
 const dotEnv = 'ANTHROPIC_API_KEY=""\nSTAGE="app-template_main"\n'
 const treeDotEnv = layerDotEnvTest(dotEnv)
 
-/** The argvs the spawner records for a start of `stage` in `mode`: the repair, then the run. */
 const buildRepair = (stage: string) => [
   ...alchemy,
   'drift',
@@ -35,6 +32,8 @@ const buildDev = (stage: string, { mode }: { readonly mode: string }) => [
   ...stack,
   `--stage=${stage}`,
 ]
+
+const runCli = Command.runWith(startApp, { version: '0.0.0' })
 
 describe('start-app', () => {
   it.effect('takes the flag over the .env and runs the stage as drift then dev, in dev mode', () =>
@@ -91,6 +90,7 @@ describe('start-app', () => {
       )
 
       assert.instanceOf(error, StageKindError)
+      assert.include(CliError.getUserMessage(error), 'deploys to AWS')
       assert.include(CliError.getUserMessage(error), 'make app-deploy')
       assert.deepStrictEqual(yield* spawner.calls, [])
     }),

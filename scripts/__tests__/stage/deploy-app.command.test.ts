@@ -8,9 +8,9 @@ import { alchemy } from '#testing/alchemy.test-util'
 import { layerDotEnvTest, layerStageCliTest, NoDotEnvTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
-const runCli = Command.runWith(deployApp, { version: '0.0.0' })
-
 const stack = ['-c', 'runtime/app.stack.ts']
+
+const runCli = Command.runWith(deployApp, { version: '0.0.0' })
 
 describe('deploy-app', () => {
   it.effect.each([{ stage: 'prod' }, { stage: 'pr-12' }])('deploys $stage', ({ stage }) =>
@@ -55,6 +55,7 @@ describe('deploy-app', () => {
       )
 
       assert.instanceOf(error, StageKindError)
+      assert.include(CliError.getUserMessage(error), "is a tree's stage")
       assert.include(CliError.getUserMessage(error), 'make app-start')
       assert.deepStrictEqual(yield* spawner.calls, [])
     }),
