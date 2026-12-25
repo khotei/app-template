@@ -4291,3 +4291,10 @@ write its row whole, and the four races of today's code that end with a title or
 context lost, a `200` to the user and no line for the operator.
 
 > deffere it until the end, ask me later
+
+## Part 424 — the owner questions the race of the rename and the cut (verbatim)
+
+Sent on 2026-12-25, after the report that L9 was built, with the three-line diagram of a
+rename writing over a cut's context pasted above his words.
+
+> But rename should be so get->update - rename should after context, I believe issue in oposite context could remove title? but we could get chat imediatly before save context?
