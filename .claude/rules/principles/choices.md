@@ -44,8 +44,9 @@ paths:
     → `Option.match(s, { onNone: …, onSome: … })`).
   - A find or a filter that picks the items of one case out of a collection, a list of cases
     passed on as data, a test's assertion that a value is of one case, and a refinement that
-    narrows a decoded value to the variants its caller named (`Order.isAnyOf(statuses)`), each
-    failing on every other case, choose nothing.
+    narrows a decoded value to the variants its caller or a policy names, its type read off those
+    names (`Order.isAnyOf(statuses)`), each leaving every other case out or refused, choose
+    nothing.
   - A table read in two places or more is a named constant; one read at one place may be indexed
     at once.
   - A key whose set is open (any name a user or a deploy chooses) may end in a default arm; a step

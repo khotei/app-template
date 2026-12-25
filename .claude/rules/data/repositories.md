@@ -19,14 +19,15 @@ paths:
   parent's id, or the user the records belong to).
 - **Requirement:** each method takes its question as a where and answers in the model's one shape,
   decoded:
-  - one method per kind of statement: select one, select many, insert, update, delete, count,
-    totals (sums over the rows the where selects);
-  - a read or a write takes a where typed from the model, one of its record keys required as a
-    value or a list of values, or, for a read over every user's records, the bound that narrows it
-    (a lower time), so no where matches every row; reads by either of several record keys take one
-    where type whose members each require one record key;
-  - an insert takes every insert field of the model but those the write generates (an id, a time);
-    one the model gives a constructor default may be left out, any other never;
+  - one method per kind of statement: select, insert, update, delete, count, totals (sums over the
+    rows the where selects), and `getOne`, the select with a limit of one whose absence fails;
+  - a read takes a where typed from the model, one of its record keys required as a value or a list
+    of values, or, for a read over every user's records, the bound that narrows it (a lower time),
+    so no where matches every row; reads by either of several record keys take one where type whose
+    members each require one record key;
+  - an insert takes the whole record of any variant, made by its caller, its id and times included,
+    less the relations a read alone fills, and requires each such field;
+  - an insert and an update take one record or a list by overloads and answer in kind;
   - every read returns the model, decoded: a related record is a field the same query fills,
     one level deep, and a related record picked from several rows states its order in the read;
   - the storage answers the question whole: no filter runs in code after the read.
@@ -43,31 +44,29 @@ paths:
   - how a select-one reports absence, and who calls it not found, is outside this rule, as are the
     rows a write reaches and the transaction around it.
 - **Purpose:** a new question adds no method and no answer type, and a caller gets one decoded
-  type whatever it asked. A column with no default that an insert leaves out fails the type
-  check. No caller sees rows it must drop, and a filter after a read with a limit returns fewer
-  rows than asked. A single-row relation over many rows returns whichever row the database meets
-  first, so an unstated order is a wrong answer, not a slow one.
+  type whatever it asked. A column an insert leaves out fails the type check. No caller sees rows
+  it must drop, and a filter after a read with a limit returns fewer rows than asked. A single-row
+  relation over many rows returns whichever row the database meets first, so an unstated order is a
+  wrong answer, not a slow one.
 - **Tier:** strict: a record key (a value or a list) or the bound required, so no where matches
-  every row; a single-row relation's order stated; every insert field the write does not generate
-  and the model gives no default required on insert; no filter after a read with a limit; form:
-  one method per kind of statement, the one shape every read returns, no filter after any other
-  read.
+  every row; a single-row relation's order stated; every insert field required on insert; no filter
+  after a read with a limit; form: one method per kind of statement, the one shape every read
+  returns, no filter after any other read.
 
 ### write-names-its-rows
 - **Subject:** a repository write: which rows it reaches, what it returns, and what a missing row
   means.
-- **Requirement:** it reaches only the rows its record key names; an insert or an update returns
-  the record as stored where the write holds all of the model (`OrderRepository.update` →
-  `ShippedOrder`; on an insert, a field only a read fills counts as held where its constructor
-  gives it a default), else the fields the write generated (`{ updatedAt }`), with an insert's
-  given fields; a delete returns nothing; when it changes no row it names, it fails as a defect,
-  which no caller catches to answer a refusal or a success.
+- **Requirement:** it reaches only the row its record's own key names; an insert returns what it
+  was handed, an update the record as stored, its update time renewed (`OrderRepository.update` →
+  `ShippedOrder`), a relation it holds as it was handed; a delete returns nothing; when it changes
+  no row it names, it fails as a defect, which no caller catches to answer a refusal or a success.
 - **Applicability:** relational writes. A condition a write adds beyond its record key (the status
-  it read) narrows the same rows, and a miss under it is the same defect. A write to object storage
+  it read), always its caller's choice, narrows the same rows, and a miss under it is the same
+  defect. An update of a list is one such write a record, under one condition for all, and its
+  first miss ends it. A write to object storage
   is idempotent and never fails on a missing object. A write that measures what it stores (the
   bytes of an upload) returns the measure. A typed answer to a lost race is added behaviour,
-  outside this rule. The type of the where a write takes, which requires its record key, is
-  outside it too.
+  outside this rule. The type of that condition is outside it too.
 - **Purpose:** a write never reaches rows it did not name. The caller checked the rule first, so a
   missing row means a lost race or a gone record, not an answer a caller should branch on.
 - **Tier:** strict: the rows it reaches, and a miss failing as a defect no caller catches; form:
@@ -75,7 +74,8 @@ paths:
 
 ### write-opens-no-transaction
 - **Subject:** a repository write, and the transaction around it.
-- **Requirement:** a write is one statement and opens no transaction.
+- **Requirement:** a write is one statement, an update of a list one a record, and opens no
+  transaction.
 - **Applicability:** relational writes. Rows that must commit together are one write per table;
   which unit opens the transaction that commits them, and through what, is settled with the flow
   that orders them. Object storage joins no transaction.
@@ -84,14 +84,15 @@ paths:
   wrote two tables would hide a write from that flow.
 - **Tier:** strict.
 
-### update-writes-only-what-it-changes
-- **Subject:** the fields an update hands to storage.
-- **Requirement:** only the fields it changes, with those its record's declaration generates at
-  each update (an update time): `{ note }`, not `{ ...order, note }`.
-- **Applicability:** an update that writes a record as it was read, every column, runs under a
-  guard on the field each rival write moves (its status), so a rival's change makes the update
-  miss.
-- **Purpose:** a column a rival changed between the read and the write keeps its value.
+### update-takes-the-record-just-read
+- **Subject:** the record a caller hands to an update, which writes its every column.
+- **Requirement:** it is made from a read right before the write (`{ ...order, note }`), after any
+  call to the outside and inside the transaction where one is open; where a rival's change must
+  win or must stop the write, the update states that column as read as its condition.
+- **Applicability:** a record a move of its status made is written under the status it left.
+- **Purpose:** the write puts back every column as the copy holds it, so the older the copy, the
+  more changes of others it undoes; one made between that read and the write is still lost, but
+  for a column the condition names.
 - **Tier:** strict.
 
 ### drizzle-where-is-its-filter

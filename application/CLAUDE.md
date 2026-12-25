@@ -7,8 +7,8 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 - A module `application/<type>/<module>/` in chat's layout, which a new module takes, holds
   `domain/` (its `index.ts` the model entry; a folder per model, `<model>/`: `.model` with its
   errors, `.util` with its id and value schemas, which imports `effect`,
-  `@app-template/packages/schema` and other `.util` files, never a model, rule groups
-  `<model>-<kind>.ts`, a domain service `<first-model>-<operation>.ts`), `use-cases/`
+  `@app-template/packages/schema` and other `.util` files, never a model; its rule
+  groups, each file named for its class in kebab-case), `use-cases/`
   (`<verb>-<object>.use-case.ts`), `controllers/` and `services/` (a file `<name>.ts`, no suffix,
   the folder naming the kind), `infra/` (`data/` the repositories of the tables it writes,
   `queues/` with `<module>.events.ts`, `<module>.queues.ts` and the entry `/queues`,
@@ -63,10 +63,10 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   package's or kernel part's `.client`, a script's `<topic>.service.ts`; user's and usage's Stores
   are the older form of a repository.
 - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
-  `<Model>Factory` (the moves, named for the act, and `build…`, an act's outcome included);
-  `<Model><Value>` for one value (`build`, or the value's own verb: `<Model>Cutter.cut`); a domain
-  service `<FirstModel><Operation>` over several models (`ensureAllowed`, `is…`, `build…`, the
-  act's verb); in usage also `<Model>State`.
+  `<Model>Factory`, pure (`create<What>`, `moveTo<Status>`); `<Model><Value>` for one value
+  (`build`); in usage also `<Model>State`. A group that applies policies and calls factories is
+  named in business words for what it lets be made and answers a model or the refusal; one over
+  several records or values may be `<Model>Cutter`.
 - A wire error's status sits on its class (`httpApiStatus`, the third argument of
   `Schema.TaggedError`); a class without it, or with it misspelt, serves `500` and passes tsc.
 - Aggregates: chat's `Chat` with `Message` and `Run`, each command's writes in its use case and a
@@ -83,10 +83,10 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   `@app-template/packages/db` a service takes `DbTransaction` alone.
 - A repository, and in user and usage a Store, codes rows only through `SchemaRowCodec`
   (`packages/schema`: `decodeOne`, `decodeMany`, `decodeUnknownOne`, `decodeUnknownMany`,
-  `makeInsert`, `makeUpdate`, which renews `updatedAt`); `SchemaCodec` is never called at a
-  repository or a service.
-- A union of `Model.Class`es is tagged by `SchemaUnion.toTagged(<tag>)`, and a column a variant
-  never fills is `SchemaField.Never` (`packages/schema`).
+  `encodeInsert`, `makeInsert`, `makeUpdate`, which renews `updatedAt`); `SchemaCodec` is never
+  called at a repository or a service.
+- A union of `Model.Class`es is tagged by `SchemaUnion.toTagged(<tag>)`, a column a variant never
+  fills is `SchemaField.Never`; a new record's id and times are `SchemaModel.generateMinted`'s.
 - Every queue message is an event with a queue of its own, carrying ids only; another module's
   listener runs inside that event's one handler; no command message and no outbox until the owner
   says so, so a send lost to a crash after the commit is the accepted gap.

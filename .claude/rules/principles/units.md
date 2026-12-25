@@ -77,7 +77,7 @@ paths:
 
 ```diff
 - orders.selectManyByCustomerSortedByDate(customerId)
-+ orders.selectMany({ customerId }, { orderBy: 'placedAt' })
++ orders.select({ customerId }, { orderBy: 'placedAt' })
 - orderIds.map((id) => orders.getOne(id))
-+ orders.selectMany({ id: orderIds })
++ orders.select({ id: orderIds })
 ```

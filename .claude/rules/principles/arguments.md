@@ -27,14 +27,15 @@ paths:
     `<Model><Method>Where` where a method needs another (`OrderCountWhere`); an actor's unit's or
     a service's `<Aspect><Model>Where`, `<Aspect><Models>Where` for a read of many
     (`CustomerOrdersWhere`), its `<Aspect>` the actor or aspect its class adds to the model's
-    name; a use case's `<Verb><Object>Where` (`CancelOrderWhere`). The fields a repository's
-    insert takes are `<Model>Fields`, the model's insert variant without what the repository
-    generates, an actor's unit's `<Aspect><Model>Fields`; those an update writes `<Model>Set`. Only
-    what no derivation gives is a type of its own, named as that unit's filter is, with the
-    method in place of `Where` (`OrderCreate`).
+    name; a use case's `<Verb><Object>Where` (`CancelOrderWhere`). What a repository's
+    insert takes is `<Model>Insert`, the model less the relations a read alone fills; what an
+    update states beyond the record it is handed `<Model>UpdateWhere`; an actor's unit's fields
+    `<Aspect><Model>Fields`. Only what no derivation gives is a type of its own, named as that
+    unit's filter is, with the method in place of `Where` (`OrderCreate`).
   - Each such type is declared in the file of the unit that takes it, never in the model's file.
   - A caller writes the filter as a literal of the fields it filters by, never as a whole record
-    passed in.
+    passed in. An update and a delete take the record itself, no filter: each reads the record's
+    key off it.
 - **Applicability:** the methods of those units.
   - A question over every user's records (a total across the whole system) has no record key: its
     filter requires the bound that narrows it (a lower time) in the key's place, so it still

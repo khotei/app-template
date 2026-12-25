@@ -99,8 +99,8 @@ paths:
 ### pure-code-returns-plain-values
 - **Subject:** a computation that reads no service and performs no effect (a builder, a mapper, a
   business rule over values, a check that refuses).
-- **Requirement:** it returns its value, not an `Effect`; a check that refuses returns a `Result`
-  of the value it hands back and its failure, which a generator raises by
+- **Requirement:** it returns its value, not an `Effect`; one that refuses returns a `Result`
+  of what it answers, if anything, and its failure, which a generator raises by
   `yield* Effect.fromResult(…)`.
 - **Applicability:** code written with Effect 4. A function whose type another API fixes as
   effectful (a service's shape, a framework's handler) stays effectful, whatever its body.

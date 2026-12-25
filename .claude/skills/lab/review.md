@@ -57,7 +57,7 @@ fit, the lower one holds:
      rules
      (`stored-record-declared-once`, `storage-crossed-in-one-place`, `effect-model-variants`,
      `repository-question-is-a-where`, `write-names-its-rows`, `write-opens-no-transaction`,
-     `update-writes-only-what-it-changes`, `drizzle-where-is-its-filter`,
+     `update-takes-the-record-just-read`, `drizzle-where-is-its-filter`,
      `invariant-held-by-the-database`, `implied-value-is-stored`,
      `drizzle-descending-index-states-its-null-order`), `unit-keeps-one-purpose`,
      `wrap-or-compose-by-who-needs-it` and `minimal-inside-each-unit`, each `CLAUDE.md` above the
