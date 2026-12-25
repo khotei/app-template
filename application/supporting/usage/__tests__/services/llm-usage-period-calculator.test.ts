@@ -10,7 +10,7 @@ import { LlmUsageRepository, type LlmUsagesWhere } from '#usage/infra/data/llm-u
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'
 
 /** The service over a repository that implements only what the case gives. */
-const llmUsagePeriodCalculatorOver = (
+const layerLlmUsagePeriodCalculatorTest = (
   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
 ) =>
   LlmUsagePeriodCalculator.layerNoDeps.pipe(Layer.provide(Layer.mock(LlmUsageRepository, usages)))
@@ -60,7 +60,7 @@ describe('LlmUsagePeriodCalculator', () => {
         ])
       }).pipe(
         Effect.provide(
-          llmUsagePeriodCalculatorOver({
+          layerLlmUsagePeriodCalculatorTest({
             select: (where, options) =>
               Ref.update(reads, (all) => Arr.append(all, { options, where })).pipe(
                 Effect.as(found),

@@ -985,16 +985,13 @@ Limits:
 - Cache writes split 5 m / 1 h on the wire.
 - Rows are summed by `createdAt` but stamped by `periodStartedAt`: a usage whose period was read
   before `endsAt` and inserted after counts in no period (Design, Hunt, claimed) —
-  `application/supporting/usage/services/user-llm-usage-calculator.ts:26-30`;
+  `application/supporting/usage/services/user-llm-usage-calculator.ts:24-28`;
   the one method that returns the period and its totals for the check and the route, which the
   line asked of L7, is L6's `UserLlmUsageCalculator.getCurrent`.
 - One usage check for chat: a facade `ensureWithinLimits` in usage that runs the user's spend and
   the global budget as one call, in place of the two `RunLimiter.ensureWithinLimits` makes today
   (`application/core/chat/services/run-limiter.ts:28-30`; the
   owner, 2026-12-16).
-- The global budget's own brand: `LlmUsageGlobalBudget` holds the user's `LlmUsageLimit`
-  (`application/supporting/usage/infra/settings/llm-usage-global-budget.ts:11-14`),
-  so a budget and a user's limit pass for each other (the owner, 2026-12-16).
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
   OpenFeature) or an own admin page, raised by the owner 2026-12-13. Research of 2026-12-13: when
   the owner needs such a change twice, a row in Postgres read through a service with a TTL cache
@@ -1104,10 +1101,6 @@ The `research/` paths below are in `docs/tickets/2026-12-16-1949_rules-cleanup/`
   `describe`, 5 in chat's tests keep cases at file level, most over several methods, and 33 in
   `application/` have no `<flow>` (counted by `ddd-structure`, not recounted) — moved from the
   roadmap in L6.1 — open
-- `RefreshLlmPriceUseCase.layer` closes `LlmPricePageClient.layer`, where
-  `unit-closes-over-its-own-dependencies` keeps a client open in every construction over it: the
-  rule's Applicability names a client of ours with no settings, or the use case leaves it open —
-  moved from the roadmap (`spend-limits`) in L6.1 — open
 - The glossary has no entry for a user's active-Runs limit (`USER_ACTIVE_RUNS_LIMIT`) — moved
   from the roadmap (`spend-limits`) in L6.1 — open
 - Ask the owner whether to run the toolkit's replays for this lab's rule edits, naming their cost,

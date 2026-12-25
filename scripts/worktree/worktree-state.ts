@@ -19,7 +19,8 @@ export class WorktreeState {
   }
 
   /** A linked worktree's git dir differs from the common one. */
-  static readonly isLinked = ({ gitDir, commonDir }: WorktreeGitDirs) => gitDir !== commonDir
+  static readonly isLinked = ({ gitDir, commonDir }: WorktreeGitDirs): boolean =>
+    gitDir !== commonDir
 
   /**
    * `git worktree list --porcelain -z` but its first, the main tree, which no removal takes; none

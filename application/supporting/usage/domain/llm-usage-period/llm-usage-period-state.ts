@@ -7,7 +7,7 @@ export class LlmUsagePeriodState {
   static readonly duration = Duration.hours(24)
 
   /** 24 hours before `now`: a period started after it is still open at `now`. */
-  static readonly buildOpenFrom = (now: DateTime.Utc) =>
+  static readonly buildOpenFrom = (now: DateTime.Utc): DateTime.Utc =>
     DateTime.subtractDuration(now, LlmUsagePeriodState.duration)
 
   /**
@@ -17,7 +17,7 @@ export class LlmUsagePeriodState {
   static readonly buildCurrent = (
     openStartedAt: Option.Option<DateTime.Utc>,
     now: DateTime.Utc,
-  ) => {
+  ): LlmUsagePeriod => {
     const startedAt = openStartedAt.pipe(
       Option.filter((started) =>
         DateTime.isGreaterThan(started, LlmUsagePeriodState.buildOpenFrom(now)),

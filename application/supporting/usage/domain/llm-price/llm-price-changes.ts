@@ -6,6 +6,12 @@ import {
   LlmTokenPrices,
 } from '#usage/domain/llm-price/llm-price.model'
 
+/** The writes that bring the stored prices to the listed ones, a new price still without its id. */
+export interface LlmPriceDiff {
+  readonly create: ReadonlyArray<LlmModelPrice>
+  readonly update: ReadonlyArray<LlmPrice>
+}
+
 /** Two prices of one model, compared by its text, as a row stores it. */
 const isSamePrice = Schema.toEquivalence(
   Schema.Struct({ model: Schema.String, ...LlmTokenPrices.fields }),
@@ -21,7 +27,7 @@ export class LlmPriceChanges {
   static readonly diff = (
     prices: ReadonlyArray<LlmModelPrice>,
     current: ReadonlyArray<LlmPrice>,
-  ) => {
+  ): LlmPriceDiff => {
     const [update, create] = pipe(
       prices,
       Arr.filter((price) => !Arr.some(current, (row) => isSamePrice(price, row))),

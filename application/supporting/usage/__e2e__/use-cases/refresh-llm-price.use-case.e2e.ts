@@ -24,7 +24,7 @@ const readInputPrices = Effect.gen(function* () {
 })
 
 /** The refresh over Postgres and a page that lists `listed`. */
-const refreshLlmPriceUseCaseOver = (listed: ReadonlyArray<LlmModelPrice>) =>
+const layerRefreshLlmPriceUseCaseTest = (listed: ReadonlyArray<LlmModelPrice>) =>
   RefreshLlmPriceUseCase.layerNoDeps.pipe(
     Layer.provide([
       DbTransaction.layer,
@@ -48,7 +48,7 @@ describe('RefreshLlmPriceUseCase', () => {
         assert.deepStrictEqual(yield* readInputPrices, [
           { inputNanousd: storedHaiku.inputNanousd, model: haiku.model },
         ])
-      }).pipe(Effect.provide(refreshLlmPriceUseCaseOver([sonnet, refusedHaiku]))),
+      }).pipe(Effect.provide(layerRefreshLlmPriceUseCaseTest([sonnet, refusedHaiku]))),
     )
   })
 })

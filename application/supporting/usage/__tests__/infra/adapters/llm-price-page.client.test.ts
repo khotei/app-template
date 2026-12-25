@@ -35,7 +35,7 @@ const page = [
 const sonnetRow = '| Claude Sonnet 5.5 | $2 / MTok |'
 
 /** The client whose every request is answered by a page of `markdown`. */
-const llmPricePageClientOver = (markdown: string) =>
+const layerLlmPricePageClientTest = (markdown: string) =>
   LlmPricePageClient.layer.pipe(
     Layer.provide(
       Layer.succeed(
@@ -139,7 +139,7 @@ describe('LlmPricePageClient', () => {
             'no row of claude-sonnet-5-5 in the first table under "## Model pricing" of the pricing page',
           ),
         )
-      }).pipe(Effect.provide(llmPricePageClientOver('# Pricing'))),
+      }).pipe(Effect.provide(layerLlmPricePageClientTest('# Pricing'))),
     )
   })
 })

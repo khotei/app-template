@@ -15,7 +15,7 @@ import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calcu
 import { UserLlmUsageCalculator } from '#usage/services/user-llm-usage-calculator'
 import { UserLlmUsageLimiter } from '#usage/services/user-llm-usage-limiter'
 
-const userLlmUsageLimiterOver = (
+const layerUserLlmUsageLimiterTest = (
   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
   limit: Option.Option<LlmUsageLimit> = Option.none(),
 ) =>
@@ -28,25 +28,22 @@ const userLlmUsageLimiterOver = (
     ]),
   )
 
+const ensureBelowLimit = Effect.fnUntraced(function* () {
+  const userUsages = yield* UserLlmUsageLimiter
+  return yield* userUsages.ensureBelowLimit(user)
+})
+
 describe('UserLlmUsageLimiter', () => {
   describe('ensureBelowLimit', () => {
     // The repository's mock implements nothing, so a read would die.
     it.effect('of a user under no limit passes, reading no usage', () =>
-      Effect.gen(function* () {
-        const userUsages = yield* UserLlmUsageLimiter
-
-        yield* userUsages.ensureBelowLimit(user)
-      }).pipe(Effect.provide(userLlmUsageLimiterOver({}))),
+      ensureBelowLimit().pipe(Effect.provide(layerUserLlmUsageLimiterTest({}))),
     )
 
     it.effect('of a user with no open period passes', () =>
-      Effect.gen(function* () {
-        const userUsages = yield* UserLlmUsageLimiter
-
-        yield* userUsages.ensureBelowLimit(user)
-      }).pipe(
+      ensureBelowLimit().pipe(
         Effect.provide(
-          userLlmUsageLimiterOver(
+          layerUserLlmUsageLimiterTest(
             { select: () => Effect.succeed([]), sum: () => Effect.succeed(noTotals) },
             Option.some(oneUsd),
           ),
@@ -58,9 +55,7 @@ describe('UserLlmUsageLimiter', () => {
       "of a user who spent their limit in their period fails, renewing at the period's end",
       () =>
         Effect.gen(function* () {
-          const userUsages = yield* UserLlmUsageLimiter
-
-          const error = yield* userUsages.ensureBelowLimit(user).pipe(Effect.flip)
+          const error = yield* ensureBelowLimit().pipe(Effect.flip)
 
           assertSchemaEquals(
             LlmUsageLimitReachedError,
@@ -71,7 +66,7 @@ describe('UserLlmUsageLimiter', () => {
           )
         }).pipe(
           Effect.provide(
-            userLlmUsageLimiterOver(
+            layerUserLlmUsageLimiterTest(
               {
                 select: () => Effect.succeed([firstUsage]),
                 sum: () =>

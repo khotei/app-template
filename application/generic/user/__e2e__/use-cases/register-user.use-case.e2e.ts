@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Exit, Layer } from 'effect'
 
-import { credentials, DatabaseClient, users } from '@app-template/kernel/data'
+import { credentials, DatabaseClient, users as userTable } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { DbTransaction } from '@app-template/packages/db'
 
@@ -20,7 +20,7 @@ const readIds = Effect.gen(function* () {
   const db = yield* DatabaseClient
   return {
     holders: Arr.map(yield* db.select().from(credentials), ({ userId }) => userId),
-    users: Arr.map(yield* db.select().from(users), ({ id }) => id),
+    users: Arr.map(yield* db.select().from(userTable), ({ id }) => id),
   }
 })
 
@@ -29,9 +29,9 @@ describe('RegisterUserUseCase', () => {
     it.effect('of a credential another user holds dies and stores no user', () =>
       Effect.gen(function* () {
         const registrations = yield* RegisterUserUseCase
-        const repository = yield* UserRepository
-        yield* repository.insert(ada)
-        yield* repository.insertCredential({ ...adaCredential, userId: ada.id })
+        const users = yield* UserRepository
+        yield* users.insert(ada)
+        yield* users.insertCredential({ ...adaCredential, userId: ada.id })
 
         const exit = yield* registrations.register(adaCredential).pipe(Effect.exit)
 
