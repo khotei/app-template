@@ -95,8 +95,8 @@ read takes a where typed over the model's fields (`ChatWhere`, `RunWhere`, `Mess
 and the caller passes the rules it reads by (a count's statuses, a read's order); it encodes the
 where, and decodes its rows into the model, a chat's and a message's nesting their Run, whose row
 nests nothing. Where a read's shape is not the model's encoded side, the repository's file holds the
-function from the one to the other: a message's Run comes from two relations, the newest that
-answers a user's message and the one that wrote an assistant's, so `toRow` in
+function from the one to the other: a message's Run comes from two relations, the active one, else
+the newest, that answers a user's message and the one that wrote an assistant's, so `toRow` in
 `message.repository.ts` keeps the one its author has and the repository maps every read through it
 before the decode.
 

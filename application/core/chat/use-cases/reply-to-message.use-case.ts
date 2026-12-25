@@ -51,8 +51,8 @@ export class ReplyToMessageUseCase extends Context.Service<
      * with the assistant's message, its chat's context cut first when the reply passes its limit,
      * or `failed` with the full text of what ended it, no reply stored: a summary that fails, an
      * interrupt and `RunStartedError`, for a Run some worker started, included. A message not
-     * found in that chat of that user fails `MessageNotFoundError`, and one whose newest Run is not
-     * active `RunNotFoundError`, both unwritten.
+     * found in that chat of that user fails `MessageNotFoundError`, and one with no active Run
+     * `RunNotFoundError`, both unwritten.
      */
     readonly reply: (
       where: ReplyMessageWhere,
@@ -74,17 +74,17 @@ export class ReplyToMessageUseCase extends Context.Service<
     const chatContextTokensLimit = yield* ChatContextTokensLimit
 
     /**
-     * Runs `work` with the Run `newest` started: a queued Run starts, a started one fails as
-     * abandoned with `RunStartedError`, and any outcome of `work` but success, an interrupt
-     * included, fails the Run it started. The first write is guarded by the status the Run was read
-     * in, the last by the one the first wrote.
+     * Runs `work` with `run` started: a queued Run starts, a started one fails as abandoned with
+     * `RunStartedError`, and any outcome of `work` but success, an interrupt included, fails the
+     * Run it started. The first write is guarded by the status the Run was read in, the last by the
+     * one the first wrote.
      */
     const withRun = Effect.fn('ReplyToMessageUseCase.withRun')(function* <A, E, R>(
-      newest: Run,
+      run: Run,
       work: (started: StartedRun) => Effect.Effect<A, E, R>,
     ) {
-      const next = yield* Effect.fromResult(RunPickup.startOrAbandonRun(newest))
-      const started = yield* runs.update(next, { status: [newest.status] })
+      const next = yield* Effect.fromResult(RunPickup.startOrAbandonRun(run))
+      const started = yield* runs.update(next, { status: [run.status] })
       if (started.status === 'failed') return yield* new RunStartedError({ id: started.id })
 
       return yield* work(started).pipe(

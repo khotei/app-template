@@ -295,5 +295,34 @@ describe('MessageRepository', () => {
           )
         }).pipe(Effect.provide(RepositoriesTest)),
     )
+
+    it.effect.each([
+      { failedAt: [1000], name: 'its refused ask, dated by a clock ahead' },
+      { failedAt: [-1000, 1000], name: 'a rival retry, refused while this one waited' },
+    ])(
+      "reads a user's message with its queued Run, not with a failed one dated later: $name",
+      ({ failedAt }) =>
+        Effect.gen(function* () {
+          const messages = yield* MessageRepository
+          const runs = yield* RunRepository
+          yield* seed
+          const created = yield* createAsked(chatId, 'Hi')
+          const asked = yield* messages.insert(created)
+          const failed = yield* Effect.forEach(failedAt, (at) =>
+            SchemaModel.generateMinted(QueuedRun).pipe(
+              Effect.map((minted) => {
+                const createdAt = DateTime.makeUnsafe(at)
+                const queued = RunFactory.createFirstRun(asked, { ...minted, createdAt })
+                return RunFactory.moveToFailed(queued, Cause.fail('529 overloaded'))
+              }),
+            ),
+          )
+          yield* runs.insert([asked.run, ...failed])
+
+          const read = yield* messages.getOne({ author: 'user', chatId, id: asked.id, userId })
+
+          assert.deepStrictEqual(read, new UserMessage(asked))
+        }).pipe(Effect.provide(RepositoriesTest)),
+    )
   })
 })

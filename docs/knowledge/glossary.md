@@ -106,9 +106,9 @@ is written with the call it repeats (*the model call's retries*) and never alone
 _Avoid_: Rerun, resend, regenerate
 
 **Pickup**:
-The moment a worker takes the newest Run of a user's message to answer it
+The moment a worker takes the active Run of a user's message to answer it
 (`RunPickup.startOrAbandonRun`): a queued Run is started; one found already started is abandoned: it
-is stored as failed. A completed or failed Run is refused (`RunNotFoundError`).
+is stored as failed. A message with no active Run is refused (`RunNotFoundError`).
 _Avoid_: Claim, receive (SQS's), start (a move to `started` alone)
 
 **Reply**:
@@ -125,10 +125,11 @@ _Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, in-
 streaming, generating, done
 
 **Active Run**:
-A Run that is not yet terminal (`queued` or `started`). A chat has at most one, and it is its
-user message's newest Run. A reply reads its user message, in its chat and of its user, with
-its newest Run: one no longer active (completed or failed) fails `RunNotFoundError` by that message,
-and a message gone with its chat `MessageNotFoundError`.
+A Run that is not yet terminal (`queued` or `started`). A chat has at most one. A user message is
+read with its active Run, or with its newest when none is active, as a failed Run may be dated
+later than the active one (a rival retry, another instance's clock). A reply reads its user
+message, in its chat and of its user: one with no active Run fails `RunNotFoundError` by that
+message, and one gone with its chat `MessageNotFoundError`.
 _Avoid_: Pending run, current reply
 
 **Chat state**:

@@ -963,7 +963,7 @@ describe('ReplyToMessageUseCase', () => {
     })
 
     it.effect(
-      'of a message whose newest Run is no longer active fails RunNotFoundError, writing nothing and asking no assistant',
+      'of a message with no active Run fails RunNotFoundError, writing nothing and asking no assistant',
       () => {
         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
         const reads = Ref.makeUnsafe<ReadonlyArray<MessageWhere>>([])
