@@ -1,5 +1,5 @@
 diff --git a/packages/config/__tests__/writer/config-writer.test.ts b/packages/config/__tests__/writer/config-writer.test.ts
-index 6b9a1f3..ed92f53 100644
+index 6b9a1f3..795c1e5 100644
 --- a/packages/config/__tests__/writer/config-writer.test.ts
 +++ b/packages/config/__tests__/writer/config-writer.test.ts
 @@ -12,16 +12,12 @@ import {
@@ -19,12 +19,13 @@ index 6b9a1f3..ed92f53 100644
  import type { ConfigEntries } from '#config/config-fields'
  import { ConfigWriter } from '#config/writer/config-writer'
  
-@@ -223,92 +219,6 @@ describe('ConfigWriter', () => {
+@@ -223,75 +219,8 @@ describe('ConfigWriter', () => {
        }).pipe(Effect.provide(BunFileSystem.layer)),
      )
  
 -    it.effect('removes its temporary file once the write an interrupt met has ended', () =>
--      Effect.gen(function* () {
++    it.effect("fails with the write's own error where the folder is absent", () =>
+       Effect.gen(function* () {
 -        const calls = yield* Ref.make<
 -          ReadonlyArray<{ readonly call: 'removed' | 'written'; readonly path: string }>
 -        >([])
@@ -92,26 +93,27 @@ index 6b9a1f3..ed92f53 100644
 -    it.effect('warns of nothing when its temporary file was never made', () => {
 -      const { logs, layer: logger } = recordLogs()
 -      return Effect.gen(function* () {
--        const fs = yield* FileSystem.FileSystem
--        const folder = yield* fs.makeTempDirectoryScoped()
--
--        const error = yield* write({ path: `${folder}/absent/app.env` }, { PORT: '3010' }).pipe(
--          Effect.flip,
--        )
--
+         const fs = yield* FileSystem.FileSystem
+         const folder = yield* fs.makeTempDirectoryScoped()
+ 
+@@ -299,15 +228,12 @@ describe('ConfigWriter', () => {
+           Effect.flip,
+         )
+ 
 -        assert.instanceOf(error.reason, PlatformError.SystemError)
--        assert.deepStrictEqual(Struct.pick(error.reason, ['_tag', 'method']), {
--          _tag: 'NotFound',
--          method: 'writeFile',
--        })
+         assert.deepStrictEqual(Struct.pick(error.reason, ['_tag', 'method']), {
+           _tag: 'NotFound',
+           method: 'writeFile',
+         })
 -        assert.isTrue(String(error.reason.pathOrDescriptor).startsWith(`${folder}/absent/app.env.`))
 -        assert.deepStrictEqual(logs, [])
 -      }).pipe(Effect.provide([BunFileSystem.layer, logger]))
 -    })
--
++      }).pipe(Effect.provide(BunFileSystem.layer)),
++    )
+ 
      it.effect('leaves the file readable and writable by its owner alone', () =>
        Effect.gen(function* () {
-         const fs = yield* FileSystem.FileSystem
 diff --git a/packages/config/writer/config-writer.ts b/packages/config/writer/config-writer.ts
 index 39c5ed0..2d8ab77 100644
 --- a/packages/config/writer/config-writer.ts

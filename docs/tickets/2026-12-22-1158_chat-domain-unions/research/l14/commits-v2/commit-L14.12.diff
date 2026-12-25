@@ -64,6 +64,32 @@ index 9086da5..a0e6c07 100644
 -    )
    })
  })
+diff --git a/application/core/chat/__tests__/domain/run/run.model.test.ts b/application/core/chat/__tests__/domain/run/run.model.test.ts
+index cb1be70..3f83e5b 100644
+--- a/application/core/chat/__tests__/domain/run/run.model.test.ts
++++ b/application/core/chat/__tests__/domain/run/run.model.test.ts
+@@ -95,7 +95,7 @@ describe('RunNotFoundError', () => {
+   it.each([
+     { text: `no Run ${queuedRun.id}`, where: { id: queuedRun.id } },
+     {
+-      text: `no active Run for message ${queuedRun.userMessageId}`,
++      text: `the newest Run of message ${queuedRun.userMessageId} is not active`,
+       where: { userMessageId: queuedRun.userMessageId },
+     },
+   ])('says "$text"', ({ text, where }) => {
+diff --git a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+index dfe28db..1ffeeeb 100644
+--- a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+@@ -966,7 +966,7 @@ describe('ReplyToMessageUseCase', () => {
+     })
+ 
+     it.effect(
+-      'of a message with no active Run fails RunNotFoundError, writing nothing and asking no assistant',
++      'of a message whose newest Run is not active fails RunNotFoundError, writing nothing and asking no assistant',
+       () => {
+         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
+         const reads = Ref.makeUnsafe<ReadonlyArray<MessageWhere>>([])
 diff --git a/application/core/chat/domain/chat/chat.model.ts b/application/core/chat/domain/chat/chat.model.ts
 index be66f4c..0ff8feb 100644
 --- a/application/core/chat/domain/chat/chat.model.ts
@@ -106,6 +132,19 @@ index 8107ca0..046b79d 100644
  export class RunPickup {
    /**
     * A queued `run` started; one found already started abandoned: failed, with the text of
+diff --git a/application/core/chat/domain/run/run.model.ts b/application/core/chat/domain/run/run.model.ts
+index 53d7921..1918633 100644
+--- a/application/core/chat/domain/run/run.model.ts
++++ b/application/core/chat/domain/run/run.model.ts
+@@ -40,7 +40,7 @@ export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
+       Match.when({ id: Match.defined }, ({ id }) => `no Run ${id}`),
+       Match.when(
+         { userMessageId: Match.defined },
+-        ({ userMessageId }) => `no active Run for message ${userMessageId}`,
++        ({ userMessageId }) => `the newest Run of message ${userMessageId} is not active`,
+       ),
+       Match.exhaustive,
+     )
 diff --git a/application/core/chat/infra/data/message.repository.ts b/application/core/chat/infra/data/message.repository.ts
 index c0b3e9e..e8587f5 100644
 --- a/application/core/chat/infra/data/message.repository.ts
@@ -173,8 +212,21 @@ index b93f8f8..5c0306c 100644
       */
      readonly reply: (
        where: ReplyMessageWhere,
+diff --git a/apps/queues/__tests__/chat/reply-to-message.handler.test.ts b/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
+index 4f5753e..9f82ac5 100644
+--- a/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
++++ b/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
+@@ -62,7 +62,7 @@ describe('ReplyToMessageHandler.handle', () => {
+       error: new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
+       level: 'Info',
+       message: 'reply skipped',
+-      name: 'a message with no active Run',
++      name: 'a message whose newest Run is not active',
+     },
+     {
+       error: new MessageNotFoundError({ id: queuedRun.userMessageId }),
 diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
-index 7866893..89c8386 100644
+index 7866893..b54b58f 100644
 --- a/docs/knowledge/database.md
 +++ b/docs/knowledge/database.md
 @@ -95,8 +95,8 @@ read takes a where typed over the model's fields (`ChatWhere`, `RunWhere`, `Mess
@@ -200,6 +252,18 @@ index 7866893..89c8386 100644
  
  ## Repositories
  
+@@ -355,6 +354,11 @@ nothing consumes the dead-letter queue
+ ([aws.md › Queues](aws.md#queues)). Such a Run stays active until it is repaired by hand. No sweep
+ over active Runs exists: by age alone it could not tell a dead Run from one waiting in a backlog.
+ 
++One such Run shows by another sign: a retry's, dated before another Run of its message that has
++already ended. Its worker reads the ended Run and skips the reply, and the chat reads by it too,
++`failed` or `idle`, while every next ask dies on `runs_chat_id_active_index`, a bare `500`
++([roadmap.md › From `chat-domain-unions`](roadmap.md#from-chat-domain-unions)).
++
+ ## The sends
+ 
+ A queue message is an event, and no table holds it: the record of its work (the Run, the
 diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
 index 41061fd..182421a 100644
 --- a/docs/knowledge/glossary.md
@@ -241,10 +305,10 @@ index 41061fd..182421a 100644
  (a failed chat).
  _Avoid_: Busy as a state, chat status; a Run's status (`started`)
 diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
-index 6468fba..0c10f2a 100644
+index 0c1d0b4..7f37e46 100644
 --- a/docs/knowledge/roadmap.md
 +++ b/docs/knowledge/roadmap.md
-@@ -740,36 +740,36 @@ compiled or run.
+@@ -742,36 +742,38 @@ compiled or run.
  
  ### From `chat-domain-unions`
  
@@ -278,9 +342,11 @@ index 6468fba..0c10f2a 100644
 +  fails `RunNotFoundError`, logs `reply skipped` at Info and acknowledges the event. The Run stays
 +  `queued`, so each later ask of the chat dies on `runs_chat_id_active_index`, a bare `500`, as does
 +  a retry the chat's newest Run allows, until the chat is deleted or the Run is ended by hand.
-+  Nothing stored is lost, and the Run left queued bills nothing. Two ways there
-+  ([later-failed-run.md](../tickets/2026-12-22-1158_chat-domain-unions/research/l11/later-failed-run.md),
-+  its section 3):
++  With the limit on a user's active Runs on (`USER_ACTIVE_RUNS_LIMIT`, off by default), it also
++  holds one of its user's places in all their chats. Nothing stored is lost, and the Run left queued
++  bills nothing. Two ways there, by section 1 of
++  [later-failed-run.md](../tickets/2026-12-22-1158_chat-domain-unions/research/l11/later-failed-run.md),
++  its section 3 telling the end:
 +  - one api's clock ahead of another's by more than the time from the ended Run's making to its
 +    retry's;
 +  - two retries of one message that overlap on one clock, the second's Run stored and ended between
@@ -288,10 +354,9 @@ index 6468fba..0c10f2a 100644
 +
 +  Left by the owner as a rare case. Ways out to weigh:
 +  - the message read with its active Run before its newest, as `chat-domain-unions` had it for a
-+    while: the Run is answered, but the chat can still read as failed, and a further retry of the
-+    answered message is then accepted and billed again;
-+  - the worker's Run read by its message and an active status, one more query, with that same
-+    further retry;
++    while: the Run is answered, a second time where its rival had answered the message, and the chat
++    can still read as failed, so a further retry is then accepted; each reply is billed;
++  - the worker's Run read by its message and an active status, one more query, with the same costs;
 +  - a retry's Run dated after the Run it follows: closes the first way there, leaves the second;
    - the retry in one transaction that locks the chat's row and reads the chat again before its
 -    insert: closes both overlaps, leaves the first path; with the way above, every path run is
@@ -302,11 +367,12 @@ index 6468fba..0c10f2a 100644
      transaction in the retry too;
 -  - a Run's time from the database's clock: closes the first two paths, leaves the third, against
 -    the standard that times come from the app's clock
-+  - a Run's time from the database's clock at its insert: closes both, against the standard that
++  - a Run's time from the database's clock at its insert: the chat is blocked neither way, but a
++    retry stored after its rival completed is answered and billed again; against the standard that
 +    times come from the app's clock
      ([database.md › Schema and entity files](database.md#schema-and-entity-files)).
  
- ### From `context-window`
+ - (2026-12-25) Two overlapping asks of one chat leave the first out of order in a rare case. An ask
 diff --git a/kernel/data/data-entity-order.ts b/kernel/data/data-entity-order.ts
 index e93d018..0c87d35 100644
 --- a/kernel/data/data-entity-order.ts

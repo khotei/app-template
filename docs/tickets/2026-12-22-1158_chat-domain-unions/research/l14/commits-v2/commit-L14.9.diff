@@ -56,7 +56,7 @@ index 169173e..b12e564 100644
      Effect.gen(function* () {
        const fs = yield* FileSystem.FileSystem
 diff --git a/scripts/__tests__/worktree/remove-worktree.command.test.ts b/scripts/__tests__/worktree/remove-worktree.command.test.ts
-index 73304d7..13524fc 100644
+index 73304d7..fbdf72d 100644
 --- a/scripts/__tests__/worktree/remove-worktree.command.test.ts
 +++ b/scripts/__tests__/worktree/remove-worktree.command.test.ts
 @@ -1,18 +1,7 @@
@@ -129,64 +129,7 @@ index 73304d7..13524fc 100644
            ...checks,
            buildReset(a),
            ...checks,
-@@ -269,56 +229,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
-       }),
-   )
- 
--  it.effect('refuses a locked tree whose link has the name of a tree gone from the disk', () =>
--    Effect.gen(function* () {
--      const { a, folder, stdout } = yield* makeWorktrees
--      const spawner = yield* recordSpawner(0, {
--        ...stdout,
--        'git worktree list --porcelain -z': printWorktrees([
--          [`worktree ${folder}/a-name`, 'HEAD 3c4d', 'branch refs/heads/old-work'],
--          [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a', 'locked'],
--        ]),
--      })
--
--      const failure = yield* runCli(['--dir', a, '--yes']).pipe(
--        Effect.provide(spawner.layer),
--        Effect.flip,
--      )
--
--      assert.instanceOf(failure, WorktreeLockedError)
--      assert.deepStrictEqual(Struct.pick(failure, ['dir', 'reason']), {
--        dir: a,
--        reason: Option.none(),
--      })
--      assert.deepStrictEqual(
--        Arr.filter(
--          yield* spawner.calls,
--          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
--        ),
--        [],
--      )
--    }),
--  )
--
--  it.effect(
--    'names the branch of the tree, not of one gone from the disk its link is named as',
--    () =>
--      Effect.gen(function* () {
--        const { a, folder, stdout } = yield* makeWorktrees
--        const spawner = yield* recordSpawner(0, {
--          ...stdout,
--          'git worktree list --porcelain -z': printWorktrees([
--            [`worktree ${folder}/a-name`, 'HEAD 3c4d', 'branch refs/heads/old-work'],
--            [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a'],
--          ]),
--        })
--
--        yield* runCli(['--dir', a, '--yes']).pipe(Effect.provide(spawner.layer))
--
--        assert.include(String(yield* TestConsole.logLines), 'its branch wt/a stays')
--      }),
--  )
--
-   it.effect('removes a tree git lists by another path', () =>
-     Effect.gen(function* () {
-       const fs = yield* FileSystem.FileSystem
-@@ -380,31 +290,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+@@ -380,31 +340,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
      }),
    )
  
@@ -218,7 +161,7 @@ index 73304d7..13524fc 100644
    it.effect.each([
      { late: ['HEAD 3c4d', 'branch refs/heads/wt/late'], named: 'its branch wt/late stays' },
      { late: ['HEAD 3c4d', 'detached'], named: 'git branch <name> 3c4d keeps its commits' },
-@@ -415,7 +300,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+@@ -415,15 +350,12 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
        const spawner = yield* recordSpawner(0, {
          ...stdout,
          'git worktree list --porcelain -z': [
@@ -226,7 +169,16 @@ index 73304d7..13524fc 100644
            asked,
            printWorktrees([[`worktree ${a}`, ...row.late]]),
          ],
-@@ -438,7 +322,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       })
+ 
+-      yield* runCli(['--dir', a]).pipe(
+-        Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['y']))),
+-      )
++      yield* runCli(['--dir', a, '--yes']).pipe(Effect.provide(spawner.layer))
+ 
+       assert.include(String(yield* TestConsole.logLines), row.named)
+     }),
+@@ -438,7 +370,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
          const alone = [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a']
          return {
            'git worktree list --porcelain -z': [
@@ -234,7 +186,7 @@ index 73304d7..13524fc 100644
              printWorktrees([alone]),
              printWorktrees([alone, [`worktree ${a}/nested/c`, 'HEAD 1a2b', 'detached']]),
            ],
-@@ -450,7 +333,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+@@ -450,7 +381,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
        error: WorktreeDirtyError,
        fields: (a: string) => ({ dir: a }),
        printed: (a: string) => ({
@@ -243,7 +195,7 @@ index 73304d7..13524fc 100644
        }),
      },
    ])('keeps a tree given $change during its reset', ({ error, fields, printed }) =>
-@@ -476,110 +359,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+@@ -476,110 +407,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
      }),
    )
  
@@ -354,7 +306,7 @@ index 73304d7..13524fc 100644
    it.effect('keeps a tree whose reset fails, as it does with no floci serving', () =>
      Effect.gen(function* () {
        const fs = yield* FileSystem.FileSystem
-@@ -629,41 +408,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+@@ -629,41 +456,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
      }),
    )
  
@@ -396,42 +348,6 @@ index 73304d7..13524fc 100644
    it.effect('fails without --yes and without a terminal to ask, before its reset', () =>
      Effect.gen(function* () {
        const { folder, a, stdout } = yield* makeWorktrees
-@@ -708,35 +452,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
-     }),
-   )
- 
--  // `up` from the first choice is the last: `a`, unless the folder `b` is offered a second time.
--  it.effect(
--    'offers a folder once where a link of it has the name of a tree gone from the disk',
--    () =>
--      Effect.gen(function* () {
--        const { a, folder, stdout } = yield* makeWorktrees
--        const spawner = yield* recordSpawner(0, {
--          ...stdout,
--          'git worktree list --porcelain -z': printWorktrees([
--            [`worktree ${folder}/b`, 'HEAD 1a2b', 'branch refs/heads/wt/b'],
--            [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a'],
--            [`worktree ${folder}/b-name`, 'HEAD 3c4d', 'branch refs/heads/old-work'],
--          ]),
--        })
--
--        yield* runCli([]).pipe(
--          Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['up', 'return', 'y']))),
--        )
--
--        assert.deepStrictEqual(
--          Arr.filter(
--            yield* spawner.calls,
--            (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
--          ),
--          [buildReset(a), ['git', 'worktree', 'remove', a]],
--        )
--      }),
--  )
--
-   it.effect('removes the worktree picked from git worktree list and confirmed on a terminal', () =>
-     Effect.gen(function* () {
-       const { a, stdout } = yield* makeWorktrees
 diff --git a/scripts/__tests__/worktree/worktree-state.test.ts b/scripts/__tests__/worktree/worktree-state.test.ts
 index 8f7502f..b441bf3 100644
 --- a/scripts/__tests__/worktree/worktree-state.test.ts
@@ -450,81 +366,58 @@ index 8f7502f..b441bf3 100644
 -    assert.deepStrictEqual(WorktreeState.buildLinked(printed), Option.none())
 -  })
  })
+diff --git a/scripts/worktree/remove-worktree.command.ts b/scripts/worktree/remove-worktree.command.ts
+index 8bbea49..c6d093a 100644
+--- a/scripts/worktree/remove-worktree.command.ts
++++ b/scripts/worktree/remove-worktree.command.ts
+@@ -37,11 +37,14 @@ export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (fla
+   Effect.gen(function* () {
+     const worktrees = yield* WorktreeService
+ 
+-    const { tree } = yield* worktrees.getRemovable(flags.dir)
+-    yield* Confirmation.ask(`Remove ${tree} and destroy its stage, its dev data with it?`, {
+-      confirmed: flags.yes,
+-    })
+-    const removed = yield* worktrees.remove(tree)
++    const worktree = yield* worktrees.getRemovable(flags.dir)
++    yield* Confirmation.ask(
++      `Remove ${worktree.tree} and destroy its stage, its dev data with it?`,
++      {
++        confirmed: flags.yes,
++      },
++    )
++    const removed = yield* worktrees.remove(worktree)
+ 
+     yield* Console.log(describeRemoved(removed))
+   }),
 diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
-index 4ef6171..6c03d42 100644
+index 4ef6171..3fd733e 100644
 --- a/scripts/worktree/worktree.service.ts
 +++ b/scripts/worktree/worktree.service.ts
-@@ -7,9 +7,7 @@ import {
-   FileSystem,
-   Layer,
-   Option,
--  Order,
-   Path,
--  pipe,
- } from 'effect'
- 
- import { AlchemyStage, AppEnv } from '@app-template/kernel/config'
-@@ -65,8 +63,7 @@ export class WorktreeService extends Context.Service<
-   {
+@@ -95,14 +95,15 @@ export class WorktreeService extends Context.Service<
+       dir: string,
+     ) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
      /**
-      * The linked worktrees, git's list without the main tree, which no removal takes; each by the
--     * real path of its folder, or as git prints it where the folder is gone. A folder two of git's
--     * entries lead to is answered once, by the entry of the folder itself.
-+     * real path of its folder, or as git prints it where the folder is gone.
-      */
-     readonly list: () => Effect.Effect<ReadonlyArray<Worktree>, ProgramError>
-     /**
-@@ -97,10 +94,9 @@ export class WorktreeService extends Context.Service<
-     /**
-      * Destroys the stage named in the `.env` of the worktree at `tree`, a real path, on the floci
-      * that serves, which it neither starts nor recreates, removes the worktree and the symlinks
+-     * Destroys the stage named in the `.env` of the worktree at `tree`, a real path, on the floci
+-     * that serves, which it neither starts nor recreates, removes the worktree and the symlinks
 -     * naming it, and hands back what it removed; its branch stays. It checks the worktree as
 -     * `getRemovable` does, and that no link took the folder's place, before the stage goes, as it
 -     * may have changed while a person was asked, and again before git removes it: a tree refused
 -     * then is kept, its stage gone, and one taken is handed back as that last check read it.
-+     * naming it, and hands back what it removed; its branch stays. Once the stage is gone it checks
-+     * the worktree again as `getRemovable` does, as it may have changed since: a tree refused then
-+     * is kept, and one taken is handed back as that check read it.
++     * Destroys the stage named in the `.env` of `worktree`, which `getRemovable` answered, on the
++     * floci that serves, which it neither starts nor recreates, removes the worktree and the
++     * symlinks naming it, and hands back what it removed; its branch stays. Once the stage is gone
++     * it checks the worktree again as `getRemovable` does, as it may have changed since: a tree
++     * refused then is kept, and one taken is handed back as that check read it.
       */
-     readonly remove: (tree: string) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
+-    readonly remove: (tree: string) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
++    readonly remove: (
++      worktree: Worktree,
++    ) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
    }
-@@ -142,32 +138,12 @@ export class WorktreeService extends Context.Service<
-        */
-       Effect.flatMap((worktrees) =>
-         Effect.forEach(worktrees, (worktree) =>
--          Effect.all({
--            isByLink: Effect.map(fs.lstat(worktree.tree), (info) => isLink(info)),
--            tree: fs.realPath(worktree.tree),
--          }).pipe(
--            Effect.catchReason('PlatformError', 'NotFound', () =>
--              Effect.succeed({ isByLink: false, tree: worktree.tree }),
--            ),
--            Effect.map(({ isByLink, tree }) => ({
--              isByLink,
--              worktree: new Worktree({ ...worktree, tree }),
--            })),
-+          fs.realPath(worktree.tree).pipe(
-+            Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(worktree.tree)),
-+            Effect.map((tree) => new Worktree({ ...worktree, tree })),
-           ),
-         ),
-       ),
--      /*
--       * Git keeps the entry of a folder deleted by hand, and a link that takes its name leads that
--       * entry to another tree, whose branch, commit and lock are not the entry's.
--       */
--      Effect.map((listed) =>
--        pipe(
--          listed,
--          Arr.sortWith(({ isByLink }) => isByLink, Order.Boolean),
--          Arr.map(({ worktree }) => worktree),
--          Arr.dedupeWith((worktree, other) => worktree.tree === other.tree),
--        ),
--      ),
-     )
- 
-     /**
-@@ -273,19 +249,7 @@ export class WorktreeService extends Context.Service<
+ >()('@app-template/scripts/worktree/WorktreeService', {
+   make: Effect.gen(function* () {
+@@ -273,19 +274,7 @@ export class WorktreeService extends Context.Service<
        return worktree
      })
  
@@ -537,14 +430,15 @@ index 4ef6171..6c03d42 100644
 -        ),
 -      )
 -
-     const remove = Effect.fn('WorktreeService.remove')(function* (tree: string) {
+-    const remove = Effect.fn('WorktreeService.remove')(function* (tree: string) {
 -      yield* getRemovableAt(tree)
 -
 -      // Read before the tree goes: a read that fails after it would hide what was removed.
++    const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: Worktree) {
        const folder = path.dirname(tree)
        const entries = yield* fs.readDirectory(folder)
        const links = yield* Effect.filter(
-@@ -304,18 +268,17 @@ export class WorktreeService extends Context.Service<
+@@ -304,18 +293,17 @@ export class WorktreeService extends Context.Service<
         * own, it uses the one that serves, and fails where none does. The variable goes when Alchemy
         * keeps a running floci.
         *

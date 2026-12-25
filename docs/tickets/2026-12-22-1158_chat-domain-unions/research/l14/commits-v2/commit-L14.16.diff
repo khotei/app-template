@@ -118,7 +118,7 @@ index 0ed7bfd..18aacb3 100644
      Model.FieldOnly(['select', 'insert']),
    )
 diff --git a/packages/schema/schema-model.ts b/packages/schema/schema-model.ts
-index 3d93b5f..804313d 100644
+index 3d93b5f..70e4d0a 100644
 --- a/packages/schema/schema-model.ts
 +++ b/packages/schema/schema-model.ts
 @@ -1,13 +1,4 @@
@@ -145,7 +145,13 @@ index 3d93b5f..804313d 100644
   */
  type MintedKeys<M extends InsertableModel> = {
    [K in keyof M['fields'] & keyof M['insert']['fields']]: M['insert']['fields'][K] extends Defaulted
-@@ -54,12 +45,7 @@ const buildMintedKeys = <M extends InsertableModel>(model: M) =>
+@@ -49,17 +40,12 @@ export type InsertOf<M> = M extends InsertableModel
+ const isDefaulted = (field: Schema.Constraint | undefined) =>
+   Predicate.isNotUndefined(field?.ast.context?.constructorDefault)
+ 
+-/** The minted keys at run time, by the same rule. */
++/** The minted keys at run time; a default of the insert alone, which no model has, would be one. */
+ const buildMintedKeys = <M extends InsertableModel>(model: M) =>
    pipe(
      model.insert.fields,
      Struct.keys,
@@ -159,3 +165,14 @@ index 3d93b5f..804313d 100644
    )
  
  export class SchemaModel {
+@@ -68,8 +54,8 @@ export class SchemaModel {
+    * so a pure function makes the whole record of them.
+    *
+    * WORKAROUND(no issue): `Struct.pick` types what it keeps by the literal keys it is given, and
+-   * these are picked at run time by the rule `MintedKeys` states, so the answer's type is asserted.
+-   * It goes when a pick by keys known at run time alone can be typed.
++   * these are picked at run time, so the answer's type is asserted. It goes when a pick by keys
++   * known at run time alone can be typed.
+    */
+   static readonly generateMinted = <M extends InsertableModel>(
+     model: M,

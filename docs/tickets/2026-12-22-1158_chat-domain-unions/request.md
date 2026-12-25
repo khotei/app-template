@@ -4576,3 +4576,18 @@ departures of `usage`, `user` and `identity` from the chat are the lab's last st
 roadmap's:
 
 > usage, user, identity now
+
+## Part 457 — the owner keeps the handling of a dead git entry (verbatim)
+
+Sent on 2026-12-25 at about 13:17 (read from the machine's clock), under the state shown to him,
+whose one open decision read "Обработка мёртвой записи git при удалении worktree: без неё команда
+может удалить живое дерево с коммитом, который не стоит ни на одной ветке, и ничего о нём не
+сказать. Рекомендую оставить эти 22 строки. Оставляю?":
+
+> ok
+
+A correction of this file's own headers, not of his words: the times "at about HH:MM" of the parts
+of 2026-12-25 before this one were estimated by the session, not read from a clock, and run ahead,
+by up to four hours at part 456 (37 of the 47 timed parts state a time later than the commit that
+added them: `git blame` of each line against its commit's date). Each such part was sent before
+its commit's time; the order of the parts is right.

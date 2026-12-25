@@ -1,5 +1,39 @@
+diff --git a/.claude/rules/data/repositories.md b/.claude/rules/data/repositories.md
+index a218df2..d750def 100644
+--- a/.claude/rules/data/repositories.md
++++ b/.claude/rules/data/repositories.md
+@@ -90,10 +90,7 @@ paths:
+ - **Requirement:** it is made from a read right before the write (`{ ...order, note }`), after any
+   call to the outside and inside the transaction where one is open; where a rival's change must
+   win or must stop the write, the update states that column as read as its condition.
+-- **Applicability:** a record a move of its status made is written under the status it left. A copy
+-  written under its own update time as read, where every writer renews that time, may be older than
+-  a call to the outside: a change since has moved the time, so the write stops
+-  (`orders.update(order, { updatedAt: [order.updatedAt] })`).
++- **Applicability:** a record a move of its status made is written under the status it left.
+ - **Purpose:** the write puts back every column as the copy holds it, so the older the copy, the
+   more changes of others it undoes; one made between that read and the write is still lost, but
+   for a column the condition names.
+diff --git a/.claude/rules/effect/errors.md b/.claude/rules/effect/errors.md
+index 72fb134..512d9d8 100644
+--- a/.claude/rules/effect/errors.md
++++ b/.claude/rules/effect/errors.md
+@@ -95,11 +95,7 @@ paths:
+   call inside it is `Effect.interruptible` on its own, and the tail that ends started work
+   (`Effect.onError`) wraps every step after the start.
+ - **Applicability:** Effect 4 code that follows up a write; a flow with nothing after its write
+-  needs none. A start's own read and write sit inside the region of the flow that calls them. A
+-  step before the flow's first write, inside its uninterruptible `Effect.fn`, may be
+-  `Effect.interruptible` on its own: an interrupt that arrived earlier in the flow then ends it
+-  there, before any write.
++  needs none. A start's own read and write sit inside the region of the flow that calls them.
+ - **Purpose:** an interrupt (a shutdown, a timeout, a caller's abort) waits for the region to
+-  end, so it never lands between a write and its follow-up; only the long call and a step before
+-  the first write stay cancellable.
++  end, so it never lands between a write and its follow-up; only the long call stays cancellable.
+ - **Tier:** strict
 diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
-index 9b1afe9..6ada83e 100644
+index 9b1afe9..03dc9db 100644
 --- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
 +++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
 @@ -4,7 +4,6 @@ import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Option, Order, Sche
@@ -23,7 +57,7 @@ index 9b1afe9..6ada83e 100644
  
            assert.deepStrictEqual(
 -            yield* chats.select({ userId: ada }, { orderBy: EntityOrder.buildNewestFirst }),
-+            yield* chats.select({ userId: ada }, { orderBy: EntityOrder.newestFirst }),
++            yield* chats.select({ userId: ada }, { orderBy: EntityOrder.latest }),
              [newer, new Chat({ ...older, title: Option.some(trip), updatedAt: epoch })],
            )
          }).pipe(Effect.provide(RepositoriesTest)),
@@ -32,7 +66,7 @@ index 9b1afe9..6ada83e 100644
  
          assert.deepStrictEqual(
 -          yield* chats.select({ userId: ada }, { orderBy: EntityOrder.buildNewestFirst }),
-+          yield* chats.select({ userId: ada }, { orderBy: EntityOrder.newestFirst }),
++          yield* chats.select({ userId: ada }, { orderBy: EntityOrder.latest }),
            Arr.sort(
              both,
              Order.mapInput(Order.flip(Order.String), (chat: Chat) => chat.id),
@@ -90,7 +124,7 @@ index 9b1afe9..6ada83e 100644
        Effect.gen(function* () {
          const chats = yield* ChatRepository
 diff --git a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
-index 9086da5..a0e6c07 100644
+index 9086da5..4f89125 100644
 --- a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
 +++ b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
 @@ -23,7 +23,7 @@ import {
@@ -102,6 +136,42 @@ index 9086da5..a0e6c07 100644
  import { RunId } from '#chat/domain/run/run.util'
  import { MessageRepository } from '#chat/infra/data/message.repository'
  import { RunRepository } from '#chat/infra/data/run.repository'
+@@ -172,7 +172,7 @@ describe('MessageRepository', () => {
+ 
+         assert.deepStrictEqual(inserted, [asked, reply])
+         assert.deepStrictEqual(
+-          yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.inCreationOrder }),
++          yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
+           [new UserMessage({ ...asked, run: completed }), reply],
+         )
+       }).pipe(Effect.provide(RepositoriesTest)),
+@@ -218,7 +218,7 @@ describe('MessageRepository', () => {
+ 
+         assert.deepStrictEqual(
+           Arr.map(
+-            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.inCreationOrder }),
++            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
+             ({ id }) => id,
+           ),
+           [question, followUp],
+@@ -240,7 +240,7 @@ describe('MessageRepository', () => {
+             id: { from: Arr.getUnsafe(asked, 1).id, to: Arr.getUnsafe(asked, 2).id },
+             userId,
+           },
+-          { orderBy: EntityOrder.inCreationOrder },
++          { orderBy: EntityOrder.earliest },
+         )
+ 
+         assert.deepStrictEqual(
+@@ -260,7 +260,7 @@ describe('MessageRepository', () => {
+           const reply = yield* storeReply(question)
+ 
+           assert.deepStrictEqual(
+-            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.inCreationOrder }),
++            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
+             [new UserMessage({ ...question, run: reply.run }), reply],
+           )
+         }).pipe(Effect.provide(RepositoriesTest)),
 @@ -318,52 +318,5 @@ describe('MessageRepository', () => {
            )
          }).pipe(Effect.provide(RepositoriesTest)),
@@ -267,7 +337,7 @@ index bcd3544..28af2f4 100644
        Effect.gen(function* () {
          const runs = yield* RunRepository
 diff --git a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
-index d7eeb3a..74a34b5 100644
+index d7eeb3a..6482784 100644
 --- a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
 +++ b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
 @@ -98,7 +98,7 @@ describe('UserChatController', () => {
@@ -275,10 +345,45 @@ index d7eeb3a..74a34b5 100644
          assert.deepStrictEqual(listed, [chat])
          assert.deepStrictEqual(yield* Ref.get(reads), [
 -          { options: { orderBy: EntityOrder.buildNewestFirst }, where: { userId: owner } },
-+          { options: { orderBy: EntityOrder.newestFirst }, where: { userId: owner } },
++          { options: { orderBy: EntityOrder.latest }, where: { userId: owner } },
          ])
        }).pipe(
          Effect.provide(
+@@ -199,7 +199,7 @@ describe('UserChatController', () => {
+           assert.deepStrictEqual(yield* Ref.get(reads), [
+             { id: chat.id, userId: owner },
+             {
+-              options: { orderBy: EntityOrder.inCreationOrder },
++              options: { orderBy: EntityOrder.earliest },
+               where: { chatId: chat.id, userId: owner },
+             },
+           ])
+diff --git a/application/core/chat/__tests__/domain/run/run.model.test.ts b/application/core/chat/__tests__/domain/run/run.model.test.ts
+index cb1be70..3f83e5b 100644
+--- a/application/core/chat/__tests__/domain/run/run.model.test.ts
++++ b/application/core/chat/__tests__/domain/run/run.model.test.ts
+@@ -95,7 +95,7 @@ describe('RunNotFoundError', () => {
+   it.each([
+     { text: `no Run ${queuedRun.id}`, where: { id: queuedRun.id } },
+     {
+-      text: `no active Run for message ${queuedRun.userMessageId}`,
++      text: `the newest Run of message ${queuedRun.userMessageId} is not active`,
+       where: { userMessageId: queuedRun.userMessageId },
+     },
+   ])('says "$text"', ({ text, where }) => {
+diff --git a/application/core/chat/__tests__/services/chat-context-reader.test.ts b/application/core/chat/__tests__/services/chat-context-reader.test.ts
+index 018142c..35963c1 100644
+--- a/application/core/chat/__tests__/services/chat-context-reader.test.ts
++++ b/application/core/chat/__tests__/services/chat-context-reader.test.ts
+@@ -70,7 +70,7 @@ describe('ChatContextReader', () => {
+           assert.deepStrictEqual(current, { context: asked.context, messages: [firstMessage] })
+           assert.deepStrictEqual(yield* repositories.chatReads, [{ id: chatId, userId: owner }])
+           assert.deepStrictEqual(yield* repositories.messageReads, [
+-            { options: { orderBy: EntityOrder.inCreationOrder }, where: read },
++            { options: { orderBy: EntityOrder.earliest }, where: read },
+           ])
+         }).pipe(Effect.provide(layerChatTest(repositories.mocks)))
+       },
 diff --git a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
 index b82f459..6831f3e 100644
 --- a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
@@ -451,7 +556,7 @@ index b82f459..6831f3e 100644
    })
  })
 diff --git a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
-index dfe28db..844bfc9 100644
+index dfe28db..ee084d7 100644
 --- a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
 +++ b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
 @@ -745,66 +745,6 @@ describe('ReplyToMessageUseCase', () => {
@@ -521,6 +626,15 @@ index dfe28db..844bfc9 100644
      it.effect("prompts with the chat's messages in order, billed to the Run's user", () => {
        const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
        const meter = recordBilledOwners()
+@@ -966,7 +906,7 @@ describe('ReplyToMessageUseCase', () => {
+     })
+ 
+     it.effect(
+-      'of a message with no active Run fails RunNotFoundError, writing nothing and asking no assistant',
++      'of a message whose newest Run is not active fails RunNotFoundError, writing nothing and asking no assistant',
+       () => {
+         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
+         const reads = Ref.makeUnsafe<ReadonlyArray<MessageWhere>>([])
 diff --git a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
 index 278b3b2..816db20 100644
 --- a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
@@ -697,7 +811,7 @@ index f783eee..fd924ee 100644
        'when its read finds no untitled chat, one titled or deleted before it, fails ChatNotFoundError after the billed ask, writing no title',
        () => {
 diff --git a/application/core/chat/controllers/user-chat-controller.ts b/application/core/chat/controllers/user-chat-controller.ts
-index 7eacef7..7ef15ca 100644
+index 7eacef7..e9b84ba 100644
 --- a/application/core/chat/controllers/user-chat-controller.ts
 +++ b/application/core/chat/controllers/user-chat-controller.ts
 @@ -54,10 +54,7 @@ export class UserChatController extends Context.Service<
@@ -717,10 +831,22 @@ index 7eacef7..7ef15ca 100644
        userId,
      }: UserChatsWhere) {
 -      return yield* chats.select({ userId }, { orderBy: EntityOrder.buildNewestFirst })
-+      return yield* chats.select({ userId }, { orderBy: EntityOrder.newestFirst })
++      return yield* chats.select({ userId }, { orderBy: EntityOrder.latest })
      })
  
      const getChat = Effect.fn('UserChatController.getChat')(function* ({
+@@ -134,10 +131,7 @@ export class UserChatController extends Context.Service<
+       userId,
+     }: UserChatWhere) {
+       const chat = yield* chats.getOne({ id, userId })
+-      return yield* messages.select(
+-        { chatId: chat.id, userId },
+-        { orderBy: EntityOrder.inCreationOrder },
+-      )
++      return yield* messages.select({ chatId: chat.id, userId }, { orderBy: EntityOrder.earliest })
+     })
+ 
+     const getMessage = Effect.fn('UserChatController.getMessage')(function* ({
 diff --git a/application/core/chat/domain/chat/chat.model.ts b/application/core/chat/domain/chat/chat.model.ts
 index be66f4c..0ff8feb 100644
 --- a/application/core/chat/domain/chat/chat.model.ts
@@ -763,8 +889,21 @@ index 8107ca0..046b79d 100644
  export class RunPickup {
    /**
     * A queued `run` started; one found already started abandoned: failed, with the text of
+diff --git a/application/core/chat/domain/run/run.model.ts b/application/core/chat/domain/run/run.model.ts
+index 53d7921..1918633 100644
+--- a/application/core/chat/domain/run/run.model.ts
++++ b/application/core/chat/domain/run/run.model.ts
+@@ -40,7 +40,7 @@ export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
+       Match.when({ id: Match.defined }, ({ id }) => `no Run ${id}`),
+       Match.when(
+         { userMessageId: Match.defined },
+-        ({ userMessageId }) => `no active Run for message ${userMessageId}`,
++        ({ userMessageId }) => `the newest Run of message ${userMessageId} is not active`,
+       ),
+       Match.exhaustive,
+     )
 diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
-index 0a0cbb2..1b8bbc0 100644
+index 0a0cbb2..4bb4794 100644
 --- a/application/core/chat/infra/data/chat.repository.ts
 +++ b/application/core/chat/infra/data/chat.repository.ts
 @@ -28,7 +28,7 @@ export type ChatKey = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
@@ -772,7 +911,7 @@ index 0a0cbb2..1b8bbc0 100644
  
  /** Every read nests the chat's newest Run. */
 -const withNewestRun = { run: { orderBy: EntityOrder.buildNewestFirst } } as const
-+const withNewestRun = { run: { orderBy: EntityOrder.newestFirst } } as const
++const withNewestRun = { run: { orderBy: EntityOrder.latest } } as const
  
  const pickKey = (chat: ChatKey): ChatKey => Struct.pick(chat, ['id', 'userId'])
  
@@ -791,7 +930,7 @@ index 0a0cbb2..1b8bbc0 100644
      readonly update: {
        (chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
 diff --git a/application/core/chat/infra/data/message.repository.ts b/application/core/chat/infra/data/message.repository.ts
-index c0b3e9e..5c70fa8 100644
+index c0b3e9e..5846825 100644
 --- a/application/core/chat/infra/data/message.repository.ts
 +++ b/application/core/chat/infra/data/message.repository.ts
 @@ -1,5 +1,3 @@
@@ -838,7 +977,7 @@ index c0b3e9e..5c70fa8 100644
  const withRuns = {
    assistantMessageRun: true,
 -  userMessageRun: { orderBy: buildActiveThenNewestFirst },
-+  userMessageRun: { orderBy: EntityOrder.newestFirst },
++  userMessageRun: { orderBy: EntityOrder.latest },
  } as const
  
  export class MessageRepository extends Context.Service<
@@ -860,6 +999,19 @@ index 3c41cf3..b6a9583 100644
       */
      readonly update: {
        <T extends Run>(run: T, where?: RunUpdateWhere): Effect.Effect<RunOf<T>>
+diff --git a/application/core/chat/services/chat-context-reader.ts b/application/core/chat/services/chat-context-reader.ts
+index 59ed459..80fce83 100644
+--- a/application/core/chat/services/chat-context-reader.ts
++++ b/application/core/chat/services/chat-context-reader.ts
+@@ -43,7 +43,7 @@ export class ChatContextReader extends Context.Service<
+             onSome: ({ headMessageId }) => ({ id: { from: headMessageId } }),
+           }),
+         },
+-        { orderBy: EntityOrder.inCreationOrder },
++        { orderBy: EntityOrder.earliest },
+       )
+       return { context, messages: stored }
+     })
 diff --git a/application/core/chat/use-cases/ask-message.use-case.ts b/application/core/chat/use-cases/ask-message.use-case.ts
 index 4f9b453..ba8e632 100644
 --- a/application/core/chat/use-cases/ask-message.use-case.ts
@@ -993,17 +1145,32 @@ index e70a667..311b3ee 100644
    })
  })
 diff --git a/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts b/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
-index dc20969..d09acfd 100644
+index dc20969..8631484 100644
 --- a/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
 +++ b/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
-@@ -1,5 +1,5 @@
+@@ -1,9 +1,8 @@
  import { assert, describe, it } from '@effect/vitest'
 -import { Array as Arr, DateTime, Effect, Exit, Layer, Order, Schema } from 'effect'
 +import { Array as Arr, Effect, Exit, Layer, Order, Schema } from 'effect'
  
  import { DatabaseClient, llmPrices } from '@app-template/kernel/data'
  import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
-@@ -148,58 +148,16 @@ describe('LlmPriceRepository', () => {
+-import { DbTransaction } from '@app-template/packages/db'
+ import { SchemaRowCodec } from '@app-template/packages/schema'
+ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+@@ -12,9 +11,7 @@ import { LlmPrice, LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-pri
+ import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
+ import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
+ 
+-const RepositoryTest = Layer.mergeAll(LlmPriceRepository.layer, DbTransaction.layer).pipe(
+-  Layer.provideMerge(DatabaseClientTest),
+-)
++const RepositoryTest = LlmPriceRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
+ 
+ /** The price of a model the app no longer calls. */
+ const goneOpus = new LlmPrice({
+@@ -148,58 +145,16 @@ describe('LlmPriceRepository', () => {
        }).pipe(Effect.provide(RepositoryTest)),
      )
  
@@ -1067,18 +1234,30 @@ index dc20969..d09acfd 100644
    })
  })
 diff --git a/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts b/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
-index 9bb67bf..4e038df 100644
+index 9bb67bf..7f3b7bd 100644
 --- a/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
 +++ b/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
-@@ -247,7 +247,7 @@ describe('LlmUsageRepository', () => {
+@@ -228,7 +228,7 @@ describe('LlmUsageRepository', () => {
  
          const found = yield* usages.select(
-           { userId },
--          { limit: 1, orderBy: EntityOrder.buildNewestFirst },
-+          { limit: 1, orderBy: EntityOrder.newestFirst },
+           { createdAt: { from }, periodStartedAt: { from }, userId },
+-          { limit: 1, orderBy: EntityOrder.inCreationOrder },
++          { limit: 1, orderBy: EntityOrder.earliest },
          )
  
+         assertSchemaEquals(Schema.Array(LlmUsage), found, selected)
+@@ -245,10 +245,7 @@ describe('LlmUsageRepository', () => {
+         yield* seedUsers
+         yield* usages.insert([firstInPeriod, nextPeriod, laterInPeriod])
+ 
+-        const found = yield* usages.select(
+-          { userId },
+-          { limit: 1, orderBy: EntityOrder.buildNewestFirst },
+-        )
++        const found = yield* usages.select({ userId }, { limit: 1, orderBy: EntityOrder.latest })
+ 
          assertSchemaEquals(Schema.Array(LlmUsage), found, [nextPeriod])
+       }).pipe(Effect.provide(RepositoryTest)),
 diff --git a/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts b/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
 index 04ac7fd..9e45789 100644
 --- a/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
@@ -1249,8 +1428,21 @@ index 04ac7fd..9e45789 100644
 -    })
    })
  })
+diff --git a/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts b/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
+index 6f28c61..410bd5c 100644
+--- a/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
++++ b/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
+@@ -50,7 +50,7 @@ describe('LlmUsagePeriodCalculator', () => {
+         assert.deepStrictEqual(current, period)
+         assert.deepStrictEqual(yield* Ref.get(reads), [
+           {
+-            options: { limit: 1, orderBy: EntityOrder.inCreationOrder },
++            options: { limit: 1, orderBy: EntityOrder.earliest },
+             where: {
+               createdAt: { from: openFrom },
+               periodStartedAt: { from: openFrom },
 diff --git a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
-index 9f2ac4d..b3c1ac9 100644
+index 9f2ac4d..45b61f6 100644
 --- a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
 +++ b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
 @@ -1,5 +1,5 @@
@@ -1260,7 +1452,7 @@ index 9f2ac4d..b3c1ac9 100644
  
  import { DbTransaction } from '@app-template/packages/db'
  import { epoch, isUuidV7 } from '@app-template/packages/testing'
-@@ -7,10 +7,7 @@ import { epoch, isUuidV7 } from '@app-template/packages/testing'
+@@ -7,43 +7,33 @@ import { epoch, isUuidV7 } from '@app-template/packages/testing'
  import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
  import { type LlmModelPrice, LlmPrice } from '#usage/domain/llm-price/llm-price.model'
  import { LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
@@ -1272,7 +1464,9 @@ index 9f2ac4d..b3c1ac9 100644
  import { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-case'
  
  /** Haiku's price as stored, at an older output price. */
-@@ -18,32 +15,23 @@ const olderHaiku = new LlmPrice({ ...storedHaiku, outputNanousd: 400 })
+ const olderHaiku = new LlmPrice({ ...storedHaiku, outputNanousd: 400 })
++/** Sonnet's, likewise. */
++const olderSonnet = new LlmPrice({ ...storedSonnet, outputNanousd: 9_000 })
  
  /**
   * A recorder standing in for `LlmPriceRepository` over the prices `stored`: it keeps each price an
@@ -1314,7 +1508,7 @@ index 9f2ac4d..b3c1ac9 100644
    }
  
    return {
-@@ -75,7 +63,7 @@ const refreshLlmPriceUseCaseOver = (
+@@ -75,7 +65,7 @@ const refreshLlmPriceUseCaseOver = (
  describe('RefreshLlmPriceUseCase', () => {
    describe('refresh', () => {
      it.effect(
@@ -1323,7 +1517,7 @@ index 9f2ac4d..b3c1ac9 100644
        () => {
          const prices = recordLlmPriceWrites([olderHaiku])
          return Effect.gen(function* () {
-@@ -93,9 +81,7 @@ describe('RefreshLlmPriceUseCase', () => {
+@@ -93,9 +83,7 @@ describe('RefreshLlmPriceUseCase', () => {
              ),
            )
            assert.lengthOf(created, 1)
@@ -1334,7 +1528,28 @@ index 9f2ac4d..b3c1ac9 100644
            assert.deepStrictEqual(refreshed, {
              created,
              updated: [new LlmPrice({ ...storedHaiku, updatedAt: epoch })],
-@@ -139,19 +125,14 @@ describe('RefreshLlmPriceUseCase', () => {
+@@ -124,6 +112,20 @@ describe('RefreshLlmPriceUseCase', () => {
+       )
+     })
+ 
++    it.effect('updates the price of every model that differs', () => {
++      const prices = recordLlmPriceWrites([olderHaiku, olderSonnet])
++      return Effect.gen(function* () {
++        const refreshes = yield* RefreshLlmPriceUseCase
++
++        yield* refreshes.refresh()
++
++        assert.deepStrictEqual(yield* prices.updates, [storedSonnet, storedHaiku])
++        assert.deepStrictEqual(yield* prices.inserts, [])
++      }).pipe(
++        Effect.provide(refreshLlmPriceUseCaseOver(prices.mock, Effect.succeed([sonnet, haiku]))),
++      )
++    })
++
+     it.effect('writes nothing when no listed price differs', () => {
+       const prices = recordLlmPriceWrites([storedSonnet, storedHaiku])
+       return Effect.gen(function* () {
+@@ -139,19 +141,14 @@ describe('RefreshLlmPriceUseCase', () => {
        )
      })
  
@@ -1444,6 +1659,19 @@ index 30ca8b3..72e5221 100644
      }
  
      return {
+diff --git a/application/supporting/usage/services/llm-usage-period-calculator.ts b/application/supporting/usage/services/llm-usage-period-calculator.ts
+index d997055..4863ff9 100644
+--- a/application/supporting/usage/services/llm-usage-period-calculator.ts
++++ b/application/supporting/usage/services/llm-usage-period-calculator.ts
+@@ -28,7 +28,7 @@ export class LlmUsagePeriodCalculator extends Context.Service<
+       // The `createdAt` bound keeps the read on the `(user_id, created_at)` index.
+       const first = yield* usages.select(
+         { createdAt: { from: openFrom }, periodStartedAt: { from: openFrom }, userId },
+-        { limit: 1, orderBy: EntityOrder.inCreationOrder },
++        { limit: 1, orderBy: EntityOrder.earliest },
+       )
+ 
+       return LlmUsagePeriodState.buildCurrent(
 diff --git a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
 index 47cea23..b475b3b 100644
 --- a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
@@ -1503,6 +1731,19 @@ index 47cea23..b475b3b 100644
        }).pipe(transaction.run)
      })
  
+diff --git a/apps/queues/__tests__/chat/reply-to-message.handler.test.ts b/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
+index 4f5753e..9f82ac5 100644
+--- a/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
++++ b/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
+@@ -62,7 +62,7 @@ describe('ReplyToMessageHandler.handle', () => {
+       error: new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
+       level: 'Info',
+       message: 'reply skipped',
+-      name: 'a message with no active Run',
++      name: 'a message whose newest Run is not active',
+     },
+     {
+       error: new MessageNotFoundError({ id: queuedRun.userMessageId }),
 diff --git a/apps/queues/chat/chat-initialized.handler.ts b/apps/queues/chat/chat-initialized.handler.ts
 index b00485a..311b659 100644
 --- a/apps/queues/chat/chat-initialized.handler.ts
@@ -1549,7 +1790,7 @@ index 910dc83..f95fddd 100644
  ## Failures and retries
  
 diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
-index 7744a68..b2359eb 100644
+index 7744a68..2eac957 100644
 --- a/docs/knowledge/database.md
 +++ b/docs/knowledge/database.md
 @@ -95,8 +95,8 @@ read takes a where typed over the model's fields (`ChatWhere`, `RunWhere`, `Mess
@@ -1568,7 +1809,7 @@ index 7744a68..b2359eb 100644
  
  ```ts
 -const run = { orderBy: EntityOrder.buildNewestFirst }
-+const run = { orderBy: EntityOrder.newestFirst }
++const run = { orderBy: EntityOrder.latest }
  const rows = yield* db.query.chats.findMany({ with: { run } })
  // rows: [{ id, userId, …, run: { id, chatId, status, … } | null }]
  ```
@@ -1653,6 +1894,18 @@ index 7744a68..b2359eb 100644
  
  `ChatRepository.delete(chat)` is one statement: the chat's messages and Runs go by the cascade, and
  `UserChatController.deleteChat` is all the api's delete calls. It takes the controller's filter of
+@@ -366,6 +348,11 @@ nothing consumes the dead-letter queue
+ ([aws.md › Queues](aws.md#queues)). Such a Run stays active until it is repaired by hand. No sweep
+ over active Runs exists: by age alone it could not tell a dead Run from one waiting in a backlog.
+ 
++One such Run shows by another sign: a retry's, dated before another Run of its message that has
++already ended. Its worker reads the ended Run and skips the reply, and the chat reads by it too,
++`failed` or `idle`, while every next ask dies on `runs_chat_id_active_index`, a bare `500`
++([roadmap.md › From `chat-domain-unions`](roadmap.md#from-chat-domain-unions)).
++
+ ## The sends
+ 
+ A queue message is an event, and no table holds it: the record of its work (the Run, the
 diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
 index 41061fd..182421a 100644
 --- a/docs/knowledge/glossary.md
@@ -1694,10 +1947,31 @@ index 41061fd..182421a 100644
  (a failed chat).
  _Avoid_: Busy as a state, chat status; a Run's status (`started`)
 diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
-index a559deb..fe24238 100644
+index a559deb..69f68dd 100644
 --- a/docs/knowledge/roadmap.md
 +++ b/docs/knowledge/roadmap.md
-@@ -740,36 +740,36 @@ compiled or run.
+@@ -631,13 +631,15 @@ moves it into its own `Later` and deletes it here.
+   only, where retries hit the same window.
+ - (2026-11-13) A retry reads the chat's newest Run, then inserts a new Run of that Run's message;
+   an ask of a newer message whose Run commits and fails between the two lets the insert pass the
+-  active Run's index, so an older message holds the chat's newest Run, against the premise that
++  active Run's index, so an older message has the chat's active Run, against the premise that
+   only the newest user message gets one (`RetryMessageUseCase.retry`'s read of the chat, then
+   its `runs.insert`,
+-  `application/core/chat/use-cases/retry-message.use-case.ts`).
+-  Claimed by a review, not reproduced: it needs an ask, a retry and a failure in one gap of
+-  milliseconds. Ways out to weigh: the insert also refuses a Run of a message older than the
+-  chat's newest, or a row lock on the chat before the check.
++  `application/core/chat/use-cases/retry-message.use-case.ts`). The retry's Run is dated before the
++  limits are checked, so an ask that lands during that check keeps the chat's newest Run, and the
++  chat reads `failed` while the older message's retry is active: a worker still answers it, and
++  until then a further ask dies on `runs_chat_id_active_index`, a bare `500`. It needs an ask, a
++  retry and a failure within that check. Ways out to weigh: the insert also refuses a Run of a
++  message older than the chat's newest, or a row lock on the chat before the check.
+ - (2026-11-13) `GET /chats/:chatId/messages` reads the chat, then its messages in a second query
+   (`UserChatController.listMessages`,
+   `application/core/chat/controllers/user-chat-controller.ts`), so a delete between
+@@ -740,38 +742,53 @@ compiled or run.
  
  ### From `chat-domain-unions`
  
@@ -1731,9 +2005,11 @@ index a559deb..fe24238 100644
 +  fails `RunNotFoundError`, logs `reply skipped` at Info and acknowledges the event. The Run stays
 +  `queued`, so each later ask of the chat dies on `runs_chat_id_active_index`, a bare `500`, as does
 +  a retry the chat's newest Run allows, until the chat is deleted or the Run is ended by hand.
-+  Nothing stored is lost, and the Run left queued bills nothing. Two ways there
-+  ([later-failed-run.md](../tickets/2026-12-22-1158_chat-domain-unions/research/l11/later-failed-run.md),
-+  its section 3):
++  With the limit on a user's active Runs on (`USER_ACTIVE_RUNS_LIMIT`, off by default), it also
++  holds one of its user's places in all their chats. Nothing stored is lost, and the Run left queued
++  bills nothing. Two ways there, by section 1 of
++  [later-failed-run.md](../tickets/2026-12-22-1158_chat-domain-unions/research/l11/later-failed-run.md),
++  its section 3 telling the end:
 +  - one api's clock ahead of another's by more than the time from the ended Run's making to its
 +    retry's;
 +  - two retries of one message that overlap on one clock, the second's Run stored and ended between
@@ -1741,10 +2017,9 @@ index a559deb..fe24238 100644
 +
 +  Left by the owner as a rare case. Ways out to weigh:
 +  - the message read with its active Run before its newest, as `chat-domain-unions` had it for a
-+    while: the Run is answered, but the chat can still read as failed, and a further retry of the
-+    answered message is then accepted and billed again;
-+  - the worker's Run read by its message and an active status, one more query, with that same
-+    further retry;
++    while: the Run is answered, a second time where its rival had answered the message, and the chat
++    can still read as failed, so a further retry is then accepted; each reply is billed;
++  - the worker's Run read by its message and an active status, one more query, with the same costs;
 +  - a retry's Run dated after the Run it follows: closes the first way there, leaves the second;
    - the retry in one transaction that locks the chat's row and reads the chat again before its
 -    insert: closes both overlaps, leaves the first path; with the way above, every path run is
@@ -1755,12 +2030,28 @@ index a559deb..fe24238 100644
      transaction in the retry too;
 -  - a Run's time from the database's clock: closes the first two paths, leaves the third, against
 -    the standard that times come from the app's clock
-+  - a Run's time from the database's clock at its insert: closes both, against the standard that
++  - a Run's time from the database's clock at its insert: the chat is blocked neither way, but a
++    retry stored after its rival completed is answered and billed again; against the standard that
 +    times come from the app's clock
      ([database.md › Schema and entity files](database.md#schema-and-entity-files)).
  
++- (2026-12-25) Two overlapping asks of one chat leave the first out of order in a rare case. An ask
++  dates its message and its Run before it checks the limits (`AskMessageUseCase.ask` in
++  `application/core/chat/use-cases/ask-message.use-case.ts`), so where a second ask is stored and
++  its Run ends during that check, the first is stored after it and dated before it. Until the first's
++  Run ends, the chat reads by the second's, and a further ask dies on `runs_chat_id_active_index`, a
++  bare `500` in place of `RunActiveError`'s `409`. Should the first's reply fail, its message cannot
++  be retried (`RunNotRetryableError`), as its Run is not the chat's newest; the user can ask again.
++  That failure is likely where the second was answered: the first's reply is asked with a context
++  that ends on the assistant's message, which Claude 4.6 and later refuse with a `400` by the
++  provider's docs ([Prefill not supported](https://platform.claude.com/docs/en/api/errors)), not run
++  here. Left as a rare case. Way out: the message and its Run dated after the check of the
++  limits, the chat's own refusal still before it.
++
  ### From `context-window`
-@@ -807,9 +807,8 @@ compiled or run.
+ 
+ - (2026-11-26) A chat that passes the model's window fails its Run as any other failure, and its
+@@ -807,9 +824,8 @@ compiled or run.
  - Drizzle 1.0.0-rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` and `parallel` exist only on
    `drizzle-orm/postgres` and its `drizzle-orm/postgres/effect` driver, not on our
    `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md`).
@@ -1772,7 +2063,7 @@ index a559deb..fe24238 100644
  
  ### From the pattern audit of 2026-12-09
  
-@@ -848,7 +847,7 @@ Left open by the lab, each with its place:
+@@ -848,7 +864,7 @@ Left open by the lab, each with its place:
  - recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
    (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
  - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
@@ -1781,7 +2072,7 @@ index a559deb..fe24238 100644
  
  ### From `ddd-structure`
  
-@@ -901,7 +900,7 @@ row, the first three below.
+@@ -901,7 +917,7 @@ row, the first three below.
  - A usage insert that dies after a title was answered dies the title's handler, so the queue
    delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
    stops (Hunt, shown) — `user-llm-usage-meter.ts:83`,
@@ -1790,7 +2081,7 @@ index a559deb..fe24238 100644
    defects, the raw `AiError` one of them, so `LlmCall.failAsLlmError`
    (`kernel/llm/llm-call.ts`) maps nothing, the reply's handler skips its `LlmError` branch
    and dies, and a title is redelivered (Hunt of the recut, shown).
-@@ -932,10 +931,7 @@ Prices:
+@@ -932,10 +948,7 @@ Prices:
  
  - A price's `updated_at` is when `make llm-prices` saw it, not when Anthropic applied it; exact
    reconciliation needs the release notes' date (L3).
@@ -1802,7 +2093,7 @@ index a559deb..fe24238 100644
  - `make llm-prices` reaches only the tree's stage through `.alchemy/app.env`; a deployed stage
    (`prod`, `pr-<n>`) and CI have no such file, so a deployed stage holds no price and each billed
    request there logs `usage priced by defaults` (Design of L2's Shape, shown). Way out (the owner,
-@@ -1001,7 +997,7 @@ The chat and usage code:
+@@ -1001,7 +1014,7 @@ The chat and usage code:
  
  - `LlmError` crosses `ReplyToMessageUseCase` and `TitleChatUseCase`, against the check on the
    types of a module's entry — `application/core/chat/infra/adapters/chat-assistant.llm.ts:172`,
@@ -1863,10 +2154,10 @@ index a9e38f9..9a97883 100644
    })
  })
 diff --git a/kernel/data/data-entity-order.ts b/kernel/data/data-entity-order.ts
-index e93d018..56c8505 100644
+index e93d018..8eef7b7 100644
 --- a/kernel/data/data-entity-order.ts
 +++ b/kernel/data/data-entity-order.ts
-@@ -1,15 +1,6 @@
+@@ -1,15 +1,8 @@
 -import { type AnyColumn, desc } from 'drizzle-orm'
 -
  /** The orders a read sorts rows by, on the `createdAt` and `id` every table holds. */
@@ -1879,9 +2170,12 @@ index e93d018..56c8505 100644
 -    readonly createdAt: AnyColumn
 -    readonly id: AnyColumn
 -  }) => [desc(row.createdAt), desc(row.id)]
-+  static readonly newestFirst = { createdAt: 'desc', id: 'desc' } as const
++  /** The newest first. */
++  static readonly latest = { createdAt: 'desc', id: 'desc' } as const
  
-   static readonly inCreationOrder = { createdAt: 'asc', id: 'asc' } as const
+-  static readonly inCreationOrder = { createdAt: 'asc', id: 'asc' } as const
++  /** In creation order, the oldest first. */
++  static readonly earliest = { createdAt: 'asc', id: 'asc' } as const
  }
 diff --git a/kernel/data/data-where.ts b/kernel/data/data-where.ts
 index e85917a..669f13e 100644
@@ -2142,7 +2436,7 @@ index 34afe20..b7b58e8 100644
      { env: { COUNT: 'abc', COUNT_ENABLED: 'false' }, name: 'the toggle is false' },
    ])('gives none while $name, reading no setting', ({ env }) =>
 diff --git a/packages/config/__tests__/writer/config-writer.test.ts b/packages/config/__tests__/writer/config-writer.test.ts
-index 6b9a1f3..ed92f53 100644
+index 6b9a1f3..795c1e5 100644
 --- a/packages/config/__tests__/writer/config-writer.test.ts
 +++ b/packages/config/__tests__/writer/config-writer.test.ts
 @@ -12,16 +12,12 @@ import {
@@ -2162,12 +2456,13 @@ index 6b9a1f3..ed92f53 100644
  import type { ConfigEntries } from '#config/config-fields'
  import { ConfigWriter } from '#config/writer/config-writer'
  
-@@ -223,92 +219,6 @@ describe('ConfigWriter', () => {
+@@ -223,75 +219,8 @@ describe('ConfigWriter', () => {
        }).pipe(Effect.provide(BunFileSystem.layer)),
      )
  
 -    it.effect('removes its temporary file once the write an interrupt met has ended', () =>
--      Effect.gen(function* () {
++    it.effect("fails with the write's own error where the folder is absent", () =>
+       Effect.gen(function* () {
 -        const calls = yield* Ref.make<
 -          ReadonlyArray<{ readonly call: 'removed' | 'written'; readonly path: string }>
 -        >([])
@@ -2235,26 +2530,27 @@ index 6b9a1f3..ed92f53 100644
 -    it.effect('warns of nothing when its temporary file was never made', () => {
 -      const { logs, layer: logger } = recordLogs()
 -      return Effect.gen(function* () {
--        const fs = yield* FileSystem.FileSystem
--        const folder = yield* fs.makeTempDirectoryScoped()
--
--        const error = yield* write({ path: `${folder}/absent/app.env` }, { PORT: '3010' }).pipe(
--          Effect.flip,
--        )
--
+         const fs = yield* FileSystem.FileSystem
+         const folder = yield* fs.makeTempDirectoryScoped()
+ 
+@@ -299,15 +228,12 @@ describe('ConfigWriter', () => {
+           Effect.flip,
+         )
+ 
 -        assert.instanceOf(error.reason, PlatformError.SystemError)
--        assert.deepStrictEqual(Struct.pick(error.reason, ['_tag', 'method']), {
--          _tag: 'NotFound',
--          method: 'writeFile',
--        })
+         assert.deepStrictEqual(Struct.pick(error.reason, ['_tag', 'method']), {
+           _tag: 'NotFound',
+           method: 'writeFile',
+         })
 -        assert.isTrue(String(error.reason.pathOrDescriptor).startsWith(`${folder}/absent/app.env.`))
 -        assert.deepStrictEqual(logs, [])
 -      }).pipe(Effect.provide([BunFileSystem.layer, logger]))
 -    })
--
++      }).pipe(Effect.provide(BunFileSystem.layer)),
++    )
+ 
      it.effect('leaves the file readable and writable by its owner alone', () =>
        Effect.gen(function* () {
-         const fs = yield* FileSystem.FileSystem
 diff --git a/packages/config/writer/config-writer.ts b/packages/config/writer/config-writer.ts
 index 39c5ed0..2d8ab77 100644
 --- a/packages/config/writer/config-writer.ts
@@ -2380,7 +2676,7 @@ index 0ed7bfd..18aacb3 100644
      Model.FieldOnly(['select', 'insert']),
    )
 diff --git a/packages/schema/schema-model.ts b/packages/schema/schema-model.ts
-index 3d93b5f..804313d 100644
+index 3d93b5f..70e4d0a 100644
 --- a/packages/schema/schema-model.ts
 +++ b/packages/schema/schema-model.ts
 @@ -1,13 +1,4 @@
@@ -2407,7 +2703,13 @@ index 3d93b5f..804313d 100644
   */
  type MintedKeys<M extends InsertableModel> = {
    [K in keyof M['fields'] & keyof M['insert']['fields']]: M['insert']['fields'][K] extends Defaulted
-@@ -54,12 +45,7 @@ const buildMintedKeys = <M extends InsertableModel>(model: M) =>
+@@ -49,17 +40,12 @@ export type InsertOf<M> = M extends InsertableModel
+ const isDefaulted = (field: Schema.Constraint | undefined) =>
+   Predicate.isNotUndefined(field?.ast.context?.constructorDefault)
+ 
+-/** The minted keys at run time, by the same rule. */
++/** The minted keys at run time; a default of the insert alone, which no model has, would be one. */
+ const buildMintedKeys = <M extends InsertableModel>(model: M) =>
    pipe(
      model.insert.fields,
      Struct.keys,
@@ -2421,6 +2723,17 @@ index 3d93b5f..804313d 100644
    )
  
  export class SchemaModel {
+@@ -68,8 +54,8 @@ export class SchemaModel {
+    * so a pure function makes the whole record of them.
+    *
+    * WORKAROUND(no issue): `Struct.pick` types what it keeps by the literal keys it is given, and
+-   * these are picked at run time by the rule `MintedKeys` states, so the answer's type is asserted.
+-   * It goes when a pick by keys known at run time alone can be typed.
++   * these are picked at run time, so the answer's type is asserted. It goes when a pick by keys
++   * known at run time alone can be typed.
+    */
+   static readonly generateMinted = <M extends InsertableModel>(
+     model: M,
 diff --git a/scripts/__tests__/worktree/create-worktree.command.test.ts b/scripts/__tests__/worktree/create-worktree.command.test.ts
 index 169173e..b12e564 100644
 --- a/scripts/__tests__/worktree/create-worktree.command.test.ts
@@ -2454,7 +2767,7 @@ index 169173e..b12e564 100644
      Effect.gen(function* () {
        const fs = yield* FileSystem.FileSystem
 diff --git a/scripts/__tests__/worktree/remove-worktree.command.test.ts b/scripts/__tests__/worktree/remove-worktree.command.test.ts
-index 73304d7..13524fc 100644
+index 73304d7..fbdf72d 100644
 --- a/scripts/__tests__/worktree/remove-worktree.command.test.ts
 +++ b/scripts/__tests__/worktree/remove-worktree.command.test.ts
 @@ -1,18 +1,7 @@
@@ -2527,64 +2840,7 @@ index 73304d7..13524fc 100644
            ...checks,
            buildReset(a),
            ...checks,
-@@ -269,56 +229,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
-       }),
-   )
- 
--  it.effect('refuses a locked tree whose link has the name of a tree gone from the disk', () =>
--    Effect.gen(function* () {
--      const { a, folder, stdout } = yield* makeWorktrees
--      const spawner = yield* recordSpawner(0, {
--        ...stdout,
--        'git worktree list --porcelain -z': printWorktrees([
--          [`worktree ${folder}/a-name`, 'HEAD 3c4d', 'branch refs/heads/old-work'],
--          [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a', 'locked'],
--        ]),
--      })
--
--      const failure = yield* runCli(['--dir', a, '--yes']).pipe(
--        Effect.provide(spawner.layer),
--        Effect.flip,
--      )
--
--      assert.instanceOf(failure, WorktreeLockedError)
--      assert.deepStrictEqual(Struct.pick(failure, ['dir', 'reason']), {
--        dir: a,
--        reason: Option.none(),
--      })
--      assert.deepStrictEqual(
--        Arr.filter(
--          yield* spawner.calls,
--          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
--        ),
--        [],
--      )
--    }),
--  )
--
--  it.effect(
--    'names the branch of the tree, not of one gone from the disk its link is named as',
--    () =>
--      Effect.gen(function* () {
--        const { a, folder, stdout } = yield* makeWorktrees
--        const spawner = yield* recordSpawner(0, {
--          ...stdout,
--          'git worktree list --porcelain -z': printWorktrees([
--            [`worktree ${folder}/a-name`, 'HEAD 3c4d', 'branch refs/heads/old-work'],
--            [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a'],
--          ]),
--        })
--
--        yield* runCli(['--dir', a, '--yes']).pipe(Effect.provide(spawner.layer))
--
--        assert.include(String(yield* TestConsole.logLines), 'its branch wt/a stays')
--      }),
--  )
--
-   it.effect('removes a tree git lists by another path', () =>
-     Effect.gen(function* () {
-       const fs = yield* FileSystem.FileSystem
-@@ -380,31 +290,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+@@ -380,31 +340,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
      }),
    )
  
@@ -2616,7 +2872,7 @@ index 73304d7..13524fc 100644
    it.effect.each([
      { late: ['HEAD 3c4d', 'branch refs/heads/wt/late'], named: 'its branch wt/late stays' },
      { late: ['HEAD 3c4d', 'detached'], named: 'git branch <name> 3c4d keeps its commits' },
-@@ -415,7 +300,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+@@ -415,15 +350,12 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
        const spawner = yield* recordSpawner(0, {
          ...stdout,
          'git worktree list --porcelain -z': [
@@ -2624,7 +2880,16 @@ index 73304d7..13524fc 100644
            asked,
            printWorktrees([[`worktree ${a}`, ...row.late]]),
          ],
-@@ -438,7 +322,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       })
+ 
+-      yield* runCli(['--dir', a]).pipe(
+-        Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['y']))),
+-      )
++      yield* runCli(['--dir', a, '--yes']).pipe(Effect.provide(spawner.layer))
+ 
+       assert.include(String(yield* TestConsole.logLines), row.named)
+     }),
+@@ -438,7 +370,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
          const alone = [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a']
          return {
            'git worktree list --porcelain -z': [
@@ -2632,7 +2897,7 @@ index 73304d7..13524fc 100644
              printWorktrees([alone]),
              printWorktrees([alone, [`worktree ${a}/nested/c`, 'HEAD 1a2b', 'detached']]),
            ],
-@@ -450,7 +333,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+@@ -450,7 +381,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
        error: WorktreeDirtyError,
        fields: (a: string) => ({ dir: a }),
        printed: (a: string) => ({
@@ -2641,7 +2906,7 @@ index 73304d7..13524fc 100644
        }),
      },
    ])('keeps a tree given $change during its reset', ({ error, fields, printed }) =>
-@@ -476,110 +359,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+@@ -476,110 +407,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
      }),
    )
  
@@ -2752,7 +3017,7 @@ index 73304d7..13524fc 100644
    it.effect('keeps a tree whose reset fails, as it does with no floci serving', () =>
      Effect.gen(function* () {
        const fs = yield* FileSystem.FileSystem
-@@ -629,41 +408,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+@@ -629,41 +456,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
      }),
    )
  
@@ -2794,42 +3059,6 @@ index 73304d7..13524fc 100644
    it.effect('fails without --yes and without a terminal to ask, before its reset', () =>
      Effect.gen(function* () {
        const { folder, a, stdout } = yield* makeWorktrees
-@@ -708,35 +452,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
-     }),
-   )
- 
--  // `up` from the first choice is the last: `a`, unless the folder `b` is offered a second time.
--  it.effect(
--    'offers a folder once where a link of it has the name of a tree gone from the disk',
--    () =>
--      Effect.gen(function* () {
--        const { a, folder, stdout } = yield* makeWorktrees
--        const spawner = yield* recordSpawner(0, {
--          ...stdout,
--          'git worktree list --porcelain -z': printWorktrees([
--            [`worktree ${folder}/b`, 'HEAD 1a2b', 'branch refs/heads/wt/b'],
--            [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a'],
--            [`worktree ${folder}/b-name`, 'HEAD 3c4d', 'branch refs/heads/old-work'],
--          ]),
--        })
--
--        yield* runCli([]).pipe(
--          Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['up', 'return', 'y']))),
--        )
--
--        assert.deepStrictEqual(
--          Arr.filter(
--            yield* spawner.calls,
--            (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
--          ),
--          [buildReset(a), ['git', 'worktree', 'remove', a]],
--        )
--      }),
--  )
--
-   it.effect('removes the worktree picked from git worktree list and confirmed on a terminal', () =>
-     Effect.gen(function* () {
-       const { a, stdout } = yield* makeWorktrees
 diff --git a/scripts/__tests__/worktree/worktree-state.test.ts b/scripts/__tests__/worktree/worktree-state.test.ts
 index 8f7502f..b441bf3 100644
 --- a/scripts/__tests__/worktree/worktree-state.test.ts
@@ -2848,81 +3077,58 @@ index 8f7502f..b441bf3 100644
 -    assert.deepStrictEqual(WorktreeState.buildLinked(printed), Option.none())
 -  })
  })
+diff --git a/scripts/worktree/remove-worktree.command.ts b/scripts/worktree/remove-worktree.command.ts
+index 8bbea49..c6d093a 100644
+--- a/scripts/worktree/remove-worktree.command.ts
++++ b/scripts/worktree/remove-worktree.command.ts
+@@ -37,11 +37,14 @@ export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (fla
+   Effect.gen(function* () {
+     const worktrees = yield* WorktreeService
+ 
+-    const { tree } = yield* worktrees.getRemovable(flags.dir)
+-    yield* Confirmation.ask(`Remove ${tree} and destroy its stage, its dev data with it?`, {
+-      confirmed: flags.yes,
+-    })
+-    const removed = yield* worktrees.remove(tree)
++    const worktree = yield* worktrees.getRemovable(flags.dir)
++    yield* Confirmation.ask(
++      `Remove ${worktree.tree} and destroy its stage, its dev data with it?`,
++      {
++        confirmed: flags.yes,
++      },
++    )
++    const removed = yield* worktrees.remove(worktree)
+ 
+     yield* Console.log(describeRemoved(removed))
+   }),
 diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
-index 4ef6171..6c03d42 100644
+index 4ef6171..3fd733e 100644
 --- a/scripts/worktree/worktree.service.ts
 +++ b/scripts/worktree/worktree.service.ts
-@@ -7,9 +7,7 @@ import {
-   FileSystem,
-   Layer,
-   Option,
--  Order,
-   Path,
--  pipe,
- } from 'effect'
- 
- import { AlchemyStage, AppEnv } from '@app-template/kernel/config'
-@@ -65,8 +63,7 @@ export class WorktreeService extends Context.Service<
-   {
+@@ -95,14 +95,15 @@ export class WorktreeService extends Context.Service<
+       dir: string,
+     ) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
      /**
-      * The linked worktrees, git's list without the main tree, which no removal takes; each by the
--     * real path of its folder, or as git prints it where the folder is gone. A folder two of git's
--     * entries lead to is answered once, by the entry of the folder itself.
-+     * real path of its folder, or as git prints it where the folder is gone.
-      */
-     readonly list: () => Effect.Effect<ReadonlyArray<Worktree>, ProgramError>
-     /**
-@@ -97,10 +94,9 @@ export class WorktreeService extends Context.Service<
-     /**
-      * Destroys the stage named in the `.env` of the worktree at `tree`, a real path, on the floci
-      * that serves, which it neither starts nor recreates, removes the worktree and the symlinks
+-     * Destroys the stage named in the `.env` of the worktree at `tree`, a real path, on the floci
+-     * that serves, which it neither starts nor recreates, removes the worktree and the symlinks
 -     * naming it, and hands back what it removed; its branch stays. It checks the worktree as
 -     * `getRemovable` does, and that no link took the folder's place, before the stage goes, as it
 -     * may have changed while a person was asked, and again before git removes it: a tree refused
 -     * then is kept, its stage gone, and one taken is handed back as that last check read it.
-+     * naming it, and hands back what it removed; its branch stays. Once the stage is gone it checks
-+     * the worktree again as `getRemovable` does, as it may have changed since: a tree refused then
-+     * is kept, and one taken is handed back as that check read it.
++     * Destroys the stage named in the `.env` of `worktree`, which `getRemovable` answered, on the
++     * floci that serves, which it neither starts nor recreates, removes the worktree and the
++     * symlinks naming it, and hands back what it removed; its branch stays. Once the stage is gone
++     * it checks the worktree again as `getRemovable` does, as it may have changed since: a tree
++     * refused then is kept, and one taken is handed back as that check read it.
       */
-     readonly remove: (tree: string) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
+-    readonly remove: (tree: string) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
++    readonly remove: (
++      worktree: Worktree,
++    ) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
    }
-@@ -142,32 +138,12 @@ export class WorktreeService extends Context.Service<
-        */
-       Effect.flatMap((worktrees) =>
-         Effect.forEach(worktrees, (worktree) =>
--          Effect.all({
--            isByLink: Effect.map(fs.lstat(worktree.tree), (info) => isLink(info)),
--            tree: fs.realPath(worktree.tree),
--          }).pipe(
--            Effect.catchReason('PlatformError', 'NotFound', () =>
--              Effect.succeed({ isByLink: false, tree: worktree.tree }),
--            ),
--            Effect.map(({ isByLink, tree }) => ({
--              isByLink,
--              worktree: new Worktree({ ...worktree, tree }),
--            })),
-+          fs.realPath(worktree.tree).pipe(
-+            Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(worktree.tree)),
-+            Effect.map((tree) => new Worktree({ ...worktree, tree })),
-           ),
-         ),
-       ),
--      /*
--       * Git keeps the entry of a folder deleted by hand, and a link that takes its name leads that
--       * entry to another tree, whose branch, commit and lock are not the entry's.
--       */
--      Effect.map((listed) =>
--        pipe(
--          listed,
--          Arr.sortWith(({ isByLink }) => isByLink, Order.Boolean),
--          Arr.map(({ worktree }) => worktree),
--          Arr.dedupeWith((worktree, other) => worktree.tree === other.tree),
--        ),
--      ),
-     )
- 
-     /**
-@@ -273,19 +249,7 @@ export class WorktreeService extends Context.Service<
+ >()('@app-template/scripts/worktree/WorktreeService', {
+   make: Effect.gen(function* () {
+@@ -273,19 +274,7 @@ export class WorktreeService extends Context.Service<
        return worktree
      })
  
@@ -2935,14 +3141,15 @@ index 4ef6171..6c03d42 100644
 -        ),
 -      )
 -
-     const remove = Effect.fn('WorktreeService.remove')(function* (tree: string) {
+-    const remove = Effect.fn('WorktreeService.remove')(function* (tree: string) {
 -      yield* getRemovableAt(tree)
 -
 -      // Read before the tree goes: a read that fails after it would hide what was removed.
++    const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: Worktree) {
        const folder = path.dirname(tree)
        const entries = yield* fs.readDirectory(folder)
        const links = yield* Effect.filter(
-@@ -304,18 +268,17 @@ export class WorktreeService extends Context.Service<
+@@ -304,18 +293,17 @@ export class WorktreeService extends Context.Service<
         * own, it uses the one that serves, and fails where none does. The variable goes when Alchemy
         * keeps a running floci.
         *
