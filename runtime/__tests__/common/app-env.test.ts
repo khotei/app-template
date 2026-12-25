@@ -6,7 +6,7 @@ import { Effect, FileSystem, Path, Redacted } from 'effect'
 
 import * as Test from '@alchemy.run/test/Vitest'
 
-import { AppEnv } from '@app-template/kernel/config'
+import { AppEnv, appEnvFilePath } from '@app-template/kernel/config'
 
 import { AppEnvResource } from '#runtime/common/app-env'
 
@@ -76,13 +76,14 @@ describe('AppEnvResource.File', () => {
 })
 
 describe('.misc/claude/postgres-mcp.sh', () => {
-  it.effect('reads the database URL of the file by the key AppEnv declares', () =>
+  it.effect('reads the database URL of the file the stack writes, by the key AppEnv declares', () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
 
       const script = yield* fs.readFileString(postgresMcp)
 
       assert.include(script, `sed -n 's/^${AppEnv.key.DATABASE_URL}=`)
+      assert.include(script, `"$root/${appEnvFilePath}"`)
     }).pipe(Effect.provide(BunFileSystem.layer)),
   )
 })
