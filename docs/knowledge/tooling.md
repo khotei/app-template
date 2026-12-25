@@ -361,15 +361,16 @@ without one. Every step is safe to repeat, so a rerun finishes a run that stoppe
 target: the main tree, or, while the main tree is on a commit before the target (it stops with
 `No rule to make target 'worktree-remove'`), any other worktree. It asks, runs the
 worktree's `make reset`, so its stage does not outlive it in floci, `git worktree remove` and
-deletes the symlink naming it; the branch stays, for `git branch -D`. `YES=1` on make's command line
-confirms without asking, as an agent or CI must (one from the shell's environment does not), and
-without `DIR` it offers a pick of `git worktree list`; both prompts need a terminal, and without one
-the command fails instead. Before the reset it refuses a tree `git worktree remove` would keep (the
-main tree, uncommitted work), the tree it runs in and a tree that holds another worktree, which the
-removal would take with it, and stops where git fails. The reset runs on the floci that serves
-(Alchemy's `ALCHEMY_FLOCI_EXTERNAL=1`); it neither starts nor recreates the container, which would
-empty every tree's stage: with floci down, a tree whose stage still holds resources stays until
-floci serves again (`docker start alchemy-floci`, or a `make app-start`).
+deletes the symlink naming it; the branch stays, for `git branch -D`, and of a tree on none the
+report names the commit. `YES=1` on make's command line confirms without asking, as an agent or CI
+must (one from the shell's environment does not), and without `DIR` it offers a pick of
+`git worktree list`; both prompts need a terminal, and without one the command fails instead. Before
+the reset it refuses a tree `git worktree remove` would keep (the main tree, a locked one,
+uncommitted work, a folder git does not list), the tree it runs in and a tree that holds another
+worktree, which the removal would take with it, and stops where git fails. The reset runs on the
+floci that serves (Alchemy's `ALCHEMY_FLOCI_EXTERNAL=1`); it neither starts nor recreates the
+container, which would empty every tree's stage: with floci down, a tree whose stage still holds
+resources stays until floci serves again (`docker start alchemy-floci`, or a `make app-start`).
 
 ## Environment
 

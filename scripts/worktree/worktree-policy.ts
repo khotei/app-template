@@ -8,6 +8,7 @@ import {
   WorktreeCurrentError,
   WorktreeDirtyError,
   type WorktreeGitDirs,
+  WorktreeLockedError,
   WorktreeMainError,
   WorktreeNestedError,
 } from '#scripts/worktree/worktree.model'
@@ -31,6 +32,16 @@ export class WorktreePolicy {
     here: string,
   ): Result.Result<void, WorktreeCurrentError> =>
     here === tree ? Result.fail(new WorktreeCurrentError({ dir: tree })) : Result.void
+
+  /** A worktree is not locked, as `git worktree remove` keeps one that is. */
+  static readonly ensureUnlocked = ({
+    lock,
+    tree,
+  }: Pick<Worktree, 'lock' | 'tree'>): Result.Result<void, WorktreeLockedError> =>
+    Option.match(lock, {
+      onNone: () => Result.void,
+      onSome: ({ reason }) => Result.fail(new WorktreeLockedError({ dir: tree, reason })),
+    })
 
   /** `tree` holds no other worktree: none of `worktrees`, git's list, lies under it. */
   static readonly ensureHoldsNone = (

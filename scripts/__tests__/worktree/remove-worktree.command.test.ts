@@ -1,7 +1,7 @@
 import { BunFileSystem } from '@effect/platform-bun'
 import { assert, layer } from '@effect/vitest'
-import { Array as Arr, Effect, FileSystem, Layer, Path, Struct } from 'effect'
-import { Command } from 'effect/cli'
+import { Array as Arr, Effect, FileSystem, Layer, Option, Path, Struct } from 'effect'
+import { CliError, Command } from 'effect/cli'
 import { TestConsole } from 'effect/testing'
 
 import { ConfirmationRefusedError, ConfirmationRequiredError } from '#scripts/scripts-confirm'
@@ -10,8 +10,10 @@ import { removeWorktree } from '#scripts/worktree/remove-worktree.command'
 import {
   WorktreeCurrentError,
   WorktreeDirtyError,
+  WorktreeLockedError,
   WorktreeMainError,
   WorktreeNestedError,
+  WorktreeNotFoundError,
 } from '#scripts/worktree/worktree.model'
 import { WorktreeService } from '#scripts/worktree/worktree.service'
 import { layerCliTest } from '#testing/cli.test-layer'
@@ -32,7 +34,13 @@ const buildReset = (tree: string) => ['ALCHEMY_FLOCI_EXTERNAL=1', 'make', '-C', 
 const findChanges = (calls: ReadonlyArray<ReadonlyArray<string>>) =>
   Arr.filter(calls, (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'))
 
-type Refusal = WorktreeCurrentError | WorktreeDirtyError | WorktreeMainError | WorktreeNestedError
+type Refusal =
+  | WorktreeCurrentError
+  | WorktreeDirtyError
+  | WorktreeLockedError
+  | WorktreeMainError
+  | WorktreeNestedError
+  | WorktreeNotFoundError
 
 /**
  * Two linked worktrees, `a` and `b`, in a folder of the real file system, each beside the symlink
@@ -52,7 +60,6 @@ const makeWorktrees = Effect.gen(function* () {
   yield* fs.symlink('b', path.join(folder, 'b-name'))
 
   const stdout = {
-    [`git -C ${a} branch --show-current`]: 'wt/a\n',
     [`git -C ${a} rev-parse --path-format=absolute --git-dir --git-common-dir`]: `/repo/.git/worktrees/a\n/repo/.git\n`,
     [`git -C ${a} status --porcelain`]: '',
     'git rev-parse --show-toplevel': '/repo\n',
@@ -118,11 +125,37 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
       }),
       refusal: 'a tree that holds another worktree',
     },
+    {
+      error: WorktreeLockedError,
+      fields: (a: string) => ({ dir: a, reason: Option.some('an agent works here') }),
+      printed: (a: string) => ({
+        'git worktree list --porcelain -z': printWorktrees([
+          [`worktree ${a}`, 'HEAD 1a2b', 'detached', 'locked an agent works here'],
+        ]),
+      }),
+      refusal: 'a locked tree',
+    },
+    {
+      error: WorktreeNotFoundError,
+      fields: (a: string) => ({ dir: a }),
+      printed: () => ({ 'git worktree list --porcelain -z': printWorktrees([]) }),
+      refusal: "a tree git's list leaves out, as another repository's",
+    },
+    {
+      error: WorktreeNotFoundError,
+      fields: (a: string) => ({ dir: a }),
+      printed: (_: string, folder: string) => ({
+        'git worktree list --porcelain -z': printWorktrees([
+          [`worktree ${folder}`, 'HEAD 1a2b', 'branch refs/heads/wt/folder'],
+        ]),
+      }),
+      refusal: 'a folder inside a worktree',
+    },
   ])('refuses $refusal before its reset, given --yes', ({ printed, error, fields }) =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
       const { folder, a, stdout } = yield* makeWorktrees
-      const spawner = yield* recordSpawner(0, { ...stdout, ...printed(a) })
+      const spawner = yield* recordSpawner(0, { ...stdout, ...printed(a, folder) })
 
       const failure = yield* runCli(['--dir', a, '--yes']).pipe(
         Effect.provide(spawner.layer),
@@ -170,6 +203,63 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
         })
         assert.deepStrictEqual(findChanges(yield* spawner.calls), [])
       }),
+  )
+
+  it.effect('removes a tree git lists by another path', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { a, folder, stdout } = yield* makeWorktrees
+      yield* fs.symlink(folder, `${folder}/alias`)
+      const spawner = yield* recordSpawner(0, {
+        ...stdout,
+        'git worktree list --porcelain -z': printWorktrees([
+          [`worktree ${folder}/alias/a`, 'HEAD 1a2b', 'branch refs/heads/wt/a'],
+        ]),
+      })
+
+      yield* runCli(['--dir', a, '--yes']).pipe(Effect.provide(spawner.layer))
+
+      assert.deepStrictEqual(findChanges(yield* spawner.calls), [
+        buildReset(a),
+        ['git', 'worktree', 'remove', a],
+      ])
+    }),
+  )
+
+  it.effect('refuses a folder that does not exist, naming git worktree list', () =>
+    Effect.gen(function* () {
+      const { folder, stdout } = yield* makeWorktrees
+      const spawner = yield* recordSpawner(0, stdout)
+
+      const failure = yield* runCli(['--dir', `${folder}/nope`, '--yes']).pipe(
+        Effect.provide(spawner.layer),
+        Effect.flip,
+      )
+
+      assert.instanceOf(failure, WorktreeNotFoundError)
+      assert.strictEqual(failure.dir, `${folder}/nope`)
+      assert.include(CliError.getUserMessage(failure), 'git worktree list')
+      assert.deepStrictEqual(yield* spawner.calls, [])
+    }),
+  )
+
+  it.effect('names the commit a removed tree on no branch stood at', () =>
+    Effect.gen(function* () {
+      const { a, folder, stdout } = yield* makeWorktrees
+      const spawner = yield* recordSpawner(0, {
+        ...stdout,
+        'git worktree list --porcelain -z': printWorktrees([
+          [`worktree ${folder}/b`, 'HEAD 3c4d', 'branch refs/heads/wt/b'],
+          [`worktree ${a}`, 'HEAD 1a2b', 'detached'],
+        ]),
+      })
+
+      yield* runCli(['--dir', a, '--yes']).pipe(Effect.provide(spawner.layer))
+
+      const printed = String(yield* TestConsole.logLines)
+      assert.include(printed, 'git branch <name> 1a2b')
+      assert.notInclude(printed, 'git branch -D')
+    }),
   )
 
   it.effect('keeps a tree whose reset fails, as it does with no floci serving', () =>

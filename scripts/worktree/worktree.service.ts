@@ -19,7 +19,6 @@ import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
 import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
 import { WorktreeState } from '#scripts/worktree/worktree-state'
 import {
-  RemovableWorktree,
   type StageInvalidError,
   TreeDotEnv,
   Worktree,
@@ -27,9 +26,11 @@ import {
   type WorktreeDirtyError,
   WorktreeEnvInvalidError,
   WorktreeEnvMissingError,
+  type WorktreeLockedError,
   type WorktreeMainError,
   WorktreeNameTakenError,
   type WorktreeNestedError,
+  WorktreeNotFoundError,
 } from '#scripts/worktree/worktree.model'
 
 /** What a worktree is set up by: its app, its name and whether it keeps its branch. */
@@ -38,6 +39,15 @@ export interface SetUpOptions {
   readonly name: string
   readonly keep: boolean
 }
+
+/** Why a worktree is kept, not removed. */
+type WorktreeKeptError =
+  | WorktreeCurrentError
+  | WorktreeDirtyError
+  | WorktreeLockedError
+  | WorktreeMainError
+  | WorktreeNestedError
+  | WorktreeNotFoundError
 
 const isLink = (info: FileSystem.File.Info) => info.type === 'SymbolicLink'
 
@@ -74,24 +84,17 @@ export class WorktreeService extends Context.Service<
       | WorktreeNameTakenError
     >
     /**
-     * The linked worktree at `dir`, a removal may take: not the tree the command runs in, holding
-     * no other worktree, and clean.
+     * The linked worktree at `dir`, a removal may take: in git's list, not the tree the command
+     * runs in, not locked, holding no other worktree, and clean.
      */
     readonly getRemovable: (
       dir: string,
-    ) => Effect.Effect<
-      RemovableWorktree,
-      | ProgramError
-      | WorktreeCurrentError
-      | WorktreeDirtyError
-      | WorktreeMainError
-      | WorktreeNestedError
-    >
+    ) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
     /**
      * Destroys the worktree's stage on the floci that serves, which it neither starts nor
      * recreates, removes the worktree and the symlinks naming it; its branch stays.
      */
-    readonly remove: (worktree: RemovableWorktree) => Effect.Effect<void, ProgramError>
+    readonly remove: (worktree: Worktree) => Effect.Effect<void, ProgramError>
   }
 >()('@app-template/scripts/worktree/WorktreeService', {
   make: Effect.gen(function* () {
@@ -205,20 +208,31 @@ export class WorktreeService extends Context.Service<
     })
 
     const getRemovable = Effect.fn('WorktreeService.getRemovable')(function* (dir: string) {
-      const tree = yield* fs.realPath(dir)
+      const tree = yield* fs
+        .realPath(dir)
+        .pipe(
+          Effect.catchReason('PlatformError', 'NotFound', () =>
+            Effect.fail(new WorktreeNotFoundError({ dir })),
+          ),
+        )
 
       yield* getMain(tree)
+      const worktrees = yield* list()
+      const worktree = yield* Effect.fromOption(
+        Arr.findFirst(worktrees, (listed) => listed.tree === tree),
+        () => new WorktreeNotFoundError({ dir: tree }),
+      )
       const here = yield* programs.read('git', ['rev-parse', '--show-toplevel'])
       yield* Effect.fromResult(WorktreePolicy.ensureOutside(tree, here))
-      yield* Effect.fromResult(WorktreePolicy.ensureHoldsNone(tree, yield* list()))
+      yield* Effect.fromResult(WorktreePolicy.ensureUnlocked(worktree))
+      yield* Effect.fromResult(WorktreePolicy.ensureHoldsNone(tree, worktrees))
       const status = yield* readGit(['status', '--porcelain'], { tree })
       yield* Effect.fromResult(WorktreePolicy.ensureClean(tree, { status }))
-      const branch = yield* readGit(['branch', '--show-current'], { tree })
 
-      return new RemovableWorktree({ branch, tree })
+      return worktree
     })
 
-    const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: RemovableWorktree) {
+    const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: Worktree) {
       /*
        * WORKAROUND(no issue): Alchemy recreates the one floci container, every tree's stage with
        * it, for another image or `FLOCI_*` setting than the container's; told that floci is not its

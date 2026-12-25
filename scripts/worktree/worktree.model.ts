@@ -1,4 +1,4 @@
-import { Data, Schema, Struct } from 'effect'
+import { Data, Option, Schema, Struct } from 'effect'
 import { CliError } from 'effect/cli'
 
 import { AlchemyStage, AppEnv } from '@app-template/kernel/config'
@@ -44,6 +44,14 @@ export class WorktreeNameTakenError extends Data.TaggedError('WorktreeNameTakenE
   }
 }
 
+export class WorktreeNotFoundError extends Data.TaggedError('WorktreeNotFoundError')<{
+  readonly dir: string
+}> {
+  override get [CliError.userMessage]() {
+    return `${this.dir} is no folder git lists as a linked worktree: check git worktree list; git worktree prune drops an entry whose folder is gone, git worktree repair <path> finds one moved by hand.`
+  }
+}
+
 export class WorktreeMainError extends Data.TaggedError('WorktreeMainError')<{
   readonly dir: string
 }> {
@@ -69,6 +77,16 @@ export class WorktreeNestedError extends Data.TaggedError('WorktreeNestedError')
   }
 }
 
+export class WorktreeLockedError extends Data.TaggedError('WorktreeLockedError')<{
+  readonly dir: string
+  readonly reason: Option.Option<string>
+}> {
+  override get [CliError.userMessage]() {
+    const reason = Option.match(this.reason, { onNone: () => '', onSome: (text) => ` (${text})` })
+    return `${this.dir} is locked${reason}, which git worktree remove keeps: git worktree unlock ${this.dir} first.`
+  }
+}
+
 export class WorktreeDirtyError extends Data.TaggedError('WorktreeDirtyError')<{
   readonly dir: string
 }> {
@@ -85,12 +103,6 @@ export class Worktree extends Schema.Class<Worktree>('Worktree')({
   branch: Schema.Option(Schema.String),
   head: Schema.String,
   lock: Schema.Option(Schema.Struct({ reason: Schema.Option(Schema.String) })),
-  tree: Schema.String,
-}) {}
-
-/** A worktree a removal may take: its folder `tree`, on the branch `branch`. */
-export class RemovableWorktree extends Schema.Class<RemovableWorktree>('RemovableWorktree')({
-  branch: Schema.String,
   tree: Schema.String,
 }) {}
 

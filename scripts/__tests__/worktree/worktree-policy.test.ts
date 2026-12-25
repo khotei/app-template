@@ -1,14 +1,23 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Result, Struct } from 'effect'
+import { Option, Result, Struct } from 'effect'
 
 import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
 import {
   StageInvalidError,
+  Worktree,
   WorktreeCurrentError,
   WorktreeDirtyError,
+  WorktreeLockedError,
   WorktreeMainError,
   WorktreeNestedError,
 } from '#scripts/worktree/worktree.model'
+
+const worktree = new Worktree({
+  branch: Option.some('wt/a'),
+  head: '1a2b',
+  lock: Option.none(),
+  tree: '/trees/a',
+})
 
 describe('WorktreePolicy.ensureStage', () => {
   it.each([{ stage: 'app_x' }, { stage: 'app-template_feature-1' }])(
@@ -43,6 +52,24 @@ describe('WorktreePolicy.ensureLinked', () => {
 
     assert.instanceOf(error, WorktreeMainError)
     assert.strictEqual(error.dir, '/repo')
+  })
+})
+
+describe('WorktreePolicy.ensureUnlocked', () => {
+  it('passes a worktree with no lock', () => {
+    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureUnlocked(worktree)))
+  })
+
+  it.each([
+    { lock: 'a lock with a reason', reason: Option.some('an agent works here') },
+    { lock: 'a lock with none', reason: Option.none() },
+  ])('refuses $lock', ({ reason }) => {
+    const locked = new Worktree({ ...worktree, lock: Option.some({ reason }) })
+
+    const error = Result.merge(WorktreePolicy.ensureUnlocked(locked))
+
+    assert.instanceOf(error, WorktreeLockedError)
+    assert.deepStrictEqual(Struct.pick(error, ['dir', 'reason']), { dir: '/trees/a', reason })
   })
 })
 

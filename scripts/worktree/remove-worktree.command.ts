@@ -1,7 +1,8 @@
-import { Array as Arr, Console, Effect } from 'effect'
+import { Array as Arr, Console, Effect, Option } from 'effect'
 import { Command, Flag, Prompt } from 'effect/cli'
 
 import { Confirmation, yes } from '#scripts/scripts-confirm'
+import type { Worktree } from '#scripts/worktree/worktree.model'
 import { WorktreeService } from '#scripts/worktree/worktree.service'
 
 const pickWorktree = Effect.gen(function* () {
@@ -23,6 +24,15 @@ const dir = Flag.String('dir').pipe(
   Flag.withFallbackPrompt(pickWorktree),
 )
 
+/** What a removal left: the tree's branch, or the commit a tree on none stood at. */
+const describeRemoved = ({ branch, head, tree }: Worktree) =>
+  Option.match(branch, {
+    onNone: () =>
+      `Removed ${tree}, which stood on no branch, at ${head}: git branch <name> ${head} keeps its commits.`,
+    onSome: (name) =>
+      `Removed ${tree}; its branch ${name} stays: git branch -D ${name} deletes it.`,
+  })
+
 export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (flags) =>
   Effect.gen(function* () {
     const worktrees = yield* WorktreeService
@@ -34,9 +44,7 @@ export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (fla
     )
     yield* worktrees.remove(worktree)
 
-    yield* Console.log(
-      `Removed ${worktree.tree}; its branch ${worktree.branch} stays: git branch -D ${worktree.branch} deletes it.`,
-    )
+    yield* Console.log(describeRemoved(worktree))
   }),
 ).pipe(
   Command.withDescription(
