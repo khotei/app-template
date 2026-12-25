@@ -588,10 +588,11 @@ version.
 
 ## TypeScript
 
-- **Project references.** The root `tsconfig.json` has no files of its own and references every
-  project, one per workspace. Each is a `composite` project that references what it imports;
-  inside `kernel/`, `packages/` and `application/` one project holds every part, and review
-  tells the parts apart ([Boundary guards](architecture.md#boundary-guards)).
+- **Project references.** The root `tsconfig.json` holds the root folder's own files
+  (`vitest.config.ts`) and references every other project, one per workspace. Each is a `composite`
+  project that references what it imports; inside `kernel/`, `packages/` and `application/` one
+  project holds every part, and review tells the parts apart
+  ([Boundary guards](architecture.md#boundary-guards)).
 - **The Effect compiler's `tsc -b` is the only typecheck gate,** started by its own path
   (`effect-tsgo get-exe-path`), so it holds on an install whose `prepare` did not patch `tsc`.
   It walks the references, reports every type error, and runs the Effect language service,
@@ -642,9 +643,9 @@ version.
   [absence-spelled-by-its-kind](../../.claude/rules/effect/schemas.md#absence-spelled-by-its-kind).
 - **`bun check` is not a gate.** Bun's native typechecker is faster and emits nothing, but it
   ignores tsconfig `plugins`, so it passes an Effect value that is neither yielded nor assigned.
-- **`tsc -b` writes only into `node_modules/.cache/tsc/<workspace>`.** `composite` cannot be
-  combined with `noEmit` (TS6310), so the base config emits declarations only, into that
-  gitignored cache. Nothing emitted is ever committed.
+- **`tsc -b` writes only into `node_modules/.cache/tsc/`,** a folder per workspace and `root/` for the
+  root's own files. `composite` cannot be combined with `noEmit` (TS6310), so the base config emits
+  declarations only, into that gitignored cache. Nothing emitted is ever committed.
 - **The isolated linker** (`linker = "isolated"`) links each workspace only to the packages it
   declares. An undeclared import fails at runtime and in `make typecheck` with TS2307. References
   alone do not stop it.
