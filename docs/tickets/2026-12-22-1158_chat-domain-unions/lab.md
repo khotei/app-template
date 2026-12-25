@@ -361,25 +361,27 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L9, `step` for `kernel/` with `runtime/`, under the night's leave (parts 394
-and 396): its settled Shape is brought up to the tree by its `shaper`, over L8's code
-(the fourth revision); then its review as a plan over what it redraws, its `### Shape`
-here, `run` by one `implementer` on a branch cut from `refactor/chat-domain-unions-L8`,
-its review and its draft PR into that branch. Then L10 (`apps/`), settled (part 292) and
-brought up the same way.
-**L7 is stopped at its plan and waits for the owner's word:** the review of its plan met
-a loss of stored data that today's code has (`make worktree-remove` on a tree holding a
-worktree git lists in another letter case removes both). Its fourth revision, with the
-fix drawn, its question and its Notes are on `refactor/chat-domain-unions-L7` alone
-(`L7.1` to `L7.3`, draft PR #171 into L6's branch), in the worktree
-`.claude/worktrees/chat-domain-unions-L7-scripts`; this file's `## L7` here is still the
-second revision until that branch merges. Built and reviewed, each with a draft PR and
-its close waiting for his yes with the `[D:ai]` blocks of its Notes: L11 (`L11.2` to
-`L11.6`, PR #168), L4 (`L4.159` to `L4.163`, PR #169), L6 (`L6.4` to `L6.6`, PR #170),
-L8 (`L8.4` to `L8.10`, into L6's branch).
-Written 2026-12-25 at `L8.11`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
-`review.md` and `branches.md`, then this file: `## L9`, the Notes of `## L8`, `## L6`,
-`## L4` and `## L11`, Knowledge from part 383 and `Later`, whole.
+Resume: the morning of 2026-12-25, the owner present (parts 397 to 409). Six things run or
+wait, each in a worktree of the main checkout under `.claude/worktrees/`:
+**L7** (`chat-domain-unions-L7-scripts`, `refactor/chat-domain-unions-L7`, draft PR #171): built
+on his yes (part 399) as `L7.5` to `L7.16`, reviewed
+(its review file is kept on that branch with its Notes); its `implementer`
+makes the one fix commit `L7.17 (REVIEW)`. Then its Notes, a merge of the lab's branch
+forward, the PR retargeted to `refactor/chat-domain-unions`, its checks, its merge.
+**L9** (`chat-domain-unions-L9-kernel-runtime`, `refactor/chat-domain-unions-L9`, not pushed):
+its fourth revision reviewed as a plan
+([research/l9/kernel-runtime-shape-v4-review.md](research/l9/kernel-runtime-shape-v4-review.md)),
+its `shaper` writes the fifth; then its `### Shape` here, `run`, its review, a PR into the
+lab's branch. Then **L10** (`apps/`) the same way.
+**The lab's branch** (`chat-domain-unions-base`, `refactor/chat-domain-unions` at `L8.11`'s
+tree, draft PR #173 into `main`, not to be merged until he says so) holds L1 to L11, L4, L6
+and L8, merged on his word (part 400). Over it run, read-only: the `review all` and the
+code review on `fable high` (parts 403 and 404), and the run on the rules (part 407).
+**The chat's three fixes** (part 408) are a fix of L11, `L11.7` on, on a branch cut from the
+lab's; **the modules' layout** (part 409) is a new step L12. Each has a `shaper` drafting.
+Written at `L9.15`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md`
+and `branches.md`, then this file: `## L9`, the Notes of `## L8`, Knowledge from part 397
+and `Later`, whole; and `request.md` from part 397.
 
 **Where L8's work runs since `L8.1`:** the worktree
 `.claude/worktrees/chat-domain-unions-L8-packages` of the main checkout, on
@@ -8327,6 +8329,49 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
     builds its copy of the stack, whose record never got its exit line. No process of it was
     left (`ps`, nothing under its folder); the main session stopped the record, and the
     `shaper` confirmed the script had done its work before the Shape was built on it.
+
+- [D] 2026-12-25 (part 399): "1. ok / 2. ok / 3. ok", to three things put to him: L7 is built
+  with the comparison of worktrees by their real paths; `make reset` runs in the main tree
+  (exit 0); the facts of the night are taken, no merge ordered by it.
+- [D] 2026-12-25 (part 400): "слей теперь все эти ветки в base, да, все изменения в один base",
+  read as the lab's branch, not `main`: #172, #170, #169, #168 and #167 merged by merge
+  commits, one at a time, each on green checks. And an audit that the other applications take
+  the chat as their template: "те же структуры … репозитории, что они принимают модели …
+  фабрики … шаблон … перепроверь там нейминги";
+  [research/base/applications-vs-chat-audit.md](research/base/applications-vs-chat-audit.md).
+  The remaining parts are finished and merged into the same branch.
+- [D] 2026-12-25 (part 402): "Create base branch PR": draft PR #173, the lab's branch into
+  `main`; no merge of it is ordered.
+- [D] 2026-12-25 (parts 403 and 404): the lab's branch gets a review and a code review "in
+  parallel", "you could run it on fabel", "With aligment of our tickets goals": `review all`
+  and the `code-review` skill over `4e31a77c48..8db0a381b7` on `fable high`, each held to the
+  Intent. The word for `fable` covers these two runs alone.
+- [Q] 2026-12-25 (part 405): "up limit of parallel runs how?"
+  - [A:ai] `CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS` (1 to 256) for the agents of one
+    workflow, `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` for background agents, "Dynamic workflow
+    size" in `/config` for the count a workflow is planned at; read by a `claude-code-guide`
+    agent in Claude Code's documentation, none of them tried here.
+- [D] 2026-12-25 (part 407): "also focus on rules when review, so they good enought to support
+  this quality of code and approaches, design ,effect style... On base, add audit, review,
+  research": one more run over the lab's branch, on the instructions themselves: which rule
+  states each trait of the chat's form, the rules against the code, the Effect rules against
+  the pin and the design rules against the two guide pages of part 394, and a module drafted
+  from the rules alone. On `opus`, as his word for `fable` named the review and code review.
+- [D] 2026-12-25 (part 408): three places where the chat differs from itself, "Yes fix it on
+  base": a new chat has no factory; a chat's missed update fails `ChatNotFoundError` where a
+  Run's dies; `RunActiveError` and `RunNotRetryableError` have no text. A fix of L11 (`L11.7`
+  on). The first returns to what part 163 struck and to L11's "a new chat has no factory", and
+  the second to L11's Decision 9; both are named to him with the fix's Shape, before its code.
+- [Q] 2026-12-25 (part 409): "I assume not all applied, because see old on usages on base?",
+  with usage's `services/facade`, `services/llm-price`, `services/llm-usage-period` and
+  `services/llm-usage` on screen.
+  - [A:ai] Right. L4's Decision 11 and L6's Decision 12 left `usage`, `user` and `identity` in
+    the older folders (`data/`, `adapters/`, `services/facade/`, the `.service` suffix) and
+    put the move to `Later`; the chat has `infra/`, `use-cases/`, `controllers/` and
+    `services/` with no suffix (`git ls-files` on the lab's branch at `L8.11`'s tree). Of the
+    folders on his screen, `services/facade/` and `services/llm-usage-period/` are on that
+    tree; `services/llm-price/` and `services/llm-usage/` are not. The move is drafted as a
+    new step, L12.
 
 ## Later
 
