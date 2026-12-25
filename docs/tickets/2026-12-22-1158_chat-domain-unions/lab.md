@@ -364,7 +364,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L13 | The six instruction diffs the steps drew and never landed, applied as they are: the rules and `CLAUDE.md` lines say the design the code has (L11's, L4's and L6's) and L9's three; ordered by part 414, before L12, L9 and the fixes, whose own instruction lines are drawn over it · visible: `make doc-lint` and `make check` green; `make review-rules` on a repository and a domain file lists the new text | build | in progress: built, reviewed, merged (#174); its close and the question on the replays open |
 | L14 | What the lab built for cases that are very unlikely, taken out on the owner's word (part 445) after the audit of parts 442 and 443: the price refresh's guard on `updatedAt`, the re-checks of a worktree's removal, the ask's and the retry's record made twice, the poll's delete past a failed hide and the settings writer's interrupted write, and the cases and doc sentences that only stage or tell such a race; then, on part 451, a message read with its active Run (`L11.9`) and the interruptible limits' check too, every remove-candidate of the audit; its keeps, the trunk's own handling among them, stay · visible: `make check`; `git diff --stat` of the step against the audit's lines | minimal | build | in progress: built (`L14.8` to `L14.18`), reviewed to `L14.18`, its fixes `L14.20`; merged into the lab's branch (#182); its close open |
 | L15 | Values written out in several places given one shared name each, from the review of part 453 ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)), on the owner's yes of part 455: the three limits of an ask as one type and one list of the contract; the path of the stack's env file and its advice; the e2e's wait; the destroying command's predicate of the worktree's tests; the queues' receive count; the Postgres version; the default mode; floci's endpoint; the limiters' doubles of the chat's tests; the test clock's start; and `SchemaField.insertOnly` for a column only the insert sets, with the sentence of `.claude/rules/data/models.md` that asks for the inline form; behaviour kept; after L14 · visible: `make check`; `git grep` of each value finds its one name | minimal | build | in progress: its Shape drawn and checked (`L15.3`), three questions with the owner; its build `L15.4` to `L15.14`, its last commit after L16 |
-| L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: its Shape drawn and checked, three questions with the owner; built so far `L16.1` to `L16.9`, what no question changes; its review after his answers |
+| L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: built `L16.1` to `L16.12` on his answers of part 460, reviewed, its fix `L16.13`; its PR into the lab's branch next |
 | L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | planned: opens when L15 and L16 are merged |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
@@ -7416,6 +7416,25 @@ decided, 20 standing), which he asked for in part 400 ("в остальных а
   by its own `make check`; on `L16.9` the main session's `make check`: exit 0, 595 unit
   and 156 e2e cases, link check 0 errors. Its review waits for the owner's answers to
   the Shape's three questions and its last commits, and reads the step whole once.
+- [N:ai] The owner answered the Shape's questions (part 460) and the same `implementer`
+  built the rest: `L16.10` (the budget's own value, option (a)), `L16.11` (the price
+  page's client left open, his B: usage's entry exports it and the script provides it; no
+  rule line added; one hunk more than drawn, the import table of `architecture.md`) and
+  `L16.12` (usage's seven statics state their type, with the edit of
+  `composed-function-states-its-type`). `make llm-prices` was run by nobody: the tree has
+  no settings file of a started stage and the command reads an outside page.
+- [N:ai] Reviewed to L16.13. The build's review, kept as
+  [research/l16/modules-build-review.md](research/l16/modules-build-review.md): eight
+  findings, four confirmed, four refuted, none of a kind never deferred; Hunt found none
+  and ran the command's own text over stubs at both ends of the range with the same
+  result, so `L16.11`'s wiring is seen by a run, the real database and page aside.
+  Decided: R1 and D2, one defect, fixed as `L16.13` (four statics of `scripts/worktree/`
+  the widened rule now binds state their type; the `implementer`'s search found no other,
+  reading a rule group as one that holds business rules, which leaves
+  `ChatAssistantPrompt.buildSummaryRequest` and the tools' statics inferred); D5 to
+  `Later`; D1, a name for what `LlmPriceChanges.diff` answers, put to the owner. On
+  `L16.13` the main session's `make check`: exit 0, 597 unit and 156 e2e cases, link
+  check 0 errors.
 
 ### Shape
 
@@ -10801,6 +10820,18 @@ git grep -nP 'LlmUsageTotalsFields|annotateCurrentSpan|identity\.model|\b(?!refr
   L16 are merged and green, and both renames stay a lab of its own after `main`.
 
 ## Later
+
+- From L16's build review: `LlmPriceChanges.diff`
+  (`application/supporting/usage/domain/llm-price/llm-price-changes.ts:21`) states its
+  answer as an inline object where the chat names such an answer (`ChatContextCut`); the
+  name (`LlmPriceDiff` proposed) is with the owner (D1). `LlmUsagePeriod` and
+  `LlmUsageGlobalBudgetTerm` hold the same two fields, so a term handed as `period` to
+  `UserLlmUsageState.build` type-checks; the one caller is right today (D5).
+  `ChatAssistantPrompt.buildSummaryRequest` leaves its return type inferred beside
+  `buildMessage`, which states it; whether `composed-function-states-its-type` binds a
+  class of statics that holds no business rule is not said in its text (`L16.13`).
+  `kernel/data/llm/llm-usage.table.ts:50` and `:52` still say "call" where `names-11`
+  made `LlmUsage`'s docs say "request".
 
 - From L14: its Shape's list "For `Later`" (`## L14`), nine lines, among them the hole of
   A4's handling (`scripts/worktree/worktree.service.ts:166`: the lock of a dead entry

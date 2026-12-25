@@ -4647,3 +4647,10 @@ what of the tests' strategy is in the tree and asked "Строю L17 сейча�
 renames a lab of its own after #173 reaches `main`):
 
 > Lets run after we stabalise current changes. Look in code base seems liike it is good.
+
+## Part 464 — the owner asks about the bun-lint ticket (verbatim)
+
+Sent on 2026-12-25 at about 16:27 (the machine's clock), while L16's build review was being
+read:
+
+> look on bun-lint ticket do we need to plan reserach? Are we could imediately call it after tests fix?
