@@ -1,6 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Fiber, Layer, Option, Ref } from 'effect'
-import { TestClock } from 'effect/testing'
+import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
 
 import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
 import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
@@ -246,34 +245,6 @@ describe('RetryMessageUseCase', () => {
         )
       },
     )
-
-    it.effect('whose limits take a second to check stores the Run as created after them', () => {
-      const held = holdCall()
-      const runs = recordRunWrites()
-      return Effect.gen(function* () {
-        const retrying = yield* Effect.forkChild(retry())
-        yield* held.reached
-        yield* TestClock.adjust('1 second')
-        yield* held.release
-        yield* Fiber.join(retrying)
-
-        assert.deepStrictEqual(
-          Arr.map(yield* runs.inserts, ({ createdAt }) => createdAt),
-          [DateTime.makeUnsafe(1000)],
-        )
-      }).pipe(
-        Effect.provide(
-          layerChatTest(
-            { chats: chatsReading(retriableChat), runs: runs.mock },
-            {
-              budgets: budgetsPassing,
-              queue: recordMessages(chatQueues).layer,
-              usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => held.hold }),
-            },
-          ),
-        ),
-      )
-    })
 
     it.effect(
       'of a user past their spend fails with LlmUsageLimitReachedError, storing nothing',

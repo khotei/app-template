@@ -631,13 +631,15 @@ moves it into its own `Later` and deletes it here.
   only, where retries hit the same window.
 - (2026-11-13) A retry reads the chat's newest Run, then inserts a new Run of that Run's message;
   an ask of a newer message whose Run commits and fails between the two lets the insert pass the
-  active Run's index, so an older message holds the chat's newest Run, against the premise that
+  active Run's index, so an older message has the chat's active Run, against the premise that
   only the newest user message gets one (`RetryMessageUseCase.retry`'s read of the chat, then
   its `runs.insert`,
-  `application/core/chat/use-cases/retry-message.use-case.ts`).
-  Claimed by a review, not reproduced: it needs an ask, a retry and a failure in one gap of
-  milliseconds. Ways out to weigh: the insert also refuses a Run of a message older than the
-  chat's newest, or a row lock on the chat before the check.
+  `application/core/chat/use-cases/retry-message.use-case.ts`). The retry's Run is dated before the
+  limits are checked, so an ask that lands during that check keeps the chat's newest Run, and the
+  chat reads `failed` while the older message's retry is active: a worker still answers it, and
+  until then a further ask dies on `runs_chat_id_active_index`, a bare `500`. It needs an ask, a
+  retry and a failure within that check. Ways out to weigh: the insert also refuses a Run of a
+  message older than the chat's newest, or a row lock on the chat before the check.
 - (2026-11-13) `GET /chats/:chatId/messages` reads the chat, then its messages in a second query
   (`UserChatController.listMessages`,
   `application/core/chat/controllers/user-chat-controller.ts`), so a delete between
@@ -771,6 +773,19 @@ compiled or run.
   - a Run's time from the database's clock: closes the first two paths, leaves the third, against
     the standard that times come from the app's clock
     ([database.md › Schema and entity files](database.md#schema-and-entity-files)).
+
+- (2026-12-25) Two overlapping asks of one chat leave the first out of order in a rare case. An ask
+  dates its message and its Run before it checks the limits (`AskMessageUseCase.ask` in
+  `application/core/chat/use-cases/ask-message.use-case.ts`), so where a second ask is stored and
+  its Run ends during that check, the first is stored after it and dated before it. Until the first's
+  Run ends, the chat reads by the second's, and a further ask dies on `runs_chat_id_active_index`, a
+  bare `500` in place of `RunActiveError`'s `409`. Should the first's reply fail, its message cannot
+  be retried (`RunNotRetryableError`), as its Run is not the chat's newest; the user can ask again.
+  That failure is likely where the second was answered: the first's reply is asked with a context
+  that ends on the assistant's message, which Claude 4.6 and later refuse with a `400` by the
+  provider's docs ([Prefill not supported](https://platform.claude.com/docs/en/api/errors)), not run
+  here. Left as a rare case. Way out: the message and its Run dated after the check of the
+  limits, the chat's own refusal still before it.
 
 ### From `context-window`
 

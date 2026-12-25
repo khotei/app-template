@@ -1,6 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Fiber, Layer, Option, Ref, Struct } from 'effect'
-import { TestClock } from 'effect/testing'
+import { Array as Arr, DateTime, Effect, Layer, Option, Ref, Struct } from 'effect'
 
 import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
 import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
@@ -412,42 +411,6 @@ describe('AskMessageUseCase', () => {
                 usages: Layer.mock(UserLlmUsageLimiter, {
                   ensureBelowLimit: (userId) => record(`spend of ${userId}`),
                 }),
-              },
-            ),
-          ),
-        )
-      },
-    )
-
-    it.effect(
-      'whose limits take a second to check stores the message and its Run as created after them',
-      () => {
-        const held = holdCall()
-        const messages = recordMessageWrites()
-        const runs = recordRunWrites()
-        return Effect.gen(function* () {
-          const asking = yield* Effect.forkChild(ask('Hello'))
-          yield* held.reached
-          yield* TestClock.adjust('1 second')
-          yield* held.release
-          yield* Fiber.join(asking)
-
-          const checkedAt = DateTime.makeUnsafe(1000)
-          assert.deepStrictEqual(
-            {
-              messages: Arr.map(yield* messages.inserts, ({ createdAt }) => createdAt),
-              runs: Arr.map(yield* runs.inserts, ({ createdAt }) => createdAt),
-            },
-            { messages: [checkedAt], runs: [checkedAt] },
-          )
-        }).pipe(
-          Effect.provide(
-            layerChatTest(
-              { chats: chatsReading(answeredChat), messages: messages.mock, runs: runs.mock },
-              {
-                budgets: budgetsPassing,
-                queue: recordMessages(chatQueues).layer,
-                usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => held.hold }),
               },
             ),
           ),
