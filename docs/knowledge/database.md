@@ -146,7 +146,7 @@ states it with `orderBy`. A relational query returns nested rows, which a
 repository decodes into the model that nests them:
 
 ```ts
-const run = { orderBy: EntityOrder.buildNewestFirst }
+const run = { orderBy: EntityOrder.latest }
 const rows = yield* db.query.chats.findMany({ with: { run } })
 // rows: [{ id, userId, …, run: { id, chatId, status, … } | null }]
 ```

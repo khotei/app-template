@@ -1,11 +1,8 @@
-import { type AnyColumn, desc } from 'drizzle-orm'
-
 /** The orders a read sorts rows by, on the `createdAt` and `id` every table holds. */
 export class EntityOrder {
-  static readonly buildNewestFirst = (row: {
-    readonly createdAt: AnyColumn
-    readonly id: AnyColumn
-  }) => [desc(row.createdAt), desc(row.id)]
+  /** The newest first. */
+  static readonly latest = { createdAt: 'desc', id: 'desc' } as const
 
-  static readonly inCreationOrder = { createdAt: 'asc', id: 'asc' } as const
+  /** In creation order, the oldest first. */
+  static readonly earliest = { createdAt: 'asc', id: 'asc' } as const
 }

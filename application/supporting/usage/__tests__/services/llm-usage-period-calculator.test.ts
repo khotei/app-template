@@ -50,7 +50,7 @@ describe('LlmUsagePeriodCalculator', () => {
         assert.deepStrictEqual(current, period)
         assert.deepStrictEqual(yield* Ref.get(reads), [
           {
-            options: { limit: 1, orderBy: EntityOrder.inCreationOrder },
+            options: { limit: 1, orderBy: EntityOrder.earliest },
             where: {
               createdAt: { from: openFrom },
               periodStartedAt: { from: openFrom },

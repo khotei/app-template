@@ -172,7 +172,7 @@ describe('MessageRepository', () => {
 
         assert.deepStrictEqual(inserted, [asked, reply])
         assert.deepStrictEqual(
-          yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.inCreationOrder }),
+          yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
           [new UserMessage({ ...asked, run: completed }), reply],
         )
       }).pipe(Effect.provide(RepositoriesTest)),
@@ -218,7 +218,7 @@ describe('MessageRepository', () => {
 
         assert.deepStrictEqual(
           Arr.map(
-            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.inCreationOrder }),
+            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
             ({ id }) => id,
           ),
           [question, followUp],
@@ -240,7 +240,7 @@ describe('MessageRepository', () => {
             id: { from: Arr.getUnsafe(asked, 1).id, to: Arr.getUnsafe(asked, 2).id },
             userId,
           },
-          { orderBy: EntityOrder.inCreationOrder },
+          { orderBy: EntityOrder.earliest },
         )
 
         assert.deepStrictEqual(
@@ -260,7 +260,7 @@ describe('MessageRepository', () => {
           const reply = yield* storeReply(question)
 
           assert.deepStrictEqual(
-            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.inCreationOrder }),
+            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
             [new UserMessage({ ...question, run: reply.run }), reply],
           )
         }).pipe(Effect.provide(RepositoriesTest)),

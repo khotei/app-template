@@ -59,7 +59,7 @@ const toRow = ({ assistantMessageRun, userMessageRun, ...message }: MessageRead)
 /** Every read nests the Runs `toRow` picks from, a user message's newest first. */
 const withRuns = {
   assistantMessageRun: true,
-  userMessageRun: { orderBy: EntityOrder.buildNewestFirst },
+  userMessageRun: { orderBy: EntityOrder.latest },
 } as const
 
 export class MessageRepository extends Context.Service<

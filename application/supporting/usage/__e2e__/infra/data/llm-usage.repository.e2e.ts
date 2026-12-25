@@ -228,7 +228,7 @@ describe('LlmUsageRepository', () => {
 
         const found = yield* usages.select(
           { createdAt: { from }, periodStartedAt: { from }, userId },
-          { limit: 1, orderBy: EntityOrder.inCreationOrder },
+          { limit: 1, orderBy: EntityOrder.earliest },
         )
 
         assertSchemaEquals(Schema.Array(LlmUsage), found, selected)
@@ -245,10 +245,7 @@ describe('LlmUsageRepository', () => {
         yield* seedUsers
         yield* usages.insert([firstInPeriod, nextPeriod, laterInPeriod])
 
-        const found = yield* usages.select(
-          { userId },
-          { limit: 1, orderBy: EntityOrder.buildNewestFirst },
-        )
+        const found = yield* usages.select({ userId }, { limit: 1, orderBy: EntityOrder.latest })
 
         assertSchemaEquals(Schema.Array(LlmUsage), found, [nextPeriod])
       }).pipe(Effect.provide(RepositoryTest)),

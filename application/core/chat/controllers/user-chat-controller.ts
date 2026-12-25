@@ -102,7 +102,7 @@ export class UserChatController extends Context.Service<
     const listChats = Effect.fn('UserChatController.listChats')(function* ({
       userId,
     }: UserChatsWhere) {
-      return yield* chats.select({ userId }, { orderBy: EntityOrder.buildNewestFirst })
+      return yield* chats.select({ userId }, { orderBy: EntityOrder.latest })
     })
 
     const getChat = Effect.fn('UserChatController.getChat')(function* ({
@@ -134,10 +134,7 @@ export class UserChatController extends Context.Service<
       userId,
     }: UserChatWhere) {
       const chat = yield* chats.getOne({ id, userId })
-      return yield* messages.select(
-        { chatId: chat.id, userId },
-        { orderBy: EntityOrder.inCreationOrder },
-      )
+      return yield* messages.select({ chatId: chat.id, userId }, { orderBy: EntityOrder.earliest })
     })
 
     const getMessage = Effect.fn('UserChatController.getMessage')(function* ({
