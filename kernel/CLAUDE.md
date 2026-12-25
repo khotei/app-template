@@ -7,7 +7,8 @@ is in `packages/`, and the kernel configures it; a package takes what is this ap
 queue's class (`MessageQueue.Class`).
 
 - Parts in order: `/config` and `/data` at the bottom, `/data` importing no part; `/llm` above them
-  through `/config`'s entry. `data/`'s tests and e2e take of the kernel only `/config`.
+  through `/config`'s entry. `data/`'s unit and integration tests take of the kernel only
+  `/config`.
 - A host's layer of a kernel client (a Lambda's `RDS.Connect`) is a static on the client's class.
 - A function that fixes this app's numbers or names this app's error over a library's API (a retry
   policy, an error mapping) is in the kernel part of that library; it is a package's once its

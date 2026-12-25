@@ -1,0 +1,69 @@
+diff --git a/application/core/chat/domain/run/run.model.ts b/application/core/chat/domain/run/run.model.ts
+index 8a0ca6bc..aafedb9b 100644
+--- a/application/core/chat/domain/run/run.model.ts
++++ b/application/core/chat/domain/run/run.model.ts
+@@ -122,12 +122,29 @@ export const Run = Model.Union([QueuedRun, StartedRun, CompletedRun, FailedRun])
+ export type Run = typeof Run.Type
+ 
+ /**
+- * A new Run before its insert mints its id and times. The life cycle starts at `queued`, so no
+- * other status has a draft.
++ * A new Run before its insert mints its id and times, one draft per status its insert takes; the
++ * life cycle starts at `queued`, so the factories make that one alone.
+  */
+ export class QueuedRunDraft extends Schema.Class<QueuedRunDraft>('QueuedRunDraft')(
+   SchemaField.omitMinted(QueuedRun),
+ ) {}
++export class StartedRunDraft extends Schema.Class<StartedRunDraft>('StartedRunDraft')(
++  SchemaField.omitMinted(StartedRun),
++) {}
++export class CompletedRunDraft extends Schema.Class<CompletedRunDraft>('CompletedRunDraft')(
++  SchemaField.omitMinted(CompletedRun),
++) {}
++export class FailedRunDraft extends Schema.Class<FailedRunDraft>('FailedRunDraft')(
++  SchemaField.omitMinted(FailedRun),
++) {}
++
++export const RunDraft = Schema.Union([
++  QueuedRunDraft,
++  StartedRunDraft,
++  CompletedRunDraft,
++  FailedRunDraft,
++]).pipe(Schema.toTaggedUnion('status'))
++export type RunDraft = typeof RunDraft.Type
+ 
+ /** A Run still in flight: `queued` until a worker starts it, `started` while it works. */
+ export const ActiveRun = Model.Union([QueuedRun, StartedRun]).pipe(SchemaUnion.toTagged('status'))
+diff --git a/application/core/chat/infra/data/run.repository.ts b/application/core/chat/infra/data/run.repository.ts
+index 6ee11731..1b4105ef 100644
+--- a/application/core/chat/infra/data/run.repository.ts
++++ b/application/core/chat/infra/data/run.repository.ts
+@@ -4,21 +4,18 @@ import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from
+ 
+ import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+-import { type MintedKeys, SchemaRowCodec } from '@app-template/packages/schema'
++import { SchemaRowCodec } from '@app-template/packages/schema'
+ 
+-import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
++import { Run, type RunDraft, RunNotFoundError } from '#chat/domain/run/run.model'
+ 
+ /**
+- * What a new Run of the status `S` is stored from: the fields its insert does not mint, its status
+- * named, so the insert answers that status's variant. A `QueuedRunDraft` holds them for `queued`.
++ * What a new Run of the status `S` is stored from: its draft, or the fields one is made of, its
++ * status named, so the insert answers that status's variant.
+  */
+-export type RunFields<S extends Run['status'] = Run['status']> = {
++export type RunFields<S extends RunDraft['status'] = RunDraft['status']> = {
+   readonly [K in S]: Types.Simplify<
+-    Omit<
+-      (typeof Run.cases)[K]['insert']['~type.make.in'],
+-      MintedKeys<(typeof Run.cases)[K]> | 'status'
+-    > &
+-      Pick<(typeof Run.cases)[K]['Type'], 'status'>
++    Omit<(typeof RunDraft.cases)[K]['~type.make.in'], 'status'> &
++      Pick<(typeof RunDraft.cases)[K]['Type'], 'status'>
+   >
+ }[S]
+ 

@@ -1,0 +1,48 @@
+## chat.update one answers a list
+   compiler: accepts
+   unit red: 0 | integration red: ["dies once a rival's write moved the chat since it was read, writing nothing", 'reads a chat with its newest Run, which an update keeps', 'writes the title and context, `updatedAt` moved to now, and returns the chat']
+## chat.update list answers one
+   compiler: accepts
+   unit red: 0 | integration red: ['of a list writes each chat and returns them in the order given, none of an empty one, and all or none in a tra']
+## chat.update list answers it reversed
+   compiler: accepts
+   unit red: 0 | integration red: ['of a list writes each chat and returns them in the order given, none of an empty one, and all or none in a tra']
+## chat.update list answers the first alone
+   compiler: accepts
+   unit red: 0 | integration red: ['of a list writes each chat and returns them in the order given, none of an empty one, and all or none in a tra']
+## run.update one answers a list
+   compiler: accepts
+   unit red: 0 | integration red: ["bounded by two ids reads the chat's messages from the first to the second", 'dies on a Run in no status its next one is reached from, writing nothing', "dies once a rival's write moved the Run since it was read, writing nothing", "narrowed to a user's, reads a user's message with its newest Run, and fails MessageNotFoundError by its id for", "queued → failed stores the factory's Run but for updatedAt, moved to now, and answers the Run stored", "queued → started stores the factory's Run but for updatedAt, moved to now, and answers the Run stored", 'reads a completed Run by its id', "reads a user's message with the newest Run that answers it, a reply with the Run that wrote it", 'reads the message by its id in its chat for its user, and fails MessageNotFoundError by its id for another cha', "started → completed stores the factory's Run but for updatedAt, moved to now, and answers the Run stored", "started → failed stores the factory's Run but for updatedAt, moved to now, and answers the Run stored", 'to completed stores the reply and its usage, read back as the completed Run', 'writes no column only the insert sets, though the Run it is handed holds others, and answers the Run stored']
+## run.update list answers one
+   compiler: accepts
+   unit red: 0 | integration red: ['of a list writes each Run and returns them in the order given, none of an empty one, and all or none in a tran']
+## run.update list answers it reversed
+   compiler: accepts
+   unit red: 0 | integration red: ['of a list writes each Run and returns them in the order given, none of an empty one, and all or none in a tran']
+## run.update list answers the first alone
+   compiler: accepts
+   unit red: 0 | integration red: ['of a list writes each Run and returns them in the order given, none of an empty one, and all or none in a tran']
+## run.update answers any variant (no narrowing)
+   compiler: REFUSES error TS2375: Type 'Effect<CompletedRun | FailedRun | QueuedRun | StartedRun, never, never>' is not assignable to type 'Effect<readonly RunOf<T>[] | RunOf<T>, never, never>' with 'exactOptionalPropertyTypes: true'. Consider adding
+   unit red: 0 | integration red: []
+## run.update answers another variant
+   compiler: REFUSES error TS2375: Type 'Effect<FailedRun, never, never>' is not assignable to type 'Effect<readonly RunOf<T>[] | RunOf<T>, never, never>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target'
+   unit red: 0 | integration red: ["dies once a rival's write moved the Run since it was read, writing nothing", "narrowed to a user's, reads a user's message with its newest Run, and fails MessageNotFoundError by its id for", 'of a list writes each Run and returns them in the order given, none of an empty one, and all or none in a tran', "queued → started stores the factory's Run but for updatedAt, moved to now, and answers the Run stored", 'reads a completed Run by its id', "reads a user's message with the newest Run that answers it, a reply with the Run that wrote it", "started → completed stores the factory's Run but for updatedAt, moved to now, and answers the Run stored", "started → failed stores the factory's Run but for updatedAt, moved to now, and answers the Run stored", 'to completed stores the reply and its usage, read back as the completed Run', 'writes no column only the insert sets, though the Run it is handed holds others, and answers the Run stored']
+## run.update answers the model handed, not the row
+   compiler: REFUSES error TS2375: Type 'Effect<T, never, never>' is not assignable to type 'Effect<readonly RunOf<T>[] | RunOf<T>, never, never>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's proper
+   unit red: 0 | integration red: ['dies on a Run in no status its next one is reached from, writing nothing', "dies once a rival's write moved the Run since it was read, writing nothing", 'of a list writes each Run and returns them in the order given, none of an empty one, and all or none in a tran', "queued → failed stores the factory's Run but for updatedAt, moved to now, and answers the Run stored", "queued → started stores the factory's Run but for updatedAt, moved to now, and answers the Run stored", "started → completed stores the factory's Run but for updatedAt, moved to now, and answers the Run stored", "started → failed stores the factory's Run but for updatedAt, moved to now, and answers the Run stored", 'writes no column only the insert sets, though the Run it is handed holds others, and answers the Run stored']
+## chat.update answers the model handed, not the row
+   compiler: accepts
+   unit red: 0 | integration red: ["dies once a rival's write moved the chat since it was read, writing nothing", 'of a list writes each chat and returns them in the order given, none of an empty one, and all or none in a tra', 'writes the title and context, `updatedAt` moved to now, and returns the chat']
+## run.update drops the status guard
+   compiler: accepts
+   unit red: 0 | integration red: []
+## chat.update takes no run
+   compiler: accepts
+   unit red: 0 | integration red: ['reads a chat with its newest Run, which an update keeps']
+## run.update drops updatedAt
+   compiler: accepts
+   unit red: 0 | integration red: ["dies once a rival's write moved the Run since it was read, writing nothing"]
+## chat.update drops updatedAt
+   compiler: accepts
+   unit red: 0 | integration red: ["dies once a rival's write moved the chat since it was read, writing nothing", 'of a list writes each chat and returns them in the order given, none of an empty one, and all or none in a tra']

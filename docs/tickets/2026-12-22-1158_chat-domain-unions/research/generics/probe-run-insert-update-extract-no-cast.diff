@@ -1,0 +1,50 @@
+--- a/application/core/chat/infra/data/run.repository.ts
++++ b/application/core/chat/infra/data/run.repository.ts
+@@ -45,7 +45,7 @@
+      */
+     readonly insert: <F extends RunFields>(
+       fields: F,
+-    ) => Effect.Effect<(typeof Run.cases)[F['status']]['Type']>
++    ) => Effect.Effect<Extract<Run, { readonly status: F['status'] }>>
+     /**
+      * Writes `set`'s columns, `updatedAt` moved to now, on the Run `where` names while it is in one
+      * of `where`'s statuses, and returns the Run as stored, the variant of `set`'s status; dies
+@@ -54,7 +54,7 @@
+     readonly update: <T extends Run>(
+       set: T,
+       where: RunUpdateWhere,
+-    ) => Effect.Effect<(typeof Run.cases)[T['status']]['Type']>
++    ) => Effect.Effect<Extract<Run, { readonly status: T['status'] }>>
+     readonly getOne: (where: RunWhere) => Effect.Effect<Run, RunNotFoundError>
+     /** How many Runs `where` selects. */
+     readonly count: (where: RunsWhere) => Effect.Effect<number>
+@@ -92,10 +92,12 @@
+         // WORKAROUND(no issue): no constructor picked by a generic status compiles (`new
+         // Run.cases[s](set)` is TS2351, `.make(set)` TS2684), so the stored row is decoded by the
+         // variant its status picks; remove once either call compiles over `F['status']`.
+-        const made = yield* SchemaRowCodec.decodeUnknownOne(Run.cases[fields.status])(
++        const made = yield* SchemaRowCodec.decodeUnknownOne(Run)(
+           Option.some(row),
+         )
+-        return yield* Effect.fromOption(made).pipe(Effect.orDie)
++        return yield* Effect.fromOption(
++          Option.filter(made, Run.isAnyOf<F['status']>([fields.status])),
++        ).pipe(Effect.orDie)
+       }),
+       update: Effect.fn('RunRepository.update')(function* <T extends Run>(
+         set: T,
+@@ -110,10 +112,12 @@
+             .where(DbFilter.encode(runs, Where.encode(where)))
+             .returning(),
+         )
+-        const written = yield* SchemaRowCodec.decodeUnknownOne(Run.cases[set.status])(
++        const written = yield* SchemaRowCodec.decodeUnknownOne(Run)(
+           Arr.head(rows),
+         )
+-        return yield* Effect.fromOption(written).pipe(Effect.orDie)
++        return yield* Effect.fromOption(
++          Option.filter(written, Run.isAnyOf<T['status']>([set.status])),
++        ).pipe(Effect.orDie)
+       }),
+     }
+   }),

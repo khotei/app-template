@@ -1,0 +1,592 @@
+diff --git a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+index 55f18eb3f..700f54b77 100644
+--- a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+@@ -19,7 +19,6 @@ import { RunFactory } from '#chat/domain/run/run-factory'
+ import {
+   type ActiveRun,
+   CompletedRun,
+-  FailedRun,
+   Run,
+   RunNotFoundError,
+   StartedRun,
+@@ -52,7 +51,14 @@ const fields = {
+   status: 'queued',
+   userId,
+   userMessageId,
+-} as const satisfies RunFields<'queued'>
++} as const satisfies RunFields
++
++/** The Run of `fields`, started. */
++const insertStarted = Effect.gen(function* () {
++  const runs = yield* RunRepository
++  const queued = yield* runs.insert(fields)
++  return yield* runs.update(RunFactory.start(queued), { id: queued.id, status: [queued.status] })
++})
+ 
+ /** What ended each Run a case fails. */
+ const overloaded = Cause.fail('529 overloaded')
+@@ -120,8 +126,7 @@ const arrows: ReadonlyArray<{
+   },
+   {
+     arrow: Effect.gen(function* () {
+-      const runs = yield* RunRepository
+-      const started = yield* runs.insert({ ...fields, status: 'started' })
++      const started = yield* insertStarted
+       return {
+         from: started,
+         to: RunFactory.complete(started, { assistantMessageId: replyId, usage }),
+@@ -131,8 +136,7 @@ const arrows: ReadonlyArray<{
+   },
+   {
+     arrow: Effect.gen(function* () {
+-      const runs = yield* RunRepository
+-      const started = yield* runs.insert({ ...fields, status: 'started' })
++      const started = yield* insertStarted
+       return { from: started, to: RunFactory.fail(started, overloaded) }
+     }),
+     name: 'started → failed',
+@@ -186,28 +190,6 @@ describe('RunRepository', () => {
+         assert.strictEqual(yield* runs.count({ userId }), 1)
+       }).pipe(Effect.provide(RepositoryTest)),
+     )
+-
+-    it.effect("stores a failed Run's fields as the failed Run getOne reads", () =>
+-      Effect.gen(function* () {
+-        const runs = yield* RunRepository
+-        yield* seed
+-
+-        const failed = yield* runs.insert({
+-          ...fields,
+-          failure: { cause: '529 overloaded' },
+-          status: 'failed',
+-        })
+-
+-        assert.instanceOf(failed, FailedRun)
+-        assert.deepStrictEqual(failed.failure, { cause: '529 overloaded' })
+-        assert.deepStrictEqual(yield* runs.getOne(keyOf(failed)), failed)
+-        const row = yield* rowOf(failed.id)
+-        assert.deepStrictEqual(row && Struct.pick(row, ['failure', 'status']), {
+-          failure: { cause: '529 overloaded' },
+-          status: 'failed',
+-        })
+-      }).pipe(Effect.provide(RepositoryTest)),
+-    )
+   })
+ 
+   describe('getOne', () => {
+@@ -237,12 +219,11 @@ describe('RunRepository', () => {
+       Effect.gen(function* () {
+         const runs = yield* RunRepository
+         yield* seed
+-        const completed = yield* runs.insert({
+-          ...fields,
+-          assistantMessageId: replyId,
+-          status: 'completed',
+-          usage,
+-        })
++        const started = yield* insertStarted
++        const completed = yield* runs.update(
++          RunFactory.complete(started, { assistantMessageId: replyId, usage }),
++          { id: started.id, status: [started.status] },
++        )
+ 
+         const read = yield* runs.getOne(keyOf(completed))
+ 
+@@ -325,7 +306,7 @@ describe('RunRepository', () => {
+       Effect.gen(function* () {
+         const runs = yield* RunRepository
+         yield* seed
+-        const started = yield* runs.insert({ ...fields, status: 'started' })
++        const started = yield* insertStarted
+         const completed = RunFactory.complete(started, { assistantMessageId: replyId, usage })
+ 
+         yield* runs.update(completed, { id: started.id, status: [started.status] })
+diff --git a/application/core/chat/__tests__/testing/chat-assistant.test-fake.ts b/application/core/chat/__tests__/testing/chat-assistant.test-fake.ts
+index 624f05bcf..e3055aa29 100644
+--- a/application/core/chat/__tests__/testing/chat-assistant.test-fake.ts
++++ b/application/core/chat/__tests__/testing/chat-assistant.test-fake.ts
+@@ -4,7 +4,7 @@ import type { LlmError } from '@app-template/kernel/llm/model'
+ 
+ import type { ChatTitle } from '#chat/domain/chat/chat.model'
+ import type { ContextMessage } from '#chat/domain/message/message.model'
+-import { ChatAssistant, type ChatAssistantAnswer } from '#chat/infra/adapters/chat-assistant.llm'
++import { ChatAssistant, type ChatAssistantReply } from '#chat/infra/adapters/chat-assistant.llm'
+ 
+ /**
+  * A recorder standing in for `ChatAssistant`: it returns `reply` for every reply, `summary` for
+@@ -17,7 +17,7 @@ export function recordChatAssistant({
+   summary,
+   title,
+ }: {
+-  readonly reply?: Effect.Effect<ChatAssistantAnswer<'reply'>, LlmError>
++  readonly reply?: Effect.Effect<ChatAssistantReply, LlmError>
+   readonly summary?: Effect.Effect<string, LlmError>
+   readonly title?: Effect.Effect<ChatTitle, LlmError>
+ } = {}) {
+diff --git a/application/core/chat/__tests__/testing/chat.test-fixture.ts b/application/core/chat/__tests__/testing/chat.test-fixture.ts
+index 7ac0be398..b6e7f2b4a 100644
+--- a/application/core/chat/__tests__/testing/chat.test-fixture.ts
++++ b/application/core/chat/__tests__/testing/chat.test-fixture.ts
+@@ -18,7 +18,7 @@ import {
+   StartedRun,
+ } from '#chat/domain/run/run.model'
+ import { RunId } from '#chat/domain/run/run.util'
+-import type { ChatAssistantAnswer } from '#chat/infra/adapters/chat-assistant.llm'
++import type { ChatAssistantReply } from '#chat/infra/adapters/chat-assistant.llm'
+ 
+ /**
+  * A fixture: the `LlmError` a case's assistant Fake fails with in place of the LLM's, as a call
+@@ -166,4 +166,4 @@ export const answeredBy = (message: UserMessage, usage: RunUsage = runUsage) =>
+ export const sureReply = {
+   text: 'Sure.',
+   usage: runUsage,
+-} satisfies ChatAssistantAnswer<'reply'>
++} satisfies ChatAssistantReply
+diff --git a/application/core/chat/domain/chat-context/chat-context-builder.ts b/application/core/chat/domain/chat-context/chat-context-builder.ts
+index c9d42e5c3..63397ecbe 100644
+--- a/application/core/chat/domain/chat-context/chat-context-builder.ts
++++ b/application/core/chat/domain/chat-context/chat-context-builder.ts
+@@ -14,12 +14,12 @@ export class ChatContextBuilder {
+    * message that holds the context's summary. The messages themselves while the chat holds no
+    * context.
+    */
+-  static readonly build = <M extends ContextMessage>(
++  static readonly build = (
+     context: Option.Option<ChatContext>,
+-    messages: ReadonlyArray<M>,
+-  ): ReadonlyArray<ContextMessage | M> =>
++    messages: ReadonlyArray<ContextMessage>,
++  ): ReadonlyArray<ContextMessage> =>
+     Option.match(context, {
+-      onNone: (): ReadonlyArray<ContextMessage | M> => messages,
++      onNone: () => messages,
+       onSome: ({ compacted }) =>
+         Arr.prepend(messages, {
+           author: 'user',
+diff --git a/application/core/chat/infra/adapters/chat-assistant.llm.ts b/application/core/chat/infra/adapters/chat-assistant.llm.ts
+index 85de2a7df..94f3b9541 100644
+--- a/application/core/chat/infra/adapters/chat-assistant.llm.ts
++++ b/application/core/chat/infra/adapters/chat-assistant.llm.ts
+@@ -194,15 +194,8 @@ export class ChatAssistant extends Context.Service<
+     Layer.effect(ChatAssistant, ChatAssistant.make(models))
+ }
+ 
+-/** What the assistant's method `K` answers, named through it as its failures are. */
+-export type ChatAssistantAnswer<K extends keyof ChatAssistant['Service']> = Effect.Success<
+-  ReturnType<ChatAssistant['Service'][K]>
+->
++/** What the assistant answers a chat with. */
++export type ChatAssistantReply = Effect.Success<ReturnType<ChatAssistant['Service']['reply']>>
+ 
+-/**
+- * The failures of the assistant's method `K`, named through it, as a service imports no part of
+- * the kernel that calls out.
+- */
+-export type ChatAssistantError<K extends keyof ChatAssistant['Service']> = Effect.Error<
+-  ReturnType<ChatAssistant['Service'][K]>
+->
++/** The failure of each of the assistant's calls, as a service imports no part of the kernel that calls out. */
++export type ChatAssistantError = LlmError
+diff --git a/application/core/chat/infra/data/message.repository.ts b/application/core/chat/infra/data/message.repository.ts
+index faa0554fd..59a38e4db 100644
+--- a/application/core/chat/infra/data/message.repository.ts
++++ b/application/core/chat/infra/data/message.repository.ts
+@@ -6,8 +6,6 @@ import {
+   Match,
+   Option,
+   pipe,
+-  Predicate,
+-  Schema,
+   Struct,
+   type Types,
+ } from 'effect'
+@@ -47,20 +45,10 @@ export type MessagesWhere = Types.Simplify<
+   Pick<Message, 'chatId' | 'userId'> & { readonly id?: WhereRange<Message['id']> }
+ >
+ 
+-/** The author a read narrows to: left out while it reads either, required once it names one. */
+-type MessageAuthorWhere<A extends Message['author']> = [Message['author']] extends [A]
+-  ? { readonly author?: A }
+-  : { readonly author: A }
+-
+ /** A message by its id, in its chat, of its user, narrowed by its author. */
+-export type MessageWhere<A extends Message['author'] = Message['author']> = MessageAuthorWhere<A> &
+-  Types.Simplify<Pick<Message, 'chatId' | 'id' | 'userId'>>
+-
+-/** Whether a message is by `author`; any message when none is named. */
+-const hasAuthor =
+-  <A extends Message['author']>(author: A | undefined) =>
+-  (message: Message): message is (typeof Message.cases)[A]['Type'] =>
+-    Predicate.isUndefined(author) || Message.isAnyOf([author])(message)
++export type MessageWhere = Types.Simplify<
++  Partial<Pick<Message, 'author'>> & Pick<Message, 'chatId' | 'id' | 'userId'>
++>
+ 
+ type MessageRead = Types.Simplify<
+   MessageColumns & {
+@@ -97,10 +85,8 @@ export class MessageRepository extends Context.Service<
+     readonly insert: <F extends MessageFields>(
+       fields: F,
+     ) => Effect.Effect<F & Pick<Message, 'createdAt' | 'id'>>
+-    /** The message `where` names, with its Run, as the variant of the author `where` names. */
+-    readonly getOne: <A extends Message['author'] = Message['author']>(
+-      where: MessageWhere<A>,
+-    ) => Effect.Effect<(typeof Message.cases)[A]['Type'], MessageNotFoundError>
++    /** The message `where` names, with its Run. */
++    readonly getOne: (where: MessageWhere) => Effect.Effect<Message, MessageNotFoundError>
+     /**
+      * The messages where `where` holds, in the order `options` names; with none, in no stated
+      * order.
+@@ -114,18 +100,11 @@ export class MessageRepository extends Context.Service<
+   make: Effect.gen(function* () {
+     const db = yield* DatabaseClient
+     return {
+-      getOne: Effect.fn('MessageRepository.getOne')(function* <
+-        A extends Message['author'] = Message['author'],
+-      >(where: MessageWhere<A>) {
+-        // WORKAROUND(no issue): Drizzle's filter type does not resolve over a generic author, so the
+-        // where is widened to either author; remove once `Where.encode(where)` compiles over `A`.
+-        const read: MessageWhere = where
++      getOne: Effect.fn('MessageRepository.getOne')(function* (where) {
+         const row = yield* DbQuery.orDie(
+-          db.query.messages.findFirst({ where: Where.encode(read), with: withRuns }),
++          db.query.messages.findFirst({ where: Where.encode(where), with: withRuns }),
+         )
+-        const found = yield* SchemaRowCodec.decodeUnknownOne(
+-          Message.pipe(Schema.refine(hasAuthor(where.author))),
+-        )(
++        const found = yield* SchemaRowCodec.decodeUnknownOne(Message)(
+           pipe(
+             row,
+             Option.fromUndefinedOr,
+diff --git a/application/core/chat/infra/data/run.repository.ts b/application/core/chat/infra/data/run.repository.ts
+index 6ee117313..41373f7aa 100644
+--- a/application/core/chat/infra/data/run.repository.ts
++++ b/application/core/chat/infra/data/run.repository.ts
+@@ -1,26 +1,15 @@
+ import { count, type TableFilter } from 'drizzle-orm'
+ 
+-import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
++import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
+ 
+ import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+-import { type MintedKeys, SchemaRowCodec } from '@app-template/packages/schema'
++import { SchemaRowCodec } from '@app-template/packages/schema'
+ 
+-import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
++import { QueuedRun, type QueuedRunDraft, Run, RunNotFoundError } from '#chat/domain/run/run.model'
+ 
+-/**
+- * What a new Run of the status `S` is stored from: the fields its insert does not mint, its status
+- * named, so the insert answers that status's variant. A `QueuedRunDraft` holds them for `queued`.
+- */
+-export type RunFields<S extends Run['status'] = Run['status']> = {
+-  readonly [K in S]: Types.Simplify<
+-    Omit<
+-      (typeof Run.cases)[K]['insert']['~type.make.in'],
+-      MintedKeys<(typeof Run.cases)[K]> | 'status'
+-    > &
+-      Pick<(typeof Run.cases)[K]['Type'], 'status'>
+-  >
+-}[S]
++/** What a new Run is stored from: its draft, or the fields one is made of. */
++export type RunFields = (typeof QueuedRunDraft)['~type.make.in']
+ 
+ /** A count names the user whose Runs it counts, narrowed by their statuses. */
+ export type RunsWhere = Types.Simplify<
+@@ -39,13 +28,10 @@ export class RunRepository extends Context.Service<
+   RunRepository,
+   {
+     /**
+-     * Stores the Run `fields` make, its id and times minted here, and returns it as the variant
+-     * its status names; dies when its chat already has an active Run, or on a column the database
+-     * refuses for that status.
++     * Stores the queued Run `fields` make, its id and times minted here, and returns it; dies when
++     * its chat already has an active Run.
+      */
+-    readonly insert: <F extends RunFields>(
+-      fields: F,
+-    ) => Effect.Effect<(typeof Run.cases)[F['status']]['Type']>
++    readonly insert: (fields: RunFields) => Effect.Effect<QueuedRun>
+     /**
+      * Writes `set`'s columns, `updatedAt` moved to now, on the Run `where` names while it is in one
+      * of `where`'s statuses, and returns the Run as stored, the variant of `set`'s status; dies
+@@ -85,17 +71,11 @@ export class RunRepository extends Context.Service<
+           () => new RunNotFoundError({ where: { id: where.id } }),
+         )
+       }),
+-      insert: Effect.fn('RunRepository.insert')(function* <F extends RunFields>(fields: F) {
+-        const { row } = yield* SchemaRowCodec.makeInsert(Run.cases[fields.status])(fields)
++      insert: Effect.fn('RunRepository.insert')(function* (fields) {
++        const { row, set } = yield* SchemaRowCodec.makeInsert(QueuedRun)(fields)
+ 
+         yield* DbQuery.orDie(db.insert(runs).values(row))
+-        // WORKAROUND(no issue): no constructor picked by a generic status compiles (`new
+-        // Run.cases[s](set)` is TS2351, `.make(set)` TS2684), so the stored row is decoded by the
+-        // variant its status picks; remove once either call compiles over `F['status']`.
+-        const made = yield* SchemaRowCodec.decodeUnknownOne(Run.cases[fields.status])(
+-          Option.some(row),
+-        )
+-        return yield* Effect.fromOption(made).pipe(Effect.orDie)
++        return new QueuedRun(set)
+       }),
+       update: Effect.fn('RunRepository.update')(function* <T extends Run>(
+         set: T,
+diff --git a/application/core/chat/services/chat-context-summariser.ts b/application/core/chat/services/chat-context-summariser.ts
+index 926489068..cb63aa10c 100644
+--- a/application/core/chat/services/chat-context-summariser.ts
++++ b/application/core/chat/services/chat-context-summariser.ts
+@@ -25,7 +25,7 @@ export class ChatContextSummariser extends Context.Service<
+     readonly summarise: (
+       userId: Chat['userId'],
+       cut: ChatContextCut,
+-    ) => Effect.Effect<ChatContext, ChatAssistantError<'summarise'>>
++    ) => Effect.Effect<ChatContext, ChatAssistantError>
+   }
+ >()('@app-template/application/core/chat/services/ChatContextSummariser', {
+   make: Effect.gen(function* () {
+diff --git a/application/core/chat/use-cases/reply-to-message.use-case.ts b/application/core/chat/use-cases/reply-to-message.use-case.ts
+index b1d322ed0..600d18e1f 100644
+--- a/application/core/chat/use-cases/reply-to-message.use-case.ts
++++ b/application/core/chat/use-cases/reply-to-message.use-case.ts
+@@ -14,9 +14,9 @@ import { RunStart } from '#chat/domain/run/run-start'
+ import type { Run, RunNotFoundError, RunStartedError, StartedRun } from '#chat/domain/run/run.model'
+ import {
+   ChatAssistant,
+-  type ChatAssistantAnswer,
+   type ChatAssistantError,
+   type ChatAssistantPurpose,
++  type ChatAssistantReply,
+ } from '#chat/infra/adapters/chat-assistant.llm'
+ import { ChatRepository } from '#chat/infra/data/chat.repository'
+ import { MessageRepository } from '#chat/infra/data/message.repository'
+@@ -47,7 +47,7 @@ export class ReplyToMessageUseCase extends Context.Service<
+       where: ReplyMessageWhere,
+     ) => Effect.Effect<
+       void,
+-      ChatAssistantError<'reply'> | MessageNotFoundError | RunNotFoundError | RunStartedError
++      ChatAssistantError | MessageNotFoundError | RunNotFoundError | RunStartedError
+     >
+   }
+ >()('@app-template/application/core/chat/use-cases/ReplyToMessageUseCase', {
+@@ -96,7 +96,9 @@ export class ReplyToMessageUseCase extends Context.Service<
+      * as the reply sends it; with the context the cut its size calls for leaves, cut from that
+      * same read.
+      */
+-    const answer = Effect.fnUntraced(function* (userMessage: UserMessage) {
++    const answer = Effect.fnUntraced(function* (
++      userMessage: Pick<UserMessage, 'chatId' | 'userId'>,
++    ) {
+       const current = yield* contexts.read({ id: userMessage.chatId, userId: userMessage.userId })
+       const answered = yield* assistant
+         .reply(ChatContextBuilder.build(current.context, current.messages))
+@@ -123,7 +125,7 @@ export class ReplyToMessageUseCase extends Context.Service<
+         answered,
+         context,
+       }: {
+-        readonly answered: ChatAssistantAnswer<'reply'>
++        readonly answered: ChatAssistantReply
+         readonly context: Option.Option<ChatContext>
+       },
+     ) {
+diff --git a/application/core/chat/use-cases/title-chat.use-case.ts b/application/core/chat/use-cases/title-chat.use-case.ts
+index a899d92ab..5c6544389 100644
+--- a/application/core/chat/use-cases/title-chat.use-case.ts
++++ b/application/core/chat/use-cases/title-chat.use-case.ts
+@@ -34,7 +34,7 @@ export class TitleChatUseCase extends Context.Service<
+       where: TitleChatWhere,
+     ) => Effect.Effect<
+       void,
+-      ChatAssistantError<'proposeTitle'> | ChatNotFoundError | MessageNotFoundError
++      ChatAssistantError | ChatNotFoundError | MessageNotFoundError
+     >
+   }
+ >()('@app-template/application/core/chat/use-cases/TitleChatUseCase', {
+diff --git a/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts b/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
+index d46317c4f..864f0b5b6 100644
+--- a/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
++++ b/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
+@@ -51,7 +51,9 @@ describe('LlmPriceRepository', () => {
+       Effect.gen(function* () {
+         const prices = yield* LlmPriceRepository
+ 
+-        const inserted = yield* prices.insert(sonnet)
++        const [inserted] = yield* prices.insert([sonnet])
++
++        assert.isDefined(inserted)
+ 
+         assert.isTrue(isUuidV7(inserted.id))
+         assert.deepStrictEqual(
+@@ -146,10 +148,12 @@ describe('LlmPriceRepository', () => {
+           const prices = yield* LlmPriceRepository
+           yield* storePrices([storedHaiku, storedSonnet])
+ 
+-          const written = yield* prices.update(dearerSonnet)
++          const written = yield* prices.update([dearerSonnet])
+ 
+-          assertSchemaEquals(LlmPrice, written, new LlmPrice({ ...dearerSonnet, updatedAt: epoch }))
+-          assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, [storedHaiku, written])
++          assertSchemaEquals(Schema.Array(LlmPrice), written, [
++            new LlmPrice({ ...dearerSonnet, updatedAt: epoch }),
++          ])
++          assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, [storedHaiku, ...written])
+         }).pipe(Effect.provide(RepositoryTest)),
+     )
+ 
+@@ -177,7 +181,7 @@ describe('LlmPriceRepository', () => {
+           ...dearerSonnet,
+           updatedAt: DateTime.subtract(storedSonnet.updatedAt, { seconds: 1 }),
+         })
+-        const exit = yield* prices.update(readEarlier).pipe(Effect.exit)
++        const exit = yield* prices.update([readEarlier]).pipe(Effect.exit)
+ 
+         assert.isTrue(Exit.hasDies(exit))
+         assertSchemaEquals(Schema.Array(LlmPrice), yield* readPrices, [storedSonnet])
+diff --git a/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts b/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
+index ec559b1ad..dccfd6643 100644
+--- a/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
++++ b/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
+@@ -54,7 +54,7 @@ const PastRivalTest = refreshThrough(
+     Effect.gen(function* () {
+       const prices = yield* LlmPriceRepository
+       return Layer.mock(LlmPricePageClient, {
+-        read: () => prices.update(rivalSonnet).pipe(Effect.as([dearerHaiku, dearerSonnet])),
++        read: () => prices.update([rivalSonnet]).pipe(Effect.as([dearerHaiku, dearerSonnet])),
+       })
+     }),
+   ),
+diff --git a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+index a9c281b7f..be7d7d903 100644
+--- a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
++++ b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+@@ -19,29 +19,15 @@ const recordLlmPrices = (stored: Effect.Effect<ReadonlyArray<LlmPrice>>) => {
+   const updates = Ref.makeUnsafe<ReadonlyArray<LlmPrice>>([])
+   const wheres = Ref.makeUnsafe<ReadonlyArray<LlmPricesWhere>>([])
+   const store = (fields: LlmPriceFields) => new LlmPrice({ ...storedSonnet, ...fields })
+-  function insert(fields: LlmPriceFields): Effect.Effect<LlmPrice>
+-  function insert(fields: ReadonlyArray<LlmPriceFields>): Effect.Effect<ReadonlyArray<LlmPrice>>
+-  function insert(
+-    fields: LlmPriceFields | ReadonlyArray<LlmPriceFields>,
+-  ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
+-    return Ref.update(inserts, (all) => Arr.appendAll(all, Arr.ensure(fields))).pipe(
+-      Effect.as('model' in fields ? store(fields) : Arr.map(fields, (price) => store(price))),
+-    )
+-  }
+-  function update(price: LlmPrice): Effect.Effect<LlmPrice>
+-  function update(list: ReadonlyArray<LlmPrice>): Effect.Effect<ReadonlyArray<LlmPrice>>
+-  function update(
+-    changed: LlmPrice | ReadonlyArray<LlmPrice>,
+-  ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
+-    return Ref.update(updates, (all) => Arr.appendAll(all, Arr.ensure(changed))).pipe(
+-      Effect.as(changed),
+-    )
+-  }
+   const layer = Layer.mock(LlmPriceRepository, {
+-    insert,
++    insert: (fields) =>
++      Ref.update(inserts, (all) => Arr.appendAll(all, fields)).pipe(
++        Effect.as(Arr.map(fields, (price) => store(price))),
++      ),
+     selectMany: (where) =>
+       Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.andThen(stored)),
+-    update,
++    update: (changed) =>
++      Ref.update(updates, (all) => Arr.appendAll(all, changed)).pipe(Effect.as(changed)),
+   })
+   return {
+     inserts: Ref.get(inserts),
+diff --git a/application/supporting/usage/infra/data/llm-price.repository.ts b/application/supporting/usage/infra/data/llm-price.repository.ts
+index 2c20454f6..266a8b9d1 100644
+--- a/application/supporting/usage/infra/data/llm-price.repository.ts
++++ b/application/supporting/usage/infra/data/llm-price.repository.ts
+@@ -20,14 +20,13 @@ export class LlmPriceRepository extends Context.Service<
+   LlmPriceRepository,
+   {
+     /**
+-     * Stores the price `fields` make, or each price a list of them makes, in one statement, the ids
+-     * and times minted here, and returns what it stored, a list in the order given; dies, storing
++     * Stores the price each of `fields` makes, in one statement, the ids and times minted here, and
++     * returns what it stored, in the order given; dies, storing
+      * nothing, when a model already has a price or the database refuses a column.
+      */
+-    readonly insert: {
+-      (fields: LlmPriceFields): Effect.Effect<LlmPrice>
+-      (fields: ReadonlyArray<LlmPriceFields>): Effect.Effect<ReadonlyArray<LlmPrice>>
+-    }
++    readonly insert: (
++      fields: ReadonlyArray<LlmPriceFields>,
++    ) => Effect.Effect<ReadonlyArray<LlmPrice>>
+     /**
+      * Writes the four token prices of `price`, one a read answered with new prices in it, on its
+      * model's row, `updatedAt` moved to now, and returns it as stored; dies when it writes nothing,
+@@ -35,10 +34,7 @@ export class LlmPriceRepository extends Context.Service<
+      * each, in its order; it dies at the first that writes nothing, and those before it are taken
+      * back by the caller's transaction alone.
+      */
+-    readonly update: {
+-      (price: LlmPrice): Effect.Effect<LlmPrice>
+-      (prices: ReadonlyArray<LlmPrice>): Effect.Effect<ReadonlyArray<LlmPrice>>
+-    }
++    readonly update: (prices: ReadonlyArray<LlmPrice>) => Effect.Effect<ReadonlyArray<LlmPrice>>
+     /** The price of the model `where` names. */
+     readonly getOne: (where: LlmPriceWhere) => Effect.Effect<LlmPrice, LlmPriceNotFoundError>
+     /**
+@@ -65,19 +61,6 @@ export class LlmPriceRepository extends Context.Service<
+       return Arr.map(made, ({ set }) => new LlmPrice(set))
+     })
+ 
+-    function insert(fields: LlmPriceFields): Effect.Effect<LlmPrice>
+-    function insert(fields: ReadonlyArray<LlmPriceFields>): Effect.Effect<ReadonlyArray<LlmPrice>>
+-    function insert(
+-      fields: LlmPriceFields | ReadonlyArray<LlmPriceFields>,
+-    ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
+-      return 'model' in fields
+-        ? Effect.map(insertMany([fields]), (prices) => Arr.headNonEmpty(prices))
+-        : Arr.match(fields, {
+-            onEmpty: () => Effect.succeed([]),
+-            onNonEmpty: (list) => insertMany(list),
+-          })
+-    }
+-
+     const updateOne = Effect.fn('LlmPriceRepository.update')(function* (price: LlmPrice) {
+       const { row } = yield* SchemaRowCodec.makeUpdate(LlmPrice)(price)
+       const where = { model: price.model, updatedAt: price.updatedAt }
+@@ -93,16 +76,6 @@ export class LlmPriceRepository extends Context.Service<
+       return yield* Effect.fromOption(written).pipe(Effect.orDie)
+     })
+ 
+-    function update(price: LlmPrice): Effect.Effect<LlmPrice>
+-    function update(prices: ReadonlyArray<LlmPrice>): Effect.Effect<ReadonlyArray<LlmPrice>>
+-    function update(
+-      prices: LlmPrice | ReadonlyArray<LlmPrice>,
+-    ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
+-      return 'model' in prices
+-        ? updateOne(prices)
+-        : Effect.forEach(prices, (price) => updateOne(price))
+-    }
+-
+     return {
+       getOne: Effect.fn('LlmPriceRepository.getOne')(function* (where) {
+         const row = yield* DbQuery.orDie(
+@@ -114,13 +87,17 @@ export class LlmPriceRepository extends Context.Service<
+           () => new LlmPriceNotFoundError({ model: where.model }),
+         )
+       }),
+-      insert,
++      insert: (fields) =>
++        Arr.match(fields, {
++          onEmpty: () => Effect.succeed([]),
++          onNonEmpty: (list) => insertMany(list),
++        }),
+       selectMany: Effect.fn('LlmPriceRepository.selectMany')(
+         (where, options) => db.query.llmPrices.findMany({ ...options, where: Where.encode(where) }),
+         DbQuery.orDie,
+         Effect.flatMap((rows) => SchemaRowCodec.decodeMany(LlmPrice)(rows)),
+       ),
+-      update,
++      update: (prices) => Effect.forEach(prices, (price) => updateOne(price)),
+     }
+   }),
+ }) {

@@ -2723,3 +2723,1360 @@ Dictated.
 Sent while part 253 was being recorded. The audit's finding 10 proposed no edit there.
 
 > Насчет communication style, пока у меня отдельный агент его разбирает, так что не трогай communication style. Я отдельным агентом его исправлю.
+
+## Part 255 — the owner answers "ok" to the two questions after part 253 (verbatim)
+
+The questions, each put so that yes takes the recommendation: (1) `model: opus` and
+`effort: medium` added to `implementer.md` as the value a spawn falls back on, after the answer
+that a spawn's own `model` and `effort` win over the front matter; (2) no replays after PR #165.
+Read by the main session as yes to each; told to him.
+
+> ok
+
+## Part 256 — the owner reminds of the lowest model (verbatim)
+
+Sent after the answer to part 255, while the `shaper` of L4 runs.
+
+> don't forget that min model is opus 5.6
+
+## Part 257 — the owner asks for a prompt that keeps the state through a compaction (verbatim)
+
+Sent while the `shaper` of L4 runs. Read as: save the lab's state where no session holds it, and
+hand him the text to give `/compact`.
+
+> return me compact with saving current state and knowlage prompt so i could run without lossing
+
+## Part 258 — the owner compacts the session and starts the lab again (verbatim)
+
+Typed after his `/compact` with the text the main session handed him (part 257). No decision in
+it: the session rereads the lab skill's files and `lab.md`, and goes on by the `Resume:` note.
+
+> /lab chat-domain-unions
+
+## Part 259 — the owner asks for the ticket's state (verbatim)
+
+Sent while PR #166 (the implementer's fallback model, `L3.39`) waits for its checks. A question
+of fact, no decision: answered in chat with the steps closed, the fix in flight and L4's Shape
+drafted and not yet reviewed.
+
+> what is the statate of the ticket
+
+## Part 260 — the owner asks why the other modules' Shapes wait for `usage` (verbatim)
+
+Sent while the Rules and Design review of the draft Shape of `usage` runs, after the answer to
+part 259 and the replays question on PR #166 (which this message does not answer).
+
+> Так может запустить шейпер и аудит параллельно по всем аппликейшенам? То есть зачем нам дожидаться usage, чтобы потом запустить другие, если в этом смысл? Как бы если нету, то почему мы не запустим параллельные прогоны по всем модулям, ну, в аппликейшене?
+
+## Part 261 — the owner starts L5's read-only pass and sets its measure (verbatim)
+
+His answer to the question whether L5's read-only pass (`kernel/`, `packages/`, `runtime/`,
+`apps/`, `scripts/`) starts now, beside L4's review and L6's Shape. The replays question after
+PR #166, put in the same message, is not answered by it.
+
+> Да, я думаю, ты можешь запустить, но дело же даже не в том, что запустить это против правил, которые у них есть, а взять как эталон тот подход, который мы использовали в чатах. То есть мы вот использовали те паттерны из эффекта, параллельно синхронизируя их, да, с тем DDD подходом, который, ну, там ссылками были, правилами и так далее. И вот нам нужно, ну, примерно то же самое, где это имеет смысл применить во всех этих модулях. То есть дело не только в самих правилах, да, а взять вот чат как эталон, над которым мы поработали. Но опять-таки, да, учитывая, что это все-таки у нас application layer, а kernel, packages, runtime, apps, scripts немножко иное. Поэтому нужно подумать над тем, как это адаптировать в их среде, да, в их контексте.
+
+## Part 262 — the owner asks for an audit of the tests by level (verbatim)
+
+Sent while L5's pass was being recorded. Three pieces, as he sent them, divided by his `---`:
+a pasted note of his own, then his words, then the order to start a separate agent. Read as: a
+research and an audit of the tests against four levels (unit, integration, system, end to end),
+started now by agents of its own, with the stage of its build to be proposed.
+
+> Write unit tests, write integrations test (with real database like) on services, use cases, system tests (current apps/e2e) (is with http, sqs, etc...).
+> Add alert that if test is broken first don't fix it, try to understand maybe implementation is broken, not test.
+> And think what test on each level, so we don't duplicate different levels. Each top level is expencier over
+> previous so we should care about what test on each leavel.
+>
+> On each "upper" level of tests we should test less but more focused and critical things. Each upper level takes more resourses, we should care about it. For example with unit testing (domain) tests is cheap because doesnt connect to infra, so we could test a lot. Other things like services use cases etc connects to infra databases queues etc and group pices together could duplicate tests which unit or any lower level aready test. So each top level should test critical and vaulable things.
+> so we have unit, integrations(services, use cases, ...), system (our current e2e which we should rename, they test apis which is system), and e2e (via browser, interface)
+>
+> ---
+>
+> Что я думаю, там после уже этих задач или может во время можно провести аудит теста. С этой точки зрения, вот, которую я там описал, что есть разные уровни тестирования, то есть юнит-тесты, интеграции тесты, системные тесты и end-to-end тесты. Сейчас у нас end-to-end тесты, они как бы системные только для бэкэнда. Вот, то есть мы берем настоящий запрос, шлем, у нас понята база данных, у нас понят SQS, и оно по-настоящему все гоняет. Но это системный, потому что end-to-end это уже будет идти полностью через клиента. То есть у нас будет там либо браузер, там, не знаю, либо мобильное приложение, там, либо терминальное приложение, да, но которое будет идти уже на бэкэнд. Но это не сейчас. И вот каждый уровень, он все сложнее, и он все больше в себе композирует, да, то есть юнит-тест конкретный случай тестирует, интеграционный тест уже несколько вещей, плюс еще, возможно, база данных, и чем выше тестирование идет выше уровня, да, тем мы должны быть критичнее и скрупулезнее к тому, что мы тестируем. Потому что эти тесты дорогие, долгие, и к ним нужен другой подход, потому что они затрагивают с каждым уровнем большее количество вещей. И чтобы нам не дублицировать то, что мы протестировали на уровне ниже, мы должны все более скрупулезнее тестировать самые важные вещи, самые критические, и, возможно, менять типы вещей. От success тестов на failure тестов, да, то есть у нас должны быть стресс-тесты, скажем так, проверяющие не только, что все успешно, а когда мы что-то ломаем, да, оно все равно ломается так, как мы хотим. То есть эта ошибка или обрабатывается, или идет какое-то, ну, скажем, поведение, которое мы ожидаем, даже когда мы ломаем, да, и чем выше мы идем, тем, скорее всего, больше должно быть тестов, те, которые пытаются поломать систему, и, конечно, те тесты, которые верифицируют, что она работает правильно. Поэтому, может быть, с этой точки зрения ты можешь тоже провести исследование тестов и этих уровней. И, возможно, тоже на этом же сайте DDD что-то есть про это же тестирование.
+>
+> ---
+>
+> Так что загрузи отдельного агента и все, что нужно ему передать для того, чтобы он качественно решил эту задачу. Опять-таки, может там шейпер, сделать аудит какой-то. Вот, и подумай, на каком этапе ты можешь это сделать.
+
+## Part 263 — the owner starts the session again (verbatim)
+
+Sent after the session was restarted: the four background jobs (the `shaper` revising L4's
+draft, the review of L6's draft, L5's pass, the audit of the tests) had stopped with it.
+
+> resume
+
+## Part 264 — the owner asks for the state (verbatim)
+
+Sent while the restart was being recorded in `lab.md`.
+
+> report me about state
+
+## Part 265 — the owner starts Docker and declines the replays (verbatim)
+
+His answer to the two things the state report asked of him, which he quoted above it: (1)
+Docker Desktop was down, so the push of `L4.4` was refused by the `pre-push` hook; (2) the
+replays after PR #166, put so that yes takes "not run".
+
+> 1 ready
+> 2 no need
+
+## Part 266 — the owner picks the reset for the push (verbatim)
+
+His answer to the one decision the report of `L4.6` asked: how to push `L4.4` to `L4.6` while
+the `pre-push` hook's e2e stops in the repair of the e2e stack. He quoted option A of the
+two put to him and wrote one line under it.
+
+> Варианты:
+> - A. make reset, затем make test-e2e. Удаляет stage этого дерева (стек приложения и e2e-стек) и разворачивает заново. Локальные данные уже потеряны при перезапуске Docker. Чинит причину, а рабочий stage всё равно нужен для сборки L4. Не проверено: пройдёт ли alchemy destroy по ресурсам, которых в floci уже нет.
+>
+> If needed clean all docker fully
+
+## Part 267 — the owner allows a cleanup of Docker (verbatim)
+
+Sent while `L4.7` was being pushed, after the reset of part 266 had already let the push
+pass its hook.
+
+> You could look on docker conatiner voules ... and drop unsuded and start from scratch
+
+## Part 268 — the owner asks for the state again (verbatim)
+
+Sent a few minutes after part 267.
+
+> so what the state and what next?
+
+## Part 269 — the owner asks for the status (verbatim)
+
+Sent on 2026-12-24, after `L4.11`, while L4's `shaper` finishes its fix pass.
+
+> report status
+
+## Part 270 — the owner answers the status report (verbatim)
+
+Sent on 2026-12-24, after the status report of part 269, which asked him nothing.
+
+> ok
+
+## Part 271 — the owner tells the session to go on (verbatim)
+
+Sent on 2026-12-24, two minutes after part 270, while L4's `shaper` was still at work and
+the main session waited for its report.
+
+> resume work
+
+## Part 272 — the owner asks for the questions of L5 and L4 (verbatim)
+
+Sent on 2026-12-24 while `L4.14` (L4's Shape written into `lab.md`) was being pushed.
+
+> what are questions for l5 l4?
+
+## Part 273 — the owner asks again, and about the tests' step (verbatim)
+
+Sent on 2026-12-24, some minutes after part 272 and before its answer, while `L4.15` was
+being pushed.
+
+> what are questions for l5 l4? What about tests step?
+
+## Part 274 — the owner answers the eighteen questions (verbatim)
+
+Sent on 2026-12-24, in answer to the message that put eighteen questions to him: 1 to 6 on
+L4's Shape, 7 to 10 on the tests' audit, 11 to 18 on L5's pass. The line he quotes between
+the first two rules is from that message's summary of the audit.
+
+> 1. What do you mean? By A. Mock? Mare real db calls? Fetch page?
+> 2. We should save all, but update only what changed or new.
+> 3. ok
+> 4. yes, it is because we use mathing pattern?
+> 5. You could change it here
+> 6. why? we could pass in set anyting what we want? Leave as it is, and just refactor repository as we have on chat.
+>
+> ---
+>
+> - имена: в __e2e__ лежат интеграционные тесты, в apps/e2e — системные; - Yes we should update namings
+>
+> ---
+>
+> 7. ok
+> 8. ok
+> 9. Lets think we write unit tests for domains. But from anything which connects to infra should use write integrations (with live connections) or we could do it as unit tests and in parallel like integration (2 tests for example for same use case - unit and integration)? And then decide if only one unit -> __tests__ only one integrations also __tests___ but remove unit if both... Review how it is correct. Should top level be unit integration both? I assume they should be integration inside __tests__ and we could remove __e2e__ because all __e2e__ will be inside __tests__
+> 10. ok
+>
+> ---
+>
+> 11. ok
+> 12. ok
+> 13. ok
+> 14. ok
+> 15. ok
+> 16. ok
+> 17. ok. retryMessage
+> 18. ok
+
+## Part 275 — the owner on the folder of the system tests (verbatim)
+
+Sent on 2026-12-24, while `L4.18` was being pushed and the review of his question 9 ran.
+
+> apps/e2e -> apps/e2e/core(backend stuff),web(when it will be)
+
+## Part 276 — the owner answers L4's three questions and asks three of his own (verbatim)
+
+Sent on 2026-12-24, in answer to the message that explained option (a) of L4's question 1,
+put questions 1 to 3 to him again and named how his other answers of part 274 were read.
+The first lines quote that message's scheme and its answers on points 4 and 6.
+
+> RefreshLlmPriceUseCase.refresh.
+> update(set, where) остаётся.
+> Why not just where.model = page.model set = page
+>
+> (Struct.omit(made.row, ['id'])),
+> Use Model?
+> ---
+>
+> 1. Тест на настоящей базе через use case, для всех модулей. OK
+> 2. Yes, Just want to not change updateAt if price didn't change. Maybe even make insert and take latest by updatedAt, so we have history of prices. wdyt?
+> 3. ok
+>
+> ---
+>
+> - П. 17, OK
+> - П. 7. OK
+> - П. 9.  ok
+> - apps/e2e.  OK
+> - П. 11–18. OK
+
+## Part 277 — the owner takes the history of prices into L4 (verbatim)
+
+Sent on 2026-12-24, in answer to the message that asked again, with the `shaper`'s sizes,
+whether the history of prices stays out of L4 (question 1), and put the update by the model's
+name as question 6. Questions 2 to 5 of the message before it (the tests' levels and the
+rule on a red test) are not answered in it.
+
+> with usages prices - I think we could easy solve this issue with just inserty any new/update. And select only latest and group by model? Like take all latest models with prices. wdyt?
+> Do it in l4
+>
+>
+> --
+
+## Part 278 — the owner adds a line on the prices (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 277, while its round was being pushed.
+
+> and use models for prices
+
+## Part 279 — the owner's "ok" (verbatim)
+
+Sent on 2026-12-24, in answer to the message that gave the main session's view on the
+history of prices, its reading of "use models for prices" with "correct it if you meant
+something else", and the three decisions the redrawn Shape will bring.
+
+> ok
+
+## Part 280 — the owner answers the four questions on the tests (verbatim)
+
+Sent on 2026-12-24, in answer to the message that put questions 2 to 5 to him again in
+short: 2, both kinds of test for a use case, split by claim, with the rule texts that state
+it; 3, one folder `__tests__/` with the suffixes `.test.ts` and `.integration.ts`; 4, the
+word "system" for the level of `apps/e2e/core/`; 5, the corrected text of
+`red-test-questions-the-code-first` with one line of the lab skill, no replays run.
+
+> 2. ok
+> 3. juar .test e2e will inside apps/e2e
+> 4. yes
+> 5. ok
+
+## Part 281 — the owner on the name of a test file (verbatim)
+
+Sent on 2026-12-24, in answer to the message that read his answer 3 of part 280 (one
+folder, both kinds of file ending in `.test.ts`, `.e2e.ts` in `apps/e2e` alone) and asked
+what then marks a file that needs the backend: a word in the name
+(`ask-message.use-case.integration.test.ts`) or a folder (`__tests__/integration/`).
+
+> Ответ 3, yes
+> ask-message.use-case.test
+
+## Part 282 — the owner on the replays and on L8's `Decisions:` (verbatim)
+
+Sent on 2026-12-24, in answer to the message that reported `L4.38` and `L4.39` and put four
+questions: (1) no replays after the rules of the test levels; (2) `DbTransaction.run`'s
+declared error ended as a doc line in L8, the difference kept in `Later`; (3) the shared
+`Pinged` of the two queue tests holding `{ chatId, messageId }`; (4) the property test of
+the settings writer making 25 runs.
+
+> 1 dont run
+> 2 ok
+> 3 explain Pinged???
+> 4 explain what is ti
+
+## Part 283 — the owner on L8's two test choices (verbatim)
+
+Sent on 2026-12-24, in answer to the message that explained questions 3 and 4 of part 282:
+(3) `Pinged` is a made-up queue message of the queue package's tests, declared twice with
+other fields, and the shared one would hold `{ chatId, messageId }`; (4) the property test
+of the settings writer would make 25 runs of at least 20 values, each run starting a Bun
+process, where the library's default is 100.
+
+> 3 ok
+>
+> 4 ok
+
+## Part 284 — the owner's acknowledgement (verbatim)
+
+Sent on 2026-12-24, in answer to the message that reported `L4.42` (the sixth revision of
+L4's Shape kept, its review started) and said no decision was waiting. It answers no
+question and decides nothing.
+
+> ok
+
+## Part 285 — the owner on L7's three `Decisions:` (verbatim)
+
+Sent on 2026-12-24, in answer to the message that showed L7's Shape (`L4.44`) and put its
+three lines, each with a recommendation: (1) the removal's reset runs under Alchemy's own
+`ALCHEMY_FLOCI_EXTERNAL=1`, the floci guard deleted, with the caveat that `make reset`
+through Alchemy's CLI under that switch was run by nobody and that the main session runs it
+on a stage of its own before the build; (2) a detached tree whose commit no branch or tag
+holds gets the report's text alone, no refusal; (3) the No-go on `CLAUDE.md` lines is
+lifted for L7's `scripts/CLAUDE.md` lines, each changed in the commit that makes it false.
+
+> 1 ok
+> 2 ok
+> 3 ok
+
+## Part 286 — the owner's acknowledgement (verbatim)
+
+Sent on 2026-12-24, in answer to the message that reported `L4.47` (the review of the sixth
+revision of L4's Shape kept, its decided findings with the `shaper` for a seventh) and
+`L4.48` (the `shaper`s of L9 and L10 started), said no decision was waiting, and told him
+that after the compaction `lab.md` was reread in part, L6's section to be read before its
+Shape is shown. It answers no question and decides nothing.
+
+> ok
+
+## Part 287 — the owner on L4's Shape, seventh revision (verbatim)
+
+Sent on 2026-12-24, in answer to the message that showed L4's Shape (`L4.50`) in three
+parts and put six numbered decisions, each with a recommendation, then asked whether the
+build starts once the answers are recorded: (1) two refreshes at once: two equal rows
+accepted, or a `version` column that refuses the second, recommended; (2) under the
+`version` guard, the losing refresh dies as a defect, the alternatives being a typed error
+with a plain sentence or a retry; (3) the stored prices are listed before the page is read;
+(4) `updated_at` leaves `llm_prices`; (5) a detail in the rule
+`repository-question-is-a-where` for a catalogue that keeps its history, as `selectNewest`
+takes no where, or a `Later` line; (6) the names he may strike: `selectLatest` under the
+guard, the printed `stored`, `getOne` kept. His answer 2 quotes the message's own Russian
+words for the alternative, "a typed error with a plain sentence". He did not answer the
+question on the build.
+
+> 1 ok
+> 2 Альтернативы — типизированная ошибка с понятной фразой
+> 3 ok
+> 4 ok
+> 5. select Lates or do flexible select may which you could put options
+> 6 ok, but look on 5
+
+## Part 288 — the owner asks for the state (verbatim)
+
+Sent on 2026-12-24, after the report on `L4.54` (usage's eighth revision kept and under
+review, with the reviews of L9's and L10's first drafts running). A question; it decides
+nothing.
+
+> what is state
+
+## Part 289 — the owner asks whether the lab is a refactoring alone (verbatim)
+
+Sent on 2026-12-24, while the review of usage's eighth revision was being written into the
+ticket (`L4.57`). A question; it decides nothing until he reads the answer, which lists
+the places where the steps change what the system does.
+
+> I want to verify that we apply rules of matching pattern and DDD, with updated tests, yes?
+> Like code almost should be same, like as runtime, but just with refactoring of matching patters, new rules, DDD?
+
+## Part 290 — the owner keeps the behaviour changes (verbatim)
+
+Sent on 2026-12-24, after the answer to part 289. That answer listed where the drawn steps
+change what the system does (L4: the prices' history and the lost race's sentence; L7: the
+scripts refuse before they destroy; L8: the interrupted settings write and `QueueError`'s
+text; L10: three changes of the HTTP contract) and asked one question: "Оставляю как есть?",
+with the recommendation to keep them, and "если «нет», назовите, что убрать".
+
+> okkkkkk
+
+## Part 291 — the owner asks when something is ready to be shown (verbatim)
+
+Sent on 2026-12-24, after L10's Shape was shown (`L4.59`) with its two questions, while
+L4's ninth revision and L9's second draft were with their `shaper`s. A question; it decides
+nothing.
+
+> When u will ready to show me something?
+
+## Part 292 — the owner answers L10's two questions (verbatim)
+
+Sent on 2026-12-24, after L10's Shape was shown (`L4.59`). He quotes the two questions of
+that message, each ending in a question a yes takes the recommendation of ("Оставляю без
+текста?", "Оставляю?"), and answers both with one word. The two `Assumed:` lines the same
+message said he may strike he does not mention.
+
+> 1. Давать ли RequestInvalidError текст? Правило error-carries-what-its-readers-read его просит. Но эту ошибку не держит ни один лог, запись или span (поиск и прогон ревьюера), её видит только разработчик на упавшем тесте. Нарисовано без текста; вариант с текстом — патч apps-shape-v2-error-text.diff (геттер и один тест). Рекомендую без текста. Оставляю без текста?
+> 2. Остаётся ли для L10 запрет править строки CLAUDE.md? Шаг ни одну такую строку не делает ложной, разрешение ему не нужно. Рекомендую оставить запрет. Оставляю?
+>
+> OK
+> __________
+
+## Part 293 — the owner asks for a review of `AskableChat`, `ensure…` and the names (verbatim)
+
+Sent on 2026-12-24, after L10's Shape was settled (`L4.62`). "Span agent on:" is his order to
+spawn an agent on what follows. The code he quotes is the parameter `askable` of
+`createMessage` in `application/core/chat/use-cases/ask-message.use-case.ts:58`, of the type
+`AskableChat` (`application/core/chat/domain/chat/chat-ask.ts:8`), which
+`ChatAsk.ensureAllowed` hands back. He asks for options, and decides none.
+
+> Span agent on:
+>
+> askable: AskableChat - seems like bad name, look on props where there anything about chat?
+> And askable don't tell anyting about what it is
+>
+> (parameter) askable: {
+>     readonly id: string & Brand<"ChatId">;
+>     readonly userId: string & Brand<"UserId">;
+>     readonly run: Option<CompletedRun | FailedRun>;
+> }
+>
+> Ensure validate and return values which is not obvious, like ensure seems like should void or error, and then we call function which return value - maybe return ready model? Instead of dump object like askable. Or ok,  it just rename it so it obvious that this is aggregator like "valdate business reule"" and reutnr value of specific ready model. Apply for other same classes.
+>
+> Review and propose options.
+>
+> Instead dump chunks of objects it is better to return ready to use models, and audit names of classes and methods.
+
+## Part 294 — the owner adds an option to the review of part 293 (verbatim)
+
+Sent on 2026-12-24, minutes after part 293, while its review was being started. The message
+repeats part 293's text whole, word for word, and adds one paragraph under it, quoted here.
+It adds an option for the review to draw, and decides none.
+
+> Or split policies and aggregations, policies ensure and void or error, and aggregator service compose policies and factories for example (some how create models,data)
+
+## Part 295 — the owner asks for one `selectMany` with options, on L4's question 5 (verbatim)
+
+Sent on 2026-12-24, after L4's ninth revision was shown (`L4.66`) with three decisions. He
+quotes the heading of the first, "Как называется чтение сохранённых цен" (the name of the
+read of the stored prices: `selectLatest({ model })` drawn, `selectMany({ model })` and
+`selectLatest()` as patches), and asks about a fourth form. "selectMaybe" is read as
+`selectMany`, the method the message named. A question; he picks no form yet, and does not
+answer decisions 2 and 3.
+
+> 1. Как называется чтение сохранённых цен
+>
+> Is it hard to use same selectMaybe and pass options like grouby model name and take latest -> return unique models with latest create at, and whthout this return full list (history)
+
+## Part 296 — the owner adds a method of its own to the forms of L4's read (verbatim)
+
+Sent on 2026-12-24, minutes after part 295, as three short messages in a row, quoted in
+their order. They add a fifth form to L4's Decision 13: a method apart from `selectMany`,
+named for aggregating or grouping, that takes a where and options. He picks no form yet.
+
+> or create aggreagate method with where and options
+
+> or group
+
+> Flexible aggreate or group
+
+## Part 297 — the owner asks why the latest price is not read by `createdAt` (verbatim)
+
+Sent on 2026-12-24, after the answer to parts 295 and 296, which showed the statement of
+the read. A question on L4's Decision 10 (his part 287, answer 1, took the `version` guard);
+it decides nothing.
+
+> select distinct on (model) … order by model, version desc Why not createdAt?
+
+## Part 298 — the owner's yes to L9's five decisions (verbatim)
+
+Sent on 2026-12-24, after the answer to part 297. The last message that numbered decisions
+1 to 5 was the one that showed L9's Shape (`kernel/` with `runtime/`): 1, one clause of
+`application/CLAUDE.md` edited in the step; 2, the api's 60 seconds in
+`runtime/apps/api-deadline.ts`; 3, the printed numbers of `README.md` and `tooling.md` left
+without a comparing test; 4, tables whose rows are functions allowed by two rule edits; 5,
+the `paths:` of two rule files narrowed. Each was put as a question whose yes takes the
+recommendation. L4's message numbered three, so "1-5" is read as L9's; it says nothing of
+L4's decisions 2 and 3, nor of any build.
+
+> 1-5 ok
+
+## Part 299 — the owner says what he meant by part 297: no insert of an unchanged price (verbatim)
+
+Sent on 2026-12-24. He quotes the opening of the answer to part 297 ("Потому что version
+защищён уникальным индексом", the `version` is guarded by the unique index) and says what
+he meant: a price is inserted only where the model has none stored or its price differs.
+It restates his part 277 and matches what L4's Shape draws; it reverses nothing.
+
+> Потому что version защищён уникальным индексом I ment that if nothing chages we   should not insert if   model and price same, only when different or don't exists then insert
+
+## Part 300 — the owner asks about one `insert` and `update` for a record or many (verbatim)
+
+Sent on 2026-12-24, after the answer to part 299, which showed the refresh's three lines.
+He quotes them and asks what an overloaded `insert` and `update` of the repositories would
+be, and orders a look at Drizzle's batch insert and update under Effect. A question and a
+research order; it decides nothing.
+
+> return yield* Effect.forEach(LlmPriceChanges.diff(listed, stored), (price) =>
+>   prices.insert(price),
+> ).pipe(transaction.run)
+>
+> What if we overload insert update inrepositories with single many? if insert record model returned, if array of records models array returned.
+>
+> Look on drizzle butch insert update and how it do with Effect
+
+## Part 301 — the owner names the pages of Drizzle's docs to read (verbatim)
+
+Sent on 2026-12-24, minutes after part 300, as an addition to its research order: the
+"Advanced" section of Drizzle's docs, and "Insert" and "Update" under "Access your data".
+
+> Look on Advanced of drizzle and insert/update Access your data
+
+## Part 302 — the owner asks why the read of prices takes the models (verbatim)
+
+Sent on 2026-12-24, after the five forms of L4's Decision 13 were shown. "selectMaybe" is
+read as `selectMany`, as in part 295. A question on the where of that read: the form with
+no where is (c) of the Decision. He picks nothing.
+
+> why we pass model to selectMaybe, what if we select all, latest
+
+## Part 303 — the owner's "ok" (verbatim)
+
+Sent on 2026-12-24, while the names review was being read. The question standing then
+was the last line of the answer to part 302: whether to take form (c) of L4's Decision 13,
+`selectLatest()` with no where and three lines in the rule on repositories. His next two
+messages (parts 304 and 305) go on weighing other forms of the same read, so this "ok" is
+recorded with no decision drawn from it; the form is asked again with those.
+
+> ok
+
+## Part 304 — the owner on the word `group`, and a form `groupBy` (verbatim)
+
+Sent on 2026-12-24, minutes after part 303. He quotes one line of the answer to part 302
+(both reviewers advise against `group`: `by` has one value and chooses nothing, and the
+word already means something else in the rules) and answers it, then sketches a form.
+
+> - group брать не советуют оба ревьюера: by имеет одно значение и ничего не выбирает, а слово в правилах уже значит другое.
+>
+> Don't care we will audit glosaryy.
+>
+> groupBy(['model'], {orderBy: { version})???
+
+## Part 305 — the owner asks whether the grouping is better as options of `selectMany` (verbatim)
+
+Sent on 2026-12-24, a minute after part 304. "selectMaybe" is read as `selectMany`.
+
+> is is better to selectMaybe({...}, {groupBy: ['model', verstion'], orderBy: ....}
+
+## Part 306 — the owner's yes to removing the older stray links of `node_modules` (verbatim)
+
+Sent on 2026-12-24. He quotes the question that closed the report on the session's slip
+("Убрать и старые?", remove the old ones too: the links of a package to itself inside the
+tree's `node_modules`, dated 24 November and 14 December, which this session did not make)
+and answers it.
+
+> Убрать и старые? YES
+
+## Part 307 — the owner on `DraftMessage` and on clean policies under aggregates (verbatim)
+
+Sent on 2026-12-24, in answer to the report on the review of the names (parts 293, 294). Its
+first line quotes the report's sentence that the Intent forbids `DraftMessage`. The `--` line
+is his.
+
+> а DraftMessage запрещён Intent. Why, it is also ok, we we could create variants and then use them instead dump/trash fields.
+> --
+>
+> I'd better split clean policies and wrap them into DDD aggregatorors where create and return values if policies ok, if policies not ok return error
+
+## Part 308 — the owner asks whether an agent in his status line is alive (verbatim)
+
+Sent on 2026-12-24 with a screenshot of the session's status line, a red frame around its
+last words: "● main", and under it "○ shaper  waiting on 1 shell · Shape L9 kernel with
+runtime · since 11:13 AM".
+
+> [Image #4] Is it alive?
+
+## Part 309 — the owner on the reach of the shape and the audit (verbatim)
+
+Sent on 2026-12-24, after part 307.
+
+> I believe you shape and audit all?
+
+## Part 310 — the owner orders research of Drizzle's grouping and aggregations (verbatim)
+
+Sent on 2026-12-24. Its first paragraph is a line of the session's status he pasted, the
+interface's own summary of the main session's last note to him, followed by "· summary"; the
+patches it speaks of were only checked to apply in a scratch copy, none is applied to the tree.
+The rest is his.
+
+> Патчи автора L4 уже применены; следующим я изучу его отчёт по формам с groupBy, а потом внесу Ваши два последних сообщения. · summary
+>
+> Yes, learn drizzle maybe go to repos, to find way to do thinngs like this grouping, aggregations... Like we already have things like this     readonly sum: (where: LlmUsageEntitySelectWhere) => Effect.Effect<LlmUsageEntityTotals>
+>
+>
+> Maybe you could find better and flexible way of doing this.
+
+## Part 311 — the owner on what the flexible way must keep (verbatim)
+
+Sent on 2026-12-24, right after part 310.
+
+> Wich will be align withhh out style of repositoies  where and return model
+
+## Part 312 — the owner on the glossary: a shared language, global and per context (verbatim)
+
+Sent on 2026-12-24, after the report that opened L11. The link is his.
+
+> About glossary:
+>     https://software-architecture-guild.com/guide/architecture/domains/discovering-domains-and-contexts/#shared-language-as-the-main-deliverable
+> Ubiquitous Language: the set of domain terms everyone uses consistently in conversations, docs, and code.
+>
+> We could use global  and local glossary for specific context (domain)
+
+## Part 313 — the owner's second link on the glossary (verbatim)
+
+Sent on 2026-12-24, a minute after part 312, with no other word.
+
+> https://software-architecture-guild.com/guide/architecture/domains/bounded-contexts/#language-is-always-context-bound
+
+## Part 314 — the owner on drafts as models and on what a repository's write accepts (verbatim)
+
+Sent on 2026-12-24, after the report that opened L11.
+
+> Yes instead of these dump fields create models like MessageFields -> MessageDraft or something like this to return from factories like this and for chat.... new type and union, but repsotirories insert/update should flexible enougth to except fields
+
+## Part 315 — the owner asks what the question on `insert` is (verbatim)
+
+Sent on 2026-12-24. Its first paragraph quotes the question that closed the main session's
+report; the second is his.
+
+> insert для одной записи или многих. Рекомендация прежняя: одна строка на вызов, цикл в use case. Оставляю как нарисовано?
+>
+> What questions?
+
+## Part 316 — the owner's "ok" to `insert` as drawn (verbatim)
+
+Sent on 2026-12-24, in answer to the question of part 315 asked again with its three forms
+as code (one record a call and the caller's loop, as drawn; an overload for a record or a
+list; `insert` with `insertMany`), which closed "Оставляю первый?" (do I keep the first).
+
+> ok
+
+## Part 317 — the owner asks to see the overloaded `insert` at its call and inside (verbatim)
+
+Sent on 2026-12-24, after his "ok" of part 316. Its first three lines quote the main
+session's text on the second form; the last is his.
+
+> - Перегрузку компилятор не проверяет. Исследователь нарочно поменял два ответа местами: код скомпилировался и на одну запись вернул массив.
+> - Drizzle такой перегрузки не даёт. Его returning() всегда возвращает массив, разворачивать одну запись пришлось бы нам.
+> Вариант 2, Ваша перегрузка. Один insert для записи и для списка:
+>
+> Show how this is look like from calling side and inside repository
+
+## Part 318 — the owner on the overload as shown, and a question on its check (verbatim)
+
+Sent on 2026-12-24, after the main session showed the overloaded `insert` at its call and
+inside the repository (part 317). The four lines of code are a paste of his from that body.
+
+> seems like ok.
+>
+> ```ts
+> const taken = Arr.findFirst(made, ({ set }) => !stored.some(({ id }) => id === set.id))
+>   if (Option.isSome(taken)) {
+>     return yield* new LlmPriceVersionTakenError(Struct.pick(taken.value.set, ['model', 'version']))
+>   }
+> ```
+>
+> Why it this needed?
+
+## Part 319 — the owner's answers to the two questions on the form's reach and order (verbatim)
+
+Sent on 2026-12-24. He quotes the closing words of each question of the main session's report
+on the audit and answers it: the first ("Делаю так?", do I do so) asked whether the check that
+hands nothing back binds every `ensure…` everywhere while aggregates and drafts stay in the
+modules of `application/`; the second, whether the Shapes of L4 and L6 are redrawn once he has
+settled the reference on the chat, and only then built. The `---` line is his.
+
+> Делаю так? YES
+>
+> ---
+>
+> 2. В каком порядке L4 и L6 принимают форму. OK
+
+## Part 320 — the owner: no silent skip, the insert of a taken version is an error (verbatim)
+
+Sent on 2026-12-24, in answer to the main session's account of why the overload's body looks
+for a row that did not come back (part 318). He quotes two of its sentences and answers each.
+
+> - returning отдаёт только вставленные строки. О пропущенной можно узнать, только сравнив отправленное с вернувшимся.
+>
+> Why it should happen?? like will db emti erorr? How it could loose inserts?
+>
+> - Вставка идёт с on conflict (model, version) do nothing. Если версию уже заняло параллельное обновление, - Same, from where it would run parallel?? no Let's emit error if we try to insert already exited
+
+## Part 321 — the owner takes the glossary's form and its order (verbatim)
+
+Sent on 2026-12-24. He quotes the heading of the main session's report on the glossary's
+research ("Глоссарий: исследование вернулось", the glossary: the research is back), which
+closed with the question "Берём эту форму и этот порядок?" (do we take this form and this
+order): a `## Words` section in each module's `CLAUDE.md` with `docs/knowledge/glossary.md`
+kept for the words of how the code is built; the form decided now, the three words
+(aggregate, policy, draft) defined with the chat's Shape, the move of the entries and the
+audit of the words in a ticket of their own.
+
+> Глоссарий: исследование вернулось OK
+
+## Part 322 — the owner: should the database not raise the error itself (verbatim)
+
+Sent on 2026-12-24, of the check for an empty answer that the main session quoted from the
+drawn price repository.
+
+> Like any thinks like this             Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
+> Should Database error on such issue no?
+
+## Part 323 — the owner extends the question to every write (verbatim)
+
+Sent on 2026-12-24, right after part 322.
+
+> and on insert maybe/update/delete...
+
+## Part 324 — the owner picks the overload for writes of many (verbatim)
+
+Sent on 2026-12-24.
+
+> So, let's pick overload insert/update/delete and use it any where where we need to deal with "many"
+
+## Part 325 — the owner: the check only where the database cannot raise, and a reusable group value (verbatim)
+
+Sent on 2026-12-24, in answer to the main session's report of `L4.90`. He quotes its heading
+"Должна ли база сама выдавать ошибку" (should the database raise the error itself) and its
+line "Опция groupBy принимает 'asc'" (the `groupBy` option accepts `'asc'`), and answers each.
+The `--` and `---` lines are his.
+
+> Должна ли база сама выдавать ошибку - OK, so put check only there
+> Apply these changes to all repositories
+> --
+>
+>  Опция groupBy принимает 'asc' don't care just create type like  Group.Latest,Oldest and ok, and pass like we do in Entity.Order or something like this
+>
+> Cre ate reusable thing - orderBy: EntityOrder.inCreationOrder
+>
+> ---
+
+## Part 326 — the owner keeps `sum(where)` (verbatim)
+
+Sent on 2026-12-24. He quotes the closing question of the same report on grouped totals
+("Оставляю sum(where) как есть", I leave `sum(where)` as it is, `sumByModel(where)` with its
+first caller) and answers it.
+
+> Оставляю sum(where) как есть ok
+
+## Part 327 — the owner asks for the body of the read by `isLatest` (verbatim)
+
+Sent on 2026-12-24.
+
+> prices.selectMany({ isLatest: true, model: llmModels }) show me body how you will return only latest and grouped by model
+>
+> I believe you will use distinct?
+
+## Part 328 — the owner asks for the prices without history (verbatim)
+
+Sent on 2026-12-24, after the main session showed the body of the read by `isLatest` beside
+the read by an option.
+
+> Ok, lets do in another way, could we insert/udpate without history?
+> Just select existed fetch pages -> insert/update
+
+## Part 329 — the owner asks which reads a repository has (verbatim)
+
+Sent on 2026-12-24, of `prices.selectMany({ model: llmModels })` in the main session's
+account of the prices without history.
+
+> prices.selectMany there are no selectMaybe, selere select and selectOne, no?
+
+## Part 330 — the owner orders the repositories' verbs fixed (verbatim)
+
+Sent on 2026-12-24, after the main session answered part 329 with the three reads a
+repository has today (`selectMany`, `selectOne`, `getOne`).
+
+> fix it, select,get selectOne select
+> insert,update with overloads
+
+## Part 331 — the owner on the form of an update's where (verbatim)
+
+Sent on 2026-12-24 as two messages a moment apart, of the main session's sketch of a guarded
+update written with `and(eq(…), eq(…))`.
+
+> and where like this           .where(DbFilter.encode(chats, Where.encode(where)))
+
+> in update
+
+## Part 332 — the owner: the chat is the example, with overloads for insert and update (verbatim)
+
+Sent on 2026-12-24, while the main session was recording part 331.
+
+> Like chat is exaple just need to select selectOneee ...  and add overload for insert/update
+
+## Part 333 — the owner's yes to the prices without history, with a wish on the guard (verbatim)
+
+Sent on 2026-12-24. He quotes the main session's question ("Решение. Убираю историю цен,
+update с условием на прочитанное (в форме выше)?": the decision, do I remove the history of
+prices, the update conditioned on what was read, in the form above, which was
+`prices.update(set, { model, updatedAt })` through `DbFilter.encode`) and answers it.
+
+> Решение. Убираю историю цен, update с условием на прочитанное (в форме выше)? ok but maybe we could construct it  in some way (params)
+
+## Part 334 — the owner proposes forms for an update's argument (verbatim)
+
+Sent on 2026-12-24, after part 333, of the guarded update `prices.update(set, { model,
+updatedAt })`.
+
+> maybe update by id?? just put like insert single argument
+>
+> Or if update complex by specific where then over load it like { set, where } | set and array ({ set, where} | set })[]
+>
+> Or model insteal of set
+
+## Part 335 — the owner on what an update's set writes (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 334.
+
+> and update as insert flexible null -> update valuue to null, if option(undefined) didn't update value...
+
+## Part 336 — the owner asks for the state (verbatim)
+
+Sent on 2026-12-24, while the main session was deciding the findings of the review of L11's
+first draft.
+
+> what is state this is last?
+
+## Part 337 — the owner refuses the pattern names and asks for business names (verbatim)
+
+Sent on 2026-12-24, on the report of the review of L11's first draft, whose diffs name
+`application/core/chat/domain/chat/chat-aggregate.ts`.
+
+> chat-aggregate.ts This is dump names, they didn't mean anything. Give more business names. And for other things too.
+
+## Part 338 — the owner on the unit that combines, and on names and shapes (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 337, while a workflow was proposing names.
+
+> We should have policies and factories and aggregators should combine then. Don't call aggregatroes name it as regular services.
+> And think what they should return via factory, Model, some meaningfule output, take meaningfull input. Names and shapes should reflect business, it should be pronaunsed well when spoken.
+
+## Part 339 — the owner asks about one read for a repository (verbatim)
+
+Sent on 2026-12-24, after part 338.
+
+> maybe we could do same for select
+>
+> remove single One
+>
+> and just use const [model] = select(limit: 1)
+>
+> wdyt?
+
+## Part 340 — the owner on the services of the domain (verbatim)
+
+Sent on 2026-12-24, after part 339, while the workflow named
+`business-names-and-shapes-for-domain-units` was running; its last line orders these words
+put into the brief of that workflow's agents.
+
+> And services like compositions over these models factories aggregations and over multiple entities.
+> Services which don't live insie services folder, but which leave inside domain.
+> Aggreate also service but very primitive.
+>
+> Put it in context of agent business-names-and-*
+
+## Part 341 — the owner answers the nine questions and proposes models for the writes (verbatim)
+
+Sent on 2026-12-24, after the main session showed the table of names with nine questions,
+each with a recommendation that "да" takes.
+
+> ok.
+>
+> For update and insert we could put model(s) and then just use schmea to decode it to insert/update, OK?
+
+## Part 342 — the owner on one read and `getOne` over it (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 341, while the main session was recording it.
+
+> const [model] = select({ limit: 1 })
+>
+> getOne is a wrapper over select(limit: 1)
+
+## Part 343 — the owner on the optional read (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 342.
+
+> like you could select(limit 1).pipe(Arr.head) or something like this
+
+## Part 344 — the owner's tip on overloads and generics over unions (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 343, while a workflow was starting on parts
+341 to 343. The middle block he pasted into the message; the lines around it are typed.
+
+> And one more tip:
+>
+> (pasted)
+>
+> Use overload genetics unions like we did with runs by status
+>
+> Create powerful and flexible code which strickes by genetics and flexible by them. Look how it in effect, and use where it will fit well.
+>
+> Lest first investigate examples from effect and ts in order to find good examples so agent could think and apply it smartly where the case
+>
+> (end of the pasted block)
+>
+> Like use best of typescript overload and generic where it have good place. like we do with overload we have and generic which we had but deleted for Run by status and corrent return type...
+>
+> Span: Agent to find good examples in typescript, effect, docs... and write rule, and look if we could simplify some already audited code by it.
+
+## Part 345 — the owner asks whether a question is still missing (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 344, while the two workflows were starting.
+
+> are there missing questions?
+
+## Part 346 — the owner asks whether an agent's row is alive (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 345, with a screenshot of the session's panel
+of agents: its first row, framed in red, reads "shaper · waiting on 1 shell · Revise usage
+Shape by review · since 12:53 PM"; under it a second `shaper` and the two workflows.
+
+> Is it live?
+
+## Part 347 — the owner asks for the state (verbatim)
+
+Sent on 2026-12-24, a few minutes after part 346.
+
+> what is state? ready,pending,running.
+
+## Part 348 — the owner asks for an example of the typed sentence (verbatim)
+
+Sent on 2026-12-24, after the state was shown with one question left to him. His first
+line quotes that question, the main session's own Russian words (whether to draw the typed
+sentence for a lost price race, about 250 lines, recommended yes).
+
+> чертить ли типизированную фразу для проигранной гонки цен (около 250 строк)? Рекомендую «да».
+>
+> Show example, I don't understand
+
+## Part 349 — the owner asks why a price race would happen (verbatim)
+
+Sent on 2026-12-24, after the example of part 348 was shown (two operators starting
+`make llm-prices` at once, the loser's stack trace against one sentence).
+
+> Why this should happen? Like we run it once?
+
+## Part 350 — the owner drops the typed sentence for a lost price race (verbatim)
+
+Sent on 2026-12-24, in answer to the question that closed the reply to part 349: whether
+the sentence is left undrawn and the tenth revision stands as it is, recommended.
+
+> yes
+
+## Part 351 — the owner asks again whether L4's `shaper` is alive (verbatim)
+
+Sent on 2026-12-24 at 15:49, after the tenth question was put to him, with a screenshot of
+the agents panel: under `main`, one row, `shaper  waiting on 1 shell · Revise usage Shape
+by review · since 12:53 PM`.
+
+> Is it alive?
+
+## Part 352 — the owner asks for everything that waits for him (verbatim)
+
+Sent on 2026-12-24, while part 351 was being looked into.
+
+> report me about everything that waits for my attantion
+
+## Part 353 — the owner answers questions 1 to 5 and asks why his form was not picked (verbatim)
+
+Sent on 2026-12-24, in answer to the eleven questions of the reply to part 352; his
+numbers are the first five, on a repository's form (a chat's update, a Run's update, an
+insert's argument, a limit's order, the read's name). The second "5." stands empty in his
+message.
+
+> 1.
+> Add more details.
+>
+> Like why insert and update of repositoreis with old form? I dont't see any issues with passing model to it and then encode/decode?
+>
+> 2.
+> if this repository then it should accept model for update, and any move is domain logic
+>
+> 3. yes, insert accept model
+>
+> 4. ok, but it could be only where could be multiple records, if we get by Id we don't need it
+>
+> 5. Why??? select, select (limit: 1) ...
+>
+> 5.
+>
+> ---
+>
+> I don't know about all 1-5, add more details why y pick it and not what I asked?
+
+## Part 354 — the owner restates what he asked of every repository (verbatim)
+
+Sent on 2026-12-24, minutes after part 353, while its answer was being written.
+
+> I asked all repositories ovelaod for insert/update and accept model(s)
+>
+> I asked select, on = select (limit:1) getOne = select(limit:1).pipe(arr....)
+
+## Part 355 — the owner takes questions 7 to 10 (verbatim)
+
+Sent on 2026-12-24, minutes after part 354. Above his line he pasted four of the eleven
+questions of the reply to part 352, the main session's own Russian words: 7 (a narrower
+signature is written only where production code reads it, the price's overload standing
+on his word), 8 (the status generic stays off `RunRepository.getOne` until a caller names
+a status), 9 (six simplifications that reverse no decision of his go into the drafts) and
+10 (the answers of `runs.insert`, `runs.update`, `messages.getOne` and the two
+`decodeUnknown*` respelled through `Extract` so that the compiler holds the body, at the
+cost of test doubles).
+
+> 7. Узкая сигнатура пишется, только когда её читает рабочий код, не одни тесты; overload цен стоит по Вашему слову. Беру?
+> 8. Generic по статусу на RunRepository.getOne не возвращать, пока вызывающий не назовёт статус. Не возвращаю?
+> 9. Шесть упрощений без отмены Ваших решений (queues.ts, config-fields.ts, Handled, ChatContextBuilder.build<M>, defectOf<A>, AuroraDatabase<const Id>) добавить в чертежи. Добавляю?
+> 10. Ответы runs.insert, runs.update, messages.getOne и двух decodeUnknown* переписать через Extract, чтобы компилятор проверял тело; цена — test doubles. Добавляю?
+>
+> ---
+>
+> This is OK.
+
+## Part 356 — the owner asks to see the code of question 6 (verbatim)
+
+Sent on 2026-12-24, after the reply to parts 353 to 355 listed question 6 as still open.
+His first words quote that line, the main session's own Russian (`Run` built from two
+lists, `activeRuns` and `settledRuns`, +6 −4 lines, recommended yes).
+
+> - 6. Run из двух списков, activeRuns и settledRuns (+6 −4 строки). Рекомендую «да». Shoe me code, explain.
+
+## Part 357 — the owner takes question 6 and asks for a better name than `settled` (verbatim)
+
+Sent on 2026-12-24, in answer to the code and the explanation of part 356, whose reply
+closed on the question whether the two lists are taken.
+
+> settled find better names, options.
+>
+> and ok
+
+## Part 358 — the owner proposes names for the two lists (verbatim)
+
+Sent on 2026-12-24, a minute after part 357, before its answer reached him. He quotes one
+line of the patch shown for question 6 and asks under it.
+
+> export const ActiveRun = Model.Union(activeRuns).pipe(SchemaUnion.toTagged('status'))
+>
+> Active -> Runned?
+> And seme for settledRuns? Finished??
+
+## Part 359 — the owner keeps `Active` and names the second list `finished` (verbatim)
+
+Sent on 2026-12-24, in answer to the question that closed the reply to part 358: whether
+the second list is `endedRuns` and `Active` stays, with `finishedRuns` given as the second
+choice.
+
+> ok, and finished
+
+## Part 360 — the owner asks whether the finished Runs get a union as the active ones have (verbatim)
+
+Sent on 2026-12-24, in answer to the reply to part 359, which showed the second list
+renamed `finishedRuns` beside `activeRuns`.
+
+> Yes and union should be for ActiveRun and FinishedRun??
+
+## Part 361 — the owner takes the `FinishedRun` union and leaves `Run` as it is drawn (verbatim)
+
+Sent on 2026-12-24, in answer to the reply to part 360, which showed the three lines of
+a `FinishedRun` union and, as not advised, `Run` as a union of the two unions, and asked
+whether `FinishedRun` waits for its first reader.
+
+> Just export const FinishedRun = Model.Union(finishedRuns).pipe(SchemaUnion.toTagged('status'))
+> + export type FinishedRun = typeof FinishedRun.Type
+> without export const Run = Model.Union([ActiveRun, FinishedRun])
+
+## Part 362 — the owner asks whether the other steps are ready (verbatim)
+
+Sent on 2026-12-24, in answer to the reply to part 361.
+
+> ok, all others l* ready? chat experience are shaped/audited for other modules?
+
+## Part 363 — the owner orders the applications first (verbatim)
+
+Sent on 2026-12-24, in answer to the report that L8's Shape took its third revision and
+that L9's `shaper` and the workflow on the writes still ran.
+
+> ok, after finish lets apply it to only applications first.
+
+## Part 364 — the owner will restart the computer once the preparations are done (verbatim)
+
+Sent on 2026-12-24, while the round of part 363 was being pushed.
+
+> but after we will finish with current preparations I'll want to restart computer. So ping me when finish shape,audit...
+
+## Part 365 — the owner asks what the codec's two functions are (verbatim)
+
+Sent on 2026-12-24, on a line of the reply to part 363 that named them.
+
+> (decodeUnknownOne, decodeUnknownMany)  what is this?
+
+## Part 366 — the owner asks for a branch and a PR for each big step (verbatim)
+
+Sent on 2026-12-24, in answer to the report that L9's Shape took its third revision.
+
+> And lets do each big step inside new branch and create PR, so I could look the differences.
+
+## Part 367 — the owner takes the notes' own PR (verbatim)
+
+Sent on 2026-12-24, in answer to the question under part 366: whether the 124 rounds of
+notes on `-L4` go into the lab's branch by a PR of their own before the first build
+(option A, recommended), each step's branch then cut from the lab's branch.
+
+> ok
+
+## Part 368 — the owner asks whose issue a lost write is, and how `from` and `to` work (verbatim)
+
+Sent on 2026-12-24, in answer to the report of the workflow on the writes. He quotes three
+lines of it, in Russian as they were written, and asks under them.
+
+> - автоматический заголовок затёр переименование пользователя (две записи в одну миллисекунду);
+> - переименование через секунду после автоматического заголовка было отклонено;
+> - обрезка контекста стёрла заголовок.
+>
+> Why is this issue? If issue is how we call it? If we run it wrongly this is not issue of repositroy?
+>
+> ---
+>
+> Show me how from to works inside repository
+
+## Part 369 — the owner thinks about merging the new model with the stored one (verbatim)
+
+Sent on 2026-12-24, in answer to the reply to part 368, which showed the lost write as two
+processes interleaving and the bodies of the `from` and `to` form.
+
+> Intresting.
+>
+> Lets think more about it. What if inside update select models from args find differences and apply only what changed?
+> --
+>
+> Like I think this is the issues of execution, and we should merge new with old before update.
+> We shoudld do it in outer scope and pass to udpate, or do it inside update. Maybe model has some utils for this.
+> But issue remain what is true workder title null or title from database.
+>
+> Like select before update, update selected with fields, and then update.
+> Like you before prepare model before update and write this is as rule or comment or tip. about these rase concurrency conditions
+
+## Part 370 — the owner takes the model's insert and update types, with a where for the update (verbatim)
+
+Sent on 2026-12-24, in answer to the reply to part 369, which set three ways for a
+repository to know what a caller changed (the fields named, the model as read beside the
+next one, a lock) and asked whether the form with a lock is built.
+
+> ok, so lets for insert and update expect types Model.update Model.insert. but for update we have one more arg where.
+>
+> update(updateSet, where), but issue now how we could bulk change.
+> update({ set, where}) update({set,where}[])??
+
+## Part 371 — the owner: an insert and an update work alike, the update with one more where (verbatim)
+
+Two messages sent on 2026-12-24 while the round of part 370 was being written, before its
+answer reached him.
+
+> like insert and update should work similar, but update has one more "where".
+
+> insert accept model
+
+## Part 372 — the owner asks for the shape drawn (verbatim)
+
+Sent on 2026-12-24, right after part 371.
+
+> draw me shape
+
+## Part 373 — the owner orders research on how persistence patterns handle the concurrency (verbatim)
+
+Sent on 2026-12-24, in answer to the shape drawn for part 372, before he answered its
+question on an update's list.
+
+> could you research how db patterns like active record and etc solve issues like that which we face with concurrency
+
+## Part 374 — the owner asks why an insert takes a draft (verbatim)
+
+Sent on 2026-12-24, while the round of part 373 was being written, on the shape drawn for
+part 372, whose inserts take `ChatDraft`, `QueuedRunDraft` and `MessageDraft`.
+
+> but why draft for insert?? Our model and factory create true model with id, and etc. Show me how Drafts look like?
+
+## Part 375 — the owner: an insert accepts any type, not only a draft (verbatim)
+
+Sent on 2026-12-24, right after part 374, before its answer reached him.
+
+> and insert should accept any type not only draft what if I want create run with failure, this is case for example. repositories should free from busniess logic like.
+
+## Part 376 — the owner: an insert accepts the model without the relations it cannot write (verbatim)
+
+Sent on 2026-12-24, right after part 375, before its answer reached him.
+
+> insert accetps model without "relations" which it can't update
+
+## Part 377 — the owner asks for the two options compared end to end (verbatim)
+
+Sent on 2026-12-24, in answer to the drafts shown for part 374 and to the form of an
+insert drawn from parts 375 and 376.
+
+> so, we have 2 options: model,draft -> insert, model,set+where -> update yes?
+> --
+>
+> Could you compare it, with context, like factories, models, how full flow will look like with each, and what code it required to make it happen, like full API and flow to use repository of each option.
+
+## Part 378 — the owner asks how the community settles a repository's contract (verbatim)
+
+Sent on 2026-12-24, while the comparison of part 377 was being started.
+
+> And how commutiny deal with it, like I don't think that we first how face this issue of contracts of repository.
+
+## Part 379 — the owner asks why a message is a draft and a Run is not (verbatim)
+
+Sent on 2026-12-24, on the sketch of the two flows given for part 377.
+
+> why message draft but run not?
+> const run = yield* runs.insert(RunFactory.queue(stored))
+> --
+
+## Part 380 — the owner leans to whole models for insert and update, and proposes separate factories (verbatim)
+
+Sent on 2026-12-24, after the answer to part 379, while the comparison of part 377 and the
+research of part 378 were running; the research of part 373 came back as he wrote.
+
+> Maybe create additional factories for such cases?
+> Factory -> return real model
+> DraftFactory -> return draft
+>
+> Or SetFactory -> create
+>
+> --
+>
+> Ну, вообще, если честно, мне кажется, что так, все равно можно допустить ошибку. То есть, если такое произошло, то пользователь должен об этом знать. Если он запускает асинхронную работу, потому что так же, как и мы сейчас напишем вот эту проверку с сетами, и совсем человек все так же может передать туда как бы сет из старой модели, передать туда null, и оно перепишет. То есть нету защиты. Кроме того, что если мы сами там внутри уже самой базы данных по каким-то индексам запишем версии. Поэтому я думаю, самый лучший способ все равно делать все по модели, insert, update, и пусть оно вот так вот будет. Если человек вот затер это, значит это реально баг, и его нужно исправить вот теми методами, которыми есть. Ну давай дождемся ресерча, но мне кажется так. Вот идея с сетами, драфтами, мне тоже нравится это. Вот, то есть надо просто создать отдельные фабрики, да, там, допустим, фабрика set, которая, вот все, что ты показываешь, там делает, то есть принимает какие-то инпуты, возвращает output, учитывая вот ту возможность модели получать вот эти значения только для инсерта, только для апдейта и так далее. Но, опять же, мы с теми же успехами, используя даже вот этот set, все равно можем запихнуть туда null. То есть, либо мы должны как-то умно это парсить, потому что, допустим, не возвращать значение null, но мы не можем не возвращать значение null. Да, либо какой-то option, который, если мы знаем, что если он option, то перезатирать, не перезатирать его. Да? То есть, если мы руками засетили null, перезатирать, но если мы вернули из базы модель, эта модель какой-то option null, и мы ее снова туда же запихиваем, то типа очищать этот option, да, не запихивать его. Ну, я думаю, это тоже какая-то относительная ерунда. Короче, давай дождемся, но мне кажется, что делаем самый простой вариант с тем, что insert и update принимают полноценные модели, и мы их потом, ну, как декодим в ровы, уже внутрь самого дризла. Ну, короче, вот самый тот вариант, и похер, что там параллельные асинхронные апдейты что-то затирают. Значит, мы должны об этом знать. Тем более, я так понимаю, у нас такого случая нету. Ну, кроме там тайтла, условно говоря, или что там, то есть
+
+## Part 381 — the owner does not see the options in one picture and restates his own (verbatim)
+
+Sent on 2026-12-24, in answer to the report of the three results and its four questions.
+
+> Так, я не понял. Объясни мне, пожалуйста, опять, какие варианты? Вот основные. Да, то есть, чтобы меньше кода было. Вот, чтобы у нас были фабрики, которые умеют по-разному создавать сущности. И был репозиторий, как я считаю, конечный, который принимает модель, и все, и обновляет, или инсертит ее. Все. То есть есть обычная фабрика, которая создает полноценную модель. Есть правила, которые знают, как там что менять. Грубо говоря, те же агрегаты или сервисы. И в конце мы просто передаем это все уже готовое, подготовленное внутрь репозитория. Ну, это вот мое представление. Я просто читаю и все равно не могу понять из твоих слов, какие варианты опять, какие ограничения у каждого варианта, какие преимущества каждого варианта, как они вообще выглядят, да, то есть какие-то куски кода присылаешь, но это ни хрена не видно в общей картине.
+
+## Part 382 — the owner asks what the limit on a factory's purity means (verbatim)
+
+Sent on 2026-12-24, quoting one line of the answer to part 381.
+
+> - Ограничение 2: полная модель содержит id и время, значит фабрика читает часы и перестаёт быть чистой функцией (в сборке агента так стали работать 7 функций). Либо id и время передаёт вызывающий.
+>
+>
+> what doese it mean?
+
+## Part 383 — the owner: factories named by verbs, insert and update take a prepared model, composable generic types (verbatim)
+
+Sent on 2026-12-24, after the answer to part 382, in answer to the three variants of part 381.
+
+> RunFactory.queue
+> RunFactory.create*
+>
+> and any other name it respectily as verb
+> --
+>
+> Accept on insert and update model (model should be prepared) and insert/update just do simple job
+> ---
+>
+> And all factories,services... should have composable types generics in order we don't need every time define type of make type inferences by our self.
+
+## Part 384 — the owner asks whether an update is made by the id alone (verbatim)
+
+Sent on 2026-12-24, right after part 383, while it was being recorded.
+
+> and you I belive make update just by "id", yes?
+
+## Part 385 — the owner: an update takes the id from the model, a where is optional (verbatim)
+
+Sent on 2026-12-24, in answer to the three ways an update finds its row (part 384).
+
+> model already has everything, so when update you could take "id" from model, is it good solution? How often we have or need where?? Even if need we could add it as optional
+
+## Part 386 — the owner: kinds of factories and aggregates move models by rules, repositories take the result (verbatim)
+
+Sent on 2026-12-24, while part 385 was being recorded.
+
+> Lets better to have different types of factories and aggreations which know how to move (transform) by rules models and then put result (model) into repositories in insert/update maybe event select,getOne,delete.
+
+## Part 387 — the owner: no where is required, a repository takes the plain model; show one, many and the factories (verbatim)
+
+Sent on 2026-12-24, in answer to the question whether a Run's where is required by its type.
+
+> Нет, все условия не обязательно. Это уже бизнес-логика обязательно. Вообще мы должны принимать чистую модель. Все. Если мы хотим там что-то уточнить, где-то там что-то поправить и так далее, то мы используем where. И опять-таки покажи мне, как это будет выглядеть, когда мы обновляем одну единицу и когда мы обновляем много единиц. И, собственно, покажи, как будут работать фабрики. Вот учитывая не тот код, который есть, а тот код, который мы уже планируем сделать в конце.
+
+## Part 388 — the owner: a where on the title solves nothing, a Run's factories are named as the message's, `ChatAsk.ask` is unclear (verbatim)
+
+Sent on 2026-12-24, in answer to the sketch of part 387.
+
+> yield* chats.update(titled, { title: Option.none() })      // … AND title IS NULL (автоматический title) - Это же тоже по сути баг. В плане, что человек поменял title. Вот асинхронно, да, когда мы запустили задачу. Мы говорим, обнови чат с тайтлом none. Его не находит и не обновляет. Это же тоже баг. Вот я к чему веду, что не решает проблемы. То есть в любом случае перед апдейтом нужно понимать, что это синхронная задача. И перед апдейтом еще раз делать select, да, и обновлять. Я про то, что вот те предложения, которые ты делаешь, они не помогают. Ну, как я это понимаю. Вот да, ты сейчас делаешь title none, но если пользователь обновил title, то мы сейчас ничего не обновим. Ну, там, ну, максимум, что будет полезно, то мы получим ошибку, что никакого записи не обновлена.
+>
+> ---
+>
+> RunFactory.queue(message, fresh)                                // → QueuedRun
+> RunFactory.retry(failed, fresh)
+>
+> Should be also as message create... or transformr or etc, loook on usages
+>
+> ---
+>
+>  yield* ChatAsk.ask Это же мы уже вроде должны были изменить на подходе обработки домена между агрегатами, сервисами, фабриками, потому что я поднимал вопрос, что ни хрена непонятно, что это делает. Возвращает какие-то непонятные поля, у этих непонятных полей непонятная абстракция названия типа и подобные вещи, чтобы возвращался нормальная модель максимально. Нормальные названия методов, потому что вот это чат ask непонятно. Ты берешь чат ask, там обычный ensure возвращает какие-то поля. Что здесь в ask? Непонятно, потому что ты делаешь ask, а тебе просто делается какая-то проверка и возвращается какое-то сообщение в специальной форме. Оно же ни хрена непонятно. Ты читаешь код и непонятно, что оно делает. Ты ожидаешь, что какое-то действие сделается, а в итоге оно просто делает проверку и возвращает тебе поля вот того типа.
+
+## Part 389 — the owner: no "aggregate" and no "service" in a name; a business name for the unit and its method (verbatim)
+
+Sent on 2026-12-24, in answer to the question whether the unit is `ChatAggregate.createUserMessage`.
+
+> ChatAggregate Я уже говорил об этом, мы не должны использовать слово aggregate, мы не должны использовать слово сервис. Вот я читаю чат aggregate. Хрен пойми, какой задача вообще у этого сервиса. Вот это ничего мне вообще не говорит. Может, я для примера его добавил, я не понимаю. Но у него должно быть нормальное бизнесовое доменное название у его метода, что он делает. Потому что чат aggregate, вот я читаю, ну ни хрена не понятно, что семантическое значение тупо 0. Может, ты в этом что-то видишь, я не понимаю. Все остальное, в принципе, отлично, то, что я смотрел. Просто ты с твоим агрегейтом, ну ты меня уже просто выводишь иногда с этим. Ты хочешь этот чат агрегейта, уже не знаю, сколько раз уже видел, сколько раз я уже об этом говорил, что хреновые названия. Чат ask хреновое название, то же самое, потому что, ну хрен пойми, что ты делаешь ask, то есть ты что не можешь определить значение, смысл кода, который там написан, вообще его место в всей системе или в том, где он используется, дать ему нормальное название. То есть чат ask, ну ни хрена, чат агрегейт тоже хрень полная.
+
+## Part 390 — the owner: a factory stays pure, the unit that combines rules and factories gets a name for what it does (verbatim)
+
+Sent on 2026-12-24, in answer to the question whether the factory checks the rule inside.
+
+> Нет, фабрика должна быть чистой. Для комбинации правил и фабрик у нас есть aggregate. Но слово aggregate тупорылое слово. Это чисто обозначение сущности в TDD методологии. DDD. Поэтому, пожалуйста, придумай нормальные названия, обозначающие то, чем оно займется. То есть просмотри контексты использования, посмотри, что находится рядом, и придумай название классу, название методу. Возможно, я подумаю еще, я же говорю, не знаю, там пробегался отдельный агент по сервисам, по композициям с разных entity. То, что в себе включает уже агрегаты с разных entity, с разных factory, если нужно.
+
+## Part 391 — the owner: system names are fine in infrastructure; the ban is for the domain, without overdoing it (verbatim)
+
+Sent on 2026-12-24, on the list of words the naming agents were forbidden (`Manager`, `Handler` among them).
+
+> Нет, так, вот этот менеджер, хендлер, смотри, есть системные названия, а есть бизнес-логика. Ты не путай инфраструктуру и доменные сущности. Может, где-то хендлер, и это все нормально, если инфраструктура, и ничего лучше его не назовешь. Давай вот это без усугубления. Есть такая, знаешь, поговорка, типа, заставив дурака молиться, он голову расшибет. Вот это что-то из этой рубрики.
+
+## Part 392 — the owner takes the names and orders the preparations finished, the build next (verbatim)
+
+Sent on 2026-12-24, in answer to the table of names (`research/names/domain-unit-names-from-usage.md`).
+
+> Ну, короче, давай завершать. Я с этим согласен. Давай завершать все, что нужно. И начинать наконец-то приступлять. Мы целые сутки почти занимались вот этими непонятными шейперами, опять аудитами. Это бесконечно это у нас заняло этого времени. Давай наконец-то начинать приступать к реальной работе, к имплементации. Поэтому проведи те операции, которые нужны перед имплементацией. Там, не знаю, еще раз, шейпер какой-то, аудитор, я не знаю. Проверь, что все соответствует requirements, правилам и так далее, так далее, так далее. Сохрани это все, чтобы я после перезагрузки компьютера просто записал там lab имплемент или что-то в этом роде, и мы начали работу.
+
+## Part 393 — the owner recalls where it began and orders the chat finished, then the rest, and everything kept for a restart (verbatim)
+
+Sent on 2026-12-24, after the answer to part 392.
+
+> То есть, как бы напомни себе вообще, с чего это все началось. То есть, это все началось с рефакторинга чата, применению тех практик и принципов, которые мы с тобой изучили. Это матчинг паттерн, DDD принципы, ну и много-много, что мы потом отрефакторили на этой основе. То есть, заверши уже, как я понимаю, чат-модуль. И методично этот опыт, который мы подчеркнули из эффекта, да, эффект код стайла и DDD, примени к остальным модулям, ну, application и уже последовательно ко всем остальным. Там package, kernel, runtime, что у нас там еще есть? Не знаю, нужно ли тебе запускать дополнительные шейперы, аудиторы. Ну, давай наконец-то приступать к работе. Но перед этим, я же говорю, сохрани все, что тебе нужно, чтобы я мог перезагрузить компьютер.
+
+## Part 394 — the owner leaves the session for the night: sources for its questions, a branch and a PR a step, the behaviour kept (verbatim)
+
+Sent on 2026-12-24, after the answer to part 393.
+
+> Давай я тебя запущу после перезагрузки. Сейчас у тебя там какой-то шейпер еще работает, давай закончим. И как только у тебя будут появляться вопросы, какие-то уточнения, я тебя на ночь оставлю. И если что-то не так, у тебя есть вопросы, там какие-то штуки, то ты всегда можешь обратиться к https://software-architecture-guild.com/guide/architecture/domains/ https://software-architecture-guild.com/guide/architecture/boundaries/ and in repos/*
+>
+> ---
+> Полагаю основную траекторию и начальную точку мы наметили, как чат application. Дальше следуй за нашим целям, да, то есть шаг за шагом там создавать отдельные ветки, pull-реквесты, чтобы я потом мог это проревьюить. То есть мы уже хорошо отработали те подходы, которые применяются в чате. То есть если нужно, опять-таки обратись за лучшими практиками в эффект, в алчими, в CodeStyle, да, алхимии. Не алхимии, а эффекта. Но в целом код не должен поменяться, он должен, конечно, немножко реструктуризироваться, но он должен соответствовать тому, что сейчас есть. Просто должен быть немножко проапгрейджен, да, особенно в application и в apps.
+
+## Part 395 — the owner asks what the running shaper still checks, and doubts the day's spend (verbatim)
+
+Sent on 2026-12-24, after the answer to part 394.
+
+> Что там проверяет вот активный шейпер? Вот мы уже сутки, наверное, запускали разные шейперы, разные вещи. Что там он проверяет, уже чего мы еще не знаем. Уже столько токенов потрачено. Столько времени это потрачено. У меня даже ресет есть, но я не понимаю. Я уверен, что просто в итоге мы все равно будем это все потом рефакторить. Даже после такого количества токенов, затраченного на все эти шейперы, аудиторы, ревьюверы, ресерчеры и прочее.
+
+## Part 396 — the owner starts the session after his restart (verbatim)
+
+Sent on 2026-12-24 at about 21:00, in a new session after the restart of parts 392 to 394, as the
+lab skill's command with no move named; Docker Desktop was not running.
+
+> /lab chat-domain-unions
+

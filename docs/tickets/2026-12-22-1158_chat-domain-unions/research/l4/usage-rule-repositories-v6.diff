@@ -1,0 +1,14 @@
+diff --git a/.claude/rules/data/repositories.md b/.claude/rules/data/repositories.md
+index a0b6aef970..8a1425802c 100644
+--- a/.claude/rules/data/repositories.md
++++ b/.claude/rules/data/repositories.md
+@@ -40,6 +40,9 @@ paths:
+     offered) takes a where as any table does, a read naming the keys it needs, except for the one
+     reader that compares the catalogue whole against its source (a sync from a supplier's price
+     list): that read takes no where, and its comparison is no filter after the read;
++  - a catalogue that keeps its history (a row per change of a product's price, never updated) is,
++    for that one reader, its current row per product, which the statement picks: `every row read,
++    each product's newest kept in code` → `each product's newest row read`;
+   - how a select-one reports absence, and who calls it not found, is outside this rule, as are the
+     rows a write reaches and the transaction around it.
+ - **Purpose:** a new question adds no method and no answer type, and a caller gets one decoded

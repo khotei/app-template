@@ -1,0 +1,20 @@
+## calls the type check refuses
+application/generic/user/probe.types.ts(8,9): error TS2322: Type 'string' is not assignable to type 'string & Brand<"UserSecretHash">'.
+  Type 'string' is not assignable to type 'Brand<"UserSecretHash">'.
+application/generic/user/probe.types.ts(9,38): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Object literal may only specify known properties, and 'id' does not exist in type 'readonly Pick<User, "createdAt" | "id">[]'.
+application/generic/user/probe.types.ts(11,47): error TS2741: Property 'hash' is missing in type '{ kind: 'secret'; userId: string & Brand<"UserId">; }' but required in type '{ readonly kind: "secret"; readonly hash: string & Brand<"UserSecretHash">; readonly 
+application/generic/user/probe.types.ts(12,9): error TS2741: Property 'credentials' is missing in type '{}' but required in type 'UserWhere'.
+application/generic/user/probe.types.ts(13,9): error TS2375: Type 'Effect<void, never, never>' is not assignable to type 'Effect<UserCredential, never, never>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's pr
+  Type 'void' is not assignable to type 'UserCredential'.
+make: *** [typecheck] Error 2
+
+(the two runs below are the sixth draft's; UserRepository.insert is the same)
+## users gains a not-null column the model lacks
+application/generic/user/data/user.repository.ts(59,56): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type '{ readonly createdAt: Date; readonly id: string; }[] & readonly [{ readonly createdAt: Date; readonly id: string; }, ...{ readonly createdAt: Date; readonly id: string; }[]]' is not assignable to parameter of type '{ createdAt: Date | Placeholder<string, any> | SQL<unknown>; id
+      The types returned by 'pop()' are incompatible between these types.
+
+## users gains a column with a default the model lacks: tsc exits 0

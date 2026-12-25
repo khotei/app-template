@@ -1,0 +1,873 @@
+diff --git a/application/CLAUDE.md b/application/CLAUDE.md
+index 34a9b76c1c..e692a880d2 100644
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -103,7 +103,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ - The kernel's `Where.encode` turns a where of the model into Drizzle's filter (none →
+   `{ isNull: true }`, a list → `{ in }`, a range → `{ gte, lte }`, a `DateTime` → a `Date`), and
+   `DbFilter.encode` renders it for a core-builder statement; orders share the kernel's
+-  `EntityOrder`, which `DbOrder.encode` renders for one.
++  `EntityOrder`.
+ 
+ ## Tests
+ 
+diff --git a/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts b/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
+index 1ce7f6b2d2..357ca30c05 100644
+--- a/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
++++ b/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
+@@ -11,8 +11,11 @@ import { haiku, sonnet, storedSonnet } from '#testing/usage/llm-price.test-fixtu
+ import { LlmPrice, LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-price.model'
+ import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
+ 
+-/** Sonnet's price as the page lists it after a rise. */
+-const dearerSonnet = { ...sonnet, inputNanousd: 2_010 }
++const firstSonnet = { ...sonnet, version: 1 }
++const firstHaiku = { ...haiku, version: 1 }
++
++/** Sonnet's price after a rise. */
++const dearerSonnet = { ...sonnet, inputNanousd: 2_010, version: 2 }
+ 
+ const RepositoryTest = LlmPriceRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
+ 
+@@ -25,12 +28,12 @@ describe('LlmPriceRepository', () => {
+       Effect.gen(function* () {
+         const prices = yield* LlmPriceRepository
+ 
+-        const inserted = yield* prices.insert(sonnet)
++        const inserted = yield* prices.insert(firstSonnet)
+ 
+         assert.isTrue(isUuidV7(inserted.id))
+         assert.deepStrictEqual(
+           inserted,
+-          new LlmPrice({ ...sonnet, createdAt: epoch, id: inserted.id }),
++          new LlmPrice({ ...firstSonnet, createdAt: epoch, id: inserted.id }),
+         )
+         assertSchemaEquals(LlmPrice, yield* prices.getOne({ model: sonnet.model }), inserted)
+       }).pipe(Effect.provide(RepositoryTest)),
+@@ -40,7 +43,7 @@ describe('LlmPriceRepository', () => {
+       Effect.gen(function* () {
+         const db = yield* DatabaseClient
+         const prices = yield* LlmPriceRepository
+-        const earlier = yield* prices.insert(sonnet)
++        const earlier = yield* prices.insert(firstSonnet)
+ 
+         const inserted = yield* prices.insert(dearerSonnet)
+ 
+@@ -55,14 +58,14 @@ describe('LlmPriceRepository', () => {
+   })
+ 
+   describe('getOne', () => {
+-    it.effect("is the model's newest price", () =>
++    it.effect("is the model's last version, stored by a clock behind the first's", () =>
+       Effect.gen(function* () {
+         const prices = yield* LlmPriceRepository
+-        yield* prices.insert(sonnet)
+         yield* TestClock.adjust(Duration.hours(1))
++        yield* prices.insert(firstSonnet)
++        yield* TestClock.setTime(DateTime.toEpochMillis(epoch))
+         const newest = yield* prices.insert(dearerSonnet)
+-        yield* TestClock.adjust(Duration.hours(1))
+-        yield* prices.insert(haiku)
++        yield* prices.insert(firstHaiku)
+ 
+         const price = yield* prices.getOne({ model: sonnet.model })
+ 
+@@ -73,7 +76,7 @@ describe('LlmPriceRepository', () => {
+     it.effect("fails LlmPriceNotFoundError, naming the model, past another model's price", () =>
+       Effect.gen(function* () {
+         const prices = yield* LlmPriceRepository
+-        yield* prices.insert(haiku)
++        yield* prices.insert(firstHaiku)
+ 
+         const error = yield* prices.getOne({ model: sonnet.model }).pipe(Effect.flip)
+ 
+@@ -85,7 +88,7 @@ describe('LlmPriceRepository', () => {
+ 
+   describe('selectNewest', () => {
+     it.effect(
+-      "is each model's newest price, one of a model the app no longer calls as stored",
++      "is each model's last version, whatever its clock, one of a model the app no longer calls too",
+       () =>
+         Effect.gen(function* () {
+           const db = yield* DatabaseClient
+@@ -94,9 +97,10 @@ describe('LlmPriceRepository', () => {
+           yield* db
+             .insert(llmPrices)
+             .values({ ...gone, createdAt: DateTime.toDateUtc(gone.createdAt) })
+-          yield* prices.insert(sonnet)
+-          const storedHaiku = yield* prices.insert(haiku)
+           yield* TestClock.adjust(Duration.hours(1))
++          yield* prices.insert(firstSonnet)
++          const storedHaiku = yield* prices.insert(firstHaiku)
++          yield* TestClock.setTime(DateTime.toEpochMillis(epoch))
+           const newest = yield* prices.insert(dearerSonnet)
+ 
+           const selected = yield* prices.selectNewest()
+@@ -108,17 +112,5 @@ describe('LlmPriceRepository', () => {
+           ])
+         }).pipe(Effect.provide(RepositoryTest)),
+     )
+-
+-    it.effect('is the last stored of two prices of one instant', () =>
+-      Effect.gen(function* () {
+-        const prices = yield* LlmPriceRepository
+-        yield* prices.insert(sonnet)
+-        const last = yield* prices.insert(dearerSonnet)
+-
+-        const selected = yield* prices.selectNewest()
+-
+-        assertSchemaEquals(Schema.Array(LlmPrice), selected, [last])
+-      }).pipe(Effect.provide(RepositoryTest)),
+-    )
+   })
+ })
+diff --git a/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts b/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
+index 4b647b05f6..3e4e6efb13 100644
+--- a/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
++++ b/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
+@@ -1,10 +1,12 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { Effect, Exit, Layer } from 'effect'
+ 
++import { DatabaseClient, llmPrices } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+ import { DbTransaction } from '@app-template/packages/db'
+ 
+ import { haiku, sonnet } from '#testing/usage/llm-price.test-fixture'
++import type { LlmListedPrice } from '#usage/domain/llm-price/llm-price.model'
+ import { LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
+ import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
+ import { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-case'
+@@ -12,14 +14,19 @@ import { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-c
+ /** Haiku's price past the column's `integer`, which Postgres refuses. */
+ const refusedHaiku = { ...haiku, outputNanousd: 3_000_000_000 }
+ 
+-const RefreshTest = RefreshLlmPriceUseCase.layerNoDeps.pipe(
+-  Layer.provide([
+-    DbTransaction.layer,
+-    Layer.mock(LlmPricePageClient, { read: () => Effect.succeed([sonnet, refusedHaiku]) }),
+-  ]),
+-  Layer.provideMerge(LlmPriceRepository.layer),
+-  Layer.provide(DatabaseClientTest),
+-)
++/** Sonnet's price as the page lists it after a rise. */
++const dearerSonnet = { ...sonnet, inputNanousd: 2_010 }
++
++/** The refresh over a page that lists `listed`. */
++const refreshOver = (listed: ReadonlyArray<LlmListedPrice>) =>
++  RefreshLlmPriceUseCase.layerNoDeps.pipe(
++    Layer.provide([
++      DbTransaction.layer,
++      Layer.mock(LlmPricePageClient, { read: () => Effect.succeed(listed) }),
++    ]),
++    Layer.provideMerge(LlmPriceRepository.layer),
++    Layer.provideMerge(DatabaseClientTest),
++  )
+ 
+ describe('RefreshLlmPriceUseCase', () => {
+   describe('refresh', () => {
+@@ -32,7 +39,29 @@ describe('RefreshLlmPriceUseCase', () => {
+ 
+         assert.isTrue(Exit.hasDies(exit))
+         assert.deepStrictEqual(yield* prices.selectNewest(), [])
+-      }).pipe(Effect.provide(RefreshTest)),
++      }).pipe(Effect.provide(refreshOver([sonnet, refusedHaiku]))),
++    )
++
++    it.effect('stores one row of a changed price when two refreshes list it at once', () =>
++      Effect.gen(function* () {
++        const db = yield* DatabaseClient
++        const refreshes = yield* RefreshLlmPriceUseCase
++        const prices = yield* LlmPriceRepository
++        yield* prices.insert({ ...sonnet, version: 1 })
++
++        yield* Effect.all([Effect.exit(refreshes.refresh()), Effect.exit(refreshes.refresh())], {
++          concurrency: 'unbounded',
++        })
++
++        const rows = yield* db
++          .select({ inputNanousd: llmPrices.inputNanousd, version: llmPrices.version })
++          .from(llmPrices)
++          .orderBy(llmPrices.version)
++        assert.deepStrictEqual(rows, [
++          { inputNanousd: 2_000, version: 1 },
++          { inputNanousd: 2_010, version: 2 },
++        ])
++      }).pipe(Effect.provide(refreshOver([dearerSonnet]))),
+     )
+   })
+ })
+diff --git a/application/supporting/usage/__tests__/domain/llm-price/llm-price-changes.test.ts b/application/supporting/usage/__tests__/domain/llm-price/llm-price-changes.test.ts
+index d2a4d25156..48e5b5e3bd 100644
+--- a/application/supporting/usage/__tests__/domain/llm-price/llm-price-changes.test.ts
++++ b/application/supporting/usage/__tests__/domain/llm-price/llm-price-changes.test.ts
+@@ -5,12 +5,12 @@ import { LlmPriceChanges } from '#usage/domain/llm-price/llm-price-changes'
+ import { LlmPrice } from '#usage/domain/llm-price/llm-price.model'
+ 
+ describe('LlmPriceChanges.diff', () => {
+-  it("holds the price of a model with none stored, though another model's equals it", () => {
++  it("holds the first version of a model with none stored, though another model's equals it", () => {
+     const haikuAtSonnetPrices = new LlmPrice({ ...storedSonnet, model: haiku.model })
+ 
+     const changes = LlmPriceChanges.diff([sonnet], [haikuAtSonnetPrices])
+ 
+-    assert.deepStrictEqual(changes, [sonnet])
++    assert.deepStrictEqual(changes, [{ ...sonnet, version: 1 }])
+   })
+ 
+   it('leaves out a model whose four prices equal its stored ones', () => {
+@@ -30,9 +30,11 @@ describe('LlmPriceChanges.diff', () => {
+     { name: 'cache-write', price: { ...sonnet, cacheWriteNanousd: 2_510 } },
+     { name: 'cache-read', price: { ...sonnet, cacheReadNanousd: 110 } },
+     { name: 'output', price: { ...sonnet, outputNanousd: 10_010 } },
+-  ])('holds the listed price of a stored model when its $name price differs', ({ price }) => {
+-    const changes = LlmPriceChanges.diff([price], [storedSonnet])
++  ])('holds the next version of a stored model when its $name price differs', ({ price }) => {
++    const stored = new LlmPrice({ ...storedSonnet, version: 2 })
+ 
+-    assert.deepStrictEqual(changes, [price])
++    const changes = LlmPriceChanges.diff([price], [stored])
++
++    assert.deepStrictEqual(changes, [{ ...price, version: 3 }])
+   })
+ })
+diff --git a/application/supporting/usage/__tests__/testing/llm-price.test-fixture.ts b/application/supporting/usage/__tests__/testing/llm-price.test-fixture.ts
+index eac2b3c77f..135f3ba5c9 100644
+--- a/application/supporting/usage/__tests__/testing/llm-price.test-fixture.ts
++++ b/application/supporting/usage/__tests__/testing/llm-price.test-fixture.ts
+@@ -1,9 +1,9 @@
+ import { DateTime } from 'effect'
+ 
+ import {
++  type LlmListedPrice,
+   LlmPrice,
+   llmPriceDefaults,
+-  type LlmPriceFields,
+ } from '#usage/domain/llm-price/llm-price.model'
+ import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
+ 
+@@ -11,13 +11,13 @@ import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
+ export const sonnet = {
+   model: 'claude-sonnet-5-5',
+   ...llmPriceDefaults['claude-sonnet-5-5'],
+-} as const satisfies LlmPriceFields
++} as const satisfies LlmListedPrice
+ 
+ /** A fixture: Haiku's price, as the pricing page lists it. */
+ export const haiku = {
+   model: 'claude-haiku-5-5',
+   ...llmPriceDefaults['claude-haiku-5-5'],
+-} as const satisfies LlmPriceFields
++} as const satisfies LlmListedPrice
+ 
+ const storedAt = DateTime.makeUnsafe('2026-12-01T00:00:00.000Z')
+ 
+@@ -26,6 +26,7 @@ export const storedSonnet = new LlmPrice({
+   ...sonnet,
+   createdAt: storedAt,
+   id: LlmPriceId.make('0192d4e0-7b3a-7c00-8000-0000000000e1'),
++  version: 1,
+ })
+ 
+ /** A fixture: Haiku's price as stored, at the page's prices. */
+@@ -33,4 +34,5 @@ export const storedHaiku = new LlmPrice({
+   ...haiku,
+   createdAt: storedAt,
+   id: LlmPriceId.make('0192d4e0-7b3a-7c00-8000-0000000000e2'),
++  version: 1,
+ })
+diff --git a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+index 983abf71d7..b3d5b8ed11 100644
+--- a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
++++ b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+@@ -4,7 +4,11 @@ import { Array as Arr, Effect, Exit, Layer, Ref, Result } from 'effect'
+ import { DbTransaction } from '@app-template/packages/db'
+ 
+ import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
+-import { LlmPrice, type LlmPriceFields } from '#usage/domain/llm-price/llm-price.model'
++import {
++  type LlmListedPrice,
++  LlmPrice,
++  type LlmPriceFields,
++} from '#usage/domain/llm-price/llm-price.model'
+ import { LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
+ import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
+ import { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-case'
+@@ -27,7 +31,7 @@ const recordLlmPriceInserts = (stored: ReadonlyArray<LlmPrice>) => {
+ 
+ const refreshOver = (
+   prices: Layer.Layer<LlmPriceRepository>,
+-  read: Effect.Effect<ReadonlyArray<LlmPriceFields>>,
++  read: Effect.Effect<ReadonlyArray<LlmListedPrice>>,
+ ) =>
+   RefreshLlmPriceUseCase.layerNoDeps.pipe(
+     Layer.provide([
+@@ -50,9 +54,12 @@ describe('RefreshLlmPriceUseCase', () => {
+ 
+           assert.deepStrictEqual(refreshed, [
+             storedSonnet,
+-            new LlmPrice({ ...storedSonnet, ...haiku }),
++            new LlmPrice({ ...storedSonnet, ...haiku, version: 2 }),
++          ])
++          assert.deepStrictEqual(yield* prices.inserts, [
++            { ...sonnet, version: 1 },
++            { ...haiku, version: 2 },
+           ])
+-          assert.deepStrictEqual(yield* prices.inserts, [sonnet, haiku])
+         }).pipe(Effect.provide(refreshOver(prices.layer, Effect.succeed([sonnet, haiku]))))
+       },
+     )
+diff --git a/application/supporting/usage/domain/llm-price/llm-price-changes.ts b/application/supporting/usage/domain/llm-price/llm-price-changes.ts
+index 7cd3ce3ab2..c50a5a03ee 100644
+--- a/application/supporting/usage/domain/llm-price/llm-price-changes.ts
++++ b/application/supporting/usage/domain/llm-price/llm-price-changes.ts
+@@ -1,18 +1,38 @@
+-import { Array as Arr, Schema, Struct } from 'effect'
++import { Array as Arr, Option, Result, Schema, Struct } from 'effect'
+ 
+-import { LlmPrice, type LlmPriceFields } from '#usage/domain/llm-price/llm-price.model'
++import {
++  type LlmListedPrice,
++  LlmPrice,
++  type LlmPriceFields,
++} from '#usage/domain/llm-price/llm-price.model'
+ 
+-const isSamePrice = Schema.toEquivalence(LlmPrice.mapFields(Struct.omit(['createdAt', 'id'])))
++const isSamePrice = Schema.toEquivalence(
++  LlmPrice.mapFields(Struct.omit(['createdAt', 'id', 'version'])),
++)
++
++const firstVersion = 1
+ 
+ /** The prices a refresh stores. */
+ export class LlmPriceChanges {
+   /**
+-   * The `listed` prices that differ from `stored`, each model's newest: a model with none, and one
+-   * any of whose four token prices changed. A stored model the list lacks is left as it is.
++   * The next version of each `listed` price that differs from `stored`, each model's last: the
++   * first of a model with none, and one more where any of its four token prices changed. A stored
++   * model the list lacks is left as it is.
+    */
+   static readonly diff = (
+-    listed: ReadonlyArray<LlmPriceFields>,
++    listed: ReadonlyArray<LlmListedPrice>,
+     stored: ReadonlyArray<LlmPrice>,
+   ): ReadonlyArray<LlmPriceFields> =>
+-    Arr.filter(listed, (price) => !Arr.some(stored, (row) => isSamePrice(price, row)))
++    Arr.filterMap(listed, (price) =>
++      Option.match(
++        Arr.findFirst(stored, (row) => row.model === price.model),
++        {
++          onNone: () => Result.succeed({ ...price, version: firstVersion }),
++          onSome: (row) =>
++            isSamePrice(price, row)
++              ? Result.failVoid
++              : Result.succeed({ ...price, version: row.version + 1 }),
++        },
++      ),
++    )
+ }
+diff --git a/application/supporting/usage/domain/llm-price/llm-price.model.ts b/application/supporting/usage/domain/llm-price/llm-price.model.ts
+index 50f8c13e9f..fcfb0ad986 100644
+--- a/application/supporting/usage/domain/llm-price/llm-price.model.ts
++++ b/application/supporting/usage/domain/llm-price/llm-price.model.ts
+@@ -6,7 +6,7 @@ import { LlmModel, Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
+ 
+ /**
+  * A language model's price as `llm_prices` holds it, what a token of each kind costs in billionths
+- * of a dollar: a model's newest row is its price, and a row is never changed.
++ * of a dollar: a model's last version is its price, and a row is never changed.
+  */
+ export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
+   cacheReadNanousd: Nanousd.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+@@ -25,15 +25,20 @@ export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
+     Model.fieldEvolve({ insert: () => LlmModel, jsonCreate: () => LlmModel }),
+   ),
+   outputNanousd: Nanousd.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
++  /** Which of its model's prices it is, counted from 1. */
++  version: Schema.Natural.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+ }) {}
+ 
+-/** What the page lists and an insert takes: the insert variant's fields but those minted there. */
++/** What an insert takes: the insert variant's fields but those minted there. */
+ export type LlmPriceFields = Types.Simplify<
+   Omit<(typeof LlmPrice)['insert']['~type.make.in'], 'createdAt' | 'id'>
+ >
+ 
++/** What the pricing page lists for a model. */
++export type LlmListedPrice = Types.Simplify<Omit<LlmPriceFields, 'version'>>
++
+ /** What a token of each kind costs, whatever its model: what a usage is priced by. */
+-export type LlmTokenPrices = Types.Simplify<Omit<LlmPriceFields, 'model'>>
++export type LlmTokenPrices = Types.Simplify<Omit<LlmListedPrice, 'model'>>
+ 
+ export class LlmPriceNotFoundError extends Data.TaggedError('LlmPriceNotFoundError')<{
+   readonly model: string
+diff --git a/application/supporting/usage/infra/adapters/llm-price-page.client.ts b/application/supporting/usage/infra/adapters/llm-price-page.client.ts
+index 58a71f46ab..7c1094eadb 100644
+--- a/application/supporting/usage/infra/adapters/llm-price-page.client.ts
++++ b/application/supporting/usage/infra/adapters/llm-price-page.client.ts
+@@ -12,7 +12,7 @@ import {
+ } from 'effect'
+ import { HttpClient } from 'effect/http'
+ 
+-import type { LlmPriceFields, LlmTokenPrices } from '#usage/domain/llm-price/llm-price.model'
++import type { LlmListedPrice, LlmTokenPrices } from '#usage/domain/llm-price/llm-price.model'
+ import { type LlmModel, llmModels } from '#usage/domain/llm-usage/llm-usage.util'
+ 
+ /** The column of each token price in the page's model table, its first column the model's name. */
+@@ -100,7 +100,7 @@ export class LlmPricePage {
+    */
+   static readonly decode = (
+     markdown: string,
+-  ): Result.Result<ReadonlyArray<LlmPriceFields>, string> => {
++  ): Result.Result<ReadonlyArray<LlmListedPrice>, string> => {
+     const rows = readModelRows(markdown)
+ 
+     return Result.all(
+@@ -128,7 +128,7 @@ export class LlmPricePageClient extends Context.Service<
+      * cannot be fetched or `LlmPricePage.decode` refuses it, so no price is stored from a page it
+      * misreads.
+      */
+-    readonly read: () => Effect.Effect<ReadonlyArray<LlmPriceFields>>
++    readonly read: () => Effect.Effect<ReadonlyArray<LlmListedPrice>>
+   }
+ >()('@app-template/application/supporting/usage/infra/adapters/LlmPricePageClient', {
+   make: Effect.gen(function* () {
+diff --git a/application/supporting/usage/infra/data/llm-price.repository.ts b/application/supporting/usage/infra/data/llm-price.repository.ts
+index 22e3978135..2cbded31cf 100644
+--- a/application/supporting/usage/infra/data/llm-price.repository.ts
++++ b/application/supporting/usage/infra/data/llm-price.repository.ts
+@@ -1,7 +1,9 @@
++import { desc } from 'drizzle-orm'
++
+ import { Array as Arr, Context, Effect, Layer, type Types } from 'effect'
+ 
+-import { DatabaseClient, EntityOrder, llmPrices, Where } from '@app-template/kernel/data'
+-import { DbFilter, DbOrder, DbQuery } from '@app-template/packages/db'
++import { DatabaseClient, llmPrices, Where } from '@app-template/kernel/data'
++import { DbFilter, DbQuery } from '@app-template/packages/db'
+ import { SchemaRowCodec } from '@app-template/packages/schema'
+ 
+ import {
+@@ -13,20 +15,17 @@ import {
+ /** A model's prices. */
+ export type LlmPriceWhere = Types.Simplify<Pick<LlmPrice, 'model'>>
+ 
+-/** A model's first row in this order is its price. */
+-const newestFirst = DbOrder.encode(llmPrices, EntityOrder.newestFirst)
+-
+ export class LlmPriceRepository extends Context.Service<
+   LlmPriceRepository,
+   {
+     /**
+      * Stores the price `fields` make beside its model's earlier ones, its id and time minted here,
+-     * and returns it; dies when the database refuses a column.
++     * and returns it; dies when the database refuses a column or a version the model already has.
+      */
+     readonly insert: (fields: LlmPriceFields) => Effect.Effect<LlmPrice>
+-    /** The newest price of the model `where` names. */
++    /** The last version of the model `where` names. */
+     readonly getOne: (where: LlmPriceWhere) => Effect.Effect<LlmPrice, LlmPriceNotFoundError>
+-    /** Each model's newest price, which a refresh compares whole against the pricing page. */
++    /** Each model's last version, which a refresh compares whole against the pricing page. */
+     readonly selectNewest: () => Effect.Effect<ReadonlyArray<LlmPrice>>
+   }
+ >()('@app-template/application/supporting/usage/infra/data/LlmPriceRepository', {
+@@ -38,7 +37,7 @@ export class LlmPriceRepository extends Context.Service<
+           .select()
+           .from(llmPrices)
+           .where(DbFilter.encode(llmPrices, Where.encode(where)))
+-          .orderBy(...newestFirst)
++          .orderBy(desc(llmPrices.version))
+           .limit(1)
+           .pipe(DbQuery.orDie)
+         const found = yield* SchemaRowCodec.decodeOne(LlmPrice)(Arr.head(rows))
+@@ -58,7 +57,7 @@ export class LlmPriceRepository extends Context.Service<
+           db
+             .selectDistinctOn([llmPrices.model])
+             .from(llmPrices)
+-            .orderBy(llmPrices.model, ...newestFirst),
++            .orderBy(llmPrices.model, desc(llmPrices.version)),
+         DbQuery.orDie,
+         Effect.flatMap((rows) => SchemaRowCodec.decodeMany(LlmPrice)(rows)),
+       ),
+diff --git a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+index 9e6f979156..29dd8b635a 100644
+--- a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
++++ b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+@@ -14,7 +14,7 @@ export class RefreshLlmPriceUseCase extends Context.Service<
+     /**
+      * Stores the prices the pricing page lists today that differ from each model's newest, a new
+      * model's included, in one transaction, and returns them; dies, writing nothing, when the page
+-     * cannot be read or a write is refused.
++     * cannot be read, a write is refused, or a refresh at once stored one of these versions first.
+      */
+     readonly refresh: () => Effect.Effect<ReadonlyArray<LlmPrice>>
+   }
+diff --git a/docs/knowledge/ai.md b/docs/knowledge/ai.md
+index f7eee8cd28..fdb7a29405 100644
+--- a/docs/knowledge/ai.md
++++ b/docs/knowledge/ai.md
+@@ -133,7 +133,7 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
+    usage](glossary.md#usage): what is billed and what is not). A streamed message dies, as the
+    client cannot record it.
+ 3. `UserLlmUsageMeter` is `LlmUsageMeter.make` of a record which reads the model's price, its
+-   newest row of `llm_prices` (`LlmPriceRepository.getOne`), prices each request at it, `LlmUsagePricing.build`
++   last version in `llm_prices` (`LlmPriceRepository.getOne`), prices each request at it, `LlmUsagePricing.build`
+    (an answer at its exact cost, one with no answer as an estimated `timeout`), and has
+    `LlmUsageRepository.insert` write the usage as priced, as a repository holds no rule
+    ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)).
+@@ -142,16 +142,16 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
+    summary inside a reply's flow, pipes its own `billTo`, and the nearest wins. An answer whose stop
+    reason the row cannot hold dies naming its model, as a request billed with no row would
+    undercount every limit.
+-4. A model's price is its newest row of `llm_prices`; each price it has had stays as a row never
++4. A model's price is its last version in `llm_prices`; each price it has had stays as a row never
+    changed, and a usage keeps its own cost. `make llm-prices` runs `RefreshLlmPriceUseCase` on the
+    tree's stage: it reads Anthropic's pricing page as Markdown (`LlmPricePageClient`), the first
+    table under `## Model pricing`, and each model's newest price
+    (`LlmPriceRepository.selectNewest`), both outside the transaction; `LlmPriceChanges.diff`
+    compares them; and one transaction inserts a row for each listed model that has none, and for
+    each whose newest row differs from the page in any of the four token prices; an unchanged price
+-   writes nothing, and the next request is billed at the new row. Two refreshes at once can store
+-   one price twice, which changes no read ([database.md › Guards](database.md#guards)). A cell or a
+-   model it cannot read dies, and nothing is written. Only the 5-minute cache write is stored,
++   writes nothing, and the next request is billed at the new row. Of two refreshes at once that
++   store the same model's change the second dies ([database.md › Guards](database.md#guards)). A
++   cell or a model it cannot read dies, and nothing is written. Only the 5-minute cache write is stored,
+    the one the app asks for; no tier is: a title reads its first message's opening 2 000 characters
+    (`MessageText.buildOpening`), so its prompt stays far below the 100 000 tokens past which Haiku
+    costs more.
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index ebf4d098eb..98ace29d2c 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -229,7 +229,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
+ |---|---|---|---|
+ | `chat` | `Chat`, with `Message` and `Run` | one active Run per chat; a user message never stored without its Run; a Run `completed` only with its reply | `AskMessageUseCase`, `RetryMessageUseCase` and `ReplyToMessageUseCase` write Message and Run, a Run's move by its factory and `RunRepository.update`; `UserChatController`, `TitleChatUseCase` and the reply's cut the chat's own fields |
+ | `user` | `User`, with its credential | a user never stored without its credential | `UserStore.create` |
+-| `usage` | each `LlmUsage`, each `LlmPrice` | none across rows: a usage is appended alone | the meter, through `LlmUsageRepository.insert`; `RefreshLlmPriceUseCase` |
++| `usage` | each `LlmUsage`, each `LlmPrice` | of a usage none across rows, as it is appended alone; of a model's prices, one row a version | the meter, through `LlmUsageRepository.insert`; `RefreshLlmPriceUseCase` |
+ 
+ | DDD's block | Our unit | Its box |
+ |---|---|---|
+@@ -332,7 +332,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its reads return, with the types its repository's verbs take ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/chat.table.ts`, `application/generic/user/data/user.entity.ts`; `kernel/data/relations.ts` | `chats`, `UserEntity`, `relations` |
+ | repository and entity, in the module that writes the table; the bucket's in the kernel | `application/generic/user/data/user.repository.ts`, `user.entity.ts`; `application/supporting/usage/infra/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
+ | database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
+-| database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `Keyed`, `DbFilter`, `DbOrder`, `DbQuery` (a query's failure as its `SqlError`) |
++| database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `Keyed`, `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
+ | a service's where as its repository's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
+ | the queues: a queue's class with its send, an app's list of queues and its handlers, and the hosts that run them | `packages/aws/queue/message-queue.ts`, `queues.ts`, `queue-poll.ts`, `sqs-event.ts` | `MessageQueue.Class<Self>()(name, { message, visibilityTimeout, maxReceiveCount })`, a queue's class: the `Context.Service` of its send; `MessageQueue.buildSend` and `buildConsume`, a queue's send over a host's and its run of a handler on a batch; `MessageQueue.layerClientFromConfig(config)`, the SQS client a process builds at the address, region and credentials its config reads (floci's `WORKAROUND` once); `Queues.make(<Queue>, …)`, an app's list: `classes`, the queues in the list's order, `decodeUrls` and the environment's URLs read by the list's names, the hosts' sends `layerSendFromUrls(urls)` and `layerSendFromBinding(declare)` (over Alchemy's `SQS.SendMessage`), and `handle`, which starts `QueueHandlers`, a list of pairs of a queue and its handler (`HandledQueue`): `handle`, `provide`, `poll(urls)`, a process's long polls of every queue (`QueuePoll.poll`, each batch handed to its handler and deleted after), `map`, each pair, `fromConfig`, the pair a variable names, and a pair's `consume(declare, leaves)`, a Lambda's, on Alchemy's event source, the services built once on its init's scope ([aws.md](aws.md#queues)) |
+ | codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema; a tagged union of models; the field a variant of a stored union never fills | `packages/schema/` | `SchemaCodec`, `SchemaRowCodec`, `SchemaId.build`, `SchemaUnion.toTagged`, `SchemaField.Never` |
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index a26a257e5f..8540035c74 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -256,8 +256,7 @@ keys names both, and its `where` must hold one. A relational query takes it as i
+ is, and a core-builder statement as `DbFilter.encode(<table>, where)`, which renders the same
+ object as that statement's condition. There a filter that names nothing matches no row
+ (`` sql`false` ``), so no write goes without its `WHERE`; the key each `where` type requires
+-keeps a read from one. An order goes to a relational query as it is and to a core-builder `select`
+-as `DbOrder.encode(<table>, order)` (a price's `DISTINCT ON`, which only that builder has).
++keeps a read from one.
+ A column that is null is matched by `{ isNull: true }`: Drizzle throws on a `null` in a filter,
+ as on an `undefined`.
+ 
+@@ -300,9 +299,11 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
+   first and accepts the overshoot, one row per concurrent create; the `FOR UPDATE` read that
+   would close it is rejected in
+   [concurrent-rule-is-a-guard-in-the-write](../../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write).
+-- **A price stored twice.** Two refreshes at once each read a model's newest price and may both
+-  insert the same new one. No index here states "differs from the row before", so the doubled row
+-  is accepted: every read takes the newest row, and the next refresh stores nothing.
++- **Insert of a next version.** A price is never changed: `LlmPriceChanges.diff` numbers a changed
++  one with its model's last version plus one, and `llm_prices_model_version_index` lets a model
++  have each version once. Of two refreshes at once that read the same last version, the second to
++  insert dies, rolled back whole; run again, it stores what still differs. The last version is the
++  price whatever clock stored it.
+ - **Update of some fields under a `where`.** A caller reads by its `where` to name the
+   refusal, then writes only the changed fields under the same `where`, so a row another writer
+   changed in between is missed and the write dies. A repository's `update(set, where)` takes a
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index ba2d9370c6..2814a69467 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -153,8 +153,8 @@ _Avoid_: Cost row, charge, billing record, spend
+ 
+ **Price**:
+ What a token of a language model costs, in billionths of a dollar, by kind (input, 5-minute cache
+-write, cache read, output; `LlmPrice`, the `usage` module's): its model's newest row
+-of `llm_prices`, else the code's `llmPriceDefaults`. A new price is a new row; a usage's
++write, cache read, output; `LlmPrice`, the `usage` module's): its model's last
++version in `llm_prices`, else the code's `llmPriceDefaults`. A new price is a new version; a usage's
+ cost is its token counts at its model's price, kept on the usage.
+ _Avoid_: Rate, tariff, cost (a usage's)
+ 
+diff --git a/kernel/data/__e2e__/llm/llm-price.table.e2e.ts b/kernel/data/__e2e__/llm/llm-price.table.e2e.ts
+index 36b94283dc..98a40efdfc 100644
+--- a/kernel/data/__e2e__/llm/llm-price.table.e2e.ts
++++ b/kernel/data/__e2e__/llm/llm-price.table.e2e.ts
+@@ -15,6 +15,7 @@ const sonnet: LlmPriceColumns = {
+   inputNanousd: 2_000,
+   model: 'claude-sonnet-5-5',
+   outputNanousd: 10_000,
++  version: 1,
+ }
+ 
+ describe('llm_prices', () => {
+@@ -41,4 +42,18 @@ describe('llm_prices', () => {
+       assert.include(String(error.reason.cause), `llm_prices_${check}_check`)
+     }).pipe(Effect.provide(DatabaseClientTest)),
+   )
++
++  it.effect("refuses a second row of a model's version through its unique index", () =>
++    Effect.gen(function* () {
++      const db = yield* DatabaseClient
++      yield* db.insert(llmPrices).values(sonnet)
++
++      const error = yield* flipSqlError(
++        db.insert(llmPrices).values({ ...sonnet, id: '0192d4e0-7b3a-7c00-8000-0000000000d2' }),
++      )
++
++      assert.strictEqual(error.reason._tag, 'UniqueViolation')
++      assert.include(String(error.reason.cause), 'llm_prices_model_version_index')
++    }).pipe(Effect.provide(DatabaseClientTest)),
++  )
+ })
+diff --git a/kernel/data/llm/llm-price.table.ts b/kernel/data/llm/llm-price.table.ts
+index d8f215ab09..05dcc4fa5d 100644
+--- a/kernel/data/llm/llm-price.table.ts
++++ b/kernel/data/llm/llm-price.table.ts
+@@ -1,18 +1,19 @@
+ import { sql } from 'drizzle-orm'
+ import { createSelectSchema } from 'drizzle-orm/effect-schema'
+-import { check, index, integer, snakeCase, text } from 'drizzle-orm/pg-core'
++import { check, integer, snakeCase, text, uniqueIndex } from 'drizzle-orm/pg-core'
+ 
+ import { DbColumn } from '@app-template/packages/db'
+ 
+ /**
+  * Each language model's price of a token, in billionths of a dollar: a row per price it has had,
+- * never changed, the newest its price now.
++ * never changed, the last version its price now.
+  */
+ export const llmPrices = snakeCase.table(
+   'llm_prices',
+   {
+     id: DbColumn.id(),
+     model: text().notNull(),
++    version: integer().notNull(),
+     inputNanousd: integer().notNull(),
+     /** The 5-minute cache write, the only one the app asks for. */
+     cacheWriteNanousd: integer().notNull(),
+@@ -25,11 +26,10 @@ export const llmPrices = snakeCase.table(
+     check('llm_prices_cache_write_nanousd_check', sql`${table.cacheWriteNanousd} >= 0`),
+     check('llm_prices_cache_read_nanousd_check', sql`${table.cacheReadNanousd} >= 0`),
+     check('llm_prices_output_nanousd_check', sql`${table.outputNanousd} >= 0`),
+-    // A model's newest price, and each model's: the first row of a model in this order.
+-    index('llm_prices_model_created_at_id_index').on(
++    // One row per version of a model's price: two refreshes at once cannot both store the next.
++    uniqueIndex('llm_prices_model_version_index').on(
+       table.model,
+-      table.createdAt.desc().nullsFirst(),
+-      table.id.desc().nullsFirst(),
++      table.version.desc().nullsFirst(),
+     ),
+   ],
+ )
+diff --git a/kernel/data/migrations/20261224065424_init/migration.sql b/kernel/data/migrations/20261224073853_init/migration.sql
+similarity index 97%
+rename from kernel/data/migrations/20261224065424_init/migration.sql
+rename to kernel/data/migrations/20261224073853_init/migration.sql
+index 99e05d43c0..47031ab0a7 100644
+--- a/kernel/data/migrations/20261224065424_init/migration.sql
++++ b/kernel/data/migrations/20261224073853_init/migration.sql
+@@ -43,6 +43,7 @@ CREATE TABLE "runs" (
+ CREATE TABLE "llm_prices" (
+ 	"id" uuid PRIMARY KEY DEFAULT uuidv7(),
+ 	"model" text NOT NULL,
++	"version" integer NOT NULL,
+ 	"input_nanousd" integer NOT NULL,
+ 	"cache_write_nanousd" integer NOT NULL,
+ 	"cache_read_nanousd" integer NOT NULL,
+@@ -94,7 +95,7 @@ CREATE INDEX "messages_chat_id_created_at_index" ON "messages" ("chat_id","creat
+ CREATE UNIQUE INDEX "runs_chat_id_active_index" ON "runs" ("chat_id") WHERE "status" in ('queued', 'started');--> statement-breakpoint
+ CREATE INDEX "runs_chat_id_created_at_id_index" ON "runs" ("chat_id","created_at","id");--> statement-breakpoint
+ CREATE INDEX "runs_user_message_id_created_at_index" ON "runs" ("user_message_id","created_at");--> statement-breakpoint
+-CREATE INDEX "llm_prices_model_created_at_id_index" ON "llm_prices" ("model","created_at" DESC,"id" DESC);--> statement-breakpoint
++CREATE UNIQUE INDEX "llm_prices_model_version_index" ON "llm_prices" ("model","version" DESC);--> statement-breakpoint
+ CREATE INDEX "llm_usages_user_id_created_at_index" ON "llm_usages" ("user_id","created_at");--> statement-breakpoint
+ CREATE INDEX "llm_usages_created_at_index" ON "llm_usages" ("created_at");--> statement-breakpoint
+ ALTER TABLE "chats" ADD CONSTRAINT "chats_user_id_users_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users"("id") ON DELETE CASCADE;--> statement-breakpoint
+diff --git a/kernel/data/migrations/20261224065424_init/snapshot.json b/kernel/data/migrations/20261224073853_init/snapshot.json
+similarity index 98%
+rename from kernel/data/migrations/20261224065424_init/snapshot.json
+rename to kernel/data/migrations/20261224073853_init/snapshot.json
+index baa32c1277..fbe47bb27d 100644
+--- a/kernel/data/migrations/20261224065424_init/snapshot.json
++++ b/kernel/data/migrations/20261224073853_init/snapshot.json
+@@ -2,7 +2,7 @@
+   "type": "base",
+   "version": "10",
+   "dialect": "postgres",
+-  "id": "c234576a-50da-4de7-a560-9ff665817397",
++  "id": "1acaff5b-80dd-43d8-8986-f14ae0012bda",
+   "prevIds": [
+     "00000000-0000-0000-0000-000000000000"
+   ],
+@@ -326,20 +326,19 @@
+         "index",
+         "public",
+         "llm_prices",
+-        "llm_prices_model_created_at_id_index"
++        "llm_prices_model_version_index"
+       ],
+       "writes": [
+-        "s|idx|public.llm_prices_model_created_at_id_index",
+-        "n|idx|public.llm_prices_model_created_at_id_index",
+-        "e|idx|public.llm_prices_model_created_at_id_index",
+-        "n|rel|public.llm_prices_model_created_at_id_index"
++        "s|idx|public.llm_prices_model_version_index",
++        "n|idx|public.llm_prices_model_version_index",
++        "e|idx|public.llm_prices_model_version_index",
++        "n|rel|public.llm_prices_model_version_index"
+       ],
+       "reads": [
+         "n|tbl|public.llm_prices",
+         "n|sch|public",
+         "n|col|public.llm_prices.model",
+-        "n|col|public.llm_prices.created_at",
+-        "n|col|public.llm_prices.id"
++        "n|col|public.llm_prices.version"
+       ]
+     },
+     {
+@@ -951,6 +950,19 @@
+       "identity": null,
+       "entityType": "columns"
+     },
++    {
++      "schema": "public",
++      "table": "llm_prices",
++      "name": "version",
++      "type": "integer",
++      "typeSchema": null,
++      "notNull": true,
++      "dimensions": 0,
++      "default": null,
++      "generated": null,
++      "identity": null,
++      "entityType": "columns"
++    },
+     {
+       "schema": "public",
+       "table": "llm_prices",
+@@ -1388,7 +1400,7 @@
+     {
+       "schema": "public",
+       "table": "llm_prices",
+-      "name": "llm_prices_model_created_at_id_index",
++      "name": "llm_prices_model_version_index",
+       "nameExplicit": true,
+       "columns": [
+         {
+@@ -1399,21 +1411,14 @@
+           "opclass": null
+         },
+         {
+-          "value": "created_at",
+-          "isExpression": false,
+-          "asc": false,
+-          "nullsFirst": true,
+-          "opclass": null
+-        },
+-        {
+-          "value": "id",
++          "value": "version",
+           "isExpression": false,
+           "asc": false,
+           "nullsFirst": true,
+           "opclass": null
+         }
+       ],
+-      "isUnique": false,
++      "isUnique": true,
+       "where": null,
+       "with": "",
+       "method": "btree",
+diff --git a/packages/db/__tests__/db-order.test.ts b/packages/db/__tests__/db-order.test.ts
+deleted file mode 100644
+index d799c37375..0000000000
+--- a/packages/db/__tests__/db-order.test.ts
++++ /dev/null
+@@ -1,28 +0,0 @@
+-import { pgTable, QueryBuilder, text } from 'drizzle-orm/pg-core'
+-
+-import { assert, describe, it } from '@effect/vitest'
+-
+-import { DbColumn } from '#db/db-column'
+-import { DbOrder } from '#db/db-order'
+-
+-const orders = pgTable('orders', { id: DbColumn.id(), note: text() })
+-
+-describe('DbOrder.encode', () => {
+-  const render = (order: Parameters<typeof DbOrder.encode<typeof orders>>[1]) =>
+-    new QueryBuilder()
+-      .select()
+-      .from(orders)
+-      .orderBy(...DbOrder.encode(orders, order))
+-      .toSQL().sql
+-
+-  it('renders each column with its direction', () => {
+-    assert.strictEqual(
+-      render({ id: 'asc', note: 'desc' }),
+-      'select "id", "note" from "orders" order by "orders"."id" asc, "orders"."note" desc',
+-    )
+-  })
+-
+-  it('renders an order of no column as none', () => {
+-    assert.strictEqual(render({}), 'select "id", "note" from "orders"')
+-  })
+-})
+diff --git a/packages/db/db-order.ts b/packages/db/db-order.ts
+deleted file mode 100644
+index 023256464b..0000000000
+--- a/packages/db/db-order.ts
++++ /dev/null
+@@ -1,23 +0,0 @@
+-import { relationsOrderToSQL, SQL, type Table } from 'drizzle-orm'
+-
+-import { UndefinedOr } from 'effect'
+-
+-/** The directions of some of a table's columns, the first the first compared. */
+-export type TableOrder<TTable extends Table> = {
+-  readonly [Column in keyof TTable['_']['columns']]?: 'asc' | 'desc'
+-}
+-
+-export class DbOrder {
+-  /**
+-   * The terms of `order`, the object a relational query takes as its `orderBy` bare, for a
+-   * `select` of the core builder; none for an order that names no column.
+-   */
+-  static readonly encode = <TTable extends Table>(
+-    table: TTable,
+-    order: TableOrder<TTable>,
+-  ): ReadonlyArray<SQL> =>
+-    UndefinedOr.match(relationsOrderToSQL(table, order), {
+-      onDefined: (chunks) => [new SQL(chunks)],
+-      onUndefined: () => [],
+-    })
+-}
+diff --git a/packages/db/index.ts b/packages/db/index.ts
+index b253732882..c89ab9793f 100644
+--- a/packages/db/index.ts
++++ b/packages/db/index.ts
+@@ -2,6 +2,5 @@ export { DbClient } from '#db/db.client'
+ export { DbColumn } from '#db/db-column'
+ export { DbFilter, type Keyed } from '#db/db-filter'
+ export { DbMigration } from '#db/db-migrate'
+-export { DbOrder } from '#db/db-order'
+ export { DbQuery } from '#db/db-query'
+ export { DbTransaction } from '#db/db-transaction'

@@ -1,8 +1,10 @@
 import { type Data, Match, Struct, type Types } from 'effect'
 
+import type { Minted } from '@app-template/packages/schema'
+
 import type { LlmTokenPrices } from '#usage/domain/llm-price/llm-price.model'
 import { LlmUsageCost } from '#usage/domain/llm-usage/llm-usage-cost'
-import type { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
+import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
 import type { LlmModel } from '#usage/domain/llm-usage/llm-usage.util'
 
 /**
@@ -32,38 +34,43 @@ export type LlmBilledRequest = Data.TaggedEnum<{
   >
 }>
 
-/** A billed request priced at its model's price, as the usage it is stored as. */
+/** A billed request priced at its model's price. */
 export class LlmUsagePricing {
-  static readonly build = (
+  /** The new usage a billed request is stored as, whole. */
+  static readonly createLlmUsage = (
     request: LlmBilledRequest,
-    price: LlmTokenPrices,
-  ): typeof LlmUsage.jsonCreate.Type =>
+    { minted, price }: { readonly minted: Minted<typeof LlmUsage>; readonly price: LlmTokenPrices },
+  ): LlmUsage =>
     Match.valueTags(request, {
-      Answered: (answered) => ({
-        ...Struct.pick(answered, [
-          'userId',
-          'periodStartedAt',
-          'purpose',
-          'model',
-          'outcome',
-          'inputTokens',
-          'outputTokens',
-          'cacheReadTokens',
-          'cacheWriteTokens',
-        ]),
-        costEstimated: false,
-        costNanousd: LlmUsageCost.build(answered, price),
-      }),
+      Answered: (answered) =>
+        new LlmUsage({
+          ...minted,
+          ...Struct.pick(answered, [
+            'userId',
+            'periodStartedAt',
+            'purpose',
+            'model',
+            'outcome',
+            'inputTokens',
+            'outputTokens',
+            'cacheReadTokens',
+            'cacheWriteTokens',
+          ]),
+          costEstimated: false,
+          costNanousd: LlmUsageCost.build(answered, price),
+        }),
       // No answer came, so no tokens are known: the usage holds the estimate's cost alone.
-      Unanswered: (unanswered) => ({
-        ...Struct.pick(unanswered, ['userId', 'periodStartedAt', 'purpose', 'model']),
-        cacheReadTokens: 0,
-        cacheWriteTokens: 0,
-        costEstimated: true,
-        costNanousd: LlmUsageCost.buildEstimated(unanswered, price),
-        inputTokens: 0,
-        outcome: 'timeout' as const,
-        outputTokens: 0,
-      }),
+      Unanswered: (unanswered) =>
+        new LlmUsage({
+          ...minted,
+          ...Struct.pick(unanswered, ['userId', 'periodStartedAt', 'purpose', 'model']),
+          cacheReadTokens: 0,
+          cacheWriteTokens: 0,
+          costEstimated: true,
+          costNanousd: LlmUsageCost.buildEstimated(unanswered, price),
+          inputTokens: 0,
+          outcome: 'timeout',
+          outputTokens: 0,
+        }),
     })
 }

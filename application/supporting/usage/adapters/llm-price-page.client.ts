@@ -7,6 +7,7 @@ import {
   Option,
   pipe,
   Record,
+  Result,
   String as Str,
 } from 'effect'
 import { HttpClient } from 'effect/http'
@@ -75,17 +76,17 @@ const readNanousd = (cell: string) =>
   )
 
 const readPrice = (model: LlmModel, cells: ReadonlyArray<string>) =>
-  Effect.all(
+  Result.all(
     Record.map(priceColumns, (column) => {
       const cell = Arr.get(cells, column).pipe(Option.getOrElse(() => ''))
       const nanousd = readNanousd(cell)
-      return Effect.fromOption(
+      return Result.fromOption(
         nanousd,
         () =>
           `no price per million tokens in whole nanousd a token in ${model}'s cell "${cell}" of the pricing page`,
       )
     }),
-  ).pipe(Effect.map((prices) => ({ model, ...prices })))
+  ).pipe(Result.map((prices) => ({ model, ...prices })))
 
 const pricingPageUrl = 'https://platform.claude.com/docs/en/about-claude/pricing.md'
 
@@ -94,26 +95,29 @@ export class LlmPricePage {
   /**
    * The price of each of the app's models in the first table under `## Model pricing`, before the
    * next heading, its first row of the model, which for Haiku is its price up to 100 000 tokens;
-   * dies naming a model the table lacks or a cell that holds no `$<dollars> / MTok` of whole
-   * nanousd a token, so no price is stored from a page it misreads.
+   * fails naming the first model the table lacks or cell that holds no `$<dollars> / MTok` of
+   * whole nanousd a token.
    */
-  static readonly decode = Effect.fnUntraced(function* (markdown: string) {
+  static readonly decode = (
+    markdown: string,
+  ): Result.Result<ReadonlyArray<LlmModelPrice>, string> => {
     const rows = readModelRows(markdown)
 
-    return yield* Effect.forEach(llmModels, (model) =>
-      Effect.gen(function* () {
-        const row = Arr.findFirst(rows, (cells) =>
-          Arr.head(cells).pipe(Option.exists((name) => readModelId(name) === model)),
-        )
-        const cells = yield* Effect.fromOption(
-          row,
-          () =>
-            `no row of ${model} in the first table under "${pricingSection}" of the pricing page`,
-        )
-        return yield* readPrice(model, cells)
-      }),
+    return Result.all(
+      Arr.map(llmModels, (model) =>
+        pipe(
+          Arr.findFirst(rows, (cells) =>
+            Arr.head(cells).pipe(Option.exists((name) => readModelId(name) === model)),
+          ),
+          Result.fromOption(
+            () =>
+              `no row of ${model} in the first table under "${pricingSection}" of the pricing page`,
+          ),
+          Result.flatMap((cells) => readPrice(model, cells)),
+        ),
+      ),
     )
-  }, Effect.orDie)
+  }
 }
 
 export class LlmPricePageClient extends Context.Service<
@@ -121,7 +125,8 @@ export class LlmPricePageClient extends Context.Service<
   {
     /**
      * The prices Anthropic's pricing page lists today for the app's models; dies when the page
-     * cannot be read, as no caller settles it.
+     * cannot be fetched or `LlmPricePage.decode` refuses it, so no price is stored from a page it
+     * misreads.
      */
     readonly read: () => Effect.Effect<ReadonlyArray<LlmModelPrice>>
   }
@@ -132,8 +137,8 @@ export class LlmPricePageClient extends Context.Service<
     const read = Effect.fn('LlmPricePageClient.read')(
       () => client.get(pricingPageUrl),
       Effect.flatMap((response) => response.text),
+      Effect.flatMap((markdown) => Effect.fromResult(LlmPricePage.decode(markdown))),
       Effect.orDie,
-      Effect.flatMap((markdown) => LlmPricePage.decode(markdown)),
     )
 
     return { read }

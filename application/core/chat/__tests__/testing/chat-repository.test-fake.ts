@@ -1,55 +1,90 @@
-import { Array as Arr, Effect, type Layer, Ref, Struct } from 'effect'
+import {
+  Array as Arr,
+  Effect,
+  type Layer,
+  Option,
+  Predicate,
+  Ref,
+  Struct,
+  UndefinedOr,
+} from 'effect'
 
 import { epoch } from '@app-template/packages/testing'
 
-import type { Chat } from '#chat/domain/chat/chat.model'
+import { Chat } from '#chat/domain/chat/chat.model'
+import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
+import { Run } from '#chat/domain/run/run.model'
 import type {
-  AssistantMessage,
-  MessageFields,
-  UserMessage,
-} from '#chat/domain/message/message.model'
-import { type QueuedRun, Run, type RunFields } from '#chat/domain/run/run.model'
-import type {
-  ChatFields,
+  ChatInsert,
+  ChatKey,
   ChatRepository,
-  ChatSet,
+  ChatUpdateWhere,
   ChatWhere,
 } from '#chat/infra/data/chat.repository'
-import type { MessageRepository } from '#chat/infra/data/message.repository'
-import type { RunUpdateWhere } from '#chat/infra/data/run.repository'
-import {
-  chat,
-  firstMessageStored,
-  queuedRun,
-  sureMessageStored,
-} from '#testing/chat/chat.test-fixture'
+import type {
+  MessageInsert,
+  MessageRepository,
+  MessageWhere,
+} from '#chat/infra/data/message.repository'
+import type { RunInsert, RunUpdateWhere } from '#chat/infra/data/run.repository'
+
+/** The `where` an update was handed, as a key a recorder keeps only when there was one. */
+const keepWhere = <W>(where: W | undefined) => UndefinedOr.map(where, (given) => ({ where: given }))
+
+/** A recorder's insert: runs `before`, then keeps each record it is handed and answers them. */
+function recordInserts<I extends object>(before: Effect.Effect<void> = Effect.void) {
+  const inserts = Ref.makeUnsafe<ReadonlyArray<I>>([])
+  return {
+    insert: <G extends I | ReadonlyArray<I>>(given: G) =>
+      before.pipe(
+        Effect.andThen(Ref.update(inserts, (all) => Arr.appendAll(all, Arr.ensure<I>(given)))),
+        Effect.as(given),
+      ),
+    inserts: Ref.get(inserts),
+  }
+}
 
 /**
  * A recorder standing in for `ChatRepository`: its reads are `reads`; it keeps what each insert,
- * update and delete is handed, an insert answering `inserted` and an update `epoch` as its
+ * update and delete is handed, an insert answering it and an update the chat with `epoch` as its
  * `updatedAt`; a read left out dies on its first call.
  */
 export function recordChatWrites(
-  reads: Layer.PartialEffectful<Pick<ChatRepository['Service'], 'getOne' | 'selectMany'>> = {},
-  { inserted = chat }: { readonly inserted?: Chat } = {},
+  reads: Layer.PartialEffectful<Pick<ChatRepository['Service'], 'getOne' | 'select'>> = {},
 ) {
-  const inserts = Ref.makeUnsafe<ReadonlyArray<ChatFields>>([])
+  const { insert, inserts } = recordInserts<ChatInsert>()
   const updates = Ref.makeUnsafe<
-    ReadonlyArray<{ readonly set: ChatSet; readonly where: ChatWhere }>
+    ReadonlyArray<{ readonly chat: Chat; readonly where?: ChatUpdateWhere }>
   >([])
-  const deletes = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
+  const deletes = Ref.makeUnsafe<ReadonlyArray<ChatKey>>([])
+
+  const updateOne = (chat: Chat, where?: ChatUpdateWhere) =>
+    Ref.update(updates, (all) => Arr.append(all, { chat, ...keepWhere(where) })).pipe(
+      Effect.as(new Chat({ ...chat, updatedAt: epoch })),
+    )
+
+  function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
+  function update(
+    chats: ReadonlyArray<Chat>,
+    where?: ChatUpdateWhere,
+  ): Effect.Effect<ReadonlyArray<Chat>>
+  function update(
+    given: Chat | ReadonlyArray<Chat>,
+    where?: ChatUpdateWhere,
+  ): Effect.Effect<Chat | ReadonlyArray<Chat>> {
+    return 'id' in given
+      ? updateOne(given, where)
+      : Effect.forEach(given, (chat) => updateOne(chat, where))
+  }
+
   return {
     deletes: Ref.get(deletes),
-    inserts: Ref.get(inserts),
+    inserts,
     mock: {
       ...reads,
-      delete: (where: ChatWhere) => Ref.update(deletes, (all) => Arr.append(all, where)),
-      insert: (fields: ChatFields) =>
-        Ref.update(inserts, (all) => Arr.append(all, fields)).pipe(Effect.as(inserted)),
-      update: (set: ChatSet, where: ChatWhere) =>
-        Ref.update(updates, (all) => Arr.append(all, { set, where })).pipe(
-          Effect.as({ updatedAt: epoch }),
-        ),
+      delete: (chat: ChatKey) => Ref.update(deletes, (all) => Arr.append(all, chat)),
+      insert,
+      update,
     },
     updates: Ref.get(updates),
   }
@@ -71,60 +106,80 @@ export function recordChatReads(found: Chat) {
 }
 
 /**
- * A recorder standing in for `MessageRepository`: its reads are `reads`; it keeps what each
- * insert is handed, runs `before` first, and answers the fields with the id and time of a user's
- * `user` and an assistant's `assistant`; a read left out dies on its first call.
+ * A stub of `MessageRepository`'s one-message read: `read` answers it, and a message by another
+ * author than the where names dies, as no row is read as one.
+ */
+export const stubMessageRead = (
+  read: (where: MessageWhere) => Effect.Effect<Message, MessageNotFoundError>,
+) => ({
+  getOne: <A extends Message['author'] = Message['author']>(where: MessageWhere<A>) => {
+    const isAsked = (message: Message): message is Extract<Message, { readonly author: A }> =>
+      Predicate.isUndefined(where.author) || message.author === where.author
+    return read(where).pipe(
+      Effect.filterOrElse(isAsked, () => Effect.die(new Error('read by another author'))),
+    )
+  },
+})
+
+/**
+ * A recorder standing in for `MessageRepository`: its reads are `reads`; it keeps each message an
+ * insert is handed, runs `before` first, and answers what it was handed; a read left out dies on
+ * its first call.
  */
 export function recordMessageWrites(
-  reads: Layer.PartialEffectful<Pick<MessageRepository['Service'], 'getOne' | 'selectMany'>> = {},
-  {
-    assistant = sureMessageStored,
-    before = Effect.void,
-    user = firstMessageStored,
-  }: {
-    readonly assistant?: Omit<AssistantMessage, 'run'>
-    readonly before?: Effect.Effect<void>
-    readonly user?: Omit<UserMessage, 'run'>
-  } = {},
+  reads: Layer.PartialEffectful<Pick<MessageRepository['Service'], 'getOne' | 'select'>> = {},
+  { before }: { readonly before?: Effect.Effect<void> } = {},
 ) {
-  const inserts = Ref.makeUnsafe<ReadonlyArray<MessageFields>>([])
-  return {
-    inserts: Ref.get(inserts),
-    mock: {
-      ...reads,
-      insert: <F extends MessageFields>(fields: F) =>
-        before.pipe(
-          Effect.andThen(Ref.update(inserts, (all) => Arr.append(all, fields))),
-          Effect.as({
-            ...fields,
-            ...Struct.pick({ assistant, user }[fields.author], ['createdAt', 'id']),
-          }),
-        ),
-    },
-  }
+  const { insert, inserts } = recordInserts<MessageInsert>(before)
+  return { inserts, mock: { ...reads, insert } }
 }
 
 /**
- * A recorder standing in for `RunRepository`'s writes: it keeps what each insert and update is
- * handed, an insert answering `inserted` and an update the Run it was handed with `epoch` as its
- * `updatedAt`; a read dies on its first call.
+ * A recorder standing in for `RunRepository`'s writes: it keeps each Run an insert is handed, runs
+ * `before` first, and answers it; it keeps each update once `guard`, which stands for the row that
+ * meets its `where`, has passed it, and answers its Run with `epoch` as its `updatedAt`; a read
+ * dies on its first call.
  */
-export function recordRunWrites({ inserted = queuedRun }: { readonly inserted?: QueuedRun } = {}) {
-  const inserts = Ref.makeUnsafe<ReadonlyArray<RunFields>>([])
+export function recordRunWrites({
+  before,
+  guard = () => Effect.void,
+}: {
+  readonly before?: Effect.Effect<void>
+  readonly guard?: (where: RunUpdateWhere | undefined) => Effect.Effect<void>
+} = {}) {
+  const { insert, inserts } = recordInserts<RunInsert>(before)
   const updates = Ref.makeUnsafe<
-    ReadonlyArray<{ readonly set: Run; readonly where: RunUpdateWhere }>
+    ReadonlyArray<{ readonly run: Run; readonly where?: RunUpdateWhere }>
   >([])
-  return {
-    inserts: Ref.get(inserts),
-    mock: {
-      insert: (fields: RunFields) =>
-        Ref.update(inserts, (all) => Arr.append(all, fields)).pipe(Effect.as(inserted)),
-      update: (set: Run, where: RunUpdateWhere) =>
-        Ref.update(updates, (all) => Arr.append(all, { set, where })).pipe(
-          Effect.andThen(Run.makeEffect({ ...set, updatedAt: epoch })),
-          Effect.orDie,
+
+  const updateOne = <T extends Run>(run: T, where?: RunUpdateWhere) =>
+    guard(where).pipe(
+      Effect.andThen(Ref.update(updates, (all) => Arr.append(all, { run, ...keepWhere(where) }))),
+      Effect.andThen(Run.makeEffect({ ...run, updatedAt: epoch })),
+      Effect.flatMap((written) =>
+        Effect.fromOption(
+          Option.liftPredicate(written, (moved) => Run.isAnyOf([Struct.get(run, 'status')])(moved)),
         ),
-    },
-    updates: Ref.get(updates),
+      ),
+      Effect.orDie,
+    )
+
+  function update<T extends Run>(
+    run: T,
+    where?: RunUpdateWhere,
+  ): Effect.Effect<Extract<Run, { readonly status: T['status'] }>>
+  function update<T extends Run>(
+    runs: ReadonlyArray<T>,
+    where?: RunUpdateWhere,
+  ): Effect.Effect<ReadonlyArray<Extract<Run, { readonly status: T['status'] }>>>
+  function update(
+    given: ReadonlyArray<Run> | Run,
+    where?: RunUpdateWhere,
+  ): Effect.Effect<ReadonlyArray<Run> | Run> {
+    return 'id' in given
+      ? updateOne(given, where)
+      : Effect.forEach(given, (run) => updateOne(run, where))
   }
+
+  return { inserts, mock: { insert, update }, updates: Ref.get(updates) }
 }

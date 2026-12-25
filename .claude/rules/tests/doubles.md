@@ -50,8 +50,8 @@ paths:
   Each double holds only the operations the case's flow may call, so any other call fails the
   case. No double interprets a query or stores data to read it back: a case asserts what a write
   was handed, never a read-back.
-- **Applicability:** doubles in unit tests. Which boundaries are doubled, and a double's form in
-  one library, are not covered here.
+- **Applicability:** every double, in a unit test or in a test over a real backend. Which
+  boundaries are doubled, and a double's form in one library, are not covered here.
 - **Purpose:** one job has one kind of double, so a reader learns one vocabulary; a call the flow
   should not make fails loudly; and no double grows into a second database that drifts from the
   real one.

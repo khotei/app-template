@@ -1,0 +1,15 @@
+diff --git a/application/CLAUDE.md b/application/CLAUDE.md
+index 9f0bac68..e4e46476 100644
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -23,8 +23,8 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   `@app-template/kernel/data` and `@app-template/packages/{db,schema}`, and no `@effect/*`
+   package. `services/`, `use-cases/` and `controllers/` import no `@effect/*` package, of
+   `@app-template/kernel/llm` only `/llm/model`, neither `@app-template/kernel/config` nor
+-  `@app-template/packages/aws/queue`, and of `@app-template/kernel/data` no `Database…` name,
+-  `relations` or `migrationsFolder`.
++  `@app-template/packages/aws/queue`, and of `@app-template/kernel/data` no `Database…`
++  name.
+ - `domain/` imports `effect`, another module's model entry, `@app-template/packages/schema` and
+   `type-fest` for types, nothing else; never the kernel, so a value its table declares (a limit,
+   an enum's values) the model declares again.

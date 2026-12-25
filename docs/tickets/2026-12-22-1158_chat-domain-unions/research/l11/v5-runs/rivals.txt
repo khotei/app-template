@@ -1,0 +1,38 @@
+Rival writers on postgres:18.6-alpine, 40 pairs each, both writers fired at once.
+plain: read, then update. wrapped: both in one READ COMMITTED transaction. locked: the read takes FOR NO KEY UPDATE in that transaction.
+
+== the main diff's repositories
+rename x cut, at once, plain: context lost 4, title lost 36 (of 40)
+rename x title job, at once, plain, where title is none: job missed+user's title kept 12, user's title kept 28 (of 40)
+cut x title job, at once, plain, where title is none: context lost 8, title lost 32 (of 40)
+rename x title job, at once, plain, no where: user's title kept 34, user's title lost 6 (of 40)
+cut x title job, at once, plain, no where: context lost 8, title lost 32 (of 40)
+rename x cut, at once, wrapped: context lost 15, title lost 25 (of 40)
+rename x title job, at once, wrapped, where title is none: job missed+user's title kept 17, user's title kept 23 (of 40)
+cut x title job, at once, wrapped, where title is none: context lost 18, title lost 22 (of 40)
+rename x title job, at once, wrapped, no where: user's title kept 23, user's title lost 17 (of 40)
+cut x title job, at once, wrapped, no where: context lost 14, title lost 26 (of 40)
+rename x cut, at once, locked: both kept 40 (of 40)
+rename x title job, at once, locked, no where: user's title kept 40 (of 40)
+cut x title job, at once, locked, no where: both kept 40 (of 40)
+two starts, at once, plain, where status as read: 1 model call(s), Run started 40 (of 40)
+two starts, at once, plain, no where: 2 model call(s), Run started 40 (of 40)
+two starts, at once, locked, no where: 1 model call(s), Run failed 40 (of 40)
+chat then Run x Run then chat: deadlock 40 (of 40)
+chat then Run x chat then Run: both done 40 (of 40)
+a message inserted while its chat is locked FOR UPDATE for 300 ms waited for the lock
+a message inserted while its chat is locked FOR NO KEY UPDATE for 300 ms waited not at all
+
+== alt-update-from-to-v5.diff
+rename x cut, at once, plain: both kept 40 (of 40)
+rename x title job, at once, plain, where title is none: job missed+user's title kept 7, user's title kept 33 (of 40)
+cut x title job, at once, plain, where title is none: both kept 40 (of 40)
+rename x title job, at once, plain, no where: user's title kept 31, user's title lost 9 (of 40)
+cut x title job, at once, plain, no where: both kept 40 (of 40)
+rename x cut, at once, locked: both kept 40 (of 40)
+rename x title job, at once, locked, no where: user's title kept 40 (of 40)
+cut x title job, at once, locked, no where: both kept 40 (of 40)
+
+== alt-locking-read-v5.diff, by its own calls
+two starts, at once, read before both, locked, status compared with the one read: 1 model call(s), Run started 40 (of 40)
+rename x cut, at once, by the patch: both kept 40 (of 40)

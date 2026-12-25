@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Arbitrary, Effect, Option, Schema } from 'effect'
+import { Arbitrary, Array as Arr, Effect, Option, Schema } from 'effect'
 
 import { activeRunStatuses as indexedRunStatuses, runStatuses } from '@app-template/kernel/data'
 import { SchemaRowCodec } from '@app-template/packages/schema'
@@ -8,6 +8,7 @@ import { encodeRow, issuePathsOf, issuesOf } from '@app-template/packages/testin
 import {
   ActiveRun,
   activeRunStatuses,
+  FinishedRun,
   Run,
   RunNotFoundError,
   RunUsage,
@@ -139,6 +140,15 @@ describe('ActiveRun', () => {
       assert.deepStrictEqual(issuesOf(defect), [{ message: noActiveRun, path: ['value'] }])
     }),
   )
+})
+
+describe('FinishedRun', () => {
+  it('holds a completed and a failed Run, and no active one', () => {
+    assert.deepStrictEqual(
+      Arr.map([queuedRun, startedRun, completedRun, failedRun], Schema.is(FinishedRun)),
+      [false, false, true, true],
+    )
+  })
 })
 
 describe('Run.discriminants', () => {

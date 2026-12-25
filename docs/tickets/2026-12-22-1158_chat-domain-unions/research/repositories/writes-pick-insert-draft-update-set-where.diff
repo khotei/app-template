@@ -1,0 +1,707 @@
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index 331f758e..6135f51a 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -9,6 +9,7 @@ import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/test
+ 
+ import { Chat, ChatDraft, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
+ import { ChatId } from '#chat/domain/chat/chat.util'
++import { MessageFactory } from '#chat/domain/message/message-factory'
+ import { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+ import { MessageId } from '#chat/domain/message/message.util'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+@@ -48,7 +49,7 @@ describe('ChatRepository', () => {
+           const chats = yield* ChatRepository
+           yield* seedUsers(ada)
+ 
+-          const inserted = yield* chats.insert({ userId: ada })
++          const inserted = yield* chats.insert(new ChatDraft({ userId: ada }))
+ 
+           assert.isTrue(isUuidV7(inserted.id))
+           assert.deepStrictEqual(
+@@ -59,13 +60,13 @@ describe('ChatRepository', () => {
+         }).pipe(Effect.provide(RepositoriesTest)),
+     )
+ 
+-    it.effect('stores the title a draft holds, and a chat whose fields hold none untitled', () =>
++    it.effect('stores the title a draft holds, and a chat whose draft holds none untitled', () =>
+       Effect.gen(function* () {
+         const chats = yield* ChatRepository
+         yield* seedUsers(ada)
+ 
+         const titled = yield* chats.insert(new ChatDraft({ title: Option.some(trip), userId: ada }))
+-        const untitled = yield* chats.insert({ userId: ada })
++        const untitled = yield* chats.insert(new ChatDraft({ userId: ada }))
+ 
+         assert.deepStrictEqual(titled.title, Option.some(trip))
+         assertSchemaEquals(Chat, yield* chats.getOne(keyOf(titled)), titled)
+@@ -81,7 +82,7 @@ describe('ChatRepository', () => {
+         Effect.gen(function* () {
+           const chats = yield* ChatRepository
+           yield* seedUsers(ada, bob)
+-          const stored = yield* chats.insert({ userId: ada })
++          const stored = yield* chats.insert(new ChatDraft({ userId: ada }))
+ 
+           const owned = yield* chats.getOne(keyOf(stored))
+           const foreign = yield* chats.getOne({ id: stored.id, userId: bob }).pipe(Effect.flip)
+@@ -95,7 +96,7 @@ describe('ChatRepository', () => {
+       Effect.gen(function* () {
+         const chats = yield* ChatRepository
+         yield* seedUsers(ada)
+-        const stored = yield* chats.insert({ userId: ada })
++        const stored = yield* chats.insert(new ChatDraft({ userId: ada }))
+         yield* chats.update({ title: Option.some(trip) }, keyOf(stored))
+ 
+         const error = yield* chats
+@@ -112,13 +113,8 @@ describe('ChatRepository', () => {
+         const messages = yield* MessageRepository
+         const runs = yield* RunRepository
+         yield* seedUsers(ada)
+-        const asked = yield* chats.insert({ userId: ada })
+-        const first = yield* messages.insert({
+-          author: 'user',
+-          chatId: asked.id,
+-          text: 'Hi',
+-          userId: ada,
+-        })
++        const asked = yield* chats.insert(new ChatDraft({ userId: ada }))
++        const first = yield* messages.insert(MessageFactory.ask(asked, 'Hi'))
+         const older = yield* runs.insert(RunFactory.queue(first))
+         yield* runs.update(RunFactory.fail(older, Cause.fail('529 overloaded')), {
+           id: older.id,
+@@ -143,10 +139,10 @@ describe('ChatRepository', () => {
+         Effect.gen(function* () {
+           const chats = yield* ChatRepository
+           yield* seedUsers(ada, bob)
+-          const older = yield* chats.insert({ userId: ada })
++          const older = yield* chats.insert(new ChatDraft({ userId: ada }))
+           yield* TestClock.adjust('1 second')
+-          const newer = yield* chats.insert({ userId: ada })
+-          yield* chats.insert({ userId: bob })
++          const newer = yield* chats.insert(new ChatDraft({ userId: ada }))
++          yield* chats.insert(new ChatDraft({ userId: bob }))
+           yield* TestClock.adjust('1 second')
+           yield* chats.update({ title: Option.some(trip) }, keyOf(older))
+ 
+@@ -168,7 +164,10 @@ describe('ChatRepository', () => {
+       Effect.gen(function* () {
+         const chats = yield* ChatRepository
+         yield* seedUsers(ada)
+-        const both = [yield* chats.insert({ userId: ada }), yield* chats.insert({ userId: ada })]
++        const both = [
++          yield* chats.insert(new ChatDraft({ userId: ada })),
++          yield* chats.insert(new ChatDraft({ userId: ada })),
++        ]
+ 
+         assert.deepStrictEqual(
+           yield* chats.selectMany({ userId: ada }, { orderBy: EntityOrder.newestFirst }),
+@@ -188,20 +187,10 @@ describe('ChatRepository', () => {
+         const messages = yield* MessageRepository
+         const runs = yield* RunRepository
+         yield* seedUsers(ada)
+-        const kept = yield* chats.insert({ userId: ada })
+-        const deleted = yield* chats.insert({ userId: ada })
+-        const keptQuestion = yield* messages.insert({
+-          author: 'user',
+-          chatId: kept.id,
+-          text: 'Hi',
+-          userId: ada,
+-        })
+-        const deletedQuestion = yield* messages.insert({
+-          author: 'user',
+-          chatId: deleted.id,
+-          text: 'Hi',
+-          userId: ada,
+-        })
++        const kept = yield* chats.insert(new ChatDraft({ userId: ada }))
++        const deleted = yield* chats.insert(new ChatDraft({ userId: ada }))
++        const keptQuestion = yield* messages.insert(MessageFactory.ask(kept, 'Hi'))
++        const deletedQuestion = yield* messages.insert(MessageFactory.ask(deleted, 'Hi'))
+         // A user message is read with its Run, so each question has one.
+         const keptRun = yield* runs.insert(RunFactory.queue(keptQuestion))
+         const deletedRun = yield* runs.insert(RunFactory.queue(deletedQuestion))
+@@ -243,7 +232,7 @@ describe('ChatRepository', () => {
+       Effect.gen(function* () {
+         const chats = yield* ChatRepository
+         yield* seedUsers(ada, bob)
+-        const stored = yield* chats.insert({ userId: ada })
++        const stored = yield* chats.insert(new ChatDraft({ userId: ada }))
+ 
+         const unknown = yield* chats
+           .delete({ id: ChatId.make('0192d4e0-7b3a-7c00-8000-00000000003d'), userId: ada })
+@@ -263,7 +252,7 @@ describe('ChatRepository', () => {
+         Effect.gen(function* () {
+           const chats = yield* ChatRepository
+           yield* seedUsers(ada)
+-          const stored = yield* chats.insert({ userId: ada })
++          const stored = yield* chats.insert(new ChatDraft({ userId: ada }))
+           yield* chats.update({ title: Option.some(trip) }, keyOf(stored))
+           yield* TestClock.adjust('1 second')
+           const context = {
+@@ -291,7 +280,7 @@ describe('ChatRepository', () => {
+       Effect.gen(function* () {
+         const chats = yield* ChatRepository
+         yield* seedUsers(ada)
+-        const stored = yield* chats.insert({ userId: ada })
++        const stored = yield* chats.insert(new ChatDraft({ userId: ada }))
+         yield* chats.update({ title: Option.some(trip) }, keyOf(stored))
+         const titled = yield* chats.getOne(keyOf(stored))
+ 
+@@ -311,7 +300,7 @@ describe('ChatRepository', () => {
+       Effect.gen(function* () {
+         const chats = yield* ChatRepository
+         yield* seedUsers(ada, bob)
+-        const stored = yield* chats.insert({ userId: ada })
++        const stored = yield* chats.insert(new ChatDraft({ userId: ada }))
+         const unknownId = ChatId.make('0192d4e0-7b3a-7c00-8000-000000000036')
+ 
+         const unknown = yield* chats
+diff --git a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+index 821a9111..cb793283 100644
+--- a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+@@ -20,6 +20,7 @@ import {
+   AssistantMessageDraft,
+   MessageNotFoundError,
+   UserMessage,
++  UserMessageDraft,
+ } from '#chat/domain/message/message.model'
+ import { MessageId } from '#chat/domain/message/message.util'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+@@ -65,7 +66,7 @@ const seed = Effect.gen(function* () {
+ const askFailed = Effect.fnUntraced(function* (inChat: ChatId, text: string) {
+   const messages = yield* MessageRepository
+   const runs = yield* RunRepository
+-  const asked = yield* messages.insert({ author: 'user', chatId: inChat, text, userId })
++  const asked = yield* messages.insert(new UserMessageDraft({ chatId: inChat, text, userId }))
+   const queued = yield* runs.insert(RunFactory.queue(asked))
+   const failed = RunFactory.fail(queued, Cause.fail('529 overloaded'))
+   yield* runs.update(failed, { id: queued.id, status: [queued.status] })
+@@ -79,7 +80,7 @@ describe('MessageRepository', () => {
+         const messages = yield* MessageRepository
+         yield* seed
+ 
+-        const asked = yield* messages.insert({ author: 'user', chatId, text: 'Hi', userId })
++        const asked = yield* messages.insert(new UserMessageDraft({ chatId, text: 'Hi', userId }))
+ 
+         assert.isTrue(isUuidV7(asked.id))
+         assert.deepStrictEqual(asked, {
+@@ -234,12 +235,9 @@ describe('MessageRepository', () => {
+           const retry = yield* runs.insert(RunFactory.queue(question))
+           const started = RunFactory.start(retry)
+           yield* runs.update(started, { id: retry.id, status: [retry.status] })
+-          const reply = yield* messages.insert({
+-            author: 'assistant',
+-            chatId,
+-            text: 'Hello',
+-            userId,
+-          })
++          const reply = yield* messages.insert(
++            new AssistantMessageDraft({ chatId, text: 'Hello', userId }),
++          )
+           const completed = RunFactory.complete(started, { assistantMessageId: reply.id, usage })
+           yield* runs.update(completed, { id: started.id, status: [started.status] })
+ 
+diff --git a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+index 55f18eb3..92529661 100644
+--- a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+@@ -19,13 +19,13 @@ import { RunFactory } from '#chat/domain/run/run-factory'
+ import {
+   type ActiveRun,
+   CompletedRun,
+-  FailedRun,
++  QueuedRunDraft,
+   Run,
+   RunNotFoundError,
+   StartedRun,
+ } from '#chat/domain/run/run.model'
+ import { RunId } from '#chat/domain/run/run.util'
+-import { type RunFields, RunRepository } from '#chat/infra/data/run.repository'
++import { RunRepository } from '#chat/infra/data/run.repository'
+ 
+ const RepositoryTest = RunRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
+ 
+@@ -46,13 +46,8 @@ const userMessage = {
+   userId,
+ } satisfies MessageColumns
+ 
+-/** What a queued Run of `userMessage` is made of. */
+-const fields = {
+-  chatId,
+-  status: 'queued',
+-  userId,
+-  userMessageId,
+-} as const satisfies RunFields<'queued'>
++/** A queued Run of `userMessage`, not stored yet. */
++const draft = new QueuedRunDraft({ chatId, userId, userMessageId })
+ 
+ /** What ended each Run a case fails. */
+ const overloaded = Cause.fail('529 overloaded')
+@@ -84,6 +79,13 @@ const seed = Effect.gen(function* () {
+     .values([userMessage, { ...userMessage, author: 'assistant', id: replyId, text: 'Hello' }])
+ })
+ 
++/** A Run stored queued and moved to started, as a reply starts it. */
++const insertStarted = Effect.gen(function* () {
++  const runs = yield* RunRepository
++  const queued = yield* runs.insert(draft)
++  return yield* runs.update(RunFactory.start(queued), { id: queued.id, status: [queued.status] })
++})
++
+ /** The row the database holds for the Run `id`, its columns as stored. */
+ const rowOf = Effect.fnUntraced(function* (id: string) {
+   const db = yield* DatabaseClient
+@@ -105,7 +107,7 @@ const arrows: ReadonlyArray<{
+   {
+     arrow: Effect.gen(function* () {
+       const runs = yield* RunRepository
+-      const queued = yield* runs.insert(fields)
++      const queued = yield* runs.insert(draft)
+       return { from: queued, to: RunFactory.start(queued) }
+     }),
+     name: 'queued → started',
+@@ -113,15 +115,14 @@ const arrows: ReadonlyArray<{
+   {
+     arrow: Effect.gen(function* () {
+       const runs = yield* RunRepository
+-      const queued = yield* runs.insert(fields)
++      const queued = yield* runs.insert(draft)
+       return { from: queued, to: RunFactory.fail(queued, overloaded) }
+     }),
+     name: 'queued → failed',
+   },
+   {
+     arrow: Effect.gen(function* () {
+-      const runs = yield* RunRepository
+-      const started = yield* runs.insert({ ...fields, status: 'started' })
++      const started = yield* insertStarted
+       return {
+         from: started,
+         to: RunFactory.complete(started, { assistantMessageId: replyId, usage }),
+@@ -131,8 +132,7 @@ const arrows: ReadonlyArray<{
+   },
+   {
+     arrow: Effect.gen(function* () {
+-      const runs = yield* RunRepository
+-      const started = yield* runs.insert({ ...fields, status: 'started' })
++      const started = yield* insertStarted
+       return { from: started, to: RunFactory.fail(started, overloaded) }
+     }),
+     name: 'started → failed',
+@@ -151,7 +151,7 @@ describe('RunRepository', () => {
+           const runs = yield* RunRepository
+           yield* seed
+ 
+-          const queued = yield* runs.insert(fields)
++          const queued = yield* runs.insert(draft)
+ 
+           assert.isTrue(isUuidV7(queued.id))
+           assert.deepStrictEqual(
+@@ -163,7 +163,14 @@ describe('RunRepository', () => {
+               'userId',
+               'userMessageId',
+             ]),
+-            { ...fields, createdAt: epoch, updatedAt: epoch },
++            {
++              chatId,
++              createdAt: epoch,
++              status: 'queued',
++              updatedAt: epoch,
++              userId,
++              userMessageId,
++            },
+           )
+           assert.deepStrictEqual(yield* runs.getOne(keyOf(queued)), queued)
+           const row = yield* rowOf(queued.id)
+@@ -178,36 +185,14 @@ describe('RunRepository', () => {
+       Effect.gen(function* () {
+         const runs = yield* RunRepository
+         yield* seed
+-        yield* runs.insert(fields)
++        yield* runs.insert(draft)
+ 
+-        const exit = yield* runs.insert(fields).pipe(Effect.exit)
++        const exit = yield* runs.insert(draft).pipe(Effect.exit)
+ 
+         assert.isTrue(Exit.hasDies(exit))
+         assert.strictEqual(yield* runs.count({ userId }), 1)
+       }).pipe(Effect.provide(RepositoryTest)),
+     )
+-
+-    it.effect("stores a failed Run's fields as the failed Run getOne reads", () =>
+-      Effect.gen(function* () {
+-        const runs = yield* RunRepository
+-        yield* seed
+-
+-        const failed = yield* runs.insert({
+-          ...fields,
+-          failure: { cause: '529 overloaded' },
+-          status: 'failed',
+-        })
+-
+-        assert.instanceOf(failed, FailedRun)
+-        assert.deepStrictEqual(failed.failure, { cause: '529 overloaded' })
+-        assert.deepStrictEqual(yield* runs.getOne(keyOf(failed)), failed)
+-        const row = yield* rowOf(failed.id)
+-        assert.deepStrictEqual(row && Struct.pick(row, ['failure', 'status']), {
+-          failure: { cause: '529 overloaded' },
+-          status: 'failed',
+-        })
+-      }).pipe(Effect.provide(RepositoryTest)),
+-    )
+   })
+ 
+   describe('getOne', () => {
+@@ -217,7 +202,7 @@ describe('RunRepository', () => {
+         Effect.gen(function* () {
+           const runs = yield* RunRepository
+           yield* seed
+-          const queued = yield* runs.insert(fields)
++          const queued = yield* runs.insert(draft)
+ 
+           const owned = yield* runs.getOne(keyOf(queued))
+           const foreign = yield* runs
+@@ -237,12 +222,11 @@ describe('RunRepository', () => {
+       Effect.gen(function* () {
+         const runs = yield* RunRepository
+         yield* seed
+-        const completed = yield* runs.insert({
+-          ...fields,
+-          assistantMessageId: replyId,
+-          status: 'completed',
+-          usage,
+-        })
++        const started = yield* insertStarted
++        const completed = yield* runs.update(
++          RunFactory.complete(started, { assistantMessageId: replyId, usage }),
++          { id: started.id, status: [started.status] },
++        )
+ 
+         const read = yield* runs.getOne(keyOf(completed))
+ 
+@@ -278,7 +262,7 @@ describe('RunRepository', () => {
+         Effect.gen(function* () {
+           const runs = yield* RunRepository
+           yield* seed
+-          const queued = yield* runs.insert(fields)
++          const queued = yield* runs.insert(draft)
+           const failed = RunFactory.fail(queued, overloaded)
+           yield* runs.update(failed, { id: queued.id, status: [queued.status] })
+ 
+@@ -297,7 +281,7 @@ describe('RunRepository', () => {
+         Effect.gen(function* () {
+           const runs = yield* RunRepository
+           yield* seed
+-          const queued = yield* runs.insert(fields)
++          const queued = yield* runs.insert(draft)
+           const started = new StartedRun({
+             ...RunFactory.start(queued),
+             createdAt: movedAt,
+@@ -325,7 +309,7 @@ describe('RunRepository', () => {
+       Effect.gen(function* () {
+         const runs = yield* RunRepository
+         yield* seed
+-        const started = yield* runs.insert({ ...fields, status: 'started' })
++        const started = yield* insertStarted
+         const completed = RunFactory.complete(started, { assistantMessageId: replyId, usage })
+ 
+         yield* runs.update(completed, { id: started.id, status: [started.status] })
+@@ -345,7 +329,7 @@ describe('RunRepository', () => {
+       Effect.gen(function* () {
+         const runs = yield* RunRepository
+         yield* seed
+-        yield* runs.insert(fields)
++        yield* runs.insert(draft)
+ 
+         const active = yield* runs.count({ status: ['queued', 'started'], userId })
+         const settled = yield* runs.count({ status: ['completed', 'failed'], userId })
+diff --git a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+index e0abdf5a..0924ad35 100644
+--- a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
++++ b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+@@ -2,17 +2,16 @@ import { Array as Arr, Effect, type Layer, Ref, Struct } from 'effect'
+ 
+ import { epoch } from '@app-template/packages/testing'
+ 
+-import type { Chat } from '#chat/domain/chat/chat.model'
+-import type { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
+-import { type QueuedRun, Run } from '#chat/domain/run/run.model'
++import type { Chat, ChatDraft } from '#chat/domain/chat/chat.model'
+ import type {
+-  ChatFields,
+-  ChatRepository,
+-  ChatSet,
+-  ChatWhere,
+-} from '#chat/infra/data/chat.repository'
+-import type { MessageFields, MessageRepository } from '#chat/infra/data/message.repository'
+-import type { RunFields, RunUpdateWhere } from '#chat/infra/data/run.repository'
++  AssistantMessage,
++  MessageDraft,
++  UserMessage,
++} from '#chat/domain/message/message.model'
++import { type QueuedRun, type QueuedRunDraft, Run } from '#chat/domain/run/run.model'
++import type { ChatRepository, ChatSet, ChatWhere } from '#chat/infra/data/chat.repository'
++import type { MessageRepository } from '#chat/infra/data/message.repository'
++import type { RunUpdateWhere } from '#chat/infra/data/run.repository'
+ import {
+   chat,
+   firstMessageStored,
+@@ -29,7 +28,7 @@ export function recordChatWrites(
+   reads: Layer.PartialEffectful<Pick<ChatRepository['Service'], 'getOne' | 'selectMany'>> = {},
+   { inserted = chat }: { readonly inserted?: Chat } = {},
+ ) {
+-  const inserts = Ref.makeUnsafe<ReadonlyArray<ChatFields>>([])
++  const inserts = Ref.makeUnsafe<ReadonlyArray<ChatDraft>>([])
+   const updates = Ref.makeUnsafe<
+     ReadonlyArray<{ readonly set: ChatSet; readonly where: ChatWhere }>
+   >([])
+@@ -40,8 +39,8 @@ export function recordChatWrites(
+     mock: {
+       ...reads,
+       delete: (where: ChatWhere) => Ref.update(deletes, (all) => Arr.append(all, where)),
+-      insert: (fields: ChatFields) =>
+-        Ref.update(inserts, (all) => Arr.append(all, fields)).pipe(Effect.as(inserted)),
++      insert: (draft: ChatDraft) =>
++        Ref.update(inserts, (all) => Arr.append(all, draft)).pipe(Effect.as(inserted)),
+       update: (set: ChatSet, where: ChatWhere) =>
+         Ref.update(updates, (all) => Arr.append(all, { set, where })).pipe(
+           Effect.as({ updatedAt: epoch }),
+@@ -68,7 +67,7 @@ export function recordChatReads(found: Chat) {
+ 
+ /**
+  * A recorder standing in for `MessageRepository`: its reads are `reads`; it keeps what each
+- * insert is handed, runs `before` first, and answers the fields with the id and time of a user's
++ * insert is handed, runs `before` first, and answers the draft with the id and time of a user's
+  * `user` and an assistant's `assistant`; a read left out dies on its first call.
+  */
+ export function recordMessageWrites(
+@@ -83,17 +82,17 @@ export function recordMessageWrites(
+     readonly user?: Omit<UserMessage, 'run'>
+   } = {},
+ ) {
+-  const inserts = Ref.makeUnsafe<ReadonlyArray<MessageFields>>([])
++  const inserts = Ref.makeUnsafe<ReadonlyArray<MessageDraft>>([])
+   return {
+     inserts: Ref.get(inserts),
+     mock: {
+       ...reads,
+-      insert: <F extends MessageFields>(fields: F) =>
++      insert: <D extends MessageDraft>(draft: D) =>
+         before.pipe(
+-          Effect.andThen(Ref.update(inserts, (all) => Arr.append(all, fields))),
++          Effect.andThen(Ref.update(inserts, (all) => Arr.append(all, draft))),
+           Effect.as({
+-            ...fields,
+-            ...Struct.pick({ assistant, user }[fields.author], ['createdAt', 'id']),
++            ...draft,
++            ...Struct.pick({ assistant, user }[draft.author], ['createdAt', 'id']),
+           }),
+         ),
+     },
+@@ -106,15 +105,15 @@ export function recordMessageWrites(
+  * `updatedAt`; a read dies on its first call.
+  */
+ export function recordRunWrites({ inserted = queuedRun }: { readonly inserted?: QueuedRun } = {}) {
+-  const inserts = Ref.makeUnsafe<ReadonlyArray<RunFields>>([])
++  const inserts = Ref.makeUnsafe<ReadonlyArray<QueuedRunDraft>>([])
+   const updates = Ref.makeUnsafe<
+     ReadonlyArray<{ readonly set: Run; readonly where: RunUpdateWhere }>
+   >([])
+   return {
+     inserts: Ref.get(inserts),
+     mock: {
+-      insert: (fields: RunFields) =>
+-        Ref.update(inserts, (all) => Arr.append(all, fields)).pipe(Effect.as(inserted)),
++      insert: (draft: QueuedRunDraft) =>
++        Ref.update(inserts, (all) => Arr.append(all, draft)).pipe(Effect.as(inserted)),
+       update: (set: Run, where: RunUpdateWhere) =>
+         Ref.update(updates, (all) => Arr.append(all, { set, where })).pipe(
+           Effect.andThen(Run.makeEffect({ ...set, updatedAt: epoch })),
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index b72f86d3..081a729e 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -14,9 +14,6 @@ import { SchemaRowCodec } from '@app-template/packages/schema'
+ 
+ import { Chat, type ChatDraft, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ 
+-/** What a new chat is stored from: its draft, or the fields one is made of. */
+-export type ChatFields = (typeof ChatDraft)['~type.make.in']
+-
+ /** A read of many names the user whose chats it reads. */
+ export type ChatsWhere = Types.Simplify<Pick<Chat, 'userId'>>
+ 
+@@ -32,8 +29,8 @@ const withNewestRun = { run: { orderBy: EntityOrder.newestFirst } } as const
+ export class ChatRepository extends Context.Service<
+   ChatRepository,
+   {
+-    /** Stores the chat `fields` make, its id and times minted here, and returns it. */
+-    readonly insert: (fields: ChatFields) => Effect.Effect<Chat>
++    /** Stores the chat `draft` holds, its id and times minted here, and returns it. */
++    readonly insert: (draft: ChatDraft) => Effect.Effect<Chat>
+     /**
+      * Writes `set` on the chat `where` names, `updatedAt` moved to now, and returns that time;
+      * dies when it writes nothing.
+@@ -73,8 +70,8 @@ export class ChatRepository extends Context.Service<
+         const found = yield* SchemaRowCodec.decodeUnknownOne(Chat)(Option.fromUndefinedOr(row))
+         return yield* Effect.fromOption(found, () => new ChatNotFoundError({ id: where.id }))
+       }),
+-      insert: Effect.fn('ChatRepository.insert')(function* (fields) {
+-        const { row, set } = yield* SchemaRowCodec.makeInsert(Chat)(fields)
++      insert: Effect.fn('ChatRepository.insert')(function* (draft) {
++        const { row, set } = yield* SchemaRowCodec.makeInsert(Chat)(draft)
+ 
+         yield* DbQuery.orDie(db.insert(chats).values(row))
+         return new Chat(set)
+diff --git a/application/core/chat/infra/data/message.repository.ts b/application/core/chat/infra/data/message.repository.ts
+index faa0554f..febc4a3a 100644
+--- a/application/core/chat/infra/data/message.repository.ts
++++ b/application/core/chat/infra/data/message.repository.ts
+@@ -31,17 +31,6 @@ import {
+   MessageNotFoundError,
+ } from '#chat/domain/message/message.model'
+ 
+-/**
+- * What a new message of the author `A` is stored from: its draft, or the fields one is made of,
+- * its author named, so the insert answers that author's fields.
+- */
+-export type MessageFields<A extends MessageDraft['author'] = MessageDraft['author']> = {
+-  readonly [K in A]: Types.Simplify<
+-    Omit<(typeof MessageDraft.cases)[K]['~type.make.in'], 'author'> &
+-      Pick<(typeof MessageDraft.cases)[K]['Type'], 'author'>
+-  >
+-}[A]
+-
+ /** A read of many names the chat and its user, narrowed by the ids from or to one. */
+ export type MessagesWhere = Types.Simplify<
+   Pick<Message, 'chatId' | 'userId'> & { readonly id?: WhereRange<Message['id']> }
+@@ -90,13 +79,13 @@ export class MessageRepository extends Context.Service<
+   MessageRepository,
+   {
+     /**
+-     * Stores the message `fields` make, its id and time minted here, and returns the fields with
++     * Stores the message `draft` holds, its id and time minted here, and returns the draft with
+      * them, before the Run it is read with: a user's before its first Run, an assistant's before
+      * the Run it completes; a message is never changed.
+      */
+-    readonly insert: <F extends MessageFields>(
+-      fields: F,
+-    ) => Effect.Effect<F & Pick<Message, 'createdAt' | 'id'>>
++    readonly insert: <D extends MessageDraft>(
++      draft: D,
++    ) => Effect.Effect<D & Pick<Message, 'createdAt' | 'id'>>
+     /** The message `where` names, with its Run, as the variant of the author `where` names. */
+     readonly getOne: <A extends Message['author'] = Message['author']>(
+       where: MessageWhere<A>,
+@@ -134,11 +123,11 @@ export class MessageRepository extends Context.Service<
+         )
+         return yield* Effect.fromOption(found, () => new MessageNotFoundError({ id: where.id }))
+       }),
+-      insert: Effect.fn('MessageRepository.insert')(function* <F extends MessageFields>(fields: F) {
+-        const { row, set } = yield* SchemaRowCodec.makeInsert(Message.cases[fields.author])(fields)
++      insert: Effect.fn('MessageRepository.insert')(function* <D extends MessageDraft>(draft: D) {
++        const { row, set } = yield* SchemaRowCodec.makeInsert(Message.cases[draft.author])(draft)
+ 
+         yield* DbQuery.orDie(db.insert(messages).values(row))
+-        return { ...fields, ...Struct.pick(set, ['createdAt', 'id']) }
++        return { ...draft, ...Struct.pick(set, ['createdAt', 'id']) }
+       }),
+       selectMany: Effect.fn('MessageRepository.selectMany')(
+         (where, options) =>
+diff --git a/application/core/chat/infra/data/run.repository.ts b/application/core/chat/infra/data/run.repository.ts
+index 6ee11731..0f519757 100644
+--- a/application/core/chat/infra/data/run.repository.ts
++++ b/application/core/chat/infra/data/run.repository.ts
+@@ -1,26 +1,12 @@
+ import { count, type TableFilter } from 'drizzle-orm'
+ 
+-import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
++import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
+ 
+ import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+-import { type MintedKeys, SchemaRowCodec } from '@app-template/packages/schema'
++import { SchemaRowCodec } from '@app-template/packages/schema'
+ 
+-import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
+-
+-/**
+- * What a new Run of the status `S` is stored from: the fields its insert does not mint, its status
+- * named, so the insert answers that status's variant. A `QueuedRunDraft` holds them for `queued`.
+- */
+-export type RunFields<S extends Run['status'] = Run['status']> = {
+-  readonly [K in S]: Types.Simplify<
+-    Omit<
+-      (typeof Run.cases)[K]['insert']['~type.make.in'],
+-      MintedKeys<(typeof Run.cases)[K]> | 'status'
+-    > &
+-      Pick<(typeof Run.cases)[K]['Type'], 'status'>
+-  >
+-}[S]
++import { QueuedRun, type QueuedRunDraft, Run, RunNotFoundError } from '#chat/domain/run/run.model'
+ 
+ /** A count names the user whose Runs it counts, narrowed by their statuses. */
+ export type RunsWhere = Types.Simplify<
+@@ -39,13 +25,10 @@ export class RunRepository extends Context.Service<
+   RunRepository,
+   {
+     /**
+-     * Stores the Run `fields` make, its id and times minted here, and returns it as the variant
+-     * its status names; dies when its chat already has an active Run, or on a column the database
+-     * refuses for that status.
++     * Stores the queued Run `draft` holds, its id and times minted here, and returns it; dies when
++     * its chat already has an active Run.
+      */
+-    readonly insert: <F extends RunFields>(
+-      fields: F,
+-    ) => Effect.Effect<(typeof Run.cases)[F['status']]['Type']>
++    readonly insert: (draft: QueuedRunDraft) => Effect.Effect<QueuedRun>
+     /**
+      * Writes `set`'s columns, `updatedAt` moved to now, on the Run `where` names while it is in one
+      * of `where`'s statuses, and returns the Run as stored, the variant of `set`'s status; dies
+@@ -85,17 +68,11 @@ export class RunRepository extends Context.Service<
+           () => new RunNotFoundError({ where: { id: where.id } }),
+         )
+       }),
+-      insert: Effect.fn('RunRepository.insert')(function* <F extends RunFields>(fields: F) {
+-        const { row } = yield* SchemaRowCodec.makeInsert(Run.cases[fields.status])(fields)
++      insert: Effect.fn('RunRepository.insert')(function* (draft) {
++        const { row, set } = yield* SchemaRowCodec.makeInsert(QueuedRun)(draft)
+ 
+         yield* DbQuery.orDie(db.insert(runs).values(row))
+-        // WORKAROUND(no issue): no constructor picked by a generic status compiles (`new
+-        // Run.cases[s](set)` is TS2351, `.make(set)` TS2684), so the stored row is decoded by the
+-        // variant its status picks; remove once either call compiles over `F['status']`.
+-        const made = yield* SchemaRowCodec.decodeUnknownOne(Run.cases[fields.status])(
+-          Option.some(row),
+-        )
+-        return yield* Effect.fromOption(made).pipe(Effect.orDie)
++        return new QueuedRun(set)
+       }),
+       update: Effect.fn('RunRepository.update')(function* <T extends Run>(
+         set: T,
+diff --git a/packages/schema/index.ts b/packages/schema/index.ts
+index 32288d10..aaa6dc19 100644
+--- a/packages/schema/index.ts
++++ b/packages/schema/index.ts
+@@ -1,5 +1,5 @@
+ export { SchemaCodec } from '#schema/schema-codec'
+-export { type MintedKeys, SchemaField } from '#schema/schema-field'
++export { SchemaField } from '#schema/schema-field'
+ export { SchemaId } from '#schema/schema-id'
+ export { SchemaRowCodec } from '#schema/schema-row-codec'
+ export { SchemaUnion } from '#schema/schema-union'
+diff --git a/packages/schema/schema-field.ts b/packages/schema/schema-field.ts
+index dbc9dac1..fbf0c142 100644
+--- a/packages/schema/schema-field.ts
++++ b/packages/schema/schema-field.ts
+@@ -13,7 +13,7 @@ type Defaulted = { readonly '~type.constructor.default': 'with-default' }
+  * The keys an insert mints, an id and the times: the insert variant's constructor fills the field
+  * and the select variant's, which a read fills from the row, does not.
+  */
+-export type MintedKeys<M extends InsertableModel> = {
++type MintedKeys<M extends InsertableModel> = {
+   [K in keyof M['fields'] & keyof M['insert']['fields']]: M['insert']['fields'][K] extends Defaulted
+     ? M['fields'][K] extends Defaulted
+       ? never

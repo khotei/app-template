@@ -1,0 +1,1496 @@
+diff --git a/application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts b/application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts
+index 9b39a3e4..5b9cad41 100644
+--- a/application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts
++++ b/application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts
+@@ -1,14 +1,20 @@
++import { BunCrypto } from '@effect/platform-bun'
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, Redacted, Result } from 'effect'
++import { Array as Arr, Effect, Exit, Layer, Redacted, Ref, Result } from 'effect'
+ import { Base64Url, Hex } from 'effect/encoding'
+ 
+-import type { UserCredential, UserWhere } from '@app-template/application/user'
+-import { User, UserId, UserNotFoundError } from '@app-template/application/user/domain'
++import { RegisterUserUseCase, UserReader } from '@app-template/application/user'
++import {
++  User,
++  type UserCredential,
++  UserId,
++  UserNotFoundError,
++  UserSecretHash,
++} from '@app-template/application/user/domain'
+ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+ import { IdentityClaims, IdentityUnknownError } from '#identity/domain/identity/identity.model'
+ import { IdentityAuthenticator } from '#identity/services/facade/identity-authenticator.service'
+-import { layerIdentityTest } from '#testing/identity/identity.test-layer'
+ 
+ const storedUser = new User({
+   createdAt: epoch,
+@@ -17,25 +23,52 @@ const storedUser = new User({
+ 
+ const unknownSecret = Redacted.make('q3Jx0V8m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jK4')
+ 
+-const unknownSecretHash = 'efa0eb6e0b647dbaa156534db6ca85a066e35f98e1c4c3081de24717a18b35bb'
++const unknownSecretHash = UserSecretHash.make(
++  'efa0eb6e0b647dbaa156534db6ca85a066e35f98e1c4c3081de24717a18b35bb',
++)
++
++/** A recorder standing in for user's registration: it keeps each credential, answering `storedUser`. */
++function recordRegistrations() {
++  const credentials = Ref.makeUnsafe<ReadonlyArray<UserCredential>>([])
++  return {
++    credentials: Ref.get(credentials),
++    register: (credential: UserCredential) =>
++      Ref.update(credentials, (all) => Arr.append(all, credential)).pipe(Effect.as(storedUser)),
++  }
++}
++
++/**
++ * `IdentityAuthenticator` over user's read and its registration, each a `Layer.mock` of the method
++ * a case lets it call; one left out dies.
++ */
++const identityAuthenticatorOver = (
++  users: Layer.PartialEffectful<UserReader['Service']>,
++  registrations: Layer.PartialEffectful<RegisterUserUseCase['Service']> = {},
++) =>
++  IdentityAuthenticator.layerNoDeps.pipe(
++    Layer.provide([
++      Layer.mock(UserReader, users),
++      Layer.mock(RegisterUserUseCase, registrations),
++      BunCrypto.layer,
++    ]),
++  )
+ 
+ describe('IdentityAuthenticator', () => {
+   describe('authenticate', () => {
+     it.effect('reads the user by the hex SHA-256 of the secret and answers its claims', () => {
+-      const wheres: Array<UserWhere> = []
++      const reads: Array<UserCredential> = []
+       return Effect.gen(function* () {
+         const service = yield* IdentityAuthenticator
+ 
+         const claims = yield* service.authenticate(unknownSecret)
+ 
+-        assert.deepStrictEqual(wheres, [
+-          { credentials: { hash: unknownSecretHash, kind: 'secret' } },
+-        ])
++        assert.deepStrictEqual(reads, [{ hash: unknownSecretHash, kind: 'secret' }])
+         assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
+       }).pipe(
+         Effect.provide(
+-          layerIdentityTest({
+-            getOne: (where) => Effect.sync(() => wheres.push(where)).pipe(Effect.as(storedUser)),
++          identityAuthenticatorOver({
++            read: (credential) =>
++              Effect.sync(() => reads.push(credential)).pipe(Effect.as(storedUser)),
+           }),
+         ),
+       )
+@@ -49,27 +82,38 @@ describe('IdentityAuthenticator', () => {
+ 
+         assertSchemaEquals(IdentityUnknownError, error, new IdentityUnknownError())
+       }).pipe(
+-        Effect.provide(layerIdentityTest({ getOne: () => Effect.fail(new UserNotFoundError()) })),
++        Effect.provide(
++          identityAuthenticatorOver({ read: () => Effect.fail(new UserNotFoundError()) }),
++        ),
+       ),
+     )
+   })
+ 
+   describe('recognise', () => {
+-    it.effect('of a stored user answers its claims and the secret, inserting none', () =>
+-      Effect.gen(function* () {
++    it.effect('of a stored user answers its claims and the secret, registering none', () => {
++      const registrations = recordRegistrations()
++      return Effect.gen(function* () {
+         const service = yield* IdentityAuthenticator
+ 
+         const { claims, secret } = yield* service.recognise(unknownSecret)
+ 
+         assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
+         assert.strictEqual(Redacted.value(secret), Redacted.value(unknownSecret))
+-      }).pipe(Effect.provide(layerIdentityTest({ getOne: () => Effect.succeed(storedUser) }))),
+-    )
++        assert.deepStrictEqual(yield* registrations.credentials, [])
++      }).pipe(
++        Effect.provide(
++          identityAuthenticatorOver(
++            { read: () => Effect.succeed(storedUser) },
++            { register: registrations.register },
++          ),
++        ),
++      )
++    })
+ 
+     it.effect(
+-      'of an unknown secret creates a user holding only the hex SHA-256 of a new secret and answers its claims and that secret',
++      'of an unknown secret registers a user holding only the hex SHA-256 of a new secret and answers its claims and that secret',
+       () => {
+-        const creates: Array<UserCredential> = []
++        const registrations = recordRegistrations()
+         return Effect.gen(function* () {
+           const service = yield* IdentityAuthenticator
+ 
+@@ -85,19 +129,60 @@ describe('IdentityAuthenticator', () => {
+             Result.map(Base64Url.decode(Redacted.value(secret)), (bytes) => bytes.length),
+             Result.succeed(32),
+           )
+-          assert.deepStrictEqual(creates, [
+-            { hash: Hex.encode(new Uint8Array(digest)), kind: 'secret' },
++          assert.deepStrictEqual(yield* registrations.credentials, [
++            { hash: UserSecretHash.make(Hex.encode(new Uint8Array(digest))), kind: 'secret' },
+           ])
+         }).pipe(
+           Effect.provide(
+-            layerIdentityTest({
+-              create: (credential) =>
+-                Effect.sync(() => creates.push(credential)).pipe(Effect.as(storedUser)),
+-              getOne: () => Effect.fail(new UserNotFoundError()),
+-            }),
++            identityAuthenticatorOver(
++              { read: () => Effect.fail(new UserNotFoundError()) },
++              { register: registrations.register },
++            ),
+           ),
+         )
+       },
+     )
++
++    it.effect('of an unknown secret twice registers two users, each by a secret of its own', () => {
++      const registrations = recordRegistrations()
++      return Effect.gen(function* () {
++        const service = yield* IdentityAuthenticator
++
++        const first = yield* service.recognise(unknownSecret)
++        const second = yield* service.recognise(unknownSecret)
++
++        assert.notStrictEqual(Redacted.value(second.secret), Redacted.value(first.secret))
++        assert.lengthOf(
++          Arr.dedupe(Arr.map(yield* registrations.credentials, ({ hash }) => hash)),
++          2,
++        )
++      }).pipe(
++        Effect.provide(
++          identityAuthenticatorOver(
++            { read: () => Effect.fail(new UserNotFoundError()) },
++            { register: registrations.register },
++          ),
++        ),
++      )
++    })
++
++    it.effect('dies and registers none when the read of the user dies', () => {
++      const registrations = recordRegistrations()
++      return Effect.gen(function* () {
++        const service = yield* IdentityAuthenticator
++
++        const exit = yield* service.recognise(unknownSecret).pipe(Effect.exit)
++
++        assert.deepStrictEqual(Exit.findDefect(exit), Result.succeed('the database is gone'))
++        assert.deepStrictEqual(yield* registrations.credentials, [])
++      }).pipe(
++        Effect.provide(
++          identityAuthenticatorOver(
++            { read: () => Effect.die('the database is gone') },
++            { register: registrations.register },
++          ),
++        ),
++      )
++    })
+   })
+ })
+diff --git a/application/generic/identity/__tests__/testing/identity.test-layer.ts b/application/generic/identity/__tests__/testing/identity.test-layer.ts
+deleted file mode 100644
+index c333de31..00000000
+--- a/application/generic/identity/__tests__/testing/identity.test-layer.ts
++++ /dev/null
+@@ -1,12 +0,0 @@
+-import { BunCrypto } from '@effect/platform-bun'
+-import { Layer } from 'effect'
+-
+-import { UserStore } from '@app-template/application/user'
+-
+-import { IdentityAuthenticator } from '#identity/services/facade/identity-authenticator.service'
+-
+-/** `IdentityAuthenticator` over `users`, a `Layer.mock` of the methods a case lets it call; one left out dies. */
+-export const layerIdentityTest = (users: Layer.PartialEffectful<UserStore['Service']>) =>
+-  IdentityAuthenticator.layerNoDeps.pipe(
+-    Layer.provide([Layer.mock(UserStore, users), BunCrypto.layer]),
+-  )
+diff --git a/application/generic/identity/domain/identity/identity.model.ts b/application/generic/identity/domain/identity/identity.model.ts
+index 4aa2d7f5..cb2842a4 100644
+--- a/application/generic/identity/domain/identity/identity.model.ts
++++ b/application/generic/identity/domain/identity/identity.model.ts
+@@ -16,7 +16,7 @@ export class IdentityUnknownError extends Schema.TaggedError<IdentityUnknownErro
+   { httpApiStatus: 401 },
+ ) {}
+ 
+-/** The 32 random bytes a user signs in with, as base64url; only its hash is stored. */
++/** The 32 random bytes a user is recognised by, as base64url; only its hash is stored. */
+ export type UserSecret = Redacted.Redacted<string>
+ 
+ export const randomBytesPerSecret = 32
+diff --git a/application/generic/identity/services/facade/identity-authenticator.service.ts b/application/generic/identity/services/facade/identity-authenticator.service.ts
+index 276f5f5c..5ec3d449 100644
+--- a/application/generic/identity/services/facade/identity-authenticator.service.ts
++++ b/application/generic/identity/services/facade/identity-authenticator.service.ts
+@@ -2,7 +2,8 @@ import { Context, Effect, Layer, Redacted } from 'effect'
+ import { Digest, SecureRandom } from 'effect/crypto'
+ import { Base64Url } from 'effect/encoding'
+ 
+-import { UserStore } from '@app-template/application/user'
++import { RegisterUserUseCase, UserReader } from '@app-template/application/user'
++import { type UserCredential, UserSecretHash } from '@app-template/application/user/domain'
+ 
+ import {
+   IdentityClaims,
+@@ -28,18 +29,21 @@ export class IdentityAuthenticator extends Context.Service<
+   }
+ >()('@app-template/application/generic/identity/services/facade/IdentityAuthenticator', {
+   make: Effect.gen(function* () {
+-    const users = yield* UserStore
++    const users = yield* UserReader
++    const registrations = yield* RegisterUserUseCase
+     const digest = yield* Digest.Digest
+     const random = yield* SecureRandom.SecureRandom
+ 
+-    const hashSecret = Effect.fnUntraced(function* (secret: UserSecret) {
++    const hashSecret = Effect.fnUntraced(function* (
++      secret: UserSecret,
++    ): Effect.fn.Return<UserCredential> {
+       const hash = yield* digest.digestHex(Digest.sha256, UserSecretBytes.build(secret))
+-      return { hash, kind: 'secret' } as const
++      return { hash: UserSecretHash.make(hash), kind: 'secret' }
+     })
+ 
+     const authenticate = Effect.fn('IdentityAuthenticator.authenticate')(
+       (secret: UserSecret) => hashSecret(secret),
+-      Effect.flatMap((credential) => users.getOne({ credentials: credential })),
++      Effect.flatMap((credential) => users.read(credential)),
+       Effect.map((user) => new IdentityClaims({ userId: user.id })),
+       Effect.catchTag('UserNotFoundError', () => Effect.fail(new IdentityUnknownError())),
+     )
+@@ -50,7 +54,7 @@ export class IdentityAuthenticator extends Context.Service<
+       const fresh = Redacted.make(Base64Url.encode(bytes))
+ 
+       const credential = yield* hashSecret(fresh)
+-      const user = yield* users.create(credential)
++      const user = yield* registrations.register(credential)
+       return { claims: new IdentityClaims({ userId: user.id }), secret: fresh }
+     })
+ 
+@@ -66,5 +70,7 @@ export class IdentityAuthenticator extends Context.Service<
+   }),
+ }) {
+   static readonly layerNoDeps = Layer.effect(this, this.make)
+-  static readonly layer = this.layerNoDeps.pipe(Layer.provide(UserStore.layer))
++  static readonly layer = this.layerNoDeps.pipe(
++    Layer.provide([UserReader.layer, RegisterUserUseCase.layer]),
++  )
+ }
+diff --git a/application/generic/user/__e2e__/data/user.repository.e2e.ts b/application/generic/user/__e2e__/data/user.repository.e2e.ts
+index cb0d8b3a..767f091a 100644
+--- a/application/generic/user/__e2e__/data/user.repository.e2e.ts
++++ b/application/generic/user/__e2e__/data/user.repository.e2e.ts
+@@ -1,146 +1,158 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { DateTime, Effect, Formatter, Layer, Option, Schema } from 'effect'
++import { DateTime, Effect, Exit, Layer, Schema } from 'effect'
+ import { SqlError } from 'effect/sql'
+ 
++import { CredentialColumns, credentials, DatabaseClient, users } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
++import { SchemaRowCodec } from '@app-template/packages/schema'
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+-import { UserEntity, type UserEntityCredential } from '#user/data/user.entity'
++import { ada, adaCredential } from '#testing/user/user.test-fixture'
+ import { UserRepository } from '#user/data/user.repository'
+-
+-const createdAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-10-18T00:00:00.123Z'))
+-
+-const user = (id: string): UserEntity => ({ createdAt, id })
+-
+-const credential = (hex: string): UserEntityCredential => ({
+-  hash: hex.repeat(64),
+-  kind: 'secret',
++import {
++  User,
++  type UserCredential,
++  UserNotFoundError,
++  UserSecretHash,
++} from '#user/domain/user/user.model'
++import { UserId } from '#user/domain/user/user.util'
++
++const RepositoryTest = UserRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
++
++/** Bob, stored a day after Ada, and the credential he holds where a case stores one. */
++const bob = new User({
++  createdAt: DateTime.add(ada.createdAt, { days: 1 }),
++  id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000011'),
++})
++const bobCredential: UserCredential = {
++  ...adaCredential,
++  hash: UserSecretHash.make('b'.repeat(64)),
++}
++
++/** Every stored user, by id. */
++const readUsers = Effect.gen(function* () {
++  const db = yield* DatabaseClient
++  const rows = yield* db.select().from(users).orderBy(users.id)
++  return yield* SchemaRowCodec.decodeMany(User)(rows)
+ })
+-
+-const SelectedUser = Schema.Option(UserEntity)
+-
+-const UserRepositoryDatabaseTest = UserRepository.layer.pipe(Layer.provide(DatabaseClientTest))
+ 
+ describe('UserRepository', () => {
+-  it.effect('selects an inserted user back by its id and by its credential', () =>
+-    Effect.gen(function* () {
+-      const users = yield* UserRepository
+-      const ada = user('0192d4e0-7b3a-7c00-8000-000000000010')
+-
+-      yield* users.insert(ada)
+-      yield* users.insertCredential({ ...credential('a'), userId: ada.id })
+-      const byId = yield* users.selectOne({ id: ada.id })
+-      const byCredential = yield* users.selectOne({ credentials: credential('a') })
+-
+-      assertSchemaEquals(SelectedUser, byId, Option.some(ada))
+-      assertSchemaEquals(SelectedUser, byCredential, Option.some(ada))
+-    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+-  )
+-
+-  it.effect('selects none for an unknown credential or id', () =>
+-    Effect.gen(function* () {
+-      const users = yield* UserRepository
+-      const ada = user('0192d4e0-7b3a-7c00-8000-000000000011')
+-
+-      yield* users.insert(ada)
+-      yield* users.insertCredential({ ...credential('a'), userId: ada.id })
+-      const byCredential = yield* users.selectOne({ credentials: credential('b') })
+-      const byId = yield* users.selectOne({
+-        id: '0192d4e0-7b3a-7c00-8000-000000000019',
+-      })
+-
+-      assert.deepStrictEqual(byCredential, Option.none())
+-      assert.deepStrictEqual(byId, Option.none())
+-    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+-  )
+-  it.effect("selects none for an id with another user's credential", () =>
+-    Effect.gen(function* () {
+-      const users = yield* UserRepository
+-      const ada = user('0192d4e0-7b3a-7c00-8000-000000000015')
+-      const bob = user('0192d4e0-7b3a-7c00-8000-000000000016')
+-
+-      yield* users.insert(ada)
+-      yield* users.insertCredential({ ...credential('a'), userId: ada.id })
+-      yield* users.insert(bob)
+-      yield* users.insertCredential({ ...credential('b'), userId: bob.id })
+-
+-      const selected = yield* users.selectOne({ credentials: credential('b'), id: ada.id })
+-
+-      assert.deepStrictEqual(selected, Option.none())
+-    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+-  )
+-
+-  it.effect('dies with a UniqueViolation on a credential another user holds', () =>
+-    Effect.gen(function* () {
+-      const users = yield* UserRepository
+-      const ada = user('0192d4e0-7b3a-7c00-8000-000000000013')
+-      const bob = user('0192d4e0-7b3a-7c00-8000-000000000014')
+-
+-      yield* users.insert(ada)
+-      yield* users.insertCredential({ ...credential('a'), userId: ada.id })
+-      yield* users.insert(bob)
+-
+-      const defect = yield* users
+-        .insertCredential({ ...credential('a'), userId: bob.id })
+-        .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+-
+-      assert(
+-        SqlError.isSqlError(defect),
+-        `expected a SqlError defect, got ${Formatter.format(defect)}`,
+-      )
+-      assert.instanceOf(defect.reason, SqlError.UniqueViolation)
+-      assert.strictEqual(defect.reason.constraint, 'credentials_pkey')
+-    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+-  )
+-
+-  it.effect('accepts a credentials.hash of every hex digit, through its check', () =>
+-    Effect.gen(function* () {
+-      const users = yield* UserRepository
+-      const ada = user('0192d4e0-7b3a-7c00-8000-000000000015')
+-
+-      yield* users.insert(ada)
+-      yield* users.insertCredential({
+-        hash: '0123456789abcdef'.repeat(4),
+-        kind: 'secret',
+-        userId: ada.id,
+-      })
+-    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+-  )
+-
+-  it.effect('rejects a credentials.hash that is not lower-case hex, through its check', () =>
+-    Effect.gen(function* () {
+-      const users = yield* UserRepository
+-      const ada = user('0192d4e0-7b3a-7c00-8000-000000000012')
+-
+-      yield* users.insert(ada)
+-
+-      const defect = yield* users
+-        .insertCredential({ hash: 'A'.repeat(64), kind: 'secret', userId: ada.id })
+-        .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+-
+-      assert(
+-        SqlError.isSqlError(defect),
+-        `expected a SqlError defect, got ${Formatter.format(defect)}`,
+-      )
+-      assert.strictEqual(defect.reason._tag, 'ConstraintError')
+-      assert.include(String(defect.reason.cause), 'credentials_hash_check')
+-    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+-  )
+-
+-  it.effect('rejects a credential of a user no row holds, through its key', () =>
+-    Effect.gen(function* () {
+-      const users = yield* UserRepository
+-
+-      const defect = yield* users
+-        .insertCredential({ ...credential('a'), userId: '0192d4e0-7b3a-7c00-8000-000000000017' })
+-        .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+-
+-      assert(
+-        SqlError.isSqlError(defect),
+-        `expected a SqlError defect, got ${Formatter.format(defect)}`,
+-      )
+-      assert.strictEqual(defect.reason._tag, 'ConstraintError')
+-      assert.include(String(defect.reason.cause), 'credentials_user_id_users_id_fkey')
+-    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+-  )
++  describe('insert', () => {
++    it.effect('of a user stores it whole and returns it', () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++
++        const inserted = yield* repository.insert(ada)
++
++        assert.strictEqual(inserted, ada)
++        assertSchemaEquals(Schema.Array(User), yield* readUsers, [ada])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('of a list stores each and returns them in its order', () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++
++        const inserted = yield* repository.insert([bob, ada])
++
++        assert.deepStrictEqual(inserted, [bob, ada])
++        assertSchemaEquals(Schema.Array(User), yield* readUsers, [ada, bob])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('of an empty list stores nothing and returns none', () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++
++        assert.deepStrictEqual(yield* repository.insert([]), [])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('of a list with an id a user has dies and stores none of it', () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++        yield* repository.insert(ada)
++
++        const exit = yield* repository.insert([bob, ada]).pipe(Effect.exit)
++
++        assert.isTrue(Exit.hasDies(exit))
++        assertSchemaEquals(Schema.Array(User), yield* readUsers, [ada])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++  })
++
++  describe('insertCredential', () => {
++    it.effect('stores the credential with its user', () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++        const db = yield* DatabaseClient
++        yield* repository.insert(ada)
++
++        const credential = { ...adaCredential, userId: ada.id }
++        yield* repository.insertCredential(credential)
++
++        assertSchemaEquals(Schema.Array(CredentialColumns), yield* db.select().from(credentials), [
++          credential,
++        ])
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('dies with a UniqueViolation on a credential another user holds', () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++        yield* repository.insert([ada, bob])
++        yield* repository.insertCredential({ ...adaCredential, userId: ada.id })
++
++        const defect = yield* repository
++          .insertCredential({ ...adaCredential, userId: bob.id })
++          .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
++
++        assert(SqlError.isSqlError(defect))
++        assert.instanceOf(defect.reason, SqlError.UniqueViolation)
++        assert.strictEqual(defect.reason.constraint, 'credentials_pkey')
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect('dies on a credential of a user no row holds, through its key', () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++
++        const defect = yield* repository
++          .insertCredential({ ...adaCredential, userId: ada.id })
++          .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
++
++        assert(SqlError.isSqlError(defect))
++        assert.strictEqual(defect.reason._tag, 'ConstraintError')
++        assert.include(String(defect.reason.cause), 'credentials_user_id_users_id_fkey')
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++  })
++
++  describe('getOne', () => {
++    it.effect("is the user that holds the credential, past another's", () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++        yield* repository.insert([ada, bob])
++        yield* repository.insertCredential({ ...adaCredential, userId: ada.id })
++        yield* repository.insertCredential({ ...bobCredential, userId: bob.id })
++
++        const found = yield* repository.getOne({ credentials: bobCredential })
++
++        assertSchemaEquals(User, found, bob)
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++
++    it.effect("of a credential no user holds fails UserNotFoundError, past another's", () =>
++      Effect.gen(function* () {
++        const repository = yield* UserRepository
++        yield* repository.insert(ada)
++        yield* repository.insertCredential({ ...adaCredential, userId: ada.id })
++
++        const error = yield* repository.getOne({ credentials: bobCredential }).pipe(Effect.flip)
++
++        assert.instanceOf(error, UserNotFoundError)
++        assert.strictEqual(error.message, 'no user holds the credential')
++      }).pipe(Effect.provide(RepositoryTest)),
++    )
++  })
+ })
+diff --git a/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts b/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
+new file mode 100644
+index 00000000..faa6029c
+--- /dev/null
++++ b/application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts
+@@ -0,0 +1,57 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Array as Arr, Effect, Exit, Layer } from 'effect'
++
++import { credentials, DatabaseClient, users } from '@app-template/kernel/data'
++import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
++import { DbTransaction } from '@app-template/packages/db'
++
++import { ada, adaCredential } from '#testing/user/user.test-fixture'
++import { UserRepository } from '#user/data/user.repository'
++import { RegisterUserUseCase } from '#user/use-cases/register-user.use-case'
++
++const RegisterUserTest = RegisterUserUseCase.layerNoDeps.pipe(
++  Layer.provide(DbTransaction.layer),
++  Layer.provideMerge(UserRepository.layer),
++  Layer.provideMerge(DatabaseClientTest),
++)
++
++/** The id of every stored user, and the user each stored credential names. */
++const readIds = Effect.gen(function* () {
++  const db = yield* DatabaseClient
++  return {
++    holders: Arr.map(yield* db.select().from(credentials), ({ userId }) => userId),
++    users: Arr.map(yield* db.select().from(users), ({ id }) => id),
++  }
++})
++
++describe('RegisterUserUseCase', () => {
++  describe('register', () => {
++    it.effect('of a credential another user holds dies and stores no user', () =>
++      Effect.gen(function* () {
++        const registrations = yield* RegisterUserUseCase
++        const repository = yield* UserRepository
++        yield* repository.insert(ada)
++        yield* repository.insertCredential({ ...adaCredential, userId: ada.id })
++
++        const exit = yield* registrations.register(adaCredential).pipe(Effect.exit)
++
++        assert.isTrue(Exit.hasDies(exit))
++        assert.deepStrictEqual(yield* readIds, { holders: [ada.id], users: [ada.id] })
++      }).pipe(Effect.provide(RegisterUserTest)),
++    )
++
++    it.effect('of two at once with one credential stores one user and dies in the other', () =>
++      Effect.gen(function* () {
++        const registrations = yield* RegisterUserUseCase
++
++        const register = registrations.register(adaCredential).pipe(Effect.exit)
++        const exits = yield* Effect.all([register, register], { concurrency: 'unbounded' })
++
++        const registered = Arr.getSomes(Arr.map(exits, (exit) => Exit.getSuccess(exit)))
++        assert.lengthOf(registered, 1)
++        const ids = Arr.map(registered, ({ id }) => id)
++        assert.deepStrictEqual(yield* readIds, { holders: ids, users: ids })
++      }).pipe(Effect.provide(RegisterUserTest)),
++    )
++  })
++})
+diff --git a/application/generic/user/__tests__/domain/user/user.model.test.ts b/application/generic/user/__tests__/domain/user/user.model.test.ts
+new file mode 100644
+index 00000000..8189b884
+--- /dev/null
++++ b/application/generic/user/__tests__/domain/user/user.model.test.ts
+@@ -0,0 +1,21 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Schema } from 'effect'
++
++import { UserSecretHash } from '#user/domain/user/user.model'
++
++const isUserSecretHash = Schema.is(UserSecretHash)
++
++describe('UserSecretHash', () => {
++  it('takes 64 lower-case hex digits', () => {
++    assert.isTrue(isUserSecretHash('0123456789abcdef'.repeat(4)))
++  })
++
++  it.each([
++    { name: 'a digit fewer', text: 'a'.repeat(63) },
++    { name: 'a digit more', text: 'a'.repeat(65) },
++    { name: 'an upper-case digit', text: `${'a'.repeat(63)}A` },
++    { name: 'a letter past f', text: `${'a'.repeat(63)}g` },
++  ])('refuses $name', ({ text }) => {
++    assert.isFalse(isUserSecretHash(text))
++  })
++})
+diff --git a/application/generic/user/__tests__/services/facade/user-reader.service.test.ts b/application/generic/user/__tests__/services/facade/user-reader.service.test.ts
+new file mode 100644
+index 00000000..1df4f3f9
+--- /dev/null
++++ b/application/generic/user/__tests__/services/facade/user-reader.service.test.ts
+@@ -0,0 +1,32 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Effect, Layer } from 'effect'
++
++import { ada, adaCredential } from '#testing/user/user.test-fixture'
++import { UserRepository, type UserWhere } from '#user/data/user.repository'
++import { UserReader } from '#user/services/facade/user-reader.service'
++
++describe('UserReader', () => {
++  describe('read', () => {
++    it.effect('reads the user by the credential it is handed and returns them', () => {
++      const wheres: Array<UserWhere> = []
++      return Effect.gen(function* () {
++        const users = yield* UserReader
++
++        const user = yield* users.read(adaCredential)
++
++        assert.deepStrictEqual(wheres, [{ credentials: adaCredential }])
++        assert.strictEqual(user, ada)
++      }).pipe(
++        Effect.provide(
++          UserReader.layerNoDeps.pipe(
++            Layer.provide(
++              Layer.mock(UserRepository, {
++                getOne: (where) => Effect.sync(() => wheres.push(where)).pipe(Effect.as(ada)),
++              }),
++            ),
++          ),
++        ),
++      )
++    })
++  })
++})
+diff --git a/application/generic/user/__tests__/services/facade/user-store.service.test.ts b/application/generic/user/__tests__/services/facade/user-store.service.test.ts
+deleted file mode 100644
+index d81d39a6..00000000
+--- a/application/generic/user/__tests__/services/facade/user-store.service.test.ts
++++ /dev/null
+@@ -1,81 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { DateTime, Effect, Option } from 'effect'
+-
+-import { epoch, isUuidV7 } from '@app-template/packages/testing'
+-
+-import { layerUserTest } from '#testing/user/user.test-layer'
+-import type { UserEntityWhere } from '#user/data/user.entity'
+-import { User, UserNotFoundError } from '#user/domain/user/user.model'
+-import { UserId } from '#user/domain/user/user.util'
+-import { type UserCredential, UserStore } from '#user/services/facade/user-store.service'
+-
+-const storedUser = {
+-  createdAt: DateTime.toDateUtc(epoch),
+-  id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000010'),
+-}
+-
+-const credential: UserCredential = { hash: 'a'.repeat(64), kind: 'secret' }
+-
+-describe('UserStore', () => {
+-  describe('getOne', () => {
+-    it.effect('reads the user by the credential it holds and answers it', () => {
+-      const wheres: Array<UserEntityWhere> = []
+-      return Effect.gen(function* () {
+-        const users = yield* UserStore
+-
+-        const user = yield* users.getOne({ credentials: credential })
+-
+-        assert.deepStrictEqual(wheres, [{ credentials: credential }])
+-        assert.deepStrictEqual(user, new User({ createdAt: epoch, id: storedUser.id }))
+-      }).pipe(
+-        Effect.provide(
+-          layerUserTest({
+-            selectOne: (where) =>
+-              Effect.sync(() => wheres.push(where)).pipe(Effect.as(Option.some(storedUser))),
+-          }),
+-        ),
+-      )
+-    })
+-
+-    it.effect('of a credential no user holds fails UserNotFoundError', () =>
+-      Effect.gen(function* () {
+-        const users = yield* UserStore
+-
+-        const error = yield* users.getOne({ credentials: credential }).pipe(Effect.flip)
+-
+-        assert.instanceOf(error, UserNotFoundError)
+-      }).pipe(Effect.provide(layerUserTest({ selectOne: () => Effect.succeedNone }))),
+-    )
+-  })
+-
+-  describe('create', () => {
+-    it.effect(
+-      'stores a new user with a UUIDv7 id at the clock time, then its credential, and answers the user',
+-      () => {
+-        const writes: Array<{
+-          readonly method: 'insert' | 'insertCredential'
+-          readonly row: unknown
+-        }> = []
+-        return Effect.gen(function* () {
+-          const users = yield* UserStore
+-
+-          const user = yield* users.create(credential)
+-
+-          assert.isTrue(isUuidV7(user.id))
+-          assert.deepStrictEqual(writes, [
+-            { method: 'insert', row: { createdAt: DateTime.toDateUtc(epoch), id: user.id } },
+-            { method: 'insertCredential', row: { ...credential, userId: user.id } },
+-          ])
+-        }).pipe(
+-          Effect.provide(
+-            layerUserTest({
+-              insert: (row) => Effect.sync(() => void writes.push({ method: 'insert', row })),
+-              insertCredential: (row) =>
+-                Effect.sync(() => void writes.push({ method: 'insertCredential', row })),
+-            }),
+-          ),
+-        )
+-      },
+-    )
+-  })
+-})
+diff --git a/application/generic/user/__tests__/testing/user.test-fixture.ts b/application/generic/user/__tests__/testing/user.test-fixture.ts
+new file mode 100644
+index 00000000..adb6a7f3
+--- /dev/null
++++ b/application/generic/user/__tests__/testing/user.test-fixture.ts
+@@ -0,0 +1,16 @@
++import { DateTime } from 'effect'
++
++import { User, type UserCredential, UserSecretHash } from '#user/domain/user/user.model'
++import { UserId } from '#user/domain/user/user.util'
++
++/** A fixture: Ada, a stored user. */
++export const ada = new User({
++  createdAt: DateTime.makeUnsafe('2026-10-18T00:00:00.123Z'),
++  id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000010'),
++})
++
++/** A fixture: the credential Ada holds where a case stores one. */
++export const adaCredential: UserCredential = {
++  hash: UserSecretHash.make('a'.repeat(64)),
++  kind: 'secret',
++}
+diff --git a/application/generic/user/__tests__/testing/user.test-layer.ts b/application/generic/user/__tests__/testing/user.test-layer.ts
+deleted file mode 100644
+index 140a6a35..00000000
+--- a/application/generic/user/__tests__/testing/user.test-layer.ts
++++ /dev/null
+@@ -1,12 +0,0 @@
+-import { Layer } from 'effect'
+-
+-import { DbTransaction } from '@app-template/packages/db'
+-
+-import { UserRepository } from '#user/data/user.repository'
+-import { UserStore } from '#user/services/facade/user-store.service'
+-
+-/** `UserStore` over `users`, a `Layer.mock` of the methods a case lets it call; one left out dies. */
+-export const layerUserTest = (users: Layer.PartialEffectful<UserRepository['Service']>) =>
+-  UserStore.layerNoDeps.pipe(
+-    Layer.provide([Layer.mock(UserRepository, users), DbTransaction.layerTest]),
+-  )
+diff --git a/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts b/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts
+new file mode 100644
+index 00000000..98183aa2
+--- /dev/null
++++ b/application/generic/user/__tests__/use-cases/register-user.use-case.test.ts
+@@ -0,0 +1,73 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Array as Arr, Effect, Layer, Ref } from 'effect'
++
++import { DbTransaction } from '@app-template/packages/db'
++import { epoch, isUuidV7 } from '@app-template/packages/testing'
++
++import { adaCredential } from '#testing/user/user.test-fixture'
++import {
++  type UserCredentialInsert,
++  type UserInsert,
++  UserRepository,
++} from '#user/data/user.repository'
++import { User } from '#user/domain/user/user.model'
++import { RegisterUserUseCase } from '#user/use-cases/register-user.use-case'
++
++/** A recorder standing in for `UserRepository`: it keeps each write in its order. */
++function recordUserWrites() {
++  const writes = Ref.makeUnsafe<
++    ReadonlyArray<
++      | { readonly credential: UserCredentialInsert }
++      | { readonly user: ReadonlyArray<UserInsert> | UserInsert }
++    >
++  >([])
++  return {
++    mock: {
++      insert: <G extends ReadonlyArray<UserInsert> | UserInsert>(given: G) =>
++        Ref.update(writes, (all) => Arr.append(all, { user: given })).pipe(Effect.as(given)),
++      insertCredential: (credential: UserCredentialInsert) =>
++        Ref.update(writes, (all) => Arr.append(all, { credential })),
++    },
++    writes: Ref.get(writes),
++  }
++}
++
++const registerUserUseCaseOver = (users: Layer.PartialEffectful<UserRepository['Service']>) =>
++  RegisterUserUseCase.layerNoDeps.pipe(
++    Layer.provide([Layer.mock(UserRepository, users), DbTransaction.layerTest]),
++  )
++
++describe('RegisterUserUseCase', () => {
++  describe('register', () => {
++    it.effect(
++      'stores a new user with a UUIDv7 id at the clock time, then the credential as theirs, and returns the user',
++      () => {
++        const users = recordUserWrites()
++        return Effect.gen(function* () {
++          const registrations = yield* RegisterUserUseCase
++
++          const user = yield* registrations.register(adaCredential)
++
++          assert.isTrue(isUuidV7(user.id))
++          assert.deepStrictEqual(user, new User({ createdAt: epoch, id: user.id }))
++          assert.deepStrictEqual(yield* users.writes, [
++            { user },
++            { credential: { ...adaCredential, userId: user.id } },
++          ])
++        }).pipe(Effect.provide(registerUserUseCaseOver(users.mock)))
++      },
++    )
++
++    it.effect('gives each user registered an id of their own', () => {
++      const users = recordUserWrites()
++      return Effect.gen(function* () {
++        const registrations = yield* RegisterUserUseCase
++
++        const first = yield* registrations.register(adaCredential)
++        const second = yield* registrations.register(adaCredential)
++
++        assert.notStrictEqual(second.id, first.id)
++      }).pipe(Effect.provide(registerUserUseCaseOver(users.mock)))
++    })
++  })
++})
+diff --git a/application/generic/user/data/user.entity.ts b/application/generic/user/data/user.entity.ts
+deleted file mode 100644
+index 0a79ba94..00000000
+--- a/application/generic/user/data/user.entity.ts
++++ /dev/null
+@@ -1,19 +0,0 @@
+-import { createSelectSchema } from 'drizzle-orm/effect-schema'
+-
+-import type { Types } from 'effect'
+-
+-import { type CredentialColumns, type FilterOf, users } from '@app-template/kernel/data'
+-import type { Keyed } from '@app-template/packages/db'
+-
+-export const UserEntity = createSelectSchema(users)
+-
+-export type UserEntity = typeof UserEntity.Type
+-
+-export type UserEntityCredential = Types.Simplify<Pick<CredentialColumns, 'hash' | 'kind'>>
+-
+-/** A user by the key or by `credentials`, which matches any credential the user holds. */
+-export type UserEntityWhere = Keyed<
+-  FilterOf<'users'>,
+-  UserEntity & { readonly credentials: UserEntityCredential },
+-  'credentials' | 'id'
+->
+diff --git a/application/generic/user/data/user.repository.ts b/application/generic/user/data/user.repository.ts
+index 62c05b74..696fb11b 100644
+--- a/application/generic/user/data/user.repository.ts
++++ b/application/generic/user/data/user.repository.ts
+@@ -1,39 +1,65 @@
+-import { Context, Effect, Layer, Option } from 'effect'
+-
+-import {
+-  type CredentialColumns,
+-  credentials,
+-  DatabaseClient,
+-  users,
+-} from '@app-template/kernel/data'
++import { Array as Arr, Context, Effect, Layer, Option, type Types } from 'effect'
++
++import { credentials, DatabaseClient, users, Where } from '@app-template/kernel/data'
+ import { DbQuery } from '@app-template/packages/db'
++import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
++
++import { User, type UserCredential, UserNotFoundError } from '#user/domain/user/user.model'
++
++/** A user an insert stores, whole, as no read fills any of it. */
++export type UserInsert = InsertOf<typeof User>
+ 
+-import type { UserEntity, UserEntityWhere } from '#user/data/user.entity'
++/** A credential an insert stores, with the user who holds it. */
++export type UserCredentialInsert = Types.Simplify<UserCredential & { readonly userId: User['id'] }>
++
++/** The user that holds the credential `credentials` names, the relation's name in the database. */
++export interface UserWhere {
++  readonly credentials: UserCredential
++}
+ 
+ export class UserRepository extends Context.Service<
+   UserRepository,
+   {
+-    /** A user is never stored without its credential: its caller commits both in one transaction. */
+-    readonly insert: (user: UserEntity) => Effect.Effect<void>
+-    readonly insertCredential: (credential: CredentialColumns) => Effect.Effect<void>
+-    readonly selectOne: (where: UserEntityWhere) => Effect.Effect<Option.Option<UserEntity>>
++    /**
++     * Stores the user, or each of a list in one statement, and returns what it was handed. A user is
++     * never stored without its credential: its caller commits both in one transaction.
++     */
++    readonly insert: {
++      <U extends UserInsert>(user: U): Effect.Effect<U>
++      <U extends UserInsert>(users: ReadonlyArray<U>): Effect.Effect<ReadonlyArray<U>>
++    }
++    /**
++     * Stores the credential; dies when a user holds it already, or when no row holds its user. It
++     * returns nothing, as a span keeps what its effect returns.
++     */
++    readonly insertCredential: (credential: UserCredentialInsert) => Effect.Effect<void>
++    /** The user that holds the credential `where` names. */
++    readonly getOne: (where: UserWhere) => Effect.Effect<User, UserNotFoundError>
+   }
+ >()('@app-template/application/generic/user/data/UserRepository', {
+   make: Effect.gen(function* () {
+     const db = yield* DatabaseClient
++
+     return {
+-      insert: Effect.fn('UserRepository.insert')(
+-        (user: UserEntity) => db.insert(users).values(user),
+-        DbQuery.orDie,
+-      ),
+-      insertCredential: Effect.fn('UserRepository.insertCredential')(
+-        (credential: CredentialColumns) => db.insert(credentials).values(credential),
+-        DbQuery.orDie,
+-      ),
+-      selectOne: Effect.fn('UserRepository.selectOne')(
+-        (where: UserEntityWhere) => db.query.users.findFirst({ where }),
+-        Effect.map((row) => Option.fromUndefinedOr(row)),
+-        DbQuery.orDie,
++      getOne: Effect.fn('UserRepository.getOne')(function* (where) {
++        const row = yield* DbQuery.orDie(db.query.users.findFirst({ where: Where.encode(where) }))
++        const found = yield* SchemaRowCodec.decodeOne(User)(Option.fromUndefinedOr(row))
++        return yield* Effect.fromOption(found, () => new UserNotFoundError())
++      }),
++      insert: Effect.fn('UserRepository.insert')(function* <
++        G extends ReadonlyArray<UserInsert> | UserInsert,
++      >(given: G): Effect.fn.Return<G> {
++        const rows = yield* Effect.forEach(Arr.ensure(given), (user) =>
++          SchemaRowCodec.encodeInsert(User)(user),
++        )
++
++        if (Arr.isReadonlyArrayNonEmpty(rows)) {
++          yield* DbQuery.orDie(db.insert(users).values(rows))
++        }
++        return given
++      }),
++      insertCredential: Effect.fn('UserRepository.insertCredential')((credential) =>
++        db.insert(credentials).values(credential).pipe(DbQuery.orDie, Effect.asVoid),
+       ),
+     }
+   }),
+diff --git a/application/generic/user/domain/index.ts b/application/generic/user/domain/index.ts
+index 24595e77..28ac1f70 100644
+--- a/application/generic/user/domain/index.ts
++++ b/application/generic/user/domain/index.ts
+@@ -1,2 +1,7 @@
+-export { User, UserNotFoundError } from '#user/domain/user/user.model'
++export {
++  User,
++  type UserCredential,
++  UserNotFoundError,
++  UserSecretHash,
++} from '#user/domain/user/user.model'
+ export { UserId } from '#user/domain/user/user.util'
+diff --git a/application/generic/user/domain/user/user.model.ts b/application/generic/user/domain/user/user.model.ts
+index da894583..32702814 100644
+--- a/application/generic/user/domain/user/user.model.ts
++++ b/application/generic/user/domain/user/user.model.ts
+@@ -1,4 +1,4 @@
+-import { Data } from 'effect'
++import { Data, Schema } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+ import { UserId } from '#user/domain/user/user.util'
+@@ -8,6 +8,18 @@ export class User extends Model.Class<User>('User')({
+   id: Model.UuidV7Insert(UserId),
+ }) {}
+ 
++/** The hex SHA-256 of a user secret, stored in its place. */
++export const UserSecretHash = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/)).pipe(
++  Schema.brand('UserSecretHash'),
++)
++export type UserSecretHash = typeof UserSecretHash.Type
++
++/** What a user is recognised by, as stored: the hash of a secret, never the secret. */
++export interface UserCredential {
++  readonly kind: 'secret'
++  readonly hash: UserSecretHash
++}
++
+ // No key: the read's key is a secret's hash, which a log or a failed record must not carry.
+ export class UserNotFoundError extends Data.TaggedError('UserNotFoundError') {
+   override get message() {
+diff --git a/application/generic/user/index.ts b/application/generic/user/index.ts
+index 7a89a61a..cecea419 100644
+--- a/application/generic/user/index.ts
++++ b/application/generic/user/index.ts
+@@ -1,5 +1,2 @@
+-export {
+-  type UserCredential,
+-  UserStore,
+-  type UserWhere,
+-} from '#user/services/facade/user-store.service'
++export { UserReader } from '#user/services/facade/user-reader.service'
++export { RegisterUserUseCase } from '#user/use-cases/register-user.use-case'
+diff --git a/application/generic/user/services/facade/user-reader.service.ts b/application/generic/user/services/facade/user-reader.service.ts
+new file mode 100644
+index 00000000..00f10565
+--- /dev/null
++++ b/application/generic/user/services/facade/user-reader.service.ts
+@@ -0,0 +1,26 @@
++import { Context, Effect, Layer } from 'effect'
++
++import { UserRepository } from '#user/data/user.repository'
++import type { User, UserCredential, UserNotFoundError } from '#user/domain/user/user.model'
++
++/** Reads a user for another module, which no write of users reaches through it. */
++export class UserReader extends Context.Service<
++  UserReader,
++  {
++    /** The user that holds `credential`. */
++    readonly read: (credential: UserCredential) => Effect.Effect<User, UserNotFoundError>
++  }
++>()('@app-template/application/generic/user/services/facade/UserReader', {
++  make: Effect.gen(function* () {
++    const users = yield* UserRepository
++
++    const read = Effect.fn('UserReader.read')((credential: UserCredential) =>
++      users.getOne({ credentials: credential }),
++    )
++
++    return { read }
++  }),
++}) {
++  static readonly layerNoDeps = Layer.effect(this, this.make)
++  static readonly layer = this.layerNoDeps.pipe(Layer.provide(UserRepository.layer))
++}
+diff --git a/application/generic/user/services/facade/user-store.service.ts b/application/generic/user/services/facade/user-store.service.ts
+deleted file mode 100644
+index aa312482..00000000
+--- a/application/generic/user/services/facade/user-store.service.ts
++++ /dev/null
+@@ -1,57 +0,0 @@
+-import { Context, Effect, Layer } from 'effect'
+-
+-import { Where } from '@app-template/kernel/data'
+-import { DbTransaction } from '@app-template/packages/db'
+-import { SchemaRowCodec } from '@app-template/packages/schema'
+-
+-import { UserRepository } from '#user/data/user.repository'
+-import { User, UserNotFoundError } from '#user/domain/user/user.model'
+-
+-/** What a user signs in with, as stored: the hex SHA-256 of a secret, never the secret. */
+-export interface UserCredential {
+-  readonly kind: 'secret'
+-  readonly hash: string
+-}
+-
+-/** The user that holds the credential `credentials` names, the relation's name in the database. */
+-export interface UserWhere {
+-  readonly credentials: UserCredential
+-}
+-
+-/** The users and the credentials they sign in with; their one writer. */
+-export class UserStore extends Context.Service<
+-  UserStore,
+-  {
+-    /** The user that holds the credential `where` names. */
+-    readonly getOne: (where: UserWhere) => Effect.Effect<User, UserNotFoundError>
+-    /** A new user holding `credential`, both stored in one transaction. */
+-    readonly create: (credential: UserCredential) => Effect.Effect<User>
+-  }
+->()('@app-template/application/generic/user/services/facade/UserStore', {
+-  make: Effect.gen(function* () {
+-    const users = yield* UserRepository
+-    const transaction = yield* DbTransaction
+-
+-    const getOne = Effect.fn('UserStore.getOne')(
+-      (where: UserWhere) => users.selectOne(Where.encode(where)),
+-      Effect.flatMap((row) => SchemaRowCodec.decodeOne(User)(row)),
+-      Effect.flatMap((found) => Effect.fromOption(found, () => new UserNotFoundError())),
+-    )
+-
+-    // A user is never stored without its credential, so both commit together.
+-    const create = Effect.fn('UserStore.create')(function* (credential: UserCredential) {
+-      const { set, row } = yield* SchemaRowCodec.makeInsert(User)({})
+-
+-      yield* users.insert(row)
+-      yield* users.insertCredential({ ...credential, userId: set.id })
+-      return new User(set)
+-    }, transaction.run)
+-
+-    return { create, getOne }
+-  }),
+-}) {
+-  static readonly layerNoDeps = Layer.effect(this, this.make)
+-  static readonly layer = this.layerNoDeps.pipe(
+-    Layer.provide([UserRepository.layer, DbTransaction.layer]),
+-  )
+-}
+diff --git a/application/generic/user/use-cases/register-user.use-case.ts b/application/generic/user/use-cases/register-user.use-case.ts
+new file mode 100644
+index 00000000..472e3222
+--- /dev/null
++++ b/application/generic/user/use-cases/register-user.use-case.ts
+@@ -0,0 +1,40 @@
++import { Context, Effect, Layer } from 'effect'
++
++import { DbTransaction } from '@app-template/packages/db'
++import { SchemaModel } from '@app-template/packages/schema'
++
++import { UserRepository } from '#user/data/user.repository'
++import { User, type UserCredential } from '#user/domain/user/user.model'
++
++/** A browser that no stored credential recognises becomes a new user. */
++export class RegisterUserUseCase extends Context.Service<
++  RegisterUserUseCase,
++  {
++    /**
++     * Registers a new user holding `credential`, the two stored in one transaction, and returns the
++     * user; dies, storing neither, when a user holds the credential already.
++     */
++    readonly register: (credential: UserCredential) => Effect.Effect<User>
++  }
++>()('@app-template/application/generic/user/use-cases/RegisterUserUseCase', {
++  make: Effect.gen(function* () {
++    const users = yield* UserRepository
++    const transaction = yield* DbTransaction
++
++    const register = Effect.fn('RegisterUserUseCase.register')(function* (
++      credential: UserCredential,
++    ) {
++      const minted = yield* SchemaModel.generateMinted(User)
++      const user = yield* users.insert(new User(minted))
++      yield* users.insertCredential({ ...credential, userId: user.id })
++      return user
++    }, transaction.run)
++
++    return { register }
++  }),
++}) {
++  static readonly layerNoDeps = Layer.effect(this, this.make)
++  static readonly layer = this.layerNoDeps.pipe(
++    Layer.provide([UserRepository.layer, DbTransaction.layer]),
++  )
++}
+diff --git a/application/package.json b/application/package.json
+index 73ea3ae9..b8a5ded2 100644
+--- a/application/package.json
++++ b/application/package.json
+@@ -8,7 +8,6 @@
+     "#user/*": "./generic/user/*.ts",
+     "#usage/*": "./supporting/usage/*.ts",
+     "#testing/chat/*": "./core/chat/__tests__/testing/*.ts",
+-    "#testing/identity/*": "./generic/identity/__tests__/testing/*.ts",
+     "#testing/usage/*": "./supporting/usage/__tests__/testing/*.ts",
+     "#testing/user/*": "./generic/user/__tests__/testing/*.ts"
+   },
+diff --git a/kernel/data/__e2e__/user/user.table.e2e.ts b/kernel/data/__e2e__/user/user.table.e2e.ts
+index 4ca59537..bb08a3d7 100644
+--- a/kernel/data/__e2e__/user/user.table.e2e.ts
++++ b/kernel/data/__e2e__/user/user.table.e2e.ts
+@@ -1,8 +1,9 @@
+ import { eq } from 'drizzle-orm'
+ 
+-import { describe, it } from '@effect/vitest'
++import { assert, describe, it } from '@effect/vitest'
+ import { Effect, Schema } from 'effect'
+ 
++import { flipSqlError } from '@app-template/packages/db/testing/e2e'
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+ import { DatabaseClient } from '#kernel/data/database.client'
+@@ -18,6 +19,32 @@ const credential: CredentialColumns = {
+ }
+ 
+ describe('credentials', () => {
++  it.effect('takes a hash of every lower-case hex digit through its check on hash', () =>
++    Effect.gen(function* () {
++      const db = yield* DatabaseClient
++      yield* db.insert(users).values({ createdAt: new Date(0), id: userId })
++
++      const everyDigit = { ...credential, hash: '0123456789abcdef'.repeat(4) }
++      const rows = yield* db.insert(credentials).values(everyDigit).returning()
++
++      assertSchemaEquals(Schema.Array(CredentialColumns), rows, [everyDigit])
++    }).pipe(Effect.provide(DatabaseClientTest)),
++  )
++
++  it.effect('refuses a hash that is not lower-case hex through its check on hash', () =>
++    Effect.gen(function* () {
++      const db = yield* DatabaseClient
++      yield* db.insert(users).values({ createdAt: new Date(0), id: userId })
++
++      const error = yield* flipSqlError(
++        db.insert(credentials).values({ ...credential, hash: 'A'.repeat(64) }),
++      )
++
++      assert.strictEqual(error.reason._tag, 'ConstraintError')
++      assert.include(String(error.reason.cause), 'credentials_hash_check')
++    }).pipe(Effect.provide(DatabaseClientTest)),
++  )
++
+   it.effect("drops a user's credentials with the user", () =>
+     Effect.gen(function* () {
+       const db = yield* DatabaseClient
+diff --git a/kernel/data/data-where.ts b/kernel/data/data-where.ts
+index bd39e49a..e85917ab 100644
+--- a/kernel/data/data-where.ts
++++ b/kernel/data/data-where.ts
+@@ -68,10 +68,10 @@ const encodeWhereValue = Struct.lambda<EncodeWhereValue>((value) =>
+   ),
+ )
+ 
+-/** A service's `where`, model values alone, which its repository takes as Drizzle's filter object. */
++/** A repository's `where`, model values alone, as the filter object Drizzle takes. */
+ export class Where {
+   /**
+-   * `where` as the filter object a repository takes: an `Option` of none is a column that is
++   * `where` as the filter object Drizzle takes: an `Option` of none is a column that is
+    * null, a `DateTime` its `Date`, alone, in a list or as a bound, a list any of its values, a
+    * `WhereRange` the values between its bounds, any other value itself.
+    */
+diff --git a/kernel/data/relations.ts b/kernel/data/relations.ts
+index 6df37d2a..d67dfe3e 100644
+--- a/kernel/data/relations.ts
++++ b/kernel/data/relations.ts
+@@ -1,8 +1,4 @@
+-import {
+-  type DBQueryConfigRelationsOrderBy,
+-  defineRelations,
+-  type RelationsFilter,
+-} from 'drizzle-orm'
++import { type DBQueryConfigRelationsOrderBy, defineRelations } from 'drizzle-orm'
+ 
+ import type { Types } from 'effect'
+ 
+@@ -31,12 +27,6 @@ export const relations = defineRelations(
+   }),
+ )
+ 
+-/** What a relational query of the table `Name` takes as its `where`: its columns and relations. */
+-export type FilterOf<Name extends keyof typeof relations> = RelationsFilter<
+-  (typeof relations)[Name],
+-  typeof relations
+->
+-
+ /** The order a relational read of the table `Name` takes, besides its `where`. */
+ export type SelectOptionsOf<Name extends keyof typeof relations> = Types.Simplify<{
+   readonly orderBy: DBQueryConfigRelationsOrderBy<(typeof relations)[Name], typeof relations>
+diff --git a/packages/db/db-filter.ts b/packages/db/db-filter.ts
+index 3a8683e1..3c2581ce 100644
+--- a/packages/db/db-filter.ts
++++ b/packages/db/db-filter.ts
+@@ -7,16 +7,7 @@ import {
+   type TableFilter,
+ } from 'drizzle-orm'
+ 
+-import { type Types, UndefinedOr } from 'effect'
+-
+-/**
+- * `Filter`, the object a query takes as its `where`, with `Key` named by its one value: a write
+- * takes one key, and a read that finds by either of several takes them all, one of which the
+- * where must name.
+- */
+-export type Keyed<Filter, Row, Key extends keyof Filter & keyof Row> = Key extends unknown
+-  ? Types.Simplify<Omit<Filter, Key> & Pick<Row, Key>>
+-  : never
++import { UndefinedOr } from 'effect'
+ 
+ export class DbFilter {
+   /**
+diff --git a/packages/db/index.ts b/packages/db/index.ts
+index c89ab979..3180644e 100644
+--- a/packages/db/index.ts
++++ b/packages/db/index.ts
+@@ -1,6 +1,6 @@
+ export { DbClient } from '#db/db.client'
+ export { DbColumn } from '#db/db-column'
+-export { DbFilter, type Keyed } from '#db/db-filter'
++export { DbFilter } from '#db/db-filter'
+ export { DbMigration } from '#db/db-migrate'
+ export { DbQuery } from '#db/db-query'
+ export { DbTransaction } from '#db/db-transaction'
+diff --git a/packages/schema/__tests__/schema-field.test.ts b/packages/schema/__tests__/schema-field.test.ts
+index efb21dbe..eb45bc92 100644
+--- a/packages/schema/__tests__/schema-field.test.ts
++++ b/packages/schema/__tests__/schema-field.test.ts
+@@ -35,17 +35,13 @@ describe('SchemaField.Never', () => {
+ 
+   it.effect('writes null on insert and decodes null back to none', () =>
+     Effect.gen(function* () {
+-      const { row } = yield* SchemaRowCodec.makeInsert(PlacedOrder)({
+-        id: 'order-1',
+-        status: 'placed',
+-      })
++      const placed = new PlacedOrder({ id: 'order-1', status: 'placed' })
++
++      const row = yield* SchemaRowCodec.encodeInsert(PlacedOrder)(placed)
+       const read = yield* SchemaRowCodec.decodeUnknownOne(Order)(Option.some(row))
+ 
+       assert.deepStrictEqual(row, { carrier: null, id: 'order-1', status: 'placed' })
+-      assert.deepStrictEqual(
+-        read,
+-        Option.some(new PlacedOrder({ id: 'order-1', status: 'placed' })),
+-      )
++      assert.deepStrictEqual(read, Option.some(placed))
+     }),
+   )
+ 
+diff --git a/packages/schema/__tests__/schema-row-codec.test.ts b/packages/schema/__tests__/schema-row-codec.test.ts
+index 995799e7..24c7058b 100644
+--- a/packages/schema/__tests__/schema-row-codec.test.ts
++++ b/packages/schema/__tests__/schema-row-codec.test.ts
+@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
+ import { Cause, DateTime, Effect, Equal, Option, Schema } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+-import { epoch, issuesOf, isUuidV7 } from '@app-template/packages/testing'
++import { epoch, issuesOf } from '@app-template/packages/testing'
+ 
+ import { SchemaCodec } from '#schema/schema-codec'
+ import { SchemaId } from '#schema/schema-id'
+@@ -171,52 +171,6 @@ describe('SchemaRowCodec.encodeInsert', () => {
+   )
+ })
+ 
+-describe('SchemaRowCodec.makeInsert', () => {
+-  it.effect('makes a new record with its defaults and encodes its row', () =>
+-    Effect.gen(function* () {
+-      const { set, row } = yield* SchemaRowCodec.makeInsert(Order)({ customerId: order.customerId })
+-
+-      assert.isTrue(isUuidV7(set.id))
+-      assert.deepStrictEqual(
+-        [set, row],
+-        [
+-          {
+-            createdAt: epoch,
+-            customerId: order.customerId,
+-            id: set.id,
+-            note: Option.none(),
+-            status: 'placed',
+-            updatedAt: epoch,
+-          },
+-          {
+-            createdAt: new Date(0),
+-            customerId: order.customerId,
+-            id: set.id,
+-            note: null,
+-            status: 'placed',
+-            updatedAt: new Date(0),
+-          },
+-        ],
+-      )
+-    }),
+-  )
+-
+-  it.effect('dies on a value its variant refuses, the defect reading as its message', () =>
+-    Effect.gen(function* () {
+-      const cause = yield* SchemaRowCodec.makeInsert(Order)({
+-        customerId: order.customerId,
+-        note: Option.some(''),
+-      }).pipe(Effect.sandbox, Effect.flip)
+-
+-      assert.isTrue(Cause.hasDies(cause))
+-      assert.strictEqual(
+-        Cause.pretty(cause),
+-        'SchemaError: Expected a value with a length of at least 1\n  at ["note"]["value"]',
+-      )
+-    }),
+-  )
+-})
+-
+ describe('SchemaRowCodec.makeUpdate', () => {
+   it.effect.each([
+     { input: order, name: 'a record as read' },
+diff --git a/packages/schema/schema-row-codec.ts b/packages/schema/schema-row-codec.ts
+index db9a497f..3ac49319 100644
+--- a/packages/schema/schema-row-codec.ts
++++ b/packages/schema/schema-row-codec.ts
+@@ -95,8 +95,9 @@ const keepWritten = <K extends string>(input: object, renewed: ReadonlyArray<K>)
+ }
+ 
+ /**
+- * How a service codes a model's rows: a read's row decodes into the model, a write's value is
+- * made by a variant with its row. A row that does not decode, or a value a variant refuses, dies.
++ * How a repository codes a model's rows: a read's row decodes into the model, a new record encodes
++ * as its row, an update's value is made by its variant with its row. A row that does not decode, or
++ * a value a variant refuses, dies.
+  */
+ export class SchemaRowCodec {
+   /** Decodes the row of a read of one, none when the database found none. */
+@@ -131,10 +132,6 @@ export class SchemaRowCodec {
+       encode(record).pipe(Effect.orDie)
+   }
+ 
+-  /** Makes a new record through the insert variant, its id and times its defaults: `{ set, row }`. */
+-  static readonly makeInsert = <M extends Model.Any>(model: M) =>
+-    makeRowWith<M['insert']>(model.insert)
+-
+   /**
+    * Makes an update through the update variant: `set` and `row` hold the fields the input holds
+    * and the keys the variant renews (`updatedAt`), moved to now, so a field left out keeps its

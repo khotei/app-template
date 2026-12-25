@@ -6,13 +6,13 @@ import { recordBilledOwners } from '@app-template/application/usage/testing'
 import { UserId } from '@app-template/application/user/domain'
 import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
 
-import { ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
+import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 import { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
-import type { ChatWhere } from '#chat/infra/data/chat.repository'
+import type { ChatUpdateWhere, ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessageWhere } from '#chat/infra/data/message.repository'
 import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
-import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
+import { recordChatWrites, stubMessageRead } from '#testing/chat/chat-repository.test-fake'
 import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
@@ -45,8 +45,8 @@ describe('TitleChatUseCase', () => {
           ])
           assert.deepStrictEqual(yield* chats.updates, [
             {
-              set: { title: Option.some(lisbonWeekend) },
-              where: { id: chatId, title: Option.none(), userId: owner },
+              chat: new Chat({ ...chat, title: Option.some(lisbonWeekend) }),
+              where: { title: Option.none() },
             },
           ])
           assert.deepStrictEqual(yield* assistant.texts, ['Plan a weekend in Lisbon'])
@@ -62,12 +62,9 @@ describe('TitleChatUseCase', () => {
             layerChatTest(
               {
                 chats: chats.mock,
-                messages: {
-                  getOne: (where) =>
-                    Ref.update(reads, (all) => Arr.append(all, where)).pipe(
-                      Effect.as(firstMessage),
-                    ),
-                },
+                messages: stubMessageRead((where) =>
+                  Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(firstMessage)),
+                ),
               },
               { assistant: assistant.layer, meter: meter.layer },
             ),
@@ -94,7 +91,7 @@ describe('TitleChatUseCase', () => {
           layerChatTest(
             {
               chats: recordChatWrites({ getOne: () => Effect.succeed(chat) }).mock,
-              messages: { getOne: () => Effect.succeed(long) },
+              messages: stubMessageRead(() => Effect.succeed(long)),
             },
             { assistant: assistant.layer, meter: recordBilledOwners().layer },
           ),
@@ -128,14 +125,49 @@ describe('TitleChatUseCase', () => {
           Effect.provide(
             layerChatTest(
               {
-                messages: {
-                  getOne: (where) =>
-                    Ref.update(reads, (all) => Arr.append(all, where)).pipe(
-                      Effect.andThen(Effect.fail(new MessageNotFoundError({ id: where.id }))),
-                    ),
-                },
+                messages: stubMessageRead((where) =>
+                  Ref.update(reads, (all) => Arr.append(all, where)).pipe(
+                    Effect.andThen(Effect.fail(new MessageNotFoundError({ id: where.id }))),
+                  ),
+                ),
               },
               { assistant: assistant.layer },
+            ),
+          ),
+        )
+      },
+    )
+
+    it.effect(
+      "renamed by its user between the job's read and its write, fails ChatNotFoundError and leaves the user's title",
+      () => {
+        const assistant = recordChatAssistant({
+          title: Effect.succeed(ChatTitle.make('Lisbon weekend')),
+        })
+        const wheres = Ref.makeUnsafe<ReadonlyArray<ChatUpdateWhere | undefined>>([])
+        return Effect.gen(function* () {
+          const titles = yield* TitleChatUseCase
+          const error = yield* titles
+            .title({ chatId, id: firstMessage.id, userId: owner })
+            .pipe(Effect.flip)
+
+          assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chatId }))
+          assert.deepStrictEqual(yield* Ref.get(wheres), [{ title: Option.none() }])
+        }).pipe(
+          Effect.provide(
+            layerChatTest(
+              {
+                chats: {
+                  getOne: () => Effect.succeed(chat),
+                  // The row holds a title by now, so the guarded write touches none.
+                  update: (_: Chat | ReadonlyArray<Chat>, where?: ChatUpdateWhere) =>
+                    Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
+                      Effect.andThen(Effect.fail(new ChatNotFoundError({ id: chatId }))),
+                    ),
+                },
+                messages: stubMessageRead(() => Effect.succeed(firstMessage)),
+              },
+              { assistant: assistant.layer, meter: recordBilledOwners().layer },
             ),
           ),
         )
@@ -169,7 +201,7 @@ describe('TitleChatUseCase', () => {
         }).pipe(
           Effect.provide(
             layerChatTest(
-              { chats: chats.mock, messages: { getOne: () => Effect.succeed(firstMessage) } },
+              { chats: chats.mock, messages: stubMessageRead(() => Effect.succeed(firstMessage)) },
               { assistant: assistant.layer, meter: meter.layer },
             ),
           ),

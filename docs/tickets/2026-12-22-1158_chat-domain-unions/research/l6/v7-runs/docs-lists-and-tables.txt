@@ -1,0 +1,39 @@
+Each list item, table row, heading and bold line of the six docs, counted before and after, with those that differ; no numbered or bulleted item stands in the middle of a line the diff writes.
+
+README.md 87 -> 87 markers
+docs/knowledge/architecture.md 178 -> 178 markers
+    @@ -42 +42 @@
+    -| `identity` → `user` | customer–supplier | `UserStore`, a user by its credential and a registration, shaped for identity's need |
+    +| `identity` → `user` | customer–supplier | `UserReader`, a user by its credential, and `RegisterUserUseCase`, a registration, shaped for identity's need |
+    @@ -57 +57 @@
+    -| `user` | `User`, with its credential | a user never stored without its credential | `UserStore.create` |
+    +| `user` | `User`, with its credential | a user never stored without its credential | `RegisterUserUseCase` |
+    @@ -65 +65 @@
+    -| Repository | `<Name>Repository`, one kind of record, which takes and answers models; in `user` the older pair, a `<Model>Store` over an entity's repository | `infra/da
+    +| Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/`, in `user` and `usage` `data/` |
+    @@ -99,2 +99,2 @@
+    -| tables, entities, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)); an entity, the one shape its reads return
+    -| repository and entity, in the module that writes the table; the bucket's in the kernel | `application/generic/user/data/user.repository.ts`, `user.entity.ts`; `applica
+    +| tables, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)) ([invariant-held-by-the-database](../../.claude/rule
+    +| repository, in the module that writes the table; the bucket's, with its entity, in the kernel | `application/generic/user/data/user.repository.ts`; `application/suppor
+    @@ -102,2 +102,2 @@
+    -| database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's fact
+    -| a service's where as its repository's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
+    +| database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's fact
+    +| a repository's where as Drizzle's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
+docs/knowledge/database.md 48 -> 48 markers
+    @@ -16 +16 @@
+    +- A repository encodes the model it is handed by `encodeInsert`, so a column the model lacks fails
+docs/knowledge/glossary.md 105 -> 104 markers
+    @@ -40 +39,0 @@
+    -**Store**:
+docs/knowledge/roadmap.md 380 -> 379 markers
+    @@ -209 +209 @@
+    +- (2026-12-23) Identity's `UserSecret` has no schema (any cookie text is hashed and looked up);
+    @@ -304 +303,0 @@
+docs/knowledge/tooling.md 168 -> 168 markers
+    @@ -13,2 +13,2 @@
+    -| data | `kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in entities |
+    -| flow | `application/<type>/<module>/__e2e__/services/` | Postgres (`DatabaseClientTest`): a race or a rollback of a service's writes together that no request of the ap
+    +| data | `kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in rows and the bucket's entity |
+    +| flow | `application/<type>/<module>/__e2e__/services/`, `__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a service's or a use case's wri

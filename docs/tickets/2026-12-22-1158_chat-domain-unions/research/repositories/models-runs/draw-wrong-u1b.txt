@@ -1,0 +1,15 @@
+## run.update answers the model handed, not the row
+   compiler: REFUSES error TS2375: Type 'Effect<T[], never, never>' is not assignable to type 'Effect<readonly RunOf<T>[] | RunOf<T>, never, never>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's prop
+   unit red: 0 | integration red: ["dies once a rival's write moved the Run from the status it was read in, writing nothing", 'of a list writes each Run and returns them in the order given, none of an empty one, and all or none in a tran', "queued → failed stores the factory's Run but for updatedAt, moved to now, under the status it was read in, and", "queued → started stores the factory's Run but for updatedAt, moved to now, under the status it was read in, an", "started → completed stores the factory's Run but for updatedAt, moved to now, under the status it was read in,", "started → failed stores the factory's Run but for updatedAt, moved to now, under the status it was read in, an", 'writes neither the id nor a column only the insert sets, though its set holds others, and answers the Run stor']
+## chat.update answers the model handed, not the row
+   compiler: accepts
+   unit red: 0 | integration red: ['writes only the columns it sets, never the id, keeping a title written since the read, and returns the chat st']
+## run.update drops the status guard
+   compiler: accepts
+   unit red: 0 | integration red: ["dies once a rival's write moved the Run from the status it was read in, writing nothing", 'of a list writes each Run and returns them in the order given, none of an empty one, and all or none in a tran']
+## chat.update writes the whole model
+   compiler: accepts
+   unit red: 0 | integration red: ['writes only the columns it sets, never the id, keeping a title written since the read, and returns the chat st']
+## chat.update takes `run` from the row
+   compiler: accepts
+   unit red: 0 | integration red: ['reads a chat with its newest Run, which an update keeps']

@@ -1,0 +1,260 @@
+diff --git a/.claude/rules/data/models.md b/.claude/rules/data/models.md
+index 689da08d..610c3eb8 100644
+--- a/.claude/rules/data/models.md
++++ b/.claude/rules/data/models.md
+@@ -63,8 +63,8 @@ paths:
+ - **Subject:** the declaration of a stored record's model and its fields in Effect's `Model`
+   module (`effect/schema`).
+ - **Requirement:** a stored record is a `Model.Class`, or, where its fields differ by its status or
+-  kind, a `Model.Union` of one `Model.Class` per case; a record no table holds is a `Schema.Class`;
+-  each field is declared by the variant helper for its kind:
++  kind, a `Model.Union` of one `Model.Class` per case; a record no table holds, a draft too, is a
++  `Schema.Class`; each field is declared by the variant helper for its kind:
+   - an id the insert generates: `Model.UuidV7Insert(OrderId)`;
+   - the times: `Model.DateTimeInsertFromDate` (created), `Model.DateTimeUpdateFromDate` (updated);
+   - a field the insert alone sets: `CustomerId.pipe(Model.FieldExcept(['update', 'jsonUpdate']))`,
+diff --git a/.claude/rules/effect/modules.md b/.claude/rules/effect/modules.md
+index 20f44191..b9e98863 100644
+--- a/.claude/rules/effect/modules.md
++++ b/.claude/rules/effect/modules.md
+@@ -99,8 +99,8 @@ paths:
+ ### pure-code-returns-plain-values
+ - **Subject:** a computation that reads no service and performs no effect (a builder, a mapper, a
+   business rule over values, a check that refuses).
+-- **Requirement:** it returns its value, not an `Effect`; a check that refuses returns a `Result`
+-  of the value it hands back and its failure, which a generator raises by
++- **Requirement:** it returns its value, not an `Effect`; one that refuses returns a `Result`
++  of what it answers, if anything, and its failure, which a generator raises by
+   `yield* Effect.fromResult(…)`.
+ - **Applicability:** code written with Effect 4. A function whose type another API fixes as
+   effectful (a service's shape, a framework's handler) stays effectful, whatever its body.
+diff --git a/.claude/rules/principles/arguments.md b/.claude/rules/principles/arguments.md
+index 4f44cfaa..8c694ca9 100644
+--- a/.claude/rules/principles/arguments.md
++++ b/.claude/rules/principles/arguments.md
+@@ -28,10 +28,11 @@ paths:
+     a service's `<Aspect><Model>Where`, `<Aspect><Models>Where` for a read of many
+     (`CustomerOrdersWhere`), its `<Aspect>` the actor or aspect its class adds to the model's
+     name; a use case's `<Verb><Object>Where` (`CancelOrderWhere`). The fields a repository's
+-    insert takes are `<Model>Fields`, the model's insert variant without what the repository
+-    generates, an actor's unit's `<Aspect><Model>Fields`; those an update writes `<Model>Set`. Only
+-    what no derivation gives is a type of its own, named as that unit's filter is, with the
+-    method in place of `Where` (`OrderCreate`).
++    insert takes are `<Model>Fields`, those of the new record's drafts where every variant the
++    insert takes has one, else the model's insert variant without what the repository generates, an
++    actor's unit's `<Aspect><Model>Fields`; those an update writes `<Model>Set`. Only what no
++    derivation gives is a type of its own, named as that unit's filter is, with the method in place
++    of `Where` (`OrderCreate`).
+   - Each such type is declared in the file of the unit that takes it, never in the model's file.
+   - A caller writes the filter as a literal of the fields it filters by, never as a whole record
+     passed in.
+@@ -42,9 +43,8 @@ paths:
+   - A filter of a unit that faces an actor is picked from the model, never from the repository's
+     filter.
+   - A shape a domain function makes or takes is a domain value: declared in its model's file where
+-    two or more groups make it, or a group and an adapter share it (`OrderFields`, built by
+-    `OrderFactory` and `OrderReorder`, in the order's model file), else in the file of the group
+-    it serves, from which any other reader imports it.
++    it is a draft, two or more groups make it, or a group and an adapter share it, else in the file
++    of the group it serves, from which any other reader imports it.
+   - What a repository's where must hold beyond its derivation and its name (a record key or a
+     bound), how an omitted narrowing is spelled, and how a filter crosses to storage, are outside
+     this rule.
+diff --git a/.claude/rules/principles/business-rules.md b/.claude/rules/principles/business-rules.md
+index d4e3dd39..043b8a91 100644
+--- a/.claude/rules/principles/business-rules.md
++++ b/.claude/rules/principles/business-rules.md
+@@ -12,22 +12,24 @@ paths:
+ 
+ ### business-rule-is-pure
+ - **Subject:** a business rule (a check that refuses, a choice between outcomes, a cost, a status
+-  move, a state), a rule group over two or more models owned by none of them (a domain service,
+-  its functions statics, no service of the context), and any unit that could hold one: a
+-  repository, a model, a handler, a use case. A state is what a record's values say of it,
+-  derived on read and never stored.
++  move, a state), the groups that hold rules, and any other unit that could hold one: a repository,
++  a model, a handler, a use case. A state is what a record's values say of it, derived on read and
++  never stored. A policy is a model's checks; a factory makes its values; a domain service combines
++  them for an act, a group of statics and no service of the context: over one record with the
++  records under it, or, composing such services, over several. A draft is a new record as an act
++  makes it, before its insert generates its id and times.
+ - **Requirement:** a business rule is a pure function of the values passed in (the time and ids
+   included), typed over the fields it reads (a pick of them, or the union, or its variant, it acts
+   on), never the model's class where one of those serves, and built from small pieces of one
+-  condition or one step each, so an act that can refuse is a check and a build apart, the build
+-  taking what the check hands back (`OrderReorder.decide(order)` →
+-  `OrderReorder.ensureAllowed(order)`, then `OrderReorder.buildFields(shipped)`), and a choice
+-  between outcomes hands back, with each outcome its caller stores, the next value to write. It
++  condition or one step each: the check in a policy, the value it lets be made in a factory, which
++  refuses nothing. An act that can refuse is one static of a domain service, which runs the act's
++  policies and answers what the factory made, or the refusal (a use case that calls the check, then
++  the build → one call, `reorder(order)`, answering the new order's draft or the refusal). A choice
++  between outcomes hands back, with each outcome its caller stores, the next value to write. A rule
+   sits in a group named for its kind or its act, which the model never imports, however few its
+   callers: a piece other code calls is exported from the group, a piece only the group calls is an
+-  unexported function beside it. The unit that writes reads what the rule needs, composes its
+-  pieces and writes; the repository and the model hold no rule, and a rule group over several
+-  models reads nothing.
++  unexported function beside it. The unit that writes reads what the rule needs, calls the act and
++  writes; the repository and the model hold no rule, and no group that holds rules reads or writes.
+ - **Applicability:** the domain's decisions. Storage's own constraints (a column type, a check, a
+   unique index), formatting and wiring are no business rules. A stored lifecycle field is a
+   status, never a state. Where a group's file sits is outside this rule.
+@@ -38,6 +40,15 @@ paths:
+     pick of fields, wrapped in its field's type, or converted to another unit: `toCents(amount)`)
+     is no rule and is made by its caller as any other step (`OrderFactory.note(text)` →
+     `{ note: Option.some(text) }`).
++  - An act's one static binds a module's domain; elsewhere (a script, a shared part) the unit that
++    reads runs the checks itself. A check that lets no value be made (a quota) is called by the
++    service that reads for it, in a module too.
++  - A check whose value is made from one variant is a predicate of the policy that names the
++    variants it admits and narrows to them, so the factory takes that variant alone; the act
++    refuses any other record, an absent one included.
++  - An act no policy refuses, whose making decides a rule (a status set or moved), is the factory's
++    static, called by the use case (`cancel(open)`).
++  - A record whose every field its insert generates has no draft: its insert takes nothing.
+   - A condition a read or a write states in its filter, one that carries a rule included
+     (`{ id, note: Option.none() }`, so only an order with no note takes one), is written by the
+     use case or the service that makes the call, never by a rule group.
+@@ -47,8 +58,10 @@ paths:
+   is skipped by every other caller, and one held in the repository or the model binds every write
+   of the record, those it does not govern included.
+ - **Tier:** strict: a rule is a pure function in its module's group, never in the repository, the
+-  model or a handler; form: a pick or a variant, the pieces' size, what an outcome carries, the
+-  group's name and where an unexported piece sits.
++  model or a handler, and where a policy governs an act, its value reaches a write only through
++  that act, but for a value made from what an earlier write of its group generated; form: a pick or
++  a variant, the pieces' size, what an outcome carries, the group's name, its split into policy,
++  factory and service, and where an unexported piece sits.
+ 
+ ### status-move-is-a-typed-function
+ - **Subject:** a change of a record's status, and the write that stores it. A status is a stored
+@@ -57,11 +70,11 @@ paths:
+   before a write.
+ - **Requirement:** each move is one pure function that takes the record as the variant it leaves,
+   or as the union of the variants whose moves share one target
+-  (`cancel(open: DraftOrder | SentOrder): CancelledOrder`), and returns the variant it reaches,
++  (`cancel(open: PlacedOrder | PackedOrder): CancelledOrder`), and returns the variant it reaches,
+   so a move from a status the set does not allow fails to compile. The write that stores it takes
+-  the move's result and sets nothing beside it but the times its model stamps. The check before a
+-  move fails with a typed failure named for what refuses (`OrderShippedError`) and hands back the
+-  record narrowed to the variant the move takes.
++  the move's result and sets nothing beside it but the times its model stamps. Before a move, the
++  record is narrowed to the variants the move takes, and any other is answered with a typed failure
++  named for what refuses (`OrderShippedError`).
+ - **Applicability:** a status field with a closed set of moves; other decisions are plain business
+   rules. A record whose fields do not differ by status, and so is no union, keeps its status as a
+   field, and its move is a pure function that checks the status it leaves against the closed set
+@@ -70,9 +83,9 @@ paths:
+ - **Purpose:** a caller holds a union's record in the status it read, so a move from another status
+   is a type error, not a defect found in a run; on any other record it is that defect, never a
+   stored status; a user's refusal gets a typed answer instead of a crash.
+-- **Tier:** strict: a move typed from its variant, or on a record that is no union checked against
+-  the closed set, the write taking its result, a refusal a user can reach typed; form: the
+-  refusal's name.
++- **Tier:** strict: a move typed from its variant, the record narrowed to it before the move, or on
++  a record that is no union checked against the closed set, the write taking its result, a refusal
++  a user can reach typed; form: the refusal's name.
+ 
+ ### fields-by-status-are-a-union
+ - **Subject:** a model whose fields differ by its status, or by a fixed kind of its own (an order
+diff --git a/.claude/rules/principles/choices.md b/.claude/rules/principles/choices.md
+index 268fd050..b04d6170 100644
+--- a/.claude/rules/principles/choices.md
++++ b/.claude/rules/principles/choices.md
+@@ -18,16 +18,16 @@ paths:
+   its arm; never a default arm, a branch on one case, or a chain of `if`s over the set.
+   - Behaviour, an arm that calls something or reads its own case's fields, is a match with an arm
+     per case, written at the choice (a label read from each variant's fields →
+-    `Order.match(order, { draft: …, sent: … })`).
++    `Order.match(order, { open: …, sent: … })`).
+   - A value, a row that holds data and calls nothing, is a table keyed by the set's literal union
+     and checked total (`status === 'paid' ? 0 : fee` →
+-    `{ draft: fee, paid: 0, sent: fee }[status]`): a literal checked against a record of the union
++    `{ open: fee, paid: 0, sent: fee }[status]`): a literal checked against a record of the union
+     (`as const satisfies Record<Stage, Row>`), or an object literal indexed at once by a value of
+     the union; never a map built from entries whose keys widen to a string.
+   - An optional value or a result whose either side gives the value the flow goes on with is
+     that type's own total match, an arm for each side.
+ - **Applicability:** wherever a closed set selects the variant.
+-  - A branch on one case (`if (order.status === 'draft')`, a ternary, a predicate
++  - A branch on one case (`if (order.status === 'open')`, a ternary, a predicate
+     `kind === 'x'`) and a test of membership in a subset are choices: every other case, a new one
+     included, takes the other side unseen.
+   - An `if` with an early return stands where one side of a choice of two (an optional's
+@@ -44,8 +44,8 @@ paths:
+     → `Option.match(s, { onNone: …, onSome: … })`).
+   - A find or a filter that picks the items of one case out of a collection, a list of cases
+     passed on as data, a test's assertion that a value is of one case, and a refinement that
+-    narrows a decoded value to the variants its caller named (`Order.isAnyOf(statuses)`), each
+-    failing on every other case, choose nothing.
++    narrows a decoded value to the variants its caller or a policy names, its type read off those
++    names (`Order.isAnyOf(statuses)`), each failing on every other case, choose nothing.
+   - A table read in two places or more is a named constant; one read at one place may be indexed
+     at once.
+   - A key whose set is open (any name a user or a deploy chooses) may end in a default arm; a step
+diff --git a/.claude/rules/principles/comments.md b/.claude/rules/principles/comments.md
+index 9f7a17ba..8dd8c649 100644
+--- a/.claude/rules/principles/comments.md
++++ b/.claude/rules/principles/comments.md
+@@ -47,8 +47,8 @@ paths:
+   - Where a lint fix sorts the members of a type (Bun 1.5's `bun lint --fix-suggestions` with
+     `@typescript-eslint/sort-type-constituents`), a comment on a union or an intersection sits on
+     its declaration, above it, never before or between its members:
+-    `type OrderStatus = 'draft' /* not sent yet */ | 'sent'` →
+-    `/** A draft is not sent yet. */ type OrderStatus = 'draft' | 'sent'`.
++    `type OrderStatus = 'open' /* not sent yet */ | 'sent'` →
++    `/** An open order is not sent yet. */ type OrderStatus = 'open' | 'sent'`.
+   - Linter and compiler directives are code, not comments. A comment a change makes wrong was
+     restating code: it goes.
+   - The upstream reference a workaround names is no ticket id and no history of the change.
+diff --git a/.claude/rules/principles/names.md b/.claude/rules/principles/names.md
+index 1b3b7840..117289ca 100644
+--- a/.claude/rules/principles/names.md
++++ b/.claude/rules/principles/names.md
+@@ -67,11 +67,11 @@ paths:
+   is that kind's, and a verb below never names another kind of work (a `get` that writes, a
+   `build` that reads).
+   - **Pure:** `build` derives a domain value from others (a total, a label, a list with one item
+-    added, the fields a write stores); `ensure` checks a condition and fails when it does not hold,
+-    handing back nothing or the value it checked, narrowed by the check (an optional value made
+-    present, a union's variant); `diff(wanted, stored)` returns what to create and what to update;
+-    `is`/`has` is a predicate; `get<Field>` reads one field off a value it is given, a default for
+-    its absence included.
++    added); `ensure` checks a condition, fails when it does not hold and hands back nothing, its
++    caller going on with the value it had (an order the check hands back → the order the caller
++    holds); `diff(wanted, stored)` returns what to create and what to update; `is`/`has` is a
++    predicate, which may narrow the value to the variants it names; `get<Field>` reads one field
++    off a value it is given, a default for its absence included.
+   - **Impure fresh value:** `generate`.
+   - **Reads of the system's own stored records:**
+     - `get…` reads one named thing (`getOne`, a child, a stored payload, a value derived in one
+diff --git a/application/CLAUDE.md b/application/CLAUDE.md
+index 4b84e012..26dbd16f 100644
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -63,10 +63,9 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   package's or kernel part's `.client`, a script's `<topic>.service.ts`; user's and usage's Stores
+   are the older form of a repository.
+ - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
+-  `<Model>Factory` (the moves, named for the act, and `build…`, an act's outcome included);
+-  `<Model><Value>` for one value (`build`, or the value's own verb: `<Model>Cutter.cut`); a domain
+-  service `<FirstModel><Operation>` over several models (`ensureAllowed`, `is…`, `build…`, the
+-  act's verb); in usage also `<Model>State`.
++  `<Model>Factory` (new records' drafts, the moves, `build…`); `<Model><Value>` for one value
++  (`build`, or its own verb: `<Model>Cutter.cut`); TO NAME: a domain service, one record's
++  acts with those under it, or over several records; in usage also `<Model>State`.
+ - A wire error's status sits on its class (`httpApiStatus`, the third argument of
+   `Schema.TaggedError`); a class without it, or with it misspelt, serves `500` and passes tsc.
+ - Aggregates: chat's `Chat` with `Message` and `Run`, each command's writes in its use case and a
+@@ -85,8 +84,8 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   (`packages/schema`: `decodeOne`, `decodeMany`, `decodeUnknownOne`, `decodeUnknownMany`,
+   `makeInsert`, `makeUpdate`, which renews `updatedAt`); `SchemaCodec` is never called at a
+   repository or a service.
+-- A union of `Model.Class`es is tagged by `SchemaUnion.toTagged(<tag>)`, and a column a variant
+-  never fills is `SchemaField.Never` (`packages/schema`).
++- A union of `Model.Class`es is tagged by `SchemaUnion.toTagged(<tag>)`, a column a variant never
++  fills is `SchemaField.Never`, and a draft's fields are `SchemaField.omitMinted(<Model>)`.
+ - Every queue message is an event with a queue of its own, carrying ids only; another module's
+   listener runs inside that event's one handler; no command message and no outbox until the owner
+   says so, so a send lost to a crash after the commit is the accepted gap.

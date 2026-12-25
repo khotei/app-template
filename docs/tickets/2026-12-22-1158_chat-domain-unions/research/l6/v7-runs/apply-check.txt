@@ -1,0 +1,13 @@
+over af198e7052, commit by commit: ok commit-1.diff
+over af198e7052, commit by commit: ok commit-2.diff
+tree of the commits: b62923fbbabf42aed3bba2ff6da730430da57bb8
+over af198e7052, in turn: ok user-identity-shape-v7.diff
+over af198e7052, in turn: ok user-identity-docs-v7.diff
+tree of the whole diffs: b62923fbbabf42aed3bba2ff6da730430da57bb8
+then: ok domain-acts-rules-v5.diff
+then: ok usage-rules-v12.diff
+then: ok user-identity-rules-v7.diff
+make doc-lint with the three rule diffs: exit 0
+🔍 1530 Total (in 186ms) 🔗 920 Unique ✅ 659 OK 🚫 0 Errors 👻 871 Excluded
+make migration-check: exit 0
+make api-client-check: exit 0

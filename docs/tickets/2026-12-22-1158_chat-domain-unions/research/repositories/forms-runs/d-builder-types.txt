@@ -1,0 +1,34 @@
+T01_draft                compiles         chats.insert(new ChatDraft({ userId: chat.userId }))
+T02_literal              compiles         chats.insert({ userId: chat.userId })
+T03_storedChat           REFUSED TS2769   chats.insert(chat)
+T04_noUser               REFUSED TS2769   chats.insert({})
+T05_withRun              REFUSED TS2769   chats.insert({ run: chat.run, userId: chat.userId })
+T06_plainTime            REFUSED TS2769   chats.insert({ createdAt: DateTime.makeUnsafe(0), userId: chat.userId })
+T07_overrideTime         compiles         chats.insert({ createdAt: Model.Override(DateTime.makeUnsafe(0)), userId: chat.userId })
+T10_storedMessage        REFUSED TS2769   messages.insert(user)
+T11_noAuthor             REFUSED TS2769   messages.insert({ chatId: chat.id, text: 'a', userId: chat.userId })
+T20_storedFailed         REFUSED TS2769   runs.insert(failed)
+T21_storedQueued         REFUSED TS2769   runs.insert(queued)
+T22_failedNoFailure      REFUSED TS2769   runs.insert({ ...qd, status: 'failed' })
+T23_failedLiteral        compiles         runs.insert({ chatId: chat.id, failure: { cause: 'x' }, status: 'failed', userId: chat.userId, userMessageId: user.id })
+T24_noStatus             REFUSED TS2769   runs.insert({ chatId: chat.id, userId: chat.userId, userMessageId: user.id })
+T30_emptySet             REFUSED TS2345   chats.update({}, key)
+T31_idInSet              REFUSED TS2353   chats.update({ id: chat.id, title: Option.some(title) }, key)
+T32_updatedAtInSet       REFUSED TS2353   chats.update({ title: Option.some(title), updatedAt: chat.updatedAt }, key)
+T33_undefinedInSet       REFUSED TS2379   chats.update({ context: Option.none(), title: undefined }, key)
+T34_noUserInWhere        REFUSED TS2741   chats.update({ title: Option.some(title) }, { id: chat.id })
+T35_noWhere              REFUSED TS2353   chats.update({ title: Option.some(title) })
+T36_swapped              REFUSED TS2345   chats.update(key, { title: Option.some(title) })
+T37_wholeChatAsSet       compiles         chats.update(chat, key)
+T38_wholeChatAsWhere     compiles         chats.update({ title: Option.some(title) }, chat)
+T40_noStatusInWhere      REFUSED TS2741   runs.update(started, { id: queued.id })
+T41_startAStarted        REFUSED TS2345   runs.update(RunFactory.start(started), { id: started.id, status: [started.status] })
+T42_guardOfAnyStatus     compiles         runs.update(RunFactory.start(queued), { id: queued.id, status: ['completed'] })
+T43_unnarrowed           compiles         runs.update(run, { id: run.id, status: [run.status] })
+A1                       compiles         true
+A2                       compiles         true
+A3                       compiles         true
+A4                       compiles         true
+A5                       compiles         'user'
+A6                       compiles         'assistant'
+A7                       compiles         'user'

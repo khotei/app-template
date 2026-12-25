@@ -1,0 +1,195 @@
+diff --git a/kernel/data/file/file.entity.ts b/kernel/data/file/file.entity.ts
+index b49a4bf..ce38692 100644
+--- a/kernel/data/file/file.entity.ts
++++ b/kernel/data/file/file.entity.ts
+@@ -20,7 +20,7 @@ export interface FileEntityWhere {
+   readonly id: ReadonlyArray<string> | string
+ }
+ 
+-export interface FileEntityDownloadWhere {
++export interface FileEntityOneWhere {
+   readonly id: string
+ }
+ 
+diff --git a/kernel/data/file/file.repository.ts b/kernel/data/file/file.repository.ts
+index 0f517cf..d63a9cd 100644
+--- a/kernel/data/file/file.repository.ts
++++ b/kernel/data/file/file.repository.ts
+@@ -5,7 +5,7 @@ import { type ObjectHead, S3Bucket } from '@app-template/packages/aws/s3'
+ import {
+   type DownloadedFileEntity,
+   type FileEntity,
+-  type FileEntityDownloadWhere,
++  type FileEntityOneWhere,
+   type FileEntityInsert,
+   type FileEntityWhere,
+   FileObject,
+@@ -46,11 +46,11 @@ export class FileRepository extends Context.Service<
+     /** Writes the bytes and returns their count; fails with the stream's error and leaves nothing behind. */
+     readonly insert: <E>(file: FileEntityInsert<E>) => Effect.Effect<number, E>
+     /** A `HeadObject`, no bytes read. */
+-    readonly selectOne: (where: FileEntityWhere) => Effect.Effect<Option.Option<FileEntity>>
++    readonly selectOne: (where: FileEntityOneWhere) => Effect.Effect<Option.Option<FileEntity>>
+     readonly selectMany: (where: FileEntityWhere) => Effect.Effect<ReadonlyArray<FileEntity>>
+     /** A `GetObject`, the metadata with the bytes. */
+     readonly download: (
+-      where: FileEntityDownloadWhere,
++      where: FileEntityOneWhere,
+     ) => Effect.Effect<Option.Option<DownloadedFileEntity>>
+     /** In as few requests as S3 allows. */
+     readonly delete: (where: FileEntityWhere) => Effect.Effect<void>
+@@ -88,7 +88,7 @@ export class FileRepository extends Context.Service<
+           bucket.deleteMany,
+         ),
+       ),
+-      download: Effect.fn('FileRepository.download')(({ id }: FileEntityDownloadWhere) =>
++      download: Effect.fn('FileRepository.download')(({ id }: FileEntityOneWhere) =>
+         downloadFile(id),
+       ),
+       insert: Effect.fn('FileRepository.insert')(
+@@ -98,9 +98,8 @@ export class FileRepository extends Context.Service<
+       selectMany: Effect.fn('FileRepository.selectMany')((where: FileEntityWhere) =>
+         selectMany(where),
+       ),
+-      selectOne: Effect.fn('FileRepository.selectOne')(
+-        (where: FileEntityWhere) => selectMany(where),
+-        Effect.map((files) => Arr.head(files)),
++      selectOne: Effect.fn('FileRepository.selectOne')(({ id }: FileEntityOneWhere) =>
++        headFile(id),
+       ),
+     }
+   }),
+diff --git a/packages/aws/queue/index.ts b/packages/aws/queue/index.ts
+index 84e42e9..4dd480b 100644
+--- a/packages/aws/queue/index.ts
++++ b/packages/aws/queue/index.ts
+@@ -11,8 +11,6 @@ export {
+ export { QueueError } from '#aws/queue/queue-error'
+ export {
+   type ByQueue,
+-  type Handled,
+-  type HandledQueue,
+   type QueueHandlers,
+   Queues,
+ } from '#aws/queue/queues'
+diff --git a/packages/aws/queue/queues.ts b/packages/aws/queue/queues.ts
+index 6275ec4..22c2fa8 100644
+--- a/packages/aws/queue/queues.ts
++++ b/packages/aws/queue/queues.ts
+@@ -80,12 +80,6 @@ type HandledOf<Q extends ReadonlyArray<QueueClass>, E, R, S> = Q[number] extends
+     : never
+   : never
+ 
+-/** A queue with its handler of the handlers `T`, one per queue, each its own class's. */
+-export type Handled<T> =
+-  T extends QueueHandlers<infer Q, infer _H, infer E, infer R, infer S>
+-    ? HandledOf<Q, E, R, S>
+-    : never
+-
+ /**
+  * The context the handlers read: `services` built in the caller's scope, over the caller's own
+  * context, which holds what `services` leaves open.
+@@ -184,15 +178,6 @@ const toHandledOf = <Q extends ReadonlyArray<QueueClass>, E, R, S>(
+   handled: HandledQueue<Q[number], E, R, S>,
+ ) => handled as unknown as HandledOf<Q, E, R, S>
+ 
+-/**
+- * WORKAROUND(no issue): `Complete<Q, H, E, R, S>` is `QueueHandlers<Q, QueueNames<Q>, E, R, S>`
+- * whenever a call on it typechecks; tsc cannot resolve the conditional while `H` is open inside
+- * the class.
+- */
+-const toQueueHandlers = <Q extends ReadonlyArray<QueueClass>, H extends string, E, R, S>(
+-  handlers: Complete<Q, H, E, R, S>,
+-) => handlers as unknown as QueueHandlers<Q, QueueNames<Q>, E, R, S>
+-
+ /**
+  * The handlers of a list's queues, a list of pairs of a queue and its handler, built a queue at a
+  * time (`handle`), then given the services they read (`provide`), built once per host of a pair:
+@@ -254,16 +239,16 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends
+    * `build` of each queue with its handler, as the stack declares a Lambda for each and a process
+    * polls each.
+    */
+-  map<X>(this: Complete<Q, H, E, R, S>, build: (handled: HandledOf<Q, E, R, S>) => X) {
+-    return Arr.map(toQueueHandlers(this).handled, (handled) => build(toHandledOf(handled)))
++  map<X>(this: Complete<Q, H, E, R, S> & this, build: (handled: HandledOf<Q, E, R, S>) => X) {
++    return Arr.map(this.handled, (handled) => build(toHandledOf(handled)))
+   }
+ 
+   /**
+    * The queue with its handler that the variable `key` names, as each worker Lambda's one entry
+    * picks its own: a name of no queue fails with a `ConfigError` listing the names.
+    */
+-  fromConfig(this: Complete<Q, H, E, R, S>, key: string) {
+-    const { handled } = toQueueHandlers(this)
++  fromConfig(this: Complete<Q, H, E, R, S> & this, key: string) {
++    const { handled } = this
+     return Config.Literals(
+       Arr.map(handled, (each) => getQueueName(each.queue)),
+       key,
+@@ -289,12 +274,10 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends
+ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
+   private constructor(readonly classes: Q) {}
+ 
+-  static make<const Q extends ReadonlyArray<QueueClass>>(...queues: OneQueueEach<Q>): Queues<Q> {
+-    /*
+-     * WORKAROUND(no issue): `OneQueueEach<Q>` is `Q` whenever the call typechecks, which tsc
+-     * cannot see while `Q` is open.
+-     */
+-    return new Queues(queues as Q)
++  static make<const Q extends ReadonlyArray<QueueClass>>(
++    ...queues: OneQueueEach<Q> & Q
++  ): Queues<Q> {
++    return new Queues<Q>(queues)
+   }
+ 
+   /** The handlers, the first one `queue`'s; `QueueHandlers.handle` adds the rest. */
+diff --git a/packages/config/config-fields.ts b/packages/config/config-fields.ts
+index 3ff19a4..4856a4f 100644
+--- a/packages/config/config-fields.ts
++++ b/packages/config/config-fields.ts
+@@ -1,8 +1,7 @@
+ import {
+   Config,
+   Effect,
+-  Option,
+-  pipe,
++  Predicate,
+   Record as Rec,
+   type Redacted,
+   Schema,
+@@ -40,13 +39,16 @@ export class ConfigFields {
+ 
+   /** One `Config` per field, at its key, so a reader reads only the settings it takes. */
+   static readonly build = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) =>
+-    Rec.map(schema.fields, (field, key) => Config.schema(field, key)) as unknown as {
++    Rec.map(schema.fields, (field, key) => Config.schema(field, key)) as {
+       readonly [K in keyof F]: Config.Config<F[K]['Type']>
+     }
+ 
+   /** Each field's key, for a text that names it. */
+-  static readonly buildKeys = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) =>
+-    Rec.map(schema.fields, (_, key) => key) as { readonly [K in keyof F]: K }
++  static readonly buildKeys = <K extends string>({
++    fields,
++  }: {
++    readonly fields: Readonly<Record<K, ConfigField>>
++  }): Readonly<Record<K, string>> => Rec.map(fields, (_, key) => key)
+ 
+   /**
+    * The entries a whole value of the declaration writes. A value its codecs refuse is a defect: it
+@@ -57,14 +59,7 @@ export class ConfigFields {
+     // The keys `Rec` widens to `string` are restored; the values keep their encoded types.
+     return (value: Schema.Struct<F>['Type']): Effect.Effect<ConfigEntriesOf<F>> =>
+       encodeValue(value).pipe(
+-        Effect.map(
+-          (encoded) =>
+-            pipe(
+-              encoded as Readonly<Record<string, unknown>>,
+-              Rec.map((setting) => Option.fromUndefinedOr(setting)),
+-              Rec.getSomes,
+-            ) as ConfigEntriesOf<F>,
+-        ),
++        Effect.map((encoded) => Rec.filter(encoded, Predicate.isNotUndefined) as ConfigEntriesOf<F>),
+       )
+   }
+ }

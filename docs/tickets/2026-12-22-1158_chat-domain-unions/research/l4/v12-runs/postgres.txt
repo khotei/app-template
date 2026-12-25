@@ -1,0 +1,52 @@
+
+ RUN  v5.1.0 <a temp dir>
+
+ ✓ |pg| kernel/data/__e2e__/llm/llm-usage.table.e2e.ts > llm_usages > refuses a negative cache-read count through its check on cache_read_tokens 360ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > insert > of an empty list stores nothing and returns none 313ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > insert > of a list with a model that has a price dies and stores none of it 314ms
+ ✓ |pg| application/supporting/usage/__e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > dies and changes no price when a rival updates one at the time another was read 314ms
+ ✓ |pg| kernel/data/__e2e__/llm/llm-price.table.e2e.ts > llm_prices > refuses a negative cache-write price through its check on cache_write_nanousd 389ms
+ ✓ |pg| kernel/data/__e2e__/llm/llm-price.table.e2e.ts > llm_prices > refuses a second row of a model through its unique index 390ms
+ ✓ |pg| kernel/data/__e2e__/llm/llm-price.table.e2e.ts > llm_prices > refuses a negative input price through its check on input_nanousd 391ms
+ ✓ |pg| kernel/data/__e2e__/llm/llm-price.table.e2e.ts > llm_prices > refuses a negative output price through its check on output_nanousd 390ms
+ ✓ |pg| kernel/data/__e2e__/llm/llm-price.table.e2e.ts > llm_prices > refuses a negative cache-read price through its check on cache_read_nanousd 391ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > insert > of an answered usage at the greatest cost stores it whole and returns it 324ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > insert > of a list stores each and returns them in its order 325ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > insert > of a timeout of zero counts stores it whole and returns it 325ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > insert > of a usage of a model the app no longer ca… stores it whole and returns it 329ms
+ ✓ |pg| kernel/data/__e2e__/llm/llm-usage.table.e2e.ts > llm_usages > refuses a negative cost through its check on cost_nanousd 384ms
+ ✓ |pg| kernel/data/__e2e__/llm/llm-usage.table.e2e.ts > llm_usages > refuses a negative cache-write count through its check on cache_write_tokens 385ms
+ ✓ |pg| kernel/data/__e2e__/llm/llm-usage.table.e2e.ts > llm_usages > refuses a negative output count through its check on output_tokens 387ms
+ ✓ |pg| kernel/data/__e2e__/llm/llm-usage.table.e2e.ts > llm_usages > refuses a negative input count through its check on input_tokens 388ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > insert > of a price stores it whole and returns it 319ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > getOne > is the price of the model it names, past another model's 322ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > insert > of an empty list stores nothing and returns none 328ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > getOne > fails LlmPriceNotFoundError, naming the model, past another model's price 329ms
+ ✓ |pg| application/supporting/usage/__e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > dies and changes no price when a rival updates one while the page is read 317ms
+ ✓ |pg| application/supporting/usage/__e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > of two at once that raise a stored price stores one and dies in the other 317ms
+ ✓ |pg| application/supporting/usage/__e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > updates every price that differs, each last changed at its own time 318ms
+ ✓ |pg| application/supporting/usage/__e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > dies and stores no new price when Postgres refuses a changed one 323ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > sum > totals every user's usages created from a time… 269ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > update > of a price changed at another time than its where names dies and leaves it 265ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > update > writes the four prices and a moved updatedAt on its own row, and returns it 275ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > update > of a list writes each its own prices and returns them in its order 272ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > select > is every price, that of a model the app no longer calls too 281ms
+ ✓ |pg| application/supporting/usage/__e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > of two at once that create a price stores one and dies in the other 276ms
+ ✓ |pg| kernel/data/__e2e__/llm/llm-usage.table.e2e.ts > llm_usages > refuses an empty purpose through its check on purpose 264ms
+ ✓ |pg| kernel/data/__e2e__/llm/llm-usage.table.e2e.ts > llm_usages > refuses a user's delete while a usage names them through its key 266ms
+ ✓ |pg| kernel/data/__e2e__/llm/llm-usage.table.e2e.ts > llm_usages > refuses a usage of a user no row holds through its key 267ms
+ ✓ |pg| kernel/data/__e2e__/llm/llm-usage.table.e2e.ts > llm_usages > refuses an estimated cost of an answered call through its check on cost_estimated 295ms
+ ✓ |pg| kernel/data/__e2e__/llm/llm-usage.table.e2e.ts > llm_usages > refuses a timeout priced exactly through its check on cost_estimated 271ms
+ ✓ |pg| kernel/data/__e2e__/llm/llm-usage.table.e2e.ts > llm_usages > takes a purpose its caller names, which no list of the database holds 71ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > select > of one in creation order returns the earliest usage of a period, past a … 264ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > sum > totals no usage as zero of each 272ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > select > of one in creation order returns the earliest usage of the open period, … 271ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > sum > totals the user's usages in the range, past an… 284ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > insert > of a list with a usage no user holds dies and stores none of it 72ms
+ ✓ |pg| application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > select > of one in creation order returns none past every usage 73ms
+
+ Test Files  5 passed (5)
+      Tests  43 passed (43)
+   Start at  23:02:26
+   Duration  1.16s (tests 74%, import 25%)
+

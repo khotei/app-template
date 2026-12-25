@@ -1,17 +1,17 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Option, Ref } from 'effect'
+import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
 
 import type { UserId } from '@app-template/application/user/domain'
 import { UserId as UserIdSchema } from '@app-template/application/user/domain'
 import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
-import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import { UserChatController } from '#chat/controllers/user-chat-controller'
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 import type { ChatsWhere, ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessagesWhere, MessageWhere } from '#chat/infra/data/message.repository'
 import type { RunWhere } from '#chat/infra/data/run.repository'
-import { recordChatWrites } from '#testing/chat/chat-repository.test-fake'
+import { recordChatWrites, stubMessageRead } from '#testing/chat/chat-repository.test-fake'
 import { chat, firstMessage, owner, queuedRun } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
@@ -76,8 +76,9 @@ describe('UserChatController', () => {
 
         const created = yield* userChats.createChat({ userId: owner })
 
-        assert.deepStrictEqual(created, chat)
-        assert.deepStrictEqual(yield* chats.inserts, [{ userId: owner }])
+        assert.isTrue(isUuidV7(created.id))
+        assert.deepStrictEqual(created, new Chat({ ...chat, id: created.id }))
+        assert.deepStrictEqual(yield* chats.inserts, [created])
       }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
     })
   })
@@ -103,7 +104,7 @@ describe('UserChatController', () => {
         Effect.provide(
           layerChatTest({
             chats: {
-              selectMany: (where, options) =>
+              select: (where, options) =>
                 Ref.update(reads, (all) => Arr.append(all, { options, where })).pipe(
                   Effect.as([chat]),
                 ),
@@ -126,12 +127,10 @@ describe('UserChatController', () => {
       }).pipe(
         Effect.provide(
           layerChatTest({
-            chats: {
-              delete: () => Effect.void,
+            chats: recordChatWrites({
               getOne: (where) =>
                 Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(chat)),
-              update: () => Effect.succeed({ updatedAt: epoch }),
-            },
+            }).mock,
           }),
         ),
       )
@@ -140,30 +139,47 @@ describe('UserChatController', () => {
 
   describe('renameChat', () => {
     it.effect(
-      "writes the title alone under the chat's id and owner, and returns the chat as written",
+      "writes the chat as read but for its title, on whatever title it has, and returns it with that write's time",
       () => {
-        const chats = recordChatWrites({ getOne: () => Effect.succeed(chat) })
+        // Older than the write, so a renamed chat that kept the read's time differs.
+        const read = new Chat({
+          ...chat,
+          context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+          updatedAt: DateTime.makeUnsafe(-1000),
+        })
+        const named = new Chat({ ...read, title: Option.some(lisbonWeekend) })
+        const chats = recordChatWrites({ getOne: () => Effect.succeed(read) })
         return Effect.gen(function* () {
           const userChats = yield* UserChatController
 
           const renamed = yield* userChats.renameChat({ id: chat.id, userId: owner }, lisbonWeekend)
 
-          assert.deepStrictEqual(
-            renamed,
-            new Chat({
-              ...chat,
-              title: Option.some(lisbonWeekend),
-              updatedAt: epoch,
-            }),
-          )
-          assert.deepStrictEqual(yield* chats.updates, [
-            {
-              set: { title: Option.some(lisbonWeekend) },
-              where: { id: chat.id, userId: owner },
-            },
-          ])
+          assert.deepStrictEqual(renamed, new Chat({ ...named, updatedAt: epoch }))
+          assert.deepStrictEqual(yield* chats.updates, [{ chat: named }])
         }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
       },
+    )
+
+    it.effect('of a chat deleted between its read and its write fails ChatNotFoundError', () =>
+      Effect.gen(function* () {
+        const userChats = yield* UserChatController
+
+        const error = yield* userChats
+          .renameChat({ id: chat.id, userId: owner }, lisbonWeekend)
+          .pipe(Effect.flip)
+
+        assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chat.id }))
+      }).pipe(
+        Effect.provide(
+          layerChatTest({
+            chats: {
+              getOne: () => Effect.succeed(chat),
+              // The row is gone by now, so the write touches none.
+              update: () => Effect.fail(new ChatNotFoundError({ id: chat.id })),
+            },
+          }),
+        ),
+      ),
     )
   })
 
@@ -179,7 +195,7 @@ describe('UserChatController', () => {
         yield* userChats.deleteChat({ id: chat.id, userId: owner })
 
         assert.deepStrictEqual(yield* Ref.get(reads), [{ id: chat.id, userId: owner }])
-        assert.deepStrictEqual(yield* chats.deletes, [{ id: chat.id, userId: owner }])
+        assert.deepStrictEqual(yield* chats.deletes, [chat])
       }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
     })
   })
@@ -217,7 +233,7 @@ describe('UserChatController', () => {
                   Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(chat)),
               },
               messages: {
-                selectMany: (where, options) =>
+                select: (where, options) =>
                   Ref.update(reads, (all) => Arr.append(all, { options, where })).pipe(
                     Effect.as([]),
                   ),
@@ -267,10 +283,9 @@ describe('UserChatController', () => {
       }).pipe(
         Effect.provide(
           layerChatTest({
-            messages: {
-              getOne: (where) =>
-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(firstMessage)),
-            },
+            messages: stubMessageRead((where) =>
+              Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(firstMessage)),
+            ),
           }),
         ),
       )

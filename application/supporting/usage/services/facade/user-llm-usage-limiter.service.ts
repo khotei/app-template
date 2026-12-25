@@ -29,10 +29,12 @@ export class UserLlmUsageLimiter extends Context.Service<
       if (Option.isNone(limit)) return
 
       const usage = yield* calculator.getCurrent(userId)
-      yield* LlmUsageTotalsPolicy.ensureBelow(usage.totals, {
-        limit: limit.value,
-        period: usage.period,
-      })
+      yield* Effect.fromResult(
+        LlmUsageTotalsPolicy.ensureBelowLimit(usage.totals, {
+          limit: limit.value,
+          period: usage.period,
+        }),
+      )
     })
 
     return { ensureBelowLimit }

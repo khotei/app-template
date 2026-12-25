@@ -1,0 +1,19 @@
+# authenticate over a Digest that answers a value of the wrong form
+## the old code
+
+kind: Fail; first line: IdentityUnknownError: 
+  pretty names the value: false
+  json names the value: false
+  string names the value: false
+  formatter names the value: false
+  inspect names the value: false
+  bun names the value: false
+## the draft
+
+kind: Die; first line: Error: Schema validation failed
+  pretty names the value: false
+  json names the value: false
+  string names the value: false
+  formatter names the value: false
+  inspect names the value: false
+  bun names the value: false

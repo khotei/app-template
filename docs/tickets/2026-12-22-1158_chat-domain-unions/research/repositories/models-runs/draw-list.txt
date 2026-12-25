@@ -1,0 +1,22 @@
+LIST per-record, third of five guarded out, inside a transaction: died: NoSuchElement; rows null null Rival null null
+LIST per-record, third of five guarded out, outside a transaction: died: NoSuchElement; rows New0 New1 Rival null null
+LIST runs.status is [{"udt_name":"run_status"}]
+LIST one statement over values, no casts: refused by Postgres: operator does not exist: uuid = text
+LIST one statement over values, third of five guarded out: no error, 4 rows answered; handed order 43210, answered order 0134
+LIST per-record, one chat twice: answered One Two; row Two
+LIST one statement over values, one chat twice: answered [{"title":"One"}]
+LIST two transactions over the same two chats in opposite orders: answered 1 | died: deadlock detected
+LIST 100 chats, round 1: one statement a record in a transaction 101 ms, one statement over values 3 ms
+LIST 100 chats, round 2: one statement a record in a transaction 57 ms, one statement over values 2 ms
+LIST 100 chats, round 3: one statement a record in a transaction 54 ms, one statement over values 2 ms
+[16:28:45.421] ERROR (#168): Error [SchemaError]: Expected { readonly "status": "queued", ... } | { readonly "status": "started", ... } | { readonly "status": "completed", ... } | { readonly "status": "failed", ... }
+  _tag: 'SchemaError',
+  '~effect/Schema/SchemaError': '~effect/Schema/SchemaError',
+     × order 53ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+SchemaError: Expected { readonly "status": "queued", ... } | { readonly "status": "started", ... } | { readonly "status": "completed", ... } | { readonly "status": "failed", ... }
+      Tests  1 failed | 6 passed (7)
+LIST 20 messages in one insert, 2 distinct createdAt; by (created_at, id): 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19
+      Tests  1 passed (1)
+LIST 20 messages in one insert, 2 distinct createdAt; by (created_at, id): 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19
+      Tests  1 passed (1)

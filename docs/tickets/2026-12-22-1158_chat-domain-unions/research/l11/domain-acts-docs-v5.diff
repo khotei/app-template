@@ -1,0 +1,588 @@
+diff --git a/.misc/readme/build.py b/.misc/readme/build.py
+index 127ca5a6..0bdcf8e7 100644
+--- a/.misc/readme/build.py
++++ b/.misc/readme/build.py
+@@ -298,16 +298,16 @@ def how_it_works():
+     pill("failed", "bad")
+     cy = ys + ph / 2
+     f.arrow([(px["queued"] + pw, cy), (px["started"], cy)])
+-    f.label((px["queued"] + pw + px["started"]) / 2, cy - 8, "`RunFactory.start`")
++    f.label((px["queued"] + pw + px["started"]) / 2, cy - 8, "`moveToStarted`")
+     f.arrow([(px["started"] + pw, cy), (px["completed"], cy)])
+-    f.label((px["started"] + pw + px["completed"]) / 2, cy - 8, "`RunFactory.complete`")
++    f.label((px["started"] + pw + px["completed"]) / 2, cy - 8, "`moveToCompleted`")
+     fy = py["failed"] + ph / 2
+     f.arrow([(px["started"] + pw / 2, ys + ph), (px["started"] + pw / 2, fy), (px["failed"], fy)])
+-    f.label(px["started"] + pw / 2 + 12, fy - 8, "`RunFactory.fail`: any other end", anchor="start")
++    f.label(px["started"] + pw / 2 + 12, fy - 8, "`moveToFailed`: any other end", anchor="start")
+     qy = fy + 44
+     fx = px["failed"] + pw / 2
+     f.arrow([(px["queued"] + pw / 2, ys + ph), (px["queued"] + pw / 2, qy), (fx, qy), (fx, py["failed"] + ph)])
+-    f.label(px["queued"] + pw / 2 + 12, qy + 5, "`RunFactory.fail`: SQS refused the send", anchor="start")
++    f.label(px["queued"] + pw / 2 + 12, qy + 5, "`moveToFailed`: SQS refused the send", anchor="start")
+     # retry
+     rx = px["failed"] + pw
+     ry = qy + 40
+@@ -455,7 +455,7 @@ def module_design():
+         ("bnd", "handler · `apps/`", ["`ChatHandler` of the api and the worker", ("m", "calls one method, at most after the user's record's read"), ("m", "an event's ends its handling in one tail: what it skips and logs")]),
+         ("beh", "a controller or use case · `controllers/` `use-cases/`", ["`UserChatController.askMessage` over `AskMessageUseCase`", "`ReplyToMessageUseCase.reply`", "`TitleChatUseCase.title`"]),
+         ("beh", "classes with I/O the use cases call · `services/`", ["`RunLimiter` `ChatContextReader` `ChatContextSummariser`", "`contexts.read(where)`: the stored context, read once", "`limiter.ensureWithinLimits(userId)`: an ask past a limit refused"]),
+-        ("beh", "rules and factories · `domain/`", ["`ChatAsk` `ChatRetry` `RunPolicy`", "`RunFactory`", ("m", "a class of statics per kind, in its model's folder")]),
++        ("beh", "rules and factories · `domain/`", ["`ChatPolicy` `RunPolicy`", "`MessageFactory` `RunFactory`", ("m", "a class of statics per kind, in its model's folder")]),
+     ]
+     y = 66
+     tops = []
+@@ -557,27 +557,28 @@ def patterns():
+     xs = [28, 28 + tw + gap]
+     tiles = [
+         ("A guarded move", [
+-            "runs.update(RunFactory.fail(queued, …),",
+-            "  { id: queued.id, status: [queued.status] })",
+-            "// in RunRepository.update(set, where):",
++            "runs.update(RunFactory.moveToFailed(queued, …),",
++            "  { status: [queued.status] })",
++            "// in RunRepository.update(run, where):",
+             "const { row } = yield* SchemaRowCodec",
+-            "  .makeUpdate(Run.cases[set.status])(set)",
++            "  .makeUpdate(Run.cases[run.status])(run)",
+             "db.update(runs).set(Struct.omit(row, ['id']))",
+-            "  .where(Where.encode(where))",
++            "  .where(Where.encode({ ...where, id: run.id }))",
+         ], "the write carries the status the Run was read in, so a Run moved since dies"),
+         ("A move typed by its source and target", [
+             "class RunFactory {",
+-            "  static start = (queued: QueuedRun): StartedRun",
+-            "  static complete = (started: StartedRun, …)",
++            "  static moveToStarted = (queued: QueuedRun)",
++            "    : StartedRun",
++            "  static moveToCompleted = (started: …, …)",
+             "    : CompletedRun",
+-            "  static fail = (active: ActiveRun, …): FailedRun",
++            "  static moveToFailed = (active: ActiveRun, …)",
+             "}",
+         ], "a move the life cycle has no arrow for fails typecheck"),
+         ("The writes in one transaction, sends after it", [
+-            "const createMessage = Effect.fnUntraced(…",
++            "const storeMessage = Effect.fnUntraced(…",
+             "  … messages.insert, then runs.insert …",
+             "}, transaction.run)",
+-            "const message = yield* createMessage(…)",
++            "yield* storeMessage(message)",
+             "const sent = yield* userMessages",
+             "  .send(event)",
+             "  .pipe(Effect.catchTag('QueueError', …))",
+@@ -601,10 +602,10 @@ def patterns():
+             "const started = yield* … runs.update(to, …)",
+             "return yield* work(started).pipe(",
+             "  Effect.onError((cause) =>",
+-            "    runs.update(RunFactory.fail(started, cause),",
+-            "      { id: started.id,",
+-            "        status: [started.status] })))",
+-        ], "an interrupt waits for the Run to start; the answer alone can stop, and `RunFactory.fail` fails the Run it started"),
++            "    runs.update(",
++            "      RunFactory.moveToFailed(started, cause),",
++            "      { status: [started.status] })))",
++        ], "an interrupt waits for the Run to start; the answer alone can stop, and `RunFactory.moveToFailed` fails the Run it started"),
+         ("Real services over mocked leaves", [
+             "Layer.mock(ChatRepository, chats),",
+             "Layer.mock(MessageRepository, messages),",
+diff --git a/.misc/readme/how-it-works.svg b/.misc/readme/how-it-works.svg
+index b2aeb9a3..894d72bb 100644
+--- a/.misc/readme/how-it-works.svg
++++ b/.misc/readme/how-it-works.svg
+@@ -95,20 +95,20 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
+ <text x="626" y="638" text-anchor="middle" xml:space="preserve"><tspan class="code">failed</tspan></text>
+ <polyline points="192,540 291,540" class="ln"/>
+ <polygon points="300,540 290,545 290,535" class="hd"/>
+-<rect x="174.68" y="520.1" width="142.64" height="16.1" class="lbg"/>
+-<text x="246" y="532" class="m" text-anchor="middle" xml:space="preserve"><tspan class="code">RunFactory.start</tspan></text>
++<rect x="187.49" y="520.1" width="117.02" height="16.1" class="lbg"/>
++<text x="246" y="532" class="m" text-anchor="middle" xml:space="preserve"><tspan class="code">moveToStarted</tspan></text>
+ <polyline points="432,540 551,540" class="ln"/>
+ <polygon points="560,540 550,545 550,535" class="hd"/>
+-<rect x="411.87" y="520.1" width="168.26" height="16.1" class="lbg"/>
+-<text x="496" y="532" class="m" text-anchor="middle" xml:space="preserve"><tspan class="code">RunFactory.complete</tspan></text>
++<rect x="428.95" y="520.1" width="134.1" height="16.1" class="lbg"/>
++<text x="496" y="532" class="m" text-anchor="middle" xml:space="preserve"><tspan class="code">moveToCompleted</tspan></text>
+ <polyline points="366,560 366,632 551,632" class="ln"/>
+ <polygon points="560,632 550,637 550,627" class="hd"/>
+-<rect x="375" y="612.1" width="234.966" height="16.1" class="lbg"/>
+-<text x="378" y="624" class="m" xml:space="preserve"><tspan class="code">RunFactory.fail</tspan>: any other end</text>
++<rect x="375" y="612.1" width="209.346" height="16.1" class="lbg"/>
++<text x="378" y="624" class="m" xml:space="preserve"><tspan class="code">moveToFailed</tspan>: any other end</text>
+ <polyline points="126,560 126,676 626,676 626,661" class="ln"/>
+ <polygon points="626,652 631,662 621,662" class="hd"/>
+-<rect x="135" y="669.1" width="291.272" height="16.1" class="lbg"/>
+-<text x="138" y="681" class="m" xml:space="preserve"><tspan class="code">RunFactory.fail</tspan>: SQS refused the send</text>
++<rect x="135" y="669.1" width="265.652" height="16.1" class="lbg"/>
++<text x="138" y="681" class="m" xml:space="preserve"><tspan class="code">moveToFailed</tspan>: SQS refused the send</text>
+ <polyline points="692,632 732,632 732,716 30,716 30,540 51,540" class="ln dash"/>
+ <polygon points="60,540 50,545 50,535" class="hd"/>
+ <rect x="136.481" y="709.1" width="479.038" height="16.1" class="lbg"/>
+diff --git a/.misc/readme/module-design.svg b/.misc/readme/module-design.svg
+index 3065e49f..588acc8e 100644
+--- a/.misc/readme/module-design.svg
++++ b/.misc/readme/module-design.svg
+@@ -58,8 +58,8 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
+ <text x="40" y="538" xml:space="preserve">past a limit refused</text>
+ <rect x="28" y="589" width="400" height="100" rx="8" class="box k-beh"/>
+ <text x="40" y="613" class="b a-beh" xml:space="preserve">rules and factories · <tspan class="code">domain/</tspan></text>
+-<text x="40" y="633" xml:space="preserve"><tspan class="code">ChatAsk</tspan> <tspan class="code">ChatRetry</tspan> <tspan class="code">RunPolicy</tspan></text>
+-<text x="40" y="653" xml:space="preserve"><tspan class="code">RunFactory</tspan></text>
++<text x="40" y="633" xml:space="preserve"><tspan class="code">ChatPolicy</tspan> <tspan class="code">RunPolicy</tspan></text>
++<text x="40" y="653" xml:space="preserve"><tspan class="code">MessageFactory</tspan> <tspan class="code">RunFactory</tspan></text>
+ <text x="40" y="672" class="m" xml:space="preserve">a class of statics per kind, in its model's folder</text>
+ <polyline points="88,184 88,209" class="ln"/>
+ <polygon points="88,218 83,208 93,208" class="hd"/>
+diff --git a/.misc/readme/patterns.svg b/.misc/readme/patterns.svg
+index 364ca9f0..3483c79c 100644
+--- a/.misc/readme/patterns.svg
++++ b/.misc/readme/patterns.svg
+@@ -37,30 +37,31 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
+ <text x="28" y="42" class="h" xml:space="preserve">Patterns the code repeats</text>
+ <rect x="28" y="66" width="444" height="227" rx="8" class="box k-neu"/>
+ <text x="40" y="90" class="b" xml:space="preserve">A guarded move</text>
+-<text x="40" y="110" xml:space="preserve"><tspan class="code">runs.update(RunFactory.fail(queued, …),</tspan></text>
+-<text x="40" y="130" xml:space="preserve"><tspan class="code">  { id: queued.id, status: [queued.status] })</tspan></text>
+-<text x="40" y="150" xml:space="preserve"><tspan class="code">// in RunRepository.update(set, where):</tspan></text>
++<text x="40" y="110" xml:space="preserve"><tspan class="code">runs.update(RunFactory.moveToFailed(queued, …),</tspan></text>
++<text x="40" y="130" xml:space="preserve"><tspan class="code">  { status: [queued.status] })</tspan></text>
++<text x="40" y="150" xml:space="preserve"><tspan class="code">// in RunRepository.update(run, where):</tspan></text>
+ <text x="40" y="170" xml:space="preserve"><tspan class="code">const { row } = yield* SchemaRowCodec</tspan></text>
+-<text x="40" y="190" xml:space="preserve"><tspan class="code">  .makeUpdate(Run.cases[set.status])(set)</tspan></text>
++<text x="40" y="190" xml:space="preserve"><tspan class="code">  .makeUpdate(Run.cases[run.status])(run)</tspan></text>
+ <text x="40" y="210" xml:space="preserve"><tspan class="code">db.update(runs).set(Struct.omit(row, ['id']))</tspan></text>
+-<text x="40" y="230" xml:space="preserve"><tspan class="code">  .where(Where.encode(where))</tspan></text>
++<text x="40" y="230" xml:space="preserve"><tspan class="code">  .where(Where.encode({ ...where, id: run.id }))</tspan></text>
+ <text x="40" y="257" class="m" xml:space="preserve">the write carries the status the Run was read in, so a Run</text>
+ <text x="40" y="276" class="m" xml:space="preserve">moved since dies</text>
+ <rect x="488" y="66" width="444" height="227" rx="8" class="box k-neu"/>
+ <text x="500" y="90" class="b" xml:space="preserve">A move typed by its source and target</text>
+ <text x="500" y="110" xml:space="preserve"><tspan class="code">class RunFactory {</tspan></text>
+-<text x="500" y="130" xml:space="preserve"><tspan class="code">  static start = (queued: QueuedRun): StartedRun</tspan></text>
+-<text x="500" y="150" xml:space="preserve"><tspan class="code">  static complete = (started: StartedRun, …)</tspan></text>
+-<text x="500" y="170" xml:space="preserve"><tspan class="code">    : CompletedRun</tspan></text>
+-<text x="500" y="190" xml:space="preserve"><tspan class="code">  static fail = (active: ActiveRun, …): FailedRun</tspan></text>
+-<text x="500" y="210" xml:space="preserve"><tspan class="code">}</tspan></text>
+-<text x="500" y="237" class="m" xml:space="preserve">a move the life cycle has no arrow for fails typecheck</text>
++<text x="500" y="130" xml:space="preserve"><tspan class="code">  static moveToStarted = (queued: QueuedRun)</tspan></text>
++<text x="500" y="150" xml:space="preserve"><tspan class="code">    : StartedRun</tspan></text>
++<text x="500" y="170" xml:space="preserve"><tspan class="code">  static moveToCompleted = (started: …, …)</tspan></text>
++<text x="500" y="190" xml:space="preserve"><tspan class="code">    : CompletedRun</tspan></text>
++<text x="500" y="210" xml:space="preserve"><tspan class="code">  static moveToFailed = (active: ActiveRun, …)</tspan></text>
++<text x="500" y="230" xml:space="preserve"><tspan class="code">}</tspan></text>
++<text x="500" y="257" class="m" xml:space="preserve">a move the life cycle has no arrow for fails typecheck</text>
+ <rect x="28" y="307" width="444" height="208" rx="8" class="box k-neu"/>
+ <text x="40" y="331" class="b" xml:space="preserve">The writes in one transaction, sends after it</text>
+-<text x="40" y="351" xml:space="preserve"><tspan class="code">const createMessage = Effect.fnUntraced(…</tspan></text>
++<text x="40" y="351" xml:space="preserve"><tspan class="code">const storeMessage = Effect.fnUntraced(…</tspan></text>
+ <text x="40" y="371" xml:space="preserve"><tspan class="code">  … messages.insert, then runs.insert …</tspan></text>
+ <text x="40" y="391" xml:space="preserve"><tspan class="code">}, transaction.run)</tspan></text>
+-<text x="40" y="411" xml:space="preserve"><tspan class="code">const message = yield* createMessage(…)</tspan></text>
++<text x="40" y="411" xml:space="preserve"><tspan class="code">yield* storeMessage(message)</tspan></text>
+ <text x="40" y="431" xml:space="preserve"><tspan class="code">const sent = yield* userMessages</tspan></text>
+ <text x="40" y="451" xml:space="preserve"><tspan class="code">  .send(event)</tspan></text>
+ <text x="40" y="471" xml:space="preserve"><tspan class="code">  .pipe(Effect.catchTag('QueueError', …))</tspan></text>
+@@ -86,11 +87,11 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
+ <text x="40" y="713" xml:space="preserve"><tspan class="code">const started = yield* … runs.update(to, …)</tspan></text>
+ <text x="40" y="733" xml:space="preserve"><tspan class="code">return yield* work(started).pipe(</tspan></text>
+ <text x="40" y="753" xml:space="preserve"><tspan class="code">  Effect.onError((cause) =&gt;</tspan></text>
+-<text x="40" y="773" xml:space="preserve"><tspan class="code">    runs.update(RunFactory.fail(started, cause),</tspan></text>
+-<text x="40" y="793" xml:space="preserve"><tspan class="code">      { id: started.id,</tspan></text>
+-<text x="40" y="813" xml:space="preserve"><tspan class="code">        status: [started.status] })))</tspan></text>
++<text x="40" y="773" xml:space="preserve"><tspan class="code">    runs.update(</tspan></text>
++<text x="40" y="793" xml:space="preserve"><tspan class="code">      RunFactory.moveToFailed(started, cause),</tspan></text>
++<text x="40" y="813" xml:space="preserve"><tspan class="code">      { status: [started.status] })))</tspan></text>
+ <text x="40" y="840" class="m" xml:space="preserve">an interrupt waits for the Run to start; the answer alone can</text>
+-<text x="40" y="859" class="m" xml:space="preserve">stop, and <tspan class="code">RunFactory.fail</tspan> fails the Run it started</text>
++<text x="40" y="859" class="m" xml:space="preserve">stop, and <tspan class="code">RunFactory.moveToFailed</tspan> fails the Run it started</text>
+ <rect x="488" y="529" width="444" height="347" rx="8" class="box k-neu"/>
+ <text x="500" y="553" class="b" xml:space="preserve">Real services over mocked leaves</text>
+ <text x="500" y="573" xml:space="preserve"><tspan class="code">Layer.mock(ChatRepository, chats),</tspan></text>
+diff --git a/docs/knowledge/ai.md b/docs/knowledge/ai.md
+index a44fdca1..7e7b66e2 100644
+--- a/docs/knowledge/ai.md
++++ b/docs/knowledge/ai.md
+@@ -55,7 +55,7 @@ graph LR
+ 
+ A chat's context is what its reply sends the language model, read once per reply by
+ `ChatContextReader.read`: the chat, then its messages from the start the chat stores
+-(`messages.selectMany` with `id: { from }`), opened by the latest summary of those before it,
++(`messages.select` with `id: { from }`), opened by the latest summary of those before it,
+ which `ChatContextBuilder.build` puts first as a user message. The assistant takes that
+ list ready and only encode it. The history, every message of the chat, stays in the database and
+ in the chat's list. Inside each reply's Run, after the answer and before it is stored, the chat's
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 76a8513f..045d4a2b 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -236,9 +236,9 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
+ | Value object | a brand, a struct, literals, an unstored `Schema.Class` | `domain/<model>/<model>.model.ts`, an id in `<model>.util.ts` |
+ | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
+ | Aggregate | the models of the table above, each command's writes in its use case | `domain/` and `use-cases/` |
+-| Domain service | a rule group over two or more models, owned by none of them: pure, named `<FirstModel><Operation>` (`ChatAsk`) | `domain/<first-model>/` |
++| Domain service, here a combining group | a rule group that applies policies and calls factories, pure, named in business words for what it lets be made: over one record with the records read under it, or over several records or values (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
+ | Repository | `<Name>Repository`, one kind of record, which takes and answers models; in `user` and `usage` the older pair, a `<Model>Store` over an entity's repository | `infra/data/`; `services/` over `data/` |
+-| Factory | a static of `<Model>Factory` (`RunFactory.queue`), or the model's insert variant | `domain/` |
++| Factory | a static of `<Model>Factory`, pure: a new record (`RunFactory.createFirstRun`) or a move (`RunFactory.moveToStarted`) | `domain/` |
+ | Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |
+ | Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `infra/queues/<module>.events.ts` |
+ | Read model | a `Schema.Class` a service's totals read builds | `domain/` |
+@@ -319,9 +319,9 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | What | File | Named |
+ |---|---|---|
+ | model with its errors, the codec of its own row | `application/core/chat/domain/chat/chat.model.ts`, `message/message.model.ts` | `Chat`, `Message` (`Model.Class`, [effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)) |
+-| a model's rules, a class of statics per kind ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)) | `application/core/chat/domain/chat/chat-ask.ts`, `domain/run/run-factory.ts`, `domain/run/run-policy.ts` | `ChatAsk`, `RunFactory`, `RunPolicy` |
++| a model's rules, a class of statics per kind ([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)) | `application/core/chat/domain/run/run-policy.ts`, `domain/run/run-factory.ts`, `domain/message/message-factory.ts` | `RunPolicy`, `RunFactory`, `MessageFactory` |
+ | util: a model's branded id with its value schemas, or a pure step its callers share that holds no rule, beside them; what it imports: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) | `application/core/chat/domain/chat/chat.util.ts`, `message/message.util.ts` | `ChatId`, `MessageId`, `MessageText.isBlank` |
+-| domain service | `application/core/chat/domain/chat/chat-ask.ts` | `ChatAsk`, the rules of an ask over a chat, its message and its Run, statics with no layer |
++| a combining group | `application/core/chat/domain/chat-context/chat-context-cutter.ts` | `ChatContextCutter`, a chat's messages, its context and a usage made into the cut they call for, statics with no layer |
+ | a service another module, an app or a script calls, named for its role ([name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role)) | `application/core/chat/use-cases/reply-to-message.use-case.ts`, `controllers/user-chat-controller.ts` | `ReplyToMessageUseCase`, the workers' reply; `UserChatController`, a user's chats, their messages and Runs as their owner sees them |
+ | a module's events | `application/core/chat/infra/queues/chat.events.ts` | the events, each a `Schema.TaggedClass` of ids (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`) |
+ | a module's queues, one per event | `application/core/chat/infra/queues/chat.queues.ts` | each a class on `MessageQueue.Class` over its event (`UserMessageCreatedQueue` on `user-message-created`, `MessageRetriedQueue` on `message-retried`, each 15 minutes' visibility; `ChatInitializedQueue` on `chat-initialized`, 2 minutes; 3 deliveries each), each the service of its send, which a service yields in its `make` and the api's root provides |
+@@ -335,7 +335,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `Keyed`, `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
+ | a service's where as its repository's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
+ | the queues: a queue's class with its send, an app's list of queues and its handlers, and the hosts that run them | `packages/aws/queue/message-queue.ts`, `queues.ts`, `queue-poll.ts`, `sqs-event.ts` | `MessageQueue.Class<Self>()(name, { message, visibilityTimeout, maxReceiveCount })`, a queue's class: the `Context.Service` of its send; `MessageQueue.buildSend` and `buildConsume`, a queue's send over a host's and its run of a handler on a batch; `MessageQueue.layerClientFromConfig(config)`, the SQS client a process builds at the address, region and credentials its config reads (floci's `WORKAROUND` once); `Queues.make(<Queue>, …)`, an app's list: `classes`, the queues in the list's order, `decodeUrls` and the environment's URLs read by the list's names, the hosts' sends `layerSendFromUrls(urls)` and `layerSendFromBinding(declare)` (over Alchemy's `SQS.SendMessage`), and `handle`, which starts `QueueHandlers`, a list of pairs of a queue and its handler (`HandledQueue`): `handle`, `provide`, `poll(urls)`, a process's long polls of every queue (`QueuePoll.poll`, each batch handed to its handler and deleted after), `map`, each pair, `fromConfig`, the pair a variable names, and a pair's `consume(declare, leaves)`, a Lambda's, on Alchemy's event source, the services built once on its init's scope ([aws.md](aws.md#queues)) |
+-| codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema; a tagged union of models; the field a variant of a stored union never fills | `packages/schema/` | `SchemaCodec`, `SchemaRowCodec`, `SchemaId.build`, `SchemaUnion.toTagged`, `SchemaField.Never` |
++| codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema; a tagged union of models; the field a variant of a stored union never fills; a new record's id and times, and what an insert of a model takes | `packages/schema/` | `SchemaCodec`, `SchemaRowCodec`, `SchemaId.build`, `SchemaUnion.toTagged`, `SchemaField.Never`, `SchemaModel.generateMinted`, `InsertOf` |
+ | HTTP group | `apps/rest-api/chat/chat.http.ts` | `ChatHttp` (`HttpApiGroup`) |
+ | a module's wire shapes; the request's | `apps/rest-api/chat/chat-api.model.ts`; `apps/rest-api/request/request-api.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
+ | the API contract: the groups assembled, the middlewares' definitions with the keys they provide; its entry, what the api reads; its snapshot; the client its tests and the e2e send with | `apps/rest-api/api.http.ts`, `apps/rest-api/identity/identity.middleware.ts`, `apps/rest-api/request/request.middleware.ts`; `apps/rest-api/index.ts`; `apps/rest-api/openapi.json`; `apps/rest-api/__tests__/testing/rest-api.test-layer.ts` | `Api`; `IdentityMiddleware`, which provides identity's `IdentityClaims` under the key `Identity`; `SchemaErrors`; `ApiClient`, `StrangerApiClient`, `layerApiClientTest` |
+@@ -497,17 +497,16 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
+    of the `<Model>Where` the reads take, so a record of another owner reads as absent, never a
+    check after the read. Test the repository on `DatabaseClientTest`, every guard the database adds
+    included; the unit tests above it mock it ([tooling.md › Tests](tooling.md#tests)).
+-2. **The model.** `application/<type>/<module>/domain/<entity>/`: `<entity>.util.ts` (its id), `<entity>.model.ts`
+-   (a `Model.Class`, its fields by `effect-model-variants`, its rules in a class per kind
+-   beside it, `<entity>-policy.ts`, which read no clock; a limit, a pattern or an enum's values
+-   declared on its side, never imported from its table,
+-   [one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact);
+-   each stored value declared as its row holds it, so the model is its row's codec and needs no
+-   mapper, [database.md › Entities and
+-   models](database.md#entities-and-models); its errors in the same file, `ChatNotFoundError`
+-   (`Schema.TaggedError`), one that reaches the wire carrying its status,
+-   `{ httpApiStatus: <code> }`, [application/CLAUDE.md](../../application/CLAUDE.md)), each with
+-   its unit test.
++2. **The model.** `application/<type>/<module>/domain/<entity>/`: `<entity>.util.ts` (its id),
++   `<entity>.model.ts` (a `Model.Class`, its fields by `effect-model-variants`, its rules in a class
++   per kind beside it, `<entity>-policy.ts` or `<entity>-factory.ts`, which read no clock; a limit,
++   a pattern or an enum's values declared on its side, never imported from its table,
++   [one-source-per-fact](../../.claude/rules/principles/simplicity.md#one-source-per-fact); each
++   stored value declared as its row holds it, so the model is its row's codec and needs no mapper,
++   [database.md › Entities and models](database.md#entities-and-models); its errors in the same
++   file, `ChatNotFoundError` (`Schema.TaggedError`), one that reaches the wire carrying its status,
++   `{ httpApiStatus: <code> }`, [application/CLAUDE.md](../../application/CLAUDE.md)), each with its
++   unit test.
+ 3. **The flows.** A command, one that a rule guards or that writes more than one record or sends an
+    event, is a [use case](#a-use-case) over the repositories; a read and a plain act are methods of
+    the actor's controller
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index cd57a7b7..7002b762 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -115,27 +115,31 @@ holds it, a nullable column as `Schema.OptionFromNullOr(…)` and a timestamp as
+ and its type side is what the rules read. No mapper sits between them: the unit that crosses to
+ storage (a Store, or chat's repository) codes a row through
+ the statics of `SchemaRowCodec` (`@app-template/packages/schema`), which take the model: a read's through
+-`decodeOne` or `decodeMany`, a write's through `makeInsert` or `makeUpdate` over its variant
++`decodeOne` or `decodeMany`, a write's through `encodeInsert`, `makeInsert` or `makeUpdate` over
++its variant
+ ([storage-crossed-in-one-place](../../.claude/rules/data/models.md#storage-crossed-in-one-place)). A
+ read decodes the entity with the model in the read's shape, whose nested models decode their own
+-rows. A write builds and encodes a variant: `insert` makes the id and both times, `update` holds
+-only the fields an update may set and moves `updatedAt`, and neither holds a nested record, which is
+-a field of the select variant alone ([effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)):
++rows. A write encodes a variant: `insert` holds the id and both times, `update` the fields an
++update may set and moves `updatedAt`, and neither holds a nested record, which is a field of the
++select variant alone ([effect-model-variants](../../.claude/rules/data/models.md#effect-model-variants)).
++Chat's repositories take the model itself: its caller makes it whole, its id and times from
++`SchemaModel.generateMinted`, and each write takes one or a list:
+ 
+ ```ts
+-// ChatRepository: the insert answers the model it made, the read the model or its not-found
+-const { row, set } = yield* SchemaRowCodec.makeInsert(Chat)(chat)
+-yield* DbQuery.orDie(db.insert(chats).values(row))
+-const found = yield* SchemaRowCodec.decodeUnknownOne(Chat)(Option.fromUndefinedOr(read))
+-return yield* Effect.fromOption(found, () => new ChatNotFoundError({ id: where.id }))
++const minted = yield* SchemaModel.generateMinted(Chat)
++const chat = yield* chats.insert(new Chat({ ...minted, userId }))
++yield* chats.insert([first, second]) // one statement
++const renamed = yield* chats.update(new Chat({ ...chat, title: Option.some(title) }))
++yield* runs.update(started, { status: ['queued'] }) // while its row is still queued
++yield* chats.update([first, second]) // one statement a chat, in the caller's transaction if any
+ ```
+ 
+ - A model's encoded side is the row of its one table. A second stored form of a model brings
+   back a mapper of its own, which lays the model's schemas over that form's columns.
+ - A Store writes a model encoded through `SchemaRowCodec.makeInsert` into the row the
+   repository's `insert` takes, the table's full row, so a column the model lacks fails typecheck
+-  at that insert; a read drops it. Chat's repositories encode the same way inside their `insert`. A
+-  value already in the data layer's types (brands, literals) is passed as is:
++  at that insert; a read drops it. Chat's repositories encode the model they are handed by
++  `encodeInsert`. A value already in the data layer's types (brands, literals) is passed as is:
+   `UserRepository.insertCredential` takes the credential's row `{ hash, kind, userId }` with no
+   codec, its caller setting `userId` from the user's row.
+ - A `jsonb` column carries its shape's type (`jsonb().$type<RunFailure>()`),
+@@ -276,14 +280,15 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
+   index, rolled back whole with its message and binds: a lost race of that narrow window responds
+   with
+   500.
+-- **Update under a `where`.** `RunRepository.update(set, where)` writes the Run a factory made
+-  of the Run as read, `updatedAt` moved to now, `WHERE id = … AND status IN (…)`: each caller
+-  passes the Run as read by its id and the status it was read in
+-  (`runs.update(to, { id: from.id, status: [from.status] })`), and the update answers the Run as
+-  stored, the row the statement returns decoded as the variant of the set's status. So a write
++- **Update under a `where`.** `RunRepository.update(run, where?)` writes the Run a factory made
++  of the Run as read, `updatedAt` moved to now, `WHERE id = … AND status IN (…)`: the id is the
++  Run's own, and each caller passes the status it was read in
++  (`runs.update(started, { status: [queued.status] })`). No type asks for that `where`: a call
++  without it writes over whatever a rival left, and the use case's own cases hold it. The update
++  answers the Run as stored, the row the statement returns decoded as its variant. So a write
+   whose expected status another worker has left, or whose Run is gone, changes nothing and dies,
+   in the repository. The reply's tail fails the Run its start wrote, by that write's status, so on
+-  a Run settled meanwhile it dies too and leaves the Run as the other writer left it. A Run's
++  a Run finished meanwhile it dies too and leaves the Run as the other writer left it. A Run's
+   completion writes the assistant's message, then moves the Run to `completed` naming it, in one
+   transaction, so a lost race keeps no reply.
+ - **A message is never changed.** `MessageRepository` has no `update`: a user's message is
+@@ -297,19 +302,15 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
+   first and accepts the overshoot, one row per concurrent create; the `FOR UPDATE` read that
+   would close it is rejected in
+   [concurrent-rule-is-a-guard-in-the-write](../../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write).
+-- **Update of some fields under a `where`.** A caller reads by its `where` to name the
+-  refusal, then writes only the changed fields under the same `where`, so a row another writer
+-  changed in between is missed and the write dies. A repository's `update(set, where)` takes a
+-  set that is `RequireAtLeastOne` from `type-fest`, so an empty write fails typecheck, and a
+-  `where` of a key and any field the row must still hold, rendered by `DbFilter.encode`
+-  (above); chat's answers the `updatedAt` it wrote. The worked case is a chat's rename: the title
+-  renames `where` `title` is still
+-  `none`, so a rename landing between its read and its write wins, and the title's handling dies
+-  and fails. A write sends no column it leaves as read: a rename and a reply's cut set their own,
+-  so whichever commits second keeps the other's (`SchemaRowCodec.makeUpdate` keeps the input's fields
+-  alone, [storage-crossed-in-one-place](../../.claude/rules/data/models.md#storage-crossed-in-one-place)).
+-
+-`ChatRepository.delete(where)` is one statement: the chat's messages and Runs go by the cascade, and
++- **Update of a chat, whole.** `ChatRepository.update(chat, where?)` writes the title and the
++  context of the chat it is handed, by the chat's id and user, and answers it with the `updatedAt`
++  it wrote. Its caller reads the chat right before, so the copy is as new as it can be. The
++  automatic title adds the `where` `{ title: Option.none() }`: a rename that lands between its read
++  and its write wins, the update fails `ChatNotFoundError`, and the handler logs the title as
++  skipped. What no `where` closes: a rename and a reply's cut whose reads and writes cross in those
++  milliseconds each put back the column the other changed, and the second to commit wins both.
++
++`ChatRepository.delete(chat)` is one statement: the chat's messages and Runs go by the cascade, and
+ `UserChatController.deleteChat` is all the api's delete calls. It takes the controller's filter of
+ a chat, its id and its user both required, reads the chat under them to name the refusal and
+ deletes under them again, so a call that names no user fails typecheck and another user's chat is
+@@ -349,11 +350,11 @@ brackets its caller; every move is written under the status read ([Guards](#guar
+ 
+ ```mermaid
+ stateDiagram-v2
+-  [*] --> queued: RunFactory.queue, ChatRetry.buildRunFields (AskMessageUseCase, RetryMessageUseCase)
+-  queued --> started: RunFactory.start (the reply)
+-  queued --> failed: RunFactory.fail (the ask's or the retry's refused send)
+-  started --> completed: RunFactory.complete (the reply)
+-  started --> failed: RunFactory.fail (the reply's tail; its start, on a Run some
++  [*] --> queued: RunFactory.createFirstRun, createRetryRun (AskMessageUseCase, RetryMessageUseCase)
++  queued --> started: RunFactory.moveToStarted (the reply)
++  queued --> failed: RunFactory.moveToFailed (the ask's or the retry's refused send)
++  started --> completed: RunFactory.moveToCompleted (the reply)
++  started --> failed: RunFactory.moveToFailed (the reply's tail; its start, on a Run some
+   worker started)
+   completed --> [*]
+   failed --> [*]
+@@ -386,11 +387,11 @@ chat's title) is the one the worker reads
+   responds with `500`.
+ - **A send SQS refuses** is logged with its event's ids: its chat's, its user's and its message's.
+   For the reply's two, `UserMessageCreated` and `MessageRetried`, the use case that sent it also
+-  fails the Run sent through `RunFactory.fail` and `RunRepository.update`, by its id, with the queue's
+-  error's full text as its failure, and the request responds with `202` and that failed Run, a retry's
+-  alone, an ask's inside its message; the message is stored and shown failed with its retry, `POST
+-  /chats/:chatId/runs`. `ChatInitialized`'s send only logs it. A send that never happens after the
+-  commit: [Stuck Runs](#stuck-runs).
++  fails the Run sent through `RunFactory.moveToFailed` and `RunRepository.update`, by its id, with
++  the queue's error's full text as its failure, and the request responds with `202` and that failed
++  Run, a retry's alone, an ask's inside its message; the message is stored and shown failed with its
++  retry, `POST /chats/:chatId/runs`. `ChatInitialized`'s send only logs it. A send that never
++  happens after the commit: [Stuck Runs](#stuck-runs).
+ 
+ ## Migrations
+ 
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index 7be3250f..125fb97b 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -81,6 +81,12 @@ asking the assistant for its reply and the assistant asking the language model (
+ act, asking for an answer. Never an event put on its queue, which is a send.
+ _Avoid_: Send (an event's, below), submit, post
+ 
++**Admission**:
++The chat's own rule that lets a user's message in: the chat has no active Run
++(`MessageAdmission.createUserMessage`, refused with `RunActiveError`). Not the user's limits, which
++an ask checks right after it (`RunLimiter`).
++_Avoid_: Admission for a limit or a budget, permission
++
+ **Run**:
+ The work of answering one user message: its status, its failure and, once completed, its usage (the
+ model that answered, the tokens of the prompt and of the reply, and how many of the prompt's the
+@@ -99,6 +105,12 @@ call repeated after its failure (`Effect.retry`, a `Schedule`, a provider's `ret
+ is written with the call it repeats (*the model call's retries*) and never alone.
+ _Avoid_: Rerun, resend, regenerate
+ 
++**Pickup**:
++The moment a worker takes the newest Run of a user's message to answer it
++(`RunPickup.startOrAbandonRun`): a queued Run is started; one found already started is abandoned: it
++is stored as failed. A completed or failed Run is refused (`RunNotFoundError`).
++_Avoid_: Claim, receive (SQS's), start (a move to `started` alone)
++
+ **Reply**:
+ What the assistant answers to a user's message: the text a Run asks the assistant for and, once
+ the Run is completed, the assistant's message that holds it. Never the Run, which is the work.
+@@ -108,7 +120,7 @@ _Avoid_: Response (an HTTP response keeps the word), completion
+ Where a Run is, as `runs` stores it: `queued` (the chat has asked for it), `started` (the
+ assistant reads the chat and writes; the text appears whole when it is completed), `completed`, or
+ `failed` (the assistant gave up or declined; the Run keeps the full text of what ended it, off
+-the wire). The last two are terminal: a Run in either is settled.
++the wire). The last two are terminal: a Run in either is finished (`FinishedRun`).
+ _Avoid_: Stage (a deployment's name, [aws.md](aws.md#the-resources)), state, in-progress, pending,
+ streaming, generating, done
+ 
+@@ -233,7 +245,7 @@ a process's `<app>.main.ts`, its *main*.
+ _Avoid_: Barrel, entry point, public API
+ 
+ **Unit**: A piece of code with one purpose that a change edits or composes: a model's function, a
+-domain service, a repository, a util or a use case
++rule group, a repository, a util or a use case
+ ([unit-keeps-one-purpose](../../.claude/rules/principles/units.md#unit-keeps-one-purpose)). A *unit
+ test* is its own term. _Avoid_: Part (a folder others import), component, building block
+ 
+@@ -422,10 +434,10 @@ variant*.
+ _Avoid_: Subtype, kind, case class
+ 
+ **Rule**:
+-A business rule: a pure function over values passed in, a static of a group in the domain, a
+-model's by its kind (a Policy, a Factory, a State) or an operation's over several models (a domain
+-service); the unit that runs the command reads, calls it and writes. A check that can refuse and
+-the build that follows it are two rules. Not a lint rule, written *lint rule*, nor a file of
++A business rule: a pure function over values passed in, a static of a group in the domain, a model's
++by its kind (a Policy, a Factory, a State) or a combining group's; the unit that runs the command
++reads, calls it and writes. A check that can refuse and the making that follows it are two rules,
++which a combining group's static runs as one. Not a lint rule, written *lint rule*, nor a file of
+ `.claude/rules/`, the toolkit's rule.
+ _Avoid_: validator, business logic
+ 
+@@ -439,18 +451,18 @@ _Avoid_: Status for a derived value, stage
+ 
+ **Policy**:
+ A model's checks before a write, `<Model>Policy`, each an `ensure<Rule>`, a `Result` that is a
+-refusal, or nothing or the value it checked, narrowed where the check narrows it, or an `is<Rule>`,
+-with the `build<Value>` they compare; usage's, the older form, are `Effect`s and a `diff`. Not the
+-language model's call policy (`LlmCall`, its retries and finish reasons), nor SQS's
+-`RedrivePolicy`.
++refusal or nothing, or an `is<Rule>`, which may narrow the record to the variants it admits
++(`RunPolicy.isRetryable`), with the `build<Value>` they compare; usage's, the older form, are
++`Effect`s and a `diff`. Not the language model's call policy (`LlmCall`, its retries and finish
++reasons), nor SQS's `RedrivePolicy`.
+ _Avoid_: Guard (a check by configuration), validator
+ 
+ **Move**:
+ A record's change of status to an allowed next one: a pure transition, a static of the model's
+-factory named for the act (`RunFactory.start`, `RunFactory.complete`, `RunFactory.fail`), which
+-takes only the variant its arrow starts at, so an arrow the life cycle lacks fails typecheck;
+-`RunRepository.update` writes the Run it makes, its where naming the record's id and the status it
+-was read in (`runs.update(RunFactory.start(queued), { id: queued.id, status: [queued.status] })`).
++factory named for the status it reaches (`RunFactory.moveToStarted`, `moveToCompleted`,
++`moveToFailed`), which takes only the variant its arrow starts at, so an arrow the life cycle lacks
++fails typecheck; `RunRepository.update` writes the Run it makes, its where the status the record was
++read in (`runs.update(RunFactory.moveToStarted(queued), { status: [queued.status] })`).
+ _Avoid_: Transition (the move's pure half), state change
+ 
+ **Refusal**:
+@@ -475,7 +487,7 @@ _Avoid_: Helper, lib, common, shared
+ 
+ **Port**:
+ A contract the domain declares for what it needs from outside the process, in the domain's
+-words, with no layer of its own, for a need with several implementations or a domain service
++words, with no layer of its own, for a need with several implementations or a rule group
+ that reaches out; a table's or the bucket's repository is the data layer's, and a service in
+ `adapters/` with one implementation (the assistant) is its own contract, so neither is a port. Not
+ a TCP port, which the code names by its library (`Config.Port`, `url.port`) and prose calls *a
+@@ -488,16 +500,17 @@ as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `pa
+ for a module's queues' classes (`queues/`).
+ _Avoid_: Implementation, provider, store, DAO (a repository)
+ 
+-**Domain service**: A group of pure rules over two or more models that none of them owns, named for
+-its first model and its operation, `<FirstModel><Operation>` (`ChatAsk`, `ChatRetry`): statics that
+-read nothing, no service of the context and no layer
+-([business-rule-is-pure](../../.claude/rules/principles/business-rules.md#business-rule-is-pure)).
++**Combining group**: A rule group whose statics apply policies and call factories, named in
++business words for what it lets be made: over one record, given with the records read under it, it
++answers the model a factory made or the refusal of a policy; over several records or values, the
++value made of them (`ChatContextCutter`). It reads and writes nothing and has no layer
++([act-that-refuses-is-one-static](../../.claude/rules/principles/business-rules.md#act-that-refuses-is-one-static)).
+ What reads and writes is a use case, or a service named for its role (see Service role). _Avoid_:
+ Manager, helper, application service, business logic, service layer
+ 
+ **Repository**:
+ `<Name>Repository`, the one unit that reads and writes one kind of stored record, a method per
+-question or statement, in its module's data folder (the bucket's in `kernel/data/file/`)
++kind of statement, in its module's data folder (the bucket's in `kernel/data/file/`)
+ ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
+ It takes and answers models: `getOne` answers the model or its not-found, and a write answers what
+ it wrote. It holds no rule and opens no transaction. In user and usage, the older form, it speaks
+@@ -665,7 +678,7 @@ The part a test belongs to (a module, a kernel part, a package) or an app, whose
+ _Avoid_: Scope, domain, feature
+ 
+ **Seam**:
+-A unit's public interface a test calls: a domain function, a domain service, a use case, a
++A unit's public interface a test calls: a domain function, a rule group, a use case, a
+ handler. A rule's test sits at the lowest seam that owns it.
+ _Avoid_: Layer (for this), boundary, level (a test's: unit, integration, system or end-to-end)
+ 
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 5066dde2..37e00375 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -563,7 +563,7 @@ moves it into its own `Later` and deletes it here.
+   ask with `RunActiveError`, by any of four causes
+   ([database.md › Stuck Runs](database.md#stuck-runs)):
+   - the database is unavailable under a reply's handling: the handler can neither run nor write
+-    the Run's failure (`RunFactory.fail` and `RunRepository.update` in
++    the Run's failure (`RunFactory.moveToFailed` and `RunRepository.update` in
+     `application/core/chat/use-cases/reply-to-message.use-case.ts`), so after
+     three deliveries the record goes to the dead-letter queue;
+   - nothing reads a dead-letter queue: a record that failed `maxReceiveCount` deliveries
+@@ -612,7 +612,7 @@ moves it into its own `Later` and deletes it here.
+ 
+ - (2026-11-13) Two asks or two retries of one chat that arrive within the few milliseconds between
+   the check and the insert (two tabs, a client that asks again) both pass their check
+-  (the ask's and the retry's `ensureAllowed`); the active Run's index refuses the
++  (`ChatPolicy.ensureNoActiveRun`, `RunPolicy.isRetryable`); the active Run's index refuses the
+   second insert, which dies, so the client gets a bare `500`, not a `409`; a double click, its
+   second request arriving after the first Run is stored, already gets the `409`
+   (`RunRepository.insert`, `AskMessageUseCase.ask`). Left: a lost race dies by [database.md ›
+@@ -677,8 +677,8 @@ moves it into its own `Later` and deletes it here.
+   `maxLength`, so the web's generated client accepts a blank text the api responds to with
+   400 `RequestInvalidError`. Ways out to weigh: a check the JSON Schema expresses
+   (a pattern with a non-whitespace character), or accept the round trip.
+-- (2026-11-21) The reply's start (`RunFactory.buildStartOutcome` in
+-  `application/core/chat/domain/run/run-factory.ts`) cannot tell a Run left `started`
++- (2026-11-21) The reply's start (`ReplyToMessageUseCase`'s `withRun`, by the domain's rule in
++  `application/core/chat/domain/run/`) cannot tell a Run left `started`
+   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
+   failed Run's event delivered again after a retry fails the retry's Run, and a copy delivered while
+   the first is still handled fails a live Run. A Run's age would tell them apart: a started Run
+diff --git a/docs/knowledge/testing.md b/docs/knowledge/testing.md
+index 29090e43..d61dc843 100644
+--- a/docs/knowledge/testing.md
++++ b/docs/knowledge/testing.md
+@@ -26,7 +26,7 @@ Each seam has the test of what it adds, and a rule is tested once, at the lowest
+ seam, lowest first        its test checks                                   level
+ ─────────────────────     ───────────────────────────────────────────────   ───────────
+ domain function           the rule itself, its edge values                  unit
+-domain service            its rule over several models, its edge values     unit
++combining group           what it answers and each refusal                  unit
+ use case                  the order of its steps, the events it sends       unit
+ handler                   what its app adds: a status, a cookie, the wire   unit
+ a service over a client   what it sends and reads, at its library seam      unit

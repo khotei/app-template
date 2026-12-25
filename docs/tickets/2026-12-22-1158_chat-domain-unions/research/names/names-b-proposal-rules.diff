@@ -1,0 +1,54 @@
+diff --git a/.claude/rules/principles/business-rules.md b/.claude/rules/principles/business-rules.md
+index d4e3dd3..a311850 100644
+--- a/.claude/rules/principles/business-rules.md
++++ b/.claude/rules/principles/business-rules.md
+@@ -21,9 +21,9 @@ paths:
+   on), never the model's class where one of those serves, and built from small pieces of one
+   condition or one step each, so an act that can refuse is a check and a build apart, the build
+   taking what the check hands back (`OrderReorder.decide(order)` →
+-  `OrderReorder.ensureAllowed(order)`, then `OrderReorder.buildFields(shipped)`), and a choice
+-  between outcomes hands back, with each outcome its caller stores, the next value to write. It
+-  sits in a group named for its kind or its act, which the model never imports, however few its
++  `OrderReorder.requireShippedOrder(order)`, then `OrderReorder.buildFields(shipped)`), and a
++  choice between outcomes hands back, with each outcome its caller stores, the next value to write.
++  It sits in a group named for its kind or its act, which the model never imports, however few its
+   callers: a piece other code calls is exported from the group, a piece only the group calls is an
+   unexported function beside it. The unit that writes reads what the rule needs, composes its
+   pieces and writes; the repository and the model hold no rule, and a rule group over several
+diff --git a/.claude/rules/principles/names.md b/.claude/rules/principles/names.md
+index 1b3b784..7369a05 100644
+--- a/.claude/rules/principles/names.md
++++ b/.claude/rules/principles/names.md
+@@ -68,8 +68,9 @@ paths:
+   `build` that reads).
+   - **Pure:** `build` derives a domain value from others (a total, a label, a list with one item
+     added, the fields a write stores); `ensure` checks a condition and fails when it does not hold,
+-    handing back nothing or the value it checked, narrowed by the check (an optional value made
+-    present, a union's variant); `diff(wanted, stored)` returns what to create and what to update;
++    handing back nothing; `require<Model>` checks the same way and hands back the model it names,
++    ready for the next step (a union's variant, a value made present, a record narrowed by the
++    check); `diff(wanted, stored)` returns what to create and what to update;
+     `is`/`has` is a predicate; `get<Field>` reads one field off a value it is given, a default for
+     its absence included.
+   - **Impure fresh value:** `generate`.
+diff --git a/application/CLAUDE.md b/application/CLAUDE.md
+index 4b84e01..41c7bee 100644
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -62,11 +62,11 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   asks the language model for a summary and returns it (`summarise`). No role: a setting, a
+   package's or kernel part's `.client`, a script's `<topic>.service.ts`; user's and usage's Stores
+   are the older form of a repository.
+-- Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
+-  `<Model>Factory` (the moves, named for the act, and `build…`, an act's outcome included);
+-  `<Model><Value>` for one value (`build`, or the value's own verb: `<Model>Cutter.cut`); a domain
+-  service `<FirstModel><Operation>` over several models (`ensureAllowed`, `is…`, `build…`, the
+-  act's verb); in usage also `<Model>State`.
++- Rule groups by kind: `<Model>Policy` (`ensure…`, `require<Model>`, `is…`, `build…` of what they
++  compare); `<Model>Factory` (the moves, named for the act, and `build…`, an act's outcome
++  included); `<Model><Value>` for one value (`build`, or the value's own verb:
++  `<Model>Cutter.cut`); a domain service `<FirstModel><Operation>` over several models
++  (`require<Model>`, `is…`, `build…`, the act's verb); in usage also `<Model>State`.
+ - A wire error's status sits on its class (`httpApiStatus`, the third argument of
+   `Schema.TaggedError`); a class without it, or with it misspelt, serves `500` and passes tsc.
+ - Aggregates: chat's `Chat` with `Message` and `Run`, each command's writes in its use case and a

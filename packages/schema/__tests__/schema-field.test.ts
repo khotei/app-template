@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Option, Schema, Struct } from 'effect'
 import { Model } from 'effect/schema'
 
-import { issuesOf } from '@app-template/packages/testing'
+import { issuePathsOf, issuesOf } from '@app-template/packages/testing'
 
 import { SchemaField } from '#schema/schema-field'
 import { SchemaRowCodec } from '#schema/schema-row-codec'
@@ -23,29 +23,34 @@ class ShippedOrder extends Model.Class<ShippedOrder>('ShippedOrder')({
 const Order = Model.Union([PlacedOrder, ShippedOrder])
 
 describe('SchemaField.Never', () => {
-  it('is none on a variant built without it, and refuses a value', () => {
+  it('is none on a variant built without it', () => {
     const placed = new PlacedOrder({ id: 'order-1', status: 'placed' })
 
     assert.deepStrictEqual(placed.carrier, Option.none())
-    assert.throws(
-      // @ts-expect-error a placed order takes no carrier
-      () => new PlacedOrder({ carrier: Option.some('post'), id: 'order-1', status: 'placed' }),
-    )
   })
+
+  it.effect('refuses a value a variant is built with, naming the column', () =>
+    Effect.gen(function* () {
+      const issue = yield* PlacedOrder.makeEffect({
+        // @ts-expect-error a placed order takes no carrier
+        carrier: Option.some('post'),
+        id: 'order-1',
+        status: 'placed',
+      }).pipe(Effect.flip)
+
+      assert.deepStrictEqual(issuePathsOf(new Schema.SchemaError(issue)), [['carrier', 'value']])
+    }),
+  )
 
   it.effect('writes null on insert and decodes null back to none', () =>
     Effect.gen(function* () {
-      const { row } = yield* SchemaRowCodec.makeInsert(PlacedOrder)({
-        id: 'order-1',
-        status: 'placed',
-      })
+      const placed = new PlacedOrder({ id: 'order-1', status: 'placed' })
+
+      const row = yield* SchemaRowCodec.encodeInsert(PlacedOrder)(placed)
       const read = yield* SchemaRowCodec.decodeUnknownOne(Order)(Option.some(row))
 
       assert.deepStrictEqual(row, { carrier: null, id: 'order-1', status: 'placed' })
-      assert.deepStrictEqual(
-        read,
-        Option.some(new PlacedOrder({ id: 'order-1', status: 'placed' })),
-      )
+      assert.deepStrictEqual(read, Option.some(placed))
     }),
   )
 

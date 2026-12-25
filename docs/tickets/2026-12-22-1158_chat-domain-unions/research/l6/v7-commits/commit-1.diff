@@ -1,0 +1,337 @@
+diff --git a/application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts b/application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts
+index 9b39a3e4..f330ccbd 100644
+--- a/application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts
++++ b/application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts
+@@ -2,8 +2,14 @@ import { assert, describe, it } from '@effect/vitest'
+ import { Effect, Redacted, Result } from 'effect'
+ import { Base64Url, Hex } from 'effect/encoding'
+ 
+-import type { UserCredential, UserWhere } from '@app-template/application/user'
+-import { User, UserId, UserNotFoundError } from '@app-template/application/user/domain'
++import type { UserWhere } from '@app-template/application/user'
++import {
++  User,
++  type UserCredential,
++  UserId,
++  UserNotFoundError,
++  UserSecretHash,
++} from '@app-template/application/user/domain'
+ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+ import { IdentityClaims, IdentityUnknownError } from '#identity/domain/identity/identity.model'
+@@ -17,7 +23,9 @@ const storedUser = new User({
+ 
+ const unknownSecret = Redacted.make('q3Jx0V8m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jK4')
+ 
+-const unknownSecretHash = 'efa0eb6e0b647dbaa156534db6ca85a066e35f98e1c4c3081de24717a18b35bb'
++const unknownSecretHash = UserSecretHash.make(
++  'efa0eb6e0b647dbaa156534db6ca85a066e35f98e1c4c3081de24717a18b35bb',
++)
+ 
+ describe('IdentityAuthenticator', () => {
+   describe('authenticate', () => {
+@@ -86,7 +94,7 @@ describe('IdentityAuthenticator', () => {
+             Result.succeed(32),
+           )
+           assert.deepStrictEqual(creates, [
+-            { hash: Hex.encode(new Uint8Array(digest)), kind: 'secret' },
++            { hash: UserSecretHash.make(Hex.encode(new Uint8Array(digest))), kind: 'secret' },
+           ])
+         }).pipe(
+           Effect.provide(
+diff --git a/application/generic/identity/domain/identity/identity.model.ts b/application/generic/identity/domain/identity/identity.model.ts
+index 4aa2d7f5..cb2842a4 100644
+--- a/application/generic/identity/domain/identity/identity.model.ts
++++ b/application/generic/identity/domain/identity/identity.model.ts
+@@ -16,7 +16,7 @@ export class IdentityUnknownError extends Schema.TaggedError<IdentityUnknownErro
+   { httpApiStatus: 401 },
+ ) {}
+ 
+-/** The 32 random bytes a user signs in with, as base64url; only its hash is stored. */
++/** The 32 random bytes a user is recognised by, as base64url; only its hash is stored. */
+ export type UserSecret = Redacted.Redacted<string>
+ 
+ export const randomBytesPerSecret = 32
+diff --git a/application/generic/identity/services/facade/identity-authenticator.service.ts b/application/generic/identity/services/facade/identity-authenticator.service.ts
+index 276f5f5c..3a6def96 100644
+--- a/application/generic/identity/services/facade/identity-authenticator.service.ts
++++ b/application/generic/identity/services/facade/identity-authenticator.service.ts
+@@ -3,6 +3,7 @@ import { Digest, SecureRandom } from 'effect/crypto'
+ import { Base64Url } from 'effect/encoding'
+ 
+ import { UserStore } from '@app-template/application/user'
++import { type UserCredential, UserSecretHash } from '@app-template/application/user/domain'
+ 
+ import {
+   IdentityClaims,
+@@ -32,9 +33,11 @@ export class IdentityAuthenticator extends Context.Service<
+     const digest = yield* Digest.Digest
+     const random = yield* SecureRandom.SecureRandom
+ 
+-    const hashSecret = Effect.fnUntraced(function* (secret: UserSecret) {
++    const hashSecret = Effect.fnUntraced(function* (
++      secret: UserSecret,
++    ): Effect.fn.Return<UserCredential> {
+       const hash = yield* digest.digestHex(Digest.sha256, UserSecretBytes.build(secret))
+-      return { hash, kind: 'secret' } as const
++      return { hash: UserSecretHash.make(hash), kind: 'secret' }
+     })
+ 
+     const authenticate = Effect.fn('IdentityAuthenticator.authenticate')(
+diff --git a/application/generic/user/__e2e__/data/user.repository.e2e.ts b/application/generic/user/__e2e__/data/user.repository.e2e.ts
+index cb0d8b3a..c91cbaa8 100644
+--- a/application/generic/user/__e2e__/data/user.repository.e2e.ts
++++ b/application/generic/user/__e2e__/data/user.repository.e2e.ts
+@@ -93,40 +93,6 @@ describe('UserRepository', () => {
+     }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+   )
+ 
+-  it.effect('accepts a credentials.hash of every hex digit, through its check', () =>
+-    Effect.gen(function* () {
+-      const users = yield* UserRepository
+-      const ada = user('0192d4e0-7b3a-7c00-8000-000000000015')
+-
+-      yield* users.insert(ada)
+-      yield* users.insertCredential({
+-        hash: '0123456789abcdef'.repeat(4),
+-        kind: 'secret',
+-        userId: ada.id,
+-      })
+-    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+-  )
+-
+-  it.effect('rejects a credentials.hash that is not lower-case hex, through its check', () =>
+-    Effect.gen(function* () {
+-      const users = yield* UserRepository
+-      const ada = user('0192d4e0-7b3a-7c00-8000-000000000012')
+-
+-      yield* users.insert(ada)
+-
+-      const defect = yield* users
+-        .insertCredential({ hash: 'A'.repeat(64), kind: 'secret', userId: ada.id })
+-        .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
+-
+-      assert(
+-        SqlError.isSqlError(defect),
+-        `expected a SqlError defect, got ${Formatter.format(defect)}`,
+-      )
+-      assert.strictEqual(defect.reason._tag, 'ConstraintError')
+-      assert.include(String(defect.reason.cause), 'credentials_hash_check')
+-    }).pipe(Effect.provide(UserRepositoryDatabaseTest)),
+-  )
+-
+   it.effect('rejects a credential of a user no row holds, through its key', () =>
+     Effect.gen(function* () {
+       const users = yield* UserRepository
+diff --git a/application/generic/user/__tests__/domain/user/user.model.test.ts b/application/generic/user/__tests__/domain/user/user.model.test.ts
+new file mode 100644
+index 00000000..8189b884
+--- /dev/null
++++ b/application/generic/user/__tests__/domain/user/user.model.test.ts
+@@ -0,0 +1,21 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Schema } from 'effect'
++
++import { UserSecretHash } from '#user/domain/user/user.model'
++
++const isUserSecretHash = Schema.is(UserSecretHash)
++
++describe('UserSecretHash', () => {
++  it('takes 64 lower-case hex digits', () => {
++    assert.isTrue(isUserSecretHash('0123456789abcdef'.repeat(4)))
++  })
++
++  it.each([
++    { name: 'a digit fewer', text: 'a'.repeat(63) },
++    { name: 'a digit more', text: 'a'.repeat(65) },
++    { name: 'an upper-case digit', text: `${'a'.repeat(63)}A` },
++    { name: 'a letter past f', text: `${'a'.repeat(63)}g` },
++  ])('refuses $name', ({ text }) => {
++    assert.isFalse(isUserSecretHash(text))
++  })
++})
+diff --git a/application/generic/user/__tests__/services/facade/user-store.service.test.ts b/application/generic/user/__tests__/services/facade/user-store.service.test.ts
+index d81d39a6..65240d28 100644
+--- a/application/generic/user/__tests__/services/facade/user-store.service.test.ts
++++ b/application/generic/user/__tests__/services/facade/user-store.service.test.ts
+@@ -5,16 +5,24 @@ import { epoch, isUuidV7 } from '@app-template/packages/testing'
+ 
+ import { layerUserTest } from '#testing/user/user.test-layer'
+ import type { UserEntityWhere } from '#user/data/user.entity'
+-import { User, UserNotFoundError } from '#user/domain/user/user.model'
++import {
++  User,
++  type UserCredential,
++  UserNotFoundError,
++  UserSecretHash,
++} from '#user/domain/user/user.model'
+ import { UserId } from '#user/domain/user/user.util'
+-import { type UserCredential, UserStore } from '#user/services/facade/user-store.service'
++import { UserStore } from '#user/services/facade/user-store.service'
+ 
+ const storedUser = {
+   createdAt: DateTime.toDateUtc(epoch),
+   id: UserId.make('0192d4e0-7b3a-7c00-8000-000000000010'),
+ }
+ 
+-const credential: UserCredential = { hash: 'a'.repeat(64), kind: 'secret' }
++const credential: UserCredential = {
++  hash: UserSecretHash.make('a'.repeat(64)),
++  kind: 'secret',
++}
+ 
+ describe('UserStore', () => {
+   describe('getOne', () => {
+diff --git a/application/generic/user/domain/index.ts b/application/generic/user/domain/index.ts
+index 24595e77..28ac1f70 100644
+--- a/application/generic/user/domain/index.ts
++++ b/application/generic/user/domain/index.ts
+@@ -1,2 +1,7 @@
+-export { User, UserNotFoundError } from '#user/domain/user/user.model'
++export {
++  User,
++  type UserCredential,
++  UserNotFoundError,
++  UserSecretHash,
++} from '#user/domain/user/user.model'
+ export { UserId } from '#user/domain/user/user.util'
+diff --git a/application/generic/user/domain/user/user.model.ts b/application/generic/user/domain/user/user.model.ts
+index da894583..32702814 100644
+--- a/application/generic/user/domain/user/user.model.ts
++++ b/application/generic/user/domain/user/user.model.ts
+@@ -1,4 +1,4 @@
+-import { Data } from 'effect'
++import { Data, Schema } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+ import { UserId } from '#user/domain/user/user.util'
+@@ -8,6 +8,18 @@ export class User extends Model.Class<User>('User')({
+   id: Model.UuidV7Insert(UserId),
+ }) {}
+ 
++/** The hex SHA-256 of a user secret, stored in its place. */
++export const UserSecretHash = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/)).pipe(
++  Schema.brand('UserSecretHash'),
++)
++export type UserSecretHash = typeof UserSecretHash.Type
++
++/** What a user is recognised by, as stored: the hash of a secret, never the secret. */
++export interface UserCredential {
++  readonly kind: 'secret'
++  readonly hash: UserSecretHash
++}
++
+ // No key: the read's key is a secret's hash, which a log or a failed record must not carry.
+ export class UserNotFoundError extends Data.TaggedError('UserNotFoundError') {
+   override get message() {
+diff --git a/application/generic/user/index.ts b/application/generic/user/index.ts
+index 7a89a61a..a3da490a 100644
+--- a/application/generic/user/index.ts
++++ b/application/generic/user/index.ts
+@@ -1,5 +1 @@
+-export {
+-  type UserCredential,
+-  UserStore,
+-  type UserWhere,
+-} from '#user/services/facade/user-store.service'
++export { UserStore, type UserWhere } from '#user/services/facade/user-store.service'
+diff --git a/application/generic/user/services/facade/user-store.service.ts b/application/generic/user/services/facade/user-store.service.ts
+index aa312482..1a77d2b5 100644
+--- a/application/generic/user/services/facade/user-store.service.ts
++++ b/application/generic/user/services/facade/user-store.service.ts
+@@ -5,20 +5,14 @@ import { DbTransaction } from '@app-template/packages/db'
+ import { SchemaRowCodec } from '@app-template/packages/schema'
+ 
+ import { UserRepository } from '#user/data/user.repository'
+-import { User, UserNotFoundError } from '#user/domain/user/user.model'
+-
+-/** What a user signs in with, as stored: the hex SHA-256 of a secret, never the secret. */
+-export interface UserCredential {
+-  readonly kind: 'secret'
+-  readonly hash: string
+-}
++import { User, type UserCredential, UserNotFoundError } from '#user/domain/user/user.model'
+ 
+ /** The user that holds the credential `credentials` names, the relation's name in the database. */
+ export interface UserWhere {
+   readonly credentials: UserCredential
+ }
+ 
+-/** The users and the credentials they sign in with; their one writer. */
++/** The users and the credentials they are recognised by; their one writer. */
+ export class UserStore extends Context.Service<
+   UserStore,
+   {
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 309daf75..b7af0f8c 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -736,9 +736,8 @@ compiled or run.
+ - (2026-12-23) A message's text as a branded schema (about 14 signatures of the chat module take a
+   plain `string`; every constructor fed one changes, and the summary's text needs its check): to
+   weigh with the token counts and `Nanousd`, one pass over the branded values.
+-- (2026-12-23) Identity's `UserSecret` has no schema (any cookie text is hashed and looked up), and
+-  a credential's hash keeps its format in Postgres alone; drawn by the survey of value objects,
+-  for the lab of the other modules.
++- (2026-12-23) Identity's `UserSecret` has no schema (any cookie text is hashed and looked up);
++  drawn by the survey of value objects, for the lab of the other modules.
+ 
+ ### From `context-window`
+ 
+@@ -1115,8 +1114,6 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+   `readUsages`, `readPrices`), and the read-back in 'of $name stores it whole', left as the Shape's
+   Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,
+   `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:40` — open
+-- L12: a case with no blank line before its act, not on the list —
+-  `application/generic/user/__e2e__/data/user.repository.e2e.ts:92-102` — open
+ - L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer
+   beside it replacing it; the Shape's claim, not run — `packages/db/db.client.ts:14` — open
+ - L6: the anchored `paths:` (`/Makefile`, `/package.json`, `/*.ts`) were probed in the main tree
+diff --git a/kernel/data/__e2e__/user/user.table.e2e.ts b/kernel/data/__e2e__/user/user.table.e2e.ts
+index 4ca59537..bb08a3d7 100644
+--- a/kernel/data/__e2e__/user/user.table.e2e.ts
++++ b/kernel/data/__e2e__/user/user.table.e2e.ts
+@@ -1,8 +1,9 @@
+ import { eq } from 'drizzle-orm'
+ 
+-import { describe, it } from '@effect/vitest'
++import { assert, describe, it } from '@effect/vitest'
+ import { Effect, Schema } from 'effect'
+ 
++import { flipSqlError } from '@app-template/packages/db/testing/e2e'
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+ import { DatabaseClient } from '#kernel/data/database.client'
+@@ -18,6 +19,32 @@ const credential: CredentialColumns = {
+ }
+ 
+ describe('credentials', () => {
++  it.effect('takes a hash of every lower-case hex digit through its check on hash', () =>
++    Effect.gen(function* () {
++      const db = yield* DatabaseClient
++      yield* db.insert(users).values({ createdAt: new Date(0), id: userId })
++
++      const everyDigit = { ...credential, hash: '0123456789abcdef'.repeat(4) }
++      const rows = yield* db.insert(credentials).values(everyDigit).returning()
++
++      assertSchemaEquals(Schema.Array(CredentialColumns), rows, [everyDigit])
++    }).pipe(Effect.provide(DatabaseClientTest)),
++  )
++
++  it.effect('refuses a hash that is not lower-case hex through its check on hash', () =>
++    Effect.gen(function* () {
++      const db = yield* DatabaseClient
++      yield* db.insert(users).values({ createdAt: new Date(0), id: userId })
++
++      const error = yield* flipSqlError(
++        db.insert(credentials).values({ ...credential, hash: 'A'.repeat(64) }),
++      )
++
++      assert.strictEqual(error.reason._tag, 'ConstraintError')
++      assert.include(String(error.reason.cause), 'credentials_hash_check')
++    }).pipe(Effect.provide(DatabaseClientTest)),
++  )
++
+   it.effect("drops a user's credentials with the user", () =>
+     Effect.gen(function* () {
+       const db = yield* DatabaseClient

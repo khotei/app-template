@@ -1,0 +1,192 @@
+## E1 limit: a spend at the limit passes
+application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts
+  - costNanousd >= limit
+  + costNanousd > limit
+  red: |unit| __tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts > LlmUsageTotalsPolicy.ensureBelowLimit > fails a spend at the limit, renewing at the period's end
+
+## E1 budget: a spend at the budget passes
+application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts
+  - costNanousd >= budget
+  + costNanousd > budget
+  red: |unit| __tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts > LlmUsageTotalsPolicy.ensureBelowBudget > fails a spend at the budget, renewing at the term's end
+  red: |unit| __tests__/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service.test.ts > LlmUsageGlobalBudgetLimiter > ensureBelowBudget > of a spend at the budget fails, renewing at the term's end
+
+## E2 the toggle is ignored
+packages/config/config-toggle.ts
+  - onFalse: () => Config.succeed(Option.none<A>())
+  + onFalse: () => Config.map(setting, (value) => Option.some(value))
+  red: |unit| __tests__/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.test.ts > LlmUsageGlobalBudget.layerFromConfig > gives none of the dollars set while off
+  red: |unit| __tests__/services/facade/user-llm-usage-calculator/user-llm-usage-limit.test.ts > UserLlmUsageLimit.layerFromConfig > gives none of the dollars set while off
+  red: |unit| packages/config/__tests__/config-toggle.test.ts > ConfigToggle.build > gives none while no variable is set, reading no setting
+  red: |unit| packages/config/__tests__/config-toggle.test.ts > ConfigToggle.build > gives none while the toggle is false, reading no setting
+  red: |unit| packages/config/__tests__/config-toggle.test.ts > ConfigToggle.build > gives none while the toggle is unset, reading no setting
+
+## E3 the usage takes the price as estimated
+application/supporting/usage/domain/llm-usage/llm-usage-pricing.ts
+  - costEstimated: false
+  + costEstimated: true
+  red: |unit| __tests__/domain/llm-usage/llm-usage-pricing.test.ts > LlmUsagePricing.createLlmUsage > makes an answered request as its outcome and …, in the period it was billed in, of the id and time it is handed
+  red: |unit| __tests__/services/facade/user-llm-usage-meter.service.test.ts > UserLlmUsageMeter > billTo > of the client's request writes an answered request with its outcome an…, billed to its owner in a period starting now
+
+## E3 the timeout is priced as nothing
+application/supporting/usage/domain/llm-usage/llm-usage-pricing.ts
+  - costNanousd: LlmUsageCost.buildEstimated(unanswered, price)
+  + costNanousd: 0
+  red: |unit| __tests__/domain/llm-usage/llm-usage-pricing.test.ts > LlmUsagePricing.createLlmUsage > makes an unanswered request as a timeout of n…, in the period it was billed in, of the id and time it is handed
+  red: |unit| __tests__/services/facade/user-llm-usage-meter.service.test.ts > UserLlmUsageMeter > billTo > of the client's request writes a request cut by a timeout as an estima…, billed to its owner in a period starting now
+
+## E4 the meter bills at the default price, never the stored
+application/supporting/usage/services/facade/user-llm-usage-meter.service.ts
+  - { minted, price },
+  + { minted, price: llmPriceDefaults[billed.model] },
+  red: |unit| __tests__/services/facade/user-llm-usage-meter.service.test.ts > UserLlmUsageMeter > billTo > of an answered request of claude-haiku-5-5 writes its cost at its model's price
+  red: |unit| __tests__/services/facade/user-llm-usage-meter.service.test.ts > UserLlmUsageMeter > billTo > of an answered request of claude-sonnet-5-5 writes its cost at its model's price
+  red: |unit| __tests__/services/facade/user-llm-usage-meter.service.test.ts > UserLlmUsageMeter > billTo > of the client's request writes a request cut by a timeout as an estima…, billed to its owner in a period starting now
+  red: |unit| __tests__/services/facade/user-llm-usage-meter.service.test.ts > UserLlmUsageMeter > billTo > of the client's request writes an answered request with its outcome an…, billed to its owner in a period starting now
+
+## E4 the meter does not store
+application/supporting/usage/services/facade/user-llm-usage-meter.service.ts
+  - yield* usages.insert(llmUsage)
+  + yield* Effect.void
+  red: |unit| __tests__/services/facade/user-llm-usage-meter.service.test.ts > UserLlmUsageMeter > billTo > of a reply whose summary is billed inside it writes the reply's request to 'reply' and the summary's to 'summary'
+  red: |unit| __tests__/services/facade/user-llm-usage-meter.service.test.ts > UserLlmUsageMeter > billTo > of a user with an open period writes the request in it
+  red: |unit| __tests__/services/facade/user-llm-usage-meter.service.test.ts > UserLlmUsageMeter > billTo > of an answered request of a model with no price stored writes its cost at llmPriceDefaults' price and warns, naming the model
+  red: |unit| __tests__/services/facade/user-llm-usage-meter.service.test.ts > UserLlmUsageMeter > billTo > of an answered request of claude-haiku-5-5 writes its cost at its model's price
+  red: |unit| __tests__/services/facade/user-llm-usage-meter.service.test.ts > UserLlmUsageMeter > billTo > of an answered request of claude-sonnet-5-5 writes its cost at its model's price
+  red: |unit| __tests__/services/facade/user-llm-usage-meter.service.test.ts > UserLlmUsageMeter > billTo > of the client's request writes a request cut by a timeout as an estima…, billed to its owner in a period starting now
+  red: |unit| __tests__/services/facade/user-llm-usage-meter.service.test.ts > UserLlmUsageMeter > billTo > of the client's request writes an answered request with its outcome an…, billed to its owner in a period starting now
+
+## E5 the period read takes any user's order (no order)
+application/supporting/usage/services/llm-usage-period/llm-usage-period-calculator.service.ts
+  - { limit: 1, orderBy: EntityOrder.inCreationOrder }
+  + { limit: 1 }
+  red: |unit| __tests__/services/llm-usage-period/llm-usage-period-calculator.service.test.ts > LlmUsagePeriodCalculator > getCurrent > is a new period at now when none is open, one read among the user's usages of the last 24 hours
+  red: |unit| __tests__/services/llm-usage-period/llm-usage-period-calculator.service.test.ts > LlmUsagePeriodCalculator > getCurrent > is the open period of its first usage, one read among the user's usages of the last 24 hours
+
+## E5 the repository drops the options
+application/supporting/usage/data/llm-usage.repository.ts
+  - { ...options, where: Where.encode(where) }
+  + { where: Where.encode(where) }
+  red: |pg| __e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > select > of one in creation order returns the earliest usage of a period, past a …
+
+## E5 the repository drops the where
+application/supporting/usage/data/llm-usage.repository.ts
+  - { ...options, where: Where.encode(where) }
+  + { ...options }
+  red: |pg| __e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > select > of one in creation order returns none past every usage
+  red: |pg| __e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > select > of one in creation order returns the earliest usage of the open period, …
+
+## E6 the sum drops the where
+application/supporting/usage/data/llm-usage.repository.ts
+  - .where(DbFilter.encode(llmUsages, Where.encode(where))),
+  + ,
+  red: |pg| __e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > sum > totals every user's usages created from a time…
+  red: |pg| __e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > sum > totals no usage as zero of each
+  red: |pg| __e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > sum > totals the user's usages in the range, past an…
+
+## E7 getOne drops the where
+application/supporting/usage/data/llm-price.repository.ts
+  - .where(DbFilter.encode(llmPrices, Where.encode(where)))
+  + 
+  red: |pg| __e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > getOne > fails LlmPriceNotFoundError, naming the model, past another model's price
+  red: |pg| __e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > getOne > is the price of the model it names, past another model's
+
+## E8 the diff updates an equal price
+application/supporting/usage/domain/llm-price/llm-price-policy.ts
+  - !Arr.some(current, (row) => isSamePrice(price, row))
+  + true
+  red: |unit| __tests__/domain/llm-price/llm-price-policy.test.ts > LlmPricePolicy.diff > leaves a model whose four prices equal its stored ones
+  red: |unit| __tests__/domain/llm-price/llm-price-policy.test.ts > LlmPricePolicy.diff > leaves a stored model the list lacks
+  red: |unit| __tests__/services/facade/llm-price-refresher.service.test.ts > LlmPriceRefresher > refresh > writes nothing when no listed price differs
+
+## E8 the diff keeps the stored prices
+application/supporting/usage/domain/llm-price/llm-price-policy.ts
+  - { ...row, ...price }
+  + { ...price, ...row }
+  red: |unit| __tests__/domain/llm-price/llm-price-policy.test.ts > LlmPricePolicy.diff > updates a stored price to the listed one when its cache-read price differs
+  red: |unit| __tests__/domain/llm-price/llm-price-policy.test.ts > LlmPricePolicy.diff > updates a stored price to the listed one when its cache-write price differs
+  red: |unit| __tests__/domain/llm-price/llm-price-policy.test.ts > LlmPricePolicy.diff > updates a stored price to the listed one when its input price differs
+  red: |unit| __tests__/domain/llm-price/llm-price-policy.test.ts > LlmPricePolicy.diff > updates a stored price to the listed one when its output price differs
+  red: |unit| __tests__/services/facade/llm-price-refresher.service.test.ts > LlmPriceRefresher > refresh > creates the price of a model with none, updates one that differs while it is as read, and returns both
+  red: |pg| __e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > dies and stores no new price when Postgres refuses a changed one
+  red: |pg| __e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > updates every price that differs, each last changed at its own time
+
+## E9 the refresh hands no where
+application/supporting/usage/services/facade/llm-price-refresher.service.ts
+  - prices.update(update, {
+  -           updatedAt: Arr.map(update, ({ updatedAt }) => updatedAt),
+  -         })
+  + prices.update(update)
+  red: |unit| __tests__/services/facade/llm-price-refresher.service.test.ts > LlmPriceRefresher > refresh > creates the price of a model with none, updates one that differs while it is as read, and returns both
+  red: |pg| __e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > dies and changes no price when a rival updates one while the page is read
+
+## E9 the update drops its where
+application/supporting/usage/data/llm-price.repository.ts
+  - Where.encode({ ...where, id: price.id })
+  + Where.encode({ id: price.id })
+  red: |pg| __e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > update > of a price changed at another time than its where names dies and leaves it
+  red: |pg| __e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > dies and changes no price when a rival updates one while the page is read
+
+## E9 the page is read before the stored prices
+application/supporting/usage/services/facade/llm-price-refresher.service.ts
+  - const current = yield* prices.select()
+  -       const listed = yield* page.read()
+  + const listed = yield* page.read()
+  +       const current = yield* prices.select()
+  red: |pg| __e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > dies and changes no price when a rival updates one while the page is read
+
+## E10 no transaction
+application/supporting/usage/services/facade/llm-price-refresher.service.ts
+  - }).pipe(transaction.run)
+  + })
+  red: |pg| __e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > dies and changes no price when a rival updates one while the page is read
+  red: |pg| __e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > dies and stores no new price when Postgres refuses a changed one
+
+## E11 a miss writes nothing and lives
+application/supporting/usage/data/llm-price.repository.ts
+  - Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
+  + 
+  red: |pg| __e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > update > of a price changed at another time than its where names dies and leaves it
+  red: |pg| __e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > dies and changes no price when a rival updates one while the page is read
+
+## E11 the update writes over every row of the times
+application/supporting/usage/data/llm-price.repository.ts
+  - Where.encode({ ...where, id: price.id })
+  + Where.encode({ ...where })
+  red: |pg| __e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > update > of a list writes each its own prices and returns them in its order
+  red: |pg| __e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > update > writes the four prices and a moved updatedAt on its own row, and returns it
+  red: |pg| __e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > dies and changes no price when a rival updates one while the page is read
+  red: |pg| __e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > updates every price that differs, each last changed at its own time
+
+## E11 the update answers the time it was handed
+application/supporting/usage/data/llm-price.repository.ts
+  - new LlmPrice({ ...price, updatedAt: set.updatedAt })
+  + price
+  red: |pg| __e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > update > of a list writes each its own prices and returns them in its order
+  red: |pg| __e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > update > writes the four prices and a moved updatedAt on its own row, and returns it
+
+## E12 a list of times is not turned into Dates
+kernel/data/data-where.ts
+  - (values) => ({ in: Arr.map(values, (value) => encodeWhereItem(value)) })
+  + (values) => ({ in: Arr.copy(values) })
+  red: |unit| kernel/data/__tests__/data-where.test.ts > Where.encode > turns a DateTime into its Date, alone, in a list or as a bound of a range
+  red: |pg| __e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > updates every price that differs, each last changed at its own time
+
+## E13 the page's refusal is no defect: an empty list
+application/supporting/usage/adapters/llm-price-page.client.ts
+  - Effect.flatMap((markdown) => Effect.fromResult(LlmPricePage.decode(markdown))),
+  + Effect.map((markdown) => Result.getOrElse(LlmPricePage.decode(markdown), () => [])),
+  red: |unit| __tests__/adapters/llm-price-page.client.test.ts > LlmPricePageClient > read > dies naming what the page it is answered lacks
+
+## E14 an empty list of usages reaches Postgres
+application/supporting/usage/data/llm-usage.repository.ts
+  - if (Arr.isReadonlyArrayNonEmpty(rows)) {
+  + if (rows.length >= 0) {
+  red: |pg| __e2e__/data/llm-usage.repository.e2e.ts > LlmUsageRepository > insert > of an empty list stores nothing and returns none
+
+## E14 an empty list of prices reaches Postgres
+application/supporting/usage/data/llm-price.repository.ts
+  - if (Arr.isReadonlyArrayNonEmpty(rows)) {
+  + if (rows.length >= 0) {
+  red: |pg| __e2e__/data/llm-price.repository.e2e.ts > LlmPriceRepository > insert > of an empty list stores nothing and returns none
+  red: |pg| __e2e__/services/facade/llm-price-refresher.service.e2e.ts > LlmPriceRefresher > refresh > updates every price that differs, each last changed at its own time

@@ -1,0 +1,121 @@
+diff --git a/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts b/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
+index e275ea7022..366305d793 100644
+--- a/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
++++ b/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
+@@ -1,28 +1,18 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import {
+-  Array as Arr,
+-  DateTime,
+-  Duration,
+-  Effect,
+-  Exit,
+-  Layer,
+-  Order,
+-  Schema,
+-  Struct,
+-} from 'effect'
+-import { TestClock } from 'effect/testing'
++import { Array as Arr, DateTime, Effect, Exit, Layer, Order, Schema, Struct } from 'effect'
+ 
+ import { DatabaseClient, llmPrices } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+ import { SchemaRowCodec } from '@app-template/packages/schema'
+ import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
+ 
+-import { haiku, sonnet, storedSonnet } from '#testing/usage/llm-price.test-fixture'
++import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
+ import {
+   LlmPrice,
+   LlmPriceNotFoundError,
+   LlmPriceVersionTakenError,
+ } from '#usage/domain/llm-price/llm-price.model'
++import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
+ import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
+ 
+ const firstSonnet = { ...sonnet, version: 1 }
+@@ -31,8 +21,40 @@ const firstHaiku = { ...haiku, version: 1 }
+ /** Sonnet's price after a rise. */
+ const dearerSonnet = { ...sonnet, inputNanousd: 2_010, version: 2 }
+ 
++/** Sonnet's first price as stored, by a clock an hour ahead of its next one's. */
++const earlierSonnet = new LlmPrice({
++  ...storedSonnet,
++  createdAt: DateTime.add(storedSonnet.createdAt, { hours: 1 }),
++})
++
++/** Sonnet's next price as stored. */
++const latestSonnet = new LlmPrice({
++  ...storedSonnet,
++  id: LlmPriceId.make('0192d4e0-7b3a-7c00-8000-0000000000e3'),
++  inputNanousd: 2_010,
++  version: 2,
++})
++
++/** The price of a model the app no longer calls. */
++const goneOpus = new LlmPrice({
++  ...storedSonnet,
++  id: LlmPriceId.make('0192d4e0-7b3a-7c00-8000-0000000000e4'),
++  model: 'claude-opus-4-1',
++})
++
+ const RepositoryTest = LlmPriceRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
+ 
++/** Stores two versions of Sonnet's price, one of Haiku's and one of a model gone. */
++const storePrices = Effect.gen(function* () {
++  const db = yield* DatabaseClient
++  yield* db.insert(llmPrices).values(
++    Arr.map([earlierSonnet, latestSonnet, storedHaiku, goneOpus], (price) => ({
++      ...price,
++      createdAt: DateTime.toDateUtc(price.createdAt),
++    })),
++  )
++})
++
+ /** Prices by model, as `selectLatest` promises no order of its own. */
+ const byModel = Order.mapInput(Order.String, (price: LlmPrice) => price.model)
+ 
+@@ -106,15 +128,11 @@ describe('LlmPriceRepository', () => {
+     it.effect("is the model's latest version, stored by a clock behind the first's", () =>
+       Effect.gen(function* () {
+         const prices = yield* LlmPriceRepository
+-        yield* TestClock.adjust(Duration.hours(1))
+-        yield* prices.insert(firstSonnet)
+-        yield* TestClock.setTime(DateTime.toEpochMillis(epoch))
+-        const latest = yield* prices.insert(dearerSonnet)
+-        yield* prices.insert(firstHaiku)
++        yield* storePrices
+ 
+         const price = yield* prices.getOne({ model: sonnet.model })
+ 
+-        assertSchemaEquals(LlmPrice, price, latest)
++        assertSchemaEquals(LlmPrice, price, latestSonnet)
+       }).pipe(Effect.provide(RepositoryTest)),
+     )
+ 
+@@ -136,23 +154,14 @@ describe('LlmPriceRepository', () => {
+       'is the latest version, whatever its clock, of each model it names, and of no other',
+       () =>
+         Effect.gen(function* () {
+-          const db = yield* DatabaseClient
+           const prices = yield* LlmPriceRepository
+-          const gone = new LlmPrice({ ...storedSonnet, model: 'claude-opus-4-1' })
+-          yield* db
+-            .insert(llmPrices)
+-            .values({ ...gone, createdAt: DateTime.toDateUtc(gone.createdAt) })
+-          yield* TestClock.adjust(Duration.hours(1))
+-          yield* prices.insert(firstSonnet)
+-          const storedHaiku = yield* prices.insert(firstHaiku)
+-          yield* TestClock.setTime(DateTime.toEpochMillis(epoch))
+-          const latest = yield* prices.insert(dearerSonnet)
++          yield* storePrices
+ 
+           const selected = yield* prices.selectLatest({ model: [sonnet.model, haiku.model] })
+ 
+           assertSchemaEquals(Schema.Array(LlmPrice), Arr.sort(selected, byModel), [
+             storedHaiku,
+-            latest,
++            latestSonnet,
+           ])
+         }).pipe(Effect.provide(RepositoryTest)),
+     )

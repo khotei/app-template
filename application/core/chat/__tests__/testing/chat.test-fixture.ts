@@ -6,7 +6,8 @@ import { epoch } from '@app-template/packages/testing'
 
 import { Chat } from '#chat/domain/chat/chat.model'
 import { ChatId } from '#chat/domain/chat/chat.util'
-import { AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
+import type { UserMessageParts } from '#chat/domain/message/message-factory'
+import { AskedMessage, AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
 import { MessageId } from '#chat/domain/message/message.util'
 import {
   CompletedRun,
@@ -37,7 +38,14 @@ export const owner = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
  * A fixture: an untitled chat of `owner`, created at `epoch`, so a later write shows as a moved
  * `updatedAt`.
  */
-export const chat = new Chat({ createdAt: epoch, id: chatId, updatedAt: epoch, userId: owner })
+export const chat = new Chat({
+  context: Option.none(),
+  createdAt: epoch,
+  id: chatId,
+  title: Option.none(),
+  updatedAt: epoch,
+  userId: owner,
+})
 
 /** A fixture: a reply's usage whose prompt the cache served in part. */
 export const runUsage: RunUsage = {
@@ -58,6 +66,8 @@ export const queuedRun = new QueuedRun({
   userId: owner,
   userMessageId: messageId,
 })
+/** A fixture: the id and times `queuedRun` was made with. */
+export const queuedRunMinted = Struct.pick(queuedRun, ['createdAt', 'id', 'updatedAt'])
 /** A fixture: `queuedRun` started. */
 export const startedRun = new StartedRun({ ...queuedRun, status: 'started' })
 /** A fixture: `queuedRun` answered by the assistant's message `…32`, of `runUsage`. */
@@ -88,8 +98,14 @@ export const firstMessage = new UserMessage({
   userId: owner,
 })
 
-/** A fixture: `firstMessage` as its insert stores it, before its first Run. */
-export const firstMessageStored = Struct.omit(firstMessage, ['run'])
+/** A fixture: `firstMessage` as its ask makes it, always with a queued Run. */
+export const askedMessage = new AskedMessage({ ...firstMessage, run: queuedRun })
+
+/** A fixture: what `askedMessage` is made of, its ids and times those of it and its Run. */
+export const userMessageParts = {
+  minted: { message: Struct.pick(firstMessage, ['createdAt', 'id']), run: queuedRunMinted },
+  text: firstMessage.text,
+} satisfies UserMessageParts
 
 /** A fixture: the assistant's message `completedRun` names, of `sureReply`'s text. */
 export const sureMessage = new AssistantMessage({
@@ -101,9 +117,6 @@ export const sureMessage = new AssistantMessage({
   text: 'Sure.',
   userId: owner,
 })
-
-/** A fixture: `sureMessage` as its insert stores it, before the Run it completes. */
-export const sureMessageStored = Struct.omit(sureMessage, ['run'])
 
 const historyId = (n: number) => MessageId.make(`0192d4e0-7b3a-7c00-8000-00000000005${n}`)
 

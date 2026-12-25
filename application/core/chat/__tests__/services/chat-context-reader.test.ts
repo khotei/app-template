@@ -35,7 +35,7 @@ function contextRepositories(found: Option.Option<Chat>) {
           ),
       },
       messages: {
-        selectMany: (read: MessagesWhere, options?: SelectOptionsOf<'messages'>) =>
+        select: (read: MessagesWhere, options?: SelectOptionsOf<'messages'>) =>
           Ref.update(messageReads, (all) => Arr.append(all, { options, where: read })).pipe(
             Effect.as([firstMessage]),
           ),

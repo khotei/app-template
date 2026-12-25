@@ -1,0 +1,15 @@
+diff --git a/.claude/rules/data/repositories.md b/.claude/rules/data/repositories.md
+index a0b6aef970..a000ad46ff 100644
+--- a/.claude/rules/data/repositories.md
++++ b/.claude/rules/data/repositories.md
+@@ -31,7 +31,9 @@ paths:
+     one level deep, and a related record picked from several rows states its order in the read;
+   - the storage answers the question whole: no filter runs in code after the read.
+ - **Applicability:**
+-  - an order or a limit is an option of a read and never changes its return type;
++  - an order, a limit or a grouping is an option of a read and never changes its return type; a
++    grouping requires an order and answers the first row of each group:
++    `{ lamp: [current, older], mug: [current] }` → `[currentLamp, currentMug]`;
+   - a value derived for each record (a signed URL) is a field every read fills;
+   - a payload few callers need (an object's bytes) gets one method of its own, which returns the
+     model extended with it;

@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Cause, DateTime, Effect, Equal, Option, Schema } from 'effect'
 import { Model } from 'effect/schema'
 
-import { epoch, issuesOf, isUuidV7 } from '@app-template/packages/testing'
+import { epoch, issuePathsOf, issuesOf } from '@app-template/packages/testing'
 
 import { SchemaCodec } from '#schema/schema-codec'
 import { SchemaId } from '#schema/schema-id'
@@ -80,7 +80,7 @@ describe('SchemaRowCodec.decodeOne and decodeMany', () => {
       const decoded = SchemaRowCodec.decodeOne(Order)(Option.some(drifted))
       const defect = yield* decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
-      assert.isTrue(Schema.isSchemaError(defect))
+      assert.deepStrictEqual(issuePathsOf(defect), [['value', 'createdAt']])
     }),
   )
 })
@@ -130,40 +130,35 @@ describe('SchemaRowCodec.decodeUnknownMany', () => {
   )
 })
 
-describe('SchemaRowCodec.makeInsert', () => {
-  it.effect('makes a new record with its defaults and encodes its row', () =>
+describe('SchemaRowCodec.encodeInsert', () => {
+  it.effect("encodes a record of either variant as it is, its id and times the record's own", () =>
     Effect.gen(function* () {
-      const { set, row } = yield* SchemaRowCodec.makeInsert(Order)({ customerId: order.customerId })
+      const encode = SchemaRowCodec.encodeInsert(Entry)
 
-      assert.isTrue(isUuidV7(set.id))
       assert.deepStrictEqual(
-        [set, row],
-        [
-          {
-            createdAt: epoch,
-            customerId: order.customerId,
-            id: set.id,
-            note: Option.none(),
-            status: 'placed',
-            updatedAt: epoch,
-          },
-          {
-            createdAt: new Date(0),
-            customerId: order.customerId,
-            id: set.id,
-            note: null,
-            status: 'placed',
-            updatedAt: new Date(0),
-          },
-        ],
+        [yield* encode(order), yield* encode(refund)],
+        [yield* SchemaCodec.encode(Order)(order), yield* SchemaCodec.encode(Refund)(refund)],
       )
     }),
   )
 
-  it.effect('dies on a value its variant refuses, the defect reading as its message', () =>
+  it.effect('leaves a relation the record holds out of its row', () =>
     Effect.gen(function* () {
-      const cause = yield* SchemaRowCodec.makeInsert(Order)({
-        customerId: order.customerId,
+      class Line extends Model.Class<Line>('Line')({
+        id: Schema.String,
+        order: Order.pipe(Model.FieldOnly(['select'])),
+      }) {}
+
+      const row = yield* SchemaRowCodec.encodeInsert(Line)(new Line({ id: 'line-1', order }))
+
+      assert.deepStrictEqual(row, { id: 'line-1' })
+    }),
+  )
+
+  it.effect('dies on a value its variant refuses', () =>
+    Effect.gen(function* () {
+      const cause = yield* SchemaRowCodec.encodeInsert(Order)({
+        ...order,
         note: Option.some(''),
       }).pipe(Effect.sandbox, Effect.flip)
 

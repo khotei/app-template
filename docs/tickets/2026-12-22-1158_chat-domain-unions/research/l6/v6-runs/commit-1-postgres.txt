@@ -1,0 +1,17 @@
+
+ RUN  v5.1.0 <a temp dir>
+
+ ✓ |pg| kernel/data/__e2e__/user/user.table.e2e.ts > credentials > refuses a hash that is not lower-case hex through its check on hash 211ms
+ ✓ |pg| kernel/data/__e2e__/user/user.table.e2e.ts > credentials > takes a hash of every lower-case hex digit through its check on hash 216ms
+ ✓ |pg| kernel/data/__e2e__/user/user.table.e2e.ts > credentials > drops a user's credentials with the user 222ms
+ ✓ |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > rejects a credential of a user no row holds, through its key 171ms
+ ✓ |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > selects none for an id with another user's credential 172ms
+ ✓ |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > selects an inserted user back by its id and by its credential 176ms
+ ✓ |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > dies with a UniqueViolation on a credential another user holds 176ms
+ ✓ |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > selects none for an unknown credential or id 176ms
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  23:46:37
+   Duration  655ms (tests 53%, import 46%, worker 1%)
+

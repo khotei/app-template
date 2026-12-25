@@ -83,10 +83,10 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 - Every resource the app uses is declared in the Alchemy stack of `runtime/` and created by it, for
   a tree's stage, the e2e run and a deploy; a step by hand, or provisioning glue beside the stack,
   is a deviation its design names with its cost.
-- Unit tests sit in a part's `__tests__/` and e2e in its `__e2e__/`, each mirroring its source,
-  flows through the api in `apps/e2e`; shared test support in the part's `__tests__/testing/`,
-  e2e support in its `__tests__/testing/e2e/`. Vitest runs a file's cases concurrently, and
-  `describe(name, { concurrent: false }, …)` runs a suite's cases in turn.
+- Test levels: unit, a part's `__tests__/`; integration, its `__e2e__/`, each mirroring its source;
+  system, `apps/e2e`, through the api. `e2e` names a run over the backend; no end-to-end level yet.
+  Support sits in the part's `__tests__/testing/`, a backend's in its `e2e/`. Vitest runs a file's
+  cases at once, and `describe(name, { concurrent: false }, …)` runs a suite's in turn.
 - A test file's parts, in order: imports, constants, fixture variants, doubles, a `<flow>`
   function per operation of the unit under test, then `describe('<Unit>')` with a
   `describe('<method>')` each; a static group's test is `describe('<Group>.<fn>')`.

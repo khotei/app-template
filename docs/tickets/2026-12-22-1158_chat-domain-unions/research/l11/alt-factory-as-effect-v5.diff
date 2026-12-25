@@ -1,0 +1,626 @@
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index 5228658f..59c7dbf2 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -14,7 +14,7 @@ import { ChatId } from '#chat/domain/chat/chat.util'
+ import { MessageFactory } from '#chat/domain/message/message-factory'
+ import { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+-import { QueuedRun, Run, RunNotFoundError } from '#chat/domain/run/run.model'
++import { Run, RunNotFoundError } from '#chat/domain/run/run.model'
+ import { ChatRepository } from '#chat/infra/data/chat.repository'
+ import { MessageRepository } from '#chat/infra/data/message.repository'
+ import { RunRepository } from '#chat/infra/data/run.repository'
+@@ -53,13 +53,7 @@ const storeChat = Effect.fnUntraced(function* (userId: UserId) {
+ const storeAsked = Effect.fnUntraced(function* (chat: Chat) {
+   const messages = yield* MessageRepository
+   const runs = yield* RunRepository
+-  const minted = yield* Effect.all({
+-    message: SchemaModel.generateMinted(UserMessage),
+-    run: SchemaModel.generateMinted(QueuedRun),
+-  })
+-  const asked = yield* messages.insert(
+-    MessageFactory.createUserMessage(chat, { minted, text: 'Hi' }),
+-  )
++  const asked = yield* messages.insert(yield* MessageFactory.createUserMessage(chat, 'Hi'))
+   yield* runs.insert(asked.run)
+   return asked
+ })
+@@ -155,9 +149,7 @@ describe('ChatRepository', () => {
+         const failed = RunFactory.moveToFailed(first.run, Cause.fail('529 overloaded'))
+         yield* runs.update(failed)
+         yield* TestClock.adjust('1 second')
+-        const newer = yield* runs.insert(
+-          RunFactory.createRetryRun(failed, yield* SchemaModel.generateMinted(QueuedRun)),
+-        )
++        const newer = yield* runs.insert(yield* RunFactory.createRetryRun(failed))
+ 
+         assertSchemaEquals(
+           Chat,
+diff --git a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+index 91c771d8..496faeb6 100644
+--- a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+@@ -24,7 +24,7 @@ import {
+ } from '#chat/domain/message/message.model'
+ import { MessageId } from '#chat/domain/message/message.util'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+-import { type FailedRun, QueuedRun } from '#chat/domain/run/run.model'
++import type { FailedRun } from '#chat/domain/run/run.model'
+ import { RunId } from '#chat/domain/run/run.util'
+ import { MessageRepository } from '#chat/infra/data/message.repository'
+ import { RunRepository } from '#chat/infra/data/run.repository'
+@@ -64,13 +64,8 @@ const seed = Effect.gen(function* () {
+ })
+ 
+ /** A user's message `text` in `inChat` with its queued Run, neither stored. */
+-const createAsked = Effect.fnUntraced(function* (inChat: ChatId, text: string) {
+-  const minted = yield* Effect.all({
+-    message: SchemaModel.generateMinted(UserMessage),
+-    run: SchemaModel.generateMinted(QueuedRun),
+-  })
+-  return MessageFactory.createUserMessage({ id: inChat, userId }, { minted, text })
+-})
++const createAsked = (inChat: ChatId, text: string) =>
++  MessageFactory.createUserMessage({ id: inChat, userId }, text)
+ 
+ /** A user's message in `inChat` and its Run, failed so the chat takes another; read back with it. */
+ const askFailed = Effect.fnUntraced(function* (inChat: ChatId, text: string) {
+@@ -87,10 +82,7 @@ const storeReply = Effect.fnUntraced(function* (question: { readonly run: Failed
+   const messages = yield* MessageRepository
+   const runs = yield* RunRepository
+   const { createdAt, id } = yield* SchemaModel.generateMinted(AssistantMessage)
+-  const retry = RunFactory.createRetryRun(
+-    question.run,
+-    yield* SchemaModel.generateMinted(QueuedRun),
+-  )
++  const retry = yield* RunFactory.createRetryRun(question.run)
+   const completed = RunFactory.moveToCompleted(RunFactory.moveToStarted(retry), {
+     assistantMessageId: id,
+     usage,
+diff --git a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+index c08174fd..19f9ea2f 100644
+--- a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+@@ -12,7 +12,6 @@ import {
+ } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+ import { DbTransaction } from '@app-template/packages/db'
+-import { SchemaModel } from '@app-template/packages/schema'
+ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+ import { ChatId } from '#chat/domain/chat/chat.util'
+@@ -22,7 +21,6 @@ import {
+   type ActiveRun,
+   CompletedRun,
+   FailedRun,
+-  QueuedRun,
+   Run,
+   RunNotFoundError,
+   StartedRun,
+@@ -50,17 +48,15 @@ const userMessage = {
+   userId,
+ } satisfies MessageColumns
+ 
+-/** A new queued Run of `userMessage`, not stored. */
+-const createQueued = SchemaModel.generateMinted(QueuedRun).pipe(
+-  Effect.map((minted) => RunFactory.createFirstRun(userMessageOfRun, minted)),
+-)
+-
+ /** What ended each Run a case fails. */
+ const overloaded = Cause.fail('529 overloaded')
+ 
+ /** `userMessage` as its Run names it. */
+ const userMessageOfRun = { chatId, id: userMessageId, userId }
+ 
++/** A new queued Run of `userMessage`, not stored. */
++const createQueued = RunFactory.createFirstRun(userMessageOfRun)
++
+ /** The time an update writes a second after the Run it moves was stored. */
+ const movedAt = DateTime.makeUnsafe(1000)
+ 
+diff --git a/application/core/chat/__tests__/domain/message/message-admission.test.ts b/application/core/chat/__tests__/domain/message/message-admission.test.ts
+index 385a2a46..52d02a4e 100644
+--- a/application/core/chat/__tests__/domain/message/message-admission.test.ts
++++ b/application/core/chat/__tests__/domain/message/message-admission.test.ts
+@@ -1,33 +1,38 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Result } from 'effect'
++import { Effect } from 'effect'
+ 
+-import { assertSchemaEquals } from '@app-template/packages/testing'
++import { assertSchemaEquals, isUuidV7 } from '@app-template/packages/testing'
+ 
+ import { MessageAdmission } from '#chat/domain/message/message-admission'
+-import { RunActiveError } from '#chat/domain/run/run.model'
+-import {
+-  askedMessage,
+-  chat,
+-  startedRun,
+-  userMessageParts,
+-  withNewest,
+-} from '#testing/chat/chat.test-fixture'
++import { AskedMessage } from '#chat/domain/message/message.model'
++import { QueuedRun, RunActiveError } from '#chat/domain/run/run.model'
++import { askedMessage, chat, startedRun, withNewest } from '#testing/chat/chat.test-fixture'
+ 
+ describe('MessageAdmission.createUserMessage', () => {
+-  it("answers the user's message with its queued Run in a chat with no Run in work", () => {
+-    assert.deepStrictEqual(
+-      MessageAdmission.createUserMessage(chat, userMessageParts),
+-      Result.succeed(askedMessage),
+-    )
+-  })
++  it.effect("answers the user's message with its queued Run in a chat with no Run in work", () =>
++    Effect.gen(function* () {
++      const asked = yield* MessageAdmission.createUserMessage(chat, askedMessage.text)
+ 
+-  it('answers no message in a chat with an active Run, refused with RunActiveError', () => {
+-    const refused = MessageAdmission.createUserMessage(withNewest(startedRun), userMessageParts)
++      const { id, run } = asked
++      assert.isTrue(isUuidV7(id) && isUuidV7(run.id))
++      assert.deepStrictEqual(
++        asked,
++        new AskedMessage({
++          ...askedMessage,
++          id,
++          run: new QueuedRun({ ...askedMessage.run, id: run.id, userMessageId: id }),
++        }),
++      )
++    }),
++  )
+ 
+-    assertSchemaEquals(
+-      RunActiveError,
+-      Result.merge(refused),
+-      new RunActiveError({ id: startedRun.id }),
+-    )
+-  })
++  it.effect('answers no message in a chat with an active Run, refused with RunActiveError', () =>
++    Effect.gen(function* () {
++      const refused = yield* MessageAdmission.createUserMessage(withNewest(startedRun), 'Hi').pipe(
++        Effect.flip,
++      )
++
++      assertSchemaEquals(RunActiveError, refused, new RunActiveError({ id: startedRun.id }))
++    }),
++  )
+ })
+diff --git a/application/core/chat/__tests__/domain/message/message-factory.test.ts b/application/core/chat/__tests__/domain/message/message-factory.test.ts
+index 94243029..91a13c67 100644
+--- a/application/core/chat/__tests__/domain/message/message-factory.test.ts
++++ b/application/core/chat/__tests__/domain/message/message-factory.test.ts
+@@ -1,18 +1,29 @@
+ import { assert, describe, it } from '@effect/vitest'
++import { Effect } from 'effect'
+ 
+ import { MessageFactory } from '#chat/domain/message/message-factory'
+-import {
+-  askedMessage,
+-  chat,
+-  completedRun,
+-  sureMessage,
+-  userMessageParts,
+-} from '#testing/chat/chat.test-fixture'
++import { AskedMessage } from '#chat/domain/message/message.model'
++import { QueuedRun } from '#chat/domain/run/run.model'
++import { askedMessage, chat, completedRun, sureMessage } from '#testing/chat/chat.test-fixture'
+ 
+ describe('MessageFactory.createUserMessage', () => {
+-  it("makes the user's message of the chat's owner in that chat, with the Run it queues", () => {
+-    assert.deepStrictEqual(MessageFactory.createUserMessage(chat, userMessageParts), askedMessage)
+-  })
++  it.effect(
++    "makes the user's message of the chat's owner in that chat, with the Run it queues",
++    () =>
++      Effect.gen(function* () {
++        const asked = yield* MessageFactory.createUserMessage(chat, askedMessage.text)
++
++        const { id, run } = asked
++        assert.deepStrictEqual(
++          asked,
++          new AskedMessage({
++            ...askedMessage,
++            id,
++            run: new QueuedRun({ ...askedMessage.run, id: run.id, userMessageId: id }),
++          }),
++        )
++      }),
++  )
+ })
+ 
+ describe('MessageFactory.createAssistantMessage', () => {
+diff --git a/application/core/chat/__tests__/domain/run/run-factory.test.ts b/application/core/chat/__tests__/domain/run/run-factory.test.ts
+index 89bd7495..89fbe8d0 100644
+--- a/application/core/chat/__tests__/domain/run/run-factory.test.ts
++++ b/application/core/chat/__tests__/domain/run/run-factory.test.ts
+@@ -1,13 +1,13 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Cause, Option } from 'effect'
++import { Cause, Effect, Option } from 'effect'
+ 
+ import { RunFactory } from '#chat/domain/run/run-factory'
++import { QueuedRun } from '#chat/domain/run/run.model'
+ import {
+   completedRun,
+   failedRun,
+   firstMessage,
+   queuedRun,
+-  queuedRunMinted,
+   runUsage,
+   startedRun,
+ } from '#testing/chat/chat.test-fixture'
+@@ -19,15 +19,23 @@ const refused = Cause.die(
+ 
+ describe('RunFactory', () => {
+   describe('createFirstRun', () => {
+-    it("makes a queued Run of the user's message, in its chat, for its owner", () => {
+-      assert.deepStrictEqual(RunFactory.createFirstRun(firstMessage, queuedRunMinted), queuedRun)
+-    })
++    it.effect("makes a queued Run of the user's message, in its chat, for its owner", () =>
++      Effect.gen(function* () {
++        const run = yield* RunFactory.createFirstRun(firstMessage)
++
++        assert.deepStrictEqual(run, new QueuedRun({ ...queuedRun, id: run.id }))
++      }),
++    )
+   })
+ 
+   describe('createRetryRun', () => {
+-    it('makes a new queued Run of the user message the failed Run left with no reply', () => {
+-      assert.deepStrictEqual(RunFactory.createRetryRun(failedRun, queuedRunMinted), queuedRun)
+-    })
++    it.effect('makes a new queued Run of the user message the failed Run left with no reply', () =>
++      Effect.gen(function* () {
++        const run = yield* RunFactory.createRetryRun(failedRun)
++
++        assert.deepStrictEqual(run, new QueuedRun({ ...queuedRun, id: run.id }))
++      }),
++    )
+   })
+ 
+   describe('moveToStarted', () => {
+diff --git a/application/core/chat/__tests__/domain/run/run-retry.test.ts b/application/core/chat/__tests__/domain/run/run-retry.test.ts
+index 6e687a73..cf96116c 100644
+--- a/application/core/chat/__tests__/domain/run/run-retry.test.ts
++++ b/application/core/chat/__tests__/domain/run/run-retry.test.ts
+@@ -1,34 +1,37 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Result } from 'effect'
++import { Effect } from 'effect'
+ 
+-import { assertSchemaEquals } from '@app-template/packages/testing'
++import { assertSchemaEquals, isUuidV7 } from '@app-template/packages/testing'
+ 
+ import type { Chat } from '#chat/domain/chat/chat.model'
+ import { RunRetry } from '#chat/domain/run/run-retry'
+-import { RunNotRetryableError } from '#chat/domain/run/run.model'
++import { QueuedRun, RunNotRetryableError } from '#chat/domain/run/run.model'
+ import {
+   chat,
+   completedRun,
+   failedRun,
+   queuedRun,
+-  queuedRunMinted,
+   withNewest,
+ } from '#testing/chat/chat.test-fixture'
+ 
+ describe('RunRetry.createQueuedRun', () => {
+-  it("answers a new queued Run of the failed newest Run's user message", () => {
+-    assert.deepStrictEqual(
+-      RunRetry.createQueuedRun(withNewest(failedRun), queuedRunMinted),
+-      Result.succeed(queuedRun),
+-    )
+-  })
++  it.effect("answers a new queued Run of the failed newest Run's user message", () =>
++    Effect.gen(function* () {
++      const retried = yield* RunRetry.createQueuedRun(withNewest(failedRun))
+ 
+-  it.each<{ readonly name: string; readonly chat: Chat }>([
++      assert.isTrue(isUuidV7(retried.id) && retried.id !== failedRun.id)
++      assert.deepStrictEqual(retried, new QueuedRun({ ...queuedRun, id: retried.id }))
++    }),
++  )
++
++  it.effect.each<{ readonly name: string; readonly chat: Chat }>([
+     { chat, name: 'a chat no ask has reached' },
+     { chat: withNewest(completedRun), name: 'a chat whose newest Run has not failed' },
+-  ])('answers no Run for $name, refused with RunNotRetryableError', ({ chat }) => {
+-    const refused = RunRetry.createQueuedRun(chat, queuedRunMinted)
++  ])('answers no Run for $name, refused with RunNotRetryableError', ({ chat }) =>
++    Effect.gen(function* () {
++      const refused = yield* RunRetry.createQueuedRun(chat).pipe(Effect.flip)
+ 
+-    assertSchemaEquals(RunNotRetryableError, Result.merge(refused), new RunNotRetryableError())
+-  })
++      assertSchemaEquals(RunNotRetryableError, refused, new RunNotRetryableError())
++    }),
++  )
+ })
+diff --git a/application/core/chat/__tests__/testing/chat.test-fixture.ts b/application/core/chat/__tests__/testing/chat.test-fixture.ts
+index 26335835..824f4422 100644
+--- a/application/core/chat/__tests__/testing/chat.test-fixture.ts
++++ b/application/core/chat/__tests__/testing/chat.test-fixture.ts
+@@ -1,4 +1,4 @@
+-import { DateTime, Option, Struct } from 'effect'
++import { DateTime, Option } from 'effect'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+ import { LlmError } from '@app-template/kernel/llm/model'
+@@ -6,7 +6,6 @@ import { epoch } from '@app-template/packages/testing'
+ 
+ import { Chat } from '#chat/domain/chat/chat.model'
+ import { ChatId } from '#chat/domain/chat/chat.util'
+-import type { UserMessageParts } from '#chat/domain/message/message-factory'
+ import { AskedMessage, AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
+ import { MessageId } from '#chat/domain/message/message.util'
+ import {
+@@ -59,8 +58,6 @@ export const queuedRun = new QueuedRun({
+   userId: owner,
+   userMessageId: messageId,
+ })
+-/** A fixture: the id and times `queuedRun` was made with. */
+-export const queuedRunMinted = Struct.pick(queuedRun, ['createdAt', 'id', 'updatedAt'])
+ /** A fixture: `queuedRun` started. */
+ export const startedRun = new StartedRun({ ...queuedRun, status: 'started' })
+ /** A fixture: `queuedRun` answered by the assistant's message `…32`, of `runUsage`. */
+@@ -94,12 +91,6 @@ export const firstMessage = new UserMessage({
+ /** A fixture: `firstMessage` as its ask makes it, always with a queued Run. */
+ export const askedMessage = new AskedMessage({ ...firstMessage, run: queuedRun })
+ 
+-/** A fixture: what `askedMessage` is made of, its ids and times those of it and its Run. */
+-export const userMessageParts = {
+-  minted: { message: Struct.pick(firstMessage, ['createdAt', 'id']), run: queuedRunMinted },
+-  text: firstMessage.text,
+-} satisfies UserMessageParts
+-
+ /** A fixture: the assistant's message `completedRun` names, of `sureReply`'s text. */
+ export const sureMessage = new AssistantMessage({
+   author: 'assistant',
+diff --git a/application/core/chat/domain/message/message-admission.ts b/application/core/chat/domain/message/message-admission.ts
+index 3c5ae55e..906acf05 100644
+--- a/application/core/chat/domain/message/message-admission.ts
++++ b/application/core/chat/domain/message/message-admission.ts
+@@ -1,8 +1,8 @@
+-import { Result } from 'effect'
++import { Effect } from 'effect'
+ 
+ import { ChatPolicy } from '#chat/domain/chat/chat-policy'
+ import type { Chat } from '#chat/domain/chat/chat.model'
+-import { MessageFactory, type UserMessageParts } from '#chat/domain/message/message-factory'
++import { MessageFactory } from '#chat/domain/message/message-factory'
+ import type { AskedMessage } from '#chat/domain/message/message.model'
+ import type { RunActiveError } from '#chat/domain/run/run.model'
+ 
+@@ -11,9 +11,9 @@ export class MessageAdmission {
+   /** The user's message in `chat` with its queued Run; `RunActiveError` while one is active. */
+   static readonly createUserMessage = (
+     chat: Pick<Chat, 'id' | 'run' | 'userId'>,
+-    parts: UserMessageParts,
+-  ): Result.Result<AskedMessage, RunActiveError> =>
+-    ChatPolicy.ensureNoActiveRun(chat).pipe(
+-      Result.map(() => MessageFactory.createUserMessage(chat, parts)),
++    text: string,
++  ): Effect.Effect<AskedMessage, RunActiveError> =>
++    Effect.fromResult(ChatPolicy.ensureNoActiveRun(chat)).pipe(
++      Effect.andThen(MessageFactory.createUserMessage(chat, text)),
+     )
+ }
+diff --git a/application/core/chat/domain/message/message-factory.ts b/application/core/chat/domain/message/message-factory.ts
+index 801284f1..a9062345 100644
+--- a/application/core/chat/domain/message/message-factory.ts
++++ b/application/core/chat/domain/message/message-factory.ts
+@@ -1,41 +1,28 @@
+-import { Struct } from 'effect'
++import { Effect, Struct } from 'effect'
+ 
+-import type { Minted } from '@app-template/packages/schema'
++import { SchemaModel } from '@app-template/packages/schema'
+ 
+ import type { Chat } from '#chat/domain/chat/chat.model'
+-import {
+-  AskedMessage,
+-  AssistantMessage,
+-  type UserMessage,
+-} from '#chat/domain/message/message.model'
++import { AskedMessage, AssistantMessage, UserMessage } from '#chat/domain/message/message.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+-import type { CompletedRun, QueuedRun } from '#chat/domain/run/run.model'
+-
+-/** What a user's message is made of: its text, and the ids and times of it and its Run. */
+-export interface UserMessageParts {
+-  readonly minted: {
+-    readonly message: Minted<typeof UserMessage>
+-    readonly run: Minted<typeof QueuedRun>
+-  }
+-  readonly text: string
+-}
++import type { CompletedRun } from '#chat/domain/run/run.model'
+ 
+ /** New messages by who says them, each with its Run. It checks nothing and stores nothing. */
+ export class MessageFactory {
+   /** The user's message in their chat, with its queued Run. */
+-  static readonly createUserMessage = (
++  static readonly createUserMessage = Effect.fnUntraced(function* (
+     chat: Pick<Chat, 'id' | 'userId'>,
+-    { minted, text }: UserMessageParts,
+-  ): AskedMessage => {
++    text: string,
++  ) {
+     const message = {
+-      ...minted.message,
++      ...(yield* SchemaModel.generateMinted(UserMessage)),
+       author: 'user',
+       chatId: chat.id,
+       text,
+       userId: chat.userId,
+     } as const
+-    return new AskedMessage({ ...message, run: RunFactory.createFirstRun(message, minted.run) })
+-  }
++    return new AskedMessage({ ...message, run: yield* RunFactory.createFirstRun(message) })
++  })
+ 
+   /** The assistant's message `completed` names, said at `createdAt` in the chat of that Run. */
+   static readonly createAssistantMessage = (
+diff --git a/application/core/chat/domain/run/run-factory.ts b/application/core/chat/domain/run/run-factory.ts
+index 57409317..be76acda 100644
+--- a/application/core/chat/domain/run/run-factory.ts
++++ b/application/core/chat/domain/run/run-factory.ts
+@@ -1,6 +1,6 @@
+-import { Cause, Struct } from 'effect'
++import { Cause, Effect, Struct } from 'effect'
+ 
+-import type { Minted } from '@app-template/packages/schema'
++import { SchemaModel } from '@app-template/packages/schema'
+ 
+ import type { UserMessage } from '#chat/domain/message/message.model'
+ import type { MessageId } from '#chat/domain/message/message.util'
+@@ -14,33 +14,37 @@ import {
+ } from '#chat/domain/run/run.model'
+ 
+ /**
+- * Runs, one function each: `create…` makes a new one, handed its id and times as `minted`;
++ * Runs, one function each: `create…` makes a new one, its id and times generated;
+  * `moveTo…` makes the next variant of the one it is given. It checks nothing and stores nothing.
+  */
+ export class RunFactory {
+   /** The first Run of a user message. */
+   static readonly createFirstRun = (
+     message: Pick<UserMessage, 'chatId' | 'id' | 'userId'>,
+-    minted: Minted<typeof QueuedRun>,
+-  ): QueuedRun =>
+-    new QueuedRun({
+-      ...minted,
+-      chatId: message.chatId,
+-      status: 'queued',
+-      userId: message.userId,
+-      userMessageId: message.id,
+-    })
++  ): Effect.Effect<QueuedRun> =>
++    Effect.map(
++      SchemaModel.generateMinted(QueuedRun),
++      (minted) =>
++        new QueuedRun({
++          ...minted,
++          chatId: message.chatId,
++          status: 'queued',
++          userId: message.userId,
++          userMessageId: message.id,
++        }),
++    )
+ 
+   /** The next Run of the user message `failed` left with no reply. */
+-  static readonly createRetryRun = (
+-    failed: FailedRun,
+-    minted: Minted<typeof QueuedRun>,
+-  ): QueuedRun =>
+-    new QueuedRun({
+-      ...minted,
+-      ...Struct.pick(failed, ['chatId', 'userId', 'userMessageId']),
+-      status: 'queued',
+-    })
++  static readonly createRetryRun = (failed: FailedRun): Effect.Effect<QueuedRun> =>
++    Effect.map(
++      SchemaModel.generateMinted(QueuedRun),
++      (minted) =>
++        new QueuedRun({
++          ...minted,
++          ...Struct.pick(failed, ['chatId', 'userId', 'userMessageId']),
++          status: 'queued',
++        }),
++    )
+ 
+   static readonly moveToStarted = (queued: QueuedRun): StartedRun =>
+     new StartedRun({ ...queued, status: 'started' })
+diff --git a/application/core/chat/domain/run/run-retry.ts b/application/core/chat/domain/run/run-retry.ts
+index ab888af7..b3ed26c4 100644
+--- a/application/core/chat/domain/run/run-retry.ts
++++ b/application/core/chat/domain/run/run-retry.ts
+@@ -1,6 +1,4 @@
+-import { Option, Result } from 'effect'
+-
+-import type { Minted } from '@app-template/packages/schema'
++import { Effect, Option } from 'effect'
+ 
+ import type { Chat } from '#chat/domain/chat/chat.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+@@ -15,11 +13,10 @@ export class RunRetry {
+    */
+   static readonly createQueuedRun = (
+     chat: Pick<Chat, 'run'>,
+-    minted: Minted<typeof QueuedRun>,
+-  ): Result.Result<QueuedRun, RunNotRetryableError> =>
++  ): Effect.Effect<QueuedRun, RunNotRetryableError> =>
+     chat.run.pipe(
+       Option.filter((run) => RunPolicy.isRetryable(run)),
+-      Result.fromOption(() => new RunNotRetryableError()),
+-      Result.map((failed) => RunFactory.createRetryRun(failed, minted)),
++      Effect.fromOption(() => new RunNotRetryableError()),
++      Effect.flatMap((failed) => RunFactory.createRetryRun(failed)),
+     )
+ }
+diff --git a/application/core/chat/use-cases/ask-message.use-case.ts b/application/core/chat/use-cases/ask-message.use-case.ts
+index 278f4330..3f3da367 100644
+--- a/application/core/chat/use-cases/ask-message.use-case.ts
++++ b/application/core/chat/use-cases/ask-message.use-case.ts
+@@ -5,7 +5,6 @@ import type {
+   LlmUsageLimitReachedError,
+ } from '@app-template/application/usage/domain'
+ import { DbTransaction } from '@app-template/packages/db'
+-import { SchemaModel } from '@app-template/packages/schema'
+ 
+ import { ChatPolicy } from '#chat/domain/chat/chat-policy'
+ import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+@@ -13,7 +12,7 @@ import { MessageAdmission } from '#chat/domain/message/message-admission'
+ import { type AskedMessage, UserMessage } from '#chat/domain/message/message.model'
+ import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+-import { QueuedRun, type RunActiveError } from '#chat/domain/run/run.model'
++import type { RunActiveError } from '#chat/domain/run/run.model'
+ import { ChatRepository } from '#chat/infra/data/chat.repository'
+ import { MessageRepository } from '#chat/infra/data/message.repository'
+ import { RunRepository } from '#chat/infra/data/run.repository'
+@@ -73,13 +72,7 @@ export class AskMessageUseCase extends Context.Service<
+       text: string,
+     ) {
+       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
+-      const minted = yield* Effect.all({
+-        message: SchemaModel.generateMinted(UserMessage),
+-        run: SchemaModel.generateMinted(QueuedRun),
+-      })
+-      const message = yield* Effect.fromResult(
+-        MessageAdmission.createUserMessage(chat, { minted, text }),
+-      )
++      const message = yield* MessageAdmission.createUserMessage(chat, text)
+       yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
+       yield* storeMessage(message)
+ 
+diff --git a/application/core/chat/use-cases/retry-message.use-case.ts b/application/core/chat/use-cases/retry-message.use-case.ts
+index 9526ede3..458bcce7 100644
+--- a/application/core/chat/use-cases/retry-message.use-case.ts
++++ b/application/core/chat/use-cases/retry-message.use-case.ts
+@@ -4,13 +4,12 @@ import type {
+   LlmUsageGlobalBudgetReachedError,
+   LlmUsageLimitReachedError,
+ } from '@app-template/application/usage/domain'
+-import { SchemaModel } from '@app-template/packages/schema'
+ 
+ import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+ import { RunRetry } from '#chat/domain/run/run-retry'
+-import { QueuedRun, type Run, type RunNotRetryableError } from '#chat/domain/run/run.model'
++import type { Run, RunNotRetryableError } from '#chat/domain/run/run.model'
+ import { ChatRepository } from '#chat/infra/data/chat.repository'
+ import { RunRepository } from '#chat/infra/data/run.repository'
+ import { MessageRetried } from '#chat/infra/queues/chat.events'
+@@ -54,8 +53,7 @@ export class RetryMessageUseCase extends Context.Service<
+      */
+     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
+       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
+-      const minted = yield* SchemaModel.generateMinted(QueuedRun)
+-      const queued = yield* Effect.fromResult(RunRetry.createQueuedRun(chat, minted))
++      const queued = yield* RunRetry.createQueuedRun(chat)
+       yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
+       yield* runs.insert(queued)
+ 
