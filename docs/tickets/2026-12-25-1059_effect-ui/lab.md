@@ -363,17 +363,15 @@ word to build five lessons ahead.
 | L3 | Children: a list and its rows · visible: the same test command on `l03-children`, and `/l03-children`: a rename; one row failing alone | minimal | learn | built, waits for the owner |
 | L4 | Pieces without state, styled · visible: the same test command on `l04-view-functions`, and `/l04-view-functions`: two callers of one piece | minimal | learn | built, waits for the owner |
 | L5 | Holes: a part with slots · visible: the same test command on `l05-slots`, and `/l05-slots`: a click in the slot changes the caller | minimal | learn | built, waits for the owner |
-| L6 | Behaviour without markup · visible: a pick from the menu, focus back | minimal | learn | in progress |
+| L6 | Behaviour without markup · visible: the same test command on `l06-headless`, and `/l06-headless`: a pick from the menu, focus back | minimal | learn | built, waits for the owner |
 
-Resume: five lessons are built ahead, L2 to L6, on the owner's word. L2 to L5 are built, reviewed
-and fixed, merged here (`L2.5`, `L3+L4+L5.4`) and in the owner's tree `effect-ui-practice`; each
-waits for his word like L1. L6 is built as `L6.2` in the worktree `effect-ui-L3-L6-lessons`; its
-three passes and its fix pass were lost to a network failure and run again there, as a workflow.
-The session then reads L6's report, decides what the fix pass left, merges and pushes. After that,
-the owner asked that what the five lessons changed and improved goes into the skill
-`learning-examples` of the repository terminal-stack, as a further commit on its open PR. L1 still
-waits for his answers: the `[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's `Decisions:` 4,
-the size; L3 holds one more `[D:ai]`.
+Resume: the five lessons built ahead on the owner's word, L2 to L6, are built, reviewed and
+fixed, merged here (`L2.5`, `L3+L4+L5.4`, `L6.4`) and in the owner's tree `effect-ui-practice`;
+each waits for his word like L1, and no step is closed. Next, on his earlier word: what the five
+lessons changed and improved goes into the skill `learning-examples` of the repository
+terminal-stack, as a further commit on its open PR. Then nothing runs until he speaks: his
+answers to L1 (the `[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's `Decisions:` 4, the size),
+L3's `[D:ai]`, each lesson's budget, and the word that opens L7.
 Reread the lab skill
 at `/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
 `review.md`; this tree's copy of the skill is older and is not the one to follow.
@@ -2656,8 +2654,58 @@ Questions: none of its own.
     undefined), { preventDefault: true })`. Run it once: red before, 13 passed after.
   - **Browsers and servers you start are stopped by the PID you started**, never by a `pkill`
     pattern (`destroy-or-expose-only-on-the-owners-word`).
+- `[N:ai]` Built whole as `L6.2` by an `implementer` (`opus high`) in the worktree
+  `effect-ui-L3-L6-lessons`, one commit: 574 lines in four files and five lines of the app, twelve
+  tests. Run by it, against what the `shaper` left unverified: `make ui-learning-dev` with L6 beside
+  L2 to L5, each 🧪 on the page in headless Chrome, and WebKit 27.2 for the focus after Escape.
+  Where it left the Shape: `h.small.children(hint)` for `h.small(hint)`, as the five lessons
+  before it write `.children(…)`; `ReplyCardModel` and `ReplyCardMessage` are exported, as the
+  earlier lessons' are; the 🧪 on `ClickedItem`'s `.run(…)` says "press Enter, and nothing opens",
+  which he can see, where the Shape said "the button has no focus"; the exercise's test also
+  asserts that the menu is open.
+- `[N:ai] Reviewed to L6.2`, by Intent (`opus medium`), Rules (`opus medium`) and Hunt (`opus
+  high`); their first run was lost to a network failure and they ran again. 22 findings and notes,
+  none dropped (matched to their ends and read in the code at `L6.3` by a fourth reader, `opus
+  medium`). Fixed in `L6.3 (REVIEW)`, where the code now leaves the Shape:
+  - Tests: 21, 18 of `Menu` and 3 of `ReplyCard`, where the Shape says twelve. Six behaviours no
+    test saw have one each: `popover` `'auto'`, `aria-haspopup` (the Shape's "no test sees it" no
+    longer holds), `type: 'button'` on the trigger and on an item, Cmd with an arrow, Home, End,
+    the item's hint and the button's arrow; "closes on a pick" also asserts that the menu is gone.
+  - The exercise is two tests of one act each, "opens by ArrowDown on the closed button" and
+    "leaves ArrowUp on the closed button to the browser", as the one test passed for a guard
+    copied from the same file; the honest answer passes 23 of 23.
+  - `silent` is gone: the three focus calls take `() => Component.noop`, explained in STEP 5.
+    `PressedKey` uses `UndefinedOr.map` and `UndefinedOr.match` for the Shape's two ternaries.
+  - The 🧪 on `preventDefault` names a window about 130 px high and the first ArrowDown (seen: 35
+    px scrolled without the option, 0 with it); a new 🧪 sets `'manual'` and fails "lets the
+    browser close the popup"; STEP 6 cites `ui/Component.ts › Headless` for the Shape's
+    `View.ts › Child`, and says why a key that leaves the Model alone draws the parts twice.
+  - Not added: the Shape's STEP 5 remark that "follows the browser when it closes the popup" fails
+    once a close also moves the focus; Intent lists it as minor, and the lesson runs without it.
+- `[N:ai]` `Menu`'s message, events and Model are unexported, where every earlier lesson exports
+  its Model and message (Rules, `one-concept-one-form`, form). The Shape writes them so and nothing
+  outside the file reads them; `L6.3`'s body names the departure and its cost. The owner's word
+  exports them or keeps it; the pick the build takes is to keep.
+- `[N:ai]` The budget: 651 lines after `L6.3` against 510, nothing cut: the review added nine
+  tests. The owner's word takes the overrun or names a cut.
+- `[N:ai]` Seen by the session: `make check` in the lab's tree at `L6.4`, exit 0, 584 unit tests in
+  91 files and 127 e2e; `bun --bun vitest run --project unit apps/ui-learning`, 58 passed in 8
+  files. The page was seen by the `implementer` and by Hunt in headless Chrome, and the focus in
+  WebKit's engine by the `implementer`; Safari itself, Firefox and a screen reader were not run,
+  and that a menu inside a form would submit it without `type: 'button'` is a fact of HTML nobody
+  ran.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/l06-headless/`: `reply-card.ts`, a `Menu` without markup and the card that
+  draws it, read as STEP 1 to 6, its CSS, 21 tests and two workbench cases.
+- The answer: a headless component owns the state, the keys and the focus, and hands its caller
+  `parts` to draw with; the caller's markup and class stay the caller's, and a pick comes back
+  through `onEmit`.
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l06-headless` (21 passed), and
+  `make ui-learning-dev`, then `/l06-headless` and `/__workbench/`.
 
 ## Knowledge
 
@@ -2725,9 +2773,10 @@ Questions: none of its own.
   when the panel fails — `apps/web/app/web-page.ts:23`, `G/09_server/20_hydration.ts:37-39`,
   `ui/Component.ts:5296` — open
 - The bump to 4.2.2 and its `renderToStream` — root `package.json`, catalog `effect` — open
-- A menu closed by Escape in Safari leaves the focus on the page, once L6 is built —
-  `apps/ui-learning/l06-headless/reply-card.ts` — open
-- Tab does not close the lesson's menu, once L6 is built — the same file — open
+- A menu closed by Escape in Safari leaves the focus on the page; seen in WebKit's engine after a
+  mouse click (`L6.2`) — `apps/ui-learning/l06-headless/reply-card.ts` — open
+- Tab does not close the lesson's menu: it moves through the items and out, the menu still open
+  (`L6.2`) — the same file — open
 - A menu's items typed by a Schema, L6's Design candidate 4, marked Speculative, for L9 —
   `apps/ui-learning/l06-headless/reply-card.ts` — open
 - A second quick click on "Unpin" unpins the next message too, as it moves under the pointer (Hunt
@@ -2737,3 +2786,5 @@ Questions: none of its own.
   not — `apps/ui-learning/l05-slots/chat-pins.ts` — open
 - No test sees the visible word "Unpin", as the `aria-label` takes the button's name —
   `apps/ui-learning/l05-slots/__tests__/chat-pins.test.ts` — open
+- L6's Reference copy asks for the devtools' default port 4774; when another project holds it, Vite
+  prints "could not start" and the page runs without devtools — this file, L6's Reference — open
