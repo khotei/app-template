@@ -32,6 +32,7 @@ const buildConsume =
 const queueUrl = 'http://sqs.test/000000000000/pinged-a1b2'
 const receiveRefused = new Cause.TimeoutError('receive refused')
 const deleteRefused = new Cause.TimeoutError('delete refused')
+const hideRefused = new Cause.TimeoutError('hide refused')
 
 /** A message of the queue whose body is `ping`. */
 const buildMessage = (ping: string) => ({
@@ -66,8 +67,8 @@ const refuseEntries = (
 /**
  * A recorder standing in for SQS: hands out `batches` in order, then waits on the next receive for
  * good, and records each call in `asked`; a batch of `'fail'` is a receive that fails, a delete of
- * the message `undeletable` fails, and a hide or a delete refuses the entry of the message
- * `refused`.
+ * the message `undeletable` fails, as does a hide of the message `unhidable`, and a hide or a delete
+ * refuses the entry of the message `refused`.
  */
 const layerSqsTest = (
   batches: ReadonlyArray<Array<ReturnType<typeof buildMessage>> | 'fail'>,
@@ -83,7 +84,13 @@ const layerSqsTest = (
           url: QueueUrl,
           visibility: Entries[0]?.VisibilityTimeout,
         }),
-      ).pipe(Effect.as({ $metadata: {}, Failed: refuseEntries(Entries), Successful: [] })),
+      ).pipe(
+        Effect.andThen(
+          Arr.some(Entries, ({ ReceiptHandle }) => ReceiptHandle === 'receipt-unhidable')
+            ? Effect.fail(hideRefused)
+            : Effect.succeed({ $metadata: {}, Failed: refuseEntries(Entries), Successful: [] }),
+        ),
+      ),
     deleteMessageBatch: ({ QueueUrl, Entries = [] }) =>
       Ref.update(asked, (all) =>
         Arr.append(all, {
@@ -313,6 +320,36 @@ describe('QueuePoll.poll', () => {
         [{ level: 'Warn', message: 'The queue delivers the batch again' }],
       )
       assert.strictEqual(logs[0]?.error, deleteRefused)
+    }).pipe(Effect.provide(logger))
+  })
+
+  it.effect('deletes the acknowledged messages when the hide of the failed ones fails', () => {
+    const { logs, layer: logger } = recordLogs()
+    return Effect.gen(function* () {
+      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
+      const consume = () => Effect.succeed({ batchItemFailures: [{ itemIdentifier: 'unhidable' }] })
+
+      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
+        Effect.provide(
+          layerSqsTest(
+            [[buildMessage('unhidable'), buildMessage('p1'), buildMessage('p2')]],
+            asked,
+          ),
+        ),
+        Effect.forkChild,
+      )
+      yield* TestClock.adjust('1 second')
+      yield* Fiber.interrupt(polling)
+
+      assert.deepStrictEqual(
+        Arr.filter(yield* Ref.get(asked), ({ action }) => action === 'delete'),
+        [{ action: 'delete', ids: ['0', '1'], url: queueUrl }],
+      )
+      assert.deepStrictEqual(
+        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+        [{ level: 'Warn', message: 'messages not hidden' }],
+      )
+      assert.strictEqual(logs[0]?.error, hideRefused)
     }).pipe(Effect.provide(logger))
   })
 
