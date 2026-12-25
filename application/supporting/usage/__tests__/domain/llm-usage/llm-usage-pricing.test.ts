@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest'
 import { DateTime } from 'effect'
 
+import { tokenPrices } from '#testing/usage/llm-price.test-fixture'
 import { user } from '#testing/usage/llm-usage.test-fixture'
 import { type LlmBilledRequest, LlmUsagePricing } from '#usage/domain/llm-usage/llm-usage-pricing'
 import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
@@ -12,14 +13,6 @@ const periodStartedAt = DateTime.makeUnsafe('2026-12-15T10:00:00.000Z')
 const minted = {
   createdAt: DateTime.makeUnsafe('2026-12-15T11:30:00.000Z'),
   id: LlmUsageId.make('0192d4e0-7b3a-7c00-8000-0000000000c1'),
-}
-
-/** A price of each kind of token apart from the others, so a rate taken for another shows. */
-const price = {
-  cacheReadNanousd: 100,
-  cacheWriteNanousd: 2_500,
-  inputNanousd: 2_000,
-  outputNanousd: 10_000,
 }
 
 describe('LlmUsagePricing.createLlmUsage', () => {
@@ -86,7 +79,10 @@ describe('LlmUsagePricing.createLlmUsage', () => {
   ])(
     'makes $name, in the period it was billed in, of the id and time it is handed',
     ({ request, usage }) => {
-      assert.deepStrictEqual(LlmUsagePricing.createLlmUsage(request, { minted, price }), usage)
+      assert.deepStrictEqual(
+        LlmUsagePricing.createLlmUsage(request, { minted, price: tokenPrices }),
+        usage,
+      )
     },
   )
 })

@@ -28,23 +28,20 @@ const layerUserLlmUsageLimiterTest = (
     ]),
   )
 
+const ensureBelowLimit = Effect.fnUntraced(function* () {
+  const userUsages = yield* UserLlmUsageLimiter
+  return yield* userUsages.ensureBelowLimit(user)
+})
+
 describe('UserLlmUsageLimiter', () => {
   describe('ensureBelowLimit', () => {
     // The repository's mock implements nothing, so a read would die.
     it.effect('of a user under no limit passes, reading no usage', () =>
-      Effect.gen(function* () {
-        const userUsages = yield* UserLlmUsageLimiter
-
-        yield* userUsages.ensureBelowLimit(user)
-      }).pipe(Effect.provide(layerUserLlmUsageLimiterTest({}))),
+      ensureBelowLimit().pipe(Effect.provide(layerUserLlmUsageLimiterTest({}))),
     )
 
     it.effect('of a user with no open period passes', () =>
-      Effect.gen(function* () {
-        const userUsages = yield* UserLlmUsageLimiter
-
-        yield* userUsages.ensureBelowLimit(user)
-      }).pipe(
+      ensureBelowLimit().pipe(
         Effect.provide(
           layerUserLlmUsageLimiterTest(
             { select: () => Effect.succeed([]), sum: () => Effect.succeed(noTotals) },
@@ -58,9 +55,7 @@ describe('UserLlmUsageLimiter', () => {
       "of a user who spent their limit in their period fails, renewing at the period's end",
       () =>
         Effect.gen(function* () {
-          const userUsages = yield* UserLlmUsageLimiter
-
-          const error = yield* userUsages.ensureBelowLimit(user).pipe(Effect.flip)
+          const error = yield* ensureBelowLimit().pipe(Effect.flip)
 
           assertSchemaEquals(
             LlmUsageLimitReachedError,

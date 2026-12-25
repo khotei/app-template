@@ -1,12 +1,13 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
+import { DateTime, Effect, Layer, Option } from 'effect'
 
+import { recordLlmUsageSums } from '#testing/usage/llm-usage-repository.test-fake'
 import { firstUsage, oneUsd, startedAt, user } from '#testing/usage/llm-usage.test-fixture'
 import type { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
 import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 import { UserLlmUsage } from '#usage/domain/user-llm-usage/user-llm-usage.model'
-import { LlmUsageRepository, type LlmUsageSumWhere } from '#usage/infra/data/llm-usage.repository'
+import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
 import { UserLlmUsageLimit } from '#usage/infra/settings/user-llm-usage-limit'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'
 import { UserLlmUsageCalculator } from '#usage/services/user-llm-usage-calculator'
@@ -45,7 +46,7 @@ describe('UserLlmUsageCalculator', () => {
       { limit: Option.some(oneUsd), name: 'under a limit of $1' },
       { limit: Option.none(), name: 'with the limit off' },
     ])("is the user's open period and the totals read over its range, $name", ({ limit }) => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageSumWhere>>([])
+      const usages = recordLlmUsageSums(totals)
       return Effect.gen(function* () {
         const calculator = yield* UserLlmUsageCalculator
 
@@ -60,7 +61,7 @@ describe('UserLlmUsageCalculator', () => {
             totals,
           }),
         )
-        assert.deepStrictEqual(yield* Ref.get(wheres), [
+        assert.deepStrictEqual(yield* usages.sums, [
           {
             createdAt: {
               from: period.startedAt,
@@ -72,11 +73,7 @@ describe('UserLlmUsageCalculator', () => {
       }).pipe(
         Effect.provide(
           layerUserLlmUsageCalculatorTest(
-            {
-              select: () => Effect.succeed([firstUsage]),
-              sum: (where) =>
-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(totals)),
-            },
+            { ...usages.mock, select: () => Effect.succeed([firstUsage]) },
             limit,
           ),
         ),
