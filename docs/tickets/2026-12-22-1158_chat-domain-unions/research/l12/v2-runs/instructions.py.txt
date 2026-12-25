@@ -1,0 +1,56 @@
+"""Edits application/CLAUDE.md (and, with `user`, four rules' `paths:`) in the copy given for one commit, over L13's text; each old text must stand once."""
+import pathlib, sys
+root = pathlib.Path(sys.argv[1]); which = sys.argv[2]
+def edit(name, *pairs):
+    p = root / name; t = p.read_text()
+    for old, new in pairs:
+        assert t.count(old) == 1, (name, t.count(old), old)
+        t = t.replace(old, new)
+    p.write_text(t)
+F = 'application/CLAUDE.md'
+if which == 'identity':
+    edit(F,
+        ("- A module `application/<type>/<module>/` in chat's layout, which a new module takes, holds\n  `domain/`",
+         "- A module `application/<type>/<module>/` in chat's layout, which a new module takes, holds, each\n  folder only where it has files,\n  `domain/`"),
+        ("usage also\n  `services/<model>/` and `adapters/`; `identity` holds `domain/` and `services/facade/`. Their\n  services are `.service`; a file added to one follows its module's layout, and a queue of any\n  module sits in its `infra/queues/`.\n",
+         "usage also\n  `services/<model>/` and `adapters/`. Their services are `.service`; a file added to one follows its\n  module's layout, and a queue of any module sits in its `infra/queues/`.\n"),
+        ("- Inside user's, usage's and identity's layout,", "- Inside user's and usage's layout,"))
+if which == 'usage':
+    edit(F,
+        ("- `user` and `usage` hold `domain/`, `data/` (the repositories) and `services/facade/` (what the\n  root `index.ts` exports), user also `use-cases/`, which that `index.ts` exports too, usage also\n  `services/<model>/` and `adapters/`. Their services are `.service`; a file added to one follows its\n  module's layout, and a queue of any module sits in its `infra/queues/`.\n",
+         "- `user` holds `domain/`, `data/` (the repository), `services/facade/` (its reader, a `.service`)\n  and `use-cases/`; a file added to it follows that layout, and a queue of any module sits in its\n  `infra/queues/`.\n"),
+        ("- Inside user's and usage's layout, `domain/` imports none of its other folders;\n  `data/` and `adapters/` import its `domain/`, never `services/`; `services/` and `use-cases/`\n  import `domain/` and `data/`; `services/` import `adapters/` only in a role service a process\n  provides one for.\n",
+         "- Inside user's layout, `domain/` imports none of its other folders; `data/` imports its\n  `domain/`, never `services/`; `services/` and `use-cases/` import `domain/` and `data/`.\n"),
+        ("- A per-stage setting sits in chat's `infra/settings/`, and in usage beside the unit that reads it;\n  its layer `layerFromConfig`, left open by every service layer and provided by the process's\n  composition root.\n",
+         "- A per-stage setting sits in `infra/settings/`; its layer `layerFromConfig`, left open by every\n  service layer and provided by the process's composition root.\n"))
+if which == 'user':
+    edit(F,
+        ("- A module `application/<type>/<module>/` in chat's layout, which a new module takes, holds, each\n  folder only where it has files,\n  `domain/`",
+         "- A module `application/<type>/<module>/` holds, each folder only where it has files,\n  `domain/`"),
+        ("- `user` holds `domain/`, `data/` (the repository), `services/facade/` (its reader, a `.service`)\n  and `use-cases/`; a file added to it follows that layout, and a queue of any module sits in its\n  `infra/queues/`.\n  `__tests__/` mirrors", "- `__tests__/` mirrors"),
+        ("- Inside chat's layout,", "- Inside a module,"),
+        ("- Inside user's layout, `domain/` imports none of its other folders; `data/` imports its\n  `domain/`, never `services/`; `services/` and `use-cases/` import `domain/` and `data/`.\n", ''),
+        ("- Only a module's `data/` or `infra/data/` imports", "- Only a module's `infra/data/` imports"))
+    for f in ['data/models.md', 'data/repositories.md', 'data/tables.md', 'tests/backend.md']:
+        edit(f'.claude/rules/{f}', ('  - "application/*/*/data/**"\n', ''))
+if which == 'rename':
+    edit(F, ("""first yes wins: `Refresher`, it syncs its
+  records from an outside source (`refresh`); `Limiter`, another module or several use cases or
+  services refuse work past a quota through it, writing nothing (`ensureBelow<Quota>`;
+  `ensureWithinLimits` where it checks several quotas); `Meter`, it records the usage of the
+  client calls made through it (`<verb>To(<payer>)`, `billTo`); `Authenticator`, it recognises a
+  caller by a credential (`authenticate`, the verb of a credential's first use); `Calculator`, it
+  derives a number, a sum or a window from records, writing nothing (`get<Value>`); `Reader`, it
+  reads stored records as they are and hands them on, deriving nothing (`read`); `Summariser`, it
+  asks the language model for a summary and returns it (`summarise`). No role: a setting, a
+  package's or kernel part's `.client`, a script's `<topic>.service.ts`.""",
+"""first yes wins: `Limiter`, another module
+  or several use cases or services refuse work past a quota through it, writing nothing
+  (`ensureBelow<Quota>`; `ensureWithinLimits` where it checks several quotas); `Meter`, it records
+  the usage of the client calls made through it (`<verb>To(<payer>)`, `billTo`); `Authenticator`,
+  it recognises a caller by a credential (`authenticate`, the verb of a credential's first use);
+  `Calculator`, it derives a number, a sum or a window from records, writing nothing
+  (`get<Value>`); `Reader`, it reads stored records as they are and hands them on, deriving
+  nothing (`read`); `Summariser`, it asks the language model for a summary and returns it
+  (`summarise`). No role: a setting, a package's or kernel part's `.client`, a script's
+  `<topic>.service.ts`."""))

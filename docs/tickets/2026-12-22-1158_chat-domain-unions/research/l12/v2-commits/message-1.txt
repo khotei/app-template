@@ -1,0 +1,23 @@
+:recycle: refactor(chat-domain-unions): L12.1 Move identity into the chat's layout
+
+services/facade/identity-authenticator.service.ts becomes
+services/identity-authenticator.ts, its test with it. The service's key
+spells its new folder. No body, signature, class or assertion changes.
+
+application/CLAUDE.md now describes identity by the chat's layout, each
+folder only where a module has files, and architecture.md no longer
+lists it with the older cut.
+
+Decision: IdentityAuthenticator stays a service though `recognise` runs
+the command of POST /identity, the departure L6 recorded as its
+Decision 9. It holds a read beside that command, so moving the file
+would not end it.
+
+Seen: <make check of this commit>.
+
+Reading order: index.ts, the service, its test, application/CLAUDE.md,
+architecture.md.
+
+Refs: docs/tickets/2026-12-22-1158_chat-domain-unions/
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>

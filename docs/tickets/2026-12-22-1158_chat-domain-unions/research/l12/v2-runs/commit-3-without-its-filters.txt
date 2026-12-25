@@ -1,0 +1,5 @@
+.claude/rules/data/models.md:4 error unmatched-filter A rule filter matches no file: point it at a folder that exists, with * and ** only [application/*/*/data/**]
+.claude/rules/data/repositories.md:4 error unmatched-filter A rule filter matches no file: point it at a folder that exists, with * and ** only [application/*/*/data/**]
+.claude/rules/data/tables.md:4 error unmatched-filter A rule filter matches no file: point it at a folder that exists, with * and ** only [application/*/*/data/**]
+.claude/rules/tests/backend.md:15 error unmatched-filter A rule filter matches no file: point it at a folder that exists, with * and ** only [application/*/*/data/**]
+exit 1

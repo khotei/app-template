@@ -1,0 +1,4 @@
+Error: boom
+    at <anonymous> (<copy>/scripts/span-probe.ts:3:150)
+    at RefreshLlmPriceUseCase.refresh (<copy>/scripts/span-probe.ts:4:125)
+    at RefreshLlmPriceUseCase.refresh (definition) (<copy>/scripts/span-probe.ts:3:69)

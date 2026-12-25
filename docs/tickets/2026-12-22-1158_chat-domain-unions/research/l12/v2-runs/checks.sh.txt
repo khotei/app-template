@@ -1,0 +1,10 @@
+#!/bin/bash
+# The gates that need neither Docker nor a stage, in the copy given; one line a gate, its exit status.
+cd "$1"
+run() { local n=$1; shift; local out; out=$("$@" 2>&1); echo "$n: exit $?"; printf '%s\n' "$out" | grep -vE '^\s*$' | tail -"${T:-6}" | sed 's/^/    /; s#[^ ]*/l12-copy-v2#<copy>#g'; }
+run 'type check (effect-tsgo -b)' "$(bunx --no-install effect-tsgo get-exe-path)" -b
+run 'bun lint' bun lint
+run 'bun fmt --check' bun fmt --check
+T=5 run 'unit (vitest --project unit)' bun --bun vitest run --project unit
+run 'doc lint (markdownlint-cli2)' bunx --no-install markdownlint-cli2 --config .misc/lint/markdownlint-cli2.mjs
+run 'api client check' bash -c 'cd apps/web && bunx --no-install --bun openapigen -s ../rest-api/openapi.json -n Api -f httpapi | cmp -s - shared/api.generated.ts'

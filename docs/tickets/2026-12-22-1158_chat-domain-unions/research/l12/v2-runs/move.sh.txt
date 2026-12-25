@@ -1,0 +1,67 @@
+#!/bin/bash
+# Moves one module in the copy given, then rewrites the specifiers and the service keys that name a moved path.
+# usage: move.sh <copy> identity|usage|user
+set -euo pipefail
+cd "$1"
+mv_() { mkdir -p "$(dirname "$2")"; git mv "$1" "$2"; }
+subst() { # <module folder> <sed script>
+  git ls-files "$1" | grep -E '\.ts$' | xargs sed -E -i '' "$2"
+}
+case "$2" in
+identity)
+  M=application/generic/identity
+  mv_ $M/services/facade/identity-authenticator.service.ts $M/services/identity-authenticator.ts
+  mv_ $M/__tests__/services/facade/identity-authenticator.service.test.ts $M/__tests__/services/identity-authenticator.test.ts
+  subst $M "s@#identity/services/facade/identity-authenticator\.service'@#identity/services/identity-authenticator'@
+s@generic/identity/services/facade/@generic/identity/services/@" ;;
+user)
+  M=application/generic/user
+  mv_ $M/data/user.repository.ts $M/infra/data/user.repository.ts
+  mv_ $M/services/facade/user-reader.service.ts $M/services/user-reader.ts
+  mv_ $M/__e2e__/data/user.repository.e2e.ts $M/__e2e__/infra/data/user.repository.e2e.ts
+  mv_ $M/__tests__/services/facade/user-reader.service.test.ts $M/__tests__/services/user-reader.test.ts
+  subst $M "s@#user/data/@#user/infra/data/@
+s@#user/services/facade/user-reader\.service'@#user/services/user-reader'@
+s@generic/user/data/@generic/user/infra/data/@
+s@generic/user/services/facade/@generic/user/services/@" ;;
+usage)
+  M=application/supporting/usage
+  mv_ $M/adapters/llm-price-page.client.ts $M/infra/adapters/llm-price-page.client.ts
+  mv_ $M/__tests__/adapters/llm-price-page.client.test.ts $M/__tests__/infra/adapters/llm-price-page.client.test.ts
+  for r in llm-price llm-usage; do
+    mv_ $M/data/$r.repository.ts $M/infra/data/$r.repository.ts
+    mv_ $M/__e2e__/data/$r.repository.e2e.ts $M/__e2e__/infra/data/$r.repository.e2e.ts
+  done
+  F=services/facade
+  mv_ $M/$F/llm-price-refresher.service.ts $M/use-cases/llm-price-refresher.use-case.ts
+  mv_ $M/__tests__/$F/llm-price-refresher.service.test.ts $M/__tests__/use-cases/llm-price-refresher.use-case.test.ts
+  mv_ $M/__e2e__/$F/llm-price-refresher.service.e2e.ts $M/__e2e__/use-cases/llm-price-refresher.use-case.e2e.ts
+  for p in llm-usage-global-budget-limiter:llm-usage-global-budget user-llm-usage-calculator:user-llm-usage-limit; do
+    d=${p%%:*}; s=${p##*:}
+    mv_ $M/$F/$d/$d.service.ts $M/services/$d.ts
+    mv_ $M/$F/$d/$s.ts $M/infra/settings/$s.ts
+    mv_ $M/__tests__/$F/$d/$d.service.test.ts $M/__tests__/services/$d.test.ts
+    mv_ $M/__tests__/$F/$d/$s.test.ts $M/__tests__/infra/settings/$s.test.ts
+  done
+  for s in user-llm-usage-limiter user-llm-usage-meter; do
+    mv_ $M/$F/$s.service.ts $M/services/$s.ts
+    mv_ $M/__tests__/$F/$s.service.test.ts $M/__tests__/services/$s.test.ts
+  done
+  P=llm-usage-period
+  mv_ $M/services/$P/$P-calculator.service.ts $M/services/$P-calculator.ts
+  mv_ $M/__tests__/services/$P/$P-calculator.service.test.ts $M/__tests__/services/$P-calculator.test.ts
+  subst $M "s@#usage/adapters/@#usage/infra/adapters/@
+s@#usage/data/@#usage/infra/data/@
+s@#usage/services/facade/llm-price-refresher\.service'@#usage/use-cases/llm-price-refresher.use-case'@
+s@#usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget'@#usage/infra/settings/llm-usage-global-budget'@
+s@#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'@#usage/infra/settings/user-llm-usage-limit'@
+s@#usage/services/(facade/)?([a-z-]+/)?([a-z-]+)\.service'@#usage/services/\3'@
+s@supporting/usage/adapters/@supporting/usage/infra/adapters/@
+s@supporting/usage/data/@supporting/usage/infra/data/@
+s@supporting/usage/services/facade/LlmPriceRefresher@supporting/usage/use-cases/LlmPriceRefresher@
+s@supporting/usage/services/facade/llm-usage-global-budget-limiter/LlmUsageGlobalBudget'@supporting/usage/infra/settings/LlmUsageGlobalBudget'@
+s@supporting/usage/services/facade/user-llm-usage-calculator/UserLlmUsageLimit'@supporting/usage/infra/settings/UserLlmUsageLimit'@
+s@supporting/usage/services/(facade/)?([a-z-]+/)?([A-Z][A-Za-z]+)'@supporting/usage/services/\3'@" ;;
+esac
+bun fmt "$M" >/dev/null
+git add -A "$M"
