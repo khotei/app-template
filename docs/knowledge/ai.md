@@ -146,13 +146,13 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    cost. `make llm-prices` runs the prices' refresh on the tree's stage
    (`RefreshLlmPriceUseCase`): it reads Anthropic's pricing page as Markdown
    (`LlmPricePageClient`), the first table under `## Model pricing`, then the stored prices, which
-   `LlmPriceChanges.diff` compares with it: a model with no price is created, one whose four token
-   prices differ is updated, an equal one is left. That read and both writes are one transaction,
-   after which a request is billed at the new price. A cell or a model the page's parse cannot read
-   ends the run with nothing written. Only the 5-minute cache write is stored, the one the app asks
-   for; no tier is: a title reads its first message's opening 2 000 characters
-   (`MessageText.buildOpening`), so its prompt stays far below the 100 000 tokens past which Haiku
-   costs more.
+   `LlmPriceChanges.diff` compares with it: the price of a model with none is added, one whose four
+   token prices differ is changed, an equal one is left. An added price is created, a changed one
+   updated. That read and both writes are one transaction, after which a request is billed at the
+   new price. A cell or a model the page's parse cannot read ends the run with nothing written. Only
+   the 5-minute cache write is stored, the one the app asks for; no tier is: a title reads its first
+   message's opening 2 000 characters (`MessageText.buildOpening`), so its prompt stays far below
+   the 100 000 tokens past which Haiku costs more.
 
 ## Failures and retries
 
