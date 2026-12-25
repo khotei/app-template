@@ -4352,3 +4352,17 @@ Sent on 2026-12-25, quoting the two questions that stood open:
 Sent on 2026-12-25, right after part 430:
 
 > «update падает на промахе» this yes, you mean if update empty array?
+
+## Part 432 — the owner on every write that writes nothing (verbatim)
+
+Sent on 2026-12-25, right after part 431:
+
+> this should be for delete,update,insert - these things should return something, correct? And if not, then this is die
+
+## Part 433 — the owner asks again whether the panel's row is live (verbatim)
+
+Sent on 2026-12-25 at about 10:20, with a screenshot of the agents' panel: under `main` the
+rows "shaper — waiting on 1 shell · Refresh L9 kernel+runtime Shape · since 8:41 AM",
+selected, "implementer — Читаю ticket владельца" and "shaper — Чтение правил тестов".
+
+> Again, is it live "since 8:41"
