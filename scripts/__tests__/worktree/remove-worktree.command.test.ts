@@ -137,6 +137,41 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
     }),
   )
 
+  // By a symlink, as a Linux disk opens no folder by a second letter case.
+  it.effect(
+    'refuses a tree that holds a worktree git lists by another path, before its reset',
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const { a, folder, stdout } = yield* makeWorktrees
+        yield* fs.makeDirectory(`${a}/.claude/worktrees/c`, { recursive: true })
+        yield* fs.symlink(folder, `${folder}/alias`)
+        const spawner = yield* recordSpawner(0, {
+          ...stdout,
+          'git worktree list --porcelain -z': printWorktrees([
+            [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a'],
+            [
+              `worktree ${folder}/alias/a/.claude/worktrees/c`,
+              'HEAD 1a2b',
+              'branch refs/heads/wt/c',
+            ],
+          ]),
+        })
+
+        const failure = yield* runCli(['--dir', a, '--yes']).pipe(
+          Effect.provide(spawner.layer),
+          Effect.flip,
+        )
+
+        assert.instanceOf(failure, WorktreeNestedError)
+        assert.deepStrictEqual(Struct.pick(failure, ['dir', 'worktree']), {
+          dir: a,
+          worktree: `${a}/.claude/worktrees/c`,
+        })
+        assert.deepStrictEqual(findChanges(yield* spawner.calls), [])
+      }),
+  )
+
   it.effect('keeps a tree whose reset fails, as it does with no floci serving', () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem

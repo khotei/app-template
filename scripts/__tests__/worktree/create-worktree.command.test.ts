@@ -90,6 +90,29 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
     }),
   )
 
+  // By a symlink, as a Linux disk opens no folder by a second letter case.
+  it.effect(
+    "keeps the tree's port base on a second run where git lists the tree by another path",
+    () =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const { folder, tree, stdout } = yield* makeWorktree
+        yield* fs.symlink(folder, `${folder}/alias`)
+        const spawner = yield* recordSpawner(0, {
+          ...stdout,
+          'git worktree list --porcelain -z': printWorktrees([
+            [`worktree ${folder}/alias/agent-1`, 'HEAD 1a2b', 'branch refs/heads/agent-1'],
+          ]),
+        })
+        const create = runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
+        yield* create
+
+        yield* create
+
+        assert.include(yield* fs.readFileString(`${tree}/.env`), 'PORT_BASE=3010')
+      }),
+  )
+
   it.effect("leaves the tree's .env readable and writable by its owner alone", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem

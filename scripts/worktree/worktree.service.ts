@@ -22,7 +22,7 @@ import {
   RemovableWorktree,
   type StageInvalidError,
   TreeDotEnv,
-  type Worktree,
+  Worktree,
   type WorktreeCurrentError,
   type WorktreeDirtyError,
   WorktreeEnvInvalidError,
@@ -51,7 +51,10 @@ const parsePortBase = (dotEnv: string, { path }: { readonly path: string }) =>
 export class WorktreeService extends Context.Service<
   WorktreeService,
   {
-    /** The linked worktrees, git's list without the main tree, which no removal takes. */
+    /**
+     * The linked worktrees, git's list without the main tree, which no removal takes; each by the
+     * real path of its folder, or as git prints it where the folder is gone.
+     */
     readonly list: () => Effect.Effect<ReadonlyArray<Worktree>, ProgramError>
     /**
      * Sets up the linked worktree git runs in: its branch renamed `wt/<name>` unless `keep`, a
@@ -120,6 +123,19 @@ export class WorktreeService extends Context.Service<
           WorktreeState.buildLinked(printed),
           () => 'git listed a worktree without its path or its commit',
         ).pipe(Effect.orDie),
+      ),
+      /*
+       * Git keeps the letter case a tree was added with, and a disk that ignores case opens the
+       * folder by any other: compared as printed, a tree is missed in the list, and so is one it
+       * holds, which its removal would delete. Bun's `realpath` answers the disk's own spelling.
+       */
+      Effect.flatMap((worktrees) =>
+        Effect.forEach(worktrees, (worktree) =>
+          fs.realPath(worktree.tree).pipe(
+            Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(worktree.tree)),
+            Effect.map((tree) => new Worktree({ ...worktree, tree })),
+          ),
+        ),
       ),
     )
 
