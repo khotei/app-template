@@ -1,0 +1,6 @@
+l7/scripts-shape-v2 over 80b4c5cc: 2 hunks refused, in: docs/knowledge/roadmap.md scripts/llm-price/refresh-llm-price.command.ts 
+l9/kernel-runtime-shape-v3 over 80b4c5cc: 5 hunks refused, in: docs/knowledge/architecture.md docs/knowledge/database.md docs/knowledge/tooling.md kernel/data/__e2e__/user/user.table.e2e.ts kernel/data/__tests__/data-where.test.ts 
+l10/apps-shape-v2 over 80b4c5cc: 4 hunks refused, in: apps/api/__tests__/identity/identity.handler.test.ts apps/api/__tests__/testing/api.test-layer.ts docs/knowledge/architecture.md docs/knowledge/roadmap.md 
+l7/scripts-shape-v2 over l12: 2 hunks refused, in: docs/knowledge/tooling.md scripts/llm-price/refresh-llm-price.command.ts 
+l9/kernel-runtime-shape-v3 over l12: 5 hunks refused, in: docs/knowledge/architecture.md docs/knowledge/database.md docs/knowledge/tooling.md kernel/data/__e2e__/user/user.table.e2e.ts kernel/data/__tests__/data-where.test.ts 
+l10/apps-shape-v2 over l12: 4 hunks refused, in: apps/api/__tests__/identity/identity.handler.test.ts apps/api/__tests__/testing/api.test-layer.ts docs/knowledge/architecture.md docs/knowledge/roadmap.md 

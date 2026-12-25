@@ -1,0 +1,6 @@
+# a one-line fix of the calculator at its old path, on a branch from 8db0a381b7, then the move merged in
+## git merge
+CONFLICT (modify/delete): application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.ts deleted in l12 and modified in HEAD.  Version HEAD of application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.ts left in tree.
+## git merge -X find-renames=40%
+CONFLICT (content): Merge conflict in application/supporting/usage/services/user-llm-usage-calculator.ts
+application/supporting/usage/services/user-llm-usage-calculator.ts

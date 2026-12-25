@@ -358,31 +358,38 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L9 | L5's unit 3, `kernel/` with `runtime/`: the choice over a provider's error reasons made total with today's behaviour kept (part 274: 12), one source for each copied fact, stale docs and names, `ResourceName.buildDeadLetter` folded into its caller (18); after L7, as both edit `runtime/app.stack.ts` · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: its fifth revision in work |
 | L10 | L5's unit 4, `apps/`: a message's text counted as the contract counts it, the title left (part 274: 16); the ask's answer narrowed and the endpoint named `retryMessage` (17); `WorkersApp.pollProcess` as `pollQueues`, run by the process and the e2e (18); the missing handler cases; after L8 · visible: `make api-snapshot && make api-client-check`; `make check` | to settle at its Shape | build | not started |
 | L11 | The acts of the domain in the form of part 307, the chat first as the reference: a policy checks and hands nothing back; an aggregate of the domain runs an act's policies and answers the values it makes, each a named variant of its model in place of a bare object of fields (`DraftMessage` allowed), or the policy's error; the names the review of parts 293 and 294 doubts. With it an audit of every place of the kind in the tree and in the Shapes of L4 to L10 (part 309); the other modules take the form in their own steps once the reference is settled · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#168); its close open; a fix `L11.7` on (part 408) |
-| L12 | The modules `usage`, `user` and `identity` moved into the chat's folders (`infra/`, `use-cases/`, `controllers/`, `services/` with no `.service` suffix), L1's twin for three modules, class names and behaviour kept; ordered by part 410, which strikes L4's Decision 11 and L6's Decision 12 · visible: `make check` green with the same count of cases; `git diff -M --stat` shows renames; a `git grep` of each old path finds nothing | build | in progress: its Shape drafted, under review as a plan |
+| L12 | The modules `usage`, `user` and `identity` moved into the chat's folders (`infra/`, `use-cases/`, `controllers/`, `services/` with no `.service` suffix), L1's twin for three modules, class names and behaviour kept; ordered by part 410, which strikes L4's Decision 11 and L6's Decision 12 · visible: `make check` green with the same count of cases; `git diff -M --stat` shows renames; a `git grep` of each old path finds nothing | build | in progress: its first Shape reviewed, its second in draft |
+| L13 | The six instruction diffs the steps drew and never landed, applied as they are: the rules and `CLAUDE.md` lines say the design the code has (L11's, L4's and L6's) and L9's three; ordered by part 414, before L12, L9 and the fixes, whose own instruction lines are drawn over it · visible: `make doc-lint` and `make check` green; `make review-rules` on a repository and a domain file lists the new text | build | in progress: its build runs |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-25, the owner present (parts 397 to 411). The lab's branch
-`refactor/chat-domain-unions` (worktree `.claude/worktrees/chat-domain-unions-base`, still at
-`L8.11`'s tree until it is updated; draft PR #173 into `main`, not to be merged until he
-says so) holds L1 to L4, L6, L7, L8 and L11; L7 merged by #171 at `L7.19`. In work, each in
-a worktree of the main checkout under `.claude/worktrees/`:
-**L9** (`chat-domain-unions-L9-kernel-runtime`, `refactor/chat-domain-unions-L9`, not pushed):
-its `shaper` writes the fifth revision with the items of the two base reviews; then its
-`### Shape` here, `run`, its review, a PR into the lab's branch. Then **L10** (`apps/`).
-**L12** (the modules' layout, part 410): its Shape is drafted (three commits, 29 renames)
-and under review as a plan; two questions wait for him (four dead `paths:` filters; the
-refresher's name). **The fix of L11** (`L11.7` on, part 408): its Shape is drafted with
-three Decisions for him (a factory for a new chat; an update's miss; two errors' text),
-and its `shaper` adds the base reviews' chat findings and the pickup fix. **The fix of L8**
-(`L8.12` on): a `shaper` drafts the three findings in `packages/`.
-Kept under `research/base/` for his review at the lab's end (part 412), the way in
-[research/base/README.md](research/base/README.md): the audit, the code review, the
-`review all`, the pickup finding's second reading (confirmed by a run), and the run on the
-rules (126 gaps stand; no rule is edited without his word).
-Written at `L9.22`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md`
-and `branches.md`, then this file: `## L9`, the Notes of `## L8`, Knowledge from part 397
-and `Later`, whole; and `request.md` from part 397.
+Resume: 2026-12-25, the owner present (parts 397 to 414). He said ok to the six questions
+that gate a build (part 414, in Knowledge) and to run the steps once aligned. The lab's
+branch `refactor/chat-domain-unions` is at `L7.19`'s merge (#171; draft PR #173 into `main`,
+not to be merged until he says so; the worktree `chat-domain-unions-base` still holds
+`L8.11`'s tree). The order things land in, each in a worktree of the main checkout under
+`.claude/worktrees/`, each built by one `implementer`, reviewed, merged forward and merged
+into the lab's branch by a PR (part 400):
+1. **L13** (`chat-domain-unions-L13-instructions`, `docs/chat-domain-unions-L13`): the six
+   instruction diffs; its build runs. After its merge, ask him about the replays.
+2. **The fix of L8** (`chat-domain-unions-L8-12-packages-fix`, `fix/chat-domain-unions-L8.12`):
+   its first Shape reviewed (11 findings, each decided in my message to its `shaper`), its
+   second in draft; then its Shape under `## L8`, `run`.
+3. **The fix of L11** (`chat-domain-unions-L11-7-chat-fix`, `fix/chat-domain-unions-L11.7`):
+   its `shaper` redraws with his three answers, the pickup fix and the base reviews' chat
+   findings; then its plan's review, its Shape under `## L11`, `run`.
+4. **L12** (`chat-domain-unions-L12-modules-layout`, `refactor/chat-domain-unions-L12`): its
+   first Shape reviewed (8 findings, decided), its second in draft; then `## L12`, `run`.
+5. **L9** (`chat-domain-unions-L9-kernel-runtime`, `refactor/chat-domain-unions-L9`, pushed,
+   no PR): its fifth revision is back and takes in what lands before it; then its
+   `### Shape` here, `run`. While its `implementer` builds in this tree, nothing is
+   committed here. Then **L10** (`apps/`).
+Then the step after L12: the three modules' departures of the audit, with the review's HC1
+and HC2. Kept for his review at the lab's end (part 412), the way in
+[research/base/README.md](research/base/README.md).
+Written at `L9.24`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md`
+and `branches.md`, then this file: `## L13`, `## L9`, the Notes of `## L8`, Knowledge from
+part 397 and `Later`, whole; and `request.md` from part 397.
 
 **Where L8's work runs since `L8.1`:** the worktree
 `.claude/worktrees/chat-domain-unions-L8-packages` of the main checkout, on
@@ -5514,6 +5521,47 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
     would say"), `ChatContextPolicy.cutShare` → `cutDueShare` (the share at which a cut is
     due, not the share cut away), `buildUsageTokensSize` → `buildSize`. Pick: all three.
 
+## L13 — The instructions the lab's code is written by, landed
+
+Opened on the owner's part 414, his ok to the sixth question of the state report ("the six
+rule diffs as a PR of their own into the lab's branch"). Its branch is
+`docs/chat-domain-unions-L13`, cut from `origin/refactor/chat-domain-unions` at `L7.19`'s
+merge, not from L9's branch as **Branches** would cut it, since it lands before every step
+in work; its worktree is `.claude/worktrees/chat-domain-unions-L13-instructions`.
+
+### Shape
+
+Already there: each diff, drawn and reviewed in its own step and kept under `research/`.
+Decisions: none new. Each edit of a rule lands on the owner's word of part 414, as
+`difference-ends-in-rule-or-code` asks; nothing beyond the six diffs is edited.
+
+| Round | Diff | Drawn by |
+|---|---|---|
+| `L13.2` | [research/l11/domain-acts-rules-v5.diff](research/l11/domain-acts-rules-v5.diff) | L11 |
+| `L13.3` | [research/l4/usage-rules-v12.diff](research/l4/usage-rules-v12.diff) | L4 |
+| `L13.4` | [research/l6/user-identity-rules-v7.diff](research/l6/user-identity-rules-v7.diff) | L6 |
+| `L13.5` | [research/l9/claude-line-v4.diff](research/l9/claude-line-v4.diff) | L9 |
+| `L13.6` | [research/l9/rule-choices-v4.diff](research/l9/rule-choices-v4.diff) | L9 |
+| `L13.7` | [research/l9/rule-scopes-v2.diff](research/l9/rule-scopes-v2.diff) | L9 |
+
+Examples: Given the lab's branch at `L7.19`'s merge, when the six are applied in this order,
+then each applies clean and they change 14 files, +157 −127: eleven rule files, the lab
+skill's `review.md`, `application/CLAUDE.md` and `kernel/CLAUDE.md` (seen in a scratch copy
+by `git apply`). Visible check: `make check` green on the branch; `make review-rules` over a
+domain file, a chat repository and a usage repository before and after.
+
+### Notes
+
+- [N:ai] What the run on the rules found loose in the proposed text itself
+  ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md)) is not
+  edited here, as each is a new edit of a rule: three examples that keep the older forms;
+  `create` allowed only in a factory or a group that calls one, against
+  `LlmUsagePricing.createLlmUsage`; a group "named for its kind or its act"; the example of
+  `generic-carries-the-variant`; the two readings of `write-names-its-rows`. For his review
+  at the end.
+- [N:ai] `toolkit-replays-on-the-owners-word`: once this lands, he is asked whether to run
+  the replays, with their cost.
+
 ## Knowledge
 
 - [D] 2026-12-22 (owner, `request.md` parts 7, 10, 11): the variants are `Model.Class`; the Run a
@@ -8393,6 +8441,25 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
     miss and the guard, in the fix of L11; the four filters and the refresher's name, in
     L12; the six rule diffs), and the older ones that gate nothing yet (the merge of #173
     into `main`, the `[Q:ai]` of L6 and of L7, the scope of part 410, each step's close).
+
+- [D] 2026-12-25 (part 414), on the six questions that gate a build, put to him twice: "ok".
+  Read as his yes to each as it was put: `ChatFactory.createChat` for the chat alone, with
+  the one phrase of `business-rule-is-pure`; `ChatRepository.update` dies on a miss, as a
+  Run's does; a guard on `updatedAt` in the chat's whole-model update; L12's four dead
+  `paths:` filters go in the commit that moves `user`; `LlmPriceRefresher` becomes
+  `RefreshLlmPriceUseCase` as L12's fourth commit; the six instruction diffs land as a PR of
+  their own into the lab's branch (step L13). His to strike at the end's review.
+- [Q] 2026-12-25 (part 414): "But we have running review,shapers... on other l*, should we
+  align, if not. run it."
+  - [A:ai] They need aligning in one thing, the order they land in, and are aligned so;
+    then each runs. Seen in a scratch copy of the lab's branch at `L7.19`'s merge: L12's
+    first diff no longer applies (`docs/knowledge/roadmap.md`, which L7 changed), the others
+    do; the drafts share only instruction files and docs, but for one test file L12 moves
+    and L9 changes (`application/generic/user/__e2e__/data/user.repository.e2e.ts`). The
+    order: L13 (the instructions), then the fix of L8 (`packages/`, no file shared), the fix
+    of L11 (the chat), L12 (the move), L9, L10; each `shaper` redraws over the lab's branch
+    with L13's six diffs applied and names the hunks a later merge meets; each build runs in
+    a worktree of its own and merges the lab's branch forward before its PR.
 
 ## Later
 
