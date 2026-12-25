@@ -33,7 +33,7 @@ a service over a client   what it sends and reads, at its library seam      unit
 repository, S3 or SQS     what Postgres, S3 or SQS does with a call         integration
 a service's or a use      a race or a rollback of them together             integration
 case's writes
-the api, both apps        the journey, a race, a rollback                   system
+the api, both apps        the journey, a fault that crosses a process       system
 ```
 
 A use case's unit tests show what its code decides: the order of its steps, its answer to an error
@@ -161,6 +161,8 @@ an interrupt mid-flow    ─▶ a held call interrupted at a chosen point
 two requests at once     ─▶ a race on Postgres: rival requests, an outcome that holds whoever wins
 a write half done        ─▶ a rollback on Postgres: it refuses one write, nothing is kept
 a wiring mistake         ─▶ the journey through the api
+a fault that crosses     ─▶ a system case: a reply the language model refuses, an event SQS
+a process                   refuses, a limit the worker's bill reaches and the api enforces
 ```
 
 - **A bug's fix lands with its failing test,** at the seam that owns the broken rule, so the test

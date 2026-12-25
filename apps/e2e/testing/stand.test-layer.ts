@@ -1,74 +1,97 @@
-import { Config, Effect, Layer, Option, Record, References } from 'effect'
+import { Config, Effect, Layer, Option, Record, References, UndefinedOr } from 'effect'
 
 import { ApiServerTest } from '@app-template/api/testing'
 import { ChatAssistant, UserRunLimit } from '@app-template/application/chat'
-import { ChatTitle } from '@app-template/application/chat/domain'
 import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '@app-template/application/usage'
+import type { LlmUsageLimit } from '@app-template/application/usage/domain'
+import { buildAnthropicAnswer, layerAnthropicTest } from '@app-template/kernel/llm/testing'
 import { createQueue, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
 import { PgClientTest } from '@app-template/packages/db/testing/e2e'
 import { AppQueues } from '@app-template/queues'
 import { layerApiClientTest, StrangerApiClient } from '@app-template/rest-api/testing'
 import { layerWorkersTest } from '@app-template/workers/testing'
 
-/** A fixture: what the workers' assistant answers every reply and title in the stand. */
+/** A fixture: the text of every reply and the title of every chat in the stand. */
 export const scriptedAnswers = {
-  reply: {
-    text: 'The scripted assistant answering the whole reply at once.',
-    usage: {
-      cacheReadTokens: 100,
-      cacheWriteTokens: 20,
-      model: 'claude-sonnet-5-5',
-      outputTokens: 5,
-      promptTokens: 130,
-    },
-  },
-  title: ChatTitle.make('Scripted chat title'),
+  reply: 'The scripted assistant answering the whole reply at once.',
+  title: 'Scripted chat title',
 }
 
-const ChatAssistantTest = Layer.mock(ChatAssistant, {
-  proposeTitle: () => Effect.succeed(scriptedAnswers.title),
-  reply: () => Effect.succeed(scriptedAnswers.reply),
-})
+const titleModel = 'claude-haiku-5-5'
+
+/** What a case sets otherwise than the stand does. */
+export interface StandOptions {
+  /** How Anthropic's API responds to a reply's request: by default with the scripted one. */
+  readonly respondToReply?: Effect.Effect<Response>
+  /** The most each user may spend in a period: by default no limit. */
+  readonly userLlmUsageLimit?: LlmUsageLimit
+  /** The one queue SQS refuses the api's messages to: by default none. */
+  readonly refusedQueue?: (typeof AppQueues.queues.classes)[number]['queueName']
+}
+
+/** The chat's own assistant, Anthropic's API scripted: a title's request is told by its model. */
+const layerChatAssistantTest = (respondToReply: Effect.Effect<Response>) =>
+  ChatAssistant.layer({ replyModel: 'claude-sonnet-5-5', titleModel }).pipe(
+    Layer.provide(
+      layerAnthropicTest((model) =>
+        model === titleModel
+          ? Effect.sync(() =>
+              buildAnthropicAnswer(JSON.stringify({ title: scriptedAnswers.title })),
+            )
+          : respondToReply,
+      ),
+    ),
+  )
 
 /**
  * The api sending to the chat's messages' queues, of the test's own, and the worker polling them,
- * no limit bounding a user or the service. Fresh, so the apps share no layer with the test but the
- * database's client and the SDK's.
+ * neither the service nor a user's Runs bounded. Fresh, so the apps share no layer with the test
+ * but the database's client and the SDK's.
  */
-const AppsTest = Layer.unwrap(
-  Effect.gen(function* () {
-    const created = yield* Effect.forEach(AppQueues.queues.classes, (queue) =>
-      createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)),
-    )
-    // Decoded by the list's names, as a process decodes `QUEUE_URLS`.
-    const queueUrls = yield* AppQueues.queues.decodeUrls(
-      Config.succeed(Record.fromEntries(created)),
-    )
-    return ApiServerTest.pipe(
-      Layer.provide(AppQueues.queues.layerSendFromUrls(queueUrls)),
-      Layer.merge(layerWorkersTest(queueUrls)),
-    )
-  }),
-).pipe(
-  Layer.provide([
-    ChatAssistantTest,
-    Layer.succeed(UserLlmUsageLimit, Option.none()),
-    Layer.succeed(LlmUsageGlobalBudget, Option.none()),
-    Layer.succeed(UserRunLimit, Option.none()),
-    Layer.succeed(References.MinimumLogLevel, 'Warn'),
-  ]),
-  Layer.fresh,
-)
+const layerAppsTest = ({
+  respondToReply = Effect.sync(() => buildAnthropicAnswer(scriptedAnswers.reply)),
+  userLlmUsageLimit,
+  refusedQueue,
+}: StandOptions) =>
+  Layer.unwrap(
+    Effect.gen(function* () {
+      const created = yield* Effect.forEach(AppQueues.queues.classes, (queue) =>
+        createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)),
+      )
+      // Decoded by the list's names, as a process decodes `QUEUE_URLS`.
+      const queueUrls = yield* AppQueues.queues.decodeUrls(
+        Config.succeed(Record.fromEntries(created)),
+      )
+      // SQS refuses a message to a queue it does not hold.
+      const sendUrls = {
+        ...queueUrls,
+        ...UndefinedOr.map(refusedQueue, (name) => ({ [name]: `${queueUrls[name]}-absent` })),
+      }
+      return ApiServerTest.pipe(
+        Layer.provide(AppQueues.queues.layerSendFromUrls(sendUrls)),
+        Layer.merge(layerWorkersTest(queueUrls)),
+      )
+    }),
+  ).pipe(
+    Layer.provide([
+      layerChatAssistantTest(respondToReply),
+      Layer.succeed(UserLlmUsageLimit, Option.fromUndefinedOr(userLlmUsageLimit)),
+      Layer.succeed(LlmUsageGlobalBudget, Option.none()),
+      Layer.succeed(UserRunLimit, Option.none()),
+      Layer.succeed(References.MinimumLogLevel, 'Warn'),
+    ]),
+    Layer.fresh,
+  )
 
 /** Two browsers on the api: the user's `ApiClient` and a stranger's, each with its own cookies. */
 const BrowsersTest = Layer.mergeAll(layerApiClientTest(), StrangerApiClient.layer(''))
 
 /**
  * A helper: the api and the worker in one runtime over the test's database and queues, the
- * assistant scripted, with an `ApiClient` and a stranger's on the api; `SqlClient` stays in
- * context for what the test reads behind the apps.
+ * language model's answers scripted, with an `ApiClient` and a stranger's on the api.
  */
-export const StandTest = BrowsersTest.pipe(
-  Layer.provideMerge(AppsTest),
-  Layer.provideMerge([PgClientTest, SqsClientTest]),
-)
+export const layerStandTest = (options: StandOptions = {}) =>
+  BrowsersTest.pipe(
+    Layer.provideMerge(layerAppsTest(options)),
+    Layer.provide([PgClientTest, SqsClientTest]),
+  )

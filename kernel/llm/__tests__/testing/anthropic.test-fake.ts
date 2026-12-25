@@ -27,6 +27,17 @@ export const buildAnthropicAnswer = (
     },
   })
 
+/** A fixture: Anthropic's refusal of a request, which no caller sends again. */
+export const buildAnthropicRefusal = () =>
+  Response.json(
+    {
+      error: { message: 'the request is refused', type: 'invalid_request_error' },
+      request_id: null,
+      type: 'error',
+    },
+    { status: 400 },
+  )
+
 const decodeAsked = Schema.decodeUnknownEffect(
   Schema.fromJsonString(Schema.Struct({ model: Schema.String })),
 )

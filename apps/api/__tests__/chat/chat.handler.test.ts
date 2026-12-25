@@ -21,6 +21,7 @@ import {
   owner,
   queuedRun,
   startedRun,
+  sureMessage,
   withNewest,
 } from '@app-template/application/chat/testing'
 import { IdentityUnknownError } from '@app-template/application/identity/domain'
@@ -52,6 +53,9 @@ const asked = new UserMessage({ ...firstMessage, text: 'Hello' })
 
 /** The keys every Run serves on the wire, whatever its status. */
 const runKeys = ['chatId', 'createdAt', 'id', 'status', 'updatedAt', 'userId', 'userMessageId']
+
+/** The time of every fixture, `epoch`, on the wire. */
+const servedAt = '1970-01-01T00:00:00.000Z'
 
 const limitRenewsAt = '2026-12-16T10:00:00.000Z'
 
@@ -372,6 +376,38 @@ describe('chats', () => {
         ),
       )
     },
+  )
+
+  it.effect(
+    'GET /chats/:chatId/messages/:messageId is 200 with the message and its Run, each by its own keys',
+    () =>
+      Effect.gen(function* () {
+        const http = yield* HttpClient.HttpClient
+
+        const response = yield* http.get(`/chats/${chat.id}/messages/${sureMessage.id}`)
+
+        assert.strictEqual(response.status, 200)
+        assert.deepStrictEqual(yield* response.json, {
+          author: 'assistant',
+          chatId: chat.id,
+          createdAt: servedAt,
+          id: sureMessage.id,
+          run: {
+            assistantMessageId: sureMessage.id,
+            chatId: chat.id,
+            createdAt: servedAt,
+            id: completedRun.id,
+            status: 'completed',
+            updatedAt: servedAt,
+            userId: owner,
+            userMessageId: firstMessage.id,
+          },
+          text: 'Sure.',
+          userId: owner,
+        })
+      }).pipe(
+        Effect.provide(asOwner({ userChats: { getMessage: () => Effect.succeed(sureMessage) } })),
+      ),
   )
 
   it.effect("GET /chats lists the user's chats", () => {

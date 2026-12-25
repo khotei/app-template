@@ -96,9 +96,9 @@ and the start are one write, so two replies of one chat that cut at once each st
 A cut context always holds a summary: one that fails fails the Run as a failed answer does, no
 reply stored and the context left as it was.
 
-The system tests run no language model: their stand gives the worker a scripted `ChatAssistant`
-([tooling.md › Tests](tooling.md#tests)), so only the assistant's suite
-covers these steps.
+No test asks a language model. The system tests' stand and the reply's integration tests run the
+assistant itself over a scripted Anthropic API (`@app-template/kernel/llm/testing`,
+[tooling.md › Tests](tooling.md#tests)); what each request holds, the assistant's suite alone shows.
 
 ## Request settings per purpose
 
