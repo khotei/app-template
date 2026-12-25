@@ -1,0 +1,77 @@
+diff --git a/apps/rest-api/__tests__/testing/rest-api.test-layer.ts b/apps/rest-api/__tests__/testing/rest-api.test-layer.ts
+index 46e8470d..6d695289 100644
+--- a/apps/rest-api/__tests__/testing/rest-api.test-layer.ts
++++ b/apps/rest-api/__tests__/testing/rest-api.test-layer.ts
+@@ -50,10 +50,5 @@ export class StrangerApiClient extends Context.Service<
+   static readonly layer = (
+     baseUrl: string,
+   ): Layer.Layer<StrangerApiClient, never, HttpClient.HttpClient> =>
+-    Layer.effect(
+-      StrangerApiClient,
+-      Effect.gen(function* () {
+-        return yield* ApiClient
+-      }),
+-    ).pipe(Layer.provide(layerApiClientTest(baseUrl)))
++    Layer.effect(StrangerApiClient, ApiClient).pipe(Layer.provide(layerApiClientTest(baseUrl)))
+ }
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 3bc564d8..d3a10316 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -1177,9 +1177,9 @@ The lab's folder is `docs/tickets/2026-12-19-1057_bun-lint/`.
+   which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported
+   for its side effect and named only in a type would lose it. Claimed, not run; the tree has 0
+   findings — `bunfig.toml`.
+-- Effect diagnostics left off, with their findings in the tree at the lab's L6 (`@effect/tsgo`
+-  0.77.1): `unnecessaryEffectGen` 6 (all in tests), `lazyEffect` 6 (all outside tests). Each is
+-  a choice of form to make before it is turned on — `tsconfig.base.json`.
++- An Effect diagnostic left off, with its findings in the tree at the lab's L6 (`@effect/tsgo`
++  0.77.1): `lazyEffect` 6 (all outside tests), a choice of form to make before it is turned on —
++  `tsconfig.base.json`.
+ - `// @effect-diagnostics-next-line <name>:off` silences an Effect diagnostic for one line
+   (probes on `strictBooleanExpressions`, the lab's L6.9), and no gate or rule holds such a
+   comment; the tree has none (`git grep effect-diagnostics`) — `tsconfig.base.json`.
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 75086d5e..84a8a7a1 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -620,6 +620,12 @@ version.
+   `Effect.filter`, `Effect.validate` and `Stream.mapEffect`, which run in turn unsaid too. It also
+   passes options handed over as a variable, `concurrency: undefined`, `Effect.all` passed by its
+   name and a `forEach` destructured from `Effect`.
++- **`unnecessaryEffectGen` is an error everywhere, tests included:** an `Effect.gen` whose one
++  statement is a `yield*` of an effect is refused (TS377017): returned, it is that effect itself, a
++  service's own key among them (`Layer.effect(StrangerApiClient, ApiClient)`); not returned, it is
++  `Effect.asVoid` of it. Its default is `suggestion`. One that reads a service inside the same
++  expression passes (`return yield* (yield* ApiClient).f()`), and so does an `Effect.fn` or an
++  `Effect.fnUntraced` with such a body.
+ - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
+   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
+   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
+diff --git a/tsconfig.base.json b/tsconfig.base.json
+index c02079da..3714477f 100644
+--- a/tsconfig.base.json
++++ b/tsconfig.base.json
+@@ -34,9 +34,9 @@
+     // fails tsc on `unknown` or `any` in an error or requirements channel, which drops the check a
+     // typed channel makes; a test's effects are exempt, a production site opts out by a directive
+     // with its reason. preferEffectNumber fails tsc on numeric code effect/Number names (clamp,
+-    // round, sums). missingConcurrencyOption holds one form, tests included
+-    // (docs/knowledge/tooling.md › TypeScript). The last override holds the ban on ambient time,
+-    // ids, fetch and the environment of application/CLAUDE.md and, for the API contract,
++    // round, sums). missingConcurrencyOption and unnecessaryEffectGen hold one form each, tests
++    // included (docs/knowledge/tooling.md › TypeScript). The last override holds the ban on ambient
++    // time, ids, fetch and the environment of application/CLAUDE.md and, for the API contract,
+     // apps/CLAUDE.md.
+     "plugins": [
+       {
+@@ -61,7 +61,8 @@
+           "globalTimersInEffect": "error",
+           "globalRandomInEffect": "error",
+           "globalConsoleInEffect": "error",
+-          "missingConcurrencyOption": "error"
++          "missingConcurrencyOption": "error",
++          "unnecessaryEffectGen": "error"
+         },
+         "includeSuggestionsInTsc": false,
+         "overrides": [

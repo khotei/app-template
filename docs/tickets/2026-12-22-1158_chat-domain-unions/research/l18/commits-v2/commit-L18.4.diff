@@ -1,0 +1,413 @@
+diff --git a/application/core/chat/__tests__/services/run-limiter.test.ts b/application/core/chat/__tests__/services/run-limiter.test.ts
+index dfcf0a9e..84f6bad4 100644
+--- a/application/core/chat/__tests__/services/run-limiter.test.ts
++++ b/application/core/chat/__tests__/services/run-limiter.test.ts
+@@ -26,7 +26,7 @@ const budgetReached = new LlmUsageGlobalBudgetReachedError({
+ 
+ /** Usage's budget limiter refusing every ask, as at the global budget. */
+ const BudgetsRefusingTest = Layer.mock(LlmUsageGlobalBudgetLimiter, {
+-  ensureBelowBudget: () => Effect.fail(budgetReached),
++  ensureBelowBudget: Effect.fail(budgetReached),
+ })
+ 
+ const oneRun = Option.some(RunLimit.make(1))
+diff --git a/application/core/chat/__tests__/testing/chat-limiter.test-fake.ts b/application/core/chat/__tests__/testing/chat-limiter.test-fake.ts
+index c399793a..c5d4120e 100644
+--- a/application/core/chat/__tests__/testing/chat-limiter.test-fake.ts
++++ b/application/core/chat/__tests__/testing/chat-limiter.test-fake.ts
+@@ -20,7 +20,7 @@ export const UsagesRefusingTest = Layer.mock(UserLlmUsageLimiter, {
+ 
+ /** A stub of usage's budget limiter passing every ask and retry, as under the global budget. */
+ export const BudgetsPassingTest = Layer.mock(LlmUsageGlobalBudgetLimiter, {
+-  ensureBelowBudget: () => Effect.void,
++  ensureBelowBudget: Effect.void,
+ })
+ 
+ /** The stubs of usage's two limiters for a case past the limits, the count of its Runs off. */
+diff --git a/application/core/chat/services/run-limiter.ts b/application/core/chat/services/run-limiter.ts
+index 8b0f7c91..f2058835 100644
+--- a/application/core/chat/services/run-limiter.ts
++++ b/application/core/chat/services/run-limiter.ts
+@@ -27,7 +27,7 @@ export class RunLimiter extends Context.Service<
+     ) {
+       yield* usages.ensureBelowLimit(userId)
+       // Parallel asks and Runs in flight may pass the budget; an exact bound is roadmap 39.
+-      yield* budgets.ensureBelowBudget()
++      yield* budgets.ensureBelowBudget
+       if (Option.isNone(limit)) return
+ 
+       /*
+diff --git a/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts b/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
+index 86314848..0cebd3f0 100644
+--- a/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
++++ b/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
+@@ -106,7 +106,7 @@ describe('LlmPriceRepository', () => {
+         const prices = yield* LlmPriceRepository
+         yield* prices.insert([storedSonnet, goneOpus, storedHaiku])
+ 
+-        const selected = yield* prices.select()
++        const selected = yield* prices.select
+ 
+         assertSchemaEquals(Schema.Array(LlmPrice), sortByModel(selected), [
+           storedHaiku,
+diff --git a/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts b/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
+index bcd82fc5..a8148598 100644
+--- a/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
++++ b/application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts
+@@ -28,7 +28,7 @@ const layerRefreshLlmPriceUseCaseTest = (listed: ReadonlyArray<LlmModelPrice>) =
+   RefreshLlmPriceUseCase.layerNoDeps.pipe(
+     Layer.provide([
+       DbTransaction.layer,
+-      Layer.mock(LlmPricePageClient, { read: () => Effect.succeed(listed) }),
++      Layer.mock(LlmPricePageClient, { read: Effect.succeed(listed) }),
+     ]),
+     Layer.provideMerge(LlmPriceRepository.layer),
+     Layer.provideMerge(DatabaseClientTest),
+@@ -42,7 +42,7 @@ describe('RefreshLlmPriceUseCase', () => {
+         const prices = yield* LlmPriceRepository
+         yield* prices.insert(storedHaiku)
+ 
+-        const exit = yield* refreshes.refresh().pipe(Effect.exit)
++        const exit = yield* refreshes.refresh.pipe(Effect.exit)
+ 
+         assert.isTrue(Exit.hasDies(exit))
+         assert.deepStrictEqual(yield* readInputPrices, [
+diff --git a/application/supporting/usage/__tests__/infra/adapters/llm-price-page.client.test.ts b/application/supporting/usage/__tests__/infra/adapters/llm-price-page.client.test.ts
+index e37a6472..0d470637 100644
+--- a/application/supporting/usage/__tests__/infra/adapters/llm-price-page.client.test.ts
++++ b/application/supporting/usage/__tests__/infra/adapters/llm-price-page.client.test.ts
+@@ -131,7 +131,7 @@ describe('LlmPricePageClient', () => {
+       Effect.gen(function* () {
+         const client = yield* LlmPricePageClient
+ 
+-        const exit = yield* client.read().pipe(Effect.exit)
++        const exit = yield* client.read.pipe(Effect.exit)
+ 
+         assert.deepStrictEqual(
+           Exit.findDefect(exit),
+diff --git a/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts b/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+index 447f43ac..49ca5fcf 100644
+--- a/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
++++ b/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+@@ -27,7 +27,7 @@ const layerLlmUsageGlobalBudgetLimiterTest = (
+ 
+ const ensureBelowBudget = Effect.fnUntraced(function* () {
+   const budgets = yield* LlmUsageGlobalBudgetLimiter
+-  return yield* budgets.ensureBelowBudget()
++  return yield* budgets.ensureBelowBudget
+ })
+ 
+ describe('LlmUsageGlobalBudgetLimiter', () => {
+diff --git a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+index 20622262..133ae345 100644
+--- a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
++++ b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+@@ -45,7 +45,7 @@ function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
+         Ref.update(inserts, (all) => Arr.appendAll(all, Arr.ensure<LlmPrice>(given))).pipe(
+           Effect.as(given),
+         ),
+-      select: () => Effect.succeed(stored),
++      select: Effect.succeed(stored),
+       update,
+     },
+     updates: Ref.get(updates),
+@@ -59,14 +59,14 @@ const layerRefreshLlmPriceUseCaseTest = (
+   RefreshLlmPriceUseCase.layerNoDeps.pipe(
+     Layer.provide([
+       Layer.mock(LlmPriceRepository, prices),
+-      Layer.mock(LlmPricePageClient, { read: () => read }),
++      Layer.mock(LlmPricePageClient, { read }),
+       DbTransaction.layerTest,
+     ]),
+   )
+ 
+ const refresh = Effect.fnUntraced(function* () {
+   const refreshes = yield* RefreshLlmPriceUseCase
+-  return yield* refreshes.refresh()
++  return yield* refreshes.refresh
+ })
+ 
+ describe('RefreshLlmPriceUseCase', () => {
+diff --git a/application/supporting/usage/infra/adapters/llm-price-page.client.ts b/application/supporting/usage/infra/adapters/llm-price-page.client.ts
+index 429d4900..b12030e3 100644
+--- a/application/supporting/usage/infra/adapters/llm-price-page.client.ts
++++ b/application/supporting/usage/infra/adapters/llm-price-page.client.ts
+@@ -128,17 +128,17 @@ export class LlmPricePageClient extends Context.Service<
+      * cannot be fetched or `LlmPricePage.decode` refuses it, so no price is stored from a page it
+      * misreads.
+      */
+-    readonly read: () => Effect.Effect<ReadonlyArray<LlmModelPrice>>
++    readonly read: Effect.Effect<ReadonlyArray<LlmModelPrice>>
+   }
+ >()('@app-template/application/supporting/usage/infra/adapters/LlmPricePageClient', {
+   make: Effect.gen(function* () {
+     const client = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk)
+ 
+-    const read = Effect.fn('LlmPricePageClient.read')(
+-      () => client.get(pricingPageUrl),
++    const read = client.get(pricingPageUrl).pipe(
+       Effect.flatMap((response) => response.text),
+       Effect.flatMap((markdown) => Effect.fromResult(LlmPricePage.decode(markdown))),
+       Effect.orDie,
++      Effect.withSpan('LlmPricePageClient.read'),
+     )
+ 
+     return { read }
+diff --git a/application/supporting/usage/infra/data/llm-price.repository.ts b/application/supporting/usage/infra/data/llm-price.repository.ts
+index 0c6df742..acbc3169 100644
+--- a/application/supporting/usage/infra/data/llm-price.repository.ts
++++ b/application/supporting/usage/infra/data/llm-price.repository.ts
+@@ -34,7 +34,7 @@ export class LlmPriceRepository extends Context.Service<
+     /** The price of the model `where` names. */
+     readonly getOne: (where: LlmPriceWhere) => Effect.Effect<LlmPrice, LlmPriceNotFoundError>
+     /** Every price, in no stated order. */
+-    readonly select: () => Effect.Effect<ReadonlyArray<LlmPrice>>
++    readonly select: Effect.Effect<ReadonlyArray<LlmPrice>>
+   }
+ >()('@app-template/application/supporting/usage/infra/data/LlmPriceRepository', {
+   make: Effect.gen(function* () {
+@@ -99,11 +99,14 @@ export class LlmPriceRepository extends Context.Service<
+         }
+         return given
+       }),
+-      select: Effect.fn('LlmPriceRepository.select')(
+-        () => db.select().from(llmPrices),
+-        DbQuery.orDie,
+-        Effect.flatMap((rows) => SchemaRowCodec.decodeMany(LlmPrice)(rows)),
+-      ),
++      select: db
++        .select()
++        .from(llmPrices)
++        .pipe(
++          DbQuery.orDie,
++          Effect.flatMap((rows) => SchemaRowCodec.decodeMany(LlmPrice)(rows)),
++          Effect.withSpan('LlmPriceRepository.select'),
++        ),
+       update,
+     }
+   }),
+diff --git a/application/supporting/usage/services/llm-usage-global-budget-limiter.ts b/application/supporting/usage/services/llm-usage-global-budget-limiter.ts
+index 37de8a9f..02795d85 100644
+--- a/application/supporting/usage/services/llm-usage-global-budget-limiter.ts
++++ b/application/supporting/usage/services/llm-usage-global-budget-limiter.ts
+@@ -14,26 +14,24 @@ export class LlmUsageGlobalBudgetLimiter extends Context.Service<
+      * Passes while every user's spend in the current term is below the budget, and always while
+      * no budget is set, reading nothing.
+      */
+-    readonly ensureBelowBudget: () => Effect.Effect<void, LlmUsageGlobalBudgetReachedError>
++    readonly ensureBelowBudget: Effect.Effect<void, LlmUsageGlobalBudgetReachedError>
+   }
+ >()('@app-template/application/supporting/usage/services/LlmUsageGlobalBudgetLimiter', {
+   make: Effect.gen(function* () {
+     const usages = yield* LlmUsageRepository
+     const budget = yield* LlmUsageGlobalBudget
+ 
+-    const ensureBelowBudget = Effect.fn('LlmUsageGlobalBudgetLimiter.ensureBelowBudget')(
+-      function* () {
+-        if (Option.isNone(budget)) return
++    const ensureBelowBudget = Effect.gen(function* () {
++      if (Option.isNone(budget)) return
+ 
+-        const now = yield* DateTime.now
+-        const term = LlmUsageGlobalBudgetTermState.buildCurrent(now)
+-        const totals = yield* usages.sum({ createdAt: { from: term.startedAt } })
++      const now = yield* DateTime.now
++      const term = LlmUsageGlobalBudgetTermState.buildCurrent(now)
++      const totals = yield* usages.sum({ createdAt: { from: term.startedAt } })
+ 
+-        yield* Effect.fromResult(
+-          LlmUsageTotalsPolicy.ensureBelowBudget(totals, { budget: budget.value, term }),
+-        )
+-      },
+-    )
++      yield* Effect.fromResult(
++        LlmUsageTotalsPolicy.ensureBelowBudget(totals, { budget: budget.value, term }),
++      )
++    }).pipe(Effect.withSpan('LlmUsageGlobalBudgetLimiter.ensureBelowBudget'))
+ 
+     return { ensureBelowBudget }
+   }),
+diff --git a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+index b3bb1af1..d9a6b110 100644
+--- a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
++++ b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+@@ -23,7 +23,7 @@ export class RefreshLlmPriceUseCase extends Context.Service<
+      * updates one whose prices differ, and returns them; dies, writing nothing, when the page
+      * cannot be read.
+      */
+-    readonly refresh: () => Effect.Effect<LlmPriceRefresh>
++    readonly refresh: Effect.Effect<LlmPriceRefresh>
+   }
+ >()('@app-template/application/supporting/usage/use-cases/RefreshLlmPriceUseCase', {
+   make: Effect.gen(function* () {
+@@ -32,11 +32,11 @@ export class RefreshLlmPriceUseCase extends Context.Service<
+     const transaction = yield* DbTransaction
+ 
+     // The page is read before the transaction opens, so no transaction waits on the network.
+-    const refresh = Effect.fn('RefreshLlmPriceUseCase.refresh')(function* () {
+-      const listed = yield* page.read()
++    const refresh = Effect.gen(function* () {
++      const listed = yield* page.read
+ 
+       return yield* Effect.gen(function* () {
+-        const stored = yield* prices.select()
++        const stored = yield* prices.select
+ 
+         const { added, changed } = LlmPriceChanges.diff(listed, stored)
+         const creations = yield* Effect.forEach(
+@@ -53,7 +53,7 @@ export class RefreshLlmPriceUseCase extends Context.Service<
+         const updated = yield* prices.update(updates)
+         return { created, updated }
+       }).pipe(transaction.run)
+-    })
++    }).pipe(Effect.withSpan('RefreshLlmPriceUseCase.refresh'))
+ 
+     return { refresh }
+   }),
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 8e49f311..9269ee52 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -325,7 +325,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | a module's queue messages' handlers | `apps/queues/chat/chat-initialized.handler.ts`, `reply-to-message.handler.ts` | `<Message>Handler.handle`, one message's handling ended in one tail, what it skips and logs, over the module's services through its entry; `ReplyToMessageHandler.handle`, the one handler of both reply messages, `UserMessageCreated` and `MessageRetried`, which ask the same work |
+ | the app's queues and their handlers | `apps/queues/app.queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
+ | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/core/chat/infra/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's message text and Run usage; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
+-| service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/infra/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, a `Result` failed on a cell or a model it cannot read, of which the client dies |
++| service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/infra/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, a `Result` failed on a cell or a model it cannot read, of which the client dies |
+ | tables, relations: a table with the values its checks declare and its `<Name>Columns`, where a repository types a read's row by it ([database.md](database.md)) ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/run.table.ts`; `kernel/data/relations.ts` | `runs`, `RunColumns`, `relations` |
+ | repository, in the module that writes the table; the bucket's, with its entity, in the kernel | `application/generic/user/infra/data/user.repository.ts`; `application/supporting/usage/infra/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
+ | database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index d3a10316..246a9209 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -1177,9 +1177,6 @@ The lab's folder is `docs/tickets/2026-12-19-1057_bun-lint/`.
+   which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported
+   for its side effect and named only in a type would lose it. Claimed, not run; the tree has 0
+   findings — `bunfig.toml`.
+-- An Effect diagnostic left off, with its findings in the tree at the lab's L6 (`@effect/tsgo`
+-  0.77.1): `lazyEffect` 6 (all outside tests), a choice of form to make before it is turned on —
+-  `tsconfig.base.json`.
+ - `// @effect-diagnostics-next-line <name>:off` silences an Effect diagnostic for one line
+   (probes on `strictBooleanExpressions`, the lab's L6.9), and no gate or rule holds such a
+   comment; the tree has none (`git grep effect-diagnostics`) — `tsconfig.base.json`.
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 84a8a7a1..d1f90eee 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -626,6 +626,11 @@ version.
+   `Effect.asVoid` of it. Its default is `suggestion`. One that reads a service inside the same
+   expression passes (`return yield* (yield* ApiClient).f()`), and so does an `Effect.fn` or an
+   `Effect.fnUntraced` with such a body.
++- **`lazyEffect` is an error everywhere, tests included:** a service's operation that takes no
++  argument is the effect itself, `readonly refresh: Effect.Effect<…>`; a function of no argument
++  that returns an Effect, a Stream or a Layer is refused (TS377091) as a member of a service or of
++  an exported interface and as an exported function. Its default is `suggestion`. An exported
++  `Effect.fn`, a class's static and an `Effect.fn` member of a service that states no shape pass.
+ - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
+   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
+   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
+diff --git a/scripts/llm-price/refresh-llm-price.command.ts b/scripts/llm-price/refresh-llm-price.command.ts
+index 4164a867..2a2294d3 100644
+--- a/scripts/llm-price/refresh-llm-price.command.ts
++++ b/scripts/llm-price/refresh-llm-price.command.ts
+@@ -31,7 +31,7 @@ export const refreshLlmPrice = Command.make('refresh-llm-price', {}, () =>
+ 
+     const { created, updated } = yield* Effect.gen(function* () {
+       const refreshes = yield* RefreshLlmPriceUseCase
+-      return yield* refreshes.refresh()
++      return yield* refreshes.refresh
+     }).pipe(Effect.provide(RefreshLlmPriceProcess))
+ 
+     yield* Effect.forEach(created, (price) => Console.log(`created ${describePrice(price)}`), {
+diff --git a/scripts/worktree/remove-worktree.command.ts b/scripts/worktree/remove-worktree.command.ts
+index f9d8b735..279994b4 100644
+--- a/scripts/worktree/remove-worktree.command.ts
++++ b/scripts/worktree/remove-worktree.command.ts
+@@ -8,7 +8,7 @@ import { WorktreeService } from '#scripts/worktree/worktree.service'
+ const pickWorktree = Effect.gen(function* () {
+   const worktrees = yield* WorktreeService
+ 
+-  const linked = yield* worktrees.list()
++  const linked = yield* worktrees.list
+   return Prompt.Select({
+     choices: Arr.map(linked, ({ tree }) => ({ title: tree, value: tree })),
+     message: 'Worktree to remove',
+diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
+index 037bd8e2..26197b5e 100644
+--- a/scripts/worktree/worktree.service.ts
++++ b/scripts/worktree/worktree.service.ts
+@@ -68,7 +68,7 @@ export class WorktreeService extends Context.Service<
+      * real path of its folder, or as git prints it where the folder is gone. A folder two of git's
+      * entries lead to is answered once, by the entry of the folder itself.
+      */
+-    readonly list: () => Effect.Effect<ReadonlyArray<Worktree>, ProgramError>
++    readonly list: Effect.Effect<ReadonlyArray<Worktree>, ProgramError>
+     /**
+      * Sets up the linked worktree git runs in: its branch renamed `wt/<name>` unless `keep`, a
+      * symlink `<name>` beside it unless its folder has the name, and its `.env`, the main tree's
+@@ -128,8 +128,7 @@ export class WorktreeService extends Context.Service<
+       return path.dirname(dirs.commonDir)
+     })
+ 
+-    const list = Effect.fn('WorktreeService.list')(
+-      () => programs.read('git', ['worktree', 'list', '--porcelain', '-z']),
++    const list = programs.read('git', ['worktree', 'list', '--porcelain', '-z']).pipe(
+       Effect.flatMap((printed) =>
+         Effect.fromOption(
+           WorktreeState.buildLinked(printed),
+@@ -175,6 +174,7 @@ export class WorktreeService extends Context.Service<
+           Arr.dedupeWith((worktree, other) => worktree.tree === other.tree),
+         ),
+       ),
++      Effect.withSpan('WorktreeService.list'),
+     )
+ 
+     /**
+@@ -210,7 +210,7 @@ export class WorktreeService extends Context.Service<
+         ),
+       )
+ 
+-      const others = Arr.filter(yield* list(), (other) => other.tree !== tree)
++      const others = Arr.filter(yield* list, (other) => other.tree !== tree)
+       const otherDotEnvs = yield* Effect.forEach(
+         others,
+         (other) =>
+@@ -269,7 +269,7 @@ export class WorktreeService extends Context.Service<
+         )
+ 
+       yield* getMain(tree)
+-      const worktrees = yield* list()
++      const worktrees = yield* list
+       const worktree = yield* Effect.fromOption(
+         Arr.findFirst(worktrees, (listed) => listed.tree === tree),
+         () => new WorktreeNotFoundError({ dir: tree }),
+diff --git a/tsconfig.base.json b/tsconfig.base.json
+index 3714477f..33e6ef35 100644
+--- a/tsconfig.base.json
++++ b/tsconfig.base.json
+@@ -34,10 +34,10 @@
+     // fails tsc on `unknown` or `any` in an error or requirements channel, which drops the check a
+     // typed channel makes; a test's effects are exempt, a production site opts out by a directive
+     // with its reason. preferEffectNumber fails tsc on numeric code effect/Number names (clamp,
+-    // round, sums). missingConcurrencyOption and unnecessaryEffectGen hold one form each, tests
+-    // included (docs/knowledge/tooling.md › TypeScript). The last override holds the ban on ambient
+-    // time, ids, fetch and the environment of application/CLAUDE.md and, for the API contract,
+-    // apps/CLAUDE.md.
++    // round, sums). missingConcurrencyOption, unnecessaryEffectGen and lazyEffect hold one form
++    // each, tests included (docs/knowledge/tooling.md › TypeScript). The last override holds the
++    // ban on ambient time, ids, fetch and the environment of application/CLAUDE.md and, for the API
++    // contract, apps/CLAUDE.md.
+     "plugins": [
+       {
+         "name": "@effect/language-service",
+@@ -62,7 +62,8 @@
+           "globalRandomInEffect": "error",
+           "globalConsoleInEffect": "error",
+           "missingConcurrencyOption": "error",
+-          "unnecessaryEffectGen": "error"
++          "unnecessaryEffectGen": "error",
++          "lazyEffect": "error"
+         },
+         "includeSuggestionsInTsc": false,
+         "overrides": [
