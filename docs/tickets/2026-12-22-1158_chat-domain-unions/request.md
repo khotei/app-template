@@ -4654,3 +4654,21 @@ Sent on 2026-12-25 at about 16:27 (the machine's clock), while L16's build revie
 read:
 
 > look on bun-lint ticket do we need to plan reserach? Are we could imediately call it after tests fix?
+
+## Part 465 — the owner: it is another ticket, where the rules are made stronger (verbatim)
+
+Sent on 2026-12-25 at about 16:31 (the machine's clock), after the answer that the bun-lint
+ticket is merged as #152 and needs no research:
+
+> там тогда должен быть какой-то другой тикет. Это не ban lint, а там, где мы усиливаем правила.
+
+## Part 466 — the owner answers the two questions of that message (verbatim)
+
+Sent on 2026-12-25 at about 16:31 (the machine's clock), right after part 465, quoting the
+message's two questions: 1, "Закрываю #131 как сделанную, а три диагностики Effect ставлю
+шагом после тестов?"; 2, the name `LlmPriceDiff` for what `LlmPriceChanges.diff` answers
+("Рекомендую `LlmPriceDiff`. Беру?"):
+
+> Вопрос 1. Закрываю #131 как сделанную, а три диагностики Effect ставлю шагом после тестов? YEs
+>
+> Вопрос 2. LlmPriceChanges.diff — единственная из семи функций, у которой тип возврата написан прямо в сигнатуре; в чате такие ответы OK

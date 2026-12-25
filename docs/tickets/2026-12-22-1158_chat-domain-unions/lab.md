@@ -366,6 +366,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L15 | Values written out in several places given one shared name each, from the review of part 453 ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)), on the owner's yes of part 455: the three limits of an ask as one type and one list of the contract; the path of the stack's env file and its advice; the e2e's wait; the destroying command's predicate of the worktree's tests; the queues' receive count; the Postgres version; the default mode; floci's endpoint; the limiters' doubles of the chat's tests; the test clock's start; and `SchemaField.insertOnly` for a column only the insert sets, with the sentence of `.claude/rules/data/models.md` that asks for the inline form; behaviour kept; after L14 · visible: `make check`; `git grep` of each value finds its one name | minimal | build | in progress: its Shape drawn and checked (`L15.3`), three questions with the owner; its build `L15.4` to `L15.14`, its last commit after L16 |
 | L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: built `L16.1` to `L16.12` on his answers of part 460, reviewed, its fix `L16.13`; its PR into the lab's branch next |
 | L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | planned: opens when L15 and L16 are merged |
+| L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | planned: opens after L17 |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -7435,6 +7436,10 @@ decided, 20 standing), which he asked for in part 400 ("в остальных а
   `Later`; D1, a name for what `LlmPriceChanges.diff` answers, put to the owner. On
   `L16.13` the main session's `make check`: exit 0, 597 unit and 156 e2e cases, link
   check 0 errors.
+- [N:ai] D1 is built on the owner's "OK" (part 466) as `L16.14`: `LlmPriceDiff`, declared
+  above `LlmPriceChanges` and exported from no entry, as nothing else names it. On
+  `L16.14` the main session's `make check`: exit 0, 597 unit and 156 e2e cases, link
+  check 0 errors.
 
 ### Shape
 
@@ -10818,13 +10823,21 @@ git grep -nP 'LlmUsageTotalsFields|annotateCurrentSpan|identity\.model|\b(?!refr
   base seems liike it is good." Read as a yes to the split asked: the tests' step (L17,
   the chat's integration cases and the system suite's trim) runs in this lab once L15 and
   L16 are merged and green, and both renames stay a lab of its own after `main`.
+- [D] 2026-12-25, part 464 and part 466, answer 1 ("YEs"): the `bun-lint` ticket is
+  merged (#152) and needs no research; issue #131 is closed as done, and the three Effect
+  diagnostics it left off become a step after the tests' (L18 of the Map).
+- [D] 2026-12-25, part 466, answer 2 ("OK"): what `LlmPriceChanges.diff` answers is named
+  `LlmPriceDiff`; built as `L16.14`.
+- [D] 2026-12-25, part 465: "там тогда должен быть какой-то другой тикет. Это не ban
+  lint, а там, где мы усиливаем правила." No ticket folder, issue or roadmap row is open
+  on the rules (`rules-cleanup`, `rules-alignment` and `lab-team-harness` are merged).
+  Read by the main session, put to him and not yet confirmed: he means this lab's run on
+  the rules of part 407, [research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md),
+  126 gaps standing and none edited.
 
 ## Later
 
-- From L16's build review: `LlmPriceChanges.diff`
-  (`application/supporting/usage/domain/llm-price/llm-price-changes.ts:21`) states its
-  answer as an inline object where the chat names such an answer (`ChatContextCut`); the
-  name (`LlmPriceDiff` proposed) is with the owner (D1). `LlmUsagePeriod` and
+- From L16's build review: `LlmUsagePeriod` and
   `LlmUsageGlobalBudgetTerm` hold the same two fields, so a term handed as `period` to
   `UserLlmUsageState.build` type-checks; the one caller is right today (D5).
   `ChatAssistantPrompt.buildSummaryRequest` leaves its return type inferred beside
