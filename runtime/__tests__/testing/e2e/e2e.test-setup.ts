@@ -8,7 +8,7 @@ import { DEFAULT_FLOCI_PORT } from '@alchemy.run/aws/Local/Floci'
 import * as Core from '@alchemy.run/test/Core'
 
 import { AlchemyStage } from '@app-template/kernel/config'
-import { migrationsFolder } from '@app-template/kernel/data'
+import { migrationsFolder } from '@app-template/kernel/data/migrations'
 // The clients' module, whose `ProvidedContext` declares the `awsEndpoint` this setup provides.
 import type {} from '@app-template/packages/aws/testing/e2e'
 import { DbMigration } from '@app-template/packages/db'

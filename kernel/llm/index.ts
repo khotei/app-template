@@ -1,2 +1,2 @@
-export * from '#kernel/llm/llm.client'
-export * from '#kernel/llm/llm-call'
+export { LlmClient } from '#kernel/llm/llm.client'
+export { LlmCall } from '#kernel/llm/llm-call'
