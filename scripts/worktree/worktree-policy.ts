@@ -56,7 +56,10 @@ export class WorktreePolicy {
       },
     )
 
-  /** `tree` holds no uncommitted work: its `git status --porcelain` printed nothing. */
+  /**
+   * `tree` holds no uncommitted work: its `git status --porcelain` printed no change and
+   * no untracked file.
+   */
   static readonly ensureClean = (
     tree: string,
     { status }: { readonly status: string },

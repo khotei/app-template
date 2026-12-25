@@ -61,7 +61,7 @@ const makeWorktrees = Effect.gen(function* () {
 
   const stdout = {
     [`git -C ${a} rev-parse --path-format=absolute --git-dir --git-common-dir`]: `/repo/.git/worktrees/a\n/repo/.git\n`,
-    [`git -C ${a} status --porcelain`]: '',
+    [`git -C ${a} status --porcelain --untracked-files=normal`]: '',
     'git rev-parse --show-toplevel': '/repo\n',
     'git worktree list --porcelain -z': printWorktrees([
       [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a'],
@@ -105,8 +105,10 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
     {
       error: WorktreeDirtyError,
       fields: (a: string) => ({ dir: a }),
-      printed: (a: string) => ({ [`git -C ${a} status --porcelain`]: ' M Makefile\n' }),
-      refusal: 'a tree with uncommitted work',
+      printed: (a: string) => ({
+        [`git -C ${a} status --porcelain --untracked-files=normal`]: '?? late.txt\n',
+      }),
+      refusal: 'a tree with a file git does not track, whatever git status shows by default',
     },
     {
       error: WorktreeCurrentError,

@@ -226,7 +226,8 @@ export class WorktreeService extends Context.Service<
       yield* Effect.fromResult(WorktreePolicy.ensureOutside(tree, here))
       yield* Effect.fromResult(WorktreePolicy.ensureUnlocked(worktree))
       yield* Effect.fromResult(WorktreePolicy.ensureHoldsNone(tree, worktrees))
-      const status = yield* readGit(['status', '--porcelain'], { tree })
+      // Said here, as a user's `status.showUntrackedFiles=no` hides the files git would delete.
+      const status = yield* readGit(['status', '--porcelain', '--untracked-files=normal'], { tree })
       yield* Effect.fromResult(WorktreePolicy.ensureClean(tree, { status }))
 
       return worktree
