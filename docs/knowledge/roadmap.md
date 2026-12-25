@@ -902,7 +902,7 @@ row, the first three below.
   records it (Hunt of L1's piece 4, shown) — `kernel/llm/llm.client.ts:98-106`
   (`LlmClient.recordRequests`). Way out: record every failure after a 2xx.
 - A `compaction` answer (`BetaStopReason`), billed, dies in the meter with no row, as
-  `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:34-43`,
+  `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:35-44`,
   decoded at `services/user-llm-usage-meter.ts:42`). Way out:
   `Schema.decodeEffect` in place of `decodeUnknownEffect`, so tsc refuses an unknown stop reason
   (Design, shown).

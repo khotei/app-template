@@ -2,6 +2,7 @@ import { Schema } from 'effect'
 import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
+import { SchemaField } from '@app-template/packages/schema'
 
 import { LlmUsageId, Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
 
@@ -18,19 +19,19 @@ export type LlmUsagePurpose = typeof LlmUsagePurpose.Type
  * tokens and its price. One with no answer is priced from what it sent, `costEstimated`.
  */
 export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
-  cacheReadTokens: Schema.Natural.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  cacheWriteTokens: Schema.Natural.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  costEstimated: Schema.Boolean.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  costNanousd: Nanousd.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  cacheReadTokens: Schema.Natural.pipe(SchemaField.InsertOnly),
+  cacheWriteTokens: Schema.Natural.pipe(SchemaField.InsertOnly),
+  costEstimated: Schema.Boolean.pipe(SchemaField.InsertOnly),
+  costNanousd: Nanousd.pipe(SchemaField.InsertOnly),
   createdAt: Model.DateTimeInsertFromDate,
   id: Model.UuidV7Insert(LlmUsageId),
   /** The prompt's uncached tokens; the cached ones are apart. */
-  inputTokens: Schema.Natural.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  inputTokens: Schema.Natural.pipe(SchemaField.InsertOnly),
   /**
    * Text, as stored: a row keeps the model it was billed for after the app stops calling it, so
    * a read never refuses it; the closed `LlmModel` is the billed request's, at the write.
    */
-  model: Schema.String.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  model: Schema.String.pipe(SchemaField.InsertOnly),
   outcome: Schema.Literals([
     'end_turn',
     'max_tokens',
@@ -40,9 +41,9 @@ export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
     'refusal',
     'model_context_window_exceeded',
     'timeout',
-  ]).pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  outputTokens: Schema.Natural.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  periodStartedAt: Schema.DateTimeUtcFromDate.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  purpose: LlmUsagePurpose.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  ]).pipe(SchemaField.InsertOnly),
+  outputTokens: Schema.Natural.pipe(SchemaField.InsertOnly),
+  periodStartedAt: Schema.DateTimeUtcFromDate.pipe(SchemaField.InsertOnly),
+  purpose: LlmUsagePurpose.pipe(SchemaField.InsertOnly),
+  userId: UserId.pipe(SchemaField.InsertOnly),
 }) {}
