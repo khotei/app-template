@@ -2,8 +2,8 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Effect, Layer, Ref } from 'effect'
 
 import { ada, adaCredential } from '#testing/user/user.test-fixture'
-import { UserRepository, type UserWhere } from '#user/data/user.repository'
-import { UserReader } from '#user/services/facade/user-reader.service'
+import { UserRepository, type UserWhere } from '#user/infra/data/user.repository'
+import { UserReader } from '#user/services/user-reader'
 
 describe('UserReader', () => {
   describe('read', () => {

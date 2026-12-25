@@ -8,7 +8,6 @@ import { SchemaRowCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { ada, adaCredential } from '#testing/user/user.test-fixture'
-import { UserRepository } from '#user/data/user.repository'
 import {
   User,
   type UserCredential,
@@ -16,6 +15,7 @@ import {
   UserSecretHash,
 } from '#user/domain/user/user.model'
 import { UserId } from '#user/domain/user/user.util'
+import { UserRepository } from '#user/infra/data/user.repository'
 
 const RepositoryTest = UserRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
 

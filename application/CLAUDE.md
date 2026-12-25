@@ -4,8 +4,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 
 ## Modules
 
-- A module `application/<type>/<module>/` in chat's layout, which a new module takes, holds, each
-  folder only where it has files,
+- A module `application/<type>/<module>/` holds, each folder only where it has files,
   `domain/` (its `index.ts` the model entry; a folder per model, `<model>/`: `.model` with its
   errors, `.util` with its id and value schemas, which imports `effect`,
   `@app-template/packages/schema` and other `.util` files, never a model; its rule
@@ -14,18 +13,13 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   the folder naming the kind), `infra/` (`data/` the repositories of the tables it writes,
   `queues/` with `<module>.events.ts`, `<module>.queues.ts` and the entry `/queues`,
   `adapters/`, `settings/`) and its entry `index.ts`.
-- `user` holds `domain/`, `data/` (the repository), `services/facade/` (its reader, a `.service`)
-  and `use-cases/`; a file added to it follows that layout, and a queue of any module sits in its
-  `infra/queues/`.
-  `__tests__/` mirrors a module, its support entry `/testing`. Only an entry is an `index.ts`,
+- `__tests__/` mirrors a module, its support entry `/testing`. Only an entry is an `index.ts`,
   and every module's root one imports no workspace and no `@effect/*` package.
-- Inside chat's layout, `domain/` imports none of its other folders; `infra/` imports its
+- Inside a module, `domain/` imports none of its other folders; `infra/` imports its
   `domain/`; `services/` import `domain/`, `infra/data/` and `infra/settings/`, and
   `infra/queues/` or `infra/adapters/` only in a role service a process provides one for;
   `use-cases/` import those and `services/`; `controllers/` import those and `use-cases/`.
-- Inside user's layout, `domain/` imports none of its other folders; `data/` imports its
-  `domain/`, never `services/`; `services/` and `use-cases/` import `domain/` and `data/`.
-- Only a module's `data/` or `infra/data/` imports `drizzle-orm`; of the workspaces it imports only
+- Only a module's `infra/data/` imports `drizzle-orm`; of the workspaces it imports only
   `@app-template/kernel/data` and `@app-template/packages/{db,schema}`, and no `@effect/*`
   package. `services/`, `use-cases/` and `controllers/` import no `@effect/*` package,
   of `@app-template/kernel/llm` only `/llm/model`, neither `@app-template/kernel/config` nor

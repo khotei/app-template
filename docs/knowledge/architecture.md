@@ -19,7 +19,7 @@ Every dependency points inward, from the boundary to the behaviour to the data:
 - **The data**, `kernel/data`, the one source of truth over the database and the bucket:
   `DatabaseClient` over every table and relation, the migrations, and the bucket's repository in
   the data layer's own types; a table's repository lives in the module that writes it,
-  in its `data/` (`infra/data/` in chat's layout). It takes its clients from the context.
+  in its `infra/data/`. It takes its clients from the context.
 - **The behaviour**, `application/`: the modules, each in the folder of its subdomain type,
   `core/`, `supporting/` or `generic/` ([Subdomain types](#subdomain-types)), and, above them, a use
   case per flow over modules, `application/use-cases/<verb>-<object>.use-case.ts`, none yet
@@ -28,8 +28,7 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   class per command; its `controllers/` a class per actor, for the reads and the plain acts; its
   `services/` the classes with I/O its use cases share, each named for its role; its `infra/` the
   repositories (`data/`), its events and a queue's class per event (`queues/`), the services over a
-  client (`adapters/`, the chat's assistant) and its settings (`settings/`). `user`
-  keeps an older cut: `services/facade/`, `data/` and `use-cases/`
+  client (`adapters/`, the chat's assistant) and its settings (`settings/`)
   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
   at its root, the module's public surface:
   `index.ts`, its entry, re-exporting the services another part calls, and `domain/index.ts`,
@@ -235,7 +234,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
 | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
 | Aggregate | the models of the table above, each command's writes in its use case | `domain/` and `use-cases/` |
 | Domain service, here a combining group | a rule group that applies policies and calls factories, pure, named in business words for what it lets be made: over one record with the records read under it, or over several records or values (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
-| Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/`, in `user` `data/` |
+| Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/` |
 | Factory | a static of `<Model>Factory`, pure: a new record (`RunFactory.createFirstRun`) or a move (`RunFactory.moveToStarted`) | `domain/` |
 | Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |
 | Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `infra/queues/<module>.events.ts` |
@@ -328,7 +327,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
 | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/core/chat/infra/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's message text and Run usage; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
 | service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/infra/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, a `Result` failed on a cell or a model it cannot read, of which the client dies |
 | tables, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)) ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/chat.table.ts`; `kernel/data/relations.ts` | `chats`, `relations` |
-| repository, in the module that writes the table; the bucket's, with its entity, in the kernel | `application/generic/user/data/user.repository.ts`; `application/supporting/usage/infra/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
+| repository, in the module that writes the table; the bucket's, with its entity, in the kernel | `application/generic/user/infra/data/user.repository.ts`; `application/supporting/usage/infra/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
 | database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
 | database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
 | a repository's where as Drizzle's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
@@ -388,7 +387,7 @@ are the env file's resource (`File`, `provider`), the ports (`buildPorts`) and t
 stack writes (`write`), a whole value of `AppEnv.written`, which an app reads through
 `AppEnv.config`.
 
-Which folder of `services/` or `domain/` a file sits in:
+Which folder of `domain/` a file sits in:
 [files-sit-with-what-changes-with-them](../../.claude/rules/principles/modules.md#files-sit-with-what-changes-with-them).
 
 Every topic folder of `kernel/data` (`chat/`, `file/`) has an `index.ts` barrel; a module's layers

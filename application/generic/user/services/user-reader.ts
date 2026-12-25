@@ -1,7 +1,7 @@
 import { Context, Effect, Layer } from 'effect'
 
-import { UserRepository } from '#user/data/user.repository'
 import type { User, UserCredential, UserNotFoundError } from '#user/domain/user/user.model'
+import { UserRepository } from '#user/infra/data/user.repository'
 
 /** Reads a user for another module, which no write of users reaches through it. */
 export class UserReader extends Context.Service<
@@ -10,7 +10,7 @@ export class UserReader extends Context.Service<
     /** The user that holds `credential`. */
     readonly read: (credential: UserCredential) => Effect.Effect<User, UserNotFoundError>
   }
->()('@app-template/application/generic/user/services/facade/UserReader', {
+>()('@app-template/application/generic/user/services/UserReader', {
   make: Effect.gen(function* () {
     const users = yield* UserRepository
 

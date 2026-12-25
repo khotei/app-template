@@ -36,7 +36,7 @@ export class UserRepository extends Context.Service<
     /** The user that holds the credential `where` names. */
     readonly getOne: (where: UserWhere) => Effect.Effect<User, UserNotFoundError>
   }
->()('@app-template/application/generic/user/data/UserRepository', {
+>()('@app-template/application/generic/user/infra/data/UserRepository', {
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
 

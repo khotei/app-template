@@ -325,15 +325,7 @@ entry, `@app-template/application/<module>/domain` (`<module>/domain/index.ts`),
 from `domain/`, the ids, models, errors and the group a wire shape reads, and so loads no service,
 table or kernel file. Each entry is the `index.ts` of the folder its specifier names, `/queues` and
 `/testing` too.
-_Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade (the
-folder its services sit in)
-
-**Facade**:
-A module's `services/facade/` folder, its open contract: the services and settings its entry
-exports, each with the units that share its intent
-([files-sit-with-what-changes-with-them](../../.claude/rules/principles/modules.md#files-sit-with-what-changes-with-them)).
-A folder only, never a role or a class's suffix: a service in it keeps its role's name.
-_Avoid_: Public folder, api folder
+_Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade
 
 **Service role**: The last word of a module's service's name, `[<Actor>]<Model>[<Aspect>]<Role>`,
 one of a closed list (`Controller`, `Repository`, `Refresher`, `Limiter`, `Meter`, `Authenticator`,
