@@ -2,6 +2,7 @@ import { Effect, Layer, Option } from 'effect'
 import { BrowserHost } from 'effect/ui/html'
 
 import { AskBox } from '#ui-learning/l01-loop/ask-box'
+import { AskPanel } from '#ui-learning/l02-command/ask-panel'
 import { LessonTable } from '#ui-learning/lesson-table.util'
 
 const root = document.getElementById('root')
@@ -18,6 +19,7 @@ if (root === null) throw new Error('#root is missing from index.html')
  */
 const lessons = {
   'l01-loop': BrowserHost.mount(AskBox, {}, root),
+  'l02-command': BrowserHost.mount(AskPanel, {}, root),
 }
 
 const lesson = LessonTable.pick(lessons, location.pathname)

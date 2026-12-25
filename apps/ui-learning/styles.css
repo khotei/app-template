@@ -1,4 +1,5 @@
 @import './l01-loop/ask-box.css';
+@import './l02-command/ask-panel.css';
 
 body {
   font-family: system-ui, sans-serif;

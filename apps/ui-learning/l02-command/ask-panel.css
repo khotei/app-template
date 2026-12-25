@@ -1,0 +1,42 @@
+.ask-panel {
+  max-width: 32rem;
+}
+
+.ask-panel form {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.ask-panel input {
+  flex: 1;
+  font: inherit;
+  padding: 0.5rem;
+}
+
+.ask-panel button {
+  background: #1d4ed8;
+  border: 0;
+  border-radius: 0.25rem;
+  color: white;
+  font: inherit;
+  padding: 0.5rem 1rem;
+}
+
+/* The guard's own condition, shown on the button: it still takes a click, and `update` refuses it. */
+.ask-panel button[data-waiting] {
+  background: #6b7280;
+}
+
+.ask-panel__suggestion {
+  color: #4b5563;
+}
+
+.ask-panel__ask {
+  border-left: 0.25rem solid #1d4ed8;
+  padding-left: 0.75rem;
+}
+
+.ask-panel [role='alert'] {
+  color: #b91c1c;
+}
