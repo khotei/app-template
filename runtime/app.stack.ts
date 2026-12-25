@@ -62,7 +62,7 @@ const databaseOutputByKind = {
   deploy: ({ endpoint }: AppDatabase) => ({ endpoint }),
   dev: ({ url, endpoint }: AppDatabase) => ({
     endpoint,
-    url: url.pipe(Output.map(Redacted.value)),
+    url: url.pipe(Output.map((secret) => Redacted.value(secret))),
   }),
 } as const satisfies Record<StageKind, (database: AppDatabase) => unknown>
 
@@ -78,8 +78,8 @@ const databaseOutputByKind = {
  * argument list.
  */
 const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
-  const { env, ports, apiUrl, path } = yield* AppEnvResource.declare(resources)
   const { resolve } = yield* Path.Path
+  const { env, ports, apiUrl, path } = yield* AppEnvResource.declare(resources)
 
   yield* Command.Dev('api-dev', {
     command: AppProcess.buildCommand('api', ports),
@@ -139,7 +139,6 @@ const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
   }
 })
 
-/** The apps by the shape the stage runs. */
 const appsByShape = {
   deploy: AppsLambda,
   dev: AppsDev,

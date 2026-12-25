@@ -10,15 +10,13 @@ import * as Random from 'alchemy/Random'
 import { EffectClass } from '#runtime/common/effect-class'
 
 /**
- * A cluster's host, which Alchemy types optional and sets once the cluster is available: decoded
- * as the stack reads it, so a deploy that got none dies naming it and never builds a URL of
- * `undefined`.
+ * WORKAROUND(no issue): Alchemy types a cluster's host and port `| undefined`, though both are set
+ * once the cluster is available: each is decoded as the stack reads it, so a deploy that got none
+ * dies naming it and never builds a URL of `undefined`. The decodes go when the types do.
  */
 const ClusterEndpoint = Schema.String.annotate({ identifier: 'the cluster endpoint' })
-/** A cluster's port, optional and decoded as its host is. */
 const ClusterPort = Schema.Number.annotate({ identifier: 'the cluster port' })
 
-/** The name of a cluster's master user. */
 const masterUsername = 'app'
 
 const MasterUser = Schema.Struct({
