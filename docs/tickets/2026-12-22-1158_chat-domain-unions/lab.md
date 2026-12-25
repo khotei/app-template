@@ -371,7 +371,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-25, the owner present (parts 397 to 476). The lab's branch
+Resume: 2026-12-25, the owner present (parts 397 to 477). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -8536,6 +8536,11 @@ An answer other than the pick replaces its commit by the alternative's diff, whi
   packages against the levels L17 brought the chat to runs read-only (four auditors,
   a second reader each), on parts 474 and 475; its findings become the tests' next
   step.
+- [N:ai] On part 477 a test by hand runs in this tree on the fix branch's code, which
+  holds every step so far: one agent starts the app on the tree's stage
+  (`make app-start`), walks a user's journey and its breaks through the api with real
+  requests, the price refresh and a pass in `MODE=stack` included, and stops what it
+  started; a second reader checks each defect it reports against the code.
 
 ### Shape
 
@@ -11897,6 +11902,8 @@ edit of the drawn text: R8 (only the reason for leaving `400` out was false) and
   domain-driven design and to the chat's patterns, the chat being the reference, and
   put to him only where those leave it open. Once the tests are finished and checked,
   the task of a stricter linter, formatter and the like starts without waiting for him.
+- [D] 2026-12-25, part 477: the app is then tested by hand, started for real and used as
+  a user would use it, to see how the system answers.
 
 ## Later
 
