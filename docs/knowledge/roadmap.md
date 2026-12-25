@@ -249,7 +249,9 @@ graph LR
 - **Left in the generic core, for the redesign to keep or drop.** `FileRepository.selectMany` and
   `FileEntity`'s metadata have no reader outside their own integration test; no test covers
   `FileRepository`'s one throw, a stored object with no name (`Option.getOrThrowWith` in
-  `kernel/data/file/file.repository.ts`), left open by PR #50.
+  `kernel/data/file/file.repository.ts`), left open by PR #50. Kept, its reads and its insert
+  take the form of `repository-question-is-a-where`, which `selectOne`, `selectMany`, `insert` and
+  `FileEntity` predate.
 - **Status.** Paused: attachments removed, to be rethought. Its lab:
   [docs/tickets/2026-11-16-1401_shared-files/](../tickets/2026-11-16-1401_shared-files/lab.md).
 
@@ -776,6 +778,13 @@ compiled or run.
   provider's docs ([Prefill not supported](https://platform.claude.com/docs/en/api/errors)), not run
   here. Left as a rare case. Way out: the message and its Run dated after the check of the
   limits, the chat's own refusal still before it.
+
+- (2026-12-25) The glossary's two homes, a ticket of its own by the owner's word of 2026-12-24 (part
+  321 of the lab): a module's words move from [glossary.md](glossary.md) into a short `## Words`
+  section of its own `CLAUDE.md`, two of them new files, and the glossary keeps the words of how
+  the code is built. The audit of the words goes with it, and so does reading together the two
+  rules on a word, `domain-lives-in-modules` (a module has its own words) and the one that asks one
+  word a concept across the codebase.
 
 ### From `context-window`
 

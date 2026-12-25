@@ -254,6 +254,8 @@ Where the app departs from the guide, on purpose:
   modules; a module writes only its own records, each kind through its one repository, and may read
   any
   ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
+- **Every module takes the core's form**, its layout and its rules, whatever its subdomain type:
+  the type decides where to invest, not how a module is written.
 - **The model entry exports the models themselves**, not shapes made for callers
   ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
 - **`kernel` is the platform, not DDD's shared kernel**
@@ -593,7 +595,8 @@ Rule: [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain
       (authentication, invoicing, storage)? → `generic/`, integrated behind a clear contract and
       kept replaceable.
    3. Otherwise, "necessary to deliver the service, but not the reason customers choose you" →
-      `supporting/`, built simply, "good enough".
+      `supporting/`, for which the guide's "good enough" is no lighter form here
+      ([Aggregates and building blocks](#aggregates-and-building-blocks)).
 
    Complexity and volatility are signals, not tests: heavy rules and frequent change often point
    to core, CRUD and slow change to supporting. The sort "is not about 'important vs
