@@ -1,6 +1,6 @@
-import { Context, Effect, Layer, type PlatformError } from 'effect'
+import { Context, Effect, Layer } from 'effect'
 
-import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
+import { type ProgramError, ProgramService } from '#scripts/scripts-program.service'
 import type { AlchemyCommand } from '#scripts/stage/stage-command'
 
 /** Alchemy's CLI, as the root's `runtime` workspace installs it. */
@@ -12,9 +12,7 @@ export class AlchemyClient extends Context.Service<
      * runs, the state of every stage lands in `.alchemy/`, the CLI loads the root `.env` itself,
      * and `alchemy dev` plans the stack again on a save of any file the stack imports.
      */
-    readonly run: (
-      command: AlchemyCommand,
-    ) => Effect.Effect<void, ChildExitError | PlatformError.PlatformError>
+    readonly run: (command: AlchemyCommand) => Effect.Effect<void, ProgramError>
   }
 >()('@app-template/scripts/stage/AlchemyClient', {
   make: Effect.gen(function* () {

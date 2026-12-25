@@ -1,0 +1,467 @@
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index b7b4eebc..9dbf4be3 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -361,15 +361,16 @@ without one. Every step is safe to repeat, so a rerun finishes a run that stoppe
+ target: the main tree, or, while the main tree is on a commit before the target (it stops with
+ `No rule to make target 'worktree-remove'`), any other worktree. It asks, runs the
+ worktree's `make reset`, so its stage does not outlive it in floci, `git worktree remove` and
+-deletes the symlink naming it; the branch stays, for `git branch -D`. `YES=1` on make's command line
+-confirms without asking, as an agent or CI must (one from the shell's environment does not), and
+-without `DIR` it offers a pick of `git worktree list`; both prompts need a terminal, and without one
+-the command fails instead. Before the reset it refuses a tree `git worktree remove` would keep (the
+-main tree, uncommitted work), the tree it runs in and a tree that holds another worktree, which the
+-removal would take with it, and stops where git fails. The reset runs on the floci that serves
+-(Alchemy's `ALCHEMY_FLOCI_EXTERNAL=1`); it neither starts nor recreates the container, which would
+-empty every tree's stage: with floci down, a tree whose stage still holds resources stays until
+-floci serves again (`docker start alchemy-floci`, or a `make app-start`).
++deletes the symlink naming it; the branch stays, for `git branch -D`, and of a tree on none the
++report names the commit. `YES=1` on make's command line confirms without asking, as an agent or CI
++must (one from the shell's environment does not), and without `DIR` it offers a pick of
++`git worktree list`; both prompts need a terminal, and without one the command fails instead. Before
++the reset it refuses a tree `git worktree remove` would keep (the main tree, a locked one,
++uncommitted work, a folder git does not list), the tree it runs in and a tree that holds another
++worktree, which the removal would take with it, and stops where git fails. The reset runs on the
++floci that serves (Alchemy's `ALCHEMY_FLOCI_EXTERNAL=1`); it neither starts nor recreates the
++container, which would empty every tree's stage: with floci down, a tree whose stage still holds
++resources stays until floci serves again (`docker start alchemy-floci`, or a `make app-start`).
+ 
+ ## Environment
+ 
+diff --git a/scripts/__tests__/worktree/remove-worktree.command.test.ts b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+index b6145a12..0e268223 100644
+--- a/scripts/__tests__/worktree/remove-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+@@ -1,7 +1,7 @@
+ import { BunFileSystem } from '@effect/platform-bun'
+ import { assert, layer } from '@effect/vitest'
+-import { Array as Arr, Effect, FileSystem, Layer, Path, Struct } from 'effect'
+-import { Command } from 'effect/cli'
++import { Array as Arr, Effect, FileSystem, Layer, Option, Path, Struct } from 'effect'
++import { CliError, Command } from 'effect/cli'
+ import { TestConsole } from 'effect/testing'
+ 
+ import { ConfirmationRefusedError, ConfirmationRequiredError } from '#scripts/scripts-confirm'
+@@ -10,8 +10,10 @@ import { removeWorktree } from '#scripts/worktree/remove-worktree.command'
+ import {
+   WorktreeCurrentError,
+   WorktreeDirtyError,
++  WorktreeLockedError,
+   WorktreeMainError,
+   WorktreeNestedError,
++  WorktreeNotFoundError,
+ } from '#scripts/worktree/worktree.model'
+ import { WorktreeService } from '#scripts/worktree/worktree.service'
+ import { layerCliTest } from '#testing/cli.test-layer'
+@@ -32,7 +34,13 @@ const buildReset = (tree: string) => ['ALCHEMY_FLOCI_EXTERNAL=1', 'make', '-C',
+ const findChanges = (calls: ReadonlyArray<ReadonlyArray<string>>) =>
+   Arr.filter(calls, (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'))
+ 
+-type Refusal = WorktreeCurrentError | WorktreeDirtyError | WorktreeMainError | WorktreeNestedError
++type Refusal =
++  | WorktreeCurrentError
++  | WorktreeDirtyError
++  | WorktreeLockedError
++  | WorktreeMainError
++  | WorktreeNestedError
++  | WorktreeNotFoundError
+ 
+ /**
+  * Two linked worktrees, `a` and `b`, in a folder of the real file system, each beside the symlink
+@@ -52,7 +60,6 @@ const makeWorktrees = Effect.gen(function* () {
+   yield* fs.symlink('b', path.join(folder, 'b-name'))
+ 
+   const stdout = {
+-    [`git -C ${a} branch --show-current`]: 'wt/a\n',
+     [`git -C ${a} rev-parse --path-format=absolute --git-dir --git-common-dir`]: `/repo/.git/worktrees/a\n/repo/.git\n`,
+     [`git -C ${a} status --porcelain`]: '',
+     'git rev-parse --show-toplevel': '/repo\n',
+@@ -118,11 +125,37 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       }),
+       refusal: 'a tree that holds another worktree',
+     },
++    {
++      error: WorktreeLockedError,
++      fields: (a: string) => ({ dir: a, reason: Option.some('an agent works here') }),
++      printed: (a: string) => ({
++        'git worktree list --porcelain -z': printWorktrees([
++          [`worktree ${a}`, 'HEAD 1a2b', 'detached', 'locked an agent works here'],
++        ]),
++      }),
++      refusal: 'a locked tree',
++    },
++    {
++      error: WorktreeNotFoundError,
++      fields: (a: string) => ({ dir: a }),
++      printed: () => ({ 'git worktree list --porcelain -z': printWorktrees([]) }),
++      refusal: "a tree git's list leaves out, as another repository's",
++    },
++    {
++      error: WorktreeNotFoundError,
++      fields: (a: string) => ({ dir: a }),
++      printed: (_: string, folder: string) => ({
++        'git worktree list --porcelain -z': printWorktrees([
++          [`worktree ${folder}`, 'HEAD 1a2b', 'branch refs/heads/wt/folder'],
++        ]),
++      }),
++      refusal: 'a folder inside a worktree',
++    },
+   ])('refuses $refusal before its reset, given --yes', ({ printed, error, fields }) =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+       const { folder, a, stdout } = yield* makeWorktrees
+-      const spawner = yield* recordSpawner(0, { ...stdout, ...printed(a) })
++      const spawner = yield* recordSpawner(0, { ...stdout, ...printed(a, folder) })
+ 
+       const failure = yield* runCli(['--dir', a, '--yes']).pipe(
+         Effect.provide(spawner.layer),
+@@ -169,6 +202,63 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       }),
+   )
+ 
++  it.effect('removes a tree git lists by another path', () =>
++    Effect.gen(function* () {
++      const fs = yield* FileSystem.FileSystem
++      const { a, folder, stdout } = yield* makeWorktrees
++      yield* fs.symlink(folder, `${folder}/alias`)
++      const spawner = yield* recordSpawner(0, {
++        ...stdout,
++        'git worktree list --porcelain -z': printWorktrees([
++          [`worktree ${folder}/alias/a`, 'HEAD 1a2b', 'branch refs/heads/wt/a'],
++        ]),
++      })
++
++      yield* runCli(['--dir', a, '--yes']).pipe(Effect.provide(spawner.layer))
++
++      assert.deepStrictEqual(findChanges(yield* spawner.calls), [
++        buildReset(a),
++        ['git', 'worktree', 'remove', a],
++      ])
++    }),
++  )
++
++  it.effect('refuses a folder that does not exist, naming git worktree list', () =>
++    Effect.gen(function* () {
++      const { folder, stdout } = yield* makeWorktrees
++      const spawner = yield* recordSpawner(0, stdout)
++
++      const failure = yield* runCli(['--dir', `${folder}/nope`, '--yes']).pipe(
++        Effect.provide(spawner.layer),
++        Effect.flip,
++      )
++
++      assert.instanceOf(failure, WorktreeNotFoundError)
++      assert.strictEqual(failure.dir, `${folder}/nope`)
++      assert.include(CliError.getUserMessage(failure), 'git worktree list')
++      assert.deepStrictEqual(yield* spawner.calls, [])
++    }),
++  )
++
++  it.effect('names the commit a removed tree on no branch stood at', () =>
++    Effect.gen(function* () {
++      const { a, folder, stdout } = yield* makeWorktrees
++      const spawner = yield* recordSpawner(0, {
++        ...stdout,
++        'git worktree list --porcelain -z': printWorktrees([
++          [`worktree ${folder}/b`, 'HEAD 3c4d', 'branch refs/heads/wt/b'],
++          [`worktree ${a}`, 'HEAD 1a2b', 'detached'],
++        ]),
++      })
++
++      yield* runCli(['--dir', a, '--yes']).pipe(Effect.provide(spawner.layer))
++
++      const printed = String(yield* TestConsole.logLines)
++      assert.include(printed, 'git branch <name> 1a2b')
++      assert.notInclude(printed, 'git branch -D')
++    }),
++  )
++
+   it.effect('keeps a tree whose reset fails, as it does with no floci serving', () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+diff --git a/scripts/__tests__/worktree/worktree-policy.test.ts b/scripts/__tests__/worktree/worktree-policy.test.ts
+index 0e015c79..5652b6b3 100644
+--- a/scripts/__tests__/worktree/worktree-policy.test.ts
++++ b/scripts/__tests__/worktree/worktree-policy.test.ts
+@@ -1,15 +1,24 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Result, Struct } from 'effect'
++import { Option, Result, Struct } from 'effect'
+ 
+ import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
+ import {
+   StageInvalidError,
++  Worktree,
+   WorktreeCurrentError,
+   WorktreeDirtyError,
++  WorktreeLockedError,
+   WorktreeMainError,
+   WorktreeNestedError,
+ } from '#scripts/worktree/worktree.model'
+ 
++const worktree = new Worktree({
++  branch: Option.some('wt/a'),
++  head: '1a2b',
++  lock: Option.none(),
++  tree: '/trees/a',
++})
++
+ describe('WorktreePolicy.ensureStage', () => {
+   it.each([{ stage: 'app_x' }, { stage: 'app-template_feature-1' }])(
+     'passes the stage $stage',
+@@ -46,6 +55,24 @@ describe('WorktreePolicy.ensureLinked', () => {
+   })
+ })
+ 
++describe('WorktreePolicy.ensureUnlocked', () => {
++  it('passes a worktree with no lock', () => {
++    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureUnlocked(worktree)))
++  })
++
++  it.each([
++    { lock: 'a lock with a reason', reason: Option.some('an agent works here') },
++    { lock: 'a lock with none', reason: Option.none() },
++  ])('refuses $lock', ({ reason }) => {
++    const locked = new Worktree({ ...worktree, lock: Option.some({ reason }) })
++
++    const error = Result.merge(WorktreePolicy.ensureUnlocked(locked))
++
++    assert.instanceOf(error, WorktreeLockedError)
++    assert.deepStrictEqual(Struct.pick(error, ['dir', 'reason']), { dir: '/trees/a', reason })
++  })
++})
++
+ describe('WorktreePolicy.ensureOutside', () => {
+   it('passes a tree the command runs outside', () => {
+     assert.isTrue(Result.isSuccess(WorktreePolicy.ensureOutside('/trees/a', '/repo')))
+diff --git a/scripts/worktree/remove-worktree.command.ts b/scripts/worktree/remove-worktree.command.ts
+index 2d62d6b4..522158a1 100644
+--- a/scripts/worktree/remove-worktree.command.ts
++++ b/scripts/worktree/remove-worktree.command.ts
+@@ -1,7 +1,8 @@
+-import { Array as Arr, Console, Effect } from 'effect'
++import { Array as Arr, Console, Effect, Option } from 'effect'
+ import { Command, Flag, Prompt } from 'effect/cli'
+ 
+ import { Confirmation, yes } from '#scripts/scripts-confirm'
++import type { Worktree } from '#scripts/worktree/worktree.model'
+ import { WorktreeService } from '#scripts/worktree/worktree.service'
+ 
+ const pickWorktree = Effect.gen(function* () {
+@@ -23,6 +24,15 @@ const dir = Flag.String('dir').pipe(
+   Flag.withFallbackPrompt(pickWorktree),
+ )
+ 
++/** What a removal left: the tree's branch, or the commit a tree on none stood at. */
++const describeRemoved = ({ branch, head, tree }: Worktree) =>
++  Option.match(branch, {
++    onNone: () =>
++      `Removed ${tree}, which stood on no branch, at ${head}: git branch <name> ${head} keeps its commits.`,
++    onSome: (name) =>
++      `Removed ${tree}; its branch ${name} stays: git branch -D ${name} deletes it.`,
++  })
++
+ export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (flags) =>
+   Effect.gen(function* () {
+     const worktrees = yield* WorktreeService
+@@ -34,9 +44,7 @@ export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (fla
+     )
+     yield* worktrees.remove(worktree)
+ 
+-    yield* Console.log(
+-      `Removed ${worktree.tree}; its branch ${worktree.branch} stays: git branch -D ${worktree.branch} deletes it.`,
+-    )
++    yield* Console.log(describeRemoved(worktree))
+   }),
+ ).pipe(
+   Command.withDescription(
+diff --git a/scripts/worktree/worktree-policy.ts b/scripts/worktree/worktree-policy.ts
+index b0628782..d4d1477e 100644
+--- a/scripts/worktree/worktree-policy.ts
++++ b/scripts/worktree/worktree-policy.ts
+@@ -8,6 +8,7 @@ import {
+   WorktreeCurrentError,
+   WorktreeDirtyError,
+   type WorktreeGitDirs,
++  WorktreeLockedError,
+   WorktreeMainError,
+   WorktreeNestedError,
+ } from '#scripts/worktree/worktree.model'
+@@ -32,6 +33,16 @@ export class WorktreePolicy {
+   ): Result.Result<void, WorktreeCurrentError> =>
+     here === tree ? Result.fail(new WorktreeCurrentError({ dir: tree })) : Result.void
+ 
++  /** A worktree is not locked, as `git worktree remove` keeps one that is. */
++  static readonly ensureUnlocked = ({
++    lock,
++    tree,
++  }: Pick<Worktree, 'lock' | 'tree'>): Result.Result<void, WorktreeLockedError> =>
++    Option.match(lock, {
++      onNone: () => Result.void,
++      onSome: ({ reason }) => Result.fail(new WorktreeLockedError({ dir: tree, reason })),
++    })
++
+   /** `tree` holds no other worktree: none of `worktrees`, git's list, lies under it. */
+   static readonly ensureHoldsNone = (
+     tree: string,
+diff --git a/scripts/worktree/worktree.model.ts b/scripts/worktree/worktree.model.ts
+index 4814c8c3..5623807b 100644
+--- a/scripts/worktree/worktree.model.ts
++++ b/scripts/worktree/worktree.model.ts
+@@ -1,4 +1,4 @@
+-import { Data, Schema, Struct } from 'effect'
++import { Data, Option, Schema, Struct } from 'effect'
+ import { CliError } from 'effect/cli'
+ 
+ import { AlchemyStage, AppEnv } from '@app-template/kernel/config'
+@@ -44,6 +44,14 @@ export class WorktreeNameTakenError extends Data.TaggedError('WorktreeNameTakenE
+   }
+ }
+ 
++export class WorktreeNotFoundError extends Data.TaggedError('WorktreeNotFoundError')<{
++  readonly dir: string
++}> {
++  override get [CliError.userMessage]() {
++    return `${this.dir} is no folder git lists as a linked worktree: check git worktree list; git worktree prune drops an entry whose folder is gone, git worktree repair <path> finds one moved by hand.`
++  }
++}
++
+ export class WorktreeMainError extends Data.TaggedError('WorktreeMainError')<{
+   readonly dir: string
+ }> {
+@@ -69,6 +77,16 @@ export class WorktreeNestedError extends Data.TaggedError('WorktreeNestedError')
+   }
+ }
+ 
++export class WorktreeLockedError extends Data.TaggedError('WorktreeLockedError')<{
++  readonly dir: string
++  readonly reason: Option.Option<string>
++}> {
++  override get [CliError.userMessage]() {
++    const reason = Option.match(this.reason, { onNone: () => '', onSome: (text) => ` (${text})` })
++    return `${this.dir} is locked${reason}, which git worktree remove keeps: git worktree unlock ${this.dir} first.`
++  }
++}
++
+ export class WorktreeDirtyError extends Data.TaggedError('WorktreeDirtyError')<{
+   readonly dir: string
+ }> {
+@@ -88,12 +106,6 @@ export class Worktree extends Schema.Class<Worktree>('Worktree')({
+   tree: Schema.String,
+ }) {}
+ 
+-/** A worktree a removal may take: its folder `tree`, on the branch `branch`. */
+-export class RemovableWorktree extends Schema.Class<RemovableWorktree>('RemovableWorktree')({
+-  branch: Schema.String,
+-  tree: Schema.String,
+-}) {}
+-
+ /** A tree's git dir, and the one its repository's trees share. */
+ export interface WorktreeGitDirs {
+   readonly gitDir: string
+diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
+index dc0ebfba..52cb805a 100644
+--- a/scripts/worktree/worktree.service.ts
++++ b/scripts/worktree/worktree.service.ts
+@@ -19,7 +19,6 @@ import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
+ import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
+ import { WorktreeState } from '#scripts/worktree/worktree-state'
+ import {
+-  RemovableWorktree,
+   type StageInvalidError,
+   TreeDotEnv,
+   Worktree,
+@@ -27,9 +26,11 @@ import {
+   type WorktreeDirtyError,
+   WorktreeEnvInvalidError,
+   WorktreeEnvMissingError,
++  type WorktreeLockedError,
+   type WorktreeMainError,
+   WorktreeNameTakenError,
+   type WorktreeNestedError,
++  WorktreeNotFoundError,
+ } from '#scripts/worktree/worktree.model'
+ 
+ /** What a worktree is set up by: its app, its name and whether it keeps its branch. */
+@@ -39,6 +40,15 @@ export interface SetUpOptions {
+   readonly keep: boolean
+ }
+ 
++/** Why a worktree is kept, not removed. */
++type WorktreeKeptError =
++  | WorktreeCurrentError
++  | WorktreeDirtyError
++  | WorktreeLockedError
++  | WorktreeMainError
++  | WorktreeNestedError
++  | WorktreeNotFoundError
++
+ const isLink = (info: FileSystem.File.Info) => info.type === 'SymbolicLink'
+ 
+ /** The port base the `.env` at `path`, holding `dotEnv`, sets, if any; one that is no port fails. */
+@@ -74,24 +84,17 @@ export class WorktreeService extends Context.Service<
+       | WorktreeNameTakenError
+     >
+     /**
+-     * The linked worktree at `dir`, a removal may take: not the tree the command runs in, holding
+-     * no other worktree, and clean.
++     * The linked worktree at `dir`, a removal may take: in git's list, not the tree the command
++     * runs in, not locked, holding no other worktree, and clean.
+      */
+     readonly getRemovable: (
+       dir: string,
+-    ) => Effect.Effect<
+-      RemovableWorktree,
+-      | ProgramError
+-      | WorktreeCurrentError
+-      | WorktreeDirtyError
+-      | WorktreeMainError
+-      | WorktreeNestedError
+-    >
++    ) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
+     /**
+      * Destroys the worktree's stage on the floci that serves, which it neither starts nor
+      * recreates, removes the worktree and the symlinks naming it; its branch stays.
+      */
+-    readonly remove: (worktree: RemovableWorktree) => Effect.Effect<void, ProgramError>
++    readonly remove: (worktree: Worktree) => Effect.Effect<void, ProgramError>
+   }
+ >()('@app-template/scripts/worktree/WorktreeService', {
+   make: Effect.gen(function* () {
+@@ -205,20 +208,31 @@ export class WorktreeService extends Context.Service<
+     })
+ 
+     const getRemovable = Effect.fn('WorktreeService.getRemovable')(function* (dir: string) {
+-      const tree = yield* fs.realPath(dir)
++      const tree = yield* fs
++        .realPath(dir)
++        .pipe(
++          Effect.catchReason('PlatformError', 'NotFound', () =>
++            Effect.fail(new WorktreeNotFoundError({ dir })),
++          ),
++        )
+ 
+       yield* getMain(tree)
++      const worktrees = yield* list()
++      const worktree = yield* Effect.fromOption(
++        Arr.findFirst(worktrees, (listed) => listed.tree === tree),
++        () => new WorktreeNotFoundError({ dir: tree }),
++      )
+       const here = yield* programs.read('git', ['rev-parse', '--show-toplevel'])
+       yield* Effect.fromResult(WorktreePolicy.ensureOutside(tree, here))
+-      yield* Effect.fromResult(WorktreePolicy.ensureHoldsNone(tree, yield* list()))
++      yield* Effect.fromResult(WorktreePolicy.ensureUnlocked(worktree))
++      yield* Effect.fromResult(WorktreePolicy.ensureHoldsNone(tree, worktrees))
+       const status = yield* readGit(['status', '--porcelain'], { tree })
+       yield* Effect.fromResult(WorktreePolicy.ensureClean(tree, { status }))
+-      const branch = yield* readGit(['branch', '--show-current'], { tree })
+ 
+-      return new RemovableWorktree({ branch, tree })
++      return worktree
+     })
+ 
+-    const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: RemovableWorktree) {
++    const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: Worktree) {
+       /*
+        * WORKAROUND(no issue): Alchemy recreates the one floci container, every tree's stage with
+        * it, for another image or `FLOCI_*` setting than the container's; told that floci is not its

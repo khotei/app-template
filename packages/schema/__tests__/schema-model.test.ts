@@ -9,11 +9,18 @@ import { SchemaModel } from '#schema/schema-model'
 
 const OrderId = SchemaId.build('OrderId')
 
-/** An order whose insert mints its id and times; `status` defaults on a read too. */
+/**
+ * An order whose insert mints its id and times; `status` defaults on a read too, and `source`,
+ * which the insert alone holds, has a default as well.
+ */
 class Order extends Model.Class<Order>('Order')({
   createdAt: Model.DateTimeInsertFromDate,
   id: Model.UuidV7Insert(OrderId),
   shippedTo: Schema.String.pipe(Model.FieldOnly(['select'])),
+  source: Schema.String.pipe(
+    Schema.withConstructorDefault(Effect.succeed('web')),
+    Model.FieldOnly(['insert']),
+  ),
   status: Schema.Literals(['placed', 'shipped']).pipe(
     Schema.withConstructorDefault(Effect.succeed('placed' as const)),
   ),
@@ -28,7 +35,7 @@ class Refund extends Model.Class<Refund>('Refund')({
 }) {}
 
 describe('SchemaModel.generateMinted', () => {
-  it.effect('generates the id and the times alone, neither a starting value nor a relation', () =>
+  it.effect('generates id and times alone, no starting value, relation or insert-only field', () =>
     Effect.gen(function* () {
       const minted = yield* SchemaModel.generateMinted(Order)
 

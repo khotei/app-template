@@ -1,0 +1,255 @@
+diff --git a/docs/knowledge/aws.md b/docs/knowledge/aws.md
+index ff2d76de..4bfbaf7d 100644
+--- a/docs/knowledge/aws.md
++++ b/docs/knowledge/aws.md
+@@ -144,15 +144,15 @@ root, and the e2e run's setup deploys there too. A stage CI deploys to AWS (`pro
+ request's `pr-<n>`, in lower case) keeps it in `AWS.state()`, the state store picked by the stage's
+ kind, so the CLI's `destroy` and `drift`, which run a floci stage in live mode, still read the
+ tree's. A restart of floci, or of Docker, loses every resource of every stage while the states
+-keep them: `make app-start` first runs `alchemy drift --repair` in the same `MODE`, which
+-recreates the lost ones under
+-the same names and applies the migrations again. floci runs on the image Alchemy pins: Alchemy
++keep them: `make app-start` first runs `alchemy drift --repair`, which recreates the lost ones
++from the props the state holds and applies the migrations again; where a repair fails, `make reset`
++is the way back (see [below](#when-the-stand-fails)). floci runs on the image Alchemy pins: Alchemy
+ recreates the shared container when a run asks for another image (`ALCHEMY_FLOCI_IMAGE`), which
+ wipes every stage ([runtime/CLAUDE.md](../../runtime/CLAUDE.md) says what to check before a run).
+ 
+ | Target | Does |
+ |---|---|
+-| `make app-start [MODE=dev\|local\|stack]` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage, both with `APP_MODE`: deploys what changed, the apps as the mode says, and watches; Ctrl-C stops the watch and the processes, the resources stay. In `stack` the scripts first remove `.alchemy/app.env`, for a file an earlier `Command.Exec` wrote, which the state does not hold. |
++| `make app-start [MODE=dev\|local\|stack]` | `alchemy drift --repair`, then `alchemy dev` on the tree's stage with `APP_MODE`: deploys what changed, the apps as the mode says, and watches; Ctrl-C stops the watch and the processes, the resources stay. In `stack` the scripts first remove `.alchemy/app.env`, for a file an earlier `Command.Exec` wrote, which the state does not hold. |
+ | `make reset` | the scripts' `reset`: `alchemy destroy` of the tree's stage, each of its stacks by the file that declares it: the app stack, whose destroy removes `.alchemy/app.env`, and the e2e run's database, then removes that file if a destroy left it. A destroy plans no shape: it deletes every row the state holds. floci stays: it holds every tree's stage. |
+ 
+ Credentials never pass through the configuration: a Lambda signs as the role its bindings
+@@ -179,6 +179,7 @@ key, unless the state store is given `stateEncryption`, off by default.
+ | an app started by hand logs `no .alchemy/app.env loaded`, then fails on a missing setting; the web's Vite fails naming `make app-start MODE=local` | `.alchemy/app.env` is missing: the stage last ran in `stack` mode, was reset, or never ran; run `make app-start MODE=local` |
+ | a deploy fails midway | `alchemy dev` stays up and retries on the next file change; fix and save, or run `make app-start` again |
+ | the api answers 500 and its log says `password authentication failed for user "app"` | the cluster keeps the password it was created with, and its secret now holds another: a stage whose secret changed after its cluster was made; `make reset`, then `make app-start`, at the cost of the tree's dev data |
++| after a restart of floci the repair fails with `InvalidVpcID.NotFound` | it recreates a resource with the lost VPC's id from the stored props (seen on the e2e stack); `make reset`, then the command again, at the cost of the tree's dev data |
+ | you want a clean slate | `make reset`, then `make app-start`: a new database and queues |
+ 
+ ## The resources
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 2bff3867..639cc3c2 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -1134,14 +1134,14 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+ - `Effect.all(workerFunctions)` runs `Effect.all` over a list mapped to effects in another file,
+   where its two neighbours read `Effect.forEach` since L13 and L14
+   (`effect-module-for-the-shape`); whether the `Output`-typed results allow it was not checked
+-  (the close's Intent pass) — `runtime/app.stack.ts:129`, `runtime/apps/workers.app.ts:30` — open
++  (the close's Intent pass) — `runtime/app.stack.ts`, `runtime/apps/workers.app.ts:30` — open
+ - Both callers of `ConfigWriter` repeat the same six lines (yield the writer, `write`, provide its
+   layer for a path known only at the call): one static `writeFile(options, entries)` would hold
+   them, and no test provides another writer (the close's Design pass, Worth exploring) —
+   `runtime/common/app-env.ts:69-75`, `scripts/worktree/worktree.service.ts` — open
+ - The three decodes of the stack's optional addresses spell
+   `Schema.decodeUnknownEffect(X)(x).pipe(Effect.orDie)` each; a `SchemaCodec.decodeUnknown` would
+-  hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts:134`,
++  hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts`,
+   `runtime/templates/aurora-database.template.ts:142,147` — open
+ - For `lab-team-harness`, from the close's Outside pass run once with a base alone, claimed, no
+   line read against them: the lab skill's Outside pass hands `code-review` a base where the skill
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index e54d1ea4..a53dd4dc 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -172,7 +172,7 @@ Which suite runs where:
+ 
+ - **One command, three modes.** `make app-start` runs the scripts' `start-app` on the tree's
+   stage: it deploys the app stack into floci and watches, the resources the same in each mode, the
+-  apps as `MODE` says (`APP_MODE`, which the scripts hand Alchemy's `drift` and `dev` alike):
++  apps as `MODE` says (`APP_MODE`, which the scripts hand Alchemy's `dev`):
+ 
+   | `MODE` | api and worker | web | `.alchemy/app.env` | who starts the apps |
+   |---|---|---|---|---|
+@@ -240,8 +240,8 @@ Which suite runs where:
+   ```sh
+   make app-start MODE=local
+   # → bun scripts/main.ts start-app --mode local         (-s <stage> when STAGE= is on make's line)
+-  # → APP_MODE=local bun --bun runtime/node_modules/.bin/alchemy drift --repair -c
+-  runtime/app.stack.ts --stage=<stage>
++  # → bun --bun runtime/node_modules/.bin/alchemy drift --repair -c runtime/app.stack.ts
++  --stage=<stage>
+   # → APP_MODE=local bun --bun runtime/node_modules/.bin/alchemy dev -c runtime/app.stack.ts
+   --stage=<stage>
+   #   (MODE=stack first removes .alchemy/app.env)
+@@ -281,8 +281,8 @@ Which suite runs where:
+   ```
+ 
+   Why each step is there: the `drift --repair` before `dev` recreates what a restart of floci lost,
+-  which `alchemy dev` does not (alchemy-run/alchemy#2822, #4090), and plans in the same
+-  `APP_MODE`, or it would plan another shape than the run deploys; `--stage=<stage>` is one token,
++  which `alchemy dev` does not (alchemy-run/alchemy#2822, #4090), from the props the state holds,
++  so it runs no stack's program and takes no `APP_MODE`; `--stage=<stage>` is one token,
+   so a stage that reads as a flag is still checked as a name; a `stack` start removes the env file
+   first, for one an earlier form of the stack wrote that its state does not hold; each process
+   names the root `.env` by `--env-file`, as `bunfig.toml`'s `env = false` loads none by itself
+diff --git a/runtime/app.stack.ts b/runtime/app.stack.ts
+index bedd0aa4..6ca1bde8 100644
+--- a/runtime/app.stack.ts
++++ b/runtime/app.stack.ts
+@@ -27,10 +27,6 @@ const stateByKind = {
+ /** How the stack runs the apps: a tree's stage by its `APP_MODE`, a deploy's as a deploy. */
+ type AppShape = AppMode | 'deploy'
+ 
+-/**
+- * The shape by the stage's kind, not by dev mode: `drift`, which the scripts run before `dev`,
+- * plans a floci stage outside it, and must plan the shape `dev` runs.
+- */
+ const shapeByKind = {
+   deploy: Config.succeed('deploy' as const),
+   dev: AlchemyStage.config.APP_MODE,
+diff --git a/scripts/CLAUDE.md b/scripts/CLAUDE.md
+index 1b050592..e5c6f615 100644
+--- a/scripts/CLAUDE.md
++++ b/scripts/CLAUDE.md
+@@ -31,8 +31,7 @@ one entry: a target maps its variables to flags and leaves an empty one out.
+ - A stage runs under its kind's commands alone (`StagePolicy.ensureKind`): `start-app`,
+   `test-e2e` and `reset` take a tree's stage, on floci, and `deploy-app` takes `prod` or a pull
+   request's `pr-<n>`, on AWS; each refuses the other's before Alchemy starts. `start-app` hands
+-  `drift` and `dev` one `APP_MODE`, so the repair plans the shape the run deploys; a destroy runs
+-  no shape.
++  `APP_MODE` to `dev` alone, as `drift` and `destroy` run no stack's program.
+ - `deploy-app --yes` approves what a deploy asks: its plan, and a missing or outdated state
+   store's bootstrap or upgrade; CI passes it, as Alchemy refuses to deploy without a terminal to
+   ask, and a laptop leaves it out to keep that approval.
+diff --git a/scripts/__tests__/stage/stage-command.test.ts b/scripts/__tests__/stage/stage-command.test.ts
+index bab30af4..93d0f3ee 100644
+--- a/scripts/__tests__/stage/stage-command.test.ts
++++ b/scripts/__tests__/stage/stage-command.test.ts
+@@ -8,19 +8,15 @@ const e2eStack = ['-c', 'runtime/app.e2e.stack.ts'] as const
+ const stage = 'app-template_main'
+ 
+ describe('StageCommand.buildStart', () => {
+-  it.effect(
+-    "repairs the app stack's drift on the stage, then runs dev on it, both in the mode",
+-    () =>
+-      Effect.gen(function* () {
+-        const env = { APP_MODE: 'local' }
+-
+-        const commands = yield* StageCommand.buildStart(stage, 'local')
+-
+-        assert.deepStrictEqual(commands, [
+-          { args: ['drift', '--repair', ...appStack], env, stage },
+-          { args: ['dev', ...appStack], env, stage },
+-        ])
+-      }),
++  it.effect("repairs the app stack's drift on the stage, then runs dev on it in the mode", () =>
++    Effect.gen(function* () {
++      const commands = yield* StageCommand.buildStart(stage, 'local')
++
++      assert.deepStrictEqual(commands, [
++        { args: ['drift', '--repair', ...appStack], stage },
++        { args: ['dev', ...appStack], env: { APP_MODE: 'local' }, stage },
++      ])
++    }),
+   )
+ })
+ 
+diff --git a/scripts/__tests__/stage/start-app.command.test.ts b/scripts/__tests__/stage/start-app.command.test.ts
+index 54120490..76976af1 100644
+--- a/scripts/__tests__/stage/start-app.command.test.ts
++++ b/scripts/__tests__/stage/start-app.command.test.ts
+@@ -20,11 +20,18 @@ const stack = ['-c', 'runtime/app.stack.ts']
+ const dotEnv = 'ANTHROPIC_API_KEY=""\nSTAGE="app-template_main"\n'
+ const treeDotEnv = layerDotEnvTest(dotEnv)
+ 
+-/** The argv the spawner records for Alchemy's `command`, run in `mode` on `stage`. */
+-const buildRun = (command: ReadonlyArray<string>, mode: string, stage: string) => [
++/** The argvs the spawner records for a start of `stage` in `mode`: the repair, then the run. */
++const buildRepair = (stage: string) => [
++  ...alchemy,
++  'drift',
++  '--repair',
++  ...stack,
++  `--stage=${stage}`,
++]
++const buildDev = (stage: string, { mode }: { readonly mode: string }) => [
+   `APP_MODE=${mode}`,
+   ...alchemy,
+-  ...command,
++  'dev',
+   ...stack,
+   `--stage=${stage}`,
+ ]
+@@ -39,14 +46,14 @@ describe('start-app', () => {
+       )
+ 
+       assert.deepStrictEqual(yield* spawner.calls, [
+-        buildRun(['drift', '--repair'], 'dev', 'app-template_flag'),
+-        buildRun(['dev'], 'dev', 'app-template_flag'),
++        buildRepair('app-template_flag'),
++        buildDev('app-template_flag', { mode: 'dev' }),
+       ])
+     }),
+   )
+ 
+   it.effect.each([{ mode: 'local' }, { mode: 'stack' }])(
+-    "takes the .env's STAGE without a flag and runs both in --mode $mode",
++    "takes the .env's STAGE without a flag and runs dev in --mode $mode",
+     ({ mode }) =>
+       Effect.gen(function* () {
+         const spawner = yield* recordSpawner()
+@@ -54,8 +61,8 @@ describe('start-app', () => {
+         yield* runCli(['--mode', mode]).pipe(Effect.provide(layerStageCliTest(spawner, treeDotEnv)))
+ 
+         assert.deepStrictEqual(yield* spawner.calls, [
+-          buildRun(['drift', '--repair'], mode, 'app-template_main'),
+-          buildRun(['dev'], mode, 'app-template_main'),
++          buildRepair('app-template_main'),
++          buildDev('app-template_main', { mode }),
+         ])
+       }),
+   )
+@@ -119,9 +126,7 @@ describe('start-app', () => {
+ 
+       assert.instanceOf(error, ChildExitError)
+       assert.strictEqual(Runtime.getErrorExitCode(error), 3)
+-      assert.deepStrictEqual(yield* spawner.calls, [
+-        buildRun(['drift', '--repair'], 'dev', 'app-template_main'),
+-      ])
++      assert.deepStrictEqual(yield* spawner.calls, [buildRepair('app-template_main')])
+     }),
+   )
+ })
+diff --git a/scripts/stage/stage-command.ts b/scripts/stage/stage-command.ts
+index 6abda179..28603170 100644
+--- a/scripts/stage/stage-command.ts
++++ b/scripts/stage/stage-command.ts
+@@ -30,9 +30,9 @@ export type AlchemyCommand = {
+  */
+ export class StageCommand {
+   /**
+-   * `start-app`'s, a watched run of a tree's stage in `mode`: the repair, then the dev run, which
+-   * deploys and watches. Both plan the stack in `mode`, `APP_MODE`, so the repair plans the shape the run
+-   * deploys; a destroy plans no shape, deleting what the state holds.
++   * `start-app`'s, a watched run of a tree's stage: the repair, then the dev run, which plans the
++   * stack in `mode`, `APP_MODE`, deploys and watches. The repair, as a destroy, runs no stack's
++   * program and so reads no mode: it recreates what the state holds from the props stored there.
+    *
+    * WORKAROUND(alchemy-run/alchemy#2822, alchemy-run/alchemy#4090): the repair recreates what a
+    * floci restart lost, which `dev` does not; it goes at the release that carries both PRs, the
+@@ -44,7 +44,7 @@ export class StageCommand {
+   ): Effect.Effect<ReadonlyArray<AlchemyCommand>> =>
+     ConfigFields.encode(StageStartEnv)({ APP_MODE: mode }).pipe(
+       Effect.map((env) => [
+-        { args: ['drift', '--repair', ...appStack], env, stage },
++        { args: ['drift', '--repair', ...appStack], stage },
+         { args: ['dev', ...appStack], env, stage },
+       ]),
+     )
+diff --git a/scripts/stage/stage.model.ts b/scripts/stage/stage.model.ts
+index 5eb6378b..91d3689e 100644
+--- a/scripts/stage/stage.model.ts
++++ b/scripts/stage/stage.model.ts
+@@ -3,7 +3,7 @@ import { CliError } from 'effect/cli'
+ 
+ import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
+ 
+-/** What a script hands Alchemy's `drift` and `dev` on a tree's stage: the mode they plan. */
++/** What a script hands Alchemy's `dev` on a tree's stage: the mode it plans the stack in. */
+ export const StageStartEnv = AlchemyStage.schema.mapFields(Struct.pick(['APP_MODE']))
+ 
+ /** What `test-e2e` hands its tests: the stage they deploy the e2e stack to. */

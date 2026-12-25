@@ -6,7 +6,7 @@ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { DbTransaction } from '@app-template/packages/db'
 
 import { ada, adaCredential } from '#testing/user/user.test-fixture'
-import { UserRepository } from '#user/data/user.repository'
+import { UserRepository } from '#user/infra/data/user.repository'
 import { RegisterUserUseCase } from '#user/use-cases/register-user.use-case'
 
 const RegisterUserTest = RegisterUserUseCase.layerNoDeps.pipe(

@@ -1,0 +1,20 @@
+$ <work>/tree3/node_modules/.bun/@effect+tsgo-darwin-arm64@0.77.1/node_modules/@effect/tsgo-darwin-arm64/lib/tsc -b --force
+exit 0
+$ bun lint
+✓ No problems in 374 files [1254.52ms]
+exit 0
+$ bun fmt --check
+All 410 files are formatted.
+exit 0
+$ bun --bun vitest run --project unit
+ RUN  v5.1.0 <work>/tree3
+
+
+ Test Files  92 passed (92)
+      Tests  575 passed (575)
+   Start at  00:43:06
+   Duration  3.54s (import 80%, tests 16%, worker 3%)
+
+exit 0
+$ make doc-lint
+exit 0

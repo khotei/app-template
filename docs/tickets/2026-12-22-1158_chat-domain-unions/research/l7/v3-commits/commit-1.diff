@@ -1,0 +1,591 @@
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index da99d55..13e27e5 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -490,7 +490,7 @@ graph LR
+   | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts` (`StageCommand.buildStart`, `buildRepairE2e`) | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822)); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090)) | `dev` alone; `buildRepairE2e` goes |
+   | The api's routes run as a request root (`runAsRequestRoot`), so the identity's cookie reaches a Function URL's response | `runtime/apps/api.app.ts` (`runAsRequestRoot`) | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)) | `runAsRequestRoot` goes |
+   | The e2e's database connection verifies no certificate | `runtime/__tests__/testing/e2e/e2e.test-setup.ts` (`onDatabase`) | A17's fix may reach the test run's own process; not checked | `rejectUnauthorized: false` goes |
+-  | A guard on floci's image, its pin read out of Alchemy's source by a regex | `scripts/worktree/worktree-policy.ts` (`ensureFlociImage`); `scripts/worktree/worktree-state.ts` (`buildFlociImage`) | A9 and A22, none filed (PR [#3916](https://github.com/alchemy-run/alchemy/pull/3916) holds A22's env part) | the guard and the regex go |
++  | A removal's reset run with `ALCHEMY_FLOCI_EXTERNAL=1`, so it recreates no floci | `scripts/worktree/worktree.service.ts` (`remove`) | A9 and A22, none filed (PR [#3916](https://github.com/alchemy-run/alchemy/pull/3916) holds A22's env part) | the variable goes |
+   | `reloadOnServerSave`: effect/ui's Vite plugin reloads no page on a server-only save | `apps/web/vite.config.ts` (`reloadOnServerSave`) | M5, Effect, none filed | the plugin goes |
+   | `prerender = []`, exported only to end Rolldown's `IMPORT_IS_UNDEFINED` warnings: the plugin's server entry reads `entry.prerender` off a namespace import, though it takes a missing one as `[]` (`effect@4.2.0`, `src/ui/html/HtmlServerVite.ts:324`, `:338`) | `apps/web/server/main.ts` (`prerender`) | Effect, none filed | the export goes, unless `/` is prerendered |
+ 
+@@ -1087,7 +1087,7 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+ - The writer provided once at the scripts' root, so a test stands in a recording writer
+   (`layerTest`) where the cases now read a temporary folder; the Rules pass objects that the root
+   provide writes the main tree's `.env` ((S-c)) —
+-  `scripts/worktree/worktree.service.ts:167`, `scripts/main.ts` — Worth exploring
++  `scripts/worktree/worktree.service.ts`, `scripts/main.ts` — Worth exploring
+ - Whether a record `Output` keeps a `Redacted` value encrypted in state; claimed, not run —
+   `runtime/common/app-env.ts` — open
+ - `.env.example` copies key names in another language and no test compares them; it also lists
+@@ -1138,7 +1138,7 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+ - Both callers of `ConfigWriter` repeat the same six lines (yield the writer, `write`, provide its
+   layer for a path known only at the call): one static `writeFile(options, entries)` would hold
+   them, and no test provides another writer (the close's Design pass, Worth exploring) —
+-  `runtime/common/app-env.ts:69-75`, `scripts/worktree/worktree.service.ts:181-187` — open
++  `runtime/common/app-env.ts:69-75`, `scripts/worktree/worktree.service.ts` — open
+ - The three decodes of the stack's optional addresses spell
+   `Schema.decodeUnknownEffect(X)(x).pipe(Effect.orDie)` each; a `SchemaCodec.decodeUnknown` would
+   hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts:134`,
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index e8a9f9a..a8725c6 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -361,15 +361,15 @@ without one. Every step is safe to repeat, so a rerun finishes a run that stoppe
+ target: the main tree, or, while the main tree is on a commit before the target (it stops with
+ `No rule to make target 'worktree-remove'`), any other worktree. It asks, runs the
+ worktree's `make reset`, so its stage does not outlive it in floci, `git worktree remove` and
+-deletes the symlink naming it; the branch stays, for `git branch -D`. `YES=1` on make's command
+-line confirms without asking, as an agent or CI must (one from the shell's environment does not),
+-and without `DIR` it offers a pick of `git worktree list`; both prompts need a terminal, and
+-without one the command fails instead. Before the reset it refuses a tree `git worktree remove`
+-would keep (the main tree, uncommitted work), the tree it runs in and a tree that holds another
+-worktree, which the removal would take with it, stops where git fails, and refuses a worktree whose
+-floci image, its installed Alchemy's default, differs from the running `alchemy-floci`'s, as its
+-reset would recreate the shared container and empty every tree's stage; a worktree with no
+-Alchemy installed has no image to compare.
++deletes the symlink naming it; the branch stays, for `git branch -D`. `YES=1` on make's command line
++confirms without asking, as an agent or CI must (one from the shell's environment does not), and
++without `DIR` it offers a pick of `git worktree list`; both prompts need a terminal, and without one
++the command fails instead. Before the reset it refuses a tree `git worktree remove` would keep (the
++main tree, uncommitted work), the tree it runs in and a tree that holds another worktree, which the
++removal would take with it, and stops where git fails. The reset runs on the floci that serves
++(Alchemy's `ALCHEMY_FLOCI_EXTERNAL=1`); it neither starts nor recreates the container, which would
++empty every tree's stage: with floci down, a tree whose stage still holds resources stays until
++floci serves again (`docker start alchemy-floci`, or a `make app-start`).
+ 
+ ## Environment
+ 
+diff --git a/scripts/CLAUDE.md b/scripts/CLAUDE.md
+index 11cac34..2d1d081 100644
+--- a/scripts/CLAUDE.md
++++ b/scripts/CLAUDE.md
+@@ -7,7 +7,7 @@ one entry: a target maps its variables to flags and leaves an empty one out.
+ 
+ - A command reads its flags, calls a service and reports, as a handler does: the values and the
+   refusals they raise sit in `<topic>.model.ts`, their rules in a class of statics per kind beside
+-  them, and every effect (Alchemy, git, docker, make, the files) behind a service whose layer
++  them, and every effect (Alchemy, git, make, the files) behind a service whose layer
+   `main.ts` provides, but the writer of a file of settings, whose layer the service that computes
+   the file's path provides.
+ - `scripts` imports `@app-template/kernel/config`, `@app-template/packages/config` and its
+diff --git a/scripts/__tests__/worktree/remove-worktree.command.test.ts b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+index 1a6fc2c..9deed8f 100644
+--- a/scripts/__tests__/worktree/remove-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+@@ -8,7 +8,6 @@ import { ConfirmationRefusedError, ConfirmationRequiredError } from '#scripts/sc
+ import { ChildExitError } from '#scripts/scripts-program.service'
+ import { removeWorktree } from '#scripts/worktree/remove-worktree.command'
+ import {
+-  FlociImageMismatchError,
+   WorktreeCurrentError,
+   WorktreeDirtyError,
+   WorktreeMainError,
+@@ -25,22 +24,19 @@ const runCli = (argv: ReadonlyArray<string>) =>
+     Effect.provide(WorktreeService.layer),
+   )
+ 
+-const image = 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.3'
+-const otherImage = 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.6-jvm'
+-const dockerInspect = 'docker inspect --format {{.Config.Image}} alchemy-floci'
++/** The reset of `tree`'s stage, on the floci that serves. */
++const buildReset = (tree: string) => ['ALCHEMY_FLOCI_EXTERNAL=1', 'make', '-C', tree, 'reset']
+ 
+-type Refusal =
+-  | FlociImageMismatchError
+-  | WorktreeCurrentError
+-  | WorktreeDirtyError
+-  | WorktreeMainError
+-  | WorktreeNestedError
++/** The calls that destroy: a tree's reset and git's removal of it. */
++const findChanges = (calls: ReadonlyArray<ReadonlyArray<string>>) =>
++  Arr.filter(calls, (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'))
++
++type Refusal = WorktreeCurrentError | WorktreeDirtyError | WorktreeMainError | WorktreeNestedError
+ 
+ /**
+  * Two linked worktrees, `a` and `b`, in a folder of the real file system, each beside the symlink
+- * naming it, `a` with Alchemy installed; and what git and docker print about them, `a` clean on
+- * its branch `wt/a`, floci running on the image its Alchemy pins, and the command run from the
+- * main tree.
++ * naming it; and what git prints about them, `a` clean on its branch `wt/a`, and the command run
++ * from the main tree.
+  */
+ const makeWorktrees = Effect.gen(function* () {
+   const fs = yield* FileSystem.FileSystem
+@@ -49,13 +45,8 @@ const makeWorktrees = Effect.gen(function* () {
+   const folder = yield* fs.realPath(yield* fs.makeTempDirectoryScoped())
+   const a = path.join(folder, 'a')
+   const b = path.join(folder, 'b')
+-  const floci = path.join(a, 'runtime/node_modules/@alchemy.run/aws/src/Local')
+-  yield* fs.makeDirectory(floci, { recursive: true })
++  yield* fs.makeDirectory(a)
+   yield* fs.makeDirectory(b)
+-  yield* fs.writeFileString(
+-    path.join(floci, 'Floci.ts'),
+-    `export const DEFAULT_FLOCI_IMAGE = "${image}";\n`,
+-  )
+   yield* fs.symlink('a', path.join(folder, 'a-name'))
+   yield* fs.symlink('b', path.join(folder, 'b-name'))
+ 
+@@ -63,7 +54,6 @@ const makeWorktrees = Effect.gen(function* () {
+     [`git -C ${a} branch --show-current`]: 'wt/a\n',
+     [`git -C ${a} rev-parse --path-format=absolute --git-dir --git-common-dir`]: `/repo/.git/worktrees/a\n/repo/.git\n`,
+     [`git -C ${a} status --porcelain`]: '',
+-    [dockerInspect]: `${image}\n`,
+     'git rev-parse --show-toplevel': '/repo\n',
+     'git worktree list --porcelain': `worktree /repo\nbranch refs/heads/main\n\nworktree ${a}\nbranch refs/heads/wt/a\n\nworktree ${b}\nbranch refs/heads/wt/b\n`,
+   }
+@@ -71,29 +61,20 @@ const makeWorktrees = Effect.gen(function* () {
+ })
+ 
+ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktree', (it) => {
+-  it.effect.each([
+-    { floci: 'on the image its Alchemy pins', running: `${image}\n` },
+-    { floci: 'not running', running: '' },
+-  ])(
+-    'resets the stage, removes the tree and the symlink naming it, and keeps its branch, floci $floci',
+-    ({ running }) =>
++  it.effect(
++    'resets its stage on the floci that serves, removes the tree and the symlink naming it, and keeps its branch',
++    () =>
+       Effect.gen(function* () {
+         const fs = yield* FileSystem.FileSystem
+         const { folder, a, stdout } = yield* makeWorktrees
+-        const spawner = yield* recordSpawner(0, { ...stdout, [dockerInspect]: running })
++        const spawner = yield* recordSpawner(0, stdout)
+ 
+         yield* runCli(['--dir', `${folder}/a-name`, '--yes']).pipe(Effect.provide(spawner.layer))
+ 
+-        assert.deepStrictEqual(
+-          Arr.filter(
+-            yield* spawner.calls,
+-            (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+-          ),
+-          [
+-            ['make', '-C', a, 'reset'],
+-            ['git', 'worktree', 'remove', a],
+-          ],
+-        )
++        assert.deepStrictEqual(findChanges(yield* spawner.calls), [
++          buildReset(a),
++          ['git', 'worktree', 'remove', a],
++        ])
+         const left = yield* fs.readDirectory(folder)
+         assert.sameMembers(left, ['a', 'b', 'b-name'])
+         assert.include(String(yield* TestConsole.logLines), 'its branch wt/a stays')
+@@ -116,12 +97,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       printed: (a: string) => ({ [`git -C ${a} status --porcelain`]: ' M Makefile\n' }),
+       refusal: 'a tree with uncommitted work',
+     },
+-    {
+-      error: FlociImageMismatchError,
+-      fields: (a: string) => ({ dir: a, image, running: otherImage }),
+-      printed: () => ({ [dockerInspect]: `${otherImage}\n` }),
+-      refusal: 'a tree whose floci image differs from the running one',
+-    },
+     {
+       error: WorktreeCurrentError,
+       fields: (a: string) => ({ dir: a }),
+@@ -150,45 +125,15 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       const expected = fields(a)
+       assert.instanceOf<Refusal>(failure, error)
+       assert.deepStrictEqual(Struct.pick(failure, Struct.keys(expected)), expected)
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+-        ),
+-        [],
+-      )
++      assert.deepStrictEqual(findChanges(yield* spawner.calls), [])
+       assert.isTrue(yield* fs.exists(`${folder}/a-name`))
+     }),
+   )
+ 
+-  it.effect('removes a tree with no Alchemy installed, whose floci image is unknown', () =>
+-    Effect.gen(function* () {
+-      const { folder, stdout } = yield* makeWorktrees
+-      const b = `${folder}/b`
+-      const spawner = yield* recordSpawner(0, {
+-        ...stdout,
+-        [`git -C ${b} rev-parse --path-format=absolute --git-dir --git-common-dir`]: `/repo/.git/worktrees/b\n/repo/.git\n`,
+-      })
+-
+-      yield* runCli(['--dir', b, '--yes']).pipe(Effect.provide(spawner.layer))
+-
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+-        ),
+-        [
+-          ['make', '-C', b, 'reset'],
+-          ['git', 'worktree', 'remove', b],
+-        ],
+-      )
+-    }),
+-  )
+-
+   it.effect('stops where git fails on the tree, printing nothing, before its reset', () =>
+     Effect.gen(function* () {
+       const { a } = yield* makeWorktrees
+-      const spawner = yield* recordSpawner(128, { [dockerInspect]: `${image}\n` })
++      const spawner = yield* recordSpawner(128)
+ 
+       const failure = yield* runCli(['--dir', a, '--yes']).pipe(
+         Effect.provide(spawner.layer),
+@@ -197,13 +142,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+ 
+       assert.instanceOf(failure, ChildExitError)
+       assert.strictEqual(failure.code, 128)
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+-        ),
+-        [],
+-      )
++      assert.deepStrictEqual(findChanges(yield* spawner.calls), [])
+     }),
+   )
+ 
+@@ -220,13 +159,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       assert.instanceOf(failure, ConfirmationRequiredError)
+       // `${a} `: the tree the symlink resolves to, not `${a}-name`, the path as typed
+       assert.include(failure.question, `${a} `)
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+-        ),
+-        [],
+-      )
++      assert.deepStrictEqual(findChanges(yield* spawner.calls), [])
+     }),
+   )
+ 
+@@ -241,13 +174,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       )
+ 
+       assert.instanceOf(failure, ConfirmationRefusedError)
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+-        ),
+-        [],
+-      )
++      assert.deepStrictEqual(findChanges(yield* spawner.calls), [])
+     }),
+   )
+ 
+@@ -260,16 +187,10 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+         Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['return', 'y']))),
+       )
+ 
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => argv[0] === 'make' || Arr.contains(argv, 'remove'),
+-        ),
+-        [
+-          ['make', '-C', a, 'reset'],
+-          ['git', 'worktree', 'remove', a],
+-        ],
+-      )
++      assert.deepStrictEqual(findChanges(yield* spawner.calls), [
++        buildReset(a),
++        ['git', 'worktree', 'remove', a],
++      ])
+     }),
+   )
+ })
+diff --git a/scripts/__tests__/worktree/worktree-policy.test.ts b/scripts/__tests__/worktree/worktree-policy.test.ts
+index 353dde9..008faa5 100644
+--- a/scripts/__tests__/worktree/worktree-policy.test.ts
++++ b/scripts/__tests__/worktree/worktree-policy.test.ts
+@@ -3,7 +3,6 @@ import { Effect, Exit, Result } from 'effect'
+ 
+ import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
+ import {
+-  FlociImageMismatchError,
+   StageInvalidError,
+   WorktreeCurrentError,
+   WorktreeDirtyError,
+@@ -11,8 +10,6 @@ import {
+   WorktreeNestedError,
+ } from '#scripts/worktree/worktree.model'
+ 
+-const pinned = 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.3'
+-
+ describe('WorktreePolicy', () => {
+   it.effect.each([{ stage: 'app_x' }, { stage: 'app-template_feature-1' }])(
+     'passes the stage $stage',
+@@ -112,27 +109,4 @@ describe('WorktreePolicy', () => {
+       )
+     }),
+   )
+-
+-  it.effect.each([
+-    { floci: 'on the pinned image', running: pinned },
+-    { floci: 'not running', running: '' },
+-  ])('passes a tree whose floci runs $floci', ({ running }) =>
+-    WorktreePolicy.ensureFlociImage('/trees/a', { pinned, running }),
+-  )
+-
+-  it.effect('refuses a tree whose pinned image differs from the running one', () =>
+-    Effect.gen(function* () {
+-      const running = 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.6-jvm'
+-
+-      const error = yield* WorktreePolicy.ensureFlociImage('/trees/a', { pinned, running }).pipe(
+-        Effect.flip,
+-      )
+-
+-      assert.instanceOf(error, FlociImageMismatchError)
+-      assert.deepStrictEqual(
+-        { dir: error.dir, image: error.image, running: error.running },
+-        { dir: '/trees/a', image: pinned, running },
+-      )
+-    }),
+-  )
+ })
+diff --git a/scripts/__tests__/worktree/worktree-state.test.ts b/scripts/__tests__/worktree/worktree-state.test.ts
+index aeff3c6..e7c7a78 100644
+--- a/scripts/__tests__/worktree/worktree-state.test.ts
++++ b/scripts/__tests__/worktree/worktree-state.test.ts
+@@ -1,5 +1,4 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Option } from 'effect'
+ 
+ import { WorktreeState } from '#scripts/worktree/worktree-state'
+ 
+@@ -17,15 +16,4 @@ describe('WorktreeState', () => {
+ 
+     assert.deepStrictEqual(WorktreeState.buildLinkedPaths(printed), ['/trees/a', '/trees/b'])
+   })
+-
+-  it.each([
+-    {
+-      image: Option.some('ghcr.io/alchemy-run/floci:2.4.0-alchemy.3'),
+-      source: 'a pin',
+-      text: 'export const DEFAULT_FLOCI_IMAGE = "ghcr.io/alchemy-run/floci:2.4.0-alchemy.3";\n',
+-    },
+-    { image: Option.none(), source: 'no pin', text: 'export const other = "x";\n' },
+-  ])("builds the floci image a tree's Alchemy pins, given $source", ({ text, image }) => {
+-    assert.deepStrictEqual(WorktreeState.buildFlociImage(text), image)
+-  })
+ })
+diff --git a/scripts/scripts-program.service.ts b/scripts/scripts-program.service.ts
+index 4ee2388..b3b6a10 100644
+--- a/scripts/scripts-program.service.ts
++++ b/scripts/scripts-program.service.ts
+@@ -33,7 +33,7 @@ const ensureSuccess = <E>(exitCode: Effect.Effect<ChildProcessSpawner.ExitCode,
+     ),
+   )
+ 
+-/** The programs a script runs: Alchemy's CLI, git, docker, make and the e2e run. */
++/** The programs a script runs: Alchemy's CLI, git, make and the e2e run. */
+ export class ProgramService extends Context.Service<
+   ProgramService,
+   {
+@@ -55,11 +55,6 @@ export class ProgramService extends Context.Service<
+       command: string,
+       args: ReadonlyArray<string>,
+     ) => Effect.Effect<string, ChildExitError | PlatformError.PlatformError>
+-    /** What a program prints on its stdout, trimmed; its stderr and exit code are dropped. */
+-    readonly readUnchecked: (
+-      command: string,
+-      args: ReadonlyArray<string>,
+-    ) => Effect.Effect<string, PlatformError.PlatformError>
+   }
+ >()('@app-template/scripts/ProgramService', {
+   make: Effect.gen(function* () {
+@@ -98,13 +93,7 @@ export class ProgramService extends Context.Service<
+       return Str.trim(printed)
+     }, Effect.scoped)
+ 
+-    const readUnchecked = Effect.fn('ProgramService.readUnchecked')(
+-      (command: string, args: ReadonlyArray<string>) =>
+-        spawner.string(ChildProcess.make(command, args)),
+-      Effect.map((printed) => Str.trim(printed)),
+-    )
+-
+-    return { read, readUnchecked, run }
++    return { read, run }
+   }),
+ }) {
+   static readonly layer = Layer.effect(this, this.make)
+diff --git a/scripts/worktree/worktree-policy.ts b/scripts/worktree/worktree-policy.ts
+index 1197111..d6007a3 100644
+--- a/scripts/worktree/worktree-policy.ts
++++ b/scripts/worktree/worktree-policy.ts
+@@ -2,7 +2,6 @@ import { Array as Arr, Effect, Option, Schema, String as Str } from 'effect'
+ 
+ import { WorktreeState } from '#scripts/worktree/worktree-state'
+ import {
+-  FlociImageMismatchError,
+   StageInvalidError,
+   StageName,
+   WorktreeCurrentError,
+@@ -56,20 +55,4 @@ export class WorktreePolicy {
+   ) {
+     if (!Str.isEmpty(status)) return yield* new WorktreeDirtyError({ dir: tree })
+   })
+-
+-  /**
+-   * `tree`'s reset recreates no floci of another image: the `running` one, empty when floci is
+-   * down, is the image `pinned` by the tree's Alchemy.
+-   *
+-   * WORKAROUND(no issue): Alchemy recreates the one floci container, every tree's stages with it,
+-   * when its image differs from the run's; the guard goes when it keeps a running floci.
+-   */
+-  static readonly ensureFlociImage = Effect.fnUntraced(function* (
+-    tree: string,
+-    { pinned, running }: { readonly pinned: string; readonly running: string },
+-  ) {
+-    if (!Str.isEmpty(running) && running !== pinned) {
+-      return yield* new FlociImageMismatchError({ dir: tree, image: pinned, running })
+-    }
+-  })
+ }
+diff --git a/scripts/worktree/worktree-state.ts b/scripts/worktree/worktree-state.ts
+index 54de629..beaa152 100644
+--- a/scripts/worktree/worktree-state.ts
++++ b/scripts/worktree/worktree-state.ts
+@@ -1,9 +1,7 @@
+ import { Array as Arr, Filter, Option, pipe, String as Str } from 'effect'
+ 
+-/** What git and a tree's files say of a worktree. */
++/** What git says of a worktree. */
+ export class WorktreeState {
+-  static readonly flociImage = /DEFAULT_FLOCI_IMAGE = "([^"]+)"/
+-
+   /** A linked worktree's git dir differs from the common one, `git rev-parse`'s two lines. */
+   static readonly isLinked = ([gitDir, commonDir]: ReadonlyArray<string>) => gitDir !== commonDir
+ 
+@@ -23,18 +21,4 @@ export class WorktreeState {
+       ),
+       Arr.drop(1),
+     )
+-
+-  /**
+-   * The floci image a tree's installed Alchemy pins, from the source that declares it; no stack
+-   * of ours pins another. None when no pin is found.
+-   *
+-   * WORKAROUND(no issue): read by a regular expression, as Alchemy exports no pin; it goes with
+-   * the guard on floci's image (`WorktreePolicy.ensureFlociImage`).
+-   */
+-  static readonly buildFlociImage = (source: string) =>
+-    pipe(
+-      source,
+-      Str.match(WorktreeState.flociImage),
+-      Option.flatMap((groups) => Arr.get(groups, 1)),
+-    )
+ }
+diff --git a/scripts/worktree/worktree.model.ts b/scripts/worktree/worktree.model.ts
+index da90c6c..628a0b7 100644
+--- a/scripts/worktree/worktree.model.ts
++++ b/scripts/worktree/worktree.model.ts
+@@ -77,16 +77,6 @@ export class WorktreeDirtyError extends Data.TaggedError('WorktreeDirtyError')<{
+   }
+ }
+ 
+-export class FlociImageMismatchError extends Data.TaggedError('FlociImageMismatchError')<{
+-  readonly dir: string
+-  readonly image: string
+-  readonly running: string
+-}> {
+-  override get [CliError.userMessage]() {
+-    return `${this.dir} runs floci on ${this.image}, alchemy-floci on ${this.running}: its reset would recreate alchemy-floci and empty every tree's stage.`
+-  }
+-}
+-
+ /** A linked worktree: its folder `tree`, on the branch `branch`. */
+ export class Worktree extends Schema.Class<Worktree>('Worktree')({
+   branch: Schema.String,
+diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
+index c62395e..d6f924b 100644
+--- a/scripts/worktree/worktree.service.ts
++++ b/scripts/worktree/worktree.service.ts
+@@ -21,7 +21,6 @@ import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
+ import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
+ import { WorktreeState } from '#scripts/worktree/worktree-state'
+ import {
+-  type FlociImageMismatchError,
+   type StageInvalidError,
+   TreeDotEnv,
+   Worktree,
+@@ -43,9 +42,6 @@ export interface WorktreeCreate {
+   readonly keep: boolean
+ }
+ 
+-/** The source that pins a tree's floci image, in its installed Alchemy. */
+-const flociImageSource = 'runtime/node_modules/@alchemy.run/aws/src/Local/Floci.ts'
+-
+ const isLink = (info: FileSystem.File.Info) => info.type === 'SymbolicLink'
+ 
+ /** The port base the `.env` at `path`, holding `dotEnv`, sets, if any; one that is no port fails. */
+@@ -79,20 +75,22 @@ export class WorktreeService extends Context.Service<
+     >
+     /**
+      * The linked worktree at `dir`, a removal may take: not the tree the command runs in, holding
+-     * no other worktree, clean, and its reset recreating no floci of another image.
++     * no other worktree, and clean.
+      */
+     readonly getRemovable: (
+       dir: string,
+     ) => Effect.Effect<
+       Worktree,
+-      | FlociImageMismatchError
+       | ProgramError
+       | WorktreeCurrentError
+       | WorktreeDirtyError
+       | WorktreeMainError
+       | WorktreeNestedError
+     >
+-    /** Destroys the worktree's stage, removes it and the symlinks naming it; its branch stays. */
++    /**
++     * Destroys the worktree's stage on the floci that serves, which it neither starts nor
++     * recreates, removes the worktree and the symlinks naming it; its branch stays.
++     */
+     readonly remove: (worktree: Worktree) => Effect.Effect<void, ProgramError>
+   }
+ >()('@app-template/scripts/worktree/WorktreeService', {
+@@ -196,27 +194,19 @@ export class WorktreeService extends Context.Service<
+       yield* WorktreePolicy.ensureHoldsNone(tree, yield* list())
+       const status = yield* readGit(['status', '--porcelain'], { tree })
+       yield* WorktreePolicy.ensureClean(tree, { status })
+-
+-      const image = yield* fs.readFileString(path.join(tree, flociImageSource)).pipe(
+-        Effect.map((source) => WorktreeState.buildFlociImage(source)),
+-        Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeedNone),
+-      )
+-      if (Option.isSome(image)) {
+-        const running = yield* programs.readUnchecked('docker', [
+-          'inspect',
+-          '--format',
+-          '{{.Config.Image}}',
+-          'alchemy-floci',
+-        ])
+-        yield* WorktreePolicy.ensureFlociImage(tree, { pinned: image.value, running })
+-      }
+       const branch = yield* readGit(['branch', '--show-current'], { tree })
+ 
+       return new Worktree({ branch, tree })
+     })
+ 
+     const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: Worktree) {
+-      yield* programs.run('make', ['-C', tree, 'reset'])
++      /*
++       * WORKAROUND(no issue): Alchemy recreates the one floci container, every tree's stage with
++       * it, for another image or `FLOCI_*` setting than the container's; told that floci is not its
++       * own, it uses the one that serves, and fails where none does. The variable goes when Alchemy
++       * keeps a running floci.
++       */
++      yield* programs.run('make', ['-C', tree, 'reset'], { env: { ALCHEMY_FLOCI_EXTERNAL: '1' } })
+       yield* programs.run('git', ['worktree', 'remove', tree])
+ 
+       const folder = path.dirname(tree)

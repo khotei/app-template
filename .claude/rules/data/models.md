@@ -1,7 +1,6 @@
 ---
 paths:
   - "kernel/data/**"
-  - "application/*/*/data/**"
   - "application/*/*/infra/data/**"
   - "application/*/*/domain/**"
   - "application/*/*/services/**"
@@ -80,8 +79,9 @@ paths:
   schemas (`.json`) that `Schema.toTaggedUnion` alone drops from the union's type; a subset of the
   variants is a union of its classes built the same way.
 
-  Ids and times come only from these variants, never from a service (`DateTime.now`, a generator
-  of its own), and no rule compares a new record's two times.
+  Ids and times come only from these variants' own defaults, run by a write or by the one function
+  the project's instructions name, never from a service (`DateTime.now`, a generator of its own),
+  and no rule compares a new record's two times.
 - **Applicability:**
   - Effect 4's `Model` module, marked unstable: another version's names may differ.
   - A select-only field takes a constructor default (an `Option` defaulting to none) only where
@@ -94,8 +94,7 @@ paths:
   `Model.Sensitive` leaves its field out of every json variant. The class's constructor takes the
   select variant's fields, so it requires a select-only field unless a default gives one, and a
   default where every record has the related one would let a construction drop it unseen.
-- **Tier:** strict; form: a union's shared columns as one spread object, neither `extend` nor a
-  function.
+- **Tier:** strict; form: a union's shared columns as one spread object, no `extend`, no function.
 
 ```ts
 const orderFields = {

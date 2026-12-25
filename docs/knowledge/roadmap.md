@@ -490,7 +490,7 @@ graph LR
   | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts` (`StageCommand.buildStart`, `buildRepairE2e`) | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822)); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090)) | `dev` alone; `buildRepairE2e` goes |
   | The api's routes run as a request root (`runAsRequestRoot`), so the identity's cookie reaches a Function URL's response | `runtime/apps/api.app.ts` (`runAsRequestRoot`) | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)) | `runAsRequestRoot` goes |
   | The e2e's database connection verifies no certificate | `runtime/__tests__/testing/e2e/e2e.test-setup.ts` (`onDatabase`) | A17's fix may reach the test run's own process; not checked | `rejectUnauthorized: false` goes |
-  | A guard on floci's image, its pin read out of Alchemy's source by a regex | `scripts/worktree/worktree-policy.ts` (`ensureFlociImage`); `scripts/worktree/worktree-state.ts` (`buildFlociImage`) | A9 and A22, none filed (PR [#3916](https://github.com/alchemy-run/alchemy/pull/3916) holds A22's env part) | the guard and the regex go |
+  | A removal's reset run with `ALCHEMY_FLOCI_EXTERNAL=1`, so it recreates no floci | `scripts/worktree/worktree.service.ts` (`remove`) | A9 and A22, none filed (PR [#3916](https://github.com/alchemy-run/alchemy/pull/3916) holds A22's env part) | the variable goes |
   | `reloadOnServerSave`: effect/ui's Vite plugin reloads no page on a server-only save | `apps/web/vite.config.ts` (`reloadOnServerSave`) | M5, Effect, none filed | the plugin goes |
   | `prerender = []`, exported only to end Rolldown's `IMPORT_IS_UNDEFINED` warnings: the plugin's server entry reads `entry.prerender` off a namespace import, though it takes a missing one as `[]` (`effect@4.2.0`, `src/ui/html/HtmlServerVite.ts:324`, `:338`) | `apps/web/server/main.ts` (`prerender`) | Effect, none filed | the export goes, unless `/` is prerendered |
 
@@ -859,20 +859,20 @@ row, the first three below.
   (`LlmClient.recordRequests`). Way out: record every failure after a 2xx.
 - A `compaction` answer (`BetaStopReason`), billed, dies in the meter with no row, as
   `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:34-43`,
-  decoded at `services/facade/user-llm-usage-meter.service.ts:42`). Way out:
+  decoded at `services/user-llm-usage-meter.ts:42`). Way out:
   `Schema.decodeEffect` in place of `decodeUnknownEffect`, so tsc refuses an unknown stop reason
   (Design, shown).
 - A price read that fails inside the meter loses an answered reply's row and fails the Run: the
   fallback to the code's price catches `LlmPriceNotFoundError` alone, so a failed read still
   dies (Design of L1's recut, shown) —
-  `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:68-76`.
+  `application/supporting/usage/services/user-llm-usage-meter.ts:68-76`.
 - A 200 whose body is cut mid-read surfaces as `InvalidOutputError`, which `LlmCall.ask`
   retries: each billed send is resent up to three times and none is reported (Hunt probe:
   `sends=3 reports=[]`); the first line covers only the missing row —
   `kernel/llm/llm-call.ts:37-42` (`isWorthRetrying`), `llm.client.ts:98-106`.
 - A usage insert that dies after a title was answered dies the title's handler, so the queue
   delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
-  stops (Hunt, shown) — `user-llm-usage-meter.service.ts:83`,
+  stops (Hunt, shown) — `user-llm-usage-meter.ts:83`,
   `apps/queues/chat/chat-initialized.handler.ts:11-25`. On a transport error the cause holds two
   defects, the raw `AiError` one of them, so `LlmCall.failAsLlmError`
   (`kernel/llm/llm-call.ts:66`) maps nothing, the reply's handler skips its `LlmError` branch
@@ -883,7 +883,7 @@ row, the first three below.
 - A recorder that blocks inside the client's `onExit` (an insert that never returns) holds the
   answered reply and an interrupt, so the workers' stop waits on Postgres (Hunt of the recut,
   shown: the interrupt not back after 2 s) — `kernel/llm/llm.client.ts:84`,
-  `user-llm-usage-meter.service.ts:34`. Way out: a timeout in the record, a choice the Intent
+  `user-llm-usage-meter.ts:34`. Way out: a timeout in the record, a choice the Intent
   does not name.
 - A lower bound for an interrupted call needs the raw stream's events — `kernel/llm`.
 - `StructuredOutputError.usage` filled upstream, so no telemetry hook is needed — upstream.
@@ -898,7 +898,7 @@ row, the first three below.
 - `LlmRequestUsage.stopReason` carries the wire's `null` into code; an `Option` per
   `absence-spelled-by-its-kind` (judgement) — `kernel/llm/llm-request-usage.ts:17`.
 - The fallback to the code's price as a unit of its own, not a `catchTag` inside the meter's
-  `billTo` (L2's review) — `user-llm-usage-meter.service.ts:68-76`.
+  `billTo` (L2's review) — `user-llm-usage-meter.ts:68-76`.
 
 Prices:
 
@@ -913,13 +913,11 @@ Prices:
   request there logs `usage priced by defaults` (Design of L2's Shape, shown). Way out (the owner,
   2026-12-15): the command takes the stage, as `deploy-app` does (`StagePolicy.ensureKind`), and
   reads that stage's database address and secret from its Alchemy state, the way the deploy's
-  `direct` migrations reach Aurora, never from GitHub's environment — `scripts/llm-price/refresh-llm-price.command.ts:24`,
+  `direct` migrations reach Aurora, never from GitHub's environment — `scripts/llm-price/refresh-llm-price.command.ts`,
   `runtime/templates/aurora-database.template.ts:102`.
-- Without `.alchemy/app.env` the command fails with the platform's NotFound, not a message that
-  says to run `make app-start` — `scripts/llm-price/refresh-llm-price.command.ts:24`.
 - A cell of `$0 / MTok` passes the page's pattern and stores a free model, which no limit would
   ever stop; refusing a zero price is a rule the Intent does not name (Rules of L3's draft) —
-  `application/supporting/usage/adapters/llm-price-page.client.ts:26`.
+  `application/supporting/usage/infra/adapters/llm-price-page.client.ts:26`.
 - The page's columns are read by position: a page that adds or moves a column stores another
   column's price without an error — `llm-price-page.client.ts:19-24`.
 - A model's first row wins: a page listing Haiku's "over 100,000 tokens" row first would store its
@@ -946,7 +944,7 @@ Limits:
 - Cache writes split 5 m / 1 h on the wire.
 - Rows are summed by `createdAt` but stamped by `periodStartedAt`: a usage whose period was read
   before `endsAt` and inserted after counts in no period (Design, Hunt, claimed) —
-  `application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.ts:28-32`;
+  `application/supporting/usage/services/user-llm-usage-calculator.ts:26-30`;
   the one method that returns the period and its totals for the check and the route, which the
   line asked of L7, is L6's `UserLlmUsageCalculator.getCurrent`.
 - One usage check for chat: a facade `ensureWithinLimits` in usage that runs the user's spend and
@@ -954,7 +952,7 @@ Limits:
   (`application/core/chat/services/run-limiter.ts:37-39`; the
   owner, 2026-12-16).
 - The global budget's own brand: `LlmUsageGlobalBudget` holds the user's `LlmUsageLimit`
-  (`application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts:11-14`),
+  (`application/supporting/usage/infra/settings/llm-usage-global-budget.ts:11-14`),
   so a budget and a user's limit pass for each other (the owner, 2026-12-16).
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
   OpenFeature) or an own admin page, raised by the owner 2026-12-13. Research of 2026-12-13: when
@@ -973,8 +971,8 @@ Limits:
 
 The chat and usage code:
 
-- `LlmError` crosses `ReplyToMessageUseCase` and `TitleChatUseCase`, against the facade's check on
-  its types — `application/core/chat/infra/adapters/chat-assistant.llm.ts:172`,
+- `LlmError` crosses `ReplyToMessageUseCase` and `TitleChatUseCase`, against the check on the
+  types of a module's entry — `application/core/chat/infra/adapters/chat-assistant.llm.ts:172`,
   `use-cases/reply-to-message.use-case.ts:53`, `title-chat.use-case.ts:37`.
 - Outside the module only review keeps `AskMessageUseCase` out of its entry, and TS2307 refuses
   its file (Hunt) — `ask-message.use-case.ts`, its `layerNoDeps`. Every construction of the ask
@@ -1016,7 +1014,7 @@ Tests:
   (`effect-test-is-an-effect`) — `kernel/llm/__tests__/llm.client.test.ts:103,117,154`.
 - The meter's test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
   (`rule-tested-once-at-its-lowest-unit`, judgement) —
-  `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:212-257`.
+  `application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts:209-254`.
 - `LlmPricePageClient.read` is tested for a page it refuses alone, not for its URL or a non-200
   dying — `llm-price-page.client.ts:137-142`.
 - `NanousdFromUsd` has no test of its own: its decode is tested through `LlmUsageLimitFromUsd`
@@ -1065,9 +1063,9 @@ The `research/` paths below are in `docs/tickets/2026-12-16-1949_rules-cleanup/`
   `describe`, 5 in chat's tests keep cases at file level, most over several methods, and 33 in
   `application/` have no `<flow>` (counted by `ddd-structure`, not recounted) — moved from the
   roadmap in L6.1 — open
-- `LlmPriceRefresher.layer` closes `LlmPricePageClient.layer`, where
+- `RefreshLlmPriceUseCase.layer` closes `LlmPricePageClient.layer`, where
   `unit-closes-over-its-own-dependencies` keeps a client open in every construction over it: the
-  rule's Applicability names a client of ours with no settings, or the refresher leaves it open —
+  rule's Applicability names a client of ours with no settings, or the use case leaves it open —
   moved from the roadmap (`spend-limits`) in L6.1 — open
 - The glossary has no entry for a user's active-Runs limit (`USER_ACTIVE_RUNS_LIMIT`) — moved
   from the roadmap (`spend-limits`) in L6.1 — open
@@ -1085,7 +1083,7 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
 - The writer provided once at the scripts' root, so a test stands in a recording writer
   (`layerTest`) where the cases now read a temporary folder; the Rules pass objects that the root
   provide writes the main tree's `.env` ((S-c)) —
-  `scripts/worktree/worktree.service.ts:167`, `scripts/main.ts` — Worth exploring
+  `scripts/worktree/worktree.service.ts`, `scripts/main.ts` — Worth exploring
 - Whether a record `Output` keeps a `Redacted` value encrypted in state; claimed, not run —
   `runtime/common/app-env.ts` — open
 - `.env.example` copies key names in another language and no test compares them; it also lists
@@ -1106,8 +1104,8 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open
 - L12: helpers of two e2e files that read a table back for their cases (`seedUsers`,
   `readUsages`, `readPrices`), and the read-back in 'of $name stores it whole', left as the Shape's
-  Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,
-  `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:40` — open
+  Assumed (e) decided — `application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts`,
+  `application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts:40` — open
 - L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer
   beside it replacing it; the Shape's claim, not run — `packages/db/db.client.ts:14` — open
 - L6: the anchored `paths:` (`/Makefile`, `/package.json`, `/*.ts`) were probed in the main tree
@@ -1127,19 +1125,19 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `apps/api/__tests__/chat/chat.handler.test.ts` — open
 - L14: whether a native method of an array (`.map`) is a "hand-written equivalent" under
   `effect-module-for-the-shape`, whose clause names global functions, an append and a spread
-  (the Shape's Assumed L14-h kept them) — `scripts/__tests__/testing/spawner.test-fake.ts:22` —
+  (the Shape's Assumed L14-h kept them) — `scripts/__tests__/testing/spawner.test-fake.ts` —
   open
 - `Effect.all(workerFunctions)` runs `Effect.all` over a list mapped to effects in another file,
   where its two neighbours read `Effect.forEach` since L13 and L14
   (`effect-module-for-the-shape`); whether the `Output`-typed results allow it was not checked
-  (the close's Intent pass) — `runtime/app.stack.ts:129`, `runtime/apps/workers.app.ts:30` — open
+  (the close's Intent pass) — `runtime/app.stack.ts`, `runtime/apps/workers.app.ts:30` — open
 - Both callers of `ConfigWriter` repeat the same six lines (yield the writer, `write`, provide its
   layer for a path known only at the call): one static `writeFile(options, entries)` would hold
   them, and no test provides another writer (the close's Design pass, Worth exploring) —
-  `runtime/common/app-env.ts:69-75`, `scripts/worktree/worktree.service.ts:181-187` — open
+  `runtime/common/app-env.ts:69-75`, `scripts/worktree/worktree.service.ts` — open
 - The three decodes of the stack's optional addresses spell
   `Schema.decodeUnknownEffect(X)(x).pipe(Effect.orDie)` each; a `SchemaCodec.decodeUnknown` would
-  hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts:134`,
+  hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts`,
   `runtime/templates/aurora-database.template.ts:142,147` — open
 - For `lab-team-harness`, from the close's Outside pass run once with a base alone, claimed, no
   line read against them: the lab skill's Outside pass hands `code-review` a base where the skill

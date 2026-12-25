@@ -18,7 +18,7 @@ The data layer, `kernel/data/<topic>/`, declares each table in `<name>.table.ts`
 columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a repository or a test reads
 it. No table has an entity: the repositories speak their modules' models, chat's keeping the shape
 of a read's row in their own file; the bucket's entity is `kernel/data/file/file.entity.ts`. What
-each may import: [kernel/CLAUDE.md](../../kernel/CLAUDE.md), and for a module's `data/`,
+each may import: [kernel/CLAUDE.md](../../kernel/CLAUDE.md), and for a module's `infra/data/`,
 [application/CLAUDE.md](../../application/CLAUDE.md).
 The tables form a DAG, so a read's row nests a neighbour's `<Name>Columns`
 from the table file without a cycle: a chat's and a message's nest `RunColumns`. A Run nests
@@ -162,7 +162,7 @@ never a condition built on the `chats` constant.
 
 A repository is a `Layer` over `DatabaseClient` in its record's `.repository.ts` (its verbs:
 [verb-marks-the-kind-of-work](../../.claude/rules/principles/names.md#verb-marks-the-kind-of-work)),
-in the `data/` of the module that writes its table (user's `UserRepository`), or in
+in the `infra/data/` of the module that writes its table (user's `UserRepository`), or in
 `kernel/data/file/`, `FileRepository` over the bucket's objects ([aws.md › Files](aws.md#files)).
 The bucket's speaks entities: it takes a `FileEntityInsert` and a `FileEntityWhere` and returns
 `FileEntity`. The others speak their models, as [above](#entities-and-models), and a module's

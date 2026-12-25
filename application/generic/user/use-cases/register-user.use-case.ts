@@ -3,8 +3,8 @@ import { Context, Effect, Layer } from 'effect'
 import { DbTransaction } from '@app-template/packages/db'
 import { SchemaModel } from '@app-template/packages/schema'
 
-import { UserRepository } from '#user/data/user.repository'
 import { User, type UserCredential } from '#user/domain/user/user.model'
+import { UserRepository } from '#user/infra/data/user.repository'
 
 /** A browser that no stored credential recognises becomes a new user. */
 export class RegisterUserUseCase extends Context.Service<

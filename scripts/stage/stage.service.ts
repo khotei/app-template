@@ -13,13 +13,11 @@ import { AlchemyStage, type AppMode } from '@app-template/kernel/config'
 import { ConfigFields } from '@app-template/packages/config'
 
 import { ScriptsAppEnv } from '#scripts/scripts-app-env'
-import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
+import { type ProgramError, ProgramService } from '#scripts/scripts-program.service'
 import { AlchemyClient } from '#scripts/stage/alchemy.client'
 import { type AlchemyCommand, StageCommand } from '#scripts/stage/stage-command'
 import { StagePolicy } from '#scripts/stage/stage-policy'
 import { StageE2eEnv, type StageKindError, StageMissingError } from '#scripts/stage/stage.model'
-
-type ProgramError = ChildExitError | PlatformError.PlatformError
 
 /** What the scripts run on an Alchemy stage, each Alchemy command in turn, stopping at a failed one. */
 export class StageService extends Context.Service<
@@ -51,10 +49,11 @@ export class StageService extends Context.Service<
      */
     readonly reset: (stage: string) => Effect.Effect<void, ProgramError | StageKindError>
     /**
-     * Repairs the stage's e2e stack, then runs the e2e tests on it, which deploy the stack
-     * themselves (their `globalSetup`), reading the stage from `STAGE`.
+     * Repairs a tree's stage's e2e stack, then runs the e2e tests on it, which deploy the stack
+     * themselves (their `globalSetup`), reading the stage from `STAGE`; refuses `prod` and
+     * `pr-<n>`.
      */
-    readonly testE2e: (stage: string) => Effect.Effect<void, ProgramError>
+    readonly testE2e: (stage: string) => Effect.Effect<void, ProgramError | StageKindError>
   }
 >()('@app-template/scripts/stage/StageService', {
   make: Effect.gen(function* () {
@@ -87,7 +86,7 @@ export class StageService extends Context.Service<
       .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.void))
 
     const start = Effect.fn('StageService.start')(function* (stage: string, mode: AppMode) {
-      yield* StagePolicy.ensureKind(stage, 'dev')
+      yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'dev'))
       yield* { dev: Effect.void, local: Effect.void, stack: removeAppEnv }[mode]
       yield* runAll(yield* StageCommand.buildStart(stage, mode))
     })
@@ -96,17 +95,18 @@ export class StageService extends Context.Service<
       stage: string,
       { yes }: { readonly yes: boolean },
     ) {
-      yield* StagePolicy.ensureKind(stage, 'deploy')
+      yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'deploy'))
       yield* runAll(StageCommand.buildDeploy(stage, { yes }))
     })
 
     const reset = Effect.fn('StageService.reset')(function* (stage: string) {
-      yield* StagePolicy.ensureKind(stage, 'dev')
+      yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'dev'))
       yield* runAll(StageCommand.buildReset(stage))
       yield* removeAppEnv
     })
 
     const testE2e = Effect.fn('StageService.testE2e')(function* (stage: string) {
+      yield* Effect.fromResult(StagePolicy.ensureKind(stage, 'dev'))
       yield* runAll(StageCommand.buildRepairE2e(stage))
       const env = yield* ConfigFields.encode(StageE2eEnv)({ STAGE: Option.some(stage) })
       yield* programs.run('bun', ['--bun', 'vitest', 'run', '--project', 'e2e'], { env })

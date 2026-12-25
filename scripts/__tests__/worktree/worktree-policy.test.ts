@@ -1,138 +1,120 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Exit, Result } from 'effect'
+import { Option, Result, Struct } from 'effect'
 
 import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
 import {
-  FlociImageMismatchError,
   StageInvalidError,
+  Worktree,
   WorktreeCurrentError,
   WorktreeDirtyError,
+  WorktreeLockedError,
   WorktreeMainError,
   WorktreeNestedError,
 } from '#scripts/worktree/worktree.model'
 
-const pinned = 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.3'
+const worktree = new Worktree({
+  branch: Option.some('wt/a'),
+  head: '1a2b',
+  lock: Option.none(),
+  tree: '/trees/a',
+})
 
-describe('WorktreePolicy', () => {
-  it.effect.each([{ stage: 'app_x' }, { stage: 'app-template_feature-1' }])(
+describe('WorktreePolicy.ensureStage', () => {
+  it.each([{ stage: 'app_x' }, { stage: 'app-template_feature-1' }])(
     'passes the stage $stage',
-    ({ stage }) =>
-      Effect.gen(function* () {
-        assert.strictEqual(yield* WorktreePolicy.ensureStage(stage), stage)
-      }),
+    ({ stage }) => {
+      assert.isTrue(Result.isSuccess(WorktreePolicy.ensureStage(stage)))
+    },
   )
 
-  it.effect.each([{ stage: 'app_my.feature' }, { stage: '_x' }, { stage: 'app x' }])(
+  it.each([{ stage: 'app_my.feature' }, { stage: '_x' }, { stage: 'app x' }])(
     'refuses the stage $stage, which Alchemy takes as no name',
-    ({ stage }) =>
-      Effect.gen(function* () {
-        const error = yield* WorktreePolicy.ensureStage(stage).pipe(Effect.flip)
+    ({ stage }) => {
+      const error = Result.merge(WorktreePolicy.ensureStage(stage))
 
-        assert.instanceOf(error, StageInvalidError)
-        assert.strictEqual(error.stage, stage)
-      }),
+      assert.instanceOf(error, StageInvalidError)
+      assert.strictEqual(error.stage, stage)
+    },
   )
+})
 
-  it.effect("passes a linked worktree, handing back git's common dir", () =>
-    Effect.gen(function* () {
-      const commonDir = yield* WorktreePolicy.ensureLinked('/trees/a', [
-        '/repo/.git/worktrees/a',
-        '/repo/.git',
-      ])
+describe('WorktreePolicy.ensureLinked', () => {
+  it('passes a linked worktree', () => {
+    const dirs = { commonDir: '/repo/.git', gitDir: '/repo/.git/worktrees/a' }
 
-      assert.strictEqual(commonDir, '/repo/.git')
-    }),
-  )
+    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureLinked('/trees/a', dirs)))
+  })
 
-  it.effect('refuses the main tree', () =>
-    Effect.gen(function* () {
-      const error = yield* WorktreePolicy.ensureLinked('/repo', ['/repo/.git', '/repo/.git']).pipe(
-        Effect.flip,
-      )
+  it('refuses the main tree', () => {
+    const dirs = { commonDir: '/repo/.git', gitDir: '/repo/.git' }
 
-      assert.instanceOf(error, WorktreeMainError)
-      assert.strictEqual(error.dir, '/repo')
-    }),
-  )
+    const error = Result.merge(WorktreePolicy.ensureLinked('/repo', dirs))
 
-  it.effect('refuses git dirs of one line', () =>
-    Effect.gen(function* () {
-      const exit = yield* WorktreePolicy.ensureLinked('/trees/a', ['/repo/.git']).pipe(Effect.exit)
+    assert.instanceOf(error, WorktreeMainError)
+    assert.strictEqual(error.dir, '/repo')
+  })
+})
 
-      assert.deepStrictEqual(
-        Exit.findDefect(exit),
-        Result.succeed('git printed no common dir of /trees/a'),
-      )
-    }),
-  )
+describe('WorktreePolicy.ensureUnlocked', () => {
+  it('passes a worktree with no lock', () => {
+    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureUnlocked(worktree)))
+  })
 
-  it.effect('passes a tree whose status is empty', () =>
-    WorktreePolicy.ensureClean('/trees/a', { status: '' }),
-  )
+  it.each([
+    { lock: 'a lock with a reason', reason: Option.some('an agent works here') },
+    { lock: 'a lock with none', reason: Option.none() },
+  ])('refuses $lock', ({ reason }) => {
+    const locked = new Worktree({ ...worktree, lock: Option.some({ reason }) })
 
-  it.effect('refuses a tree with uncommitted work', () =>
-    Effect.gen(function* () {
-      const error = yield* WorktreePolicy.ensureClean('/trees/a', { status: ' M Makefile' }).pipe(
-        Effect.flip,
-      )
+    const error = Result.merge(WorktreePolicy.ensureUnlocked(locked))
 
-      assert.instanceOf(error, WorktreeDirtyError)
-      assert.strictEqual(error.dir, '/trees/a')
-    }),
-  )
+    assert.instanceOf(error, WorktreeLockedError)
+    assert.deepStrictEqual(Struct.pick(error, ['dir', 'reason']), { dir: '/trees/a', reason })
+  })
+})
 
-  it.effect('passes a tree the command runs outside', () =>
-    WorktreePolicy.ensureOutside('/trees/a', '/repo'),
-  )
+describe('WorktreePolicy.ensureOutside', () => {
+  it('passes a tree the command runs outside', () => {
+    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureOutside('/trees/a', '/repo')))
+  })
 
-  it.effect('refuses the tree the command runs in', () =>
-    Effect.gen(function* () {
-      const error = yield* WorktreePolicy.ensureOutside('/trees/a', '/trees/a').pipe(Effect.flip)
+  it('refuses the tree the command runs in', () => {
+    const error = Result.merge(WorktreePolicy.ensureOutside('/trees/a', '/trees/a'))
 
-      assert.instanceOf(error, WorktreeCurrentError)
-      assert.strictEqual(error.dir, '/trees/a')
-    }),
-  )
+    assert.instanceOf(error, WorktreeCurrentError)
+    assert.strictEqual(error.dir, '/trees/a')
+  })
+})
 
-  it.effect('passes a tree that holds no other worktree, beside one sharing its prefix', () =>
-    WorktreePolicy.ensureHoldsNone('/trees/a', ['/trees/a', '/trees/ab']),
-  )
+describe('WorktreePolicy.ensureHoldsNone', () => {
+  it('passes a tree that holds no other worktree, beside one sharing its prefix', () => {
+    const trees = [{ tree: '/trees/a' }, { tree: '/trees/ab' }]
 
-  it.effect('refuses a tree that holds another worktree', () =>
-    Effect.gen(function* () {
-      const error = yield* WorktreePolicy.ensureHoldsNone('/trees/a', [
-        '/trees/a',
-        '/trees/a/.claude/worktrees/c',
-      ]).pipe(Effect.flip)
+    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureHoldsNone('/trees/a', trees)))
+  })
 
-      assert.instanceOf(error, WorktreeNestedError)
-      assert.deepStrictEqual(
-        { dir: error.dir, worktree: error.worktree },
-        { dir: '/trees/a', worktree: '/trees/a/.claude/worktrees/c' },
-      )
-    }),
-  )
+  it('refuses a tree that holds another worktree', () => {
+    const trees = [{ tree: '/trees/a' }, { tree: '/trees/a/.claude/worktrees/c' }]
 
-  it.effect.each([
-    { floci: 'on the pinned image', running: pinned },
-    { floci: 'not running', running: '' },
-  ])('passes a tree whose floci runs $floci', ({ running }) =>
-    WorktreePolicy.ensureFlociImage('/trees/a', { pinned, running }),
-  )
+    const error = Result.merge(WorktreePolicy.ensureHoldsNone('/trees/a', trees))
 
-  it.effect('refuses a tree whose pinned image differs from the running one', () =>
-    Effect.gen(function* () {
-      const running = 'ghcr.io/alchemy-run/floci:2.4.0-alchemy.6-jvm'
+    assert.instanceOf(error, WorktreeNestedError)
+    assert.deepStrictEqual(Struct.pick(error, ['dir', 'worktree']), {
+      dir: '/trees/a',
+      worktree: '/trees/a/.claude/worktrees/c',
+    })
+  })
+})
 
-      const error = yield* WorktreePolicy.ensureFlociImage('/trees/a', { pinned, running }).pipe(
-        Effect.flip,
-      )
+describe('WorktreePolicy.ensureClean', () => {
+  it('passes a tree whose status is empty', () => {
+    assert.isTrue(Result.isSuccess(WorktreePolicy.ensureClean('/trees/a', { status: '' })))
+  })
 
-      assert.instanceOf(error, FlociImageMismatchError)
-      assert.deepStrictEqual(
-        { dir: error.dir, image: error.image, running: error.running },
-        { dir: '/trees/a', image: pinned, running },
-      )
-    }),
-  )
+  it('refuses a tree with uncommitted work', () => {
+    const error = Result.merge(WorktreePolicy.ensureClean('/trees/a', { status: ' M Makefile' }))
+
+    assert.instanceOf(error, WorktreeDirtyError)
+    assert.strictEqual(error.dir, '/trees/a')
+  })
 })

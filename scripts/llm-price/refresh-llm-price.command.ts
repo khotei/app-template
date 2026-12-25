@@ -5,7 +5,11 @@ import { FetchHttpClient } from 'effect/http'
 import type { LlmPrice } from '@app-template/application/usage/domain'
 import { AppEnv } from '@app-template/kernel/config'
 
-import { ScriptsAppEnv } from '#scripts/scripts-app-env'
+import { AppEnvMissingError, ScriptsAppEnv } from '#scripts/scripts-app-env'
+
+const readAppEnv = ConfigProvider.fromDotEnv({ path: ScriptsAppEnv.path }).pipe(
+  Effect.catchReason('PlatformError', 'NotFound', () => Effect.fail(new AppEnvMissingError())),
+)
 
 const describePrice = (price: LlmPrice) =>
   `${price.model}: input ${price.inputNanousd}, cache write ${price.cacheWriteNanousd}, cache read ${price.cacheReadNanousd}, output ${price.outputNanousd} nanousd a token`
@@ -13,21 +17,21 @@ const describePrice = (price: LlmPrice) =>
 export const refreshLlmPrice = Command.make('refresh-llm-price', {}, () =>
   Effect.gen(function* () {
     // Imported here alone, so every other command starts without the data layer and its driver.
-    const { LlmPriceRefresher } = yield* Effect.promise(
+    const { RefreshLlmPriceUseCase } = yield* Effect.promise(
       () => import('@app-template/application/usage'),
     )
     const { DatabaseClient } = yield* Effect.promise(() => import('@app-template/kernel/data'))
 
-    const LlmPriceRefresherProcess = LlmPriceRefresher.layer.pipe(
+    const RefreshLlmPriceProcess = RefreshLlmPriceUseCase.layer.pipe(
       Layer.provide([DatabaseClient.layer, FetchHttpClient.layer]),
       Layer.provide(DatabaseClient.layerClientFromUrl(AppEnv.config.DATABASE_URL)),
-      Layer.provide(ConfigProvider.layer(ConfigProvider.fromDotEnv({ path: ScriptsAppEnv.path }))),
+      Layer.provide(ConfigProvider.layer(readAppEnv)),
     )
 
     const { created, updated } = yield* Effect.gen(function* () {
-      const prices = yield* LlmPriceRefresher
-      return yield* prices.refresh()
-    }).pipe(Effect.provide(LlmPriceRefresherProcess))
+      const refreshes = yield* RefreshLlmPriceUseCase
+      return yield* refreshes.refresh()
+    }).pipe(Effect.provide(RefreshLlmPriceProcess))
 
     yield* Effect.forEach(created, (price) => Console.log(`created ${describePrice(price)}`), {
       discard: true,

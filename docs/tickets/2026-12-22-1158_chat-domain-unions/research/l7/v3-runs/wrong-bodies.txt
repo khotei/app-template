@@ -1,0 +1,353 @@
+Each wrong body put alone in a copy of the whole diff, then `bun --bun vitest run --project unit scripts` run; the cases that failed under it. 54 bodies, 0 stayed green.
+
+RED   the switch left out of the reset  [scripts/worktree/worktree.service.ts]  Tests  3 failed | 109 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > keeps a tree whose reset fails, as it does with no floci serving
+        worktree/remove-worktree.command.test.ts > remove-worktree > removes the worktree picked from git worktree list and confirmed on a terminal
+        worktree/remove-worktree.command.test.ts > remove-worktree > resets its own stage on the floci that serves, removes the tree and the symlink naming it, and keeps its branch
+RED   MAKEFLAGS left out of the reset  [scripts/worktree/worktree.service.ts]  Tests  3 failed | 109 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > keeps a tree whose reset fails, as it does with no floci serving
+        worktree/remove-worktree.command.test.ts > remove-worktree > removes the worktree picked from git worktree list and confirmed on a terminal
+        worktree/remove-worktree.command.test.ts > remove-worktree > resets its own stage on the floci that serves, removes the tree and the symlink naming it, and keeps its branch
+RED   no ensureUnlocked  [scripts/worktree/worktree.service.ts]  Tests  1 failed | 111 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a locked tree before its reset, given --yes
+RED   no ensureOutside  [scripts/worktree/worktree.service.ts]  Tests  1 failed | 111 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses the tree it runs in before its reset, given --yes
+RED   no ensureHoldsNone  [scripts/worktree/worktree.service.ts]  Tests  1 failed | 111 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree that holds another worktree before its reset, given --yes
+RED   no ensureClean  [scripts/worktree/worktree.service.ts]  Tests  2 failed | 110 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree given work while its prompt waited, before its reset
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree with a file git does not track, … before its reset, given --yes
+RED   no ensureLinked  [scripts/worktree/worktree.service.ts]  Tests  2 failed | 110 passed (112)
+        worktree/create-worktree.command.test.ts > create-worktree > refuses the main tree, the source of every .env, before it changes anything
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses the main tree before its reset, given --yes
+RED   no ensureStage  [scripts/worktree/worktree.service.ts]  Tests  1 failed | 111 passed (112)
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a name that makes no stage, before it changes anything
+RED   the plain git status  [scripts/worktree/worktree.service.ts]  Tests  2 failed | 110 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree given work while its prompt waited, before its reset
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree with a file git does not track, … before its reset, given --yes
+RED   a tree the list lacks accepted  [scripts/worktree/worktree.service.ts]  Tests  2 failed | 110 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a folder inside a worktree before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree git's list leaves out, as anothe… before its reset, given --yes
+RED   the lookup takes the list's first tree  [scripts/worktree/worktree.service.ts]  Tests  2 failed | 110 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the commit a removed tree on no branch stood at
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a folder inside a worktree before its reset, given --yes
+RED   the lookup takes a tree that holds the folder  [scripts/worktree/worktree.service.ts]  Tests  1 failed | 111 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a folder inside a worktree before its reset, given --yes
+RED   a missing folder's NotFound left as it is  [scripts/worktree/worktree.service.ts]  Tests  1 failed | 111 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a folder that does not exist, naming git worktree list
+RED   remove trusts its folder, no second check  [scripts/worktree/worktree.service.ts]  Tests  2 failed | 110 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the commit a removed tree on no branch stood at
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree given work while its prompt waited, before its reset
+RED   the report names what was read before the prompt  [scripts/worktree/remove-worktree.command.ts]  Tests  1 failed | 111 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the branch the tree stood on when it was removed, not when it was asked
+RED   a detached tree reported as one on a branch  [scripts/worktree/remove-worktree.command.ts]  Tests  1 failed | 111 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the commit a removed tree on no branch stood at
+RED   a failed reset ignored  [scripts/worktree/worktree.service.ts]  Tests  1 failed | 111 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > keeps a tree whose reset fails, as it does with no floci serving
+RED   the link before the rename  [scripts/worktree/worktree.service.ts]  Tests  1 failed | 111 passed (112)
+        worktree/create-worktree.command.test.ts > create-worktree > leaves no link and no .env where git refuses the branch's rename
+RED   a late file at the link passed  [scripts/worktree/worktree.service.ts]  Tests  1 failed | 111 passed (112)
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a file that takes the name while git renames the branch
+RED   no check of the name before the rename  [scripts/worktree/worktree.service.ts]  Tests  1 failed | 111 passed (112)
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a directory that takes the name, before it changes anything
+RED   ensureNameFree refuses a link too  [scripts/worktree/worktree.service.ts]  Tests  2 failed | 110 passed (112)
+        worktree/create-worktree.command.test.ts > create-worktree > finishes on a second run as on the first
+        worktree/create-worktree.command.test.ts > create-worktree > keeps a link that already holds the name, wherever it points
+RED   ensureUnlocked refuses an unlocked tree  [scripts/worktree/worktree-policy.ts]  Tests  11 failed | 101 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > fails without --yes and without a terminal to ask, before its reset
+        worktree/remove-worktree.command.test.ts > remove-worktree > keeps a tree whose reset fails, as it does with no floci serving
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the branch the tree stood on when it was removed, not when it was asked
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the commit a removed tree on no branch stood at
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree given work while its prompt waited, before its reset
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree that holds another worktree before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree with a file git does not track, … before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > removes the worktree picked from git worktree list and confirmed on a terminal
+        worktree/remove-worktree.command.test.ts > remove-worktree > resets its own stage on the floci that serves, removes the tree and the symlink naming it, and keeps its branch
+        worktree/remove-worktree.command.test.ts > remove-worktree > stops at a no on a terminal, before its reset
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureUnlocked > passes a worktree with no lock
+RED   ensureUnlocked passes a lock with no reason  [scripts/worktree/worktree-policy.ts]  Tests  1 failed | 111 passed (112)
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureUnlocked > refuses a lock with none
+RED   ensureHoldsNone without the slash  [scripts/worktree/worktree-policy.ts]  Tests  12 failed | 100 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > fails without --yes and without a terminal to ask, before its reset
+        worktree/remove-worktree.command.test.ts > remove-worktree > keeps a tree whose reset fails, as it does with no floci serving
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the branch the tree stood on when it was removed, not when it was asked
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the commit a removed tree on no branch stood at
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree given work while its prompt waited, before its reset
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree that holds another worktree before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree with a file git does not track, … before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > removes the worktree picked from git worktree list and confirmed on a terminal
+        worktree/remove-worktree.command.test.ts > remove-worktree > resets its own stage on the floci that serves, removes the tree and the symlink naming it, and keeps its branch
+        worktree/remove-worktree.command.test.ts > remove-worktree > stops at a no on a terminal, before its reset
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureHoldsNone > passes a tree that holds no other worktree, beside one sharing its prefix
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureHoldsNone > refuses a tree that holds another worktree
+RED   ensureStage passes any name  [scripts/worktree/worktree-policy.ts]  Tests  4 failed | 108 passed (112)
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a name that makes no stage, before it changes anything
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureStage > refuses the stage _x, which Alchemy takes as no name
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureStage > refuses the stage app x, which Alchemy takes as no name
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureStage > refuses the stage app_my.feature, which Alchemy takes as no name
+RED   ensureLinked the other way round  [scripts/worktree/worktree-policy.ts]  Tests  37 failed | 75 passed (112)
+        worktree/create-worktree.command.test.ts > create-worktree > asks for the name on a terminal when none is given
+        worktree/create-worktree.command.test.ts > create-worktree > dies on a main tree's key the .env cannot hold, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > finishes on a second run as on the first
+        worktree/create-worktree.command.test.ts > create-worktree > gives the tree a port base a step past the one the main tree's .env holds
+        worktree/create-worktree.command.test.ts > create-worktree > gives the tree a port base no other linked tree's .env holds
+        worktree/create-worktree.command.test.ts > create-worktree > keeps a link that already holds the name, wherever it points
+        worktree/create-worktree.command.test.ts > create-worktree > keeps the branch with --keep
+        worktree/create-worktree.command.test.ts > create-worktree > leaves no link and no .env where git refuses the branch's rename
+        worktree/create-worktree.command.test.ts > create-worktree > leaves the tree's .env readable and writable by its owner alone
+        worktree/create-worktree.command.test.ts > create-worktree > links nothing beside a tree whose folder already has the name
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a directory that takes the name, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a file that takes the name while git renames the branch
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a main tree whose .env holds a port base that is no port, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a main tree whose .env holds no port base, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a main tree with no .env, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses another tree's .env whose port base is no port, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses the main tree, the source of every .env, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > renames the branch wt/<name>, links <name> to the tree and writes its .env: the main tree's key, its stage and its port base
+        worktree/create-worktree.command.test.ts > create-worktree > writes the main tree's key as Effect reads it, given an empty key
+        worktree/create-worktree.command.test.ts > create-worktree > writes the main tree's key as Effect reads it, given an export line
+        worktree/remove-worktree.command.test.ts > remove-worktree > fails without --yes and without a terminal to ask, before its reset
+        worktree/remove-worktree.command.test.ts > remove-worktree > keeps a tree whose reset fails, as it does with no floci serving
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the branch the tree stood on when it was removed, not when it was asked
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the commit a removed tree on no branch stood at
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a folder inside a worktree before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a locked tree before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree git's list leaves out, as anothe… before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree given work while its prompt waited, before its reset
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree that holds another worktree before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree with a file git does not track, … before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses the main tree before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses the tree it runs in before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > removes the worktree picked from git worktree list and confirmed on a terminal
+        worktree/remove-worktree.command.test.ts > remove-worktree > resets its own stage on the floci that serves, removes the tree and the symlink naming it, and keeps its branch
+        worktree/remove-worktree.command.test.ts > remove-worktree > stops at a no on a terminal, before its reset
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureLinked > passes a linked worktree
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureLinked > refuses the main tree
+RED   ensureOutside the other way round  [scripts/worktree/worktree-policy.ts]  Tests  14 failed | 98 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > fails without --yes and without a terminal to ask, before its reset
+        worktree/remove-worktree.command.test.ts > remove-worktree > keeps a tree whose reset fails, as it does with no floci serving
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the branch the tree stood on when it was removed, not when it was asked
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the commit a removed tree on no branch stood at
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a locked tree before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree given work while its prompt waited, before its reset
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree that holds another worktree before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree with a file git does not track, … before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses the tree it runs in before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > removes the worktree picked from git worktree list and confirmed on a terminal
+        worktree/remove-worktree.command.test.ts > remove-worktree > resets its own stage on the floci that serves, removes the tree and the symlink naming it, and keeps its branch
+        worktree/remove-worktree.command.test.ts > remove-worktree > stops at a no on a terminal, before its reset
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureOutside > passes a tree the command runs outside
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureOutside > refuses the tree the command runs in
+RED   ensureClean passes any status  [scripts/worktree/worktree-policy.ts]  Tests  3 failed | 109 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree given work while its prompt waited, before its reset
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree with a file git does not track, … before its reset, given --yes
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureClean > refuses a tree with uncommitted work
+RED   buildLinked keeps the main tree  [scripts/worktree/worktree-state.ts]  Tests  5 failed | 107 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > removes the worktree picked from git worktree list and confirmed on a terminal
+        worktree/worktree-state.test.ts > WorktreeState.buildLinked > builds a detached tree of git's list, the main tree left out
+        worktree/worktree-state.test.ts > WorktreeState.buildLinked > builds a tree locked for a reason of two lines of git's list, the main tree left out
+        worktree/worktree-state.test.ts > WorktreeState.buildLinked > builds a tree locked for none of git's list, the main tree left out
+        worktree/worktree-state.test.ts > WorktreeState.buildLinked > builds a tree on a branch of git's list, the main tree left out
+RED   buildLinked keeps an empty reason  [scripts/worktree/worktree-state.ts]  Tests  1 failed | 111 passed (112)
+        worktree/worktree-state.test.ts > WorktreeState.buildLinked > builds a tree locked for none of git's list, the main tree left out
+RED   buildLinked drops a bad entry  [scripts/worktree/worktree-state.ts]  Tests  1 failed | 111 passed (112)
+        worktree/worktree-state.test.ts > WorktreeState.buildLinked > builds nothing of a list with an entry that lacks its path
+RED   buildLinked reads the lines by newline  [scripts/worktree/worktree-state.ts]  Tests  1 failed | 111 passed (112)
+        worktree/worktree-state.test.ts > WorktreeState.buildLinked > builds a tree locked for a reason of two lines of git's list, the main tree left out
+RED   buildLinked keeps refs/heads/  [scripts/worktree/worktree-state.ts]  Tests  3 failed | 109 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the branch the tree stood on when it was removed, not when it was asked
+        worktree/remove-worktree.command.test.ts > remove-worktree > resets its own stage on the floci that serves, removes the tree and the symlink naming it, and keeps its branch
+        worktree/worktree-state.test.ts > WorktreeState.buildLinked > builds a tree on a branch of git's list, the main tree left out
+RED   buildGitDirs takes one line for both  [scripts/worktree/worktree-state.ts]  Tests  1 failed | 111 passed (112)
+        worktree/worktree-state.test.ts > WorktreeState.buildGitDirs > builds the git dirs of one line
+RED   isLinked says yes to every tree  [scripts/worktree/worktree-state.ts]  Tests  4 failed | 108 passed (112)
+        worktree/create-worktree.command.test.ts > create-worktree > refuses the main tree, the source of every .env, before it changes anything
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses the main tree before its reset, given --yes
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureLinked > refuses the main tree
+        worktree/worktree-state.test.ts > WorktreeState.isLinked > tells the main tree by its git dirs
+RED   the port step one shorter at the upper edge  [scripts/worktree/worktree-setup.ts]  Tests  2 failed | 110 passed (112)
+        worktree/worktree-setup.test.ts > WorktreeSetup.buildPortBase > builds the port base past the main tree's 3000 whose ports no tree in [ 3019 ] holds
+        worktree/worktree-setup.test.ts > WorktreeSetup.buildPortBase > keeps a step from every base taken, and starts past the main tree's
+RED   the port step one shorter at the lower edge  [scripts/worktree/worktree-setup.ts]  Tests  2 failed | 110 passed (112)
+        worktree/worktree-setup.test.ts > WorktreeSetup.buildPortBase > builds the port base past the main tree's 3000 whose ports no tree in [ 3001 ] holds
+        worktree/worktree-setup.test.ts > WorktreeSetup.buildPortBase > keeps a step from every base taken, and starts past the main tree's
+RED   the port base from the main tree's own  [scripts/worktree/worktree-setup.ts]  Tests  11 failed | 101 passed (112)
+        worktree/create-worktree.command.test.ts > create-worktree > finishes on a second run as on the first
+        worktree/create-worktree.command.test.ts > create-worktree > gives the tree a port base a step past the one the main tree's .env holds
+        worktree/create-worktree.command.test.ts > create-worktree > gives the tree a port base no other linked tree's .env holds
+        worktree/create-worktree.command.test.ts > create-worktree > renames the branch wt/<name>, links <name> to the tree and writes its .env: the main tree's key, its stage and its port base
+        worktree/create-worktree.command.test.ts > create-worktree > writes the main tree's key as Effect reads it, given an empty key
+        worktree/create-worktree.command.test.ts > create-worktree > writes the main tree's key as Effect reads it, given an export line
+        worktree/worktree-setup.test.ts > WorktreeSetup.buildPortBase > builds the port base past the main tree's 3000 whose ports no tree in [ 3010, 3030 ] holds
+        worktree/worktree-setup.test.ts > WorktreeSetup.buildPortBase > builds the port base past the main tree's 3000 whose ports no tree in [ 3015 ] holds
+        worktree/worktree-setup.test.ts > WorktreeSetup.buildPortBase > builds the port base past the main tree's 3000 whose ports no tree in [ 3019 ] holds
+        worktree/worktree-setup.test.ts > WorktreeSetup.buildPortBase > builds the port base past the main tree's 3000 whose ports no tree in [] holds
+        worktree/worktree-setup.test.ts > WorktreeSetup.buildPortBase > keeps a step from every base taken, and starts past the main tree's
+RED   test-e2e with no kind check  [scripts/stage/stage.service.ts]  Tests  1 failed | 111 passed (112)
+        stage/test-e2e.command.test.ts > test-e2e > refuses a stage of a deploy before it runs anything, naming make app-deploy
+RED   reset with no kind check  [scripts/stage/stage.service.ts]  Tests  1 failed | 111 passed (112)
+        stage/reset.command.test.ts > reset > refuses a stage of a deploy before it runs anything, naming make app-deploy
+RED   ensureKind passes every stage  [scripts/stage/stage-policy.ts]  Tests  8 failed | 104 passed (112)
+        stage/deploy-app.command.test.ts > deploy-app > refuses a flag naming tree's stage, naming make app-start, and runs nothing
+        stage/deploy-app.command.test.ts > deploy-app > refuses the .env's tree's stage, naming make app-start, and runs nothing
+        stage/reset.command.test.ts > reset > refuses a stage of a deploy before it runs anything, naming make app-deploy
+        stage/stage-policy.test.ts > StagePolicy.ensureKind > refuses app-template_main to a deploy command
+        stage/stage-policy.test.ts > StagePolicy.ensureKind > refuses pr-12 to a dev command
+        stage/stage-policy.test.ts > StagePolicy.ensureKind > refuses prod to a dev command
+        stage/start-app.command.test.ts > start-app > refuses a stage of a deploy before it runs anything, naming make app-deploy
+        stage/test-e2e.command.test.ts > test-e2e > refuses a stage of a deploy before it runs anything, naming make app-deploy
+RED   APP_MODE on the repair as well  [scripts/stage/stage-command.ts]  Tests  5 failed | 107 passed (112)
+        stage/stage-command.test.ts > StageCommand.buildStart > repairs the app stack's drift on the stage, then runs dev on it in the mode
+        stage/start-app.command.test.ts > start-app > ends with a child's exit code and spawns nothing after it
+        stage/start-app.command.test.ts > start-app > takes the .env's STAGE without a flag and runs dev in --mode local
+        stage/start-app.command.test.ts > start-app > takes the .env's STAGE without a flag and runs dev in --mode stack
+        stage/start-app.command.test.ts > start-app > takes the flag over the .env and runs the stage as drift then dev, in dev mode
+RED   APP_MODE on neither  [scripts/stage/stage-command.ts]  Tests  4 failed | 108 passed (112)
+        stage/stage-command.test.ts > StageCommand.buildStart > repairs the app stack's drift on the stage, then runs dev on it in the mode
+        stage/start-app.command.test.ts > start-app > takes the .env's STAGE without a flag and runs dev in --mode local
+        stage/start-app.command.test.ts > start-app > takes the .env's STAGE without a flag and runs dev in --mode stack
+        stage/start-app.command.test.ts > start-app > takes the flag over the .env and runs the stage as drift then dev, in dev mode
+RED   no catch for the missing app.env  [scripts/llm-price/refresh-llm-price.command.ts]  Tests  1 failed | 111 passed (112)
+        llm-price/refresh-llm-price.command.test.ts > refresh-llm-price > refuses a tree with no .alchemy/app.env, naming make app-start
+RED   a program's exit code ignored  [scripts/scripts-program.service.ts]  Tests  6 failed | 106 passed (112)
+        stage/reset.command.test.ts > reset > ends with a failed destroy's exit code and destroys nothing after it
+        stage/start-app.command.test.ts > start-app > ends with a child's exit code and spawns nothing after it
+        stage/test-e2e.command.test.ts > test-e2e > ends with a failed repair's exit code and runs no tests
+        worktree/create-worktree.command.test.ts > create-worktree > leaves no link and no .env where git refuses the branch's rename
+        worktree/remove-worktree.command.test.ts > remove-worktree > keeps a tree whose reset fails, as it does with no floci serving
+        worktree/remove-worktree.command.test.ts > remove-worktree > stops where git fails on the tree, printing nothing, before its reset
+RED   ensureKind passes no stage  [scripts/stage/stage-policy.ts]  Tests  18 failed | 94 passed (112)
+        stage/deploy-app.command.test.ts > deploy-app > approves the deploy's plan with --yes
+        stage/deploy-app.command.test.ts > deploy-app > deploys pr-12
+        stage/deploy-app.command.test.ts > deploy-app > deploys prod
+        stage/reset.command.test.ts > reset > destroys the stage's app stack, then its e2e stack
+        stage/reset.command.test.ts > reset > ends with a failed destroy's exit code and destroys nothing after it
+        stage/reset.command.test.ts > reset > hands Alchemy a stage that reads as a flag as the stage, for it to refuse
+        stage/reset.command.test.ts > reset > removes the tree's env file once the stage is destroyed
+        stage/stage-policy.test.ts > StagePolicy.ensureKind > passes app-template_main to a dev command
+        stage/stage-policy.test.ts > StagePolicy.ensureKind > passes pr-12 to a deploy command
+        stage/stage-policy.test.ts > StagePolicy.ensureKind > passes prod to a deploy command
+        stage/start-app.command.test.ts > start-app > ends with a child's exit code and spawns nothing after it
+        stage/start-app.command.test.ts > start-app > removes the tree's env file in --mode dev: []
+        stage/start-app.command.test.ts > start-app > removes the tree's env file in --mode stack: [ '.alchemy/app.env' ]
+        stage/start-app.command.test.ts > start-app > takes the .env's STAGE without a flag and runs dev in --mode local
+        stage/start-app.command.test.ts > start-app > takes the .env's STAGE without a flag and runs dev in --mode stack
+        stage/start-app.command.test.ts > start-app > takes the flag over the .env and runs the stage as drift then dev, in dev mode
+        stage/test-e2e.command.test.ts > test-e2e > ends with a failed repair's exit code and runs no tests
+        stage/test-e2e.command.test.ts > test-e2e > repairs the stage's e2e stack, then runs the e2e tests with STAGE set to it
+RED   ensureStage passes no name  [scripts/worktree/worktree-policy.ts]  Tests  22 failed | 90 passed (112)
+        worktree/create-worktree.command.test.ts > create-worktree > asks for the name on a terminal when none is given
+        worktree/create-worktree.command.test.ts > create-worktree > dies on a main tree's key the .env cannot hold, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > finishes on a second run as on the first
+        worktree/create-worktree.command.test.ts > create-worktree > gives the tree a port base a step past the one the main tree's .env holds
+        worktree/create-worktree.command.test.ts > create-worktree > gives the tree a port base no other linked tree's .env holds
+        worktree/create-worktree.command.test.ts > create-worktree > keeps a link that already holds the name, wherever it points
+        worktree/create-worktree.command.test.ts > create-worktree > keeps the branch with --keep
+        worktree/create-worktree.command.test.ts > create-worktree > leaves no link and no .env where git refuses the branch's rename
+        worktree/create-worktree.command.test.ts > create-worktree > leaves the tree's .env readable and writable by its owner alone
+        worktree/create-worktree.command.test.ts > create-worktree > links nothing beside a tree whose folder already has the name
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a directory that takes the name, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a file that takes the name while git renames the branch
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a main tree whose .env holds a port base that is no port, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a main tree whose .env holds no port base, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a main tree with no .env, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses another tree's .env whose port base is no port, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses the main tree, the source of every .env, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > renames the branch wt/<name>, links <name> to the tree and writes its .env: the main tree's key, its stage and its port base
+        worktree/create-worktree.command.test.ts > create-worktree > writes the main tree's key as Effect reads it, given an empty key
+        worktree/create-worktree.command.test.ts > create-worktree > writes the main tree's key as Effect reads it, given an export line
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureStage > passes the stage app-template_feature-1
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureStage > passes the stage app_x
+RED   ensureClean passes no status  [scripts/worktree/worktree-policy.ts]  Tests  8 failed | 104 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > fails without --yes and without a terminal to ask, before its reset
+        worktree/remove-worktree.command.test.ts > remove-worktree > keeps a tree whose reset fails, as it does with no floci serving
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the branch the tree stood on when it was removed, not when it was asked
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the commit a removed tree on no branch stood at
+        worktree/remove-worktree.command.test.ts > remove-worktree > removes the worktree picked from git worktree list and confirmed on a terminal
+        worktree/remove-worktree.command.test.ts > remove-worktree > resets its own stage on the floci that serves, removes the tree and the symlink naming it, and keeps its branch
+        worktree/remove-worktree.command.test.ts > remove-worktree > stops at a no on a terminal, before its reset
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureClean > passes a tree whose status is empty
+RED   ensureUnlocked drops the reason  [scripts/worktree/worktree-policy.ts]  Tests  2 failed | 110 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a locked tree before its reset, given --yes
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureUnlocked > refuses a lock with a reason
+RED   buildGitDirs swaps the two lines  [scripts/worktree/worktree-state.ts]  Tests  20 failed | 92 passed (112)
+        worktree/create-worktree.command.test.ts > create-worktree > asks for the name on a terminal when none is given
+        worktree/create-worktree.command.test.ts > create-worktree > dies on a main tree's key the .env cannot hold, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > finishes on a second run as on the first
+        worktree/create-worktree.command.test.ts > create-worktree > gives the tree a port base a step past the one the main tree's .env holds
+        worktree/create-worktree.command.test.ts > create-worktree > gives the tree a port base no other linked tree's .env holds
+        worktree/create-worktree.command.test.ts > create-worktree > keeps a link that already holds the name, wherever it points
+        worktree/create-worktree.command.test.ts > create-worktree > keeps the branch with --keep
+        worktree/create-worktree.command.test.ts > create-worktree > leaves no link and no .env where git refuses the branch's rename
+        worktree/create-worktree.command.test.ts > create-worktree > leaves the tree's .env readable and writable by its owner alone
+        worktree/create-worktree.command.test.ts > create-worktree > links nothing beside a tree whose folder already has the name
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a directory that takes the name, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a file that takes the name while git renames the branch
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a main tree whose .env holds a port base that is no port, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a main tree whose .env holds no port base, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a main tree with no .env, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses another tree's .env whose port base is no port, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > renames the branch wt/<name>, links <name> to the tree and writes its .env: the main tree's key, its stage and its port base
+        worktree/create-worktree.command.test.ts > create-worktree > writes the main tree's key as Effect reads it, given an empty key
+        worktree/create-worktree.command.test.ts > create-worktree > writes the main tree's key as Effect reads it, given an export line
+        worktree/worktree-state.test.ts > WorktreeState.buildGitDirs > builds the git dirs of both lines
+RED   isLinked says no to every tree  [scripts/worktree/worktree-state.ts]  Tests  35 failed | 77 passed (112)
+        worktree/create-worktree.command.test.ts > create-worktree > asks for the name on a terminal when none is given
+        worktree/create-worktree.command.test.ts > create-worktree > dies on a main tree's key the .env cannot hold, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > finishes on a second run as on the first
+        worktree/create-worktree.command.test.ts > create-worktree > gives the tree a port base a step past the one the main tree's .env holds
+        worktree/create-worktree.command.test.ts > create-worktree > gives the tree a port base no other linked tree's .env holds
+        worktree/create-worktree.command.test.ts > create-worktree > keeps a link that already holds the name, wherever it points
+        worktree/create-worktree.command.test.ts > create-worktree > keeps the branch with --keep
+        worktree/create-worktree.command.test.ts > create-worktree > leaves no link and no .env where git refuses the branch's rename
+        worktree/create-worktree.command.test.ts > create-worktree > leaves the tree's .env readable and writable by its owner alone
+        worktree/create-worktree.command.test.ts > create-worktree > links nothing beside a tree whose folder already has the name
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a directory that takes the name, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a file that takes the name while git renames the branch
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a main tree whose .env holds a port base that is no port, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a main tree whose .env holds no port base, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses a main tree with no .env, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > refuses another tree's .env whose port base is no port, before it changes anything
+        worktree/create-worktree.command.test.ts > create-worktree > renames the branch wt/<name>, links <name> to the tree and writes its .env: the main tree's key, its stage and its port base
+        worktree/create-worktree.command.test.ts > create-worktree > writes the main tree's key as Effect reads it, given an empty key
+        worktree/create-worktree.command.test.ts > create-worktree > writes the main tree's key as Effect reads it, given an export line
+        worktree/remove-worktree.command.test.ts > remove-worktree > fails without --yes and without a terminal to ask, before its reset
+        worktree/remove-worktree.command.test.ts > remove-worktree > keeps a tree whose reset fails, as it does with no floci serving
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the branch the tree stood on when it was removed, not when it was asked
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the commit a removed tree on no branch stood at
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a folder inside a worktree before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a locked tree before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree git's list leaves out, as anothe… before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree given work while its prompt waited, before its reset
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree that holds another worktree before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree with a file git does not track, … before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses the tree it runs in before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > removes the worktree picked from git worktree list and confirmed on a terminal
+        worktree/remove-worktree.command.test.ts > remove-worktree > resets its own stage on the floci that serves, removes the tree and the symlink naming it, and keeps its branch
+        worktree/remove-worktree.command.test.ts > remove-worktree > stops at a no on a terminal, before its reset
+        worktree/worktree-policy.test.ts > WorktreePolicy.ensureLinked > passes a linked worktree
+        worktree/worktree-state.test.ts > WorktreeState.isLinked > tells a linked worktree by its git dirs
+RED   buildLinked drops the first linked tree  [scripts/worktree/worktree-state.ts]  Tests  17 failed | 95 passed (112)
+        worktree/create-worktree.command.test.ts > create-worktree > gives the tree a port base no other linked tree's .env holds
+        worktree/create-worktree.command.test.ts > create-worktree > refuses another tree's .env whose port base is no port, before it changes anything
+        worktree/remove-worktree.command.test.ts > remove-worktree > fails without --yes and without a terminal to ask, before its reset
+        worktree/remove-worktree.command.test.ts > remove-worktree > keeps a tree whose reset fails, as it does with no floci serving
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the branch the tree stood on when it was removed, not when it was asked
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a locked tree before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree given work while its prompt waited, before its reset
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree that holds another worktree before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree with a file git does not track, … before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses the tree it runs in before its reset, given --yes
+        worktree/remove-worktree.command.test.ts > remove-worktree > removes the worktree picked from git worktree list and confirmed on a terminal
+        worktree/remove-worktree.command.test.ts > remove-worktree > resets its own stage on the floci that serves, removes the tree and the symlink naming it, and keeps its branch
+        worktree/remove-worktree.command.test.ts > remove-worktree > stops at a no on a terminal, before its reset
+        worktree/worktree-state.test.ts > WorktreeState.buildLinked > builds a detached tree of git's list, the main tree left out
+        worktree/worktree-state.test.ts > WorktreeState.buildLinked > builds a tree locked for a reason of two lines of git's list, the main tree left out
+        worktree/worktree-state.test.ts > WorktreeState.buildLinked > builds a tree locked for none of git's list, the main tree left out
+        worktree/worktree-state.test.ts > WorktreeState.buildLinked > builds a tree on a branch of git's list, the main tree left out
+RED   the fake answers each call with the first of a script  [scripts/__tests__/testing/spawner.test-fake.ts]  Tests  2 failed | 110 passed (112)
+        worktree/remove-worktree.command.test.ts > remove-worktree > names the branch the tree stood on when it was removed, not when it was asked
+        worktree/remove-worktree.command.test.ts > remove-worktree > refuses a tree given work while its prompt waited, before its reset
+RED   the fake gives an answer's exit code to nobody  [scripts/__tests__/testing/spawner.test-fake.ts]  Tests  2 failed | 110 passed (112)
+        worktree/create-worktree.command.test.ts > create-worktree > leaves no link and no .env where git refuses the branch's rename
+        worktree/remove-worktree.command.test.ts > remove-worktree > keeps a tree whose reset fails, as it does with no floci serving
