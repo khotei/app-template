@@ -4626,3 +4626,15 @@ client left open and provided by the script), 2 ("Делаю?"), 3 ("Беру `L
 > 5. Назвать SchemaField.insertOnly в application/CLAUDE.md OK
 > 6. Один текст подсказки про .alchemy/app.env OK
 > 7. Убрать класс ScriptsAppEnv OK
+
+## Part 461 — the owner asks whether the static is capitalised (verbatim)
+
+Sent on 2026-12-25 at about 15:08 (the machine's clock), after his answers of part 460:
+
+> SchemaField.InsertOnly capitalise?
+
+## Part 462 — the owner asks about the testing step (verbatim)
+
+Sent on 2026-12-25 at about 15:14 (the machine's clock), while L16's build review ran:
+
+> What about testing step? We approached new strategy did it applied?

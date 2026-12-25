@@ -6980,6 +6980,15 @@ kept.
   eleven inline fields in usage's models where there are twelve; `L15.12` says
   `makeUnsafe(0)` is found in the clock's fixture alone, true of `DateTime.makeUnsafe(0)`
   only.
+- [N:ai] The build's review is back and kept as
+  [research/l15/shared-values-build-review.md](research/l15/shared-values-build-review.md):
+  ten findings, ten confirmed, all small, none for the owner, none of a kind never
+  deferred; three pairs are one defect each. Decided: the doc of `caseTimeout` narrowed
+  to the five cases that take it (I2, R1, H1); `stubChatRead` in the two tests the Shape
+  missed (R3); `Arr.contains` in the two cases of `schema-field.test.ts` (R4);
+  `appEnvFilePath` in the map's row of `architecture.md` (I4, R5), with the fold of
+  `ScriptsAppEnv`; four facts of the build's messages corrected in the review's commit
+  (I1, I2, I3, R2, with the two known).
 
 ### Shape
 
@@ -10764,6 +10773,18 @@ git grep -nP 'LlmUsageTotalsFields|annotateCurrentSpan|identity\.model|\b(?!refr
   instructions, his word for both lines. Decision 3, "OK" to "Оставляю тексты?": each of
   the three texts on the env file stays, the path alone has one name. Decision 4, "OK":
   the class `ScriptsAppEnv` goes, its three readers read `appEnvFilePath`.
+- [D] 2026-12-25, part 461: "SchemaField.InsertOnly capitalise?". Taken: the static is
+  `SchemaField.InsertOnly`, as Effect names its own field modifiers at the pin
+  (`Model.Sensitive`, `Model.GeneratedByApp`, `Model.FieldOption`,
+  `repos/effect/packages/effect/src/schema/Model.ts`) and as its neighbour
+  `SchemaField.Never` is; the rule's and the docs' mentions follow. It strikes the
+  spelling of part 455's third answer, not its choice.
+- [D] 2026-12-25, part 462: he asks whether the tests' new strategy was applied.
+  Answered in chat from the tree: the rules and docs of the levels landed (`L4.38`), two
+  of the five use cases have their integration case (the registration, the price
+  refresh), the chat's three do not, the system suite is untrimmed and both renames are
+  not made; the plan staged those as a lab of its own after `main`
+  ([research/test-levels/plan.md](research/test-levels/plan.md), part 5). No new decision.
 
 ## Later
 
