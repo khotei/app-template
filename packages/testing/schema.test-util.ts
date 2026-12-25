@@ -49,4 +49,6 @@ export const encodeRow =
   <Model extends Schema.Constraint>(model: Model) =>
   (value: Model['Type']) =>
   () =>
-    SchemaCodec.encode(model)(value).pipe(Effect.asSome)
+    SchemaCodec.encode<Model['Type'], Model['Encoded'], Model['EncodingServices']>(model)(
+      value,
+    ).pipe(Effect.asSome)

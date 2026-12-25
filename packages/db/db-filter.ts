@@ -20,8 +20,9 @@ export class DbFilter {
     filter: TableFilter<TTable>,
   ): SQL =>
     /*
-     * Drizzle's own queries hand it a table's filter the same way: its type for any table's filter
-     * takes no plain value, so no filter of a table is assignable to it.
+     * WORKAROUND(no issue): Drizzle's type for any table's filter takes no plain value, so no
+     * filter of a table is assignable to it; its own queries hand it one the same way. It goes
+     * when `relationsFilterToSQL` takes a table's own filter.
      */
     UndefinedOr.match(relationsFilterToSQL(table, filter as AnyTableFilter).sql, {
       onDefined: (chunks) => new SQL(chunks),
