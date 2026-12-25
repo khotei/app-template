@@ -1,0 +1,11 @@
+$ bun --bun vitest run --project unit   (whole tree of the copy, three commits)
+
+ RUN  v5.1.0 <copy>
+
+
+ Test Files  92 passed (92)
+      Tests  571 passed (571)
+   Start at  08:28:28
+   Duration  5.25s (import 75%, tests 23%, worker 2%)
+
+exit 0

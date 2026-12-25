@@ -1,0 +1,30 @@
+== 8db0a381b7
+rename: log Info "Listening on http://127.0.0.1:50382" 
+title: log Info "title skipped" ChatNotFoundError: no chat <uuid> of the user
+rename: log Info "Sent HTTP response" 
+rename: chat deleted between the read and the write: 404 {"_tag":"ChatNotFoundError","id":"<uuid>"}
+title: delivery 1 acknowledged; title "Mine"; model calls billed so far 1
+reply, chat deleted once the reply had read it: log Error "queue message failed" effect/sql/SqlError: PgConnection: Query failed
+reply, chat deleted once the reply had read it: delivery 1 returned to the queue; no chat; model calls billed so far 1
+reply, chat deleted once the reply had read it: log Info "reply skipped" MessageNotFoundError: no message <uuid> in the chat
+reply, chat deleted once the reply had read it: delivery 2 acknowledged; no chat; model calls billed so far 1
+reply, chat deleted between the cut's read and write: log Error "queue message failed" ChatNotFoundError: no chat <uuid> of the user
+reply, chat deleted between the cut's read and write: delivery 1 returned to the queue; no chat; model calls billed so far 2
+reply, chat deleted between the cut's read and write: log Info "reply skipped" MessageNotFoundError: no message <uuid> in the chat
+reply, chat deleted between the cut's read and write: delivery 2 acknowledged; no chat; model calls billed so far 2
+== this draft
+rename: log Info "Listening on http://127.0.0.1:50399" 
+title: log Error "queue message failed" NoSuchElementError: NoSuchElementError
+rename: log Info "undefined" NoSuchElementError: NoSuchElementError
+rename: chat deleted between the read and the write: 500 
+title: delivery 1 returned to the queue; title "Mine"; model calls billed so far 1
+title: log Info "title skipped" ChatNotFoundError: no chat <uuid> of the user
+title: delivery 2 acknowledged; title "Mine"; model calls billed so far 2
+reply, chat deleted once the reply had read it: log Error "queue message failed" effect/sql/SqlError: PgConnection: Query failed
+reply, chat deleted once the reply had read it: delivery 1 returned to the queue; no chat; model calls billed so far 1
+reply, chat deleted once the reply had read it: log Info "reply skipped" MessageNotFoundError: no message <uuid> in the chat
+reply, chat deleted once the reply had read it: delivery 2 acknowledged; no chat; model calls billed so far 1
+reply, chat deleted between the cut's read and write: log Error "queue message failed" NoSuchElementError: NoSuchElementError
+reply, chat deleted between the cut's read and write: delivery 1 returned to the queue; no chat; model calls billed so far 2
+reply, chat deleted between the cut's read and write: log Info "reply skipped" MessageNotFoundError: no message <uuid> in the chat
+reply, chat deleted between the cut's read and write: delivery 2 acknowledged; no chat; model calls billed so far 2

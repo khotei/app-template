@@ -1,0 +1,4 @@
+a rename, a title and a cut, fired at once on one chat, 40 chats: 120 writes, reads per write 1/2/3/4: 40/40/40/0, died 0, an acknowledged context lost 0
+5 renames, a title and a cut, fired at once on one chat, 40 chats: 280 writes, reads per write 1/2/3/4: 40/63/38/139, died 97, an acknowledged context lost 0
+20 renames, a title and a cut, fired at once on one chat, 40 chats: 880 writes, reads per write 1/2/3/4: 40/64/58/718, died 649, an acknowledged context lost 0
+a row whose updated_at SQL wrote finer than a millisecond: 4 reads, then ChatChangedError: chat 01a2ac0a-56c1-7774-8db6-357937022fb3 was changed or deleted since it was read

@@ -1,0 +1,47 @@
+== none: GREEN
+== the repository drops the where: red, 2
+    [Postgres] of a list holds its where for each chat: the first refused fails, those before it taken back by a transaction alone
+    [Postgres] under another time than its row holds fails ChatChangedError, writing nothing
+== the where alone finds the row: red, 2
+    [Postgres] of a list holds its where for each chat: the first refused fails, those before it taken back by a transaction alone
+    [Postgres] under a time its row was read with leaves another chat of that time
+== a miss under a where dies: red, 2
+    [Postgres] of a list holds its where for each chat: the first refused fails, those before it taken back by a transaction alone
+    [Postgres] under another time than its row holds fails ChatChangedError, writing nothing
+== a miss with no where fails typed: red, 1
+    [Postgres] of an unknown chat or of another user's dies rather than create one
+== the rename states no time: red, 2
+    of a chat a reply cut since it was read keeps the cut and the new title
+    writes the chat as read but for its title, on whatever title it has, and returns it with that write's time
+== the title states no time: red, 1
+    titles the user's untitled chat from the one message its ids name, reading the chat only while it is untitled and writing it 
+== the cut states no time: red, 2
+    renamed by its user between the read of its cut and that write keeps the new title, the context and the reply
+    whose prompt and text pass 0.8 of the assistant's tokens limit compacts the context, on the chat as it stands then, before it
+== the rename does not read again: red, 1
+    of a chat a reply cut since it was read keeps the cut and the new title
+== the cut does not read again: red, 1
+    renamed by its user between the read of its cut and that write keeps the new title, the context and the reply
+== the title does not read again: red, 1
+    renamed by its user between the job's read and its write fails ChatNotFoundError and leaves the user's title, the assistant a
+== read again twice at most: red, 2
+    answers the first run no other writer changed the chat under, up to the fourth
+    dies with the fourth ChatChangedError in a row
+== read again four times: red, 1
+    dies with the fourth ChatChangedError in a row
+== a chat not found is read again too: red, 3
+    passes on the ChatNotFoundError of a chat deleted meanwhile, reading no more
+    renameChat of another user's chat is ChatNotFoundError, read under that user, writing nothing
+    renamed by its user between the job's read and its write fails ChatNotFoundError and leaves the user's title, the assistant a
+== the title is asked again with the read: red, 3
+    of ids whose message its read finds none of, another user's, fails MessageNotFoundError, without asking
+    renamed by its user between the job's read and its write fails ChatNotFoundError and leaves the user's title, the assistant a
+    when its read finds no untitled chat, one titled or deleted before it, fails ChatNotFoundError after the billed ask, writing 
+== the title is written over a rename: the read again drops untitled: red, 2
+    renamed by its user between the job's read and its write fails ChatNotFoundError and leaves the user's title, the assistant a
+    titles the user's untitled chat from the one message its ids name, reading the chat only while it is untitled and writing it 
+== the type check, over the source alone
+    none: 0 errors
+    controllers/user-chat-controller.ts without readAgain: 2 errors; application/core/chat/controllers/user-chat-controller.ts(86,3): TS2322: Type 'Effect<{ askMessage: (args_0: { readonly id: string & Brand<"ChatId">; readonly userId: string & Brand<"UserId">; }, text: string) => Ef
+    use-cases/reply-to-message.use-case.ts without readAgain: 2 errors; application/core/chat/use-cases/reply-to-message.use-case.ts(66,3): TS2322: Type 'Effect<{ reply: (where: { readonly chatId: string & Brand<"ChatId">; readonly id: string & Brand<"MessageId">; readonly userId: string &
+    use-cases/title-chat.use-case.ts without readAgain: 2 errors; application/core/chat/use-cases/title-chat.use-case.ts(42,3): TS2322: Type 'Effect<{ title: (where: { readonly chatId: string & Brand<"ChatId">; readonly id: string & Brand<"MessageId">; readonly userId: string &

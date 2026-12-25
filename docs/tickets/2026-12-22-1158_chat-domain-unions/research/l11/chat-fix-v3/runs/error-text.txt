@@ -1,0 +1,19 @@
+== 8db0a381b7
+printed: RunActiveError: 
+printed: RunNotRetryableError: 
+encoded: {"_tag":"RunActiveError","id":"0192d4e0-7b3a-7c00-8000-000000000031"} {"_tag":"RunNotRetryableError"}
+  log Info ["Sent HTTP response"] | cause: 
+on the wire: 409 {"_tag":"RunActiveError","id":"0192d4e0-7b3a-7c00-8000-000000000031"}
+  log Info ["Sent HTTP response"] | cause: 
+on the wire: 409 {"_tag":"RunNotRetryableError"}
+== this draft
+printed: RunActiveError: the chat's newest Run 0192d4e0-7b3a-7c00-8000-000000000031 is still active
+printed: RunNotRetryableError: no failed newest Run to retry in the chat
+encoded: {"_tag":"RunActiveError","id":"0192d4e0-7b3a-7c00-8000-000000000031"} {"_tag":"RunNotRetryableError"}
+  log Info ["Sent HTTP response"] | cause: 
+on the wire: 409 {"_tag":"RunActiveError","id":"0192d4e0-7b3a-7c00-8000-000000000031"}
+  log Info ["Sent HTTP response"] | cause: 
+on the wire: 409 {"_tag":"RunNotRetryableError"}
+$ bun --bun vitest run --project unit apps/rest-api apps/api   (the OpenAPI snapshot, no -u, and the wire bodies)
+ Test Files  5 passed (5)
+      Tests  38 passed (38)

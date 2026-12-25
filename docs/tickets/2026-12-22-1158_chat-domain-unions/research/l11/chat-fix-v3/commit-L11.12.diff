@@ -1,0 +1,458 @@
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index 31086366..572398a0 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -1,13 +1,12 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Option, Order, Schema } from 'effect'
+-import { TestClock } from 'effect/testing'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+ import { DatabaseClient, EntityOrder, users } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+ import { DbTransaction } from '@app-template/packages/db'
+ import { SchemaModel } from '@app-template/packages/schema'
+-import { assertSchemaEquals } from '@app-template/packages/testing'
++import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+ import { ChatFactory } from '#chat/domain/chat/chat-factory'
+ import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
+@@ -41,15 +40,17 @@ const seedUsers = Effect.fnUntraced(function* (...ids: ReadonlyArray<UserId>) {
+   yield* db.insert(users).values(Arr.map(ids, (id) => ({ createdAt: userCreatedAt, id })))
+ })
+ 
+-/** A new untitled chat of `userId`, not stored. */
+-const createChat = (userId: UserId) =>
++/** A new untitled chat of `userId`, made at `createdAt`, not stored. */
++const createChat = (userId: UserId, createdAt: DateTime.Utc = epoch) =>
+   SchemaModel.generateMinted(Chat).pipe(
+-    Effect.map((minted) => ChatFactory.createChat({ userId }, minted)),
++    Effect.map((minted) =>
++      ChatFactory.createChat({ userId }, { ...minted, createdAt, updatedAt: createdAt }),
++    ),
+   )
+ 
+-const storeChat = Effect.fnUntraced(function* (userId: UserId) {
++const storeChat = Effect.fnUntraced(function* (userId: UserId, createdAt: DateTime.Utc = epoch) {
+   const chats = yield* ChatRepository
+-  const chat = yield* createChat(userId)
++  const chat = yield* createChat(userId, createdAt)
+   return yield* chats.insert(chat)
+ })
+ 
+@@ -153,9 +154,11 @@ describe('ChatRepository', () => {
+         const first = yield* storeAsked(asked)
+         const failed = RunFactory.moveToFailed(first.run, Cause.fail('529 overloaded'))
+         yield* runs.update(failed)
+-        yield* TestClock.adjust('1 second')
+         const minted = yield* SchemaModel.generateMinted(QueuedRun)
+-        const newer = yield* runs.insert(RunFactory.createRetryRun(failed, minted))
++        const createdAt = DateTime.makeUnsafe(1000)
++        const newer = yield* runs.insert(
++          RunFactory.createRetryRun(failed, { ...minted, createdAt }),
++        )
+ 
+         assertSchemaEquals(
+           Chat,
+@@ -173,23 +176,14 @@ describe('ChatRepository', () => {
+         Effect.gen(function* () {
+           const chats = yield* ChatRepository
+           yield* seedUsers(ada, bob)
+-          const older = yield* storeChat(ada)
+-          yield* TestClock.adjust('1 second')
+-          const newer = yield* storeChat(ada)
++          const older = yield* storeChat(ada, DateTime.makeUnsafe(-2000))
++          const newer = yield* storeChat(ada, DateTime.makeUnsafe(-1000))
+           yield* storeChat(bob)
+-          yield* TestClock.adjust('1 second')
+           yield* chats.update(titled(older, trip))
+ 
+           assert.deepStrictEqual(
+             yield* chats.select({ userId: ada }, { orderBy: EntityOrder.newestFirst }),
+-            [
+-              newer,
+-              new Chat({
+-                ...older,
+-                title: Option.some(trip),
+-                updatedAt: DateTime.makeUnsafe(2000),
+-              }),
+-            ],
++            [newer, new Chat({ ...older, title: Option.some(trip), updatedAt: epoch })],
+           )
+         }).pipe(Effect.provide(RepositoriesTest)),
+     )
+@@ -281,11 +275,10 @@ describe('ChatRepository', () => {
+         Effect.gen(function* () {
+           const chats = yield* ChatRepository
+           yield* seedUsers(ada)
+-          const stored = yield* storeChat(ada)
++          const stored = yield* storeChat(ada, DateTime.makeUnsafe(-1000))
+           const asked = yield* storeAsked(stored)
+           const read = yield* chats.getOne(keyOf(stored))
+           yield* chats.update(titled(stored, trip))
+-          yield* TestClock.adjust('1 second')
+           const cut = new Chat({
+             ...read,
+             context: Option.some({ compacted: 'They spoke of a photo.', headMessageId: asked.id }),
+@@ -293,10 +286,7 @@ describe('ChatRepository', () => {
+ 
+           const written = yield* chats.update(cut)
+ 
+-          assert.deepStrictEqual(
+-            written,
+-            new Chat({ ...cut, updatedAt: DateTime.makeUnsafe(1000) }),
+-          )
++          assert.deepStrictEqual(written, new Chat({ ...cut, updatedAt: epoch }))
+           assertSchemaEquals(Schema.Option(Run), written.run, Option.some(asked.run))
+           assertSchemaEquals(Chat, yield* chats.getOne(keyOf(stored)), written)
+         }).pipe(Effect.provide(RepositoriesTest)),
+diff --git a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+index 62fb957a..32781cca 100644
+--- a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+@@ -1,6 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, Cause, DateTime, Effect, Layer } from 'effect'
+-import { TestClock } from 'effect/testing'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+ import {
+@@ -13,7 +12,7 @@ import {
+ } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+ import { SchemaModel } from '@app-template/packages/schema'
+-import { assertSchemaEquals } from '@app-template/packages/testing'
++import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+ import { ChatId } from '#chat/domain/chat/chat.util'
+ import { MessageFactory } from '#chat/domain/message/message-factory'
+@@ -33,7 +32,9 @@ const RepositoriesTest = Layer.mergeAll(MessageRepository.layer, RunRepository.l
+   Layer.provideMerge(DatabaseClientTest),
+ )
+ 
+-const parentCreatedAt = DateTime.toDateUtc(DateTime.makeUnsafe(0))
++const parentCreatedAt = DateTime.toDateUtc(epoch)
++/** A second past `epoch`: when a case's later row was made. */
++const secondLater = DateTime.makeUnsafe(1000)
+ 
+ const userId = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
+ const strangerId = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
+@@ -63,33 +64,45 @@ const seed = Effect.gen(function* () {
+   )
+ })
+ 
+-/** A user's message `text` in `inChat` with its queued Run, neither stored. */
+-const createAsked = Effect.fnUntraced(function* (inChat: ChatId, text: string) {
++/** A user's message `text` in `inChat`, made at `createdAt`, with its queued Run, neither stored. */
++const createAsked = Effect.fnUntraced(function* (
++  inChat: ChatId,
++  text: string,
++  createdAt: DateTime.Utc = epoch,
++) {
+   const minted = yield* Effect.all({
+     message: SchemaModel.generateMinted(UserMessage),
+     run: SchemaModel.generateMinted(QueuedRun),
+   })
+-  return MessageFactory.createUserMessage({ id: inChat, userId }, { minted, text })
++  return MessageFactory.createUserMessage(
++    { id: inChat, userId },
++    { minted: { ...minted, message: { ...minted.message, createdAt } }, text },
++  )
+ })
+ 
+ /** A user's message in `inChat` and its Run, failed so the chat takes another; read back with it. */
+-const askFailed = Effect.fnUntraced(function* (inChat: ChatId, text: string) {
++const askFailed = Effect.fnUntraced(function* (
++  inChat: ChatId,
++  text: string,
++  createdAt: DateTime.Utc = epoch,
++) {
+   const messages = yield* MessageRepository
+   const runs = yield* RunRepository
+-  const created = yield* createAsked(inChat, text)
++  const created = yield* createAsked(inChat, text, createdAt)
+   const asked = yield* messages.insert(created)
+   const failed = RunFactory.moveToFailed(asked.run, Cause.fail('529 overloaded'))
+   yield* runs.insert(failed)
+   return { ...asked, run: failed }
+ })
+ 
+-/** The assistant's "Hello" to `question`, by the Run its retry queued, all stored. */
++/** The assistant's "Hello" to `question`, by the Run its retry queued a second later, all stored. */
+ const storeReply = Effect.fnUntraced(function* (question: { readonly run: FailedRun }) {
+   const messages = yield* MessageRepository
+   const runs = yield* RunRepository
+-  const { createdAt, id } = yield* SchemaModel.generateMinted(AssistantMessage)
++  const { id } = yield* SchemaModel.generateMinted(AssistantMessage)
+   const minted = yield* SchemaModel.generateMinted(QueuedRun)
+-  const retry = RunFactory.createRetryRun(question.run, minted)
++  const createdAt = secondLater
++  const retry = RunFactory.createRetryRun(question.run, { ...minted, createdAt })
+   const completed = RunFactory.moveToCompleted(RunFactory.moveToStarted(retry), {
+     assistantMessageId: id,
+     usage,
+@@ -133,13 +146,15 @@ describe('MessageRepository', () => {
+         const runs = yield* RunRepository
+         yield* seed
+         const asked = yield* createAsked(chatId, 'Hi')
+-        yield* TestClock.adjust('1 second')
+-        const { createdAt, id } = yield* SchemaModel.generateMinted(AssistantMessage)
++        const { id } = yield* SchemaModel.generateMinted(AssistantMessage)
+         const completed = RunFactory.moveToCompleted(RunFactory.moveToStarted(asked.run), {
+           assistantMessageId: id,
+           usage,
+         })
+-        const reply = MessageFactory.createAssistantMessage(completed, { createdAt, text: 'Hello' })
++        const reply = MessageFactory.createAssistantMessage(completed, {
++          createdAt: secondLater,
++          text: 'Hello',
++        })
+ 
+         const inserted = yield* messages.insert([asked, reply])
+         yield* messages.insert([])
+@@ -160,7 +175,7 @@ describe('MessageRepository', () => {
+         const db = yield* DatabaseClient
+         const messages = yield* MessageRepository
+         yield* seed
+-        const later = DateTime.toDateUtc(DateTime.makeUnsafe(1000))
++        const later = DateTime.toDateUtc(secondLater)
+         const question = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000052')
+         const followUp = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000051')
+         /*
+@@ -205,8 +220,8 @@ describe('MessageRepository', () => {
+       Effect.gen(function* () {
+         const messages = yield* MessageRepository
+         yield* seed
+-        const asked = yield* Effect.forEach(['One', 'Two', 'Three', 'Four'], (text) =>
+-          askFailed(chatId, text).pipe(Effect.tap(() => TestClock.adjust('1 second'))),
++        const asked = yield* Effect.forEach(['One', 'Two', 'Three', 'Four'], (text, index) =>
++          askFailed(chatId, text, DateTime.makeUnsafe(index * 1000)),
+         )
+ 
+         const middle = yield* messages.select(
+@@ -232,7 +247,6 @@ describe('MessageRepository', () => {
+           const messages = yield* MessageRepository
+           yield* seed
+           const question = yield* askFailed(chatId, 'Hi')
+-          yield* TestClock.adjust('1 second')
+           const reply = yield* storeReply(question)
+ 
+           assert.deepStrictEqual(
+@@ -278,7 +292,6 @@ describe('MessageRepository', () => {
+           const messages = yield* MessageRepository
+           yield* seed
+           const question = yield* askFailed(chatId, 'Hi')
+-          yield* TestClock.adjust('1 second')
+           const reply = yield* storeReply(question)
+ 
+           const asked = yield* messages.getOne({ author: 'user', chatId, id: question.id, userId })
+diff --git a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+index 06bde8be..bcd35449 100644
+--- a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+@@ -1,7 +1,6 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Struct } from 'effect'
+ import { SqlError } from 'effect/sql'
+-import { TestClock } from 'effect/testing'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+ import {
+@@ -58,8 +57,8 @@ const overloaded = Cause.fail('529 overloaded')
+ /** `userMessage` as its Run names it. */
+ const userMessageOfRun = { chatId, id: userMessageId, userId }
+ 
+-/** The time an update writes a second after the Run it moves was stored. */
+-const movedAt = DateTime.makeUnsafe(1000)
++/** A second before `epoch`, the time an update writes: when an arrow's Run was made. */
++const madeAt = DateTime.makeUnsafe(-1000)
+ 
+ const usage = {
+   cacheReadTokens: 100,
+@@ -74,6 +73,11 @@ const createQueued = SchemaModel.generateMinted(QueuedRun).pipe(
+   Effect.map((minted) => RunFactory.createFirstRun(userMessageOfRun, minted)),
+ )
+ 
++/** A queued Run of `userMessage` made at `madeAt`, not stored. */
++const createEarlier = createQueued.pipe(
++  Effect.map((queued) => new QueuedRun({ ...queued, createdAt: madeAt, updatedAt: madeAt })),
++)
++
+ /** The user and two chats of theirs, in one the user message a Run answers and the reply to it. */
+ const seed = Effect.gen(function* () {
+   const db = yield* DatabaseClient
+@@ -113,7 +117,7 @@ const arrows: ReadonlyArray<{
+   {
+     arrow: Effect.gen(function* () {
+       const runs = yield* RunRepository
+-      const created = yield* createQueued
++      const created = yield* createEarlier
+       const queued = yield* runs.insert(created)
+       return { from: queued, to: RunFactory.moveToStarted(queued) }
+     }),
+@@ -122,7 +126,7 @@ const arrows: ReadonlyArray<{
+   {
+     arrow: Effect.gen(function* () {
+       const runs = yield* RunRepository
+-      const created = yield* createQueued
++      const created = yield* createEarlier
+       const queued = yield* runs.insert(created)
+       return { from: queued, to: RunFactory.moveToFailed(queued, overloaded) }
+     }),
+@@ -131,7 +135,7 @@ const arrows: ReadonlyArray<{
+   {
+     arrow: Effect.gen(function* () {
+       const runs = yield* RunRepository
+-      const created = yield* createQueued
++      const created = yield* createEarlier
+       const started = yield* runs.insert(RunFactory.moveToStarted(created))
+       return {
+         from: started,
+@@ -143,7 +147,7 @@ const arrows: ReadonlyArray<{
+   {
+     arrow: Effect.gen(function* () {
+       const runs = yield* RunRepository
+-      const created = yield* createQueued
++      const created = yield* createEarlier
+       const started = yield* runs.insert(RunFactory.moveToStarted(created))
+       return { from: started, to: RunFactory.moveToFailed(started, overloaded) }
+     }),
+@@ -301,13 +305,12 @@ describe('RunRepository', () => {
+           const runs = yield* RunRepository
+           yield* seed
+           const { from, to } = yield* arrow
+-          yield* TestClock.adjust('1 second')
+ 
+           const written = yield* runs.update(to, { status: [from.status] })
+ 
+           const stored = yield* runs.getOne(keyOf(from))
+           assert.deepStrictEqual(Struct.omit(stored, ['updatedAt']), Struct.omit(to, ['updatedAt']))
+-          assert.deepStrictEqual(stored.updatedAt, movedAt)
++          assert.deepStrictEqual(stored.updatedAt, epoch)
+           assert.instanceOf<Run>(written, Run.cases[to.status])
+           assert.deepStrictEqual(written, stored)
+         }).pipe(Effect.provide(RepositoryTest)),
+@@ -345,7 +348,7 @@ describe('RunRepository', () => {
+           const queued = yield* runs.insert(created)
+           const started = new StartedRun({
+             ...RunFactory.moveToStarted(queued),
+-            createdAt: movedAt,
++            createdAt: madeAt,
+             userMessageId: replyId,
+           })
+ 
+diff --git a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+index f2de38de..05c911aa 100644
+--- a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
++++ b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+@@ -1,5 +1,6 @@
+ import {
+   Array as Arr,
++  type DateTime,
+   Effect,
+   type Layer,
+   Option,
+@@ -137,15 +138,17 @@ export function recordMessageWrites(
+ /**
+  * A recorder standing in for `RunRepository`'s writes: it keeps each Run an insert is handed, runs
+  * `before` first, and answers it; it keeps each update once `guard`, which stands for the row that
+- * meets its `where`, has passed it, and answers its Run with `epoch` as its `updatedAt`; a read
+- * dies on its first call.
++ * meets its `where`, has passed it, and answers its Run with `writtenAt` as its `updatedAt`,
++ * `epoch` unless a case gives one; a read dies on its first call.
+  */
+ export function recordRunWrites({
+   before,
+   guard = () => Effect.void,
++  writtenAt = epoch,
+ }: {
+   readonly before?: Effect.Effect<void>
+   readonly guard?: (where: RunUpdateWhere | undefined) => Effect.Effect<void>
++  readonly writtenAt?: DateTime.Utc
+ } = {}) {
+   const { insert, inserts } = recordInserts<RunInsert>(before)
+   const updates = Ref.makeUnsafe<
+@@ -155,7 +158,7 @@ export function recordRunWrites({
+   const updateOne = <T extends Run>(run: T, where?: RunUpdateWhere) =>
+     guard(where).pipe(
+       Effect.andThen(Ref.update(updates, (all) => Arr.append(all, { run, ...keepWhere(where) }))),
+-      Effect.andThen(Run.makeEffect({ ...run, updatedAt: epoch })),
++      Effect.andThen(Run.makeEffect({ ...run, updatedAt: writtenAt })),
+       Effect.flatMap((written) =>
+         Effect.fromOption(
+           Option.liftPredicate(written, (moved) => Run.isAnyOf([Struct.get(run, 'status')])(moved)),
+diff --git a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
+index 0fd844c9..b82f4598 100644
+--- a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
+@@ -5,7 +5,7 @@ import { TestClock } from 'effect/testing'
+ import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
+ import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
+ import { recordMessages } from '@app-template/packages/aws/queue/testing'
+-import { assertSchemaEquals, epoch, isUuidV7, recordLogs } from '@app-template/packages/testing'
++import { assertSchemaEquals, isUuidV7, recordLogs } from '@app-template/packages/testing'
+ 
+ import { type Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
+@@ -164,11 +164,10 @@ describe('AskMessageUseCase', () => {
+     it.effect(
+       "fails the Run as stored on SQS's refusal, with its text, under the status it was stored in, and returns the message with the Run that write stored",
+       () => {
+-        const runs = recordRunWrites()
++        // Past `epoch`, when the Run is stored, so a Run answered as it was stored differs.
++        const writtenAt = DateTime.makeUnsafe(1000)
++        const runs = recordRunWrites({ writtenAt })
+         return Effect.gen(function* () {
+-          // Past `epoch`, the time the update answers, so a Run answered as it was stored differs.
+-          yield* TestClock.adjust('1 second')
+-
+           const asked = yield* ask('And in Porto?')
+ 
+           const [stored] = yield* runs.inserts
+@@ -183,7 +182,7 @@ describe('AskMessageUseCase', () => {
+           assert.deepStrictEqual(yield* runs.updates, [
+             { run: failed, where: { status: ['queued'] } },
+           ])
+-          assert.deepStrictEqual(asked.run, new FailedRun({ ...failed, updatedAt: epoch }))
++          assert.deepStrictEqual(asked.run, new FailedRun({ ...failed, updatedAt: writtenAt }))
+         }).pipe(
+           Effect.provide(
+             layerChatTest(
+diff --git a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
+index 8a7227c3..278b3b2f 100644
+--- a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
+@@ -5,7 +5,7 @@ import { TestClock } from 'effect/testing'
+ import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
+ import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
+ import { recordMessages } from '@app-template/packages/aws/queue/testing'
+-import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
++import { assertSchemaEquals, isUuidV7 } from '@app-template/packages/testing'
+ 
+ import { type Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
+@@ -126,12 +126,11 @@ describe('RetryMessageUseCase', () => {
+     it.effect(
+       'a refused send fails the Run it stored, as stored, with its text, reading no Run, and returns the Run that write stored',
+       () => {
++        // Past `epoch`, when the Run is stored, so a Run answered as it was stored differs.
++        const writtenAt = DateTime.makeUnsafe(1000)
+         // No read of Runs: a read of the message's active Run, a later retry's, would die on it.
+-        const runs = recordRunWrites()
++        const runs = recordRunWrites({ writtenAt })
+         return Effect.gen(function* () {
+-          // Past `epoch`, the time the update answers, so a Run answered as it was stored differs.
+-          yield* TestClock.adjust('1 second')
+-
+           const sent = yield* retry()
+ 
+           const [stored] = yield* runs.inserts
+@@ -146,7 +145,7 @@ describe('RetryMessageUseCase', () => {
+           assert.deepStrictEqual(yield* runs.updates, [
+             { run: failed, where: { status: ['queued'] } },
+           ])
+-          assert.deepStrictEqual(sent, new FailedRun({ ...failed, updatedAt: epoch }))
++          assert.deepStrictEqual(sent, new FailedRun({ ...failed, updatedAt: writtenAt }))
+         }).pipe(
+           Effect.provide(
+             layerChatTest(
