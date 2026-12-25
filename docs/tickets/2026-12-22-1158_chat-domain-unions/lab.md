@@ -8372,6 +8372,11 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
     folders on his screen, `services/facade/` and `services/llm-usage-period/` are on that
     tree; `services/llm-price/` and `services/llm-usage/` are not. The move is drafted as a
     new step, L12.
+- [D] 2026-12-25 (part 410), on the older folders of `usage`, `user` and `identity`: "we Should
+  fix it like we  have on qqquality standart on "chats"". The move of the three modules into
+  the chat's layout is ordered: step L12, built once its Shape is reviewed. It strikes L4's
+  Decision 11 and L6's Decision 12, which kept the folders, and the two `Later` lines that
+  sent the move to the roadmap.
 
 ## Later
 

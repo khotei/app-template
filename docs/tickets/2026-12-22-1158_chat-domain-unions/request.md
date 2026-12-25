@@ -4188,3 +4188,11 @@ holding `facade`, `llm-price`, `llm-usage-period` and `llm-usage`, and below it 
 `package.json`.
 
 > I assume not all applied, because see old on usages on base?
+
+## Part 410 — the owner orders the other modules brought to the chat's standard (verbatim)
+
+Sent on 2026-12-25 at about 10:40. He quotes the answer's first paragraph, that `usage`, `user`
+and `identity` stayed in the older layout of folders by a decision that put the move to
+`Later`, and writes under it:
+
+> we Should fix it like we  have on qqquality standart on "chats"
