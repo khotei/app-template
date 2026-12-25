@@ -4169,3 +4169,14 @@ against the chat; the base's review and code review (parts 403 and 404) were sti
 > also focus on rules when review, so they good enought to support this quality of code and approaches, design ,effect style...
 >
 > On base, add audit, review, research
+
+## Part 408 — the owner quotes three places where the chat differs from itself and orders them fixed on the base (verbatim)
+
+Sent on 2026-12-25 at about 09:55, right after part 407; the three lines are quoted from the
+answer that gave the audit, under "the chat differs from itself in 24 places, for example".
+
+> - у Chat нет фабрики: новый чат собирается прямо в контроллере;
+> - ChatRepository.update при промахе отдаёт типизированную ошибку, а RunRepository.update падает;
+> - у двух ошибок (RunActiveError, RunNotRetryableError) нет текста.
+>
+> Yes fix it on base
