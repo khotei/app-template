@@ -3,10 +3,16 @@ import { Duration, Effect, Layer, Option, Redacted } from 'effect'
 import { Cookies, HttpClient } from 'effect/http'
 
 import { owner } from '@app-template/application/chat/testing'
-import { IdentityClaims, IdentityUnknownError } from '@app-template/application/identity/domain'
+import { IdentityClaims } from '@app-template/application/identity/domain'
 import { ApiClient, layerApiClientTest } from '@app-template/rest-api/testing'
 
-import { layerApiServerTest, layerApiTest, ownerCookie } from '#testing/api.test-layer'
+import {
+  layerApiServerTest,
+  layerApiTest,
+  ownerCookie,
+  recognised,
+  unrecognised,
+} from '#testing/api.test-layer'
 
 const issuedCookie: Cookies.Cookie['options'] = {
   httpOnly: true,
@@ -23,9 +29,8 @@ const newcomer = {
   recognise: () => Effect.succeed({ claims, secret: Redacted.make(freshSecret) }),
 }
 
-/** An `IdentityAuthenticator` that recognises and authenticates any secret as `owner`'s. */
+/** An `IdentityAuthenticator` that recognises any secret as `owner`'s. */
 const known = {
-  authenticate: () => Effect.succeed(claims),
   recognise: (secret: Redacted.Redacted<string>) => Effect.succeed({ claims, secret }),
 }
 
@@ -89,7 +94,7 @@ describe('identity', () => {
         assert.strictEqual(response.status, 200)
         assert.strictEqual(yield* response.text, `{"userId":"${owner}"}`)
         assert.isTrue(Cookies.get(response.cookies, 'user_secret').pipe(Option.isNone))
-      }).pipe(Effect.provide(layerApiTest({ identity: known }, ownerCookie))),
+      }).pipe(Effect.provide(layerApiTest({ identity: recognised }, ownerCookie))),
   )
 
   it.effect.each([
@@ -107,13 +112,6 @@ describe('identity', () => {
         assert.strictEqual(response.status, 401)
         assert.deepStrictEqual(yield* response.json, { _tag: 'IdentityUnknownError' })
         assert.isTrue(Cookies.get(response.cookies, 'user_secret').pipe(Option.isNone))
-      }).pipe(
-        Effect.provide(
-          layerApiTest(
-            { identity: { authenticate: () => Effect.fail(new IdentityUnknownError()) } },
-            cookies,
-          ),
-        ),
-      ),
+      }).pipe(Effect.provide(layerApiTest({ identity: unrecognised }, cookies))),
   )
 })

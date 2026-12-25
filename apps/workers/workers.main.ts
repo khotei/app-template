@@ -3,7 +3,7 @@ import { Effect } from 'effect'
 
 import { AppEnv } from '@app-template/kernel/config'
 import { MessageQueue } from '@app-template/packages/aws/queue'
-import { AppQueues, AppQueueUrls } from '@app-template/queues'
+import { AppQueueUrls } from '@app-template/queues'
 
 import { WorkersApp } from '#workers/workers.layer'
 
@@ -15,11 +15,7 @@ import { WorkersApp } from '#workers/workers.layer'
  */
 Effect.gen(function* () {
   yield* AppEnv.logSource
-  return yield* Effect.forEach(
-    AppQueues.map((handled) => handled),
-    (handled) => WorkersApp.pollProcess(handled),
-    { concurrency: 'unbounded', discard: true },
-  ).pipe(
+  return yield* WorkersApp.pollQueues.pipe(
     Effect.provide([
       WorkersApp.layerProcess,
       AppQueueUrls.layerFromConfig,

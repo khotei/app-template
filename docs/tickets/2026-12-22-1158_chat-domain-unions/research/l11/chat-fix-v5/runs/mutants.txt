@@ -1,0 +1,89 @@
+== the wrong bodies over the cases as they stand today (and the pickup's two)
+GREEN HA1 no Run limit skips the global budget: unit 200 passed (200); integration 41 passed (41)
+RED   HA1b no Run limit skips both of usage's limits: unit 8 failed | 192 passed (200); integration 41 passed (41)
+        __tests__/use-cases/ask-message.use-case.test.ts > AskMessageUseCase > ask > interrupted while a limit is checked stores nothing and sends no event
+        __tests__/use-cases/ask-message.use-case.test.ts > AskMessageUseCase > ask > of a user past their spend fails with LlmUsageLimitReachedError, storing nothing
+        __tests__/use-cases/ask-message.use-case.test.ts > AskMessageUseCase > ask > reads the chat, then checks the limits with the owner, then stores the user's message and its Run
+        __tests__/use-cases/ask-message.use-case.test.ts > AskMessageUseCase > ask > whose limits take a second to check stores the message and its Run as created after them
+        and 4 more
+RED   HA2 a retry keeps the failed Run's id: unit 1 failed | 199 passed (200); integration 3 failed | 38 passed (41)
+        __e2e__/infra/data/chat.repository.e2e.ts > ChatRepository > getOne > reads a chat with its newest Run
+        __e2e__/infra/data/message.repository.e2e.ts > MessageRepository > getOne > narrowed to a user's, reads a user's message with its newest Run, and fails MessageNotFoundError by its id for a reply
+        __e2e__/infra/data/message.repository.e2e.ts > MessageRepository > select > reads a user's message with the newest Run that answers it, a reply with the Run that wrote it
+        __tests__/use-cases/retry-message.use-case.test.ts > RetryMessageUseCase > retry > after a failed Run inserts a new queued Run of its message, then sends the retry's event
+RED   HA2b a retry keeps the failed Run's times: unit 1 failed | 199 passed (200); integration 41 passed (41)
+        __tests__/use-cases/retry-message.use-case.test.ts > RetryMessageUseCase > retry > whose limits take a second to check stores the Run as created after them
+GREEN HB1 a read of messages drops its order: unit 200 passed (200); integration 41 passed (41)
+GREEN HB2 the summary is billed to another id: unit 200 passed (200); integration 41 passed (41)
+GREEN HB3 the title job drops the context: unit 200 passed (200); integration 41 passed (41)
+RED   HB3b the rename drops the context: unit 1 failed | 199 passed (200); integration 41 passed (41)
+        __tests__/controllers/user-chat-controller.test.ts > UserChatController > renameChat > writes the chat as read but for its title, on whatever title it has, and returns it with that write's time
+GREEN HB4 a Run is read under any chat: unit 200 passed (200); integration 41 passed (41)
+RED   F1 a message is read with its newest Run by time alone: unit 200 passed (200); integration 2 failed | 39 passed (41)
+        __e2e__/infra/data/message.repository.e2e.ts > MessageRepository > getOne > reads a user's message with its queued Run, not with a failed one dated later: a rival retry, refused while this one w…
+        __e2e__/infra/data/message.repository.e2e.ts > MessageRepository > getOne > reads a user's message with its queued Run, not with a failed one dated later: its refused ask, dated by a clock ahead
+RED   RA1a a chat's Runs oldest first: unit 200 passed (200); integration 1 failed | 40 passed (41)
+        __e2e__/infra/data/chat.repository.e2e.ts > ChatRepository > getOne > reads a chat with its newest Run
+RED   RA1b a read of chats drops its order: unit 200 passed (200); integration 2 failed | 39 passed (41)
+        __e2e__/infra/data/chat.repository.e2e.ts > ChatRepository > select > orders chats created in one instant by id, the greater first
+        __e2e__/infra/data/chat.repository.e2e.ts > ChatRepository > select > reads the user's chats, the newest created first, a chat with no Run among them
+RED   RA1c a chat's update answers the time it was read with: unit 200 passed (200); integration 1 failed | 40 passed (41)
+        __e2e__/infra/data/chat.repository.e2e.ts > ChatRepository > update > writes the chat whole, over a title a rival wrote since it was read, and returns it with the time it wrote and the Run it was handed
+RED   RA1d a Run's update leaves updatedAt: unit 200 passed (200); integration 4 failed | 37 passed (41)
+        __e2e__/infra/data/run.repository.e2e.ts > RunRepository > update > queued → failed stores the factory's Run but for updatedAt, moved to now, under the status it was read in, and answers the Run stored
+        __e2e__/infra/data/run.repository.e2e.ts > RunRepository > update > queued → started stores the factory's Run but for updatedAt, moved to now, under the status it was read in, and answers the Run stored
+        __e2e__/infra/data/run.repository.e2e.ts > RunRepository > update > started → completed stores the factory's Run but for updatedAt, moved to now, under the status it was read in, and answers the Run stored
+        __e2e__/infra/data/run.repository.e2e.ts > RunRepository > update > started → failed stores the factory's Run but for updatedAt, moved to now, under the status it was read in, and answers the Run stored
+RED   RA1e the ask answers the failed Run as made, not as written: unit 1 failed | 199 passed (200); integration 41 passed (41)
+        __tests__/use-cases/ask-message.use-case.test.ts > AskMessageUseCase > ask > fails the Run as stored on SQS's refusal, with its text, under the status it was stored in, and returns the message with the Run that write stored
+RED   RA1f the retry answers the failed Run as made, not as written: unit 1 failed | 199 passed (200); integration 41 passed (41)
+        __tests__/use-cases/retry-message.use-case.test.ts > RetryMessageUseCase > retry > a refused send fails the Run it stored, as stored, with its text, reading no Run, and returns the Run that write stored
+
+== the same over this draft's cases
+RED   HA1 no Run limit skips the global budget: unit 1 failed | 199 passed (200); integration 41 passed (41)
+        __tests__/services/run-limiter.test.ts > RunLimiter > ensureWithinLimits > past the global budget fails with LlmUsageGlobalBudgetReachedError, with no Run limit set
+RED   HA1b no Run limit skips both of usage's limits: unit 9 failed | 191 passed (200); integration 41 passed (41)
+        __tests__/services/run-limiter.test.ts > RunLimiter > ensureWithinLimits > past the global budget fails with LlmUsageGlobalBudgetReachedError, with no Run limit set
+        __tests__/use-cases/ask-message.use-case.test.ts > AskMessageUseCase > ask > interrupted while a limit is checked stores nothing and sends no event
+        __tests__/use-cases/ask-message.use-case.test.ts > AskMessageUseCase > ask > of a user past their spend fails with LlmUsageLimitReachedError, storing nothing
+        __tests__/use-cases/ask-message.use-case.test.ts > AskMessageUseCase > ask > reads the chat, then checks the limits with the owner, then stores the user's message and its Run
+        and 5 more
+RED   HA2 a retry keeps the failed Run's id: unit 3 failed | 197 passed (200); integration 3 failed | 38 passed (41)
+        __e2e__/infra/data/chat.repository.e2e.ts > ChatRepository > getOne > reads a chat with its newest Run
+        __e2e__/infra/data/message.repository.e2e.ts > MessageRepository > getOne > narrowed to a user's, reads a user's message with its newest Run, and fails MessageNotFoundError by its id for a reply
+        __e2e__/infra/data/message.repository.e2e.ts > MessageRepository > select > reads a user's message with the newest Run that answers it, a reply with the Run that wrote it
+        __tests__/domain/run/run-factory.test.ts > RunFactory > createRetryRun > makes a new queued Run of the user message the failed Run left with no reply
+        and 2 more
+RED   HA2b a retry keeps the failed Run's times: unit 3 failed | 197 passed (200); integration 41 passed (41)
+        __tests__/domain/run/run-factory.test.ts > RunFactory > createRetryRun > makes a new queued Run of the user message the failed Run left with no reply
+        __tests__/domain/run/run-retry.test.ts > RunRetry.createQueuedRun > answers a new queued Run of the failed newest Run's user message
+        __tests__/use-cases/retry-message.use-case.test.ts > RetryMessageUseCase > retry > whose limits take a second to check stores the Run as created after them
+RED   HB1 a read of messages drops its order: unit 200 passed (200); integration 1 failed | 40 passed (41)
+        __e2e__/infra/data/message.repository.e2e.ts > MessageRepository > select > reads the chat's messages in creation order, not id order
+RED   HB2 the summary is billed to another id: unit 1 failed | 199 passed (200); integration 41 passed (41)
+        __tests__/use-cases/reply-to-message.use-case.test.ts > ReplyToMessageUseCase > reply > whose chat is deleted after the reply and before its summary asks and bills the summary, then dies on the chat it reads for the cut and on failing the Run, both gone
+RED   HB3 the title job drops the context: unit 1 failed | 199 passed (200); integration 41 passed (41)
+        __tests__/use-cases/title-chat.use-case.test.ts > TitleChatUseCase > title > titles the user's untitled chat from the one message its ids name, reading and writing the chat only while it is untitled
+RED   HB3b the rename drops the context: unit 1 failed | 199 passed (200); integration 41 passed (41)
+        __tests__/controllers/user-chat-controller.test.ts > UserChatController > renameChat > writes the chat as read but for its title, on whatever title it has, and returns it with that write's time
+RED   HB4 a Run is read under any chat: unit 200 passed (200); integration 1 failed | 40 passed (41)
+        __e2e__/infra/data/run.repository.e2e.ts > RunRepository > getOne > reads a Run by its id in its chat for its owner, and fails RunNotFoundError by its id alone for another chat's or another user's
+RED   F1 a message is read with its newest Run by time alone: unit 200 passed (200); integration 2 failed | 39 passed (41)
+        __e2e__/infra/data/message.repository.e2e.ts > MessageRepository > getOne > reads a user's message with its queued Run, not with a failed one dated later: a rival retry, refused while this one w…
+        __e2e__/infra/data/message.repository.e2e.ts > MessageRepository > getOne > reads a user's message with its queued Run, not with a failed one dated later: its refused ask, dated by a clock ahead
+RED   RA1a a chat's Runs oldest first: unit 200 passed (200); integration 1 failed | 40 passed (41)
+        __e2e__/infra/data/chat.repository.e2e.ts > ChatRepository > getOne > reads a chat with its newest Run
+RED   RA1b a read of chats drops its order: unit 200 passed (200); integration 2 failed | 39 passed (41)
+        __e2e__/infra/data/chat.repository.e2e.ts > ChatRepository > select > orders chats created in one instant by id, the greater first
+        __e2e__/infra/data/chat.repository.e2e.ts > ChatRepository > select > reads the user's chats, the newest created first, a chat with no Run among them
+RED   RA1c a chat's update answers the time it was read with: unit 200 passed (200); integration 1 failed | 40 passed (41)
+        __e2e__/infra/data/chat.repository.e2e.ts > ChatRepository > update > writes the chat whole, over a title a rival wrote since it was read, and returns it with the time it wrote and the Run it was handed
+RED   RA1d a Run's update leaves updatedAt: unit 200 passed (200); integration 4 failed | 37 passed (41)
+        __e2e__/infra/data/run.repository.e2e.ts > RunRepository > update > queued → failed stores the factory's Run but for updatedAt, moved to now, under the status it was read in, and answers the Run stored
+        __e2e__/infra/data/run.repository.e2e.ts > RunRepository > update > queued → started stores the factory's Run but for updatedAt, moved to now, under the status it was read in, and answers the Run stored
+        __e2e__/infra/data/run.repository.e2e.ts > RunRepository > update > started → completed stores the factory's Run but for updatedAt, moved to now, under the status it was read in, and answers the Run stored
+        __e2e__/infra/data/run.repository.e2e.ts > RunRepository > update > started → failed stores the factory's Run but for updatedAt, moved to now, under the status it was read in, and answers the Run stored
+RED   RA1e the ask answers the failed Run as made, not as written: unit 1 failed | 199 passed (200); integration 41 passed (41)
+        __tests__/use-cases/ask-message.use-case.test.ts > AskMessageUseCase > ask > fails the Run as stored on SQS's refusal, with its text, under the status it was stored in, and returns the message with the Run that write stored
+RED   RA1f the retry answers the failed Run as made, not as written: unit 1 failed | 199 passed (200); integration 41 passed (41)
+        __tests__/use-cases/retry-message.use-case.test.ts > RetryMessageUseCase > retry > a refused send fails the Run it stored, as stored, with its text, reading no Run, and returns the Run that write stored

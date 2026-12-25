@@ -1,0 +1,259 @@
+diff --git a/apps/queues/index.ts b/apps/queues/index.ts
+index c33cb4c9..5de6944e 100644
+--- a/apps/queues/index.ts
++++ b/apps/queues/index.ts
+@@ -1 +1 @@
+-export { type AppQueue, AppQueues, AppQueueUrls } from '#queues/queues'
++export { AppQueues, AppQueueUrls } from '#queues/queues'
+diff --git a/apps/queues/queues.ts b/apps/queues/queues.ts
+index ea15cbfe..09f90b01 100644
+--- a/apps/queues/queues.ts
++++ b/apps/queues/queues.ts
+@@ -31,9 +31,6 @@ export const AppQueues = Queues.make(
+   .handle(ChatInitializedQueue, (event) => ChatInitializedHandler.handle(event))
+   .provide(Layer.mergeAll(ReplyToMessageUseCase.layer, TitleChatUseCase.layer))
+ 
+-/** A queue of `AppQueues`. */
+-export type AppQueue = (typeof AppQueues.queues.classes)[number]
+-
+ /** The URL of each queue of `AppQueues` in a process, by its name. */
+ export class AppQueueUrls extends Context.Service<
+   AppQueueUrls,
+diff --git a/apps/workers/__tests__/testing/workers.test-layer.ts b/apps/workers/__tests__/testing/workers.test-layer.ts
+index 0c5da743..c7f465a5 100644
+--- a/apps/workers/__tests__/testing/workers.test-layer.ts
++++ b/apps/workers/__tests__/testing/workers.test-layer.ts
+@@ -2,23 +2,19 @@ import { Effect, Layer } from 'effect'
+ 
+ import { DatabaseClient } from '@app-template/kernel/data'
+ import type { ByQueue } from '@app-template/packages/aws/queue'
+-import { AppQueues, AppQueueUrls } from '@app-template/queues'
++import { type AppQueues, AppQueueUrls } from '@app-template/queues'
+ 
+ import { WorkersApp } from '#workers/workers.layer'
+ 
+ /**
+  * A helper: the app's queues, each at its URL in `queueUrls` by the queue's name, fed by a
+- * receive loop to their handlers (`WorkersApp.pollProcess` of each of `AppQueues`), as the
+- * process's entry runs them, over the database's client over the pool, leaving to the e2e stand
+- * the pool, the assistant and the SQS client.
++ * receive loop to their handlers as the process's entry runs them (`WorkersApp.pollQueues`), over
++ * the database's client over the pool, leaving to the e2e stand the pool, the assistant and the
++ * SQS client.
+  */
+ export const layerWorkersTest = (queueUrls: ByQueue<typeof AppQueues.queues.classes, string>) =>
+   Layer.effectDiscard(
+-    Effect.forEach(
+-      AppQueues.map((handled) => handled),
+-      (handled) => WorkersApp.pollProcess(handled),
+-      { concurrency: 'unbounded', discard: true },
+-    ).pipe(
++    WorkersApp.pollQueues.pipe(
+       Effect.provide([AppQueueUrls.layerTest(queueUrls), DatabaseClient.layer]),
+       Effect.forkScoped,
+     ),
+diff --git a/apps/workers/workers.layer.ts b/apps/workers/workers.layer.ts
+index 234d08c6..0f8dfba3 100644
+--- a/apps/workers/workers.layer.ts
++++ b/apps/workers/workers.layer.ts
+@@ -5,21 +5,15 @@ import { ChatAssistant } from '@app-template/application/chat'
+ import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
+ import { DatabaseClient } from '@app-template/kernel/data'
+ import { LlmClient } from '@app-template/kernel/llm'
+-import { type AppQueue, AppQueueUrls } from '@app-template/queues'
+-
+-/** A queue of `AppQueues` with its handler, as `AppQueues.map` gives each. */
+-interface WorkersHandled<A, E, R> {
+-  readonly queue: AppQueue
+-  readonly poll: (url: string) => Effect.Effect<A, E, R>
+-}
++import { AppQueues, AppQueueUrls } from '@app-template/queues'
+ 
+ /**
+- * The workers' layers, the one every host builds on and the process's, and a queue's poll in a
++ * The workers' layers, the one every host builds on and the process's, and the queues' polls in a
+  * process. A Lambda's layer and receive are its entry's.
+  */
+ export class WorkersApp {
+   /**
+-   * The platform the workers' handlers (`AppQueues`) leave open: the database's client over
++   * The platform the queues' handlers (`AppQueues`) leave open: the database's client over
+    * the pool and the assistant over Anthropic's client, and the log level `LOG_LEVEL` names,
+    * which the handlers' runs read, as each runs in its consumer's fiber; each reads its settings
+    * from the environment as it is built. It leaves open the pool, which a Lambda opens per
+@@ -27,7 +21,7 @@ export class WorkersApp {
+    */
+   static readonly layer = Layer.mergeAll(
+     /*
+-     * The assistant the workers' handlers ask, over Anthropic's client with the key of
++     * The assistant the queues' handlers ask, over Anthropic's client with the key of
+      * `ANTHROPIC_API_KEY`, read as it is built, which is metered: each request is handed to the
+      * recorder its caller provides, the chat's usage meter in the handlers. The title's model
+      * must accept `thinking: { type: 'disabled' }`, which Sonnet 5.5 rejects
+@@ -56,15 +50,18 @@ export class WorkersApp {
+   )
+ 
+   /**
+-   * The handler of `handled`'s queue polled in a process at its URL, which `AppQueueUrls` holds:
+-   * one queue's long poll, as an event source hands that queue's Lambda its batch. The process's
+-   * entry runs it for each queue of `AppQueues`, over `layerProcess` built once, so the
+-   * queues share one pool, and over the settings the stack writes; the e2e over its own.
++   * Every queue of `AppQueues` polled in a process, all at once, each by its handler at its URL in
++   * `AppQueueUrls`, as an event source hands each queue's Lambda its batch. The process's entry
++   * runs it over `layerProcess` built once, so the queues share one pool, and over the settings the
++   * stack writes; the e2e over its own.
+    */
+-  static readonly pollProcess = Effect.fnUntraced(function* <A, E, R>(
+-    handled: WorkersHandled<A, E, R>,
+-  ) {
++  static readonly pollQueues = Effect.gen(function* () {
+     const urls = yield* AppQueueUrls
+-    return yield* handled.poll(urls[handled.queue.queueName])
++    return yield* Effect.forEach(
++      // By `map`, not `handled`: `map` takes only a list whose every queue has its handler.
++      AppQueues.map((handled) => handled),
++      (handled) => handled.poll(urls[handled.queue.queueName]),
++      { concurrency: 'unbounded', discard: true },
++    )
+   })
+ }
+diff --git a/apps/workers/workers.main.ts b/apps/workers/workers.main.ts
+index ec105875..f2fb6f4d 100644
+--- a/apps/workers/workers.main.ts
++++ b/apps/workers/workers.main.ts
+@@ -3,7 +3,7 @@ import { Effect } from 'effect'
+ 
+ import { AppEnv } from '@app-template/kernel/config'
+ import { MessageQueue } from '@app-template/packages/aws/queue'
+-import { AppQueues, AppQueueUrls } from '@app-template/queues'
++import { AppQueueUrls } from '@app-template/queues'
+ 
+ import { WorkersApp } from '#workers/workers.layer'
+ 
+@@ -15,11 +15,7 @@ import { WorkersApp } from '#workers/workers.layer'
+  */
+ Effect.gen(function* () {
+   yield* AppEnv.logSource
+-  return yield* Effect.forEach(
+-    AppQueues.map((handled) => handled),
+-    (handled) => WorkersApp.pollProcess(handled),
+-    { concurrency: 'unbounded', discard: true },
+-  ).pipe(
++  return yield* WorkersApp.pollQueues.pipe(
+     Effect.provide([
+       WorkersApp.layerProcess,
+       AppQueueUrls.layerFromConfig,
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 94f49c09..a0eaa96c 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -331,7 +331,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
+ | database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
+ | a repository's where as Drizzle's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
+-| the queues: a queue's class with its send, an app's list of queues and its handlers, and the hosts that run them | `packages/aws/queue/message-queue.ts`, `queues.ts`, `queue-poll.ts`, `sqs-event.ts` | `MessageQueue.Class<Self>()(name, { message, visibilityTimeout, maxReceiveCount })`, a queue's class: the `Context.Service` of its send; `MessageQueue.buildSend` and `buildConsume`, a queue's send over a host's and its run of a handler on a batch; `MessageQueue.layerClientFromConfig(config)`, the SQS client a process builds at the address, region and credentials its config reads (floci's `WORKAROUND` once); `Queues.make(<Queue>, …)`, an app's list: `classes`, the queues in the list's order, `decodeUrls` and the environment's URLs read by the list's names, the hosts' sends `layerSendFromUrls(urls)` and `layerSendFromBinding(declare)` (over Alchemy's `SQS.SendMessage`), and `handle`, which starts `QueueHandlers`, a list of pairs of a queue and its handler (`HandledQueue`): `handle`, `provide`, `poll(urls)`, a process's long polls of every queue (`QueuePoll.poll`, each batch handed to its handler and deleted after), `map`, each pair, `fromConfig`, the pair a variable names, and a pair's `consume(declare, leaves)`, a Lambda's, on Alchemy's event source, the services built once on its init's scope ([aws.md](aws.md#queues)) |
++| the queues: a queue's class with its send, an app's list of queues and its handlers, and the hosts that run them | `packages/aws/queue/message-queue.ts`, `queues.ts`, `queue-poll.ts`, `sqs-event.ts` | `MessageQueue.Class<Self>()(name, { message, visibilityTimeout, maxReceiveCount })`, a queue's class: the `Context.Service` of its send; `MessageQueue.buildSend` and `buildConsume`, a queue's send over a host's and its run of a handler on a batch; `MessageQueue.layerClientFromConfig(config)`, the SQS client a process builds at the address, region and credentials its config reads (floci's `WORKAROUND` once); `Queues.make(<Queue>, …)`, an app's list: `classes`, the queues in the list's order, `decodeUrls` and the environment's URLs read by the list's names, the hosts' sends `layerSendFromUrls(urls)` and `layerSendFromBinding(declare)` (over Alchemy's `SQS.SendMessage`), and `handle`, which starts `QueueHandlers`, a list of pairs of a queue and its handler (`HandledQueue`): `handle`, `provide`, `map`, each pair, `fromConfig`, the pair a variable names, a pair's `poll(url)`, a process's long poll of its queue (`QueuePoll.poll`, each batch handed to its handler and deleted after), and its `consume(declare, leaves)`, a Lambda's, on Alchemy's event source, the services built once on its init's scope ([aws.md](aws.md#queues)) |
+ | codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema; a tagged union of models; the field a variant of a stored union never fills; a new record's id and times, and what an insert of a model takes | `packages/schema/` | `SchemaCodec`, `SchemaRowCodec`, `SchemaId.build`, `SchemaUnion.toTagged`, `SchemaField.Never`, `SchemaModel.generateMinted`, `InsertOf` |
+ | HTTP group | `apps/rest-api/chat/chat.http.ts` | `ChatHttp` (`HttpApiGroup`) |
+ | a module's wire shapes; the request's | `apps/rest-api/chat/chat-api.model.ts`; `apps/rest-api/request/request-api.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
+@@ -350,7 +350,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | the scripts' CLI: its root, which provides the services' layers over Bun's, and a file per subcommand with its flags and handler, which reads its input, calls a service and reports, in the folder of what it acts on | `scripts/main.ts`; `scripts/stage/start-app.command.ts`, `scripts/stage/deploy-app.command.ts` | the root command `scripts`; `start-app`, Alchemy's repair then its dev on a tree's stage in a `--mode`, and `deploy-app`, Alchemy's deploy of `prod` or `pr-<n>` |
+ | the scripts' values with their refusals, and their rules, a class of statics per kind, beside them in the folder of what they act on | `scripts/worktree/worktree.model.ts`, `worktree-policy.ts`, `worktree-setup.ts`, `worktree-state.ts`; `scripts/stage/stage.model.ts`, `stage-policy.ts`, `stage-command.ts` | `Worktree`, `StageName`, `WorktreePolicy`, `WorktreeSetup`, `WorktreeState`; `StageMissingError`, `StageKindError`; `StagePolicy`, which stage kind a command takes; `StageCommand`, the Alchemy commands each script runs on a stage |
+ | the scripts' services, which read, call the rules and run or write: a folder's beside its commands, one several folders share at the root, named `scripts-<what>` | `scripts/stage/stage.service.ts`, `scripts/stage/alchemy.client.ts`, `scripts/worktree/worktree.service.ts`; `scripts/scripts-program.service.ts` | `StageService`, the stage a script runs on, the flag's or the tree's `.env`'s, whose name Alchemy checks, and its `dev`, `deploy`, `reset` and `testE2e`; `AlchemyClient`, one command of Alchemy's CLI on a stage; `WorktreeService`, a worktree's set-up, the tree a removal may take, and its removal; `ProgramService`, a program run in the foreground, its exit code the script's, or read for its stdout |
+-| what a Lambda runs, its leaves built on the settings they read; an app as a process, its layer over the settings the stack writes to `.alchemy/app.env`; the web's pages | `apps/api/api.layer.ts`, `apps/workers/workers.layer.ts`; `apps/api/api.main.ts`, `apps/workers/workers.main.ts`; `apps/web/web.layer.ts` | `WebApp.layer`, the web's pages, effect/ui's `layerHttp` over `WebRoute`, in the `document` its caller passes; `ApiApp` and `WorkersApp`, each app's class: `layer`, the app over its services and the leaves alike on every host (the assistant over the runtime's `fetch`, `LOG_LEVEL`), leaving open what the host provides: the queues' sends, the database's client, the HTTP platform and `SecureCookie`; `layerProcess`, that layer over the settings the stack writes, which the api's process entry serves with Bun's server; `WorkersApp.pollProcess(handled)`, one queue's poll in a process, at its URL in `AppQueueUrls`, which `apps/workers/workers.main.ts` runs for each pair of `AppQueues.map`, all at once, over `layerProcess` built once, `AppQueueUrls.layerFromConfig` and the SQS client, in a scope; `ApiRoutesLayer`, the routes, each handler group over the services it reads, left open; `ApiServicesLayer`, those services by their `layer`; `ApiLeavesLayer`, the platform: the database's client and Bun's crypto; the workers' `WorkersApp.layer` the assistant and the database's client; the pool, the clients and the assistant left to the host, which the e2e stand builds on |
++| what a Lambda runs, its leaves built on the settings they read; an app as a process, its layer over the settings the stack writes to `.alchemy/app.env`; the web's pages | `apps/api/api.layer.ts`, `apps/workers/workers.layer.ts`; `apps/api/api.main.ts`, `apps/workers/workers.main.ts`; `apps/web/web.layer.ts` | `WebApp.layer`, the web's pages, effect/ui's `layerHttp` over `WebRoute`, in the `document` its caller passes; `ApiApp` and `WorkersApp`, each app's class: `layer`, the app over its services and the leaves alike on every host (the assistant over the runtime's `fetch`, `LOG_LEVEL`), leaving open what the host provides: the queues' sends, the database's client, the HTTP platform and `SecureCookie`; `layerProcess`, that layer over the settings the stack writes, which the api's process entry serves with Bun's server; `WorkersApp.pollQueues`, every queue's poll in a process, all at once, each at its URL in `AppQueueUrls`, which `apps/workers/workers.main.ts` runs over `layerProcess` built once, `AppQueueUrls.layerFromConfig` and the SQS client, in a scope; `ApiRoutesLayer`, the routes, each handler group over the services it reads, left open; `ApiServicesLayer`, those services by their `layer`; `ApiLeavesLayer`, the platform: the database's client and Bun's crypto; the workers' `WorkersApp.layer` the assistant and the database's client; the pool, the clients and the assistant left to the host, which the e2e stand builds on |
+ | the page, an `effect/ui` component the server renders and the browser hydrates, and the browser's entry; a browser feature, a component whose query runs in the browser only | `apps/web/app/web-page.ts`, `apps/web/app/web-route.ts`, `apps/web/app/main.ts`; `apps/web/features/health/health-panel.ts` | `WebPage`; `WebRoute`, its one route, which the server resolves and the browser hydrates with (`Router.props`); `HealthPanel`, provided `{ server: false }`, over the `GetHealth` query |
+ | the web's client, which calls the api under `/api` on the page's own origin; the api's route there, one value the client, Vite's proxy and the deploy's Router read | `apps/web/shared/api.generated.ts`, `apps/web/shared/api.client.ts`; `packages/ui/ui-api-route.ts` | `Api`, `ApiClient`; `apiRoute`, its `prefix`, the paths a router sends to the api, as a glob (`pattern`) and as a regular expression (`match`), and the `rewrite` that takes the prefix off |
+ | test fixture: sample values and the functions that build them, plain data with no `Effect` to run and no layer | `application/core/chat/__tests__/testing/chat.test-fixture.ts`; `packages/testing/clock.test-fixture.ts` | `chat`, `chatId`; `epoch` |
+@@ -362,7 +362,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ **An app has one class and two hosts that mirror each other.** `apps/<app>/<app>.layer.ts`
+ holds `<App>App`: `layer`, what runs on every host, leaving open what only a host knows, and
+ `layerProcess`, that layer over the settings the stack writes (`AppEnv.config.<KEY>` of
+-`kernel/config`); `WorkersApp` also holds `pollProcess(handled)`, a queue's poll at its URL in
++`kernel/config`); `WorkersApp` also holds `pollQueues`, every queue's poll, each at its URL in
+ `AppQueueUrls`. `apps/<app>/<app>.main.ts`, the process's entry, adds what a process's root owns:
+ the line that says where its settings come from (`AppEnv.logSource`), the api's Bun's server and
+ the launch, the workers' poll of every queue over `layerProcess`, the scope and the runtime.
+@@ -371,7 +371,7 @@ Alchemy's bindings to the resources of `runtime/resources/` (`<App>AppLambda`).
+ same tags through a static of the same class, the one a process reads by URL and the one a Lambda
+ reads by binding ([aws.md › The local stand-in](aws.md#the-local-stand-in)):
+ 
+-| Leaf | The process (`<App>App.layerProcess`, `WorkersApp.pollProcess`, `api.main.ts`) | The Lambda (`runtime/apps/<app>.app.ts`) |
++| Leaf | The process (`<App>App.layerProcess`, `WorkersApp.pollQueues`, `api.main.ts`) | The Lambda (`runtime/apps/<app>.app.ts`) |
+ |---|---|---|
+ | the queues' send (api) | `AppQueues.queues.layerSendFromUrls(urls)`, the URLs from `AppQueueUrls.layerFromConfig`, `AppQueues.queues.decodeUrls(AppEnv.config.QUEUE_URLS)` | `AppQueues.queues.layerSendFromBinding((queue) => SQSQueue(queue))` |
+ | the database's client | `DatabaseClient.layerClientFromUrl(AppEnv.config.DATABASE_URL)` | `DatabaseClient.layerClientFromAurora(Database)` |
+diff --git a/docs/knowledge/aws.md b/docs/knowledge/aws.md
+index a729ef56..245a15d0 100644
+--- a/docs/knowledge/aws.md
++++ b/docs/knowledge/aws.md
+@@ -115,7 +115,7 @@ What the stack declares in each mode, the resources always the same rows (a swit
+ URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a method of the same class, so
+ the two hosts read as mirrors: the api's send `AppQueues.queues.layerSendFromUrls`
+ (`ApiApp.layerProcess`, `apps/api/api.layer.ts`) or `AppQueues.queues.layerSendFromBinding`
+-(`runtime/apps/api.app.ts`); the workers' receive a pair's `poll` (`WorkersApp.pollProcess`,
++(`runtime/apps/api.app.ts`); the workers' receive a pair's `poll` (`WorkersApp.pollQueues`,
+ `apps/workers/workers.layer.ts`) or its `consume` (`runtime/apps/workers.app.ts`), each of
+ `AppQueues.map`; the
+ database's client `DatabaseClient.layerClientFromUrl` or `DatabaseClient.layerClientFromAurora`
+@@ -297,7 +297,7 @@ A process decodes `QUEUE_URLS` once, as `AppQueueUrls.layerFromConfig` builds, b
+ its queue from `WORKER_QUEUE` by them (`AppQueues.fromConfig`, a `ConfigError` for another value). A
+ module's `queues/<module>.events.ts` holds its events, and its `queues/<module>.queues.ts` their
+ queues; `apps/queues/<module>/` holds their handlers, and `AppQueues` (`apps/queues/queues.ts`)
+-hands each queue its handler, which the workers alone run (`WorkersApp.pollProcess`,
++hands each queue its handler, which the workers alone run (`WorkersApp.pollQueues`,
+ `runtime/apps/workers.app.ts`): TS2307 refuses another app in the api but the contracts, and in
+ `runtime` a subpath of the workers their `exports` lack, while review refuses their `/testing`
+ there; the stack's static graph loads the handlers through
+@@ -319,8 +319,8 @@ a queue, and a handler that takes another message or fails.
+   queue `WORKER_QUEUE` names, which each Lambda's environment sets to its queue, read as one of the
+   queues' names (`AppQueues.fromConfig`), so another value fails as a `ConfigError`. The
+   Lambda opens a database pool per invocation, so a frozen environment keeps no socket. Where no
+-  event source invokes it, the workers' process polls every queue at once (`WorkersApp.pollProcess`
+-  of each, one pool for them all, `apps/workers/workers.main.ts`), each by `QueuePoll.poll` at its
++  event source invokes it, the workers' process polls every queue at once (`WorkersApp.pollQueues`,
++  one pool for them all, `apps/workers/workers.main.ts`), each by `QueuePoll.poll` at its
+   URL in `QUEUE_URLS`, which receives 1 s at a time, up to 10 batches handled at once, so a long
+   reply holds up no other message, and deletes as the event source does, every message of the batch
+   but those `consume` reports failed, which it hands back for the queue's visibility. It hides a
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 4a903765..64733603 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -782,7 +782,7 @@ compiled or run.
+ 
+ - A process consumes the queues through a loop of ours (`QueuePoll.poll` in
+   `packages/aws/queue/queue-poll.ts`, `HandledQueue.poll` in `packages/aws/queue/queues.ts`,
+-  `WorkersApp.pollProcess` in `apps/workers/workers.layer.ts`, run by `workers.main.ts`), beside
++  `WorkersApp.pollQueues` in `apps/workers/workers.layer.ts`, run by `workers.main.ts`), beside
+   the Lambda's consume through Alchemy's event source (`HandledQueue.consume` over
+   `consumeQueueMessages`), so the two hosts consume by two paths. Left: Alchemy hosts no plain
+   process, and its process event source, `SQSQueueEventSource`, dies on a failed receive, which
+@@ -832,10 +832,8 @@ Names and docs:
+   diagrams (`.misc/readme/architecture.svg:40`, `.misc/readme/build.py:397`) show no `rest-api`
+   nor `queues`.
+ - `LambdaWorker(handled, props)` fits neither form of the `.template` row of
+-  `name-carries-its-role`; the narrow types `WorkersHandled` and `LambdaWorkerHandled` could be
+-  named by their work (`PolledQueue`, `ConsumedQueue`).
+-- `apps/workers/workers.layer.ts:22,29` say "the workers' handlers", which live in
+-  `apps/queues/<module>/` since L9.5.
++  `name-carries-its-role`; the narrow type `LambdaWorkerHandled` could be named
++  by its work (`ConsumedQueue`).
+ 
+ Tests:
+ 
+diff --git a/packages/aws/queue/queues.ts b/packages/aws/queue/queues.ts
+index 52005d97..651a677c 100644
+--- a/packages/aws/queue/queues.ts
++++ b/packages/aws/queue/queues.ts
+@@ -71,8 +71,8 @@ type Admitted<Q extends ReadonlyArray<QueueClass>, H extends string, K extends Q
+   : { readonly notInTheList: K['queueName'] }
+ 
+ /**
+- * The handlers as `poll`, `map` and `fromConfig` require them: every queue handled, or an object
+- * whose one key names the queues left without a handler, which the call's error shows.
++ * The handlers as `map` and `fromConfig` require them: every queue handled, or an object whose one
++ * key names the queues left without a handler, which the call's error shows.
+  */
+ type Complete<Q extends ReadonlyArray<QueueClass>, H extends string, E, R, S> = [
+   Exclude<QueueNames<Q>, H>,

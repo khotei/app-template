@@ -1,0 +1,11 @@
+== v1: buildNewestFirst alone
+types 0
+lint 0
+format 0
+doc-lint 0
+unit       Tests  610 passed (610)
+integration, chat and usage       Tests  72 passed (72)
+== alternative: both orders as callbacks
+unit       Tests  276 passed (276)
+integration       Tests  72 passed (72)
+same sql

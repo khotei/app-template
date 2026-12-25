@@ -13,6 +13,8 @@ paths:
   - "packages/testing/**"
   - "kernel/data/**"
   - "application/*/*/infra/data/**"
+  - "application/**/use-cases/**"
+  - "application/*/*/services/**"
   - "packages/db/**"
   - "packages/aws/**"
 ---

@@ -380,7 +380,7 @@
         "tags": [
           "chats"
         ],
-        "operationId": "chats.ask",
+        "operationId": "chats.askMessage",
         "parameters": [
           {
             "name": "chatId",
@@ -400,11 +400,11 @@
         ],
         "responses": {
           "202": {
-            "description": "ApiMessage",
+            "description": "ApiUserMessage",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiMessage"
+                  "$ref": "#/components/schemas/ApiUserMessage"
                 }
               }
             }
@@ -498,7 +498,7 @@
         "tags": [
           "chats"
         ],
-        "operationId": "chats.retryRun",
+        "operationId": "chats.retryMessage",
         "parameters": [
           {
             "name": "chatId",

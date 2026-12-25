@@ -4,25 +4,27 @@ Flow: lab
 
 ## Intent
 
-[N:ai] Rewritten by the main session on the owner's word (`request.md`, part 55), from his parts
-1 to 54, a later part over an earlier one.
+[N:ai] Rewritten by the main session on the owner's word (`request.md`, parts 55 and 435), from
+his parts 1 to 435, a later part over an earlier one.
 
 The chat module states its rules in its types and tells its flows in the business's words:
 - A Run is one of four variants by its stored status (`queued`, `started`, `completed`, `failed`). Each spreads one base list of the Run's columns: a column its status fills holds its value, one it never fills is always none.
-- A message is one of two variants, by author, each with its Run: a user message its newest Run, an assistant message the completed Run that wrote it. A chat stays one model with its newest Run, if any.
-- Each arrow of the life cycle is made under the business's verb (`queue`, `start`, `complete`, `fail` for a Run). A user's act on a chat is a domain service (`ChatAsk`, `ChatRetry`): its `ensureAllowed` hands back the narrowed value its `build…Fields` takes, so a skipped check does not compile. Every act of the chat that can refuse is a `Result` check and a pure build, which the use case composes (part 212); `MessageReply` builds the reply's fields and completes its Run (`L2.62`).
-- Code branches by a total match over a union, or reads a field of a variant known by type. A Run's next variant is made by the factory of an arrow the life cycle allows: a factory called on any other variant does not compile. The write stores that variant under the id and the status the Run was read in; that its set comes from a factory is held by review.
+- A message is one of two variants, by author, each with its Run: a user message its active Run, or its newest when none is active, an assistant message the completed Run that wrote it. A chat stays one model with its newest Run, if any.
+- A factory makes a new record by a `create…` (`ChatFactory.createChat`, `MessageFactory.createUserMessage`, `RunFactory.createRetryRun`) and each arrow of a Run's life cycle by a `moveTo…` (`moveToStarted`, `moveToCompleted`, `moveToFailed`); it is pure and checks no rule (parts 383, 388, 390). An act of the chat that can refuse is one pure unit of the domain, named for what it does (parts 389 to 392): `MessageAdmission.createUserMessage`, `RunRetry.createQueuedRun`, `RunPickup.startOrAbandonRun`. It applies the policy that holds the rule and answers a `Result`, the whole model a factory made or the refusal, which the use case opens. A retry or a start that skips its check does not compile; an ask that skips it does, and a unit case holds it. The end of a reply has no such unit: its use case calls the two factories (part 392).
+- Code branches by a total match over a union, by a policy's predicate that narrows it (part 341), or reads a field of a variant known by type; an `if` with an early return stays where one side only leaves (part 158). A Run's next variant is made by the factory of an arrow the life cycle allows: a factory called on any other variant does not compile. The write stores the columns that variant fills, under its id and the status its row was last read or written in, which the use case passes as the where: one left out compiles, and unit cases hold it (parts 383, 387). That the variant comes from a factory is held by review.
 - Every pure unit that holds a business rule or a model's value sits in `domain/`; a pure helper that holds neither sits beside its callers (part 180).
-- The use cases in `use-cases/`, one per intention (`AskMessageUseCase`, `RetryMessageUseCase`, `ReplyToMessageUseCase`, `TitleChatUseCase`), read in their main function and hand prepared values to their steps, commit the writes that belong together in one transaction, the retry's one insert with none (part 212), and send their events after the commit; the ask and the retry read and check their chat before their first write (parts 143, 161). The limits on an ask and a retry are a line of the use case after its chat's check (`L2.67`, `L2.68`), each recovers its own refused send (`L2.65`), and the reply starts, abandons or fails its Run in one step of its file, `withRun` (`L2.69`), the completion committing with the reply's message in `completeRun`.
+- The use cases in `use-cases/`, one per intention (`AskMessageUseCase`, `RetryMessageUseCase`, `ReplyToMessageUseCase`, `TitleChatUseCase`), read in their main function and hand prepared values to their steps, but for two reads of the reply: its chat's stored context, read by the step that asks the assistant, and the chat its cut writes, read right before that write (part 388); they commit the writes that belong together in one transaction, the retry's one insert with none (part 212), and send their events after the commit; the ask and the retry read and check their chat before their first write (parts 143, 161). The limits on an ask and a retry are a line of the use case after its chat's check (`L2.67`, `L2.68`), each recovers its own refused send (`L2.65`), and the reply starts, abandons or fails its Run in one step of its file, `withRun` (`L2.69`), the completion committing with the reply's message in `completeRun`.
 - `UserChatController` in `controllers/` is the user's one way in.
-- Repositories that answer in rows, a row mapper per record, the queues and the adapter sit in `infra/`.
+- Repositories that take and answer whole models, an insert's less the relations it cannot write (part 376), one or a list on an insert and an update, their rows made and read by the model's codec (parts 354, 383), the queues, the adapter and the settings sit in `infra/`. An update is narrowed by the where its caller passes, none required (part 387); an update or a delete that finds no row for its record dies (parts 431, 432, 434).
 - The stores, `ChatAggregator`, `ChatState`, `RunState`, the table of moves and the entity files go; `services/` holds the module's inner services (`RunLimiter`, the context's reader and summariser).
 
-Users and operators see three changes. A chat on the wire carries its newest Run in place of `state`, and the UI derives the state from it. A Run serves only its variant's own keys: `assistantMessageId` when completed, never `failure` or `usage`. The status words change, `done` to `completed` and `generating` to `started`, words that fit any table of asynchronous work. The routes, the queues and their names, the refusals, the limits and the stored text of a failure stay the same. One refusal is new: a stored Run whose usage holds a count below 0 dies on its read (`L2.55`). One order changes on the owner's word (part 177): a chat's own refusal (a Run in work, a Run not retryable, 409) comes before a limit's (429) (`L2.68`). One more came unasked with `L2.67` and is kept: a request aborted while the ask or the retry reads or checks its chat stores nothing and sends nothing, where the use case's own read ran on before (the review of `L2.61` to `L2.71`; held by a case since `L2.74`).
+The other modules of `application/` take the chat as their template, its folders, factories and repositories (parts 193, 400, 410); `kernel/`, `packages/`, `runtime/`, `apps/` and `scripts/` take its patterns where they make sense there, each adapted to its folder's role (parts 238, 261).
+
+Users and operators see four changes. A chat on the wire carries its newest Run in place of `state`, and the UI derives the state from it. A Run serves only its variant's own keys: `assistantMessageId` when completed, never `failure` or `usage`. The status words change, `done` to `completed` and `generating` to `started`, words that fit any table of asynchronous work. The chat's span names change with its units, 38 gone and 22 new, each still `<Unit>.<method>` (`ChatMessager.ask` to `AskMessageUseCase.ask`, `ChatReplier.reply` to `ReplyToMessageUseCase.reply`, `UserChatController.getOne` to `UserChatController.getChat`): the stack lines of a failure's stored text show the new ones, as a trace will, and a saved search by an old name finds nothing. The routes, the queues and their names, the refusals a user gets, the limits and the stored text of a failure stay the same, but for the span names in that text's stack lines, the queue a refused send's text now names (part 290) and the span lines an abandoned Run's text loses (part 63); a worker's "reply skipped" for a message that is gone says `MessageNotFoundError`, where it said `RunNotFoundError`. One refusal is new: a stored Run whose usage holds a count below 0 dies on its read (`L2.55`). One order changes on the owner's word (part 177): a chat's own refusal (a Run in work, a Run not retryable, 409) comes before a limit's (429) (`L2.68`). A request aborted while the ask or the retry reads or checks its chat stores nothing and sends nothing, as on the trunk, where the handler read the chat (`L2.67`; held by a case since `L2.74`). One cost is taken, as for any update (parts 383, 425, 430): a rename, an automatic title and a reply's cut each write the chat whole, so one can put back the title or the context another changed between its read and its write, where each wrote its own column alone before.
 
 > "Move from field checks + Option/if to explicit DDD-style discriminated unions, factories, and exhaustive pattern matching so illegal states are unrepresentable. Preserve existing policies and behavior."
 
-No-gos: No chat union; no message variants by status, and no `DraftMessage`. No events in the domain, no event sourcing, no port. No new table or column: the one change of the schema is the values of the Run's status, with its checks and the one `init` migration regenerated. No generic table of asynchronous work in this lab. No other module remodelled before L4 (part 193); until then a file outside the chat module changes only where the remodel needs it. No tests of types alone. No edit of a rule or a `CLAUDE.md` line before the code is accepted. No chat examples in the rules.
+No-gos: No chat union; no message variants by status. No events in the domain, no event sourcing, no port. No new table or column: the one change of the schema is the values of the Run's status, with the checks and the active index that name them and the one `init` migration regenerated. No generic table of asynchronous work in this lab. No other module remodelled before L4 (part 193); until then a file outside the chat module changes only where the remodel needs it. No tests of types alone. No edit of a rule or a `CLAUDE.md` line before the code is accepted, but on his word for that edit or step (parts 220, 226, 274, 276, 280, 285, 298, 414, 434, 435); L10 has none (part 292). No chat examples in the rules.
 
 ## Context
 
@@ -355,39 +357,38 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L5 | The code outside the modules (`kernel/`, `packages/`, `runtime/`, `apps/`, `scripts/`) held to the rules as L3 left them: first a read-only pass over each folder against the rules `make review-rules PATHS=…` lists for its files, every clause read from its text, which gives the list of differences and their size; then their ends, by folder, each one unit of change by one agent (part 238). The pass's measure is the rules and, with them, the chat module as the reference: its Effect patterns and its DDD approach, wherever they make sense there, adapted to each folder's own role (part 261) · visible: the pass's list with each item ended in a rule or in code; `make check` | — | build | in progress |
 | L7 | L5's unit 1, `scripts/`: checks before anything is destroyed. The checks become plain `Result` functions and git's output is decoded once; `make worktree-remove` refuses a locked tree, a tree changed while its prompt waited and a docker that cannot answer; `make worktree` leaves no link behind when it refuses; `make test-e2e` refuses `prod` and `pr-<n>`; the false reason about `drift` goes from every text (parts 274: 11, 13 to 15) · visible: its Shape's cases seen failing first; `make check` | to settle at its Shape | build | in progress: built, reviewed, merged (#171); its close open |
 | L8 | L5's unit 2, `packages/`: the interrupted settings write and its silent cleanup, tests for three poll limits and one invariant, `QueueError`'s text, form fixes in the queue, S3 and codec files; type-checked after L4 and L6 · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#172); its close open; its fix `L8.12` to `L8.17` built, reviewed, merged (#175) |
-| L9 | L5's unit 3, `kernel/` with `runtime/`: the choice over a provider's error reasons made total with today's behaviour kept (part 274: 12), one source for each copied fact, stale docs and names, `ResourceName.buildDeadLetter` folded into its caller (18); after L7, as both edit `runtime/app.stack.ts` · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built and reviewed (`L9.36` to `L9.51`), its PR next |
-| L10 | L5's unit 4, `apps/`: a message's text counted as the contract counts it, the title left (part 274: 16); the ask's answer narrowed and the endpoint named `retryMessage` (17); `WorkersApp.pollProcess` as `pollQueues`, run by the process and the e2e (18); the missing handler cases; after L8 · visible: `make api-snapshot && make api-client-check`; `make check` | to settle at its Shape | build | not started |
-| L11 | The acts of the domain in the form of part 307, the chat first as the reference: a policy checks and hands nothing back; an aggregate of the domain runs an act's policies and answers the values it makes, each a named variant of its model in place of a bare object of fields (`DraftMessage` allowed), or the policy's error; the names the review of parts 293 and 294 doubts. With it an audit of every place of the kind in the tree and in the Shapes of L4 to L10 (part 309); the other modules take the form in their own steps once the reference is settled · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#168); its close open; a fix `L11.7` on (part 408) |
+| L9 | L5's unit 3, `kernel/` with `runtime/`: the choice over a provider's error reasons made total with today's behaviour kept (part 274: 12), one source for each copied fact, stale docs and names, `ResourceName.buildDeadLetter` folded into its caller (18); after L7, as both edit `runtime/app.stack.ts` · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, reviewed, merged (#177); its close open |
+| L10 | L5's unit 4, `apps/`: a message's text counted as the contract counts it, the title left (part 274: 16); the ask's answer narrowed and the endpoint named `retryMessage` (17); `WorkersApp.pollProcess` as `pollQueues`, run by the process and the e2e (18); the missing handler cases; after L8 · visible: `make api-snapshot && make api-client-check`; `make check` | to settle at its Shape | build | in progress: built (`L10.13` to `L10.24`, `L10.27`), reviewed to `L10.30`; its PR into the lab's branch; its close open |
+| L11 | The acts of the domain in the form of part 307, the chat first as the reference: a policy checks and hands nothing back; an aggregate of the domain runs an act's policies and answers the values it makes, each a named variant of its model in place of a bare object of fields (`DraftMessage` allowed), or the policy's error; the names the review of parts 293 and 294 doubts. With it an audit of every place of the kind in the tree and in the Shapes of L4 to L10 (part 309); the other modules take the form in their own steps once the reference is settled · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#168); its close open; its fix `L11.7` to `L11.15` (parts 408, 431 and 434) built, reviewed, merged (#178); one form of "newest first" (part 437), the clause dropped and the roadmap's item (parts 438 to 440) built as `L11.16` to `L11.18`, pushed, with no review and no PR until the owner reads the audit of part 442 |
 | L12 | The modules `usage`, `user` and `identity` moved into the chat's folders (`infra/`, `use-cases/`, `controllers/`, `services/` with no `.service` suffix), L1's twin for three modules, behaviour kept and one class renamed, `LlmPriceRefresher` to `RefreshLlmPriceUseCase` (part 414); ordered by part 410, which strikes L4's Decision 11 and L6's Decision 12 · visible: `make check` green with the same count of cases; `git diff -M --stat` shows renames; a `git grep` of each old path finds nothing | build | in progress: built, reviewed, merged (#176); its close open |
 | L13 | The six instruction diffs the steps drew and never landed, applied as they are: the rules and `CLAUDE.md` lines say the design the code has (L11's, L4's and L6's) and L9's three; ordered by part 414, before L12, L9 and the fixes, whose own instruction lines are drawn over it · visible: `make doc-lint` and `make check` green; `make review-rules` on a repository and a domain file lists the new text | build | in progress: built, reviewed, merged (#174); its close and the question on the replays open |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-25, the owner present (parts 397 to 419). The lab's branch
-`refactor/chat-domain-unions` holds L13 (#174) and the fix of L8 (#175) beside the steps
-merged earlier (draft PR #173 into `main`, not to be merged until he says so; the worktree
-`chat-domain-unions-base` still holds `L8.11`'s tree). What is left, in the order it
-lands, each in a worktree of the main checkout under `.claude/worktrees/`, built by one
-`implementer`, reviewed, merged forward and merged into the lab's branch by a PR (parts
-400 and 414):
-1. **L12** (`chat-domain-unions-L12-modules-layout`, `refactor/chat-domain-unions-L12`):
-   built, reviewed and merged by #176; its close is open.
-2. **L9** (`chat-domain-unions-L9-kernel-runtime`, `refactor/chat-domain-unions-L9`, no
-   PR): merge the lab's branch forward here once L12 is in, then `run` from its fifth
-   Shape (`## L9`). While its `implementer` builds in this tree, nothing is committed
-   here. Then **L10** (`apps/`).
-3. **The fix of L11** (`chat-domain-unions-L11-7-chat-fix`, `fix/chat-domain-unions-L11.7`):
-   its fourth Shape is with its `shaper` (the Notes of `## L11`); three things of its
-   review are put to him before `L11.14` is built (D4, D1, R7); then its Shape under
-   `## L11`, `run`.
-Then the step after L12: the three modules' departures of the audit, with the review's HC1
-and HC2. Owed to him: the question on the replays (`toolkit-replays-on-the-owners-word`),
-L13 having landed. Kept for his review at the lab's end (part 412), the way in
-[research/base/README.md](research/base/README.md).
-Written at `L9.34`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md`
-and `branches.md`, then this file: `## L9`, the Notes of `## L11` and `## L12`, Knowledge
-from
-part 397 and `Later`, whole; and `request.md` from part 397.
+Resume: 2026-12-25, the owner present (parts 397 to 443). The lab's branch
+`refactor/chat-domain-unions` holds every step built so far but L10, the chat's fix the
+last (#178); draft PR #173 into `main`, not to be merged until he says so; the worktree
+`chat-domain-unions-base` still holds `L8.11`'s tree. The lab's notes are written in this
+tree from `L10.1` on (`.claude/worktrees/chat-domain-unions-L10-apps`,
+`refactor/chat-domain-unions-L10`, a stage and ports of its own). Where it stands:
+1. **L10** (`apps/`) is built and reviewed to `L10.30` (`make check` here: exit 0, 619
+   unit and 170 e2e cases); its PR into the lab's branch, then the Intent's sentences of
+   Decision 7 as the review's I2 corrects them, and PR #173's description.
+2. **The owner asks what the lab built for unlikely cases (parts 442 and 443).** Two
+   passes answer, kept in [research/rare-cases/](research/rare-cases/): the code against
+   the trunk (62 places, 32 remove-candidates after a second reader) and the written
+   record. Nothing is removed until he picks; the list put to him is in the Notes of
+   `## L10`. Until then `L11.16` to `L11.18`
+   (`refactor/chat-domain-unions-L11.16`, the tree
+   `.claude/worktrees/chat-domain-unions-L11-7-chat-fix`; `make check` there: exit 0, 610
+   and 170) stay pushed with no review and no PR, as his pick may remove what `L11.16`
+   tidies.
+3. The step after L12: the three modules' departures of the audit, with HC1 and HC2.
+The replays wait for the lab's end (part 437). Kept for his review at the lab's end
+(part 412), the way in [research/base/README.md](research/base/README.md).
+Written at `L10.31`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
+`review.md` and `branches.md`, then this file: `## L10`, the Notes of `## L9`, `## L11`
+and `## L12`, Knowledge from part 397 and `Later`, whole; and `request.md` from part 397.
 
 **Where L8's work runs since `L8.1`:** the worktree
 `.claude/worktrees/chat-domain-unions-L8-packages` of the main checkout, on
@@ -4768,6 +4769,9 @@ make check
     for `Str.replace` and `Str.match`; it holds for `Str.replace` alone (corrected in the
     PR's description). `docs/knowledge/database.md:24` says a chat's row nests
     `RunColumns`, an older line; in `Later`.
+- [N:ai] Merged into the lab's branch by #177 (`808f1ef827`), its
+  checks 9 pass and 1 skipping at `L9.55`; `make check` by the main session at `L9.53`:
+  exit 0, 608 unit cases, 167 e2e, link check 0 errors.
 - [N:ai] Three slips of the build's messages, each corrected in a later message of the
   range as `claim-only-what-was-seen` asks: `L9.38` ("a third and a fourth copy"; each
   was a second) in `L9.39`; `L9.42` (no outside code took the migrations folder from the
@@ -4826,110 +4830,102 @@ make check
 
 ## L10 — L5's unit 4, `apps/`: the text's count, the ask's answer, `retryMessage`, one poll loop
 
-The second draft of its `shaper`, after the review kept as
-[research/l10/apps-shape-v1-review.md](research/l10/apps-shape-v1-review.md); the code is
-[research/l10/apps-shape-v2.diff](research/l10/apps-shape-v2.diff), and the two ends it
-did not draw are patches over it,
-[apps-shape-v2-error-text.diff](research/l10/apps-shape-v2-error-text.diff) and
-[apps-shape-v2-vite-match.diff](research/l10/apps-shape-v2-vite-match.diff). "I" in it is
-the `shaper`. Settled by the owner (part 292): Decision 2 as (a), Decision 3 as (a); the two
-`Assumed:` lines he may strike stand, unmentioned. The word on its build is not given. Nothing
-of it is built.
+The fourth draft of its `shaper`, over the tree at `L10.9`, which holds the chat's fix:
+kept as it came, [research/l10/apps-shape-v4.md](research/l10/apps-shape-v4.md), its code
+[research/l10/apps-shape-v4.diff](research/l10/apps-shape-v4.diff) cut by commit under
+`research/l10/v4-commits/`. It is the third draft ([apps-shape-v3.md](research/l10/apps-
+shape-v3.md)) with the findings of its plan check taken ([apps-
+shape-v3-review.md](research/l10/apps-shape-v3-review.md)); the second draft the owner
+read (part 292) is [apps-shape-v2.md](research/l10/apps-shape-v2.md). "I" in it is the
+`shaper`. Here its round ids are the build's, two higher than the diffs' file names, and
+Decision 8 is rewritten by the main session on the owner's words of part 437. Settled by
+the owner: parts 274 (answers 16 to 18), 276, 290 and 292; Decision 7 by part 435. Open:
+Decision 8.
 
 ### Shape
 
-L5's unit 4, `apps/`: a message's text is counted as the contract publishes its limit, the ask answers the user's own message, the endpoint is `retryMessage`, one poll loop serves the process and the e2e, and the handlers' missing cases are written. "apps-N" is a finding of [research/l5/apps.md](research/l5/apps.md); the ids in brackets (RC, RD, D) are findings of [the review of the first draft](research/l10/apps-shape-v1-review.md). The code is drawn whole in `apps-shape-v2.diff`, over `HEAD` with L4's eighth revision, L6's three code diffs, L7's v2 and L8's v2. It needs L6 before it, as both edit the api's test support. It is one step: 11 source files, no part that waits on another.
+L5's unit 4, `apps/`, fourth draft, over the tree at `618b8acf60`, which holds the chat's fix (PR #178). A message's text is counted as the contract publishes its limit, the ask answers the user's own message, the retry's endpoint is `retryMessage`, one poll loop serves the process and the e2e, and the handlers' missing cases are written. The code is drawn whole in `apps-shape-v4.diff` and commit by commit in `v4-commits/`. "apps-N" is a finding of `research/l5/apps.md`; HB5, RB1 and RB2 are findings of the review of the lab's branch; R1 to R5 and D1 to D5 are findings of the check of the third draft.
 
-**For you:** two questions, Decisions 2 and 3, and two `Assumed:` lines you may strike.
+**For you:** one question, Decision 8, on the names of the ask's and the retry's operations (part 437); the build runs as drawn meanwhile and the pair you pick lands as a commit of its own. Three `Assumed:` lines are open, and you may strike any of them.
+
+#### What changed since v3
+
+| Finding | Change |
+|---|---|
+| R1, R5 | one paragraph under the commits table says what the messages carry |
+| R2 | the four rows that ask the same endpoint read `askPath` too (`L10.13`); the two that read the messages list keep their path |
+| R3 | in the web's port case the value is `freePort`, and its comment goes (`L10.19`) |
+| R4 | the `Assumed:` line on `ApiCompletedRun` and `ApiAssistantMessage` gives its true reason |
+| D1 | the `WebApp.layer` case finds the element by its id, any tag and attributes (`L10.19`) |
+| D2 | refuted: `recognised` and `unrecognised` stand |
+| D3 | row 11 says why it is built over `layerSends` directly |
+| D4 | Decision 8, a question |
+| D5 | each row of the refused-payload table states its `field` (`L10.17`) |
+| Decision 7 | settled, (a) |
+| The base | redrawn over the chat's fix: 610 unit cases before, and no hunk needed a change of its own |
+| The ids | the diffs' files keep the ids they were drawn with, `commit-L10.11.diff` to `commit-L10.22.diff`; the owner's rounds `L10.10` and `L10.11` and this Shape, `L10.12`, came between, so the build's commits are `L10.13` to `L10.24` in the same order, as the commits table lists them |
+
+Nothing else changed. What moved from v2 to v3 is in `apps-shape-v3.md`.
+
+**The three findings of the lab's review**, all shown to hold for the third draft:
+
+| Finding | Before | Ended by |
+|---|---|---|
+| HB5: no unit case holds what `list`, `create`, `get`, `delete` hand `UserChatController` | another user's id in each of the four left all 37 cases of `apps/api` green | row 6; each turns one case red |
+| RB1: `apps/rest-api/index.ts:2` exports `ApiChat`, read by nothing outside | an unread export | row 10 |
+| RB2: the type aliases `ApiRun` and `ApiChat` are read by nothing | `chat-api.model.ts:17,26` | row 10 |
 
 **Already there:**
-- `ApiUserMessage` (`apps/rest-api/chat/chat-api.model.ts:28`), the user's message on the wire.
-- `UserChatController.askMessage` already answers a `UserMessage`, and the service's method is already `retryMessage`.
-- `HandledQueue.poll`, as L8 retypes it, needs no change here.
-- The published limit is already right: `openapi.json:482` says `maxLength: 20000`, which JSON Schema and the generated client count in code points. Only the api counted UTF-16 units.
-- The rule against U+0000 is tested at the domain (`application/core/chat/__tests__/domain/chat/chat.model.test.ts:34`, `…/domain/message/message.model.test.ts:25`).
-- The web line of `apps/CLAUDE.md` was ended by `L3.15` (`4816c45925`), so its `Later` item can be struck.
+- `ApiUserMessage` (`apps/rest-api/chat/chat-api.model.ts:28`). `UserChatController.askMessage` already answers a `UserMessage`, and its other method is already `retryMessage`.
+- `HandledQueue.poll` and `QueueHandlers.map` (`packages/aws/queue/queues.ts:250`) need no change of code.
+- `openapi.json` already publishes `maxLength: 20000`, which JSON Schema and the generated client count in code points. Only the api counts UTF-16 units.
+- The rule against U+0000 is proved at the domain, so the api's rows check only the field named.
 
 **Decisions:**
 
-1. *Changed (D5).* **The HTTP contract changes in three places, a kind never deferred.** The owner decided each (part 274: 16 and 17; part 276). Nobody reads the old form: the roadmap says no stack was ever deployed (`docs/knowledge/roadmap.md:144,171`), and `apps/web` calls only the health check. So `deployed-name-renamed-by-migration` lets it be a plain rename.
+1. **Settled (parts 274: 16, 17; 276; 290). The HTTP contract changes in three places, a kind never deferred.** Nothing is deployed (`docs/knowledge/roadmap.md:144`, `:171`), and `apps/web` calls only the health check, so `deployed-name-renamed-by-migration` allows a plain rename.
 
-   | Change | A client sees before | After | In `openapi.json` and the generated client |
+   | Change | A deployed client would meet | `openapi.json` | `api.generated.ts` |
    |---|---|---|---|
-   | The text's count | 10,001 to 20,000 emoji: accepted by the generated client, then `400` from the api | `202`; from 20,001 emoji on, `400` from both | nothing changes, `maxLength` stays 20000 |
-   | The text of that `400`, in `issues[].message` | `Expected a value with a length of at most 20000` | `Expected a string with at most 20000 code points` | nothing |
-   | The ask's `202` | type `ApiMessage`, either author | type `ApiUserMessage`; the bytes are the same | the `$ref` and its description; `ChatsAsk202` |
-   | The retry's operation | `chats.retryRun` | `chats.retryMessage`; path, status and bytes are the same | the `operationId`; `ChatsRetryMessage…` types; the call `chats.retryMessage` |
+   | The text's count | 10,001 to 20,000 emoji: `202`, before `400`. Over the limit, `issues[].message` reads `Expected a string with at most 20000 code points`, before `Expected a value with a length of at most 20000` | none | none |
+   | The ask's `202` | the same bytes; the type is `ApiUserMessage`, before `ApiMessage` | the `$ref` and its description | `ChatsAsk202` |
+   | The retry's operation | the same path, status and bytes. A client built from the old file still works over HTTP; one regenerated must call `chats.retryMessage` | `operationId`: `chats.retryRun` to `chats.retryMessage` | six `ChatsRetryRun…` pairs to `ChatsRetryMessage…`, and the endpoint |
 
-   - The server's tracing span changes with it, `ChatHandler.retryRun` to `ChatHandler.retryMessage`.
-   - **A consequence for the spend limit.** A request the provider leaves unanswered is priced by the bytes it sent (`kernel/llm/llm.client.ts:91`, `LlmUsageCost.buildEstimated`). The most a message of ordinary text adds to that estimate goes from 60,000 bytes (20,000 three-byte letters) to 80,000 (20,000 emoji). The most any message can add stays 120,000: 20,000 control characters, which the api already takes.
-2. *As in the first draft.* **[Q:ai] Does the Intent's No-go on `CLAUDE.md` lines stay for L10?** My commits make no line of any `CLAUDE.md` or rule false: none names `pollProcess`, `retryRun`, `queues.ts` or another name changed here.
-   - (a) The No-go stays. Cost: a line that the review finds false waits for the owner's word.
-   - (b) It is lifted as for L7 (part 285). Cost: a permission nothing here uses.
-   - Recommended: (a).
-3. *Changed (RD8, D2, RD6).* **[Q:ai] Does `RequestInvalidError` get a text (apps-13, row 5)?**
-   - **For it:** `error-carries-what-its-readers-read` asks for a text, and seven of the contract's other nine errors have one. Without it a printed failure of the api's typed client reads `RequestInvalidError: ` with nothing after it.
-   - **Against it:** no log, record or span ever holds this error, so the harm that rule's Purpose names is absent. The review searched for one, and ran a refused request with a recording tracer. The one reader is a developer at a failed test.
-   - (a) Dropped, as drawn. Cost: that developer reads the issues in the object's dump instead of a sentence.
-   - (b) Kept: [`apps-shape-v2-error-text.diff`](research/l10/apps-shape-v2-error-text.diff), a commit of its own, a getter and one case (577 unit cases). It says `the request is invalid: Missing key at ["text"]; Expected object at []`, and the wire body does not change. Cost: code for a sentence no user or operator meets, and one more `Later` line: "`RunActiveError` and `RunNotRetryableError` (`application/core/chat/domain/run/run.model.ts:57,63`) are the two errors of the contract with no text (`error-carries-what-its-readers-read`, form)."
-   - Recommended: (a).
-4. *As in the first draft.* **`ApiRun` keeps calling `Schema.toTaggedUnion` directly: no row.** `SchemaUnion.toTagged` exists only to keep the variant unions of a `Model.Union` in the type (`packages/schema/schema-union.ts:5-11`), and `Run.json` has none that a caller reads. Likeness alone is no harm.
-5. *Changed (RC1, RD1, RD2, D1).* **The title keeps its count (the owner, 16).** The rename request publishes no limit, because the title is trimmed before its checks read it (`chat.http.ts:37`). So every title the api refuses for length (over 120 UTF-16 units) passes the generated client and gets a `400`. The 120 code points stand on the answer's `ApiChat` alone.
+2. **Settled (part 274: 16). The title keeps its count.** The rename publishes no limit, as the title is trimmed before its checks read it. Commit `L10.13` adds the roadmap item you sent there. Run for the third draft:
 
    | Title sent | Api | Generated client's request |
    |---|---|---|
    | 60 emoji; 120 letters | 200 | accepts |
-   | 61, 120 and 121 emoji; 121 and 5,000 letters | 400 | accepts |
-   | blank | 400 | accepts |
+   | 61, 120, 121 emoji; 121, 5,000 letters; blank | 400 | accepts |
 
-   The answer he took at 16 also sends that missing limit to the roadmap (`research/l5/report.md`, question 5, option A), and nothing had recorded it. Commit 1 adds the item, beside the one on the blank text.
-6. *Changed (D4).* **Left with a reason:**
-   - **apps-14** (a table of functions) is question 1 of L9's Shape. Under its answer (b) nothing changes here. Under (a), this step gains one row and one commit after commit 8, [`apps-shape-v2-vite-match.diff`](research/l10/apps-shape-v2-vite-match.diff) (1 file, +8 −12; it passes with 576 unit cases):
-
-     ```diff
-     // apps/web/vite.config.ts
-     -const serverByCommand = {
-     -  build: () => ({}),
-     -  serve: () => ({ ...listen, proxy: buildApiProxy(Effect.runSync(apiProxyUrl)) }),
-     -} as const satisfies Record<ConfigEnv['command'], () => ServerOptions>
-     -  server: serverByCommand[command](),
-     +  // The proxy is read under `serve` alone, so `vite build` never asks for the api's address.
-     +  server: Match.value(command).pipe(
-     +    Match.when('build', () => ({})),
-     +    Match.when('serve', () => ({ ...listen, proxy: buildApiProxy(Effect.runSync(apiProxyUrl)) })),
-     +    Match.exhaustive,
-     +  ),
-     ```
-
-     The two places in `scripts/` that the same answer would change are not L10's.
-   - **Of apps-19**, two docs stay (`identity.handler.ts:18`, `web.layer.ts:9`), as each says what its name does not.
-   - **Of apps-17**, the case at `chat.handler.test.ts:276-308` stays, as it reads one listing for two different facts.
-7. *As in the first draft.* **Rules departed from:** none. **`first of its kind`:** one, row 1.
-8. *New (RD6).* **`Later` items this step ends, or proposes to end:**
-
-   | Item | End |
-   |---|---|
-   | "`apps/CLAUDE.md`, The web, …" | struck: ended by `L3.15` |
-   | "`RequestInvalidError` has no `message`, …" | by the answer to Decision 3: struck with the review's search as its reason under (a), as built under (b) |
-   | "`ApiRun` … calls `Schema.toTaggedUnion('status')` directly, …" | proposed dropped at L10's close, on the owner's yes: `SchemaUnion.toTagged`'s own doc limits it to a `Model.Union` |
-   | "For L5: "signed in" stays in …" | struck: row 6 |
+3. **Settled (part 292).** The No-go on `CLAUDE.md` lines stays: no `CLAUDE.md` line or rule names anything renamed here. `RequestInvalidError` gets no text.
+4. **`ApiRun` keeps calling `Schema.toTaggedUnion`: no row.** `SchemaUnion.toTagged` serves only a `Model.Union`. Its `Later` item is proposed dropped at L10's close, on your yes.
+5. **Left with a reason.** Of apps-19, the doc at `identity.handler.ts:18` and the one on `WebApp.layer` stay, as each says what its name does not. Of apps-17, the case that reads one listing for two facts stays.
+6. **Rules departed from:** none. **`first of its kind`:** one, row 1.
+7. **Settled (part 435). The Intent says what L10 changes for a client.** At L10's close one sentence joins its paragraph "Users and operators see four changes": "A message's text is counted in code points, so one of 10,001 to 20,000 emoji is taken where it was refused; the ask's answer is typed as the user's message, and the retry's operation is `chats.retryMessage`, its path unchanged." The span `ChatHandler.retryMessage` joins that paragraph's count.
+8. **[Q:ai] Which pair names the ask's and the retry's operations (D4; part 437)?** Put to you as "`ask` stays beside `retryMessage`", you answered "Where ti? use case? Should be similary ask retry": the two are named alike. Where each stands today: the use cases' methods `AskMessageUseCase.ask` and `RetryMessageUseCase.retry`; the controller's `askMessage` and `retryMessage` (part 24); the operations `ask` and `retryRun`. *This decision is the main session's, written after the fourth draft.*
+   - (a) `askMessage` and `retryMessage`: each operation is the controller's method with the group's noun `Chat` dropped, as `getMessage`, `listMessages` and `getRun` are, and your answer 17 of part 274 stands. Cost: a fourth change of the contract (`chats.ask` to `chats.askMessage`), the span `ChatHandler.ask`, both regenerated files, and about ten calls in tests.
+   - (b) `ask` and `retry`, the use cases' methods. Cost: answer 17 is replaced (`retryRun` becomes `retry`), and `chats.retry` stands beside `getMessage` and `getRun`, which keep their noun.
+   - Recommended: (a). The build runs as drawn, `ask` and `retryMessage` (`L10.15`), and the pair you pick lands as one `(OWNER)` commit after it, before the step's PR. Nothing is deployed, and an operation's name alters no path and no byte, so `deployed-name-renamed-by-migration` binds the route, not this name; what a later rename breaks is a client regenerated from the file, at its type check, and a search saved by the span's name.
 
 **Rows**
 
-| # | Unit | Finding | Neighbour | Since the first draft |
+| # | Unit | Finding | Neighbour | Commit |
 |---|---|---|---|---|
-| 1 | `apps/rest-api/chat/chat.http.ts:59`: the text's limit in code points; the roadmap item of Decision 5 | 1, 2 | first of its kind, searched: `isMaxCodePoints` (only the generated client has it) | changed (RC4, RD2, RD7) |
-| 2 | `chat.http.ts:61`: the ask answers `ApiUserMessage` | 3 | `chat.http.ts:72`, the retry's `202` | as it was |
-| 3 | `chat.http.ts:63`, `apps/api/chat/chat.handler.ts:64`: `retryMessage` | 21 | `getMessage` in both files | as it was |
-| 4 | `apps/workers/workers.layer.ts:58`: `WorkersApp.pollQueues`; `pollProcess`, `WorkersHandled` and `AppQueue` go | 4, 19 | `kernel/config/app-env.ts:78` (`logSource`, a static effect) | changed (D3): one comment |
-| 5 | `RequestInvalidError`'s text | 13 | — | dropped (Decision 3) |
-| 6 | `apps/api/__tests__/chat/chat.handler.test.ts`; the two doubles `recognised` and `unrecognised` in `apps/api/__tests__/testing/api.test-layer.ts`, read by the chat's, the identity's and the usage's tests | 2, 6, 8, 17 | its own `rename` case, `:310`; `recognised` was `signedIn`, same file | changed (RC2, RC4, RD5) |
-| 7 | `apps/queues/__tests__/chat/*.handler.test.ts`: one table each; the roadmap's stale item on partial calls passed as callbacks is struck | 16 | the refusal table, `chat.handler.test.ts:160` | changed (RD4) |
-| 8 | `apps/web/__tests__/`: the real document, one suite in turn, two files moved, `findFreePort` into its case | 5, 7, 18, 19 | `apps/web/__tests__/vite.config.test.ts` (`NodeFileSystem`); `apps/e2e/api/chat.e2e.ts:26` (`concurrent: false`) | changed (the refuter's addition): the state script still stands right before `</body>` |
-| 9 | `apps/queues/queues.ts` → `app.queues.ts` | 15 | `application/core/chat/infra/queues/chat.queues.ts` | as it was |
-| 10 | Unread exports; two comments; two test layers' names and one comparator | 9, 11, 12, 19 | `StandTest`, `apps/e2e/testing/stand.test-layer.ts` | changed (RC3): three commits |
+| 1 | `apps/rest-api/chat/chat.http.ts:59`: the text's limit in code points; the roadmap item of Decision 2 | apps-1, 2 | first of its kind, searched: `isMaxCodePoints` (only the generated client has it) | L10.13 |
+| 2 | `chat.http.ts:61`: the ask answers `ApiUserMessage` | apps-3 | `chat.http.ts:72`, the retry's `202` | L10.14 |
+| 3 | `chat.http.ts:63`, `apps/api/chat/chat.handler.ts:64`: `retryMessage` | apps-21 | `chat.http.ts:74`, `getMessage` | L10.15 |
+| 4 | `apps/workers/workers.layer.ts:64`: `WorkersApp.pollQueues`; `pollProcess`, `WorkersHandled` and `AppQueue` go; the docs that name them, and two on `poll` | apps-4, 19 | `kernel/config/app-env.ts:78`, `logSource` | L10.16 |
+| 6 | `apps/api/__tests__/chat/chat.handler.test.ts`; the doubles `recognised` (was `signedIn`) and `unrecognised` in `apps/api/__tests__/testing/api.test-layer.ts`; the identity's and usage's tests that read them | apps-2, 6, 8, 17; HB5 | its own `rename` case, `chat.handler.test.ts:310` | L10.17 |
+| 7 | `apps/queues/__tests__/chat/*.handler.test.ts`: one table each | apps-16 | the refusal table, `chat.handler.test.ts:160` | L10.18 |
+| 8 | `apps/web/__tests__/`: the real `index.html`, the health suite in turn, two files moved, `findFreePort` into its one case as `freePort` | apps-5, 7, 18, 19 | `apps/web/__tests__/vite.config.test.ts:5`; `apps/e2e/api/chat.e2e.ts:26` | L10.19 |
+| 9 | `apps/queues/queues.ts` to `app.queues.ts` | apps-15 | `application/core/chat/infra/queues/chat.queues.ts` | L10.20 |
+| 10 | Unread exports; two comments; two test layers' names and one comparison | apps-9, 11, 12, 19; RB1, RB2 | `StandTest`, `apps/e2e/testing/stand.test-layer.ts:71` | L10.21, L10.22, L10.23 |
+| 11 | `application/core/chat/__tests__/testing/chat-queue.test-fake.ts:24`: the refusal names the queue sent to, over `layerSends` directly, as `layerMessageQueueTest` does not hand its `send` the queue | L8's `Later` item | `packages/aws/queue/__tests__/testing/queue.test-fake.ts:9` | L10.24 |
 
-**Rows 1 to 3, the contract:**
+**Signatures**
+
+Rows 1 to 3:
 
 ```ts
 HttpApiEndpoint.post('ask', '/chats/:chatId/messages', {
@@ -4943,12 +4939,9 @@ HttpApiEndpoint.post('ask', '/chats/:chatId/messages', {
 HttpApiEndpoint.post('retryMessage', '/chats/:chatId/runs', { /* unchanged */ }),
 ```
 
-- `Schema.isMaxCodePoints`: `repos/effect/packages/effect/src/Schema.ts:8719`. It publishes the same `maxLength` as `isMaxLength` (`:8571`), which counts UTF-16 units.
-- The model sets no limit of its own: `UserMessage.fields.text` accepted all six probed texts.
-- **What still counts UTF-16 units or bytes after the api:** the context's cut (`chat-context-cutter.ts:55`) uses `text.length` as a relative share of a token count, so an emoji weighs double beside a letter and no bound breaks. The estimate of Decision 1 counts bytes. A title reads the first 2,000 code points.
-- **The planned body limit still holds:** a body of 20,000 emoji as escaped JSON is 240,011 bytes, under the 256 KiB the roadmap plans (262,144).
+`Schema.isMaxCodePoints`: `repos/effect/packages/effect/src/Schema.ts:8719`. `isMaxLength` (`:8571`) counts UTF-16 units and publishes the same `maxLength`.
 
-**Row 4, one poll loop:**
+Row 4:
 
 ```ts
 // WorkersApp
@@ -4965,116 +4958,216 @@ static readonly pollQueues = Effect.gen(function* () {
 // workers.test-layer.ts: WorkersApp.pollQueues.pipe(Effect.provide([/* as today */]), Effect.forkScoped)
 ```
 
-- `Effect.forEach`: `repos/effect/packages/effect/src/Effect.ts:844`.
-- The class now imports `AppQueues` as a value. The workers' Lambda already imports it (`runtime/apps/workers.app.ts`), and no other Lambda loads `WorkersApp`.
-- With one queue's handler removed, `map` fails the type check in `apps/workers`; `handled` compiles there, and only `runtime/` fails.
-- Two docs in this file say "the workers' handlers"; they become "the queues' handlers", which ends a roadmap item.
+`Effect.forEach`: `repos/effect/packages/effect/src/Effect.ts:844`. `workers.main.ts` already imported `AppQueues`, so the process loads nothing more.
 
-**Row 6, one double for "no secret known":**
+Row 6:
 
 ```ts
-// api.test-layer.ts
 /** A stub of `IdentityAuthenticator`: it authenticates any secret as `owner`. */
-export const recognised = { authenticate: () => Effect.succeed(new IdentityClaims({ userId: owner })) } …
+export const recognised = {
+  authenticate: () => Effect.succeed(new IdentityClaims({ userId: owner })),
+} satisfies ApiServiceMocks['identity']
 /** A stub of `IdentityAuthenticator`: it knows no secret. */
-export const unrecognised = { authenticate: () => Effect.fail(new IdentityUnknownError()) } …
+export const unrecognised = {
+  authenticate: () => Effect.fail(new IdentityUnknownError()),
+} satisfies ApiServiceMocks['identity']
 ```
 
-`signedIn` becomes `recognised`, the glossary's word, as a user has no account to sign in to. No other "signed in" is left in `apps/`; the ones in `docs/knowledge/` speak of a future sign-in and stay.
+Row 6, the refused-payload table, and row 8, the page's element:
 
-**Row 10, by commit:**
-- **Exports:** `apps/rest-api/index.ts` exports `ApiRun` alone; the types `ApiRun`, `ApiChat` and `RequestIssue` go, and `RequestIssue` is no longer exported.
-- **Comments:** the reply handler's becomes "The Run already keeps an LlmError's or a RunStartedError's text, so a redelivery has no work."; `/** The web's layers. */` goes.
-- **The e2e:** `Apps` and `Browsers` become `AppsTest` and `BrowsersTest`, and the refused delete is compared by `assertSchemaEquals(ChatNotFoundError, …)`.
+```ts
+{ body: { text: '  ' }, field: 'text', method: 'post', name: 'a blank text', path: askPath },
+// …
+assert.deepStrictEqual(Arr.map(error.issues, ({ path }) => path), [[field]])
 
-"Emoji" below means one of a single code point; a family or a flag counts as several.
+// web.layer.test.ts, over the real index.html
+new RegExp(`<(\\w+)[^>]* id="${rootId}"[^>]*>.*<p class="health">API status: checking…</p>.*</\\1>`)
+```
 
-**Examples.** Each was seen red under the break named, the marked ones again for this draft. "Old" is what the suite before this step did under the same break.
+Row 11:
 
-| Given / When / Then | Seam | Turned red by | Old |
-|---|---|---|---|
-| Given a text of 20,000 emoji (40,000 UTF-16 units), when it is asked, then `202` and the service gets it whole | the api over its mocked services, unit | today's code (`400`), run again; a limit of 19,999 | no case |
-| Given 20,001 emoji, when it is asked, then `400` at `['text']`, no service asked | same | a limit of 20,001, run again | no case |
-| *New:* given 20,001 letters, when it is asked, then the same | same | a limit of 40,000 UTF-16 units that still publishes 20000: this row alone goes red | no case |
-| Given a browser no secret of which is known, when it reads chats, usage or its identity, then `401` | same | *new run:* `unrecognised` answering `owner`: 5 cases go red | not run |
-| Given a text or a title holding U+0000, when it is sent, then `400` at its field | same | the pattern that lets it through; a dropped path | status alone |
-| Given a user, when chats are listed, one is created, one is deleted, then the service gets that user's id, and the answer is `200`, `201`, `204` | same | another user's id; an answer of `[]`; a delete that does nothing | green |
-| Given a chat, its messages, a message or a Run not found, when it is read, then `404`, its wire form, and the where asked | same | another user's id in `get` | green |
-| Given any skipped or failed event, when it is handled, then one line with its level, text, three ids and the error | the queue handlers, unit | another level; another chat's id on one line | green for the id |
-| Given the web's own `index.html`, when a page is served, then it is filled under `rootId` and `stateId`, the state right before `</body>` | `WebApp.layer`, unit | either id changed; the document without its outlet; *new run:* the document without `</body>` | green for the first two |
+```ts
+export const layerRefusingQueueTest = (before: Effect.Effect<void> = Effect.void) =>
+  MessageQueue.layerSends(chatQueues, ({ queueName }) =>
+    Effect.succeed({ send: () => before.pipe(Effect.andThen(Effect.fail(
+      new QueueError({ cause: new Error('SQS is unavailable'), queue: queueName })))) }),
+  )
+```
 
-The text's edges, by who counts:
+`MessageQueue.layerSends`: `packages/aws/queue/message-queue.ts:113`. `layerMessageQueueTest` keeps its other reader, `chat.test-layer.ts`.
 
-| Text | Api before | Api after | Generated client | Model |
-|---|---|---|---|---|
-| 20,000 letters | 202 | 202 | accepts | accepts |
-| 20,001 letters | 400 | 400 | refuses | accepts |
-| 10,000 emoji | 202 | 202 | accepts | accepts |
-| 10,001 and 20,000 emoji | 400 | 202 | accepts | accepts |
-| 20,001 emoji | 400 | 400 | refuses | accepts |
+**Examples**, each with the wrong bodies seen red. The page's and the dropped path's were run again over this draft; the others over the third, whose code in those places is the same. An "emoji" is one of a single code point; a family or a flag counts as several.
 
-**Tests by level.** Unit: 567 cases on the stack, 576 after; in `apps`, 58 and 67. Integration: none added or changed. System: `apps/e2e` gets two renamed calls and one stricter comparison, no new case. `pollQueues` gets no unit case: it is wiring, and the system journey runs it.
+| Given / When / Then | Seam | Turned red by |
+|---|---|---|
+| Given a text of 20,000 emoji, when it is asked, then `202` and the service gets it whole | the api over its mocked services, unit | today's code (`400`); a limit of 19,999 |
+| Given 20,001 letters, or 20,001 emoji, when it is asked, then `400` at `['text']`, no service asked | same | a limit of 20,001 (both rows); 40,000 UTF-16 units published as 20000 (the letters alone) |
+| Given a text or a title holding U+0000, when it is sent, then `400` at its field | same | the pattern let it through (2 rows); the path dropped (all 6 rows of the table) |
+| Given a user, when chats are listed, one is created, one is deleted, then the service gets that user's id, and the answer is `200`, `201`, `204` | same | another user's id in each; a list of `[]`; a delete that does nothing: one case each |
+| Given a chat, its messages, a message or a Run not found, when it is read, then `404`, its wire form, and the where asked | same | another user's id in `get`, `listMessages`, `getMessage`, `getRun` |
+| Given a browser no secret of which is known, when it reads chats, usage or its identity, then `401` | same | `unrecognised` answering `owner`: 5 cases |
+| Given any skipped or failed event, when it is handled, then one line with its level, text, three ids and the error | the queue handlers, unit | another level or text in 6 handler arms (1 row each); a wrong id (3 and 4 rows) |
+| Given the web's own `index.html`, when a page is served, then it is filled under `rootId` and `stateId`, the state right before `</body>` | `WebApp.layer`, unit | either id changed; the document's id changed, without its outlet, with the outlet outside the element, without `</body>`. A class on the element, or a `<div>` in its place, stays green |
+| Given a queue left without its handler, when the tree is type-checked, then `apps/workers` fails | `tsc` | through `map` it fails there; through `handled` only `runtime/` fails |
+| Given the three queues, when a message is asked, then the workers reply and title it | `apps/e2e`, system | the first queue never polled: 6 of 11 cases |
+
+- The contract's snapshot test went red before each regeneration of `L10.14` and `L10.15`, and again with the ask put back to `ApiMessage`.
+- The health suite in turn has no red run today: its 4 rows also pass at once. v2's review made one row fail with waits before the mount; I did not repeat that.
+- Row 11 has no red case: no assertion reads the queue's name.
+
+**Cases by level.** Unit: 610 before, 619 after; in `apps`, 58 and 67. Integration: none changed. System: two calls renamed and one comparison stricter, no new case.
 
 | Case removed or replaced | What proves its claim after |
 |---|---|
 | `GET /chats` without a cookie, by two clients in one case | two cases: the raw answer, and the typed client's error |
-| Two rows, U+0000 `is 400 before a service is asked` | two rows of the refused-payload table, which also check the field |
+| Two cases of U+0000, status alone | two rows of the refused-payload table, which also check the field |
 | A chat not found, "with its messages", asserted in a loop | two rows: the chat, its messages |
-| A message or Run not found, two routes in one case | two rows |
-| Three `ChatInitializedHandler` cases | three rows of one table; the ids are now checked in every row |
+| A message or Run not found, in one case | two rows |
+| Three `ChatInitializedHandler` cases | three rows of one table, the ids now checked in each |
 | Four `ReplyToMessageHandler` cases | four rows of one table |
-| `WebApp.layer` over a document written in the test | the same case over `index.html`, its three assertions kept |
+| `WebApp.layer` over a document written in the test | the same case over `index.html` |
 
-Every other case of `apps/` stands: I compared the names the two runs report, and only two refused-payload rows got a longer title. (`vitest list` prints a table of rows as one line, so it shows less.) No case turns red because of the code (`red-test-questions-the-code-first`).
+For the third draft I compared the names of both runs: beside these, only the two rows "a text not a string" and "a blank text" got a longer title.
+
+**Commits, in order.** Each has its own diff in `v4-commits/` and was green alone.
+
+| Diff | Subject | Files | Lines | Unit cases |
+|---|---|---|---|---|
+| `commit-L10.11.diff` | `:bug: fix(chat-domain-unions): L10.13 Count a message's text in code points` | 3 | +38 -8 | 613 |
+| `commit-L10.12.diff` | `:sparkles: feat(chat-domain-unions): L10.14 Answer an ask with the user's own message` | 3 | +6 -6 | 613 |
+| `commit-L10.13.diff` | `:sparkles: feat(chat-domain-unions): L10.15 Name the retry's endpoint retryMessage` | 6 | +22 -22 | 613 |
+| `commit-L10.14.diff` | `:recycle: refactor(chat-domain-unions): L10.16 Poll every queue by one loop` | 9 | +36 -52 | 613 |
+| `commit-L10.15.diff` | `:white_check_mark: test(chat-domain-unions): L10.17 Hold what each handler asks of its service` | 5 | +216 -150 | 619 |
+| `commit-L10.16.diff` | `:white_check_mark: test(chat-domain-unions): L10.18 Write each queue handler's ends as one table` | 3 | +42 -86 | 619 |
+| `commit-L10.17.diff` | `:white_check_mark: test(chat-domain-unions): L10.19 Serve the web's own document in its case` | 4 | +29 -18 | 619 |
+| `commit-L10.18.diff` | `:recycle: refactor(chat-domain-unions): L10.20 Give the app's queues their file suffix` | 4 | +6 -6 | 619 |
+| `commit-L10.19.diff` | `:fire: chore(chat-domain-unions): L10.21 Drop the contract's unread exports` | 3 | +4 -7 | 619 |
+| `commit-L10.20.diff` | `:memo: docs(chat-domain-unions): L10.22 Say why a failed reply is not redelivered` | 2 | +1 -3 | 619 |
+| `commit-L10.21.diff` | `:white_check_mark: test(chat-domain-unions): L10.23 Compare a refused delete by its class` | 2 | +7 -5 | 619 |
+| `commit-L10.22.diff` | `:white_check_mark: test(chat-domain-unions): L10.24 Refuse a send under the queue it was sent to` | 1 | +11 -12 | 619 |
+
+The messages of the commits of rows 6, 7 and 8 (`L10.17`, `L10.18`, `L10.19`) each carry their rows of the removed-or-replaced table (`removed-case-leaves-its-claim-proven`). Three bodies also name the parts their subjects leave out: `L10.19`, the health suite in turn, the two files moved and `findFreePort` gone; `L10.22`, the doc of `WebApp` dropped; `L10.23`, `Apps` and `Browsers` renamed to `AppsTest` and `BrowsersTest`.
+
+The whole is 31 files, +414 -371. It passes `git apply --check` on the worktree, and the twelve in order give the same tree.
+
+**What each reader sees**
+- **A user:** nothing today, as the web has no chat screen. Through the api, a text of 10,001 to 20,000 emoji is taken.
+- **An operator:** the span `ChatHandler.retryRun` becomes `ChatHandler.retryMessage`. The Intent as redrawn in `L10.6` counts 38 span names gone and 22 new, a count made before this step; L10 adds one to each (Decision 7). Logs do not change.
+- **The spend limit:** a request the provider leaves unanswered is priced by its bytes. The most a message of ordinary text adds goes from 60,000 to 80,000 bytes; the most any message can add stays 120,000 (figures from v2).
+- **A deployed stage:** no resource, setting, queue, event or table changes. The queues' file is renamed, not a queue.
+
+**Asked of each added thing** (`behaviour-only-as-asked`)
+- The code-point count is your answer 16; without it the api refuses a text its own client accepts.
+- `pollQueues` replaces `pollProcess`, your answer 18. No option, default or setting is added.
+- One export is added, to test support: `unrecognised`, read by three test files.
 
 **Assumed:**
-- [N:ai] *Changed (RC4).* Assumed (decided, `test-checks-a-requirement`): which texts show the limit? (a) emoji at 20,000 and 20,001, and letters at 20,001; (b) emoji alone. Rows 1 and 6. Pick (a): a limit of 40,000 UTF-16 units passes both emoji cases, and only the letters refuse it.
-- [N:ai] *As in the first draft.* Assumed (decided, `rule-tested-once-at-its-lowest-unit`): does the api's case tell U+0000 from a missing key? (a) no, it checks the field; (b) yes, with an accepted twin. Row 6. Pick (a): the domain already proves the rule.
-- [N:ai] *Changed (D6).* Assumed (decided, `case-owns-its-environment`): how do the health panel's rows stop disturbing each other? (a) the suite runs in turn; (b) the address becomes an argument. Row 8. Pick (a): (b) changes source for a test. With waits of 5, 15, 25 and 35 ms before the mount, today's form fails 1 row of 4; with the same waits in falling order, 2 of 4. (a) passes 4 of 4 both times.
-- [N:ai] *Changed (the tags).* Assumed, for you to strike: is `pollQueues` a value or a function? (a) a value; (b) a function of no argument. Row 4. Pick (a), as its neighbour `AppEnv.logSource` is and as L5's apps-4 drew it.
-- [N:ai] *New.* Assumed, for you to strike: what is the double that knows no secret called? (a) `unrecognised`; (b) `unknown`. Row 6. Pick (a), the opposite of `recognised` beside it.
+- [N:ai] Assumed (open, for you to strike): does L10 take the refusing double, a file of `application/`? (a) yes, `chat-queue.test-fake.ts`; (b) no, it goes to the roadmap. Row 11. Pick (a): `Later` proposes L10 as its end. No assertion reads the queue's name today, so the gain is a truthful double. No rule departed from.
+- [N:ai] Assumed (open, for you to strike): does `L10.16` correct the doc of `Complete` at `packages/aws/queue/queues.ts:74`, which names a `poll` the list does not have? (a) yes; (b) no, it goes to the roadmap. Row 4. Pick (a): `pollQueues` is that work, and its doc would stand beside a false line. No rule departed from.
+- [N:ai] Assumed (open, for you to strike): do `ApiCompletedRun` and `ApiAssistantMessage` stop being exported with RB1 and RB2? (a) yes, `chat-api.model.ts`; (b) only what RB1 and RB2 name. Row 10. Pick (a), as each is read in its own file alone. No rule departed from.
+- [N:ai] Assumed (decided, `one-change-per-commit`): does `L10.16` correct `docs/knowledge/architecture.md:334`, which gives the list a `poll(urls)`? (a) yes; (b) no, it goes to the roadmap. Row 4. Pick (a): a change lands with its docs, and that cell describes the work `pollQueues` takes.
+- [N:ai] Assumed (decided, `test-checks-a-requirement`): which texts show the limit? (a) emoji and letters; (b) emoji alone. Row 1. Pick (a): only the letters refuse a limit of 40,000 UTF-16 units.
+- [N:ai] Assumed (decided, `rule-tested-once-at-its-lowest-unit`, `assertion-sees-what-it-claims`): does the api's case tell U+0000 from a missing key? (a) no, it checks the field; (b) yes. Row 6. Pick (a): the domain proves the rule.
+- [N:ai] Assumed (decided, `case-owns-its-environment`): how do the health panel's rows stop disturbing each other? (a) the suite runs in turn; (b) the address becomes an argument. Row 8. Pick (a): (b) changes source for a test.
+- [N:ai] Assumed (decided, `verb-marks-the-kind-of-work`, `one-concept-one-form`): is `pollQueues` a value or a function of no argument, and is the double that knows no secret `unrecognised` or `unknown`? Rows 4 and 6. Pick: a value, as `AppEnv.logSource` is, and `unrecognised`, the project's word for a browser. Both were told to you in part 292 and stand.
 
-**Asked of each added thing** (`behaviour-only-as-asked`): the code-point count is the owner's 16, and without it the api refuses a text its own client accepts. Nothing else is added: no option, default or setting. One export is added, to test support (`unrecognised`).
+#### What a later merge will meet
 
-**Where this meets other steps:**
-- **L9:** both edit `docs/knowledge/architecture.md` and `docs/knowledge/roadmap.md`, in different places in its first draft, and no other file. Its second draft was not out when I wrote this. L9 alone edits `docs/knowledge/tooling.md` and `runtime/apps/*.app.ts`; L10 alone edits `docs/knowledge/aws.md`.
-- **L6** goes first: row 6 edits `api.test-layer.ts` and `identity.handler.test.ts`, which its diff also edits.
-- **L4's eighth revision** changes no file of `apps/` and moves no row. If its review moves `usage` or `scripts/llm-price` again, the shared docs are the only place to look.
-- **The later `apps/e2e/core/`** (part 275): rows 3 and 10 edit `apps/e2e/api/chat.e2e.ts` and `apps/e2e/testing/stand.test-layer.ts` in place. Nothing here moves them.
+L11's fix is merged in the base, so nothing is left of what v3 listed here. After it `RunActiveError` and `RunNotRetryableError` have texts, and `RequestInvalidError` is the contract's one error without one, as you chose. The step after L12 (`usage`, `user`, `identity`) meets no file of L10 by its row in the Map; its draft is not out.
 
-**Commits, in order.** Each passed type check, lint, format, `make api-client-check` and the whole unit suite. *Changed (RC3, Decision 3):* the first draft's commit 5 is gone and its commit 10 is three.
-1. `:bug: fix`: row 1 with its three edges and the roadmap item (570 cases).
-2. `:sparkles: feat`: row 2, with `openapi.json` and the client regenerated (570).
-3. `:sparkles: feat`: row 3, with both regenerated, the handler and the calls in tests (570).
-4. `:recycle: refactor`: row 4 with its doc lines (570).
-5. `:white_check_mark: test`: the rest of row 6, and the roadmap item it ends (576).
-6. `:white_check_mark: test`: row 7, and the roadmap item it ends (576).
-7. `:white_check_mark: test`: row 8 (576).
-8. `:recycle: refactor`: row 9 with its doc lines (576).
-9. `:fire: chore`: row 10's unread exports (576). The pair for a removal: no code reads them.
-10. `:memo: docs`: row 10's two comments (576). The pair for docs: no code changes.
-11. `:white_check_mark: test`: row 10's e2e names and comparator (576). Tests only, and the comparison is stricter.
+**For Later**
 
-**Size:** source 11 files, +27 −41; tests 13 files, +310 −267; docs 3 files, +20 −22; regenerated 2 files, +21 −21.
+| Item | End |
+|---|---|
+| "`RequestInvalidError` has no `message`, …" | struck at L10's close: the review found no log, record or span that holds it |
+| "A total choice written as a table …", its `vite.config.ts` half | struck: part 298, item 4 |
+| "`apps/CLAUDE.md`, The web, …" | struck: ended by `L3.15` |
+| L8's item: the two docs on `poll`, the refusing double | struck by `L10.16` and `L10.24`; its other parts stay |
+| "`ApiRun` … calls `Schema.toTaggedUnion('status')` directly, …" | proposed dropped, on your yes at the close |
+| The chat's events have no snapshot (apps-22); `AsyncResult.builder` with no arm for a defect (apps-20); `apps/web/shared/` named for being shared | not L10's: each keeps the end its line proposes |
 
 **Visible check:**
 
 ```sh
-bun --bun vitest run --project unit apps   # 58 cases on the stack, 67 after
+bun --bun vitest run --project unit apps   # 58 cases before, 67 after
 make api-snapshot && make api-client-check # and `git status` stays clean
 make check
 ```
 
+**What was run**, in a copy of the tree:
+- **Per commit, each alone:** `make typecheck`, `make lint` (lint and format), `make doc-lint`, `make api-client-check` and the whole unit project, with the counts of the table above. `make api-snapshot` left the copy clean after `L10.21` and `L10.24`, and wrote the committed files in `L10.14` and `L10.15`.
+- **The diffs:** the twelve in order apply to a clean copy of the base and give the same tree as the whole.
+- **For the third draft, not repeated,** as no hunk of `apps/e2e` changed: on a Postgres 18.6 and an SQS emulator of my own, `apps/e2e` 11 of 11, and with the integration tests of the chat module and of the queue package 50 of 50. A probe asked a text of 20,000 emoji through HTTP, the queue and Postgres; the Run completed and the text was read back whole.
+
 `Unverified:`
-- **The system tests** (`apps/e2e`) were not run, only type-checked: `retryMessage` through the real api, `pollQueues` over floci, and the stricter comparison of the refused delete.
-- **`pollQueues` in a real process.** Over a stand-in SQS it asked the three queues' URLs, the same as the old loop.
-- **A text of 20,000 emoji at the language model.** In Postgres it holds: the review stored a message of 20,000 emoji and one of 20,000 letters on a Postgres 18 of its own and read both back whole.
-- **The ask over HTTP into Postgres** as one flow.
-- **`make check` whole.** Not run: its e2e and migration checks. `make doc-lint` stops on two lines of `architecture.md` (`:332,333`), on the bare stack too: they name files L6 removes, and L6's docs diff, which rewrites them, is not in this stack.
-- **L9's second draft** over this one.
+- **`make check` and `make test-e2e`** were not run over this draft. The e2e run above had its own setup, not the stack's, and stood on the tree before the chat's fix.
+- **`workers.main.ts` as a process** was not started. The e2e runs the same `pollQueues` over other layers.
+- **A text of 20,000 emoji at the real language model.** The assistant was scripted.
+- **The spend figures and the waits of the health suite** are v2's and its review's, not run again.
 
 ### Notes
 
+- [N:ai] Reviewed to L10.30. Built by one `implementer` (`opus high`, 322,532 tokens in
+  all): `L10.13` to `L10.24`, equal to the fourth draft's diff (the review's Intent pass
+  compared them), then `L10.27 (OWNER)`, the ask's operation named `askMessage` (part
+  438), 31 files, +443 −400. Its review, Intent, Rules, Hunt, Design and an outside read
+  with a second reader (six agents, 1,310,327 tokens; the `code-review` skill gave no
+  findings, so that pass is its agent's own reading), kept as
+  [research/l10/apps-build-review.md](research/l10/apps-build-review.md): 11 findings,
+  all confirmed, none of a kind never deferred, four of them one defect.
+  - **Fixed in `L10.30 (REVIEW)`:** H1, the web's page case stops at the root element's
+    own closing tag; I3, the roadmap's anchor into `apps/workers/workers.layer.ts`.
+  - **Corrected in `L10.30`'s message:** `L10.15` renames seven exported pairs, not six
+    (I1, R1, H2, D3); `L10.20`'s search also finds the old path in 19 record files of two
+    other tickets (R2); `L10.19`'s red run was of one form of the break (H1).
+  - **Left, in `Later`:** D1, D2, H3. **At the close:** I2, the Intent's sentences.
+  - **Seen here:** `make check` at `L10.24`, at `L10.27` and at `L10.30`, each exit 0,
+    619 unit and 170 e2e cases, link check 0 errors. The `implementer`'s, not rerun: each
+    red run its messages name. Not seen red by anyone: the health suite run in turn, the
+    refusing queue double.
+  - **Deviations:** every commit's trailer reads `Co-Authored-By: Claude Code`; `L10.14`
+    credits answer 16 of part 274 where it is answer 17, corrected in `L10.27`.
+- [N:ai] What the lab built for unlikely cases, asked in parts 442 and 443. Two passes,
+  kept under [research/rare-cases/](research/rare-cases/): five `researcher`s over the
+  code against the trunk, each list read by a second reader (ten agents, `opus high`,
+  2,459,791 tokens), and one `researcher` over the commit messages and these notes
+  (`opus high`, 111,614 tokens). 62 places; 32 remove-candidates, 26 keep, 4 refuted as
+  no such handling. Most of the chat's race handling is the trunk's own (the unique
+  index of active Runs, the status condition of a Run's write, the uninterruptible
+  sends, a Run found started). The groups put to the owner, none removed until he picks:
+  - **The price refresh's guard on `updatedAt`** (`L4.162`; M1, M2, M3, D5): about 30
+    source and 150 test lines for two refreshes started by hand at once; the trunk had
+    none; he said ok to it in parts 333 and 350, before part 430.
+  - **A worktree's removal re-checked** (`L7.11`, `L7.13`, `L7.17`; A2 to A8, A10, A11):
+    about 45 source and 280 test lines for a tree changed while the prompt waits or a
+    dead git entry whose name a link takes; the check after the reset (A1) and the
+    refusals of `L7.8` to `L7.12` are keeps.
+  - **The ask and the retry made twice around the limits** (`L11.5`; C1): about 12 source
+    and 62 test lines; the stuck chat it was built against is answered since `L11.9`.
+  - **The interruptible limits' check** (`L2.67`, `L2.74`; C2): two pipes, 105 test lines
+    and a rule's sentence; the trunk had the behaviour with no code.
+  - **A message read with its active Run** (`L11.9`; D1): it repairs what `L2.46` dropped
+    of the trunk, whose worker read its Run by active status. A plain revert leaves a
+    chat blocked for good in the case of a clock ahead, with one Info line; kept, the
+    chat is answered and a further retry is billed again, as the trunk reads.
+  - **The queue poll's delete past a failed hide** (`L8.12`, `L8.15`, `L8.16`; P1, P2)
+    and **the settings writer's interrupted write** (`L8.4`; P3, P4): 1 and 6 source
+    lines, about 85 test lines each, in a loop no deployed stage runs and over an empty
+    ignored file.
+  - **Tests and doc sentences alone** that stage or tell a race nobody acts on (C3, C4,
+    C5, C11, D2, D3, D4, M4, P5 to P7, A12): about 300 lines.
+- [N:ai] The Shape above is the fourth draft. The third, redrawn over the built tree
+  (`shaper`, `opus high`, 216,850 tokens), dropped the two rows the owner struck (the
+  error's text, part 292; the vite table, part 298) and took HB5, RB1 and RB2 of the
+  base's review and the refusing queue double. Its plan check, Rules and Design with a
+  second reader (`opus high`, 682,936 tokens): 10 findings, 9 confirmed, 1 refuted (D2),
+  none of a kind never deferred, all of form; R1 to R5, D1, D3 and D5 are taken in the
+  fourth draft (the same `shaper`, 265,466 tokens in all), D4 is Decision 8. The
+  `shaper`'s, not rerun here: each of the twelve commits green alone (type check, lint,
+  format, `make doc-lint`, `make api-client-check`, the unit project: 610 cases before,
+  619 after), the whole equal to the twelve in order; `apps/e2e` 11 of 11 on the third
+  draft, before the chat's fix. Seen here: `make check` at `L10.9`, exit 0, 610 unit and
+  170 e2e cases.
 - [N:ai] The second draft came back from the same `shaper` (336,861 tokens, 21 tool calls
   for this pass), every end of the review built. Kept as it returned in
   [research/l10/apps-shape-v2.md](research/l10/apps-shape-v2.md) with its three diffs.
@@ -5434,6 +5527,103 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
 
 ### Notes
 
+- [N:ai] Reviewed to L11.15. The fix of the chat is built, reviewed and fixed on
+  `fix/chat-domain-unions-L11.7` (`.claude/worktrees/chat-domain-unions-L11-7-chat-fix`),
+  nine commits over the lab's branch with L9: `L11.7` to `L11.14` by one `implementer`
+  (`opus high`, 292,649 tokens) from the fifth Shape, then `L11.15`, its review's fixes;
+  37 files, +416 −258, of them 14 files of source, +102 −52. PR #178 into the lab's
+  branch.
+  - **What it is.** `L11.7`: `ChatFactory.createChat`, and one phrase of the rule
+    `business-rule-is-pure` for a new record's stored value. `L11.8`: the texts of
+    `RunActiveError` and `RunNotRetryableError`. `L11.9`: a user message is read with its
+    active Run, else its newest (the bug F1 of the base's code review). `L11.10` to
+    `L11.12`: seven cases that catch their wrong body, the cases' times stated, two
+    anchors. `L11.13`: a chat's update that writes no row dies (parts 408 and 431).
+    `L11.14`: the sentence of `write-names-its-rows` (parts 432 and 434). No guard on
+    `updatedAt` (parts 425 and 430).
+  - **Seen here:** `make check` at `L11.14`: exit 0, 609 unit and 169 e2e cases, the link
+    check 0 errors; at `L11.15`: exit 0, 610 and 170, 0 errors; `git status --short` empty
+    each time; `git log 808f1ef827..HEAD` lists the nine. The `implementer`'s, not rerun
+    here: each added or edited case red over its wrong body before its code (the factory's
+    case over a placeholder; `RunActiveError`'s text; two `MessageRepository.getOne` cases
+    reading the failed Run; three `ChatRepository.update` cases over the old repository;
+    in the fix pass the budget's row with a limit set and the started Run's row).
+  - **The review,**
+    [research/l11/chat-fix-build-review.md](research/l11/chat-fix-build-review.md):
+    Intent, Rules, Hunt, Design and an outside read, a second reader on each finding, six
+    agents, `opus high` but the Intent's `opus medium`, 1,400,796 tokens. 24 findings: 20
+    confirmed, 4 refuted (I4, D6, D7; O1 as new, being the Shape's own `Later` line, now
+    shown by a run), none of a kind never deferred. Fixed in `L11.15` (the `implementer`
+    continued, 323,200 tokens in all): I1 with H1 (the global budget held with a Run limit
+    set, a claim `L11.10` had dropped), H3 (a started Run in the pickup's table), D8, I2,
+    D3, D4, D5, and R1 with D2: the sentence `L11.14` wrote read two ways, so "answer"
+    became "a flow that must refuse its user reads the record before the write and takes
+    its refusal from that read", inside the sentence his ok of part 434 covers. Corrected
+    in `L11.15`'s message and the PR's description: H2, I3, I5, R5. Left, each a line of
+    `Later`: R3 with D1, R4 and H4; R2; D9; O1.
+  - **Deviations of the build,** each in the PR's description: every commit's trailer
+    reads `Co-Authored-By: Claude Code`, the `implementer`'s session setting it; `L11.7`
+    has one line more than drawn (`docs/knowledge/database.md`'s example calls the
+    factory); `L11.11`'s message counts "eleven cases and helpers" where it was eleven
+    clock moves in ten cases; one body line of `L11.9` has 73 characters and one of
+    `L11.14` has 76; in `L11.15` the README's picture is edited by hand in `build.py` and
+    `patterns.svg`, the script rewriting all seven pictures (its copy run in a scratch
+    folder gave seven files equal to the tree's), and the pickup table's rows are renamed
+    for holding a started Run.
+- [N:ai] The fix of the chat has its fifth Shape, the one it is built from: kept as it
+  came under `research/l11/chat-fix-v5/`,
+  [chat-form-fix-shape-v5.md](research/l11/chat-fix-v5/chat-form-fix-shape-v5.md), its
+  code `chat-form-fix-shape-v5.diff` (`L11.7` to `L11.13`, 33 files, +359 −242) cut by
+  commit under `v5-commits/` with the deferred guard (`commit-L11.14.diff`) and its two
+  other forms, and the runs it links. The fourth, drawn after part 423 with the guard
+  set apart, is not kept: the fifth is the fourth with its plan check's findings taken,
+  and says what changed. That check,
+  [chat-form-fix-shape-v4-review.md](research/l11/chat-fix-v5/chat-form-fix-shape-v4-review.md):
+  Rules and Design with a second reader, `opus high`, 734,140 tokens; 12 findings, all
+  confirmed, none of a kind never deferred. The `shaper`: 192,657 tokens for the fourth
+  draft, 265,631 for the fifth.
+  - **The order changed for D1.** A chat's update that dies on a miss is the last commit,
+    `L11.13`, so the fix lands with it or without it; the six before it are the factory
+    with the rule's phrase (`L11.7`), the two error texts (`L11.8`), the pickup of a
+    message with its active Run (`L11.9`, the bug F1 of the base's code review) and three
+    commits of tests and anchors (`L11.10` to `L11.12`). The `shaper`'s, not rerun here:
+    each commit green alone (type check, lint, format, `make doc-lint`, the unit cases,
+    the chat's integration cases on a Postgres of its own), 606 unit and 41 integration
+    cases with `L11.12` last, 605 and 41 with `L11.13` last; the tree at `L11.12` behaves
+    in the races as the lab's branch does. Seen here: the lab's branch with L9 is the
+    fix's branch (`808f1ef827`, a fast-forward), and each commit's diff passes
+    `git apply --check` on it alone but `commit-L11.11.diff`, which needs those before
+    it.
+  - [A] 2026-12-25, parts 430 and 431: yes, `L11.13` is built, and no guard follows it
+    (Knowledge). The question as it was put:
+  - ~~[Q:ai]~~ **Is `L11.13` built now, without the guard?** It makes three outcomes worse
+    than the lab's branch today and none better: a rename of a chat deleted in that
+    instant answers `500` where it answered `404`; a title's job beaten by a rename bills
+    a second title and logs an error; a title's job on a deleted chat logs an error and
+    is delivered again. He was last told the first two go with the guard, which he then
+    deferred (part 423). (a) Build it now: his order of part 408 is done whole and the
+    chat's update behaves as a Run's and as the trunk's, where a miss dies. (b) Hold it
+    with the guard: nobody sees a change, and the first of his three places stays
+    different until the lab's end. The main session's and the second reader's pick: (a),
+    as the web has no rename, so the first two need a caller of the API racing a
+    background job. The `shaper`'s pick: (b), as both forms of the guard that end every
+    race give the callers a typed miss again. Put to him with the answer to part 425.
+  - Taken as the second reader gives them: R1 (strict: the rule's phrase said "a value
+    only a new record takes is no schema default", against the default
+    `effect-model-variants` gives a field a read alone fills; it is limited to a stored
+    value, the file at 118 of 120 lines), R2 (what each commit's body names), R3 (seven
+    cases, not six), R4 and D6 (three texts the pickup made inexact), D3, D4, D7.
+  - For him, in the fix's `Later` lines: R5 (`RunNotRetryableError`'s text names no
+    chat; the error carries the chat's id, a wire field, or the rule gains a detail).
+  - In the deferred part alone: D5 (the user gets a `200` and the operator no line; the
+    trunk writes only the fields an update is handed, `.set(Struct.pick(set,
+    ChatStatement.setColumns))` at `application/core/chat/data/chat.repository.ts:65` on
+    `origin/main`, read here, so the lost update came with this lab's whole-row write
+    and the answer is due before the lab's branch merges into `main`) and D2: a form
+    (d), an update that writes only what differs and leaves the miss a
+    `ChatNotFoundError`. The `shaper` ran it on its source alone: all ten rows of the
+    races end as under the read-again form, with no second read and no new error; his
+    parts 370 and 383 went against its form.
 - [N:ai] The fix of the chat (`L11.7` on, parts 408, 414 and 419) has its third Shape and
   that Shape's review as a plan; its fourth is with its `shaper`. Kept as they came under
   `research/l11/chat-fix-v3/`:
@@ -9132,16 +9322,118 @@ domain file, a chat repository and a usage repository before and after.
   the chat is read again, at most three times; an update with no condition still dies on a
   miss, so his word of part 414 on that stands. Drawn as `L11.14` of the chat's fix.
 
-- [D] 2026-12-25, part 423 ("deffere it until the end, ask me later"): the guard on
+- ~~[D] 2026-12-25, part 423 ("deffere it until the end, ask me later"): the guard on
   `updatedAt` in the chat's whole-row update is deferred to the lab's end, and he is
   asked again then. The fix of the chat lands as `L11.7` to `L11.13`; `L11.14`, the guard,
   stays drawn and is not built. Until then the answer of part 419 (the lost race typed and
   read again) and the third yes of part 414, as far as it says "in the L11 fix", wait
   with it. The second question of that message, on the replays, got no answer: none runs
-  without his word, and it is asked again at the end too.
+  without his word, and it is asked again at the end too.~~ → 2026-12-25 below, parts 425,
+  430 and 431
+- [D] 2026-12-25, parts 425 ("So ui will block it, like wile current request in pending you
+  can't send one more request. If user will do it with api he is wrong. Becuuse this could
+  happen for any update, not only chat."), 430 ("we don't need it") and 431 ("«update
+  падает на промахе» this yes"): no guard on `updatedAt` is built, in none of its forms;
+  that two writers of one chat can undo each other in the milliseconds between a read and
+  a write is a cost he takes, as for any update, and it is not asked again at the lab's
+  end. It strikes the answer of part 419 and the third yes of part 414. A chat's update
+  that writes no row dies, as a Run's and a price's do: `L11.13` is built with the fix,
+  with the three outcomes its Shape names (a rename of a chat deleted in that instant
+  answers `500`; a title's job beaten by a rename bills a second title; a title's job on
+  a deleted chat logs an error and is delivered again). He was told before he answered
+  that the trunk writes only the fields an update is handed and so has no such loss, and
+  that the web has no rename. The question on the replays still has no answer.
+
+- [D] 2026-12-25, part 437, his second answer ("OK"): "newest first" keeps one form.
+  `kernel/data/data-entity-order.ts` writes it twice since `L11.9`, the object a chat's
+  Run is read by and the list a message's Runs are read by (R3, D1, R4 and H4 of the
+  review of the chat's fix); one form stays, built as a fix of L11 on a branch of its own.
+- [D] 2026-12-25, part 437, his fifth answer ("whait"), read as: the replays wait. None
+  runs now; he is asked again at the lab's end, once every edit of a rule has landed
+  (`toolkit-replays-on-the-owners-word`).
+- [N:ai] 2026-12-25, part 437, his fourth answer ("Where ti? use case? Should be similary
+  ask retry"): the pick put to him, the operation `ask` beside `retryMessage`, is not
+  taken: the two are named alike. Which pair is asked of him, with where each name stands
+  today: the use cases' methods `ask` and `retry`, the controller's `askMessage` and
+  `retryMessage` (his yes of part 24), the HTTP operations `ask` and `retryRun`, the
+  second of which his answer 17 of part 274 names `retryMessage`. Until he picks, L10 is
+  built as drawn and the rename is a commit of its own on his answer. His first and third
+  answers ("Explain") ask for the retry of an answered message and for the clause of
+  `concurrent-rule-is-a-guard-in-the-write` to be explained; neither is built or edited.
+
+- [D] 2026-12-25, part 438 ("OK" under "Беру askMessage и retryMessage?"): the operations
+  of the ask and the retry are `askMessage` and `retryMessage`, the controller's methods;
+  it answers Decision 8 of L10's Shape as (a) and keeps answer 17 of part 274. Built as
+  one `(OWNER)` commit after L10's twelve, before its PR.
+- [D] 2026-12-25, part 438 ("OK" under the explanation of the clause):
+  `concurrent-rule-is-a-guard-in-the-write` drops "and a typed answer to a lost race" from
+  what it leaves outside itself (`.claude/rules/principles/writes.md`), the twin of the
+  sentence `L11.14` replaced. One `(OWNER)` commit on the branch of `L11.16`.
+- [D] 2026-12-25, parts 438 to 440 ("Message has latest  failed. Why worker read oldest?";
+  "This should not be case. Are u shure? We should have standarts for such cases or on
+  database side…"; "okkkkkk"): the retry of an answered message is not fixed in this lab.
+  A user message can hold an active Run stored later and dated earlier than a failed one,
+  as each api process dates a Run from its own clock; the chat then reads as failed after
+  the reply, a retry is accepted, and the user is billed twice
+  ([research/l11/later-failed-run.md](research/l11/later-failed-run.md): shown by real
+  calls with one clock five seconds ahead, the probe's own offset, and once in 150 trials
+  of four retries at once on one clock; the real difference between two instances' clocks
+  is not measured). It goes to the roadmap as a rare case with its ways out (a retry's Run
+  dated after the Run it follows; the retry in a transaction under a lock, the roadmap's
+  item 39; times from the database's clock, against the standard of
+  `docs/knowledge/database.md`), and nothing is built.
 
 ## Later
 
+- From L10's build review ([research/l10/apps-build-review.md](research/l10/apps-build-review.md)),
+  what it leaves. D1, `packages/aws/queue/queues.ts:227`: a queue added to `AppQueues`
+  with no `.handle` is refused by the type checker in `apps/workers` and `apps/e2e`, not
+  in `apps/queues/app.queues.ts`, where `docs/knowledge/aws.md:217` says it is; a
+  type-only `this` on `QueueHandlers.provide` would move it, a signature the Shape did
+  not draw. H3, `application/core/chat/domain/message/message.util.ts:9`, older than the
+  range: a text with half a surrogate pair is answered 202 as sent and stored with
+  U+FFFD in its place; refusing it changes the published `pattern` of a text and a
+  title. D2, `apps/api/__tests__/chat/chat.handler.test.ts:465`: the not-found rows
+  repeat one five-line recorder.
+- `.claude/rules/tests/backend.md` has no glob for `application/*/*/controllers/**`, with
+  the other `paths:` gaps kept for the lab's end.
+- From the fix of L11 (`L11.7` to `L11.15`) and its review
+  ([research/l11/chat-fix-build-review.md](research/l11/chat-fix-build-review.md)), what
+  it leaves. For the owner: `kernel/data/data-entity-order.ts:5` and `:8` (R3, D1, H4),
+  "newest first" is written twice, the object `newestFirst` a chat's Run reads and the
+  list `buildNewestFirst` a message's Runs read, neither derived from the other and the
+  list's tie-break by id held by no case (`one-source-per-fact`); way out, tried by the
+  second reader (type check exit 0, 275 unit and 82 integration cases): one callback form,
+  spread in `message.repository.ts`, the other member deleted, its name settled with R4
+  (`infra/data/message.repository.ts:69`, `activeThenNewestFirst` is a function named with
+  no verb, `verb-marks-the-kind-of-work`); it changes a signature of the kernel the Shape
+  drew. `.claude/rules/principles/writes.md:71` (R2):
+  `concurrent-rule-is-a-guard-in-the-write` still leaves "a typed answer to a lost race"
+  outside itself, the twin of the sentence `L11.14` replaced, and in `apps/` that file
+  loads without the rule that bans such an answer; way out, on his word: drop the clause,
+  the sentence's first part covering it. A chat still nests its newest Run by time
+  (`infra/data/chat.repository.ts:31`): while the hidden Run is active an ask or a retry
+  passes the check and dies on `runs_chat_id_active_index`, a `500` where a `409` is due
+  (read); once it completes, a failed Run dated later makes the chat and its user message
+  read as failed, a retry of the answered message is taken, the assistant replies twice
+  and the user is billed twice (O1, shown by the second reader's run over the use cases:
+  "retry of the answered message: Success", "billed 2"); before `L11.9` that chat stayed
+  blocked at the first reply. Way out: date a retry's Run after the failed Run it follows,
+  or read the chat's active Run first too, and refuse a retry of a message that has a
+  completed Run. `RunNotRetryableError`'s text names no chat (R5 of the fourth Shape's
+  check). The rest: the abandon's refusal is derived twice (`domain/run/run-pickup.ts:36`,
+  `use-cases/reply-to-message.use-case.ts:88`); a missed write's defect names no record
+  (`NoSuchElementError`; the consumer's line carries the queue and the queue message's id,
+  no chat); a Run's, a price's and a chat's update ask their caller for the `where` in
+  prose alone; `write-names-its-rows` says nothing of an empty list handed to a write;
+  `kernel/data/chat/run.table.ts:93` (D9), `runs_user_message_id_created_at_index` keeps
+  `createdAt` for an order no read has now: `userMessageId` alone when the schema next
+  changes; `docs/knowledge/database.md:24`, "a chat's row nests `RunColumns`"; the pickup
+  table's failed Runs and the retry Run of "reads a chat with its newest Run"
+  (`__e2e__/infra/data/message.repository.e2e.ts:353`, `chat.repository.e2e.ts`) still
+  date `createdAt` alone (D8's nit, outside the two helpers fixed). To the roadmap at the
+  lab's close: two writers of one chat (a rename, the title's job, a reply's cut) put back
+  what the other changed, the cost he took (parts 425 and 430).
 - From L9 and its review ([research/l9/kernel-runtime-build-review.md](research/l9/kernel-runtime-build-review.md)), what it leaves. For the owner, each a departure from the settled Shape or an addition to it: `runtime/__tests__/common/app-process.test.ts:46` (H1), the Makefile case compares the offset alone, so `INSPECT_PORT=` misspelt or another base than `$(TREE_PORT_BASE)` stays green; the anchored pattern `INSPECT_PORT=.*?TREE_PORT_BASE\) *\+ *(\d+)` was seen to turn both red and to stay green over a respacing. `runtime/apps/web.app.ts:38` (H2): nothing holds the unit of `readTimeout`, so the `Duration` itself would compile there; `satisfies { readonly timeouts: { readonly readTimeout: number } }` on `apiOrigin` refuses it. `runtime/app.stack.ts:84` (D3): each process names its app three times (the id, the command, `cwd`); one local `start(app, props?)` would build all three. The Shape's own lines, checked on the built tree: `runtime/templates/aurora-database.template.ts:117-118`, the parameter group's comment gives a reason floci's code may not bear out; `kernel/data/data-where.ts:12`, nothing needs the required bound `EncodedWhereValue` keeps; `runtime/common/app-process.ts:16` with `apps/api/package.json:14` and `apps/workers/package.json:14`, the command written twice and held by a test; `.claude/skills/review-brief/example.md:50-51` cites a `shipment.entity.e2e.ts`, a form no suite has since `L9.45`; `docs/knowledge/database.md:23-25` says a chat's row nests `RunColumns`, which only the message repository names. Not run: `make app-start` and a deploy with the new flag order (a scratch script alone showed Bun 1.5.0 opening the inspector on its port and again after a save); the web's build once more on the next deploy.
 - From L12 and its review ([research/l12/modules-layout-build-review.md](research/l12/modules-layout-build-review.md)), what it leaves. `application/CLAUDE.md:66`: "usage appends each row alone" is true of `LlmUsage` and not of `LlmPrice`, which `RefreshLlmPriceUseCase` writes many of in one transaction; proposed: "usage appends each `LlmUsage` alone, its `LlmPrice`s written by `RefreshLlmPriceUseCase`", on the owner's word. `docs/knowledge/roadmap.md:974-975`: the anchors `chat-assistant.llm.ts:172` and `reply-to-message.use-case.ts:53` land two and eight lines off (`:170`, `:61`). Older folder words stay in `docs/knowledge/aws.md:215-217` and `:299`, `docs/research/biome-to-bun.md:72`, `.misc/readme/build.py:400` and `:473`, and the anchors of `docs/knowledge/roadmap.md:1011` and `:1119`. `IdentityAuthenticator.recognise` still runs a command inside a service (the Shape's Decision 2). `make llm-prices` was not run after the rename; the span's new name was seen on a doubled refresh.
 - From the fix of L8 and its review ([research/l8/packages-fix-build-review.md](research/l8/packages-fix-build-review.md)), what it leaves. `packages/aws/queue/queue-poll.ts:183` (D1): a failed delete still ends in the catch-all around the whole batch, which lets any unsettled step of `handleBatch` compile and whose text, "The queue delivers the batch again", overstates a failed delete after a hide that worked; proposed: the same `Effect.ignore` on the delete's own pipe, its text a separate choice. The same file: a hide that never answers, or a stop while it is pending, holds the delete back with nothing logged, and the batch comes back within 30 s. `packages/schema/schema-row-codec.ts:64`: the guard on the update side has no case; the recipe is in the fix's Shape (`step: Model.Field({ update: VariantSchema.Overrideable(Schema.Number, { defaultValue: Effect.succeed(7) }) })`, written with `Model.Override(3)`: with the guard the row holds 3, without it 7). `application/core/chat/use-cases/title-chat.use-case.ts`: a second delivery of a title's event asks the model before it reads whether the chat is still untitled, on a deployed stage too.

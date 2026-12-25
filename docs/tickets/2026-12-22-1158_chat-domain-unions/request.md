@@ -4328,3 +4328,146 @@ Sent on 2026-12-25 at about 10:10, while L9's PR #177 was opened.
 Sent on 2026-12-25, after the answer on the rules review.
 
 > like write me summry of what review of base found, everyting which was run base on fabel
+
+## Part 429 — the owner asks what the list "Ждут Вас" is (verbatim)
+
+Sent on 2026-12-25, pasting four lines of the summary of the runs on `fable`:
+
+> Ждут Вас
+> - Intent в lab.md утверждает пять вещей, которые позже заменены Вашими решениями; это Ваш текст.
+> - Операторам видна смена имён spans: 38 ушло, 22 новых; в Intent этого нет.
+> - Правило о backend-тестах не загружается на use-cases/ и services/.
+> - Where.encode превращает одиночный DateTime в голый Date: в L9 не построено, открытый вопрос.
+>
+> What is this?
+
+## Part 430 — the owner on the guard and the update that dies (verbatim)
+
+Sent on 2026-12-25, quoting the two questions that stood open:
+
+> закрыть ли guard как принятую цену и строить ли сейчас «update падает на промахе». we don't need it
+
+## Part 431 — the owner says yes to the update that dies, and asks what a miss is (verbatim)
+
+Sent on 2026-12-25, right after part 430:
+
+> «update падает на промахе» this yes, you mean if update empty array?
+
+## Part 432 — the owner on every write that writes nothing (verbatim)
+
+Sent on 2026-12-25, right after part 431:
+
+> this should be for delete,update,insert - these things should return something, correct? And if not, then this is die
+
+## Part 433 — the owner asks again whether the panel's row is live (verbatim)
+
+Sent on 2026-12-25 at about 10:20, with a screenshot of the agents' panel: under `main` the
+rows "shaper — waiting on 1 shell · Refresh L9 kernel+runtime Shape · since 8:41 AM",
+selected, "implementer — Читаю ticket владельца" and "shaper — Чтение правил тестов".
+
+> Again, is it live "since 8:41"
+
+## Part 434 — the owner says ok to the rule's sentence (verbatim)
+
+Sent on 2026-12-25 at about 10:23, quoting the first decision put to him with the answer to
+part 432 ("Решение 1. Ревью правил отмечало, что правило write-names-its-rows читается двояко
+именно про промах. Рекомендую вписать туда Ваши слова: update и delete, не записавшие
+строку, падают. Вписываю после таблицы?"), a run of the letter "v" typed after it:
+
+> ok
+
+## Part 435 — the owner says OK to the four explanations and to the second decision (verbatim)
+
+Sent on 2026-12-25 at about 10:25. He pasted the four explanations of the list "Ждут Вас"
+(the Intent's five replaced statements; the span names, 38 gone and 22 new; the rule file on
+backend tests, which loads on the repositories' folders alone; `Where.encode` and a lone
+date, left in `Later`) and wrote under them:
+
+> OK
+
+Then, under the second decision put to him ("Решение 2. Рекомендую: я переписываю Intent по
+Вашим поздним решениям, добавляю в него и в описание PR #173 смену имён spans, а в paths:
+правила — два glob. Делаю?"):
+
+> OK
+
+## Part 436 — the owner asks the ticket's state (verbatim)
+
+Sent on 2026-12-25 at about 11:10, after the report that the fix of the chat is merged
+(#178) and that five decisions wait for him (a retry of an answered message; one form of
+"newest first"; a clause of `concurrent-rule-is-a-guard-in-the-write`; the operation's name
+`ask`; the replays). He answered none of the five and wrote:
+
+> what the state  of the ticket? done, pending, run, later.
+
+## Part 437 — the owner answers the five decisions, one by one (verbatim)
+
+Sent on 2026-12-25 at about 11:20. He pasted the five decisions of the state report and wrote
+his answer after each:
+
+>   1. Двойной ответ. Retry уже отвеченного сообщения в редком случае принимается и списывается второй раз. Рекомендую отдельное исправление после L10. Делаю?
+>   Explain
+>   2. «Newest first» записано дважды в kernel/data/data-entity-order.ts. Рекомендую оставить одну форму. Делаю? OK
+>   3. Оговорка в .claude/rules/principles/writes.md:70 про «a typed answer to a lost race». Рекомендую убрать. Убираю? Explain
+>   4. Имя операции ask рядом с retryMessage. Рекомендую оставить ask; сборка L10 идёт с ним. Оставляю? Where ti? use case? Should be similary ask retry
+>   5. Replays после правок правил. Рекомендую один прогон в конце лаборатории. Откладываю? whait
+
+## Part 438 — the owner asks why a worker reads the older Run, and says OK twice (verbatim)
+
+Three messages sent on 2026-12-25 at about 11:35, while L10 was being built, each under a line
+of the explanations he had asked for (part 437). Under the diagram's line "worker ──читает M с
+активным Run B──▶ отвечает, B completed, списание 1":
+
+> WHY?
+>
+> Message has latest  failed. Why worker read oldest?
+>
+> Don't understand at all how it could happen if we every time on retry, ask, inside worker get latest?
+
+Under "Рекомендую первую. Беру askMessage и retryMessage?":
+
+> OK
+
+Under the heading "3. Оговорка в правиле — что это":
+
+> OK
+
+## Part 439 — the owner doubts a clock five seconds ahead (verbatim)
+
+Sent on 2026-12-25 at about 11:50, under the line "api X (часы +5 с)" of the timeline that
+explained how a retry's Run is dated before the failed Run it follows:
+
+> This should not be case. Are u shure? We should have standarts for such cases or on database side (datetime with zones) and then when compare transformmmmt ect get  current times/daaates
+
+## Part 440 — the owner says ok to the roadmap and no build (verbatim)
+
+Sent on 2026-12-25 at about 11:55, to "Записываю в roadmap как редкий случай с тремя
+вариантами исправления и не строю?", asked after he was told that five seconds was the probe's
+own offset, that the clocks of two instances differ by milliseconds as far as is known (not
+measured here), and that times are `timestamptz` made from the app's clock by the project's
+own standard:
+
+> okkkkkk
+
+## Part 441 — the owner asks whether AWS zones make the case (verbatim)
+
+Sent on 2026-12-25 at about 12:05, after his ok of part 440:
+
+> if we will have workers in different aws zones is this case? Like even process sets time it sents with current time zone no? so when we compare or database save it it knows time zone and can compare ?
+
+## Part 442 — the owner asks where the clock case came from and what else is like it (verbatim)
+
+Sent on 2026-12-25 at about 12:25, under the paragraph that said a time zone does not help
+where the machine's own clock is wrong ("Это когда компьютер считает, что сейчас 10:00:05, а на
+самом деле 10:00:00. Пояс тут не помогает: он переводит показание в UTC, но не знает, что само
+показание ошибочно. База при сравнении тоже этого не видит."):
+
+> откуда ты эту проблему вообще вытащил? Мы могли нагородить кучу кода по какой то фиге
+> что если подобные случаи мы уже сделали? на пример как те что с апдейтами и то, с какими то супер едж кейсами которые мало вероятны или ошибка (die) это ок
+
+## Part 443 — the owner asks whether the notes could find such code (verbatim)
+
+Sent on 2026-12-25 at about 12:40, after he was told that an audit compares the lab's code with
+`main` for code built only for unlikely cases:
+
+> are u should that you need compare main with base? Could you by "memory" or steps descriptions find things like this?

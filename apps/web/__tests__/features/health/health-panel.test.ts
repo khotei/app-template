@@ -10,7 +10,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('HealthPanel', () => {
+// In turn, as each row stubs the global `location` and the hook removes every stub.
+describe('HealthPanel', { concurrent: false }, () => {
   it.effect.each([
     {
       answer: () => Response.json({ status: 'ok' }),

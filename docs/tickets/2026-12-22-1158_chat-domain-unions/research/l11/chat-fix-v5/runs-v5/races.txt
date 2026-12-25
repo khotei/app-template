@@ -1,0 +1,223 @@
+The seven orders of the four races, and a delete in each window, over the real repositories, use cases,
+handlers and api on postgres:18.6-alpine. The rival writes whole, on a connection of its own, between
+the loser's read and its write. The models are doubles. Up to three deliveries of a job, as SQS makes.
+
+=== BEFORE THIS FIX (050755a65d)
+1a rename x title job, the title written in the rename's window
+    user: 200 {"createdAt":"2026-12-25T08:09:01.801Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context none, reply none, Run queued
+1b title job x rename, the rename written in the job's window
+    delivery 1: acknowledged; operator: Info "title skipped" ChatNotFoundError: no chat <uuid> of the user; billed so far: title; stored: title "Mine", context none, reply none, Run queued
+2a rename x cut, the cut written in the rename's window
+    user: 200 {"createdAt":"2026-12-25T08:09:01.977Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context none, reply none, Run queued
+2b cut x rename, the rename written in the cut's window
+    delivery 1: acknowledged; operator: nothing; billed so far: reply, summary; stored: title null, context kept, reply stored, Run completed
+3a title job x cut, the cut written in the job's window
+    delivery 1: acknowledged; operator: nothing; billed so far: title; stored: title "Automatic", context none, reply none, Run queued
+3b cut x title job, the title written in the cut's window
+    delivery 1: acknowledged; operator: nothing; billed so far: reply, summary; stored: title null, context kept, reply stored, Run completed
+4  rename x rename, the other rename written in this one's window
+    user: 200 {"createdAt":"2026-12-25T08:09:02.345Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context none, reply none, Run queued
+5a rename x delete, the chat deleted in the rename's window
+    user: 404 {"_tag":"ChatNotFoundError","id":"<uuid>"}
+    operator: Info "Sent HTTP response" 
+    stored: title (no chat), context none, reply none, Run (none)
+5b title job x delete
+    delivery 1: acknowledged; operator: Info "title skipped" ChatNotFoundError: no chat <uuid> of the user; billed so far: title; stored: title (no chat), context none, reply none, Run (none)
+5c cut x delete
+    delivery 1: returned to the queue; operator: Error "queue message failed" ChatNotFoundError: no chat <uuid> of the user; billed so far: reply, summary; stored: title (no chat), context none, reply none, Run (none)
+    delivery 2: acknowledged; operator: Info "reply skipped" MessageNotFoundError: no message <uuid> in the chat; billed so far: reply, summary; stored: title (no chat), context none, reply none, Run (none)
+=== WITH L11.7 TO L11.12 (L11.13 held back)
+1a rename x title job, the title written in the rename's window
+    user: 200 {"createdAt":"2026-12-25T08:09:03.906Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context none, reply none, Run queued
+1b title job x rename, the rename written in the job's window
+    delivery 1: acknowledged; operator: Info "title skipped" ChatNotFoundError: no chat <uuid> of the user; billed so far: title; stored: title "Mine", context none, reply none, Run queued
+2a rename x cut, the cut written in the rename's window
+    user: 200 {"createdAt":"2026-12-25T08:09:04.090Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context none, reply none, Run queued
+2b cut x rename, the rename written in the cut's window
+    delivery 1: acknowledged; operator: nothing; billed so far: reply, summary; stored: title null, context kept, reply stored, Run completed
+3a title job x cut, the cut written in the job's window
+    delivery 1: acknowledged; operator: nothing; billed so far: title; stored: title "Automatic", context none, reply none, Run queued
+3b cut x title job, the title written in the cut's window
+    delivery 1: acknowledged; operator: nothing; billed so far: reply, summary; stored: title null, context kept, reply stored, Run completed
+4  rename x rename, the other rename written in this one's window
+    user: 200 {"createdAt":"2026-12-25T08:09:04.404Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context none, reply none, Run queued
+5a rename x delete, the chat deleted in the rename's window
+    user: 404 {"_tag":"ChatNotFoundError","id":"<uuid>"}
+    operator: Info "Sent HTTP response" 
+    stored: title (no chat), context none, reply none, Run (none)
+5b title job x delete
+    delivery 1: acknowledged; operator: Info "title skipped" ChatNotFoundError: no chat <uuid> of the user; billed so far: title; stored: title (no chat), context none, reply none, Run (none)
+5c cut x delete
+    delivery 1: returned to the queue; operator: Error "queue message failed" ChatNotFoundError: no chat <uuid> of the user; billed so far: reply, summary; stored: title (no chat), context none, reply none, Run (none)
+    delivery 2: acknowledged; operator: Info "reply skipped" MessageNotFoundError: no message <uuid> in the chat; billed so far: reply, summary; stored: title (no chat), context none, reply none, Run (none)
+=== WITH L11.13 (a miss dies)
+1a rename x title job, the title written in the rename's window
+    user: 200 {"createdAt":"2026-12-25T08:09:05.926Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context none, reply none, Run queued
+1b title job x rename, the rename written in the job's window
+    delivery 1: returned to the queue; operator: Error "queue message failed" NoSuchElementError: NoSuchElementError; billed so far: title; stored: title "Mine", context none, reply none, Run queued
+    delivery 2: acknowledged; operator: Info "title skipped" ChatNotFoundError: no chat <uuid> of the user; billed so far: title, title; stored: title "Mine", context none, reply none, Run queued
+2a rename x cut, the cut written in the rename's window
+    user: 200 {"createdAt":"2026-12-25T08:09:06.108Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context none, reply none, Run queued
+2b cut x rename, the rename written in the cut's window
+    delivery 1: acknowledged; operator: nothing; billed so far: reply, summary; stored: title null, context kept, reply stored, Run completed
+3a title job x cut, the cut written in the job's window
+    delivery 1: acknowledged; operator: nothing; billed so far: title; stored: title "Automatic", context none, reply none, Run queued
+3b cut x title job, the title written in the cut's window
+    delivery 1: acknowledged; operator: nothing; billed so far: reply, summary; stored: title null, context kept, reply stored, Run completed
+4  rename x rename, the other rename written in this one's window
+    user: 200 {"createdAt":"2026-12-25T08:09:06.405Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context none, reply none, Run queued
+5a rename x delete, the chat deleted in the rename's window
+    user: 500 
+    operator: Info "undefined" NoSuchElementError: NoSuchElementError
+    stored: title (no chat), context none, reply none, Run (none)
+5b title job x delete
+    delivery 1: returned to the queue; operator: Error "queue message failed" NoSuchElementError: NoSuchElementError; billed so far: title; stored: title (no chat), context none, reply none, Run (none)
+    delivery 2: acknowledged; operator: Info "title skipped" MessageNotFoundError: no message <uuid> in the chat; billed so far: title; stored: title (no chat), context none, reply none, Run (none)
+5c cut x delete
+    delivery 1: returned to the queue; operator: Error "queue message failed" NoSuchElementError: NoSuchElementError; billed so far: reply, summary; stored: title (no chat), context none, reply none, Run (none)
+    delivery 2: acknowledged; operator: Info "reply skipped" MessageNotFoundError: no message <uuid> in the chat; billed so far: reply, summary; stored: title (no chat), context none, reply none, Run (none)
+=== (a) THE TIME STATED, A MISS DIES
+1a rename x title job, the title written in the rename's window
+    user: 500 
+    operator: Info "undefined" NoSuchElementError: NoSuchElementError
+    stored: title "Automatic", context none, reply none, Run queued
+1b title job x rename, the rename written in the job's window
+    delivery 1: returned to the queue; operator: Error "queue message failed" NoSuchElementError: NoSuchElementError; billed so far: title; stored: title "Mine", context none, reply none, Run queued
+    delivery 2: acknowledged; operator: Info "title skipped" ChatNotFoundError: no chat <uuid> of the user; billed so far: title, title; stored: title "Mine", context none, reply none, Run queued
+2a rename x cut, the cut written in the rename's window
+    user: 500 
+    operator: Info "undefined" NoSuchElementError: NoSuchElementError
+    stored: title null, context kept, reply none, Run queued
+2b cut x rename, the rename written in the cut's window
+    delivery 1: returned to the queue; operator: Error "queue message failed" NoSuchElementError: NoSuchElementError; billed so far: reply, summary; stored: title "Mine", context none, reply none, Run failed
+    delivery 2: acknowledged; operator: Info "reply skipped" RunNotFoundError: no active Run for message <uuid>; billed so far: reply, summary; stored: title "Mine", context none, reply none, Run failed
+3a title job x cut, the cut written in the job's window
+    delivery 1: returned to the queue; operator: Error "queue message failed" NoSuchElementError: NoSuchElementError; billed so far: title; stored: title null, context kept, reply none, Run queued
+    delivery 2: acknowledged; operator: nothing; billed so far: title, title; stored: title "Automatic", context kept, reply none, Run queued
+3b cut x title job, the title written in the cut's window
+    delivery 1: returned to the queue; operator: Error "queue message failed" NoSuchElementError: NoSuchElementError; billed so far: reply, summary; stored: title "Automatic", context none, reply none, Run failed
+    delivery 2: acknowledged; operator: Info "reply skipped" RunNotFoundError: no active Run for message <uuid>; billed so far: reply, summary; stored: title "Automatic", context none, reply none, Run failed
+4  rename x rename, the other rename written in this one's window
+    user: 500 
+    operator: Info "undefined" NoSuchElementError: NoSuchElementError
+    stored: title "Other tab", context none, reply none, Run queued
+5a rename x delete, the chat deleted in the rename's window
+    user: 500 
+    operator: Info "undefined" NoSuchElementError: NoSuchElementError
+    stored: title (no chat), context none, reply none, Run (none)
+5b title job x delete
+    delivery 1: returned to the queue; operator: Error "queue message failed" NoSuchElementError: NoSuchElementError; billed so far: title; stored: title (no chat), context none, reply none, Run (none)
+    delivery 2: acknowledged; operator: Info "title skipped" MessageNotFoundError: no message <uuid> in the chat; billed so far: title; stored: title (no chat), context none, reply none, Run (none)
+5c cut x delete
+    delivery 1: returned to the queue; operator: Error "queue message failed" NoSuchElementError: NoSuchElementError; billed so far: reply, summary; stored: title (no chat), context none, reply none, Run (none)
+    delivery 2: acknowledged; operator: Info "reply skipped" MessageNotFoundError: no message <uuid> in the chat; billed so far: reply, summary; stored: title (no chat), context none, reply none, Run (none)
+=== (b) THE TIME STATED, A MISS TYPED AND READ AGAIN (L11.14)
+1a rename x title job, the title written in the rename's window
+    user: 200 {"createdAt":"2026-12-25T08:09:09.949Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context none, reply none, Run queued
+1b title job x rename, the rename written in the job's window
+    delivery 1: acknowledged; operator: Info "title skipped" ChatNotFoundError: no chat <uuid> of the user; billed so far: title; stored: title "Mine", context none, reply none, Run queued
+2a rename x cut, the cut written in the rename's window
+    user: 200 {"createdAt":"2026-12-25T08:09:10.125Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context kept, reply none, Run queued
+2b cut x rename, the rename written in the cut's window
+    delivery 1: acknowledged; operator: nothing; billed so far: reply, summary; stored: title "Mine", context kept, reply stored, Run completed
+3a title job x cut, the cut written in the job's window
+    delivery 1: acknowledged; operator: nothing; billed so far: title; stored: title "Automatic", context kept, reply none, Run queued
+3b cut x title job, the title written in the cut's window
+    delivery 1: acknowledged; operator: nothing; billed so far: reply, summary; stored: title "Automatic", context kept, reply stored, Run completed
+4  rename x rename, the other rename written in this one's window
+    user: 200 {"createdAt":"2026-12-25T08:09:10.403Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context none, reply none, Run queued
+5a rename x delete, the chat deleted in the rename's window
+    user: 404 {"_tag":"ChatNotFoundError","id":"<uuid>"}
+    operator: Info "Sent HTTP response" 
+    stored: title (no chat), context none, reply none, Run (none)
+5b title job x delete
+    delivery 1: acknowledged; operator: Info "title skipped" ChatNotFoundError: no chat <uuid> of the user; billed so far: title; stored: title (no chat), context none, reply none, Run (none)
+5c cut x delete
+    delivery 1: returned to the queue; operator: Error "queue message failed" ChatNotFoundError: no chat <uuid> of the user; billed so far: reply, summary; stored: title (no chat), context none, reply none, Run (none)
+    delivery 2: acknowledged; operator: Info "reply skipped" MessageNotFoundError: no message <uuid> in the chat; billed so far: reply, summary; stored: title (no chat), context none, reply none, Run (none)
+=== (c) WHAT DIFFERS ALONE, A MISS DIES
+1a rename x title job, the title written in the rename's window
+    user: 200 {"createdAt":"2026-12-25T08:09:11.904Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context none, reply none, Run queued
+1b title job x rename, the rename written in the job's window
+    delivery 1: returned to the queue; operator: Error "queue message failed" NoSuchElementError: NoSuchElementError; billed so far: title; stored: title "Mine", context none, reply none, Run queued
+    delivery 2: acknowledged; operator: Info "title skipped" ChatNotFoundError: no chat <uuid> of the user; billed so far: title, title; stored: title "Mine", context none, reply none, Run queued
+2a rename x cut, the cut written in the rename's window
+    user: 200 {"createdAt":"2026-12-25T08:09:12.080Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context kept, reply none, Run queued
+2b cut x rename, the rename written in the cut's window
+    delivery 1: acknowledged; operator: nothing; billed so far: reply, summary; stored: title "Mine", context kept, reply stored, Run completed
+3a title job x cut, the cut written in the job's window
+    delivery 1: acknowledged; operator: nothing; billed so far: title; stored: title "Automatic", context kept, reply none, Run queued
+3b cut x title job, the title written in the cut's window
+    delivery 1: acknowledged; operator: nothing; billed so far: reply, summary; stored: title "Automatic", context kept, reply stored, Run completed
+4  rename x rename, the other rename written in this one's window
+    user: 200 {"createdAt":"2026-12-25T08:09:12.370Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context none, reply none, Run queued
+5a rename x delete, the chat deleted in the rename's window
+    user: 500 
+    operator: Info "undefined" NoSuchElementError: NoSuchElementError
+    stored: title (no chat), context none, reply none, Run (none)
+5b title job x delete
+    delivery 1: returned to the queue; operator: Error "queue message failed" NoSuchElementError: NoSuchElementError; billed so far: title; stored: title (no chat), context none, reply none, Run (none)
+    delivery 2: acknowledged; operator: Info "title skipped" MessageNotFoundError: no message <uuid> in the chat; billed so far: title; stored: title (no chat), context none, reply none, Run (none)
+5c cut x delete
+    delivery 1: returned to the queue; operator: Error "queue message failed" NoSuchElementError: NoSuchElementError; billed so far: reply, summary; stored: title (no chat), context none, reply none, Run (none)
+    delivery 2: acknowledged; operator: Info "reply skipped" MessageNotFoundError: no message <uuid> in the chat; billed so far: reply, summary; stored: title (no chat), context none, reply none, Run (none)
+=== (d) WHAT DIFFERS ALONE, A MISS IS ChatNotFoundError (source alone)
+1a rename x title job, the title written in the rename's window
+    user: 200 {"createdAt":"2026-12-25T08:09:13.860Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context none, reply none, Run queued
+1b title job x rename, the rename written in the job's window
+    delivery 1: acknowledged; operator: Info "title skipped" ChatNotFoundError: no chat <uuid> of the user; billed so far: title; stored: title "Mine", context none, reply none, Run queued
+2a rename x cut, the cut written in the rename's window
+    user: 200 {"createdAt":"2026-12-25T08:09:14.032Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context kept, reply none, Run queued
+2b cut x rename, the rename written in the cut's window
+    delivery 1: acknowledged; operator: nothing; billed so far: reply, summary; stored: title "Mine", context kept, reply stored, Run completed
+3a title job x cut, the cut written in the job's window
+    delivery 1: acknowledged; operator: nothing; billed so far: title; stored: title "Automatic", context kept, reply none, Run queued
+3b cut x title job, the title written in the cut's window
+    delivery 1: acknowledged; operator: nothing; billed so far: reply, summary; stored: title "Automatic", context kept, reply stored, Run completed
+4  rename x rename, the other rename written in this one's window
+    user: 200 {"createdAt":"2026-12-25T08:09:14.324Z","id":"<uuid>","title":"Mine","updatedAt":"2026-12-
+    operator: Info "Sent HTTP response" 
+    stored: title "Mine", context none, reply none, Run queued
+5a rename x delete, the chat deleted in the rename's window
+    user: 404 {"_tag":"ChatNotFoundError","id":"<uuid>"}
+    operator: Info "Sent HTTP response" 
+    stored: title (no chat), context none, reply none, Run (none)
+5b title job x delete
+    delivery 1: acknowledged; operator: Info "title skipped" ChatNotFoundError: no chat <uuid> of the user; billed so far: title; stored: title (no chat), context none, reply none, Run (none)
+5c cut x delete
+    delivery 1: returned to the queue; operator: Error "queue message failed" ChatNotFoundError: no chat <uuid> of the user; billed so far: reply, summary; stored: title (no chat), context none, reply none, Run (none)
+    delivery 2: acknowledged; operator: Info "reply skipped" MessageNotFoundError: no message <uuid> in the chat; billed so far: reply, summary; stored: title (no chat), context none, reply none, Run (none)

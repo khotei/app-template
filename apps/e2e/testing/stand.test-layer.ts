@@ -35,7 +35,7 @@ const ChatAssistantTest = Layer.mock(ChatAssistant, {
  * no limit bounding a user or the service. Fresh, so the apps share no layer with the test but the
  * database's client and the SDK's.
  */
-const Apps = Layer.unwrap(
+const AppsTest = Layer.unwrap(
   Effect.gen(function* () {
     const created = yield* Effect.forEach(AppQueues.queues.classes, (queue) =>
       createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)),
@@ -61,14 +61,14 @@ const Apps = Layer.unwrap(
 )
 
 /** Two browsers on the api: the user's `ApiClient` and a stranger's, each with its own cookies. */
-const Browsers = Layer.mergeAll(layerApiClientTest(), StrangerApiClient.layer(''))
+const BrowsersTest = Layer.mergeAll(layerApiClientTest(), StrangerApiClient.layer(''))
 
 /**
  * A helper: the api and the worker in one runtime over the test's database and queues, the
  * assistant scripted, with an `ApiClient` and a stranger's on the api; `SqlClient` stays in
  * context for what the test reads behind the apps.
  */
-export const StandTest = Browsers.pipe(
-  Layer.provideMerge(Apps),
+export const StandTest = BrowsersTest.pipe(
+  Layer.provideMerge(AppsTest),
   Layer.provideMerge([PgClientTest, SqsClientTest]),
 )

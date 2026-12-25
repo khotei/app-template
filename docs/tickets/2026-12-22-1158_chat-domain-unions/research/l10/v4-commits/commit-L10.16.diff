@@ -1,0 +1,182 @@
+diff --git a/apps/queues/__tests__/chat/chat-initialized.handler.test.ts b/apps/queues/__tests__/chat/chat-initialized.handler.test.ts
+index 8cd3da18..f800f403 100644
+--- a/apps/queues/__tests__/chat/chat-initialized.handler.test.ts
++++ b/apps/queues/__tests__/chat/chat-initialized.handler.test.ts
+@@ -35,36 +35,19 @@ describe('ChatInitializedHandler.handle', () => {
+     )
+   })
+ 
+-  it.effect('skips a chat gone or titled meanwhile, and logs it', () => {
+-    const error = new ChatNotFoundError({ id: chatId })
+-    const { logs, layer: logger } = recordLogs()
+-    return Effect.gen(function* () {
+-      yield* title
+-
+-      assert.deepStrictEqual(
+-        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+-        [{ level: 'Info', message: 'title skipped' }],
+-      )
+-      assert.strictEqual(logs[0]?.error, error)
+-    }).pipe(Effect.provide([titlingWith(Effect.fail(error)), logger]))
+-  })
+-
+-  it.effect('skips a message not found, and logs it', () => {
+-    const error = new MessageNotFoundError({ id: firstMessage.id })
+-    const { logs, layer: logger } = recordLogs()
+-    return Effect.gen(function* () {
+-      yield* title
+-
+-      assert.deepStrictEqual(
+-        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+-        [{ level: 'Info', message: 'title skipped' }],
+-      )
+-      assert.strictEqual(logs[0]?.error, error)
+-    }).pipe(Effect.provide([titlingWith(Effect.fail(error)), logger]))
+-  })
+-
+-  it.effect("leaves the chat untitled and logs the LlmError with the event's ids", () => {
+-    const error = new LlmError({ message: '529 overloaded' })
++  it.effect.each([
++    {
++      error: new ChatNotFoundError({ id: chatId }),
++      level: 'Info',
++      name: 'a chat gone or titled meanwhile',
++    },
++    {
++      error: new MessageNotFoundError({ id: firstMessage.id }),
++      level: 'Info',
++      name: 'a message not found',
++    },
++    { error: new LlmError({ message: '529 overloaded' }), level: 'Warn', name: 'an LlmError' },
++  ] as const)("skips the title on $name, logged under the event's ids", ({ error, level }) => {
+     const { logs, layer: logger } = recordLogs('messageId', 'chatId', 'userId')
+     return Effect.gen(function* () {
+       yield* title
+@@ -74,7 +57,7 @@ describe('ChatInitializedHandler.handle', () => {
+         [
+           {
+             annotations: { chatId, messageId: firstMessage.id, userId: owner },
+-            level: 'Warn',
++            level,
+             message: 'title skipped',
+           },
+         ],
+diff --git a/apps/queues/__tests__/chat/reply-to-message.handler.test.ts b/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
+index ee288f06..4f5753e5 100644
+--- a/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
++++ b/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
+@@ -45,42 +45,32 @@ describe('ReplyToMessageHandler.handle', () => {
+     )
+   })
+ 
+-  it.effect('ends on LlmError with a warning', () => {
+-    const error = new LlmError({ message: '401 invalid x-api-key' })
+-    const { logs, layer: logger } = recordLogs()
+-    return Effect.gen(function* () {
+-      yield* reply
+-
+-      assert.deepStrictEqual(
+-        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+-        [{ level: 'Warn', message: 'reply failed' }],
+-      )
+-      assert.strictEqual(logs[0]?.error, error)
+-    }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
+-  })
+-
+-  it.effect("skips a message with no active Run, logged under the event's ids", () => {
+-    const error = new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } })
+-    const { logs, layer: logger } = recordLogs('messageId', 'chatId', 'userId')
+-    return Effect.gen(function* () {
+-      yield* reply
+-
+-      assert.deepStrictEqual(
+-        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
+-        [
+-          {
+-            annotations: { chatId, messageId: queuedRun.userMessageId, userId: owner },
+-            level: 'Info',
+-            message: 'reply skipped',
+-          },
+-        ],
+-      )
+-      assert.strictEqual(logs[0]?.error, error)
+-    }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
+-  })
+-
+-  it.effect("skips a message not found, logged under the event's ids", () => {
+-    const error = new MessageNotFoundError({ id: queuedRun.userMessageId })
++  it.effect.each([
++    {
++      error: new LlmError({ message: '401 invalid x-api-key' }),
++      level: 'Warn',
++      message: 'reply failed',
++      name: 'an LlmError',
++    },
++    {
++      error: new RunStartedError({ id: queuedRun.id }),
++      level: 'Warn',
++      message: 'reply failed',
++      name: 'a Run a dead worker left started',
++    },
++    {
++      error: new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
++      level: 'Info',
++      message: 'reply skipped',
++      name: 'a message with no active Run',
++    },
++    {
++      error: new MessageNotFoundError({ id: queuedRun.userMessageId }),
++      level: 'Info',
++      message: 'reply skipped',
++      name: 'a message not found',
++    },
++  ] as const)("ends on $name, logged under the event's ids", ({ error, level, message }) => {
+     const { logs, layer: logger } = recordLogs('messageId', 'chatId', 'userId')
+     return Effect.gen(function* () {
+       yield* reply
+@@ -90,8 +80,8 @@ describe('ReplyToMessageHandler.handle', () => {
+         [
+           {
+             annotations: { chatId, messageId: queuedRun.userMessageId, userId: owner },
+-            level: 'Info',
+-            message: 'reply skipped',
++            level,
++            message,
+           },
+         ],
+       )
+@@ -99,20 +89,6 @@ describe('ReplyToMessageHandler.handle', () => {
+     }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
+   })
+ 
+-  it.effect('ends on a Run a dead worker left started with a warning', () => {
+-    const error = new RunStartedError({ id: queuedRun.id })
+-    const { logs, layer: logger } = recordLogs()
+-    return Effect.gen(function* () {
+-      yield* reply
+-
+-      assert.deepStrictEqual(
+-        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+-        [{ level: 'Warn', message: 'reply failed' }],
+-      )
+-      assert.strictEqual(logs[0]?.error, error)
+-    }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
+-  })
+-
+   it.effect('dies on a defect, logging nothing', () => {
+     const { logs, layer: logger } = recordLogs()
+     return Effect.gen(function* () {
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 1d145839..d5d1f001 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -836,9 +836,6 @@ Names and docs:
+ 
+ Tests:
+ 
+-- Tests pass partial calls as callbacks (`Arr.map(logs, Arr.take(3))`,
+-  `packages/aws/queue/__tests__/queues.test.ts:173`,
+-  `apps/queues/__tests__/chat/chat-initialized.handler.test.ts:44,55`; `callback-is-a-lambda`).
+ - Test services' keys leave out their `__tests__` folder
+   (`packages/aws/queue/__tests__/queues.test.ts:60,65`; `service-key-is-unique-by-its-path`).
+ 

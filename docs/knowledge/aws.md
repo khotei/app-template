@@ -115,7 +115,7 @@ What the stack declares in each mode, the resources always the same rows (a swit
 URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a method of the same class, so
 the two hosts read as mirrors: the api's send `AppQueues.queues.layerSendFromUrls`
 (`ApiApp.layerProcess`, `apps/api/api.layer.ts`) or `AppQueues.queues.layerSendFromBinding`
-(`runtime/apps/api.app.ts`); the workers' receive a pair's `poll` (`WorkersApp.pollProcess`,
+(`runtime/apps/api.app.ts`); the workers' receive a pair's `poll` (`WorkersApp.pollQueues`,
 `apps/workers/workers.layer.ts`) or its `consume` (`runtime/apps/workers.app.ts`), each of
 `AppQueues.map`; the
 database's client `DatabaseClient.layerClientFromUrl` or `DatabaseClient.layerClientFromAurora`
@@ -192,7 +192,7 @@ bindings hand the Lambdas.
 One template declares every queue, `SQSQueue(queue)` (`runtime/templates/sqs-queue.template.ts`):
 the queue with a redrive policy to its dead-letter queue, `<name>-dlq`, under flat logical ids, from
 the queue's class. The stack calls it for each queue of the app's list, `AppQueues`
-(`apps/queues/queues.ts`, `Effect.forEach` over `AppQueues.queues.classes`), in every shape, and
+(`apps/queues/app.queues.ts`, `Effect.forEach` over `AppQueues.queues.classes`), in every shape, and
 outputs each queue's URL
 with its name, which the processes' `QUEUE_URLS` lists; the api's send binds the resource `SQSQueue`
 declares for each queue (`AppQueues.queues.layerSendFromBinding((queue) => SQSQueue(queue))`), and each
@@ -215,7 +215,7 @@ lifecycle rule, as none would run in a test's life.
    class (`MessageQueue.Class`, with the queue's name and delivery) to its
    `queues/<module>.queues.ts`, both by name to `queues/index.ts`, and the queue
    to `AppQueues`; typecheck then asks for its handler there
-   (`apps/queues/queues.ts`, the handler in `apps/queues/<module>/`), and
+   (`apps/queues/app.queues.ts`, the handler in `apps/queues/<module>/`), and
    nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`
    are derived. A new module adds its queues' entry (`./<module>/queues` in
    `application/package.json`) and its services' layer, which `AppQueues` provides.
@@ -259,7 +259,7 @@ export class ShipOrderQueue extends MessageQueue.Class<ShipOrderQueue>()('ship-o
 
 `packages/aws/queue/message-queue.ts` gives the class its send and a batch's run of a handler;
 `packages/aws/queue/queues.ts` lists an app's queues, `AppQueues = Queues.make(<Queue>, …)`
-(`apps/queues/queues.ts`), and derives every other piece from that list, so no code
+(`apps/queues/app.queues.ts`), and derives every other piece from that list, so no code
 reads a queue, a sender, a handler or a URL by a string:
 
 - **Send.** The class is the `Context.Service` of its send: a module's service yields it in its
@@ -296,8 +296,8 @@ A process decodes `QUEUE_URLS` once, as `AppQueueUrls.layerFromConfig` builds, b
 (`AppQueues.queues.decodeUrls`, a `ConfigError` naming a queue it lacks), and a worker Lambda reads
 its queue from `WORKER_QUEUE` by them (`AppQueues.fromConfig`, a `ConfigError` for another value). A
 module's `queues/<module>.events.ts` holds its events, and its `queues/<module>.queues.ts` their
-queues; `apps/queues/<module>/` holds their handlers, and `AppQueues` (`apps/queues/queues.ts`)
-hands each queue its handler, which the workers alone run (`WorkersApp.pollProcess`,
+queues; `apps/queues/<module>/` holds their handlers, and `AppQueues` (`apps/queues/app.queues.ts`)
+hands each queue its handler, which the workers alone run (`WorkersApp.pollQueues`,
 `runtime/apps/workers.app.ts`): TS2307 refuses another app in the api but the contracts, and in
 `runtime` a subpath of the workers their `exports` lack, while review refuses their `/testing`
 there; the stack's static graph loads the handlers through
@@ -319,8 +319,8 @@ a queue, and a handler that takes another message or fails.
   queue `WORKER_QUEUE` names, which each Lambda's environment sets to its queue, read as one of the
   queues' names (`AppQueues.fromConfig`), so another value fails as a `ConfigError`. The
   Lambda opens a database pool per invocation, so a frozen environment keeps no socket. Where no
-  event source invokes it, the workers' process polls every queue at once (`WorkersApp.pollProcess`
-  of each, one pool for them all, `apps/workers/workers.main.ts`), each by `QueuePoll.poll` at its
+  event source invokes it, the workers' process polls every queue at once (`WorkersApp.pollQueues`,
+  one pool for them all, `apps/workers/workers.main.ts`), each by `QueuePoll.poll` at its
   URL in `QUEUE_URLS`, which receives 1 s at a time, up to 10 batches handled at once, so a long
   reply holds up no other message, and deletes as the event source does, every message of the batch
   but those `consume` reports failed, which it hands back for the queue's visibility. It hides a
