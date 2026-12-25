@@ -1,7 +1,10 @@
+import { createSelectSchema } from 'drizzle-orm/effect-schema'
+
 import { assert, describe, it } from '@effect/vitest'
-import { Effect } from 'effect'
+import { Effect, Schema } from 'effect'
 
 import { flipSqlError } from '@app-template/packages/db/testing/e2e'
+import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { DatabaseClient } from '#kernel/data/database.client'
 import { llmPrices } from '#kernel/data/llm/llm-price.table'
@@ -19,6 +22,23 @@ const sonnet = {
 } satisfies typeof llmPrices.$inferInsert
 
 describe('llm_prices', () => {
+  it.effect('takes a price of zero in each column through its four checks', () =>
+    Effect.gen(function* () {
+      const db = yield* DatabaseClient
+      const free = {
+        ...sonnet,
+        cacheReadNanousd: 0,
+        cacheWriteNanousd: 0,
+        inputNanousd: 0,
+        outputNanousd: 0,
+      }
+
+      const rows = yield* db.insert(llmPrices).values(free).returning()
+
+      assertSchemaEquals(Schema.Array(createSelectSchema(llmPrices)), rows, [free])
+    }).pipe(Effect.provide(DatabaseClientTest)),
+  )
+
   it.effect.each([
     { check: 'input_nanousd', name: 'a negative input price', row: { inputNanousd: -1 } },
     {

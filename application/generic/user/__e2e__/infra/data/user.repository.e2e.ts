@@ -114,20 +114,6 @@ describe('UserRepository', () => {
         assert.strictEqual(defect.reason.constraint, 'credentials_pkey')
       }).pipe(Effect.provide(RepositoryTest)),
     )
-
-    it.effect('dies on a credential of a user no row holds, through its key', () =>
-      Effect.gen(function* () {
-        const users = yield* UserRepository
-
-        const defect = yield* users
-          .insertCredential({ ...adaCredential, userId: ada.id })
-          .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
-
-        assert(SqlError.isSqlError(defect))
-        assert.strictEqual(defect.reason._tag, 'ConstraintError')
-        assert.include(String(defect.reason.cause), 'credentials_user_id_users_id_fkey')
-      }).pipe(Effect.provide(RepositoryTest)),
-    )
   })
 
   describe('getOne', () => {

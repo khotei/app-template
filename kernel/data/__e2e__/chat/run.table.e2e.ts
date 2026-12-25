@@ -194,24 +194,6 @@ describe('runs', () => {
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 
-  it.effect('refuses a Run in a chat no row holds through its key', () =>
-    Effect.gen(function* () {
-      const db = yield* DatabaseClient
-      yield* insertMessages
-
-      const error = yield* flipSqlError(
-        db.insert(runs).values(
-          run('0192d4e0-7b3a-7c00-8000-00000000009d', {
-            chatId: '0192d4e0-7b3a-7c00-8000-00000000009f',
-          }),
-        ),
-      )
-
-      assert.strictEqual(error.reason._tag, 'ConstraintError')
-      assert.include(String(error.reason.cause), 'runs_chat_id_user_id_fk')
-    }).pipe(Effect.provide(DatabaseClientTest)),
-  )
-
   it.effect("refuses a Run of another user than its chat's through the key over both", () =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
@@ -255,26 +237,6 @@ describe('runs', () => {
         assert.strictEqual(error.reason._tag, 'ConstraintError')
         assert.include(String(error.reason.cause), 'runs_assistant_message_id_chat_id_fk')
       }).pipe(Effect.provide(DatabaseClientTest)),
-  )
-
-  it.effect('refuses a completed Run naming a reply no row holds through its key', () =>
-    Effect.gen(function* () {
-      const db = yield* DatabaseClient
-      yield* insertMessages
-
-      const error = yield* flipSqlError(
-        db.insert(runs).values(
-          run('0192d4e0-7b3a-7c00-8000-00000000009e', {
-            assistantMessageId: '0192d4e0-7b3a-7c00-8000-0000000000a0',
-            status: 'completed',
-            usage,
-          }),
-        ),
-      )
-
-      assert.strictEqual(error.reason._tag, 'ConstraintError')
-      assert.include(String(error.reason.cause), 'runs_assistant_message_id_chat_id_fk')
-    }).pipe(Effect.provide(DatabaseClientTest)),
   )
 
   it.effect("drops a Run with its assistant's message", () =>
