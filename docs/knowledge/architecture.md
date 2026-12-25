@@ -86,7 +86,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | a module's `services/`, `use-cases/` and `controllers/`, and its `infra/settings/` | ✗; another module's entry only | ✓ | ✗ | ✓, but `DatabaseClient` | `/llm/model` only, which loads no client | `schema`, `db`'s `DbTransaction` alone, and `config`'s `ConfigToggle` for a setting | review |
 | a module's `infra/queues/` and `infra/adapters/` | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `import/no-cycle` on a cycle, else review |
 | a module's `domain/index.ts` | ✗; of its module only a model folder's `.model`, `-state` and `.util` files, never a rule group but a `-state` | ✗ | ✗ | ✗ | ✗ | `schema` only | review |
-| a module's `index.ts`, its entry | ✗; of its module only its services, use cases, controllers, settings and its assistant (`infra/adapters/*.llm`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | review |
+| a module's `index.ts`, its entry | ✗; of its module only its services, use cases, controllers, settings and adapters (`infra/adapters/`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | review |
 | `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | review |
 | `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | TS2307, a module, `use-cases`; a part of the kernel: `import/no-cycle` on a cycle, else review |
 | rest of `kernel` | ✗ | ✗ | ✗ | ✓ | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; a part above or beside it: `import/no-cycle` on a cycle, else review |

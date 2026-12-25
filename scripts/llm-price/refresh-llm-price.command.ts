@@ -17,12 +17,13 @@ const describePrice = (price: LlmPrice) =>
 export const refreshLlmPrice = Command.make('refresh-llm-price', {}, () =>
   Effect.gen(function* () {
     // Imported here alone, so every other command starts without the data layer and its driver.
-    const { RefreshLlmPriceUseCase } = yield* Effect.promise(
+    const { LlmPricePageClient, RefreshLlmPriceUseCase } = yield* Effect.promise(
       () => import('@app-template/application/usage'),
     )
     const { DatabaseClient } = yield* Effect.promise(() => import('@app-template/kernel/data'))
 
     const RefreshLlmPriceProcess = RefreshLlmPriceUseCase.layer.pipe(
+      Layer.provide(LlmPricePageClient.layer),
       Layer.provide([DatabaseClient.layer, FetchHttpClient.layer]),
       Layer.provide(DatabaseClient.layerClientFromUrl(AppEnv.config.DATABASE_URL)),
       Layer.provide(ConfigProvider.layer(readAppEnv)),

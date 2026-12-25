@@ -55,11 +55,7 @@ export class RefreshLlmPriceUseCase extends Context.Service<
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
-  /**
-   * Closed over its page client too, an adapter of this module that takes no setting, so a process
-   * has nothing to pick; the shared `HttpClient` and `DatabaseClient` stay open.
-   */
   static readonly layer = this.layerNoDeps.pipe(
-    Layer.provide([LlmPriceRepository.layer, DbTransaction.layer, LlmPricePageClient.layer]),
+    Layer.provide([LlmPriceRepository.layer, DbTransaction.layer]),
   )
 }
