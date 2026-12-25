@@ -1130,7 +1130,7 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `runtime/common/app-env.ts:69-75`, `scripts/worktree/worktree.service.ts` — open
 - The three decodes of the stack's optional addresses spell
   `Schema.decodeUnknownEffect(X)(x).pipe(Effect.orDie)` each; a `SchemaCodec.decodeUnknown` would
-  hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts`,
+  hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts` (`apiUrl`),
   `runtime/templates/aurora-database.template.ts` (`ClusterEndpoint`, `ClusterPort`) — open
 - For `lab-team-harness`, from the close's Outside pass run once with a base alone, claimed, no
   line read against them: the lab skill's Outside pass hands `code-review` a base where the skill

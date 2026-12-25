@@ -381,11 +381,12 @@ reads by binding ([aws.md › The local stand-in](aws.md#the-local-stand-in)):
 
 `runtime/templates/` holds the resources' templates, each a kind of resource named `<Tech><Kind>`
 (`AuroraDatabase`), and `runtime/resources/` their instances, each named for its role in the app
-(`Database`). `runtime/common/` holds what else knows no app: `EffectClass`, the templates' base,
-`CurrentStage.pick`, the row of a table by the stage's kind, and `AppEnvResource`, whose statics
-are the env file's resource (`File`, `provider`), the ports (`buildPorts`) and the record the
-stack writes (`write`), a whole value of `AppEnv.written`, which an app reads through
-`AppEnv.config`.
+(`Database`). `runtime/common/` holds what the rest of `runtime/` shares: `EffectClass`, the
+templates' base, and `CurrentStage.pick`, the row of a table by the stage's kind. There too sits
+what the stack does for the apps it runs as processes: `AppProcess.buildCommand`, the command of
+each, its inspector on the app's own port, and `AppEnvResource`, whose statics are the env file's
+resource (`File`, `provider`), the ports (`buildPorts`) and the record the stack writes
+(`write`), a whole value of `AppEnv.written`, which an app reads through `AppEnv.config`.
 
 Which folder of `domain/` a file sits in:
 [files-sit-with-what-changes-with-them](../../.claude/rules/principles/modules.md#files-sit-with-what-changes-with-them).

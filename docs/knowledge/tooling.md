@@ -247,9 +247,9 @@ Which suite runs where:
   #   (MODE=stack first removes .alchemy/app.env)
 
   # make app-start (dev): what the stack's Command.Dev runs, its env the record of .alchemy/app.env
-  cd apps/api && bun --env-file=../../.env --watch --inspect=localhost:<base+2>/api api.main.ts
-  cd apps/workers && bun --env-file=../../.env --watch --inspect=localhost:<base+3>/workers
-  workers.main.ts
+  cd apps/api && bun --env-file=../../.env --inspect=localhost:<base+2>/api --watch api.main.ts
+  cd apps/workers && bun --env-file=../../.env --inspect=localhost:<base+3>/workers
+  --watch workers.main.ts
 
   make api-dev
   # → cd apps/api && INSPECT_PORT=$(( <base> + 2 )) bun run dev
