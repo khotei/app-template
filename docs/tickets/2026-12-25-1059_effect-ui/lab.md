@@ -365,13 +365,15 @@ word to build five lessons ahead.
 | L5 | Holes: a part with slots · visible: a click in the slot changes the caller | minimal | learn | in progress |
 | L6 | Behaviour without markup · visible: a pick from the menu, focus back | minimal | learn | in progress |
 
-Resume: five lessons are built ahead, L2 to L6, on the owner's word. L2's Shape is revised on
-its Rules and Design passes, and an `implementer` builds it whole in the worktree
-`effect-ui-L2-command`, first id `L2.3`; then its review (Intent, Rules, Hunt) and one fix pass,
-and it lands here by a fast-forward and in the owner's tree `effect-ui-practice`. L3 to L6 are
-shaped and their plans reviewed by a workflow, then built one after another in that tree. L1
-still waits for his answers: the `[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's
-`Decisions:` 4, the size.
+Resume: five lessons are built ahead, L2 to L6, on the owner's word. L2 is built (`L2.3`) and
+reviewed; its `implementer` makes the review's fix pass, `L2.4`, in the worktree
+`effect-ui-L2-command`, and it then lands here by a fast-forward and in the owner's tree
+`effect-ui-practice`. The Shapes of L3 to L6 are drafted and revised on their Rules and Design
+passes; each is built whole in that same tree, one after another, first ids `L3.2`, `L4.2`,
+`L5.2`, `L6.2`, each with its review (Intent, Rules, Hunt) and one fix pass. Once the five are
+built, the owner asked that what they changed and improved goes into the skill `learning-examples`
+of the repository terminal-stack. L1 still waits for his answers: the `[D:ai]` in its Notes,
+`[Q:ai] 1`, the budget, Fit's `Decisions:` 4, the size.
 Reread the lab skill
 at `/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
 `review.md`; this tree's copy of the skill is older and is not the one to follow.
@@ -985,6 +987,1526 @@ Questions: none of its own.
 
 ### Output
 
+## L3 — Children
+
+Learn step. Question: how do a list and its rows talk, and who owns a value?
+
+Reference: `repos/effect/examples/ui/counters`, run as is from a copy outside the repository (P2),
+from this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples
+cp -R repos/effect/examples/ui/counters repos/effect/examples/ui/tsconfig.base.json ~/effect-ui-examples/
+cd ~/effect-ui-examples/counters
+sed -i '' 's/"workspace:[^"]*"/"4.2.1"/' package.json
+bun install
+bunx --bun vitest run    # 1 passed
+bun --bun vite           # count, remove the middle row: the others keep their counts
+```
+
+This copy has no devtools, so it needs no `@effect/platform-node`. Read next:
+`repos/effect/ai-docs/src/90_ui/02_composition/10_children.ts`, then
+`05_state/10_who-owns-the-state.ts`, its table and `PinToggle`.
+
+Budget: reference (127 lines, `src/Counter.ts` and `src/Counters.ts`) + 460 lines of ours, comments
+counted. The `shaper`'s copy came to 391 with the comments of STEP 8 and three 🧪 lines still to
+write: row 114, list 97, CSS 46, tests 116, cases 18.
+
+### Shape
+
+Drafted by one `shaper` and revised by another on its Rules and Design passes, in a temp copy at
+4.2.1: type-checked, linted, formatted, tested, each 🧪 made and undone, the page driven in headless
+Chrome. Built before the owner settles it, on his word to build ahead: each line that waits for him
+names the pick the build takes meanwhile.
+
+Already there:
+
+- The app, `/<folder>` for each lesson, the tree's ports, the workbench (L1).
+- `Schema.Option` in a Model (L2). Nothing else of L2 is needed: no Command, no Layer.
+- One child in the project, `HealthPanel` with a `fallback` (`apps/web/app/web-page.ts:23`). No
+  `events`, `onEmit` or keyed child, searched: `onEmit|events:|\.key\(` in `apps` and `packages`.
+
+Decisions:
+
+1. L3 stands on five picks of Fit he has not answered: Assumed 12 c, 13 b, 19 b, 22 a and 23 b. By
+   23
+   the page ranks its elements: the chats' titles lead, each row's Rename supports them, Delete and
+   "Discard all drafts" stay quiet. Another answer to 23 changes only the CSS.
+2. `comment-says-why` is bent as in L1; its end is Fit's `[Q:ai] 3`.
+3. `ChatRow` throws on purpose, in `update`. `error-channel-holds-what-callers-settle` asks (form)
+   for a defect raised, not thrown; `update` returns no Effect, so a throw is the only way. Cost:
+   the lesson ships a bug, marked as one (Assumed 31).
+4. **A save swaps in place while the rows keep their keys and the elements around them**, in both
+   files: a draft open in another row stays. A save that adds an element beside the list or the
+   button, turns `h.ul` into `h.ol`, or changes a row's key reloads the page
+   (`ui/html/internal/hotOn.ts › reuses`). A draft survives that reload unless its row's key
+   changed.
+   A save made while a row is broken reloads too, and brings that row back.
+5. No unit is first of its kind. No data model, deployed contract or case never deferred.
+6. Open: Assumed 31 and 32. Decided: 30 and 33 to 38.
+
+```text
+ChatList  owns the titles ──props { title }─────────────▶ ChatRow  owns its draft
+          ◀─RequestedRenameChat { id, title }─ onEmit ◀── RequestedRename { title }
+
+rename "Layers" to "please fail" ─▶ update throws ─▶ that row's fallback, the others stay
+"Discard all drafts" ─▶ generation + 1 ─▶ every key is new ─▶ every row starts again
+```
+
+**The lesson**, `apps/ui-learning/l03-children/`:
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `chat-row.ts` | the row, STEP 1 to 4, and the lesson's header | `apps/ui-learning/l01-loop/ask-box.ts`; its events, `PinToggle` in `G/05_state/10_who-owns-the-state.ts` |
+| `chat-list.ts` | the list, STEP 5 to 8 | `repos/effect/examples/ui/counters/src/Counters.ts`; the child call, `G/02_composition/10_children.ts` |
+| `chat-row.css`, `chat-list.css` | `.chat-row`, `[data-quiet]` on Delete; `.chat-list`, `.chat-list__broken` | `apps/ui-learning/l01-loop/ask-box.css` |
+| `__tests__/chat-row.test.ts` | three `Story` tests | `apps/ui-learning/l01-loop/__tests__/ask-box.test.ts`; `.emitted(…)`, `G/10_testing/10_story.ts` |
+| `__tests__/chat-list.test.ts` | six `HtmlPlay` tests | the same; `repos/effect/examples/ui/counters/src/Counters.play.test.ts` |
+| `__tests__/testing/chat-row.test-fixture.ts` | `renaming`, `resting` | `apps/ui-learning/l01-loop/__tests__/testing/ask-box.test-fixture.ts` |
+| `__tests__/testing/chat-list.test-fixture.ts` | `loaded: {}`, the list as `init` opens it | the same, its `empty: {}` |
+
+The app gains the alias `#testing/l03-children/*` in `package.json`, two `@import`s in `styles.css`,
+and `'l03-children': BrowserHost.mount(ChatList, {}, root)` last in `main.ts`'s table.
+
+```ts
+// chat-row.ts
+export const ChatRowModel = Schema.Struct({ draft: Schema.Option(Schema.String) })
+export const ChatRowMessage = UiSchema.TaggedEnum({
+  ClickedDelete: {},
+  ClickedRename: {},
+  SubmittedDraft: {},
+  UpdatedDraft: { text: Schema.String },
+})
+export const ChatRowEvents = UiSchema.TaggedEnum({
+  RequestedDelete: {},
+  RequestedRename: { title: Schema.String },
+})
+export const ChatRow = Html.component({
+  events: ChatRowEvents,
+  message: ChatRowMessage,
+  model: ChatRowModel,
+  name: 'ChatRow',
+  props: Schema.Struct({ title: Schema.String }),
+}).make({ init, update, view })
+
+// update, the row's half
+ClickedDelete: ($) => $.emit(ChatRowEvents.RequestedDelete()),
+ClickedRename: ($) => $.set({ draft: Option.some($.props.title) }),
+SubmittedDraft: ($) =>
+  Option.match($.model.draft, {
+    onNone: () => $.model,
+    onSome: (title) => {
+      if (Str.includes(title, 'fail')) throw new Error('This row breaks on purpose')
+      return $.set({ draft: Option.none() }).emit(ChatRowEvents.RequestedRename({ title }))
+    },
+  }),
+UpdatedDraft: ($, { text }) => $.evolve({ draft: Option.some(text) }),
+
+// chat-list.ts
+export const ChatListModel = Schema.Struct({
+  chats: Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String })),
+  generation: Schema.Number,
+})
+export const ChatListMessage = UiSchema.TaggedEnum({
+  ClickedDiscardAll: {},
+  RequestedDeleteChat: { id: Schema.String },
+  RequestedRenameChat: { id: Schema.String, title: Schema.String },
+})
+
+// update, the owner's half: a title another chat has is refused
+ClickedDiscardAll: ($) => $.evolve({ generation: (generation) => generation + 1 }),
+RequestedDeleteChat: ($, { id }) =>
+  $.evolve({ chats: (chats) => Arr.filter(chats, (chat) => chat.id !== id) }),
+RequestedRenameChat: ($, { id, title }) =>
+  Arr.some($.model.chats, (chat) => chat.id !== id && chat.title === title)
+    ? $.model
+    : $.evolve({
+        chats: (chats) =>
+          Arr.map(chats, (chat) => (chat.id === id ? UiStruct.evolve(chat, { title }) : chat)),
+      }),
+
+// view, the heart of the lesson
+Arr.map(model.chats, ({ id, title }) =>
+  ChatRow(h, {
+    fallback: () =>
+      h.li
+        .class('chat-list__broken')
+        .attr('role', 'alert')
+        .children(`"${title}" broke. Discard all drafts to bring it back.`),
+    key: `${id}:${model.generation}`,
+    onEmit: {
+      RequestedDelete: () => ChatListMessage.RequestedDeleteChat({ id }),
+      RequestedRename: (event) =>
+        ChatListMessage.RequestedRenameChat({ id, title: event.title }),
+    },
+    props: { title },
+  }),
+)
+```
+
+What each added thing is for:
+
+- `draft` as an `Option`: without it nothing says whether the row is being renamed.
+- `SubmittedDraft` carries nothing, as L1's `SubmittedAsk`: `update` reads the draft from the Model.
+  With the title in it, a submit sent before the view ran again took the title last drawn and lost
+  the typed one (Assumed 38). Its `onNone` side is a second submit in that same moment.
+- The refusal of a taken title: without it nothing shows why the list, and not the row, owns the
+  title.
+- Delete: without it no row ever changes place, and a wrong key shows nowhere. It sits in the row,
+  where the reference keeps "Remove" in the parent: the row is then all there is to key, and a
+  second
+  event goes up.
+- `generation`: without it no draft can be dropped from outside, and a broken row never comes back.
+- `fallback`: without it a broken row leaves a blank, and its tests fail as unhandled.
+- The throw on "fail": without it no row can be broken by hand.
+- An `aria-label` with the chat's title on each of a row's buttons and its box: without it three
+  buttons are all "Rename", for a screen reader and for a test.
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 `ui/` source | ⚠️ trap |
+|---|---|---|---|
+| 1 the row's Model | state kept in the row, not lifted | none | no copy of the title, as in `useState(props.title)`: once the list refuses a title, the row would show the refused one while the list still holds the old one |
+| 2 the row's messages | none | none | only the row sends them; the list can't |
+| 3 its events | the callback props `onRename`, `onDelete` | none | `Requested…`, as the list may refuse |
+| 4 the row | a stale closure: `$.props` in `update` and `h.props` in the view both hold the props of now | `internal/kernel.ts › deliver`, `› applied` | none |
+| 5 the list's Model | state lifted to the parent | none | none |
+| 6 the list's messages | none | none | the row does not know its id; the list adds it in `onEmit` |
+| 7 the owner decides | `setChats((chats) => …)`; `key={generation}` to reset a component | `UiStruct.ts › applyFields` | the list can't send a row an `effect/ui` message or read its draft, so it starts the rows again |
+| 8 the rows | `<ChatRow key … />` inside an error boundary | `internal/kernel.ts › pairs`, `› fail`, `› applied`; `internal/equal.ts › propsEqual` | the three below |
+
+- STEP 2 qualifies the word once, as L1's does: these are `effect/ui`'s messages to the row's
+  `update`, not what a user says in a chat. STEP 6 writes "`effect/ui`'s messages to the list's
+  `update`".
+- STEP 7 explains its new form: a function in place of a field's value gets the old value and
+  returns
+  the new one. `UiStruct.evolve` does for one chat what `$.evolve` does for the Model.
+- STEP 8, on the boundary: React's catches an error of a render, a `useReducer` reducer's included,
+  and misses an event handler's. Here a throw in the row's `update`, in its handler or in its view
+  ends that row alone.
+- ⚠️ STEP 8: `onEmit` is the list's code. A throw there, or in the list's own `update`, ends the
+  list,
+  which here is the whole page.
+- ⚠️ STEP 8: a `fallback` stays until the key changes.
+- ⚠️ STEP 8: without `onEmit` the list still compiles and hears nothing.
+- STEP 8, ⚡: `onEmit` is a new object on every run, and no `useCallback` is needed, as a row runs
+  again only when its props differ by value. Views counted on the page: a keystroke, that row alone;
+  a rename, the list and that row, once each; a refused rename, that row; a delete, the list alone.
+
+The 🧪 lines, each run, with every test that failed:
+
+| Change | Fails | On the page |
+|---|---|---|
+| STEP 4: `Option.some('')` in place of the title | opens the draft on the chat's title | the box opens empty |
+| STEP 4: delete `.emit(…)` | closes the draft and asks for its title; shows the new title once a row is renamed | the old title comes back |
+| STEP 7: return the `$.evolve(…)` alone | keeps the title when another chat has the new one | two chats named "Layers"; they stay so after the undo, until a reload in the browser |
+| STEP 8: delete `fallback` | shows a broken row's fallback and keeps the others; brings a broken row back once the drafts are discarded | the row leaves a blank |
+| STEP 8: the index in place of `id` in the key | keeps a draft with its chat once the row above goes | the save reloads the page and closes the drafts; then rename "Commands", type "Work", delete "Models": "Work" is now the draft of "Layers" |
+| STEP 8: drop `:${model.generation}` | closes every draft once they are discarded; brings a broken row back once the drafts are discarded | the save reloads the page and closes the drafts; then open one and discard: it stays open |
+
+In the devtools: each row is an instance of its own, `ChatRow[c1:0]` under `ChatList`. A rename
+reads
+`SubmittedDraft` on the row, then `RequestedRenameChat` on the list. A broken row reads
+`Failed update`, then `Unmounted`.
+
+States: resting, renaming, broken. A list with no chats is an empty list, with no text of its own. A
+refused rename says nothing: the old title comes back. After a click on Rename the box does not take
+the focus; L6 teaches that.
+
+Examples:
+
+- Given a resting row titled "Models", when the user clicks Rename, then the draft is "Models". ·
+  `Story`
+- Given the draft "Schemas", when the user submits, then the draft is closed and the row asks for
+  the
+  title "Schemas". · `Story`, `.emitted(…)`
+- Given a row with no draft, when a submit comes, then `update` returns the same Model object and
+  asks for nothing. · `Story`
+- Given three chats, when the user renames "Models" to "Schemas", then the row reads "Schemas". ·
+  `HtmlPlay`
+- Given a chat titled "Layers", when the user renames "Models" to "Layers", then the row still reads
+  "Models". · `HtmlPlay`
+- Given a draft open on "Commands", when the user deletes "Models", the row above, then "Models" is
+  gone and the draft is still on "Commands". · `HtmlPlay`
+- Given a draft open on "Commands", when the user discards all drafts, then the row reads "Commands"
+  again. · `HtmlPlay`
+- Given three chats, when renaming "Models" breaks its row, then an alert says so in its place and
+  "Commands" is still there. · `HtmlPlay`
+- Given a broken row, when the user discards all drafts, then the row reads "Models" again. ·
+  `HtmlPlay`
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l03-children    # 9 passed
+make ui-learning-dev                                                 # open /l03-children
+```
+
+- `/l03-children`: rename a chat; give it another chat's title; open two drafts and delete the row
+  above one; rename a chat to "please fail", then discard all drafts. Then find `SubmittedDraft` and
+  `RequestedRenameChat` in the devtools.
+- `/__workbench/`: `ChatList/loaded`, `ChatRow/renaming`, `ChatRow/resting`.
+
+Your change, if `[Q:ai] 1` of L1 is a yes: a blank title is refused. Paste this test into
+`chat-list.test.ts`, decide which of the two components should refuse, and make it pass with one
+condition:
+
+```ts
+it.effect('keeps the title when the new one is blank', () =>
+  Effect.gen(function* () {
+    const play = yield* renameModels('   ')
+
+    yield* play.expect(HtmlLocator.role('button', { name: 'Rename Models' })).toExist()
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+```
+
+Either place passes. The list is the better one: it owns the title, so no other caller gets past it.
+
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 31:` How does a row break? (a) A throw in `update` for a title holding "fail", as
+  L2's refused ask. (b) A throw in a handler of the row, the one place where a React boundary would
+  miss it. Cost: a handler that does work, which L1 teaches against. (c) A throw in the view, as in
+  React. (d) A real bug, met by odd data. Cost: odd data in `init`, and nothing he does by hand.
+  Pick:
+  a. He breaks the row by typing, in the place where the row's logic is. Cost: code that no product
+  would hold, and the difference from React is only told, not shown.
+- `[N:ai] Assumed 32:` Does the list delete chats, beyond Fit's rename and failed row? (a) No; keys
+  are only described. Cost: no test tells an id from an index, though the lesson is to show keyed
+  rows
+  (`research/lessons.md`). (b) Yes: one event, one message, one button, about 15 lines. (c) Rows
+  reordered instead: the same proof, with an order to keep. Pick: b, the reference's own way to move
+  a
+  row. `behaviour-only-as-asked` wants your word for it, as Fit does not name it.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 30:` One file or two? (a) One, both components read top to bottom. (b) Two,
+  `chat-row.ts` then `chat-list.ts`, the steps numbered through. Pick: b, by
+  `name-carries-its-role`:
+  a file is named for the one name it exports. Cost: he changes file once, after STEP 4.
+- `[N:ai] Assumed 33:` What does the list refuse? (a) A taken title, silently; a blank one is his
+  change. (b) Both, with a text on the page. Pick: a, by `behaviour-only-as-asked`. Cost: until his
+  change a chat can have a blank title.
+- `[N:ai] Assumed 34:` What resets a row? (a) One button for all, by key. (b) A Cancel in each row.
+  Pick: a, as `research/lessons.md` asks for a reset by key. Cost: one draft can't be dropped alone.
+- `[N:ai] Assumed 35:` Where is the row's `emit` tested? (a) Through the list alone. (b) In a
+  `Story`
+  of the row, by `.emitted(…)`, and the list's test keeps what the list adds. Pick: b, by
+  `rule-tested-once-at-its-lowest-unit`. Cost: deleting `.emit(…)` fails two tests, as the list's
+  runs
+  over the real row.
+- `[N:ai] Assumed 36:` Does the list hear of a broken row, by `onFailure`? (a) No. (b) Yes. Pick: a,
+  by `behaviour-only-as-asked`: nothing would use it.
+- `[N:ai] Assumed 37:` Does the box take the focus? (a) No, L6 teaches it. (b) Yes, by
+  `HtmlCommand.focus`. Pick: a, by `behaviour-only-as-asked`. Cost: one more click for each rename.
+- `[N:ai] Assumed 38:` What does a submit carry? (a) The title the view last drew. (b) Nothing;
+  `update` reads the draft. Pick: b, as `SubmittedAsk` in `apps/ui-learning/l01-loop/ask-box.ts` and
+  `SubmittedDraft` in `G/05_state/20_resetting-a-draft.ts` do. Cost: an `onNone` side and its test.
+
+Questions: none of its own.
+
+### Notes
+
+- `[N:ai]` The plan's review, Rules and Design, before the owner reads it: each finding applied by a
+  `shaper` in this Shape, but one option of the Rules pass (the list's rename by `childEmit`) not
+  taken. Strict: a false sentence on a copied title, and two on React's boundary
+  (`claim-only-what-was-seen`); the three chats written twice (`one-source-per-fact`). Shown by the
+  Design pass in Chrome: a throw in `onEmit` empties the page, more saves reload than the draft
+  said,
+  and a submit lost a title typed in the same moment. Left to the owner: Assumed 31 and 32.
+- `[N:ai]` Seen by the `shaper` in a temp copy of the tree at `578ab8e69a`, before the last
+  comments:
+  `make typecheck`, `bun lint apps/ui-learning` and `bun fmt --check` clean; the lesson 9 passed,
+  `make
+  test-unit` 543 passed; each 🧪 made and undone; his test failed before the change and passed with
+  it
+  in the list and, separately, in the row. In headless Chrome, over the app's `dev` script on ports
+  of
+  its own: every sentence above about the page, the hot edits and the workbench's cases. In React
+  19.3.1 a boundary caught a reducer's throw and not a click handler's.
+- `[N:ai]` Seen by the first draft's run only, on the same names: what the devtools list, the
+  reference's commands, and both files swapping in place beside a lesson that has a Layer.
+- `[N:ai]` Unverified: L3 beside the built L2, whose tree was not read; `make ui-learning-dev`
+  itself;
+  `make check` whole and the e2e run; another browser, a screen reader, the devtools' time travel on
+  this lesson; the final line count.
+- `[N:ai]` For the `implementer`'s brief, from the `shaper`: `init` holds `c1` Models, `c2`
+  Commands,
+  `c3` Layers and `generation: 0`, and the case `loaded: {}` reads it. `chat-list.test.ts` has one
+  function, `renameModels(title)`, which his pasted test needs; every locator is written in its
+  case.
+  The delete test also asserts that "Rename Models" is gone, or it passes when nothing is deleted.
+  The
+  broken row coming back is a test of its own (`case-reads-whole`). Removing the whole `onEmit`
+  fails
+  two tests, and removing `key` fails the list's six: ⚠️ facts, not 🧪 lines. If the built L2 does
+  not
+  explain `Option.match`, one line on it goes in STEP 4. The header names both files in reading
+  order
+  and does not copy L1's legend of the markers.
+
+### Output
+
+## L4 — Pieces without state
+
+Learn step. Question: when is a piece not a component, and how is it styled?
+
+Reference: `repos/effect/ai-docs/src/90_ui/01_basics/60_view-functions.ts`. No example app is about
+this, so the guide's file runs inside L1's copy of `counter` (P2). From this worktree's root:
+
+```sh
+cp repos/effect/ai-docs/src/90_ui/01_basics/60_view-functions.ts ~/effect-ui-examples/counter/src/ViewFunctions.ts
+cd ~/effect-ui-examples/counter
+sed 's/Counter/ProfileForm/; s#./Counter.ts#./ViewFunctions.ts#' src/main.ts > src/profile.ts
+sed 's#/src/main.ts#/src/profile.ts#' index.html > profile.html
+bun --bun vite           # open /profile.html
+```
+
+It has no styles for `.card`. Look at the elements: the class `wide` sits on the inner `.control`,
+inside `.frame`.
+
+Read next: `repos/effect/examples/ui/auth/src/pages/HomePage.ts`, whose `FeatureCard` is such a
+piece.
+
+Budget: reference (77 lines) + 330 lines of ours, comments counted. The code alone came to 197:
+component 65, CSS 66, tests 57, cases 9. The comments are still to write.
+
+### Shape
+
+Drafted by the `shaper` and revised on its Rules and Design passes. Rebuilt in a temp copy at 4.2.1:
+type-checked, linted, tested, each 🧪 made and undone, the page driven in headless Chrome.
+
+Already there:
+
+- The app, `/<folder>` for each lesson, the tree's ports, the workbench (L1).
+- L1's text box with `UpdatedText` and its blank check. L4 copies them under a new name.
+- No view function and no CSS variable in `apps` or `packages`, searched: `Html\.H<`,
+  `View\.Children`, `:root`, `var(--`. Elsewhere outside `repos` and `docs`, `var(--` is only in the
+  pictures of `.misc/readme/` and their script.
+
+Decisions:
+
+1. L4 stands on four picks of Fit he has not answered: Assumed 12 c (`/l04-view-functions`), 13 b (a
+   copy takes its own name and class), 19 b (sources as `file › name`) and 23 b (the screen's
+   ranking). Its Model has no missing value, so 22 does not touch it.
+2. Rules it bends, each as Fit's `Decisions:` 2 says:
+   - `comment-says-why` (form). Cost: a comment that only repeats the code is not caught here. Its
+     end is Fit's `[Q:ai] 3`.
+   - `one-concept-one-form` (form), by the copied text box and blank check. Cost: a fix made in L1's
+     is not in L4's.
+3. Not bent, but near `one-source-per-fact` (strict): `MessageAuthor` has the name and the two
+   values of `application/core/chat/domain/message/message.model.ts:10`. The app imports no
+   workspace, and this one is the lesson's own fact, as P4's rule is in Fit. Cost: it may drift from
+   the product's.
+4. A piece's name is a noun in CapitalCase, `Card`, where `verb-marks-the-kind-of-work` (form) asks
+   for a verb. The guide prescribes it, and the rule lets a library's own naming stand.
+5. `Field` destructures its options, where the guide writes `options.label`:
+   `parameters-readable-at-the-call` (form) asks for it, and it reads like React props. A `children`
+   left out is then also refused by `bun lint`.
+6. First of its kind: the three pieces, and the tokens in `styles.css`. No data model, deployed
+   contract or case never deferred.
+7. **A save swaps the lesson in place**, as in L1. `DraftPreview` has no Layer, so the page keeps
+   the typed text. An edit inside a piece does the same.
+8. Open: Assumed 41 and 42. Decided: 40, 43 and 44.
+
+```text
+DraftPreview.view ─calls─▶ Card(h)                   ─▶ a builder: the caller goes on with the chain
+                    ─calls─▶ Field(h, { children })    ─▶ the caller's children inside
+                    ─calls─▶ MessageBubble(h, author)  ─▶ a builder: the chain lands inside the frame
+                                all of it one tree of one component ─diff─▶ DOM
+```
+
+**The lesson**, `apps/ui-learning/l04-view-functions/`. Its code needs only L1; it is read after L2,
+as STEP 2 speaks of a service a child needs.
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `draft-preview.ts` | three pieces, then the component that calls them, STEP 1 to 5 | `apps/ui-learning/l01-loop/ask-box.ts:63` |
+| `Card`, `Field`, `MessageBubble`, unexported | markup as functions of `h` | first of its kind, searched: `Html\.H<` in `apps` and `packages`; the library's, `60_view-functions.ts:21`, `:30`, `:42` |
+| `draft-preview.css` | the pieces' rules, then the callers' classes | `apps/ui-learning/l01-loop/ask-box.css:1` |
+| `:root` in `styles.css` | seven tokens: six colours and a radius | first of its kind, searched: `:root`, `var(--` in `apps` and `packages` |
+| `__tests__/draft-preview.test.ts` | five tests | `apps/ui-learning/l01-loop/__tests__/ask-box.test.ts:9` |
+| `__tests__/testing/draft-preview.test-fixture.ts` | three cases: `blank`, `empty`, `typed` | `apps/ui-learning/l01-loop/__tests__/testing/ask-box.test-fixture.ts:13` |
+
+`Field` departs from the guide's: the label's text sits in a `span`, because a bare text cannot take
+a class, and there is no `.control` around the children, because nothing here styles it.
+
+The app also gains three lines: the alias `#testing/l04-view-functions/*` in `package.json`, an
+`@import` in `styles.css`, and `'l04-view-functions': BrowserHost.mount(DraftPreview, {}, root)`
+last in `main.ts`'s table.
+
+```ts
+// draft-preview.ts
+const Card = <M>(h: Html.H<M>) => h.section.class('card')
+
+const Field = <M, C extends View.Children<M>>(
+  h: Html.H<M>,
+  { children, label }: { readonly children: C; readonly label: string },
+) => h.label.class('field').children(h.span.class('field__label').children(label), children)
+
+type MessageAuthor = 'assistant' | 'user'
+const authorNames = { assistant: 'Assistant', user: 'You' } as const satisfies Record<
+  MessageAuthor,
+  string
+>
+
+const MessageBubble = <M>(h: Html.H<M>, author: MessageAuthor) =>
+  h.p
+    .class('message-bubble__text')
+    .forward((text) =>
+      h.div
+        .class('message-bubble')
+        .attr('data-author', author)
+        .children(h.span.class('message-bubble__author').children(authorNames[author]), text),
+    )
+
+export const DraftPreviewModel = Schema.Struct({ text: Schema.String })
+export const DraftPreviewMessage = UiSchema.TaggedEnum({ UpdatedText: { text: Schema.String } })
+export const DraftPreview = Html.component({
+  message: DraftPreviewMessage,
+  model: DraftPreviewModel,
+  name: 'DraftPreview',
+}).make({ init, update, view })
+
+// view, the second caller of Card and both callers of MessageBubble
+Card(h)
+  .class('draft-preview__chat')
+  .children(
+    MessageBubble(h, 'assistant').children('Hi! What would you like to know?'),
+    pipe(model.text, Str.trim, Str.isEmpty)
+      ? null
+      : MessageBubble(h, 'user').class('draft-preview__unsent').children(model.text),
+  )
+```
+
+Library constructs, under `repos/effect/packages/effect/src/ui/`: `H` in `html/Html.ts`; `Children`,
+`ElementBuilder.forward` and `ContainerBuilder.children` in `View.ts`; `and`, `className`, `inside`
+and `text` in `testing/Locator.ts`.
+
+What each added thing is for:
+
+- `Card`: a hole at the root, and the piece with two callers, one of which adds a class.
+- `Field`: a hole inside. Without it nothing shows how children are passed in and typed.
+- `MessageBubble`: a variant, and a caller's class that must reach an inner element. Without it a
+  variant and `forward` are only described.
+- `.draft-preview__unsent`: the caller's own fact, that this message is not sent yet. Without it the
+  bubble has no reason to take a class.
+- The seven tokens: "how is it styled?" is half the question. Without them each piece repeats its
+  colours, and a later lesson's piece has nothing to share with these.
+- The blank check: without it an empty box shows an empty dashed bubble under "You" (seen).
+- The assistant's greeting, fixed text: the variant's second value. Without it one author stands
+  alone.
+- No send button: a send is L2's.
+
+The header answers the question first, in two rows:
+
+```text
+piece      a call: no Model, runs no Command, its code cannot be split off and loaded later,
+           runs with its caller's view; no row in the devtools
+component  an instance: can have all three, a row in the devtools, skipped when its props are equal
+```
+
+Then two lines name what he meets elsewhere:
+
+- The guide's file ends on a third kind, `Def.fragment`: a piece of one component's view that sends
+  that component's own messages. That is L10.
+- The library ships a `Field` too, `ui/kit/Field.ts`. It also wires a description and an error to
+  the box, and comes in L14.
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 `ui/` source | ⚠️ trap |
+|---|---|---|---|
+| header | "everything is a component"; `memo`, which a component here has without asking (L18) | `ui/internal/kernel.ts › applyProps`: equal props, no run | once a piece needs one of the three, it becomes a component |
+| 1 `Card` | `className`, `children` and `...rest`. JSX needs no `h`; here `h` is the caller's element builder, typed by the `effect/ui` messages that caller accepts, so a piece's `.on(…)` can yield only those | `ui/html/Html.ts › H`; `ui/View.ts › copyBuilder`: each chained call copies the element | `M` is the type of the caller's `effect/ui` messages. With `Html.H<never>` the page and the tests stay as they were; `make typecheck` refuses the calls |
+| 2 `Field` | the `children` prop; a `<label>` around the box, so no `useId` | `ui/View.ts › Children`, a readonly array | `children` is always an array here, even of one: a lone text or element does not compile. With `children: View.Children<M>` a service the child needs (L2) is lost as `any`: the page and the tests stay as they were, and `make typecheck` refuses it in `main.ts`, even for a plain `textarea` |
+| 3 `MessageBubble` | `variant="user"`; `forwardRef` with `{...rest}` on an inner element | `ui/View.ts › forwardTo` | a caller's class lands on the paragraph, never on the frame; a `key` is the exception, it goes on the frame |
+| 4 the component | nothing new, L1's | none | none |
+| 5 the callers | a fragment: a piece with several elements returns an array, passed to `.children(…)` | `ui/html/Html.ts › VoidElement.class` adds to the classes already there; `ui/View.ts › pushChild` takes each element of the array | one level only, where React flattens any depth: an array inside an array does not compile. A view itself returns one element, not an array |
+
+One ⚡, in STEP 5: a piece runs again with every run of its caller's view, but only what differs
+reaches the DOM. Going from "What" to "What is a piece?" wrote one text node (seen). `h.lazy` skips
+the call as well, `ui/View.ts › lazy`: that is L18.
+
+In the CSS, one ⚛️ and one ⚠️:
+
+- ⚛️ A theme object or a Tailwind config becomes variables on `:root`, in `styles.css`; a piece
+  reads them with `var(…)`.
+- ⚠️ Of two rules of one class each, the later in the file wins, whatever the order in `class`. So a
+  piece's rules come first and stay one class deep, and its variant sets a variable,
+  `--message-bubble-background`.
+
+The 🧪 lines, each run, with the only test that failed. On the page each shows at the save, and the
+typed text is there after the undo:
+
+| Change | Fails | On the page |
+|---|---|---|
+| `Field`: leave out `children` after the `span` | shows the message as the user types it | the box is gone, the word "Message" stays |
+| `MessageBubble`: delete `.attr('data-author', author)` | draws one bubble for two authors | your bubble turns grey and moves to the left |
+| `MessageBubble`: in `forward`, return `text.class('message-bubble').attr('data-author', author).children(<the name>)`, with no `h.div` | puts the caller's class on the text, inside the frame | the name moves into the bubble, after the text |
+| the callers: `.attr('class', 'draft-preview__chat')` in place of `.class(…)` | keeps the card's class beside the one its caller adds | the second card loses its border and padding |
+| the callers: delete the blank check | shows no message of the user while the box holds only spaces | with the box empty, an empty dashed bubble under "You" |
+| the CSS: move `.draft-preview__unsent` above `.message-bubble__text` | none, and the comment says so | the dashed border disappears |
+
+In the devtools: *Instances 1*, `DraftPreview` alone. `Card`, `Field` and `MessageBubble` are
+nowhere, as they are only calls. Each `input` event is a row `UpdatedText` with the text before and
+after.
+
+States: empty or blank (the greeting alone) and typed. Loading and error do not exist: nothing here
+is asynchronous.
+
+The screen (`screen-ranks-its-elements`, if Fit's Assumed 23 stays b), judged on a blurred page:
+
+- `empty`: the text box leads, by a 2px border in the accent colour. With a thin grey border the
+  greeting stood out more.
+- `typed`: your unsent message leads, as the only coloured fill, and the box supports it.
+- The greeting and the authors' names stay quiet in both.
+
+Examples:
+
+- Given the empty preview, when the user types "What is a piece?", then the chat shows it. ·
+  `HtmlPlay` over the case `empty`
+- Given a box of spaces, then the chat holds no message of the user. · `HtmlPlay` over `blank`
+- Given a typed message, then the assistant's bubble names "Assistant" and the user's "You". ·
+  `HtmlPlay` over `typed`
+- Given two cards, one with its caller's class, then that card has both classes. · `HtmlPlay` over
+  `empty`
+- Given a typed message, then the caller's class is on an element that holds the message and not the
+  name. · `HtmlPlay` over `typed`
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l04-view-functions    # 5 passed
+make ui-learning-dev                                                      # open /l04-view-functions
+```
+
+- `/l04-view-functions`: two bordered cards, the greeting in grey on the left. Type a message: it
+  appears on the right, blue with a dashed border. No test and no type sees the CSS, so an unstyled
+  page means a missing `@import`. Clear the box, then open the devtools and look for `Card`.
+- `/__workbench/`: `DraftPreview/blank`, `DraftPreview/empty`, `DraftPreview/typed`.
+
+Your change, if `[Q:ai] 1` of L1 is a yes: write a fourth piece, `TextButton`, that takes a label
+and the `effect/ui` message a click yields, and use it for "Clear". The piece is four lines. Paste
+this test and make it pass. The test cannot see whether you wrote a piece: a plain `h.button` in the
+view turns it green too.
+
+```ts
+it.effect('empties the box once the user clicks Clear', () =>
+  Effect.gen(function* () {
+    const play = yield* HtmlPlay.fromCase(DraftPreviewCases.typed)
+
+    yield* play.click(HtmlLocator.role('button', { name: 'Clear' }))
+
+    yield* play.expect(userBubble).toBeAbsent()
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+```
+
+Assumed, open:
+
+- `[N:ai] Assumed 41:` What do the pieces draw? (a) A preview of a message before it is sent: one
+  field, no send. (b) L1's ask box rebuilt from pieces. (c) The guide's profile form. Pick: a: it
+  needs a card twice and a bubble twice for a reason, and speaks of messages, as Fit's Assumed 3
+  does. Cost: `Field` has one caller.
+- `[N:ai] Assumed 42:` Is `forward` taught here? (a) Yes, in `MessageBubble`. (b) In L6. Pick: a:
+  the guide teaches it in this same file, and it answers "where does my class land?". Cost: STEP 3
+  holds two ideas, the variant and `forward`.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 40:` Where do the tokens live? (a) `:root` of `apps/ui-learning/styles.css`, read
+  by L4 and later lessons. (b) In the lesson's own CSS. (c) As (a), and L1's CSS rewritten to read
+  them. Pick: a, by `one-source-per-fact`; the workbench loads `styles.css` too (seen). Cost: L1
+  keeps its own `#1d4ed8`, a separate fact while Assumed 13 b leaves an earlier lesson as it is. If
+  13 b is struck, L1 reads the token, which is c.
+- `[N:ai] Assumed 43:` How are a piece's classes named? (a) By the piece, `.card`, `.field`,
+  `.message-bubble`. (b) With the lesson's prefix. Pick: a, by `one-concept-one-form`: L1's class is
+  its unit's name in kebab case, and `draft-preview__…` marks the callers' own classes. Cost: every
+  lesson's CSS loads on every page, so a lesson that copies a piece must rename its class, as
+  Assumed 13 b already asks.
+- `[N:ai] Assumed 44:` Do tests read class names? (a) Yes, where the class is the claim. (b) No,
+  only what the page looks like. Pick: a, by `test-checks-a-requirement`: the test host applies no
+  CSS, and "a caller adds a class" is this lesson's proof.
+
+Questions: none of its own.
+
+### Notes
+
+- `[N:ai]` The plan's review, Rules and Design, before the owner reads it: 26 lines applied by a
+  `shaper` in this Shape, none declined. Left to the owner: Assumed 41 and 42, and the budget of 330
+  lines in place of 300.
+- `[N:ai]` Unverified by the `shaper`: L4 beside the real L2 and L3: neither was in the copy; `make
+  check` as a whole, and the e2e run; Not repeated here, on the first draft's report: the devtools'
+  instance list and Model diff, L1 still swapping in place with L4 in the table, and the guide's
+  file mounted in `counter`; Read in the vendored source, not run: `applyProps` skipping equal
+  props, `h.lazy`, `copyBuilder`. From the guide alone: that a piece's code cannot be loaded lazily;
+  That L10 and L14 will teach the fragment and the kit's `Field`: from Fit and
+  `research/lessons.md`, neither is shaped yet; Another browser, and a narrow or dark screen; The
+  final line count, once the comments are written.
+- `[N:ai]` For the `implementer`'s brief, from the `shaper`:
+  - The rebuild is deleted. The code in the Shape is its code; what it leaves out follows.
+      - `view`: `h.div.class('draft-preview')` holds the two cards. The first is
+        `Card(h).children(Field(h, { children: [h.textarea.value(model.text).on('input', ({ value })
+        => DraftPreviewMessage.UpdatedText({ text: value }))], label: 'Message' }))`.
+      - `init` is `{ text: '' }`; `update` is `UpdatedText: ($, { text }) => $.evolve({ text })`.
+      - Fixture: `blank: { model: { text: '   ' } }`, `empty: {}`, `typed: { model: { text: 'What is
+        a piece?' } }`.
+      - Tokens: `--color-accent: #1d4ed8`, `--color-accent-quiet: #dbeafe`, `--color-line: #d1d5db`,
+        `--color-muted: #4b5563`, `--color-page: white`, `--color-quiet: #f3f4f6`, `--radius:
+        0.5rem`.
+      - `.card`: page background, 1px `--color-line` border, the radius, 1rem padding. `.field` is a
+        grid. `.field textarea` has `border: 2px solid var(--color-accent)`: with 1px of
+        `--color-muted` the greeting outranks the box on a blurred page. Leave the browser's focus
+        outline.
+      - `.message-bubble` is a grid with `--message-bubble-background: var(--color-quiet)` and
+        `justify-items: start`. `.message-bubble[data-author='user']` sets the variable to
+        `--color-accent-quiet` and `justify-items: end`. `.message-bubble__author` is
+        `--color-muted`, 0.875rem.
+      - `.message-bubble__text` reads the variable and has `border: 1px solid transparent`, `margin:
+        0` and `overflow-wrap: anywhere`. `.draft-preview__unsent` has `border: 1px dashed
+        var(--color-accent)`.
+      - `.draft-preview`, `.draft-preview__chat` (both grids) and `.draft-preview__unsent` come last
+        in the file.
+  - Test 1 must not type "Hi": `Locator.text` matches a part of a text, and the greeting starts with
+    "Hi!". Type "What is a piece?".
+  - Tests 2 and 3 find bubbles by `Locator.attr('data-author', …)`. Test 3 reads the name by
+    `Locator.className('message-bubble__author').pipe(Locator.inside(bubble))` and `toHaveText`.
+    Test 4 is `Locator.and(Locator.className('card'), Locator.className('draft-preview__chat'))`
+    with `toExist`; `play.expect` has no attribute check. Test 5 finds the text by
+    `Locator.className('draft-preview__unsent')` alone and asserts its whole text. Located
+    otherwise, one 🧪 fails two tests.
+  - `userBubble` stays a constant of the test file, as his exercise reads it. The text box's
+    locator, `HtmlLocator.label('Message')`, has one use, so write it inline.
+  - Both type traps leave every test green, and Vite does not type-check. Say so, and name `make
+    typecheck`. `Html.H<never>` is refused at the calls in `draft-preview.ts` and again in
+    `main.ts`; `View.Children<M>` in `main.ts`, naming `any`. Never write "does not compile" of
+    these two without the command.
+  - "Lazy" has two senses here. A piece's code cannot be split off and loaded later, while `h.lazy`
+    skips a piece's call when its arguments are the same. Never write "a piece cannot be lazy".
+  - "Message" is a chat's here. Say "`effect/ui`'s message" for `UpdatedText`, for `M` and for what
+    a click yields.
+  - Each 🔬 is `file › name`, with `ui/` as in L1's header, and a name that is found once:
+    `ui/View.ts › pushChild` and `ui/html/Html.ts › VoidElement.class`, not `children` or `class`
+    alone. The header can point to L1 for the markers.
+  - The library's `Field`, `Def.fragment` and `h.lazy` get one line each, no code.
+  - Before the merge, run `git grep -nE '^\.(card|field|message-bubble)' -- apps/ui-learning`: L2,
+    L3 or a later lesson may have taken a name.
+  - L4 needs only L1 for its code, so it does not wait for L2's or L3's.
+  - L4 last in `main.ts`'s table also makes it the page at `/`. A key that differs from the folder's
+    name compiles, and the page then throws "No lesson at …": open `/l04-view-functions` itself.
+
+### Output
+
+## L5 — Holes
+
+Learn step. Question: how does a component own the frame, and its caller the content?
+
+Reference: no example app declares slots (searched: `slots` in `repos/effect/examples/ui`), so the
+guide's own files run, copied outside the repository (P2). From this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples/guide
+cp -R repos/effect/ai-docs/src/90_ui/fixtures repos/effect/ai-docs/src/90_ui/02_composition ~/effect-ui-examples/guide/
+cp repos/effect/ai-docs/src/90_ui/10_testing/40_scene-parent.ts ~/effect-ui-examples/guide/slots.test.ts
+cd ~/effect-ui-examples/guide
+echo '{ "type": "module", "imports": { "#*": "./fixtures/*.ts" } }' > package.json
+bun add effect@4.2.1 @effect/vitest@4.2.1 vitest@5.1.0
+bunx --bun vitest run    # 2 passed; the second is the guide's component with slots
+```
+
+Read next: `fixtures/kit/Collapsible.ts`, the component with slots, then
+`02_composition/40_slots.ts`, its caller. The second also puts a child component in a slot, which
+this lesson does not.
+
+Budget: reference (108 lines, those two files) + 320 lines of ours, comments counted. The `shaper`'s
+draft came to 167 without the comments: component 82, CSS 37, test 39, cases 9.
+
+### Shape
+
+Drafted by the `shaper` in a temp copy at 4.2.1 and revised on its Rules and Design passes:
+type-checked, linted, tested, each 🧪 made and undone, the page driven in headless Chrome. Built
+before the owner settles it, on his word to build ahead: each line that waits for him names the pick
+the build takes meanwhile.
+
+Already there:
+
+- The app, `/<folder>` for each lesson, the tree's ports, the workbench (L1).
+- No component with slots in the project's own code.
+- The library's own `Collapsible` (`ui/kit/Collapsible.ts`). It is headless: it brings the ids, the
+  ARIA and the animation, and the caller draws every element. So it is no frame with slots (Assumed
+  55).
+
+Decisions:
+
+1. L5 stands on Fit's unanswered picks 12 c, 13 b, 19 b and 23 b. By the last, the title leads,
+   "Hide" sits on the frame it closes and each "Unpin" on its row. It has no missing value, so 22
+   does not touch it.
+2. `comment-says-why` is bent as in L1; its end is Fit's `[Q:ai] 3`.
+3. **A save reloads the page here, for either component, and keeps both Models.** The devtools never
+   swap a component that declares slots (`ui/html/internal/hotOn.ts › plain`), nor a caller that
+   fills them (`› reuses`). The browser's own reload starts both from `init`. An edit of the CSS
+   applies with no reload.
+4. **The panel has no workbench case of its own.** A case mounts its component as the root, and a
+   root that places a slot fails: `/CollapsiblePanel places the slot title, and is a root`. Its
+   cases are its caller's, and its own test is a `Scene`, which takes the slots' content.
+5. No row is first of its kind but the component with slots and the `Scene` test. No data model,
+   deployed contract or case never deferred.
+6. Open: Assumed 50 and 55. Decided: 51, 52, 53 and 54.
+
+```text
+ChatPins ──slots: { title, body }──▶ CollapsiblePanel ──h.slots.title, h.slots.body──▶ DOM
+
+click Unpin, in the body  ─ClickedUnpin──▶ ChatPins          its view alone runs; the slots are patched
+click Hide, on the frame  ─ClickedToggle─▶ CollapsiblePanel  its view alone runs; the body leaves the page
+```
+
+**The lesson**, `apps/ui-learning/l05-slots/`:
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `chat-pins.ts` › `CollapsiblePanel` | the panel: frame, toggle, two slots; STEP 1 and 2 | component, `apps/ui-learning/l01-loop/ask-box.ts:67`; slots, first of its kind, searched: `slots:` outside `repos` and `docs` |
+| `chat-pins.ts` › `ChatPins` | the caller: a chat's pinned messages; STEP 3 to 5 | `apps/ui-learning/l01-loop/ask-box.ts:67` |
+| `chat-pins.css` | `.collapsible-panel` and its `__` elements; `.chat-pins`, the content | `apps/ui-learning/l01-loop/ask-box.css` |
+| `__tests__/chat-pins.test.ts` | two tests, a `describe` for each component | `apps/ui-learning/l01-loop/__tests__/ask-box.test.ts`; `HtmlScene`, first of its kind, searched: `Scene` outside `repos` and `docs` |
+| `__tests__/testing/chat-pins.test-fixture.ts` | two cases | `apps/ui-learning/l01-loop/__tests__/testing/ask-box.test-fixture.ts` |
+
+The app gains three lines: the alias `#testing/l05-slots/*` in `package.json`, an `@import` in
+`styles.css`, and `'l05-slots': BrowserHost.mount(ChatPins, {}, root)` last in `main.ts`'s table.
+
+```ts
+// chat-pins.ts
+export const CollapsiblePanelModel = Schema.Struct({ isOpen: Schema.Boolean })
+export const CollapsiblePanelMessage = UiSchema.TaggedEnum({ ClickedToggle: {} })
+export const CollapsiblePanel = Html.component({
+  message: CollapsiblePanelMessage,
+  model: CollapsiblePanelModel,
+  name: 'CollapsiblePanel',
+  slots: ['title', 'body'],
+}).make({ init, update, view }) // opens with `isOpen: true`
+
+// its view
+const toggle = h.button
+  .class('collapsible-panel__toggle')
+  .attr('aria-expanded', model.isOpen ? 'true' : 'false')
+  .on('click', CollapsiblePanelMessage.ClickedToggle())
+  .children(model.isOpen ? 'Hide' : 'Show')
+
+return h.section.class('collapsible-panel').children(
+  h.header
+    .class('collapsible-panel__header')
+    .children(h.h2.class('collapsible-panel__title').children(h.slots.title), toggle),
+  model.isOpen ? h.div.class('collapsible-panel__body').children(h.slots.body) : null,
+)
+
+const PinnedMessage = Schema.Struct({ id: Schema.String, text: Schema.String })
+export const ChatPinsModel = Schema.Struct({ pinned: Schema.Array(PinnedMessage) })
+export const ChatPinsMessage = UiSchema.TaggedEnum({ ClickedUnpin: { id: Schema.String } })
+export const ChatPins = Html.component({
+  message: ChatPinsMessage,
+  model: ChatPinsModel,
+  name: 'ChatPins',
+}).make({ init, update, view }) // `init` holds 'Slots are holes' and 'Props are data'
+
+// its view, the heart of the lesson
+const list = h.ul.class('chat-pins').children(
+  Arr.map(model.pinned, (message) =>
+    h.li.key(message.id).children(
+      message.text,
+      h.button
+        .attr('aria-label', `Unpin: ${message.text}`)
+        .on('click', ChatPinsMessage.ClickedUnpin({ id: message.id }))
+        .children('Unpin'),
+    ),
+  ),
+)
+
+return CollapsiblePanel(h, {
+  slots: {
+    body: list,
+    title: `Pinned messages (${model.pinned.length})`,
+  },
+})
+
+// chat-pins.test-fixture.ts: `two` is what `init` holds, written once, there
+export const ChatPinsCases = Case.make(ChatPins, { none: { model: { pinned: [] } }, two: {} })
+```
+
+Library constructs, under `ui/`: `slots` and `h.slots` `Component.ts › SlotHelpers`, the call's
+`slots` `Component.ts › SlotOptions`, what `h.slots.body` is `View.ts › Outlet`, the names a
+component declares `Component.ts › Slots`, `HtmlScene.make` with `slots`
+`html/testing/HtmlScene.ts`.
+
+What each added thing is for:
+
+- `isOpen` in the panel's Model: it makes the panel a component. Without state it would be L4's
+  function of `h`, and need no slots.
+- Two slots: with `body` alone, the count could not stand in the panel's header.
+- The count in the title: without it a click in one slot changes nothing seen in the other.
+- `aria-expanded`: without it a screen reader hears "Hide" and not that something is open.
+- `aria-label` on each Unpin: without it every row's button has one name, for a reader and for the
+  test.
+- `collapsible-panel__toggle` in the CSS, where L1 wrote `.ask-box button`: a rule
+  `.collapsible-panel button` also recolours the caller's buttons (seen in Chrome).
+
+One word through the steps: "slot", introduced once as "a slot: a hole the caller fills". The two
+components are "the panel" and "the caller".
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 `ui/` source | ⚠️ trap |
+|---|---|---|---|
+| 1 the panel declares its slots | `children`, and a `title` prop that takes an element | `Component.ts › SlotOptions` | props are a Schema and markup is no data, so it does not go in props. A slot name the panel lacks does not compile; one left out compiles and shows nothing. `satisfies Record<Component.Slots<typeof CollapsiblePanel>, unknown>` after the call's `slots` makes the compiler ask for each |
+| 2 the panel places them | `{open && children}` | `View.ts › Outlet`; `internal/paths.ts › place` | a slot is closed both ways: the panel cannot read what fills it, and the content cannot read `isOpen`. There is no `children={(isOpen) => …}` here; markup that needs the panel's state is L6. Placing one twice compiles, then fails in development: `places its slot body twice` |
+| 3 the caller's Model | state lifted to the parent | none | the pins live here, so they survive a closed panel. What the body's own elements and child components remember does not: they start over when the panel opens, as with `{open && children}` in React |
+| 4 the caller fills them | `<Panel title={…}>…</Panel>` | `internal/kernel.ts › createOutlet` | the content is written with the caller's `h`, so its clicks send a `ChatPinsMessage`, never a `CollapsiblePanelMessage` |
+| 5 who runs again | `memo` on the panel, broken by new `children` each render | `internal/kernel.ts › patchChild`: with equal props it skips the panel's view and patches each slot by `refresh` | ⚡ in its place: a click in a slot runs the caller's view and not the panel's; the toggle runs the panel's alone |
+
+STEP 5 is a comment, not a unit. All of it stands in the caller's view, under the filled slots, so
+he meets it after STEP 4. The caller's `update` above it gets one line without a number: a click
+inside the panel's body arrives here.
+
+The header says when to use which: L4's function when the piece has no state, slots when it owns the
+frame and a state, L6's headless component when the caller draws all the markup. It adds that the
+library's own `Collapsible` (`ui/kit/Collapsible.ts`) is of the third kind. It also says once:
+"After you save a 🧪, reload the browser: the panel opens and both messages are back."
+
+The test file explains `Scene` in two lines, unless L3 or L4 already has: it runs one component's
+`update` and view with no page, and `slots` stands in for a caller.
+
+The 🧪 lines, each run, with the only test that failed. A save alone keeps both Models, so the page
+is described after his reload:
+
+| Step | Change | Fails | On the page |
+|---|---|---|---|
+| 1 | `ClickedToggle` returns `$.model` | takes the body off the page once the user clicks Hide, and keeps the title | "Hide" changes nothing |
+| 2 | place the body always, without `model.isOpen ?` | the same test | after "Hide" the button says "Show" and the list stays |
+| 4 | put an input beside the list, `body: [list, h.input]` | none | type "draft", then Unpin: the text stays. Hide, then Show: the text is gone, the pins are as you left them |
+| 4 | delete the `title` line in `ChatPins` | unpins the message whose button the user clicks inside the panel | the header holds only "Hide"; no error in the console |
+| 4 | delete `.on('click', ChatPinsMessage…)` | the same test | "Unpin" changes nothing |
+| 5 | first in each view, a `console.log`: `'panel view'` and `'caller view'` | none | in the browser's console, a click on Unpin prints only `caller view`, one on Hide only `panel view` |
+
+A 🧪 that fails no test says so in its line. Three changes are not 🧪 lines, as each fails both tests:
+`isOpen: false` in `init`, deleting `h.slots.title`, and placing `h.slots.body` twice.
+
+In the devtools: a click on Unpin is a row `ClickedUnpin` of `ChatPins`, though the button sits
+inside the panel. A click on Hide is a row `ClickedToggle` of `CollapsiblePanel[]`, with `isOpen
+true → false`.
+
+States: open and closed, the panel's; some messages pinned or none, the caller's. With none the
+title says "(0)" and the body is empty. Loading and error do not exist: nothing is fetched.
+
+Examples:
+
+- Given a panel whose caller passes "Files (3)" and "The files", when the user clicks Hide, then the
+  body is off the page and the title stays. · `HtmlScene`, its `slots`
+- Given two pinned messages, when the user clicks Unpin on the first inside the panel, then the
+  caller's Model holds only the second and the title reads "Pinned messages (1)". · `HtmlPlay` over
+  the case `two`
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l05-slots    # 2 passed
+make ui-learning-dev                                             # open /l05-slots
+```
+
+- `/l05-slots`: unpin one message and watch the title. Hide the panel and show it: the message left
+  is still there. Then read in the devtools which component each click went to.
+- `/__workbench/`: `ChatPins/none`, `ChatPins/two`.
+
+Your change, if `[Q:ai] 1` of L1 is a yes: an "Unpin all" button in the header, usable while the
+panel is closed. Give the panel a third slot, `actions`, and fill it from `ChatPins`. Paste this
+test into `describe('ChatPins')` and make it pass:
+
+```ts
+it.effect('unpins every message from the header, the panel closed', () =>
+  Effect.gen(function* () {
+    const play = yield* HtmlPlay.fromCase(ChatPinsCases.two)
+    yield* play.click(HtmlLocator.role('button', { name: 'Hide' }))
+
+    yield* play.click(HtmlLocator.role('button', { name: 'Unpin all' }))
+
+    assert.deepStrictEqual(play.root.model(), { pinned: [] })
+    yield* play.expect(HtmlLocator.role('heading')).toHaveText('Pinned messages (0)')
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+```
+
+It fails first with `nothing matches role "button", name "Unpin all"`. The solution is five short
+edits: the caller's new message to `update`, its row there, the slot's name, its place in the panel,
+its content in the caller. A button put inside the `title` slot is refused by the last line: `its
+text is "Pinned messages (0)Unpin all"`.
+
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 50:` One file or two? (a) `chat-pins.ts` holds the panel, then its caller. (b)
+  `collapsible-panel.ts` and `chat-pins.ts`, each with its CSS. Pick: a, as the Intent the `shaper`
+  proposed ("read top to bottom") and L1's folder have it; you did not ask for one file in so many
+  words. Cost: in an app the panel would have its own file, and here nothing but the order shows
+  that it knows nothing of chats. `name-carries-its-role` (form) leans to b. The page reloads on a
+  save either way (both run).
+- `[N:ai] Assumed 55:` Is the panel's toggle written by hand, or over the library's `Collapsible`?
+  (a) By hand, as the guide does, and the header names the library's. (b) The panel keeps its slots
+  and draws them through `effect/ui/kit`'s `Collapsible`. Pick: a, by `minimal-inside-each-unit`: b
+  needs an `onEmit` and a headless view, which are L6 and L9. Cost: the panel has no `aria-controls`
+  and no animation, and is no model for `web-app`, where b is the better panel.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 51:` Is a child component put into the body, as the guide does? (a) No; the plain
+  input of STEP 4's 🧪 shows that what the body remembers is lost. (b) Yes, a third component that
+  loses its state on the page. Pick: a, by `behaviour-only-as-asked`: Fit's line for L5 names no
+  child, and gives the lost draft to L10. Cost: he sees the loss on an input, and reads that a child
+  component does the same.
+- `[N:ai] Assumed 52:` How is the panel tested? (a) A `Scene` with content of its own. (b) Only
+  through `ChatPins`. Pick: a, by `rule-tested-once-at-its-lowest-unit`: opening and closing is the
+  panel's own rule. Cost: `Scene` comes before L11.
+- `[N:ai] Assumed 53:` What does the page start from? (a) Two messages in `init`. (b) Props from
+  `main.ts`. (c) Nothing pinned, and a way to pin. Pick: a. `minimal-inside-each-unit` rules out b,
+  a props Schema and an argument only to seed data; `behaviour-only-as-asked` rules out c. Cost:
+  made-up data in the component.
+- `[N:ai] Assumed 54:` Does an empty list get a text of its own? (a) No, the title says "(0)". (b)
+  "Nothing is pinned." Pick: a, by `behaviour-only-as-asked`. Cost: an empty body under the title.
+
+Questions: none of its own.
+
+### Notes
+
+- `[N:ai]` The plan's review, Rules and Design, before the owner reads it: six findings of Rules,
+  three findings and five candidates of Design, each applied by the `shaper` in this Shape. One
+  claim beside them is declined: that no test sees a slot placed twice. Both tests fail on it (run).
+  Strict: a reason put in the owner's mouth (`claim-only-what-was-seen`) and the two pinned messages
+  at risk of being written twice (`one-source-per-fact`). Left to the owner: Assumed 50 and 55.
+- `[N:ai]` The Design pass did not search `ui/kit`; the `shaper` did, and found the library's
+  headless `Collapsible`. That is Assumed 55, which no review has tagged.
+- `[N:ai]` Unverified by the `shaper`: the page through `make ui-learning-dev` (it ran the app's
+  `dev` with the two ports set by hand); the fit with L2, L3 and L4 as built; the comments' text and
+  the final line count, not written; a browser other than Chrome, and a screen reader.
+
+- `[N:ai]` For the `implementer`'s brief, from the `shaper`:
+  - Rebase the names on L4 as built. If it put tokens in `styles.css`, `chat-pins.css` reads them in
+    place of `#cbd5e1` and `#1d4ed8`. If a `Panel` or a pinned message already exists in L3 or L4,
+    take that word.
+  - If L3 or L4 already explains `Scene`, drop the two lines on it here.
+  - The word "message": bare, it is a chat's message, and in `ChatPins` always a pinned one. The
+    library's is always "`effect/ui`'s message" or the identifier, `ChatPinsMessage` or
+    `CollapsiblePanelMessage`.
+  - The word "slot": introduce it once as "a slot: a hole the caller fills", then write only "slot",
+    "the panel" and "the caller". Never "part", which is L6's word.
+  - Read the title in both tests as `.expect(HtmlLocator.role('heading')).toHaveText('…')`. In a
+    `Scene`, `role('heading', { name: 'Files (3)' })` finds nothing (seen by the first draft and by
+    the Design pass).
+  - The test file has two `describe`s, `CollapsiblePanel` and `ChatPins`.
+  - The case `two` is `{}` and restates nothing: `init` is the one home of the two pinned messages.
+    The test states by value the Model it expects.
+  - No `type: 'button'` on any button: no form surrounds them, so nothing is lost without it. The
+    guide sets it; do not copy it.
+  - Lists go through `Arr`: `Arr.map` in the view, `$.set({ pinned: Arr.filter(…) })` in
+    `ClickedUnpin`.
+  - Both views have a body with one `const` (`toggle`, `list`), so each `console.log` of STEP 5's 🧪
+    is one line pasted first in a view.
+  - All of STEP 5 stands in the caller's view under the filled slots. The caller's `update` gets one
+    line with no STEP number.
+  - The header says "After you save a 🧪, reload the browser: the panel opens and both messages are
+    back." A save alone reloads the page and keeps both Models. With the panel left closed, the
+    first 🧪 then shows "Show" and no list.
+  - The two 🧪 that fail no test (the input, the logs) say so in their line.
+  - Give `.collapsible-panel__toggle` `padding: 0`, or "Hide" does not line up with the buttons
+    below.
+  - The panel's comments must not promise a workbench page of its own (`Decisions:` 4).
+  - Write each 🔬 as file and name. `place` and `refresh` each exist in two files under
+    `ui/internal/`: the ones meant are `paths.ts › place` and `kernel.ts › refresh`. STEP 5 cites
+    `kernel.ts › patchChild`, which calls `refresh`; `refresh` alone does not show why the panel's
+    view does not run.
+  - `make lint` also checks the format: run `bun fmt` on the lesson's files.
+
+### Output
+
+## L6 — Behaviour without markup
+
+Learn step. Question: what does Radix become?
+
+Reference: the guide's `Listbox` and a picker that draws it. No example app holds a headless
+component, so the guide's two files run inside a copy of `counter`, outside the repository (P2),
+from this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples
+cp -R repos/effect/examples/ui/counter ~/effect-ui-examples/listbox
+cp repos/effect/examples/ui/tsconfig.base.json ~/effect-ui-examples/
+G=repos/effect/ai-docs/src/90_ui
+cp $G/fixtures/kit/Listbox.ts ~/effect-ui-examples/listbox/src/
+cp $G/03_headless/10_drawing-a-headless-component.ts ~/effect-ui-examples/listbox/src/TemplatePicker.ts
+cd ~/effect-ui-examples/listbox
+sed -i '' 's/"workspace:[^"]*"/"4.2.1"/' package.json
+sed -i '' 's|#kit/Listbox|./Listbox.ts|' src/TemplatePicker.ts
+sed -i '' 's/Counter/TemplatePicker/g' src/main.ts
+bun install && bun add -d @effect/platform-node@4.2.1
+bun --bun vite           # open the picker, type "jour", press Enter: "Template: Journal"
+```
+
+Read next: `repos/effect/ai-docs/src/90_ui/10_testing/70_headless.ts`, then the anatomy at the top
+of `repos/effect/packages/effect/src/ui/kit/Menu.ts`, the menu an app takes.
+
+Budget: reference (351 lines, two files) + 510 lines of ours, comments counted. The `shaper`'s draft
+came to 320 without comments: component 132, test 153, CSS 26 (the popup's place and little of its
+look), cases 9.
+
+### Shape
+
+Drafted by the `shaper` in a temp copy at 4.2.1 and revised on its Rules and Design passes:
+type-checked, linted, tested, each 🧪 made and undone, the page driven in headless Chrome 159 and
+WebKit 27.2. Built before the owner settles it, on his word to build ahead: each line that waits for
+him names the pick the build takes meanwhile.
+
+Already there:
+
+- The app, `/<folder>` for each lesson, the workbench (L1); a Command that `update` returns (L2);
+  events up and `key` (L3); styling by attributes (L4); the other way to share a frame, slots (L5).
+- No headless component, ref, popover or `HtmlCommand` in the project's own code, searched:
+  `Html\.ref`, `HtmlCommand`, `popover`, `ListNavigation` outside `repos` and `docs`.
+
+Decisions:
+
+1. L6 stands on four picks of Fit he has not answered: Assumed 12 c, 13 b, 19 b and 22 a.
+2. `comment-says-why` is bent as in L1; its end is Fit's `[Q:ai] 3`.
+3. **A menu written by hand bends a line of `.claude/CLAUDE.md`:** "The library for a capability is
+   a module of `effect` or `@effect/*` where one serves". `effect/ui/kit`'s `Menu` serves. The
+   lesson follows the Intent instead, "a part drawn by its caller" and "I know how it works
+   underneath" (Assumed 61). Cost: a second menu beside the kit's, without finding an item by
+   typing, a Tab that closes, submenus and placement. The bend stops at the menu: which item a key
+   leads to is the library's `ListNavigation` (Assumed 69).
+4. First of its kind: `Menu`, a component with `parts` in place of a `view`, and its two refs. No
+   data model, deployed contract or case never deferred.
+5. **The lesson leaves the guide in one place.** The guide's `Listbox` focuses its trigger on every
+   close. Seen in Chrome on the Reference: click another text field while its popup is open, and the
+   focus jumps from that field back to the trigger. Ours asks for the focus only after a pick
+   (Assumed 64), and step 5 says so, as he reads `Listbox` first.
+6. **A save reloads the page**, as in L2 and unlike L1. The devtools swap in place only a component
+   with a `view` and no `parts` (`ui/html/internal/hotOn.ts › plain`). Both Models survive, so a
+   menu left open is open again after the reload. A save of the CSS does not reload.
+7. Open: Assumed 60, 63, 64, 65, 66, 68 and 69. Decided: 61, 62 and 67.
+
+```text
+opening: the browser acts first, the Model follows
+click on the trigger ─▶ browser opens the popup ─toggle─▶ ToggledPopup ─▶ open: true, focus(first item)
+
+a pick: the Model acts first, the browser follows
+click on an item ─▶ Menu.update ─┬─ open: false ──▶ the popup closes
+                                 ├─ Picked ──onEmit──▶ ReplyCard.update ─▶ "You asked: …"
+                                 └─ focus(Trigger), a Command, once the render is on the page
+
+ReplyCard ──items──▶ Menu ──parts──▶ ReplyCard's closure ──▶ its own h.button, h.div
+```
+
+| Radix | Here |
+|---|---|
+| `DropdownMenu.Root` | `Menu(h, { props, onEmit, view })` |
+| `<Trigger asChild><button>` | `menu.trigger(h.button)` |
+| `Portal` and `DismissableLayer` | the browser's popover, `.popover('auto', open)` |
+| `RovingFocus` | `ListNavigation`, `PressedKey` and a ref for each item |
+| `Popper` | the caller's CSS, `position-area` |
+
+**The lesson**, `apps/ui-learning/l06-headless/`:
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `reply-card.ts` › `Menu` | behaviour, ARIA and focus, no markup; STEP 1 to 5 | first of its kind, searched: `Html\.ref`, `HtmlCommand` outside `repos` and `docs`; its form, `repos/effect/ai-docs/src/90_ui/fixtures/kit/Listbox.ts` |
+| `reply-card.ts` › `ReplyCard` | a reply, the menu drawn its own way, the ask picked; STEP 6 | `apps/ui-learning/l01-loop/ask-box.ts:63` |
+| `reply-card.css` | `.reply-card`; the menu's place and look | `apps/ui-learning/l01-loop/ask-box.css:1` |
+| `__tests__/reply-card.test.ts` | twelve tests, eleven of `Menu` and one of `ReplyCard` | `apps/ui-learning/l01-loop/__tests__/ask-box.test.ts:1` |
+| `__tests__/testing/reply-card.test-fixture.ts` | two cases, `asked` and `empty` | `apps/ui-learning/l01-loop/__tests__/testing/ask-box.test-fixture.ts:13` |
+
+The app gains three lines: the alias `#testing/l06-headless/*` in `package.json`, an `@import` in
+`styles.css`, and `'l06-headless': BrowserHost.mount(ReplyCard, {}, root)` last in `main.ts`'s
+table.
+
+```ts
+// reply-card.ts
+const MenuMessage = UiSchema.TaggedEnum({
+  ClickedItem: { item: Schema.String },
+  PressedKey: { item: Schema.String, key: Schema.String },
+  ToggledPopup: { open: Schema.Boolean },
+})
+const MenuEvents = UiSchema.TaggedEnum({ Picked: { item: Schema.String } })
+
+const Trigger = Html.ref('Menu.trigger', 'button')
+const Item = Html.ref('Menu.item', 'button')
+
+// a focus has nothing to report, so it sends no message
+const silent = () => Component.noop
+
+export const Menu = Html.component({
+  events: MenuEvents,
+  message: MenuMessage,
+  model: Schema.Struct({ open: Schema.Boolean }),
+  name: 'Menu',
+  props: Schema.Struct({ items: Schema.NonEmptyArray(Schema.String) }),
+}).make({ init, parts, update })
+
+parts: (p, model) => {
+  const popupId = p.id('popup')
+  const triggerId = p.id('trigger')
+  return {
+    item: p.part('button', (b, item: string) =>
+      b
+        .ref(Item.at(item))
+        .attrs({ role: 'menuitem', type: 'button' })
+        .on('click', MenuMessage.ClickedItem({ item }))
+        .on(
+          'keydown',
+          (event) =>
+            ListNavigation.isKey(event)
+              ? MenuMessage.PressedKey({ item, key: event.key })
+              : undefined,
+          { preventDefault: true },
+        ),
+    ),
+    open: model.open,
+    popup: p.part('div', (b) =>
+      b
+        .id(popupId)
+        .attrs({ 'aria-labelledby': triggerId, role: 'menu' })
+        .popover('auto', model.open)
+        .on('toggle', ({ open }) => MenuMessage.ToggledPopup({ open })),
+    ),
+    trigger: p.part('button', (b) =>
+      b.id(triggerId).ref(Trigger).attrs({
+        'aria-expanded': `${model.open}`,
+        'aria-haspopup': 'menu',
+        popovertarget: popupId,
+        type: 'button',
+      }),
+    ),
+  }
+},
+
+// update
+ClickedItem: ($, { item }) =>
+  $.set({ open: false })
+    .emit(MenuEvents.Picked({ item }))
+    .run(HtmlCommand.focus(Trigger, silent)),
+PressedKey: ($, { item, key }) => {
+  const { items } = $.props
+  const at = ListNavigation.target(key, { at: items.indexOf(item), last: items.length - 1 })
+  const next = at === undefined ? undefined : items[at]
+  return next === undefined ? $.model : $.run(HtmlCommand.focus(Item.at(next), silent))
+},
+ToggledPopup: ($, { open }) =>
+  open
+    ? $.set({ open }).run(HtmlCommand.focus(Item.at($.props.items[0]), silent))
+    : $.set({ open }),
+
+const asks = [
+  { hint: 'fewer terms', text: 'Explain it simpler' },
+  { hint: 'from real code', text: 'Give an example' },
+  { hint: 'two sentences', text: 'Make it shorter' },
+] as const
+
+const ReplyCardMessage = UiSchema.TaggedEnum({ PickedAsk: { ask: Schema.String } })
+// ReplyCard's Model: { asked: Schema.Option(Schema.String) }, the text of the ask, as sent
+
+// ReplyCard's view, the heart of the lesson
+Menu(h, {
+  onEmit: { Picked: ({ item }) => ReplyCardMessage.PickedAsk({ ask: item }) },
+  props: { items: Arr.map(asks, ({ text }) => text) },
+  view: (menu) =>
+    h.div.class('reply-card__menu').children(
+      menu
+        .trigger(h.button)
+        .children('Ask again ', h.span.attr('aria-hidden', 'true').children(menu.open ? '▴' : '▾')),
+      menu.popup(h.div).children(
+        Arr.map(asks, ({ hint, text }) =>
+          menu.item(h.button.key(text), text).children(text, h.small(hint)),
+        ),
+      ),
+    ),
+})
+```
+
+`asked` holds the text that was asked, as L1's does, so no lookup and no "unknown ask" exist: a text
+saved before he renames an ask still says truly what was asked. Lint's `sort-keys` puts `parts`
+before `update`, and the steps follow that order.
+
+Library constructs, under `repos/effect/packages/effect/src/ui/`: `Headless` and `PartsHelper`
+`Component.ts:1705`, `:1895`; `noop` `Component.ts:241`; `makePart` `View.ts`; `ref`
+`html/Html.ts:2230`; `popover` `html/Html.ts:1347`; `focus` `html/HtmlCommand.ts:249`; `isKey` and
+`target` `kit/ListNavigation.ts`; `HtmlScene` `html/testing/HtmlScene.ts`.
+
+What each added thing is for:
+
+- `Menu` apart from `ReplyCard`: without it the keys, ARIA and focus are written again for each
+  menu.
+- `items` in the props: the order the arrows follow. An item is one string; what else is drawn in it
+  stays with the caller, as `Menu` never reads it.
+- `hint`: the one thing drawn that `Menu` never hears of. Without it each item is exactly the string
+  `Menu` holds, and nothing shows that the caller draws what it likes.
+- `NonEmptyArray`: a menu always has a first item to focus; `items: []` does not compile.
+- The two `undefined` checks in `PressedKey`: the types ask for them, as `target` answers any key
+  and `items[at]` may be missing. Neither happens for a key that `isKey` let through.
+- `Trigger` and `Item`: how `update` names an element it did not draw.
+- `open` among the parts: the one plain value; the caller draws its arrow from it.
+- `p.id(…)`: the popup's target and label, so two menus on a page never share an id. Each id is one
+  constant, as a mistyped copy compiles and breaks the link.
+- `aria-labelledby`: without it the menu has no name. `aria-haspopup`: says that the button opens a
+  menu, and the CSS finds the button by it; no test sees it.
+- `popover('auto', …)`: without it Escape, a click outside, the top layer and the closing of another
+  popup are all ours.
+- `ToggledPopup`: the browser closes the popup by itself, and the Model has to follow.
+- `preventDefault: true`: without it an arrow also scrolls a page higher than its window.
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 `ui/` source | ⚠️ trap |
+|---|---|---|---|
+| 1 messages and events | the `onSelect` prop | none | these are `effect/ui`'s messages to `Menu`; the caller hears only `Picked` |
+| 2 two refs | `useRef` and `forwardRef` | `Renderer.ts › refAt`; `internal/refs.ts › find` | a ref is a name, not a node: `Item.at('Give an example')` is `Menu.item[Give an example]`, looked up in this `Menu` alone |
+| 3 `Menu` | a hook such as `useMenu` | `Component.ts › Headless` | it has no `view`, so it cannot be mounted or be a workbench case; its caller is |
+| 4 `parts` | `asChild`, prop getters | `View.ts › makePart`; `View.ts › idOf` | where the part and the caller set one attribute, the part wins and nothing says so: `menu.trigger(h.button.id('mine'))` keeps the part's id. A `class` adds up |
+| 5 `update` and focus | `ref.current.focus()` in an effect | `html/HtmlCommand.ts › focus`; `internal/refs.ts › afterCommit` | the browser gives the focus back itself, but only to what had it before the popup opened: nothing, after a reload with the menu open or a mouse click in Safari. So the pick asks for it, and an Escape there still loses it |
+| 6 the caller draws | a render prop | `View.ts › Child`, its `Options` | the two below |
+
+- Step 4 also says that a part takes only its tag, `menu.trigger(h.a)` does not compile; that both
+  handlers run where the part and the caller listen for one event; and why the arrows sit on the
+  items: a key is heard where the focus is. `preventDefault: true` cancels the page's scroll only
+  when the handler returned a message, so Tab and Cmd with an arrow stay the browser's.
+  `ListNavigation` is the kit's own arithmetic: `isKey` knows the arrows, Home and End, and `target`
+  answers the next index, round both ends.
+- Step 5 explains `silent`: a Command that has nothing to report ends in `Component.noop`, which
+  sends no message. It also says why a close asks for no focus, where `Listbox` in the Reference
+  does: after a click on another field it would take the focus from that field. The test "follows
+  the browser when it closes the popup" fails if he adds it.
+- ⚠️ Step 6: an `onEmit` with a tag missing does not compile, but `onEmit` left out whole does, and
+  the pick is lost. The guide's "a missing `onEmit` handler is already a compile error" is the first
+  half alone.
+- ⚠️ Step 6: `menu.item(h.button, 'typo')`, a string that `items` does not hold, compiles too, and
+  the focus finds nothing, in silence. So `items` and the drawing read one list, `asks`. Two menus
+  side by side need a `key` each.
+- Step 6 closes with the choice against L5: slots when the part owns the frame, headless when the
+  caller draws all of it. An app takes `effect/ui/kit`'s `Menu` (L9), which adds ArrowDown and
+  ArrowUp that open the closed menu, typing to find an item, Tab that closes, submenus and
+  placement.
+
+The 🧪 lines, each run, with the only test that failed:
+
+| Change | Fails | On the page |
+|---|---|---|
+| in `ListNavigation.target`, add `loop: 'none'` after `last` | moves the focus …, its two rows that go round an end | on the last item ArrowDown stays there, on the first ArrowUp does |
+| delete `{ preventDefault: true }` | stops the page from scrolling under an arrow | nothing while the page fits the window; in a lower window an arrow also scrolls the page |
+| in `ToggledPopup`, delete `.run(…)` | puts the focus on the first item once the menu opens | the menu opens, the focus stays on the button, the arrows do nothing |
+| in `ToggledPopup`, return `$.model` for a close | follows the browser when it closes the popup | open, wait for the highlight, press Escape: the popup goes, the arrow still says ▴ |
+| in `ClickedItem`, write `$` for `$.set({ open: false })` | closes on a pick | the ask appears and the menu stays open |
+| in `ClickedItem`, delete `.run(…)` | gives the focus back to the trigger after a pick | in Chrome nothing at first, as the browser does it. Save the change with the menu open, then pick: the button has no focus. In WebKit every pick made with the mouse shows it |
+| delete the `onEmit` line | shows the ask the user picks | the menu closes and the ask shown does not change; no error in the console |
+
+After the undo of the fourth and the fifth the page reloads with the menu open, as the Model kept
+`open: true`. The undo worked: press Escape.
+
+In the devtools: two instances, `ReplyCard` and `Menu[]`. One pick reads, oldest first:
+`ClickedItem` in `Menu[]`, `PickedAsk` in `ReplyCard`, `HtmlCommand.focus` started and ended, then
+`ToggledPopup` with 0 changes, the browser reporting the close the Model already knew.
+
+States: closed or open; an ask picked or none. Loading, partial and error do not exist, as nothing
+here waits.
+
+Examples, the first eleven tests under `describe('Menu')`:
+
+- Given a menu drawn by another caller, open, when the browser closes its popup, then that caller
+  draws it closed and `aria-expanded` is `false`. · `HtmlScene` over `Menu` with a stand-in `view`
+- Given the same, when the user presses ArrowDown on an item, then the page's own answer to the key
+  is cancelled. · the same scene, `scene.defaultPrevented`
+- Given the same, when the user presses Tab on an item, then the key is left to the browser. · the
+  same scene
+- Given the closed menu, when the user clicks "Ask again", then `aria-expanded` is `true`. ·
+  `HtmlPlay`
+- Given the same click, then the open menu is named "Ask again". · `HtmlPlay`, a test of its own
+- Given the same click, then "Explain it simpler" has the focus. · `HtmlPlay`, a test of its own
+- Given the focus on an item, when the user presses an arrow, then the next item has it, round both
+  ends. · `HtmlPlay`, a table of three rows
+- Given the open menu, when the user picks "Give an example", then the menu is closed. · `HtmlPlay`
+- Given the same pick, then the trigger has the focus. · `HtmlPlay`, a test of its own
+- `describe('ReplyCard')`: given the open menu, when the user picks "Give an example", then "You
+  asked: Give an example" shows. · `HtmlPlay`
+
+`Menu`'s tests by `HtmlPlay` go through the case `ReplyCardCases.empty`: they need a focus and the
+browser's toggle, which only a Play has, and a `Menu` cannot be mounted without a caller.
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l06-headless    # 12 passed
+make ui-learning-dev                                                 # open /l06-headless
+```
+
+- `/l06-headless`: click "Ask again", move with the arrows, Home and End, press Enter; open it again
+  and press Escape; open it and click elsewhere. Then read the *Messages* list in the devtools.
+- `/__workbench/`: `ReplyCard/asked`, `ReplyCard/empty`.
+
+Your change, if `[Q:ai] 1` of L1 is a yes: ArrowDown on the closed button opens the menu, as Radix
+users expect. No line of `ReplyCard` changes, and every caller of `Menu` gets it. It takes a new
+message, its row in `update`, and a `keydown` on the trigger. Write the message and its row
+together: with the message alone the compiler reports a page of errors, and none names the missing
+row. The row both opens the menu and focuses the first item. On the page opening is enough, as the
+browser then reports its toggle; the test's host reports one only for a click on the button. Paste
+this test into `describe('Menu')` and make it pass:
+
+```ts
+it.effect('opens by ArrowDown on the closed button', () =>
+  Effect.gen(function* () {
+    const play = yield* HtmlPlay.fromCase(ReplyCardCases.empty)
+    yield* play.focus(trigger)
+
+    yield* play.press('ArrowDown')
+
+    yield* play.expect(items.simpler).toBeFocused()
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+```
+
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
+
+- `[N:ai] Assumed 60:` What is the menu for? (a) A follow-up ask on a reply. (b) Actions on a chat,
+  such as pin or delete. (c) A copy of the guide's template picker, against Fit's Assumed 3. Pick:
+  a; a pick has a result to show, with no data behind it. Cost: a chat's own actions, the commoner
+  menu, he meets later.
+- `[N:ai] Assumed 63:` Where does the active item live? (a) In the DOM's focus, the Model holding
+  only `open`. (b) In the Model, with `aria-activedescendant`, as the guide's `Listbox` needs for
+  its filter box. Pick: a, the smaller Model; each form keeps the item in one place. Cost: he meets
+  the other form only in the Reference, and the devtools do not show which item is active.
+- `[N:ai] Assumed 64:` Which closes give the focus back by a Command? (a) A pick alone. (b) Every
+  close, as the guide's `Listbox` does; it takes the focus from a field the user just clicked. (c) A
+  pick and Escape, one more message. Pick: a. Cost: in WebKit a menu opened by the mouse and closed
+  by Escape leaves the focus on the page, and so does Chrome after a save made with the menu open.
+- `[N:ai] Assumed 65:` One file or two? (a) One, `Menu` above its caller, read top to bottom. (b)
+  `menu.ts` and `reply-card.ts`, as a design system would, and as `name-carries-its-role` (form)
+  leans, the file exporting two components. Pick: a, the lessons' form. Cost: the file does not show
+  that `Menu` knows nothing of `ReplyCard`; a comment says it.
+- `[N:ai] Assumed 66:` How is "a part drawn by its caller" shown? (a) One drawing on the page,
+  another in a test. (b) Two callers on the page. Pick: a. Cost: the second look is read, not seen.
+  Cost of b: about 30 lines and a second component in a file that already holds two.
+- `[N:ai] Assumed 68:` Which change does he write? (a) ArrowDown opens the closed menu: three
+  places. (b) Escape giving the focus back: three places, seen with ease only in WebKit. Pick: a.
+  Cost: the focus in its row is asked for by the test's host, not by the page.
+- `[N:ai] Assumed 69:` Who counts the next item? (a) The library's `ListNavigation`, which also
+  gives Home and End and leaves Cmd with an arrow to the browser. (b) By hand, a table of two
+  arrows, `(index + 1) % length`. Pick: a, by the line of `.claude/CLAUDE.md` in `Decisions:` 3; the
+  arithmetic is not what the lesson teaches. Cost of a: the wrap is read in the library's file, not
+  in his. Cost of b: a second bend of that line, and Cmd with ArrowDown taken from the browser
+  unless more is written.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 61:` Do we write a menu, or take the kit's? (a) Write a small one. (b) Style
+  `effect/ui/kit`'s `Menu`. Pick: a, by the Intent, "a part drawn by its caller" and "I know how it
+  works underneath"; the kit's 3,741 lines hide the mechanism, and L9 is the kit's. What it bends is
+  `Decisions:` 3.
+- `[N:ai] Assumed 62:` Who shows and dismisses the popup? (a) The browser, `popover('auto', open)`,
+  the Model following. (b) The caller draws it only while `open`, and Escape, a click outside and
+  stacking are ours, where the library's `.popover` serves. (c) The caller owns `open` as a prop, as
+  the kit's `Menu` does; no caller here asks for it (`behaviour-only-as-asked`). Pick: a, what the
+  guide advises where the component owns `open`
+  (`repos/effect/ai-docs/src/90_ui/05_state/30_popups-and-modals.ts`). Cost: the browser also
+  returns the focus, so in Chrome one 🧪 shows only after a reload.
+- `[N:ai] Assumed 67:` What does `Menu` take for an item? (a) One string, and the caller passes the
+  ask's own text. (b) An id, the caller finding the text by it. (c) An id and a label. Pick: a, by
+  `minimal-inside-each-unit`: a label `Menu` never reads is a dead field, and an id adds a lookup
+  with a branch for an ask nobody has. Cost: two items cannot share a text, and finding an item by
+  typing would need its label.
+
+Questions: none of its own.
+
+### Notes
+
+- `[N:ai]` The plan's review, Rules and Design, before the owner reads it. Applied by the `shaper`
+  in this Shape: `preventDefault` had no test (`behaviour-lands-with-its-failing-test`); each id was
+  written twice (`one-source-per-fact`); the bend of `.claude/CLAUDE.md` by a hand-written menu was
+  not named (`two-rules-pull-apart`); `Menu`'s rules were tested as `ReplyCard`'s
+  (`rule-tested-once-at-its-lowest-unit`); the arrows' arithmetic is now the library's; the ask's
+  text is the item, with no lookup; three 🧪 lines said what the page does wrongly for a kept Model.
+  Declined: a closed set for `asked`, and items typed by a Schema.
+- `[N:ai]` The first `shaper` once ran `pkill -f puppeteer_dev_chrome_profile`, which matches any
+  headless Chrome started by puppeteer (`destroy-or-expose-only-on-the-owners-word`). If another
+  agent's browser died in that time, this is the likely cause.
+- `[N:ai]` For the lab's `Later`, once built: "A menu closed by Escape in Safari leaves the focus on
+  the page — `apps/ui-learning/l06-headless/reply-card.ts` — open"; "Tab does not close the lesson's
+  menu — the same file — open".
+- `[N:ai]` Unverified by the `shaper`: Safari itself and Firefox; what a screen reader says; `make
+  ui-learning-dev` for L6 (the app's `dev` ran with ports of its own); L6 beside the built L2 to L5;
+  the comments' text and the final line count, not written.
+
+- `[N:ai]` For the `implementer`'s brief, from the `shaper`:
+  - **What L6 needs beyond L1 to L5, and where its line goes:** `silent` and `Component.noop` in
+    STEP 5; `Html.ref` in STEP 2; the popover and `ListNavigation` in STEP 4; CSS anchors in one
+    comment of `reply-card.css`; `HtmlScene` with a stand-in `view` in the test's comment. If L3
+    does not teach `emit` and `onEmit`, STEP 1 needs two more lines.
+  - **Imports:** `ListNavigation` from `effect/ui/kit`; `Component`, `UiSchema` from `effect/ui`;
+    `Html`, `HtmlCommand` from `effect/ui/html`; `Array as Arr`, `Option`, `Schema` from `effect`.
+  - **The scene of `Menu`:** three cases share it, so it is one effect value of the test file.
+    `elements: Html` is required, else `h.nav` does not type-check.
+    ```ts
+    const drawMenu = HtmlScene.make(
+      Menu,
+      { items: ['a', 'b'] },
+      {
+        elements: Html,
+        view: (menu, h) =>
+          h.nav(
+            menu.trigger(h.button).children(menu.open ? 'Close' : 'Open'),
+            menu
+              .popup(h.div)
+              .children(menu.item(h.button, 'a').children('A'), menu.item(h.button, 'b').children('B')),
+          ),
+      },
+    )
+    // each case: const scene = yield* drawMenu; scene.given({ open: true })
+    // follows the browser when it closes the popup
+    scene.fire(HtmlLocator.role('menu'), 'toggle', { newState: 'closed', oldState: 'open', open: false })
+    scene.expect(Locator.text('Open')).toHaveAttribute('aria-expanded', 'false')
+    // stops the page from scrolling under an arrow
+    scene.fire(Locator.text('A'), 'keydown', { key: 'ArrowDown' })
+    assert.isTrue(scene.defaultPrevented)
+    scene.resolve(HtmlCommand.Focus, { found: true }) // else the test ends with work pending
+    // leaves Tab to the browser
+    scene.fire(Locator.text('A'), 'keydown', { key: 'Tab' }).expectIgnored()
+    assert.isFalse(scene.defaultPrevented)
+    ```
+  - **Locators are constants, no `item(label)` function:** `trigger = HtmlLocator.role('button', {
+    name: 'Ask again' })`, and `items = { example, shorter, simpler }`, each
+    `HtmlLocator.role('menuitem', { name: /^Give an example/ })` and so on, as the hint is part of
+    the name. The open menu's name is matched by `/^Ask again/`: the test's locator counts the
+    `aria-hidden` arrow in it.
+  - **Two suites:** `describe('Menu')` holds eleven tests, those by `HtmlPlay` over
+    `ReplyCardCases.empty` with a comment saying why; `describe('ReplyCard')` holds only "shows the
+    ask the user picks". The owner's exercise reads `trigger` and `items.simpler`, so keep those
+    names.
+  - **The arrow table:** the rows are simpler to example by ArrowDown, shorter to simpler by
+    ArrowDown, simpler to shorter by ArrowUp. Each clicks the trigger, calls
+    `play.focus(items[from])`, then `play.press(key)`. The first draft found that `play.keydown(…)`
+    with no `focus` left the wrap test green with the wrap gone.
+  - **CSS that places the popup** (Chrome 159 and WebKit 27.2): `anchor-scope: --reply-card-menu` on
+    `.reply-card__menu`; `anchor-name: --reply-card-menu` on its `[aria-haspopup]`; on its
+    `[role='menu']`, `position-anchor: --reply-card-menu; position-area: bottom span-right; margin:
+    0.25rem 0`. The focused item is styled by `:focus`.
+  - **Wording of the 🧪:** the one on `ClickedItem`'s `.run(…)` says that Chrome alone shows nothing
+    until the file is saved with the menu open. The ones on a close and on `$.set({ open: false })`
+    say that after the undo the menu is open again and Escape closes it. The one on `onEmit` says
+    that the ask shown does not change, never that none appears. In the browser wait for the
+    highlight before the next key: the focus follows the browser's toggle.
+  - **Never write** that a `click` handler in place of `popovertarget` reopens the menu; the first
+    draft tried it in Chrome and it did not. Make no claim about which side wins under Radix's
+    `asChild`: nobody checked it.
+  - **The exercise's solution, not committed:** `PressedTrigger: {}`; `PressedTrigger: ($) =>
+    $.set({ open: true }).run(HtmlCommand.focus(Item.at($.props.items[0]), silent))`; on the
+    trigger, `.on('keydown', ({ key }) => (key === 'ArrowDown' ? MenuMessage.PressedTrigger() :
+    undefined), { preventDefault: true })`. Run it once: red before, 13 passed after.
+  - **Browsers and servers you start are stopped by the PID you started**, never by a `pkill`
+    pattern (`destroy-or-expose-only-on-the-owners-word`).
+
+### Output
+
 ## Knowledge
 
 - `[D]` 2026-12-25, the form of a lesson: its code is written for the owner, commented step by
@@ -1051,3 +2573,8 @@ Questions: none of its own.
   when the panel fails — `apps/web/app/web-page.ts:23`, `G/09_server/20_hydration.ts:37-39`,
   `ui/Component.ts:5296` — open
 - The bump to 4.2.2 and its `renderToStream` — root `package.json`, catalog `effect` — open
+- A menu closed by Escape in Safari leaves the focus on the page, once L6 is built —
+  `apps/ui-learning/l06-headless/reply-card.ts` — open
+- Tab does not close the lesson's menu, once L6 is built — the same file — open
+- A menu's items typed by a Schema, L6's Design candidate 4, marked Speculative, for L9 —
+  `apps/ui-learning/l06-headless/reply-card.ts` — open
