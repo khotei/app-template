@@ -4608,3 +4608,21 @@ Sent on 2026-12-25 at about 15:00 (the machine's clock), after the seven decisio
 L15's Shapes were put to him in two messages:
 
 > report me about what is waiting me, with explanations and code examples.
+
+## Part 460 — the owner answers the seven decisions of L16 and L15 (verbatim)
+
+Sent on 2026-12-25 at about 15:07 (the machine's clock), under the report of part 459, whose seven
+headings he quotes: for L16, 1 (A, the code kept and a line added to the rule, recommended; B, the
+client left open and provided by the script), 2 ("Делаю?"), 3 ("Беру `LlmUsageBudget`?"), 4
+("Оставляю?", the user's id off two spans, built as `L16.8`); for L15, 5 ("Добавляю?"), 6
+("Оставляю тексты?") and 7 ("Убираю?"):
+
+> 1. Может ли use case сам подключать клиент своего модуля B
+> 2. Писать ли тип возврата у функций домена usage do it
+> 3. Свой тип для глобального бюджета do it
+> 4. ok
+> ---
+>
+> 5. Назвать SchemaField.insertOnly в application/CLAUDE.md OK
+> 6. Один текст подсказки про .alchemy/app.env OK
+> 7. Убрать класс ScriptsAppEnv OK

@@ -6970,6 +6970,16 @@ kept.
   refuses; nothing of the project and no real credential was in it (the `shaper`'s
   report, read in the test's code, not seen on the wire). It then excluded the file and
   pointed the endpoint at a dead local port.
+- [N:ai] Built by one `implementer` (`opus medium`) as `L15.4` to `L15.14` over
+  `d7600613e3`, 36 files outside the ticket, +370 -374, no deviation in the code; on
+  `L15.14` the main session's `make check`: exit 0, 598 unit and 156 e2e cases, link
+  check 0 errors; `openapi.json` and the web's client unchanged over the range. Its
+  commit `L15.11` also holds part 459 of `request.md`, the main session's lines its
+  script staged by mistake: accepted as it stands, said in the PR. Two facts of its
+  messages are wrong and corrected in the review's commit or the PR: `L15.4` counts
+  eleven inline fields in usage's models where there are twelve; `L15.12` says
+  `makeUnsafe(0)` is found in the clock's fixture alone, true of `DateTime.makeUnsafe(0)`
+  only.
 
 ### Shape
 
@@ -10739,6 +10749,21 @@ git grep -nP 'LlmUsageTotalsFields|annotateCurrentSpan|identity\.model|\b(?!refr
   `WorktreeService.list`) stays with its three cases, as dropping it can leave a living
   tree's commit on no branch with nothing said. This reverses the first of the three
   decisions of part 452 for A4 alone.
+- [D] 2026-12-25, part 460, on L16's Shape. Decision 1, "B": a use case does not close
+  over its module's own client; `RefreshLlmPriceUseCase.layer` leaves
+  `LlmPricePageClient` open, usage's entry exports it and the script provides it; no
+  line is added to `unit-closes-over-its-own-dependencies`. Decision 2, "do it": usage's
+  seven inferred statics state their return type, and
+  `composed-function-states-its-type` is edited as the Shape's diff shows (its Subject
+  gains "a function a rule group writes out"), his word for that edit. Decision 3, "do
+  it": the global budget has a value of its own, `LlmUsageBudget`, with its refusal in
+  `domain/llm-usage-budget/`. The `Assumed:` line on the user's id off two spans
+  (`L16.8`), "ok": it stays.
+- [D] 2026-12-25, part 460, on L15's Shape. Decision 2, "OK": `application/CLAUDE.md`
+  names `SchemaField.insertOnly`, and the rule's clause points at the project's
+  instructions, his word for both lines. Decision 3, "OK" to "Оставляю тексты?": each of
+  the three texts on the env file stays, the path alone has one name. Decision 4, "OK":
+  the class `ScriptsAppEnv` goes, its three readers read `appEnvFilePath`.
 
 ## Later
 
