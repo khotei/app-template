@@ -4237,3 +4237,11 @@ Sent on 2026-12-25 at about 13:10, quoting the worktree's name from the list of 
 Sent on 2026-12-25, after the hunks of the chat's fix were shown as the plan draws them.
 
 > ok
+
+## Part 417 — the owner asks whether a row of the agents' panel is live (verbatim)
+
+Sent on 2026-12-25 at about 09:11 by the panel's clock, with a screenshot of the agents'
+panel: four rows under `main`, an arrow at the second, "shaper — waiting on 1 shell ·
+Refresh L9 kernel+runtime Shape · since 8:41 AM".
+
+> is it live?
