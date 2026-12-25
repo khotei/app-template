@@ -4485,3 +4485,10 @@ audit of parts 442 and 443 ("2. L11.9 оставить. Он возвращае�
 > --
 >
 > What next? Do we finish?
+
+## Part 445 — the owner takes the first decision: the five groups go (verbatim)
+
+Sent on 2026-12-25 at about 14:05, after the four decisions were put to him again with the two
+he had asked about explained:
+
+> Первые пять групп убрать.  ok
