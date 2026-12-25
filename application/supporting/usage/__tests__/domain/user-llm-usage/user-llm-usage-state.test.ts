@@ -13,14 +13,14 @@ const period = new LlmUsagePeriod({
 })
 
 /** The totals of six calls costing $0.0632. */
-const totals = {
+const totals = new LlmUsageTotals({
   cacheReadTokens: 0,
   cacheWriteTokens: 0,
   calls: 6,
   costNanousd: 63_200_000,
   inputTokens: 5_120,
   outputTokens: 2_400,
-}
+})
 
 describe('UserLlmUsageState.build', () => {
   it.each([
@@ -33,7 +33,7 @@ describe('UserLlmUsageState.build', () => {
   ])('builds $name, the totals as they came', ({ limit, spentNanousd }) => {
     assert.deepStrictEqual(
       UserLlmUsageState.build(totals, { limit, period }),
-      new UserLlmUsage({ limit, period, spentNanousd, totals: new LlmUsageTotals(totals) }),
+      new UserLlmUsage({ limit, period, spentNanousd, totals }),
     )
   })
 })

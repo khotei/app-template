@@ -11,5 +11,3 @@ export class LlmUsageTotals extends Schema.Class<LlmUsageTotals>('LlmUsageTotals
   inputTokens: Schema.Natural,
   outputTokens: Schema.Natural,
 }) {}
-
-export type LlmUsageTotalsFields = Schema.Struct.Type<typeof LlmUsageTotals.fields>

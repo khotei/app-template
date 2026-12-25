@@ -1,11 +1,8 @@
-import { Number as Num, Option, type Schema } from 'effect'
+import { Number as Num, Option } from 'effect'
 
 import type { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
-import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
-import {
-  LlmUsageTotals,
-  type LlmUsageTotalsFields,
-} from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+import type { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
+import type { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 import { UserLlmUsage } from '#usage/domain/user-llm-usage/user-llm-usage.model'
 
 /** What a period's totals and the limit say of a user's usage. */
@@ -15,22 +12,22 @@ export class UserLlmUsageState {
    * the totals as they came.
    */
   static readonly build = (
-    totals: LlmUsageTotalsFields,
+    totals: LlmUsageTotals,
     {
       period,
       limit,
     }: {
-      readonly period: Schema.Struct.Type<typeof LlmUsagePeriod.fields>
+      readonly period: LlmUsagePeriod
       readonly limit: Option.Option<LlmUsageLimit>
     },
   ) =>
     new UserLlmUsage({
       limit,
-      period: new LlmUsagePeriod(period),
+      period,
       spentNanousd: Option.match(limit, {
         onNone: () => totals.costNanousd,
         onSome: (most) => Num.min(totals.costNanousd, most),
       }),
-      totals: new LlmUsageTotals(totals),
+      totals,
     })
 }
