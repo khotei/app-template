@@ -1,0 +1,13 @@
+# commit 1
+$ effect-tsgo -b
+exit 0
+$ bun lint
+✓ No problems in 375 files [3.94s]
+$ bun fmt --check
+All 411 files are formatted.
+$ bun --bun vitest run --project unit packages
+ Test Files  12 passed (12)
+      Tests  90 passed (90)
+$ bun --bun vitest run --project unit
+ Test Files  92 passed (92)
+      Tests  603 passed (603)
