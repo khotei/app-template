@@ -81,9 +81,10 @@ paths:
 ### json-schema-annotation-on-the-encoded-side
 - **Subject:** an annotation that a generated JSON Schema or API document must carry.
 - **Requirement:** it sits on the encoded side: `.annotate` on a schema with no transformation of
-  its own, `Schema.annotateKey` on the key of a checked field, `Schema.annotateEncoded` on a
-  transformation; a test reads it back from the generated document.
+  its own, `Schema.annotateKey` on the key of a field checked by a `Schema.makeFilter` that states
+  no JSON Schema, `Schema.annotateEncoded` on a transformation or a `Schema.Class`; a test reads it
+  back from the generated document.
 - **Applicability:** Effect 4 schemas a JSON Schema or an API document is generated from.
-- **Purpose:** an annotation on a check or on a transformation's decoded side is dropped from the
-  document without an error.
+- **Purpose:** an annotation on such a filter, on a class or on a transformation's decoded side is
+  dropped from the document without an error.
 - **Tier:** form
