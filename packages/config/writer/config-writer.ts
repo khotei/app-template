@@ -79,10 +79,16 @@ export class ConfigWriter extends Context.Service<
 
       // Created at 0600, so the secret is never readable by others, even before its `chmod`.
       yield* fs.writeFileString(temporary, text, { mode: 0o600 }).pipe(
+        // An interrupted write is not awaited, so its file could land after the removal.
+        Effect.uninterruptible,
         Effect.andThen(fs.chmod(temporary, 0o600)),
         Effect.andThen(fs.rename(temporary, path)),
         // On an interrupt or a defect too, as the file holds the secrets.
-        Effect.onError(() => fs.remove(temporary).pipe(Effect.ignore)),
+        Effect.onError(() =>
+          fs
+            .remove(temporary, { force: true })
+            .pipe(Effect.ignore({ log: 'Warn', message: 'temporary settings file not removed' })),
+        ),
       )
     })
 

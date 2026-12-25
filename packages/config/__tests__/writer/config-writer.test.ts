@@ -1,6 +1,7 @@
 import { BunFileSystem } from '@effect/platform-bun'
 import { assert, describe, it } from '@effect/vitest'
 import {
+  Array as Arr,
   Config,
   ConfigProvider,
   Deferred,
@@ -8,10 +9,14 @@ import {
   Fiber,
   FileSystem,
   Layer,
+  PlatformError,
   Record as Rec,
   Redacted,
+  Ref,
   Struct,
 } from 'effect'
+
+import { recordLogs } from '@app-template/packages/testing'
 
 import type { ConfigEntries } from '#config/config-fields'
 import { ConfigWriter } from '#config/writer/config-writer'
@@ -114,7 +119,7 @@ describe('ConfigWriter', () => {
       }).pipe(Effect.provide(BunFileSystem.layer)),
     )
 
-    it.effect('leaves no file behind when interrupted while it writes', () =>
+    it.effect('leaves no file behind when interrupted after its write, before the rename', () =>
       Effect.gen(function* () {
         const reached = yield* Deferred.make<void>()
         const holdingChmod = Layer.effect(
@@ -140,6 +145,83 @@ describe('ConfigWriter', () => {
         assert.deepStrictEqual(yield* fs.readDirectory(folder), [])
       }).pipe(Effect.provide(BunFileSystem.layer)),
     )
+
+    it.effect('removes its temporary file once the write an interrupt met has ended', () =>
+      Effect.gen(function* () {
+        const calls = yield* Ref.make<ReadonlyArray<'removed' | 'written'>>([])
+        const reached = yield* Deferred.make<void>()
+        const release = yield* Deferred.make<void>()
+        const holdingWrite = FileSystem.layerNoop({
+          remove: () => Ref.update(calls, (all) => Arr.append(all, 'removed')),
+          writeFileString: () =>
+            Deferred.succeed(reached, undefined).pipe(
+              Effect.andThen(Deferred.await(release)),
+              Effect.andThen(Ref.update(calls, (all) => Arr.append(all, 'written'))),
+            ),
+        })
+
+        const writing = yield* write({ path: 'app.env' }, { PORT: '3010' }).pipe(
+          Effect.provide(holdingWrite),
+          Effect.forkChild,
+        )
+        yield* Deferred.await(reached)
+        const interrupting = yield* Fiber.interrupt(writing).pipe(
+          Effect.forkChild({ startImmediately: true }),
+        )
+        yield* Deferred.succeed(release, undefined)
+        yield* Fiber.join(interrupting)
+
+        assert.deepStrictEqual(yield* Ref.get(calls), ['written', 'removed'])
+      }),
+    )
+
+    it.effect('warns of a temporary file it could not remove, failing with its own error', () => {
+      const { logs, layer: logger } = recordLogs()
+      return Effect.gen(function* () {
+        const refuse = (method: string) =>
+          PlatformError.systemError({ _tag: 'PermissionDenied', method, module: 'FileSystem' })
+        const chmodRefused = refuse('chmod')
+        const removeRefused = refuse('remove')
+
+        const error = yield* write({ path: 'app.env' }, { PORT: '3010' }).pipe(
+          Effect.provide(
+            FileSystem.layerNoop({
+              chmod: () => Effect.fail(chmodRefused),
+              remove: () => Effect.fail(removeRefused),
+              writeFileString: () => Effect.void,
+            }),
+          ),
+          Effect.flip,
+        )
+
+        assert.strictEqual(error, chmodRefused)
+        assert.deepStrictEqual(
+          Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+          [{ level: 'Warn', message: 'temporary settings file not removed' }],
+        )
+        assert.strictEqual(logs[0]?.error, removeRefused)
+      }).pipe(Effect.provide(logger))
+    })
+
+    it.effect('warns of nothing when its temporary file was never made', () => {
+      const { logs, layer: logger } = recordLogs()
+      return Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+        const folder = yield* fs.makeTempDirectoryScoped()
+
+        const error = yield* write({ path: `${folder}/absent/app.env` }, { PORT: '3010' }).pipe(
+          Effect.flip,
+        )
+
+        assert.instanceOf(error.reason, PlatformError.SystemError)
+        assert.deepStrictEqual(Struct.pick(error.reason, ['_tag', 'method']), {
+          _tag: 'NotFound',
+          method: 'writeFile',
+        })
+        assert.isTrue(String(error.reason.pathOrDescriptor).startsWith(`${folder}/absent/app.env.`))
+        assert.deepStrictEqual(logs, [])
+      }).pipe(Effect.provide([BunFileSystem.layer, logger]))
+    })
 
     it.effect('leaves the file readable and writable by its owner alone', () =>
       Effect.gen(function* () {
