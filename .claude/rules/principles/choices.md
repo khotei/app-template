@@ -49,6 +49,13 @@ paths:
     nothing.
   - A table read in two places or more is a named constant; one read at one place may be indexed
     at once.
+  - Behaviour over a plain key (`stage`, never a field that tells a union's variants apart) is a
+    table checked total where one call fits every row, `table[stage](site)`, or each row runs as
+    it is (an effect, a config): no row is called or run while the table is built, and the code
+    that asks for a row calls or runs it. Where the cases need different arguments it stays a
+    match, never rows that close over the flow's values to fit
+    (`{ dev: () => preview(site), prod: () => publish(site, key) }[stage]()` → a match whose
+    `prod` arm calls `publish(site, key)`).
   - A key whose set is open (any name a user or a deploy chooses) may end in a default arm; a step
     each caller writes for itself over open data is outside this rule.
 - **Purpose:** a new case fails the type check until its arm or row exists, and so does a wrong

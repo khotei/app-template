@@ -55,6 +55,8 @@ paths:
   - The language's own operators and property reads (`text.length`, `a + b`, `a < b`) stay, and
     so does a global function no module repeats (`Math.ceil`).
   - A lone default stays `??`; a branch on a `null` that a library returns stays a ternary.
+  - A choice written as a table keyed by the literal, its rows functions or effects included, is
+    outside the `Match.value` clause; whether a choice is a match or a table is not decided here.
   - A condition whose later part reads what an earlier part proved present
     (`hasProperty(order, 'lines') && hasProperty(order.lines, 'total')`) is one predicate, written
     with `&&`: `Predicate.and` hands its second predicate the first one's input, not its
