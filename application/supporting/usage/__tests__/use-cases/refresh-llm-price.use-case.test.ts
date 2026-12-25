@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Exit, Layer, Ref, Result, UndefinedOr } from 'effect'
+import { Array as Arr, Effect, Exit, Layer, Ref, Result } from 'effect'
 
 import { DbTransaction } from '@app-template/packages/db'
 import { epoch, isUuidV7 } from '@app-template/packages/testing'
@@ -7,43 +7,33 @@ import { epoch, isUuidV7 } from '@app-template/packages/testing'
 import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
 import { type LlmModelPrice, LlmPrice } from '#usage/domain/llm-price/llm-price.model'
 import { LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
-import {
-  LlmPriceRepository,
-  type LlmPriceUpdateWhere,
-} from '#usage/infra/data/llm-price.repository'
+import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
 import { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-case'
 
 /** Haiku's price as stored, at an older output price. */
 const olderHaiku = new LlmPrice({ ...storedHaiku, outputNanousd: 400 })
+/** Sonnet's, likewise. */
+const olderSonnet = new LlmPrice({ ...storedSonnet, outputNanousd: 9_000 })
 
 /**
  * A recorder standing in for `LlmPriceRepository` over the prices `stored`: it keeps each price an
- * insert is handed and answers it, and each update with its where, answering the price with `epoch`
- * as its `updatedAt`.
+ * insert or an update is handed, an insert answering it, an update with `epoch` as its `updatedAt`.
  */
 function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
   const inserts = Ref.makeUnsafe<ReadonlyArray<LlmPrice>>([])
-  const updates = Ref.makeUnsafe<
-    ReadonlyArray<{ readonly price: LlmPrice; readonly where?: LlmPriceUpdateWhere }>
-  >([])
+  const updates = Ref.makeUnsafe<ReadonlyArray<LlmPrice>>([])
 
-  const updateOne = (price: LlmPrice, where?: LlmPriceUpdateWhere) =>
-    Ref.update(updates, (all) =>
-      Arr.append(all, { price, ...UndefinedOr.map(where, (given) => ({ where: given })) }),
-    ).pipe(Effect.as(new LlmPrice({ ...price, updatedAt: epoch })))
+  const updateOne = (price: LlmPrice) =>
+    Ref.update(updates, (all) => Arr.append(all, price)).pipe(
+      Effect.as(new LlmPrice({ ...price, updatedAt: epoch })),
+    )
 
-  function update(price: LlmPrice, where?: LlmPriceUpdateWhere): Effect.Effect<LlmPrice>
-  function update(
-    prices: ReadonlyArray<LlmPrice>,
-    where?: LlmPriceUpdateWhere,
-  ): Effect.Effect<ReadonlyArray<LlmPrice>>
+  function update(price: LlmPrice): Effect.Effect<LlmPrice>
+  function update(prices: ReadonlyArray<LlmPrice>): Effect.Effect<ReadonlyArray<LlmPrice>>
   function update(
     given: LlmPrice | ReadonlyArray<LlmPrice>,
-    where?: LlmPriceUpdateWhere,
   ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
-    return 'id' in given
-      ? updateOne(given, where)
-      : Effect.forEach(given, (price) => updateOne(price, where))
+    return 'id' in given ? updateOne(given) : Effect.forEach(given, (price) => updateOne(price))
   }
 
   return {
@@ -75,7 +65,7 @@ const refreshLlmPriceUseCaseOver = (
 describe('RefreshLlmPriceUseCase', () => {
   describe('refresh', () => {
     it.effect(
-      'creates the price of a model with none, updates one that differs while it is as read, and returns both',
+      'creates the price of a model with none, updates one that differs, and returns both',
       () => {
         const prices = recordLlmPriceWrites([olderHaiku])
         return Effect.gen(function* () {
@@ -93,9 +83,7 @@ describe('RefreshLlmPriceUseCase', () => {
             ),
           )
           assert.lengthOf(created, 1)
-          assert.deepStrictEqual(yield* prices.updates, [
-            { price: storedHaiku, where: { updatedAt: [olderHaiku.updatedAt] } },
-          ])
+          assert.deepStrictEqual(yield* prices.updates, [storedHaiku])
           assert.deepStrictEqual(refreshed, {
             created,
             updated: [new LlmPrice({ ...storedHaiku, updatedAt: epoch })],
@@ -124,6 +112,20 @@ describe('RefreshLlmPriceUseCase', () => {
       )
     })
 
+    it.effect('updates the price of every model that differs', () => {
+      const prices = recordLlmPriceWrites([olderHaiku, olderSonnet])
+      return Effect.gen(function* () {
+        const refreshes = yield* RefreshLlmPriceUseCase
+
+        yield* refreshes.refresh()
+
+        assert.deepStrictEqual(yield* prices.updates, [storedSonnet, storedHaiku])
+        assert.deepStrictEqual(yield* prices.inserts, [])
+      }).pipe(
+        Effect.provide(refreshLlmPriceUseCaseOver(prices.mock, Effect.succeed([sonnet, haiku]))),
+      )
+    })
+
     it.effect('writes nothing when no listed price differs', () => {
       const prices = recordLlmPriceWrites([storedSonnet, storedHaiku])
       return Effect.gen(function* () {
@@ -139,19 +141,14 @@ describe('RefreshLlmPriceUseCase', () => {
       )
     })
 
-    it.effect('writes nothing when the page cannot be read', () => {
-      const prices = recordLlmPriceWrites([])
-      return Effect.gen(function* () {
+    it.effect('reads no stored price and writes none when the page cannot be read', () =>
+      Effect.gen(function* () {
         const refreshes = yield* RefreshLlmPriceUseCase
 
         const exit = yield* refreshes.refresh().pipe(Effect.exit)
 
         assert.deepStrictEqual(Exit.findDefect(exit), Result.succeed('the page is gone'))
-        assert.deepStrictEqual(yield* prices.inserts, [])
-        assert.deepStrictEqual(yield* prices.updates, [])
-      }).pipe(
-        Effect.provide(refreshLlmPriceUseCaseOver(prices.mock, Effect.die('the page is gone'))),
-      )
-    })
+      }).pipe(Effect.provide(refreshLlmPriceUseCaseOver({}, Effect.die('the page is gone')))),
+    )
   })
 })

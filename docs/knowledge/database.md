@@ -95,8 +95,8 @@ read takes a where typed over the model's fields (`ChatWhere`, `RunWhere`, `Mess
 and the caller passes the rules it reads by (a count's statuses, a read's order); it encodes the
 where, and decodes its rows into the model, a chat's and a message's nesting their Run, whose row
 nests nothing. Where a read's shape is not the model's encoded side, the repository's file holds the
-function from the one to the other: a message's Run comes from two relations, the active one, else
-the newest, that answers a user's message and the one that wrote an assistant's, so `toRow` in
+function from the one to the other: a message's Run comes from two relations, the newest that
+answers a user's message and the one that wrote an assistant's, so `toRow` in
 `message.repository.ts` keeps the one its author has and the repository maps every read through it
 before the decode.
 
@@ -146,7 +146,7 @@ states it with `orderBy`. A relational query returns nested rows, which a
 repository decodes into the model that nests them:
 
 ```ts
-const run = { orderBy: EntityOrder.buildNewestFirst }
+const run = { orderBy: EntityOrder.latest }
 const rows = yield* db.query.chats.findMany({ with: { run } })
 // rows: [{ id, userId, …, run: { id, chatId, status, … } | null }]
 ```
@@ -155,9 +155,8 @@ A repository whose model nests a relation reads its rows `with` the top-level re
 in one relational query, and never a nested `with`: `Chat.run` and `Message.run` are model
 fields another table holds, read and never written by their own writes. A `one` relation over
 many rows (a chat's Runs) is ordered by the read, as above, since a relation holds no order and
-renders `limit 1`; a user message's Runs are ordered the active one first, then the newest. A
-relational query aliases its table, so its `where` is the filter object, which the query renders on
-that alias, never a condition built on the `chats` constant.
+renders `limit 1`. A relational query aliases its table, so its `where` is the filter object, which
+the query renders on that alias, never a condition built on the `chats` constant.
 
 ## Repositories
 
@@ -193,7 +192,7 @@ narrowing a caller may leave out is an absent key, never an `Option` nor an `und
 What reaches Drizzle is its filter object, which `Where.encode(where)` of
 `@app-template/kernel/data` makes of that where, inside the repository: an `Option` of none becomes
 `{ isNull: true }`, of some its value, a list `{ in: […] }`, a range (`WhereRange`, `{ from, to }`)
-its bounds `{ gte, lte }` with either left out, a `DateTime` a `Date`, in a list or a range too, any
+its bounds `{ gte, lte }` with either left out, a `DateTime` a `Date`, a range's bound too, any
 other value stays itself (`db.query.chats.findMany({ where: Where.encode(where) })`); a field a
 caller asks any of those three ways is typed `WhereValue<T>`. Every field of the value becomes a
 condition, so a caller writes its where as a literal of the type's fields, which the compiler
@@ -223,10 +222,10 @@ The where types of chat's and usage's repositories are model types
 declared in the repository's file: a `<Model>Where` that names one record by its id, with its user
 and, below a chat, its chat required, narrowed to one variant of the model by a type parameter where
 a read needs one; a `<Model>UpdateWhere` that holds only what the row must still hold (a Run's
-statuses, a chat's title, the time a price last changed at), as the record handed to the update
-names its own row; and a `<Models>Where` for a read of many or a count, keyed by the user. A price
-is named by its model (`LlmPriceWhere`), the refresh reads them all with no where, and a sum of
-usages is keyed by the user or, for every user's, by the time they start from (`LlmUsageSumWhere`).
+statuses, a chat's title), as the record handed to the update names its own row; and a
+`<Models>Where` for a read of many or a count, keyed by the user. A price is named by its model
+(`LlmPriceWhere`), the refresh reads them all with no where, and a sum of usages is keyed by the
+user or, for every user's, by the time they start from (`LlmUsageSumWhere`).
 No repository lists the columns an update may write: an update sets the row the model's update
 variant encodes, its id dropped (`Struct.omit(row, ['id'])`), so a chat's writes its title and its
 context, a price's its four token prices and a Run's its status with the columns that status fills,
@@ -261,26 +260,14 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
 - **Update under a `where`.** `RunRepository.update(run, where?)` writes the Run a factory made
   of the Run as read, `updatedAt` moved to now, `WHERE id = … AND status IN (…)`: the id is the
   Run's own, and each caller passes the status it was read in
-  (`runs.update(started, { status: [queued.status] })`). No type asks for that `where`: a call
-  without it writes over a rival's move, but for a Run the rival finished, which the table's checks
-  refuse any other status; the use case's own cases hold that it is passed. The update
+  (`runs.update(started, { status: [queued.status] })`). No type asks for that `where`: the use
+  case's own cases hold that it is passed. The update
   answers the Run as stored, the row the statement returns decoded as its variant. So a write
   whose expected status another worker has left, or whose Run is gone, changes nothing and dies,
   in the repository. The reply's tail fails the Run its start wrote, by that write's status, so on
   a Run finished meanwhile it dies too and leaves the Run as the other writer left it. A Run's
   completion writes the assistant's message, then moves the Run to `completed` naming it, in one
   transaction, so a lost race keeps no reply.
-- **Update of the prices a refresh read.** `LlmPriceRepository.update(price, where?)` writes a price
-  by its id, `WHERE id = … AND updated_at IN (…)`: the refresh hands each price alone, under the
-  time it read that price at, and every update moves its row's `updated_at`, so a price changed
-  since the read is not written over. A refresh reads the stored prices, then the page, then
-  writes, so of two at once the second waits for the first's row, finds its time gone and dies; one
-  that creates a price the other has just created is refused by `llm_prices_model_index`. Either
-  way it is rolled back whole, `make llm-prices` prints the defect and fails (the script exits 1,
-  `make` 2), and a rerun stores what still differs. As with a Run, no type asks for that `where`,
-  and the refresh's own cases hold it. A model holds a time to the millisecond, so a row written by
-  hand with `now()` never matches the time read, and each refresh that changes its price dies until
-  its `updated_at` is one a model can hold.
 - **A message is never changed.** `MessageRepository` has no `update`: a user's message is
   finished when the user asks, an assistant's when its Run writes it. The Run names its reply:
   `runs_assistant_message_id_check` holds that a Run names one exactly when it is `completed`, and
@@ -294,13 +281,8 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
   [concurrent-rule-is-a-guard-in-the-write](../../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write).
 - **Update of a chat, whole.** `ChatRepository.update(chat, where?)` writes the title and the
   context of the chat it is handed, by the chat's id and user, and answers it with the `updatedAt`
-  it wrote. Its caller reads the chat right before, so the copy is as new as it can be. The
-  automatic title adds the `where` `{ title: Option.none() }`: a rename that lands between its
-  read and its write wins and the update dies, so the event is delivered again: that delivery asks
-  the language model for a title once more, finds no untitled chat and is logged as skipped. A
-  rename whose chat is deleted in that same moment responds with 500. What no `where` closes: a
-  reply's cut and a rename, or the automatic title, whose reads and writes cross in those
-  milliseconds each put back the column the other changed, and the second to commit wins both.
+  it wrote. The last writer wins, so its caller reads the chat right before. The automatic title
+  adds the `where` `{ title: Option.none() }`, so it never replaces a title the user gave.
 
 `ChatRepository.delete(chat)` is one statement: the chat's messages and Runs go by the cascade, and
 `UserChatController.deleteChat` is all the api's delete calls. It takes the controller's filter of
@@ -328,11 +310,12 @@ the user's message and its queued Run, `ReplyToMessageUseCase.reply`'s the cut o
 context and the reply with the Run's `completed`, written once the language model's calls end, so no
 transaction or pooled connection waits on them. Every repository call inside joins the transaction
 through the connection `@effect/sql` keeps in the fiber's context, so no repository takes a
-transaction parameter. The guards above decide every race inside Postgres, with no lock in the
-process, and two api processes behave as two fibers. S3 stays outside the transaction: the bytes are
-kept before the row that binds them and deleted once the rows are gone, so no row names bytes that
-are gone; a failure between the two leaves only bytes no row names. SQS joins none either: the sends
-follow the commit ([The sends](#the-sends)).
+transaction parameter. The guards above hold their rules inside Postgres, with no lock in the
+process, and two api processes behave as two fibers; an update with no guard lets the later write
+stand. S3 stays outside the transaction: the bytes are kept before the row that binds them and
+deleted once the rows are gone, so no row names bytes that are gone; a failure between the two
+leaves only bytes no row names. SQS joins none either: the sends follow the commit
+([The sends](#the-sends)).
 
 ## A Run's life
 
@@ -365,6 +348,11 @@ commit and the send and a queue message whose every delivery fails or kills its 
 nothing consumes the dead-letter queue
 ([aws.md › Queues](aws.md#queues)). Such a Run stays active until it is repaired by hand. No sweep
 over active Runs exists: by age alone it could not tell a dead Run from one waiting in a backlog.
+
+One such Run shows by another sign: a retry's, dated before another Run of its message that has
+already ended. Its worker reads the ended Run and skips the reply, and the chat reads by it too,
+`failed` or `idle`, while every next ask dies on `runs_chat_id_active_index`, a bare `500`
+([roadmap.md › From `chat-domain-unions`](roadmap.md#from-chat-domain-unions)).
 
 ## The sends
 

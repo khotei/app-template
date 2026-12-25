@@ -1,0 +1,464 @@
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 54d6d30..921f9a6 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -370,14 +370,12 @@ must (one from the shell's environment does not), and without `DIR` it offers a
+ `git worktree list`; both prompts need a terminal, and without one the command fails instead. Before
+ the reset it refuses a tree `git worktree remove` would keep (the main tree, a locked one,
+ uncommitted work, a folder git does not list), the tree it runs in and a tree that holds another
+-worktree, which the removal would take with it, and stops where git fails. A tree with an
+-initialised submodule is no such refusal: it is reset, then git keeps it. All of it is checked again
+-once the prompt is answered, and once more after the reset, when a tree it refuses stays with its
+-stage gone. The reset is of the stage in the tree's `.env`, whatever `STAGE` make's
+-command line sets, and runs on the floci that serves (Alchemy's `ALCHEMY_FLOCI_EXTERNAL=1`); it
+-neither starts nor recreates the container, which would empty every tree's stage: with floci down, a
+-tree whose stage still holds resources stays until floci serves again (`docker start alchemy-floci`,
+-or a `make app-start`).
++worktree, which the removal would take with it, and stops where git fails. All of it is checked
++again after the reset, when a tree it refuses stays with its stage gone. The reset is of the stage
++in the tree's `.env`, whatever `STAGE` make's command line sets, and runs on the floci that serves
++(Alchemy's `ALCHEMY_FLOCI_EXTERNAL=1`); it neither starts nor recreates the container, which would
++empty every tree's stage: with floci down, a tree whose stage still holds resources stays until
++floci serves again (`docker start alchemy-floci`, or a `make app-start`).
+ 
+ ## Environment
+ 
+diff --git a/scripts/__tests__/worktree/create-worktree.command.test.ts b/scripts/__tests__/worktree/create-worktree.command.test.ts
+index 169173e..b12e564 100644
+--- a/scripts/__tests__/worktree/create-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/create-worktree.command.test.ts
+@@ -415,27 +415,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
+     }),
+   )
+ 
+-  it.effect('refuses a file that takes the name while git renames the branch', () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { folder, stdout } = yield* makeWorktree
+-      const spawner = yield* recordSpawner(0, stdout)
+-      const LateFileTest = Layer.succeed(FileSystem.FileSystem, {
+-        ...fs,
+-        symlink: (from, to) =>
+-          fs.writeFileString(to, 'late').pipe(Effect.andThen(fs.symlink(from, to))),
+-      })
+-
+-      const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+-        Effect.provide([spawner.layer, LateFileTest]),
+-        Effect.flip,
+-      )
+-
+-      assert.instanceOf(failure, WorktreeNameTakenError)
+-      assert.strictEqual(failure.path, `${folder}/x`)
+-    }),
+-  )
+-
+   it.effect('refuses a main tree with no .env, before it changes anything', () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+diff --git a/scripts/__tests__/worktree/remove-worktree.command.test.ts b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+index 73304d7..fbdf72d 100644
+--- a/scripts/__tests__/worktree/remove-worktree.command.test.ts
++++ b/scripts/__tests__/worktree/remove-worktree.command.test.ts
+@@ -1,18 +1,7 @@
+ import { BunFileSystem } from '@effect/platform-bun'
+ import { assert, layer } from '@effect/vitest'
+-import {
+-  Array as Arr,
+-  Effect,
+-  FileSystem,
+-  Layer,
+-  Option,
+-  Path,
+-  type PlatformError,
+-  Struct,
+-  Terminal,
+-} from 'effect'
++import { Array as Arr, Effect, FileSystem, Layer, Option, Path, Struct } from 'effect'
+ import { CliError, Command } from 'effect/cli'
+-import { ChildProcessSpawner } from 'effect/process'
+ import { TestConsole } from 'effect/testing'
+ 
+ import { ConfirmationRefusedError, ConfirmationRequiredError } from '#scripts/scripts-confirm'
+@@ -35,7 +24,6 @@ import { layerTerminalTest } from '#testing/terminal.test-fake'
+ /** The reset of `tree`'s own stage: on the floci that serves, nothing of make's line handed on. */
+ const buildReset = (tree: string) => [
+   'ALCHEMY_FLOCI_EXTERNAL=1',
+-  'GNUMAKEFLAGS=',
+   'MAKEFLAGS=',
+   'make',
+   '-C',
+@@ -80,33 +68,6 @@ const makeWorktrees = Effect.gen(function* () {
+   return { a, folder, stdout }
+ })
+ 
+-/** What another process changes on the disk while the command runs. */
+-type Change = Effect.Effect<void, PlatformError.PlatformError>
+-
+-type Recorder = { readonly layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner> }
+-
+-/** A scripted terminal: `change` happens while the question waits, before its `y`. */
+-const layerPromptTest = (change: Change) =>
+-  Layer.effect(
+-    Terminal.Terminal,
+-    Effect.map(Terminal.Terminal, (terminal) =>
+-      Terminal.make({ ...terminal, display: () => Effect.orDie(change) }),
+-    ),
+-  ).pipe(Layer.provideMerge(layerTerminalTest(['y'])))
+-
+-/** The spawner a case records by, `change` happening while the reset it is asked for runs. */
+-const layerResetTest = (spawner: Recorder, change: Change) =>
+-  Layer.effect(
+-    ChildProcessSpawner.ChildProcessSpawner,
+-    Effect.map(ChildProcessSpawner.ChildProcessSpawner, (recorder) =>
+-      ChildProcessSpawner.make((command) =>
+-        command._tag === 'StandardCommand' && command.command === 'make'
+-          ? Effect.andThen(change, recorder.spawn(command))
+-          : recorder.spawn(command),
+-      ),
+-    ),
+-  ).pipe(Layer.provide(spawner.layer))
+-
+ /** Runs `removeWorktree` with `argv` over the real services, each over the leaves a case provides. */
+ const runCli = (argv: ReadonlyArray<string>) =>
+   Command.runWith(removeWorktree, { version: '0.0.0' })(argv).pipe(
+@@ -131,7 +92,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+           ['git', '-C', a, 'status', '--porcelain', '--untracked-files=normal'],
+         ]
+         assert.deepStrictEqual(yield* spawner.calls, [
+-          ...checks,
+           ...checks,
+           buildReset(a),
+           ...checks,
+@@ -380,31 +340,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+     }),
+   )
+ 
+-  it.effect('refuses a tree given work while its prompt waited, before its reset', () =>
+-    Effect.gen(function* () {
+-      const { a, stdout } = yield* makeWorktrees
+-      const spawner = yield* recordSpawner(0, {
+-        ...stdout,
+-        [`git -C ${a} status --porcelain --untracked-files=normal`]: ['', '?? late.txt\n'],
+-      })
+-
+-      const failure = yield* runCli(['--dir', a]).pipe(
+-        Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['y']))),
+-        Effect.flip,
+-      )
+-
+-      assert.instanceOf(failure, WorktreeDirtyError)
+-      assert.strictEqual(failure.dir, a)
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
+-        [],
+-      )
+-    }),
+-  )
+-
+   it.effect.each([
+     { late: ['HEAD 3c4d', 'branch refs/heads/wt/late'], named: 'its branch wt/late stays' },
+     { late: ['HEAD 3c4d', 'detached'], named: 'git branch <name> 3c4d keeps its commits' },
+@@ -415,15 +350,12 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       const spawner = yield* recordSpawner(0, {
+         ...stdout,
+         'git worktree list --porcelain -z': [
+-          asked,
+           asked,
+           printWorktrees([[`worktree ${a}`, ...row.late]]),
+         ],
+       })
+ 
+-      yield* runCli(['--dir', a]).pipe(
+-        Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['y']))),
+-      )
++      yield* runCli(['--dir', a, '--yes']).pipe(Effect.provide(spawner.layer))
+ 
+       assert.include(String(yield* TestConsole.logLines), row.named)
+     }),
+@@ -438,7 +370,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+         const alone = [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a']
+         return {
+           'git worktree list --porcelain -z': [
+-            printWorktrees([alone]),
+             printWorktrees([alone]),
+             printWorktrees([alone, [`worktree ${a}/nested/c`, 'HEAD 1a2b', 'detached']]),
+           ],
+@@ -450,7 +381,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+       error: WorktreeDirtyError,
+       fields: (a: string) => ({ dir: a }),
+       printed: (a: string) => ({
+-        [`git -C ${a} status --porcelain --untracked-files=normal`]: ['', '', '?? late.txt\n'],
++        [`git -C ${a} status --porcelain --untracked-files=normal`]: ['', '?? late.txt\n'],
+       }),
+     },
+   ])('keeps a tree given $change during its reset', ({ error, fields, printed }) =>
+@@ -476,110 +407,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+     }),
+   )
+ 
+-  it.effect('removes the tree confirmed where the link given is moved while the prompt waits', () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { a, folder, stdout } = yield* makeWorktrees
+-      const spawner = yield* recordSpawner(0, stdout)
+-      const MovedLinkTest = layerPromptTest(
+-        fs.remove(`${folder}/a-name`).pipe(Effect.andThen(fs.symlink('b', `${folder}/a-name`))),
+-      )
+-
+-      yield* runCli(['--dir', `${folder}/a-name`]).pipe(
+-        Effect.provide([spawner.layer, MovedLinkTest]),
+-      )
+-
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
+-        [buildReset(a), ['git', 'worktree', 'remove', a]],
+-      )
+-    }),
+-  )
+-
+-  it.effect.each([
+-    {
+-      destroyed: () => [],
+-      doubles: (spawner: Recorder, swap: Change) =>
+-        Layer.merge(spawner.layer, layerPromptTest(swap)),
+-      moment: 'while its prompt waits',
+-    },
+-    {
+-      destroyed: (a: string) => [buildReset(a)],
+-      doubles: (spawner: Recorder, swap: Change) =>
+-        Layer.merge(layerResetTest(spawner, swap), layerTerminalTest(['y'])),
+-      moment: 'during its reset',
+-    },
+-  ])('refuses a tree whose folder a link to another takes $moment', ({ destroyed, doubles }) =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { a, folder, stdout } = yield* makeWorktrees
+-      const spawner = yield* recordSpawner(0, {
+-        ...stdout,
+-        [`git -C ${folder}/b rev-parse --path-format=absolute --git-dir --git-common-dir`]:
+-          '/repo/.git/worktrees/b\n/repo/.git\n',
+-      })
+-      const swap = fs.remove(a, { recursive: true }).pipe(Effect.andThen(fs.symlink('b', a)))
+-
+-      const failure = yield* runCli(['--dir', a]).pipe(
+-        Effect.provide(doubles(spawner, swap)),
+-        Effect.flip,
+-      )
+-
+-      assert.instanceOf(failure, WorktreeNotFoundError)
+-      assert.strictEqual(failure.dir, a)
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
+-        destroyed(a),
+-      )
+-    }),
+-  )
+-
+-  it.effect('stops where the folder that holds the links cannot be read, before its reset', () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { a, folder, stdout } = yield* makeWorktrees
+-      const spawner = yield* recordSpawner(0, stdout)
+-      const UnreadableFolderTest = Layer.succeed(FileSystem.FileSystem, {
+-        ...fs,
+-        readDirectory: () => fs.readDirectory(`${folder}/nope`),
+-      })
+-
+-      const failure = yield* runCli(['--dir', a, '--yes']).pipe(
+-        Effect.provide([spawner.layer, UnreadableFolderTest]),
+-        Effect.flip,
+-      )
+-
+-      assert.strictEqual(failure._tag, 'PlatformError')
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
+-        [],
+-      )
+-    }),
+-  )
+-
+-  it.effect('reports the removal where the link naming the tree goes during its reset', () =>
+-    Effect.gen(function* () {
+-      const fs = yield* FileSystem.FileSystem
+-      const { a, folder, stdout } = yield* makeWorktrees
+-      const spawner = yield* recordSpawner(0, stdout)
+-
+-      yield* runCli(['--dir', a, '--yes']).pipe(
+-        Effect.provide(layerResetTest(spawner, fs.remove(`${folder}/a-name`))),
+-      )
+-
+-      assert.include(String(yield* TestConsole.logLines), 'its branch wt/a stays')
+-    }),
+-  )
+-
+   it.effect('keeps a tree whose reset fails, as it does with no floci serving', () =>
+     Effect.gen(function* () {
+       const fs = yield* FileSystem.FileSystem
+@@ -629,41 +456,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
+     }),
+   )
+ 
+-  it.effect.each([
+-    {
+-      defect: (a: string) => `git printed no common dir of ${a}`,
+-      missing: 'the common dir',
+-      printed: (a: string) => ({
+-        [`git -C ${a} rev-parse --path-format=absolute --git-dir --git-common-dir`]:
+-          '/repo/.git/worktrees/a\n',
+-      }),
+-    },
+-    {
+-      defect: () => 'git listed a worktree without its path or its commit',
+-      missing: 'the path of a tree it lists',
+-      printed: () => ({ 'git worktree list --porcelain -z': printWorktrees([['HEAD 1a2b']]) }),
+-    },
+-  ])('dies where git leaves out $missing, before its reset', ({ defect, printed }) =>
+-    Effect.gen(function* () {
+-      const { a, stdout } = yield* makeWorktrees
+-      const spawner = yield* recordSpawner(0, { ...stdout, ...printed(a) })
+-
+-      const died = yield* runCli(['--dir', a, '--yes']).pipe(
+-        Effect.provide(spawner.layer),
+-        Effect.catchDefect((defect) => Effect.succeed(defect)),
+-      )
+-
+-      assert.strictEqual(died, defect(a))
+-      assert.deepStrictEqual(
+-        Arr.filter(
+-          yield* spawner.calls,
+-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
+-        ),
+-        [],
+-      )
+-    }),
+-  )
+-
+   it.effect('fails without --yes and without a terminal to ask, before its reset', () =>
+     Effect.gen(function* () {
+       const { folder, a, stdout } = yield* makeWorktrees
+diff --git a/scripts/__tests__/worktree/worktree-state.test.ts b/scripts/__tests__/worktree/worktree-state.test.ts
+index 8f7502f..b441bf3 100644
+--- a/scripts/__tests__/worktree/worktree-state.test.ts
++++ b/scripts/__tests__/worktree/worktree-state.test.ts
+@@ -60,13 +60,4 @@ describe('WorktreeState.buildLinked', () => {
+       Option.some([new Worktree({ ...worktree, head: '1a2b', tree: '/trees/a' })]),
+     )
+   })
+-
+-  it.each([
+-    { entry: ['HEAD 1a2b', 'detached'], lacked: 'path' },
+-    { entry: ['worktree /trees/b', 'detached'], lacked: 'commit' },
+-  ])('builds nothing of a list with an entry that lacks its $lacked', ({ entry }) => {
+-    const printed = printWorktrees([['worktree /trees/a', 'HEAD 1a2b', 'detached'], entry])
+-
+-    assert.deepStrictEqual(WorktreeState.buildLinked(printed), Option.none())
+-  })
+ })
+diff --git a/scripts/worktree/remove-worktree.command.ts b/scripts/worktree/remove-worktree.command.ts
+index 8bbea49..c6d093a 100644
+--- a/scripts/worktree/remove-worktree.command.ts
++++ b/scripts/worktree/remove-worktree.command.ts
+@@ -37,11 +37,14 @@ export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (fla
+   Effect.gen(function* () {
+     const worktrees = yield* WorktreeService
+ 
+-    const { tree } = yield* worktrees.getRemovable(flags.dir)
+-    yield* Confirmation.ask(`Remove ${tree} and destroy its stage, its dev data with it?`, {
+-      confirmed: flags.yes,
+-    })
+-    const removed = yield* worktrees.remove(tree)
++    const worktree = yield* worktrees.getRemovable(flags.dir)
++    yield* Confirmation.ask(
++      `Remove ${worktree.tree} and destroy its stage, its dev data with it?`,
++      {
++        confirmed: flags.yes,
++      },
++    )
++    const removed = yield* worktrees.remove(worktree)
+ 
+     yield* Console.log(describeRemoved(removed))
+   }),
+diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
+index 4ef6171..3fd733e 100644
+--- a/scripts/worktree/worktree.service.ts
++++ b/scripts/worktree/worktree.service.ts
+@@ -95,14 +95,15 @@ export class WorktreeService extends Context.Service<
+       dir: string,
+     ) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
+     /**
+-     * Destroys the stage named in the `.env` of the worktree at `tree`, a real path, on the floci
+-     * that serves, which it neither starts nor recreates, removes the worktree and the symlinks
+-     * naming it, and hands back what it removed; its branch stays. It checks the worktree as
+-     * `getRemovable` does, and that no link took the folder's place, before the stage goes, as it
+-     * may have changed while a person was asked, and again before git removes it: a tree refused
+-     * then is kept, its stage gone, and one taken is handed back as that last check read it.
++     * Destroys the stage named in the `.env` of `worktree`, which `getRemovable` answered, on the
++     * floci that serves, which it neither starts nor recreates, removes the worktree and the
++     * symlinks naming it, and hands back what it removed; its branch stays. Once the stage is gone
++     * it checks the worktree again as `getRemovable` does, as it may have changed since: a tree
++     * refused then is kept, and one taken is handed back as that check read it.
+      */
+-    readonly remove: (tree: string) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
++    readonly remove: (
++      worktree: Worktree,
++    ) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
+   }
+ >()('@app-template/scripts/worktree/WorktreeService', {
+   make: Effect.gen(function* () {
+@@ -273,19 +274,7 @@ export class WorktreeService extends Context.Service<
+       return worktree
+     })
+ 
+-    /** The worktree at `tree`, its real path, a removal may take; refused where a link took its place. */
+-    const getRemovableAt = (tree: string) =>
+-      getRemovable(tree).pipe(
+-        Effect.filterOrFail(
+-          (worktree) => worktree.tree === tree,
+-          () => new WorktreeNotFoundError({ dir: tree }),
+-        ),
+-      )
+-
+-    const remove = Effect.fn('WorktreeService.remove')(function* (tree: string) {
+-      yield* getRemovableAt(tree)
+-
+-      // Read before the tree goes: a read that fails after it would hide what was removed.
++    const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: Worktree) {
+       const folder = path.dirname(tree)
+       const entries = yield* fs.readDirectory(folder)
+       const links = yield* Effect.filter(
+@@ -304,18 +293,17 @@ export class WorktreeService extends Context.Service<
+        * own, it uses the one that serves, and fails where none does. The variable goes when Alchemy
+        * keeps a running floci.
+        *
+-       * `MAKEFLAGS`, and `GNUMAKEFLAGS` from GNU Make 4, hand a nested make the flags and variables
+-       * of make's command line: a `STAGE` there would reset that stage in place of the tree's, and
+-       * `-i` would pass a failed reset.
++       * `MAKEFLAGS` hands a nested make the flags and variables of make's command line: a `STAGE`
++       * there would reset that stage in place of the tree's, and `-i` would pass a failed reset.
+        */
+       yield* programs.run('make', ['-C', tree, 'reset'], {
+-        env: { ALCHEMY_FLOCI_EXTERNAL: '1', GNUMAKEFLAGS: '', MAKEFLAGS: '' },
++        env: { ALCHEMY_FLOCI_EXTERNAL: '1', MAKEFLAGS: '' },
+       })
+ 
+       // Git would delete a worktree added inside the tree, and a file the user's config hides.
+-      const worktree = yield* getRemovableAt(tree)
++      const worktree = yield* getRemovable(tree)
+       yield* programs.run('git', ['worktree', 'remove', tree])
+-      yield* Effect.forEach(links, (link) => fs.remove(link, { force: true }), { discard: true })
++      yield* Effect.forEach(links, (link) => fs.remove(link), { discard: true })
+ 
+       return worktree
+     })

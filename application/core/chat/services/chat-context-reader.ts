@@ -43,7 +43,7 @@ export class ChatContextReader extends Context.Service<
             onSome: ({ headMessageId }) => ({ id: { from: headMessageId } }),
           }),
         },
-        { orderBy: EntityOrder.inCreationOrder },
+        { orderBy: EntityOrder.earliest },
       )
       return { context, messages: stored }
     })

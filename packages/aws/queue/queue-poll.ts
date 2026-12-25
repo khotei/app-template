@@ -93,15 +93,13 @@ export class QueuePoll {
    * Runs `consume` on each batch of the queue at `queueUrl`, then deletes the batch's messages but
    * those it reports failed, which it hands back for the queue's own visibility, as a Lambda's
    * event source does; a batch whose delete fails comes back after `visibilitySeconds`, as does a
-   * message whose delete SQS refuses. The delete follows once the hide for the queue's visibility
-   * has settled, a failed one included, and nothing hides the batch again meanwhile; the messages a
-   * failed one was for come back after `visibilitySeconds` too. A failed receive is logged and
-   * tried again after `receiveRetry`, a failed delete or such a hide logged, and each message SQS
-   * refuses to delete or to hide for the queue's visibility logged with SQS's reason; a refusal to
-   * hide a batch again while it is handled is not logged, as the final hide or the batch's
-   * redelivery shows it. A refused read of the queue's visibility, or one with no visibility, is a
-   * defect. It receives the next batch while earlier ones are handled, up to `batchesInFlight`; its
-   * end interrupts those still running.
+   * message whose delete SQS refuses. A failed receive is logged and tried again after
+   * `receiveRetry`, a failed delete logged, and each message SQS refuses to delete or to hide for
+   * the queue's visibility logged with SQS's reason; a refusal to hide a batch again while it is
+   * handled is not logged, as the final hide or the batch's redelivery shows it. A refused read of
+   * the queue's visibility, or one with no visibility, is a defect. It receives the next batch
+   * while earlier ones are handled, up to `batchesInFlight`; its end interrupts those still
+   * running.
    */
   static readonly poll = Effect.fnUntraced(function* <R>(
     queueUrl: string,
@@ -152,7 +150,6 @@ export class QueuePoll {
       if (Arr.isReadonlyArrayNonEmpty(retried)) {
         yield* hide(retried, queueVisibility).pipe(
           Effect.tap((response) => logRefused('message not hidden', retried, response)),
-          Effect.ignore({ log: 'Warn', message: 'messages not hidden' }),
         )
       }
       if (Arr.isReadonlyArrayEmpty(done)) return

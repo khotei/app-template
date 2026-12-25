@@ -95,14 +95,15 @@ export class WorktreeService extends Context.Service<
       dir: string,
     ) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
     /**
-     * Destroys the stage named in the `.env` of the worktree at `tree`, a real path, on the floci
-     * that serves, which it neither starts nor recreates, removes the worktree and the symlinks
-     * naming it, and hands back what it removed; its branch stays. It checks the worktree as
-     * `getRemovable` does, and that no link took the folder's place, before the stage goes, as it
-     * may have changed while a person was asked, and again before git removes it: a tree refused
-     * then is kept, its stage gone, and one taken is handed back as that last check read it.
+     * Destroys the stage named in the `.env` of `worktree`, which `getRemovable` answered, on the
+     * floci that serves, which it neither starts nor recreates, removes the worktree and the
+     * symlinks naming it, and hands back what it removed; its branch stays. Once the stage is gone
+     * it checks the worktree again as `getRemovable` does, as it may have changed since: a tree
+     * refused then is kept, and one taken is handed back as that check read it.
      */
-    readonly remove: (tree: string) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
+    readonly remove: (
+      worktree: Worktree,
+    ) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
   }
 >()('@app-template/scripts/worktree/WorktreeService', {
   make: Effect.gen(function* () {
@@ -273,19 +274,7 @@ export class WorktreeService extends Context.Service<
       return worktree
     })
 
-    /** The worktree at `tree`, its real path, a removal may take; refused where a link took its place. */
-    const getRemovableAt = (tree: string) =>
-      getRemovable(tree).pipe(
-        Effect.filterOrFail(
-          (worktree) => worktree.tree === tree,
-          () => new WorktreeNotFoundError({ dir: tree }),
-        ),
-      )
-
-    const remove = Effect.fn('WorktreeService.remove')(function* (tree: string) {
-      yield* getRemovableAt(tree)
-
-      // Read before the tree goes: a read that fails after it would hide what was removed.
+    const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: Worktree) {
       const folder = path.dirname(tree)
       const entries = yield* fs.readDirectory(folder)
       const links = yield* Effect.filter(
@@ -304,18 +293,17 @@ export class WorktreeService extends Context.Service<
        * own, it uses the one that serves, and fails where none does. The variable goes when Alchemy
        * keeps a running floci.
        *
-       * `MAKEFLAGS`, and `GNUMAKEFLAGS` from GNU Make 4, hand a nested make the flags and variables
-       * of make's command line: a `STAGE` there would reset that stage in place of the tree's, and
-       * `-i` would pass a failed reset.
+       * `MAKEFLAGS` hands a nested make the flags and variables of make's command line: a `STAGE`
+       * there would reset that stage in place of the tree's, and `-i` would pass a failed reset.
        */
       yield* programs.run('make', ['-C', tree, 'reset'], {
-        env: { ALCHEMY_FLOCI_EXTERNAL: '1', GNUMAKEFLAGS: '', MAKEFLAGS: '' },
+        env: { ALCHEMY_FLOCI_EXTERNAL: '1', MAKEFLAGS: '' },
       })
 
       // Git would delete a worktree added inside the tree, and a file the user's config hides.
-      const worktree = yield* getRemovableAt(tree)
+      const worktree = yield* getRemovable(tree)
       yield* programs.run('git', ['worktree', 'remove', tree])
-      yield* Effect.forEach(links, (link) => fs.remove(link, { force: true }), { discard: true })
+      yield* Effect.forEach(links, (link) => fs.remove(link), { discard: true })
 
       return worktree
     })

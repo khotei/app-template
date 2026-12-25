@@ -6,9 +6,7 @@ import type { ChatInitialized } from '@app-template/application/chat/queues'
 export class ChatInitializedHandler {
   /**
    * Titles the user's chat from the event's first message; a message not found, a chat gone or
-   * titled meanwhile, or an assistant error, is logged and skipped. A chat titled or deleted
-   * between the job's last read and its write makes the job die, and the event's next delivery
-   * skips it.
+   * titled meanwhile, or an assistant error, is logged and skipped.
    */
   static readonly handle = Effect.fn('ChatInitializedHandler.handle')(
     function* (event: ChatInitialized) {

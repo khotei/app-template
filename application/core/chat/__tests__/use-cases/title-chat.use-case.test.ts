@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Cause, Effect, Option, Ref } from 'effect'
+import { Array as Arr, Effect, Option, Ref } from 'effect'
 
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
@@ -8,7 +8,7 @@ import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
 
 import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
 import { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
-import type { ChatUpdateWhere, ChatWhere } from '#chat/infra/data/chat.repository'
+import type { ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessageWhere } from '#chat/infra/data/message.repository'
 import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
 import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
@@ -17,9 +17,6 @@ import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixtu
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
-
-/** What a write dies with whose row took a title since it was read. */
-const rowTitled = new Cause.NoSuchElementError()
 
 describe('TitleChatUseCase', () => {
   describe('title', () => {
@@ -139,42 +136,6 @@ describe('TitleChatUseCase', () => {
                 ),
               },
               { assistant: assistant.layer },
-            ),
-          ),
-        )
-      },
-    )
-
-    it.effect(
-      "renamed by its user between the job's read and its write, dies and leaves the user's title",
-      () => {
-        const assistant = recordChatAssistant({
-          title: Effect.succeed(ChatTitle.make('Lisbon weekend')),
-        })
-        const wheres = Ref.makeUnsafe<ReadonlyArray<ChatUpdateWhere | undefined>>([])
-        return Effect.gen(function* () {
-          const titles = yield* TitleChatUseCase
-          const defect = yield* titles
-            .title({ chatId, id: firstMessage.id, userId: owner })
-            .pipe(Effect.catchDefect((died) => Effect.succeed(died)))
-
-          assert.strictEqual(defect, rowTitled)
-          assert.deepStrictEqual(yield* Ref.get(wheres), [{ title: Option.none() }])
-        }).pipe(
-          Effect.provide(
-            layerChatTest(
-              {
-                chats: {
-                  getOne: () => Effect.succeed(chat),
-                  // The row holds a title by now, so the guarded write touches none.
-                  update: (_: Chat | ReadonlyArray<Chat>, where?: ChatUpdateWhere) =>
-                    Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
-                      Effect.andThen(Effect.die(rowTitled)),
-                    ),
-                },
-                messages: stubMessageRead(() => Effect.succeed(firstMessage)),
-              },
-              { assistant: assistant.layer, meter: recordBilledOwners().layer },
             ),
           ),
         )

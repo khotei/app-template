@@ -54,10 +54,7 @@ export class UserChatController extends Context.Service<
     /** The user's chats, the newest created first. */
     readonly listChats: (where: UserChatsWhere) => Effect.Effect<ReadonlyArray<Chat>>
     readonly getChat: (where: UserChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
-    /**
-     * Sets the title of the user's chat, read right before the write that stores it whole; dies
-     * when the chat is deleted between the two.
-     */
+    /** Sets the title of the user's chat, read right before the write that stores it whole. */
     readonly renameChat: (
       where: UserChatWhere,
       title: ChatTitle,
@@ -102,7 +99,7 @@ export class UserChatController extends Context.Service<
     const listChats = Effect.fn('UserChatController.listChats')(function* ({
       userId,
     }: UserChatsWhere) {
-      return yield* chats.select({ userId }, { orderBy: EntityOrder.buildNewestFirst })
+      return yield* chats.select({ userId }, { orderBy: EntityOrder.latest })
     })
 
     const getChat = Effect.fn('UserChatController.getChat')(function* ({
@@ -134,10 +131,7 @@ export class UserChatController extends Context.Service<
       userId,
     }: UserChatWhere) {
       const chat = yield* chats.getOne({ id, userId })
-      return yield* messages.select(
-        { chatId: chat.id, userId },
-        { orderBy: EntityOrder.inCreationOrder },
-      )
+      return yield* messages.select({ chatId: chat.id, userId }, { orderBy: EntityOrder.earliest })
     })
 
     const getMessage = Effect.fn('UserChatController.getMessage')(function* ({

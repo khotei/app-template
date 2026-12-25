@@ -1,0 +1,203 @@
+diff --git a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
+index b82f459..45f536e 100644
+--- a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
+@@ -1,6 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, DateTime, Effect, Fiber, Layer, Option, Ref, Struct } from 'effect'
+-import { TestClock } from 'effect/testing'
++import { Array as Arr, DateTime, Effect, Layer, Option, Ref, Struct } from 'effect'
+ 
+ import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
+ import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
+@@ -419,42 +418,6 @@ describe('AskMessageUseCase', () => {
+       },
+     )
+ 
+-    it.effect(
+-      'whose limits take a second to check stores the message and its Run as created after them',
+-      () => {
+-        const held = holdCall()
+-        const messages = recordMessageWrites()
+-        const runs = recordRunWrites()
+-        return Effect.gen(function* () {
+-          const asking = yield* Effect.forkChild(ask('Hello'))
+-          yield* held.reached
+-          yield* TestClock.adjust('1 second')
+-          yield* held.release
+-          yield* Fiber.join(asking)
+-
+-          const checkedAt = DateTime.makeUnsafe(1000)
+-          assert.deepStrictEqual(
+-            {
+-              messages: Arr.map(yield* messages.inserts, ({ createdAt }) => createdAt),
+-              runs: Arr.map(yield* runs.inserts, ({ createdAt }) => createdAt),
+-            },
+-            { messages: [checkedAt], runs: [checkedAt] },
+-          )
+-        }).pipe(
+-          Effect.provide(
+-            layerChatTest(
+-              { chats: chatsReading(answeredChat), messages: messages.mock, runs: runs.mock },
+-              {
+-                budgets: budgetsPassing,
+-                queue: recordMessages(chatQueues).layer,
+-                usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => held.hold }),
+-              },
+-            ),
+-          ),
+-        )
+-      },
+-    )
+-
+     it.effect(
+       'of a user past their spend fails with LlmUsageLimitReachedError, storing nothing',
+       () => {
+diff --git a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
+index 278b3b2..9b96654 100644
+--- a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
+@@ -1,6 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, DateTime, Effect, Fiber, Layer, Option, Ref } from 'effect'
+-import { TestClock } from 'effect/testing'
++import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
+ 
+ import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
+ import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
+@@ -247,34 +246,6 @@ describe('RetryMessageUseCase', () => {
+       },
+     )
+ 
+-    it.effect('whose limits take a second to check stores the Run as created after them', () => {
+-      const held = holdCall()
+-      const runs = recordRunWrites()
+-      return Effect.gen(function* () {
+-        const retrying = yield* Effect.forkChild(retry())
+-        yield* held.reached
+-        yield* TestClock.adjust('1 second')
+-        yield* held.release
+-        yield* Fiber.join(retrying)
+-
+-        assert.deepStrictEqual(
+-          Arr.map(yield* runs.inserts, ({ createdAt }) => createdAt),
+-          [DateTime.makeUnsafe(1000)],
+-        )
+-      }).pipe(
+-        Effect.provide(
+-          layerChatTest(
+-            { chats: chatsReading(retriableChat), runs: runs.mock },
+-            {
+-              budgets: budgetsPassing,
+-              queue: recordMessages(chatQueues).layer,
+-              usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => held.hold }),
+-            },
+-          ),
+-        ),
+-      )
+-    })
+-
+     it.effect(
+       'of a user past their spend fails with LlmUsageLimitReachedError, storing nothing',
+       () => {
+diff --git a/application/core/chat/use-cases/ask-message.use-case.ts b/application/core/chat/use-cases/ask-message.use-case.ts
+index 4f9b453..278f433 100644
+--- a/application/core/chat/use-cases/ask-message.use-case.ts
++++ b/application/core/chat/use-cases/ask-message.use-case.ts
+@@ -73,23 +73,14 @@ export class AskMessageUseCase extends Context.Service<
+       text: string,
+     ) {
+       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
+-      const createMessage = Effect.all({
++      const minted = yield* Effect.all({
+         message: SchemaModel.generateMinted(UserMessage),
+         run: SchemaModel.generateMinted(QueuedRun),
+-      }).pipe(
+-        Effect.flatMap((minted) =>
+-          Effect.fromResult(MessageAdmission.createUserMessage(chat, { minted, text })),
+-        ),
++      })
++      const message = yield* Effect.fromResult(
++        MessageAdmission.createUserMessage(chat, { minted, text }),
+       )
+-
+-      /*
+-       * Made twice. First for its refusal alone, as the chat's comes before a limit's; then, once
+-       * the limits are checked, for the message stored: a Run dated before that wait could be older
+-       * than one a rival stored during it, and a chat is read with its newest Run.
+-       */
+-      yield* createMessage
+       yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
+-      const message = yield* createMessage
+       yield* storeMessage(message)
+ 
+       const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
+diff --git a/application/core/chat/use-cases/retry-message.use-case.ts b/application/core/chat/use-cases/retry-message.use-case.ts
+index 7ca4407..9526ede 100644
+--- a/application/core/chat/use-cases/retry-message.use-case.ts
++++ b/application/core/chat/use-cases/retry-message.use-case.ts
+@@ -54,17 +54,9 @@ export class RetryMessageUseCase extends Context.Service<
+      */
+     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
+       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
+-      const createRun = SchemaModel.generateMinted(QueuedRun).pipe(
+-        Effect.flatMap((minted) => Effect.fromResult(RunRetry.createQueuedRun(chat, minted))),
+-      )
+-
+-      /*
+-       * Made twice, as the ask's message: first for its refusal alone, which comes before a
+-       * limit's; then for the Run stored, dated after the limits' wait so it is the chat's newest.
+-       */
+-      yield* createRun
++      const minted = yield* SchemaModel.generateMinted(QueuedRun)
++      const queued = yield* Effect.fromResult(RunRetry.createQueuedRun(chat, minted))
+       yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
+-      const queued = yield* createRun
+       yield* runs.insert(queued)
+ 
+       const event = new MessageRetried({
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 6468fba..0c1d0b4 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -631,13 +631,15 @@ moves it into its own `Later` and deletes it here.
+   only, where retries hit the same window.
+ - (2026-11-13) A retry reads the chat's newest Run, then inserts a new Run of that Run's message;
+   an ask of a newer message whose Run commits and fails between the two lets the insert pass the
+-  active Run's index, so an older message holds the chat's newest Run, against the premise that
++  active Run's index, so an older message has the chat's active Run, against the premise that
+   only the newest user message gets one (`RetryMessageUseCase.retry`'s read of the chat, then
+   its `runs.insert`,
+-  `application/core/chat/use-cases/retry-message.use-case.ts`).
+-  Claimed by a review, not reproduced: it needs an ask, a retry and a failure in one gap of
+-  milliseconds. Ways out to weigh: the insert also refuses a Run of a message older than the
+-  chat's newest, or a row lock on the chat before the check.
++  `application/core/chat/use-cases/retry-message.use-case.ts`). The retry's Run is dated before the
++  limits are checked, so an ask that lands during that check keeps the chat's newest Run, and the
++  chat reads `failed` while the older message's retry is active: a worker still answers it, and
++  until then a further ask dies on `runs_chat_id_active_index`, a bare `500`. It needs an ask, a
++  retry and a failure within that check. Ways out to weigh: the insert also refuses a Run of a
++  message older than the chat's newest, or a row lock on the chat before the check.
+ - (2026-11-13) `GET /chats/:chatId/messages` reads the chat, then its messages in a second query
+   (`UserChatController.listMessages`,
+   `application/core/chat/controllers/user-chat-controller.ts`), so a delete between
+@@ -772,6 +774,19 @@ compiled or run.
+     the standard that times come from the app's clock
+     ([database.md › Schema and entity files](database.md#schema-and-entity-files)).
+ 
++- (2026-12-25) Two overlapping asks of one chat leave the first out of order in a rare case. An ask
++  dates its message and its Run before it checks the limits (`AskMessageUseCase.ask` in
++  `application/core/chat/use-cases/ask-message.use-case.ts`), so where a second ask is stored and
++  its Run ends during that check, the first is stored after it and dated before it. Until the first's
++  Run ends, the chat reads by the second's, and a further ask dies on `runs_chat_id_active_index`, a
++  bare `500` in place of `RunActiveError`'s `409`. Should the first's reply fail, its message cannot
++  be retried (`RunNotRetryableError`), as its Run is not the chat's newest; the user can ask again.
++  That failure is likely where the second was answered: the first's reply is asked with a context
++  that ends on the assistant's message, which Claude 4.6 and later refuse with a `400` by the
++  provider's docs ([Prefill not supported](https://platform.claude.com/docs/en/api/errors)), not run
++  here. Left as a rare case. Way out: the message and its Run dated after the check of the
++  limits, the chat's own refusal still before it.
++
+ ### From `context-window`
+ 
+ - (2026-11-26) A chat that passes the model's window fails its Run as any other failure, and its

@@ -6,8 +6,7 @@ export type WhereRange<A> = { readonly from?: A; readonly to?: A }
 /** What a where may ask of a field of `A`: the value itself, any of a list, or a range. */
 export type WhereValue<A> = A | ReadonlyArray<A> | WhereRange<A>
 
-/** One value of a list or a range. */
-type EncodedWhereItem<A> = A extends DateTime.DateTime ? Date : A
+type EncodedWhereBound<A> = A extends DateTime.DateTime ? Date : A
 
 type EncodedWhereValue<Value> =
   // `Struct.lambda` types the encoder's own result by this over `unknown`, which its match returns.
@@ -21,11 +20,13 @@ type EncodedWhereValue<Value> =
         : Value extends DateTime.DateTime
           ? Date
           : Value extends ReadonlyArray<infer A>
-            ? { in: Array<EncodedWhereItem<A>> }
+            ? { in: Array<A> }
             : [keyof Value] extends ['from' | 'to']
               ? // Mapped over the range's own keys, so a bound it requires stays required.
                 {
-                  [K in keyof Value as K extends 'from' ? 'gte' : 'lte']: EncodedWhereItem<Value[K]>
+                  [K in keyof Value as K extends 'from' ? 'gte' : 'lte']: EncodedWhereBound<
+                    Value[K]
+                  >
                 }
               : Value
 
@@ -40,8 +41,8 @@ const isWhereRange = Predicate.and(
 )
 
 // Drizzle's filter on a timestamp takes a `Date`, which a model's `DateTime` is not.
-const encodeWhereItem = (item: unknown) =>
-  DateTime.isDateTime(item) ? DateTime.toDateUtc(item) : item
+const encodeWhereBound = (bound: unknown) =>
+  DateTime.isDateTime(bound) ? DateTime.toDateUtc(bound) : bound
 
 const encodeWhereValue = Struct.lambda<EncodeWhereValue>((value) =>
   Match.value(value).pipe(
@@ -55,13 +56,13 @@ const encodeWhereValue = Struct.lambda<EncodeWhereValue>((value) =>
     ),
     Match.when(
       (value: unknown) => Arr.isArray(value),
-      (values) => ({ in: Arr.map(values, (value) => encodeWhereItem(value)) }),
+      (values) => ({ in: Arr.copy(values) }),
     ),
     Match.when(
       (value: unknown) => isWhereRange(value),
       ({ from, to }) => ({
-        ...UndefinedOr.map(from, (gte) => ({ gte: encodeWhereItem(gte) })),
-        ...UndefinedOr.map(to, (lte) => ({ lte: encodeWhereItem(lte) })),
+        ...UndefinedOr.map(from, (gte) => ({ gte: encodeWhereBound(gte) })),
+        ...UndefinedOr.map(to, (lte) => ({ lte: encodeWhereBound(lte) })),
       }),
     ),
     Match.orElse((other) => other),
@@ -72,8 +73,8 @@ const encodeWhereValue = Struct.lambda<EncodeWhereValue>((value) =>
 export class Where {
   /**
    * `where` as the filter object Drizzle takes: an `Option` of none is a column that is
-   * null, a `DateTime` its `Date`, alone, in a list or as a bound, a list any of its values, a
-   * `WhereRange` the values between its bounds, any other value itself.
+   * null, a `DateTime` its `Date`, alone or as a bound, a list any of its values, a `WhereRange`
+   * the values between its bounds, any other value itself.
    */
   static readonly encode = <TWhere extends object>(where: TWhere) =>
     Struct.map(where, encodeWhereValue)

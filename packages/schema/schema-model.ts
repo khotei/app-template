@@ -1,13 +1,4 @@
-import {
-  Array as Arr,
-  Effect,
-  pipe,
-  Predicate,
-  Record as Rec,
-  Schema,
-  Struct,
-  type Types,
-} from 'effect'
+import { Array as Arr, Effect, pipe, Predicate, Schema, Struct, type Types } from 'effect'
 import type { Model } from 'effect/schema'
 
 /** A model whose insert variant is a struct, as a `Model.Class`'s is. */
@@ -21,7 +12,7 @@ type Defaulted = { readonly '~type.constructor.default': 'with-default' }
 /**
  * The keys an insert's variant generates, an id and the times: its constructor fills the field and
  * the select variant's, which a read fills from the row, does not. A field both variants hold, with
- * a starting value on its insert alone, counts as generated; one the insert alone holds does not.
+ * a starting value on its insert alone, counts as generated.
  */
 type MintedKeys<M extends InsertableModel> = {
   [K in keyof M['fields'] & keyof M['insert']['fields']]: M['insert']['fields'][K] extends Defaulted
@@ -49,17 +40,15 @@ export type InsertOf<M> = M extends InsertableModel
 const isDefaulted = (field: Schema.Constraint | undefined) =>
   Predicate.isNotUndefined(field?.ast.context?.constructorDefault)
 
-/** The minted keys at run time, by the same rule. */
+/**
+ * The minted keys at run time; a field the insert alone holds with a default, which no model has,
+ * would be one too.
+ */
 const buildMintedKeys = <M extends InsertableModel>(model: M) =>
   pipe(
     model.insert.fields,
     Struct.keys,
-    Arr.filter(
-      (key) =>
-        Rec.has(model.fields, key) &&
-        isDefaulted(model.insert.fields[key]) &&
-        !isDefaulted(model.fields[key]),
-    ),
+    Arr.filter((key) => isDefaulted(model.insert.fields[key]) && !isDefaulted(model.fields[key])),
   )
 
 export class SchemaModel {
@@ -68,8 +57,8 @@ export class SchemaModel {
    * so a pure function makes the whole record of them.
    *
    * WORKAROUND(no issue): `Struct.pick` types what it keeps by the literal keys it is given, and
-   * these are picked at run time by the rule `MintedKeys` states, so the answer's type is asserted.
-   * It goes when a pick by keys known at run time alone can be typed.
+   * these are picked at run time, so the answer's type is asserted. It goes when a pick by keys
+   * known at run time alone can be typed.
    */
   static readonly generateMinted = <M extends InsertableModel>(
     model: M,

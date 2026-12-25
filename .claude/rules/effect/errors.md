@@ -95,11 +95,7 @@ paths:
   call inside it is `Effect.interruptible` on its own, and the tail that ends started work
   (`Effect.onError`) wraps every step after the start.
 - **Applicability:** Effect 4 code that follows up a write; a flow with nothing after its write
-  needs none. A start's own read and write sit inside the region of the flow that calls them. A
-  step before the flow's first write, inside its uninterruptible `Effect.fn`, may be
-  `Effect.interruptible` on its own: an interrupt that arrived earlier in the flow then ends it
-  there, before any write.
+  needs none. A start's own read and write sit inside the region of the flow that calls them.
 - **Purpose:** an interrupt (a shutdown, a timeout, a caller's abort) waits for the region to
-  end, so it never lands between a write and its follow-up; only the long call and a step before
-  the first write stay cancellable.
+  end, so it never lands between a write and its follow-up; only the long call stays cancellable.
 - **Tier:** strict

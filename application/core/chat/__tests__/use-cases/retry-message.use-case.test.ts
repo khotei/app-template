@@ -1,6 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Fiber, Layer, Option, Ref } from 'effect'
-import { TestClock } from 'effect/testing'
+import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
 
 import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
 import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
@@ -247,34 +246,6 @@ describe('RetryMessageUseCase', () => {
       },
     )
 
-    it.effect('whose limits take a second to check stores the Run as created after them', () => {
-      const held = holdCall()
-      const runs = recordRunWrites()
-      return Effect.gen(function* () {
-        const retrying = yield* Effect.forkChild(retry())
-        yield* held.reached
-        yield* TestClock.adjust('1 second')
-        yield* held.release
-        yield* Fiber.join(retrying)
-
-        assert.deepStrictEqual(
-          Arr.map(yield* runs.inserts, ({ createdAt }) => createdAt),
-          [DateTime.makeUnsafe(1000)],
-        )
-      }).pipe(
-        Effect.provide(
-          layerChatTest(
-            { chats: chatsReading(retriableChat), runs: runs.mock },
-            {
-              budgets: budgetsPassing,
-              queue: recordMessages(chatQueues).layer,
-              usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => held.hold }),
-            },
-          ),
-        ),
-      )
-    })
-
     it.effect(
       'of a user past their spend fails with LlmUsageLimitReachedError, storing nothing',
       () => {
@@ -318,54 +289,5 @@ describe('RetryMessageUseCase', () => {
           ),
         ),
     )
-
-    it.effect('interrupted while its chat is read stores nothing and sends no event', () => {
-      const held = holdCall()
-      const runs = recordRunWrites()
-      const events = recordMessages(chatQueues)
-      return Effect.gen(function* () {
-        yield* interruptWhileHeld(held, retry())
-
-        assert.deepStrictEqual(
-          { runs: yield* runs.inserts, sent: yield* events.sent },
-          { runs: [], sent: [] },
-        )
-      }).pipe(
-        Effect.provide(
-          layerChatTest(
-            {
-              chats: { getOne: () => held.hold.pipe(Effect.as(retriableChat)) },
-              runs: runs.mock,
-            },
-            { ...limitsPassing, queue: events.layer },
-          ),
-        ),
-      )
-    })
-
-    it.effect('interrupted while a limit is checked stores nothing and sends no event', () => {
-      const held = holdCall()
-      const runs = recordRunWrites()
-      const events = recordMessages(chatQueues)
-      return Effect.gen(function* () {
-        yield* interruptWhileHeld(held, retry())
-
-        assert.deepStrictEqual(
-          { runs: yield* runs.inserts, sent: yield* events.sent },
-          { runs: [], sent: [] },
-        )
-      }).pipe(
-        Effect.provide(
-          layerChatTest(
-            { chats: chatsReading(retriableChat), runs: runs.mock },
-            {
-              budgets: budgetsPassing,
-              queue: events.layer,
-              usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => held.hold }),
-            },
-          ),
-        ),
-      )
-    })
   })
 })

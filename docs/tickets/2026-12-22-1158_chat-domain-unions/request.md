@@ -4471,3 +4471,133 @@ Sent on 2026-12-25 at about 12:40, after he was told that an audit compares the 
 `main` for code built only for unlikely cases:
 
 > are u should that you need compare main with base? Could you by "memory" or steps descriptions find things like this?
+
+## Part 444 — the owner asks what two of the three decisions are, and whether the lab finishes (verbatim)
+
+Sent on 2026-12-25 at about 13:40, quoting the second and the third decision put to him after the
+audit of parts 442 and 443 ("2. L11.9 оставить. Он возвращает поведение main, которое сломала
+сама лаборатория. Тогда три готовых коммита L11.16–L11.18 (одна форма «newest first», оговорка в
+правиле, запись в roadmap) идут в ревью и PR. Оставляю и веду дальше?" and "3. Прерываемую
+проверку лимитов оставить. Это две строки кода и поведение main. Оставляю?"):
+
+> What is it?
+>
+> --
+>
+> What next? Do we finish?
+
+## Part 445 — the owner takes the first decision: the five groups go (verbatim)
+
+Sent on 2026-12-25 at about 14:05, after the four decisions were put to him again with the two
+he had asked about explained:
+
+> Первые пять групп убрать.  ok
+
+## Part 446 — the owner asks again how a worker picks its Run (verbatim)
+
+Sent on 2026-12-25 at about 14:20, while step L14's Shape was being drawn:
+
+> Пункт 2: какой Run берёт воркер. Explain more? Why this is case? run on message or run from select? Why this is issue when selection run limit 1 ordered by createdAt desc
+
+## Part 447 — the owner asks what code the removal deletes (verbatim)
+
+Sent on 2026-12-25 at about 14:25, quoting the second item of what is left ("2. Удаление кода
+под редкие случаи — если скажете «да» по первому решению из прошлого сообщения (пять групп). Это
+отдельный шаг: план, сборка, ревью."):
+
+> What code will be deleted?
+
+## Part 448 — the owner confirms the removal after seeing its code (verbatim)
+
+Sent on 2026-12-25 at about 14:35, after the lines each of the five groups deletes were shown to
+him:
+
+> yes delete it.
+
+## Part 449 — the owner asks why the repository does not date a record itself (verbatim)
+
+Sent on 2026-12-25 at about 14:45, quoting the paragraph that said `created_at` is set by the api
+process before the insert and not by the database at the insert:
+
+> But why on repository clean this things with mint? or regenerate.
+
+## Part 450 — the owner asks whether a regular user meets the case (verbatim)
+
+Sent on 2026-12-25 at about 15:05, quoting the heading "Почему дату ставит не репозиторий.":
+
+> Is this edge case? rare? Regular user will face it?
+
+## Part 451 — the owner has the fix of that case removed too, and every other of its kind (verbatim)
+
+Sent on 2026-12-25 at about 15:15, quoting the answer's first sentence ("Да, это редкий крайний
+случай: обычный пользователь через интерфейс с ним не столкнётся"):
+
+> So, don't care. Remove all code which fix it. And any other of such type.
+
+## Part 452 — the owner says yes to the three decisions of L14's Shape (verbatim)
+
+Sent on 2026-12-25 at about 16:10, under the three decisions put to him with the drawn plan ("1.
+Обработку мёртвой записи git убрать вместе с остальным … Убираю?"; "2. Две правки правил … Вписываю
+обе?", the two diffs of `.claude/rules/data/repositories.md` and `.claude/rules/effect/errors.md`
+shown; "3. «Newest first» вернуть к объекту … Возвращаю?"):
+
+> yes
+
+## Part 453 — the owner asks for the order as a reusable name, and a review of the like (verbatim)
+
+Sent on 2026-12-25 at about 16:35, after the third decision showed the object
+`{ createdAt: 'desc', id: 'desc' }`:
+
+> { createdAt: 'desc', id: 'desc' } for things like this you could also create class or something like reusable. 
+> EntityOrder.latest
+>
+> Or something like this. I remember there was already. Review things like that.
+
+## Part 454 — the owner proposes the orders' names (verbatim)
+
+Sent on 2026-12-25 at about 16:50, after he was told the class is `EntityOrder` with `newestFirst`
+and `inCreationOrder`:
+
+> Maybe give them better names like this  EntityOrder.latest
+
+## Part 455 — the owner says yes to the names and to the shared values (verbatim)
+
+Sent on 2026-12-25 at about 17:00, under the three decisions put to him after the review of part
+453 ("1. Второе имя — `EntityOrder.earliest`. Беру?"; "2. Десять строк таблицы, кроме первой,
+свести одним небольшим шагом после L14. Поведение не меняется. Делаю?"; "3. `Model.FieldExcept` —
+отдельно, потому что это правка правила … Делаю с именем `insertOnly`?"):
+
+> yes
+
+## Part 456 — the owner has the three modules' departures built now (verbatim)
+
+Sent on 2026-12-25 at about 17:20, to the question asked since part 444's reply, whether the 20
+departures of `usage`, `user` and `identity` from the chat are the lab's last step or the
+roadmap's:
+
+> usage, user, identity now
+
+## Part 457 — the owner keeps the handling of a dead git entry (verbatim)
+
+Sent on 2026-12-25 at about 13:17 (read from the machine's clock), under the state shown to him,
+whose one open decision read "Обработка мёртвой записи git при удалении worktree: без неё команда
+может удалить живое дерево с коммитом, который не стоит ни на одной ветке, и ничего о нём не
+сказать. Рекомендую оставить эти 22 строки. Оставляю?":
+
+> ok
+
+A correction of this file's own headers, not of his words: the times "at about HH:MM" of the parts
+of 2026-12-25 before this one were estimated by the session, not read from a clock, and run ahead,
+by up to four hours at part 456 (37 of the 47 timed parts state a time later than the commit that
+added them: `git blame` of each line against its commit's date). Each such part was sent before
+its commit's time; the order of the parts is right.
+
+## Part 458 — the owner takes the two points of L14's Shape (verbatim)
+
+Sent on 2026-12-25 at about 13:28 (the machine's clock), under the report that L14's build had
+started and its two points put to him ("`{ force: true }` при удалении ссылок на worktree
+убирается, как было решено"; "Новая цена `L14.10`, которую я раньше не называл", an ask stored
+after a later ask's reply is asked with a context that ends on the assistant's message), each with
+"Сборка их не ждёт; остановите, если не согласны":
+
+> ok

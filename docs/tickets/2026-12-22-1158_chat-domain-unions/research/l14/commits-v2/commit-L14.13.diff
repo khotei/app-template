@@ -1,0 +1,245 @@
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index 9b1afe9..1f79f98 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -182,7 +182,7 @@ describe('ChatRepository', () => {
+           yield* chats.update(titled(older, trip))
+ 
+           assert.deepStrictEqual(
+-            yield* chats.select({ userId: ada }, { orderBy: EntityOrder.buildNewestFirst }),
++            yield* chats.select({ userId: ada }, { orderBy: EntityOrder.latest }),
+             [newer, new Chat({ ...older, title: Option.some(trip), updatedAt: epoch })],
+           )
+         }).pipe(Effect.provide(RepositoriesTest)),
+@@ -195,7 +195,7 @@ describe('ChatRepository', () => {
+         const both = [yield* storeChat(ada), yield* storeChat(ada)]
+ 
+         assert.deepStrictEqual(
+-          yield* chats.select({ userId: ada }, { orderBy: EntityOrder.buildNewestFirst }),
++          yield* chats.select({ userId: ada }, { orderBy: EntityOrder.latest }),
+           Arr.sort(
+             both,
+             Order.mapInput(Order.flip(Order.String), (chat: Chat) => chat.id),
+diff --git a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+index a0e6c07..4f89125 100644
+--- a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+@@ -172,7 +172,7 @@ describe('MessageRepository', () => {
+ 
+         assert.deepStrictEqual(inserted, [asked, reply])
+         assert.deepStrictEqual(
+-          yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.inCreationOrder }),
++          yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
+           [new UserMessage({ ...asked, run: completed }), reply],
+         )
+       }).pipe(Effect.provide(RepositoriesTest)),
+@@ -218,7 +218,7 @@ describe('MessageRepository', () => {
+ 
+         assert.deepStrictEqual(
+           Arr.map(
+-            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.inCreationOrder }),
++            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
+             ({ id }) => id,
+           ),
+           [question, followUp],
+@@ -240,7 +240,7 @@ describe('MessageRepository', () => {
+             id: { from: Arr.getUnsafe(asked, 1).id, to: Arr.getUnsafe(asked, 2).id },
+             userId,
+           },
+-          { orderBy: EntityOrder.inCreationOrder },
++          { orderBy: EntityOrder.earliest },
+         )
+ 
+         assert.deepStrictEqual(
+@@ -260,7 +260,7 @@ describe('MessageRepository', () => {
+           const reply = yield* storeReply(question)
+ 
+           assert.deepStrictEqual(
+-            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.inCreationOrder }),
++            yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
+             [new UserMessage({ ...question, run: reply.run }), reply],
+           )
+         }).pipe(Effect.provide(RepositoriesTest)),
+diff --git a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+index d7eeb3a..6482784 100644
+--- a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
++++ b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+@@ -98,7 +98,7 @@ describe('UserChatController', () => {
+ 
+         assert.deepStrictEqual(listed, [chat])
+         assert.deepStrictEqual(yield* Ref.get(reads), [
+-          { options: { orderBy: EntityOrder.buildNewestFirst }, where: { userId: owner } },
++          { options: { orderBy: EntityOrder.latest }, where: { userId: owner } },
+         ])
+       }).pipe(
+         Effect.provide(
+@@ -199,7 +199,7 @@ describe('UserChatController', () => {
+           assert.deepStrictEqual(yield* Ref.get(reads), [
+             { id: chat.id, userId: owner },
+             {
+-              options: { orderBy: EntityOrder.inCreationOrder },
++              options: { orderBy: EntityOrder.earliest },
+               where: { chatId: chat.id, userId: owner },
+             },
+           ])
+diff --git a/application/core/chat/__tests__/services/chat-context-reader.test.ts b/application/core/chat/__tests__/services/chat-context-reader.test.ts
+index 018142c..35963c1 100644
+--- a/application/core/chat/__tests__/services/chat-context-reader.test.ts
++++ b/application/core/chat/__tests__/services/chat-context-reader.test.ts
+@@ -70,7 +70,7 @@ describe('ChatContextReader', () => {
+           assert.deepStrictEqual(current, { context: asked.context, messages: [firstMessage] })
+           assert.deepStrictEqual(yield* repositories.chatReads, [{ id: chatId, userId: owner }])
+           assert.deepStrictEqual(yield* repositories.messageReads, [
+-            { options: { orderBy: EntityOrder.inCreationOrder }, where: read },
++            { options: { orderBy: EntityOrder.earliest }, where: read },
+           ])
+         }).pipe(Effect.provide(layerChatTest(repositories.mocks)))
+       },
+diff --git a/application/core/chat/controllers/user-chat-controller.ts b/application/core/chat/controllers/user-chat-controller.ts
+index 7eacef7..a09edf0 100644
+--- a/application/core/chat/controllers/user-chat-controller.ts
++++ b/application/core/chat/controllers/user-chat-controller.ts
+@@ -102,7 +102,7 @@ export class UserChatController extends Context.Service<
+     const listChats = Effect.fn('UserChatController.listChats')(function* ({
+       userId,
+     }: UserChatsWhere) {
+-      return yield* chats.select({ userId }, { orderBy: EntityOrder.buildNewestFirst })
++      return yield* chats.select({ userId }, { orderBy: EntityOrder.latest })
+     })
+ 
+     const getChat = Effect.fn('UserChatController.getChat')(function* ({
+@@ -134,10 +134,7 @@ export class UserChatController extends Context.Service<
+       userId,
+     }: UserChatWhere) {
+       const chat = yield* chats.getOne({ id, userId })
+-      return yield* messages.select(
+-        { chatId: chat.id, userId },
+-        { orderBy: EntityOrder.inCreationOrder },
+-      )
++      return yield* messages.select({ chatId: chat.id, userId }, { orderBy: EntityOrder.earliest })
+     })
+ 
+     const getMessage = Effect.fn('UserChatController.getMessage')(function* ({
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index 0a0cbb2..dcdb729 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -28,7 +28,7 @@ export type ChatKey = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
+ export type ChatWhere = Types.Simplify<ChatKey & Partial<Pick<Chat, 'title'>>>
+ 
+ /** Every read nests the chat's newest Run. */
+-const withNewestRun = { run: { orderBy: EntityOrder.buildNewestFirst } } as const
++const withNewestRun = { run: { orderBy: EntityOrder.latest } } as const
+ 
+ const pickKey = (chat: ChatKey): ChatKey => Struct.pick(chat, ['id', 'userId'])
+ 
+diff --git a/application/core/chat/infra/data/message.repository.ts b/application/core/chat/infra/data/message.repository.ts
+index e8587f5..5846825 100644
+--- a/application/core/chat/infra/data/message.repository.ts
++++ b/application/core/chat/infra/data/message.repository.ts
+@@ -59,7 +59,7 @@ const toRow = ({ assistantMessageRun, userMessageRun, ...message }: MessageRead)
+ /** Every read nests the Runs `toRow` picks from, a user message's newest first. */
+ const withRuns = {
+   assistantMessageRun: true,
+-  userMessageRun: { orderBy: EntityOrder.buildNewestFirst },
++  userMessageRun: { orderBy: EntityOrder.latest },
+ } as const
+ 
+ export class MessageRepository extends Context.Service<
+diff --git a/application/core/chat/services/chat-context-reader.ts b/application/core/chat/services/chat-context-reader.ts
+index 59ed459..80fce83 100644
+--- a/application/core/chat/services/chat-context-reader.ts
++++ b/application/core/chat/services/chat-context-reader.ts
+@@ -43,7 +43,7 @@ export class ChatContextReader extends Context.Service<
+             onSome: ({ headMessageId }) => ({ id: { from: headMessageId } }),
+           }),
+         },
+-        { orderBy: EntityOrder.inCreationOrder },
++        { orderBy: EntityOrder.earliest },
+       )
+       return { context, messages: stored }
+     })
+diff --git a/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts b/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
+index 9bb67bf..7f3b7bd 100644
+--- a/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
++++ b/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
+@@ -228,7 +228,7 @@ describe('LlmUsageRepository', () => {
+ 
+         const found = yield* usages.select(
+           { createdAt: { from }, periodStartedAt: { from }, userId },
+-          { limit: 1, orderBy: EntityOrder.inCreationOrder },
++          { limit: 1, orderBy: EntityOrder.earliest },
+         )
+ 
+         assertSchemaEquals(Schema.Array(LlmUsage), found, selected)
+@@ -245,10 +245,7 @@ describe('LlmUsageRepository', () => {
+         yield* seedUsers
+         yield* usages.insert([firstInPeriod, nextPeriod, laterInPeriod])
+ 
+-        const found = yield* usages.select(
+-          { userId },
+-          { limit: 1, orderBy: EntityOrder.buildNewestFirst },
+-        )
++        const found = yield* usages.select({ userId }, { limit: 1, orderBy: EntityOrder.latest })
+ 
+         assertSchemaEquals(Schema.Array(LlmUsage), found, [nextPeriod])
+       }).pipe(Effect.provide(RepositoryTest)),
+diff --git a/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts b/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
+index 6f28c61..410bd5c 100644
+--- a/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
++++ b/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
+@@ -50,7 +50,7 @@ describe('LlmUsagePeriodCalculator', () => {
+         assert.deepStrictEqual(current, period)
+         assert.deepStrictEqual(yield* Ref.get(reads), [
+           {
+-            options: { limit: 1, orderBy: EntityOrder.inCreationOrder },
++            options: { limit: 1, orderBy: EntityOrder.earliest },
+             where: {
+               createdAt: { from: openFrom },
+               periodStartedAt: { from: openFrom },
+diff --git a/application/supporting/usage/services/llm-usage-period-calculator.ts b/application/supporting/usage/services/llm-usage-period-calculator.ts
+index d997055..4863ff9 100644
+--- a/application/supporting/usage/services/llm-usage-period-calculator.ts
++++ b/application/supporting/usage/services/llm-usage-period-calculator.ts
+@@ -28,7 +28,7 @@ export class LlmUsagePeriodCalculator extends Context.Service<
+       // The `createdAt` bound keeps the read on the `(user_id, created_at)` index.
+       const first = yield* usages.select(
+         { createdAt: { from: openFrom }, periodStartedAt: { from: openFrom }, userId },
+-        { limit: 1, orderBy: EntityOrder.inCreationOrder },
++        { limit: 1, orderBy: EntityOrder.earliest },
+       )
+ 
+       return LlmUsagePeriodState.buildCurrent(
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index b54b58f..272af45 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -146,7 +146,7 @@ states it with `orderBy`. A relational query returns nested rows, which a
+ repository decodes into the model that nests them:
+ 
+ ```ts
+-const run = { orderBy: EntityOrder.buildNewestFirst }
++const run = { orderBy: EntityOrder.latest }
+ const rows = yield* db.query.chats.findMany({ with: { run } })
+ // rows: [{ id, userId, …, run: { id, chatId, status, … } | null }]
+ ```
+diff --git a/kernel/data/data-entity-order.ts b/kernel/data/data-entity-order.ts
+index 0c87d35..8eef7b7 100644
+--- a/kernel/data/data-entity-order.ts
++++ b/kernel/data/data-entity-order.ts
+@@ -1,11 +1,8 @@
+-import { type AnyColumn, desc } from 'drizzle-orm'
+-
+ /** The orders a read sorts rows by, on the `createdAt` and `id` every table holds. */
+ export class EntityOrder {
+-  static readonly buildNewestFirst = (row: {
+-    readonly createdAt: AnyColumn
+-    readonly id: AnyColumn
+-  }) => [desc(row.createdAt), desc(row.id)]
++  /** The newest first. */
++  static readonly latest = { createdAt: 'desc', id: 'desc' } as const
+ 
+-  static readonly inCreationOrder = { createdAt: 'asc', id: 'asc' } as const
++  /** In creation order, the oldest first. */
++  static readonly earliest = { createdAt: 'asc', id: 'asc' } as const
+ }

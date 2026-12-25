@@ -32,8 +32,6 @@ const buildConsume =
 const queueUrl = 'http://sqs.test/000000000000/pinged-a1b2'
 const receiveRefused = new Cause.TimeoutError('receive refused')
 const deleteRefused = new Cause.TimeoutError('delete refused')
-const hideRefused = new Cause.TimeoutError('hide refused')
-const hideDefect = 'hide died'
 
 /** A message of the queue whose body is `ping`. */
 const buildMessage = (ping: string) => ({
@@ -72,8 +70,8 @@ const refuseEntries = (
 /**
  * A recorder standing in for SQS: hands out `batches` in order, then waits on the next receive for
  * good, and records each call in `asked`; a batch of `'fail'` is a receive that fails, a delete of
- * the message `undeletable` fails, as does a hide of the message `unhidable`, a hide of the message
- * `defective` dies, and a hide or a delete refuses the entry of the message `refused`.
+ * the message `undeletable` fails, and a hide or a delete refuses the entry of the message
+ * `refused`.
  */
 const layerSqsTest = (
   batches: ReadonlyArray<Array<ReturnType<typeof buildMessage>> | 'fail'>,
@@ -90,18 +88,7 @@ const layerSqsTest = (
           url: QueueUrl,
           visibility: Entries[0]?.VisibilityTimeout,
         }),
-      ).pipe(
-        Effect.andThen(
-          Arr.some(Entries, ({ ReceiptHandle }) => ReceiptHandle === 'receipt-defective')
-            ? Effect.die(hideDefect)
-            : Effect.void,
-        ),
-        Effect.andThen(
-          Arr.some(Entries, ({ ReceiptHandle }) => ReceiptHandle === 'receipt-unhidable')
-            ? Effect.fail(hideRefused)
-            : Effect.succeed({ $metadata: {}, Failed: refuseEntries(Entries), Successful: [] }),
-        ),
-      ),
+      ).pipe(Effect.as({ $metadata: {}, Failed: refuseEntries(Entries), Successful: [] })),
     deleteMessageBatch: ({ QueueUrl, Entries = [] }) =>
       Ref.update(asked, (all) =>
         Arr.append(all, {
@@ -343,64 +330,6 @@ describe('QueuePoll.poll', () => {
     }).pipe(Effect.provide(logger))
   })
 
-  it.effect('deletes the acknowledged messages when the hide of the failed ones fails', () => {
-    const { logs, layer: logger } = recordLogs()
-    return Effect.gen(function* () {
-      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
-      const consume = () => Effect.succeed({ batchItemFailures: [{ itemIdentifier: 'unhidable' }] })
-
-      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
-        Effect.provide(
-          layerSqsTest(
-            [[buildMessage('unhidable'), buildMessage('p1'), buildMessage('p2')]],
-            asked,
-          ),
-        ),
-        Effect.forkChild,
-      )
-      yield* Effect.yieldNow.pipe(Effect.repeat({ times: 200 }))
-      yield* Fiber.interrupt(polling)
-
-      assert.deepStrictEqual(
-        Arr.filter(yield* Ref.get(asked), ({ action }) => action === 'delete'),
-        [
-          {
-            action: 'delete',
-            ids: ['0', '1'],
-            receipts: ['receipt-p1', 'receipt-p2'],
-            url: queueUrl,
-          },
-        ],
-      )
-      assert.deepStrictEqual(
-        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
-        [{ level: 'Warn', message: 'messages not hidden' }],
-      )
-      assert.strictEqual(logs[0]?.error, hideRefused)
-    }).pipe(Effect.provide(logger))
-  })
-
-  it.effect('ends with the defect of a hide that dies, deleting nothing', () =>
-    Effect.gen(function* () {
-      const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
-      const consume = () => Effect.succeed({ batchItemFailures: [{ itemIdentifier: 'defective' }] })
-
-      const polling = yield* QueuePoll.poll(queueUrl, consume).pipe(
-        Effect.provide(layerSqsTest([[buildMessage('defective'), buildMessage('p1')]], asked)),
-        Effect.forkChild,
-      )
-      yield* Effect.yieldNow.pipe(Effect.repeat({ times: 200 }))
-      yield* Fiber.interrupt(polling)
-
-      const exit = yield* Fiber.await(polling)
-      assert.deepStrictEqual(
-        Arr.filter(yield* Ref.get(asked), ({ action }) => action === 'delete'),
-        [],
-      )
-      assert.deepStrictEqual(Exit.findDefect(exit), Result.succeed(hideDefect))
-    }),
-  )
-
   it.effect("names a batch call's entries by their messages' indexes in the call", () =>
     Effect.gen(function* () {
       const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
@@ -429,11 +358,11 @@ describe('QueuePoll.poll', () => {
         Arr.filterMap(calls, (call) =>
           call.action === 'receive'
             ? Result.failVoid
-            : Result.succeed(Struct.pick(call, ['action', 'ids'])),
+            : Result.succeed(Struct.pick(call, ['action', 'ids', 'receipts'])),
         ),
         [
-          { action: 'hide', ids: ['0'] },
-          { action: 'delete', ids: ['0', '1'] },
+          { action: 'hide', ids: ['0'], receipts: ['receipt-retried'] },
+          { action: 'delete', ids: ['0', '1'], receipts: ['receipt-p1', 'receipt-p2'] },
         ],
       )
     }),

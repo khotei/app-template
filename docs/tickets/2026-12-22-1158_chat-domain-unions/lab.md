@@ -9,7 +9,7 @@ his parts 1 to 435, a later part over an earlier one.
 
 The chat module states its rules in its types and tells its flows in the business's words:
 - A Run is one of four variants by its stored status (`queued`, `started`, `completed`, `failed`). Each spreads one base list of the Run's columns: a column its status fills holds its value, one it never fills is always none.
-- A message is one of two variants, by author, each with its Run: a user message its active Run, or its newest when none is active, an assistant message the completed Run that wrote it. A chat stays one model with its newest Run, if any.
+- A message is one of two variants, by author, each with its Run: a user message its newest Run, an assistant message the completed Run that wrote it. A chat stays one model with its newest Run, if any.
 - A factory makes a new record by a `create…` (`ChatFactory.createChat`, `MessageFactory.createUserMessage`, `RunFactory.createRetryRun`) and each arrow of a Run's life cycle by a `moveTo…` (`moveToStarted`, `moveToCompleted`, `moveToFailed`); it is pure and checks no rule (parts 383, 388, 390). An act of the chat that can refuse is one pure unit of the domain, named for what it does (parts 389 to 392): `MessageAdmission.createUserMessage`, `RunRetry.createQueuedRun`, `RunPickup.startOrAbandonRun`. It applies the policy that holds the rule and answers a `Result`, the whole model a factory made or the refusal, which the use case opens. A retry or a start that skips its check does not compile; an ask that skips it does, and a unit case holds it. The end of a reply has no such unit: its use case calls the two factories (part 392).
 - Code branches by a total match over a union, by a policy's predicate that narrows it (part 341), or reads a field of a variant known by type; an `if` with an early return stays where one side only leaves (part 158). A Run's next variant is made by the factory of an arrow the life cycle allows: a factory called on any other variant does not compile. The write stores the columns that variant fills, under its id and the status its row was last read or written in, which the use case passes as the where: one left out compiles, and unit cases hold it (parts 383, 387). That the variant comes from a factory is held by review.
 - Every pure unit that holds a business rule or a model's value sits in `domain/`; a pure helper that holds neither sits beside its callers (part 180).
@@ -20,7 +20,7 @@ The chat module states its rules in its types and tells its flows in the busines
 
 The other modules of `application/` take the chat as their template, its folders, factories and repositories (parts 193, 400, 410); `kernel/`, `packages/`, `runtime/`, `apps/` and `scripts/` take its patterns where they make sense there, each adapted to its folder's role (parts 238, 261).
 
-Users and operators see four changes. A chat on the wire carries its newest Run in place of `state`, and the UI derives the state from it. A Run serves only its variant's own keys: `assistantMessageId` when completed, never `failure` or `usage`. The status words change, `done` to `completed` and `generating` to `started`, words that fit any table of asynchronous work. The chat's span names change with its units, 38 gone and 22 new, each still `<Unit>.<method>` (`ChatMessager.ask` to `AskMessageUseCase.ask`, `ChatReplier.reply` to `ReplyToMessageUseCase.reply`, `UserChatController.getOne` to `UserChatController.getChat`): the stack lines of a failure's stored text show the new ones, as a trace will, and a saved search by an old name finds nothing. The routes, the queues and their names, the refusals a user gets, the limits and the stored text of a failure stay the same, but for the span names in that text's stack lines, the queue a refused send's text now names (part 290) and the span lines an abandoned Run's text loses (part 63); a worker's "reply skipped" for a message that is gone says `MessageNotFoundError`, where it said `RunNotFoundError`. One refusal is new: a stored Run whose usage holds a count below 0 dies on its read (`L2.55`). One order changes on the owner's word (part 177): a chat's own refusal (a Run in work, a Run not retryable, 409) comes before a limit's (429) (`L2.68`). A request aborted while the ask or the retry reads or checks its chat stores nothing and sends nothing, as on the trunk, where the handler read the chat (`L2.67`; held by a case since `L2.74`). One cost is taken, as for any update (parts 383, 425, 430): a rename, an automatic title and a reply's cut each write the chat whole, so one can put back the title or the context another changed between its read and its write, where each wrote its own column alone before.
+Users and operators see four changes. A chat on the wire carries its newest Run in place of `state`, and the UI derives the state from it. A Run serves only its variant's own keys: `assistantMessageId` when completed, never `failure` or `usage`. The status words change, `done` to `completed` and `generating` to `started`, words that fit any table of asynchronous work. The chat's span names change with its units, 38 gone and 22 new, each still `<Unit>.<method>` (`ChatMessager.ask` to `AskMessageUseCase.ask`, `ChatReplier.reply` to `ReplyToMessageUseCase.reply`, `UserChatController.getOne` to `UserChatController.getChat`): the stack lines of a failure's stored text show the new ones, as a trace will, and a saved search by an old name finds nothing. The routes, the queues and their names, the refusals a user gets, the limits and the stored text of a failure stay the same, but for the span names in that text's stack lines, the queue a refused send's text now names (part 290) and the span lines an abandoned Run's text loses (part 63); a worker's "reply skipped" for a message that is gone says `MessageNotFoundError`, where it said `RunNotFoundError`. One refusal is new: a stored Run whose usage holds a count below 0 dies on its read (`L2.55`). One order changes on the owner's word (part 177): a chat's own refusal (a Run in work, a Run not retryable, 409) comes before a limit's (429) (`L2.68`). Once the ask or the retry has begun, an abort no longer stops it: unless a check refuses it, it is stored, sent, answered and billed once, where on the trunk an abort before the first write stored nothing (part 451). One cost is taken, as for any update (parts 383, 425, 430): a rename, an automatic title and a reply's cut each write the chat whole, so one can put back the title or the context another changed between its read and its write, where each wrote its own column alone before. A second is taken (part 451): a retry's Run dated before another Run of its message that has ended is found by no worker, and its chat is blocked, where the trunk's worker read its Run by status.
 
 > "Move from field checks + Option/if to explicit DDD-style discriminated unions, factories, and exhaustive pattern matching so illegal states are unrepresentable. Preserve existing policies and behavior."
 
@@ -358,37 +358,43 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L7 | L5's unit 1, `scripts/`: checks before anything is destroyed. The checks become plain `Result` functions and git's output is decoded once; `make worktree-remove` refuses a locked tree, a tree changed while its prompt waited and a docker that cannot answer; `make worktree` leaves no link behind when it refuses; `make test-e2e` refuses `prod` and `pr-<n>`; the false reason about `drift` goes from every text (parts 274: 11, 13 to 15) · visible: its Shape's cases seen failing first; `make check` | to settle at its Shape | build | in progress: built, reviewed, merged (#171); its close open |
 | L8 | L5's unit 2, `packages/`: the interrupted settings write and its silent cleanup, tests for three poll limits and one invariant, `QueueError`'s text, form fixes in the queue, S3 and codec files; type-checked after L4 and L6 · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#172); its close open; its fix `L8.12` to `L8.17` built, reviewed, merged (#175) |
 | L9 | L5's unit 3, `kernel/` with `runtime/`: the choice over a provider's error reasons made total with today's behaviour kept (part 274: 12), one source for each copied fact, stale docs and names, `ResourceName.buildDeadLetter` folded into its caller (18); after L7, as both edit `runtime/app.stack.ts` · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, reviewed, merged (#177); its close open |
-| L10 | L5's unit 4, `apps/`: a message's text counted as the contract counts it, the title left (part 274: 16); the ask's answer narrowed and the endpoint named `retryMessage` (17); `WorkersApp.pollProcess` as `pollQueues`, run by the process and the e2e (18); the missing handler cases; after L8 · visible: `make api-snapshot && make api-client-check`; `make check` | to settle at its Shape | build | in progress: built (`L10.13` to `L10.24`, `L10.27`), reviewed to `L10.30`; its PR into the lab's branch; its close open |
-| L11 | The acts of the domain in the form of part 307, the chat first as the reference: a policy checks and hands nothing back; an aggregate of the domain runs an act's policies and answers the values it makes, each a named variant of its model in place of a bare object of fields (`DraftMessage` allowed), or the policy's error; the names the review of parts 293 and 294 doubts. With it an audit of every place of the kind in the tree and in the Shapes of L4 to L10 (part 309); the other modules take the form in their own steps once the reference is settled · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#168); its close open; its fix `L11.7` to `L11.15` (parts 408, 431 and 434) built, reviewed, merged (#178); one form of "newest first" (part 437), the clause dropped and the roadmap's item (parts 438 to 440) built as `L11.16` to `L11.18`, pushed, with no review and no PR until the owner reads the audit of part 442 |
+| L10 | L5's unit 4, `apps/`: a message's text counted as the contract counts it, the title left (part 274: 16); the ask's answer narrowed and the endpoint named `retryMessage` (17); `WorkersApp.pollProcess` as `pollQueues`, run by the process and the e2e (18); the missing handler cases; after L8 · visible: `make api-snapshot && make api-client-check`; `make check` | to settle at its Shape | build | in progress: built (`L10.13` to `L10.24`, `L10.27`), reviewed to `L10.30`; merged into the lab's branch (#179); its close open |
+| L11 | The acts of the domain in the form of part 307, the chat first as the reference: a policy checks and hands nothing back; an aggregate of the domain runs an act's policies and answers the values it makes, each a named variant of its model in place of a bare object of fields (`DraftMessage` allowed), or the policy's error; the names the review of parts 293 and 294 doubts. With it an audit of every place of the kind in the tree and in the Shapes of L4 to L10 (part 309); the other modules take the form in their own steps once the reference is settled · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#168); its close open; its fix `L11.7` to `L11.15` (parts 408, 431 and 434) built, reviewed, merged (#178); one form of "newest first" (part 437), the clause dropped and the roadmap's item (parts 438 to 440) built as `L11.16` to `L11.18`, reviewed to `L11.20`, merged (#181); the read of `L11.9` goes in L14 (part 451) |
 | L12 | The modules `usage`, `user` and `identity` moved into the chat's folders (`infra/`, `use-cases/`, `controllers/`, `services/` with no `.service` suffix), L1's twin for three modules, behaviour kept and one class renamed, `LlmPriceRefresher` to `RefreshLlmPriceUseCase` (part 414); ordered by part 410, which strikes L4's Decision 11 and L6's Decision 12 · visible: `make check` green with the same count of cases; `git diff -M --stat` shows renames; a `git grep` of each old path finds nothing | build | in progress: built, reviewed, merged (#176); its close open |
 | L13 | The six instruction diffs the steps drew and never landed, applied as they are: the rules and `CLAUDE.md` lines say the design the code has (L11's, L4's and L6's) and L9's three; ordered by part 414, before L12, L9 and the fixes, whose own instruction lines are drawn over it · visible: `make doc-lint` and `make check` green; `make review-rules` on a repository and a domain file lists the new text | build | in progress: built, reviewed, merged (#174); its close and the question on the replays open |
+| L14 | What the lab built for cases that are very unlikely, taken out on the owner's word (part 445) after the audit of parts 442 and 443: the price refresh's guard on `updatedAt`, the re-checks of a worktree's removal, the ask's and the retry's record made twice, the poll's delete past a failed hide and the settings writer's interrupted write, and the cases and doc sentences that only stage or tell such a race; then, on part 451, a message read with its active Run (`L11.9`) and the interruptible limits' check too, every remove-candidate of the audit; its keeps, the trunk's own handling among them, stay · visible: `make check`; `git diff --stat` of the step against the audit's lines | minimal | build | in progress: built (`L14.8` to `L14.18`), reviewed to `L14.18`, its fixes `L14.20`; its PR into the lab's branch; its close open |
+| L15 | Values written out in several places given one shared name each, from the review of part 453 ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)), on the owner's yes of part 455: the three limits of an ask as one type and one list of the contract; the path of the stack's env file and its advice; the e2e's wait; the destroying command's predicate of the worktree's tests; the queues' receive count; the Postgres version; the default mode; floci's endpoint; the limiters' doubles of the chat's tests; the test clock's start; and `SchemaField.insertOnly` for a column only the insert sets, with the sentence of `.claude/rules/data/models.md` that asks for the inline form; behaviour kept; after L14 · visible: `make check`; `git grep` of each value finds its one name | minimal | build | to do: its Shape after L14 is built |
+| L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: at its Shape |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-25, the owner present (parts 397 to 443). The lab's branch
-`refactor/chat-domain-unions` holds every step built so far but L10, the chat's fix the
-last (#178); draft PR #173 into `main`, not to be merged until he says so; the worktree
+Resume: 2026-12-25, the owner present (parts 397 to 445). The lab's branch
+`refactor/chat-domain-unions` holds every step built so far, L10 the last (#179); draft
+PR #173 into `main`, not to be merged until he says so; the worktree
 `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's notes are written in this
-tree from `L10.1` on (`.claude/worktrees/chat-domain-unions-L10-apps`,
-`refactor/chat-domain-unions-L10`, a stage and ports of its own). Where it stands:
-1. **L10** (`apps/`) is built and reviewed to `L10.30` (`make check` here: exit 0, 619
-   unit and 170 e2e cases); its PR into the lab's branch, then the Intent's sentences of
-   Decision 7 as the review's I2 corrects them, and PR #173's description.
-2. **The owner asks what the lab built for unlikely cases (parts 442 and 443).** Two
-   passes answer, kept in [research/rare-cases/](research/rare-cases/): the code against
-   the trunk (62 places, 32 remove-candidates after a second reader) and the written
-   record. Nothing is removed until he picks; the list put to him is in the Notes of
-   `## L10`. Until then `L11.16` to `L11.18`
-   (`refactor/chat-domain-unions-L11.16`, the tree
-   `.claude/worktrees/chat-domain-unions-L11-7-chat-fix`; `make check` there: exit 0, 610
-   and 170) stay pushed with no review and no PR, as his pick may remove what `L11.16`
-   tidies.
-3. The step after L12: the three modules' departures of the audit, with HC1 and HC2.
-The replays wait for the lab's end (part 437). Kept for his review at the lab's end
-(part 412), the way in [research/base/README.md](research/base/README.md).
-Written at `L10.31`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
-`review.md` and `branches.md`, then this file: `## L10`, the Notes of `## L9`, `## L11`
-and `## L12`, Knowledge from part 397 and `Later`, whole; and `request.md` from part 397.
+tree from `L14.1` on (`.claude/worktrees/chat-domain-unions-L14-rare-cases`,
+`refactor/chat-domain-unions-L14`, cut from the lab's branch with L10, a stage and ports
+of its own). Where it stands:
+1. **L14**, in this tree: every remove-candidate of the audit goes, the five groups
+   (parts 445 and 448) and, on part 451, a message read with its active Run (`L11.9`)
+   and the interruptible limits' check; built (`L14.8` to `L14.18`), reviewed, fixed
+   (`L14.20`); its PR into the lab's branch, then its close. What stays: every keep of
+   [research/rare-cases/](research/rare-cases/), the trunk's own handling among them.
+2. **`L11.16` to `L11.20`** are merged (#181) and merged forward into this tree.
+3. **L16**, the three modules' 20 departures of the audit
+   ([research/base/README.md](research/base/README.md)), on part 456 ("now"): in the tree
+   `.claude/worktrees/chat-domain-unions-L16-modules`, `refactor/chat-domain-unions-L16`,
+   cut from the lab's branch with #181; its Shape, a plan check, one `implementer`, a
+   review, a PR. Whichever of L14 and L16 merges second takes the lab's branch forward
+   first.
+4. **L15**, the shared values of part 455, after L14 is built: its Shape then.
+A4 of L14 (the dead git entry whose name a link takes) stays, on part 457: nothing of
+it is drawn or built.
+At the close: the Intent's sentences of L10's Decision 7 as its review's I2 corrects
+them, PR #173's description, `Later`'s triage, the replays (part 437), the questions
+kept for him. Written at `L14.2`. Reread `.claude/skills/lab/SKILL.md` first, then
+`step.md`, `review.md` and `branches.md`, then this file: `## L14`, the Notes of `## L10`
+and `## L11`, Knowledge from part 397 and `Later`, whole; and `request.md` from part 397.
 
 **Where L8's work runs since `L8.1`:** the worktree
 `.claude/worktrees/chat-domain-unions-L8-packages` of the main checkout, on
@@ -5527,6 +5533,17 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
 
 ### Notes
 
+- [N:ai] Reviewed to L11.20. `L11.16` to `L11.18`, built by the fix's `implementer`
+  (122,618 tokens in all for its three rounds and the fix pass), merged forward with L10
+  (`L11.19`) and reviewed: Intent, Rules and Hunt with a second reader (four agents,
+  600,059 tokens), kept as
+  [research/l11/newest-first/newest-first-build-review.md](research/l11/newest-first/newest-first-build-review.md):
+  4 findings, all confirmed, none of a kind never deferred. Fixed in `L11.20 (REVIEW)`:
+  the chat list's case stores the newer chat first (H1); the roadmap's item says what
+  the owner decided and that the repeats are not limited to two (I1 with R1, H2), and
+  links the research. Seen here: `make check` at `L11.19` and at `L11.20`, each exit 0,
+  619 unit and 170 e2e cases. Merged as #181. Part 451 then takes out the read `L11.9`
+  built, in L14.
 - [N:ai] Reviewed to L11.15. The fix of the chat is built, reviewed and fixed on
   `fix/chat-domain-unions-L11.7` (`.claude/worktrees/chat-domain-unions-L11-7-chat-fix`),
   nine commits over the lab's branch with L9: `L11.7` to `L11.14` by one `implementer`
@@ -6403,6 +6420,536 @@ domain file, a chat repository and a usage repository before and after.
   - I2, R8, R1, R2, R3, R4, R7, R9 and the unsettled R5: each an edit of a rule or a
     `CLAUDE.md` line his yes does not cover; in `Later`, each with its rule and place.
   - I3, R6: refuted by the second reader.
+
+## L14 — What the lab built for unlikely cases, taken out
+
+Opened on the owner's word of part 445, from the audit he asked for in parts 442 and 443
+([research/rare-cases/audit-against-trunk.md](research/rare-cases/audit-against-trunk.md),
+[research/rare-cases/by-the-record.md](research/rare-cases/by-the-record.md)). His standard,
+in his words: a guard against two writers of one record inside one window, "we don't need
+it" (part 430); a write that changes no row, "this is die" (part 432); "с какими то супер
+едж кейсами которые мало вероятны или ошибка (die) это ок" (part 442).
+
+### Notes
+
+- [N:ai] Part 451 widens the step: "Remove all code which fix it. And any other of such
+  type." Read as every remove-candidate of the audit, so D1 (a message read with its
+  active Run, `L11.9`) and C2 (the interruptible limits' check, `L2.67`, `L2.74`) go
+  with the five groups; the audit's keeps stay, as each is the trunk's own handling or
+  holds stored data, a charge or the owner's work. He was told the price of D1 three
+  times before this word (the replies to parts 442, 444 and 446): where a failed Run is
+  dated later than the queued one, the worker logs one Info line and the chat is blocked
+  for good, where the trunk's worker answered it; nothing stored is lost and nothing is
+  billed. With D1 gone the roadmap's item of `L11.18` no longer tells what happens and is
+  rewritten. C2's sentence in `.claude/rules/effect/errors.md` is a rule's, so it is put
+  to him with the Shape.
+- [N:ai] The five groups as they were put to him, by the audit's ids. The price refresh's
+  guard on `updatedAt` (`L4.162`): M1, M2, M3, D5. A worktree's removal re-checked
+  (`L7.11`, `L7.13`, `L7.17`): A2 to A8, A10, A11. The ask's and the retry's record made
+  twice around the limits (`L11.5`): C1. The poll's delete past a failed hide (`L8.12`,
+  `L8.15`, `L8.16`): P1, P2; the settings writer's interrupted write (`L8.4`): P3, P4.
+  The cases and doc sentences that only stage or tell a race: C3, C4, C5, C11, D2, D3, D4,
+  M4, P5, P6, P7, A12. Staying: C2, D1, and each keep.
+- [N:ai] The plan check of the first draft
+  ([research/l14/rare-cases-plan-review.md](research/l14/rare-cases-plan-review.md)): 35
+  findings of Intent, Rules, Design and Hunt, 34 confirmed by a second reader, D5 refuted
+  by its own probe. Each confirmed one is taken in the second draft by its `shaper`,
+  which is the Shape below; H1, H3 and D10 end by part 457, as A4 stays. The first draft
+  stays as [research/l14/rare-cases-shape.md](research/l14/rare-cases-shape.md), whose
+  lines the findings cite; the second draft's diff is
+  [research/l14/rare-cases-v2.diff](research/l14/rare-cases-v2.diff), cut by commit
+  under `research/l14/commits-v2/`.
+- [N:ai] Put to the owner with the Shape, the build not waiting (part 414, "run it"; part
+  451): its `[Q:ai]` on `{ force: true }` of the links' removal (A5), built as decided,
+  dropped; and the cost of `L14.10` no finding held, an ask stored after a later ask's
+  reply is asked with a context that ends on the assistant's message.
+- [N:ai] Built by one `implementer` as `L14.8` to `L14.18`, each commit green by its own
+  `make check`; on `L14.18` the main session's `make check`: exit 0, 594 unit and 156
+  e2e cases, link check 0 errors. Its deviations: `{ confirmed: flags.yes }` kept on one
+  line; one more roadmap anchor moved in `L14.17`; one body line of `L14.15`'s message is
+  73 characters.
+- [N:ai] Reviewed to L14.18. Intent, two Rules and two Hunt reviewers, a second reader
+  on every finding
+  ([research/l14/rare-cases-build-review.md](research/l14/rare-cases-build-review.md)):
+  10 findings, 7 confirmed (5 defects), 3 refuted, none of a kind never deferred, none
+  for the owner. Fixed in `L14.20`: the cleanup of the settings writer's temporary file
+  after a write that fails had no case (RB1, HB1: a new case, seen red); the absent
+  folder's case no longer saw the path the writer chose (RB2); three docs said a list is
+  written "in its order" with no case left for it (HA1: the docs cut); a comment of
+  `schema-model.ts` (RB3, HB2); a sentence of `database.md` on the guards (RA4). Refuted:
+  RA1 and RA2 (a helper serving one case, no two neighbours against it), RA3. `L14.20`
+  also corrects two facts of `L14.15`'s and `L14.17`'s messages. On it, `make check`:
+  exit 0, 595 unit and 156 e2e cases.
+- [N:ai] The Intent's three sentences the Shape lists are replaced in the round after
+  `L14.20`, as it words them (a user message its newest Run; an abort no longer stops
+  the ask or the retry; the second cost taken).
+
+### Shape
+
+Second draft, over `d255af345a` (its source is `d804544df4`'s), as eleven commits, `L14.8` to
+`L14.18`. Marks: `run` (a command showed it), `read` (read in the code or the record), `unverified`.
+
+Already there: every form this step goes back to but the second order's name stands in git: the
+trunk's (`4e31a77c48`) for the refresh's order, `QueuePoll.poll`, the settings writer's cleanup,
+`Where`, `EntityOrder`'s object and the parameter of `WorktreeService.remove`; the lab's own form
+before the round that added the handling for the ask and the retry (blob `278f4330da`, `L11.4`) and
+the message's read (`3ccdac0731^`). First of its kind: none. Tables, columns, model fields, events,
+routes: none changes.
+
+Already decided, by the owner:
+- A4, the handling of a dead git entry whose name a link takes (the hunk of `WorktreeService.list`
+  and its three cases), **stays**, part 457; it reverses the first decision of part 452 for A4 alone.
+- The two rule edits join the step, each in the commit that leaves its text with no user, part 452.
+- "Newest first" is an object again (part 452), and the two orders are `EntityOrder.latest` and
+  `EntityOrder.earliest` (parts 453 to 455).
+
+#### Decisions
+
+**Rules this step departs from, on the owner's explicit instruction (`two-rules-pull-apart`, step
+1); the commit names the rule and the cost**
+
+1. `concurrent-rule-is-a-guard-in-the-write` (strict), the price refresh, `L14.8` (parts 445, 430,
+   432). It also reverses his ok of parts 287 (answer 3), 333 and 350. Cost: of two refreshes at
+   once the later write wins and says nothing. Both read one page, so the loss is a page that
+   changed between their two reads; usages and the limits then count by the wrong price until the
+   next `make llm-prices`, which nothing schedules. Two refreshes that both create one model's price
+   still end in one stored and one dead, by `llm_prices_model_index` (read).
+2. `removed-case-leaves-its-claim-proven` (strict): these claims stay in the code or its docs with
+   **no case**, on parts 448 and 451.
+   - `L14.9`: a list of git's that lacks a tree's path or commit dies (A6); both `orDie`s stay, and
+     the row "one line" of the git dirs, the trunk's claim.
+   - `L14.9`: the links' folder is read before the reset (A5); the comment that said why goes too.
+   - `L14.9`: `ensureNameFree` when the link itself is made (A7); the call is the trunk's.
+   - `L14.17`: a summary is billed for a chat already gone (C3).
+   - `L14.17`: a list handed to `ChatRepository.update` or `RunRepository.update` holds its `where`
+     for each record. With the `where` dropped from the list's path, all 36 Postgres cases of the
+     chat stay green (run). No production call passes a list there (read).
+3. `started-work-always-ends` (strict), `L14.12` with `L14.10`, part 451: the queued Run of the
+   blocked chat below is ended by nobody.
+4. `method-applies-its-own-rules` (strict), `L14.9`, part 448: `WorktreeService.remove` resets the
+   stage before any check of its own. It now takes the `Worktree` that `getRemovable` answers, so a
+   caller holds a tree read from git, not a path. The type does not prove the check: `list` answers
+   a `Worktree` too, and its doc says which one is meant.
+5. `behaviour-lands-with-its-failing-test` (strict), parts 448 and 451: `L14.10`, `L14.11`,
+   `L14.12`, `L14.14` and `L14.15` change behaviour and no case fails without them, as the owner's
+   word goes against staging these states. The rule's Subject names a bug's fix or a new behaviour;
+   whether a removal is one is a detail he may add, not asked here.
+6. `log-recover-annotate-apart` (form), `L14.15`: a bare `Effect.ignore` on the temporary file's
+   removal, outside a loop. Cost: a full copy of the settings, at mode 0600, may stay beside the
+   settings file with no line that says so.
+7. `delivery-is-safe-to-repeat` (strict) is met, and asks the message to say what a delivery pays
+   again: a title handled in a batch whose hide fails is asked and paid again on its redelivery, in
+   the process loop only, never on a Lambda (read).
+8. `effect-write-to-its-follow-up-uninterruptible` is **not** broken by `L14.11`: its sentence on a
+   step before the first write was a permission. Cost: an abort while the ask or the retry reads
+   its chat or checks its limits no longer stops it; unless a check refuses it, it is stored, sent,
+   answered and billed once. A hung read of the limits can no longer be ended by the Lambda
+   deadline's interrupt; the chat's read just before it already could not (read).
+
+**The two rule edits, his word of part 452, as shown to him**
+
+`L14.8`:
+
+```diff
+ # .claude/rules/data/repositories.md, update-takes-the-record-just-read
+-- **Applicability:** a record a move of its status made is written under the status it left. A copy
+-  written under its own update time as read, where every writer renews that time, may be older than
+-  a call to the outside: a change since has moved the time, so the write stops
+-  (`orders.update(order, { updatedAt: [order.updatedAt] })`).
++- **Applicability:** a record a move of its status made is written under the status it left.
+```
+
+`L14.11`:
+
+```diff
+ # .claude/rules/effect/errors.md, effect-write-to-its-follow-up-uninterruptible
+-  needs none. A start's own read and write sit inside the region of the flow that calls them. A
+-  step before the flow's first write, inside its uninterruptible `Effect.fn`, may be
+-  `Effect.interruptible` on its own: an interrupt that arrived earlier in the flow then ends it
+-  there, before any write.
++  needs none. A start's own read and write sit inside the region of the flow that calls them.
+ - **Purpose:** an interrupt (a shutdown, a timeout, a caller's abort) waits for the region to
+-  end, so it never lands between a write and its follow-up; only the long call and a step before
+-  the first write stay cancellable.
++  end, so it never lands between a write and its follow-up; only the long call stays cancellable.
+```
+
+**Costs of a removal, one line an id**
+
+- A2 (`L14.9`): a tree locked or given work while the prompt waits loses its stage's data before it
+  is refused; the tree and its files stay.
+- A3 (`L14.9`): a folder replaced, while the prompt waits, by a link to **another** tree: that other
+  tree's local stage, which nobody agreed to destroy, is emptied. Git then refuses the path, exit
+  128 (run: `make -C <link> reset` runs in the other tree, `git worktree remove <link>` fails).
+- A5 (`L14.9`): a link deleted during the reset: the command ends in `NotFound`, exit 1, after the
+  tree is gone, and names neither its branch nor, for a tree on no branch, its commit (run; the
+  `[Q:ai]` below).
+- A10 (`L14.9`): under GNU Make 4 a `GNUMAKEFLAGS=-i` or `-n` in the shell passes a reset that did
+  nothing: the tree goes and its stage is orphaned, with no word. macOS's Make 3.81 ignores the
+  variable (read in the audit; not run on Make 4).
+- P1 (`L14.14`): a failed hide redelivers the whole batch; a handled title is paid again (7. above).
+- P3 (`L14.15`): an interrupt while the file is written may leave an `.env.<x>.tmp`.
+
+**Taken by the owner (part 451): a blocked chat, `L14.12` with `L14.10`**
+
+A worker takes the newest Run of the message, by time. Where a retry's queued Run is dated before
+another Run of that message that has already ended, the worker fails `RunNotFoundError`, the
+handler logs `reply skipped` at Info and acknowledges, the Run stays queued and each later ask of
+the chat dies on `runs_chat_id_active_index`, until the chat is deleted or the row repaired by hand.
+With the limit on a user's active Runs on (off by default, 10 in the example), the stuck Run also
+holds one of its user's places in all their chats: at a limit of 1 they can ask nowhere (read).
+Nothing stored is lost and the stuck Run bills nothing. Run on Postgres with the real use cases:
+
+- Two overlapping retries of one message, the rival **failed**: blocked.
+- The same with the rival **completed** inside the first's check of the limits: blocked too. Before
+  this step that state ended in a second reply and a second bill.
+
+It is worse than the trunk in that one state: the trunk's worker read its Run by status (read).
+`L14.10` alone was mild while `L11.9` stood; the two together give the block.
+
+**Two overlapping asks, `L14.10`: not blocked, but worse than the first draft said** (run, same
+seam). Ask A waits in the limits' check, ask B is stored and answered, then A is stored:
+
+- While A is active the chat reads `completed` by B, and a third ask dies on the index, a bare 500
+  where today it is `RunActiveError`, 409.
+- If A's reply fails, its retry is `RunNotRetryableError`: A stays unanswered; the user asks again.
+- **New, in no finding:** A's message is dated before B's too, so A's reply is asked with
+  `[A, B, the assistant's answer to B]`, a context that ends on the assistant's message; today it is
+  `[B, the answer, A]`. The provider's docs say Claude 4.6 and later refuse such a request with a
+  400 ("Prefill not supported"; the call itself was not run), and the reply's model is
+  `claude-sonnet-5-5`. So in this state A's reply most likely fails, and by the line above it cannot
+  be retried. It needs B's whole reply to fit in A's check of the limits. My reading: covered by
+  part 451, as rare as the rest, but the owner should hear it once. It is written in the roadmap.
+
+**Open**
+
+- `[Q:ai]` **`{ force: true }` on the removal of the links (A5, `L14.9`): drop it too?** Its end is
+  the one he has just kept A4 for: a tree on no branch is removed and nothing names its commit. It
+  differs in being loud (exit 1, the platform's error) and in needing another process to delete the
+  link in the seconds of the reset. Recommendation: drop it, as decided. Keeping it is one option on
+  one line and one case of 14 lines with its helper `layerResetTest`.
+
+**Assumed**
+
+- `[N:ai] Assumed:` **the case "with a second active Run of one chat dies, storing none of the
+  list" (`run.repository.e2e.ts`) stays.** The one-record case beside it holds the index; this one
+  holds that a list is one statement. D10 is a keep, and D3's removal does not name it.
+- `[N:ai] Assumed:` **each order carries a one-line doc** ("The newest first."; "In creation order,
+  the oldest first."), as `latest` and `earliest` alone do not say which end comes first.
+- `[N:ai] Assumed:` **one step over several modules** (rail 5 says one): it removes only, and the
+  owner opened it as one.
+- `[N:ai] Assumed:` **`-z` stays, its docs too (A11).** It is how the list is read, not a case;
+  only the sentence on a submodule goes.
+- `[N:ai] Assumed:` **the refresh's case of a refused write stays** (`dies and stores no new price
+  when Postgres refuses a changed one`). The second reader called it a small candidate, but
+  `backend-behaviour-proven-on-the-backend` asks for a transaction's case, and it alone turns red
+  with the transaction removed (run).
+- `[N:ai] Assumed:` **one case more goes under part 451**: `refuses a value a variant is built with`
+  in `schema-field.test.ts`, a call the types refuse; the second reader named it beside P6.
+- `[N:ai] Assumed:` **the clause on nested trees in the not-found sentence stays**
+  (`worktree.model.ts:51`): it warns of git silently deleting a nested tree, the owner's work.
+- `[N:ai] Assumed:` **the Run list's case now writes a second failure over the older Run**, so it
+  shows that both are written. Before, one record of its list was unchanged.
+
+`behaviour-only-as-asked`: the step adds no behaviour. Two names change on his word, and one error's
+text (`RunNotFoundError`), as the old one is false after `L14.12`.
+
+#### Examples
+
+Prices (`L14.8`)
+- Given a stored price for Haiku and a page that cannot be read, When the prices are refreshed, Then
+  it dies having read no stored price and written none. Seam: `RefreshLlmPriceUseCase.refresh`,
+  unit (run).
+- Given two refreshes at once over one page, When both write Haiku's changed price, Then both
+  succeed and the later write stands; today the second dies. Read; no case.
+- Given stored prices of Haiku and Sonnet that both differ, When the prices are refreshed, Then both
+  are written. Seam: `RefreshLlmPriceUseCase.refresh`, unit (run).
+- Given a price no row holds, When it is updated, Then the update dies and writes nothing. Seam:
+  `LlmPriceRepository.update`, Postgres (run).
+
+A worktree's removal (`L14.9`)
+- Given a tree that gains an untracked file while the prompt waits, When its removal is confirmed,
+  Then its stage is reset, and the check after the reset keeps the tree, exit 1. Seam:
+  `remove-worktree.command.test.ts`, `keeps a tree given a file git does not track during its
+  reset`; also run on real git with the file made by the reset.
+- Given a tree whose folder becomes a link to another tree while the prompt waits, When its removal
+  is confirmed, Then the other tree's stage is reset, and git refuses the path (its two
+  commands run); no case.
+
+The ask and the retry (`L14.10`, `L14.11`, `L14.12`)
+- Given a chat whose newest Run is active and a user past their spend, When the user asks, Then the
+  refusal is `RunActiveError`, not the limit's. Seam: `AskMessageUseCase.ask`, unit (run).
+- Given a failed message whose retry waits in the limits' check, When a second retry is stored and
+  fails, and the first is then stored, Then the first is answered `queued`, the worker ends in
+  `RunNotFoundError`, and the next ask dies on the index. Seam: none by the owner's word; run by
+  the probe.
+- Given an ask that waits in the limits' check while a second ask is stored and answered, When it is
+  stored and its reply fails, Then its retry is `RunNotRetryableError`. No case; run by the probe.
+- Given an ask whose client goes away while the limits are checked, When every check passes, Then the
+  message is stored, sent and answered. Seam: `interrupted while its Run is stored still sends its
+  event` holds the region; the point itself has no case.
+
+The poll and the settings writer (`L14.14`, `L14.15`)
+- Given a batch of three with the first reported failed, When SQS takes both calls, Then the first
+  is hidden and the other two are deleted, by their receipts. Seam: `QueuePoll.poll`, unit (run).
+- Given the same batch and a refused hide, Then nothing is deleted, one Warn `The queue delivers the
+  batch again`, and the three come back within 30 s. Read here, run by the audit.
+- Given a settings write interrupted while the file is written, Then an empty `.env.<x>.tmp` may
+  stay, ignored by git; the settings file is whole. Read here, run by the audit.
+- Given a target in an absent folder, When the settings are written, Then the write fails with its own
+  `NotFound`. Seam: `ConfigWriter.write`, unit (run).
+
+The staged races (`L14.16` to `L14.18`)
+- Given a chat its user renames between the title job's read and its write, When the job writes,
+  Then it dies and the user's title stays, as today. Seam: `ChatRepository.update`, `where the chat
+  is untitled dies on a titled one`, Postgres (run).
+
+#### Rows
+
+| Commit | Unit | Change | Neighbour |
+|---|---|---|---|
+| 8 | `RefreshLlmPriceUseCase.refresh` (`usage/use-cases/refresh-llm-price.use-case.ts:36`) | page first; stored prices, `insert(creations)` and `update(list)` in one transaction | trunk `services/facade/llm-price-refresher.service.ts` |
+| 8 | `LlmPriceRepository.update` | loses `where?`; `LlmPriceUpdateWhere` goes | its own `insert`, same file |
+| 8 | `Where.encode` (`kernel/data/data-where.ts`) | a list is copied, its items not encoded | trunk, same file |
+| 9 | `WorktreeService.remove` | takes the `Worktree` that `getRemovable` answered; one check, after the reset; `getRemovableAt`, `GNUMAKEFLAGS`, `force` go | trunk, same method: `remove: (worktree: Worktree)` |
+| 9 | `removeWorktree` (`scripts/worktree/remove-worktree.command.ts:36`) | hands `remove` that worktree | trunk, same line |
+| 10 | `AskMessageUseCase.ask`, `RetryMessageUseCase.retry` | the record made once, before the limits' check | both at `L11.4` |
+| 11 | the same two | the limits' check no longer interruptible on its own | trunk `chat-messager.service.ts`, `Effect.uninterruptible` whole |
+| 12 | `RunNotFoundError` (`run.model.ts:43`) | text `the newest Run of message <id> is not active` | its other text, same getter |
+| 12 | `MessageRepository`, `withRuns` | a user message's Runs newest first; `buildActiveThenNewestFirst` goes | `withNewestRun`, `chat.repository.ts:31` |
+| 13 | `EntityOrder.latest`, `.earliest` | the object again; both renamed, with 18 uses in code and tests and one in `database.md` | trunk, same file |
+| 14 | `QueuePoll.poll`, `handleBatch` | a failed hide ends the batch as a failed delete does | trunk, file equal to it |
+| 15 | `ConfigWriter.write` | the write interruptible; the cleanup's failure ignored | trunk, same line |
+| 16 | `SchemaModel.generateMinted`, `SchemaField.Never` | no check for an insert-only field; no text of its own | `packages/schema` beside them |
+| 17 | docs and cases of chat, `ChatInitializedHandler` | text and cases of races go; no code | — |
+| 18 | `register-user.use-case.e2e.ts` | the case of two at once goes | the case above it, lines 29-41 |
+
+Signatures that change:
+
+```ts
+// LlmPriceRepository
+readonly update: {
+  (price: LlmPrice): Effect.Effect<LlmPrice>
+  (prices: ReadonlyArray<LlmPrice>): Effect.Effect<ReadonlyArray<LlmPrice>>
+}
+// WorktreeService: was (tree: string)
+readonly remove: (
+  worktree: Worktree,
+) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
+// EntityOrder: were buildNewestFirst(row) and inCreationOrder
+static readonly latest = { createdAt: 'desc', id: 'desc' } as const
+static readonly earliest = { createdAt: 'asc', id: 'asc' } as const
+```
+
+The use case's body after `L14.10` and `L14.11`:
+
+```ts
+const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
+const minted = yield* SchemaModel.generateMinted(QueuedRun)
+const queued = yield* Effect.fromResult(RunRetry.createQueuedRun(chat, minted))
+yield* limiter.ensureWithinLimits(where.userId)
+yield* runs.insert(queued)
+```
+
+#### Cases removed or replaced, and what holds each claim
+
+"Red" is the case seen to fail with that line of the code broken. "Dropped" is a behaviour the step
+itself drops.
+
+| Commit | Case | Its claim | Held by |
+|---|---|---|---|
+| 8 | refresh e2e: `updates every price that differs, each last changed at its own time` | each price under its own time | its time: dropped; that each is written: a new unit case, `updates the price of every model that differs` (red with one of the two written) |
+| 8 | refresh e2e: `… rival updates one while the page is read`; `… at the time another was read`; `of two at once …`, two rows | a lost race stores nothing | dropped; one price a model: `llm_prices_model_index`'s case in the price table's e2e |
+| 8 | price repository e2e: three cases of a `where` | the guard | dropped; a missed row dies: `of a price no row holds dies and writes nothing`, back from the trunk (red) |
+| 8 | unit `writes nothing when the page cannot be read` → `reads no stored price and writes none …` | nothing written; now the order too | itself (red with the old order) |
+| 8 | `data-where.test.ts`, a list of times | a time in a list | dropped |
+| 9 | `refuses a tree given work while its prompt waited` | the check before the reset | dropped; after it: `keeps a tree given a file …`, `… a worktree added inside it during its reset` (red) |
+| 9 | two rows `refuses a tree whose folder a link to another takes …`; `removes the tree confirmed where the link given is moved …` | A3, A8 | dropped |
+| 9 | `stops where the folder that holds the links cannot be read`; `reports the removal where the link … goes during its reset` | A5: the links read before the reset; a link gone is no failure | the first **none** (Decisions 2); the second dropped |
+| 9 | two rows `dies where git leaves out …`; two of `worktree-state.test.ts` | the `die` | **none** (Decisions 2) |
+| 9 | create: `refuses a file that takes the name while git renames the branch` | A7 | **none** at that moment; a taken name before it keeps its case |
+| 10 | ask and retry: `whose limits take a second to check stores … as created after them` | the date after the limits | dropped; 409 before 429: `refused by its chat's Run in work …` and `when the chat's newest Run is completed …` (both red with the limits first) |
+| 11 | ask and retry: `interrupted while its chat is read …`, `interrupted while a limit is checked …` | an abort stores nothing | dropped; the region: four cases `interrupted while …` (red with it gone) |
+| 12 | message e2e: three rows `reads a user's message with its active Run, not with a failed one dated later` | active first | dropped; newest first: `reads a user's message with the newest Run that answers it …`, `narrowed to a user's …` (both red with the oldest first) |
+| 14 | `deletes the acknowledged messages when the hide of the failed ones fails` | the delete past a failed hide; which messages are deleted | the first dropped; the second: `names a batch call's entries …`, which now compares the receipts (red) |
+| 14 | `ends with the defect of a hide that dies, deleting nothing` | P1's own line | dropped |
+| 15 | `removes its temporary file once the write an interrupt met has ended`; `warns of a temporary file …`; `warns of nothing …` | P3, P4; that a failed write fails with its own error | P3 and P4 dropped; the cleanup: `makes its file at mode 0600, leaving none when interrupted before the rename` (red); the error: a new case, `fails with the write's own error where the folder is absent` (red with the error swallowed, and with the cleanup's in its place) |
+| 16 | row `no variable is set` | an empty environment | row `the toggle is unset` |
+| 16 | the field `source`; the message's text; `refuses a value a variant is built with` | P5, P6 | dropped; a filled column is refused: `refuses a row that fills it, naming the column` (red) |
+| 17 | reply: `whose chat is deleted after the reply and before its summary …` | a missing chat dies | `whose chat the database finds none of dies …` (red). That the summary is billed for a chat already gone: **none** |
+| 17 | ask: `a refused send whose Run a worker finished meanwhile …` | the status on the failing write | `fails the Run as stored on SQS's refusal …`, `interrupted while SQS refuses its event …` (both red); the retry's copy, the trunk's, stays |
+| 17 | title: `renamed by its user between …` | the `where` of the title's write | `titles the user's untitled chat …` (red); Postgres: `where the chat is untitled dies on a titled one` (red) |
+| 17 | run e2e: two cases `with no where …` | a write with no status | the checks: `run.table.e2e.ts`; a call with no `where`: the list's case |
+| 17 | chat e2e: `of a list holds its where for each chat …`; the same half of the run's | the half-written list | the list's plain cases (red with one record left out); its `where`: **none** (Decisions 2) |
+| 17 | chat e2e: `writes the chat whole, over a title a rival wrote …` → `writes the title and the context …` | both columns written, the Run answered | itself (red with either column left out) |
+| 18 | `of two at once with one credential …` | the refusal, the user taken back | `of a credential another user holds dies and stores no user` (red with no transaction) |
+
+Cases that stay, edited: `L14.8`, the page's case (the order of the reads) and the list's; `L14.9`,
+each count of git's checks, one fewer, and `reports the tree as it stood after its reset`, now with
+`--yes` as its siblings; `L14.12`, two titles, `… whose newest Run is not active`, and the text of
+`RunNotFoundError`; `L14.14`, the receipts; `L14.16`, the fields' cases; `L14.17`, the whole chat's
+and the Run list's.
+
+By level: 619 → 594 unit cases (run), two of them new; 138 → 124 integration cases on Postgres
+(run). No system case changes. A4's three cases pass untouched and need no helper another hunk
+removed.
+
+#### Sentences made false
+
+In `docs/knowledge/`, each edited in its commit:
+- `ai.md`, item 4: the order of the reads; "as does another refresh that stored a price this run
+  writes meanwhile".
+- `database.md`: Stuck Runs, whose only sign was a `queued` chat: a paragraph for the blocked chat's
+  own sign, with a link to the roadmap; a `DateTime` "in a list or a range too"; "the time a price
+  last changed at"; the bullet "Update of the prices a refresh read", whole; "the active one,
+  else the newest"; "ordered the active one first, then the newest"; "a call without it writes over
+  a rival's move …"; the races of "Update of a chat, whole", one sentence kept as
+  the reason for the read before the write.
+- `glossary.md`: Active Run, Pickup, Chat state.
+- `tooling.md`: "A tree with an initialised submodule …"; "checked again once the prompt is
+  answered".
+- `roadmap.md`: the item on `bulkUpdate`, the daily run, three `path:line` anchors that move, the
+  item of 2026-11-13 on a retry overlapped by a newer ask, false once the record is made once
+  (`L14.10`); a new item on two overlapping asks (`L14.10`); and the item of "From
+  `chat-domain-unions`", rewritten to the blocked chat with its two ways there, a user's place it
+  holds, and five ways out, those that bill a second reply saying so (`L14.12`).
+
+In comments, each edited in its commit: `refresh-llm-price.use-case.ts`, `llm-price.repository.ts`,
+`data-where.ts`, `data-entity-order.ts`, `relations.ts`, `worktree.service.ts` (three), the ask's and
+the retry's use cases, `chat.model.ts`, `message.model.ts`, `run-pickup.ts`,
+`reply-to-message.use-case.ts`, `queue-poll.ts`, `config-writer.ts`, `schema-model.ts`,
+`schema-field.ts`, `title-chat.use-case.ts`, `user-chat-controller.ts`, `chat.repository.ts`,
+`run.repository.ts`, `chat-initialized.handler.ts`.
+
+In the Intent, for the main session to replace:
+- "A message is one of two variants, by author, each with its Run: a user message its active Run, or
+  its newest when none is active, an assistant message the completed Run that wrote it."
+  → "… each with its Run: a user message its newest Run, an assistant message the completed Run that
+  wrote it."
+- "A request aborted while the ask or the retry reads or checks its chat stores nothing and sends
+  nothing, as on the trunk, where the handler read the chat (`L2.67`; held by a case since
+  `L2.74`)."
+  → "Once the ask or the retry has begun, an abort no longer stops it: unless a check refuses it, it
+  is stored, sent, answered and billed once, where on the trunk an abort before the first write
+  stored nothing (part 451)."
+- "One cost is taken, as for any update (parts 383, 425, 430): …" stays; add after it: "A second is
+  taken (part 451): a retry's Run dated before another Run of its message that has ended is found by
+  no worker, and its chat is blocked, where the trunk's worker read its Run by status."
+
+#### Commits, in order
+
+| Commit | Subject after the id | Source | Tests | Docs and rules |
+|---|---|---|---|---|
+| `L14.8` | `:fire: chore` Drop the guard on a price's update time | +38 −63 | +47 −210 | +18 −37 |
+| `L14.9` | `:fire: chore` Drop the removal's checks for unlikely states | +22 −31 | +3 −241 | +6 −8 |
+| `L14.10` | `:fire: chore` Drop the second making of a new Run | +6 −23 | +2 −68 | +20 −5 |
+| `L14.11` | `:fire: chore` Drop the interruptible limits' check | +5 −11 | 0 −109 | +2 −6 |
+| `L14.12` | `:fire: chore` Drop the read of the active Run first | +10 −32 | +4 −51 | +44 −40 |
+| `L14.13` | `:recycle: refactor` Name the two orders latest and earliest | +10 −16 | +12 −15 | +1 −1 |
+| `L14.14` | `:fire: chore` Drop the delete past a failed hide | +7 −10 | +6 −77 | |
+| `L14.15` | `:fire: chore` Drop the settings writer's unlikely cleanup | +1 −7 | +3 −77 | |
+| `L14.16` | `:fire: chore` Drop the packages' code for unlikely cases | +6 −22 | +5 −35 | |
+| `L14.17` | `:fire: chore` Drop the chat's staged races | +7 −18 | +15 −226 | +7 −13 |
+| `L14.18` | `:fire: chore` Drop the race over one credential | | 0 −14 | |
+| **All** | 59 files, +306 −1465 | +111 −232 | +97 −1123 | +98 −110 |
+
+Each applies on the one before. By meaning, `L14.11` depends on `L14.10`, and `L14.13` on `L14.12`.
+
+What each message says, each in a `Decision:` paragraph. **Every** message carries its own rows of
+the table of cases (the case that holds each claim, or none on parts 448 and 451) and names the
+cases it edits. Besides:
+
+| Commit | Rules named, and costs |
+|---|---|
+| `L14.8` | `concurrent-rule-is-a-guard-in-the-write`: the later refresh wins; usages and limits count by a wrong price until the next one. The edit of `update-takes-the-record-just-read`, his word of part 452 |
+| `L14.9` | `method-applies-its-own-rules`, bent by part 448, and the parameter that eases it; the costs of A2, A3, A5 and A10; no case for the `die` (A6), for the links read before the reset (A5) and for `ensureNameFree` at the link (A7); A4 stays, part 457 |
+| `L14.10` | Two overlapping asks: the 500, the retry refused, the context that ends on the assistant's message; the way it opens to `L14.12`'s block; `behaviour-lands-with-its-failing-test` |
+| `L14.11` | An abort no longer stops the flow; the hung read. The edit of `effect-write-to-its-follow-up-uninterruptible`, his word of part 452; `behaviour-lands-with-its-failing-test` |
+| `L14.12` | `started-work-always-ends` beside the blocked chat, and the user's place it holds; `behaviour-lands-with-its-failing-test` |
+| `L14.13` | His words of parts 452 to 455; no behaviour changes |
+| `L14.14` | `delivery-is-safe-to-repeat`: a title handled in a batch whose hide fails is asked and paid again, in the process loop only, never on a Lambda; `behaviour-lands-with-its-failing-test` |
+| `L14.15` | `log-recover-annotate-apart`: a full copy of the settings, mode 0600, may stay unmentioned; an interrupt may leave a `.tmp`; `behaviour-lands-with-its-failing-test` |
+| `L14.17` | No case for the summary billed for a chat already gone, nor for the `where` of a list's update |
+
+Against the audit's estimate, net lines (the audit's are its cost lines added up by me; A4's 22 of
+source and 77 of tests are taken off its worktree line):
+
+| Group | Source | Audit | Tests | Audit |
+|---|---|---|---|---|
+| Prices | −25 | about 40 | −163 | 150 to 180 |
+| Worktree, without A4 | −9 | about 18 | −238 | about 213 |
+| C1 | −17 | 12 | −66 | 62 |
+| C2 | −6 | about 10 | −109 | 105 |
+| D1 with the orders | −28 | about 25 | −50 | 46 |
+| P1, P2 | −3 | about 5 | −71 | about 85 |
+| P3, P4 | −6 | 6 | −74 | 83 |
+| Group five | −27 | about 20 | −255 | about 225 |
+
+Visible check: `make check`, exit 0, with 594 unit cases and, expected from 170 less 14, 156 e2e
+cases; and this finds nothing:
+
+```sh
+git grep -nE 'LlmPriceUpdateWhere|getRemovableAt|[nN]ewestFirst|inCreationOrder|messages not hidden' \
+  -- application apps kernel packages scripts docs/knowledge
+```
+
+#### The 27 places "named as not listed"
+
+- **Go with a group (11):** `database.md:297-304` (17); `run.repository.e2e.ts:371-401` (17); the
+  chat's and the Run's list cases (17); `chat.model.ts:41` with `glossary.md:138` (12);
+  `refresh-llm-price.use-case.ts:34` (8); `roadmap.md:776` (8); `roadmap.md:901` (8);
+  `schema-field.test.ts:32` (16); `queue-poll.ts:96` (14); `queue-poll.test.ts:404` (14, `receipts`
+  added); `repositories.md:93` (8, the edit in Decisions).
+- **Stays with A4 (1):** `worktree.service.ts:166`, the hole of its handling: a lock given by the
+  link's name lands on the dead entry (run), which the handling drops, so that living tree is reset
+  and removed with exit 0 (run with the dead entry locked). A line for `Later`, below.
+- **Stay, needed (8):** the `MessageNotFoundError` skip; the atomicity case of the refresh;
+  `identity-authenticator.test.ts:146`; `register-user.use-case.test.ts:61`;
+  `schema-row-codec.test.ts:103`; the `NotFound` arm of `list`; `reset.command.test.ts:92`; the
+  spawner fake's scripts with `tooling.md:111`, which A1's cases use.
+- **Nothing to build (1):** a chat's write of whole columns, accepted in parts 425 and 430.
+- **For `Later` (6),** below.
+
+#### For `Later`
+
+- `run.repository.ts:76`: the `die` on a status the statement itself set cannot fire; it narrows a
+  type, about 3 lines, repeated in `chat-repository.test-fake.ts`.
+- `chat.repository.e2e.ts:220`: a stale title handed to the delete, one argument and a comment.
+- `user.table.e2e.ts:23`: about 27 lines on the form of a hash.
+- `run.table.e2e.ts:148`: a queued Run holding a failure, 5 lines.
+- `chat-context-cutter.ts:92-94`: a context with no message; the trunk's.
+- `worktree.model.ts:51`: a clause and one test line; my pick is to keep it.
+- The hole of A4's handling, above: the lock of an entry the handling drops is not read.
+- The list form of `ChatRepository.update` and `RunRepository.update` has no production caller, and
+  since `L14.8` neither has the single form of `LlmPriceRepository.update` (part 354, his).
+- Lines of `lab.md` this step ends: L9's open decision 13 (a lone `DateTime` in a where) loses its
+  one user, and its form (b) is no longer needed by the price; the notes from `L8.10` on the false
+  warning of `config-writer.ts:110`, from `L8`'s fix on `queue-poll.ts:183` ("overstates a failed
+  delete after a hide that worked") to be read again, and the `Later` lines on
+  `activeThenNewestFirst` and on the two forms of newest first.
+
+**Unverified:**
+
+- `make check` whole and `make test-e2e`: not run; the 156 e2e cases are a sum, not a run. The
+  integration cases ran on a Postgres of my own (`postgres:18-alpine`, removed); `FileRepository`'s
+  six need floci's bucket, the queues' and the system cases need the stage. None of their files
+  changes. `sh-lint` was not run.
+- That the provider refuses A's context with a 400: its docs say so; no call was made.
+- The active Runs limit on beside a blocked chat; a title paid again after a failed hide: read.
+- A7, A8, A10 under GNU Make 4, P3 and P4 without their handling: read, or the audit's runs.
+- Two refreshes at once in the new order.
+
+## L16 — The three modules' 20 departures from the chat
+
+Opened on the owner's word of part 456, from the audit of the three modules kept in
+[research/base/README.md](research/base/README.md) (47 claimed, 8 refuted, 19 already
+decided, 20 standing), which he asked for in part 400 ("в остальных аппликейшенах в принципе
+те же структуры") and whose folders L12 moved (part 410). Notes are written in L14's tree.
+
+### Notes
+
+- [N:ai] The audit's paths are older than L12: each of the 20 is found again in the tree
+  as it stands before it is drawn.
 
 ## Knowledge
 
@@ -9382,9 +9929,76 @@ domain file, a chat repository and a usage repository before and after.
   dated after the Run it follows; the retry in a transaction under a lock, the roadmap's
   item 39; times from the database's clock, against the standard of
   `docs/knowledge/database.md`), and nothing is built.
+- [D] 2026-12-25, part 445 ("Первые пять групп убрать.  ok"): what the lab built for
+  cases that are very unlikely goes, the five groups of the audit's table as put to him
+  (the price refresh's guard on `updatedAt`, which reverses his ok of parts 333 and 350;
+  the re-checks of a worktree's removal; the record made twice in the ask and the retry;
+  the poll's delete past a failed hide with the settings writer's interrupted write; the
+  cases and doc sentences alone). Step L14. The sixth group of that table, the
+  interruptible limits' check, is not among the five and stays; a message read with its
+  active Run (`L11.9`) stays, as the record made twice goes only while it does, so
+  `L11.16` to `L11.18` go on to their review and PR.
+- [D] 2026-12-25, part 448 ("yes delete it."), after the lines each of the five groups
+  deletes were shown to him: the removal of part 445 confirmed.
+- [D] 2026-12-25, part 451 ("So, don't care. Remove all code which fix it. And any other of
+  such type."), on being told that a regular user never meets a failed Run dated later
+  than a queued one: the read of a message with its active Run first (`L11.9`) goes, and
+  every other piece of code of that kind, read as each remove-candidate of the audit of
+  parts 442 and 443, the interruptible limits' check among them. This reverses the
+  recommendation he was given to keep both. The cost he takes: in that case the chat is
+  blocked for good with one Info line, where the trunk's worker read its Run by status.
+- [D] 2026-12-25, part 452 ("yes" under the three decisions of L14's Shape): the handling
+  of a dead git entry whose name a link takes goes with the rest (A4), told its two ends
+  (a branch's unmerged commits lost after a prune by hand; a locked tree's stage reset
+  before git refuses); two rule edits are his and join the step, the Applicability of
+  `update-takes-the-record-just-read` on a copy written under its own update time
+  (`.claude/rules/data/repositories.md`) and the sentence and the Purpose's clause of
+  `effect-write-to-its-follow-up-uninterruptible` on a step before the first write
+  (`.claude/rules/effect/errors.md`), as the diffs shown to him; "newest first" goes back
+  to the trunk's object, one form still.
+- [D] 2026-12-25, parts 453 and 454 ("for things like this you could also create class or
+  something like reusable. EntityOrder.latest"; "Maybe give them better names like this
+  EntityOrder.latest") and part 455 ("yes"): the two orders of `EntityOrder` are named
+  `latest` (newest first) and `earliest` (in creation order); the rename lands in L14,
+  in the commit that brings the object back.
+- [D] 2026-12-25, part 455 ("yes"): the values the review of part 453 found written out in
+  several places get one shared name each, as step L15 after L14, behaviour kept: the
+  ten of the table put to him, and with them `SchemaField.insertOnly` for
+  `Model.FieldExcept(['update', 'jsonUpdate'])`, 18 places, with the edit of the strict
+  rule that asks for the inline form (`.claude/rules/data/models.md`), which is his
+  word for that edit. The review's ten unsure places and the 22 its second readers
+  named go to `Later`.
+- [D] 2026-12-25, part 456 ("usage, user, identity now"): the 20 standing departures of the
+  three modules from the chat are built in this lab, as step L16, now, beside L14.
+- [D] 2026-12-25, part 457 ("ok" to "Рекомендую оставить эти 22 строки. Оставляю?"): the
+  handling of a dead git entry whose name a link takes (A4 of the audit,
+  `WorktreeService.list`) stays with its three cases, as dropping it can leave a living
+  tree's commit on no branch with nothing said. This reverses the first of the three
+  decisions of part 452 for A4 alone.
 
 ## Later
 
+- From L14: its Shape's list "For `Later`" (`## L14`), nine lines, among them the hole of
+  A4's handling (`scripts/worktree/worktree.service.ts:166`: the lock of a dead entry
+  the handling drops is not read, so a living tree under a locked dead name is reset and
+  removed) and the update forms with no production caller. From its build:
+  `docs/knowledge/roadmap.md:1017` cites `reply-to-message.use-case.ts:53` for
+  `ChatAssistantError`, which stands at line 61. Ended by L14, their older lines below
+  standing as written: "newest first" written twice and `activeThenNewestFirst` (one
+  object, `EntityOrder.latest`, since `L14.13`); L9's open decision 13, a lone `DateTime`
+  in a where, whose one user went with `L14.8`.
+- For the owner, at the lab's end with the replays (part 437): `L14.8` and `L14.11` edit
+  two rules (`update-takes-the-record-just-read`,
+  `effect-write-to-its-follow-up-uninterruptible`), which
+  `toolkit-replays-on-the-owners-word` asks to be put to him.
+- From the review of values written out in several places
+  ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)),
+  what step L15 does not take: its ten unsure places (the body of a repository's insert,
+  six alike, A4 with K6; the dispatch of an update over one record or a list, A5; the
+  pattern against U+0000 and the reply's strip, A8; an event's ids copied into the log
+  annotations, A9 with P8; the 45 s a connection waits against the api's 60 s deadline,
+  K5; the e2e's database URL helper, P7; a Lambda's 256 MB, P10) and the 22 places its
+  second readers named as not listed.
 - From L10's build review ([research/l10/apps-build-review.md](research/l10/apps-build-review.md)),
   what it leaves. D1, `packages/aws/queue/queues.ts:227`: a queue added to `AppQueues`
   with no `.handle` is refused by the type checker in `apps/workers` and `apps/e2e`, not

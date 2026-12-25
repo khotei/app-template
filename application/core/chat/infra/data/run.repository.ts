@@ -42,11 +42,9 @@ export class RunRepository extends Context.Service<
     /**
      * Writes the columns the Run's status fills on its own row, found by its id, while the row is in
      * one of `where`'s statuses, if it states them; returns the Run as stored, `updatedAt` moved to
-     * now, and dies when it writes nothing. With no `where` it writes over a rival's move, but for a
-     * Run the rival finished: the table's checks refuse it any other status, and the write dies.
+     * now, and dies when it writes nothing.
      *
-     * A list is one statement a Run, in its order, `where` holding for each; it dies at the first
-     * that writes nothing, and only its caller's transaction takes back those before it.
+     * A list is one statement a Run, `where` holding for each.
      */
     readonly update: {
       <T extends Run>(run: T, where?: RunUpdateWhere): Effect.Effect<RunOf<T>>

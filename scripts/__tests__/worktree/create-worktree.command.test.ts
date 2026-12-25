@@ -415,27 +415,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
     }),
   )
 
-  it.effect('refuses a file that takes the name while git renames the branch', () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem
-      const { folder, stdout } = yield* makeWorktree
-      const spawner = yield* recordSpawner(0, stdout)
-      const LateFileTest = Layer.succeed(FileSystem.FileSystem, {
-        ...fs,
-        symlink: (from, to) =>
-          fs.writeFileString(to, 'late').pipe(Effect.andThen(fs.symlink(from, to))),
-      })
-
-      const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
-        Effect.provide([spawner.layer, LateFileTest]),
-        Effect.flip,
-      )
-
-      assert.instanceOf(failure, WorktreeNameTakenError)
-      assert.strictEqual(failure.path, `${folder}/x`)
-    }),
-  )
-
   it.effect('refuses a main tree with no .env, before it changes anything', () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem

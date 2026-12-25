@@ -4,7 +4,6 @@ import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Option, Order, Sche
 import { UserId } from '@app-template/application/user/domain'
 import { DatabaseClient, EntityOrder, users } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
-import { DbTransaction } from '@app-template/packages/db'
 import { SchemaModel } from '@app-template/packages/schema'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
@@ -23,7 +22,6 @@ const RepositoriesTest = Layer.mergeAll(
   ChatRepository.layer,
   MessageRepository.layer,
   RunRepository.layer,
-  DbTransaction.layer,
 ).pipe(Layer.provideMerge(DatabaseClientTest))
 
 const userCreatedAt = DateTime.toDateUtc(DateTime.makeUnsafe(0))
@@ -182,7 +180,7 @@ describe('ChatRepository', () => {
           yield* chats.update(titled(older, trip))
 
           assert.deepStrictEqual(
-            yield* chats.select({ userId: ada }, { orderBy: EntityOrder.buildNewestFirst }),
+            yield* chats.select({ userId: ada }, { orderBy: EntityOrder.latest }),
             [newer, new Chat({ ...older, title: Option.some(trip), updatedAt: epoch })],
           )
         }).pipe(Effect.provide(RepositoriesTest)),
@@ -195,7 +193,7 @@ describe('ChatRepository', () => {
         const both = [yield* storeChat(ada), yield* storeChat(ada)]
 
         assert.deepStrictEqual(
-          yield* chats.select({ userId: ada }, { orderBy: EntityOrder.buildNewestFirst }),
+          yield* chats.select({ userId: ada }, { orderBy: EntityOrder.latest }),
           Arr.sort(
             both,
             Order.mapInput(Order.flip(Order.String), (chat: Chat) => chat.id),
@@ -270,7 +268,7 @@ describe('ChatRepository', () => {
 
   describe('update', () => {
     it.effect(
-      'writes the chat whole, over a title a rival wrote since it was read, and returns it with the time it wrote and the Run it was handed',
+      'writes the title and the context, and returns the chat with the time it wrote and the Run it was handed',
       () =>
         Effect.gen(function* () {
           const chats = yield* ChatRepository
@@ -278,10 +276,10 @@ describe('ChatRepository', () => {
           const stored = yield* storeChat(ada, DateTime.makeUnsafe(-1000))
           const asked = yield* storeAsked(stored)
           const read = yield* chats.getOne(keyOf(stored))
-          yield* chats.update(titled(stored, trip))
           const cut = new Chat({
             ...read,
             context: Option.some({ compacted: 'They spoke of a photo.', headMessageId: asked.id }),
+            title: Option.some(trip),
           })
 
           const written = yield* chats.update(cut)
@@ -308,7 +306,7 @@ describe('ChatRepository', () => {
       }).pipe(Effect.provide(RepositoriesTest)),
     )
 
-    it.effect('of a list writes each chat, in the order given, and nothing of an empty one', () =>
+    it.effect('of a list writes each and returns them in its order, nothing of an empty one', () =>
       Effect.gen(function* () {
         const chats = yield* ChatRepository
         yield* seedUsers(ada)
@@ -323,31 +321,6 @@ describe('ChatRepository', () => {
         assertSchemaEquals(Chat, yield* chats.getOne(keyOf(first)), titled(first, trip))
         assertSchemaEquals(Chat, yield* chats.getOne(keyOf(second)), titled(second, lisbon))
       }).pipe(Effect.provide(RepositoriesTest)),
-    )
-
-    it.effect(
-      'of a list holds its where for each chat: the first refused dies, those before it taken back by a transaction alone',
-      () =>
-        Effect.gen(function* () {
-          const chats = yield* ChatRepository
-          const transaction = yield* DbTransaction
-          yield* seedUsers(ada)
-          const first = yield* storeChat(ada)
-          const created = yield* createChat(ada)
-          const named = yield* chats.insert(titled(created, trip))
-          const update = chats.update([titled(first, lisbon), titled(named, lisbon)], {
-            title: Option.none(),
-          })
-
-          const together = yield* transaction.run(update).pipe(Effect.exit)
-          const takenBack = yield* chats.getOne(keyOf(first))
-          const alone = yield* Effect.exit(update)
-
-          assert.isTrue(Exit.hasDies(together) && Exit.hasDies(alone))
-          assertSchemaEquals(Chat, takenBack, first)
-          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(first)), titled(first, lisbon))
-          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(named)), named)
-        }).pipe(Effect.provide(RepositoriesTest)),
     )
 
     it.effect("of an unknown chat or of another user's dies rather than create one", () =>

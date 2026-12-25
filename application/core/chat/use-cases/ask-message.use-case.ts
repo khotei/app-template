@@ -63,33 +63,22 @@ export class AskMessageUseCase extends Context.Service<
     }, transaction.run)
 
     /**
-     * Uninterruptible but for the limits' check: a client's abort after the Run commits would leave
-     * it queued with no event, its chat busy and its retry refused. An interrupt that arrives
-     * before the limits' check returns, during the chat's read included, ends the ask there with
-     * nothing stored and nothing sent; from the transaction on, the ask runs to its end.
+     * Uninterruptible whole: a client's abort after the Run commits would leave it queued with no
+     * event, its chat busy and its retry refused.
      */
     const ask = Effect.fn('AskMessageUseCase.ask')(function* (
       where: AskMessageWhere,
       text: string,
     ) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
-      const createMessage = Effect.all({
+      const minted = yield* Effect.all({
         message: SchemaModel.generateMinted(UserMessage),
         run: SchemaModel.generateMinted(QueuedRun),
-      }).pipe(
-        Effect.flatMap((minted) =>
-          Effect.fromResult(MessageAdmission.createUserMessage(chat, { minted, text })),
-        ),
+      })
+      const message = yield* Effect.fromResult(
+        MessageAdmission.createUserMessage(chat, { minted, text }),
       )
-
-      /*
-       * Made twice. First for its refusal alone, as the chat's comes before a limit's; then, once
-       * the limits are checked, for the message stored: a Run dated before that wait could be older
-       * than one a rival stored during it, and a chat is read with its newest Run.
-       */
-      yield* createMessage
-      yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
-      const message = yield* createMessage
+      yield* limiter.ensureWithinLimits(where.userId)
       yield* storeMessage(message)
 
       const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }

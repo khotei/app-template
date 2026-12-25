@@ -95,7 +95,7 @@ describe('RunNotFoundError', () => {
   it.each([
     { text: `no Run ${queuedRun.id}`, where: { id: queuedRun.id } },
     {
-      text: `no active Run for message ${queuedRun.userMessageId}`,
+      text: `the newest Run of message ${queuedRun.userMessageId} is not active`,
       where: { userMessageId: queuedRun.userMessageId },
     },
   ])('says "$text"', ({ text, where }) => {

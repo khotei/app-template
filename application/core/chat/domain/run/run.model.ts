@@ -40,7 +40,7 @@ export class RunNotFoundError extends Schema.TaggedError<RunNotFoundError>()(
       Match.when({ id: Match.defined }, ({ id }) => `no Run ${id}`),
       Match.when(
         { userMessageId: Match.defined },
-        ({ userMessageId }) => `no active Run for message ${userMessageId}`,
+        ({ userMessageId }) => `the newest Run of message ${userMessageId} is not active`,
       ),
       Match.exhaustive,
     )

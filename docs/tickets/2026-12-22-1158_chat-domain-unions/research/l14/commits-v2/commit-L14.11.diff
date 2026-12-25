@@ -1,0 +1,196 @@
+diff --git a/.claude/rules/effect/errors.md b/.claude/rules/effect/errors.md
+index 72fb134..512d9d8 100644
+--- a/.claude/rules/effect/errors.md
++++ b/.claude/rules/effect/errors.md
+@@ -95,11 +95,7 @@ paths:
+   call inside it is `Effect.interruptible` on its own, and the tail that ends started work
+   (`Effect.onError`) wraps every step after the start.
+ - **Applicability:** Effect 4 code that follows up a write; a flow with nothing after its write
+-  needs none. A start's own read and write sit inside the region of the flow that calls them. A
+-  step before the flow's first write, inside its uninterruptible `Effect.fn`, may be
+-  `Effect.interruptible` on its own: an interrupt that arrived earlier in the flow then ends it
+-  there, before any write.
++  needs none. A start's own read and write sit inside the region of the flow that calls them.
+ - **Purpose:** an interrupt (a shutdown, a timeout, a caller's abort) waits for the region to
+-  end, so it never lands between a write and its follow-up; only the long call and a step before
+-  the first write stay cancellable.
++  end, so it never lands between a write and its follow-up; only the long call stays cancellable.
+ - **Tier:** strict
+diff --git a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
+index 45f536e..fba6b23 100644
+--- a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
+@@ -465,65 +465,5 @@ describe('AskMessageUseCase', () => {
+           ),
+         ),
+     )
+-
+-    it.effect('interrupted while its chat is read stores nothing and sends no event', () => {
+-      const held = holdCall()
+-      const messages = recordMessageWrites()
+-      const runs = recordRunWrites()
+-      const events = recordMessages(chatQueues)
+-      return Effect.gen(function* () {
+-        yield* interruptWhileHeld(held, ask('Hello'))
+-
+-        assert.deepStrictEqual(
+-          {
+-            messages: yield* messages.inserts,
+-            runs: yield* runs.inserts,
+-            sent: yield* events.sent,
+-          },
+-          { messages: [], runs: [], sent: [] },
+-        )
+-      }).pipe(
+-        Effect.provide(
+-          layerChatTest(
+-            {
+-              chats: { getOne: () => held.hold.pipe(Effect.as(answeredChat)) },
+-              messages: messages.mock,
+-              runs: runs.mock,
+-            },
+-            { ...limitsPassing, queue: events.layer },
+-          ),
+-        ),
+-      )
+-    })
+-
+-    it.effect('interrupted while a limit is checked stores nothing and sends no event', () => {
+-      const held = holdCall()
+-      const messages = recordMessageWrites()
+-      const runs = recordRunWrites()
+-      const events = recordMessages(chatQueues)
+-      return Effect.gen(function* () {
+-        yield* interruptWhileHeld(held, ask('Hello'))
+-
+-        assert.deepStrictEqual(
+-          {
+-            messages: yield* messages.inserts,
+-            runs: yield* runs.inserts,
+-            sent: yield* events.sent,
+-          },
+-          { messages: [], runs: [], sent: [] },
+-        )
+-      }).pipe(
+-        Effect.provide(
+-          layerChatTest(
+-            { chats: chatsReading(answeredChat), messages: messages.mock, runs: runs.mock },
+-            {
+-              budgets: budgetsPassing,
+-              queue: events.layer,
+-              usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => held.hold }),
+-            },
+-          ),
+-        ),
+-      )
+-    })
+   })
+ })
+diff --git a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
+index 9b96654..816db20 100644
+--- a/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/retry-message.use-case.test.ts
+@@ -289,54 +289,5 @@ describe('RetryMessageUseCase', () => {
+           ),
+         ),
+     )
+-
+-    it.effect('interrupted while its chat is read stores nothing and sends no event', () => {
+-      const held = holdCall()
+-      const runs = recordRunWrites()
+-      const events = recordMessages(chatQueues)
+-      return Effect.gen(function* () {
+-        yield* interruptWhileHeld(held, retry())
+-
+-        assert.deepStrictEqual(
+-          { runs: yield* runs.inserts, sent: yield* events.sent },
+-          { runs: [], sent: [] },
+-        )
+-      }).pipe(
+-        Effect.provide(
+-          layerChatTest(
+-            {
+-              chats: { getOne: () => held.hold.pipe(Effect.as(retriableChat)) },
+-              runs: runs.mock,
+-            },
+-            { ...limitsPassing, queue: events.layer },
+-          ),
+-        ),
+-      )
+-    })
+-
+-    it.effect('interrupted while a limit is checked stores nothing and sends no event', () => {
+-      const held = holdCall()
+-      const runs = recordRunWrites()
+-      const events = recordMessages(chatQueues)
+-      return Effect.gen(function* () {
+-        yield* interruptWhileHeld(held, retry())
+-
+-        assert.deepStrictEqual(
+-          { runs: yield* runs.inserts, sent: yield* events.sent },
+-          { runs: [], sent: [] },
+-        )
+-      }).pipe(
+-        Effect.provide(
+-          layerChatTest(
+-            { chats: chatsReading(retriableChat), runs: runs.mock },
+-            {
+-              budgets: budgetsPassing,
+-              queue: events.layer,
+-              usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => held.hold }),
+-            },
+-          ),
+-        ),
+-      )
+-    })
+   })
+ })
+diff --git a/application/core/chat/use-cases/ask-message.use-case.ts b/application/core/chat/use-cases/ask-message.use-case.ts
+index 278f433..ba8e632 100644
+--- a/application/core/chat/use-cases/ask-message.use-case.ts
++++ b/application/core/chat/use-cases/ask-message.use-case.ts
+@@ -63,10 +63,8 @@ export class AskMessageUseCase extends Context.Service<
+     }, transaction.run)
+ 
+     /**
+-     * Uninterruptible but for the limits' check: a client's abort after the Run commits would leave
+-     * it queued with no event, its chat busy and its retry refused. An interrupt that arrives
+-     * before the limits' check returns, during the chat's read included, ends the ask there with
+-     * nothing stored and nothing sent; from the transaction on, the ask runs to its end.
++     * Uninterruptible whole: a client's abort after the Run commits would leave it queued with no
++     * event, its chat busy and its retry refused.
+      */
+     const ask = Effect.fn('AskMessageUseCase.ask')(function* (
+       where: AskMessageWhere,
+@@ -80,7 +78,7 @@ export class AskMessageUseCase extends Context.Service<
+       const message = yield* Effect.fromResult(
+         MessageAdmission.createUserMessage(chat, { minted, text }),
+       )
+-      yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
++      yield* limiter.ensureWithinLimits(where.userId)
+       yield* storeMessage(message)
+ 
+       const ids = { ...Struct.pick(message, ['chatId', 'userId']), messageId: message.id }
+diff --git a/application/core/chat/use-cases/retry-message.use-case.ts b/application/core/chat/use-cases/retry-message.use-case.ts
+index 9526ede..f642b09 100644
+--- a/application/core/chat/use-cases/retry-message.use-case.ts
++++ b/application/core/chat/use-cases/retry-message.use-case.ts
+@@ -47,16 +47,12 @@ export class RetryMessageUseCase extends Context.Service<
+     const limiter = yield* RunLimiter
+     const retries = yield* MessageRetriedQueue
+ 
+-    /**
+-     * Uninterruptible but for the limits' check, as the ask: an interrupt that arrives before the
+-     * limits' check returns, during the chat's read included, ends the retry there with nothing
+-     * stored and nothing sent; from the insert on, the retry runs to its end.
+-     */
++    /** Uninterruptible whole, as the ask. */
+     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
+       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
+       const minted = yield* SchemaModel.generateMinted(QueuedRun)
+       const queued = yield* Effect.fromResult(RunRetry.createQueuedRun(chat, minted))
+-      yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
++      yield* limiter.ensureWithinLimits(where.userId)
+       yield* runs.insert(queued)
+ 
+       const event = new MessageRetried({

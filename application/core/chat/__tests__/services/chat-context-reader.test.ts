@@ -70,7 +70,7 @@ describe('ChatContextReader', () => {
           assert.deepStrictEqual(current, { context: asked.context, messages: [firstMessage] })
           assert.deepStrictEqual(yield* repositories.chatReads, [{ id: chatId, userId: owner }])
           assert.deepStrictEqual(yield* repositories.messageReads, [
-            { options: { orderBy: EntityOrder.inCreationOrder }, where: read },
+            { options: { orderBy: EntityOrder.earliest }, where: read },
           ])
         }).pipe(Effect.provide(layerChatTest(repositories.mocks)))
       },

@@ -51,8 +51,8 @@ export class ReplyToMessageUseCase extends Context.Service<
      * with the assistant's message, its chat's context cut first when the reply passes its limit,
      * or `failed` with the full text of what ended it, no reply stored: a summary that fails, an
      * interrupt and `RunStartedError`, for a Run some worker started, included. A message not
-     * found in that chat of that user fails `MessageNotFoundError`, and one with no active Run
-     * `RunNotFoundError`, both unwritten.
+     * found in that chat of that user fails `MessageNotFoundError`, and one whose newest Run is not
+     * active `RunNotFoundError`, both unwritten.
      */
     readonly reply: (
       where: ReplyMessageWhere,

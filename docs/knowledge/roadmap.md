@@ -631,13 +631,15 @@ moves it into its own `Later` and deletes it here.
   only, where retries hit the same window.
 - (2026-11-13) A retry reads the chat's newest Run, then inserts a new Run of that Run's message;
   an ask of a newer message whose Run commits and fails between the two lets the insert pass the
-  active Run's index, so an older message holds the chat's newest Run, against the premise that
+  active Run's index, so an older message has the chat's active Run, against the premise that
   only the newest user message gets one (`RetryMessageUseCase.retry`'s read of the chat, then
   its `runs.insert`,
-  `application/core/chat/use-cases/retry-message.use-case.ts`).
-  Claimed by a review, not reproduced: it needs an ask, a retry and a failure in one gap of
-  milliseconds. Ways out to weigh: the insert also refuses a Run of a message older than the
-  chat's newest, or a row lock on the chat before the check.
+  `application/core/chat/use-cases/retry-message.use-case.ts`). The retry's Run is dated before the
+  limits are checked, so an ask that lands during that check keeps the chat's newest Run, and the
+  chat reads `failed` while the older message's retry is active: a worker still answers it, and
+  until then a further ask dies on `runs_chat_id_active_index`, a bare `500`. It needs an ask, a
+  retry and a failure within that check. Ways out to weigh: the insert also refuses a Run of a
+  message older than the chat's newest, or a row lock on the chat before the check.
 - (2026-11-13) `GET /chats/:chatId/messages` reads the chat, then its messages in a second query
   (`UserChatController.listMessages`,
   `application/core/chat/controllers/user-chat-controller.ts`), so a delete between
@@ -740,37 +742,52 @@ compiled or run.
 
 ### From `chat-domain-unions`
 
-- (2026-12-25) A retry of a message that is already answered is accepted in a rare case, so the
-  assistant replies to it again and the user is billed again. `RetryMessageUseCase.retry`
-  (`application/core/chat/use-cases/retry-message.use-case.ts`) judges the chat's newest Run by
-  time (`withNewestRun` in `application/core/chat/infra/data/chat.repository.ts`), and each api
-  process dates a Run by its own clock before it stores it, so a Run stored after a failed one can
-  be dated before it. While that Run is active, an ask or a retry dies on
-  `runs_chat_id_active_index`; once its reply is stored, the chat still reads as failed, and a
-  retry passes. Shown by real calls of the controller, the use cases and the repositories over a
-  Postgres, with SQS's send and the provider stubbed
-  ([later-failed-run.md](../tickets/2026-12-22-1158_chat-domain-unions/research/l11/later-failed-run.md)):
-  - one api's clock ahead of another's by more than the time from the failed Run's making to its
-    retry's, with an offset of five seconds the probe set; each further retry passes too, until a
-    Run is dated past the failed one (read from the code, not run there);
-  - two retries of one message that overlap on one clock, the second's Run stored and failed
-    between the first's date and its insert: once in 150 trials of four at once with every packet
-    delayed, never in 800 trials without the delay, half the sends refused in each;
-  - two retries that overlap, the first stored from its stale read after the second's Run
-    completed: two replies with no date involved, shown with a pause put into the first.
+- (2026-12-25) A chat is blocked for good in a rare case: a retry's queued Run is dated before
+  another Run of its message that has already ended, so no worker answers it. A message is read with
+  its newest Run by time (`withRuns` in
+  `application/core/chat/infra/data/message.repository.ts`), and each api process dates a Run by its
+  own clock, before it checks the limits and stores the Run. The worker then reads the ended Run,
+  fails `RunNotFoundError`, logs `reply skipped` at Info and acknowledges the event. The Run stays
+  `queued`, so each later ask of the chat dies on `runs_chat_id_active_index`, a bare `500`, as does
+  a retry the chat's newest Run allows, until the chat is deleted or the Run is ended by hand.
+  With the limit on a user's active Runs on (`USER_ACTIVE_RUNS_LIMIT`, off by default), it also
+  holds one of its user's places in all their chats. Nothing stored is lost, and the Run left queued
+  bills nothing. Two ways there, by section 1 of
+  [later-failed-run.md](../tickets/2026-12-22-1158_chat-domain-unions/research/l11/later-failed-run.md),
+  its section 3 telling the end:
+  - one api's clock ahead of another's by more than the time from the ended Run's making to its
+    retry's;
+  - two retries of one message that overlap on one clock, the second's Run stored and ended between
+    the first's date and its insert, a gap that holds the check of the limits.
 
-  Left by the owner as a rare case: as far as is known, instances' clocks differ by milliseconds
-  (not measured). Ways out to weigh:
-  - a retry's Run dated after the Run it follows: closes the first path, leaves both overlaps;
+  Left by the owner as a rare case. Ways out to weigh:
+  - the message read with its active Run before its newest, as `chat-domain-unions` had it for a
+    while: the Run is answered, a second time where its rival had answered the message, and the chat
+    can still read as failed, so a further retry is then accepted; each reply is billed;
+  - the worker's Run read by its message and an active status, one more query, with the same costs;
+  - a retry's Run dated after the Run it follows: closes the first way there, leaves the second;
   - the retry in one transaction that locks the chat's row and reads the chat again before its
-    insert: closes both overlaps, leaves the first path; with the way above, every path run is
-    closed. It reverses
+    insert: closes the second, leaves the first; with the way above, both are closed. It reverses
     [concurrent-rule-is-a-guard-in-the-write](../../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write),
     as [`active-runs-hardening`](#39-active-runs-hardening) does for a user's limit, which plans a
     transaction in the retry too;
-  - a Run's time from the database's clock: closes the first two paths, leaves the third, against
-    the standard that times come from the app's clock
+  - a Run's time from the database's clock at its insert: the chat is blocked neither way, but a
+    retry stored after its rival completed is answered and billed again; against the standard that
+    times come from the app's clock
     ([database.md › Schema and entity files](database.md#schema-and-entity-files)).
+
+- (2026-12-25) Two overlapping asks of one chat leave the first out of order in a rare case. An ask
+  dates its message and its Run before it checks the limits (`AskMessageUseCase.ask` in
+  `application/core/chat/use-cases/ask-message.use-case.ts`), so where a second ask is stored and
+  its Run ends during that check, the first is stored after it and dated before it. Until the first's
+  Run ends, the chat reads by the second's, and a further ask dies on `runs_chat_id_active_index`, a
+  bare `500` in place of `RunActiveError`'s `409`. Should the first's reply fail, its message cannot
+  be retried (`RunNotRetryableError`), as its Run is not the chat's newest; the user can ask again.
+  That failure is likely where the second was answered: the first's reply is asked with a context
+  that ends on the assistant's message, which Claude 4.6 and later refuse with a `400` by the
+  provider's docs ([Prefill not supported](https://platform.claude.com/docs/en/api/errors)), not run
+  here. Left as a rare case. Way out: the message and its Run dated after the check of the
+  limits, the chat's own refusal still before it.
 
 ### From `context-window`
 
@@ -807,9 +824,8 @@ compiled or run.
 - Drizzle 1.0.0-rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` and `parallel` exist only on
   `drizzle-orm/postgres` and its `drizzle-orm/postgres/effect` driver, not on our
   `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md`).
-  The price refresh writes many prices one statement each (`Effect.forEach` over
-  `LlmPriceRepository.update`), as each has a guard of its own, and a repository's `update` of a
-  list does the same. Way out: move to `postgres/effect` and `bulkUpdate` once that loop costs.
+  A repository's `update` of a list writes each record by a statement of its own, as the price
+  refresh does. Way out: move to `postgres/effect` and `bulkUpdate` once that loop costs.
 
 ### From the pattern audit of 2026-12-09
 
@@ -848,7 +864,7 @@ Left open by the lab, each with its place:
 - recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
   (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
 - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
-  [D:ai] in L2 — `title-chat.use-case.test.ts:38`
+  [D:ai] in L2 — `title-chat.use-case.test.ts:35`
 
 ### From `ddd-structure`
 
@@ -901,7 +917,7 @@ row, the first three below.
 - A usage insert that dies after a title was answered dies the title's handler, so the queue
   delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
   stops (Hunt, shown) — `user-llm-usage-meter.ts:83`,
-  `apps/queues/chat/chat-initialized.handler.ts:13-27`. On a transport error the cause holds two
+  `apps/queues/chat/chat-initialized.handler.ts:11-25`. On a transport error the cause holds two
   defects, the raw `AiError` one of them, so `LlmCall.failAsLlmError`
   (`kernel/llm/llm-call.ts`) maps nothing, the reply's handler skips its `LlmError` branch
   and dies, and a title is redelivered (Hunt of the recut, shown).
@@ -932,10 +948,7 @@ Prices:
 
 - A price's `updated_at` is when `make llm-prices` saw it, not when Anthropic applied it; exact
   reconciliation needs the release notes' date (L3).
-- A daily run of `make llm-prices` on a schedule, for prices changed between deploys (L3). A
-  refresh that loses a race to another stores nothing and fails with a defect (the script exits
-  1, `make` 2): the schedule gives that case its sentence, and chooses whether it reruns by
-  itself.
+- A daily run of `make llm-prices` on a schedule, for prices changed between deploys (L3).
 - `make llm-prices` reaches only the tree's stage through `.alchemy/app.env`; a deployed stage
   (`prod`, `pr-<n>`) and CI have no such file, so a deployed stage holds no price and each billed
   request there logs `usage priced by defaults` (Design of L2's Shape, shown). Way out (the owner,
@@ -1001,7 +1014,7 @@ The chat and usage code:
 
 - `LlmError` crosses `ReplyToMessageUseCase` and `TitleChatUseCase`, against the check on the
   types of a module's entry — `application/core/chat/infra/adapters/chat-assistant.llm.ts:172`,
-  `use-cases/reply-to-message.use-case.ts:53`, `title-chat.use-case.ts:39`.
+  `use-cases/reply-to-message.use-case.ts:53`, `title-chat.use-case.ts:37`.
 - Outside the module only review keeps `AskMessageUseCase` out of its entry, and TS2307 refuses
   its file (Hunt) — `ask-message.use-case.ts`, its `layerNoDeps`. Every construction of the ask
   now requires the Runs' limiter, so none runs without the limits; an operation added to the use
@@ -1133,7 +1146,7 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
 - L12: helpers of two e2e files that read a table back for their cases (`seedUsers`,
   `readUsages`, `readPrices`), and the read-back in 'of $name stores it whole', left as the Shape's
   Assumed (e) decided — `application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts`,
-  `application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts:40` — open
+  `application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts:37` — open
 - L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer
   beside it replacing it; the Shape's claim, not run — `packages/db/db.client.ts:14` — open
 - L6: the anchored `paths:` (`/Makefile`, `/package.json`, `/*.ts`) were probed in the main tree
