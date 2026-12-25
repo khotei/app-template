@@ -4328,3 +4328,27 @@ Sent on 2026-12-25 at about 10:10, while L9's PR #177 was opened.
 Sent on 2026-12-25, after the answer on the rules review.
 
 > like write me summry of what review of base found, everyting which was run base on fabel
+
+## Part 429 — the owner asks what the list "Ждут Вас" is (verbatim)
+
+Sent on 2026-12-25, pasting four lines of the summary of the runs on `fable`:
+
+> Ждут Вас
+> - Intent в lab.md утверждает пять вещей, которые позже заменены Вашими решениями; это Ваш текст.
+> - Операторам видна смена имён spans: 38 ушло, 22 новых; в Intent этого нет.
+> - Правило о backend-тестах не загружается на use-cases/ и services/.
+> - Where.encode превращает одиночный DateTime в голый Date: в L9 не построено, открытый вопрос.
+>
+> What is this?
+
+## Part 430 — the owner on the guard and the update that dies (verbatim)
+
+Sent on 2026-12-25, quoting the two questions that stood open:
+
+> закрыть ли guard как принятую цену и строить ли сейчас «update падает на промахе». we don't need it
+
+## Part 431 — the owner says yes to the update that dies, and asks what a miss is (verbatim)
+
+Sent on 2026-12-25, right after part 430:
+
+> «update падает на промахе» this yes, you mean if update empty array?
