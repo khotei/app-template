@@ -3733,6 +3733,41 @@ make check
   `makeInsert`, which left the tree in L6. Row 2 (`toDotEnvLine`) stays though L11's
   audit names it: no rule asks for the split. L7 and L8 edit no file in common.
 
+- [N:ai] **Its review as a plan is back and decided** (`L8.2`): the workflow
+  `review-l8-shape-v4`, Rules (`opus medium`) and Design (`opus high`) over what the
+  fourth revision changes against the settled third, with a second reader (`opus high`)
+  on each finding; 659,116 tokens, 99 tool calls, about 13 minutes. 9 findings, 7
+  confirmed and 2 refuted, none of a loss of data. The whole result:
+  [research/l8/packages-shape-v4-review.md](research/l8/packages-shape-v4-review.md).
+  The same `shaper` draws the fifth revision with these ends.
+  - **D1, taken.** `SchemaCodec.encode`, `decode` and `ReadableModel` wrote by hand,
+    three times, what Effect exports as `Schema.ConstraintCodec`; the library's type is
+    taken (built by the Design pass: no error, the four wrong bodies still refused on
+    their own lines).
+  - [D:ai] **D2 with R1: `makeUpdate` states its answer through `Written`, in a spelling
+    that holds its body.** The fourth revision left it inferred, as the settled spelling
+    lets a set pass as the row; that departed from the settled row 7 (part 355) and from
+    `composed-function-states-its-type`, with no end named. A third spelling, built by
+    the Design pass and again by the second reader, states the answer and refuses both
+    wrong bodies inside the function, with no caller changed: type parameters with
+    defaults of the model's own members under `NoInfer`. Source: part 355 ("so that the
+    compiler holds their bodies"), the rule, the two runs. Cost: three type parameters no
+    caller names, about 15 lines, on a function the Shape's Later list proposes to
+    replace. The other options, his to pick: inferred (a wrong body is refused only at
+    its callers in `application/`), or the settled spelling as written (a wrong body
+    compiles).
+  - **R2:** the build's commits take their round ids at the build, as `L8.1` is taken.
+    **R3, R4** (`claim-only-what-was-seen`): two sentences of the Shape said more than
+    its runs show; corrected, with the missing runs added.
+  - **D4, taken:** a stale open item of `docs/knowledge/roadmap.md` (rows of `selectMany`
+    encoded by hand, naming two tests that encode none any more) leaves in row 17, so
+    L7 and L8 then share that page, in hunks far apart.
+  - **Refuted:** R5 (no unsupported claim is left on L7's diff applying over this one)
+    and D3 (the empty last call of `encodeRow` is already a `Later` line).
+  - Fixes `L8.1`: its message says `make link-check` gave 0 errors, which was not seen;
+    the check gave 1 error, a link of the kept draft written relative to this file's
+    folder. The link is corrected in the kept copy; the check now gives 0 errors.
+
 ## L9 — L5's unit 3, `kernel/` with `runtime/`: every reason named, one source a fact, true names
 
 The third revision of its `shaper` (`L4.123`): the second draft, which the owner settled,
