@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Cause, DateTime, Effect, Equal, Option, Schema } from 'effect'
 import { Model } from 'effect/schema'
 
-import { epoch, issuesOf } from '@app-template/packages/testing'
+import { epoch, issuePathsOf, issuesOf } from '@app-template/packages/testing'
 
 import { SchemaCodec } from '#schema/schema-codec'
 import { SchemaId } from '#schema/schema-id'
@@ -80,7 +80,7 @@ describe('SchemaRowCodec.decodeOne and decodeMany', () => {
       const decoded = SchemaRowCodec.decodeOne(Order)(Option.some(drifted))
       const defect = yield* decoded.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
 
-      assert.isTrue(Schema.isSchemaError(defect))
+      assert.deepStrictEqual(issuePathsOf(defect), [['value', 'createdAt']])
     }),
   )
 })

@@ -1,0 +1,10 @@
+Over 1b3e00b3bf.
+commit-1.diff to commit-6.diff applied in turn: tree b82bcbb6e1c0d7ed390ff5a77684a72e19a1fff4
+packages-shape-v5.diff applied whole:           tree b82bcbb6e1c0d7ed390ff5a77684a72e19a1fff4
+L7's fourth revision (scripts-shape-v4.diff) over the whole diff, git apply --check: exit 0
+files both diffs edit: docs/knowledge/roadmap.md 
+both applied, L7's over this one: git apply exit 0
+  type check (effect-tsgo -b --force): exit 0
+  bun lint: exit 0
+  unit tests: exit 0 Tests 586 passed (586)
+the other order, this diff over L7's, git apply --check: exit 0
