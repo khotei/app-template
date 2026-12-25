@@ -164,12 +164,12 @@ describe('MessageRepository', () => {
         const question = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000052')
         const followUp = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000051')
         /*
-         * Seeded by row: `generateMinted` makes ids in creation order, which would hide the order
-         * read.
+         * Seeded by row, the later first: `generateMinted` makes ids in creation order, which would
+         * hide the order read, as would rows stored in it.
          */
         yield* db.insert(messageTable).values([
-          { author: 'user', chatId, createdAt: parentCreatedAt, id: question, text: 'Hi', userId },
           { author: 'user', chatId, createdAt: later, id: followUp, text: 'And?', userId },
+          { author: 'user', chatId, createdAt: parentCreatedAt, id: question, text: 'Hi', userId },
         ])
         yield* db.insert(runTable).values(
           Arr.map(

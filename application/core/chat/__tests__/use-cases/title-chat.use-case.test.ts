@@ -24,6 +24,10 @@ describe('TitleChatUseCase', () => {
       "titles the user's untitled chat from the one message its ids name, reading and writing the chat only while it is untitled",
       () => {
         const lisbonWeekend = ChatTitle.make('Lisbon weekend')
+        const read = new Chat({
+          ...chat,
+          context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+        })
         const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
         const meter = recordBilledOwners()
         const { logs, layer: logger } = recordLogs()
@@ -31,7 +35,7 @@ describe('TitleChatUseCase', () => {
         const chatReads = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
         const chats = recordChatWrites({
           getOne: (where) =>
-            Ref.update(chatReads, (all) => Arr.append(all, where)).pipe(Effect.as(chat)),
+            Ref.update(chatReads, (all) => Arr.append(all, where)).pipe(Effect.as(read)),
         })
         return Effect.gen(function* () {
           const titles = yield* TitleChatUseCase
@@ -45,7 +49,7 @@ describe('TitleChatUseCase', () => {
           ])
           assert.deepStrictEqual(yield* chats.updates, [
             {
-              chat: new Chat({ ...chat, title: Option.some(lisbonWeekend) }),
+              chat: new Chat({ ...read, title: Option.some(lisbonWeekend) }),
               where: { title: Option.none() },
             },
           ])

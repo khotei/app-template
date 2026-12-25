@@ -84,6 +84,16 @@ export const failedRun = new FailedRun({
   status: 'failed',
 })
 
+/** A fixture: the Run a retry of `failedRun` queues, a second later. */
+export const retriedRun = new QueuedRun({
+  ...queuedRun,
+  createdAt: DateTime.makeUnsafe(1000),
+  id: RunId.make('0192d4e0-7b3a-7c00-8000-000000000033'),
+  updatedAt: DateTime.makeUnsafe(1000),
+})
+/** A fixture: the id and times `retriedRun` was made with. */
+export const retriedRunMinted = Struct.pick(retriedRun, ['createdAt', 'id', 'updatedAt'])
+
 /** A fixture: `queuedRun` as read before `epoch`, so the Run a write returns at `epoch` differs. */
 export const readQueued = new QueuedRun({ ...queuedRun, updatedAt: DateTime.makeUnsafe(-1000) })
 

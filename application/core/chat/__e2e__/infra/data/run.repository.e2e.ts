@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Cause, DateTime, Effect, Exit, Layer, Struct } from 'effect'
+import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Struct } from 'effect'
 import { SqlError } from 'effect/sql'
 import { TestClock } from 'effect/testing'
 
@@ -39,6 +39,7 @@ const seededAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-11-09T00:00:00.123
 const userId = UserId.make('0192d4e0-7b3a-7c00-8000-0000000000a0')
 const strangerId = UserId.make('0192d4e0-7b3a-7c00-8000-0000000000af')
 const chatId = ChatId.make('0192d4e0-7b3a-7c00-8000-0000000000a1')
+const otherChatId = ChatId.make('0192d4e0-7b3a-7c00-8000-0000000000a3')
 const userMessageId = MessageId.make('0192d4e0-7b3a-7c00-8000-0000000000a2')
 const replyId = MessageId.make('0192d4e0-7b3a-7c00-8000-0000000000a9')
 
@@ -73,17 +74,19 @@ const createQueued = SchemaModel.generateMinted(QueuedRun).pipe(
   Effect.map((minted) => RunFactory.createFirstRun(userMessageOfRun, minted)),
 )
 
-/** The user, the chat, the user message a Run answers, and the assistant's reply to it. */
+/** The user and two chats of theirs, in one the user message a Run answers and the reply to it. */
 const seed = Effect.gen(function* () {
   const db = yield* DatabaseClient
   yield* db.insert(users).values({ createdAt: seededAt, id: userId })
-  yield* db.insert(chats).values({
-    createdAt: seededAt,
-    id: chatId,
-    title: null,
-    updatedAt: seededAt,
-    userId,
-  })
+  yield* db.insert(chats).values(
+    Arr.map([chatId, otherChatId], (id) => ({
+      createdAt: seededAt,
+      id,
+      title: null,
+      updatedAt: seededAt,
+      userId,
+    })),
+  )
   yield* db
     .insert(messageTable)
     .values([userMessage, { ...userMessage, author: 'assistant', id: replyId, text: 'Hello' }])
@@ -243,7 +246,7 @@ describe('RunRepository', () => {
 
   describe('getOne', () => {
     it.effect(
-      "reads a Run by its id in its chat for its owner, and fails RunNotFoundError by its id alone for a stranger's",
+      "reads a Run by its id in its chat for its owner, and fails RunNotFoundError by its id alone for another chat's or another user's",
       () =>
         Effect.gen(function* () {
           const runs = yield* RunRepository
@@ -252,16 +255,21 @@ describe('RunRepository', () => {
           const queued = yield* runs.insert(created)
 
           const owned = yield* runs.getOne(keyOf(queued))
+          const elsewhere = yield* runs
+            .getOne({ ...keyOf(queued), chatId: otherChatId })
+            .pipe(Effect.flip)
           const foreign = yield* runs
             .getOne({ ...keyOf(queued), userId: strangerId })
             .pipe(Effect.flip)
 
           assert.deepStrictEqual(owned, queued)
-          assertSchemaEquals(
-            RunNotFoundError,
-            foreign,
-            new RunNotFoundError({ where: { id: queued.id } }),
-          )
+          for (const error of [elsewhere, foreign]) {
+            assertSchemaEquals(
+              RunNotFoundError,
+              error,
+              new RunNotFoundError({ where: { id: queued.id } }),
+            )
+          }
         }).pipe(Effect.provide(RepositoryTest)),
     )
 

@@ -87,21 +87,23 @@ describe('RunLimiter', () => {
       ),
     )
 
-    it.effect('past the global budget fails with LlmUsageGlobalBudgetReachedError', () =>
-      Effect.gen(function* () {
-        const error = yield* ensureWithinLimits().pipe(Effect.flip)
+    it.effect(
+      'past the global budget fails with LlmUsageGlobalBudgetReachedError, with no Run limit set',
+      () =>
+        Effect.gen(function* () {
+          const error = yield* ensureWithinLimits().pipe(Effect.flip)
 
-        assert.strictEqual(error, budgetReached)
-      }).pipe(
-        Effect.provide(
-          layerRunLimiterTest({
-            budgets: budgetsRefusing,
-            runs: { count: () => Effect.succeed(0) },
-            usages: usagesPassing,
-            userRunLimit: oneRun,
-          }),
+          assert.strictEqual(error, budgetReached)
+        }).pipe(
+          Effect.provide(
+            layerRunLimiterTest({
+              budgets: budgetsRefusing,
+              runs: {},
+              usages: usagesPassing,
+              userRunLimit: Option.none(),
+            }),
+          ),
         ),
-      ),
     )
 
     it.effect(
