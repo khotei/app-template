@@ -12,7 +12,7 @@ import { WebSite } from '#runtime/apps/web.app'
 import { AppEnvResource } from '#runtime/common/app-env'
 import { AppProcess } from '#runtime/common/app-process'
 import { CurrentStage } from '#runtime/common/current-stage'
-import { projectName } from '#runtime/common/resource-name'
+import { projectName } from '#runtime/common/project-name'
 import { Database } from '#runtime/resources/database.resource'
 import { SQSQueue } from '#runtime/templates/sqs-queue.template'
 
@@ -78,7 +78,7 @@ const databaseOutputByKind = {
  * argument list.
  */
 const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
-  const { env, ports, apiUrl, path } = yield* AppEnvResource.write(resources)
+  const { env, ports, apiUrl, path } = yield* AppEnvResource.declare(resources)
   const { resolve } = yield* Path.Path
 
   yield* Command.Dev('api-dev', {
@@ -103,7 +103,7 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
  * `make web-dev`), each under a debugger or not, on the addresses this returns.
  */
 const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
-  const { ports, apiUrl, path } = yield* AppEnvResource.write(resources)
+  const { ports, apiUrl, path } = yield* AppEnvResource.declare(resources)
   return {
     apps: { api: { url: apiUrl }, web: { url: `http://localhost:${ports.web}/` } },
     files: { appEnv: { path } },

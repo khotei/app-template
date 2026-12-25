@@ -407,7 +407,7 @@ or a `make app-start`).
   a deploy: no file reaches a Lambda, but what its init reads of `.env` at the plan, which the
   config hook copies (Anthropic's key, `LOG_LEVEL`, the user's limit).
 - **One value's path,** the queues' URLs as the example. `AppQueues` declares a queue per
-  queue message; the stack hands their URLs, `queues.<name>.url`, to `AppEnvResource.write`
+  queue message; the stack hands their URLs, `queues.<name>.url`, to `AppEnvResource.declare`
   (`runtime/common/app-env.ts`), which encodes a whole value of `AppEnv.written` (`QUEUE_URLS`, a
   record by queue name, encoded as the `<name>=<url>` pairs joined by commas; a field left out,
   added or misspelt fails typecheck), declares the `AppEnvResource.File` that writes it through

@@ -99,7 +99,7 @@ export class AppEnvResource {
    * whatever they are, the database's URL, each queue's URL by its name, and the ports and the
    * address the web's Vite proxies `/api` to.
    */
-  static readonly write = Effect.fn('AppEnvResource.write')(function* ({
+  static readonly declare = Effect.fn('AppEnvResource.declare')(function* ({
     databases,
     queues,
   }: AppEnvSources) {
