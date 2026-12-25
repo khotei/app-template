@@ -15,7 +15,8 @@ import { Html } from 'effect/ui/html'
  *
  * Run it from the repository's root:
  *   bun --bun vitest run --project unit apps/ui-learning/l01-loop
- *   make ui-learning-dev, then open the URL it prints; `/__workbench/` lists the cases
+ *   make ui-learning-dev, then open `/l01-loop` at the URL it prints; `/__workbench/` lists the
+ *   cases
  */
 
 /*

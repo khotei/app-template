@@ -1,16 +1,26 @@
-import { Effect, Layer } from 'effect'
+import { Effect, Layer, Option } from 'effect'
 import { BrowserHost } from 'effect/ui/html'
 
 import { AskBox } from '#ui-learning/l01-loop/ask-box'
+import { LessonTable } from '#ui-learning/lesson-table.util'
 
 const root = document.getElementById('root')
 if (root === null) throw new Error('#root is missing from index.html')
 
 /*
- * The newest lesson's component; the older ones stay in the workbench, `/__workbench/`.
+ * Each lesson at `/<folder>`, the last one at `/` too.
  *
  * ⚛️ `createRoot(root).render(…)`.
- * 🔬 The mount is a Layer: the box is on the page while the Layer is up, and `launch` keeps it up:
- *    `ui/html/BrowserHost.ts:519`, `ui/` as in the lesson's header.
+ * 🔬 A mount is a Layer: the lesson is on the page while the Layer is up, and `launch` keeps it up:
+ *    `ui/html/BrowserHost.ts:519`, `ui/` as in the first lesson's header.
+ * ⚠️ No `import(…)` here: Vite then reloads the page on a save of a lesson, in place of the
+ *    devtools' swap of its component.
  */
-BrowserHost.mount(AskBox, {}, root).pipe(Layer.launch, Effect.runFork)
+const lessons = {
+  'l01-loop': BrowserHost.mount(AskBox, {}, root),
+}
+
+const lesson = LessonTable.pick(lessons, location.pathname)
+if (Option.isNone(lesson)) throw new Error(`No lesson at ${location.pathname}`)
+
+lesson.value.pipe(Layer.launch, Effect.runFork)
