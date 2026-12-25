@@ -1,4 +1,4 @@
-import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Predicate, Struct, type Types } from 'effect'
 
 import { DatabaseClient, llmPrices, Where } from '@app-template/kernel/data'
 import { DbFilter, DbQuery } from '@app-template/packages/db'
@@ -58,7 +58,7 @@ export class LlmPriceRepository extends Context.Service<
     const updateGiven = Effect.fn('LlmPriceRepository.update')(function* (
       given: LlmPrice | ReadonlyArray<LlmPrice>,
     ) {
-      if ('id' in given) return yield* updateOne(given)
+      if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given)
       return yield* Effect.forEach(given, (price) => updateOne(price))
     })
 

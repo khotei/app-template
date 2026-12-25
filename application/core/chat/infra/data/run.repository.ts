@@ -1,6 +1,6 @@
 import { count } from 'drizzle-orm'
 
-import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Option, Predicate, Struct, type Types } from 'effect'
 
 import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
 import { DbFilter, DbQuery } from '@app-template/packages/db'
@@ -80,7 +80,7 @@ export class RunRepository extends Context.Service<
       given: ReadonlyArray<T> | T,
       where?: RunUpdateWhere,
     ) {
-      if ('id' in given) return yield* updateOne(given, where)
+      if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given, where)
       return yield* Effect.forEach(given, (run) => updateOne(run, where))
     })
 
