@@ -75,13 +75,13 @@ export class RunNotRetryableError extends Schema.TaggedError<RunNotRetryableErro
 }
 
 const runFields = {
-  chatId: ChatId.pipe(SchemaField.insertOnly),
+  chatId: ChatId.pipe(SchemaField.InsertOnly),
   createdAt: Model.DateTimeInsertFromDate,
   id: Model.UuidV7Insert(RunId),
   updatedAt: Model.DateTimeUpdateFromDate,
   /** The owner of the Run's chat. */
-  userId: UserId.pipe(SchemaField.insertOnly),
-  userMessageId: MessageId.pipe(SchemaField.insertOnly),
+  userId: UserId.pipe(SchemaField.InsertOnly),
+  userMessageId: MessageId.pipe(SchemaField.InsertOnly),
 }
 
 /**

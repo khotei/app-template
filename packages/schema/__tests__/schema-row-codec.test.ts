@@ -14,7 +14,7 @@ const CustomerId = SchemaId.build('CustomerId')
 
 class Order extends Model.Class<Order>('Order')({
   createdAt: Model.DateTimeInsertFromDate,
-  customerId: CustomerId.pipe(SchemaField.insertOnly),
+  customerId: CustomerId.pipe(SchemaField.InsertOnly),
   id: Model.UuidV7Insert(OrderId),
   note: Schema.OptionFromNullOr(Schema.String.check(Schema.isNonEmpty())).pipe(
     Schema.withConstructorDefault(Effect.succeedNone),
@@ -40,7 +40,7 @@ const order = new Order({
 /** A refund of `order`: a second member of the union a ledger reads, apart by its status. */
 class Refund extends Model.Class<Refund>('Refund')({
   createdAt: Model.DateTimeInsertFromDate,
-  customerId: CustomerId.pipe(SchemaField.insertOnly),
+  customerId: CustomerId.pipe(SchemaField.InsertOnly),
   id: Model.UuidV7Insert(OrderId),
   status: Schema.Literal('refunded'),
   updatedAt: Model.DateTimeUpdateFromDate,

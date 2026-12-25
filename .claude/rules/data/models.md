@@ -66,8 +66,8 @@ paths:
   each field is declared by the variant helper for its kind:
   - an id the insert generates: `Model.UuidV7Insert(OrderId)`;
   - the times: `Model.DateTimeInsertFromDate` (created), `Model.DateTimeUpdateFromDate` (updated);
-  - a field the insert alone sets: `CustomerId.pipe(insertOnly)`, by one shared modifier,
-    `insertOnly = Model.FieldExcept(['update', 'jsonUpdate'])`, never by the call at the field;
+  - a field the insert alone sets: `CustomerId.pipe(InsertOnly)`, by one shared modifier,
+    `InsertOnly = Model.FieldExcept(['update', 'jsonUpdate'])`, never by the call at the field;
   - a field the API may not serve, a secret included: `Model.Sensitive`;
   - a record of another table a read fills: `Model.FieldOnly(['select'])`.
 
@@ -99,7 +99,7 @@ paths:
 ```ts
 const orderFields = {
   createdAt: Model.DateTimeInsertFromDate,
-  customerId: CustomerId.pipe(insertOnly), // the project's one shared modifier
+  customerId: CustomerId.pipe(InsertOnly), // the project's one shared modifier
   id: Model.UuidV7Insert(OrderId),
   review: Schema.OptionFromNullOr(Review).pipe(
     Schema.withConstructorDefault(Effect.succeedNone), // an order is stored before its review

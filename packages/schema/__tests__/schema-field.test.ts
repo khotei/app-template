@@ -22,7 +22,7 @@ class ShippedOrder extends Model.Class<ShippedOrder>('ShippedOrder')({
 /** A line of an order: the order it belongs to is set by the insert alone. */
 class OrderLine extends Model.Class<OrderLine>('OrderLine')({
   id: Schema.String,
-  orderId: Schema.String.pipe(SchemaField.insertOnly),
+  orderId: Schema.String.pipe(SchemaField.InsertOnly),
 }) {}
 
 /** The rows of `orders`, a placed or a shipped order by the status it holds. */
@@ -84,7 +84,7 @@ describe('SchemaField.Never', () => {
   })
 })
 
-describe('SchemaField.insertOnly', () => {
+describe('SchemaField.InsertOnly', () => {
   it('leaves its column out of the two variants of an update alone', () => {
     const holds = (fields: Schema.Struct.Fields) => Struct.keys(fields).includes('orderId')
 

@@ -46,5 +46,5 @@ export class Chat extends Model.Class<Chat>('Chat')({
   ),
   title: Schema.OptionFromNullOr(ChatTitle),
   updatedAt: Model.DateTimeUpdateFromDate,
-  userId: UserId.pipe(SchemaField.insertOnly),
+  userId: UserId.pipe(SchemaField.InsertOnly),
 }) {}

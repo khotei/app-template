@@ -19,7 +19,7 @@ export class MessageNotFoundError extends Schema.TaggedError<MessageNotFoundErro
 }
 
 const messageFields = {
-  chatId: ChatId.pipe(SchemaField.insertOnly),
+  chatId: ChatId.pipe(SchemaField.InsertOnly),
   createdAt: Model.DateTimeInsertFromDate,
   id: Model.UuidV7Insert(MessageId),
   /** Finished text: a user's as asked, an assistant's as the Run that wrote it ended with. */
@@ -30,7 +30,7 @@ const messageFields = {
     }),
   ),
   /** The owner of the message's chat. */
-  userId: UserId.pipe(SchemaField.insertOnly),
+  userId: UserId.pipe(SchemaField.InsertOnly),
 }
 
 /** A message as `messages` holds it, read with its Run; a message is never changed. */
