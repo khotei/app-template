@@ -292,13 +292,13 @@ for the markup lessons and the new app.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | The loop: an ask box whose click becomes a new screen · visible: `bun --bun vitest run --project unit apps/ui-learning/l01-loop`, and `bun run dev` in `apps/ui-learning` of the practice tree | minimal | learn | in progress |
+| L1 | The loop: an ask box whose click becomes a new screen · visible: `bun --bun vitest run --project unit apps/ui-learning/l01-loop`, and `bun run dev` in `apps/ui-learning` of the practice tree | minimal | learn | built, waits for the owner |
 
-Resume: L1, `run`: an `implementer` builds the pilot in the practice tree
-`/Users/v/lab/app-template/.claude/worktrees/effect-ui-practice` (branch `wt/effect-ui-practice`),
-which is its until it reports; its commits then land on `feat/effect-ui` by a fast-forward and
-are pushed to the draft PR. The `shaper` redraws Fit, Options and the Intent (Knowledge, L1's
-Notes); the redraw and L1's Shape get their Rules and Design passes before the owner reads them. Reread the lab skill
+Resume: L1, `run`: the pilot is built and merged (`L1.4`) and waits for the owner's read, his
+answer on its Shape (`Assumed 11` to `14`, `20`, `21`, `[Q:ai] 1`) and on the budget. The
+`shaper`'s redraw of Fit, Options and the Intent is in the session's scratch file
+`effect-ui-redraw.md` and with two `reviewer`s, Rules and Design; their findings are decided, the
+`shaper` revises, and the redraw replaces those sections before the owner reads it. Reread the lab skill
 at `/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
 `review.md`; this tree's copy of the skill is older and is not the one to follow.
 
@@ -507,6 +507,37 @@ it.effect('clears the box on Escape', () =>
   the practice tree alone is owed before the lab's close. `apps/CLAUDE.md` names the app in its
   list; the comments' bend of `comment-says-why` ends as `difference-ends-in-rule-or-code` says,
   on the owner's word; the root `tsconfig.json` reference and the catalog lines land with it.
+
+- `[N:ai]` Built by an `implementer` (`opus medium`, 258,426 tokens) as `L1.2`, the app, and
+  `L1.3`, the lesson, merged into the lab's branch as `L1.4`. Its report: each Example's test run
+  red before its code; each of five 🧪 made and undone, only the named test failing; each of
+  sixteen cited source lines opened; the page, the devtools' timeline and time travel, and the
+  workbench's three cases seen in headless Chrome. Not seen: another browser, a hot reload that
+  reloads the page, several messages sharing one view run. No review has read the lesson.
+- `[N:ai]` Seen by the session at `L1.4`: `make check` exit 0 (530 unit tests, 127 e2e);
+  `bun --bun vitest run --project unit apps/ui-learning/l01-loop`, 4 passed; six of the cited
+  lines hold what the comments say (`ui/internal/kernel.ts:851`, `ui/UiStruct.ts:68`,
+  `ui/html/internal/dom.ts:811`, `ui/internal/executor.ts:23`, `ui/UiSchema.ts:220`,
+  `ui/View.ts:562`); a dev server answered 200 on `/`, `/__workbench/` and `/main.ts`. The session
+  opened no browser.
+- `[N:ai]` Over budget: the app's ten files come to 325 lines against 260, `ask-box.ts` alone 139,
+  most of it comments. For the owner: keep the comments at this length, or cut.
+- `[N:ai] Assumed 20:` (the `implementer`'s) Is the blank check written twice or once? `update`
+  and the button's `data-blank` both need it. (a) Twice, inline. (b) One unexported `isBlank` in
+  `ask-box.ts`. Pick: b, by `one-source-per-fact`; its form is that of
+  `application/core/chat/domain/message/message.util.ts:16`.
+- `[N:ai] Assumed 21:` (the `implementer`'s) Does `L1.2`, the app, hold `main.ts` and its script
+  tag? (a) Yes. (b) They land with the lesson in `L1.3`. Pick: b, by `one-change-per-commit`:
+  there is nothing to mount before the lesson, and `L1.2` alone serves an empty page.
+- `[N:ai]` The tree `/Users/v/lab/app-template/.claude/worktrees/effect-ui-practice` is the
+  owner's from now on, to run and change the lessons in; it takes each landed lesson by a
+  fast-forward. A later lesson is built in a worktree of its own.
+- `[N:ai]` Proposed Output. A click becomes a new screen in one loop: the DOM event's handler
+  yields a message, `update` returns the next Model from the Model and that message, and the view
+  runs again only when the Model is a new object, the runtime writing only what differs. Nothing
+  is remembered between runs but the Model. Proof:
+  `bun --bun vitest run --project unit apps/ui-learning/l01-loop`, 4 passed, the third case
+  showing that a blank ask hands back the same Model object.
 
 ### Output
 
