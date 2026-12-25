@@ -4454,3 +4454,13 @@ own standard:
 Sent on 2026-12-25 at about 12:05, after his ok of part 440:
 
 > if we will have workers in different aws zones is this case? Like even process sets time it sents with current time zone no? so when we compare or database save it it knows time zone and can compare ?
+
+## Part 442 — the owner asks where the clock case came from and what else is like it (verbatim)
+
+Sent on 2026-12-25 at about 12:25, under the paragraph that said a time zone does not help
+where the machine's own clock is wrong ("Это когда компьютер считает, что сейчас 10:00:05, а на
+самом деле 10:00:00. Пояс тут не помогает: он переводит показание в UTC, но не знает, что само
+показание ошибочно. База при сравнении тоже этого не видит."):
+
+> откуда ты эту проблему вообще вытащил? Мы могли нагородить кучу кода по какой то фиге
+> что если подобные случаи мы уже сделали? на пример как те что с апдейтами и то, с какими то супер едж кейсами которые мало вероятны или ошибка (die) это ок
