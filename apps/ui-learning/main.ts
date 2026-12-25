@@ -6,6 +6,7 @@ import { AskPanel } from '#ui-learning/l02-command/ask-panel'
 import { ChatList } from '#ui-learning/l03-children/chat-list'
 import { DraftPreview } from '#ui-learning/l04-view-functions/draft-preview'
 import { ChatPins } from '#ui-learning/l05-slots/chat-pins'
+import { ReplyCard } from '#ui-learning/l06-headless/reply-card'
 import { LessonTable } from '#ui-learning/lesson-table.util'
 
 const root = document.getElementById('root')
@@ -26,6 +27,7 @@ const lessons = {
   'l03-children': BrowserHost.mount(ChatList, {}, root),
   'l04-view-functions': BrowserHost.mount(DraftPreview, {}, root),
   'l05-slots': BrowserHost.mount(ChatPins, {}, root),
+  'l06-headless': BrowserHost.mount(ReplyCard, {}, root),
 }
 
 const lesson = LessonTable.pick(lessons, location.pathname)
