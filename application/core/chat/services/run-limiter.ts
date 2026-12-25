@@ -1,14 +1,10 @@
 import { Context, Effect, Layer, Option } from 'effect'
 
 import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
-import type {
-  LlmUsageGlobalBudgetReachedError,
-  LlmUsageLimitReachedError,
-} from '@app-template/application/usage/domain'
 import type { UserId } from '@app-template/application/user/domain'
 
 import { RunLimitPolicy } from '#chat/domain/run-limit/run-limit-policy'
-import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
 import { activeRunStatuses } from '#chat/domain/run/run.model'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
@@ -17,12 +13,7 @@ import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
 export class RunLimiter extends Context.Service<
   RunLimiter,
   {
-    readonly ensureWithinLimits: (
-      userId: UserId,
-    ) => Effect.Effect<
-      void,
-      LlmUsageGlobalBudgetReachedError | LlmUsageLimitReachedError | RunLimitReachedError
-    >
+    readonly ensureWithinLimits: (userId: UserId) => Effect.Effect<void, AskLimitError>
   }
 >()('@app-template/application/core/chat/services/RunLimiter', {
   make: Effect.gen(function* () {

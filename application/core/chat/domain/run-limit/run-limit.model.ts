@@ -1,5 +1,9 @@
 import { Schema } from 'effect'
 
+import type {
+  LlmUsageGlobalBudgetReachedError,
+  LlmUsageLimitReachedError,
+} from '@app-template/application/usage/domain'
 import { UserId } from '@app-template/application/user/domain'
 
 /** The most Runs a user may have active at once. */
@@ -16,3 +20,7 @@ export class RunLimitReachedError extends Schema.TaggedError<RunLimitReachedErro
     return `the user ${this.userId} has as many active Runs as their limit`
   }
 }
+
+/** An ask or a retry refused by any limit on one: the user's spend, the budget, the active Runs. */
+export type AskLimitError =
+  LlmUsageGlobalBudgetReachedError | LlmUsageLimitReachedError | RunLimitReachedError

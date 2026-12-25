@@ -1,13 +1,9 @@
 import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
 
-import type {
-  LlmUsageGlobalBudgetReachedError,
-  LlmUsageLimitReachedError,
-} from '@app-template/application/usage/domain'
 import { SchemaModel } from '@app-template/packages/schema'
 
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import { RunRetry } from '#chat/domain/run/run-retry'
 import { QueuedRun, type Run, type RunNotRetryableError } from '#chat/domain/run/run.model'
@@ -31,14 +27,7 @@ export class RetryMessageUseCase extends Context.Service<
      */
     readonly retry: (
       where: RetryMessageWhere,
-    ) => Effect.Effect<
-      Run,
-      | ChatNotFoundError
-      | LlmUsageGlobalBudgetReachedError
-      | LlmUsageLimitReachedError
-      | RunLimitReachedError
-      | RunNotRetryableError
-    >
+    ) => Effect.Effect<Run, AskLimitError | ChatNotFoundError | RunNotRetryableError>
   }
 >()('@app-template/application/core/chat/use-cases/RetryMessageUseCase', {
   make: Effect.gen(function* () {

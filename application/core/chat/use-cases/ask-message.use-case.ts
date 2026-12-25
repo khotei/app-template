@@ -1,9 +1,5 @@
 import { Cause, Context, Effect, Layer, Struct, type Types } from 'effect'
 
-import type {
-  LlmUsageGlobalBudgetReachedError,
-  LlmUsageLimitReachedError,
-} from '@app-template/application/usage/domain'
 import { DbTransaction } from '@app-template/packages/db'
 import { SchemaModel } from '@app-template/packages/schema'
 
@@ -11,7 +7,7 @@ import { ChatPolicy } from '#chat/domain/chat/chat-policy'
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { MessageAdmission } from '#chat/domain/message/message-admission'
 import { type AskedMessage, UserMessage } from '#chat/domain/message/message.model'
-import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import { QueuedRun, type RunActiveError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
@@ -37,14 +33,7 @@ export class AskMessageUseCase extends Context.Service<
     readonly ask: (
       where: AskMessageWhere,
       text: string,
-    ) => Effect.Effect<
-      UserMessage,
-      | ChatNotFoundError
-      | LlmUsageGlobalBudgetReachedError
-      | LlmUsageLimitReachedError
-      | RunActiveError
-      | RunLimitReachedError
-    >
+    ) => Effect.Effect<UserMessage, AskLimitError | ChatNotFoundError | RunActiveError>
   }
 >()('@app-template/application/core/chat/use-cases/AskMessageUseCase', {
   make: Effect.gen(function* () {

@@ -990,7 +990,7 @@ Limits:
   line asked of L7, is L6's `UserLlmUsageCalculator.getCurrent`.
 - One usage check for chat: a facade `ensureWithinLimits` in usage that runs the user's spend and
   the global budget as one call, in place of the two `RunLimiter.ensureWithinLimits` makes today
-  (`application/core/chat/services/run-limiter.ts:37-39`; the
+  (`application/core/chat/services/run-limiter.ts:28-30`; the
   owner, 2026-12-16).
 - The global budget's own brand: `LlmUsageGlobalBudget` holds the user's `LlmUsageLimit`
   (`application/supporting/usage/infra/settings/llm-usage-global-budget.ts:11-14`),

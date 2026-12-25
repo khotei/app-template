@@ -1,16 +1,12 @@
 import { Context, Effect, Layer, Option, type Types } from 'effect'
 
-import type {
-  LlmUsageGlobalBudgetReachedError,
-  LlmUsageLimitReachedError,
-} from '@app-template/application/usage/domain'
 import { EntityOrder } from '@app-template/kernel/data'
 import { SchemaModel } from '@app-template/packages/schema'
 
 import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { Chat, type ChatNotFoundError, type ChatTitle } from '#chat/domain/chat/chat.model'
 import type { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
-import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+import type { AskLimitError } from '#chat/domain/run-limit/run-limit.model'
 import type {
   Run,
   RunActiveError,
@@ -37,10 +33,6 @@ export type UserMessageWhere = Types.Simplify<Pick<Message, 'chatId' | 'id' | 'u
 
 /** A Run by its id in its chat, of the user `userId` names. */
 export type UserRunWhere = Types.Simplify<Pick<Run, 'chatId' | 'id' | 'userId'>>
-
-/** The limits on an ask, each a refusal of a new Run. */
-type AskLimitError =
-  LlmUsageGlobalBudgetReachedError | LlmUsageLimitReachedError | RunLimitReachedError
 
 /**
  * A user's chats, their messages and Runs, as their owner sees them: another user's chat, message
