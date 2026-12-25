@@ -29,8 +29,8 @@ paths:
     writes, is a plain schema built by its constructor; so is a record no table holds (a request).
   - A type derived from the field list (a pick of fields a method takes) is no shape written by
     hand.
-  - The storage's own types, typed from the table (the entity, the storage's filter, the columns
-    a write may set), are the storage's side, not shapes of the model.
+  - The storage's own types, typed from the table (its row, the storage's filter), are the
+    storage's side, not shapes of the model.
 - **Purpose:** each field's flow is stated once, so no write shape or served shape repeats a
   field's rule, and a new field reaches every shape by one line. A shape written by hand drifts
   from the list: an update sets a field only the insert may set, or the API serves a hidden one.
@@ -62,8 +62,8 @@ paths:
 - **Subject:** the declaration of a stored record's model and its fields in Effect's `Model`
   module (`effect/schema`).
 - **Requirement:** a stored record is a `Model.Class`, or, where its fields differ by its status or
-  kind, a `Model.Union` of one `Model.Class` per case; a record no table holds is a `Schema.Class`;
-  each field is declared by the variant helper for its kind:
+  kind, a `Model.Union` of one `Model.Class` per case; a record no table holds is a `Schema.Class`,
+  a value one JSON column holds a `Schema.Struct`; each field is declared by its kind's helper:
   - an id the insert generates: `Model.UuidV7Insert(OrderId)`;
   - the times: `Model.DateTimeInsertFromDate` (created), `Model.DateTimeUpdateFromDate` (updated);
   - a field the insert alone sets: `CustomerId.pipe(InsertOnly)`, by the one shared modifier the
@@ -80,9 +80,8 @@ paths:
   schemas (`.json`) that `Schema.toTaggedUnion` alone drops from the union's type; a subset of the
   variants is a union of its classes built the same way.
 
-  Ids and times come only from these variants' own defaults, run by a write or by the one function
-  the project's instructions name, never from a service (`DateTime.now`, a generator of its own),
-  and no rule compares a new record's two times.
+  A new record's id and its created and updated times come only from these variants' defaults, run
+  by a write or by the one function the project's instructions name; no rule compares the two.
 - **Applicability:**
   - Effect 4's `Model` module, marked unstable: another version's names may differ.
   - A select-only field takes a constructor default (an `Option` defaulting to none) only where
@@ -90,12 +89,13 @@ paths:
     field typed as the related record itself, not an `Option`, takes none, so a construction that
     leaves it out fails to compile.
 - **Purpose:** the class is what a read decodes, `.insert` and `.update` what a write encodes,
-  `.json` what the API serves. The variants generate the ids and the times, so no service makes
-  one. Each time is its own read of the clock, so a new record's two times may differ.
-  `Model.Sensitive` leaves its field out of every json variant. The class's constructor takes the
-  select variant's fields, so it requires a select-only field unless a default gives one, and a
-  default where every record has the related one would let a construction drop it unseen.
-- **Tier:** strict; form: a union's shared columns as one spread object, no `extend`, no function.
+  `.json` what the API serves. The variants generate a new record's id and its two times, so no
+  service makes them. Each time is its own read of the clock, so a new record's two times may
+  differ. `Model.Sensitive` leaves its field out of every json variant. The class's constructor
+  takes the select variant's fields, so it requires a select-only field unless a default gives one,
+  and a default where every record has the related one would let a construction drop it unseen.
+- **Tier:** strict; form: a JSON column's `Schema.Struct`, a union's shared columns as one spread
+  object, no `extend`, no function.
 
 ```ts
 const orderFields = {
