@@ -4214,3 +4214,12 @@ Sent on 2026-12-25 at about 12:05, after the state of the ticket and its six que
 Sent on 2026-12-25 at about 12:15, while the results were being saved.
 
 > what is wating for me, not on base
+
+## Part 414 — the owner's ok, and the parallel work: align it or run it (verbatim)
+
+Sent on 2026-12-25 at about 12:40, after the list of what waits for him apart from the base:
+six questions that gate a build, each with its recommendation, and five that gate nothing.
+
+> ok
+>
+> But we have running review,shapers... on other l*, should we align, if not. run it.
