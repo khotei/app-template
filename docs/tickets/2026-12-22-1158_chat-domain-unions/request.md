@@ -4591,3 +4591,13 @@ of 2026-12-25 before this one were estimated by the session, not read from a clo
 by up to four hours at part 456 (37 of the 47 timed parts state a time later than the commit that
 added them: `git blame` of each line against its commit's date). Each such part was sent before
 its commit's time; the order of the parts is right.
+
+## Part 458 — the owner takes the two points of L14's Shape (verbatim)
+
+Sent on 2026-12-25 at about 13:28 (the machine's clock), under the report that L14's build had
+started and its two points put to him ("`{ force: true }` при удалении ссылок на worktree
+убирается, как было решено"; "Новая цена `L14.10`, которую я раньше не называл", an ask stored
+after a later ask's reply is asked with a context that ends on the assistant's message), each with
+"Сборка их не ждёт; остановите, если не согласны":
+
+> ok
