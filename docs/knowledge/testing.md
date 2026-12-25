@@ -33,12 +33,12 @@ a service over a client   what it sends and reads, at its library seam      unit
 repository, S3 or SQS     what Postgres, S3 or SQS does with a call         integration
 a service's or a use      a race or a rollback of them together             integration
 case's writes
-the api, both apps        the journey, a race, a rollback                   system
+the api, both apps        the journey, a fault that crosses a process       system
 ```
 
 A use case's unit tests show what its code decides: the order of its steps, its answer to an error
 or an interrupt. What Postgres decides for its writes together, a race or a rollback, no double can
-show; the chat's use cases prove it by system tests, user's registration by integration tests.
+show, so an integration test at the use case does.
 Why a behaviour is proven at the lowest level that can show it, and which of two cases with one
 claim goes:
 [behaviour-proven-at-its-lowest-level](../../.claude/rules/tests/levels.md#behaviour-proven-at-its-lowest-level).
@@ -68,7 +68,7 @@ the rule's question   the double
 (2)                   a Mock: Layer.mock(<Leaf>, { … })
 (3)                   a record<Thing>() Fake, or a Ref in the file until shared
 (4)                   scripted reads in a Ref, as below
-none of them          an integration case on the repository, or a system case through the api
+none of them          an integration case, on the repository or at the use case
 ```
 
 Scripted reads are a Mock whose read returns what a `Ref` holds, and the case sets the `Ref`
@@ -158,9 +158,12 @@ This section tells which test catches which kind of bug, and what a bug's fix br
 a rule's mistake         ─▶ its test at the lowest seam that owns it
 an untried input         ─▶ a property test over generated inputs
 an interrupt mid-flow    ─▶ a held call interrupted at a chosen point
-two requests at once     ─▶ a race on Postgres: rival requests, an outcome that holds whoever wins
+one message delivered    ─▶ a race on Postgres: rival requests, an outcome that holds whoever wins
+twice
 a write half done        ─▶ a rollback on Postgres: it refuses one write, nothing is kept
 a wiring mistake         ─▶ the journey through the api
+a fault that crosses     ─▶ a system case: a reply the language model refuses, an event SQS
+a process                   refuses, a limit the worker's bill reaches and the api enforces
 ```
 
 - **A bug's fix lands with its failing test,** at the seam that owns the broken rule, so the test

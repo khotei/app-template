@@ -13,6 +13,7 @@ import { TestClock } from 'effect/testing'
 import type { LlmRequestUsage } from '#kernel/llm/llm-request-usage'
 import { LlmUsageMeter } from '#kernel/llm/llm-usage-meter'
 import { LlmClient } from '#kernel/llm/llm.client'
+import { buildAnthropicAnswer } from '#testing/llm/anthropic.test-fake'
 
 type Respond = (
   request: HttpClientRequest.HttpClientRequest,
@@ -23,26 +24,6 @@ const payload = {
   messages: [{ content: 'Hi', role: 'user' }],
   model: 'claude-sonnet-5-5',
 } satisfies typeof Generated.BetaCreateMessageParams.Encoded
-
-/** A Messages API response, its usage the four counts a call is billed by. */
-const answered = () =>
-  Response.json({
-    content: [{ text: 'Hello', type: 'text' }],
-    id: 'msg_test',
-    model: 'claude-sonnet-5-5',
-    role: 'assistant',
-    stop_reason: 'end_turn',
-    stop_sequence: null,
-    type: 'message',
-    usage: {
-      cache_creation: null,
-      cache_creation_input_tokens: 20,
-      cache_read_input_tokens: 100,
-      input_tokens: 10,
-      output_tokens: 5,
-      service_tier: null,
-    },
-  })
 
 const overloaded = () =>
   Response.json(
@@ -113,7 +94,10 @@ describe('LlmClient.layerClientFromKey', () => {
     "createMessage answered hands the caller's recorder one answered usage, with the four token counts and the stop reason",
     () =>
       Effect.gen(function* () {
-        const { usages } = yield* askMetered(() => Effect.succeed(answered()), createMessage)
+        const { usages } = yield* askMetered(
+          () => Effect.succeed(buildAnthropicAnswer('Hello')),
+          createMessage,
+        )
 
         assert.deepStrictEqual(usages, [
           {

@@ -261,8 +261,8 @@ graph LR
 - **Scope.** Anthropic's code execution tool with its `docx`, `xlsx`, `pptx`, `pdf` Skills and the
   Files API; uploading a user's file into the container; downloading produced files into S3 as
   attachments of the assistant message; the placeholder syntax; the `pause_turn` continuation;
-  deleting files at Anthropic once copied; the e2e's scripted assistant producing a file; audio by a
-  speech-to-text service.
+  deleting files at Anthropic once copied; the e2e's scripted Anthropic API producing a file; audio
+  by a speech-to-text service.
 - **Out of scope.** Providers other than Anthropic.
 - **Open questions for its feature phase.** One container per chat or per reply; which files go
   to the model natively (images, PDF, text) and which through the container; how to send a
@@ -548,16 +548,11 @@ moves it into its own `Later` and deletes it here.
 
 ### From `chat-assistant`
 
-- (2026-11-27) Once, under `make check`, four cases of `apps/e2e/api/chat.e2e.ts`, all in
-  `a write Postgres refuses, through the api`, failed with "Test timed out in 30000ms" or
-  "60000ms": "an ask whose Run is refused leaves no message and no chat change", "a Run whose
-  move to completed Postgres refuses ends failed with its chat and keeps no reply", "a retry
-  after a failed Run is answered by the worker, and a reload shows the reply" and "a refused chat
-  delete keeps every row". Vitest pointed at `:118`, `:134`, `:153` and `:177`, lines of other cases
-  among them, and printed a run of 5.43 s. The next `make test-e2e` and `make check`, the tree
-  unchanged, passed 87 of 87. The cause is not known. A first look: run `make test-e2e` again
-  until a case times out, and time each of those cases' stand, built per case as it alters the
-  schema; a guess, not checked: a stand's containers or a schema change slow under load.
+- (2026-11-27) Once, under `make check`, four cases of `apps/e2e/api/chat.e2e.ts`, each over a
+  stand of its own whose schema it altered, failed with "Test timed out in 30000ms" or "60000ms";
+  the next `make test-e2e` and `make check`, the tree unchanged, passed 87 of 87. The cause is not
+  known. Those cases went or changed in `chat-domain-unions`, and no case alters a stand's schema
+  now; three still build a stand each. A first look, if one times out again: time its stand.
 
 ### From `queue-events`
 
@@ -625,10 +620,9 @@ moves it into its own `Later` and deletes it here.
   takes. Bound to the same window: the ask and the retry check a chat read before the write (the
   ask's transaction, the retry's one insert), the owner's form for the ask since
   `chat-domain-unions` (`RetryMessageUseCase` in
-  `application/core/chat/use-cases/retry-message.use-case.ts`); the system test of the retry race pins
-  today's bare `500` as a refusal (`apps/e2e/api/chat.e2e.ts`, the loser that "dies on a write"),
-  to narrow once the fix lands; `database.md › Insert under a partial unique index` names asks
-  only, where retries hit the same window.
+  `application/core/chat/use-cases/retry-message.use-case.ts`);
+  `database.md › Insert under a partial unique index` names asks only, where retries hit the same
+  window.
 - (2026-11-13) A retry reads the chat's newest Run, then inserts a new Run of that Run's message;
   an ask of a newer message whose Run commits and fails between the two lets the insert pass the
   active Run's index, so an older message has the chat's active Run, against the premise that
@@ -647,12 +641,6 @@ moves it into its own `Later` and deletes it here.
   `404`. Way out: one query that reads the chat with its messages, or the two reads in one
   `REPEATABLE READ` transaction: `Transaction` opens with a plain `BEGIN`, so Postgres's default
   `READ COMMITTED` gives each statement its own snapshot.
-- (2026-11-13) No test over Postgres runs a worker's lost race of a completion against a rival
-  that settles the Run first, where the update matches no row
-  (`application/core/chat/use-cases/reply-to-message.use-case.ts`,
-  `ReplyToMessageUseCase.reply`); a system test holds the case Postgres refuses, its reply
-  taken back (`apps/e2e/api/chat.e2e.ts`). Way out: a test over Postgres of the rival's
-  settlement.
 - (2026-11-13) Errors without context: the assistant's errors only `error.message`
   (`LlmCall.toLlmError` in `kernel/llm/llm-call.ts`); `IdentityUnknownError`
   stays empty, so no secret reaches a reply or a log. Left: the lab's step for it was skipped.

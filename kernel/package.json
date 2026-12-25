@@ -5,7 +5,8 @@
   "sideEffects": false,
   "imports": {
     "#kernel/*": "./*.ts",
-    "#testing/data/e2e/*": "./data/__tests__/testing/e2e/*.ts"
+    "#testing/data/e2e/*": "./data/__tests__/testing/e2e/*.ts",
+    "#testing/llm/*": "./llm/__tests__/testing/*.ts"
   },
   "exports": {
     "./config": "./config/index.ts",
@@ -13,7 +14,8 @@
     "./data/migrations": "./data/data-migrations.ts",
     "./data/testing/e2e": "./data/__tests__/testing/e2e/index.ts",
     "./llm": "./llm/index.ts",
-    "./llm/model": "./llm/llm.model.ts"
+    "./llm/model": "./llm/llm.model.ts",
+    "./llm/testing": "./llm/__tests__/testing/index.ts"
   },
   "dependencies": {
     "@alchemy.run/aws": "catalog:alchemy",

@@ -10,6 +10,7 @@ import {
 import { TestClock } from 'effect/testing'
 
 import { LlmClient } from '@app-template/kernel/llm'
+import { buildAnthropicAnswer } from '@app-template/kernel/llm/testing'
 import { epoch, isUuidV7, recordLogs } from '@app-template/packages/testing'
 
 import { storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
@@ -49,27 +50,7 @@ const payload = {
   model: 'claude-sonnet-5-5',
 } satisfies typeof Generated.BetaCreateMessageParams.Encoded
 
-/** A Messages API response, its usage the four counts a request is billed by. */
-const message = (stopReason: string | null = 'end_turn') =>
-  Response.json({
-    content: [{ text: 'Hello', type: 'text' }],
-    id: 'msg_test',
-    model: 'claude-sonnet-5-5',
-    role: 'assistant',
-    stop_reason: stopReason,
-    stop_sequence: null,
-    type: 'message',
-    usage: {
-      cache_creation: null,
-      cache_creation_input_tokens: 20,
-      cache_read_input_tokens: 100,
-      input_tokens: 10,
-      output_tokens: 5,
-      service_tier: null,
-    },
-  })
-
-const answered: Respond = () => Effect.succeed(message())
+const answered: Respond = () => Effect.succeed(buildAnthropicAnswer('Hello'))
 
 const timedOut: Respond = (request) =>
   Effect.fail(
@@ -303,7 +284,13 @@ describe('UserLlmUsageMeter', () => {
 
         assert.include(String(defect), 'a request of claude-sonnet-5-5 a usage cannot hold')
         assert.deepStrictEqual(yield* Ref.get(rows), [])
-      }).pipe(Effect.provide(layerUserLlmUsageMeterTest(rows, () => Effect.succeed(message(null)))))
+      }).pipe(
+        Effect.provide(
+          layerUserLlmUsageMeterTest(rows, () =>
+            Effect.succeed(buildAnthropicAnswer('Hello', null)),
+          ),
+        ),
+      )
     })
 
     it.effect('of a user with an open period writes the request in it', () => {

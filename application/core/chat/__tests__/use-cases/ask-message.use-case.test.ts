@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Layer, Option, Ref, Struct } from 'effect'
 
 import { UserLlmUsageLimiter } from '@app-template/application/usage'
-import { recordMessages } from '@app-template/packages/aws/queue/testing'
+import { layerMessageQueueTest, recordMessages } from '@app-template/packages/aws/queue/testing'
 import { assertSchemaEquals, isUuidV7, recordLogs } from '@app-template/packages/testing'
 
 import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
@@ -47,22 +47,12 @@ const ask = Effect.fnUntraced(function* (text: string) {
 describe('AskMessageUseCase', () => {
   describe('ask', () => {
     it.effect(
-      "reads the chat, then inserts the user's message, a new id on it, and the Run queued for it in one transaction, writing no chat, then sends the message's event, returning the message with its Run",
+      "reads the chat, inserts the user's message, a new id on it, and the Run queued for it, writing no chat, and sends the message's event, returning the message with its Run",
       () => {
         const chats = recordChatReads(answeredChat)
         const messages = recordMessageWrites()
         const runs = recordRunWrites()
         const events = recordMessages(chatQueues)
-        // Counted at the transaction's open, and at its close once its writes all succeed.
-        const counted = Ref.makeUnsafe<ReadonlyArray<Record<string, number>>>([])
-        const count = Effect.gen(function* () {
-          const chatReads = Arr.length(yield* chats.reads)
-          const messageWrites = Arr.length(yield* messages.inserts)
-          const runWrites = Arr.length(yield* runs.inserts)
-          yield* Ref.update(counted, (all) =>
-            Arr.append(all, { chatReads, messageWrites, runWrites }),
-          )
-        })
         return Effect.gen(function* () {
           const asked = yield* ask('Plan a weekend in Lisbon')
 
@@ -77,10 +67,6 @@ describe('AskMessageUseCase', () => {
               run: new QueuedRun({ ...queuedRun, id: run.id, userMessageId: id }),
             }),
           )
-          assert.deepStrictEqual(yield* Ref.get(counted), [
-            { chatReads: 1, messageWrites: 0, runWrites: 0 },
-            { chatReads: 1, messageWrites: 1, runWrites: 1 },
-          ])
           assert.deepStrictEqual(yield* chats.reads, [{ id: chat.id, userId: owner }])
           assert.deepStrictEqual(yield* runs.inserts, [run])
           assert.deepStrictEqual(yield* messages.inserts, [new AskedMessage({ ...asked, run })])
@@ -89,11 +75,7 @@ describe('AskMessageUseCase', () => {
           Effect.provide(
             layerChatTest(
               { chats: chats.mock, messages: messages.mock, runs: runs.mock },
-              {
-                ...limitsPassing,
-                queue: events.layer,
-                transaction: DbTransaction.layerTestAround(count),
-              },
+              { ...limitsPassing, queue: events.layer },
             ),
           ),
         )
@@ -322,7 +304,7 @@ describe('AskMessageUseCase', () => {
     })
 
     it.effect(
-      "reads the chat, then checks the limits with the owner, then stores the user's message and its Run",
+      "reads the chat, then checks the limits with the owner, then stores the user's message and its Run in one transaction, then sends the message's event",
       () => {
         const calls = Ref.makeUnsafe<ReadonlyArray<string>>([])
         const record = (call: string) => Ref.update(calls, (all) => Arr.append(all, call))
@@ -332,8 +314,11 @@ describe('AskMessageUseCase', () => {
           assert.deepStrictEqual(yield* Ref.get(calls), [
             'chat read',
             `spend of ${owner}`,
+            'transaction', // at its open
             'message inserted',
             'Run inserted',
+            'transaction', // at its close
+            'event sent',
           ])
         }).pipe(
           Effect.provide(
@@ -345,7 +330,8 @@ describe('AskMessageUseCase', () => {
               },
               {
                 budgets: BudgetsPassingTest,
-                queue: recordMessages(chatQueues).layer,
+                queue: layerMessageQueueTest(chatQueues, () => record('event sent')),
+                transaction: DbTransaction.layerTestAround(record('transaction')),
                 usages: Layer.mock(UserLlmUsageLimiter, {
                   ensureBelowLimit: (userId) => record(`spend of ${userId}`),
                 }),

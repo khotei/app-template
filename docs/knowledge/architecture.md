@@ -535,8 +535,8 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
    pipes on what it returns, the handler added to `ApiRoutesLayer`; then `make api-snapshot`. Test
    only
    what HTTP adds, on the api test layer; a new module's journey case goes in a file of its own on
-   `StandTest`. A browser feature calls it from `apps/web/features/<entity>/` through the web's
-   `ApiClient`, as `<group><Endpoint>`.
+   `layerStandTest()`. A browser feature calls it from `apps/web/features/<entity>/` through the
+   web's `ApiClient`, as `<group><Endpoint>`.
 
 A new entity in existing workspaces usually needs no new dependency; an undeclared one fails
 `make typecheck` with TS2307 ([tooling.md › Add a dependency](tooling.md#add-a-dependency)).

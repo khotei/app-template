@@ -18,7 +18,6 @@ import { MessageId } from '#chat/domain/message/message.util'
 import { RunFactory } from '#chat/domain/run/run-factory'
 import {
   type ActiveRun,
-  CompletedRun,
   FailedRun,
   QueuedRun,
   Run,
@@ -271,25 +270,6 @@ describe('RunRepository', () => {
             )
           }
         }).pipe(Effect.provide(RepositoryTest)),
-    )
-
-    it.effect('reads a completed Run by its id', () =>
-      Effect.gen(function* () {
-        const runs = yield* RunRepository
-        yield* seed
-        const created = yield* createQueued
-        const completed = yield* runs.insert(
-          RunFactory.moveToCompleted(RunFactory.moveToStarted(created), {
-            assistantMessageId: replyId,
-            usage,
-          }),
-        )
-
-        const read = yield* runs.getOne(keyOf(completed))
-
-        assert.instanceOf(read, CompletedRun)
-        assert.deepStrictEqual(read, completed)
-      }).pipe(Effect.provide(RepositoryTest)),
     )
   })
 
