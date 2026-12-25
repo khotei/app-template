@@ -981,8 +981,8 @@ The chat and usage code:
 - `LlmUsageCost.buildEstimated`, a builder over no field of the model (`business-rule-is-pure`,
   judgement) —
   `application/supporting/usage/domain/llm-usage/llm-usage-cost.ts:24`.
-- Older than the lab, from L1's Shape review: `toUnfinishedError`, `toLlmError` not verb-first by
-  the list (`kernel/llm/llm-call.ts:26,32`); a predicate inline in
+- Older than the lab, from L1's Shape review: `toLlmError` not verb-first by
+  the list (`kernel/llm/llm-call.ts:20`); a predicate inline in
   `filterOrFail` (`application/core/chat/infra/adapters/chat-assistant.llm.ts:149`); `ApiLeavesLayer`
   outside `ApiApp` (`apps/api/api.layer.ts:49`), two rule lines apart (the workers' leaves now
   sit in `WorkersApp.layer`); a failed Run's text keeps an `AiError`'s message alone, not its kind
