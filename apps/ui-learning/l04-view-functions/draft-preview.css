@@ -1,0 +1,85 @@
+/*
+ * The pieces first, then the callers' own classes. Each rule that a caller's class may change is
+ * one class deep.
+ *
+ * ⚛️ A theme object, or a Tailwind config: the shared values are variables on `:root`, in
+ *    `styles.css`, and a piece reads them by `var(…)`.
+ * ⚠️ Of two rules of one class each, the later in the file wins, whatever the order in `class`. So
+ *    a caller's class can change a piece only from below it.
+ * 🧪 Move `.draft-preview__unsent` above `.message-bubble__text`: no test fails, as the test host
+ *    applies no CSS. On the page your bubble loses its dashed border.
+ */
+.card {
+  background: var(--color-page);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.field__label {
+  color: var(--color-muted);
+}
+
+/*
+ * The strongest border of the page: the box is what the user came for. `:where(…)` adds no weight,
+ * so the rule counts as one class, and a caller's class on the box still wins from below.
+ */
+.field :where(textarea) {
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius);
+  font: inherit;
+  padding: 0.5rem;
+}
+
+.message-bubble {
+  --message-bubble-background: var(--color-quiet);
+
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+}
+
+/*
+ * The variant sets a variable, so the text's own rule stays one class deep. This one is deeper, but
+ * it is the frame's, which no caller's class reaches.
+ */
+.message-bubble[data-author='user'] {
+  --message-bubble-background: var(--color-accent-quiet);
+
+  justify-items: end;
+}
+
+.message-bubble__author {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.message-bubble__text {
+  background: var(--message-bubble-background);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding: 0.5rem 0.75rem;
+  white-space: pre-wrap; /* the user's line breaks stay, as in the box */
+}
+
+.draft-preview {
+  display: grid;
+  gap: 1rem;
+  max-width: 32rem;
+}
+
+.draft-preview__chat {
+  display: grid;
+  gap: 1rem;
+}
+
+.draft-preview__unsent {
+  border: 1px dashed var(--color-accent);
+}
