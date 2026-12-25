@@ -80,8 +80,10 @@ paths:
     - `list` reads every record under the one user or parent it is given, or a browsed page
       (`listLines({ orderId })`);
     - `count` and `sum` read totals (`sum<By>` for a grouping).
-  - **Writes:** `create` stores a new record, but in a factory or a rule group that calls one,
-    where `create<What>` makes it and stores nothing; `update` never creates, `delete` removes. A
+  - **Writes:** `create` stores a new record, but in a group of the domain's pure rules, a factory
+    (it makes a model's values) among them, where `create<What>` makes it and stores nothing,
+    `<What>` the model or the variant made, or the occasion where two functions make one variant
+    (`createFirstInvoice`, `createCorrectedInvoice`); `update` never creates, `delete` removes. A
     one-field write is named for its intent (`rename`).
   - **Data access:** the database's own verbs (`select`, `insert`, `update`, `delete`); `select`
     reads by any filter (`select({ customerId, status: ['paid'] })`).

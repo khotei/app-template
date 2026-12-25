@@ -125,7 +125,7 @@ export class MessageRepository extends Context.Service<
         )
 
         if (Arr.isReadonlyArrayNonEmpty(rows)) {
-          yield* DbQuery.orDie(db.insert(messages).values(rows))
+          yield* db.insert(messages).values(rows).pipe(DbQuery.orDie)
         }
         return given
       }),

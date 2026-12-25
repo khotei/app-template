@@ -249,7 +249,9 @@ graph LR
 - **Left in the generic core, for the redesign to keep or drop.** `FileRepository.selectMany` and
   `FileEntity`'s metadata have no reader outside their own integration test; no test covers
   `FileRepository`'s one throw, a stored object with no name (`Option.getOrThrowWith` in
-  `kernel/data/file/file.repository.ts`), left open by PR #50.
+  `kernel/data/file/file.repository.ts`), left open by PR #50. Kept, its reads and its insert
+  take the form of `repository-question-is-a-where`, which `selectOne`, `selectMany`, `insert` and
+  `FileEntity` predate.
 - **Status.** Paused: attachments removed, to be rethought. Its lab:
   [docs/tickets/2026-11-16-1401_shared-files/](../tickets/2026-11-16-1401_shared-files/lab.md).
 
@@ -777,6 +779,13 @@ compiled or run.
   here. Left as a rare case. Way out: the message and its Run dated after the check of the
   limits, the chat's own refusal still before it.
 
+- (2026-12-25) The glossary's two homes, a ticket of its own by the owner's word of 2026-12-24 (part
+  321 of the lab): a module's words move from [glossary.md](glossary.md) into a short `## Words`
+  section of its own `CLAUDE.md`, two of them new files, and the glossary keeps the words of how
+  the code is built. The audit of the words goes with it, and so does reading together the two
+  rules on a word, `domain-lives-in-modules` (a module has its own words) and the one that asks one
+  word a concept across the codebase.
+
 ### From `context-window`
 
 - (2026-11-26) A chat that passes the model's window fails its Run as any other failure, and its
@@ -1084,11 +1093,10 @@ The `research/` paths below are in `docs/tickets/2026-12-16-1949_rules-cleanup/`
 - `review-brief` cites the owner's private style file and Russian literals (the design audit of
   2026-11-19, not verified; its step 4 still names `communication-style.md`) — moved from the
   roadmap in L6.1 — open
-- The test-file layout the root `CLAUDE.md` states, one `<flow>` per operation and a `describe`
-  per method, against the code: 18 test files outside `application/` hold their cases under one
-  `describe`, 5 in chat's tests keep cases at file level, most over several methods, and 33 in
-  `application/` have no `<flow>` (counted by `ddd-structure`, not recounted) — moved from the
-  roadmap in L6.1 — open
+- The test-file layout the root `CLAUDE.md` states, a `describe` per method, against the code: 18
+  test files outside `application/` hold their cases under one `describe` and 5 in chat's tests
+  keep cases at file level, most over several methods (counted by `ddd-structure`, not recounted) —
+  moved from the roadmap in L6.1 — open
 - The glossary has no entry for a user's active-Runs limit (`USER_ACTIVE_RUNS_LIMIT`) — moved
   from the roadmap (`spend-limits`) in L6.1 — open
 - Ask the owner whether to run the toolkit's replays for this lab's rule edits, naming their cost,

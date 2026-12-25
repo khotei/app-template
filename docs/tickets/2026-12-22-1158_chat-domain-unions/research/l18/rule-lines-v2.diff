@@ -1,0 +1,40 @@
+diff --git a/.claude/rules/effect/functions.md b/.claude/rules/effect/functions.md
+index 373f396d..03e18b3e 100644
+--- a/.claude/rules/effect/functions.md
++++ b/.claude/rules/effect/functions.md
+@@ -41,16 +41,20 @@ paths:
+     of a service, a reference or a client) is a plain function with no span.
+   - A helper, a test's helper or a construction whose body is one call, alone or piped through
+     what it provides (an `Effect.gen` only so piped), or one pipe whose every step feeds only the
+-    next, is a plain function returning it: `function* () { return yield* f() }` → `() => f()`.
++    next, is a plain function returning it: `function* () { return yield* f() }` → `() => f()`;
++    exported and taking no argument, it is that effect itself.
++  - A service's operation that takes no argument is no function: it is the effect itself, its
++    span the last step of its pipe where a method would open one:
++    `Effect.gen(function* () { … }).pipe(Effect.withSpan('PriceSync.refresh'))`.
+   - A middleware's operation, which hands on the effect it wraps with a value provided, adds no
+     span: the wrapped handler's span shows the call.
+   - A combinator, a function whose subject is an effect and whose body pipes that effect through
+     further steps (`(self) => self.pipe(Effect.retry(policy))`), is a step of a pipe, as the
+     library's own combinators are, and stays a plain function.
+-  - An operation written inline in the object a test hands to `Layer.mock`
+-    (`Layer.mock(OrderRepository, { getOne: (where) => … })`) stays a lambda, as the library's own
+-    example of `Layer.mock` writes it; a double built as a whole implementation, which returns
+-    its service's shape from a construction, follows this rule as any service does.
++  - An operation whose member is a function, written inline in the object a test hands to
++    `Layer.mock` (`Layer.mock(OrderRepository, { getOne: (where) => … })`), stays a lambda, as the
++    library's own example of `Layer.mock` writes it; a double built as a whole implementation,
++    which returns its service's shape from a construction, follows this rule as any service does.
+   - A function that returns a function, a class, a `Layer` or a stream is outside this rule, even
+     where what it returns runs as an effect once yielded. An arrow whose body is `Effect.gen` is
+     inside it, a piped one as the one-call item above says.
+@@ -75,7 +79,8 @@ paths:
+   no service from the context, is one `pipe` of those steps instead (in an `Effect.fn`, its
+   further arguments), unless the pipe costs a cast, an annotation, or a lost error or
+   requirement type, or a step reads an argument beside the step before it.
+-  Calling a method of a service its construction already took is no such read.
++  Calling a method of a service its construction already took is no such read. A service handed
++  on whole, nothing done to it, is its key itself: `Layer.effect(BackupGateway, PaymentGateway)`.
+ - **Purpose:** the flow reads top to bottom, TypeScript knows the body stops at a raised failure,
+   and a dependency shows where it is read.
+ - **Tier:** form

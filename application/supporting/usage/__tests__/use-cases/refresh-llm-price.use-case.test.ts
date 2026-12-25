@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Exit, Layer, Ref, Result } from 'effect'
+import { Array as Arr, Effect, Exit, Layer, Predicate, Ref, Result } from 'effect'
 
 import { DbTransaction } from '@app-template/packages/db'
 import { epoch, isUuidV7 } from '@app-template/packages/testing'
@@ -33,7 +33,7 @@ function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
   function update(
     given: LlmPrice | ReadonlyArray<LlmPrice>,
   ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
-    return 'id' in given
+    return Predicate.hasProperty(given, 'id')
       ? updateOne(given)
       : Effect.forEach(given, (price) => updateOne(price), { concurrency: 1 })
   }

@@ -1,36 +1,39 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Exit, Layer, Result, String as Str } from 'effect'
+import { Array as Arr, Effect, Exit, Layer, Result, String as Str } from 'effect'
 import { HttpClient, HttpClientResponse } from 'effect/http'
 
 import { LlmPricePage, LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
 
 /** The opening of Anthropic's pricing page as Markdown, its tables as the page lays them out. */
-const page = [
-  '# Pricing',
-  '',
-  "Learn about Anthropic's pricing structure for models and features.",
-  '',
-  '## Model pricing',
-  '',
-  'The following table shows pricing for all Claude models across different usage tiers:',
-  '',
-  '| Model | Base Input Tokens | 5m Cache Writes | 1h Cache Writes | Cache Hits & Refreshes | Output Tokens |',
-  '|---|---|---|---|---|---|',
-  '| Claude Opus 4.1 | $15 / MTok | $18.75 / MTok | $30 / MTok | $1.50 / MTok | $75 / MTok |',
-  '| Claude Sonnet 5.5 | $2 / MTok | $2.50 / MTok | $4 / MTok | $0.10 / MTok<sup>2</sup> | $10 / MTok |',
-  '| Claude Haiku 5.5 (for prompts up to 100,000 tokens) | $0.10 / MTok | $0.125 / MTok | $0.20 / MTok | $0.01 / MTok | $0.50 / MTok |',
-  '| Claude Haiku 5.5 (for prompts over 100,000 tokens) | $0.50 / MTok | $0.625 / MTok | $1 / MTok | $0.05 / MTok | $2.50 / MTok |',
-  '',
-  '<sup>2</sup> A cache hit costs 5% of the base input price.',
-  '',
-  '## Batch processing',
-  '',
-  '| Model | Batch input | Batch output |',
-  '|---|---|---|',
-  '| Claude Sonnet 5.5 | $1 / MTok | $5 / MTok |',
-  '| Claude Haiku 5.5 | $0.05 / MTok | $0.25 / MTok |',
-  '',
-].join('\n')
+const page = Arr.join(
+  [
+    '# Pricing',
+    '',
+    "Learn about Anthropic's pricing structure for models and features.",
+    '',
+    '## Model pricing',
+    '',
+    'The following table shows pricing for all Claude models across different usage tiers:',
+    '',
+    '| Model | Base Input Tokens | 5m Cache Writes | 1h Cache Writes | Cache Hits & Refreshes | Output Tokens |',
+    '|---|---|---|---|---|---|',
+    '| Claude Opus 4.1 | $15 / MTok | $18.75 / MTok | $30 / MTok | $1.50 / MTok | $75 / MTok |',
+    '| Claude Sonnet 5.5 | $2 / MTok | $2.50 / MTok | $4 / MTok | $0.10 / MTok<sup>2</sup> | $10 / MTok |',
+    '| Claude Haiku 5.5 (for prompts up to 100,000 tokens) | $0.10 / MTok | $0.125 / MTok | $0.20 / MTok | $0.01 / MTok | $0.50 / MTok |',
+    '| Claude Haiku 5.5 (for prompts over 100,000 tokens) | $0.50 / MTok | $0.625 / MTok | $1 / MTok | $0.05 / MTok | $2.50 / MTok |',
+    '',
+    '<sup>2</sup> A cache hit costs 5% of the base input price.',
+    '',
+    '## Batch processing',
+    '',
+    '| Model | Batch input | Batch output |',
+    '|---|---|---|',
+    '| Claude Sonnet 5.5 | $1 / MTok | $5 / MTok |',
+    '| Claude Haiku 5.5 | $0.05 / MTok | $0.25 / MTok |',
+    '',
+  ],
+  '\n',
+)
 
 const sonnetRow = '| Claude Sonnet 5.5 | $2 / MTok |'
 

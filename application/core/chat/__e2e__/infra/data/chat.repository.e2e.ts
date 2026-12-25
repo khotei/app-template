@@ -182,7 +182,8 @@ describe('ChatRepository', () => {
           yield* storeChat(bob)
           yield* chats.update(titled(older, trip))
 
-          assert.deepStrictEqual(
+          assertSchemaEquals(
+            Schema.Array(Chat),
             yield* chats.select({ userId: ada }, { orderBy: EntityOrder.latest }),
             [newer, new Chat({ ...older, title: Option.some(trip), updatedAt: epoch })],
           )
@@ -195,7 +196,8 @@ describe('ChatRepository', () => {
         yield* seedUsers(ada)
         const both = [yield* storeChat(ada), yield* storeChat(ada)]
 
-        assert.deepStrictEqual(
+        assertSchemaEquals(
+          Schema.Array(Chat),
           yield* chats.select({ userId: ada }, { orderBy: EntityOrder.latest }),
           Arr.sort(
             both,
@@ -287,7 +289,7 @@ describe('ChatRepository', () => {
 
           const written = yield* chats.update(cut)
 
-          assert.deepStrictEqual(written, new Chat({ ...cut, updatedAt: epoch }))
+          assertSchemaEquals(Chat, written, new Chat({ ...cut, updatedAt: epoch }))
           assertSchemaEquals(Schema.Option(Run), written.run, Option.some(asked.run))
           assertSchemaEquals(Chat, yield* chats.getOne(keyOf(stored)), written)
         }).pipe(Effect.provide(RepositoriesTest)),
@@ -319,7 +321,10 @@ describe('ChatRepository', () => {
         const written = yield* chats.update([titled(second, lisbon), titled(first, trip)])
         const none = yield* chats.update([])
 
-        assert.deepStrictEqual(written, [titled(second, lisbon), titled(first, trip)])
+        assertSchemaEquals(Schema.Array(Chat), written, [
+          titled(second, lisbon),
+          titled(first, trip),
+        ])
         assert.deepStrictEqual(none, [])
         assertSchemaEquals(Chat, yield* chats.getOne(keyOf(first)), titled(first, trip))
         assertSchemaEquals(Chat, yield* chats.getOne(keyOf(second)), titled(second, lisbon))
@@ -339,7 +344,7 @@ describe('ChatRepository', () => {
           .pipe(Effect.exit)
 
         assert.isTrue(Exit.hasDies(unknown) && Exit.hasDies(foreign))
-        assert.deepStrictEqual(yield* chats.select({ userId: ada }), [stored])
+        assertSchemaEquals(Schema.Array(Chat), yield* chats.select({ userId: ada }), [stored])
       }).pipe(Effect.provide(RepositoriesTest)),
     )
   })

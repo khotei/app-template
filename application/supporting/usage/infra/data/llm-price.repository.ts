@@ -1,4 +1,4 @@
-import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Predicate, Struct, type Types } from 'effect'
 
 import { DatabaseClient, llmPrices, Where } from '@app-template/kernel/data'
 import { DbFilter, DbQuery } from '@app-template/packages/db'
@@ -58,7 +58,7 @@ export class LlmPriceRepository extends Context.Service<
     const updateGiven = Effect.fn('LlmPriceRepository.update')(function* (
       given: LlmPrice | ReadonlyArray<LlmPrice>,
     ) {
-      if ('id' in given) return yield* updateOne(given)
+      if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given)
       return yield* Effect.forEach(given, (price) => updateOne(price), { concurrency: 1 })
     })
 
@@ -72,13 +72,12 @@ export class LlmPriceRepository extends Context.Service<
 
     return {
       getOne: Effect.fn('LlmPriceRepository.getOne')(function* (where) {
-        const rows = yield* DbQuery.orDie(
-          db
-            .select()
-            .from(llmPrices)
-            .where(DbFilter.encode(llmPrices, Where.encode(where)))
-            .limit(1),
-        )
+        const rows = yield* db
+          .select()
+          .from(llmPrices)
+          .where(DbFilter.encode(llmPrices, Where.encode(where)))
+          .limit(1)
+          .pipe(DbQuery.orDie)
         const found = yield* SchemaRowCodec.decodeOne(LlmPrice)(Arr.head(rows))
         return yield* Effect.fromOption(
           found,
@@ -95,7 +94,7 @@ export class LlmPriceRepository extends Context.Service<
         )
 
         if (Arr.isReadonlyArrayNonEmpty(rows)) {
-          yield* DbQuery.orDie(db.insert(llmPrices).values(rows))
+          yield* db.insert(llmPrices).values(rows).pipe(DbQuery.orDie)
         }
         return given
       }),

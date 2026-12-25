@@ -1,0 +1,29 @@
+diff --git a/.claude/CLAUDE.md b/.claude/CLAUDE.md
+index 170d52bc..7850a05c 100644
+--- a/.claude/CLAUDE.md
++++ b/.claude/CLAUDE.md
+@@ -57,7 +57,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
+ 
+-- File suffixes, a closed list: `.model` `.util` `.port` `.service` `.use-case` `.events`
+-  `.queues` `.llm` `.table` `.entity` `.repository` `.client` `.http` `.middleware` `.mapper`
+-  `.handler` `.stack` `.template` `.app` `.resource` `.layer` `.command` `.test` `.e2e`
+-  `.test-fixture` `.test-util` `.test-fake` `.test-layer` `.test-setup`; entries keep `index.ts`,
+-  `main.ts`, `<app>.layer.ts`, `<app>.main.ts`.
++- File suffixes, a closed list: `.model` `.util` `.service` `.use-case` `.events` `.queues` `.llm`
++  `.table` `.entity` `.repository` `.client` `.http` `.middleware` `.handler` `.stack` `.template`
++  `.app` `.resource` `.layer` `.command` `.test` `.e2e` `.test-fixture` `.test-util` `.test-fake`
++  `.test-layer` `.test-setup`; entries keep `index.ts`, `main.ts`, `<app>.layer.ts`,
++  `<app>.main.ts`.
+ - A Run is the work of answering one user message (`runs`), never a job or task; Effect's `run*`
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 87768212..56d5fa24 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -532,5 +532,4 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
+    one, since the middleware reaches only the groups added before it; its handlers in
+-   `apps/api/<module>/<module>.handler.ts`, with a mapper in `<module>.mapper.ts` only where the
+-   wire adds a field, which the handler
+-   pipes on what it returns, the handler added to `ApiRoutesLayer`; then `make api-snapshot`. Test
++   `apps/api/<module>/<module>.handler.ts`, a field the wire alone has added in that file, piped on
++   what the handler returns, the handler added to `ApiRoutesLayer`; then `make api-snapshot`. Test
+    only

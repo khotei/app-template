@@ -1,0 +1,52 @@
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index eb9452c3..82ab6eaf 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -254,6 +254,8 @@ Where the app departs from the guide, on purpose:
+   modules; a module writes only its own records, each kind through its one repository, and may read
+   any
+   ([one-repository-per-record](../../.claude/rules/principles/records.md#one-repository-per-record)).
++- **Every module takes the core's form**, its layout and its rules, whatever its subdomain type:
++  the type decides where to invest, not how a module is written.
+ - **The model entry exports the models themselves**, not shapes made for callers
+   ([module-publishes-a-small-surface](../../.claude/rules/principles/imports.md#module-publishes-a-small-surface)).
+ - **`kernel` is the platform, not DDD's shared kernel**
+@@ -593,7 +595,8 @@ Rule: [domain-lives-in-modules](../../.claude/rules/principles/modules.md#domain
+       (authentication, invoicing, storage)? → `generic/`, integrated behind a clear contract and
+       kept replaceable.
+    3. Otherwise, "necessary to deliver the service, but not the reason customers choose you" →
+-      `supporting/`, built simply, "good enough".
++      `supporting/`, for which the guide's "good enough" is no lighter form here
++      ([Aggregates and building blocks](#aggregates-and-building-blocks)).
+ 
+    Complexity and volatility are signals, not tests: heavy rules and frequent change often point
+    to core, CRUD and slow change to supporting. The sort "is not about 'important vs
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index be5a9fa4..368e8241 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -249,7 +249,9 @@ graph LR
+ - **Left in the generic core, for the redesign to keep or drop.** `FileRepository.selectMany` and
+   `FileEntity`'s metadata have no reader outside their own integration test; no test covers
+   `FileRepository`'s one throw, a stored object with no name (`Option.getOrThrowWith` in
+-  `kernel/data/file/file.repository.ts`), left open by PR #50.
++  `kernel/data/file/file.repository.ts`), left open by PR #50. Kept, its reads and its insert
++  take the form of `repository-question-is-a-where`, which `selectOne`, `selectMany`, `insert` and
++  `FileEntity` predate.
+ - **Status.** Paused: attachments removed, to be rethought. Its lab:
+   [docs/tickets/2026-11-16-1401_shared-files/](../tickets/2026-11-16-1401_shared-files/lab.md).
+ 
+@@ -789,6 +791,13 @@ compiled or run.
+   here. Left as a rare case. Way out: the message and its Run dated after the check of the
+   limits, the chat's own refusal still before it.
+ 
++- (2026-12-25) The glossary's two homes, a ticket of its own by the owner's word of 2026-12-24 (part
++  321 of the lab): a module's words move from [glossary.md](glossary.md) into a short `## Words`
++  section of its own `CLAUDE.md`, two of them new files, and the glossary keeps the words of how
++  the code is built. The audit of the words goes with it, and so does reading together the two
++  rules on a word, `domain-lives-in-modules` (a module has its own words) and the one that asks one
++  word a concept across the codebase.
++
+ ### From `context-window`
+ 
+ - (2026-11-26) A chat that passes the model's window fails its Run as any other failure, and its

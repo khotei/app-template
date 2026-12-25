@@ -1,4 +1,4 @@
-import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Predicate, Struct, type Types } from 'effect'
 
 import {
   chats,
@@ -96,7 +96,7 @@ export class ChatRepository extends Context.Service<
       given: Chat | ReadonlyArray<Chat>,
       where?: ChatUpdateWhere,
     ) {
-      if ('id' in given) return yield* updateOne(given, where)
+      if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given, where)
       return yield* Effect.forEach(given, (chat) => updateOne(chat, where), { concurrency: 1 })
     })
 
@@ -140,7 +140,7 @@ export class ChatRepository extends Context.Service<
         )
 
         if (Arr.isReadonlyArrayNonEmpty(rows)) {
-          yield* DbQuery.orDie(db.insert(chats).values(rows))
+          yield* db.insert(chats).values(rows).pipe(DbQuery.orDie)
         }
         return given
       }),

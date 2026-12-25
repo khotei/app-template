@@ -21,7 +21,7 @@ paths:
   - A one-step transformation is one expression.
   - What serves a step without being logic is no step.
   - A value read by one call or by one returned value alone may be computed inside it
-    (`orders.update(OrderFactory.ship(order), where)`,
+    (`orders.update(OrderFactory.moveToShipped(order), where)`,
     `return { order, invoice: yield* invoices.create(order) }`); the call's subject, the value it
     acts on, never is, unless it is a pure function's value, one that does no work and cannot fail
     (`archive.download(InvoiceKey.build(id))`).

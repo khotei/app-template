@@ -42,7 +42,9 @@ export class UserRepository extends Context.Service<
 
     return {
       getOne: Effect.fn('UserRepository.getOne')(function* (where) {
-        const row = yield* DbQuery.orDie(db.query.users.findFirst({ where: Where.encode(where) }))
+        const row = yield* db.query.users
+          .findFirst({ where: Where.encode(where) })
+          .pipe(DbQuery.orDie)
         const found = yield* SchemaRowCodec.decodeOne(User)(Option.fromUndefinedOr(row))
         return yield* Effect.fromOption(found, () => new UserNotFoundError())
       }),
@@ -56,7 +58,7 @@ export class UserRepository extends Context.Service<
         )
 
         if (Arr.isReadonlyArrayNonEmpty(rows)) {
-          yield* DbQuery.orDie(db.insert(users).values(rows))
+          yield* db.insert(users).values(rows).pipe(DbQuery.orDie)
         }
         return given
       }),

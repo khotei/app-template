@@ -82,7 +82,7 @@ export class LlmUsageRepository extends Context.Service<
         )
 
         if (Arr.isReadonlyArrayNonEmpty(rows)) {
-          yield* DbQuery.orDie(db.insert(llmUsages).values(rows))
+          yield* db.insert(llmUsages).values(rows).pipe(DbQuery.orDie)
         }
         return given
       }),

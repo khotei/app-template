@@ -31,13 +31,16 @@ paths:
     union with no discriminator, `Match.value` with a `Match.when` per case and
     `Match.exhaustive`; over an `Option` or a `Result` `Option.match`, `Result.match`
     (`Match.orElse`, `Match.orElseAbsurd`, `Match.option`, `Match.result`, a union's
-    `matchOrElse` and a `Match.not` arm are the library's default arms); a choice of three arms
-    or more over conditions `Match`; a setting read only while its toggle is on `Config.flatMap`
-    over the toggle with `Boolean.match` in it, never a union of the two shapes; sorting and
+    `matchOrElse`, a `Match.not` arm and the `orElse` argument of `Effect.catchTag`, `catchTags`,
+    `catchReason` and `catchReasons` are the library's default arms); a choice of three arms
+    or more over conditions `Match`; a setting read only while its toggle is on: the one reader the
+    project's instructions name, else `Config.flatMap` over the toggle with `Boolean.match` in it,
+    never a union of the two shapes; sorting and
     extremes `Order`; sameness `Equivalence`, a value with a schema by `Schema.toEquivalence(…)`,
     never `===` on records; merging two values of one type by a rule of how they combine
     `Combiner`, folding many `Reducer`, never an accumulator loop or `reduce`; success or failure
-    as data `Result`; text for a log `Formatter`, never `JSON.stringify`; composing `Function`;
+    as data `Result`; a value a predicate keeps or refuses the `liftPredicate` of `Option` or
+    `Result`; text for a log `Formatter`, never `JSON.stringify`; composing `Function`;
   - **types:** a utility type from `Types`, then from the utility-type library the project's
     instructions name; a named type alias whose own expression is a `Pick`, an `Omit`, a
     `Partial` or an intersection of object types wrapped in `Types.Simplify`;

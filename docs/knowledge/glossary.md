@@ -462,10 +462,10 @@ The condition a write carries is a *write guard* ([database.md](database.md#guar
 _Avoid_: Fitness test, architecture test
 
 **Util**:
-A `<subject>.util.ts`: a model's (`<model>.util.ts`), its branded id and value schemas (`MessageId`,
-`MessageText`, `Nanousd`), which imports no model, so two models' files reach each other's ids
-without a cycle; or a pure step several units share that holds no business rule, beside them. A
-refusal or a move is a rule of the domain, however short.
+A `<subject>.util.ts`: a model's (`<model>.util.ts`), its branded id, its pure text steps and the
+values several models read (`MessageId`, `MessageText`, `Nanousd`), which imports no model, so two
+models' files reach each other's ids without a cycle; or a pure step several units share that holds
+no business rule, beside them. A refusal or a move is a rule of the domain, however short.
 _Avoid_: Helper, lib, common, shared
 
 **Port**:
@@ -483,10 +483,11 @@ as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `pa
 for a module's queues' classes (`infra/queues/`).
 _Avoid_: Implementation, provider, store, DAO (a repository)
 
-**Combining group**: A rule group whose statics apply policies and call factories, named in
-business words for what it lets be made: over one record, given with the records read under it, it
-answers the model a factory made or the refusal of a policy; over several records or values, the
-value made of them (`ChatContextCutter`). It reads and writes nothing and has no layer
+**Combining group**: A rule group whose statics apply policies and call factories, named in business
+words for what it lets be made: over one record, given with the records read under it, or over
+several records or values, it answers the model a factory made or the refusal of a policy. A group
+over several records or values that calls no factory answers the value made of them
+(`ChatContextCutter`). Either reads and writes nothing and has no layer
 ([act-that-refuses-is-one-static](../../.claude/rules/principles/business-rules.md#act-that-refuses-is-one-static)).
 What reads and writes is a use case, or a service named for its role (see Service role). _Avoid_:
 Manager, helper, application service, business logic, service layer
@@ -645,7 +646,8 @@ The test implementation of a leaf in a `.test-fake.ts`, over a `Ref`, one per se
 the whole promise of what it stands for, or also keeping the calls it takes; its names and what
 it returns:
 [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service).
-A service's plain double is the `layerTest` static of its class (`DbTransaction.layerTest`).
+A service's double that runs the work as it is, or holds the plain value a test hands it, is the
+`layerTest` static of its class (`DbTransaction.layerTest`).
 Fowler's *fake*, or his *spy* when it records.
 _Avoid_: Memory layer, stub, in-memory repository, double (for one of these)
 

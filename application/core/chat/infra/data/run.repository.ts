@@ -1,6 +1,6 @@
 import { count } from 'drizzle-orm'
 
-import { Array as Arr, Context, Effect, Layer, Option, Struct, type Types } from 'effect'
+import { Array as Arr, Context, Effect, Layer, Option, Predicate, Struct, type Types } from 'effect'
 
 import { DatabaseClient, runs, Where, type WhereValue } from '@app-template/kernel/data'
 import { DbFilter, DbQuery } from '@app-template/packages/db'
@@ -64,13 +64,12 @@ export class RunRepository extends Context.Service<
     const updateOne = Effect.fnUntraced(function* <T extends Run>(run: T, where?: RunUpdateWhere) {
       const { row } = yield* SchemaRowCodec.makeUpdate(Run.cases[run.status])(run)
 
-      const rows = yield* DbQuery.orDie(
-        db
-          .update(runs)
-          .set(Struct.omit(row, ['id']))
-          .where(DbFilter.encode(runs, Where.encode({ ...where, id: run.id })))
-          .returning(),
-      )
+      const rows = yield* db
+        .update(runs)
+        .set(Struct.omit(row, ['id']))
+        .where(DbFilter.encode(runs, Where.encode({ ...where, id: run.id })))
+        .returning()
+        .pipe(DbQuery.orDie)
       const written = yield* SchemaRowCodec.decodeUnknownOne(Run)(Arr.head(rows))
       return yield* Effect.fromOption(
         Option.filter(written, (stored) => Run.isAnyOf([Struct.get(run, 'status')])(stored)),
@@ -81,7 +80,7 @@ export class RunRepository extends Context.Service<
       given: ReadonlyArray<T> | T,
       where?: RunUpdateWhere,
     ) {
-      if ('id' in given) return yield* updateOne(given, where)
+      if (Predicate.hasProperty(given, 'id')) return yield* updateOne(given, where)
       return yield* Effect.forEach(given, (run) => updateOne(run, where), { concurrency: 1 })
     })
 
@@ -109,13 +108,12 @@ export class RunRepository extends Context.Service<
         DbQuery.orDie,
       ),
       getOne: Effect.fn('RunRepository.getOne')(function* (where) {
-        const rows = yield* DbQuery.orDie(
-          db
-            .select()
-            .from(runs)
-            .where(DbFilter.encode(runs, Where.encode(where)))
-            .limit(1),
-        )
+        const rows = yield* db
+          .select()
+          .from(runs)
+          .where(DbFilter.encode(runs, Where.encode(where)))
+          .limit(1)
+          .pipe(DbQuery.orDie)
         const found = yield* SchemaRowCodec.decodeUnknownOne(Run)(Arr.head(rows))
         return yield* Effect.fromOption(
           found,
@@ -132,7 +130,7 @@ export class RunRepository extends Context.Service<
         )
 
         if (Arr.isReadonlyArrayNonEmpty(rows)) {
-          yield* DbQuery.orDie(db.insert(runs).values(rows))
+          yield* db.insert(runs).values(rows).pipe(DbQuery.orDie)
         }
         return given
       }),

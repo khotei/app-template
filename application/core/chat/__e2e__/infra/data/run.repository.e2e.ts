@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Struct } from 'effect'
+import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Schema, Struct } from 'effect'
 
 import { UserId } from '@app-template/application/user/domain'
 import {
@@ -166,7 +166,7 @@ describe('RunRepository', () => {
           const inserted = yield* runs.insert(queued)
 
           assert.strictEqual(inserted, queued)
-          assert.deepStrictEqual(yield* runs.getOne(keyOf(queued)), queued)
+          assertSchemaEquals(Run, yield* runs.getOne(keyOf(queued)), queued)
           const row = yield* rowOf(queued.id)
           assert.deepStrictEqual(
             row && Struct.pick(row, ['assistantMessageId', 'failure', 'usage']),
@@ -200,7 +200,7 @@ describe('RunRepository', () => {
           new FailedRun({ ...created, failure: { cause: '529 overloaded' }, status: 'failed' }),
         )
 
-        assert.deepStrictEqual(yield* runs.getOne(keyOf(failed)), failed)
+        assertSchemaEquals(Run, yield* runs.getOne(keyOf(failed)), failed)
         const row = yield* rowOf(failed.id)
         assert.deepStrictEqual(row && Struct.pick(row, ['failure', 'status']), {
           failure: { cause: '529 overloaded' },
@@ -223,8 +223,8 @@ describe('RunRepository', () => {
         yield* runs.insert([])
 
         assert.deepStrictEqual(inserted, [failed, queued])
-        assert.deepStrictEqual(yield* runs.getOne(keyOf(failed)), failed)
-        assert.deepStrictEqual(yield* runs.getOne(keyOf(queued)), queued)
+        assertSchemaEquals(Run, yield* runs.getOne(keyOf(failed)), failed)
+        assertSchemaEquals(Run, yield* runs.getOne(keyOf(queued)), queued)
       }).pipe(Effect.provide(RepositoryTest)),
     )
 
@@ -261,7 +261,7 @@ describe('RunRepository', () => {
             .getOne({ ...keyOf(queued), userId: strangerId })
             .pipe(Effect.flip)
 
-          assert.deepStrictEqual(owned, queued)
+          assertSchemaEquals(Run, owned, queued)
           for (const error of [elsewhere, foreign]) {
             assertSchemaEquals(
               RunNotFoundError,
@@ -285,10 +285,9 @@ describe('RunRepository', () => {
           const written = yield* runs.update(to, { status: [from.status] })
 
           const stored = yield* runs.getOne(keyOf(from))
-          assert.deepStrictEqual(Struct.omit(stored, ['updatedAt']), Struct.omit(to, ['updatedAt']))
-          assert.deepStrictEqual(stored.updatedAt, epoch)
+          assertSchemaEquals(Run, stored, Run.make({ ...to, updatedAt: epoch }))
           assert.instanceOf<Run>(written, Run.cases[to.status])
-          assert.deepStrictEqual(written, stored)
+          assertSchemaEquals(Run, written, stored)
         }).pipe(Effect.provide(RepositoryTest)),
     )
 
@@ -310,7 +309,7 @@ describe('RunRepository', () => {
             .pipe(Effect.exit)
 
           assert.isTrue(Exit.hasDies(exit))
-          assert.deepStrictEqual(yield* runs.getOne(keyOf(queued)), failed)
+          assertSchemaEquals(Run, yield* runs.getOne(keyOf(queued)), failed)
         }).pipe(Effect.provide(RepositoryTest)),
     )
 
@@ -330,7 +329,7 @@ describe('RunRepository', () => {
 
           const written = yield* runs.update(started, { status: [queued.status] })
 
-          assert.deepStrictEqual(written, yield* runs.getOne(keyOf(queued)))
+          assertSchemaEquals(Run, written, yield* runs.getOne(keyOf(queued)))
           const row = yield* rowOf(queued.id)
           assert.deepStrictEqual(
             row && Struct.pick(row, ['createdAt', 'id', 'status', 'userMessageId']),
@@ -357,9 +356,9 @@ describe('RunRepository', () => {
 
         const written = yield* runs.update([newerFailed, olderAgain])
 
-        assert.deepStrictEqual(written, [newerFailed, olderAgain])
-        assert.deepStrictEqual(yield* runs.getOne(keyOf(newer)), newerFailed)
-        assert.deepStrictEqual(yield* runs.getOne(keyOf(created)), olderAgain)
+        assertSchemaEquals(Schema.Array(Run), written, [newerFailed, olderAgain])
+        assertSchemaEquals(Run, yield* runs.getOne(keyOf(newer)), newerFailed)
+        assertSchemaEquals(Run, yield* runs.getOne(keyOf(created)), olderAgain)
       }).pipe(Effect.provide(RepositoryTest)),
     )
 
@@ -381,7 +380,7 @@ describe('RunRepository', () => {
           row && Struct.pick(row, ['assistantMessageId', 'failure', 'status', 'usage']),
           { assistantMessageId: replyId, failure: null, status: 'completed', usage },
         )
-        assert.deepStrictEqual(yield* runs.getOne(keyOf(started)), completed)
+        assertSchemaEquals(Run, yield* runs.getOne(keyOf(started)), completed)
       }).pipe(Effect.provide(RepositoryTest)),
     )
   })

@@ -1,0 +1,662 @@
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index f18e82cf..18901da9 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -56,10 +56,13 @@ const storeChat = Effect.fnUntraced(function* (userId: UserId, createdAt: DateTi
+ const storeAsked = Effect.fnUntraced(function* (chat: Chat) {
+   const messages = yield* MessageRepository
+   const runs = yield* RunRepository
+-  const minted = yield* Effect.all({
+-    message: SchemaModel.generateMinted(UserMessage),
+-    run: SchemaModel.generateMinted(QueuedRun),
+-  })
++  const minted = yield* Effect.all(
++    {
++      message: SchemaModel.generateMinted(UserMessage),
++      run: SchemaModel.generateMinted(QueuedRun),
++    },
++    { concurrency: 1 },
++  )
+   const asked = yield* messages.insert(
+     MessageFactory.createUserMessage(chat, { minted, text: 'Hi' }),
+   )
+diff --git a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+index 4f891258..6e5afbc8 100644
+--- a/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/message.repository.e2e.ts
+@@ -70,10 +70,13 @@ const createAsked = Effect.fnUntraced(function* (
+   text: string,
+   createdAt: DateTime.Utc = epoch,
+ ) {
+-  const minted = yield* Effect.all({
+-    message: SchemaModel.generateMinted(UserMessage),
+-    run: SchemaModel.generateMinted(QueuedRun),
+-  })
++  const minted = yield* Effect.all(
++    {
++      message: SchemaModel.generateMinted(UserMessage),
++      run: SchemaModel.generateMinted(QueuedRun),
++    },
++    { concurrency: 1 },
++  )
+   return MessageFactory.createUserMessage(
+     { id: inChat, userId },
+     {
+@@ -230,8 +233,10 @@ describe('MessageRepository', () => {
+       Effect.gen(function* () {
+         const messages = yield* MessageRepository
+         yield* seed
+-        const asked = yield* Effect.forEach(['One', 'Two', 'Three', 'Four'], (text, index) =>
+-          askFailed(chatId, text, DateTime.makeUnsafe(index * 1000)),
++        const asked = yield* Effect.forEach(
++          ['One', 'Two', 'Three', 'Four'],
++          (text, index) => askFailed(chatId, text, DateTime.makeUnsafe(index * 1000)),
++          { concurrency: 1 },
+         )
+ 
+         const middle = yield* messages.select(
+diff --git a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+index 7cbff6ea..20063efc 100644
+--- a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
++++ b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+@@ -75,7 +75,7 @@ export function recordChatWrites(
+   ): Effect.Effect<Chat | ReadonlyArray<Chat>> {
+     return 'id' in given
+       ? updateOne(given, where)
+-      : Effect.forEach(given, (chat) => updateOne(chat, where))
++      : Effect.forEach(given, (chat) => updateOne(chat, where), { concurrency: 1 })
+   }
+ 
+   return {
+@@ -186,7 +186,7 @@ export function recordRunWrites({
+   ): Effect.Effect<ReadonlyArray<Run> | Run> {
+     return 'id' in given
+       ? updateOne(given, where)
+-      : Effect.forEach(given, (run) => updateOne(run, where))
++      : Effect.forEach(given, (run) => updateOne(run, where), { concurrency: 1 })
+   }
+ 
+   return { inserts, mock: { insert, update }, updates: Ref.get(updates) }
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index 190d644f..976a6c20 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -97,7 +97,7 @@ export class ChatRepository extends Context.Service<
+       where?: ChatUpdateWhere,
+     ) {
+       if ('id' in given) return yield* updateOne(given, where)
+-      return yield* Effect.forEach(given, (chat) => updateOne(chat, where))
++      return yield* Effect.forEach(given, (chat) => updateOne(chat, where), { concurrency: 1 })
+     })
+ 
+     function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
+@@ -133,8 +133,10 @@ export class ChatRepository extends Context.Service<
+       insert: Effect.fn('ChatRepository.insert')(function* <
+         G extends ChatInsert | ReadonlyArray<ChatInsert>,
+       >(given: G): Effect.fn.Return<G> {
+-        const rows = yield* Effect.forEach(Arr.ensure(given), (chat) =>
+-          SchemaRowCodec.encodeInsert(Chat)(chat),
++        const rows = yield* Effect.forEach(
++          Arr.ensure(given),
++          (chat) => SchemaRowCodec.encodeInsert(Chat)(chat),
++          { concurrency: 1 },
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+diff --git a/application/core/chat/infra/data/message.repository.ts b/application/core/chat/infra/data/message.repository.ts
+index 5846825d..72a38cc0 100644
+--- a/application/core/chat/infra/data/message.repository.ts
++++ b/application/core/chat/infra/data/message.repository.ts
+@@ -118,8 +118,10 @@ export class MessageRepository extends Context.Service<
+       insert: Effect.fn('MessageRepository.insert')(function* <
+         G extends MessageInsert | ReadonlyArray<MessageInsert>,
+       >(given: G): Effect.fn.Return<G> {
+-        const rows = yield* Effect.forEach(Arr.ensure(given), (message) =>
+-          SchemaRowCodec.encodeInsert(Message)(message),
++        const rows = yield* Effect.forEach(
++          Arr.ensure(given),
++          (message) => SchemaRowCodec.encodeInsert(Message)(message),
++          { concurrency: 1 },
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+diff --git a/application/core/chat/infra/data/run.repository.ts b/application/core/chat/infra/data/run.repository.ts
+index 2924455b..4ce30c94 100644
+--- a/application/core/chat/infra/data/run.repository.ts
++++ b/application/core/chat/infra/data/run.repository.ts
+@@ -82,7 +82,7 @@ export class RunRepository extends Context.Service<
+       where?: RunUpdateWhere,
+     ) {
+       if ('id' in given) return yield* updateOne(given, where)
+-      return yield* Effect.forEach(given, (run) => updateOne(run, where))
++      return yield* Effect.forEach(given, (run) => updateOne(run, where), { concurrency: 1 })
+     })
+ 
+     function update<T extends Run>(run: T, where?: RunUpdateWhere): Effect.Effect<RunOf<T>>
+@@ -125,8 +125,10 @@ export class RunRepository extends Context.Service<
+       insert: Effect.fn('RunRepository.insert')(function* <
+         G extends ReadonlyArray<RunInsert> | RunInsert,
+       >(given: G): Effect.fn.Return<G> {
+-        const rows = yield* Effect.forEach(Arr.ensure(given), (run) =>
+-          SchemaRowCodec.encodeInsert(Run)(run),
++        const rows = yield* Effect.forEach(
++          Arr.ensure(given),
++          (run) => SchemaRowCodec.encodeInsert(Run)(run),
++          { concurrency: 1 },
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+diff --git a/application/core/chat/use-cases/ask-message.use-case.ts b/application/core/chat/use-cases/ask-message.use-case.ts
+index 33667e42..c96da123 100644
+--- a/application/core/chat/use-cases/ask-message.use-case.ts
++++ b/application/core/chat/use-cases/ask-message.use-case.ts
+@@ -60,10 +60,13 @@ export class AskMessageUseCase extends Context.Service<
+       text: string,
+     ) {
+       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
+-      const minted = yield* Effect.all({
+-        message: SchemaModel.generateMinted(UserMessage),
+-        run: SchemaModel.generateMinted(QueuedRun),
+-      })
++      const minted = yield* Effect.all(
++        {
++          message: SchemaModel.generateMinted(UserMessage),
++          run: SchemaModel.generateMinted(QueuedRun),
++        },
++        { concurrency: 1 },
++      )
+       const message = yield* Effect.fromResult(
+         MessageAdmission.createUserMessage(chat, { minted, text }),
+       )
+diff --git a/application/generic/user/infra/data/user.repository.ts b/application/generic/user/infra/data/user.repository.ts
+index 153a635c..93f49005 100644
+--- a/application/generic/user/infra/data/user.repository.ts
++++ b/application/generic/user/infra/data/user.repository.ts
+@@ -49,8 +49,10 @@ export class UserRepository extends Context.Service<
+       insert: Effect.fn('UserRepository.insert')(function* <
+         G extends ReadonlyArray<UserInsert> | UserInsert,
+       >(given: G): Effect.fn.Return<G> {
+-        const rows = yield* Effect.forEach(Arr.ensure(given), (user) =>
+-          SchemaRowCodec.encodeInsert(User)(user),
++        const rows = yield* Effect.forEach(
++          Arr.ensure(given),
++          (user) => SchemaRowCodec.encodeInsert(User)(user),
++          { concurrency: 1 },
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+diff --git a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+index d30aa19a..20622262 100644
+--- a/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
++++ b/application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts
+@@ -33,7 +33,9 @@ function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
+   function update(
+     given: LlmPrice | ReadonlyArray<LlmPrice>,
+   ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
+-    return 'id' in given ? updateOne(given) : Effect.forEach(given, (price) => updateOne(price))
++    return 'id' in given
++      ? updateOne(given)
++      : Effect.forEach(given, (price) => updateOne(price), { concurrency: 1 })
+   }
+ 
+   return {
+diff --git a/application/supporting/usage/infra/data/llm-price.repository.ts b/application/supporting/usage/infra/data/llm-price.repository.ts
+index bce2f31d..0c6df742 100644
+--- a/application/supporting/usage/infra/data/llm-price.repository.ts
++++ b/application/supporting/usage/infra/data/llm-price.repository.ts
+@@ -59,7 +59,7 @@ export class LlmPriceRepository extends Context.Service<
+       given: LlmPrice | ReadonlyArray<LlmPrice>,
+     ) {
+       if ('id' in given) return yield* updateOne(given)
+-      return yield* Effect.forEach(given, (price) => updateOne(price))
++      return yield* Effect.forEach(given, (price) => updateOne(price), { concurrency: 1 })
+     })
+ 
+     function update(price: LlmPrice): Effect.Effect<LlmPrice>
+@@ -88,8 +88,10 @@ export class LlmPriceRepository extends Context.Service<
+       insert: Effect.fn('LlmPriceRepository.insert')(function* <
+         G extends LlmPriceInsert | ReadonlyArray<LlmPriceInsert>,
+       >(given: G): Effect.fn.Return<G> {
+-        const rows = yield* Effect.forEach(Arr.ensure(given), (price) =>
+-          SchemaRowCodec.encodeInsert(LlmPrice)(price),
++        const rows = yield* Effect.forEach(
++          Arr.ensure(given),
++          (price) => SchemaRowCodec.encodeInsert(LlmPrice)(price),
++          { concurrency: 1 },
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+diff --git a/application/supporting/usage/infra/data/llm-usage.repository.ts b/application/supporting/usage/infra/data/llm-usage.repository.ts
+index 88d44f6c..be123dab 100644
+--- a/application/supporting/usage/infra/data/llm-usage.repository.ts
++++ b/application/supporting/usage/infra/data/llm-usage.repository.ts
+@@ -75,8 +75,10 @@ export class LlmUsageRepository extends Context.Service<
+       insert: Effect.fn('LlmUsageRepository.insert')(function* <
+         G extends LlmUsageInsert | ReadonlyArray<LlmUsageInsert>,
+       >(given: G): Effect.fn.Return<G> {
+-        const rows = yield* Effect.forEach(Arr.ensure(given), (usage) =>
+-          SchemaRowCodec.encodeInsert(LlmUsage)(usage),
++        const rows = yield* Effect.forEach(
++          Arr.ensure(given),
++          (usage) => SchemaRowCodec.encodeInsert(LlmUsage)(usage),
++          { concurrency: 1 },
+         )
+ 
+         if (Arr.isReadonlyArrayNonEmpty(rows)) {
+diff --git a/application/supporting/usage/services/user-llm-usage-meter.ts b/application/supporting/usage/services/user-llm-usage-meter.ts
+index d9d9f208..659466db 100644
+--- a/application/supporting/usage/services/user-llm-usage-meter.ts
++++ b/application/supporting/usage/services/user-llm-usage-meter.ts
+@@ -37,10 +37,13 @@ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, Us
+       ) {
+         const billed = yield* Match.valueTags(usage, {
+           Answered: ({ model, usage, stopReason }) =>
+-            Effect.all({
+-              model: Schema.decodeUnknownEffect(LlmModel)(model),
+-              outcome: Schema.decodeUnknownEffect(LlmUsage.fields.outcome)(stopReason),
+-            }).pipe(
++            Effect.all(
++              {
++                model: Schema.decodeUnknownEffect(LlmModel)(model),
++                outcome: Schema.decodeUnknownEffect(LlmUsage.fields.outcome)(stopReason),
++              },
++              { concurrency: 1 },
++            ).pipe(
+               Effect.map((decoded) => ({
+                 _tag: 'Answered' as const,
+                 ...owner,
+diff --git a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+index 756eb512..b3bb1af1 100644
+--- a/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
++++ b/application/supporting/usage/use-cases/refresh-llm-price.use-case.ts
+@@ -39,10 +39,13 @@ export class RefreshLlmPriceUseCase extends Context.Service<
+         const stored = yield* prices.select()
+ 
+         const { added, changed } = LlmPriceChanges.diff(listed, stored)
+-        const creations = yield* Effect.forEach(added, (price) =>
+-          SchemaModel.generateMinted(LlmPrice).pipe(
+-            Effect.map((minted) => new LlmPrice({ ...minted, ...price })),
+-          ),
++        const creations = yield* Effect.forEach(
++          added,
++          (price) =>
++            SchemaModel.generateMinted(LlmPrice).pipe(
++              Effect.map((minted) => new LlmPrice({ ...minted, ...price })),
++            ),
++          { concurrency: 1 },
+         )
+         const updates = Arr.map(changed, ([price, row]) => new LlmPrice({ ...row, ...price }))
+ 
+diff --git a/apps/e2e/testing/stand.test-layer.ts b/apps/e2e/testing/stand.test-layer.ts
+index bbdd8f3e..aaddccd4 100644
+--- a/apps/e2e/testing/stand.test-layer.ts
++++ b/apps/e2e/testing/stand.test-layer.ts
+@@ -55,8 +55,11 @@ const layerAppsTest = ({
+ }: StandOptions) =>
+   Layer.unwrap(
+     Effect.gen(function* () {
+-      const created = yield* Effect.forEach(AppQueues.queues.classes, (queue) =>
+-        createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)),
++      const created = yield* Effect.forEach(
++        AppQueues.queues.classes,
++        (queue) =>
++          createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)),
++        { concurrency: 1 },
+       )
+       // Decoded by the list's names, as a process decodes `QUEUE_URLS`.
+       const queueUrls = yield* AppQueues.queues.decodeUrls(
+diff --git a/apps/web/__tests__/vite.config.test.ts b/apps/web/__tests__/vite.config.test.ts
+index 4bfc78c3..1971803c 100644
+--- a/apps/web/__tests__/vite.config.test.ts
++++ b/apps/web/__tests__/vite.config.test.ts
+@@ -50,7 +50,7 @@ describe('vite.config', () => {
+         yield* Effect.forEach(
+           ['/api/health', '/api', '/api?x=1', '/apifoo', '/api-docs/x'],
+           (path) => Effect.promise(() => fetch(new URL(path, origin)).then((r) => r.text())),
+-          { discard: true },
++          { concurrency: 1, discard: true },
+         )
+ 
+         assert.strictEqual(new URL(origin).port, `${freePort}`)
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index f8433532..3bc564d8 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -1178,9 +1178,8 @@ The lab's folder is `docs/tickets/2026-12-19-1057_bun-lint/`.
+   for its side effect and named only in a type would lose it. Claimed, not run; the tree has 0
+   findings — `bunfig.toml`.
+ - Effect diagnostics left off, with their findings in the tree at the lab's L6 (`@effect/tsgo`
+-  0.77.1): `missingConcurrencyOption` 46 (19 outside tests), `unnecessaryEffectGen` 6 (all in
+-  tests), `lazyEffect` 6 (all outside tests). Each is a choice of form to make before it is
+-  turned on — `tsconfig.base.json`.
++  0.77.1): `unnecessaryEffectGen` 6 (all in tests), `lazyEffect` 6 (all outside tests). Each is
++  a choice of form to make before it is turned on — `tsconfig.base.json`.
+ - `// @effect-diagnostics-next-line <name>:off` silences an Effect diagnostic for one line
+   (probes on `strictBooleanExpressions`, the lab's L6.9), and no gate or rule holds such a
+   comment; the tree has none (`git grep effect-diagnostics`) — `tsconfig.base.json`.
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 538c9b22..75086d5e 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -614,6 +614,12 @@ version.
+   `s ? 1 : 0` over a string fails (TS377029) and is written as a comparison, as the tree writes
+   `root === null` and `modules.length > 0`; `s || 'x'` as a value passes. An `overrides` entry
+   adds to the base map for its files; it does not replace it.
++- **`missingConcurrencyOption` is an error everywhere, tests included:** an `Effect.forEach` or an
++  `Effect.all` states its `concurrency` (TS377188), `1` where its steps run in turn, which is also
++  what Effect does when it is left out. Its default is `off`. It passes over `Effect.partition`,
++  `Effect.filter`, `Effect.validate` and `Stream.mapEffect`, which run in turn unsaid too. It also
++  passes options handed over as a variable, `concurrency: undefined`, `Effect.all` passed by its
++  name and a `forEach` destructured from `Effect`.
+ - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
+   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
+   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at
+diff --git a/kernel/data/__e2e__/file/file.repository.e2e.ts b/kernel/data/__e2e__/file/file.repository.e2e.ts
+index 541ca39b..2e3a18ca 100644
+--- a/kernel/data/__e2e__/file/file.repository.e2e.ts
++++ b/kernel/data/__e2e__/file/file.repository.e2e.ts
+@@ -128,10 +128,10 @@ describe('FileRepository on layerS3BucketTest', () => {
+ 
+         yield* files.delete({ id: [first, second, unknownId] })
+ 
+-        const found = yield* Effect.all([
+-          files.selectOne({ id: first }),
+-          files.selectOne({ id: second }),
+-        ])
++        const found = yield* Effect.all(
++          [files.selectOne({ id: first }), files.selectOne({ id: second })],
++          { concurrency: 1 },
++        )
+         assert.deepStrictEqual(found, [Option.none(), Option.none()])
+       }),
+     )
+diff --git a/packages/aws/__tests__/testing/e2e/bucket.test-util.ts b/packages/aws/__tests__/testing/e2e/bucket.test-util.ts
+index 613ec81b..d3acc7ad 100644
+--- a/packages/aws/__tests__/testing/e2e/bucket.test-util.ts
++++ b/packages/aws/__tests__/testing/e2e/bucket.test-util.ts
+@@ -11,6 +11,7 @@ export const deleteBucket = Effect.fnUntraced(function* (bucket: string) {
+   const s3 = yield* S3Service
+   const { Contents = [] } = yield* s3.listObjectsV2({ Bucket: bucket })
+   yield* Effect.forEach(Contents, ({ Key }) => s3.deleteObject({ Bucket: bucket, Key }), {
++    concurrency: 1,
+     discard: true,
+   })
+   yield* s3.deleteBucket({ Bucket: bucket })
+diff --git a/packages/aws/queue/__tests__/queue-poll.test.ts b/packages/aws/queue/__tests__/queue-poll.test.ts
+index 7b94191b..efb29eee 100644
+--- a/packages/aws/queue/__tests__/queue-poll.test.ts
++++ b/packages/aws/queue/__tests__/queue-poll.test.ts
+@@ -25,7 +25,7 @@ import type { SqsEvent } from '#aws/queue/sqs-event'
+ const buildConsume =
+   (handle: (body: string) => Effect.Effect<unknown>) =>
+   ({ Records }: SqsEvent) =>
+-    Effect.forEach(Records, ({ body }) => handle(body), { discard: true }).pipe(
++    Effect.forEach(Records, ({ body }) => handle(body), { concurrency: 1, discard: true }).pipe(
+       Effect.as({ batchItemFailures: [] }),
+     )
+ 
+diff --git a/packages/aws/queue/__tests__/queues.test.ts b/packages/aws/queue/__tests__/queues.test.ts
+index 1da8da57..e1e53386 100644
+--- a/packages/aws/queue/__tests__/queues.test.ts
++++ b/packages/aws/queue/__tests__/queues.test.ts
+@@ -189,9 +189,9 @@ describe('HandledQueue.buildConsume', () => {
+                   Effect.provideService(Scope.Scope, scope),
+                   Effect.annotateLogs({ run: String(run) }),
+                 ),
+-              { discard: true },
++              { concurrency: 1, discard: true },
+             ),
+-          { discard: true },
++          { concurrency: 1, discard: true },
+         ).pipe(Effect.annotateLogs({ run: 'build' }))
+ 
+         assert.deepStrictEqual(
+diff --git a/packages/aws/queue/message-queue.ts b/packages/aws/queue/message-queue.ts
+index f6de8455..7e7f196f 100644
+--- a/packages/aws/queue/message-queue.ts
++++ b/packages/aws/queue/message-queue.ts
+@@ -115,8 +115,11 @@ export class MessageQueue {
+     build: (queue: Q[number]) => Effect.Effect<QueueSend<never>, E, R>,
+   ) =>
+     Layer.effectContext(
+-      Effect.forEach(queues, (queue: Q[number]) =>
+-        build(queue).pipe(Effect.map((service) => [queue.key, service] as const)),
++      Effect.forEach(
++        queues,
++        (queue: Q[number]) =>
++          build(queue).pipe(Effect.map((service) => [queue.key, service] as const)),
++        { concurrency: 1 },
+       ).pipe(Effect.map((entries) => Context.makeUnsafe<QueueServices<Q>>(new Map(entries)))),
+     )
+ 
+diff --git a/packages/aws/queue/queue-poll.ts b/packages/aws/queue/queue-poll.ts
+index e031a1f6..10fe7b39 100644
+--- a/packages/aws/queue/queue-poll.ts
++++ b/packages/aws/queue/queue-poll.ts
+@@ -61,7 +61,7 @@ const logRefused = (
+           reason: Message,
+         }),
+       ),
+-    { discard: true },
++    { concurrency: 1, discard: true },
+   )
+ 
+ /** A queue's long poll in a process, as a Lambda's event source hands it batches. */
+diff --git a/packages/aws/s3/__e2e__/s3.client.e2e.ts b/packages/aws/s3/__e2e__/s3.client.e2e.ts
+index 66dd0761..80cecac7 100644
+--- a/packages/aws/s3/__e2e__/s3.client.e2e.ts
++++ b/packages/aws/s3/__e2e__/s3.client.e2e.ts
+@@ -130,12 +130,17 @@ describe('S3Bucket over layerS3BucketTest against floci', () => {
+         Effect.gen(function* () {
+           const files = yield* S3Bucket
+           const put = (key: string) => files.put(key, Stream.make(buildContent(1)), octetStream)
+-          yield* Effect.forEach(['drop-1', 'drop-2', 'keep'], (key) => put(key), { discard: true })
++          yield* Effect.forEach(['drop-1', 'drop-2', 'keep'], (key) => put(key), {
++            concurrency: 1,
++            discard: true,
++          })
+ 
+           yield* files.deleteMany(['drop-1', 'drop-2', 'missing'])
+ 
+-          const heads = yield* Effect.forEach(['drop-1', 'drop-2', 'keep'], (key) =>
+-            files.head(key),
++          const heads = yield* Effect.forEach(
++            ['drop-1', 'drop-2', 'keep'],
++            (key) => files.head(key),
++            { concurrency: 1 },
+           )
+           assert.deepStrictEqual(
+             Arr.map(heads, (head) => Option.isSome(head)),
+diff --git a/packages/aws/s3/s3.client.ts b/packages/aws/s3/s3.client.ts
+index c9dd10b6..895628cf 100644
+--- a/packages/aws/s3/s3.client.ts
++++ b/packages/aws/s3/s3.client.ts
+@@ -260,10 +260,13 @@ export class S3Bucket extends Context.Service<
+     const download = Effect.fn('S3Bucket.download')(
+       (key: string) => s3.getObject(buildObjectRef(key)),
+       Effect.flatMap((object) =>
+-        Effect.all({
+-          blob: readBody(object),
+-          head: Effect.fromOption(ObjectMetadata.decode(object)),
+-        }),
++        Effect.all(
++          {
++            blob: readBody(object),
++            head: Effect.fromOption(ObjectMetadata.decode(object)),
++          },
++          { concurrency: 1 },
++        ),
+       ),
+       Effect.asSome,
+       Effect.catchTag('NoSuchKey', () => Effect.succeedNone),
+@@ -310,7 +313,7 @@ export class S3Bucket extends Context.Service<
+       pipe(
+         keys,
+         Arr.chunksOf(deleteBatchSize),
+-        Effect.forEach((batch) => deleteBatch(batch), { discard: true }),
++        Effect.forEach((batch) => deleteBatch(batch), { concurrency: 1, discard: true }),
+       ),
+     )
+ 
+diff --git a/runtime/app.stack.ts b/runtime/app.stack.ts
+index d358d3b0..2cac7a47 100644
+--- a/runtime/app.stack.ts
++++ b/runtime/app.stack.ts
+@@ -39,8 +39,13 @@ const shapeByKind = {
+  */
+ const Resources = Effect.gen(function* () {
+   const database = yield* Database
+-  const queues = yield* Effect.forEach(AppQueues.queues.classes, (queue) =>
+-    SQSQueue(queue).pipe(Effect.map(({ queueUrl }) => ({ name: queue.queueName, url: queueUrl }))),
++  const queues = yield* Effect.forEach(
++    AppQueues.queues.classes,
++    (queue) =>
++      SQSQueue(queue).pipe(
++        Effect.map(({ queueUrl }) => ({ name: queue.queueName, url: queueUrl })),
++      ),
++    { concurrency: 1 },
+   )
+ 
+   return {
+@@ -121,7 +126,7 @@ const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
+ const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
+   const { workerFunctions } = yield* Effect.promise(() => import('#runtime/apps/workers.app'))
+   const { default: ApiFunction } = yield* Effect.promise(() => import('#runtime/apps/api.app'))
+-  const workers = yield* Effect.all(workerFunctions)
++  const workers = yield* Effect.all(workerFunctions, { concurrency: 1 })
+   const api = yield* ApiFunction
+   // WORKAROUND(no issue): decoded, as the api's props ask for a Function URL, which Alchemy types
+   // `string | undefined` whatever the props; the decode goes when the type follows them.
+diff --git a/scripts/llm-price/refresh-llm-price.command.ts b/scripts/llm-price/refresh-llm-price.command.ts
+index 60039c88..4164a867 100644
+--- a/scripts/llm-price/refresh-llm-price.command.ts
++++ b/scripts/llm-price/refresh-llm-price.command.ts
+@@ -35,9 +35,11 @@ export const refreshLlmPrice = Command.make('refresh-llm-price', {}, () =>
+     }).pipe(Effect.provide(RefreshLlmPriceProcess))
+ 
+     yield* Effect.forEach(created, (price) => Console.log(`created ${describePrice(price)}`), {
++      concurrency: 1,
+       discard: true,
+     })
+     yield* Effect.forEach(updated, (price) => Console.log(`updated ${describePrice(price)}`), {
++      concurrency: 1,
+       discard: true,
+     })
+     if (created.length + updated.length === 0) yield* Console.log('unchanged')
+diff --git a/scripts/stage/stage.service.ts b/scripts/stage/stage.service.ts
+index f24fbde2..f22fdcaa 100644
+--- a/scripts/stage/stage.service.ts
++++ b/scripts/stage/stage.service.ts
+@@ -72,7 +72,7 @@ export class StageService extends Context.Service<
+     )
+ 
+     const runAll = (commands: ReadonlyArray<AlchemyCommand>) =>
+-      Effect.forEach(commands, (command) => alchemy.run(command), { discard: true })
++      Effect.forEach(commands, (command) => alchemy.run(command), { concurrency: 1, discard: true })
+ 
+     /**
+      * The stack's `AppEnvResource.File` removes the env file on a destroy and on a switch to the
+diff --git a/scripts/worktree/worktree.service.ts b/scripts/worktree/worktree.service.ts
+index 3fd733ed..29ca0752 100644
+--- a/scripts/worktree/worktree.service.ts
++++ b/scripts/worktree/worktree.service.ts
+@@ -142,19 +142,25 @@ export class WorktreeService extends Context.Service<
+        * holds, which its removal would delete. Bun's `realpath` answers the disk's own spelling.
+        */
+       Effect.flatMap((worktrees) =>
+-        Effect.forEach(worktrees, (worktree) =>
+-          Effect.all({
+-            isByLink: Effect.map(fs.lstat(worktree.tree), (info) => isLink(info)),
+-            tree: fs.realPath(worktree.tree),
+-          }).pipe(
+-            Effect.catchReason('PlatformError', 'NotFound', () =>
+-              Effect.succeed({ isByLink: false, tree: worktree.tree }),
++        Effect.forEach(
++          worktrees,
++          (worktree) =>
++            Effect.all(
++              {
++                isByLink: Effect.map(fs.lstat(worktree.tree), (info) => isLink(info)),
++                tree: fs.realPath(worktree.tree),
++              },
++              { concurrency: 'unbounded' },
++            ).pipe(
++              Effect.catchReason('PlatformError', 'NotFound', () =>
++                Effect.succeed({ isByLink: false, tree: worktree.tree }),
++              ),
++              Effect.map(({ isByLink, tree }) => ({
++                isByLink,
++                worktree: new Worktree({ ...worktree, tree }),
++              })),
+             ),
+-            Effect.map(({ isByLink, tree }) => ({
+-              isByLink,
+-              worktree: new Worktree({ ...worktree, tree }),
+-            })),
+-          ),
++          { concurrency: 'unbounded' },
+         ),
+       ),
+       /*
+@@ -205,14 +211,19 @@ export class WorktreeService extends Context.Service<
+       )
+ 
+       const others = Arr.filter(yield* list(), (other) => other.tree !== tree)
+-      const otherDotEnvs = yield* Effect.forEach(others, (other) =>
+-        fs
+-          .readFileString(path.join(other.tree, '.env'))
+-          .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(''))),
++      const otherDotEnvs = yield* Effect.forEach(
++        others,
++        (other) =>
++          fs
++            .readFileString(path.join(other.tree, '.env'))
++            .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(''))),
++        { concurrency: 'unbounded' },
+       )
+       const dotEnvs = Arr.zip(others, otherDotEnvs)
+-      const taken = yield* Effect.forEach(dotEnvs, ([other, dotEnv]) =>
+-        parsePortBase(dotEnv, { path: path.join(other.tree, '.env') }),
++      const taken = yield* Effect.forEach(
++        dotEnvs,
++        ([other, dotEnv]) => parsePortBase(dotEnv, { path: path.join(other.tree, '.env') }),
++        { concurrency: 1 },
+       )
+       const portBase = WorktreeSetup.buildPortBase(Arr.getSomes(taken), { mainPortBase })
+       const key = yield* Config.option(AppEnv.config.ANTHROPIC_API_KEY)
+@@ -303,7 +314,7 @@ export class WorktreeService extends Context.Service<
+       // Git would delete a worktree added inside the tree, and a file the user's config hides.
+       const worktree = yield* getRemovable(tree)
+       yield* programs.run('git', ['worktree', 'remove', tree])
+-      yield* Effect.forEach(links, (link) => fs.remove(link), { discard: true })
++      yield* Effect.forEach(links, (link) => fs.remove(link), { concurrency: 1, discard: true })
+ 
+       return worktree
+     })
+diff --git a/tsconfig.base.json b/tsconfig.base.json
+index a1be68cc..c02079da 100644
+--- a/tsconfig.base.json
++++ b/tsconfig.base.json
+@@ -34,8 +34,10 @@
+     // fails tsc on `unknown` or `any` in an error or requirements channel, which drops the check a
+     // typed channel makes; a test's effects are exempt, a production site opts out by a directive
+     // with its reason. preferEffectNumber fails tsc on numeric code effect/Number names (clamp,
+-    // round, sums). The last override holds the ban on ambient time, ids, fetch and the
+-    // environment of application/CLAUDE.md and, for the API contract, apps/CLAUDE.md.
++    // round, sums). missingConcurrencyOption holds one form, tests included
++    // (docs/knowledge/tooling.md › TypeScript). The last override holds the ban on ambient time,
++    // ids, fetch and the environment of application/CLAUDE.md and, for the API contract,
++    // apps/CLAUDE.md.
+     "plugins": [
+       {
+         "name": "@effect/language-service",
+@@ -58,7 +60,8 @@
+           "nestedEffectGenYield": "error",
+           "globalTimersInEffect": "error",
+           "globalRandomInEffect": "error",
+-          "globalConsoleInEffect": "error"
++          "globalConsoleInEffect": "error",
++          "missingConcurrencyOption": "error"
+         },
+         "includeSuggestionsInTsc": false,
+         "overrides": [

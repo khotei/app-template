@@ -365,46 +365,44 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L14 | What the lab built for cases that are very unlikely, taken out on the owner's word (part 445) after the audit of parts 442 and 443: the price refresh's guard on `updatedAt`, the re-checks of a worktree's removal, the ask's and the retry's record made twice, the poll's delete past a failed hide and the settings writer's interrupted write, and the cases and doc sentences that only stage or tell such a race; then, on part 451, a message read with its active Run (`L11.9`) and the interruptible limits' check too, every remove-candidate of the audit; its keeps, the trunk's own handling among them, stay · visible: `make check`; `git diff --stat` of the step against the audit's lines | minimal | build | in progress: built (`L14.8` to `L14.18`), reviewed to `L14.18`, its fixes `L14.20`; merged into the lab's branch (#182); its close open |
 | L15 | Values written out in several places given one shared name each, from the review of part 453 ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)), on the owner's yes of part 455: the three limits of an ask as one type and one list of the contract; the path of the stack's env file and its advice; the e2e's wait; the destroying command's predicate of the worktree's tests; the queues' receive count; the Postgres version; the default mode; floci's endpoint; the limiters' doubles of the chat's tests; the test clock's start; and `SchemaField.insertOnly` for a column only the insert sets, with the sentence of `.claude/rules/data/models.md` that asks for the inline form; behaviour kept; after L14 · visible: `make check`; `git grep` of each value finds its one name | minimal | build | in progress: built (`L15.4` to `L15.14`, his answers `L15.17` to `L15.19`, its last commit `L15.25` over L16), reviewed to `L15.25`, its fixes `L15.20` and `L15.26`; merged into the lab's branch (#184); its close open |
 | L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: built (`L16.1` to `L16.12`), reviewed to `L16.12`, its fixes `L16.13` and `L16.14`; merged into the lab's branch (#183); its close open |
-| L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | in progress: opened at `L17.1` in its own tree; built (`L17.7` to `L17.9`) and reviewed to `L17.10`; its PR into the lab's branch |
-| L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | planned: opens after L17 |
-| L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | planned: opens after L17, before L18 |
+| L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | in progress: opened at `L17.1` in its own tree; built (`L17.7` to `L17.9`), reviewed to `L17.10`, merged into the lab's branch (#187); its close open |
+| L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | built (`L18.2` to `L18.4`), reviewed and fixed (`L18.5`) in its own tree; takes the lab's branch forward after L19's merge, then its PR |
+| L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | built (`L19.4` to `L19.26`), reviewed and fixed (`L19.27`); five `[D:ai]` of its review with the owner; its PR into the lab's branch next |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-25, the owner present (parts 397 to 471). The lab's branch
-`refactor/chat-domain-unions` holds every step built so far, L16 the last (#183); draft
-PR #173 into `main`, not to be merged until he says so; the worktree
-`chat-domain-unions-base` still holds `L8.11`'s tree. The lab's notes are written in this
-tree from `L17.1` on (`.claude/worktrees/chat-domain-unions-L17-tests`,
-`refactor/chat-domain-unions-L17`, cut from the lab's branch with L15, a stage and ports
-of its own). Where it stands:
-1. **L15** is merged (#184), **L16** (#183) and **L14** (#182) too; their closes are open
-   with L10's.
-2. The price diff in business words (part 469) and its rule's example (part 470) are
-   merged into the lab's branch (#185, #186), which this tree takes forward in the round
-   after `L17.4`.
-3. **L17**, in this tree, on part 463: the tests by level (the chat's integration cases
-   at its use cases, the system suite's trim); its plan is
-   [research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3, drawn
-   before L11 and L14 changed the chat. Its Shape is written under `## L17` (`L17.4`),
-   its plan check in [research/l17/tests-plan-review.md](research/l17/tests-plan-review.md);
-   its three questions are each answered "yes" (part 471). Built as `L17.7` to `L17.9`,
-   reviewed and fixed to `L17.10`; its PR into the lab's branch is opened after `L17.11`
-   and merged on green checks (the standing word of part 400); its close is open.
-4. **L18**, the three Effect diagnostics the `bun-lint` lab left off, after L17 (part
-   466).
-5. **L19**, the rules made able to carry the lab's code, from the run on the rules
-   ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126
-   gaps), right after L17 and before L18 (part 470). The gaps are read again
+Resume: 2026-12-25, the owner present (parts 397 to 472). The lab's branch
+`refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
+PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
+1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
+notes are written in this tree from `L19.1` on
+(`.claude/worktrees/chat-domain-unions-L19-rules`, `refactor/chat-domain-unions-L19`, cut
+from the lab's branch with L17, a stage and ports of its own). Where it stands:
+1. **L17** (#187), **L16** (#183, its fixes #185 and #186), **L15** (#184) and **L14**
+   (#182) are merged; their closes are open with L10's.
+2. **L19**, this step, on parts 465 and 470: the rules made able to carry the lab's code.
+   The 126 gaps of the run on the rules are read again
    ([research/l19/gaps-reread.md](research/l19/gaps-reread.md)): 44 closed, 2 moot, 80
-   stand. Its Shape is drawn by a workflow (a `shaper`, three reviewers, a second
-   reader, a revision; outputs in the session's scratch folder `l19/`), read-only; every
-   edit of an instruction waits for the owner's word, put to him in groups.
+   stand (27 a detail on a rule, 13 a rule changed or new, 15 a `CLAUDE.md` line, 10 a
+   change of code, 3 the roadmap, 12 no end). Its Shape is written under `## L19`
+   (`L19.2`), its diffs and plan check under `research/l19/`. The owner took group A
+   whole and each question's (a) (part 472). Built (`L19.4` to `L19.26`), reviewed and
+   fixed (`L19.27`); next its PR into the lab's branch, checks, merge. Five `[D:ai]`
+   blocks of its review wait for the owner (its Notes); his answers land on a fix
+   branch cut from the lab's branch. Six more choices are listed for a second step,
+   L20, not opened.
+3. **L18**, the three Effect diagnostics (part 466), after L19: its Shape is written
+   under `## L18` (`L18.1`), its diffs under `research/l18/`; each question answered
+   (a) (part 472). Built and reviewed in
+   `.claude/worktrees/chat-domain-unions-L18-diagnostics`
+   (`refactor/chat-domain-unions-L18`), `L18.2` to `L18.5`; once L19 is merged it takes
+   the lab's branch forward (six hunks meet L19's), then `make check` and its PR. From
+   then the notes are written in that tree.
 At the close: the Intent's sentences of L10's Decision 7 as its review's I2 corrects
 them, PR #173's description, `Later`'s triage, the replays (part 437; L14 edits two
 rules, L15 one and a `CLAUDE.md` line, L16 two), the questions kept for him. Written at
-`L17.4`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and
-`branches.md`, then this file: `## L17`, `## L16`, Knowledge from part 453 and `Later`,
+`L19.2`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and
+`branches.md`, then this file: `## L19`, `## L17`, Knowledge from part 453 and `Later`,
 whole; and `request.md` from part 453.
 
 **Where L8's work runs since `L8.1`:** the worktree
@@ -8078,6 +8076,689 @@ git grep -nE '\bStandTest\b|ALTER TABLE' -- apps docs/knowledge
 - That no line of ours removed would turn a refused-delete case red: read, not run.
 - The integration count is the first draft's: before (145) is the after's, counted by a run that skips every case, less the three new and plus the one removed; with 11 it gives the 156 of the last `make check` in the notes.
 
+
+## L18 — The three Effect diagnostics the `bun-lint` lab left off
+
+### Notes
+
+- [N:ai] Not opened as a branch yet: it follows L19 (part 470). Its Shape was drawn ahead
+  by one read-only workflow over the lab's branch with L17 (a `shaper`, a Rules and a
+  Hunt reviewer, a second reader, the `shaper` again, all `opus high`; five agents,
+  1,084,248 tokens): 8 findings, 8 confirmed, 7 taken, 1 the owner's and folded into
+  question 3. Today the three refuse 41, 1 and 5 places (46, 6 and 6 at the `bun-lint`
+  lab). Two of its answers edit `.claude/rules/effect/functions.md` (119 of 120 lines;
+  124 with both picks), which is L19's work: so its questions 2 and 3 are needed while
+  L19 is open. Not run by anyone: a backend test, `make check` whole.
+- [N:ai] The owner's "ok" (part 472) settles the Shape: questions 1, 2 and 3 each (a).
+  Opened in its own tree `.claude/worktrees/chat-domain-unions-L18-diagnostics`, branch
+  `refactor/chat-domain-unions-L18`, cut from the lab's branch at `a5f43796c5`, and built
+  beside L19 by one `implementer` on `opus high` (42 files, a concurrency option at 41
+  places); it takes the lab's branch forward once L19 is merged, before its review.
+- [N:ai] Built whole by one `implementer` (`opus high`, 218,802 tokens with the review's
+  fixes): `L18.2` to `L18.4`, 42 files, +220 −142, the three drawn diffs as drawn. Each
+  diagnostic turned on alone over the old code refused 41, 1 and 5 sites, the lists'
+  own; one site put back was refused each time. First backend runs of the changed e2e
+  calls, the stranger's client and the two integration files: green. Not run by anyone:
+  `runtime/app.stack.ts:42,126`, which `make check` does not deploy. The main session's
+  `make check` on `0cccf4fd81`: exit 0, 598 unit and 152 e2e cases, link check 0 errors.
+- [N:ai] Reviewed to `L18.5`: the build review, kept as
+  [research/l18/diagnostics-build-review.md](research/l18/diagnostics-build-review.md):
+  4 findings, 4 confirmed, no behaviour bug. The Hunt ran one probe file over the old
+  and the new tree with byte-equal outputs: `concurrency: 1` takes the path no option
+  took; each of the five operations still runs its body on each run and opens one span
+  of its old name; `LlmPriceRepository.select`, now built once, finds its connection at
+  run time and read rightly inside two open transactions. Fixed in `L18.5`:
+  `observability.md` names the spans, not the call that opens them; the `lazyEffect`
+  bullet of `tooling.md` lists three more forms the gate passes; two citations of
+  `L18.4` given their full paths. It takes the lab's branch forward once L19 is merged.
+
+### Shape
+
+Second draft, by a `shaper`, drawn against `327c348cef`, revised on the plan check's findings
+([research/l18/diagnostics-plan-review.md](research/l18/diagnostics-plan-review.md)). Its
+diffs: [research/l18/diagnostics-v2.diff](research/l18/diagnostics-v2.diff) whole, by commit
+under `research/l18/commits-v2/`, the other answers under `research/l18/alternatives-v2/`,
+the rule lines for L19 in
+[research/l18/rule-lines-v2.diff](research/l18/rule-lines-v2.diff); the gate's own lists
+of sites stayed in the session's scratch folder. Nothing is built: its three questions are
+put to the owner first.
+
+**What.** The language service's `missingConcurrencyOption`, `unnecessaryEffectGen` and `lazyEffect` are errors of `make typecheck` in every folder, tests included, and the 47 places they refuse today take the form each asks for. No behaviour, route or test claim changes.
+
+**Already there:**
+
+- None of the three is on in any folder: `tsconfig.base.json:42-62` names none, so each holds its default, `off`, `suggestion`, `suggestion` (`node_modules/@effect/tsgo/schema.json`), and `includeSuggestionsInTsc: false` keeps suggestions out of the gate.
+- **`concurrency` written:** 5 calls carry it, all `'unbounded'`: `kernel/data/file/file.repository.ts:34`, `packages/aws/queue/message-queue.ts:171` (an `Effect.partition`), `apps/workers/workers.layer.ts:64`, `scripts/scripts-program.service.ts:94`, `application/core/chat/__e2e__/use-cases/reply-to-message.use-case.e2e.ts:100`. None is touched. None in the tree writes `1`, and Effect's own source leaves the option out where the steps run in turn (`repos/effect/packages/effect/src/persistence/Redis.ts:210`).
+- **An operation of no argument as a value:** `WorkersApp.pollQueues` (`apps/workers/workers.layer.ts:58`), settled in L10 and told to the owner in part 292; `readTreeStage` and `removeAppEnv` (`scripts/stage/stage.service.ts`). None is a service's member, and none opens a span.
+
+**Decisions:**
+
+Rules the step departs from or leaves short, with the cost (each ends as a line for L19, drawn below, **not built**):
+
+1. **`effect-generator-form` (form) against `unnecessaryEffectGen`.** The rule asks a generator of code that "takes a service from the context"; the diagnostic refuses the generator where the service is all it hands on. One site. A rule stands against a check here, not against a rule: the owner's answer to question 2 decides, and the rule's text is edited in L19. The cost of the pick is one line that reads a service with no `yield*`.
+2. **`effect-function-form` (form) against `lazyEffect`,** decided by the answer to question 3, its text edited in L19 (`difference-ends-in-rule-or-code`):
+   - The one-call item asks a helper `() => f()`, which TS377091 refuses once the helper is exported and takes no argument. The tree has none today, as the gate's list shows.
+   - The `Layer.mock` item says an inline operation "stays a lambda", while five doubles of the pick become effects: `run-limiter.test.ts:29`, `chat-limiter.test-fake.ts:23`, `refresh-llm-price.use-case.test.ts:46,60` (the first in a recorder's object), `refresh-llm-price.use-case.e2e.ts:31`.
+   - Nothing asks a span of an operation written as a value, as the rule's Subject is "a function that returns an effect". The pick keeps each span by `Effect.withSpan('<Holder>.<name>')`.
+
+First of its kind, for the owner to read whole:
+
+3. **A service's member that is the effect itself, with its span** (L18.4). First of its kind, searched: `git grep -n withSpan -- '*.ts' ':!repos'` finds none, and no `Context.Service` of ours has an `Effect.Effect` member. Its model is Effect's own guide at the pin: `readonly list: Effect.Effect<Array<Group>>` beside `Effect.fn` methods, `listAll().pipe(…, Effect.withSpan("Groups.list"))` (`repos/effect/ai-docs/src/40_sql/10_basics.ts:89,143-146`; the same in `50_http-client/10_basics.ts:17,45-49` and `04_integration/10_managed-runtime.ts:24,37`).
+
+Never deferred: none.
+
+The three questions:
+
+- `[Q:ai]` **1. `missingConcurrencyOption`: which form?** It refuses an `Effect.forEach` or an `Effect.all` with no `concurrency`, 41 places.
+  - **(a), the pick: `concurrency: 1` written at all 41.** Nothing changes at run time: left out, it is already 1 (`repos/effect/packages/effect/src/internal/effect.ts:5174-5175`). Cost: one more argument at 41 places, 26 of them in production or script code, where Effect's own source leaves it out (`persistence/Redis.ts:210`, `cluster/MessageStorage.ts:669`, `ui/internal/prefetch.ts:125`); no `forEach` or `all` of its source or its guide writes `concurrency: 1`.
+  - (b) As (a), but the three local reads of `scripts/worktree/worktree.service.ts` (`:145`, `:146`, `:208`) run at once, `'unbounded'`: `lstat` and `realPath` of each worktree, and each tree's `.env`. They only read, their results keep their order, a missing folder is answered per tree. Gain: some milliseconds in `make worktree` and `make worktree-remove` (not measured); cost: the first other failure stops the rest, and no list bounds the reads. `alternatives-v2/missingConcurrencyOption-local-reads-at-once.diff`.
+  - (c) Leave it `off`, its default, and say so in `tooling.md`. Cost: a loop that should run at once and was never thought about reads like one that must run in turn. `alternatives-v2/missingConcurrencyOption-off.diff`.
+
+  ```diff
+  // application/core/chat/infra/data/run.repository.ts:85     (a); (c) keeps the first line
+  - return yield* Effect.forEach(given, (run) => updateOne(run, where))
+  + return yield* Effect.forEach(given, (run) => updateOne(run, where), { concurrency: 1 })
+  // scripts/stage/stage.service.ts:75                         (a)
+  - Effect.forEach(commands, (command) => alchemy.run(command), { discard: true })
+  + Effect.forEach(commands, (command) => alchemy.run(command), { concurrency: 1, discard: true })
+  // scripts/worktree/worktree.service.ts:208                  (b)
+  - .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(''))),
+  + .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(''))),
+  + { concurrency: 'unbounded' },
+  ```
+
+  Recommended: (a). Every site then says whether its order is meant, with no change in behaviour. **Do I write `concurrency: 1` at all 41?**
+
+- `[Q:ai]` **2. `unnecessaryEffectGen`: which form?** It refuses an `Effect.gen` whose one statement is a `yield*` of an effect. One place, in a test's support.
+  - **(a), the pick: the service's key itself**, which is an effect that answers the service (`Key extends Effect`, `repos/effect/packages/effect/src/Context.ts:69`). It is also what the language service's own fix writes. Cost: Decision 1, and `Layer.effect(StrangerApiClient, ApiClient)` asks its reader to know that a key is an effect. The rule gains one sentence, in L19.
+  - (b) `Effect.service(ApiClient)` (`repos/effect/packages/effect/src/Effect.ts:6605`), which returns that same key (`internal/effect.ts:2356`): the read is said in a word. Cost: a second way to read a service, near the `use` and `useSync` that `effect-generator-form` refuses; the rule's sentence then names this form. `alternatives-v2/unnecessaryEffectGen-effect-service.diff`.
+  - (c) Leave it a `suggestion`, the generator kept. The rule stays as it is. Cost: every other needless generator passes the gate too. `alternatives-v2/unnecessaryEffectGen-off.diff`.
+
+  ```diff
+  // apps/rest-api/__tests__/testing/rest-api.test-layer.ts:53
+  - Layer.effect(StrangerApiClient, Effect.gen(function* () { return yield* ApiClient }))   // (c) keeps it
+  + Layer.effect(StrangerApiClient, ApiClient)                                              // (a)
+  + Layer.effect(StrangerApiClient, Effect.service(ApiClient))                              // (b)
+  ```
+
+  Recommended: (a). **Do I hand on the key itself?**
+
+- `[Q:ai]` **3. `lazyEffect`: which form?** It refuses a service's operation that takes no argument and is written as a function. Five operations.
+  - **(a), the pick: the operation is the effect itself, its span by `Effect.withSpan`** (Decision 3). Same span name, one span a run (shown by a run). Costs: a first argument added later turns the value into a function and changes every caller; a defect's trace names the operation's own file but no longer the line that called it (shown by a run, below); a service then has two shapes of member. `effect-function-form` changes at three places, in L19: the one-call item gains the exported helper of no argument, the `Layer.mock` item is limited to an operation whose member is a function, and one item says what an operation of no argument is. The five doubles hand over effects.
+  - (b) `"lazyEffect": "off"`, every operation a function. `effect-function-form` and the five doubles stay as they are. Cost: the diagnostic is lost for exported functions too, and the code differs from Effect's own guide. `alternatives-v2/lazyEffect-off.diff`.
+  - No third form: `Effect.fn('…')(function* () {…})()`, which would keep `Effect.fn`, is refused by the service's `effectFnIife` (TS377011, a warning, which fails the gate), seen at all five.
+
+  ```diff
+  // application/supporting/usage/use-cases/refresh-llm-price.use-case.ts:26,35      (a); (b) keeps the - lines
+  - readonly refresh: () => Effect.Effect<LlmPriceRefresh>
+  + readonly refresh: Effect.Effect<LlmPriceRefresh>
+  - const refresh = Effect.fn('RefreshLlmPriceUseCase.refresh')(function* () {
+  + const refresh = Effect.gen(function* () {
+      …
+  - })
+  + }).pipe(Effect.withSpan('RefreshLlmPriceUseCase.refresh'))
+  // application/core/chat/services/run-limiter.ts:30
+  - yield* budgets.ensureBelowBudget()
+  + yield* budgets.ensureBelowBudget
+  ```
+
+  Recommended: (a), as `pollQueues` was settled and as Effect's guide writes it. **Do I make the five operations plain effects, and edit those three places of the rule in L19?**
+
+`[N:ai] Assumed:` lines:
+
+- `[N:ai]` Assumed: which severity, in which folders? (i) `error` in the base map, so everywhere, tests included, as its 17 neighbours; (ii) off in tests, as `anyUnknownInErrorContext`. Pick (i): 16 of the 47 places are in tests and each takes the form with no loss.
+- `[N:ai]` Assumed: do `Effect.filter`, `Effect.partition` and `Effect.validate`, which the diagnostic passes over, state their `concurrency` too? One of ours does not (`scripts/worktree/worktree.service.ts:280`, an `Effect.filter`). (i) no; (ii) yes. Pick (i): nothing would hold it.
+- `[N:ai]` Assumed: does `Effect.all(workerFunctions)` become an `Effect.forEach` here? (i) no, it takes its option alone; (ii) yes. Pick (i): it is an open item of the roadmap (`roadmap.md:1150`) with a question of types of its own.
+- `[N:ai]` Assumed: do the tests' own flow functions of no argument (`const refresh = Effect.fnUntraced(function* () {…})`) become values? (i) no; (ii) yes. Pick (i): they are not exported, the diagnostic passes them, and `effect-function-form` names a test's helper.
+- `[N:ai]` Assumed: are the five values named as they were? Pick: yes; running one still does the work its verb names, as `readTreeStage` does.
+
+#### `missingConcurrencyOption`
+
+**What it flags.** "Reports Effect.all and Effect.forEach calls without an explicit concurrency option, which run sequentially by default" (`node_modules/@effect/tsgo/docs/rules/missing-concurrency-option.md`, `@effect/tsgo` 0.77.1): TS377188, default `off`, fixable. The package holds the rule's page and a binary, no Go source, so its edges are shown by a probe (`probe-edges.ts`, `probe-edges.txt`):
+
+- refused: `Effect.all` of a list, of an empty one, and with `{ discard: true }`;
+- passed: options with a `concurrency` key, `undefined` included; options handed over as a variable or a spread; `Effect.all` passed by its name (`pipe(effects, Effect.all)`); a `forEach` destructured from `Effect`; `Effect.partition`, `validate`, `filter`, `replicateEffect`, `findFirst`, `zip`, `Stream.mapEffect`;
+- its fix, asked of the binary's language server, writes `concurrency: 1` and nothing else.
+
+**The default.** `resolveConcurrency = (c) => c === "unbounded" ? Infinity : Math.max(1, c ?? 1)` (`repos/effect/packages/effect/src/internal/effect.ts:5174`); `forEach` at 1 runs `forEachSequential` (`:5100-5103`), and `all`, `partition` and `validate` go through `forEach` (`:4817-4831`, `:4868`, `:4954`). So `1` and nothing are the same path.
+
+**Today: 41** (46 at the `bun-lint` lab). Outside tests 26: `application` 12, `packages` 4, `runtime` 2, `scripts` 8. In tests 15: `application` 6, `packages` 6, `kernel` 1, `apps` 2.
+
+Every site takes `concurrency: 1`, beside its `discard: true` where it has one. "In turn needed" is the reader's reading of the code, not a run.
+
+| Site | Call, over what | Each step | Items in production | In turn needed |
+|---|---|---|---|---|
+| `application/core/chat/infra/data/chat.repository.ts:100` | `forEach`, chats handed to `update` | one UPDATE | no caller hands a list | yes: a list ends at its first miss (`write-names-its-rows`), on the transaction's one connection |
+| `…/chat.repository.ts:136` | `forEach`, chats to insert | encodes a row, no I/O | 1 | no |
+| `…/message.repository.ts:121` | `forEach`, messages to insert | encodes a row | 1 | no |
+| `…/run.repository.ts:85` | `forEach`, Runs handed to `update` | one UPDATE | no caller hands a list | yes, as chats |
+| `…/run.repository.ts:128` | `forEach`, Runs to insert | encodes a row | 1 | no |
+| `application/core/chat/use-cases/ask-message.use-case.ts:63` | `all`, `{ message, run }` | makes ids and times | 2 | no |
+| `application/generic/user/infra/data/user.repository.ts:52` | `forEach`, users to insert | encodes a row | 1 | no |
+| `application/supporting/usage/infra/data/llm-price.repository.ts:62` | `forEach`, prices handed to `update` | one UPDATE | up to 2, the app's models | yes, as chats |
+| `…/llm-price.repository.ts:91` | `forEach`, prices to insert | encodes a row | up to 2 | no |
+| `application/supporting/usage/infra/data/llm-usage.repository.ts:78` | `forEach`, usages to insert | encodes a row | 1 | no |
+| `application/supporting/usage/services/user-llm-usage-meter.ts:40` | `all`, `{ model, outcome }` | decodes a value | 2 | no |
+| `application/supporting/usage/use-cases/refresh-llm-price.use-case.ts:42` | `forEach`, prices of a model with no row | makes an id and times | up to 2 | no |
+| `packages/aws/queue/message-queue.ts:118` | `forEach`, the queues' classes | builds a queue's send | 3 queues, once a process | no |
+| `packages/aws/queue/queue-poll.ts:50` | `forEach`, entries SQS refused | one log line | up to a batch | lines stay in the entries' order |
+| `packages/aws/s3/s3.client.ts:263` | `all`, `{ blob, head }` | reads the body; decodes the head | 2, one read | no |
+| `packages/aws/s3/s3.client.ts:313` | `forEach`, batches of keys | one `DeleteObjects` | no module calls it yet | no; at once would send every batch together |
+| `runtime/app.stack.ts:42` | `forEach`, the queues' classes | declares a queue | 3 | not known; kept |
+| `runtime/app.stack.ts:124` | `all`, the workers' functions | declares a Lambda | 3 | not known; kept |
+| `scripts/llm-price/refresh-llm-price.command.ts:37` | `forEach`, created prices | prints a line | up to 2 | lines in order |
+| `…/refresh-llm-price.command.ts:40` | `forEach`, updated prices | prints a line | up to 2 | lines in order |
+| `scripts/stage/stage.service.ts:75` | `forEach`, Alchemy commands | runs a CLI command | 1 or 2 | **yes**: the repair ends before `dev` starts |
+| `scripts/worktree/worktree.service.ts:145` | `forEach`, git's worktrees | reads a folder's path | a developer's trees (29 linked here) | no; answer (b) |
+| `…/worktree.service.ts:146` | `all`, `{ isByLink, tree }` | `lstat`, `realPath` | 2 | no; answer (b) |
+| `…/worktree.service.ts:208` | `forEach`, the other trees | reads its `.env` | as `:145` | no; answer (b) |
+| `…/worktree.service.ts:214` | `forEach`, those contents | parses a port | as `:145` | which invalid `.env` the refusal names |
+| `…/worktree.service.ts:306` | `forEach`, a tree's symlinks | removes a link | mostly 1 | no |
+
+| Site in tests | Call, over what | In turn needed |
+|---|---|---|
+| `application/core/chat/__tests__/testing/chat-repository.test-fake.ts:78`, `:189` | `forEach`, a list `update` is handed, each kept in a `Ref` | yes: cases compare the kept list |
+| `application/supporting/usage/__tests__/use-cases/refresh-llm-price.use-case.test.ts:36` | `forEach`, the same for prices | yes, as above |
+| `packages/aws/queue/__tests__/queue-poll.test.ts:28` | `forEach`, a batch's records | no claim on it found |
+| `packages/aws/queue/__tests__/queues.test.ts:180`, `:183` | `forEach`, consumers, then runs | **yes**: the case asserts the scopes in order |
+| `apps/web/__tests__/vite.config.test.ts:50` | `forEach`, five paths fetched | **yes**: the case asserts what arrived, in order |
+| `application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts:59` | `all`, ids and times | no |
+| `application/core/chat/__e2e__/infra/data/message.repository.e2e.ts:73` | `all`, ids and times | no |
+| `…/message.repository.e2e.ts:233` | `forEach`, four asks stored | no: each states its time |
+| `kernel/data/__e2e__/file/file.repository.e2e.ts:131` | `all`, two reads | no |
+| `packages/aws/__tests__/testing/e2e/bucket.test-util.ts:13` | `forEach`, a bucket's objects deleted | no |
+| `packages/aws/s3/__e2e__/s3.client.e2e.ts:133`, `:137` | `forEach`, three puts, three heads | no |
+| `apps/e2e/testing/stand.test-layer.ts:58` | `forEach`, queues created | no |
+
+**Not the plain case.** No site is proposed at a number or `'unbounded'`: a repository's list update must stop at its first miss and has one connection inside a transaction; the encodes and the made ids do no I/O; the rest meets at most three items, or a developer's own disk (answer (b)). The language service's fix would change behaviour at none of the 41.
+
+#### `unnecessaryEffectGen`
+
+**What it flags.** "Suggests removing Effect.gen when it contains only a single return statement" (`docs/rules/unnecessary-effect-gen.md`): TS377017, default `suggestion`, fixable. By the probe it is wider than its page: `yield* f()` with no `return` is refused too (its fix writes `Effect.asVoid(f())`), and so are a generator piped further and one that raises a failure. It passes `return 1`, `return (yield* f()) + 1`, `return yield* (yield* Service).f()`, and every `Effect.fn` and `Effect.fnUntraced`.
+
+**Today: 1** (6 at the `bun-lint` lab), in tests.
+
+| Site | Today | After |
+|---|---|---|
+| `apps/rest-api/__tests__/testing/rest-api.test-layer.ts:55` | `Layer.effect(StrangerApiClient, Effect.gen(function* () { return yield* ApiClient }))` | `Layer.effect(StrangerApiClient, ApiClient)` |
+
+Not the plain case: this one, by Decision 1. That both forms answer the same instance was shown on two small services; the client itself is used by `apps/e2e` alone, not run.
+
+#### `lazyEffect`
+
+**What it flags.** "Suggests avoiding exported zero-argument functions and service members that lazily return Effect or Stream values" (`docs/rules/lazy-effect.md`): TS377091, default `suggestion`, no fix. By the probe it refuses a service's member or an exported interface's whose function takes no argument and answers an Effect, a Stream or a Layer, a method included, and an exported arrow or function; it passes an optional or a rest parameter, a generic, a nested member, a type alias, a class's static or method, an exported `Effect.fn` or `Effect.fnUntraced`, and an `Effect.fn` member of a service that states no shape (the tree has no such service).
+
+**Today: 5** (6 at the `bun-lint` lab), all outside tests: `application` 4, `scripts` 1. Each member becomes an `Effect.Effect<…>` with the span name it has.
+
+| Site | The body after | Callers changed | Tests changed |
+|---|---|---|---|
+| `application/supporting/usage/infra/adapters/llm-price-page.client.ts:123` `read` | `client.get(url).pipe(…, Effect.withSpan('LlmPricePageClient.read'))` | the refresh | its test, two doubles |
+| `application/supporting/usage/infra/data/llm-price.repository.ts:15` `select` | `db.select().from(llmPrices).pipe(…, Effect.withSpan('LlmPriceRepository.select'))` | the refresh | its integration case, one double |
+| `application/supporting/usage/services/llm-usage-global-budget-limiter.ts:10` `ensureBelowBudget` | `Effect.gen(…).pipe(Effect.withSpan('LlmUsageGlobalBudgetLimiter.ensureBelowBudget'))` | `run-limiter.ts:30` | its test's flow, two doubles |
+| `application/supporting/usage/use-cases/refresh-llm-price.use-case.ts:18` `refresh` | `Effect.gen(…).pipe(Effect.withSpan('RefreshLlmPriceUseCase.refresh'))` | `refresh-llm-price.command.ts:34` | its unit flow, its integration case |
+| `scripts/worktree/worktree.service.ts:63` `list` | `programs.read('git', […]).pipe(…, Effect.withSpan('WorktreeService.list'))` | `remove-worktree.command.ts:11`, `worktree.service.ts:207,261` | none |
+
+**Not the plain case, each shown by a run:**
+
+- `select`: Drizzle's query is now built once, with the repository. Built, it sends nothing; run twice over a stand-in client, it sent its SELECT twice. It joins a transaction by the fiber's context as it runs (`repos/effect/packages/effect/src/sql/SqlClient.ts:381-387`, read, not run on Postgres).
+- `ensureBelowBudget`: run twice before and after, two spans of the same name each time. A defect's trace before names the caller's line and the definition's, after the operation's own file alone, as `Effect.fn` records its caller on each call (`internal/effect.ts:1501-1510`) and `Effect.withSpan` does not.
+- `Layer.mock` takes a member that is an effect as it takes a function, and one it is not given still dies (`repos/effect/packages/effect/src/Layer.ts:2303-2318,2406-2426`).
+
+#### The rows
+
+| Unit | Neighbour | Commit |
+|---|---|---|
+| the 41 calls | `apps/workers/workers.layer.ts:64`, an option beside `discard` | L18.2 |
+| `StrangerApiClient.layer` | `ApiClient.layer`, `rest-api.test-layer.ts:14`, an effect handed to `Layer.effect` | L18.3 |
+| the five members | first of its kind, searched: `withSpan`; Decision 3 | L18.4 |
+| `tsconfig.base.json`, the base map | `"globalConsoleInEffect": "error"`, `:61` | each |
+
+```diff
+ // tsconfig.base.json, the base "diagnosticSeverity" (every folder); neither override changes
+           "globalConsoleInEffect": "error"
++          "missingConcurrencyOption": "error"   // L18.2
++          "unnecessaryEffectGen": "error"       // L18.3
++          "lazyEffect": "error"                 // L18.4
+```
+
+The comment above the map gains one sentence, that the three hold one form each, tests included, and points to `tooling.md`.
+
+**Examples:**
+
+- Given an `Effect.forEach` with no `concurrency` in any workspace, when `make typecheck` runs, then it fails naming the line, TS377188. Seam: `make typecheck`.
+- Given the global budget reached, when a user asks, then the ask is refused as today, over `ensureBelowBudget` as a value. Seam: `run-limiter.test.ts`, 'past the global budget fails with LlmUsageGlobalBudgetReachedError'.
+
+**Docs, part of the step:**
+
+- `docs/knowledge/roadmap.md` › From `bun-lint`: the item "Effect diagnostics left off" loses one name a commit and goes whole with L18.4. The item on `@effect-diagnostics-next-line` stays, still true.
+- `docs/knowledge/tooling.md` › TypeScript: one bullet a diagnostic, what it refuses, the form, its default, what it passes. The span is not said there: it is a requirement, and a link to `effect-function-form` comes with that rule's line.
+- `docs/knowledge/architecture.md:328`: `LlmPricePageClient.read()` → `LlmPricePageClient.read`.
+- Read and left: `aws.md:292`, a sketch that shows the call without its options; `roadmap.md:1150` on `Effect.all(workerFunctions)`, still true. No `CLAUDE.md` line turns false (`.claude/CLAUDE.md:47` names the map, not its entries).
+
+**For L19, drawn apart, not built:** `rule-lines-v2.diff`, all in `.claude/rules/effect/functions.md`. The Map puts L19 before L18, so the answers to questions 2 and 3 are needed while L19 is open. The file holds 119 of its 120 lines and comes to 124 with both picks, so L19 cuts four lines there; question 2's sentence alone comes to 120.
+
+- `missingConcurrencyOption`: **no line.** The message prints the fix, and `effect-module-for-the-shape`'s Purpose already names a loop's concurrency.
+- `unnecessaryEffectGen`, if 2(a), in `effect-generator-form`'s Applicability:
+
+  ```diff
+  -  Calling a method of a service its construction already took is no such read.
+  +  Calling a method of a service its construction already took is no such read. A service handed
+  +  on whole, nothing done to it, is its key itself: `Layer.effect(BackupGateway, PaymentGateway)`.
+  ```
+- `lazyEffect`, if 3(a), in `effect-function-form`'s Applicability, two items edited in place and one added:
+
+  ```diff
+  -    next, is a plain function returning it: `function* () { return yield* f() }` → `() => f()`.
+  +    next, is a plain function returning it: `function* () { return yield* f() }` → `() => f()`;
+  +    exported and taking no argument, it is that effect itself.
+  +  - A service's operation that takes no argument is no function: it is the effect itself, its
+  +    span the last step of its pipe where a method would open one:
+  +    `Effect.gen(function* () { … }).pipe(Effect.withSpan('PriceSync.refresh'))`.
+  -  - An operation written inline in the object a test hands to `Layer.mock`
+  -    (`Layer.mock(OrderRepository, { getOne: (where) => … })`) stays a lambda, as the library's own
+  -    example of `Layer.mock` writes it; a double built as a whole implementation, which returns
+  -    its service's shape from a construction, follows this rule as any service does.
+  +  - An operation whose member is a function, written inline in the object a test hands to
+  +    `Layer.mock` (`Layer.mock(OrderRepository, { getOne: (where) => … })`), stays a lambda, as the
+  +    library's own example of `Layer.mock` writes it; a double built as a whole implementation,
+  +    which returns its service's shape from a construction, follows this rule as any service does.
+  ```
+
+**Commits**, each whole and green alone, applying in order:
+
+| Id | Subject | Size |
+|---|---|---|
+| L18.2 | `:recycle: refactor(chat-domain-unions): L18.2 State the concurrency of each forEach and all` | 30 files, +162 −90 |
+| L18.3 | `:recycle: refactor(chat-domain-unions): L18.3 Hand the stranger's client on as its key` | 4 files, +15 −13 |
+| L18.4 | `:recycle: refactor(chat-domain-unions): L18.4 Make operations of no argument plain effects` | 19 files, +57 −53 |
+
+Whole: 42 files, +220 −142. Each message names the refusal seen: the diagnostic turned on over the old form prints 41, 1 and 5 errors, and one site put back is refused again. L18.3's names `effect-generator-form`, the clause bent (a service is read by `yield*` in a generator) and its cost; L18.4's names `effect-function-form`, its one-call and `Layer.mock` items and their cost. Where L19 has landed the rule's new text, neither is bent and each names the rule alone. The ids are the next free ones when the build runs.
+
+An answer other than the pick replaces its commit by the alternative's diff, which applies where that commit would; the lines the later commits share with it (the comment and the map in `tsconfig.base.json`, the two docs, `worktree.service.ts`) are then redrawn.
+
+**After L19.** L19's own second draft (`/private/tmp/claude-501/s/964436684703/scratchpad/l19/rules-v2.diff`, as it stood on 25 December) touches 13 of these 42 files. Laid over it, its `architecture.md` left out as it does not apply to `327c348cef`, L18.3 and L18.4 apply; six hunks of L18.2, in five files, do not: the `update` of a list in `chat.repository.ts`, `run.repository.ts`, `llm-price.repository.ts`, `chat-repository.test-fake.ts` (two) and `refresh-llm-price.use-case.test.ts`, whose lines around the `forEach` change there. The form is the same; the `implementer` takes the sites from the gate's list, not from these line numbers.
+
+**The visible check:** `make check` with the three on. The refusal, by hand: drop `concurrency: 1` at `scripts/stage/stage.service.ts:75` and run `make typecheck`, which exits 2 naming that line, TS377188.
+
+**Seen by runs** in the drafter's own copy:
+
+- Each diagnostic on alone over `327c348cef`: the type gate exits 2 with 41, 1 and 5 errors, the sites of `sites-<diagnostic>.txt`.
+- At each of the three commits and at each of the five alternatives: the type gate forced over every project exits 0, `bun lint`, `bun fmt --check` and `make doc-lint` pass, the unit project passes 598 tests, as at `327c348cef`. `make migration-check` and `make api-client-check` pass at the end state.
+- The three commits in order give the same tree as the whole. The 27 `.ts` files of L18.2 differ from the old ones by 41 `concurrency: 1` and layout alone.
+- Put back at the end state, each is refused: `stage.service.ts:75` (TS377188), the stranger's client (TS377017), `WorktreeService.list` (TS377091).
+- What each bullet of `tooling.md` says a diagnostic refuses and passes: a probe file with the three on; the exported function and the exported interface in the first draft's probe (`probe-edges.txt`).
+- `ensureBelowBudget` run twice before and after: the spans and the traces told above.
+- From the first draft's runs, not repeated: the diagnostics' own fixes, `select` over a stand-in client, the same instance from a key and from the generator, `Effect.fn` called at once refused with TS377011.
+
+**For Later:**
+
+- `scripts/worktree/worktree.service.ts:280`, an `Effect.filter` with no `concurrency`, which no diagnostic sees.
+- `runtime/common/app-env.ts:59`, a static function of no argument that answers a Layer, passed by `lazyEffect` as any class's static; it has the shape of Alchemy's own `providers()`.
+- `S3Bucket.deleteMany` and `FileRepository` have no caller in a module yet; the batches' concurrency is weighed when one deletes more than 1,000 files.
+
+**Unverified:**
+
+- No backend run: the 8 calls of L18.2 in `packages/aws/s3/__e2e__`, `bucket.test-util.ts`, `kernel/data/__e2e__`, `application/core/chat/__e2e__` and `apps/e2e`, the stranger's client of L18.3, and the two integration files of L18.4 are type-checked only. `make test-e2e` on the step's stage shows them.
+- `runtime/app.stack.ts`: type-checked, no stack planned.
+- `LlmPriceRepository.select` as a value inside a Postgres transaction: read in the source, not run.
+- `make link-check` and `make sh-lint` need Docker and were not run.
+- The diagnostics' edges come from a probe on the darwin-arm64 binary, as the package holds no source.
+
+## L19 — The rules made able to carry the code the lab wrote
+
+### Notes
+
+- [N:ai] Opened on the owner's words of parts 465 ("там, где мы усиливаем правила") and
+  470 ("ok" to running it as a step right after the tests'), once L17 was merged (#187)
+  and PR #173's checks were green on the lab's branch (9 success, 1 skipped). Its tree
+  `.claude/worktrees/chat-domain-unions-L19-rules`, branch
+  `refactor/chat-domain-unions-L19`, cut from `a5f43796c5`.
+- [N:ai] Ahead of the Shape, one read-only workflow read each of the 126 gaps of
+  [research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md) again,
+  against the instructions as they stood at `1428e61ec2` (six `researcher`s and three
+  second readers, `opus medium`; nine agents, 1,929,914 tokens):
+  [research/l19/gaps-reread.md](research/l19/gaps-reread.md). 44 are closed, 2 moot, 80
+  stand; the second readers did not hold 26 verdicts or ends, each with its reason under
+  its gap. Four ends need a choice of the owner as the first readers put them
+  (`IdentityUnknownError`'s text, twice; `LlmUsagePricing`'s name; whether a write's
+  case reads the row by a statement of the test's own).
+- [N:ai] The Shape is drawn by a second workflow (a `shaper`, `opus high`; Rules for
+  instruction files, Truth against the code and the pinned libraries, Design, each `opus
+  high`; a second reader; the `shaper` again). It was told to group every end as (A) the
+  text made true with no option, taken whole by the owner, or (B) a choice, at most
+  three in this step, the rest named for a second step.
+- [N:ai] The Shape is back (six agents, 1,515,020 tokens): 35 findings, 33 confirmed and
+  taken, 2 refuted, none for the owner. Of the 80 standing gaps: 41 end in an instruction
+  edit (13 commits, 16 files), 10 in a change of code (5 commits), 3 in a doc line, 4 are
+  the three questions of this step (two new strict rules among them), 5 wait for a
+  second step, L20, and 17 are dropped with their reasons. Not run by anyone: `make
+  check` on any commit; the three integration files its `L19.19` edits; a replay.
+- [N:ai] The owner's "ok" (part 472) settles the Shape: group A whole and questions 1 to
+  3 each (a). After `L19.2` (the Shape) and `L19.3` (this word) the build's commits are
+  `L19.4` to `L19.25` where the Shape says `L19.2` to `L19.23`, and `L19.26` carries the
+  lines of `.claude/rules/effect/functions.md` that L18's answers 2 and 3 need
+  ([research/l18/rule-lines-v2.diff](research/l18/rule-lines-v2.diff)), the file kept
+  within 120 lines. One `implementer` on `opus high`: sixteen instruction files whose
+  errors no gate catches. L18 is built at the same time in a tree of its own.
+- [N:ai] Built whole by one `implementer` (`opus high`, 166,115 tokens with the review's
+  fixes): `L19.4` to `L19.26`, 23 commits, 42 files, +423 −371; the 22 drawn diffs as
+  drawn, `L19.26` the lines of `.claude/rules/effect/functions.md` for L18's answers,
+  four lines won back there by tighter words. One commit made under a wrong message was
+  redone by a soft reset of an unpushed commit, on the main session's word. The main
+  session's `make check` on `65fbe60ae8`: exit 0, 598 unit and 152 e2e cases, link check
+  0 errors. No replay of a rule was run.
+- [N:ai] Reviewed to `L19.27`: the build review, one workflow with L18's (nine agents,
+  2,035,504 tokens for both; Intent and the code's Rules `opus medium`, the
+  instructions' Rules, Hunt and the second reader `opus high`), kept as
+  [research/l19/rules-build-review.md](research/l19/rules-build-review.md): 23 findings,
+  19 confirmed, 4 refuted. The Hunt found no change of behaviour in the five code and
+  test commits and no assertion lost. Fixed in `L19.27` (the main session's
+  `make check` on `6d73cf7c5b`: exit 0, 598 and 152): five instruction lines corrected
+  with their requirement kept (a word the tightening lost in `effect-function-form`;
+  both schemas named in `secret-is-redacted`, as `Schema.Redacted` refuses a plain
+  value at the pin; a colon in `effect-module-for-the-shape`'s toggle line; "over a
+  real backend" in the comparator's item; the reason for `packages/db`'s `orDie` in
+  `application/CLAUDE.md`, which was false at the pin: Drizzle prints no parameter
+  unless `paramsInErrors` is set), `Arr.join` at three missed places, a constant moved
+  above a double, a case's title that promised what it never read; three false facts
+  of earlier messages corrected in its message. Not fixed, each the owner's, below.
+- [D:ai] **The Tier of "an empty list writing nothing"** (`repository-question-is-a-where`,
+  `.claude/rules/data/repositories.md:30,53`). Wrong: the clause sits under the form
+  item "the list overload", yet its break is a crash, as Drizzle's `values([])` throws
+  and `refresh-llm-price.use-case.ts:49` inserts an empty list on an ordinary day.
+  Options: (a) name it among the strict clauses of that Tier, one clause added to one
+  line; (b) leave it, a form clause neighbours may outvote. Recommended (a). Shown.
+- [D:ai] **One sense of "aggregate"** (`.claude/rules/principles/records.md:15,63`,
+  `.claude/rules/data/repositories.md:31`). Wrong: the file defines it twice ("two or
+  more kinds of record" and "the kinds of record"), so by the first a record that
+  stands alone (a user, a price) is in no aggregate and the new strict rule does not
+  say whether it may be nested; and the repositories' line "a related record is a
+  field the same query fills" names no limit to the same aggregate. Options: (a) the
+  new rule's Subject drops its own definition and its Requirement reads "a record of
+  the same aggregate may be the field itself; any other stored record is held by its
+  id alone", and the repositories' line says "a related record of its aggregate";
+  (b) leave both. Recommended (a): no model breaks it today, and it is what he
+  answered. Claimed, by reading.
+- [D:ai] **`UserSecretBytes.build` against `secret-is-redacted`**
+  (`application/generic/identity/domain/user-secret/user-secret-bytes.ts:9`). Wrong: it
+  unwraps the user's secret and returns its plain bytes, while the new strict rule
+  lets `Redacted.value` stand only in the expression that needs the plain text; the
+  hash is taken in another file (`identity-authenticator.ts:43`). No leak today: its
+  one caller hashes the bytes at once. Options: (a) the unwrap moves into the hash's
+  own expression and the one-line helper, its file and its test go (the fold the
+  L15 Shape left for him to order); (b) an Applicability detail, "bytes handed
+  straight to a hash", in a strict rule. Recommended (a): the code takes the rule's
+  side, and the rule gains no exception.
+- [D:ai] **An operation that is an effect, in two more rules**
+  (`.claude/rules/principles/names.md:94`, `.claude/rules/effect/errors.md:96`).
+  Wrong: by `effect-function-form`'s new item a service's operation of no argument
+  "is no function", while the verb rule leaves "a value that is no function" outside
+  its list, and the strict line on an uninterruptible flow places
+  `Effect.uninterruptible` as "the last argument of the flow's `Effect.fn`", which
+  such a flow has not. No code meets either case today. Options: (a) names.md: "a
+  value that is no function, a service's operation aside"; errors.md: "or the last
+  step of its pipe where the flow is an effect itself"; (b) leave both until a case
+  comes. Recommended (a).
+- [D:ai] **`layerTest` used by one file** (`layers-are-statics-of-their-service`,
+  `.claude/rules/effect/layers.md:38`). Wrong: the words "or holds the plain value a
+  test hands it" were drawn for `AppQueueUrls.layerTest(urls)`, yet the kept condition
+  "where tests in more than one file use it" sends it elsewhere, as one file uses it.
+  Options: (a) the condition binds the double that runs the work as it is alone; (b)
+  the code moves to a `layer<Subject>Test` constant of the test assembly; (c) leave
+  it, a form clause. Recommended (a). Shown by `git grep AppQueueUrls.layerTest`.
+
+### Shape
+
+Second draft, by a `shaper`, revised on the plan check's findings
+([research/l19/rules-plan-review.md](research/l19/rules-plan-review.md)). Its diffs:
+[research/l19/rules-v2.diff](research/l19/rules-v2.diff) whole, by commit under
+`research/l19/commits-v2/`, the other answer of each question under
+`research/l19/alternatives-v2/`; `gaps-reread.json` is rendered as
+[research/l19/gaps-reread.md](research/l19/gaps-reread.md). The draft numbers its commits
+`L19.2` to `L19.23`; the build takes the ids free when it runs, as this section's own
+rounds took `L19.2` on. Nothing is built: every edit of an instruction waits for the
+owner's word, group A as one answer, then the three questions.
+
+Drawn at `1428e61ec2`; the 22 commits also apply in order on L17's tip `327c348cef`, where the step is built.
+Diffs: `commits-v2/commit-L19.<r>.diff`, the whole in `rules-v2.diff`, the other answer of each question in
+`alternatives-v2/`. The second draft: the plan check's findings are taken (listed at the end), and the edit of
+`tests/effect.md` is now a commit of its own, L19.14, so the first draft's L19.14 to L19.22 are L19.15 to L19.23.
+
+**Already there:** 46 of the 126 gaps ask for nothing: 44 closed, 2 moot (`gaps-reread.json`). By the commit
+that last wrote the line each one cites (`git blame` at `1428e61ec2`): `L13.2` 22, `L3.22` 7, the corpus of
+`rules-cleanup` 7, `L11.7` 4, `L13.4` 3, `L12.4` 1, `L15.18` 1, `L16.12` 1. The moot two are design-2 and design-4.
+
+**Decisions:** one answer takes group A whole; strike a commit or a row to keep it out. Then three questions.
+
+#### Group A: the text or the code made true, no option (54 gaps)
+
+Instruction edits, 41 gaps, 13 commits, 16 files. Each edit replaces the line it names.
+
+| Commit | File and rule | Before → after, in short | Gaps ended | What shows it true |
+|---|---|---|---|---|
+| L19.2 | `principles/business-rules.md` `business-rule-is-pure` | a group "named for its kind or its act" → for its kind or by a business noun (`OrderAdmission`), never its use case's verb (`OrderPlace`; the noun `OrderReturn` stays) nor with `Aggregate` or `Service` | audit-domain-25, -26, research-design-03, design-11 (half) | your parts 389 and 392; `MessageAdmission`, `RunPickup`, `ChatContextCutter`, `LlmUsagePricing`; `RunRetry`, a noun that shares its use case's word, stays. One group departs: `ChatContextBuilder`, neither a listed kind nor a business noun, its name on your open list |
+| L19.2 | same file, `act-that-refuses-is-one-static` | "whose making decides a rule (a status set or moved)" → "whose making sets or moves a status" | (with the row above) | `llm-usage-pricing.ts` decides a cost, is no factory and was accepted |
+| L19.2 | `application/CLAUDE.md:60-62` | the paraphrase of two rules goes; "A group that cuts a list of records is `<Model>Cutter`" stays | (with the row above) | false of `ChatContextCutter`, which calls no factory (Later I2, R8); three places of the docs said the same and follow |
+| L19.2 | `principles/names.md` `verb-marks-the-kind-of-work` | `create` stores nothing "in a factory or a rule group that calls one" → in any group of the domain's pure rules; `<What>` is the model, the variant or the occasion | audit-domain-27, -29 | `LlmUsagePricing.createLlmUsage`; `RunFactory.createFirstRun`, `createRetryRun` |
+| L19.3 | `principles/business-rules.md` `act-that-refuses-is-one-static` | "one static of a combining group" → "the one static of a combining group of its own"; a quota "is called by the service that reads for it" → a quota, a count or a sum of other records against a limit, is no check of the act, which takes neither the total nor the limit | judge-1, judge-2 | each combining group holds one static; `run-limiter.ts:37-41` counts, the spend limit and the global budget are sums; `MessageAdmission` takes none of them |
+| L19.4 | `steps.md`, `typescript.md` (two examples), `arguments.md`, `business-rules.md` | `ship` → `moveToShipped`, `cancel` → `moveToCancelled`, `insert<F extends OrderFields>` → `insert<O extends OrderInsert>(order: O): O`, `OrderFields` → `OrderTotals` | audit-domain-19, audit-data-22, -23 | `names.md` `moveTo<Status>`; `chat.repository.ts:40` |
+| L19.5 | `application/CLAUDE.md:8-10` | `.util` holds "its id and value schemas" → `.model` holds the values and errors, `.util` the id, the pure text steps and the values several models read | audit-domain-11, -12, design-9 | `ChatTitle`, `RunLimit`, `RunUsage` in `.model`; ids, `MessageText`, `Nanousd` in `.util` |
+| L19.5 | `application/CLAUDE.md:63-64` | adds which status: `404` not found, `409` a state refuses, `429` a limit, `401` unknown caller | audit-domain-32, judge-9 | the `httpApiStatus` of every wire error; a probe of the rules had given a limit `409` |
+| L19.5 | `application/CLAUDE.md`, after `SchemaRowCodec` | adds: a statement's failure becomes a defect by the `orDie` of `packages/db` | audit-data-8 | run: past `Effect.orDie` the log line prints `params: a users text`; past `DbQuery.orDie` it does not |
+| L19.5 | `application/CLAUDE.md:85-86` | adds: `visibilityTimeout` sets the Lambda's timeout, a minute below it | audit-data-13 | `lambda-worker.template.ts:64`; `chat.queues.ts:14`, `:35` |
+| L19.6 | `.claude/CLAUDE.md:90-92` | "a `<flow>` function per operation" → "any function that builds or runs the unit over them" | audit-flows-15, review-effect-4 | `tests/doubles.md:70-73` allows either; the roadmap's item that counted files against the old line loses that half |
+| L19.6 | `application/CLAUDE.md:102-103` | `record<Entity>Writes(…)` → a repository's recorder answers `{ …, mock }` | audit-flows-17, review-effect-3 | `chat-repository.test-fake.ts:53`, `:98`, `:135`, `:149`; `llm-usage-repository.test-fake.ts:10`; `register-user.use-case.test.ts:18`. One departs, before the edit as after it: `recordRegistrations` (`identity-authenticator.test.ts:34`), private to its file, answers `{ credentials, register }` |
+| L19.7 | `.claude/CLAUDE.md:58-59`, `architecture.md:533` | `.port` and `.mapper` cut from the closed list | design-17 | `git ls-files`: 0 files of either, 1 or more of each other |
+| L19.8 | `data/models.md`, three places | a JSON column's value is a `Schema.Struct`; "ids and times come only from the defaults" → a new record's id and its created and updated times, in the Requirement and the Purpose, and no rule compares the two; "the entity, the columns a write may set" → "its row" | audit-domain-13 (half), review-effect-12 (half), judge-4, design-12 | `ChatContext`, `RunFailure`, `RunUsage`; `periodStartedAt` comes from the clock (`llm-usage-period-calculator.ts:25`) |
+| L19.8 | `principles/simplicity.md:65` | the line on "the columns a write may set" goes | (design-12) | updates write `Struct.omit(row, ['id'])` |
+| L19.9 | `data/repositories.md`, three places | the list overload stands with no caller of it, an empty list writes nothing; a credential's write takes that row alone and returns nothing, strict; `{ ...order, note }` → `new PlacedOrder({ ...order, note })` | audit-data-3, judge-3, audit-data-24, judge-7 (half) | your part 354; the six guards on an empty list; `user.repository.ts:61-65`. One unit departs from the overload: `FileRepository.insert` (`file.repository.ts:47`), paused, in the roadmap's line of L19.20 |
+| L19.9 | `principles/records.md:24-27` | "in that record's own write" → "in a transaction that writes its parent's record" | design-3 | `register-user.use-case.ts:28-29` writes both in one transaction |
+| L19.10 | `principles/arguments.md:34-35` | adds: nor the filter the caller was itself given, which may be a whole record | judge-6 | every read writes a literal of the fields it filters by; `UserReader.read` (`user-reader.ts:18`) takes a credential, not a filter, and nests it in one |
+| L19.11 | `effect/errors.md`, three places | the tail's ban said by what each settles, `Effect.ignoreCause` added; a refusal that lists its issues needs no text | research-effect-1, audit-domain-33 (half) | `Effect.ts:4575-4658`: `ignore` lets a defect through, `ignoreCause` does not; your part 292 |
+| L19.12 | `effect/schemas.md` `json-schema-annotation-on-the-encoded-side` | `annotateKey` only for a custom filter; `annotateEncoded` for a `Schema.Class` too | research-effect-2 | run: `.annotate` on a library's check is kept, on a `makeFilter` or a class dropped |
+| L19.12 | `effect/modules.md`, two places | the `orElse` argument of `catchTag(s)`, `catchReason(s)` is a default arm; `liftPredicate` named | research-effect-5, judge-14 | `Effect.ts:2931`, `:3036`, `:3163`, `:3314`; `run-pickup.ts:27` |
+| L19.13 | `effect/layers.md`, two places | the layer builds `this.make`, but for a setting and for a class a constructor builds; `layerTest` is the double that runs the work as it is, or holds the plain value a test hands it; a stub several files share is a `<Subject>Test` | audit-flows-9, review-effect-1, audit-flows-18 | `Context.ts:226`; exceptions: 3 settings, `UserLlmUsageMeter`, `AppQueueUrls`, the web's `ApiClient`. The statics: `DbTransaction.layerTest` and `layerTestAround`, `AppQueueUrls.layerTest(urls)`; the shared stub: `UsagesPassingTest` |
+| L19.14 | `tests/effect.md` `effect-test-comparators`, two items | the schema comparator takes the rows an update returns too, and the item on plain data says so | (with L19.19: review-effect-7) | usage's update compares so today (`llm-price.repository.e2e.ts:128`); chat's after L19.19 |
+
+Read these four before a "yes" to the whole, as each narrows or widens what a rule asks: `records.md` in
+L19.9 (it settles Later R5, marked unsettled), `layerTest` in L19.13, the quota in L19.3, the JSON column in L19.8.
+
+Code changes, 10 gaps:
+
+| Commit | Unit | Neighbour | Gaps |
+|---|---|---|---|
+| L19.15 | `DbQuery.orDie` piped after the statement, 10 places in 6 repositories | `chat.repository.ts:75-76` | audit-data-21 |
+| L19.16 | `'id' in given` → `Predicate.hasProperty(given, 'id')`, 6 places; `[…].join('\n')` → `Arr.join`, 3 in `chat-assistant.llm.ts` | `data-where.ts:40`; `config-writer.ts:97` | review-effect-9 |
+| L19.17 | `ReplyMessageWhere` → `ReplyToMessageWhere`; `retries` → `retriedMessages` in `retry-message.use-case.ts` | `RetryMessageWhere`, same folder | audit-domain-38, -39, audit-flows-23 |
+| L19.18 | `describe('<Group>.<fn>')` in three factory tests; `run-limiter.test.ts` over `layerChatTest`; `titlingWith`, `replyingWith` → `layer<Subject>Test` | `chat-initialized.handler.test.ts:22`; `chat.test-layer.ts` | audit-flows-26, -28, review-effect-5, -15 |
+| L19.19 | chat's reads and updates over Postgres compared by `assertSchemaEquals`, as L19.14 says | `user.repository.e2e.ts:50` | review-effect-7 |
+
+Docs, 3 gaps, L19.20: `architecture.md` says every module takes the core's form (research-design-08);
+`roadmap.md` says the shared files' reads and insert take the rule's form if kept (design-16) and gains the ticket of the
+`## Words` sections (research-design-09, your part 321).
+
+- [N:ai] Assumed: 17 gaps are dropped with no edit (reasons in the table of ends). Options: drop, or a line each. Pick: drop, by `line-earns-its-place`.
+- [N:ai] Assumed: the name `ReplyToMessageWhere`. It is on your open list of names; strike L19.17's first half to keep the old one.
+- [N:ai] Assumed: `run.repository.e2e.ts:291` stays as it is, since L17 deletes that case.
+- [N:ai] Assumed: `400` is not in the list of statuses: it is the contract's own refusal of a request that does not
+  decode, declared in `apps/rest-api` (`request-api.model.ts:12`), and no module raises it.
+- [N:ai] Assumed: three more places of the docs than the check named say what an edit calls false, and are edited with
+  it: the glossary's *Combining group* and the map's row of `ChatContextCutter` (L19.2), the map's row of `.util` (L19.5).
+
+#### The questions of this step
+
+- [Q:ai] 1. **How is a secret held?** (research-effect-3) No instruction names `Redacted`; the code uses it throughout.
+  - (a) a new strict rule `secret-is-redacted` in `effect/schemas.md` (L19.21, +15 lines): a `Redacted` from its decode or generation, unwrapped only where the plain text is needed. Two exceptions, each for code that stands: a dev output that shows it on purpose (`runtime/app.stack.ts:65`), and a value handed to another process over a channel of plain data: the e2e run's database URL, given at `runtime/__tests__/testing/e2e/e2e.test-setup.ts:71`, `:85` and read at `packages/db/__tests__/testing/e2e/postgres.test-layer.ts:40`. No code changes: `AppEnv.awsClient` (`app-env.ts:69`) unwraps in the expression that needs it, and a test's made-up literals are no secret.
+  - (b) one item in `invariant-lives-in-the-schema` (`alternatives-v2/Q1-secret-as-a-line.diff`, +2 lines). It covers a decoded secret alone, not a generated one nor where it is unwrapped.
+  - My pick: (a), as a leaked key cannot be taken back. Do we take (a)?
+- [Q:ai] 2. **Does a model hold a record of another aggregate only by its id?** (research-design-02) Only `architecture.md:219` says so, a doc.
+  - (a) a new strict rule `other-aggregate-held-by-its-id` in `principles/records.md` (L19.22, +11 lines), the doc pointing to it.
+  - (b) a clause in `one-repository-per-record` (`alternatives-v2/Q2-aggregate-as-a-line.diff`, +1 line), under a rule whose subject is reads and writes.
+  - My pick: (a), since it binds the model and not the repository. No code changes in either. Do we take (a)?
+- [Q:ai] 3. **Is the reader of a setting behind a toggle named?** (audit-flows-13, review-effect-10)
+  - (a) `effect/modules.md` asks for the one reader the instructions name, and `application/CLAUDE.md` names `ConfigToggle.build` (L19.23).
+  - (b) the rule says "the codebase's own reader", found by search (`alternatives-v2/Q3-toggle-unnamed.diff`).
+  - My pick: (a), as today's text tells an agent to write by hand what three settings already call. Do we take (a)?
+
+Both new rules are first of their kind, searched: `Redacted` and `by (its|their) id` over `.claude` and every `CLAUDE.md`. Read each whole:
+
+```md
+### secret-is-redacted
+- **Subject:** a value that must never be printed: the operator's secret, a password, an address
+  that carries one, a caller's credential.
+- **Requirement:** it is a `Redacted` from the decode or the generation that gives it
+  (`Schema.Redacted(Schema.String)`, `Redacted.make(…)`), and `Redacted.value` unwraps it only in
+  the expression that needs the plain text (a client's option, a hash, a file of secrets), never
+  into a constant kept for later; a value built from it is wrapped again.
+- **Applicability:** not a file's text before its decode, a hash stored in its place, nor a value
+  handed to another process over a channel that carries plain data alone (a test runner's provided
+  context). An output made to show a development secret, as its doc says, unwraps it there.
+- **Purpose:** a `Redacted` prints `<redacted>` in a log, an error's text and `JSON.stringify`,
+  where a plain string prints itself; a schema's JSON encoding writes it plain unless
+  `disallowJsonEncode` is set.
+- **Tier:** strict.
+
+### other-aggregate-held-by-its-id
+- **Subject:** a field of a stored record's model that stands for another stored record. An
+  aggregate is the kinds of record one invariant holds together under one root.
+- **Requirement:** a record of the same aggregate may be the field itself; a record of another
+  aggregate is held by its id alone (`customer: Customer` on an order → `customerId: CustomerId`).
+- **Applicability:** not a value put together for a reader, which spans records and is stored
+  nowhere.
+- **Purpose:** a nested record of another aggregate goes stale while the model is held, and invites
+  a write of it past the unit that keeps its invariant.
+- **Tier:** strict.
+```
+
+#### The second step: L20, "The instructions' open choices"
+
+Six choices, 5 gaps whole and the halves of 2; three go as questions, three as `Assumed:` lines.
+
+1. `IdentityUnknownError`'s text: a fixed one, or empty with the exception written (review-effect-14, audit-domain-33's other half). Pick: "the request names no known user"; it reverses `roadmap.md:657-658`.
+2. A write's case reads the row back by the test's own statement, or either way stays allowed (review-effect-13). Pick: the test's own.
+3. A guarded edit of one field is made in the act or in a factory (judge-5). Pick: in a factory.
+4. A shared recorder is a plain function over `Ref.makeUnsafe`; `recordSpawner` in `scripts` departs (review-effect-2). Pick: write it, change `recordSpawner`.
+5. Fields present or absent together are one optional struct, as `ChatContext` (research-design-05). Pick: write it.
+6. A stored model's value always comes from its class's constructor (judge-7's requirement). Pick: write it in `data/models.md`, which is at 120 lines.
+
+#### The 80 standing gaps by end
+
+| End | Gaps | Count |
+|---|---|---|
+| Edit drawn | L19.2: audit-domain-25, -26, -27, -29, research-design-03, design-11 (half) · L19.3: judge-1, -2 · L19.4: audit-domain-19, audit-data-22, -23 · L19.5: audit-domain-11, -12, -32, audit-data-8, -13, judge-9, design-9 · L19.6: audit-flows-15, -17, review-effect-3, -4 · L19.7: design-17 · L19.8: audit-domain-13 (half), judge-4, design-12, review-effect-12 (half) · L19.9: audit-data-3, -24, judge-3, judge-7 (half), design-3 · L19.10: judge-6 · L19.11: research-effect-1, audit-domain-33 (half) · L19.12: research-effect-2, -5, judge-14 · L19.13: audit-flows-9, -18, review-effect-1 | 41 |
+| Code change drawn | L19.15: audit-data-21 · L19.16: review-effect-9 · L19.17: audit-domain-38, -39, audit-flows-23 · L19.18: audit-flows-26, -28, review-effect-5, -15 · L19.19, with its rule in L19.14: review-effect-7 | 10 |
+| Doc or roadmap line drawn | L19.20: design-16, research-design-08, -09 | 3 |
+| Question of this step | L19.21: research-effect-3 · L19.22: research-design-02 · L19.23: audit-flows-13, review-effect-10 | 4 |
+| Waits for L20 | review-effect-2, -13, -14, judge-5, research-design-05 | 5 |
+| Dropped | the 17 below | 17 |
+
+The halves left out, each with its reason:
+
+- design-11: `ChatContextBuilder` fits no listed kind; one class has it and its name is on your open list, so no line is written before you answer (as audit-domain-28).
+- audit-domain-13 and review-effect-12: a group of fields a record spreads (`LlmTokenPrices`, a `Schema.Struct`) gets no line, since "a `Schema.Struct`" there would contradict the plain spread object the same rule asks for (`models.md`, "spreads first one plain object").
+- judge-7: its requirement is item 6 of L20. audit-domain-33: `IdentityUnknownError`'s text is item 1 of L20.
+
+Dropped, each with its reason:
+
+- The code beside it teaches the form: audit-domain-05 (`.llm` against `.client`), audit-domain-06 (one class a file; also false of the chat's adapter), audit-data-12 (an event's class), audit-data-14 (where a method's doc sits), audit-flows-11 (a noun for a service taken from the context), audit-flows-16 (what each test suffix holds), judge-16 (the variable of an injected use case).
+- One use in the code: audit-domain-28 (Builder, whose one name is on your open list), audit-domain-40 (`AskedMessage`), audit-flows-25 (the limit a test lowers; its doc says why).
+- No harm found: audit-data-18 (the compiler checks both forms), audit-flows-27 (`chatQueues` beside its double), judge-15 (an optional parameter), judge-17 (an index, a count's call), research-effect-4 (JSON and settings hold no `undefined`).
+- The text already says it, or nothing meets it: judge-10 (a doc holds what the rules do not), judge-13 (no use case declares such a type).
+
+#### Docs the edits make false
+
+| Doc | Sentence | Commit |
+|---|---|---|
+| `architecture.md:236`, `:321`; `glossary.md:486` | a group over several records "applies policies and calls factories" | L19.2 |
+| `glossary.md:465`; `architecture.md:320` | a model's `.util` holds "its branded id and value schemas" | L19.5 |
+| `roadmap.md:1099` | the open item's half on "one `<flow>` per operation" | L19.6 |
+| `architecture.md:533` | the mapper file | L19.7 |
+| `testing.md:111`; `glossary.md:648`; `architecture.md:358` | "a plain double is the `layerTest` static" | L19.13 |
+| `architecture.md:596-597` | `supporting/` is "built simply" | L19.20 |
+| `architecture.md:219-220` | states the requirement of question 2 | L19.22 |
+
+Searched in `docs/knowledge/` and every `CLAUDE.md`: `value schemas`, `layerTest`, `plain double`, `record<`, `<flow>`, `per operation`,
+`combining group`, `mapper`, `Redacted`, `visibilityTimeout`.
+
+#### Line counts, before → after
+
+| File | Lines | File | Lines |
+|---|---|---|---|
+| `.claude/CLAUDE.md` | 120 → 120 | `principles/arguments.md` | 56 → 57 |
+| `application/CLAUDE.md` | 105 → 113 | `principles/business-rules.md` | 118 → 120 |
+| `data/models.md` | 120 → 120 | `principles/names.md` | 109 → 111 |
+| `data/repositories.md` | 114 → 116 | `principles/records.md` | 76 → 87 |
+| `effect/errors.md` | 101 → 103 | `principles/simplicity.md` | 95 → 94 |
+| `effect/layers.md` | 112 → 115 | `principles/steps.md` | 67 → 67 |
+| `effect/modules.md` | 111 → 114 | `tests/effect.md` | 118 → 119 |
+| `effect/schemas.md` | 89 → 105 | `typescript/typescript.md` | 114 → 114 |
+
+#### Commits, in order
+
+| Commit | Files | Lines | The message shows |
+|---|---|---|---|
+| `:memo: docs(chat-domain-unions): L19.2 Say how a rule group and its maker are named` | 5 | +20 −18 | parts 389, 392; the five groups' names, `RunRetry` as the noun that stays and `ChatContextBuilder` as the one departure; `create…` in groups that are no factory |
+| `:memo: docs(chat-domain-unions): L19.3 Give an act a group and keep its quota out` | 1 | +7 −6 | each combining group and its one static; `run-limiter.ts:37-41` |
+| `:memo: docs(chat-domain-unions): L19.4 Bring four examples to the rules they meet` | 4 | +14 −14 | the rule each example broke |
+| `:memo: docs(chat-domain-unions): L19.5 State four facts a new module would miss` | 3 | +18 −10 | the run on `orDie`; the grep of `httpApiStatus`; `lambda-worker.template.ts:64` |
+| `:memo: docs(chat-domain-unions): L19.6 Say a test file's functions as they are` | 3 | +10 −10 | the recorders and what each answers, `recordRegistrations` the one departure |
+| `:memo: docs(chat-domain-unions): L19.7 Cut two file suffixes no file has` | 2 | +7 −8 | the count of files per suffix |
+| `:memo: docs(chat-domain-unions): L19.8 Say what a stored model declares today` | 2 | +13 −14 | the three JSON columns; `llm-usage-period-calculator.ts:25` |
+| `:memo: docs(chat-domain-unions): L19.9 Say what a write takes and hands back` | 2 | +16 −14 | part 354; the six guards; `register-user.use-case.ts:28-29` |
+| `:memo: docs(chat-domain-unions): L19.10 Bar a caller's filter handed on as given` | 1 | +3 −2 | the search of the reads' calls, `UserReader.read` named |
+| `:memo: docs(chat-domain-unions): L19.11 Name what a delivery's tail settles` | 1 | +7 −5 | `Effect.ts:4575-4658`; the one `ignoreCause`, `runtime/apps/api.app.ts:55`, no tail |
+| `:memo: docs(chat-domain-unions): L19.12 Correct three facts of Effect's modules` | 2 | +9 −6 | the run on the generated JSON Schema; the lines of `orElse` |
+| `:memo: docs(chat-domain-unions): L19.13 Say which construction and double a class holds` | 4 | +19 −15 | the services with no `make`; the `layerTest` statics |
+| `:memo: docs(chat-domain-unions): L19.14 Send an update's answer to the schema comparator` | 1 | +6 −5 | `llm-price.repository.e2e.ts:128`; that chat's follow in L19.19 |
+| `:recycle: refactor(chat-domain-unions): L19.15 Pipe a statement into its defect` | 6 | +27 −28 | the type check, 600 unit tests |
+| `:recycle: refactor(chat-domain-unions): L19.16 Read a field and join text by Effect` | 6 | +49 −38 | the type check narrows the union; 600 unit tests |
+| `:recycle: refactor(chat-domain-unions): L19.17 Name two values for what they hold` | 3 | +6 −6 | `git grep ReplyMessageWhere` finds nothing |
+| `:white_check_mark: test(chat-domain-unions): L19.18 Bring six unit tests to one form` | 6 | +91 −122 | 600 unit tests before and after |
+| `:white_check_mark: test(chat-domain-unions): L19.19 Compare a stored read by its schema` | 3 | +34 −26 | `make test-e2e`, not run yet |
+| `:memo: docs(chat-domain-unions): L19.20 Say every module takes the core's form` | 2 | +14 −2 | parts 321 and L12's commits |
+| `:memo: docs(chat-domain-unions): L19.21 Hold a secret as a redacted value` (question 1) | 1 | +16 −1 | the uses of `Redacted`; the run: `<redacted>` in a log, an error's text and `JSON.stringify`, plain in the schema's JSON encoding (`Schema.ts:16873-16885`); a `Redacted` handed through `structuredClone`, which vitest's `provide` calls, loses its value; the three places the exceptions name |
+| `:memo: docs(chat-domain-unions): L19.22 Hold another aggregate by its id` (question 2) | 2 | +14 −1 | chat's models hold `userId` and nest only `Run` |
+| `:memo: docs(chat-domain-unions): L19.23 Name the reader of a toggled setting` (question 3) | 2 | +5 −3 | its three callers |
+
+**Examples:**
+
+- An agent adds a refusal for a limit: today it may answer `409` (a probe did); after L19.5 the line says `429`.
+- `orders.getOne(where)` in a use case whose `where` is typed by its fields but holds a whole record: filters by every field; L19.10 asks for `{ customerId: where.customerId, id: where.id }`.
+- `runs.insert([])` writes nothing, and no agent deletes the list overload as dead code (L19.9).
+
+**Visible check:** `make check`, then this prints nothing:
+
+```sh
+git grep -nE "OrderFactory\.ship\(|const \{ ship \}|ReplyMessageWhere|'id' in given|layerRunLimiterTest|orDie\(db|\.mapper|plain double" \
+  -- .claude application apps docs/knowledge ':!.claude/skills'
+```
+
+**For Later.** The step ends these lines: `ConfigToggle` against the rule (with question 3), R5, I2 and R8, R9 for
+`names.md`, R15 and R19 of the code, the narrower list in `simplicity.md`, the credential's write that returns nothing,
+an empty list handed to a write, `RequestInvalidError` with no text; R15 and R19 (chat's rows compared as models, `DbQuery.orDie(db…)`)
+are of L4's review. New for the list: `tests/cases.md:111` shows `new Order({ ...order, status })`, which the `Order` union of `models.md` does not compile.
+22 lines about instructions stay, not drawn here: `repositories.md` R1, R2, R3, R4 and R7 (R7 with `business-rules.md`);
+`choices.md:47`; `application/CLAUDE.md` "usage appends each row alone"; the missing glob of `backend.md`; the scopes of
+`deliveries.md` and `arguments.md`; two of `scripts/CLAUDE.md`; `packages/CLAUDE.md` on one service a file; `apps/CLAUDE.md`
+on what the web imports; a choice written as a table of functions; `review-brief/example.md`;
+`composed-function-states-its-type`; `DbTransaction.run`'s `SqlError`; `UserSecret`'s brand; two of the lab skill; `Model.UuidV7Insert`.
+
+A replay, only on your word, would show most for L19.3 (the quota misread by a probe), L19.5 (the status), L19.9 (the
+overload), L19.10 (the filter) and L19.21. No replay was run.
+
+**The plan check's findings:** all 33 confirmed ones are taken as their second reader wrote them, R1 with T1, R2 with T2,
+R4 with T6 and D4, R5 with D2, R7 with T3, R8 with T10, R12 with D7, T8 with D9, T11 with D10 as one edit each. Two need no
+edit of the drawn text: R8 (only the reason for leaving `400` out was false) and D6 (only the proof was).
+
+**Unverified:**
+
+- L19.19 was type-checked and linted; its three files were never run over Postgres: the implementer runs `make test-e2e`.
+- `make check` was not run on any commit.
+- Two runs are the first draft's, not run again: past `Effect.orDie` a statement's parameters are printed (L19.5); where
+  `.annotate` is kept or dropped (L19.12).
+- That an edited line changes what an agent does: no replay.
+- The count of 22 `Later` lines is a reading of the list by the first draft, not counted again.
+
 ## Knowledge
 
 - [D] 2026-12-22 (owner, `request.md` parts 7, 10, 11): the variants are `Model.Class`; the Run a
@@ -11162,9 +11843,32 @@ git grep -nE '\bStandTest\b|ALTER TABLE' -- apps docs/knowledge
   over `backend-behaviour-proven-on-the-backend`; the handler case of a bare 500 goes,
   the 500 being Effect's own; the other user's ask goes from the spend-limit case. The
   build runs on it.
+- [D] 2026-12-25, part 472, "ok" to seven decisions, read as a yes to each. L19: group A
+  of the instruction edits whole (the Shape's commits `L19.2` to `L19.20`); the new strict
+  rules `secret-is-redacted` and `other-aggregate-held-by-its-id`; the reader of a toggled
+  setting named in `application/CLAUDE.md`. L18: `concurrency: 1` at every `forEach` and
+  `all` the diagnostic refuses; a service handed on whole is its key; a service's
+  operation of no argument is the effect itself, its span by `Effect.withSpan`; the lines
+  of `effect-generator-form` and `effect-function-form` for the last two land with L19.
+  His word for each of these edits of a rule or a `CLAUDE.md` line.
 
 ## Later
 
+- From L19's build review, open until the owner answers its five `[D:ai]` blocks (`## L19`,
+  Notes): `repository-question-is-a-where` (the Tier of an empty list) at
+  `.claude/rules/data/repositories.md:53`; `other-aggregate-held-by-its-id` and
+  `one-repository-per-record` (two senses of an aggregate) at
+  `.claude/rules/principles/records.md:15,63` with `repositories.md:31`;
+  `secret-is-redacted` against `user-secret-bytes.ts:9`; `effect-function-form` against
+  `.claude/rules/principles/names.md:94` and `.claude/rules/effect/errors.md:96`;
+  `layers-are-statics-of-their-service` against `apps/queues/app.queues.ts:40`.
+- From the same review, not made by the step: no unit case sees a defect pass through the
+  title handler's tail (`apps/queues/__tests__/chat/chat-initialized.handler.test.ts:38`; its
+  sibling has one at `reply-to-message.handler.test.ts:92`); the calls of the budget, the
+  page's `read` and `select` may run twice with every unit case green; `[…].join` stays at
+  `packages/ui/ui-class-name.ts:3` and in scripts' test support, with no neighbours;
+  `.claude/rules/tests/cases.md:111`'s example does not compile over a union (not compiled);
+  a broken wrap at `docs/knowledge/architecture.md:538`.
 - From L17's build and its review: the run limit and the service's budget have no case
   over real rows behind a route (the spend limit has one now); the spend-limit case's
   number, `replySpendLimit` in `apps/e2e/api/chat.e2e.ts:30`, sits between a title's and
