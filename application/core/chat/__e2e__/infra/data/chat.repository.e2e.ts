@@ -182,7 +182,7 @@ describe('ChatRepository', () => {
           yield* chats.update(titled(older, trip))
 
           assert.deepStrictEqual(
-            yield* chats.select({ userId: ada }, { orderBy: EntityOrder.newestFirst }),
+            yield* chats.select({ userId: ada }, { orderBy: EntityOrder.buildNewestFirst }),
             [newer, new Chat({ ...older, title: Option.some(trip), updatedAt: epoch })],
           )
         }).pipe(Effect.provide(RepositoriesTest)),
@@ -195,7 +195,7 @@ describe('ChatRepository', () => {
         const both = [yield* storeChat(ada), yield* storeChat(ada)]
 
         assert.deepStrictEqual(
-          yield* chats.select({ userId: ada }, { orderBy: EntityOrder.newestFirst }),
+          yield* chats.select({ userId: ada }, { orderBy: EntityOrder.buildNewestFirst }),
           Arr.sort(
             both,
             Order.mapInput(Order.flip(Order.String), (chat: Chat) => chat.id),

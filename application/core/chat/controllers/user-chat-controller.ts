@@ -102,7 +102,7 @@ export class UserChatController extends Context.Service<
     const listChats = Effect.fn('UserChatController.listChats')(function* ({
       userId,
     }: UserChatsWhere) {
-      return yield* chats.select({ userId }, { orderBy: EntityOrder.newestFirst })
+      return yield* chats.select({ userId }, { orderBy: EntityOrder.buildNewestFirst })
     })
 
     const getChat = Effect.fn('UserChatController.getChat')(function* ({
