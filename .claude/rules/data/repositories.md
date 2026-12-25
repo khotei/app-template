@@ -26,7 +26,8 @@ paths:
     members each require one record key;
   - an insert takes the whole record of any variant, made by its caller, its id and times included,
     less the relations a read alone fills, and requires each such field;
-  - an insert and an update take one record or a list by overloads and answer in kind;
+  - an insert and an update take one record or a list by overloads, whether or not a caller hands a
+    list yet, and answer in kind, an empty list writing nothing;
   - every read returns the model, decoded: a related record is a field the same query fills,
     one level deep, and a related record picked from several rows states its order in the read;
   - the storage answers the question whole: no filter runs in code after the read.
@@ -49,8 +50,8 @@ paths:
   wrong answer, not a slow one.
 - **Tier:** strict: a record key (a value or a list) or the bound required, so no where matches
   every row; a single-row relation's order stated; every insert field required on insert; no filter
-  after a read with a limit; form: one method per kind of statement, the one shape every read
-  returns, no filter after any other read.
+  after a read with a limit; form: one method per kind of statement, the list overload, the one
+  shape every read returns, no filter after any other read.
 
 ### write-names-its-rows
 - **Subject:** a repository write: which rows it reaches, what it returns, and what a missing row
@@ -66,12 +67,13 @@ paths:
   the race lost (`OrderRepository.update` fails `OrderNotFoundError` → it dies): a flow that must
   refuse its user reads the record before the write and takes its refusal from that read. A write
   to object storage is idempotent and never fails on a missing object. A write that measures what
-  it stores (the bytes of an upload) returns the measure. The type of a write's added condition is
-  outside this rule.
+  it stores (the bytes of an upload) returns the measure. A write of a row no model declares, whose
+  value must stay out of a trace (a credential stored beside its customer), takes that row alone and
+  returns nothing. The type of a write's added condition is outside this rule.
 - **Purpose:** a write never reaches rows it did not name. The caller checked the rule first, so a
   missing row means a lost race or a gone record, not an answer a caller should branch on.
-- **Tier:** strict: the rows it reaches, and a miss failing as a defect no caller catches; form:
-  what it returns.
+- **Tier:** strict: the rows it reaches, a miss failing as a defect no caller catches, and a value
+  that must stay out of a trace not returned; form: what it returns otherwise.
 
 ### write-opens-no-transaction
 - **Subject:** a repository write, and the transaction around it.
@@ -87,9 +89,9 @@ paths:
 
 ### update-takes-the-record-just-read
 - **Subject:** the record a caller hands to an update, which writes its every column.
-- **Requirement:** it is made from a read right before the write (`{ ...order, note }`), after any
-  call to the outside and inside the transaction where one is open; where a rival's change must
-  win or must stop the write, the update states that column as read as its condition.
+- **Requirement:** it is made from a read right before the write (`new PlacedOrder({ ...order, note
+  })`), after any call to the outside and inside the transaction where one is open; where a rival's
+  change must win or must stop the write, the update states that column as read as its condition.
 - **Applicability:** a record a move of its status made is written under the status it left.
 - **Purpose:** the write puts back every column as the copy holds it, so the older the copy, the
   more changes of others it undoes; one made between that read and the write is still lost, but

@@ -21,10 +21,10 @@ paths:
   - Inside the module that holds the records. Across modules, another module may read the records
     with a read of its own; a write goes only through what the owning module publishes.
   - A record held as a field of another model is read with it, never written through it.
-  - A stored row that no model declares and that is written only with its parent's record, in that
-    record's own write (a credential stored with its user, the join row of a link), is part of the
-    parent's kind of record: the parent's repository reads and writes it. Written apart from that
-    write, it is a kind of its own.
+  - A stored row that no model declares and that is written only in a transaction that writes its
+    parent's record (a credential stored with its user, the join row of a link), is part of the
+    parent's kind of record: the parent's repository reads and writes it. Written in one that does
+    not, it is a kind of its own.
   - Which unit orders an aggregate's writes is outside this rule. A test reaches records as its
     case needs.
 - **Purpose:** a change of a record's shape lands in one unit and no read or write skips it.
