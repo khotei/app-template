@@ -4782,3 +4782,16 @@ Sent on 2026-12-25 at about 20:53 (the machine's clock), after the answer to par
 back: what the linter's task holds, no written ticket of it being found):
 
 > Собственно, потом можешь прогнать мануальное тестирование, то есть поднять сервер и погонять запросы по-настоящему, посмотреть, как реагирует система. Ну, то есть сделать правильные запросы, как бы пользователь пользовался системой, посмотреть, что она работает.
+
+## Part 478 — the owner: "ok" to the two decisions of the review of his five answers (verbatim)
+
+Sent on 2026-12-25 at about 21:03 (the machine's clock), after the report of the audit of the tests
+beyond the chat and of the review of the fix branch `refactor/chat-domain-unions-L19.29`. That report
+named what the session fixes itself (the AWS secret key kept `Redacted` up to the SQS client's call;
+the words of `names.md` and the opening of the aggregates' line of `application/CLAUDE.md`; a user no
+longer called an aggregate in `glossary.md` and `architecture.md`) and asked two questions: a setting
+given its value where it is provided needs no static, and a double that holds a plain value a test
+hands it is a `static layerTest` for one assembly too (`layers.md`); the module that writes a file of
+secrets builds its text plain, as a detail of `secret-is-redacted`:
+
+> ok

@@ -368,10 +368,11 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | in progress: opened at `L17.1` in its own tree; built (`L17.7` to `L17.9`), reviewed to `L17.10`, merged into the lab's branch (#187); its close open |
 | L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | built, reviewed, fixed and merged into the lab's branch (#189); its close open |
 | L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | merged into the lab's branch (#188); the five `[D:ai]` of its review answered (part 473) and built on the fix branch `refactor/chat-domain-unions-L19.29`; its close open |
+| L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | its Shape being drawn, in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`) |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-25, the owner present (parts 397 to 477). The lab's branch
+Resume: 2026-12-25, the owner present (parts 397 to 478). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -400,6 +401,18 @@ from the lab's branch with L17, a stage and ports of its own). Where it stands:
    (`refactor/chat-domain-unions-L18`), `L18.2` to `L18.5`; it took the lab's branch
    with L19 forward (`L18.6`, four files resolved by meaning) and is merged into the
    lab's branch (#189).
+4. **The fix branch's review** (nine findings, all confirmed) is answered (part 478)
+   and its fixes are built there as one `(REVIEW)` commit; then its PR and merge.
+5. **The test by hand** (part 477) is done: no defect that counts
+   ([research/manual-test/report.md](research/manual-test/report.md)).
+6. **L21**, the tests by level beyond the chat (parts 474 to 476): audited, its Shape
+   being drawn in `.claude/worktrees/chat-domain-unions-L21-tests-levels`
+   (`refactor/chat-domain-unions-L21`); built without waiting for him, a question only
+   where the standard of part 476 leaves it open.
+7. **The stricter lint** (part 476): no written ticket of it was found; a read-only
+   research runs over the tree of L18 under the reading put to him (the linter, the
+   formatter, the Effect diagnostics, the compiler, the shell and CI, the docs' lint),
+   its answer a plan with decisions for him, as a lab of its own.
 At the close: the Intent's sentences of L10's Decision 7 as its review's I2 corrects
 them, PR #173's description, `Later`'s triage, the replays (part 437; L14 edits two
 rules, L15 one and a `CLAUDE.md` line, L16 two), the questions kept for him. Written at
@@ -8541,6 +8554,50 @@ An answer other than the pick replaces its commit by the alternative's diff, whi
   (`make app-start`), walks a user's journey and its breaks through the api with real
   requests, the price refresh and a pass in `MODE=stack` included, and stops what it
   started; a second reader checks each defect it reports against the code.
+- [N:ai] Reviewed to `L19.34`, the fix branch (`ec3dfdab9b..28d756fd6a`): Intent with
+  Rules, and a Hunt over the fold, then a second reader (three agents on `opus high`,
+  469,824 tokens; [research/l19/answers-review.md](research/l19/answers-review.md)).
+  Nine findings, nine confirmed, no change of behaviour; the fold hashes the same
+  bytes (a probe over three secrets) and the secret reaches nothing new. Decided:
+  R-1 with R-4 (a double that holds a plain value meets two items of
+  `layers-are-statics-of-their-service`, and ten places hand a setting its value by
+  `Layer.succeed` with no `layerTest`, the chat's own tests among them) end as the
+  rule's text, on part 478: a setting given its value where it is provided needs no
+  static, and the test constant's item leaves the plain-value double out. H-2 (the
+  config writer builds a file of secrets through plain constants) ends as a detail
+  of `secret-is-redacted`'s Applicability, on part 478. H-1 (`AppEnv.awsClient`
+  answers the AWS secret key plain in a struct, older than the range) ends in code:
+  the key stays `Redacted` up to the SQS client's call; named to him and taken by
+  his "ok". R-2 (names.md) and R-7 (the aggregates' line of `application/CLAUDE.md`)
+  are reworded with the meaning kept, named to him the same way. R-5 and R-6 are
+  doc lines (`glossary.md`, `architecture.md`: a user is no aggregate by the rule's
+  sense). R-3: `L19.31` kept and reworded the Subject's definition of an aggregate
+  where the recorded option (a) drops it; the text is sound
+  (`rule-reads-whole-alone` allows a term's sense in a few words) and stays, the
+  departure named in the fix's message and to the owner. Built as one `(REVIEW)`
+  commit by the step's `implementer`.
+- [N:ai] The test by hand of part 477 is done (two agents on `opus high`, 403,711
+  tokens; [research/manual-test/report.md](research/manual-test/report.md)): 37
+  steps, 28 as expected, 12 billed asks. The journey works as processes and as
+  Lambdas (`MODE=stack` deployed `runtime/app.stack.ts`, which no review had run):
+  recognise, ask, reply, title, context, reads, a second user's 404s, the three
+  limits' 429s, a failed Run and its retry, a stop in mid-reply ending the Run
+  failed, the price refresh. Four defects were reported and none counts: two asks
+  of one chat at one instant answer 202 and a bare 500 (settled, part 425 and the
+  roadmap); half an emoji pair is echoed as sent and stored as U+FFFD (L10's H3, in
+  `Later`); a wrong content type is Effect's own plain-text 415, which the contract
+  does not list; under `make app-start` Alchemy prints every line of the api and
+  the workers as INFO, which ends as one sentence of `docs/knowledge/observability.md`
+  in the fix's commit. To know: a reply cut by a stop is charged at its worst case
+  ($0.16 here), by design. Everything it started it stopped; the tree's stage it
+  created stays. Not run: a browser session (the web has no chat), a redelivery
+  after a handler's defect, a worker killed outright.
+- [N:ai] The audit of the tests beyond the chat is done (eight agents, 1,437,380
+  tokens; [research/l21/tests-audit.md](research/l21/tests-audit.md)): 44 findings,
+  40 confirmed, 3 refuted, 1 unsettled. They become step L21, in a tree of its own.
+- [N:ai] On part 476 the research for the stricter lint runs read-only over the tree
+  of L18 (six researchers and a critic on `opus high`), started before L21's build
+  as it changes nothing and he is online to decide on its answer.
 
 ### Shape
 
@@ -11904,6 +11961,15 @@ edit of the drawn text: R8 (only the reason for leaving `400` out was false) and
   the task of a stricter linter, formatter and the like starts without waiting for him.
 - [D] 2026-12-25, part 477: the app is then tested by hand, started for real and used as
   a user would use it, to see how the system answers.
+- [D] 2026-12-25, part 478, "ok" to the report of the fix branch's review, read as a
+  yes to its two questions and to the fixes it named. `layers.md`: a setting given
+  its value where it is provided needs no static, and a double that holds a plain
+  value a test hands it is a `static layerTest` for one assembly too.
+  `secret-is-redacted`: the module that writes a file of secrets builds that file's
+  text plain. In code, the AWS secret key stays `Redacted` up to the SQS client's
+  call. The words of `names.md` and of the aggregates' line of
+  `application/CLAUDE.md` are made exact, their meaning kept. His word for each of
+  these edits of a rule or a `CLAUDE.md` line.
 
 ## Later
 
