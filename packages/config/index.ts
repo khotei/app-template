@@ -5,3 +5,4 @@ export {
   ConfigFields,
   type ConfigFieldsOf,
 } from '#config/config-fields'
+export { ConfigToggle } from '#config/config-toggle'

@@ -1,0 +1,8 @@
+over b045bb4956, in turn: ok <a temp dir>
+over b045bb4956, in turn: ok <a temp dir>
+over b045bb4956, in turn: ok <the worktree>/docs/tickets/2026-12-22-1158_chat-domain-unions/research/l11/domain-acts-rules-v5.diff
+over b045bb4956, in turn: ok <a temp dir>
+over 3edd060c15, in turn: ok <a temp dir>
+over 3edd060c15, in turn: ok <a temp dir>
+over 3edd060c15, in turn: ok <the worktree>/docs/tickets/2026-12-22-1158_chat-domain-unions/research/l11/domain-acts-rules-v5.diff
+over 3edd060c15, in turn: ok <a temp dir>

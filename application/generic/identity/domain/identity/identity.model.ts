@@ -16,7 +16,7 @@ export class IdentityUnknownError extends Schema.TaggedError<IdentityUnknownErro
   { httpApiStatus: 401 },
 ) {}
 
-/** The 32 random bytes a user signs in with, as base64url; only its hash is stored. */
+/** The 32 random bytes a user is recognised by, as base64url; only its hash is stored. */
 export type UserSecret = Redacted.Redacted<string>
 
 export const randomBytesPerSecret = 32

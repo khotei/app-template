@@ -177,7 +177,7 @@ never an edit of it:
 [one-repository-per-record](.claude/rules/principles/records.md#one-repository-per-record),
 [command-runs-in-its-use-case](.claude/rules/principles/records.md#command-runs-in-its-use-case).
 
-One name crosses the rings: a model's files read from the data outward, table, entity and
+One name crosses the rings: a model's files read from the data outward, table and
 repository, then model and service, then the api's HTTP group and handler. Every file of `chat`:
 [architecture.md › Where things live](docs/knowledge/architecture.md#where-things-live). Why each
 boundary holds: the Purpose of each rule in `.claude/rules/`; why a past choice was made: the

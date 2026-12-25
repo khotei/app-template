@@ -1,159 +1,146 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Exit, Layer, Number as Num, Ref, Result } from 'effect'
+import { Array as Arr, Effect, Exit, Layer, Ref, Result, UndefinedOr } from 'effect'
 
-import type { LlmPriceColumns } from '@app-template/kernel/data'
 import { DbTransaction } from '@app-template/packages/db'
-import { epoch } from '@app-template/packages/testing'
+import { epoch, isUuidV7 } from '@app-template/packages/testing'
 
+import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
 import { LlmPricePageClient } from '#usage/adapters/llm-price-page.client'
-import type { LlmPriceEntitySet } from '#usage/data/llm-price.entity'
-import { LlmPriceRepository } from '#usage/data/llm-price.repository'
-import {
-  type LlmModelPrice,
-  LlmPrice,
-  llmPriceDefaults,
-} from '#usage/domain/llm-price/llm-price.model'
-import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
+import { LlmPriceRepository, type LlmPriceUpdateWhere } from '#usage/data/llm-price.repository'
+import { type LlmModelPrice, LlmPrice } from '#usage/domain/llm-price/llm-price.model'
 import { LlmPriceRefresher } from '#usage/services/facade/llm-price-refresher.service'
-import { LlmPriceStore } from '#usage/services/llm-price/llm-price-store.service'
 
-/** Sonnet's price, the page's. */
-const sonnet = { model: 'claude-sonnet-5-5', ...llmPriceDefaults['claude-sonnet-5-5'] } as const
+/** Haiku's price as stored, at an older output price. */
+const olderHaiku = new LlmPrice({ ...storedHaiku, outputNanousd: 400 })
 
-/** Haiku's price, the page's. */
-const haiku = { model: 'claude-haiku-5-5', ...llmPriceDefaults['claude-haiku-5-5'] } as const
+/**
+ * A recorder standing in for `LlmPriceRepository` over the prices `stored`: it keeps each price an
+ * insert is handed and answers it, and each update with its where, answering the price with `epoch`
+ * as its `updatedAt`.
+ */
+function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
+  const inserts = Ref.makeUnsafe<ReadonlyArray<LlmPrice>>([])
+  const updates = Ref.makeUnsafe<
+    ReadonlyArray<{ readonly price: LlmPrice; readonly where?: LlmPriceUpdateWhere }>
+  >([])
 
-const storedAt = DateTime.makeUnsafe('2026-12-01T00:00:00.000Z')
+  const updateOne = (price: LlmPrice, where?: LlmPriceUpdateWhere) =>
+    Ref.update(updates, (all) =>
+      Arr.append(all, { price, ...UndefinedOr.map(where, (given) => ({ where: given })) }),
+    ).pipe(Effect.as(new LlmPrice({ ...price, updatedAt: epoch })))
 
-/** A model's row as the table holds it, written at `storedAt`. */
-const rowOf = (id: LlmPriceId, price: LlmModelPrice): LlmPriceColumns => ({
-  ...price,
-  createdAt: DateTime.toDateUtc(storedAt),
-  id,
-  updatedAt: DateTime.toDateUtc(storedAt),
-})
+  function update(price: LlmPrice, where?: LlmPriceUpdateWhere): Effect.Effect<LlmPrice>
+  function update(
+    prices: ReadonlyArray<LlmPrice>,
+    where?: LlmPriceUpdateWhere,
+  ): Effect.Effect<ReadonlyArray<LlmPrice>>
+  function update(
+    given: LlmPrice | ReadonlyArray<LlmPrice>,
+    where?: LlmPriceUpdateWhere,
+  ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
+    return 'id' in given
+      ? updateOne(given, where)
+      : Effect.forEach(given, (price) => updateOne(price, where))
+  }
 
-const haikuId = LlmPriceId.make('0192d4e0-7b3a-7c00-8000-0000000000e2')
+  return {
+    inserts: Ref.get(inserts),
+    mock: {
+      insert: <G extends LlmPrice | ReadonlyArray<LlmPrice>>(given: G) =>
+        Ref.update(inserts, (all) => Arr.appendAll(all, Arr.ensure<LlmPrice>(given))).pipe(
+          Effect.as(given),
+        ),
+      select: () => Effect.succeed(stored),
+      update,
+    },
+    updates: Ref.get(updates),
+  }
+}
 
-const sonnetRow = rowOf(LlmPriceId.make('0192d4e0-7b3a-7c00-8000-0000000000e1'), sonnet)
-
-/** Haiku's row at an older output price. */
-const olderHaikuRow = rowOf(haikuId, {
-  ...haiku,
-  outputNanousd: 400,
-})
-
-/** The refresh over the real price service, a repository that has only `prices`, and `page`. */
-const refreshOver = (
+const llmPriceRefresherOver = (
   prices: Layer.PartialEffectful<LlmPriceRepository['Service']>,
-  page: Layer.PartialEffectful<LlmPricePageClient['Service']>,
+  read: Effect.Effect<ReadonlyArray<LlmModelPrice>>,
 ) =>
   LlmPriceRefresher.layerNoDeps.pipe(
     Layer.provide([
-      LlmPriceStore.layerNoDeps.pipe(Layer.provide(Layer.mock(LlmPriceRepository, prices))),
-      Layer.mock(LlmPricePageClient, page),
+      Layer.mock(LlmPriceRepository, prices),
+      Layer.mock(LlmPricePageClient, { read: () => read }),
       DbTransaction.layerTest,
     ]),
   )
 
-describe('LlmPriceRefresher.refresh', () => {
-  it.effect("updates only the model whose stored prices differ from the page's", () => {
-    const updates = Ref.makeUnsafe<
-      ReadonlyArray<{ readonly set: LlmPriceEntitySet; readonly where: object }>
-    >([])
-    return Effect.gen(function* () {
-      const service = yield* LlmPriceRefresher
+describe('LlmPriceRefresher', () => {
+  describe('refresh', () => {
+    it.effect(
+      'creates the price of a model with none, updates one that differs while it is as read, and returns both',
+      () => {
+        const prices = recordLlmPriceWrites([olderHaiku])
+        return Effect.gen(function* () {
+          const refresher = yield* LlmPriceRefresher
 
-      const refreshed = yield* service.refresh()
+          const refreshed = yield* refresher.refresh()
 
-      assert.deepStrictEqual(refreshed.created, [])
-      assert.deepStrictEqual(refreshed.updated, [
-        new LlmPrice({
-          ...haiku,
-          createdAt: storedAt,
-          id: haikuId,
-          updatedAt: epoch,
-        }),
-      ])
-      assert.deepStrictEqual(yield* Ref.get(updates), [
-        {
-          set: {
-            cacheReadNanousd: 10,
-            cacheWriteNanousd: 125,
-            id: haikuId,
-            inputNanousd: 100,
-            outputNanousd: 500,
-            updatedAt: DateTime.toDateUtc(epoch),
-          },
-          where: { model: 'claude-haiku-5-5' },
-        },
-      ])
-    }).pipe(
-      Effect.provide(
-        refreshOver(
-          {
-            selectMany: () => Effect.succeed([sonnetRow, olderHaikuRow]),
-            selectOne: () => Effect.succeedSome(olderHaikuRow),
-            update: (set, where) => Ref.update(updates, (all) => Arr.append(all, { set, where })),
-          },
-          { read: () => Effect.succeed([sonnet, haiku]) },
-        ),
-      ),
+          const created = yield* prices.inserts
+          assert.isTrue(Arr.every(created, ({ id }) => isUuidV7(id)))
+          assert.deepStrictEqual(
+            created,
+            Arr.map(
+              created,
+              ({ id }) => new LlmPrice({ ...sonnet, createdAt: epoch, id, updatedAt: epoch }),
+            ),
+          )
+          assert.lengthOf(created, 1)
+          assert.deepStrictEqual(yield* prices.updates, [
+            { price: storedHaiku, where: { updatedAt: [olderHaiku.updatedAt] } },
+          ])
+          assert.deepStrictEqual(refreshed, {
+            created,
+            updated: [new LlmPrice({ ...storedHaiku, updatedAt: epoch })],
+          })
+        }).pipe(Effect.provide(llmPriceRefresherOver(prices.mock, Effect.succeed([sonnet, haiku]))))
+      },
     )
-  })
 
-  it.effect('leaves the row of a model the page no longer lists, as stored', () => {
-    const writes = Ref.makeUnsafe(0)
-    return Effect.gen(function* () {
-      const service = yield* LlmPriceRefresher
+    it.effect('creates the price of every model with none, each under an id of its own', () => {
+      const prices = recordLlmPriceWrites([])
+      return Effect.gen(function* () {
+        const refresher = yield* LlmPriceRefresher
 
-      const refreshed = yield* service.refresh()
+        yield* refresher.refresh()
 
-      assert.deepStrictEqual(refreshed, { created: [], updated: [] })
-      assert.strictEqual(yield* Ref.get(writes), 0)
-    }).pipe(
-      Effect.provide(
-        refreshOver(
-          {
-            insert: () => Ref.update(writes, (count) => Num.increment(count)),
-            selectMany: () =>
-              Effect.succeed([
-                sonnetRow,
-                rowOf(haikuId, haiku),
-                {
-                  ...sonnetRow,
-                  id: LlmPriceId.make('0192d4e0-7b3a-7c00-8000-0000000000e3'),
-                  model: 'claude-opus-4-1',
-                },
-              ]),
-            update: () => Ref.update(writes, (count) => Num.increment(count)),
-          },
-          { read: () => Effect.succeed([sonnet, haiku]) },
-        ),
-      ),
-    )
-  })
+        const created = yield* prices.inserts
+        assert.deepStrictEqual(
+          Arr.map(created, ({ model }) => model),
+          [sonnet.model, haiku.model],
+        )
+        assert.lengthOf(Arr.dedupe(Arr.map(created, ({ id }) => id)), 2)
+      }).pipe(Effect.provide(llmPriceRefresherOver(prices.mock, Effect.succeed([sonnet, haiku]))))
+    })
 
-  it.effect('writes nothing when the page cannot be read', () => {
-    const writes = Ref.makeUnsafe(0)
-    return Effect.gen(function* () {
-      const service = yield* LlmPriceRefresher
+    it.effect('writes nothing when no listed price differs', () => {
+      const prices = recordLlmPriceWrites([storedSonnet, storedHaiku])
+      return Effect.gen(function* () {
+        const refresher = yield* LlmPriceRefresher
 
-      const exit = yield* service.refresh().pipe(Effect.exit)
+        const refreshed = yield* refresher.refresh()
 
-      assert.deepStrictEqual(Exit.findDefect(exit), Result.succeed('the page is gone'))
-      assert.strictEqual(yield* Ref.get(writes), 0)
-    }).pipe(
-      Effect.provide(
-        refreshOver(
-          {
-            insert: () => Ref.update(writes, (count) => Num.increment(count)),
-            selectMany: () => Effect.succeed([]),
-            update: () => Ref.update(writes, (count) => Num.increment(count)),
-          },
-          { read: () => Effect.die('the page is gone') },
-        ),
-      ),
-    )
+        assert.deepStrictEqual(refreshed, { created: [], updated: [] })
+        assert.deepStrictEqual(yield* prices.inserts, [])
+        assert.deepStrictEqual(yield* prices.updates, [])
+      }).pipe(Effect.provide(llmPriceRefresherOver(prices.mock, Effect.succeed([sonnet, haiku]))))
+    })
+
+    it.effect('writes nothing when the page cannot be read', () => {
+      const prices = recordLlmPriceWrites([])
+      return Effect.gen(function* () {
+        const refresher = yield* LlmPriceRefresher
+
+        const exit = yield* refresher.refresh().pipe(Effect.exit)
+
+        assert.deepStrictEqual(Exit.findDefect(exit), Result.succeed('the page is gone'))
+        assert.deepStrictEqual(yield* prices.inserts, [])
+        assert.deepStrictEqual(yield* prices.updates, [])
+      }).pipe(Effect.provide(llmPriceRefresherOver(prices.mock, Effect.die('the page is gone'))))
+    })
   })
 })

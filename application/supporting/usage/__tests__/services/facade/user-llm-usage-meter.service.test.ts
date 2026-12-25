@@ -1,75 +1,50 @@
 import { AnthropicClient, type Generated } from '@effect/ai-anthropic'
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Option, Redacted, Ref, Struct } from 'effect'
+import { Array as Arr, DateTime, Effect, Layer, Redacted, Ref, Struct } from 'effect'
 import {
   HttpClient,
   HttpClientError,
   type HttpClientRequest,
   HttpClientResponse,
 } from 'effect/http'
+import { TestClock } from 'effect/testing'
 
-import { UserId } from '@app-template/application/user/domain'
-import type { LlmPriceColumns, LlmUsageColumns } from '@app-template/kernel/data'
 import { LlmClient } from '@app-template/kernel/llm'
-import { epoch, recordLogs } from '@app-template/packages/testing'
+import { epoch, isUuidV7, recordLogs } from '@app-template/packages/testing'
 
-import { LlmPriceRepository } from '#usage/data/llm-price.repository'
+import { storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
+import { firstUsage, startedAt, user } from '#testing/usage/llm-usage.test-fixture'
+import { LlmPriceRepository, type LlmPriceWhere } from '#usage/data/llm-price.repository'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
-import { LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-price.model'
-import { LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+import { LlmPrice, LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-price.model'
+import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
 import {
   UserLlmUsageMeter,
   type UserLlmUsageOwner,
 } from '#usage/services/facade/user-llm-usage-meter.service'
-import { LlmPriceStore } from '#usage/services/llm-price/llm-price-store.service'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
-import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 
 type Respond = (
   request: HttpClientRequest.HttpClientRequest,
 ) => Effect.Effect<Response, HttpClientError.HttpClientError>
 
-const user = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
-
-/** Sonnet's row, priced apart from the code's defaults so a cost shows which it took. */
-const sonnetPrice: LlmPriceColumns = {
+/** Sonnet's price, apart from the code's defaults so a cost shows which it took. */
+const sonnetPrice = new LlmPrice({
+  ...storedSonnet,
   cacheReadNanousd: 300,
   cacheWriteNanousd: 3_750,
-  createdAt: DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-01T00:00:00.000Z')),
-  id: '0192d4e0-7b3a-7c00-8000-0000000000e1',
   inputNanousd: 3_000,
-  model: 'claude-sonnet-5-5',
   outputNanousd: 15_000,
-  updatedAt: DateTime.toDateUtc(DateTime.makeUnsafe('2026-12-01T00:00:00.000Z')),
-}
+})
 
-/** Haiku's row, priced apart from the code's defaults and from Sonnet's row. */
-const haikuPrice: LlmPriceColumns = {
-  ...sonnetPrice,
+/** Haiku's price, apart from the code's defaults and from Sonnet's. */
+const haikuPrice = new LlmPrice({
+  ...storedHaiku,
   cacheReadNanousd: 20,
   cacheWriteNanousd: 250,
-  id: '0192d4e0-7b3a-7c00-8000-0000000000e2',
   inputNanousd: 200,
-  model: 'claude-haiku-5-5',
   outputNanousd: 1_000,
-}
-
-/** A usage of the user, billed earlier in a period; the case sets its times. */
-const sonnetUsage: LlmUsageColumns = {
-  cacheReadTokens: 100,
-  cacheWriteTokens: 20,
-  costEstimated: false,
-  costNanousd: 2_000_000_000,
-  createdAt: DateTime.toDateUtc(epoch),
-  id: '0192d4e0-7b3a-7c00-8000-0000000000c1',
-  inputTokens: 10,
-  model: 'claude-sonnet-5-5',
-  outcome: 'end_turn',
-  outputTokens: 5,
-  periodStartedAt: DateTime.toDateUtc(epoch),
-  purpose: 'reply',
-  userId: user,
-}
+})
 
 const payload = {
   max_tokens: 16_000,
@@ -110,35 +85,34 @@ const timedOut: Respond = (request) =>
   )
 
 /**
- * The meter over the usage and price services, a usage repository whose `insert` appends each row
- * to `rows` and whose `selectOne` finds `open`, the first usage of the user's open period, a
- * price repository whose `selectOne` finds the row of `prices` of the model its where names, and
- * the language model's client a key builds, whose `HttpClient` responds by `respond`.
+ * The meter over a usage repository whose `insert` appends each usage to `rows` and whose read is
+ * `select`, which finds no open period unless the case gives one, a price repository whose read is
+ * `getOne`, Sonnet's price unless the case gives another, and the language model's client a key
+ * builds, whose `HttpClient` responds by `respond`.
  */
 const userLlmUsageMeterOver = (
-  rows: Ref.Ref<ReadonlyArray<LlmUsageColumns>>,
+  rows: Ref.Ref<ReadonlyArray<LlmUsage>>,
   respond: Respond,
   {
-    prices = [sonnetPrice, haikuPrice],
-    open = Option.none(),
+    getOne = () => Effect.succeed(sonnetPrice),
+    select = () => Effect.succeed([]),
   }: {
-    readonly prices?: ReadonlyArray<LlmPriceColumns>
-    readonly open?: Option.Option<LlmUsageColumns>
+    readonly getOne?: LlmPriceRepository['Service']['getOne']
+    readonly select?: LlmUsageRepository['Service']['select']
   } = {},
 ) =>
   Layer.mergeAll(
     UserLlmUsageMeter.layerNoDeps.pipe(
       Layer.provide(LlmUsagePeriodCalculator.layerNoDeps),
-      Layer.provide([LlmUsageStore.layerNoDeps, LlmPriceStore.layerNoDeps]),
       Layer.provide([
         Layer.mock(LlmUsageRepository, {
-          insert: (row) => Ref.update(rows, (all) => Arr.append(all, row)),
-          selectOne: () => Effect.succeed(open),
+          insert: <G extends LlmUsage | ReadonlyArray<LlmUsage>>(given: G) =>
+            Ref.update(rows, (all) => Arr.appendAll(all, Arr.ensure<LlmUsage>(given))).pipe(
+              Effect.as(given),
+            ),
+          select,
         }),
-        Layer.mock(LlmPriceRepository, {
-          selectOne: (where) =>
-            Effect.succeed(Arr.findFirst(prices, (price) => price.model === where.model)),
-        }),
+        Layer.mock(LlmPriceRepository, { getOne }),
       ]),
     ),
     LlmClient.layerClientFromKey(Redacted.make('sk-test-key')).pipe(
@@ -170,71 +144,79 @@ describe('UserLlmUsageMeter', () => {
     it.effect.each<{
       name: string
       respond: Respond
-      expected: ReadonlyArray<Omit<LlmUsageColumns, 'costNanousd' | 'createdAt' | 'id'>>
+      expected: Omit<LlmUsage, 'id'>
     }>([
       {
-        expected: [
-          {
-            cacheReadTokens: 100,
-            cacheWriteTokens: 20,
-            costEstimated: false,
-            inputTokens: 10,
-            model: 'claude-sonnet-5-5',
-            outcome: 'end_turn',
-            outputTokens: 5,
-            periodStartedAt: DateTime.toDateUtc(epoch),
-            purpose: LlmUsagePurpose.make('reply'),
-            userId: user,
-          },
-        ],
+        expected: {
+          cacheReadTokens: 100,
+          cacheWriteTokens: 20,
+          costEstimated: false,
+          costNanousd: 210_000,
+          createdAt: DateTime.add(epoch, { seconds: 1 }),
+          inputTokens: 10,
+          model: 'claude-sonnet-5-5',
+          outcome: 'end_turn',
+          outputTokens: 5,
+          periodStartedAt: epoch,
+          purpose: LlmUsagePurpose.make('reply'),
+          userId: user,
+        },
         name: 'an answered request with its outcome and counts',
         respond: answered,
       },
       {
-        expected: [
-          {
-            cacheReadTokens: 0,
-            cacheWriteTokens: 0,
-            costEstimated: true,
-            inputTokens: 0,
-            model: 'claude-sonnet-5-5',
-            outcome: 'timeout',
-            outputTokens: 0,
-            periodStartedAt: DateTime.toDateUtc(epoch),
-            purpose: LlmUsagePurpose.make('reply'),
-            userId: user,
-          },
-        ],
+        expected: {
+          cacheReadTokens: 0,
+          cacheWriteTokens: 0,
+          costEstimated: true,
+          // The request's 92 bytes at 3,000 and its 16,000 `max_tokens` at 15,000.
+          costNanousd: 240_276_000,
+          createdAt: DateTime.add(epoch, { seconds: 1 }),
+          inputTokens: 0,
+          model: 'claude-sonnet-5-5',
+          outcome: 'timeout',
+          outputTokens: 0,
+          periodStartedAt: epoch,
+          purpose: LlmUsagePurpose.make('reply'),
+          userId: user,
+        },
         name: 'a request cut by a timeout as an estimated timeout',
         respond: timedOut,
       },
     ])(
-      "of the client's request writes $name, billed to its owner in a period starting now",
+      "of the client's request writes $name, billed to its owner in a period starting now, made once that period is read",
       ({ respond, expected }) => {
-        const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
+        const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsage>>([])
         return Effect.gen(function* () {
           yield* sendBilledTo({ purpose: LlmUsagePurpose.make('reply'), userId: user }).pipe(
             Effect.exit,
           )
 
-          // its id and time are the usage service's, its cost the pricing's
+          const written = yield* Ref.get(rows)
+          assert.isTrue(Arr.every(written, ({ id }) => isUuidV7(id)))
           assert.deepStrictEqual(
-            Arr.map(yield* Ref.get(rows), (row) =>
-              Struct.omit(row, ['id', 'createdAt', 'costNanousd']),
-            ),
-            expected,
+            written,
+            Arr.map(written, ({ id }) => new LlmUsage({ ...expected, id })),
           )
-        }).pipe(Effect.provide(userLlmUsageMeterOver(rows, respond)))
+          assert.lengthOf(written, 1)
+        }).pipe(
+          Effect.provide(
+            userLlmUsageMeterOver(rows, respond, {
+              select: () => TestClock.adjust('1 second').pipe(Effect.as([])),
+            }),
+          ),
+        )
       },
     )
 
     it.effect.each([
-      { cost: 210_000, model: 'claude-sonnet-5-5' },
-      { cost: 14_000, model: 'claude-haiku-5-5' },
+      { cost: 210_000, model: 'claude-sonnet-5-5', price: sonnetPrice },
+      { cost: 14_000, model: 'claude-haiku-5-5', price: haikuPrice },
     ] as const)(
-      "of an answered request of $model writes its cost at its model's row",
-      ({ model, cost }) => {
-        const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
+      "of an answered request of $model writes its cost at its model's price",
+      ({ model, cost, price }) => {
+        const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsage>>([])
+        const reads = Ref.makeUnsafe<ReadonlyArray<LlmPriceWhere>>([])
         const { logs, layer: logger } = recordLogs()
         return Effect.gen(function* () {
           yield* sendBilledTo(
@@ -246,16 +228,26 @@ describe('UserLlmUsageMeter', () => {
             Arr.map(yield* Ref.get(rows), (row) => row.costNanousd),
             [cost],
           )
+          assert.deepStrictEqual(yield* Ref.get(reads), [{ model }])
           assert.deepStrictEqual(logs, [])
-        }).pipe(Effect.provide([userLlmUsageMeterOver(rows, answered), logger]))
+        }).pipe(
+          Effect.provide([
+            userLlmUsageMeterOver(rows, answered, {
+              getOne: (where) =>
+                Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(price)),
+            }),
+            logger,
+          ]),
+        )
       },
     )
 
     it.effect(
-      "of an answered request of a model with no row writes its cost at llmPriceDefaults' price and warns, naming the model",
+      "of an answered request of a model with no price stored writes its cost at llmPriceDefaults' price and warns, naming the model",
       () => {
-        const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
+        const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsage>>([])
         const { logs, layer: logger } = recordLogs('model')
+        const notFound = new LlmPriceNotFoundError({ model: 'claude-sonnet-5-5' })
         return Effect.gen(function* () {
           yield* sendBilledTo({ purpose: LlmUsagePurpose.make('reply'), userId: user })
 
@@ -273,17 +265,20 @@ describe('UserLlmUsageMeter', () => {
               },
             ],
           )
-          const error = logs[0]?.error
-          assert.instanceOf(error, LlmPriceNotFoundError)
-          assert.deepStrictEqual(Struct.pick(error, ['model']), { model: 'claude-sonnet-5-5' })
-        }).pipe(Effect.provide([userLlmUsageMeterOver(rows, answered, { prices: [] }), logger]))
+          assert.strictEqual(logs[0]?.error, notFound)
+        }).pipe(
+          Effect.provide([
+            userLlmUsageMeterOver(rows, answered, { getOne: () => Effect.fail(notFound) }),
+            logger,
+          ]),
+        )
       },
     )
 
     it.effect(
       "of a reply whose summary is billed inside it writes the reply's request to 'reply' and the summary's to 'summary'",
       () => {
-        const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
+        const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsage>>([])
         return Effect.gen(function* () {
           const meter = yield* UserLlmUsageMeter
 
@@ -302,7 +297,7 @@ describe('UserLlmUsageMeter', () => {
     )
 
     it.effect('of an answer with no stop reason dies naming its model, writing nothing', () => {
-      const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
+      const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsage>>([])
       return Effect.gen(function* () {
         const defect = yield* sendBilledTo({
           purpose: LlmUsagePurpose.make('reply'),
@@ -315,9 +310,7 @@ describe('UserLlmUsageMeter', () => {
     })
 
     it.effect('of a user with an open period writes the request in it', () => {
-      const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsageColumns>>([])
-      const startedAt = DateTime.toDateUtc(DateTime.makeUnsafe('1969-12-31T14:00:00.000Z'))
-      const open = { ...sonnetUsage, createdAt: startedAt, periodStartedAt: startedAt }
+      const rows = Ref.makeUnsafe<ReadonlyArray<LlmUsage>>([])
       return Effect.gen(function* () {
         yield* sendBilledTo({ purpose: LlmUsagePurpose.make('title'), userId: user })
 
@@ -325,7 +318,11 @@ describe('UserLlmUsageMeter', () => {
           Arr.map(yield* Ref.get(rows), ({ periodStartedAt }) => periodStartedAt),
           [startedAt],
         )
-      }).pipe(Effect.provide(userLlmUsageMeterOver(rows, answered, { open: Option.some(open) })))
+      }).pipe(
+        Effect.provide(
+          userLlmUsageMeterOver(rows, answered, { select: () => Effect.succeed([firstUsage]) }),
+        ),
+      )
     })
   })
 })

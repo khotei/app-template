@@ -15,6 +15,9 @@ import type { Model } from 'effect/schema'
 import { SchemaCodec } from '#schema/schema-codec'
 import type { InsertOf } from '#schema/schema-model'
 
+/** A model that decodes the row `I` into `A`. */
+type ReadableModel<A, I, R> = Model.Any & Schema.ConstraintCodec<A, I, R, unknown>
+
 /** A model, or a union of them, whose insert variant encodes with no service. */
 interface WritableModel {
   readonly insert: Schema.Top & { readonly EncodingServices: never }
@@ -70,17 +73,27 @@ const makeRowWith = <Variant extends Schema.Top>(variant: Variant) =>
   Effect.fnUntraced(
     function* (input: Variant['~type.make.in']) {
       const set = yield* variant.makeEffect(input)
-      const row = yield* SchemaCodec.encode(variant)(set)
+      const row = yield* SchemaCodec.encode<
+        Variant['Type'],
+        Variant['Encoded'],
+        Variant['EncodingServices']
+      >(variant)(set)
       return { row, set }
     },
     Effect.mapError((issue) => new Schema.SchemaError(issue)),
     Effect.orDie,
   )
 
+/** What an update writes of its variant's value or row `A`: the keys its input holds, and `K`. */
+type Written<A, K> = Types.Simplify<Partial<A> & Pick<A, Extract<K, keyof A>>>
+
 /**
  * Of an update's value, keeps the keys `input` holds and the `renewed` ones, whatever the input:
- * the list is built once, for the value and its row alike. The type of a model's variant left
- * generic names none of its keys, so the type of what is kept is asserted.
+ * the list is built once, for the value and its row alike.
+ *
+ * WORKAROUND(no issue): `Struct.pick` types what it keeps by the literal keys it is given, and tsc
+ * knows no key of a model's variant left generic, so that type is asserted. It goes when a pick by
+ * keys known at run time alone can be typed.
  */
 const keepWritten = <K extends string>(input: object, renewed: ReadonlyArray<K>) => {
   const written: ReadonlyArray<string> = [...Struct.keys(input), ...renewed]
@@ -90,20 +103,25 @@ const keepWritten = <K extends string>(input: object, renewed: ReadonlyArray<K>)
       Struct.keys,
       Arr.filter((key) => Arr.contains(written, key)),
     )
-    return Struct.pick(value, kept) as Types.Simplify<Partial<A> & Pick<A, Extract<K, keyof A>>>
+    return Struct.pick(value, kept) as Written<A, K>
   }
 }
 
 /**
- * How a service codes a model's rows: a read's row decodes into the model, a write's value is
- * made by a variant with its row. A row that does not decode, or a value a variant refuses, dies.
+ * How a repository codes a model's rows: a read's row decodes into the model, a new record encodes
+ * as its row, an update's value is made by its variant with its row. A row that does not decode, or
+ * a value a variant refuses, dies.
  */
 export class SchemaRowCodec {
   /** Decodes the row of a read of one, none when the database found none. */
-  static readonly decodeOne = <M extends Model.Any>(model: M) =>
+  static readonly decodeOne = <A, I, R>(
+    model: ReadableModel<A, I, R>,
+  ): ((row: Option.Option<I>) => Effect.Effect<Option.Option<A>, never, R>) =>
     SchemaCodec.decode(Schema.Option(model))
 
-  static readonly decodeMany = <M extends Model.Any>(model: M) =>
+  static readonly decodeMany = <A, I, R>(
+    model: ReadableModel<A, I, R>,
+  ): ((rows: ReadonlyArray<I>) => Effect.Effect<ReadonlyArray<A>, never, R>) =>
     SchemaCodec.decode(Schema.Array(model))
 
   /**
@@ -111,13 +129,13 @@ export class SchemaRowCodec {
    * no row's type matches: the caller's own type checks the row, then the decode checks it.
    */
   static readonly decodeUnknownOne =
-    <S extends Schema.Top & { readonly DecodingServices: never }>(model: S) =>
-    (row: Option.Option<unknown>): Effect.Effect<Option.Option<S['Type']>> =>
+    <A>(model: Schema.Top & { readonly DecodingServices: never; readonly Type: A }) =>
+    (row: Option.Option<unknown>): Effect.Effect<Option.Option<A>> =>
       Schema.decodeUnknownEffect(Schema.Option(model))(row).pipe(Effect.orDie)
 
   static readonly decodeUnknownMany =
-    <S extends Schema.Top & { readonly DecodingServices: never }>(model: S) =>
-    (rows: ReadonlyArray<unknown>): Effect.Effect<ReadonlyArray<S['Type']>> =>
+    <A>(model: Schema.Top & { readonly DecodingServices: never; readonly Type: A }) =>
+    (rows: ReadonlyArray<unknown>): Effect.Effect<ReadonlyArray<A>> =>
       Schema.decodeUnknownEffect(Schema.Array(model))(rows).pipe(Effect.orDie)
 
   /**
@@ -131,23 +149,35 @@ export class SchemaRowCodec {
       encode(record).pipe(Effect.orDie)
   }
 
-  /** Makes a new record through the insert variant, its id and times its defaults: `{ set, row }`. */
-  static readonly makeInsert = <M extends Model.Any>(model: M) =>
-    makeRowWith<M['insert']>(model.insert)
-
   /**
    * Makes an update through the update variant: `set` and `row` hold the fields the input holds
    * and the keys the variant renews (`updatedAt`), moved to now, so a field left out keeps its
    * column, where the variant's default would reset it.
+   *
+   * `A`, `I` and `RS` are the variant's own, never named by a caller: read off `M` in the answer's
+   * type, they would let a body that answers the value as the row compile.
    */
-  static readonly makeUpdate = <M extends UpdatableModel>(model: M) => {
-    const make = makeRowWith<M['update']>(model.update)
+  static readonly makeUpdate = <
+    M extends UpdatableModel,
+    A extends object = M['update']['Type'],
+    I extends object = M['update']['Encoded'],
+    RS = M['update']['EncodingServices'],
+  >(
+    model: M & {
+      readonly update: Schema.ConstraintCodec<NoInfer<A>, NoInfer<I>, unknown, NoInfer<RS>>
+    },
+  ) => {
+    const make = makeRowWith(model.update)
     const renewed = buildRenewedKeys(model)
     return Effect.fnUntraced(function* (
       input: Omit<M['update']['~type.make.in'], Renewed<M>> & {
         readonly [K in Renewed<M>]?: unknown
       },
-    ) {
+    ): Effect.fn.Return<
+      { readonly row: Written<I, Renewed<M>>; readonly set: Written<A, Renewed<M>> },
+      never,
+      RS
+    > {
       const { set, row } = yield* make(Struct.omit(input, renewed))
       const keep = keepWritten(input, renewed)
       return { row: keep(row), set: keep(set) }

@@ -21,8 +21,8 @@ export type QueueMessageSchema = Schema.Codec<object, unknown>
 /** A queue's service, which its class is the key of: the send of its message. */
 export interface QueueSend<A> {
   /**
-   * Sends `message`, encoded by its schema, to the queue; a send the queue refuses is logged under
-   * the queue's name and the message's fields, and fails with its `QueueError`.
+   * Sends `message`, encoded by its schema, to the queue; a send that fails is logged under the
+   * queue's name and the message's fields, and fails with its `QueueError`.
    */
   readonly send: (message: A) => Effect.Effect<void, QueueError>
 }

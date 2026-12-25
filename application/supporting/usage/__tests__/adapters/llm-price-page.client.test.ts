@@ -1,7 +1,8 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Exit, Result, String as Str } from 'effect'
+import { Effect, Exit, Layer, Result, String as Str } from 'effect'
+import { HttpClient, HttpClientResponse } from 'effect/http'
 
-import { LlmPricePage } from '#usage/adapters/llm-price-page.client'
+import { LlmPricePage, LlmPricePageClient } from '#usage/adapters/llm-price-page.client'
 
 /** The opening of Anthropic's pricing page as Markdown, its tables as the page lays them out. */
 const page = [
@@ -33,82 +34,112 @@ const page = [
 
 const sonnetRow = '| Claude Sonnet 5.5 | $2 / MTok |'
 
+/** The client whose every request is answered by a page of `markdown`. */
+const llmPricePageClientOver = (markdown: string) =>
+  LlmPricePageClient.layer.pipe(
+    Layer.provide(
+      Layer.succeed(
+        HttpClient.HttpClient,
+        HttpClient.make((request) =>
+          Effect.succeed(HttpClientResponse.fromWeb(request, new Response(markdown))),
+        ),
+      ),
+    ),
+  )
+
 describe('LlmPricePage.decode', () => {
-  it.effect(
-    "reads the app's models' prices a token from the first table, Haiku's up to 100 000 tokens",
-    () =>
-      Effect.gen(function* () {
-        const prices = yield* LlmPricePage.decode(page)
+  it("reads the app's models' prices a token from the first table, Haiku's up to 100 000 tokens", () => {
+    const prices = LlmPricePage.decode(page)
 
-        assert.deepStrictEqual(prices, [
-          {
-            cacheReadNanousd: 100,
-            cacheWriteNanousd: 2_500,
-            inputNanousd: 2_000,
-            model: 'claude-sonnet-5-5',
-            outputNanousd: 10_000,
-          },
-          {
-            cacheReadNanousd: 10,
-            cacheWriteNanousd: 125,
-            inputNanousd: 100,
-            model: 'claude-haiku-5-5',
-            outputNanousd: 500,
-          },
-        ])
-      }),
-  )
+    assert.deepStrictEqual(
+      prices,
+      Result.succeed([
+        {
+          cacheReadNanousd: 100,
+          cacheWriteNanousd: 2_500,
+          inputNanousd: 2_000,
+          model: 'claude-sonnet-5-5',
+          outputNanousd: 10_000,
+        },
+        {
+          cacheReadNanousd: 10,
+          cacheWriteNanousd: 125,
+          inputNanousd: 100,
+          model: 'claude-haiku-5-5',
+          outputNanousd: 500,
+        },
+      ]),
+    )
+  })
 
-  it.effect('reads a price of cents exactly', () =>
-    Effect.gen(function* () {
-      const cents = Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $2.01 / MTok |')
+  it('reads a price of cents exactly', () => {
+    const cents = Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $2.01 / MTok |')
 
-      const prices = yield* LlmPricePage.decode(cents)
+    const prices = LlmPricePage.decode(cents)
 
-      assert.strictEqual(prices[0]?.inputNanousd, 2_010)
-    }),
-  )
+    assert.deepStrictEqual(
+      Result.map(prices, ([first]) => first?.inputNanousd),
+      Result.succeed(2_010),
+    )
+  })
 
-  it.effect.each([
+  it.each([
     {
-      defect:
-        'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$2 / token" of the pricing page',
       markdown: Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $2 / token |'),
       name: 'a price per token',
+      refusal:
+        'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$2 / token" of the pricing page',
     },
     {
-      defect:
-        'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$ / MTok" of the pricing page',
       markdown: Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $ / MTok |'),
       name: 'a blank price',
+      refusal:
+        'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$ / MTok" of the pricing page',
     },
     {
-      defect:
-        'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$0.0001 / MTok" of the pricing page',
       markdown: Str.replace(page, sonnetRow, '| Claude Sonnet 5.5 | $0.0001 / MTok |'),
       name: 'a price finer than a nanousd a token',
+      refusal:
+        'no price per million tokens in whole nanousd a token in claude-sonnet-5-5\'s cell "$0.0001 / MTok" of the pricing page',
     },
     {
-      defect:
-        'no row of claude-haiku-5-5 in the first table under "## Model pricing" of the pricing page',
       markdown: Str.replace(page, /\| Claude Haiku 5\.5 \(for prompts [^\n]*\n/g, ''),
       name: 'a model the first table lacks, though the batch table lists it',
+      refusal:
+        'no row of claude-haiku-5-5 in the first table under "## Model pricing" of the pricing page',
     },
     {
-      defect:
-        'no row of claude-sonnet-5-5 in the first table under "## Model pricing" of the pricing page',
       markdown: Str.replace(
         page,
         /(\| Model \| Base Input.*?\n)\n/s,
         '\n## Long context pricing\n\n$1\n',
       ),
       name: 'a pricing section of prose alone, though a later section holds a model table',
+      refusal:
+        'no row of claude-sonnet-5-5 in the first table under "## Model pricing" of the pricing page',
     },
-  ])('dies naming what it cannot read: $name', ({ markdown, defect }) =>
-    Effect.gen(function* () {
-      const exit = yield* LlmPricePage.decode(markdown).pipe(Effect.exit)
+  ])('refuses the page naming what it cannot read: $name', ({ markdown, refusal }) => {
+    const prices = LlmPricePage.decode(markdown)
 
-      assert.deepStrictEqual(Exit.findDefect(exit), Result.succeed(defect))
-    }),
-  )
+    assert.deepStrictEqual(prices, Result.fail(refusal))
+  })
+})
+
+describe('LlmPricePageClient', () => {
+  describe('read', () => {
+    it.effect('dies naming what the page it is answered lacks', () =>
+      Effect.gen(function* () {
+        const client = yield* LlmPricePageClient
+
+        const exit = yield* client.read().pipe(Effect.exit)
+
+        assert.deepStrictEqual(
+          Exit.findDefect(exit),
+          Result.succeed(
+            'no row of claude-sonnet-5-5 in the first table under "## Model pricing" of the pricing page',
+          ),
+        )
+      }).pipe(Effect.provide(llmPricePageClientOver('# Pricing'))),
+    )
+  })
 })

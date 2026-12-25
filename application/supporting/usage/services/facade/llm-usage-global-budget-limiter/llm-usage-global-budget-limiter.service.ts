@@ -1,10 +1,10 @@
 import { Context, DateTime, Effect, Layer, Option } from 'effect'
 
+import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsageGlobalBudgetTermState } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term-state'
 import type { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
 import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
 import { LlmUsageGlobalBudget } from '#usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget'
-import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 
 /** Every user's usages, as the global budget counts them. */
 export class LlmUsageGlobalBudgetLimiter extends Context.Service<
@@ -20,7 +20,7 @@ export class LlmUsageGlobalBudgetLimiter extends Context.Service<
   '@app-template/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/LlmUsageGlobalBudgetLimiter',
   {
     make: Effect.gen(function* () {
-      const usages = yield* LlmUsageStore
+      const usages = yield* LlmUsageRepository
       const budget = yield* LlmUsageGlobalBudget
 
       const ensureBelowBudget = Effect.fn('LlmUsageGlobalBudgetLimiter.ensureBelowBudget')(
@@ -31,7 +31,9 @@ export class LlmUsageGlobalBudgetLimiter extends Context.Service<
           const term = LlmUsageGlobalBudgetTermState.buildCurrent(now)
           const totals = yield* usages.sum({ createdAt: { from: term.startedAt } })
 
-          yield* LlmUsageTotalsPolicy.ensureBelowBudget(totals, { budget: budget.value, term })
+          yield* Effect.fromResult(
+            LlmUsageTotalsPolicy.ensureBelowBudget(totals, { budget: budget.value, term }),
+          )
         },
       )
 
@@ -40,5 +42,5 @@ export class LlmUsageGlobalBudgetLimiter extends Context.Service<
   },
 ) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
-  static readonly layer = this.layerNoDeps.pipe(Layer.provide(LlmUsageStore.layer))
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(LlmUsageRepository.layer))
 }

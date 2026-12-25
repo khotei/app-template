@@ -1,0 +1,28 @@
+$ make typecheck
+"$(bunx effect-tsgo get-exe-path)" -b
+exit 0
+
+$ bun lint
+✓ No problems in 369 files [1245.80ms]
+exit 0
+
+$ bun fmt --check
+All 405 files are formatted.
+exit 0
+
+$ make test-unit
+bun --bun vitest run --project unit
+
+ RUN  v5.1.0 <a temp dir>
+
+
+ Test Files  89 passed (89)
+      Tests  554 passed (554)
+   Start at  22:30:29
+   Duration  3.17s (import 79%, tests 18%, worker 3%)
+
+exit 0
+
+$ make doc-lint
+exit 0
+

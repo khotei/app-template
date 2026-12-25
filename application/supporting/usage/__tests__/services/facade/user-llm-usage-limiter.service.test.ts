@@ -3,32 +3,18 @@ import { DateTime, Effect, Layer, Option } from 'effect'
 
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { firstUsage, user } from '#testing/usage/llm-usage.test-fixture'
+import { firstUsage, noTotals, oneUsd, user } from '#testing/usage/llm-usage.test-fixture'
 import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import {
-  LlmUsageLimit,
+  type LlmUsageLimit,
   LlmUsageLimitReachedError,
 } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 import { UserLlmUsageCalculator } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service'
 import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'
 import { UserLlmUsageLimiter } from '#usage/services/facade/user-llm-usage-limiter.service'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
-import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 
-/** The totals of a period with no usage. */
-const noTotals = {
-  cacheReadTokens: 0,
-  cacheWriteTokens: 0,
-  calls: 0,
-  costNanousd: 0,
-  inputTokens: 0,
-  outputTokens: 0,
-}
-
-/** One dollar, in nanousd. */
-const oneUsd = LlmUsageLimit.make(1_000_000_000)
-
-/** The service over the calculator, the period and usages' services and a repository that implements only what the case gives. */
 const userLlmUsageLimiterOver = (
   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
   limit: Option.Option<LlmUsageLimit> = Option.none(),
@@ -36,7 +22,6 @@ const userLlmUsageLimiterOver = (
   UserLlmUsageLimiter.layerNoDeps.pipe(
     Layer.provide(UserLlmUsageCalculator.layerNoDeps),
     Layer.provide(LlmUsagePeriodCalculator.layerNoDeps),
-    Layer.provide(LlmUsageStore.layerNoDeps),
     Layer.provide([
       Layer.mock(LlmUsageRepository, usages),
       Layer.succeed(UserLlmUsageLimit, limit),
@@ -62,7 +47,7 @@ describe('UserLlmUsageLimiter', () => {
       }).pipe(
         Effect.provide(
           userLlmUsageLimiterOver(
-            { selectOne: () => Effect.succeedNone, sum: () => Effect.succeed(noTotals) },
+            { select: () => Effect.succeed([]), sum: () => Effect.succeed(noTotals) },
             Option.some(oneUsd),
           ),
         ),
@@ -88,16 +73,18 @@ describe('UserLlmUsageLimiter', () => {
           Effect.provide(
             userLlmUsageLimiterOver(
               {
-                selectOne: () => Effect.succeedSome(firstUsage),
+                select: () => Effect.succeed([firstUsage]),
                 sum: () =>
-                  Effect.succeed({
-                    cacheReadTokens: 300,
-                    cacheWriteTokens: 60,
-                    calls: 3,
-                    costNanousd: 1_020_000_000,
-                    inputTokens: 30,
-                    outputTokens: 15,
-                  }),
+                  Effect.succeed(
+                    new LlmUsageTotals({
+                      cacheReadTokens: 300,
+                      cacheWriteTokens: 60,
+                      calls: 3,
+                      costNanousd: 1_020_000_000,
+                      inputTokens: 30,
+                      outputTokens: 15,
+                    }),
+                  ),
               },
               Option.some(oneUsd),
             ),

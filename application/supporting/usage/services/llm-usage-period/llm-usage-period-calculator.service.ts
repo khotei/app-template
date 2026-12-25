@@ -1,10 +1,11 @@
-import { Context, DateTime, Effect, Layer, Option } from 'effect'
+import { Array as Arr, Context, DateTime, Effect, Layer, Option } from 'effect'
 
 import type { UserId } from '@app-template/application/user/domain'
+import { EntityOrder } from '@app-template/kernel/data'
 
+import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
 import { LlmUsagePeriodState } from '#usage/domain/llm-usage-period/llm-usage-period-state'
 import type { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
-import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 
 /** A user's periods, as their usages open them. */
 export class LlmUsagePeriodCalculator extends Context.Service<
@@ -20,7 +21,7 @@ export class LlmUsagePeriodCalculator extends Context.Service<
   '@app-template/application/supporting/usage/services/llm-usage-period/LlmUsagePeriodCalculator',
   {
     make: Effect.gen(function* () {
-      const usages = yield* LlmUsageStore
+      const usages = yield* LlmUsageRepository
 
       const getCurrent = Effect.fn('LlmUsagePeriodCalculator.getCurrent')(function* (
         userId: UserId,
@@ -29,14 +30,13 @@ export class LlmUsagePeriodCalculator extends Context.Service<
         const openFrom = LlmUsagePeriodState.buildOpenFrom(now)
 
         // The `createdAt` bound keeps the read on the `(user_id, created_at)` index.
-        const first = yield* usages.getFirst({
-          createdAt: { from: openFrom },
-          periodStartedAt: { from: openFrom },
-          userId,
-        })
+        const first = yield* usages.select(
+          { createdAt: { from: openFrom }, periodStartedAt: { from: openFrom }, userId },
+          { limit: 1, orderBy: EntityOrder.inCreationOrder },
+        )
 
         return LlmUsagePeriodState.buildCurrent(
-          Option.map(first, (usage) => usage.periodStartedAt),
+          Option.map(Arr.head(first), (usage) => usage.periodStartedAt),
           now,
         )
       })
@@ -46,5 +46,5 @@ export class LlmUsagePeriodCalculator extends Context.Service<
   },
 ) {
   static readonly layerNoDeps = Layer.effect(this, this.make)
-  static readonly layer = this.layerNoDeps.pipe(Layer.provide(LlmUsageStore.layer))
+  static readonly layer = this.layerNoDeps.pipe(Layer.provide(LlmUsageRepository.layer))
 }

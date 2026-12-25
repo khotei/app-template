@@ -1,17 +1,15 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
 
-import { firstUsage, startedAt, user } from '#testing/usage/llm-usage.test-fixture'
-import type { LlmUsageEntitySelectWhere } from '#usage/data/llm-usage.entity'
-import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
-import { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+import { firstUsage, oneUsd, startedAt, user } from '#testing/usage/llm-usage.test-fixture'
+import { LlmUsageRepository, type LlmUsageSumWhere } from '#usage/data/llm-usage.repository'
+import type { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
 import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 import { UserLlmUsage } from '#usage/domain/user-llm-usage/user-llm-usage.model'
 import { UserLlmUsageCalculator } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service'
 import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'
 import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
-import { LlmUsageStore } from '#usage/services/llm-usage/llm-usage-store.service'
 
 /** The open period `firstUsage` started, ten hours before the test clock's now. */
 const period = new LlmUsagePeriod({
@@ -20,23 +18,21 @@ const period = new LlmUsagePeriod({
 })
 
 /** The totals of three calls costing $0.51. */
-const totals = {
+const totals = new LlmUsageTotals({
   cacheReadTokens: 300,
   cacheWriteTokens: 60,
   calls: 3,
   costNanousd: 510_000_000,
   inputTokens: 30,
   outputTokens: 15,
-}
+})
 
-/** The service over the period and usages' services and a repository that implements only what the case gives. */
 const userLlmUsageCalculatorOver = (
   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
   limit: Option.Option<LlmUsageLimit>,
 ) =>
   UserLlmUsageCalculator.layerNoDeps.pipe(
     Layer.provide(LlmUsagePeriodCalculator.layerNoDeps),
-    Layer.provide(LlmUsageStore.layerNoDeps),
     Layer.provide([
       Layer.mock(LlmUsageRepository, usages),
       Layer.succeed(UserLlmUsageLimit, limit),
@@ -46,10 +42,10 @@ const userLlmUsageCalculatorOver = (
 describe('UserLlmUsageCalculator', () => {
   describe('getCurrent', () => {
     it.effect.each([
-      { limit: Option.some(LlmUsageLimit.make(1_000_000_000)), name: 'under a limit of $1' },
+      { limit: Option.some(oneUsd), name: 'under a limit of $1' },
       { limit: Option.none(), name: 'with the limit off' },
     ])("is the user's open period and the totals read over its range, $name", ({ limit }) => {
-      const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageEntitySelectWhere>>([])
+      const wheres = Ref.makeUnsafe<ReadonlyArray<LlmUsageSumWhere>>([])
       return Effect.gen(function* () {
         const calculator = yield* UserLlmUsageCalculator
 
@@ -61,14 +57,14 @@ describe('UserLlmUsageCalculator', () => {
             limit,
             period,
             spentNanousd: 510_000_000,
-            totals: new LlmUsageTotals(totals),
+            totals,
           }),
         )
         assert.deepStrictEqual(yield* Ref.get(wheres), [
           {
             createdAt: {
-              gte: DateTime.toDateUtc(period.startedAt),
-              lte: DateTime.toDateUtc(period.endsAt),
+              from: period.startedAt,
+              to: period.endsAt,
             },
             userId: user,
           },
@@ -77,7 +73,7 @@ describe('UserLlmUsageCalculator', () => {
         Effect.provide(
           userLlmUsageCalculatorOver(
             {
-              selectOne: () => Effect.succeedSome(firstUsage),
+              select: () => Effect.succeed([firstUsage]),
               sum: (where) =>
                 Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(totals)),
             },

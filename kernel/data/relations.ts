@@ -1,8 +1,4 @@
-import {
-  type DBQueryConfigRelationsOrderBy,
-  defineRelations,
-  type RelationsFilter,
-} from 'drizzle-orm'
+import { type DBQueryConfigRelationsOrderBy, defineRelations } from 'drizzle-orm'
 
 import type { Types } from 'effect'
 
@@ -30,12 +26,6 @@ export const relations = defineRelations(
     },
   }),
 )
-
-/** What a relational query of the table `Name` takes as its `where`: its columns and relations. */
-export type FilterOf<Name extends keyof typeof relations> = RelationsFilter<
-  (typeof relations)[Name],
-  typeof relations
->
 
 /** The order a relational read of the table `Name` takes, besides its `where`. */
 export type SelectOptionsOf<Name extends keyof typeof relations> = Types.Simplify<{

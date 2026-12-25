@@ -1,0 +1,668 @@
+diff --git a/packages/aws/queue/index.ts b/packages/aws/queue/index.ts
+index 84e42e98..08474765 100644
+--- a/packages/aws/queue/index.ts
++++ b/packages/aws/queue/index.ts
+@@ -9,11 +9,5 @@ export {
+   type QueueStatics,
+ } from '#aws/queue/message-queue'
+ export { QueueError } from '#aws/queue/queue-error'
+-export {
+-  type ByQueue,
+-  type Handled,
+-  type HandledQueue,
+-  type QueueHandlers,
+-  Queues,
+-} from '#aws/queue/queues'
++export { type ByQueue, type QueueHandlers, Queues } from '#aws/queue/queues'
+ export type { SqsBatchResponse, SqsEvent } from '#aws/queue/sqs-event'
+diff --git a/packages/aws/queue/queues.ts b/packages/aws/queue/queues.ts
+index 794790a5..52005d97 100644
+--- a/packages/aws/queue/queues.ts
++++ b/packages/aws/queue/queues.ts
+@@ -3,20 +3,25 @@ import { SQSService } from '@effect-aws/client-sqs'
+ import {
+   Array as Arr,
+   Config,
+-  ConfigProvider,
+   Context,
+   Effect,
+   Layer,
+   type Record,
+   Schema,
++  type Scope,
+ } from 'effect'
+ 
+ import type { Queue as SqsQueue } from '@alchemy.run/aws/SQS/Queue'
+-import { consumeQueueMessages } from '@alchemy.run/aws/SQS/QueueEventSource'
++import { consumeQueueMessages, type QueueEventSource } from '@alchemy.run/aws/SQS/QueueEventSource'
+ import { SendMessage } from '@alchemy.run/aws/SQS/SendMessage'
+ import { SendMessageHttp } from '@alchemy.run/aws/SQS/SendMessageHttp'
+ 
+-import { type MessageOf, MessageQueue, type QueueClass } from '#aws/queue/message-queue'
++import {
++  type MessageOf,
++  MessageQueue,
++  type QueueClass,
++  type QueueServices,
++} from '#aws/queue/message-queue'
+ import { QueueError } from '#aws/queue/queue-error'
+ import { QueuePoll } from '#aws/queue/queue-poll'
+ 
+@@ -24,8 +29,10 @@ import { QueuePoll } from '#aws/queue/queue-poll'
+ type QueueNames<Q extends ReadonlyArray<QueueClass>> = Q[number]['queueName']
+ 
+ /**
+- * The name of `queue`, typed as its class's own: a property read on a list's element widens it to
+- * `string`, which indexes no record by the list's names.
++ * The name of `queue`, typed as its class's own.
++ *
++ * WORKAROUND(no issue): tsc widens a property read on a list's element to `string`, which indexes
++ * no record by the list's names. It goes when such a read keeps the element's own literal.
+  */
+ const getQueueName = <K extends QueueClass>(queue: K): K['queueName'] => queue.queueName
+ 
+@@ -80,12 +87,6 @@ type HandledOf<Q extends ReadonlyArray<QueueClass>, E, R, S> = Q[number] extends
+     : never
+   : never
+ 
+-/** A queue with its handler of the handlers `T`, one per queue, each its own class's. */
+-export type Handled<T> =
+-  T extends QueueHandlers<infer Q, infer _H, infer E, infer R, infer S>
+-    ? HandledOf<Q, E, R, S>
+-    : never
+-
+ /**
+  * The context the handlers read: `services` built in the caller's scope, over the caller's own
+  * context, which holds what `services` leaves open.
+@@ -103,7 +104,7 @@ const buildContext = Effect.fnUntraced(function* <S, E, R>(services: Layer.Layer
+  * WORKAROUND(no issue): tsc cannot see that `R` is within `ROut | Exclude<R, ROut>` while `R` is
+  * open, so the handler is typed again by a cast.
+  */
+-const provideHandle = <A, S, R, ROut, RIn>(
++const toProvidedHandle = <A, S, R, ROut, RIn>(
+   handle: (message: A) => Effect.Effect<unknown, never, R | S>,
+ ) => handle as (message: A) => Effect.Effect<unknown, never, Exclude<R, ROut> | RIn | ROut | S>
+ 
+@@ -134,7 +135,7 @@ export class HandledQueue<K extends QueueClass, E, R, S> {
+   provide<ROut, E2, RIn>(layer: Layer.Layer<ROut, E2, RIn>) {
+     return new HandledQueue<K, E | E2, Exclude<R, ROut> | RIn, ROut | S>(
+       this.queue,
+-      provideHandle<MessageOf<K>, S, R, ROut, RIn>(this.handle),
++      toProvidedHandle<MessageOf<K>, S, R, ROut, RIn>(this.handle),
+       this.services.pipe(Layer.provideMerge(layer)),
+     )
+   }
+@@ -145,7 +146,7 @@ export class HandledQueue<K extends QueueClass, E, R, S> {
+    * queue's name. SQS's failures no handler settles are defects, so the error is the services'
+    * alone.
+    */
+-  poll(url: string) {
++  poll(url: string): Effect.Effect<void, E, Exclude<R, Scope.Scope> | SQSService> {
+     return buildContext(this.services).pipe(
+       Effect.flatMap((context) => QueuePoll.poll(url, this.buildConsume(context))),
+       Effect.annotateLogs({ queue: this.queue.queueName }),
+@@ -161,15 +162,14 @@ export class HandledQueue<K extends QueueClass, E, R, S> {
+   consume<RQ, ROut, E2, RIn>(
+     declare: (queue: K) => Effect.Effect<SqsQueue, never, RQ>,
+     leaves: Layer.Layer<ROut, E2, RIn>,
+-  ) {
++  ): Effect.Effect<void, E | E2, Exclude<R, ROut> | QueueEventSource | RIn | RQ | Scope.Scope> {
+     const handled = this.provide(leaves)
+-    return Effect.gen(function* () {
+-      const context = yield* buildContext(handled.services)
+-      const consume = handled.buildConsume(context)
+-      return yield* consumeQueueMessages(declare(handled.queue), { batchSize: 1 }, (event) =>
+-        consume(event),
+-      )
+-    })
++    return buildContext(handled.services).pipe(
++      Effect.map((context) => handled.buildConsume(context)),
++      Effect.flatMap((consume) =>
++        consumeQueueMessages(declare(handled.queue), { batchSize: 1 }, (event) => consume(event)),
++      ),
++    )
+   }
+ }
+ 
+@@ -184,15 +184,6 @@ const toHandledOf = <Q extends ReadonlyArray<QueueClass>, E, R, S>(
+   handled: HandledQueue<Q[number], E, R, S>,
+ ) => handled as unknown as HandledOf<Q, E, R, S>
+ 
+-/**
+- * WORKAROUND(no issue): `Complete<Q, H, E, R, S>` is `QueueHandlers<Q, QueueNames<Q>, E, R, S>`
+- * whenever a call on it typechecks; tsc cannot resolve the conditional while `H` is open inside
+- * the class.
+- */
+-const toQueueHandlers = <Q extends ReadonlyArray<QueueClass>, H extends string, E, R, S>(
+-  handlers: Complete<Q, H, E, R, S>,
+-) => handlers as unknown as QueueHandlers<Q, QueueNames<Q>, E, R, S>
+-
+ /**
+  * The handlers of a list's queues, a list of pairs of a queue and its handler, built a queue at a
+  * time (`handle`), then given the services they read (`provide`), built once per host of a pair:
+@@ -233,7 +224,9 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends
+    * Gives the handlers added so far the services of `layer`, built once by each pair's host: a
+    * module's services by their `layer`, the leaves they reach left to the host.
+    */
+-  provide<ROut, E2, RIn>(layer: Layer.Layer<ROut, E2, RIn>) {
++  provide<ROut, E2, RIn>(
++    layer: Layer.Layer<ROut, E2, RIn>,
++  ): QueueHandlers<Q, H, E | E2, Exclude<R, ROut> | RIn, ROut | S> {
+     const services = this.services.pipe(Layer.provideMerge(layer))
+     return new QueueHandlers<Q, H, E | E2, Exclude<R, ROut> | RIn, ROut | S>(
+       this.queues,
+@@ -242,7 +235,7 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends
+         (handled) =>
+           new HandledQueue<Q[number], E | E2, Exclude<R, ROut> | RIn, ROut | S>(
+             handled.queue,
+-            provideHandle<MessageOf<Q[number]>, S, R, ROut, RIn>(handled.handle),
++            toProvidedHandle<MessageOf<Q[number]>, S, R, ROut, RIn>(handled.handle),
+             services,
+           ),
+       ),
+@@ -254,16 +247,22 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends
+    * `build` of each queue with its handler, as the stack declares a Lambda for each and a process
+    * polls each.
+    */
+-  map<X>(this: Complete<Q, H, E, R, S>, build: (handled: HandledOf<Q, E, R, S>) => X) {
+-    return Arr.map(toQueueHandlers(this).handled, (handled) => build(toHandledOf(handled)))
++  map<X>(
++    this: Complete<Q, H, E, R, S> & this,
++    build: (handled: HandledOf<Q, E, R, S>) => X,
++  ): Array<X> {
++    return Arr.map(this.handled, (handled) => build(toHandledOf(handled)))
+   }
+ 
+   /**
+    * The queue with its handler that the variable `key` names, as each worker Lambda's one entry
+    * picks its own: a name of no queue fails with a `ConfigError` listing the names.
+    */
+-  fromConfig(this: Complete<Q, H, E, R, S>, key: string) {
+-    const { handled } = toQueueHandlers(this)
++  fromConfig(
++    this: Complete<Q, H, E, R, S> & this,
++    key: string,
++  ): Config.Config<HandledOf<Q, E, R, S>> {
++    const { handled } = this
+     return Config.Literals(
+       Arr.map(handled, (each) => getQueueName(each.queue)),
+       key,
+@@ -272,9 +271,8 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends
+         Arr.findFirst(handled, (each) => each.queue.queueName === name).pipe(
+           Effect.fromOption,
+           Effect.map((each) => toHandledOf(each)),
+-          Effect.mapError(
+-            () => new Config.ConfigError(new ConfigProvider.SourceError({ message: name })),
+-          ),
++          // `Config.Literals` admits only a name of the list.
++          Effect.orDie,
+         ),
+       ),
+     )
+@@ -289,12 +287,10 @@ export class QueueHandlers<const Q extends ReadonlyArray<QueueClass>, H extends
+ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
+   private constructor(readonly classes: Q) {}
+ 
+-  static make<const Q extends ReadonlyArray<QueueClass>>(...queues: OneQueueEach<Q>): Queues<Q> {
+-    /*
+-     * WORKAROUND(no issue): `OneQueueEach<Q>` is `Q` whenever the call typechecks, which tsc
+-     * cannot see while `Q` is open.
+-     */
+-    return new Queues(queues as Q)
++  static make<const Q extends ReadonlyArray<QueueClass>>(
++    ...queues: OneQueueEach<Q> & Q
++  ): Queues<Q> {
++    return new Queues<Q>(queues)
+   }
+ 
+   /** The handlers, the first one `queue`'s; `QueueHandlers.handle` adds the rest. */
+@@ -312,7 +308,9 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
+    * The URL of each queue in `urls`, a record the environment holds by name, decoded once as a
+    * process starts: a queue it lacks fails with a `ConfigError` naming it.
+    */
+-  decodeUrls(urls: Config.Config<Record.ReadonlyRecord<string, string>>) {
++  decodeUrls(
++    urls: Config.Config<Record.ReadonlyRecord<string, string>>,
++  ): Config.Config<ByQueue<Q, string>> {
+     const list: ReadonlyArray<Q[number]> = this.classes
+     const decode = Schema.decodeUnknownEffect(
+       Schema.Record(Schema.Literals(Arr.map(list, (queue) => getQueueName(queue))), Schema.String),
+@@ -348,7 +346,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
+   }
+ 
+   /** The sends of every queue in a process: over the `SQSService` in context, each at its URL. */
+-  layerSendFromUrls(urls: ByQueue<Q, string>) {
++  layerSendFromUrls(urls: ByQueue<Q, string>): Layer.Layer<QueueServices<Q>, never, SQSService> {
+     return this.layerSend(
+       Effect.fnUntraced(function* (queue) {
+         const sqs = yield* SQSService
+@@ -363,7 +361,9 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
+    * `declare` declares for it, which grants the Lambda `sqs:SendMessage` on it and reads its URL
+    * where it runs.
+    */
+-  layerSendFromBinding<RQ>(declare: (queue: Q[number]) => Effect.Effect<SqsQueue, never, RQ>) {
++  layerSendFromBinding<RQ>(
++    declare: (queue: Q[number]) => Effect.Effect<SqsQueue, never, RQ>,
++  ): Layer.Layer<QueueServices<Q>, never, Exclude<Exclude<RQ, Scope.Scope>, SendMessage>> {
+     return this.layerSend(
+       Effect.fnUntraced(function* (queue) {
+         const sendMessage = yield* SendMessage(yield* declare(queue))
+diff --git a/packages/aws/s3/s3.client.ts b/packages/aws/s3/s3.client.ts
+index 308ab634..c9dd10b6 100644
+--- a/packages/aws/s3/s3.client.ts
++++ b/packages/aws/s3/s3.client.ts
+@@ -15,6 +15,7 @@ import {
+   Sink,
+   Stream,
+   String as Str,
++  UndefinedOr,
+ } from 'effect'
+ 
+ export interface PutOptions {
+@@ -57,18 +58,17 @@ class ObjectMetadata {
+   }: {
+     readonly ContentType?: string | undefined
+     readonly ContentDisposition?: string | undefined
+-  }) =>
+-    Effect.fromNullishOr(ContentType).pipe(
+-      Effect.map((contentType): ObjectHead => ({
++  }): Option.Option<ObjectHead> =>
++    Option.fromNullishOr(ContentType).pipe(
++      Option.map((contentType) => ({
+         contentType,
+         fileName: ObjectMetadata.buildInlineFileName(ContentDisposition),
+       })),
+     )
+ 
+   static readonly build = ({ contentType, fileName }: PutOptions) => ({
+-    ContentDisposition: Option.fromNullishOr(fileName).pipe(
+-      Option.map((name) => ObjectMetadata.buildInlineDisposition(name)),
+-      Option.getOrUndefined,
++    ContentDisposition: UndefinedOr.map(fileName, (name) =>
++      ObjectMetadata.buildInlineDisposition(name),
+     ),
+     ContentType: contentType,
+   })
+@@ -179,7 +179,7 @@ export class S3Bucket extends Context.Service<
+ 
+     const buildObjectRef = (key: string) => ({ Bucket: bucket, Key: key })
+ 
+-    function createUpload(key: string, options: PutOptions) {
++    function buildUpload(key: string, options: PutOptions) {
+       const ref = buildObjectRef(key)
+       const headers = ObjectMetadata.build(options)
+ 
+@@ -246,7 +246,7 @@ export class S3Bucket extends Context.Service<
+       content: Stream.Stream<Uint8Array, E>,
+       options: PutOptions,
+     ) {
+-      const upload = createUpload(key, options)
++      const upload = buildUpload(key, options)
+       const state = yield* content.pipe(
+         ObjectUpload.cutParts,
+         Stream.runFoldEffect(
+@@ -260,7 +260,10 @@ export class S3Bucket extends Context.Service<
+     const download = Effect.fn('S3Bucket.download')(
+       (key: string) => s3.getObject(buildObjectRef(key)),
+       Effect.flatMap((object) =>
+-        Effect.all({ blob: readBody(object), head: ObjectMetadata.decode(object) }),
++        Effect.all({
++          blob: readBody(object),
++          head: Effect.fromOption(ObjectMetadata.decode(object)),
++        }),
+       ),
+       Effect.asSome,
+       Effect.catchTag('NoSuchKey', () => Effect.succeedNone),
+@@ -269,7 +272,7 @@ export class S3Bucket extends Context.Service<
+ 
+     const head = Effect.fn('S3Bucket.head')(
+       (key: string) => s3.headObject(buildObjectRef(key)),
+-      Effect.flatMap((object) => ObjectMetadata.decode(object)),
++      Effect.flatMap((object) => Effect.fromOption(ObjectMetadata.decode(object))),
+       Effect.asSome,
+       Effect.catchTag('NotFound', () => Effect.succeedNone),
+       Effect.orDie,
+diff --git a/packages/config/config-fields.ts b/packages/config/config-fields.ts
+index 3ff19a4a..9dd15538 100644
+--- a/packages/config/config-fields.ts
++++ b/packages/config/config-fields.ts
+@@ -1,8 +1,7 @@
+ import {
+   Config,
+   Effect,
+-  Option,
+-  pipe,
++  Predicate,
+   Record as Rec,
+   type Redacted,
+   Schema,
+@@ -38,15 +37,24 @@ export class ConfigFields {
+     ),
+   )
+ 
+-  /** One `Config` per field, at its key, so a reader reads only the settings it takes. */
++  /**
++   * One `Config` per field, at its key, so a reader reads only the settings it takes.
++   *
++   * WORKAROUND(no issue): `Rec.map` widens a generic record's keys to `string` and gives them all
++   * one value type, so the cast asserts each field's key and the type its `Config` reads. It goes
++   * when `Rec.map` keeps the keys.
++   */
+   static readonly build = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) =>
+     Rec.map(schema.fields, (field, key) => Config.schema(field, key)) as unknown as {
+       readonly [K in keyof F]: Config.Config<F[K]['Type']>
+     }
+ 
+   /** Each field's key, for a text that names it. */
+-  static readonly buildKeys = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) =>
+-    Rec.map(schema.fields, (_, key) => key) as { readonly [K in keyof F]: K }
++  static readonly buildKeys = <K extends string>({
++    fields,
++  }: {
++    readonly fields: Readonly<Record<K, ConfigField>>
++  }): Readonly<Record<K, string>> => Rec.map(fields, (_, key) => key)
+ 
+   /**
+    * The entries a whole value of the declaration writes. A value its codecs refuse is a defect: it
+@@ -54,15 +62,18 @@ export class ConfigFields {
+    */
+   static readonly encode = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) => {
+     const encodeValue = SchemaCodec.encode(schema)
+-    // The keys `Rec` widens to `string` are restored; the values keep their encoded types.
++    /*
++     * WORKAROUND(no issue): `Rec.filter` widens a generic record's keys to `string` and gives them
++     * all one value type, so the cast asserts each field's key and its encoded type: the values
++     * keep theirs. It goes when a filter over a generic record keeps each key with its own value
++     * type.
++     */
+     return (value: Schema.Struct<F>['Type']): Effect.Effect<ConfigEntriesOf<F>> =>
+       encodeValue(value).pipe(
+         Effect.map(
+           (encoded) =>
+-            pipe(
+-              encoded as Readonly<Record<string, unknown>>,
+-              Rec.map((setting) => Option.fromUndefinedOr(setting)),
+-              Rec.getSomes,
++            Rec.filter(encoded, (setting) =>
++              Predicate.isNotUndefined(setting),
+             ) as ConfigEntriesOf<F>,
+         ),
+       )
+diff --git a/packages/config/writer/config-writer.ts b/packages/config/writer/config-writer.ts
+index 88b8734b..39c5ed06 100644
+--- a/packages/config/writer/config-writer.ts
++++ b/packages/config/writer/config-writer.ts
+@@ -4,12 +4,15 @@ import {
+   Effect,
+   FileSystem,
+   Layer,
++  Match,
+   Order,
+   pipe,
+   type PlatformError,
++  Predicate,
+   Random,
+   Record as Rec,
+   Redacted,
++  Result,
+   UndefinedOr,
+ } from 'effect'
+ 
+@@ -29,17 +32,35 @@ const bareValue = /^[A-Za-z0-9_.:/@%?=&,+-]+$/
+  */
+ const unwritableValue = /^$|[$"\\\r]/
+ 
+-/** The line of one setting; a value the readers would read back changed dies naming its key alone. */
+-const toDotEnvLine = ([key, value]: readonly [string, Redacted.Redacted<string> | string]) => {
+-  const text = Redacted.isRedacted(value) ? Redacted.value(value) : value
++type ConfigEntry = readonly [key: string, value: ConfigEntries[string]]
++
++/**
++ * The line of one setting; a value the readers would read back changed is refused by a text that
++ * names its key alone.
++ */
++const toDotEnvLine = ([key, value]: ConfigEntry): Result.Result<string, string> => {
++  const text = Match.value(value).pipe(
++    Match.when(
++      (candidate: unknown) => Predicate.isString(candidate),
++      (plain) => plain,
++    ),
++    Match.when(
++      (candidate: unknown) => Redacted.isRedacted(candidate),
++      (secret) => Redacted.value(secret),
++    ),
++    Match.exhaustive,
++  )
+   if (unwritableValue.test(text))
+-    return Effect.die(
++    return Result.fail(
+       `${key}: a value that is empty or holds $, ", \\ or a carriage return reads back changed`,
+     )
+-  return Effect.succeed(bareValue.test(text) ? `${key}=${text}` : `${key}="${text}"`)
++  return Result.succeed(bareValue.test(text) ? `${key}=${text}` : `${key}="${text}"`)
+ }
+ 
+-const byKey = Order.mapInput(Order.String, ([key]: readonly [string, unknown]) => key)
++const toDotEnvLines = (entries: ReadonlyArray<ConfigEntry>) =>
++  Result.all(Arr.map(entries, (entry) => toDotEnvLine(entry)))
++
++const byKey = Order.mapInput(Order.String, ([key]: ConfigEntry) => key)
+ 
+ /**
+  * Writes settings to the file its layer names, as Effect's `ConfigProvider` reads them from the
+@@ -68,7 +89,7 @@ export class ConfigWriter extends Context.Service<
+ 
+     const write = Effect.fn('ConfigWriter.write')(function* (entries: ConfigEntries) {
+       const sorted = pipe(entries, Rec.toEntries, Arr.sort(byKey))
+-      const lines = yield* Effect.forEach(sorted, (entry) => toDotEnvLine(entry))
++      const lines = yield* Effect.fromResult(toDotEnvLines(sorted)).pipe(Effect.orDie)
+       const headerLines = UndefinedOr.match(header, {
+         onDefined: (comment) => [`# ${comment}`],
+         onUndefined: () => [],
+@@ -107,9 +128,5 @@ export class ConfigWriter extends Context.Service<
+    * before its write refuses a value before them.
+    */
+   static readonly ensureWritable = (entries: ConfigEntries): Effect.Effect<void> =>
+-    pipe(
+-      entries,
+-      Rec.toEntries,
+-      Effect.forEach((entry) => toDotEnvLine(entry), { discard: true }),
+-    )
++    Effect.fromResult(toDotEnvLines(Rec.toEntries(entries))).pipe(Effect.asVoid, Effect.orDie)
+ }
+diff --git a/packages/db/db-filter.ts b/packages/db/db-filter.ts
+index 3c2581ce..5f252708 100644
+--- a/packages/db/db-filter.ts
++++ b/packages/db/db-filter.ts
+@@ -20,8 +20,9 @@ export class DbFilter {
+     filter: TableFilter<TTable>,
+   ): SQL =>
+     /*
+-     * Drizzle's own queries hand it a table's filter the same way: its type for any table's filter
+-     * takes no plain value, so no filter of a table is assignable to it.
++     * WORKAROUND(no issue): Drizzle's type for any table's filter takes no plain value, so no
++     * filter of a table is assignable to it; its own queries hand it one the same way. It goes
++     * when `relationsFilterToSQL` takes a table's own filter.
+      */
+     UndefinedOr.match(relationsFilterToSQL(table, filter as AnyTableFilter).sql, {
+       onDefined: (chunks) => new SQL(chunks),
+diff --git a/packages/db/db-transaction.ts b/packages/db/db-transaction.ts
+index 265be20f..89e478bd 100644
+--- a/packages/db/db-transaction.ts
++++ b/packages/db/db-transaction.ts
+@@ -4,7 +4,11 @@ import { SqlClient } from 'effect/sql'
+ export class DbTransaction extends Context.Service<
+   DbTransaction,
+   {
+-    /** Runs `self` in one transaction; its own `SqlError` is a defect. */
++    /**
++     * Runs `self` in one transaction. Under `DbTransaction.layer` a `SqlError` is a defect, the
++     * transaction's own and one `self` fails with, which the type still carries: a catch of it past
++     * `run` never runs there, though it does under the two test layers, which hand it on.
++     */
+     readonly run: <A, E, R>(self: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>
+   }
+ >()('@app-template/packages/db/DbTransaction', {
+diff --git a/packages/schema/schema-codec.ts b/packages/schema/schema-codec.ts
+index a9647609..f4334b31 100644
+--- a/packages/schema/schema-codec.ts
++++ b/packages/schema/schema-codec.ts
+@@ -2,13 +2,13 @@ import { Effect, Schema } from 'effect'
+ 
+ /** A value coded through any codec, a failure a defect. */
+ export class SchemaCodec {
+-  static readonly encode = <Codec extends Schema.Constraint>(codec: Codec) => {
++  static readonly encode = <A, I, R>(codec: Schema.ConstraintCodec<A, I, unknown, R>) => {
+     const encode = Schema.encodeEffect(codec)
+-    return (value: Codec['Type']) => encode(value).pipe(Effect.orDie)
++    return (value: A): Effect.Effect<I, never, R> => encode(value).pipe(Effect.orDie)
+   }
+ 
+-  static readonly decode = <Codec extends Schema.Constraint>(codec: Codec) => {
++  static readonly decode = <A, I, R>(codec: Schema.ConstraintCodec<A, I, R, unknown>) => {
+     const decode = Schema.decodeEffect(codec)
+-    return (encoded: Codec['Encoded']) => decode(encoded).pipe(Effect.orDie)
++    return (encoded: I): Effect.Effect<A, never, R> => decode(encoded).pipe(Effect.orDie)
+   }
+ }
+diff --git a/packages/schema/schema-model.ts b/packages/schema/schema-model.ts
+index 002f9a31..92a69a42 100644
+--- a/packages/schema/schema-model.ts
++++ b/packages/schema/schema-model.ts
+@@ -55,11 +55,16 @@ export class SchemaModel {
+   /**
+    * The id and the times of a new record of `model`, generated by its insert variant's own fields,
+    * so a pure function makes the whole record of them.
++   *
++   * WORKAROUND(no issue): `Struct.pick` types what it keeps by the literal keys it is given, and
++   * these are picked at run time by the rule `MintedKeys` states, so the answer's type is asserted.
++   * It goes when a pick by keys known at run time alone can be typed.
+    */
+-  static readonly generateMinted = <M extends InsertableModel>(model: M) => {
++  static readonly generateMinted = <M extends InsertableModel>(
++    model: M,
++  ): Effect.Effect<Minted<M>> => {
+     const fields: Schema.Struct.Fields = model.insert.fields
+     const minted = Schema.Struct(Struct.pick(fields, buildMintedKeys(model)))
+-    // The keys are picked at run time by the rule `MintedKeys` states, which no type here follows.
+     return minted.makeEffect({}).pipe(Effect.orDie) as Effect.Effect<Minted<M>>
+   }
+ }
+diff --git a/packages/schema/schema-row-codec.ts b/packages/schema/schema-row-codec.ts
+index 3ac49319..0f670cd4 100644
+--- a/packages/schema/schema-row-codec.ts
++++ b/packages/schema/schema-row-codec.ts
+@@ -15,6 +15,9 @@ import type { Model } from 'effect/schema'
+ import { SchemaCodec } from '#schema/schema-codec'
+ import type { InsertOf } from '#schema/schema-model'
+ 
++/** A model that decodes the row `I` into `A`. */
++type ReadableModel<A, I, R> = Model.Any & Schema.ConstraintCodec<A, I, R, unknown>
++
+ /** A model, or a union of them, whose insert variant encodes with no service. */
+ interface WritableModel {
+   readonly insert: Schema.Top & { readonly EncodingServices: never }
+@@ -70,17 +73,27 @@ const makeRowWith = <Variant extends Schema.Top>(variant: Variant) =>
+   Effect.fnUntraced(
+     function* (input: Variant['~type.make.in']) {
+       const set = yield* variant.makeEffect(input)
+-      const row = yield* SchemaCodec.encode(variant)(set)
++      const row = yield* SchemaCodec.encode<
++        Variant['Type'],
++        Variant['Encoded'],
++        Variant['EncodingServices']
++      >(variant)(set)
+       return { row, set }
+     },
+     Effect.mapError((issue) => new Schema.SchemaError(issue)),
+     Effect.orDie,
+   )
+ 
++/** What an update writes of its variant's value or row `A`: the keys its input holds, and `K`. */
++type Written<A, K> = Types.Simplify<Partial<A> & Pick<A, Extract<K, keyof A>>>
++
+ /**
+  * Of an update's value, keeps the keys `input` holds and the `renewed` ones, whatever the input:
+- * the list is built once, for the value and its row alike. The type of a model's variant left
+- * generic names none of its keys, so the type of what is kept is asserted.
++ * the list is built once, for the value and its row alike.
++ *
++ * WORKAROUND(no issue): `Struct.pick` types what it keeps by the literal keys it is given, and tsc
++ * knows no key of a model's variant left generic, so that type is asserted. It goes when a pick by
++ * keys known at run time alone can be typed.
+  */
+ const keepWritten = <K extends string>(input: object, renewed: ReadonlyArray<K>) => {
+   const written: ReadonlyArray<string> = [...Struct.keys(input), ...renewed]
+@@ -90,7 +103,7 @@ const keepWritten = <K extends string>(input: object, renewed: ReadonlyArray<K>)
+       Struct.keys,
+       Arr.filter((key) => Arr.contains(written, key)),
+     )
+-    return Struct.pick(value, kept) as Types.Simplify<Partial<A> & Pick<A, Extract<K, keyof A>>>
++    return Struct.pick(value, kept) as Written<A, K>
+   }
+ }
+ 
+@@ -101,10 +114,14 @@ const keepWritten = <K extends string>(input: object, renewed: ReadonlyArray<K>)
+  */
+ export class SchemaRowCodec {
+   /** Decodes the row of a read of one, none when the database found none. */
+-  static readonly decodeOne = <M extends Model.Any>(model: M) =>
++  static readonly decodeOne = <A, I, R>(
++    model: ReadableModel<A, I, R>,
++  ): ((row: Option.Option<I>) => Effect.Effect<Option.Option<A>, never, R>) =>
+     SchemaCodec.decode(Schema.Option(model))
+ 
+-  static readonly decodeMany = <M extends Model.Any>(model: M) =>
++  static readonly decodeMany = <A, I, R>(
++    model: ReadableModel<A, I, R>,
++  ): ((rows: ReadonlyArray<I>) => Effect.Effect<ReadonlyArray<A>, never, R>) =>
+     SchemaCodec.decode(Schema.Array(model))
+ 
+   /**
+@@ -136,15 +153,31 @@ export class SchemaRowCodec {
+    * Makes an update through the update variant: `set` and `row` hold the fields the input holds
+    * and the keys the variant renews (`updatedAt`), moved to now, so a field left out keeps its
+    * column, where the variant's default would reset it.
++   *
++   * `A`, `I` and `RS` are the variant's own, never named by a caller: read off `M` in the answer's
++   * type, they would let a body that answers the value as the row compile.
+    */
+-  static readonly makeUpdate = <M extends UpdatableModel>(model: M) => {
+-    const make = makeRowWith<M['update']>(model.update)
++  static readonly makeUpdate = <
++    M extends UpdatableModel,
++    A extends object = M['update']['Type'],
++    I extends object = M['update']['Encoded'],
++    RS = M['update']['EncodingServices'],
++  >(
++    model: M & {
++      readonly update: Schema.ConstraintCodec<NoInfer<A>, NoInfer<I>, unknown, NoInfer<RS>>
++    },
++  ) => {
++    const make = makeRowWith(model.update)
+     const renewed = buildRenewedKeys(model)
+     return Effect.fnUntraced(function* (
+       input: Omit<M['update']['~type.make.in'], Renewed<M>> & {
+         readonly [K in Renewed<M>]?: unknown
+       },
+-    ) {
++    ): Effect.fn.Return<
++      { readonly row: Written<I, Renewed<M>>; readonly set: Written<A, Renewed<M>> },
++      never,
++      RS
++    > {
+       const { set, row } = yield* make(Struct.omit(input, renewed))
+       const keep = keepWritten(input, renewed)
+       return { row: keep(row), set: keep(set) }
+diff --git a/packages/testing/schema.test-util.ts b/packages/testing/schema.test-util.ts
+index de0790e7..554934b7 100644
+--- a/packages/testing/schema.test-util.ts
++++ b/packages/testing/schema.test-util.ts
+@@ -49,4 +49,6 @@ export const encodeRow =
+   <Model extends Schema.Constraint>(model: Model) =>
+   (value: Model['Type']) =>
+   () =>
+-    SchemaCodec.encode(model)(value).pipe(Effect.asSome)
++    SchemaCodec.encode<Model['Type'], Model['Encoded'], Model['EncodingServices']>(model)(
++      value,
++    ).pipe(Effect.asSome)

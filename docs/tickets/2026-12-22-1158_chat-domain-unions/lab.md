@@ -361,14 +361,48 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L11, `run`, the step whole by one `implementer`, under the night's leave (parts 394
-and 396); then its review, its draft PR into `refactor/chat-domain-unions-L4`, and items e
-and f below. L4, `step` for `usage`, its ninth revision stale, redrawn on L11's reference by
-a new `shaper` once the chat is built; L6, `step` for `user` with `identity`, the same
-after L4; L7 to L10, each `step` settled (parts 285; 282 and 283; 298; 292).
-Written 2026-12-24 at `L11.1`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
-`review.md` and `branches.md`, then this file: `## L11`, Knowledge from part 383 and
-`Later`, whole.
+Resume: L9, `step` for `kernel/` with `runtime/`, under the night's leave (parts 394
+and 396): its settled Shape is brought up to the tree by its `shaper`, over L8's code
+(the fourth revision); then its review as a plan over what it redraws, its `### Shape`
+here, `run` by one `implementer` on a branch cut from `refactor/chat-domain-unions-L8`,
+its review and its draft PR into that branch. Then L10 (`apps/`), settled (part 292) and
+brought up the same way.
+**L7 is stopped at its plan and waits for the owner's word:** the review of its plan met
+a loss of stored data that today's code has (`make worktree-remove` on a tree holding a
+worktree git lists in another letter case removes both). Its fourth revision, with the
+fix drawn, its question and its Notes are on `refactor/chat-domain-unions-L7` alone
+(`L7.1` to `L7.3`, draft PR #171 into L6's branch), in the worktree
+`.claude/worktrees/chat-domain-unions-L7-scripts`; this file's `## L7` here is still the
+second revision until that branch merges. Built and reviewed, each with a draft PR and
+its close waiting for his yes with the `[D:ai]` blocks of its Notes: L11 (`L11.2` to
+`L11.6`, PR #168), L4 (`L4.159` to `L4.163`, PR #169), L6 (`L6.4` to `L6.6`, PR #170),
+L8 (`L8.4` to `L8.10`, into L6's branch).
+Written 2026-12-25 at `L8.11`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
+`review.md` and `branches.md`, then this file: `## L9`, the Notes of `## L8`, `## L6`,
+`## L4` and `## L11`, Knowledge from part 383 and `Later`, whole.
+
+**Where L8's work runs since `L8.1`:** the worktree
+`.claude/worktrees/chat-domain-unions-L8-packages` of the main checkout, on
+`refactor/chat-domain-unions-L8`, cut from `refactor/chat-domain-unions-L6` at `L6.7`,
+with a stage and ports of its own (`make worktree NAME=chat-domain-unions-L8-packages
+KEEP=1`; its first `make test-e2e`: exit 0, 166 cases). The lab's notes are written
+there from `L8.1` on, but for L7's, which stay on L7's branch.
+
+**Where L6's work runs since `L6.1`:** the worktree
+`.claude/worktrees/chat-domain-unions-L6-user-identity` of the main checkout, on
+`refactor/chat-domain-unions-L6`, cut from `refactor/chat-domain-unions-L4-usage` at
+`L4.164`, with a stage and ports of its own (`make worktree
+NAME=chat-domain-unions-L6-user-identity KEEP=1`; its first `make test-e2e` deployed the
+stack and passed, 158 cases). The lab's notes are written there from `L6.1` on, so the
+newest `lab.md` is that branch's; L4's worktree keeps the state of `L4.164`.
+
+**Where L4's work runs since `L4.156`:** the worktree
+`.claude/worktrees/chat-domain-unions-L4-usage` of the main checkout, on
+`refactor/chat-domain-unions-L4-usage`, cut from `refactor/chat-domain-unions-L11` at
+`L11.6`, with a stage and ports of its own (`make worktree
+NAME=chat-domain-unions-L4-usage KEEP=1`; its first `make test-e2e` deployed the stack
+and passed, 20 files and 142 cases). The lab's notes are written there from `L4.156` on,
+so the newest `lab.md` is that branch's; L11's worktree keeps the state of `L11.6`.
 
 **Where the work runs since `L11.1`:** the worktree
 `.claude/worktrees/chat-domain-unions-L11-domain-acts` of the main checkout, on
@@ -872,754 +906,321 @@ Shape of its own when it opens (rail 5: a step is at most one module).
 
 ### Shape
 
-[N:ai] Written at `L4.66` from
-[research/l4/usage-shape-v9.md](research/l4/usage-shape-v9.md), the ninth revision, as its
-`shaper` returned it after five reviews and their fix passes; "I" in it is the `shaper`. It
-replaces the seventh revision, which stood here since `L4.50` and is in git at `L4.65`; the
-eighth was kept in `research/l4/` alone. Its code is `research/l4/usage-shape-v9.diff` (69
-files), its instruction and doc lines `research/l4/usage-instructions-v9.diff` (12 files),
-the two other forms of the read `usage-shape-v9-read-selectmany.diff` and
-`usage-shape-v9-read-all.diff` (each over the first two), the rule's detail the last of
-them needs `usage-rule-repositories-v9.diff`, and Decision 16's edit
-`usage-rule-tests-paths-v9.diff`, the last two applied only on the owner's yes. Not
-settled: it waits for the owner on Decision 13 (question 5), Decision 15 and Decision 16,
-and on the word for its build. Nothing of it is built before that.
+[N:ai] Written at `L4.158` from
+[research/l4/usage-shape-v12.md](research/l4/usage-shape-v12.md), the twelfth draft, as its
+`shaper` returned it: the eleventh, drawn on the chat as L11 built it, with the ends of
+its review built in (`L4.157`). "I" in it is the `shaper`. It replaces the ninth
+revision, which stood here since `L4.66`, is in git at `L4.157` and is kept as
+[research/l4/usage-shape-v9.md](research/l4/usage-shape-v9.md); the tenth and the eleventh
+are in `research/l4/` alone. Its files are in `research/l4/`: the code as
+`usage-shape-v12.diff`, the docs as `usage-docs-v12.diff`, the rule edits as
+`usage-rules-v12.diff` (not landed), the same cut by commit under `v12-commits/`, its
+runs under `v12-runs/`. Seen by the main session at `6cb6ddedb1`: `git apply --check` of
+the code and the docs diff, exit 0 (47 files, +1547 −1726; 7 files, +135 −152); the four
+per-commit diffs applied in turn give the tree the two whole diffs give
+(`git write-tree`, one id). Settled under the night's leave (parts 394 and 396): no
+`[Q:ai]` is left, one `Assumed:` line is `open` and stands as picked, and each choice
+taken for the owner is a `[D:ai]` of the Notes, his to strike. Its build is `run`, by one
+`implementer`, from `L4.159`.
 
-This is the ninth revision. It replaces the eighth whole, by the decided review of it ([usage-shape-v8-review.md](research/l4/usage-shape-v8-review.md)); ids such as RC1, RD2 and D5 are that file's. The owner's answers of part 287 ([request.md](request.md)) stand. The step is `usage`: one Shape, built by one `implementer`. "I" is the `shaper`; I ran the code below in my own copy, whose code outside `docs/tickets/` is the tree's at `64d5737041`. Integration test, system test and e2e are used as `docs/knowledge/testing.md` defines them.
+The twelfth draft: the eleventh with its review's ends built in (`usage-shape-v11-review.md`; `L4.157`), drawn over `1477e821b7`, its shape taken from the chat module as built there (`L11.5`). Files: `usage-shape-v12.diff` (code and tests, 47 files, +1547 −1726), `usage-docs-v12.diff` (7 files, +135 −152), `usage-rules-v12.diff` (3 files, +28 −26, not landed), `commits/commit-1.diff` to `commit-4.diff` (the first two again, cut into the commits below), `runs/`. No question is left; the one `open` line under Assumed stands as picked until the owner strikes it. All rows are still to build.
 
-**What waits for the owner:** Decision 13 (question 5, the read's name and form), Decision 15 (a test of a command, a first of its kind) and Decision 16 (one line in six rule files). Each Decision, row and `Assumed:` line says whether it is as in the eighth, changed (with the finding that changed it) or new.
+`Already there:` (neighbours at `1477e821b7`)
 
-**Output.** `application/supporting/usage/` takes chat's layout: `domain/`, `use-cases/`, `services/`, `infra/{data,adapters,settings}`.
-- The two repositories take and answer models.
-- The price refresh is a use case.
-- **A price has a history:** a changed price is a new row of `llm_prices` with the model's next `version`, a row is never changed, and a read takes the latest version.
-- A refresh that a rival overtakes stores nothing, and `make llm-prices` says so in a sentence (Decision 11).
-- A refresh lists the stored prices before it reads the page (Decision 14).
-- The spend checks and the page's parse answer a `Result`.
-- One reader, in `packages/config`, serves every setting behind a toggle: usage's two and chat's one.
-- Gone: both Stores, both `*.entity.ts`, `services/facade/`, the `.service` suffix, the role `Refresher`, the type `LlmModelPrice`, every update of a price.
-- Unchanged: routes, every other table, refusals, limits, `GET /usage`, and what a request is billed at.
+- `insert(model)`, `update(model, where?)`, `getOne`, `select`, one record or a list by overloads: `application/core/chat/infra/data/chat.repository.ts:39`, `:109`, `:139`; `run.repository.ts:90`, `:127`. Each insert takes its `<Model>Insert` (`chat.repository.ts:16`, `run.repository.ts:12`, `message.repository.ts:19`).
+- `SchemaModel.generateMinted`, `Minted` (`packages/schema/schema-model.ts`), `SchemaRowCodec.encodeInsert` and `makeUpdate` (`packages/schema/schema-row-codec.ts:143`).
+- A pure check that answers a `Result`: `RunLimitPolicy.ensureBelowLimit` (`application/core/chat/domain/run-limit/run-limit-policy.ts:10`), run by `Effect.fromResult` (`application/core/chat/services/run-limiter.ts:48`).
+- `Where.encode` and `DbFilter.encode`; `DbTransaction.run`; the unique index `llm_prices_model_index`.
+- Prices keep no history: part 333 stands ("one row a model … a refresh reading the stored prices and the page, inserting the missing and updating the changed"), not part 277, which it strikes.
 
-#### Already there
+`Decisions:` what is picked, its cost, what settles it.
 
-- **`domain/`**
-  - Only `LlmPrice`'s stored fields change (Decisions 1 and 9).
-  - `LlmUsage` is no union: every column is filled for an answered call and for a timeout (part 236). Its file is not touched.
-  - `LlmBilledRequest`, `llmPriceDefaults`, `domain/index.ts` and the three `<Model>State` groups stay.
-  - Part 134 (the domain's folders) asks no move.
-- **`services/`**: the flows of the five services stay. Only their paths, keys, repository calls and `Result` checks change.
-- **Outside the module**
-  - `kernel/data/llm/` keeps `llm_usages` and the four checks of `llm_prices` with their cases.
-  - A usage already stores its own cost (`domain/llm-usage/llm-usage.model.ts:24`), so no past usage is priced again.
-  - The clause that lets a test over the real backend enter at a use case is in the tree since `L4.38`.
-  - `apps/`, every `package.json`, `bun.lock` and every `tsconfig.json` need no edit.
+1. **Both Stores and both entity files go; the two repositories take and answer the models.** Cost: usage's `data/` now imports its `domain/`, as chat's `infra/` does. Settled by parts 274 (answer 6), 354 and 383.
+2. **The refresh updates each price under its own time, one call a price:** `Effect.forEach(update, (price) => prices.update(price, { updatedAt: [price.updatedAt] }))`. Settled by the review (R1, D1), `concurrent-rule-is-a-guard-in-the-write`, part 387 (the where is the caller's) and part 331 (`DbFilter.encode(table, Where.encode(where))`). One where for the whole list let a rival's write pass when its new time equalled another price's read time. The time is a list of one, as a bare `DateTime` in a relational where becomes no condition (see `Later`). The list overload of `update` stays on the repository with its cases and no production caller (part 354). Costs: one repository span a price; a forgotten where compiles, and one unit and three integration cases hold it; a row written by hand with microseconds (`now()`) never matches its own time, so each refresh that changes its price dies, where today's code heals the row (`runs/microsecond-time.txt`; only `make llm-prices` writes the table).
+3. **The stored prices are read before the page.** So a price another refresh stores meanwhile is a lost race: it dies as a defect, stores nothing, exits 1. Settled by part 287 (answer 3), kept by part 333, and part 350 (no typed sentence).
+4. **`LlmUsagePricing.createLlmUsage` on a line of its own, then `insert`.** The id and the time are generated right before it, after the period and the price are read, as `L11.5` asks of the chat. Settled by part 383 and the brief's name.
+5. **A new price has no factory:** `new LlmPrice({ ...minted, ...price })` in the refresher, as a new chat is made in its controller, since copying decides no rule (`business-rule-is-pure`).
+6. **The totals checks and the page's parse answer a `Result`,** as chat's checks do. Cost: a check whose `Result` is dropped compiles, lints clean and lets every user past the limit, where a dropped `yield*` of an Effect is refused by the type check today. One unit case per limiter holds it: "of a user who spent their limit in their period fails, renewing at the period's end" and "of a spend at the budget fails, renewing at the term's end", both seen red with the check dropped.
+7. **The three on/off settings read through one `ConfigToggle.build`,** chat's Run limit included. Cost: what an operator sees changes (see "What a user or an operator can see"). Settled by part 274 (answer 5) and parts 230 and 231.
+8. **`LlmPrice.model` is not closed to `LlmModel` at the insert.** It would add a run-time check nobody asked for, and the only producer is typed `LlmModel`. So D1 of L11's review (`InsertOf` accepts a field unnarrowed) is not met here: a `Later` line.
+9. **`makeUpdate` stays as it is,** though after this step no production caller hands it a partial record (`git grep makeUpdate`: chat, Run and price, each whole). A swap to `encodeUpdate(model)(record)` would replace an accepted unit with chat's repositories as callers (`minimal-inside-each-unit`): a `Later` line, D5.
+10. **The comparison of prices is `LlmPriceChanges.diff`, in a file of its own.** A `<Model>Policy` holds checks (`application/CLAUDE.md:67`), and `diff` now also makes a whole `LlmPrice`. `LlmPricePolicy` held nothing else, so its file goes. Settled by `verb-marks-the-kind-of-work` (`diff(wanted, stored)`) and the review (R8).
+11. **Usage keeps `domain/`, `data/`, `services/`, `adapters/` and the `.service` suffix.** No strict clause on these files forbids it; the move is `Later`.
 
-#### Decisions
+**Names**
 
-*As in the eighth.* **1. Data model: a price's model is closed at the write.**
-```ts
-model: Schema.String.pipe(
-  Model.FieldExcept(['update', 'jsonUpdate']),
-  Model.fieldEvolve({ insert: () => LlmModel, jsonCreate: () => LlmModel }),
-),
-```
-- `FieldExcept` keeps the form `effect-model-variants` (strict) asks for, so no rule is departed from. `fieldEvolve` replaces the schema of the two variants it names.
-- It needs no change of the table, and a read stays open.
-- Without it, `LlmPriceRepository.insert` takes any string, and a misspelt model is stored where the meter never finds it.
-- Library: `Model.FieldExcept` `repos/effect/packages/effect/src/schema/Model.ts:159`, `Model.fieldEvolve` `:150`, its body `VariantSchema.ts:587-598`.
-
-*As in the eighth.* **2. A reach outside `usage`: one reader of a setting behind a toggle.** `ConfigToggle.build(toggle, setting)` in `packages/config` serves usage's two settings and chat's `user-run-limit.ts`. It ends the roadmap item on the three copies. Decided by the owner (part 274: "You could change it here"): the lab skill's rail 5, at most one module a step, is lifted for `ConfigToggle`.
-
-*As in the eighth.* **3. The refresh is a command, so it is a use case.** `command-runs-in-its-use-case` (strict) wins over the role `Refresher`. Cost: the role leaves the closed list (question 3).
-
-*As in the eighth.* **4. The list and the comparison leave the transaction.** The same rule says a group of writes reads no record its checks judged. What two refreshes at once then do is Decision 11; which of the two reads comes first is Decision 14.
-
-*As in the eighth.* **5. First of its kind: an atomicity case at a use case**, in `__e2e__/use-cases/`. Searched: `git ls-files 'application/**/__e2e__/**'`, which holds only repositories. Decided by the owner (part 276, question 1); the rule's text landed in `L4.38`. It matters more now: several inserts must commit as one.
-
-*As in the eighth.* **6. Decided by the owner (part 277): a refresh only inserts.** "with usages prices - I think we could easy solve this issue with just inserty any new/update. And select only latest and group by model? Like take all latest models with prices. wdyt? Do it in l4". A new model and a changed price are each a new row; an unchanged price writes nothing (part 276, answer 2). It lifts two lines of the Intent for this change:
-- **"No new table or column: the one change of the schema is the values of the Run's status …"** `llm_prices` changes as Decision 9 says. No table is added; one column is, `version`, by the owner's word (part 287, answer 1).
-- **"Preserve existing policies and behavior".** A past price is now kept, where today it is overwritten.
-
-*As in the eighth.* **7. What an operator sees change** in usage's two settings (parts 230, 231). Chat's setting already behaves the new way.
-
-| Environment | Today | After |
-|---|---|---|
-| toggle `true`, dollars missing or wrong | the error names the toggle, then the dollars | names the dollars alone |
-| toggle `yes`, `TRUE` or `1` | names the toggle twice | names it once |
-| no variable at all | fails at start | no limit |
-
-I ran both forms over ten environments. The other five give the same value before and after.
-
-*As in the eighth.* **8. `LlmPriceRepository` has no `update`.** Part 274 kept `update(set, where)`; part 277 ends it. With it go `LlmPriceSet`, `LlmPriceUpdateWhere`, the diff's update list and the detail of `update-writes-only-what-it-changes`, which is not edited. The id an update variant carries is chat's question alone (`Later`).
-
-*Changed (review: D3).* **9. Decided (part 287, answers 1 and 4). Data model: what `llm_prices` loses and gains.** The one `init` migration is regenerated.
-
-| | Loses | Gains |
-|---|---|---|
-| Column | `updated_at` | `version integer not null` |
-| Check | nothing | `llm_prices_version_check`, `version >= 1` |
-| Index | unique `llm_prices_model_index` on `model` | unique `llm_prices_model_version_index` on `(model, version DESC)` |
-
-- **`version` is a new column, which the Intent's No-go "No new table or column" forbids.** Answer 1 lifts it for this column alone; commit 5's message says so.
-- **`updated_at` goes** (answer 4). Once a row never changes, it always equals `created_at`, and nothing reads it. "When did we last see this price?" had no answer before and has none now.
-- **The check and the model hold one bound, 1,** as `invariant-held-by-the-database` asks for a value's sign and forbids a check that refuses what the model accepts.
-- **`desc` on the index** is not needed for uniqueness. It follows the form rule on descending indexes; the reads need no index at this table's size.
-- **`LlmPrice` becomes insert-only, as `LlmUsage` is.** `stored-record-declared-once` (strict) asks each field to say which writes may set it "whether or not anything updates it today", so each price field and `version` take `Model.FieldExcept(['update', 'jsonUpdate'])`. `Model.Class` still derives an update variant, which holds the id alone, and no code uses it.
-- **Cost on a developer's machine:** `make reset && make app-start`, as after any change of `init`, then `make llm-prices`. Until then a usage is priced by `llmPriceDefaults`.
-
-*As in the eighth, but for the two lines under the table (review: D5).* **10. Decided (part 287, answer 1). Two refreshes at once are told apart by `version`, and the latest version is the price.** Not taken: two equal rows allowed, the newest read by time. What decided it, run through the real use case on Postgres (the seventh revision's runs, five of each; Sonnet stored at 2000, a rival's whole refresh run while ours reads its page):
-
-| Ours and the rival's | By time (not taken) | By `version` |
-|---|---|---|
-| started together, the same prices | both store, each price twice | one stores both prices, the other stores nothing |
-| our page 2000, the rival's 2010 | ours stores nothing; 2010 is read | the same |
-| our page 2010, the rival's 2020 | ours, the older page, is read until the next refresh | ours stores nothing; 2020 is read |
-| both pages 2010 | 2010 is stored twice | ours stores nothing; 2010 is read |
-| a row stored by a clock one hour ahead | the old price is billed for that hour | the new price is read |
-
-- **The newer page can be the one refused.** Where our page is the newer one and a rival stores first, our refresh is refused too; its rerun stores the newer price as the next version. Run: a rival's 2000 as version 1, ours 2010 refused, the rerun stores 2010 as version 2.
-- **The alarm can be empty.** Where the rival stored the same prices, our refresh still fails with exit 1, with nothing wrong. Run; a rerun stores only what is still missing.
-- **What the rules ask.** `concurrent-rule-is-a-guard-in-the-write` (strict) asks for "a conditional insert under a unique index", and `invariant-held-by-the-database` (strict) for a constraint against two writers at once. The guard meets both with no exception.
-- **`LlmPriceChanges.diff`** gives each price to insert its version: 1 for a model with none stored, else the stored one plus one.
-- **Why `distinct on` and not `group by`** (your part 277): `group by model` can return a model and its latest version, never the rest of that row.
-- **Guards the review tried and I left out:** a link to the previous row, an advisory lock, a serializable transaction, and one `insert … where not exists`, which does not close the race.
-
-*Changed (review: RC10, D7): its own commit, and L7's table recounted.* **11. Decided (part 287, answer 2). The refresh that loses the race fails with a typed error, and the command prints it as a sentence.** Your words: "типизированная ошибка с понятной фразой". This is added behaviour; Added behaviour says what it buys. The path, with the unit that settles each step:
-```
-refresh A ──INSERT (sonnet, version 2)──▶ Postgres        committed
-refresh B ──INSERT (sonnet, version 2)
-            ON CONFLICT DO NOTHING─────▶ Postgres        waits for A, then no row
-  LlmPriceRepository.insert   ──LlmPriceVersionTakenError {model, version}──▶ the transaction rolls back
-  RefreshLlmPriceUseCase      ──the same error──▶ refresh-llm-price
-  refresh-llm-price           ──LlmPriceRefreshOvertakenError {model}──▶ the CLI prints it, exit 1
-```
-What the operator sees (run on the eighth, in a real process against my own Postgres, the page a stub):
-```
-ERROR
-  Another refresh stored a price of claude-sonnet-5-5 first, so this one stored nothing. Run make llm-prices again: it stores what is still missing.
-```
-- **The whole refresh rolls back,** the other models' prices too: the failure passes through the transaction. Run: a page of Haiku and Sonnet, a rival's Sonnet, and Haiku's row is not kept.
-- **Only this refusal is typed.** Any other refusal of the insert (a price past its column, a broken check) still dies as a defect, as `error-channel-holds-what-callers-settle` asks of a failure no caller settles. The command settles this one, so it is typed.
-- **It meets the rules on writes.** `concurrent-rule-is-a-guard-in-the-write` and `write-names-its-rows` both leave "a typed answer to a lost race" outside themselves, as added behaviour; you asked for it.
-- **First of its kind:** no repository turns a refused write into a typed failure today. Searched: `UniqueViolation`, `onConflict`, and where the modules' typed errors are raised. Chat's `RunStartedError` comes from a check on the Run as read (`application/core/chat/domain/run/run-factory.ts:60`), and a refused Run insert dies.
-- **What each choice rests on** is in the six `Assumed:` lines on the typed error.
-- **It lands in commit 6 alone.** After commit 5 the losing refresh dies as a defect; commit 6 gives it the sentence.
-- **It fits L7's settled Shape.** L7's `AppEnvMissingError` is the same kind of refusal, raised in the same command. I merged L7's edit of the command, its error and its test over this code: the type check, lint, the 100 unit cases of `scripts` and the 35 integration cases pass. `git apply --check --include=scripts/CLAUDE.md` of `scripts-shape-v2.diff` over this result exits 0. The same three hunks as in the eighth are refused and take a hand merge; this revision adds none and removes none:
-
-  | File | Why |
-  |---|---|
-  | `scripts/llm-price/refresh-llm-price.command.ts` | the import line this step adds stands in the hunk's context; the second hunk applies |
-  | `docs/knowledge/roadmap.md`, the item L7 deletes | its line number moved from `:24` to `:26` |
-  | `docs/knowledge/tooling.md`, the table of suites | commit 1 moves the adapters' path in the row above |
-
-*As in the eighth.* **12. Gone.** `DbOrder` existed to derive an order by time; `version` ends it (part 287, answer 1).
-
-*Changed (review: D2, RC7): a third form, now the pick.* **13. `open`, question 5. The name and form of the read a refresh compares with the page.** Your words: "select Lates or do flexible select may which you could put options". All three forms are built and pass every check. The main diff holds (a); a patch turns it into (b) or (c).
-
-| | (a) `selectLatest({ model: […] })`, drawn | (b) `selectMany({ model: […] })` | (c) `selectLatest()` |
+| Unit | Was | Takes | Answers |
 |---|---|---|---|
-| Statement | `select distinct on (model) … where model in ($1, $2) order by model, version desc` | the same | the same without the `where` |
-| Caller, the refresh alone | `prices.selectLatest({ model: llmModels })` | `prices.selectMany({ model: llmModels })` | `prices.selectLatest()` |
-| Rows of a model the app no longer calls | not read | not read | read, then ignored by the comparison |
-| `repository-question-is-a-where` (strict) | met: the where names the record key as a list | met | needs a detail in the rule: its exception for a catalogue read whole describes "one row per currency or per product offered", and ours holds several a model |
-| `name-carries-its-role` (form) | **departs:** `selectLatest` is not among a repository's verbs | favours it: `selectMany` is | departs, as (a) |
-| `name-and-body-say-one-thing` (form here) | favours it: the name says "latest" | **departs:** the name leaves out that earlier versions are not answered. "A call that needs a comment to say what it does fails" | favours it |
-| `one-concept-one-form` (form) | favours it: a new act has its own name | **departs:** chat's two `selectMany` answer every row their where names (`chat.repository.ts:47`, `message.repository.ts:94`), and "one verb for two acts is a pun" | favours it |
-| Rule edits | none | none | `usage-rule-repositories-v9.diff`, 3 lines, on your yes |
-| Where it is | the main diff | `usage-shape-v9-read-selectmany.diff`: 6 files, +10 −10 | `usage-shape-v9-read-all.diff`: 7 files, +34 −45 |
+| `LlmUsagePricing.createLlmUsage` | `build` | the billed request, `{ minted, price }` | `LlmUsage`, whole |
+| `LlmUsageTotalsPolicy.ensureBelowLimit` | `ensureBelow` | the totals, `{ limit, period }` | `Result<void, LlmUsageLimitReachedError>` |
+| `LlmUsageRepository.select` | `selectOne`, and the Store's `getFirst` | `LlmUsagesWhere`, options with a required `limit` | a list |
+| `LlmPriceChanges.diff` | `LlmPricePolicy.diff` | the listed prices, the stored ones | `{ create, update }` |
+| `LlmUsageInsert`, `LlmPriceInsert` | — | — | what each insert takes, an `InsertOf` its model |
+| `LlmPriceRepository.getOne`, `select` | `selectOne`, `selectMany`, and the Store's `getOne`, `list` | `{ model }`; nothing | `LlmPrice`; every price |
+| `ConfigToggle.build` | the pair of `Schema.Struct`s in each of three settings | the toggle's key, the setting | `Config<Option<A>>` |
 
-- **My pick: (a).** It has your word in the name and your options in the where, and it meets the strict rule with no exception.
-- **Its cost:** `selectLatest` is a verb the repositories' list lacks, so it departs from `name-carries-its-role`, a form clause. Two form rules pull the other way, and no two neighbours have met this choice, so `two-rules-pull-apart` lets either side stand (its step 4).
-- **What it leaves free:** a later page of a model's past prices can take `selectMany` with chat's meaning, every row its where names.
-- **Why no second argument for "latest".** Chat's `selectMany(where, options)` takes Drizzle's order (`SelectOptionsOf`, `kernel/data/relations.ts:40`). Drizzle's relational query has no `distinct on` at the pin (`repos/drizzle/drizzle-orm/src/relations.ts:659`), and an order with a limit cannot say "the latest of each model". An option of our own, `{ latest: true }`, would be passed with one value by its one caller, which `behaviour-only-as-asked` (strict) refuses.
-- **`getOne` and this read stay two methods.** With one, the meter would ask for a list of one and answer an empty list itself, where `getOne` fails with `LlmPriceNotFoundError`, which the meter turns into the code's default price.
+**The flows**
 
-*As in the eighth.* **14. Decided (part 287, answer 3). A refresh lists the stored prices before it reads the page.** Both reads stay outside the transaction, so Decision 4 stands.
-- **Why:** with the page read first, a refresh that held an older page stored the old price again after the rival, and nobody noticed (run on the seventh revision, five times). Listed first, whatever a rival stores from then on either ends our refresh or is left as the rival stored it.
-- **Cost:** the window between the list and the insert holds the page's fetch, so of two overlapping refreshes of one change, one fails more often. That is reasoned, not measured; the sentence of Decision 11 now tells the operator what to do.
+*A refresh* (`services/facade/llm-price-refresher.service.ts`)
 
-*Changed (review: D1, D6, RC4, RC6, RC8).* **15. First of its kind: an integration test of a command,** `scripts/__e2e__/llm-price/refresh-llm-price.command.e2e.ts`. Searched: `git ls-files 'scripts/**/__e2e__/**'`, which holds nothing; `docs/knowledge/tooling.md:73-76` already gives `scripts` that folder.
-- **Why it is here:** `behaviour-lands-with-its-failing-test` (strict) asks for "a test that fails without it and passes with it". The command's answer to the lost race has no other. The handler loads the use case and builds its layers itself, so a unit test cannot put a double there.
-- **What it shows.** The command runs through `Command.runWith` on a database client of its own, which it builds from the address in a stubbed env file, as in its process. The page is a stub of `fetch`, which stores the rival's price of Haiku as it is read. The command inserts Sonnet first, then is refused on Haiku. The case compares the refusal's class, its model, and the words "stored nothing" and "Run make llm-prices again", and counts one row, the rival's.
-- **What it buys beyond the type check:**
-  - **The mapping.** With `Effect.orDie` in its place the command's source passes the type check and lint; this file alone objects. A plain drop of the mapping is refused in the source by TS2883, but only because `usage` does not export the error's class by name: an accident of its exports, not a guard.
-  - **The transaction.** Sonnet's row must be gone, so the inserts ran inside the command's own transaction.
-  - **The sentence,** which only a person reads.
-- **`{ local: true }` on the provide** keeps the command from reusing the test's database client, which is what `effect-app-layer-fresh-in-a-test` (strict) asks for. The rule's own form, `Layer.fresh`, cannot be written here, as the layer is built inside the handler. Library: `repos/effect/migration/layer-memoization.md:94-111`, `Effect.ts:6431`. Without it the case fails with two rows: the inserts go through the test's client, outside the command's transaction.
-- **No dependency is added.** The test asks its own client for `current_database()` and puts the name on the e2e run's `databaseUrl`.
-- **Units:** the test file, a line of `scripts/CLAUDE.md` and one of `tooling.md`.
-
-*New (review: RC2).* **16. For your yes: the rules on tests also load on a test in `scripts/__e2e__/`.** Six rule files in `.claude/rules/tests/` (`backend`, `cases`, `doubles`, `effect`, `levels`, `verdicts`) name the three folders `application`, `kernel` and `packages` one by one. Their three lines become one:
-```diff
--  - "application/**/__e2e__/**"
--  - "kernel/**/__e2e__/**"
--  - "packages/**/__e2e__/**"
-+  - "**/__e2e__/**"
-```
-- **Why:** on the new test `make review-rules` lists one of the tests' rule files, `source.md`; after the edit it lists seven, as it does for a kernel test before and after. The missing files already cost something: the eighth's test broke the rule on a fresh layer, which was not loaded.
-- **What it newly reaches:** one folder, `scripts/__e2e__/llm-price/`. No file under `apps/`, `runtime/` or `repos/` matches, and none is lost.
-- **Where it is:** `usage-rule-tests-paths-v9.diff` (6 files, +6 −18), a commit of its own. `make doc-lint` passes over it. Landed before commit 6, it loads for whoever writes the test.
-
-Do we make this edit?
-
-**Counts.** `open`: Decision 13 (question 5). First of its kind, to read: Decision 15. Your yes: Decision 16. Changed by the review: Decisions 9, 10, 11, 13 and 15. New: Decision 16. As in the eighth: Decisions 1 to 8, 12 and 14. Of the 13 `Assumed:` lines, 12 are as in the eighth and one, the exit status, is changed.
-
-#### Rows
-
-Paths are under `application/supporting/usage/` unless they start elsewhere. The rows draw (a) of question 5.
-
-| # | Unit | Change | Neighbour | Since the eighth |
-|---|---|---|---|---|
-| 1 | `services/{user-llm-usage-calculator,user-llm-usage-limiter,llm-usage-global-budget-limiter,llm-usage-period-calculator,user-llm-usage-meter}.ts` | moved; keys `…/usage/services/<Class>`; read the repositories | `application/core/chat/services/run-limiter.ts:18` | as in the eighth |
-| 2 | `domain/llm-usage-totals/llm-usage-totals-policy.ts`, `domain/llm-usage/llm-usage-cost.ts` | both checks return a `Result`; inline `Pick`s lose `Types.Simplify` | `application/core/chat/domain/run-limit/run-limit-policy.ts:10` | as in the eighth |
-| 3 | `domain/llm-usage/llm-usage-pricing.ts` | declares `LlmUsageFields`, which its `build` returns | `application/core/chat/domain/chat-context/chat-context-cutter.ts:10` | as in the eighth |
-| 4 | `packages/config/config-toggle.ts`, exported by `packages/config/index.ts` | new group `ConfigToggle` | `packages/config/config-fields.ts:42` | as in the eighth |
-| 5 | `infra/settings/{user-llm-usage-limit,llm-usage-global-budget}.ts`; `application/core/chat/infra/settings/user-run-limit.ts` | moved (usage's two); read through row 4 | `user-run-limit.ts:16` | as in the eighth |
-| 6 | `infra/data/llm-usage.repository.ts` | speaks models; its Store and entity go | `application/core/chat/infra/data/chat.repository.ts:34` | as in the eighth |
-| 7 | `domain/llm-price/llm-price.model.ts` | insert-only, no `updatedAt`, a `version`; `model` closed at the write; `LlmPriceFields`, `LlmListedPrice` and `LlmTokenPrices` derived from it, `LlmModelPrice` goes; the new `LlmPriceVersionTakenError` | data model, Decisions 1 and 9; `domain/llm-usage/llm-usage.model.ts:20`; `RunFields` `application/core/chat/domain/run/run.model.ts:128` | as in the eighth |
-| 8 | `infra/data/llm-price.repository.ts` | speaks models; inserts, or fails on a taken version; reads the latest; its Store, entity, `update` and `setColumns` go | `chat.repository.ts:71-90`; its empty answer to a write `chat.repository.ts:60-70`; first of their kind: the typed refusal (Decision 11) and the latest of each model, searched: `selectDistinctOn` | changed (review: D2, RC7) |
-| 9 | `domain/llm-price/llm-price-changes.ts` | `LlmPricePolicy.diff` → `LlmPriceChanges.diff`, which returns one list, each price with its version | `chat-context-cutter.ts:10,74` | as in the eighth |
-| 10 | `infra/adapters/llm-price-page.client.ts` | moved; `LlmPricePage.decode` answers a `Result` | `application/core/chat/infra/adapters/chat-assistant.llm.ts` | as in the eighth |
-| 11 | `use-cases/refresh-llm-price.use-case.ts` | `LlmPriceRefresher` → `RefreshLlmPriceUseCase`; leaves the page client open; lists the stored prices before it reads the page (Decision 14) | `application/core/chat/use-cases/ask-message.use-case.ts:48,58` | changed (review: D2, RC1, RC3) |
-| 12 | `index.ts`; `scripts/llm-price/refresh-llm-price.command.ts` | exports the use case and `LlmPricePageClient`; the script provides the client, prints `stored`, and turns the lost race into row 14's refusal | `application/core/chat/index.ts` (exports `ChatAssistant`); `scripts/stage/stage.service.ts:69` | as in the eighth |
-| 13 | `kernel/data/llm/llm-price.table.ts`; `kernel/data/migrations/<timestamp>_init/` | Decision 9; regenerated by `make migration NAME=init` | data model; `kernel/data/llm/llm-usage.table.ts:71`; the null order `kernel/data/chat/chat.table.ts:39` | as in the eighth |
-| 14 | `scripts/llm-price/llm-price.model.ts` | new: `LlmPriceRefreshOvertakenError` | `scripts/stage/stage.model.ts:29` | as in the eighth |
-| 15 | `scripts/__e2e__/llm-price/refresh-llm-price.command.e2e.ts` | Decision 15 | first of its kind, searched: `scripts/**/__e2e__/**`; the stub of `fetch` `apps/web/__tests__/testing/fetch.test-fake.ts:6` | changed (review: D1, RC4, RC6) |
-
-**Row 2**
 ```ts
-static readonly ensureBelow = (
-  totals: Pick<LlmUsageTotals, 'costNanousd'>,
-  { limit, period }: {
-    readonly limit: LlmUsageLimit
-    readonly period: Pick<LlmUsagePeriod, 'endsAt'>
-  },
-): Result.Result<void, LlmUsageLimitReachedError> =>
-  totals.costNanousd >= limit
-    ? Result.fail(new LlmUsageLimitReachedError({ renewsAt: period.endsAt }))
-    : Result.void
-// ensureBelowBudget: the same form over { budget, term } and LlmUsageGlobalBudgetReachedError
-```
-The limiters call `yield* Effect.fromResult(…)`. A dropped `Result` passes lint, where a dropped `Effect` was refused, so each limiter needs a refusal case (Tests). Library: `Result.void` `repos/effect/packages/effect/src/Result.ts:347`, `Effect.fromResult` `Effect.ts:1964`.
+const current = yield* prices.select()
+const listed = yield* page.read()
 
-**Row 3**
-```ts
-export type LlmUsageFields = Types.Simplify<
-  Omit<(typeof LlmUsage)['insert']['~type.make.in'], 'createdAt' | 'id'>
->
-```
-
-**Row 4**
-```ts
-const Toggle = Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false)))
-
-export class ConfigToggle {
-  static readonly build = <A>(
-    toggle: string,
-    setting: Config.Config<A>,
-  ): Config.Config<Option.Option<A>> =>
-    Config.schema(Toggle, toggle).pipe(
-      Config.flatMap((isOn) =>
-        Bool.match(isOn, {
-          onFalse: () => Config.succeed(Option.none<A>()),
-          onTrue: () => Config.map(setting, (value) => Option.some(value)),
-        }),
-      ),
-    )
-}
-```
-Library: `Config.flatMap` `Config.ts:269`, `Boolean.match` `Boolean.ts:93`.
-
-**Row 5**
-```ts
-static readonly layerFromConfig = Layer.effect(
-  this,
-  ConfigToggle.build(
-    'USER_SPEND_LIMIT_ENABLED',
-    Config.schema(LlmUsageLimitFromUsd, 'USER_SPEND_LIMIT_USD'),
+const { create, update } = LlmPriceChanges.diff(listed, current)
+const creations = yield* Effect.forEach(create, (price) =>
+  SchemaModel.generateMinted(LlmPrice).pipe(
+    Effect.map((minted) => new LlmPrice({ ...minted, ...price })),
   ),
 )
-// budget: 'GLOBAL_BUDGET_PER_DAY_ENABLED', LlmUsageLimitFromUsd, 'GLOBAL_BUDGET_PER_DAY_USD'
-// chat:   'USER_ACTIVE_RUNS_LIMIT_ENABLED', RunLimit, 'USER_ACTIVE_RUNS_LIMIT'
-```
-The user limit's comment reads: "The toggle, and the dollars once it is on, are read as the layer is built, so a Lambda's init reads them at the plan and Alchemy's config hook binds the deployer's into it."
 
-**Row 6**
-```ts
-export type LlmUsageWhere = Types.Simplify<
-  Pick<LlmUsage, 'userId'> & {
-    readonly createdAt?: WhereRange<LlmUsage['createdAt']>
-    readonly periodStartedAt?: WhereRange<LlmUsage['periodStartedAt']>
-  }
->
-export type LlmUsagesWhere =
-  | LlmUsageWhere
-  | {
-      readonly createdAt: SetRequired<WhereRange<LlmUsage['createdAt']>, 'from'>
-      readonly userId?: never
-    }
-
-readonly insert: (fields: LlmUsageFields) => Effect.Effect<LlmUsage>
-readonly sum: (where: LlmUsagesWhere) => Effect.Effect<LlmUsageTotals>
-readonly selectOne: (
-  where: LlmUsageWhere,
-  options: SelectOptionsOf<'llmUsages'>,
-) => Effect.Effect<Option.Option<LlmUsage>>
-```
-- `userId?: never` refuses `{ createdAt, userId: undefined }`, on which Drizzle throws at run time.
-- `LlmUsagePeriodCalculator` passes `{ orderBy: EntityOrder.inCreationOrder }`.
-
-**Row 7**
-```ts
-export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
-  cacheReadNanousd: Nanousd.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  /** The 5-minute cache write, the only one the app asks for. */
-  cacheWriteNanousd: Nanousd.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  createdAt: Model.DateTimeInsertFromDate,
-  id: Model.UuidV7Insert(LlmPriceId),
-  inputNanousd: Nanousd.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  model: /* Decision 1 */,
-  outputNanousd: Nanousd.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  /** Which of its model's prices it is, the first of them 1. */
-  version: Schema.Natural.check(Schema.isGreaterThanOrEqualTo(1)).pipe(
-    Model.FieldExcept(['update', 'jsonUpdate']),
+return yield* Effect.all({
+  created: prices.insert(creations),
+  updated: Effect.forEach(update, (price) =>
+    prices.update(price, { updatedAt: [price.updatedAt] }),
   ),
-}) {}
-
-/** What an insert takes: the insert variant's fields but those minted there. */
-export type LlmPriceFields = Types.Simplify<
-  Omit<(typeof LlmPrice)['insert']['~type.make.in'], 'createdAt' | 'id'>
->
-/** What the pricing page lists for a model. */
-export type LlmListedPrice = Types.Simplify<Omit<LlmPriceFields, 'version'>>
-/** What a token of each kind costs, whatever its model: what a usage is priced by. */
-export type LlmTokenPrices = Types.Simplify<Omit<LlmListedPrice, 'model'>>
-
-/** A rival insert stored this version of the model's price first. */
-export class LlmPriceVersionTakenError extends Data.TaggedError('LlmPriceVersionTakenError')<{
-  readonly model: string
-  readonly version: number
-}> {
-  override get message() {
-    return `version ${this.version} of the price of ${this.model} is taken`
-  }
-}
+}).pipe(transaction.run)
 ```
-- `LlmTokenPrices` was a schema whose fields the model spread; it is now a type derived from the model.
-- The page client and the fixture import `LlmListedPrice`, the repository `LlmPriceFields`, and `LlmPriceChanges` both. They sit in the model's file because a rule group and an adapter share them (`argument-shapes-derive-from-the-model`).
 
-**Your "use models for prices" (part 278):** a price is inserted through the model's insert variant, read by decoding into the model, and every argument type is derived from it. What is still listed by hand, and why:
-
-| Where | What | Why it stays |
-|---|---|---|
-| `LlmPriceFields`, `LlmPriceChanges` | the two fields an insert mints, `createdAt` and `id`, left out | the library has no name for "the fields the insert mints"; a new price column is taken in without an edit |
-| `priceColumns`, row 10 | each price's column on the page | it is the page's layout; a missing price fails the type check |
-| `llmPriceDefaults` | the code's prices | data; a missing model or price fails the type check |
-| the table | its columns | the table is their home; an insert that lacks one fails the type check |
-| the script's `describePrice` | the four prices in a line of text | wording for a person; a new price is **not** caught here |
-
-**Row 8**
-```ts
-export type LlmPriceWhere = Types.Simplify<Pick<LlmPrice, 'model'>>
-/** A read of many names the models whose prices it reads. */
-export type LlmPricesWhere = { readonly model: ReadonlyArray<LlmPrice['model']> }
-
-/** … fails, storing nothing, when the model already has a price of its version, and dies when the
- * database refuses a column. */
-readonly insert: (fields: LlmPriceFields) => Effect.Effect<LlmPrice, LlmPriceVersionTakenError>
-/** The latest version of the price of the model `where` names. */
-readonly getOne: (where: LlmPriceWhere) => Effect.Effect<LlmPrice, LlmPriceNotFoundError>
-/** The latest version of the price of each model `where` names, a model with none left out. */
-readonly selectLatest: (where: LlmPricesWhere) => Effect.Effect<ReadonlyArray<LlmPrice>>
-
-// insert
-yield* db
-  .insert(llmPrices)
-  .values(row)
-  .onConflictDoNothing({ target: [llmPrices.model, llmPrices.version] })
-  .returning({ id: llmPrices.id })
-  .pipe(
-    DbQuery.orDie,
-    Effect.filterOrFail(
-      (rows) => Arr.isReadonlyArrayNonEmpty(rows),
-      () => new LlmPriceVersionTakenError(Struct.pick(set, ['model', 'version'])),
-    ),
-  )
-// getOne:     db.select().from(llmPrices).where(…).orderBy(desc(llmPrices.version)).limit(1)
-// selectLatest: db.selectDistinctOn([llmPrices.model]).from(llmPrices).where(…)
-//                 .orderBy(llmPrices.model, desc(llmPrices.version))
 ```
-- Library: `onConflictDoNothing` `repos/drizzle/drizzle-orm/src/pg-core/query-builders/insert.ts:485`; `selectDistinctOn` `repos/drizzle/drizzle-orm/src/pg-core/effect/db.ts:147`.
-- `DbQuery.orDie` stands before the typed failure, since it turns every failure before it into a defect.
-- In rows 6 and 8, `DbQuery.orDie` is piped on the step, never wrapped around it.
+refresh ──select()──▶ llm_prices        the prices and their updated_at
+refresh ──read()──▶ pricing page        no transaction open
+refresh ──BEGIN: insert(creations)──▶ llm_prices
+        ──for each price: update … WHERE id = … AND updated_at IN (its own time)──▶ llm_prices
+no row ──▶ defect, ROLLBACK, exit 1
+```
 
-**Row 9**
+*The meter bills a request* (`services/facade/user-llm-usage-meter.service.ts`)
+
 ```ts
-const isSamePrice = Schema.toEquivalence(
-  LlmPrice.mapFields(Struct.omit(['createdAt', 'id', 'version'])),
+const period = yield* periods.getCurrent(owner.userId)
+const price = yield* prices.getOne({ model: billed.model }).pipe(/* no price: the defaults, with a warning, as today */)
+
+const minted = yield* SchemaModel.generateMinted(LlmUsage)
+const llmUsage = LlmUsagePricing.createLlmUsage(
+  { ...billed, periodStartedAt: period.startedAt },
+  { minted, price },
 )
-const firstVersion = 1
-
-static readonly diff = (
-  listed: ReadonlyArray<LlmListedPrice>,
-  stored: ReadonlyArray<LlmPrice>,
-): ReadonlyArray<LlmPriceFields> =>
-  Arr.filterMap(listed, (price) =>
-    Option.match(
-      Arr.findFirst(stored, (row) => row.model === price.model),
-      {
-        onNone: () => Result.succeed({ ...price, version: firstVersion }),
-        onSome: (row) =>
-          isSamePrice(price, row)
-            ? Result.failVoid
-            : Result.succeed({ ...price, version: row.version + 1 }),
-      },
-    ),
-  )
+yield* usages.insert(llmUsage)
 ```
 
-**Row 10**
+*A read: the user's open period* (`services/llm-usage-period/llm-usage-period-calculator.service.ts`)
+
 ```ts
-static readonly decode = (
-  markdown: string,
-): Result.Result<ReadonlyArray<LlmListedPrice>, string>
-
-const read = Effect.fn('LlmPricePageClient.read')(
-  () => client.get(pricingPageUrl),
-  Effect.flatMap((response) => response.text),
-  Effect.flatMap((markdown) => Effect.fromResult(LlmPricePage.decode(markdown))),
-  Effect.orDie,
-)
-```
-The defect texts stay word for word. "Dies naming what it cannot read" moves from `decode`'s doc to `read`'s. Library: `Result.all` `Result.ts:1429`, `Result.fromOption` `:453`.
-
-**Row 11**
-```ts
-readonly refresh: () => Effect.Effect<ReadonlyArray<LlmPrice>, LlmPriceVersionTakenError>
-
-const refresh = Effect.fn('RefreshLlmPriceUseCase.refresh')(function* () {
-  const stored = yield* prices.selectLatest({ model: llmModels })
-  const listed = yield* page.read()
-
-  return yield* Effect.forEach(LlmPriceChanges.diff(listed, stored), (price) =>
-    prices.insert(price),
-  ).pipe(transaction.run)
-})
-
-static readonly layer = this.layerNoDeps.pipe(
-  Layer.provide([LlmPriceRepository.layer, DbTransaction.layer]),
+const first = yield* usages.select(
+  { createdAt: { from: openFrom }, periodStartedAt: { from: openFrom }, userId },
+  { limit: 1, orderBy: EntityOrder.inCreationOrder },
 )
 ```
 
-**Row 12**, the script:
-```ts
-RefreshLlmPriceUseCase.layer.pipe(
-  Layer.provide([DatabaseClient.layer, LlmPricePageClient.layer]),
-  Layer.provide(FetchHttpClient.layer),
-  // the two lines after it stay as today
-)
-// around the refresh, after its layers are provided:
-Effect.catchTag('LlmPriceVersionTakenError', ({ model }) =>
-  Effect.fail(new LlmPriceRefreshOvertakenError({ model })),
-)
-// prints: stored claude-sonnet-5-5: input 2010, …     or: unchanged     or the refusal, exit 1
-```
+**Units** (under `application/supporting/usage/` unless said; neighbours under `application/core/chat/` at `1477e821b7`)
 
-**Row 13**
-```ts
-version: integer().notNull(),
-check('llm_prices_version_check', sql`${table.version} >= 1`),
-uniqueIndex('llm_prices_model_version_index').on(table.model, table.version.desc().nullsFirst()),
-```
-
-**Row 14**
-```ts
-export class LlmPriceRefreshOvertakenError extends Data.TaggedError(
-  'LlmPriceRefreshOvertakenError',
-)<{ readonly model: string }> {
-  override get [CliError.userMessage]() {
-    return `Another refresh stored a price of ${this.model} first, so this one stored nothing. Run make llm-prices again: it stores what is still missing.`
-  }
-}
-```
-Library: `CliError.userMessage` `repos/effect/packages/effect/src/cli/CliError.ts:63-125`. `Command.run` prints it and fails again with the same error, so the process exits 1 with no stack trace; run.
-
-#### Tests
-
-They mirror the new paths. Both Store test files go, and their cases move to the repositories' integration tests.
-
-- **New `packages/config/__tests__/config-toggle.test.ts`** holds the toggle's cases once, over `ConfigProvider.fromUnknown(env)`. The cases are no variable (`env: undefined`), unset, `false` with an unreadable value, `true`, `true` without its setting, and `yes`. With today's union body in `ConfigToggle`, three of the six fail, "no variable is set" among them.
-- **Each setting's test** keeps two rows, its two key names and its decode. This includes chat's `user-run-limit.test.ts`.
-- **`llm-usage-global-budget-limiter.test.ts` gains a refusal case:** a spend at the budget fails with `LlmUsageGlobalBudgetReachedError`, renewing at the term's end. The user limiter keeps its own. With either check's result dropped, that limiter's case is the one that fails.
-- **`user-llm-usage-meter.test.ts`:**
-  - The price double is a stub of the case's one price. The two-models case also asserts the recorded where, `[{ model }]`; it fails when the meter asks for a fixed model.
-  - The two rows of the first table compare the stored usage whole, its cost included. The timeout's is 240,276,000 nanousd: the request's 92 bytes at 3,000 and its 16,000 `max_tokens` at 15,000.
-  - New case: a usage insert that dies makes the billed call die with the same defect. The file's meter double takes an optional `insert` for it.
-- **`user-llm-usage-calculator.test.ts`** takes the shared `oneUsd`. The policy test's own constant and the integration test's expected zero totals stay.
-- **`llm-usage-period-calculator.test.ts`** is one case, the open period of the user's first usage, and the where and the order it reads by. It is red when the calculator asks for the newest first. The row "a new period at now when none is open" goes; `llm-usage-period-state.test.ts` proves it.
-- **Errors** are compared by `assertSchemaEquals` over `Result.merge`, or by `assert.instanceOf` and the field. **Rows read back** are compared by `assertSchemaEquals`.
-- **New `__tests__/testing/llm-price.test-fixture.ts`** holds `sonnet`, `haiku`, `storedSonnet`, `storedHaiku`. `llm-usage.test-fixture.ts` gains `noTotals` and `oneUsd`.
-- **`llm-price-page.client.test.ts`:** `decode`'s cases are plain `it`, over `Result.succeed` and `Result.fail(<text>)`. One new case holds `LlmPricePageClient.read`: over a double of `HttpClient` whose page `decode` refuses, it dies with the refusal's text. It is red when `read` answers an empty list instead of dying.
-- **Names:** `describe('refresh')`, `recordLlmPrices`, `describe('LlmPriceChanges.diff')`.
-- **Comments:** the four that restated a helper go, and the meter's note is reworded.
-- **New `__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts`**, an integration test, the atomicity case: two prices, the second refused by Postgres, and neither is stored.
-- **The history's cases.** Every break in the last column was run on this revision and seen red. A case marked 6 lands in commit 6, the others in commit 5:
-
-  | File | Case | Red when | Since the eighth |
-  |---|---|---|---|
-  | the table's integration test | refuses a version below 1 | the check is gone | as in the eighth |
-  | the same | refuses a second row of a model's version | the index is not unique | as in the eighth |
-  | the repository's integration test | (6) `insert` fails `LlmPriceVersionTakenError`, naming both, on a version the model already has, storing none | the insert is a plain one, or its empty answer goes unread | as in the eighth; in commit 5 the same insert dies |
-  | the same | (6) `insert` dies on a price past the column's integer | every refusal is answered as the typed one | as in the eighth |
-  | the same | `getOne` is the model's latest version, stored by a clock behind the first's | the read sorts by `created_at` | as in the eighth |
-  | the same | `selectLatest` is the latest version of each model it names, and of no other | the where is dropped; the read sorts by `created_at` | the name (D2) |
-  | `llm-price-changes.test.ts` | a model whose four prices equal its stored ones is left out; one row for each price that differs, with its next version; a model with none stored is held | the comparison is dropped: the two cases of an unchanged price fail | as in the eighth |
-  | `refresh-llm-price.use-case.test.ts` | stores the listed prices that differ, **and asks for `[{ model: llmModels }]`** | the use case names `[llmModels[0]]`; the 35 integration cases stay green under it | changed (RC1): the double keeps the wheres it is handed |
-  | the same | stores nothing of an unchanged price a rival replaces while the page is read | the page is read before the list | as in the eighth |
-  | the same | stores nothing when no listed price differs | the comparison is dropped | as in the eighth |
-  | the use case's integration test | the atomicity case | `transaction.run` is removed | as in the eighth |
-  | the same | (6) fails `LlmPriceVersionTakenError` **with Sonnet's name and version 1** and stores no price when a rival stores one while the page is read | the use case re-raises another model; `transaction.run` is removed; `refresh` dies instead; the page is read before the list | changed (RC3) |
-  | the same | two refreshes at once store one row of a changed price | the index is not unique | as in the eighth |
-  | the command's integration test | (6) refuses, having stored nothing, when a rival stores a price first | `transaction.run` is removed (2 rows, not 1); the address is of a database without the table; `local` is dropped (2 rows); the refusal is built from a wrong model; either half of the sentence is cut; the command maps nothing or dies instead; the repository or the use case no longer fails typed | changed (D1, RC4, RC6) |
-
-  The repository's integration test also gains "keeps the model's earlier price beside the new one", red over a table that keeps one row a model.
-- **The case of two refreshes at once does not assert how the loser ends.** In 60 runs one always stored both prices and the other always failed with the typed error, but nothing in the case forces both to list before either stores. The new case beside it forces the order, so it holds that claim.
-- **The error passing through the use case has no unit case:** over a double of the repository it would claim what the integration case shows on the real one (`behaviour-proven-at-its-lowest-level`).
-- **Cases that go, and the case that still proves each claim** (`removed-case-leaves-its-claim-proven`). Each commit's message names its own:
-
-  | Commit | Gone | Its claim is proven by |
-  |---|---|---|
-  | 3 | the toggle's cases in three settings' tests | `config-toggle.test.ts`; seen red |
-  | 4 | the usage Store's test file and the old repository's | the new repository's `insert`, `sum` and `selectOne` cases; seen red with the cost lost, the where dropped, the order turned round. Which order the caller picks is the next row |
-  | 4 | the usage Store's `getFirst`, that the read is in creation order | `llm-usage-period-calculator.test.ts`, which records the options with the where; seen red |
-  | 4 | the period calculator's "a new period at now when none is open" | `llm-usage-period-state.test.ts` |
-  | 5 | the price Store's inserts, and "of no price inserts nothing" | the repository's "mints the id and the time…"; the use case's "stores nothing when no listed price differs", seen red |
-  | 5 | the price Store's and the repository's reads | "fails `LlmPriceNotFoundError`…", seen red with the where dropped, and the `selectLatest` case |
-  | 5 | `decode`'s five cases "dies naming what it cannot read" | the same five as refusals of `decode`, and `LlmPricePageClient.read`'s "dies naming what the page it is answered lacks"; seen red |
-  | 5 | `llm-price-policy.test.ts` and the refresher's test | `llm-price-changes.test.ts` and the use case's test |
-  | 5 | every case on `update`; the table's "refuses a second row of a model through its unique index" | nothing: the change drops these behaviours |
-  | 6 | commit 5's "dies on a version the model already has, storing none" | the typed case in its place, and "dies on a price past the column's integer" for a refusal that still dies; both seen red |
-
-#### Docs and instructions
-
-The final text of every line is in `usage-instructions-v9.diff` (12 files, +181 −203), for (a) of question 5. (b)'s patch changes a name in `ai.md`; (c)'s a sentence of `ai.md` and the phrase on `LlmPricesWhere` in `database.md`. The tests' rules are in Decision 16's diff alone. The interim texts of commit 1 are not in it, so they stand here word for word. `application/CLAUDE.md` holds 113 lines at the end.
-
-**`application/CLAUDE.md`** (line numbers at `5a2ee25dd7`)
-
-| Lines | Commit | New text |
-|---|---|---|
-| `:16-21` | 1, interim | "- `user` holds `domain/`, `data/` (entities and repositories) and `services/facade/` (what the root `index.ts` exports); `identity` holds `domain/` and `services/facade/`; `usage` holds chat's layout and, beside it, `data/`, `services/<model>/` (a Store) and `services/facade/` (the price refresh). The services of these folders are `.service`; a file added to `user` or `identity` follows its module's layout, one added to `usage` chat's, and a queue of any module sits in its `infra/queues/`. `__tests__/` mirrors a module, its support entry `/testing`. Only an entry is an `index.ts`, and every module's root one imports no workspace and no `@effect/*` package." |
-| `:26-28` | 1, interim | "- Inside user's and identity's layout, `domain/` and `data/` import none of its other folders, nor does usage's `data/`; `services/` import `domain/` and `data/`, and usage's price refresh its page client in `infra/adapters/` too." |
-| `:75-77` | 1 | "- A per-stage setting sits in its module's `infra/settings/`, its layer `layerFromConfig`, left open by every service layer and provided by the process's composition root." |
-| `:16-21` | 5, final | "- `user` holds `domain/`, `data/` (entities and repositories) and `services/facade/` (what the root `index.ts` exports); `identity` holds `domain/` and `services/facade/`. Their services are `.service`; a file added to one follows its module's layout, and a queue of any module sits in its `infra/queues/`. …" (the rest as in the interim) |
-| `:26-28` | 5, final | "- Inside user's and identity's layout, `domain/` and `data/` import none of its other folders; `services/` import `domain/` and `data/`." |
-| `:31` | 5 | "`services/`, `use-cases/` and `controllers/` import no `@effect/*` package, of `@app-template/kernel/llm` only …" (the rest as today) |
-| `:54-55` | 5 | "- Service roles after `Controller` and `Repository`, first yes wins: `Limiter`, another module or several use cases or services refuse work past a quota through it, …" (`Refresher` and its clause go) |
-| `:63-64` | 5 | "user's Store is the older form of a repository." |
-| `:72-74` | 5 | "usage appends each `LlmUsage` alone, and its price refresh's writes sit in its use case." |
-| `:84` | 5 | "- A repository, and in user a Store, codes rows only through `SchemaRowCodec`" |
-| `:102-103` | 5 | "- Chat's and usage's repositories answer the model through `SchemaRowCodec`, with no entity; their where is typed over the model's fields." |
-| `:104-108` | 5 | "- In user's `data/`: `<Name>Entity` with its `Where`, and `<Name>Repository`, whose where is Drizzle's filter, its key required by `Keyed` (one member per key). Besides packages, an entity imports only tables and entities, never a model." |
-| `:109-113` | 5 | "- The kernel's `Where.encode` turns a where of the model into Drizzle's filter (none → `{ isNull: true }`, a list → `{ in }`, a range → `{ gte, lte }`, a `DateTime` → a `Date`), and `DbFilter.encode` renders it for a core-builder statement; orders by time share the kernel's `EntityOrder`, and a price's reads order by its `version`." |
-
-Commits 2, 3 and 4 edit no `CLAUDE.md`. **`kernel/CLAUDE.md:28`** (commit 5): "(and, in user, its entity)". **`scripts/CLAUDE.md`** (commit 6; changed, review: RC9, RD3; 43 lines at the end): `:5`, "its tests mirrored under `__tests__/` and `__e2e__/`"; the last bullet, `:38`, "… so no unit test runs Alchemy, git or docker; a command that runs a module's service is also run through `Command.runWith` in `__e2e__/`, over the e2e run's Postgres and a stub of `fetch`. A test there imports `@app-template/kernel/data` and the `/testing/e2e` entries statically, which a command never does." Nothing changes at `:13`.
-
-**Three texts are written twice,** once for each state (review: RC10):
-
-| | After commit 5 | After commit 6 |
-|---|---|---|
-| `database.md`, Guards, "Insert of a next version" | the second insert is refused by the index and dies, its refresh rolled back whole | it gets no row back and fails `LlmPriceVersionTakenError`, "raised after the db package's die, which would make it a defect"; "`refresh-llm-price` prints that another refresh stored a price first and exits 1, `make` then 2" |
-| `ai.md`, the price's paragraph | of two refreshes at once "the second dies" | the second stores nothing and says to run it again |
-| `roadmap.md`, the daily run | "A refresh that loses a race to a rival fails with nothing wrong, and a rerun settles it: …" | "A refresh that loses a race to a rival stores nothing, says so and fails; a rerun settles it: whoever builds the schedule chooses whether it reruns by itself." |
-
-**`docs/knowledge/`**
-
-| File | Commit | Lines |
-|---|---|---|
-| `architecture.md` | 1 | `:32`, interim: "`user` and `identity` keep an older cut: `services/facade/`, and in `user` also `data/` and its model's `<Model>Store` over its repository; `usage` keeps of it `data/`, a `<Model>Store` over each repository there, and its price refresh in `services/facade/`"; `:92`; `:246`; `:331` and `:343`, paths alone |
-| | 4 | `:232` (usage's insert), `:333`, `:343` (repository's name) |
-| | 5 | `:31`, final; `:232` (the use case; one row a version); `:240`; `:331`, wording: "which dies on a page `LlmPricePage.decode(markdown)` refuses for a cell or a model it cannot read" |
-| `glossary.md` | 1 | Facade, interim: "In user and identity, and in usage for its price refresh alone, the `services/facade/` folder, the module's open contract: …" |
-| | 4 | Meter, Sum |
-| | 5 | Price ("its model's latest version in `llm_prices` … A new price is a new version"); Facade, final ("In user and identity, …"); Policy; Store, Entity, Service role, Repository |
-| | 6 | Refusal (changed, review: RD2): a write guard's refusal dies, "but a price's taken version (`[database.md › Guards](database.md#guards)`)" |
-| `database.md` | 5 | `:20`, `:53-64`, `:92-100`, `:116`, `:135-137`, `:173-177`, `:191-211`, `:231-257`, whose list of usage's where types names `LlmPricesWhere` (changed, review: RD4); after `:299` a new bullet, "Insert of a next version", in its first state; `:445-448`, the entities' and repositories' integration tests. An update's examples name chat alone |
-| | 6 | Guards' opening: a price's insert alone fails typed, and "Any other write whose `RETURNING` holds only the id …" (changed, review: RD5); the bullet in its second state (changed, review: RC5, RD1) |
-| `ai.md` | 4; 5; 6 | `:138`; `:135`, `:145-152`: a model's price is its latest version, the earlier ones stay, the refresh lists the stored prices, then reads the page; of two at once the second stores nothing and says to run it again |
-| `tooling.md` | 1 | `:107`, an adapter's suite sits in `__tests__/infra/adapters/` |
-| | 5 | a new row "flow" for `application/<type>/<module>/__e2e__/use-cases/`; `:111`, "`apps/e2e/api/`: the journey, and the races and rollbacks proven through the api" |
-| | 6 | a row "command" for `scripts/__e2e__/` |
-| `testing.md` | 5 | after `:33`, the row "a use case's writes: a race or a rollback of them together, integration"; `:39`, "an integration test at the use case proves it, or, where none exists yet, a system test through the api"; `:69`, "an integration case on the repository or at the use case, or a system case through the api" |
-| `roadmap.md` | 1, 3, 4, 5, 6 | each item in the commit that ends or moves it |
-
-- `doc-lint` refuses `architecture.md:331`, `:333` and `:343` as soon as their files move, so their paths cannot wait.
-- **Roadmap items that end,** by their first words, as the line numbers move with each commit: "`LlmPriceStatement.setColumns` copies by hand", "Drizzle 1.0.0-rc.6's `bulkInsert`", "`LlmUsageStore.create` returns", "The refresh kills `update`'s error", "A toggle read into an `Option` has three copies", "`LlmUsage`'s fields the insert alone writes", "The refresher's test asserts", "`LlmPriceRefresher.layer` closes", and the two of `L12` on usage's e2e files and `Types.Simplify`.
-- **Reworded:** the price's `updated_at`, now `created_at`; the `compaction` answer, which now names `null` too; `LlmPricePageClient.read`'s missing tests, now the URL and a non-200 alone; the meter's literal costs, whose lines are `:172,192,219-264` at the end; every stale usage path; the two lines of `refresh-llm-price.command.ts`. The daily run's new end is in the table above.
-
-#### Examples
-
-- **The spend check**, seam `llm-usage-totals-policy.test.ts`
-  - Given a limit of $1, when the spend is 999,999,999 nanousd, then the check passes.
-  - Given the same limit, when the spend is exactly $1, then it fails with `LlmUsageLimitReachedError`, renewing at the period's end.
-- **The global budget refuses**, seam `llm-usage-global-budget-limiter.test.ts`
-  - Given a budget of $1 and a spend of $1, when an ask is checked, then it fails with `LlmUsageGlobalBudgetReachedError`, renewing at the next UTC midnight.
-- **A setting behind a toggle**, seam `config-toggle.test.ts`
-  - Given an environment with no variable, when the setting is read, then it is none.
-  - Given the toggle `true` and no value, then the error's one path is the setting's key.
-  - Given the toggle `false` and the value `abc`, then it is none.
-- **What a refresh stores**, seam `llm-price-changes.test.ts`
-  - Given Sonnet stored at an input price of 2,000 nanousd, when the page lists 2,010, then the listed price is stored as the next version.
-  - Given Sonnet stored at the four prices the page lists, then nothing is stored.
-  - Given a stored model the page lacks, then it is left alone.
-- **A rival's refresh**, seam `refresh-llm-price.use-case.test.ts`, then its integration test
-  - Given Sonnet stored at 2,000 and a page that lists 2,000, when a rival stores 2,010 while the page is read, then nothing is stored.
-  - Given an empty table and a page of Haiku and Sonnet, when a rival stores Sonnet's first price while the page is read, then the refresh fails with `LlmPriceVersionTakenError`, and Haiku's price is not stored either.
-- **What the operator reads**, seam `refresh-llm-price.command.e2e.ts`
-  - Given an empty table and a page of Sonnet and Haiku, when a rival stores Haiku's price while the page is read, then `refresh-llm-price` refuses with "Another refresh stored a price of claude-haiku-5-5 first, so this one stored nothing. Run make llm-prices again: …", and the rival's row is the only one: Sonnet's, inserted first, is gone.
-- **The latest price**, seam `llm-price.repository.e2e.ts`
-  - Given Sonnet's version 1 stored by a clock an hour ahead of version 2's, when its price is read, then it is version 2, and both rows are stored.
-  - Given also Haiku and a model the app no longer calls, when Sonnet's and Haiku's prices are read, then there is one for each of the two.
-- **The refresh commits whole**, seam `refresh-llm-price.use-case.e2e.ts`
-  - Given an empty table and a second price past the `integer` column, when Postgres refuses it, then the refresh dies and the first price is not stored.
-- **A usage's reads**, seam `llm-usage.repository.e2e.ts`
-  - Given Ada's usages of two periods and one of Bob's, when Ada's first period is summed, then only her two count.
-  - Given the same rows, when every user's are summed from a time, then Bob's counts too and the earlier one does not.
-
-#### Assumed
-
-- `[N:ai] Assumed:` *As in the eighth.* several new prices are **one insert each**, inside the transaction. Options: (a) one a call; (b) a list in one statement plus an empty-list branch. Pick (a), by `variation-is-a-value`: "A write that sets other values on each record is one call per record". That holds for inserts too, so the pick stands though no update is left. Its cost: the transaction stays, where one statement would commit whole by itself. Units: the repository's `insert` and the use case.
-- `[N:ai] Assumed:` *As in the eighth.* the comparison is **`LlmPriceChanges.diff`**. Options: (a) that; (b) keep it in `LlmPricePolicy`, whose kind holds checks. Pick (a): `verb-marks-the-kind-of-work` names `diff` for what a comparison finds to store. The rule defines it as "what to create and what to update", which no longer matches word for word, as nothing is updated; the main session keeps that as a `Later` line. Units: the group, its test, the use case.
-- `[N:ai] Assumed:` *As in the eighth.* **one list, printed as `stored`.** `diff` returns the prices to insert, `refresh` the rows it inserted, and `make llm-prices` prints `stored <model>: …` for each, or `unchanged`. Options: (a) that; (b) two lists, so the command still prints `created` for a new model and `updated` for a changed price. Pick (a): both are now the same write, and "updated" would no longer be true. Units: rows 9, 11 and 12, their tests. *Decided (part 287, answer 6).*
-- `[N:ai] Assumed:` *As in the eighth.* **the repository's `insert` raises the typed error,** `LlmPriceVersionTakenError`. Options: (a) that; (b) the use case turns the defect into it. Pick (a): only the insert knows which refusal it met, and a use case that caught a defect would read the database's error itself. Units: rows 7, 8 and 11.
-- `[N:ai] Assumed:` *As in the eighth.* **the refusal is told by an insert that answers no row:** `on conflict (model, version) do nothing`, with `returning`. Options: (a) that; (b) a plain insert, and the driver's error read: `UniqueViolation` with the constraint's name (`repos/effect/packages/effect/src/sql/SqlError.ts:146-161`), which would also serve. Pick (a): it is the "conditional insert under a unique index" the rule names, it reads its empty answer as chat's writes do, and no code repeats the index's name as text. I ran that the second insert waits for the first: after a commit it fails typed, after a rollback it stores. Units: row 8.
-- `[N:ai] Assumed:` *As in the eighth.* **it carries `model` and `version`,** the key of the insert that failed. Its text reads "version 2 of the price of claude-sonnet-5-5 is taken". Options: (a) both; (b) `model` alone, all the command prints. Pick (a): a log of the error then names the record. Units: row 7.
-- `[N:ai] Assumed:` *As in the eighth.* **the command turns it into its own refusal,** `LlmPriceRefreshOvertakenError`, in `scripts/llm-price/llm-price.model.ts`. Options: (a) that, the form `scripts/CLAUDE.md` gives a refusal; (b) the domain's error carries the CLI's sentence: one class fewer, but the domain would import `effect/cli` and name a make target; (c) the library's `CliError.UserError`, which no script uses, and which a test can tell apart only by its text. Pick (a). Its cost: two classes for one event, one a layer. Units: rows 12 and 14.
-- `[N:ai] Assumed:` *Changed (review: D5).* **it exits 1.** Options: (a) 1, as every refusal of the scripts; (b) 0, as a rival has stored the prices; (c) the command runs the refresh again by itself. Pick (a): this run stored nothing, and the rival's page may have listed other prices, so a scheduled run must notice. Its cost: where the rival stored the same prices, exit 1 is an alarm with nothing wrong, and a refresh whose own page is the newer one is refused too, its rerun storing the newer price as the next version. `make` itself then exits 2. (c) is more added behaviour than you asked for. Units: row 12.
-- `[N:ai] Assumed:` *As in the eighth.* **the sentence names one model,** the first whose version was taken, and `make llm-prices` as the way out. Options: (a) that; (b) every model taken, which needs the refresh to go on past its first refusal. Pick (a). Units: row 14.
-- `[N:ai] Assumed:` *As in the eighth.* *decided (part 287, answer 6):* **`getOne` keeps its name** for a model's latest price, and the printed word is `stored`. The name of the other read follows question 5.
-- `[N:ai] Assumed:` *As in the eighth.* **`getFirst` becomes `selectOne`** with a required order. Options: (a) `selectOne`; (b) keep the name. Pick (a). Units: the repository and the period calculator. Parts 98 and 107 say "a read of one orders nothing at its root". I read that as the read of one record by its key; `selectOne` here is the first of many usages.
-- `[N:ai] Assumed:` *As in the eighth.* **the meter stays a role service.** Options: (a) stay; (b) a use case, touching the meter, chat's two use cases and its summariser. Pick (a): no handler receives "record a usage".
-- `[N:ai] Assumed:` *As in the eighth.* the toggle's reader is **`ConfigToggle.build`**. Options: (a) that, as `ConfigFields.build` beside it, which also returns `Config`s; (b) `ConfigToggle.whileOn`, which starts with no verb. Pick (a). Units: row 4, its test, the three settings.
-
-#### Questions
-
-**1. Answered: (a) (part 276, "OK"), and landed in `L4.38`.** A test over the real backend may enter at a service or a use case, in every module.
-
-**2. Answered (a) in part 276, then overtaken by part 277.** No price is updated, so no rule needs the detail.
-
-**3. Answered: yes (part 274).** The Intent's No-go on instruction lines is lifted for L4. Each `CLAUDE.md` line changes in the commit that makes it false. The cut in `principles/simplicity.md:65` and `data/models.md:33-34` is allowed and is commit 7 alone.
-
-**4. Answered: (b), the `version` guard (part 287, "ok").** Decisions 9 and 10.
-
-**5. `[Q:ai]` *Changed: three forms.* What is the read of the stored prices called, and what does it take?** Decision 13 has the three side by side.
-- **(a) `selectLatest({ model: […] })`** (recommended; the main diff holds it): the refresh names the models it wants and gets the latest price of each. No rule changes. The verb is new among the repositories.
-- **(b) `selectMany({ model: […] })`:** the same read under the usual verb. Its name does not say that older prices are left out, while chat's `selectMany` leaves nothing out.
-- **(c) `selectLatest()`:** every model's latest price, no argument. It needs a yes to three more lines in the rule on repositories.
-
-Do we take (a)?
-
-#### Commits, in order
-
-1. **Move the units that survive:** rows 1, 5 and 10 by path and key alone, their tests, `index.ts`, the interim texts. The Stores, `data/` and the refresher stay until commits 4 and 5.
-2. **The spend checks as `Result`s:** row 2, its two callers, the budget limiter's refusal case.
-3. **One reader of a toggled setting:** row 4, row 5's bodies, chat's setting, the four tests. Its message names the toggle's removed cases and where they are proven. No `CLAUDE.md` line.
-4. **`LlmUsageRepository` over the model:** rows 3 and 6, its readers, the fixture; its Store and entity go. **It holds a transitional meter:** the meter reads the new `LlmUsageRepository` and still `LlmPriceStore`, and its test holds two stored prices of its own. Commit 5 rewrites both. The meter's test gains the timeout's cost and the insert that dies, and the period calculator's test loses its repeated row and records the read's order. Its message names that case as the proof of the order the Store's cases held.
-5. **The prices, with their history** (changed, review: RC10): rows 7 to 9, 11 to 13, `decode`'s `Result` of row 10, the regenerated `init`, the atomicity case, the final texts of `application/CLAUDE.md`. A refresh that loses the race dies as a defect: the insert is a plain one, refused by the unique index. Its message names the removed cases (Tests) and the No-go lifted for `version` (Decision 9). The Store, entity, policy, refresher and update go. The table cannot be a commit of its own: today's code updates `updated_at`.
-6. **The lost race answers with a sentence** (new, review: RC10): the conditional insert (row 8), `LlmPriceVersionTakenError` (row 7) and its place in the use case's type (row 11), the command's refusal (rows 12 and 14), the cases marked 6 and row 15, the lines of `scripts/CLAUDE.md`, `tooling.md` and the glossary, the second state of the three texts. 14 files, +250 −48. Its message names the typed answer as behaviour the owner asked for (Decision 11).
-7. **The cut** of question 3 alone, as the owner allowed.
-
-On a yes, each a commit of its own: Decision 16's `paths:` edit, best before commit 6; and, with (c) of question 5 alone, the detail of the rule on repositories.
-
-#### Visible check
-
-```
-make review-rules BASE=main
-make check            # migration-check in it
-git grep -nE "LlmPriceStore|LlmUsageStore|LlmPriceRefresher|LlmPricePolicy|LlmModelPrice|LlmPriceSet|LlmPriceDiff|setColumns|DbOrder|usage/(data|adapters|services/facade)" -- ':!docs/tickets'   # nothing
-make reset && make app-start   # the owner's: init changed
-make llm-prices      # prints stored for each model; again: unchanged. Reads Anthropic's public page
-```
-In the copy, with both diffs applied, that `git grep` finds nothing.
-
-#### Added behaviour (`behaviour-only-as-asked`)
-
-No timeout, retry, cap or option is added.
-- **The typed answer to a lost race, with its sentence and exit 1** (commit 6): asked (part 287, answer 2). Without it the refresh still stores nothing, but the operator reads a stack trace headed by the failed query (the review's run), and nothing says that running it again settles it.
-- **The toggle's `false` for an unset key:** without it an unset toggle fails the start. Both forms have it today.
-- **No limit where the environment holds no variable:** it comes with that default. Without it such a process fails at start.
-- **The closed model at a price's insert:** today's Store has it. Without it a misspelt model is stored unseen.
-- **A past price stays stored:** asked (part 277). Nothing reads it yet, and nothing deletes it; the table grows by a row per change.
-- **The guard on `version`:** asked (part 287, answer 1). Without it the price is stored twice.
-- **`getOne`'s not-found:** it exists today in the Store. Without it the meter cannot fall back to the code's price.
-
-#### Size
-
-By `git diff -M50` against the tree's code, with (a) of question 5.
-
-| | Files, added and removed |
-|---|---|
-| Source, with `packages/config`, chat's setting, the table and `scripts` | 36 files, +640 −763 |
-| The regenerated `init`, moved to its new folder | 2 files, +33 −17 |
-| Tests | 31 files, +1,262 −1,434 |
-| Docs and instructions | 12 files, +181 −203 |
-
-Of this, commit 6 is +53 −11 of source, +165 −15 of tests and +32 −22 of docs and instructions.
-
-It fits one Shape, so there are no Map rows.
-
-#### Where today's `usage` already departs in a way someone could see
-
-This step ends the first two. The other six go to `Later`, as each fix changes behaviour. "Run" and "read" are the first draft's evidence; I reran only the first two.
-
-- **Ended:** a toggle on without its dollars blames the toggle first. Run.
-- **Ended:** an environment with no variable fails the start. Run.
-- **A usage can count in no period**, if its row lands after its period ended. `services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.ts:28-32`. Run.
-- **A billed `compaction` or `null` answer leaves no row**, and the meter dies. `domain/llm-usage/llm-usage.model.ts:25-34`. The refusal was run; for `null` a unit test holds the death.
-- **A page cell of `$0 / MTok` stores a free model.** `adapters/llm-price-page.client.ts:25`. Run.
-- **The page's columns are read by position**, so swapped headers give swapped prices. `adapters/llm-price-page.client.ts:18-23`. Run.
-- **A model's first row wins**, even the row over 100,000 tokens. `adapters/llm-price-page.client.ts:105-107`. Run.
-- **A price read that fails loses the billed row.** `services/facade/user-llm-usage-meter.service.ts:71-79`. Read, not run.
-
-**Also for `Later`:**
-- **`effect-module-for-the-shape` and `ConfigToggle`.** The rule's toggle clause (`.claude/rules/effect/modules.md:35-36`) tells an agent to write `Config.flatMap` with `Boolean.match` inline, while `ConfigToggle` now holds that. Two ends: the rule asks the project's instructions to name the reader, on the owner's word; or it stays found by the search `one-source-per-fact` asks for.
-- **Chat's own places:** R15 (rows compared by `deepStrictEqual`) and R19 (the wrapping `DbQuery.orDie`) of the first review.
-- R2's gap in `user-run-limit.test.ts` ends with `ConfigToggle`'s test.
-
-#### What its `shaper` ran
-
-In my copy, whose code outside `docs/tickets/` is that of `64d5737041`. The integration cases are usage's own, the two `llm` tables' and, from commit 6, the command's, over the project's migrations, on a `postgres:18-alpine` container I started, with TLS on, and removed.
-
-| Commit | Unit cases | Integration cases | `make migration-check` |
+| # | Unit | Change | Neighbour |
 |---|---|---|---|
-| 1 | 550 | 30 | |
-| 2 | 551 | 30 | |
-| 3 | 548 | 30 | |
-| 4 | 543 | 29 | |
-| 5 | 541 | 32 | passes |
-| 6 | 541 | 35 | passes |
-| 7 | 541 | 35 | passes |
-| 7 with (b)'s patch | 541 | 35 | passes |
-| 7 with (c)'s patch | 541 | 35 | passes |
+| 1 | `domain/llm-usage-totals/llm-usage-totals-policy.ts` | both checks answer a `Result`; `ensureBelow` is `ensureBelowLimit` | `domain/run-limit/run-limit-policy.ts:10` |
+| 2 | `services/facade/user-llm-usage-limiter.service.ts`, `…/llm-usage-global-budget-limiter.service.ts` | run the check by `Effect.fromResult`; read the repository | `services/run-limiter.ts:48` |
+| 3 | `adapters/llm-price-page.client.ts` `LlmPricePage.decode` | answers a `Result`, its texts word for word; `read` runs it | row 1's; as a parse, first of its kind, searched: `static readonly decode` |
+| 4 | `packages/config/config-toggle.ts` `ConfigToggle.build` | new | first of its kind, searched: `Config.flatMap` |
+| 5 | `user-llm-usage-limit.ts`, `llm-usage-global-budget.ts`; chat's `infra/settings/user-run-limit.ts` | read through row 4; stay where they are | one another |
+| 6 | `data/llm-usage.repository.ts` | `LlmUsageInsert`; `insert`, `select`, `sum` over the model; `data/llm-usage.entity.ts` and `services/llm-usage/` deleted | `infra/data/message.repository.ts:19`, `:118`, `:130` |
+| 7 | `domain/llm-usage/llm-usage-pricing.ts` | `createLlmUsage`, a whole `LlmUsage` | `domain/message/message-factory.ts:26` |
+| 8 | `services/facade/user-llm-usage-meter.service.ts` | the flow above | `use-cases/ask-message.use-case.ts:76` |
+| 9 | `llm-usage-period-calculator.service.ts`, `user-llm-usage-calculator.service.ts` | read the repository | `services/run-limiter.ts` |
+| 10 | `kernel/data/data-where.ts` `Where.encode` | a `DateTime` in a list becomes its `Date`, as one in a range already does | its own range arm |
+| 11 | `data/llm-price.repository.ts` | `LlmPriceInsert`; `insert`, `update`, `getOne`, `select` over the model; `data/llm-price.entity.ts` and `services/llm-price/` deleted | `infra/data/chat.repository.ts:16`, `:86`, `:101`, `:132`, `:139` |
+| 12 | `domain/llm-price/llm-price-changes.ts` `LlmPriceChanges.diff` | was `llm-price-policy.ts`, which goes; takes the stored models; `update` holds each stored price at its listed prices | first of its kind, searched: `static readonly diff`; its body from `llm-price-policy.ts:17` |
+| 13 | `services/facade/llm-price-refresher.service.ts` | the flow above | `use-cases/reply-to-message.use-case.ts:149`, which hands `runs.update` the status it read |
+| 14 | `domain/llm-price/llm-price.model.ts` | two comments: the closed `LlmModel` is the listed price's, not the write's | — |
 
-- **Every case passed.** In each row the type check, lint, format and `make doc-lint` are clean.
-- **Red runs on this revision:** every break the table under Tests names; also the calculator asking for the newest first, and `read` answering an empty list instead of dying. On commit 5: a swallowed conflict, no transaction, an index not unique, one model in the list.
-- **The two notes on Decision 10,** run through the use case: a rival's older price, then the same price, each followed by two reruns. The first rerun stores what is missing, the second nothing.
-- **Decision 15's claim on `Effect.orDie`:** with the test file taken out, the type check, lint and the 99 unit cases of `scripts` pass. With the test in place, the type check refuses it too, in the test, at `error.model` (TS2339).
-- **Two refreshes at once and the command in a real process:** the eighth revision's runs, not rerun. The insert and the command's code are the same.
-- **The older page and the clock** (Decisions 10 and 14): the seventh revision's runs, not rerun.
-- **One odd run,** on the sixth revision: seven usage cases that do not read a price failed once, and never again. I did not find the cause.
-- **From earlier passes, not rerun:** Decision 1's checks of the `model` field, the ten environments, the dropped `Result`s, TS2379 for `userId: undefined`, the plans and the refused `group by`.
-- **How the diffs apply.** `git apply --check` in the tree at `64d5737041` passes for `usage-shape-v9.diff`, `usage-instructions-v9.diff` and the two rule diffs, each alone. Each read patch applies over the first two; I applied both orders on exports of that commit, the rule diffs among them. I changed nothing in the tree.
+No table, column or migration. `index.ts`, `scripts/llm-price/`, `apps/`, `openapi.json` and the api client are not in the diff.
 
-#### Unverified
+**Signatures**
 
-- `make check` whole, `make test-e2e` on the emulator, and `apps/e2e` over the new code. The tests that talk to AWS are type-checked only.
-- `make llm-prices` against the live page and a real stage.
-- The command's integration test on the emulator's Postgres. Mine served TLS as the emulator does, since the command's client asks for it. The test's address drops the query of `databaseUrl`, such as `sslmode`, and relies on the client's own TLS setting.
-- The driver's error as another way to tell the refusal: read, not built.
-- How often two refreshes overlap: reasoned, not measured.
-- The new instruction and rule lines, as they act on an agent, Decision 16's among them: no replay was run.
-- The guards of Decision 10 left out are the review's runs, not mine.
+```ts
+// domain/llm-usage-totals/llm-usage-totals-policy.ts · Result.fail, Result.void: repos/effect/packages/effect/src/Result.ts:316, :347
+ensureBelowLimit(totals: Pick<LlmUsageTotals, 'costNanousd'>,
+  { limit, period }: { limit: LlmUsageLimit; period: Pick<LlmUsagePeriod, 'endsAt'> }): Result.Result<void, LlmUsageLimitReachedError>
+ensureBelowBudget(totals: Pick<LlmUsageTotals, 'costNanousd'>,
+  { budget, term }: { budget: LlmUsageLimit; term: Pick<LlmUsageGlobalBudgetTerm, 'endsAt'> }): Result.Result<void, LlmUsageGlobalBudgetReachedError>
+// callers: Effect.fromResult, Effect.ts:1964
+
+// adapters/llm-price-page.client.ts · Result.all, Result.fromOption: Result.ts:1429, :453
+LlmPricePage.decode(markdown: string): Result.Result<ReadonlyArray<LlmModelPrice>, string>
+
+// packages/config/config-toggle.ts · Config.flatMap: Config.ts:269; Boolean.match: Boolean.ts:93
+// Config.withDefault: Config.ts:502
+ConfigToggle.build<A>(toggle: string, setting: Config.Config<A>): Config.Config<Option.Option<A>>
+
+// data/llm-usage.repository.ts
+type LlmUsagesWhere = Types.Simplify<Pick<LlmUsage, 'userId'> & {
+  readonly createdAt?: WhereRange<LlmUsage['createdAt']>
+  readonly periodStartedAt?: WhereRange<LlmUsage['periodStartedAt']>
+}>
+type LlmUsageSumWhere = LlmUsagesWhere | {
+  readonly createdAt: SetRequired<WhereRange<LlmUsage['createdAt']>, 'from'>
+  readonly userId?: never
+}
+type LlmUsageInsert = InsertOf<typeof LlmUsage> // packages/schema/schema-model.ts:32
+insert: {
+  <U extends LlmUsageInsert>(usage: U): Effect.Effect<U>
+  <U extends LlmUsageInsert>(usages: ReadonlyArray<U>): Effect.Effect<ReadonlyArray<U>>
+}
+select: (where: LlmUsagesWhere, options: SelectOptionsOf<'llmUsages'> & { readonly limit: number }) => Effect.Effect<ReadonlyArray<LlmUsage>>
+sum: (where: LlmUsageSumWhere) => Effect.Effect<LlmUsageTotals>
+
+// domain/llm-usage/llm-usage-pricing.ts · Match.valueTags: Match.ts:481
+LlmUsagePricing.createLlmUsage(request: LlmBilledRequest,
+  { minted, price }: { readonly minted: Minted<typeof LlmUsage>; readonly price: LlmTokenPrices }): LlmUsage
+
+// data/llm-price.repository.ts · a filter's `in`: repos/drizzle/drizzle-orm/src/relations.ts:1585
+type LlmPriceWhere = Types.Simplify<Pick<LlmPrice, 'model'>>
+interface LlmPriceUpdateWhere { readonly updatedAt: ReadonlyArray<LlmPrice['updatedAt']> }
+type LlmPriceInsert = InsertOf<typeof LlmPrice>
+insert: {
+  <P extends LlmPriceInsert>(price: P): Effect.Effect<P>
+  <P extends LlmPriceInsert>(prices: ReadonlyArray<P>): Effect.Effect<ReadonlyArray<P>>
+}
+update: {
+  (price: LlmPrice, where?: LlmPriceUpdateWhere): Effect.Effect<LlmPrice>
+  (prices: ReadonlyArray<LlmPrice>, where?: LlmPriceUpdateWhere): Effect.Effect<ReadonlyArray<LlmPrice>>
+}
+getOne: (where: LlmPriceWhere) => Effect.Effect<LlmPrice, LlmPriceNotFoundError>
+select: () => Effect.Effect<ReadonlyArray<LlmPrice>>
+
+// domain/llm-price/llm-price-changes.ts · Array.partition: Array.ts:4033; Schema.toEquivalence: Schema.ts:17876
+LlmPriceChanges.diff(prices: ReadonlyArray<LlmModelPrice>, current: ReadonlyArray<LlmPrice>):
+  { create: Array<LlmModelPrice>; update: Array<LlmPrice> }
+```
+
+`update` is one span whether it writes one price or a list (`Effect.fn` over `Effect.fnUntraced`, `Effect.ts:15318`, `:15189`), the form `L11.5` gave the chat's two. `LlmPriceRepository.getOne` raises its not-found from the read alone, and neither model has a constructor default on a stored column beyond its id and times, the other two points of `L11.5`.
+
+**Examples** (each was seen to fail under a wrong body, `runs/wrong-bodies.txt`: 29 bodies, none stayed green)
+
+- Seam `LlmUsageTotalsPolicy.ensureBelowLimit`. Given a spend a nanousd under the limit, Then it passes. Given one at the limit, Then `LlmUsageLimitReachedError`, renewing at the period's end.
+- Seam `ConfigToggle.build`. Given the toggle unset or `false`, Then none, and the setting is never read. Given it `true` and no setting, Then it fails naming the setting's key alone.
+- Seam `LlmUsagePricing.createLlmUsage`. Given a request with no answer, an id and a time, Then a `timeout` of no tokens at the estimated cost, `costEstimated` true, of that id and time.
+- Seam `UserLlmUsageMeter.billTo`. Given a stored price of Sonnet, When an answered request of Sonnet is billed, Then one usage at that price. Given no price of the model, Then the cost at the defaults, and a warning naming the model.
+- Seam `LlmUsageRepository.select`, on Postgres. Given two usages of an open period and an older one, When one is read in creation order, Then the period's earliest.
+- Seam `LlmPriceRepository.update`, on Postgres. Given a price changed at another time than the where names, Then it dies and the row stays. Given a list, Then each row has its own prices, answered in the list's order.
+- Seam `LlmPriceChanges.diff`. Given a stored price whose input price differs, Then it is under `update`, at the listed prices. Given an equal one, Then it is in neither list.
+- Seam `LlmPriceRefresher.refresh`, on Postgres. Given two stored prices last changed on different days and a page that raises both, Then both are updated.
+- The same seam. Given a rival that updates one price while the page is read, Then the refresh dies and changes none.
+- The same seam. Given Haiku's price read at one time and Sonnet's at a later one, and a rival that updates Haiku at exactly Sonnet's time while the page is read, Then the refresh dies and changes none.
+- The same seam. Given two refreshes at once over a page that raises a stored price, Then one stores it and the other dies, and the price is the listed one. Given two at once that both create a price, Then the same, and the model has one price.
+- The same seam. Given a new model and a changed price Postgres refuses, Then it dies and the new model has no price.
+- Seam `Where.encode`. Given a list of `DateTime`s, Then `{ in: [their Dates] }`.
+- Seam `LlmPricePageClient.read`. Given a page that lacks a model, Then it dies naming that model.
+
+**Assumed** (the tag is the `shaper`'s proposal)
+
+- `[N:ai] Assumed:` (`decided`, parts 331, 333, 387; the review's R1) **what stops a rival's price?** Picked: the caller's where, each price under its own read time. Touches rows 10, 11, 13. Other options: one where of every read time for the list, which passes a rival's write stamped with another price's time; the guard inside the repository, taken from the price itself (against 387); no guard (against 331).
+- `[N:ai] Assumed:` (`decided`, `behaviour-proven-at-its-lowest-level`, `rule-tested-once-at-its-lowest-unit`) **does the command need an integration test of its own?** The ninth draft's Decision 15. Picked: no; the race and the rollback are proven at the refresher over Postgres (part 276, answer 1). Touches row 13. First of its kind among services, searched: `git ls-files 'application/**/__e2e__/**'`.
+- `[N:ai] Assumed:` (`decided`, `L11.5`) **who generates the id?** The ninth draft's Decision 9. Picked: the caller, right before the write. Touches rows 7, 8, 13.
+- `[N:ai] Assumed:` (`decided`, part 354, the built chat) **the form of a read.** The ninth draft's Decision 13. Picked: `select` and `getOne`. Touches rows 6, 9, 11.
+- `[N:ai] Assumed:` (`open`) **must a read of usages state a limit?** Picked: yes, in the type, as a period's read without one loads a user's whole day. Touches rows 6, 9. Other option: an optional `limit`. Chat gives no precedent: its `select` takes `SelectOptionsOf`, which holds `orderBy` alone (`kernel/data/relations.ts:41`).
+- `[N:ai] Assumed:` (`decided`, `application/CLAUDE.md:67`, `verb-marks-the-kind-of-work`) **where does the comparison of prices live?** `LlmPriceChanges.diff`. Touches row 12.
+- `[N:ai] Assumed:` (`decided`, `argument-shapes-derive-from-the-model` in L11's text, chat's three repositories) **do usage's inserts take `InsertOf`?** Yes, as `LlmUsageInsert` and `LlmPriceInsert`. Touches rows 6, 11.
+- `[N:ai] Assumed:` (`decided`, `two-rules-pull-apart` step 1: part 287, answer 3, kept by part 333) **a copy read before the page and written after it.** Yes, under its own update time. It bends "after any call to the outside" of `update-takes-the-record-just-read` until the rules diff lands. Cost: a price another refresh changes meanwhile ends this one as a lost race. Touches row 13.
+
+The two pages of the architecture guide are indexes of articles; neither holds an answer to one of these, so none is cited.
+
+**Rules the step changes** (`usage-rules-v12.diff`, 3 files, +28 −26; it applies after the code, the docs and L11's `domain-acts-rules-v5.diff`, and redraws none of that diff's edits). It lands on the owner's word; the code is green without it.
+
+| Line | Edit | What the code costs until it lands |
+|---|---|---|
+| `update-takes-the-record-just-read` (`data/repositories.md`, strict; new in L11's diff) | its Applicability gains: "A copy written under its own update time as read, where every writer renews that time, may be older than a call to the outside: a change since has moved the time, so the write stops (`orders.update(order, { updatedAt: [order.updatedAt] })`)." | nothing before L11's diff lands, as today's `update-writes-only-what-it-changes` allows a whole write under a guard; after it, the refresh breaks the line on paper, with no write lost |
+| `application/CLAUDE.md`, "Rule groups by kind" | usage also has `<Model>Changes`, what a listing changes of the stored records (`diff`) | `LlmPriceChanges` is a group the list does not name |
+| `application/CLAUDE.md`, usage's folders; what `data/` may import | the entities and `data/`'s ban on importing `domain/` are user's alone | an agent told usage's `data/` imports no `domain/` would undo rows 6 and 11 |
+| `application/CLAUDE.md`, "Data", and the lines on Stores and `SchemaRowCodec` | chat's and usage's repositories in one line; entity, `Keyed` and Store are user's; `setColumns` goes, as no code has it | an agent could add a Store or an entity to usage |
+| `kernel/CLAUDE.md`, where an entity sits | "in user" | the same |
+
+`application/CLAUDE.md` is then 119 lines of its 120.
+
+L11's lines that usage's code also needs, already in its diff: what an insert takes and its name, `create<What>` in a rule group, `select`, `ensure…` handing back nothing.
+
+**What each added thing is for** (`behaviour-only-as-asked`)
+
+| Added | Asked by | Lost without it |
+|---|---|---|
+| `ConfigToggle` | part 274, answer 5 | three copies of one reading of a toggle |
+| the refresh's where, `LlmPriceUpdateWhere` | parts 331, 333 | the later of two refreshes writes over the other unseen |
+| the `DateTime` in a list, `Where.encode` | needed by the line above | the refresh of a changed price fails; two cases show it |
+| `insert` and `update` of one or a list | part 354 | — |
+| the refresher's integration file | part 276, answer 1 | the races and the rollback are proven by nothing |
+
+**What a user or an operator can see.** A user: nothing. An operator:
+
+1. A refresh that loses a race stores nothing and exits 1, where it wrote over the other (commit 4).
+2. A toggle left unset, with no other variable, is no limit, where the process failed to start (commit 2).
+3. A toggle on with its setting missing or wrong names that key alone, once (commit 2).
+4. A price row written by hand with `now()`, whose time holds microseconds, is healed by today's refresh. Now it is never updated again: each refresh that changes its price dies with `NoSuchElementError`, which names no model, until its `updated_at` holds whole milliseconds (commit 4).
+5. In the traces, the spans `LlmPriceStore.*`, `LlmUsageStore.*`, `LlmUsageRepository.selectOne`, `LlmPriceRepository.selectOne` and `LlmPriceRepository.selectMany` go; `LlmUsageRepository.select`, `LlmPriceRepository.select` and `LlmPriceRepository.getOne` appear (commits 3 and 4).
+
+**Visible check:** `bun --bun vitest run --project unit application/supporting/usage packages/config kernel/data` passes, and `git grep -nE 'LlmPriceStore|LlmUsageStore|LlmPriceEntity|LlmUsageEntity|LlmPriceStatement|LlmPricePolicy' -- application scripts kernel docs/knowledge` prints nothing. The build's session also runs `make test-e2e`, which this draft may not.
+
+**Commits** (each checked alone in a clean copy: type check, lint, format, unit tests, `make doc-lint`, all exit 0; each is `commits/commit-<n>.diff`)
+
+| # | Commit | Holds | Code | Docs that go with it | Unit tests |
+|---|---|---|---|---|---|
+| 1 | `:recycle: refactor` Answer usage's checks as results | rows 1 to 3 | 7 files, +205 −150 | `architecture.md` (the page client), `glossary.md` (Policy), `roadmap.md` (the read's test, the page client's lines) | 568 |
+| 2 | `:bug: fix` Read each toggled setting one way | rows 4, 5 | 9 files, +155 −217 | `roadmap.md` (the toggle's three copies struck, the budget's line) | 565 |
+| 3 | `:recycle: refactor` Store usages as whole models | rows 6 to 9 | 17 files, +480 −682 | `ai.md` (the meter), `architecture.md` (the usage aggregate, the meter), `glossary.md` (Meter, Sum), `roadmap.md` (the Store's answer and the union alias struck, the meter's lines) | 560 |
+| 4 | `:bug: fix` Refresh prices as whole models | rows 10 to 14 | 18 files, +725 −695 | the rest, the sentences on both repositories among them: `ai.md`, `architecture.md`, `database.md`, `glossary.md`, `roadmap.md`, `testing.md`, `tooling.md` | 556 |
+| 5 | `:memo: docs` | the rules, on the owner's word, after L11's | — | 3 files, +28 −26 | — |
+
+Commit 2's message names items 2 and 3 of what an operator sees, commit 4's items 1 and 4, and commits 3 and 4 each their half of item 5. Between commits 3 and 4 the sentences that speak of both repositories still say usage has Stores, which is then true of prices alone.
+
+**Cases removed or edited, by commit** (for the messages; no claim is lost)
+
+| # | Case that goes | What it held | The case that holds it now |
+|---|---|---|---|
+| 1 | page, "dies naming what it cannot read: $name" (edited) | each refusal and its text; that the read dies | page, "refuses the page naming what it cannot read: $name"; `LlmPricePageClient.read`, "dies naming what the page it is answered lacks" |
+| 1 | totals policy, "fails … with `LlmUsageLimitReachedError`", "… `LlmUsageGlobalBudgetReachedError`" (edited) | the refusal and its renewal | the same two cases, now over a `Result`: "fails $name, renewing at the period's end", "fails a spend at the budget, renewing at the term's end" |
+| 2 | the three settings, "gives none while the toggle is unset" | no toggle, no limit | `ConfigToggle.build`, "gives none while no variable is set" and "… the toggle is unset, reading no setting" |
+| 2 | the same, "… is off", over an unreadable value | the setting is not read | each setting, "gives none of the … set while off"; `ConfigToggle.build`, "gives none while the toggle is false, reading no setting" |
+| 2 | the same, "gives the … the owner sets, once enabled" (edited) | the key, the schema, the value | each setting, "gives the … set, once enabled" |
+| 2 | the same, "fails enabled without the …" | the key the failure names | `ConfigToggle.build`, "fails a toggle on without its setting, naming COUNT alone" |
+| 2 | the same, "fails on a toggle neither true nor false" | the same | `ConfigToggle.build`, "fails a toggle neither true nor false, naming COUNT_ENABLED alone" |
+| 3 | `LlmUsageStore.create`, "inserts the usage as its row" | an id and a time generated; the row stored | meter, "of the client's request writes $name…"; usage integration, "of $name stores it whole and returns it" |
+| 3 | `LlmUsageStore.sum`, "reads the totals of the where's rows, its times as dates" | the totals; a `DateTime` as a `Date` | usage integration, "totals $name"; `Where.encode`, "turns a DateTime into its Date…" |
+| 3 | `LlmUsageStore.getFirst`, the earliest, none | the first in creation order, or none | usage integration, "of one in creation order returns $name"; period calculator, "is $name, one read among the user's usages of the last 24 hours" |
+| 3 | the same, a usage of a model the app no longer calls | it is read as stored | usage integration, "of a usage of a model the app no longer calls stores it whole and returns it" |
+| 3 | usage integration, "inserts $name…", "selectOne in creation order…", "sum …" (edited) | each column; the order; the totals | the same, over models: "of $name stores it whole…", "of one in creation order returns $name", "totals $name" |
+| 3 | `LlmUsagePricing.build`, "builds $name…" (edited) | each arm of a request | "makes $name, in the period it was billed in, of the id and time it is handed" |
+| 4 | `LlmPriceStore.create`, "inserts the prices in one call, each with a UUIDv7 id at the clock time" | the id and time; one statement for the list | refresher, "creates the price of a model with none, …"; price integration, "of a list with a model that has a price dies and stores none of it" |
+| 4 | the same, "of no price inserts nothing" | an empty list | price integration, "of an empty list stores nothing and returns none" |
+| 4 | `LlmPriceStore.update`, "writes each price's four prices and a moved updatedAt under its model, and returns it" | the columns, the time, the answer | price integration, "writes the four prices and a moved updatedAt on its own row, and returns it" and "of a list writes each its own prices…" |
+| 4 | `LlmPriceStore.list`, "reads every row"; price integration, "selectMany returns every row" | every price, decoded | price integration, "is every price, that of a model the app no longer calls too" |
+| 4 | price integration, "inserts the prices…", "selectOne returns…", "selectOne of a model no row holds returns none", "update writes the set's prices…" (edited) | the round trip, the key, the absence | the same, over models: "of a price stores it whole…", "is the price of the model it names…", "fails LlmPriceNotFoundError, naming the model…", "writes the four prices…" |
+| 4 | the same, "update of a model no row holds dies and writes nothing" | an update that finds no row dies | "of a price changed at another time than its where names dies and leaves it" |
+| 4 | refresher, "updates only the model whose stored prices differ from the page's" (edited) | one written, the equal one left | refresher, "creates the price of a model with none, updates one that differs…" and "writes nothing when no listed price differs" |
+| 4 | refresher, "leaves the row of a model the page no longer lists, as stored" | it is not touched | `LlmPriceChanges.diff`, "leaves a stored model the list lacks" |
+| 4 | `LlmPricePolicy.diff`, "creates a new model and updates a changed one in one diff" | both in one diff | refresher, "creates the price of a model with none, updates one that differs…" |
+| 4 | `LlmPricePolicy.diff`, the other cases (moved) | creation, an equal price, each of the four prices | the same under `LlmPriceChanges.diff` |
+
+**Size:** one module with its callers; one build holds it.
+
+**For `Later`**
+
+- `usage` and `user` keep the older layout (`services/`, `data/`, `.service`): to the roadmap.
+- D1: `InsertOf` takes a field's type from the select variant, so a field the insert variant narrows is refused only at run time (`packages/schema/schema-model.ts:32`). Usage does not meet it, as `LlmPrice.model` stays text.
+- D5: `makeUpdate` and `keepWritten` serve a partial record no production caller hands them any more; `encodeUpdate(model)(record)` would take their place (`packages/schema/schema-row-codec.ts:143`, `:85`).
+- D4: the body of `insert` now stands in five repositories (chat, message, Run, usage, price). `SchemaRowCodec.insertWith` waits for the owner. Beside it, D7: the dispatch of `update` over one record or a list (`updateGiven` and its three overload signatures) stands in three; one helper serves chat and price, and Run's keeps its own, as it answers the variant of its argument. `lab.md`'s `Later` already holds D7. The reason L11's review gave, that the price's insert cannot take `insertWith`, as it reads its rows back, no longer holds.
+- A bare `DateTime` in a where becomes a bare `Date`, which Drizzle's relational filter renders as no condition. The tenth draft ran it; no caller asks it.
+- The six places of "Where today's `usage` already departs" stay roadmap items; the docs diff moves their line numbers. The roadmap's line on a daily run of `make llm-prices` gains that a lost race then gets its sentence, and six items the step ends are struck.
+
+**What was run** (`runs/`)
+
+- Each of the four commits alone, in a clean copy of `1477e821b7` with the ones before it: `commit-1-checks.txt` to `commit-4-checks.txt`. The four diffs, and the two whole ones, apply in turn (`apply-check.txt`); with L11's rules diff and this one landed, `make doc-lint` exits 0.
+- Usage's integration suites and the two `llm` tables on a Postgres 18: 34 of 34 at commit 3, 43 of 43 at commit 4 (`commit-3-postgres.txt`, `commit-4-postgres.txt`). The refresher's file ten times over: 6 of 6 each time.
+- 29 wrong bodies, each red (`wrong-bodies.txt`). The where of all the read times turns only the new case red. The update with no where turns the race of a raised price red. `llm_prices_model_index` dropped turns the race of a created price red. The two reads swapped turns the placed rival's two cases red.
+- A row whose time holds microseconds, refreshed twice: both died, the old price stayed (`microsecond-time.txt`). That today's code heals it is the review's run (D2), not repeated.
+
+**Unverified:**
+
+- The system tests of `apps/e2e` and `make check` were not run (not allowed here). `apps/`, `openapi.json` and the api client are in none of the diffs, no more is shown.
+- The integration cases ran through a test setup of the draft's own, not on `make test-e2e`'s stage.
+- `make llm-prices` was not run, so its printed defect and exit code 1 on a lost race are read from the code.
 
 ### Notes
 
@@ -2224,6 +1825,140 @@ In my copy, whose code outside `docs/tickets/` is that of `64d5737041`. The inte
     not. Of chat's 8 update calls none is (A) and all are (B). The `shaper` picks (C) for
     the price and leaves (B) to the chat.
 
+- [N:ai] **The eleventh draft** is back (`L4.156`), drawn over the chat as `L11.4` built it
+  by a new `shaper` (`opus high`: the draft settles a module's design and its concurrency;
+  241,791 tokens, 128 tool calls, about 30 minutes), and kept whole:
+  [research/l4/usage-shape-v11.md](research/l4/usage-shape-v11.md), its code as
+  [usage-shape-v11.diff](research/l4/usage-shape-v11.diff) (44 files, +1435 −1683), its docs,
+  its rule edits (not landed) and [v11-runs/](research/l4/v11-runs/). Seen by the main
+  session at `3edd060c15`: `git apply --check` of the code diff and of the docs diff drawn
+  over `L11.6`, exit 0. The `shaper`'s own, not rerun: the checks of each of its four
+  commits, 40 integration cases on a Postgres of its own, 25 wrong bodies each caught. The
+  ninth revision under `### Shape` above stays stale until the twelfth is written there.
+  - [D:ai] **Usage's code has a branch of its own, `refactor/chat-domain-unions-L4-usage`,**
+    cut from L11's, its PR into `refactor/chat-domain-unions-L11`. The name the skill gives
+    a step, `refactor/chat-domain-unions-L4`, is taken: it holds the lab's notes of PR #167
+    and is L11's target, and usage is built on the reference, so it stacks on L11 (part 394:
+    a branch and a PR a step, each on the one before). Cost: the step's rounds sit on two
+    branches, the notes up to `L4.155` on the first. His to strike.
+- [N:ai] **The eleventh draft is reviewed** (`L4.157`), as a plan before its build: the workflow
+  `review-l4-shape-v11`, Rules (with the tags of the `Assumed:` lines) and Design, then a
+  second reader for each (four agents, `reviewer`, each `opus high`: a review over a range
+  that is subtle, a guard under concurrency and money; 956,070 tokens, 149 tool calls, about
+  12 minutes). 20 findings, 19 confirmed by the second readers and 1 refuted; none of a kind
+  never deferred; no `Assumed:` line tagged `pull` or `against intent`. The whole result:
+  [research/l4/usage-shape-v11-review.md](research/l4/usage-shape-v11-review.md). Each ends
+  as follows; the fixes go to the same `shaper`, which hands back the twelfth, built and run
+  in its copy, and the build starts from it with no further review of the draft (the
+  build's review reads the code again; part 395).
+  - **Fixed in the draft, strict.** R1 with D1 (shown by a run, confirmed by a run): one `IN`
+    list of every read time guarded every price, so a rival's write to one price passed when
+    its new `updated_at` equalled another listed price's read time, and the refresh wrote
+    over it and answered success → one `update` a price under its own time. R2
+    (`backend-behaviour-proven-on-the-backend`): the race is also shown by two refreshes
+    sent at once, one that only raises a stored price (red without the where) and one where
+    both create a price (the unique index); the placed case stays. R5
+    (`one-change-per-commit`): each doc line lands in the commit that makes it false. R6
+    (`removed-case-leaves-its-claim-proven`): the Shape gains the table of removed cases
+    and the case that holds each. R3: the rules diff's new Applicability line reworded for
+    one record under its own time, its example in a neutral domain.
+  - **Fixed in the draft, form.** R7 with D5: `LlmUsageInsert`, `LlmPriceInsert`. R8: the
+    comparison of prices leaves the policy for `LlmPriceChanges.diff`. R4: commits 2 and 4
+    typed `:bug: fix`, as each changes what an operator sees. D6: `Config.withDefault` in
+    place of a schema default built by hand. R10, R11, R12, D4: a fixture declared twice, a
+    service read by a combinator, `recordLlmPriceWrites`, two comments gone stale.
+  - **Stated in the Shape, no code.** D2 (shown): a price row written by hand with
+    microseconds is healed by today's refresh and is never updated under the draft; a fourth
+    item of what an operator sees. D3 (shown): a dropped `Result` of a limit's check
+    compiles, where a dropped `yield*` is refused today; Decision 6 names it and the two
+    cases that hold it. D8: the spans' names change.
+  - **Declined.** R9 (the `false` row of each setting's test repeats `ConfigToggle`'s):
+    refuted by its second reader's run; the row alone shows the setting is switched by its
+    toggle. The rows stay.
+  - **To `Later`, for the owner.** D7: the dispatch of `update` over one record or a list
+    stands in three repositories; a helper is a new unit, put to him beside `insertWith`.
+  - [D:ai] **Each price is updated under its own time, by one call a price** (R1, D1), where
+    the eleventh draft handed the list overload one where for all. Source: the run of both
+    passes, and `concurrent-rule-is-a-guard-in-the-write` (strict). Cost: one repository
+    span a price in place of one for the list, and the list overload of `update` keeps its
+    cases with no production caller, which part 354 (one or a list) leaves standing. The
+    other option, his to pick: the shared where kept, its cost stated in Decision 2.
+  - [D:ai] **`LlmPricePolicy.diff` becomes `LlmPriceChanges.diff`** (R8), a group in a file
+    of its own. Source: `application/CLAUDE.md`'s line on what a `<Model>Policy` holds and
+    `verb-marks-the-kind-of-work`; the name is a value's, not an act's or a role's (his
+    rule on names). Cost: one word in `application/CLAUDE.md`, kept in the rules diff that
+    lands on his word. The other option: one word there that admits `diff` in a policy.
+  - [D:ai] **Commits 2 and 4 are `:bug: fix`** (R4). Source: `.claude/CLAUDE.md`'s pair for
+    refactor, "no behaviour change", and the Shape's own list of what an operator sees.
+    The three changes an operator sees are each asked by a part the Shape cites (274,
+    answer 5; 331, 333, 350); the fourth (D2) follows from the guard of part 331.
+
+- [N:ai] **The build is back** (`L4.159` to `L4.162`), the step whole by one `implementer`
+  (`opus high`: code to a settled plan, subtle where two refreshes race and where money is
+  billed; 208,514 tokens, 64 tool calls, about 11 minutes), started from the twelfth
+  draft's four diffs: `L4.159` Answer usage's checks as results, `L4.160` Read each
+  toggled setting one way, `L4.161` Store usages as whole models, `L4.162` Refresh prices
+  as whole models. Seen by the main session at `15fb83128c`: `make check` exit 0 (556 unit
+  cases in 89 files, 157 e2e cases in 21); 54 files, +1721 −1888, none outside usage,
+  `packages/config/`, `kernel/data/`, chat's `infra/settings/` with its test and
+  `docs/knowledge/`; the changed files are exactly the drawn diffs' files, the built tree
+  differing from the drawn one in five (two integration cases added, a comment's form,
+  `Schema.FiniteFromString` in the toggle's test, a reflow of `database.md`); the Visible
+  check's `git grep -nP` prints nothing. Its report's own slips: the trailer is
+  `Co-Authored-By: Claude Code`, and `L4.162`'s message counts failed cases wrongly
+  (below); the PR's description corrects them, as a commit is not amended.
+- [N:ai] Reviewed to `L4.162`. The build's review is back and decided: the workflow
+  `review-l4-build`, Intent, Hunt in two parts, Rules in two parts, and a second reader on
+  the five findings about behaviour (six agents, `reviewer` on `opus`, `high` but Rules on
+  the files outside usage at `medium`; 1,569,185 tokens, 227 tool calls, about 10
+  minutes). 19 findings: none shows the code at HEAD doing wrong; five, each confirmed by
+  the second reader's run, are proofs the tests lacked or words that said more than the
+  code does; 14 are rule, doc and message points. The whole result:
+  [research/l4/usage-build-review.md](research/l4/usage-build-review.md). The fixes landed
+  as `L4.163 (REVIEW)` by the same `implementer` (280,409 tokens, 11 tool calls, about 5
+  minutes), each new or changed case seen red under its finding's wrong body; seen by the
+  main session at `6e0f0d497f`: `make check` exit 0 (557 unit cases, 158 e2e cases); 12
+  files, +191 −148, the only source change two comments of the refresher.
+  - **Fixed, tests.** I1 (`removed-case-leaves-its-claim-proven`): the price fixtures
+    differ in all four token prices, so an update that drops a column is red. HD1: a case
+    that an update under a where still finds its row by the price's id. HD2: the list
+    update's where, its death at the first refused and what a transaction takes back, as
+    chat's case. HS1: a usage's id and time are generated after its period is read. RU4:
+    the added case of distinct ids moved to the refresher's unit test. RU1
+    (`case-owns-its-environment`), RU2 (`double-is-the-plainest-for-its-job`), RU6
+    (`absence-spelled-by-its-kind`), RU3, RU5, RU7: the tests' rules.
+  - **Fixed, words.** HS2: the refresher's two comments and `ai.md` said a refresh dies
+    when another stored a price meanwhile; it dies only for a price it writes. RR2: the
+    script exits 1 and `make` then 2. RR1: `architecture.md`'s dependency table gains
+    `ConfigToggle`. RR3, RR5, RR4: a read's `limit`, five anchors, a roadmap item that
+    was already done.
+  - **Stated in the PR, no change.** I2: `L4.162`'s message says 15 of 28 integration
+    cases failed over the old code, where 16 of 29 did, and 19 of 70 unit cases, seven of
+    them over a placeholder. I3: three doc lines `L4.161` makes false are corrected in
+    `L4.162` (`database.md`, `architecture.md`); HEAD is right.
+  - **Tags of the build's departures** (the Rules pass): four `decided`, one of them
+    against the pick (RU4, fixed); the reflow of `database.md` `open`, left as built.
+  - [D:ai] **Design and Outside did not run on the build.** The table of `review.md` gives
+    them where a build departs from its plan; this one's departures are two added cases, a
+    comment, a schema in a test and a reflow, no unit moved, split or of a changed
+    signature, and its plan had Design an hour before. Cost: nothing unanchored read the
+    code. His to order: `/lab review L4 design`, or the lab's close reads it (`review all`).
+  - [D:ai] **A sixth thing an operator can see, which the Shape did not list** (HS2, the
+    `implementer`'s reading of `526701b1c3`, not run there). Before, a refresh read the
+    page first and the stored prices after it, so a price a rival stored while the page was
+    read was seen, and written back to the listed one. Now the stored prices are read
+    first (Decision 3; part 287, answer 3, kept by part 333): a rival's change to a price
+    this refresh found equal to the page is not seen, the refresh answers "unchanged", and
+    the row keeps the rival's value until the next refresh (seen on Postgres by the
+    `implementer` and by the Hunt pass). A rival's change to a price this refresh writes
+    ends it as a lost race, as listed. Source: his answer 3. The other option, his to
+    pick: read the stored prices after the page, as before, the guard by `updatedAt`
+    then covering only the gap between that read and the write.
+  - **For `Later`, from the build:** the lines of `application/CLAUDE.md` (`:16`, `:63`,
+    `:84`, `:105-107`) and `kernel/CLAUDE.md:28` that still give usage Stores and
+    entities are false since `L4.161`, and are corrected by `usage-rules-v12.diff`, which
+    lands on his word after L11's.
+
 ## L6 — `user` with `identity` brought to the rules L3 wrote, the chat as their example
 
 A build step, opened on the owner's word (part 260) while L4's draft is reviewed: its Shape is
@@ -2233,398 +1968,292 @@ L5.
 
 ### Shape
 
-[N:ai] Written at `L4.15` from
-[research/l6/user-identity-shape-v3.md](research/l6/user-identity-shape-v3.md), as its
-`shaper` returned it after two reviews and their fix passes, with the six changes of
-[research/l6/user-identity-shape-v4-pass.md](research/l6/user-identity-shape-v4-pass.md),
-made when L4's third revision moved one line both steps rewrite; "I" in it is the `shaper`.
-Its diffs, in `research/l6/`, apply in this order over L4's two v3 diffs:
-`user-identity-commit1-v3.diff`, `user-identity-commit1-docs-v3.diff`,
-`user-identity-commit2-v3.diff`, `user-identity-commit2-docs-v4.diff`, and
-`user-identity-rule-v3.diff` only on a yes to question 1. Not settled: it waits for the
-owner's answers to its three questions and to L4's, which it follows (Decision 8). Nothing
-of it is built, and no rule or `CLAUDE.md` line is edited, before that.
+[N:ai] Written at `L6.3` from
+[research/l6/user-identity-shape-v7.md](research/l6/user-identity-shape-v7.md), the seventh
+draft, as its `shaper` returned it: the sixth, drawn on the chat as L11 built it and on
+usage as L4 built it, with the ends of its review built in (`L6.2`). "I" in it is the
+`shaper`. It replaces the third revision with its two passes, which stood here since
+`L4.15`, is in git at `L6.2` and is kept as
+[research/l6/user-identity-shape-v3.md](research/l6/user-identity-shape-v3.md). Its files
+are in `research/l6/`: the code as `user-identity-shape-v7.diff`, the docs as
+`user-identity-docs-v7.diff`, the rule edits as `user-identity-rules-v7.diff` (not
+landed), the first two cut by commit under `v7-commits/`, its runs under `v7-runs/`. Seen
+by the main session at `af198e7052`: `git apply --check` of the code and the docs diff,
+exit 0 (29 files, +649 −468; 6 files, +104 −126); the two per-commit diffs applied in turn
+give the tree the two whole diffs give (`git write-tree`, one id). Settled under the
+night's leave (parts 394 and 396): its one `[Q:ai]` (whether the user leaves the lists of
+aggregates) changes no code and waits for the owner; each choice taken for him is a
+`[D:ai]` of the Notes, his to strike. Its build is `run`, by one `implementer`, from
+`L6.4`.
 
-[N:ai] Since `L4.20` these sections of it are replaced by section 2 of
-[research/l6/user-identity-shape-v5-pass.md](research/l6/user-identity-shape-v5-pass.md),
-after the owner took the audit's two cases (part 274, answer 8): Tests (the numbers of the
-first bullet, two new bullets), "Waiting for the owner's answer on the tests' audit" (now
-"The tests audit's two cases"), the Atomicity sentence of "Already there", Size and the
-commit list. The stack's order is then: L4's `usage-shape-v4.diff` and
-`usage-instructions-v3.diff`; `user-identity-commit1-v4.diff`,
-`user-identity-commit1-docs-v3.diff`, `user-identity-commit2-v4.diff`,
-`user-identity-atomicity-v4.diff` (only on a yes to option (a) of L4's question 1),
-`user-identity-commit2-docs-v4.diff`, `user-identity-rule-v3.diff` (only on a yes to L6's
-question 1). The text below is redrawn once, with the owner's answers to its questions.
+The seventh draft: `user` and `identity` in the form chat has since `L11.5` and `usage` since L4. Drawn over `7af7c09a32`, checked at the tree's HEAD `af198e7052` (`L6.2`); no source file differs from `b2e73053b9` (`L4.164`). It ends the review of the sixth draft as `L6.2` decided. Files: `user-identity-shape-v7.diff` (code and tests, 29 files, +649 −468), `user-identity-docs-v7.diff` (6 files, +104 −126), `user-identity-rules-v7.diff` (2 files, +22 −27, not to land), `commits/commit-1.diff` and `commit-2.diff` (the first two cut by commit; both ways give one tree), `runs/`.
 
-The step is `user` with `identity`, built after L4 by one `implementer`. Paths starting `user/` and `identity/` are under `application/generic/`.
+`Already there:` (neighbours at `af198e7052`)
 
-**Output.** Both modules take chat's layout.
-- `UserRepository` takes and answers the model. `UserStore`, `user.entity.ts` and `services/facade/` go.
-- Registering a user and recognising a browser are use cases.
-- A user secret's hash is a checked, branded value.
-- Unchanged: routes, cookie, user secret, stored rows, refusals, and what each route serves.
+- A repository that takes and answers its model: `insert` of one or a list (`application/core/chat/infra/data/chat.repository.ts:39`, `:139`; `application/supporting/usage/data/llm-price.repository.ts:27`, `:106`), `getOne` that fails not-found from the read alone (`llm-price.repository.ts:92`), `<Model>Insert = InsertOf<typeof Model>` (`chat.repository.ts:16`).
+- `SchemaModel.generateMinted` (`packages/schema/schema-model.ts:59`), `SchemaRowCodec.encodeInsert` and `decodeOne` (`packages/schema/schema-row-codec.ts:127`, `:103`), `Where.encode` (`kernel/data/data-where.ts:78`), `DbTransaction.run`, `DbTransaction.layerTest`.
+- A record made of its minted fields with no factory: `application/core/chat/controllers/user-chat-controller.ts:94-96`.
+- Writes of one transaction in a use case, `transaction.run` as the last argument: `application/core/chat/use-cases/ask-message.use-case.ts:63`.
+- The role `Reader`: `application/core/chat/services/chat-context-reader.ts:24`.
 
-#### Already there
+`Decisions:` what is picked, its cost, what settles it.
 
-- **One step, not two.** `identity`'s only use of `user` is `UserStore`, which goes, so the two cannot change apart.
-- **`user/domain/`**: `User`, `UserId` and `UserNotFoundError` stay. The entry's path and present names do not change, so chat's, `usage`'s and the apps' imports stay.
-- **`identity/domain/`**: `IdentityClaims`, the type `UserSecret` and `randomBytesPerSecret` stay.
-- **Tables**: no column, check or migration changes in `kernel/data/user/user.table.ts`.
-- **Apps**: `apps/rest-api/identity/`, `apps/api/identity/identity-middleware.layer.ts` and `apps/e2e/api/identity.e2e.ts` are untouched.
-- **Atomicity** already has its case through the public API: `apps/e2e/api/identity.e2e.ts:24`. So no case enters at a use case here, unlike L4. Option (a) of L4's question 1 would permit one here, and would not require it.
-- **Rule globs** for `infra/data`, `services` and `use-cases` already cover the new paths.
+1. **The user secret, first, as nothing about it may be put off.** How it is made (32 bytes of `SecureRandom`, base64url), stored (its lower-case hex SHA-256 alone), compared (by Postgres, on the hash) and shown (never: a `Redacted`, and two errors that carry no key) is unchanged. I found no security hole, loss of stored data or irreversible contract in the step. The secret is in no span, log line or error, and the hash is nowhere it was not before ("What a user or an operator can see"). Shown by one probe over the real layers on Postgres, green over the old code and over the draft (`runs/secret-round-trip.txt`), and by the unit case over a literal secret and its literal hash, kept as it was. Two wrong bodies the old tests let through (`runs/old-tests-wrong-bodies.txt`) now fail a case: one secret drawn once for every user, and a read that dies registering a user.
+2. **`UserSecretHash`, a branded string of 64 lower-case hex digits, in `user`'s domain; `UserCredential` moves there.** Today any string compiles as a hash, a raw secret too. Settled by `invariant-lives-in-the-schema` (strict). The table keeps its own pattern, as a domain imports no kernel. Were a hash ever refused, the defect says `Schema validation failed` and names no value. Cost: a digest of the wrong form would now make `authenticate` die, where the old code answered `IdentityUnknownError` (both seen, `runs/hash-of-the-wrong-form.txt`). `Digest.digestHex` cannot produce one: it gives lower-case hex (`Digest.ts:143`, `Hex.ts:39`), 64 digits for SHA-256.
+3. **The entity and the Store go; `UserRepository` takes and answers `User`.** Settled by parts 319, 354 and 383. Cost: `user`'s `data/` now imports its `domain/`, as usage's and chat's do.
+4. **The credential gets no model and no repository.** `UserRepository.insertCredential` takes its row's three fields, one record, no list. Settled by `one-repository-per-record` (a row stored with its parent is part of the parent's kind of record) and part 355 (answer 7).
+5. **`UserRepository.insertCredential` answers nothing,** as today. A span keeps what its effect answers, so an answered credential would put a new user's hash into the span of every first visit (seen: the control in `runs/secret-and-hash-in-traces.txt`). Settled by part 394 (the code answers what it answers today). Cost: it departs from "an insert returns what it was handed", L11's text of `write-names-its-rows` (form), which every model's insert follows; this write takes a row's three fields and no model. A `Later` line puts the detail to the rule.
+6. **`UserStore.create` becomes `RegisterUserUseCase.register`, which `IdentityAuthenticator` calls.** The two writes stay in one transaction. Settled by the first sentence of `command-runs-in-its-use-case` (strict): one use case, named for the command, holds the order of its calls and the transaction it opens. The call between the modules is synchronous by `sync-call-or-event`: `identity` needs the user to answer. It bends the owner's sentence of parts 75 and 77 ("a use case is the top level of execution; a class with I/O that any use case may call is a service"). Neither side loses a behaviour a run could show, so step 4 of `two-rules-pull-apart` leaves the side open where no neighbour agrees. Cost: a use case entered from another module's service. The other option, (b): a service, `UserRegistrar.register`, in `services/facade/`; cost, a new role in the closed list and a transaction outside a use case. Going over to (b) changes the unit's name and folder; its body stays.
+7. **`User` gets no factory:** `new User(minted)`, as copying decides no rule (`business-rule-is-pure`; a new chat's neighbour above).
+8. **`identity` reads a user through `UserReader`, not through the repository.** Published, the repository would hand another module its raw inserts, so a user with no credential would be one call away. Settled by `module-publishes-a-small-surface`; `unit-keeps-one-purpose` allows a unit that only forwards when it is a published surface.
+9. **`recognise` stays on `IdentityAuthenticator`.** It bends `command-runs-in-its-use-case`, by step 1 of `two-rules-pull-apart`. Part 394 asks that behaviour be kept and names `apps` among the places to bring up to the form, so "`apps/` untouched" rests on it thinly: it is this step's brief that keeps `apps/api` out. Cost: the command of `POST /identity` is found under a service's name, as today. A `Later` line.
+10. **Dead code goes with its tests:** `Keyed` (`packages/db`), `FilterOf` (`kernel/data`), `SchemaRowCodec.makeInsert`. The step takes the last production caller of each (`minimal-inside-each-unit`). Cost: `makeRowWith` is left with one caller, `makeUpdate`; folding it is a `Later` line.
+11. **A credential two registrations share is stopped by `credentials_pkey`,** in the write, as today (part 325; `concurrent-rule-is-a-guard-in-the-write`). Two requests at once with an unknown secret still make two users, each with its own secret, as today.
+12. **`user` and `identity` keep `data/`, `services/facade/` and the `.service` suffix.** `user` gains `use-cases/` alone.
 
-#### Decisions
+What the form costs, and the case that holds it:
 
-1. **`POST /identity` is a command, so it gets a use case** (`command-runs-in-its-use-case`, strict).
-   - `recognise` moves from `IdentityAuthenticator` to `RecogniseUserUseCase`.
-   - Cost: the handler, `api.layer.ts` and the api's test layer name a second unit. The span is renamed too. See question 3.
-2. **`open` — `first of its kind`: row 8, a use case that calls another module's use case.**
-   - Searched: `git grep -n "yield\* [A-Za-z]*UseCase" -- application`, outside tests. Today it prints only `application/core/chat/controllers/user-chat-controller.ts:87-88`.
-   - Nearest support: `cross-module-flow-is-one-use-case` lets a use case call "a module's own use case included". It was written for writes spanning two modules or more, which this is not.
-   - Your sentence it bends (parts 75, 77): "a use case is the top level of execution; a class with I/O that any use case may call is a service". See question 1.
-3. **The user and its credential are two writes in one transaction, ordered by `RegisterUserUseCase`** (`write-opens-no-transaction`). It replaces `UserStore.create`.
-4. **The credential row gets no model and no repository.** `one-repository-per-record` gives a credential stored with its user to the parent's repository.
-5. **Data model: `UserSecretHash`, a branded string of 64 lower-case hex digits** (`invariant-lives-in-the-schema`, strict).
-   - Today Postgres alone checks the format, and any string compiles as a hash.
-   - Stored text and table do not change.
-6. **`open` — `UserSecret` keeps no schema.**
-   - The strict clause it leaves open: "a brand is `Schema.brand` … where … a port or a use case takes the value" (`invariant-lives-in-the-schema`).
-   - What the use case takes is any cookie text. A brand would live only between `generateSecret` and its hash.
-   - You put off the same kind of brand for a message's text (part 148). The difference stays an open item, and the roadmap's item stays, reworded. Its line is under "For `Later`".
-7. **`IdentityUnknownError` gets a `message`** (`error-carries-what-its-readers-read`, form). The wire is unchanged: it encodes to `{"_tag":"IdentityUnknownError"}`. The text holds no secret.
-8. **The instruction lines follow your answer to L4's question 3.** The Intent's No-go is "No edit of a rule or a `CLAUDE.md` line before the code is accepted".
-   - **On a yes**, each line lands in the commit that makes the old one false. Question 1's rule line lands in commit 2, beside the call it explains.
-   - **On a no**, the lines of `application/CLAUDE.md` and `kernel/CLAUDE.md` and question 1's rule line wait together for one commit after the code is accepted. Both commits stay clean under the docs lint without the `CLAUDE.md` lines (run).
-   - **Row 11 cannot wait even then**, because `make doc-lint` refuses a glob that matches no file. A no needs that one exception.
-   - `docs/knowledge/` is outside the No-go and lands either way.
-9. **Never deferred:** I found no new security hole, loss of stored data or irreversible contract.
+- `users.insert` with no `insertCredential` compiles, as before: `RegisterUserUseCase`, "stores a new user … then the credential as theirs, …".
+- An id drawn once for every user compiles: "gives each user registered an id of their own". A time alone drawn once, beside a fresh id, stays green under every case (seen): `generateMinted` makes both in one call, and a case for it would move the clock, which `case-owns-its-environment` keeps for a delay or an expiry.
+- `register` without `transaction.run` compiles: "of a credential another user holds dies and stores no user".
+- A not-null column the model lacks is refused at Drizzle's `values`; one with a default in the database compiles, where the entity's full row refused it. No case holds that. `database.md` says it, and it is true of chat and usage already.
 
-#### Rows
+**Names**
 
-| # | Unit | Change | Neighbour | Commit | Needs L4 first |
-|---|---|---|---|---|---|
-| 1 | `user/domain/user/user.util.ts` | + `UserSecretHash` | `application/core/chat/domain/chat/chat.model.ts:18` | 2 | no |
-| 2 | `user/domain/user/user.model.ts`, `domain/index.ts` | + `UserCredential`; both names exported | today's `user/services/facade/user-store.service.ts:11` | 2 | no |
-| 3 | `user/infra/data/user.repository.ts` | moved from `data/`; speaks the model; `user.entity.ts` goes | `application/core/chat/infra/data/chat.repository.ts:71-83` | 2 | no |
-| 4 | `user/use-cases/register-user.use-case.ts` | new; replaces `UserStore.create` | `application/core/chat/use-cases/ask-message.use-case.ts:58` | 2 | no |
-| 5 | `user/services/user-reader.ts` | new; replaces `UserStore.getOne` | `application/core/chat/services/chat-context-reader.ts` | 2 | no |
-| 6 | `user/index.ts` | exports `UserReader`, `RegisterUserUseCase` | `application/core/chat/index.ts` | 2 | no |
-| 7 | `identity/services/identity-authenticator.ts` | moved; + `generateSecret`; `recognise` leaves; `user-secret-bytes.ts` folded in | `application/core/chat/services/run-limiter.ts:18` | 1 | no |
-| 8 | `identity/use-cases/recognise-user.use-case.ts` | new | `first of its kind` (Decision 2) | 1 | no |
-| 9 | `identity/domain/identity/identity.model.ts`, `domain/index.ts`, `index.ts` | the message; the type `UserSecret` and the use case exported | rows 2 and 6 | 1 | no |
-| 10 | `apps/api/api.layer.ts`, `apps/api/identity/identity.handler.ts`; `application/package.json` | provide and call the use case; + `"./user/testing"` | `api.layer.ts:40`; `"./usage/testing"` | 1 | no |
-| 11 | the glob `application/*/*/data/**` in `.claude/rules/data/{models,repositories,tables}.md` and `.claude/rules/tests/backend.md` | removed: it then matches no file | — | 2 | **yes** |
-| 12 | `Keyed` (`packages/db/db-filter.ts:17`, `index.ts`), `FilterOf` (`kernel/data/relations.ts:35`) | removed: commit 2 takes their last user | — | 2 | **`Keyed` only** |
-| 13 | the docs of `Where` and its `encode` (`kernel/data/data-where.ts:72-79`) and of `SchemaRowCodec` (`packages/schema/schema-row-codec.ts:92`) | name no caller | — | 2 | **yes** |
+| Unit | Was | Takes | Answers |
+|---|---|---|---|
+| `UserSecretHash` | `string` | — | 64 lower-case hex digits, branded |
+| `UserCredential` | in `user-store.service.ts` | — | `{ kind, hash: UserSecretHash }`, a type of the domain |
+| `UserRepository.insert` | the same, of `UserEntity` | a `UserInsert`, or a list | what it was handed |
+| `UserRepository.insertCredential` | the same, of `CredentialColumns` | `UserCredentialInsert` | nothing, as before |
+| `UserRepository.getOne` | `selectOne`, and the Store's `getOne` | `UserWhere`, `{ credentials }` | `User`, or `UserNotFoundError` |
+| `UserReader.read` | `UserStore.getOne` | the credential | the same |
+| `RegisterUserUseCase.register` | `UserStore.create` | the credential | `User` |
 
-Row 13's texts:
+**The flows**
 
-```diff
--/** A service's `where`, model values alone, which its repository takes as Drizzle's filter object. */
-+/** A where of model values alone, as Drizzle's filter object. */
--   * `where` as the filter object a repository takes: an `Option` of none …
-+   * `where` as that filter object: an `Option` of none …
-- * How a service codes a model's rows: a read's row decodes into the model, …
-+ * The coding of a model's rows: a read's row decodes into the model, …
+```
+POST /identity ─▶ IdentityAuthenticator.recognise(secret)
+                    │ hashSecret: SHA-256 ─▶ UserCredential
+                    ├─ UserReader.read ─▶ UserRepository.getOne ─▶ found ─▶ claims, the same secret
+                    └─ IdentityUnknownError ─▶ 32 new bytes ─▶ their hash
+                         └─ RegisterUserUseCase.register
+                              BEGIN  insert(user)  insertCredential  COMMIT ─▶ claims, the new secret
 ```
 
-The second pair is mine: the method's doc named the same caller two lines below.
-
-#### Signatures
+*A registration* (`application/generic/user/use-cases/register-user.use-case.ts`)
 
 ```ts
-// user/domain
-export const UserSecretHash = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/)).pipe(
-  Schema.brand('UserSecretHash'),
-)
-export interface UserCredential { readonly kind: 'secret'; readonly hash: UserSecretHash }
-
-// user/infra/data/user.repository.ts — key …/generic/user/infra/data/UserRepository
-export interface UserWhere { readonly credentials: UserCredential } // the relation's name
-export type UserCredentialFields = Types.Simplify<UserCredential & { readonly userId: User['id'] }>
-
-insert: Effect.fn('UserRepository.insert')(function* () {
-  const { row, set } = yield* SchemaRowCodec.makeInsert(User)({})
-
-  yield* db.insert(users).values(row).pipe(DbQuery.orDie)
-  return new User(set)
-}),
-insertCredential: Effect.fn('UserRepository.insertCredential')(
-  (fields) => db.insert(credentials).values(fields),
-  DbQuery.orDie,
-  (stored, fields) => Effect.as(stored, fields),
-),
-// getOne: (where: UserWhere) => Effect<User, UserNotFoundError>
-
-// user/use-cases/register-user.use-case.ts
 const register = Effect.fn('RegisterUserUseCase.register')(function* (credential: UserCredential) {
-  const user = yield* users.insert()
+  const minted = yield* SchemaModel.generateMinted(User)
+  const user = yield* users.insert(new User(minted))
   yield* users.insertCredential({ ...credential, userId: user.id })
   return user
 }, transaction.run)
+```
 
-// user/services/user-reader.ts
+The id and the time are generated once the transaction is open, right before the write.
+
+*A read by a credential* (`application/generic/user/data/user.repository.ts`)
+
+```ts
+const row = yield* DbQuery.orDie(db.query.users.findFirst({ where: Where.encode(where) }))
+const found = yield* SchemaRowCodec.decodeOne(User)(Option.fromUndefinedOr(row))
+return yield* Effect.fromOption(found, () => new UserNotFoundError())
+```
+
+*Identity's side* (`identity-authenticator.service.ts`): three calls change.
+
+```diff
+- return { hash, kind: 'secret' } as const
++ return { hash: UserSecretHash.make(hash), kind: 'secret' }
+- users.getOne({ credentials: credential })
++ users.read(credential)
+- const user = yield* users.create(credential)
++ const user = yield* registrations.register(credential)
+```
+
+**Units**
+
+| # | Unit | Change | Neighbour |
+|---|---|---|---|
+| 1 | `user/domain/user/user.model.ts`: `UserSecretHash`, `UserCredential` | new; moved | `ChatTitle`, `application/core/chat/domain/chat/chat.model.ts:14` |
+| 2 | `kernel/data/__e2e__/user/user.table.e2e.ts` | the check's two cases come here from the repository's test | `kernel/data/__e2e__/llm/llm-price.table.e2e.ts:25` |
+| 3 | `user/data/user.repository.ts` | speaks `User`; `selectOne` → `getOne` | `application/supporting/usage/data/llm-price.repository.ts:92`, `:106` |
+| 4 | `user/data/user.entity.ts`, `user/services/facade/user-store.service.ts` | go | L4 did the same with usage's |
+| 5 | `user/use-cases/register-user.use-case.ts` | new, in place of `UserStore.create` | `application/core/chat/use-cases/ask-message.use-case.ts:63` |
+| 6 | `user/services/facade/user-reader.service.ts` | new, in place of `UserStore.getOne` | `application/core/chat/services/chat-context-reader.ts:24` |
+| 7 | `identity/services/facade/identity-authenticator.service.ts` | reads row 6, calls row 5 | a service that calls another module's use case: first of its kind, searched: `git grep -n "yield\* [A-Za-z]*UseCase$" -- application`; inside a module, `user-chat-controller.ts:88-89` |
+| 8 | `packages/db/db-filter.ts` (`Keyed`), `kernel/data/relations.ts` (`FilterOf`), `packages/schema/schema-row-codec.ts` (`makeInsert`) | go, with their docs and tests; `Where`'s and the codec's docs name a repository | — |
+| 9 | test support: `user.test-fixture.ts` (`ada`, `adaCredential`) | new. `user.test-layer.ts` and `identity.test-layer.ts` go, each unit built by a function of its one test file (`registerUserUseCaseOver`, `identityAuthenticatorOver`); `#testing/identity/*` leaves `application/package.json`, with no file and no importer left | `application/supporting/usage/__tests__/testing/llm-price.test-fixture.ts:25` |
+| 10 | tests: `user.model.test.ts`, `user-reader.service.test.ts`, `register-user.use-case.test.ts`, `user.repository.e2e.ts`, `register-user.use-case.e2e.ts`, identity's | new, or rewritten per method | `recordLlmPriceWrites` and `llmPriceRefresherOver`, `llm-price-refresher.service.test.ts:21`, `:60`, the names' form |
+
+**Signatures** (library lines: `repos/effect/packages/effect/src/`)
+
+```ts
+// domain/user/user.model.ts · Schema.isPattern: Schema.ts:6947; Schema.brand: Schema.ts:5370
+const UserSecretHash = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/)).pipe(
+  Schema.brand('UserSecretHash'),
+)
+interface UserCredential { readonly kind: 'secret'; readonly hash: UserSecretHash }
+
+// data/user.repository.ts · Array.ensure: Array.ts:349; Option.fromUndefinedOr: Option.ts:833;
+// Effect.fromOption: Effect.ts:2006; findFirst: repos/drizzle/drizzle-orm/src/pg-core/query-builders/query.ts:74
+type UserInsert = InsertOf<typeof User> // packages/schema/schema-model.ts:32
+type UserCredentialInsert = Types.Simplify<UserCredential & { readonly userId: User['id'] }>
+interface UserWhere { readonly credentials: UserCredential }
+insert: {
+  <U extends UserInsert>(user: U): Effect.Effect<U>
+  <U extends UserInsert>(users: ReadonlyArray<U>): Effect.Effect<ReadonlyArray<U>>
+}
+insertCredential: (credential: UserCredentialInsert) => Effect.Effect<void> // Effect.asVoid
+getOne: (where: UserWhere) => Effect.Effect<User, UserNotFoundError>
+
+// services/facade/user-reader.service.ts
 read: (credential: UserCredential) => Effect.Effect<User, UserNotFoundError>
 
-// identity/services/identity-authenticator.ts
-authenticate: (secret: UserSecret) => Effect.Effect<IdentityClaims, IdentityUnknownError>
-generateSecret: () => Effect.Effect<{ readonly credential: UserCredential; readonly secret: UserSecret }>
+// use-cases/register-user.use-case.ts · Effect.fn: Effect.ts:15318
+register: (credential: UserCredential) => Effect.Effect<User>
 
-// identity/use-cases/recognise-user.use-case.ts
-const register = Effect.fnUntraced(function* () {
-  const { credential, secret } = yield* authenticator.generateSecret()
-  const user = yield* registrations.register(credential)
-  return { claims: new IdentityClaims({ userId: user.id }), secret }
-})
-recognise: (secret: UserSecret) =>
-  Effect.Effect<{ readonly claims: IdentityClaims; readonly secret: UserSecret }>
-
-// identity/__tests__/testing/identity.test-util.ts, as commit 2 leaves it
-/**
- * A helper: the hex SHA-256 of `secret`, by Web Crypto. Hashed by the service's `Digest`, an
- * expected value would repeat a mistake of the service's own hash, and its case would pass.
- */
-export const hashOf = (secret: UserSecret) =>
-  Effect.promise(() =>
-    crypto.subtle.digest('SHA-256', new TextEncoder().encode(Redacted.value(secret))),
-  ).pipe(Effect.map((digest) => UserSecretHash.make(Hex.encode(new Uint8Array(digest)))))
+// identity: unchanged. Digest.digestHex: crypto/Digest.ts:143; randomBytes: crypto/SecureRandom.ts:61
 ```
 
-Library, read at the pin:
-- `Schema.isPattern`: `repos/effect/packages/effect/src/Schema.ts:6947`
-- `digestHex`: `repos/effect/packages/effect/src/crypto/Digest.ts:143`
-- `randomBytes`: `repos/effect/packages/effect/src/crypto/SecureRandom.ts:61`
+`user/index.ts` exports `UserReader` and `RegisterUserUseCase`; `user/domain` gains `UserCredential` and `UserSecretHash`. `UserStore` and `UserWhere` leave the entry; no code outside `identity` read them. `User` has no constructor default on a stored column beyond its id and time.
 
-#### Tests
+**Examples** (each seen to fail under a wrong body, `runs/wrong-bodies.txt`: 31 bodies of the code and 2 of the table's check, none stayed green)
 
-- **`recognise-user.use-case.test.ts`**: the unknown-secret case compares the registered credential with the hash of the secret returned.
-  - **This is the one unit assertion that holds the pairing; no type does.**
-  - With credential and secret taken from two `generateSecret()` calls, the type check passes and this case alone fails, in both commits (commit 1: 1 of 45; commit 2: 1 of 49).
-- **One helper, `hashOf(secret)`**, in `identity/__tests__/testing/identity.test-util.ts`. Both identity test files call it.
-  - **Name:** `verb-marks-the-kind-of-work` says "A test's own helper is named for what it gives: … a value it reads off the outcome (`totalsOf(rows)`)". The outcome is the secret; the helper gives its hash. `build` is that rule's verb for deriving a domain value. The neighbours are `rowOf` and `defectOf` in `chat.test-util.ts`.
-  - Each case then states `{ hash: yield* hashOf(secret), kind: 'secret' }`, so the expected value names its own fields.
-  - **Commit 1:** it answers a plain `string`, as `UserSecretHash` does not exist yet. **Commit 2:** it gains the import and `UserSecretHash.make(…)`; the calls in the cases do not change.
-  - The literal `sentSecretHash` stays in the authenticator's test: one hash stated by value, independent of any code.
-- **`identity`'s doubles**: each recorder answers `{ credentials, layer }`, with `layer` a `Layer.mock`. `layerIdentityTest` takes layers, as chat's does.
-- **`user/__tests__/testing/`** has an entry `/testing` that exports `ada`. Identity's fixture builds `adaClaims` from it, and identity's two test files import `ada`.
-- **`register-user.use-case.test.ts`** replaces the Store's test. Its recorder answers the credential's fields. New beside it: `user.util.test.ts` and `user-reader.test.ts`.
-- **`user.repository.e2e.ts`** moves to `user/__e2e__/infra/data/`, with one `describe` each for `insert`, `insertCredential` and `getOne`. The first case makes one write.
-- **The bad-hash case moves** to `kernel/data/__e2e__/user/user.table.e2e.ts`, with its pair "accepts a hash over every lower-case hex digit".
-  - In that pair the user's insert now stands under `const db`, then a blank line, then the credential's insert (`case-reads-whole`). Only this ends the roadmap's L12 item.
-  - The unique-key and foreign-key cases stay, as they show `insertCredential` dying.
-- **`apps/api`**: `ApiServiceMocks` gains `recognitions`.
-- **Wording**: "signs in" becomes "recognised by" in the four new docs, `identity.model.ts` and `apps/api/__tests__/testing/api.test-layer.ts`. The glossary says "there is nothing to sign in to".
+- Seam `UserSecretHash`. Given 64 lower-case hex digits, Then it is one. Given 63, 65, an upper-case digit or a `g`, Then it is refused.
+- Seam `IdentityAuthenticator.authenticate`. Given a literal secret, Then the user is read by its literal hex SHA-256. Given one no user holds, Then `IdentityUnknownError`.
+- Seam `IdentityAuthenticator.recognise`. Given a secret a user holds, Then their claims and the same secret, and no registration. Given an unknown one, Then a registration under the hash of a new 32-byte secret, which is answered.
+- The same seam. Given an unknown secret twice, Then two secrets and two hashes.
+- The same seam. Given a read that dies, Then the same defect, and no registration.
+- Seam `RegisterUserUseCase.register`. Given a credential, Then a user with a UUIDv7 id at the clock's time is inserted, then the credential under that id. Given two registrations, Then two ids.
+- The same seam, on Postgres. Given a credential another user holds, Then it dies and no second user is stored. Given two at once with one credential, Then one user is stored and the other dies.
+- Seam `UserRepository.insert`, on Postgres. Given a list with an id a user has, Then it dies and stores none. Given an empty list, Then none.
+- Seam `UserRepository.insertCredential`, on Postgres. Given a stored user, Then the row holds the credential's three fields. Given a credential another user holds, Then `UniqueViolation` on `credentials_pkey`. Given a user no row holds, Then the foreign key refuses it.
+- Seam `UserRepository.getOne`, on Postgres. Given Ada's and Bob's credentials stored, Then Bob's finds Bob. Given Ada's alone, Then Bob's fails `UserNotFoundError`, whose message names no key.
 
-#### Docs and instructions
+**Assumed**
 
-Commit 1's lines are in `user-identity-commit1-docs-v3.diff`. Commit 2's are in `user-identity-commit2-docs-v4.diff`. Row 11's globs are in commit 2's code diff, because they cannot wait. Line numbers are those of L4's v3 text. `application/CLAUDE.md` goes from 113 lines to 106.
+- `[N:ai] Assumed:` (`decided`, parts 319, 354, 383) **does `user` keep its entity and Store?** No. Touches rows 3, 4. Other option: keep them as "the older form"; every other module has dropped it.
+- `[N:ai] Assumed:` (`decided`, `module-publishes-a-small-surface`, `unit-keeps-one-purpose`) **how does `identity` read a user?** Through `UserReader`. Touches rows 6, 7. Other option: the entry exports `UserRepository`; one unit fewer, and the raw inserts within reach of another module.
+- `[N:ai] Assumed:` (`decided`, part 394) **does `recognise` become `RecogniseUserUseCase`?** The stale Shape's question 3. No. Touches row 7. Other option: yes, with `apps/api` and its test layer edited.
+- `[N:ai] Assumed:` (`decided`, `minimal-inside-each-unit`) **does `UserSecretBytes` stay a file?** The stale Shape's question 2. Yes, as a fold is the owner's to order. Touches nothing.
+- `[N:ai] Assumed:` (`decided`, part 394) **does `IdentityUnknownError` get a `message`?** The stale Shape's Decision 7. No: nobody asked, and `docs/knowledge/roadmap.md` says it stays empty. Touches nothing.
+- `[N:ai] Assumed:` (`decided`, `minimal-inside-each-unit`, its clause on dead code) **does the read by a user's id stay?** No: no production code asks it, and `UserWhere` has the one key. Touches row 3. Other option: a where of either key, held by tests alone.
+- `[N:ai] Assumed:` (`decided`, the same clause) **does `makeInsert` go now?** Yes. Touches row 8. Other option: leave it for the `Later` line on `makeUpdate`; an exported unit no code calls until then.
+- `[N:ai] Assumed:` (`decided`, the first sentence of `command-runs-in-its-use-case`; Decision 6) **may a service of `identity` call `user`'s use case?** Yes, `RegisterUserUseCase`; the owner's to strike, as it bends his sentence of parts 75 and 77. Touches rows 5, 7. Other option: (b) of Decision 6, the service `UserRegistrar.register`.
 
-**`application/CLAUDE.md`**
+**Questions**
 
-| Lines | Commit | New text |
+1. `[Q:ai]` **Does a user with its credential leave the lists of aggregates?** (`lab.md`'s `Later` holds it: RD3 and G3 of L11's review.) `one-repository-per-record` defines an aggregate as two or more kinds of record under one root, and reads a credential stored with its user as part of the parent's kind of record; Decision 4 rests on it. Four places use the word in a second sense: `application/CLAUDE.md`, "Aggregates"; `docs/knowledge/architecture.md:222` ("the records that must never disagree … and so commit together") and its table's row at `:231`; the glossary's Aggregate entry ("a chat with its messages and Runs, a user"). No code depends on it.
+   - I recommend: the user leaves the lists, and its writer stays named: "user's `User`, its credential a row of the same kind of record, is written by `RegisterUserUseCase`". The rules diff draws the `CLAUDE.md` line so. The docs diff leaves the other three places for his yes, but for the writer's name at `:231`, where `UserStore.create` is gone. Does the user leave the lists?
+
+The two pages of the architecture guide do not settle it, so neither is cited.
+
+**Rules the step changes** (`user-identity-rules-v7.diff`; it applies after the code, the docs, L11's `domain-acts-rules-v5.diff` and L4's `usage-rules-v12.diff`). It lands on the owner's word; the code is green without it.
+
+| Line | Edit | What the code costs until it lands |
 |---|---|---|
-| `:16-20` | 1 | "- `user` holds `domain/`, `data/` (entities and repositories) and `services/facade/` (what the root `index.ts` exports), its service a `.service`; a file added to it follows its layout, and a queue of any module sits in its `infra/queues/`." (the rest as in L4) |
-| `:25-26` | 1 | "- Inside user's layout, `domain/` and `data/` import none of its other folders; `services/` import `domain/` and `data/`." |
-| `:55-56` | 1 | "`Authenticator`, it recognises a caller by a credential (`authenticate`) and makes a new credential (`generateSecret`);" |
-| `:7` | 2 | "- A module `application/<type>/<module>/` holds, each folder where it has such a unit," (the list as today) |
-| `:16-20` | 2 | "- `__tests__/` mirrors a module, its support entry `/testing`. Only an entry is an `index.ts`, and every module's root one imports no workspace and no `@effect/*` package." |
-| `:21` | 2 | "- Inside a module, `domain/` imports none of its other folders;" (the rest as today) |
-| `:25-26` | 2 | goes |
-| `:27` | 2 | "- Only a module's `infra/data/` imports `drizzle-orm`; …" |
-| `:60-61` | 2 | "role: a setting, a package's or kernel part's `.client`, a script's `<topic>.service.ts`." |
-| `:70-71` | 2 | "user's `User` with its credential, written by `RegisterUserUseCase`; usage appends each `LlmUsage` alone, and its price refresh's writes sit in its use case." |
-| `:80` | 2 | "- A repository codes rows only through `SchemaRowCodec`" |
-| `:98-99` | 2 | "- A module's repository answers the model through `SchemaRowCodec`; its where is typed over the model's fields, a condition on a child row under its relation's name." |
-| `:100-102` | 2 | goes, `Keyed` with it |
-| `:111` | 2 | "a repository's `record<Model>Writes(…)`" |
+| `application/CLAUDE.md`, the folders of `user`, `usage`, `identity` | the entity goes, `user` gains `use-cases/` | an agent would add an entity, or put a use case elsewhere |
+| the same, what each folder imports | one sentence for `data/` of both modules; `use-cases/` imports `domain/` and `data/` | the line forbids the import row 3 makes |
+| the same, roles; `SchemaRowCodec`; "Aggregates" | the Store and `makeInsert` go; `RegisterUserUseCase` is named, and the user leaves the aggregates (question 1) | three lines name code that is gone |
+| the same, "Data" | one line for every module; the entity's and `Keyed`'s line goes | the same |
+| `kernel/CLAUDE.md`, where an entity sits | "in user" goes | the same |
 
-- **Need nothing here:** today's `:31` and the bullet on `Where.encode`. L4 already made both true of every module.
+`application/CLAUDE.md` is then 114 lines of its 120. On (b) of Decision 6, two of these lines name the service instead; on a no to question 1, the "Aggregates" line changes the writer's name alone.
 
-**`kernel/CLAUDE.md`** (commit 2)
-- `:26`: "`data/<topic>/<model>.table.ts`". I reworded it. The revised glossary says a table's record has no entity, so `<entity>` would name something that no longer exists. The files are named for their models (`chat`, `run`, `llm-price`, `user`).
-- `:27`: "repository sits in the module that writes it. drizzle-kit reads only `kernel/data/*/*.table.ts`."
-- `architecture.md:481` keeps `<entity>`: that section defines the word itself.
+**What each added thing is for** (`behaviour-only-as-asked`)
 
-**`docs/knowledge/`**
-
-| File | Commit | What changes |
+| Added | Asked by | Lost without it |
 |---|---|---|
-| `architecture.md` | 1 | the older cut names `user` alone |
-| | 2 | the older cut goes; the import table; the edge `identity` → `user`; the aggregates' table; the repository, table and entity rows; `Keyed` leaves the list of `packages/db`; `:334` reads "a where of model values, as Drizzle's filter object" |
-| `database.md` | 2 | the hash is checked by the model too; entities are the bucket's alone; Stores, `Keyed` and `FilterOf` go |
-| `glossary.md` | 1 | Identity; Facade names `user` alone |
-| | 2 | Store and Facade go; **Entity stays, as the bucket's record**; Record, Data layer, Module entry, Customer–supplier, Repository |
-| `roadmap.md` | 1 | identity's part of the recorders' item ends |
-| | 2 | the L12 blank-line item ends; the `UserSecret` item loses its half on the hash and names the rule |
+| `UserSecretHash` | `invariant-lives-in-the-schema` | a raw secret compiles as a hash |
+| `insert` of a list | part 354 (the form of every repository) | no production caller hands one: the form alone |
+| `UserReader` | `module-publishes-a-small-surface` | `identity` holds the raw inserts |
+| `RegisterUserUseCase` | `command-runs-in-its-use-case` | — |
+| the integration case of a taken credential | parts 276 and 280 | the rollback is proven through the api alone |
+| the cases of a dead read, of two secrets, of two ids | the lessons of L4's build | three wrong bodies stay green |
 
-#### Examples
+**What a user or an operator can see.** A user: nothing. An operator, in the traces alone (commit 2; asked by parts 354 and 383, as `L4.161`):
 
-- **A browser is recognised**, seam `recognise-user.use-case.test.ts`
-  - Given a secret a user holds, when it is recognised, then the answer is that user's claims and the same secret, and nobody is registered.
-  - Given a secret no user holds, then one user is registered, and its credential is the hash of the new secret returned.
-- **A user is never stored without its credential**, seams `register-user.use-case.test.ts` and `apps/e2e/api/identity.e2e.ts:24`
-  - Given a credential, when a user is registered, then the user is written first and the credential second, under that user's id.
-  - Given a database that refuses the credential, when `POST /identity` runs, then no user row is left.
-- **Only the hash is stored**, seams `identity-authenticator.test.ts` and `user.util.test.ts`
-  - Given a generated secret, then it decodes to 32 bytes, and its credential holds only its hex SHA-256.
-  - Given 64 upper-case hex digits, then they are no `UserSecretHash`.
+1. `UserStore.create`, `UserStore.getOne` and `UserRepository.selectOne` go; `RegisterUserUseCase.register`, `UserReader.read` and `UserRepository.getOne` appear.
+2. On an unknown secret, which every first visit is, two of `user`'s spans end failed, `UserReader.read` and `UserRepository.getOne`, where one did, `UserStore.getOne`: the repository's own read ended well before.
 
-#### Assumed
+Where the secret and the hash show, by a recording tracer and logger over the real layers on Postgres, the old code and the draft side by side (`runs/secret-and-hash-in-traces.txt`: a first visit, a return, both answers of `authenticate`, a hash a user holds already):
 
-- `[N:ai] Assumed:` **what `user` publishes for the read.** Options: (a) `UserReader`; (b) `UserRepository` itself, one file fewer. Pick (a): (b) lets another module insert a user with no credential. Units: rows 5 and 6.
-- `[N:ai] Assumed:` **who makes a new secret.** Options and cost:
-  - (a) `generateSecret` on the authenticator adds a **verb** to the `Authenticator` line.
-  - (b) A hashing service adds a **role** to the closed list, and a third unit.
+- The secret is in no span, log line or error, before or after. `recognise` answers it as a `Redacted`, as before.
+- The hash is where it was, and in no new place: the `params` of the `sql` log lines, at `Debug` alone (`packages/db/db.client.ts:23`; the level is `Info` unless `LOG_LEVEL` says otherwise), and, when a user holds that hash already, Postgres's own `detail` inside the defect, which the failed spans carry. No span's attribute, no success and no `UserNotFoundError` or `IdentityUnknownError` holds it.
 
-  Pick (a): the hash stays defined once and private. Units: row 7.
-- `[N:ai] Assumed:` **what the two inserts take and answer.** `insert()` takes nothing, as every field of a user is minted there. `insertCredential` answers its fields, as `write-names-its-rows` asks. Cost: no caller reads that answer today. Units: row 3.
-- `[N:ai] Assumed:` **the name `RecogniseUserUseCase`.** The other option was `RecogniseIdentityUseCase`. The glossary says identity "recognises a user by their user secret". Units: row 8.
+The SQL, the wire, the cookie, the logs' texts and the stored rows are the same. No migration.
 
-#### Questions
+**Visible check:** `bun --bun vitest run --project unit application/generic packages/schema packages/db kernel/data` passes, and `git grep -nE 'UserStore|UserEntity|\bKeyed\b|FilterOf|makeInsert|#testing/identity' -- '*.ts' '*package.json' docs/knowledge README.md ':!repos'` prints nothing. The build's session also runs `make test-e2e`, which this draft may not.
 
-**1. `[Q:ai]` May identity's use case call user's use case?**
+**Commits** (each checked alone in a clean copy of `af198e7052`: type check, lint, format, unit tests, `make doc-lint`, all exit 0)
 
-Two texts pull apart: your sentence in Decision 2, and `command-runs-in-its-use-case`, which says every write of an aggregate but a plain act's "is a step of such a use case".
+| # | Commit | Holds | Code | Docs that go with it | Unit tests |
+|---|---|---|---|---|---|
+| 1 | `:recycle: refactor` Give a secret's hash its type | rows 1, 2 | 11 files, +100 −60 | `roadmap.md` (the hash's half of an item, L12's item on a blank line) | 562 |
+| 2 | `:recycle: refactor` Store users as whole models | rows 3 to 10 | 24 files, +564 −423 | `architecture.md`, `database.md`, `glossary.md` (Store goes, Entity is the bucket's), `roadmap.md`, `tooling.md`, `README.md` | 562 |
+| 3 | `:memo: docs` | the rules, on the owner's word, after L11's and L4's | — | 2 files, +22 −27 | — |
 
-- **(a) Keep it** (recommended; the draft is built so). `RecogniseUserUseCase` calls `RegisterUserUseCase`.
-  - Cost: a use case is no longer entered only from outside `application/`.
-  - It needs one line in `command-runs-in-its-use-case`, which keeps your sentence true inside a module. It lands in commit 2, or waits with the other lines on a no to L4's question 3:
-    > Where a use case calls another module's command, it calls that module's use case; inside one module a use case calls no other use case.
-- **(b) The registration is a service**, for example `user/services/user-registrar.ts`.
-  - Cost: a new role in the closed list (`Registrar`, `register`).
-  - The transaction would open in that service, as `UserStore` does today. `write-opens-no-transaction` allows that. `command-runs-in-its-use-case` gives the transaction and the order of the writes to a use case, so it needs an exception.
-  - Rows 4, 6 and 8 and their tests change name and folder.
-  - Five docs lines would name the service instead (numbers on the full stack): `application/CLAUDE.md:66`, `docs/knowledge/architecture.md:167` and `:229`, `docs/knowledge/database.md:174` and `:318`. The list of roles gains `Registrar`, and the rule line above is not written.
-- **(c) Other forms fail a rule.** Identity's use case opening the transaction itself would teach it that a registration is two writes. One statement over both tables is refused by `write-opens-no-transaction`.
+Each commit's message carries its own rows of "Cases removed or edited, by commit": commit 1 its two, commit 2 the rest (`removed-case-leaves-its-claim-proven`). Commit 2's message also has:
 
-Under both (a) and (b) the transaction stays inside `user`, so that does not decide it. I recommend (a) because it follows the strict rule's text and needs one line, where (b) needs a role and an exception. Do we take (a)?
+- a `Decision:` paragraph for `recognise` staying on `IdentityAuthenticator`: the line it bends, `command-runs-in-its-use-case`, and the cost, a command found under a service's name;
+- one for `RegisterUserUseCase` called by a service: the sentence of parts 75 and 77 it bends, the cost, and option (b);
+- one for `insertCredential` answering nothing: the form clause of `write-names-its-rows` it departs from;
+- both items of the traces. Its type follows `L4.161`, which changed spans and no more.
 
-*The line against its neighbours, for the main session.* By reading, it can go in as written:
-- **The bullet above it** ("A command whose writes span two modules is outside this rule") still keeps out a use case that writes its own records too. `recognise` writes none of identity's.
-- **`sync-call-or-event`:** the line starts from a call already made, so it does not say when to call and when to send an event.
-- **`cross-module-flow-is-one-use-case`:** it permits "a module's own use case included"; the line names the unit where the call is a command. A plain act stays outside, as `command-runs-in-its-use-case` already says.
-- `records.md` ends at 76 lines.
+Reading order: `user.model.ts`, `user.repository.ts`, `register-user.use-case.ts`, `user-reader.service.ts`, the authenticator, their tests, then the dead code, then the docs.
 
-**2. `[Q:ai]` Is `UserSecretBytes` folded into the authenticator's file?**
+**Cases removed or edited, by commit** (no claim is lost)
 
-I recommend yes: it is one line with one caller and holds no rule (`step-used-once-stays-in-its-flow`). `minimal-inside-each-unit` asks that a fold be put to you. If no, the file stays as it is. Fold it?
-
-**3. `[Q:ai]` Does `recognise` become `RecogniseUserUseCase`, and does the `Authenticator` line gain the verb `generateSecret`?**
-
-The line would read "it recognises a caller by a credential (`authenticate`) and makes a new credential (`generateSecret`)". L4's question 3 covers when lines change, not this change of the closed list. I recommend yes: `command-runs-in-its-use-case` is strict, and L4 reads the price refresh the same way. If no:
-- `recognise` stays on the authenticator, and that rule needs an exception for it.
-- **Row 7:** `generateSecret` goes; the move and the fold stay.
-- **Row 8** goes.
-- **Row 9:** the two new exports go; the message stays.
-- **Row 10:** the app's part goes; `"./user/testing"` stays.
-- **Docs:** the `Authenticator` line (`application/CLAUDE.md:55-56`) keeps L4's words, and the glossary's Identity entry keeps `recognise` on the authenticator.
-- Question 1 then asks whether a service, the authenticator, may call `RegisterUserUseCase`, and (b) becomes the nearer fit.
-
-Do we do it so?
-
-#### Waiting for the owner's answer on the tests' audit
-
-The audit (`research/test-levels/plan.md`, section 5) names two cases for L6. Neither is in the diffs. I ran both as throwaways in commit 2's tree.
-
-1. **A registration Postgres refuses leaves no user**
-   - **File:** `application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts`, new, in commit 2.
-   - **Case:** `RegisterUserUseCase › register › of a credential another user holds stores no second user`. The table's own key refuses the second credential, so the case alters no schema.
-   - **Run:** it passes, and fails when `transaction.run` is removed.
-   - **Replaces:** nothing in L6. Later, the audit's row T3 removes `apps/e2e/api/identity.e2e.ts:24` in its favour.
-   - **Needs also:** a yes to option (a) of L4's question 1, whose text lets a backend test enter at the use case for writes that commit as one. Under its option (b) or (c) the case stays refused, as `POST /identity` reaches this flow.
-2. **A read that dies registers nobody**
-   - **File:** `application/generic/identity/__tests__/use-cases/recognise-user.use-case.test.ts`, in commit 1, over `UserStore` there and `UserReader` from commit 2.
-   - **Case:** `RecogniseUserUseCase › recognise › of a read that dies registers no one and dies with its defect`.
-   - **Run:** it passes. It alone fails when the catch in `authenticate`, or the one in `recognise`, is widened to every cause.
-   - **Replaces:** nothing.
-
-#### For `Later`, for the main session to write
-
-- `UserSecret` (`application/generic/identity/domain/identity/identity.model.ts`) has no brand, where `invariant-lives-in-the-schema` asks one of a value a use case takes (`RecogniseUserUseCase.recognise`); with part 148's text of a message. Its two ends: a brand between `generateSecret` and the hash, the presented text under a plain type of its own; or an Applicability detail for a credential as presented, on the owner's word.
-- For L5: `CredentialColumns` (`kernel/data/user/user.table.ts:35`) is read only by its table's e2e after L6, as `ChatColumns` (`kernel/data/chat/chat.table.ts:46`) is today; settled once for both.
-- For L5: "signed in" stays in `apps/api/__tests__/chat/chat.handler.test.ts:37` and in the fixture's name `signedIn`, where the glossary says "recognised".
-
-**For L5's Notes, one line:** L6's commit 2 ends the fourth text of kernel-5, the doc of `Where` (`kernel/data/data-where.ts:72`), and with it two texts kernel-5 never named (`packages/schema/schema-row-codec.ts:92`, `docs/knowledge/architecture.md:334`); its three docs in `kernel/data/chat/{chat,message,run}.table.ts` and the question on `ChatColumns` stay with L5's unit 3.
-
-#### Commits, in order
-
-1. **`identity` in chat's layout:** rows 7 to 10 over today's `UserStore`, `user`'s `/testing` entry with `ada`, `hashOf`, their tests and docs lines.
-   - Its message names the probe of the new entry (`check-change-seen-failing`). The probe is a file in `apps/api/__tests__/identity/` that imports both specifiers. The import of `@app-template/application/user/testing` resolves, the one behind it is refused, and the check is clean again once the probe is removed:
-     ```
-     $ "$(bunx effect-tsgo get-exe-path)" -b
-     apps/api/__tests__/identity/probe.test.ts(2,32): error TS2307: Cannot find module '@app-template/application/user/testing/user.test-fixture' or its corresponding type declarations.
-     ```
-2. **`user` in chat's layout:** rows 1 to 6 and 11 to 13, identity's calls re-pointed, the table's e2e, their docs lines. On your yes to question 1, the rule's line goes here too.
-
-#### Visible check
-
-```
-make review-rules BASE=main
-bun --bun vitest run --project unit application/generic apps/api
-make test-e2e
-make check
-git grep -nE "UserStore|UserEntity|Keyed|FilterOf|services/facade" -- application apps kernel packages   # nothing
-# commit 1: an import of @app-template/application/user/testing/user.test-fixture from apps/api, refused with TS2307, then removed
-```
-
-In my copy, with all the diffs applied, the `git grep` prints nothing.
-
-#### What is added, and what is lost without it
-
-- `UserSecretHash`: any string, a raw secret included, compiles as a hash.
-- `UserReader`: `identity` reaches the repository's raw writes.
-- `RegisterUserUseCase`: no unit holds the transaction.
-- `RecogniseUserUseCase`: a command's order sits in a role service.
-- `generateSecret`: the hash is defined twice.
-- The error's message: a log line names no cause.
-- `"./user/testing"`: the same user is built in two fixtures.
-- `hashOf`: two test files repeat the same hashing steps.
-
-No timeout, retry, cap or option is added.
-
-#### Size
-
-| | Files | Added | Removed |
+| # | Case that goes | What it held | The case that holds it now |
 |---|---|---|---|
-| Source, with `application/package.json`, rows 12 and 13 | 25 | 275 | 244 |
-| Tests | 18 | 486 | 354 |
-| Docs and instructions, with row 11, without question 1's line | 10 | 99 | 148 |
+| 1 | user integration, "accepts a credentials.hash of every hex digit, through its check" | the check lets every digit in | `credentials`, "takes a hash of every lower-case hex digit through its check on hash", which also reads the row back |
+| 1 | the same, "rejects a credentials.hash that is not lower-case hex, through its check" | the check refuses it | `credentials`, "refuses a hash that is not lower-case hex through its check on hash" |
+| 2 | `UserStore.getOne`, "reads the user by the credential it holds and answers it" | the where; the decode | `UserReader.read`, "reads the user by the credential it is handed and returns them"; on Postgres `getOne`, "is the user that holds the credential, past another's" |
+| 2 | the same, "of a credential no user holds fails UserNotFoundError" | the not-found | on Postgres `getOne`, "of a credential no user holds fails UserNotFoundError, past another's" |
+| 2 | `UserStore.create`, "stores a new user with a UUIDv7 id at the clock time, then its credential, and answers the user" | the id, the time, the order, the answer | `register`, "stores a new user with a UUIDv7 id at the clock time, then the credential as theirs, and returns the user" |
+| 2 | user integration, "selects an inserted user back by its id and by its credential" | the round trip | `insert`, "of a user stores it whole and returns it"; `getOne`, "is the user that holds the credential, …". By an id: the query goes |
+| 2 | the same, "selects none for an unknown credential or id" | the absence | `getOne`, "of a credential no user holds …". By an id: goes |
+| 2 | the same, "selects none for an id with another user's credential" | both keys hold at once | none: a where of two keys no longer exists |
+| 2 | the same, "dies with a UniqueViolation …", "rejects a credential of a user no row holds, …" (edited) | the guard; the key | the same two under `insertCredential`, over models |
+| 2 | identity, "… inserting none", "… creates a user holding only the hex SHA-256 of a new secret …" (edited) | no write; the hash alone stored | the same two, "… registering none", which now has a recorder in place of a mock that dies, and "… registers a user holding only …" |
+| 2 | `makeInsert`, "makes a new record with its defaults and encodes its row" | the id and the times; the row | `SchemaModel.generateMinted`'s and `encodeInsert`'s own cases |
+| 2 | the same, "dies on a value its variant refuses, the defect reading as its message" | the death and its text | `encodeInsert`, "dies on a value its variant refuses" |
+| 2 | `SchemaField.Never`, "writes null on insert and decodes null back to none" (edited) | the null written | the same case, over `encodeInsert` |
 
-From `git diff --shortstat` in my copy, with `-M50` for the first two rows. This is one step.
+**Size:** two modules in one step, as the brief sets, where rail 5 gives a step one. They cannot be cut: `identity` is the only reader of what `user` publishes, and its own change is three calls. One build holds it.
 
-#### Bugs a test or a user could see today
+**For `Later`**
 
-This step ends only the last one.
+- `recognise` as `RecogniseUserUseCase`, with `apps/api` edited (Decision 9).
+- `UserSecret` has no schema, so any cookie text is hashed and looked up; its roadmap item stays, less the hash's half.
+- `UserSecretBytes` is one line with one caller: a fold to put to the owner.
+- `user`, `identity` and `usage` keep the older layout (`services/`, `data/`, `.service`).
+- D4: the body of `insert` now stands in six repositories; `insertWith` waits for the owner.
+- D5: beside `makeUpdate` and `keepWritten`, `makeRowWith` now has one caller (`packages/schema/schema-row-codec.ts:69`).
+- `CredentialColumns` (`kernel/data/user/user.table.ts:35`) is read by two integration tests, its table's and `user.repository.e2e.ts`, and by no production code.
+- `write-names-its-rows` asks an insert to answer what it was handed; `insertCredential` does not (Decision 5). A detail for the rule, on the owner's word: a write of a row no model declares, whose value must stay out of a span, answers nothing.
+- The audit's T3: `apps/e2e/api/identity.e2e.ts` holds the rollback that `register-user.use-case.e2e.ts` now holds on its own seam; its removal belongs to the lab of the system tests.
+- `database.md`'s titles "Schema and entity files" and "Entities and models" outlive the last table's entity; other pages link to them.
 
-- `apps/api/identity/identity.handler.ts:30`: a form on another site can post to `POST /identity` and replace a visitor's user. On the roadmap (security-hardening).
-- The same route creates users without limit. On the roadmap (identity-cost).
-- A client that aborts after the commit and before `Set-Cookie` leaves a user nobody holds. Read, not run.
-- **Ended:** `insertCredential` takes any string as a hash, and only Postgres refuses it. No caller does it today.
+**What was run** (`runs/`, over copies of `7af7c09a32` and `af198e7052`)
 
-#### What its `shaper` ran
+- Each commit alone in a clean copy of `af198e7052`, the second over the first: type check, lint, format, 562 unit tests, `make doc-lint`, all exit 0 (`commit-<n>-checks.txt`). The commit diffs, the whole ones, and the three rule diffs after them apply in turn; `make doc-lint` then exits 0 and `make link-check` finds no error. `make migration-check` and `make api-client-check` exit 0 (`apply-check.txt`).
+- On a Postgres 18 of my own, removed after: 8 of 8 at commit 1, 14 of 14 at commit 2 (`commit-<n>-postgres.txt`); the use case's integration file ten times over, 2 of 2 each time.
+- The secret's round trip over `IdentityAuthenticator.layer` and Postgres, over the old code and the draft (`secret-round-trip.txt`, the probe with it; it is in no diff).
+- Where the secret and the hash show, over both (`secret-and-hash-in-traces.txt`). Its control: with the sixth draft's answer put back, the probe finds the hash in `insertCredential`'s span.
+- A digest of the wrong form, over both: `IdentityUnknownError` before, a defect now, six printed forms of it naming no value (`hash-of-the-wrong-form.txt`).
+- 33 wrong bodies, each red (`wrong-bodies.txt`), one id for every user among them; the calls the type check refuses (`type-refusals.txt`).
+- The docs diff read whole for the slip that joined steps 2 and 3 of "Add a new entity": both start their own lines again, word for word as at HEAD. In the six files every other list item, table row and heading is counted before and after (`docs-lists-and-tables.txt`): no other was swallowed. The counts differ only where an entry goes, the glossary's Store and one roadmap item.
+- The visible check: 10 files, 50 tests passed; the search prints nothing.
 
-On `5be6fd71f6` with L4's two v3 diffs, each tree a copy of its own:
+**Unverified:**
 
-| Tree | Type check, lint, format | `make doc-lint` | Unit tests |
-|---|---|---|---|
-| Final tree, with the rule line | clean | exit 0 | 89 files, 544 passed |
-| Commit 1 alone | clean | exit 0 | 87 files, 540 passed |
-
-- `make doc-lint` also exits 0 on commit 2 without the rule line, and on the final tree with L4's two `CLAUDE.md` files put back (a no to L4's question 3).
-- The search for old names of the visible check prints nothing.
-- **On L4's second revision, not rerun on the third**, as no code diff changed: the e2e on a Postgres 18 container of its own (8 cases passed for commit 1; 11 for commit 2, two of them throwaways: the audit's first case and a round trip of `recognise` over the real layers), `migration-check` and `api-client-check`.
-
-#### Unverified
-
-- The e2e, `migration-check` and `api-client-check` on L4's third revision.
-- `make test-e2e`, `make check` as a whole and `apps/e2e`: they need a stage.
-- The stack under another answer to L4's questions 1 to 3, but for the `make doc-lint` run above.
-- The rule line of question 1, as an instruction to an agent: no replay was run.
-- The audit's second case in commit 1's form, over `UserStore`.
-- Whether a dashboard reads the old span name `IdentityAuthenticator.recognise`.
-
+- `make check`, `make test-e2e` and the system tests of `apps/e2e` were not run (not allowed here), so the api over the draft was not seen to answer. `apps/`, `shared/`, `openapi.json` and the migrations are in none of the diffs.
+- The integration cases ran through a test setup of the draft's own, on a plain Postgres 18, not on `make test-e2e`'s stage.
+- `runs/old-tests-wrong-bodies.txt` and the last two entries of `type-refusals.txt` (a column the model lacks) are the sixth draft's runs; the code they read is unchanged.
 
 ### Notes
 
@@ -2797,6 +2426,132 @@ On `5be6fd71f6` with L4's two v3 diffs, each tree a copy of its own:
   prints nothing); `usage` imports `user`'s entry in five places.
 - [N:ai] No branch yet: `refactor/chat-domain-unions-L6` is cut from
   `origin/refactor/chat-domain-unions-L4` once no agent reads the tree (`branches.md`).
+
+- [N:ai] **The sixth draft** is back (`L6.1`), drawn on the chat as L11 built it and on usage
+  as L4 built it, by a new `shaper` (`opus high`: a plan over two modules, one of which
+  recognises a user by a secret; 342,235 tokens, 105 tool calls, about 27 minutes), and kept
+  whole: [research/l6/user-identity-shape-v6.md](research/l6/user-identity-shape-v6.md), its
+  code as `user-identity-shape-v6.diff` (28 files, +646 −457), its docs as
+  `user-identity-docs-v6.diff` (6 files, +110 −133), its rule edits as
+  `user-identity-rules-v6.diff` (not landed), the first two cut by commit under
+  `v6-commits/`, its runs under `v6-runs/`. Seen by the main session at `b2e73053b9`:
+  `git apply --check` of the code and the docs diff, exit 0; the two per-commit diffs in
+  turn give the tree the whole diffs give (`git write-tree`, one id); the kept files hold
+  no home path. The `shaper`'s own, not rerun: each commit's checks, 14 integration cases
+  on a Postgres of its own, 31 wrong bodies each red, and the probe of a secret's round
+  trip, green over the old code and over the draft. The third revision under `### Shape`
+  above stays stale until this draft, reviewed, is written there. It holds two `[Q:ai]`,
+  neither blocking its build: whether a service of `identity` may call `user`'s use case
+  (its pick: yes, `RegisterUserUseCase`), and whether a user with its credential is listed
+  as an aggregate (its pick: the lists stay).
+  - [D:ai] **L6's branch is `refactor/chat-domain-unions-L6`, cut from
+    `refactor/chat-domain-unions-L4-usage`,** not from `…-L4` as the note above planned:
+    the step is drawn on usage as built, and each step's PR sits on the one before (part
+    394). Its PR goes into `refactor/chat-domain-unions-L4-usage`. His to strike.
+
+- [N:ai] **The sixth draft is reviewed** (`L6.2`), as a plan before its build: the workflow
+  `review-l6-shape-v6`, Rules (with the tags of the `Assumed:` lines and of its two
+  questions) and Design, then a second reader for each (four agents, `reviewer`, each
+  `opus high`: the range decides who a request is; 670,441 tokens, 153 tool calls, about 12
+  minutes). 12 findings, 11 confirmed and 1 refuted; none of kind security, and the Design
+  pass found the secret's path as it was. The whole result:
+  [research/l6/user-identity-shape-v6-review.md](research/l6/user-identity-shape-v6-review.md).
+  Each ends as follows; the fixes go to the same `shaper`, which hands back the seventh,
+  built and run in its copy, and the build starts from it with no further review of the
+  draft.
+  - **Fixed in the draft, strict.** R1 with D1 (shown): the docs diff's re-wrap swallowed
+    steps 2 and 3 of `architecture.md`'s checklist "Add a new entity", green under
+    `make doc-lint`. R2 (`case-owns-its-environment`): a case moved the clock for two ids.
+    R5 (`removed-case-leaves-its-claim-proven`): each message carries its rows of the
+    removed cases. D2 (`claim-only-what-was-seen`): Decision 2 said a refused hash's
+    defect prints the hash; it names no value.
+  - **Fixed in the draft, form.** R6: a row read back compared through its schema. R7: a
+    test layer one file uses moves into that file. R8: Question 1's citation, which named
+    a rule about a command writing two modules.
+  - **Refuted.** R4 (the bend of `command-runs-in-its-use-case` by `recognise` staying a
+    service has no instruction in a message): the plan names the line and its cost, which
+    the rule accepts; commit 2's message gets its `Decision:` paragraph all the same.
+  - [D:ai] **`UserRepository.insertCredential` answers nothing** (D3, D4; shown). As drawn
+    it returned the credential, which put a new user's hash into the success exit of its
+    span, where today's method answers nothing; no exporter sends a success value today,
+    and the secret itself is in no span. Source: part 394 (the code answers what it answers
+    today), and a credential's hash stays out of a trace. Cost: one write departs from "an
+    insert returns what it was handed" (L11's text of `write-names-its-rows`, form); it
+    takes a row's three fields, not a model. The other option, which the second reader
+    preferred: keep the answer and state the span among what an operator can see.
+  - [D:ai] **A service of `identity` calls `user`'s use case, `RegisterUserUseCase`**
+    (the draft's Question 1, its pick (a); the stale Shape's question 1, never answered).
+    Source: `command-runs-in-its-use-case` (strict), its first sentence: one use case,
+    named for the command, holds the order of its calls and the transaction it opens; and
+    `two-rules-pull-apart`, step 4, as the Rules pass reads it, neither side a concrete
+    harm. It bends his sentence of parts 75 and 77 ("a use case is the top level of
+    execution; a class with I/O that any use case may call is a service"). The other
+    option, his to pick: (b) a service `UserRegistrar.register` in `services/facade/`, a
+    new role in the closed list and a transaction outside a use case; the unit's name and
+    folder change, its body stays.
+  - [Q:ai] **Is a user with its credential listed as an aggregate?** (the draft's Question
+    2; R3, strict, confirmed; `Later`'s RD3 and G3 of L11's review.)
+    `one-repository-per-record` defines an aggregate as two or more kinds of record under
+    one root, and a credential stored with its user as part of the parent's kind of record;
+    `application/CLAUDE.md`'s "Aggregates" line, `architecture.md` (`:222`, the table row
+    at `:231`) and the glossary's Aggregate entry list `User` with its credential as one.
+    No code depends on it, and the build changes none of these lines. Recommended: take
+    the user out of those lists and keep its writer named; the `CLAUDE.md` line is drawn
+    so in the rules diff, the two doc pages wait for his yes. Does the user leave the
+    aggregates' lists?
+
+- [N:ai] **The build is back** (`L6.4`, `L6.5`), the step whole by one `implementer`
+  (`opus high`: code to a settled plan in the part that decides who a request is; 297,421
+  tokens, 43 tool calls, about 6 minutes), started from the seventh draft's two diffs:
+  `L6.4` Give a secret's hash its type, `L6.5` Store users as whole models. Seen by the
+  main session at `e3b67266bc`: `make check` exit 0 (562 unit cases in 91 files, 164 e2e
+  cases in 22); 35 files, +753 −594, none outside `application/generic/`,
+  `application/package.json`, `packages/db/`, `packages/schema/`, `kernel/data/`,
+  `docs/knowledge/` and `README.md`; the built tree is the tree the drawn diffs give
+  (`git diff` of the two, empty); the Visible check's `git grep -nP` prints nothing. The
+  `implementer` reran the probe of the secret and the hash over this tree's Postgres: the
+  secret in no span, log line or error.
+- [N:ai] Reviewed to `L6.5`. The build's review is back and decided: the workflow
+  `review-l6-build`, Intent, Hunt, Rules and an outside read, with a second reader on the
+  seven findings about behaviour (five agents on `opus high`; 711,294 tokens, 152 tool
+  calls, about 11 minutes). 14 findings, none of kind security and none showing the code
+  doing wrong; the seven the second reader read are all confirmed. The whole result:
+  [research/l6/user-identity-build-review.md](research/l6/user-identity-build-review.md).
+  The fixes landed as `L6.6 (REVIEW)` by the same `implementer` (335,715 tokens, 6 tool
+  calls, about 3 minutes); seen by the main session at `151dc90c78`: `make check` exit 0
+  (562 unit cases, 166 e2e cases); 11 files, +35 −32, the one source change the form of
+  `insertCredential`'s `Effect.fn`.
+  - **Fixed, tests.** H2: a case that `insertCredential` answers nothing, red when it
+    answers the credential. R5 (`test-checks-a-requirement`): the table's check refuses a
+    digit short, a digit long and an upper-case digit, each seen red under a check
+    loosened in the case's own database. R7: two recorders keep a `Ref`.
+  - **Fixed, form.** R6: `DbQuery.orDie` and `Effect.asVoid` as `Effect.fn`'s further
+    arguments.
+  - **Fixed, doc sentences the two commits made false** (`one-change-per-commit`). I1 with
+    R1: the hash's form is stated by the table's check and by `UserSecretHash`. H1: a
+    column that is nullable, or has a default, compiles past a model that lacks it. I2:
+    `user`'s entry exports its use case. I3 with R4: a bucket's object is read as its
+    entity. R2, R3: a use case now has an integration test.
+  - **Stated in the PR, no change.** I4 with R8: `L6.4`'s message names one roadmap item
+    where it changes two.
+  - **The outside read** returned nothing in the workflow (the `code-review` skill ended
+    without a report under a structured answer) and ran again as an agent of its own over
+    the build with its fixes (`general-purpose`, `opus high`; 70,541 tokens, 8 tool
+    calls): no findings, by reading alone, and not fully unanchored, as the skill read
+    part of this file. Design did not run: the built tree is the reviewed plan's.
+  - [D:ai] **`recognise` stays on `IdentityAuthenticator`** (the Shape's Decision 9), found
+    missing here by the outside read's first run. It bends
+    `command-runs-in-its-use-case` (strict): the command of `POST /identity` is found
+    under a service's name, as today. Source: the step keeps `apps/api` untouched (part
+    394, behaviour kept; it names `apps` among the places to bring up, so the support is
+    thin). The other option, his to pick: `RecogniseUserUseCase`, with `apps/api` and its
+    test layer edited; a `Later` line holds it.
+  - **For `Later`, from the build:** the lines of `application/CLAUDE.md` (`:16`, `:26`,
+    `:63`, `:73`, `:84-86`, `:104-111`) and `kernel/CLAUDE.md:28` that name user's Store
+    and entity are false since `L6.5`, corrected by `user-identity-rules-v7.diff`;
+    `docs/knowledge/tooling.md:114` and three `.entity.e2e.ts` files of
+    `kernel/data/__e2e__/chat/` name an entity no table has; `selectOne` in
+    `packages/testing/schema.test-util.ts:45` and `docs/knowledge/testing.md:79`.
 
 ## L5 — The code outside the modules, the chat as its reference
 
@@ -3586,77 +3341,144 @@ I also ran the draft's `remove-worktree` in a scratch repository with real git a
 
 ## L8 — L5's unit 2, `packages/`: the interrupted settings write, the queue's limits, stated types
 
-The third revision of its `shaper`'s draft: the second, which the owner settled (parts 282
-and 283) after the review kept as
-[research/l8/packages-shape-v1-review.md](research/l8/packages-shape-v1-review.md), with
-what he added in part 355, each altered row or line marked *Changed (part 355)*. The code
-is [research/l8/packages-shape-v3.diff](research/l8/packages-shape-v3.diff); the second
-revision stays beside it as `packages-shape-v2.md` and `packages-shape-v2.diff`.
+The fifth revision of its `shaper`'s draft, written here at `L8.3`: the third, which the
+owner settled (parts 282, 283 and 355) and which stood here until `L8.2`, brought up to
+the tree as L11, L4 and L6 left it, with the ends of the review of that move
+([research/l8/packages-shape-v4-review.md](research/l8/packages-shape-v4-review.md)).
+The code is [research/l8/packages-shape-v5.diff](research/l8/packages-shape-v5.diff), cut
+by commit under `research/l8/v5-commits/`, its runs under `research/l8/v5-runs/`; the
+third revision stays beside it as `packages-shape-v3.md` and `packages-shape-v3.diff`.
 
 ### Shape
 
-L5's unit 2, `packages/`: an interrupted settings write leaves no file behind and a failed cleanup is heard, `QueueError` says what failed, the tests hold three poll limits and one invariant, and the queue, S3 and codec files take their final form. "packages-N" is a finding of [research/l5/packages.md](research/l5/packages.md). The code is drawn whole in `packages-shape-v3.diff`, and `git apply --check` passes on `HEAD` `b2bb260e24`.
+[N:ai] Written at `L8.3` from
+[research/l8/packages-shape-v5.md](research/l8/packages-shape-v5.md), as its `shaper`
+returned it (`opus high`; 121,996 tokens, 29 tool calls for this revision); "I" in it is
+the `shaper`, and `commits/` and `runs/` in it are `v5-commits/` and `v5-runs/` here.
+Seen by the main session at `bf12d4f9c8`: `git apply --cached` of
+`packages-shape-v5.diff`, exit 0 (26 files, +546 −231; outside `packages/`, one test
+fake of the chat and two pages of `docs/knowledge/`); its six commits applied in turn
+give the same tree (`git write-tree`, one id). Settled under the night's leave (parts
+394 and 396): it holds no question; each choice taken for the owner is a `[D:ai]` of the
+Notes, his to strike. Its build is `run`, by one `implementer`, from `L8.4`.
 
-Third revision: it adds what the owner took in part 355, and each row or line it alters is marked *Changed (part 355)*. The rest stands as settled by parts 282 and 283. "The second revision" is `packages-shape-v2.diff`.
+L5's unit 2, `packages/`: an interrupted settings write leaves no file behind and a failed cleanup is heard, `QueueError` says what failed, the tests hold three poll limits and one invariant, and the queue, S3 and codec files take their final form. "packages-N" is a finding of [research/l5/packages.md](research/l5/packages.md). This is the fifth revision: the third, settled by parts 282, 283 and 355, brought up to `1b3e00b3bf`, whose code is L6's, by the fourth, with the ends of the fourth's review; L7 is not under it. Files: `packages-shape-v5.diff` (26 files, +546 −231: source 12 files, +198 −116; tests and test support 12, +346 −110; docs 2, +2 −5), `commits/commit-1.diff` to `commit-6.diff`, which apply in turn and give the same tree, and `runs/`. No rule file or `CLAUDE.md` changes, so there is no rules diff.
 
-**Already there:**
+**What changed since the fourth revision**
+
+Each by an end of its review; commits 1 to 3 are the fourth revision's, byte for byte.
+
+| Where | Was | Is |
+|---|---|---|
+| Rows 6 and 7, code | `encode`, `decode` and `ReadableModel` ask for a `Schema.Constraint` with the members listed by hand | they ask for Effect's own interface of those members, `Schema.ConstraintCodec` (`repos/effect/packages/effect/src/Schema.ts:855`), which `application/core/chat/__tests__/testing/chat.test-util.ts:47` already takes |
+| Row 7, code | `makeUpdate` leaves its answer inferred | it states it, in a spelling that holds its body (Decision 8) |
+| Row 17, docs | `testing.md` alone | also `docs/knowledge/roadmap.md`: its item on "`selectMany` rows encoded by hand" goes, as neither file it names holds such a row any more (`git grep`) |
+| Commits | ids `L8.1` to `L8.6` | `L8.<r>`, as `L8.1` is taken |
+| "What this buys" | both slips refused "in each of the six" | the wrong answer in all six; the dropped `orDie` in the four that have one |
+| `Later`, `encodeInsert` | "one case holds it" | the type check does not refuse it; four unit cases do |
+| "With L7" | no file in common | `roadmap.md` in common, no hunk near another; the two diffs apply together and are green |
+| `Assumed:` | `encodeRow`'s empty call cites `one-home-per-requirement` | it rests on the `Later` lines alone |
+
+At run time nothing changed: `schema-codec.ts` and `schema-row-codec.ts`, transpiled by Bun, are the same JavaScript as the fourth revision's. So the runs on Postgres, on real files and on the stand-ins are carried over, each file saying over which source it ran.
+
+**What the fourth revision changed against the third** (its rows 6 and 7 say what now stands)
+
+Rebuilt over the tree, the same change as before:
+- Rows 7 and 12: the hunks of `schema-row-codec.ts`, `schema-field.test.ts` and `schema-row-codec.test.ts`, which L11 and L6 had moved. Every other hunk of the third revision applied as it was.
+
+Redrawn, each by what decides it:
+
+| Row | Was | Is | Decided by |
+|---|---|---|---|
+| 6 | `SchemaCodec.encode` and `decode` state their answer by the codec's own members (`Effect<Codec['Encoded'], …>`) | the same answer by three type parameters (`<A, I, R>`), row 16's spelling | a run (`runs/types-hold-the-bodies.txt`): with the settled spelling, a body that answers the value unencoded, or the row undecoded, compiles with 0 errors; today's inferred types refuse it with 11 and 4. With the parameters each is refused at its own line. He took this spelling for `decodeUnknownOne` and `decodeUnknownMany` in part 355, "so that the compiler holds their bodies" |
+| 7 | `SchemaRowCodec.decodeOne` and `decodeMany` state theirs by the model's members | by type parameters, through a type `ReadableModel` | the same run: 0 errors for an undecoded row, 3 and 2 today |
+| 7 | `makeUpdate` states its answer through a new type `Written`, read off the model's own members | the same `Written`, by three type parameters defaulted to those members, which no caller names; the marker at `keepWritten`'s cast stays. The fourth revision had left the answer inferred | two runs (`runs/types-hold-the-bodies.txt`) and `composed-function-states-its-type`. As settled, a body that answers the set as the row, or the row as the set, compiles with 0 errors; inferred, 6 and 2 errors at its callers and tests, none at its line; by parameters, one error at its line for each. Decision 8 |
+| 7 | `makeInsert` states its answer | `SchemaModel.generateMinted` states its own, with the marker at its cast | `makeInsert` left the tree in L6. Of what replaced it, `encodeInsert` already states its answer; `generateMinted` does not (`composed-function-states-its-type`, `comment-says-why`, both form) |
+| 17 | — | two sentences and one example that say `encodeRow` stubs a repository's `selectOne`, a method only `FileRepository` has | L6's `Later` line, which gives them to this step |
+
+Left the Shape, as the tree no longer needs them:
+- The hunk of `application/core/chat/infra/data/run.repository.ts` (row 16), with Decision 9: the repository now decodes by the whole `Run`, and both calls compile unchanged. Row 16 touches one file of `packages/` alone.
+
+Stayed, though the audit (`research/l11/domain-acts-audit.md`) names it:
+- **`toDotEnvLine` refuses and makes the line in one function (row 2).** The audit asks for a check that ends in nothing and a line made after it. No rule does:
+  - `verb-marks-the-kind-of-work` binds an `ensure…`; `ensureWritable` already hands back nothing.
+  - `pure-code-returns-plain-values`, in L11's text (not landed), says a computation that refuses returns "a `Result` of what it answers, if anything, and its failure", which is this function's type.
+  - `act-that-refuses-is-one-static` holds for "a module's domain". It does say that elsewhere the unit runs the checks itself; `write` does so, by the one call that refuses.
+  - Cost of splitting: a `write` that forgets the check would compile and store a value no reader reads back.
+- **The unnamed `{ row, set }` of `makeUpdate` (row 7).** The audit calls it weak and ties it to an insert that takes a named variant. That is settled: an update takes the whole model (part 383). No rule asks the pair for a name.
+- **Its other lines on `packages/`:** `DbClient.create`, `S3Bucket.download`'s `{ head, blob }`. The settled Shape leaves both; no rule text settles either.
+
+With L7: the two steps share one file, `docs/knowledge/roadmap.md`: this step's hunk is at line 809, L7's at 490, 915, 1087 and 1129. L7's fourth revision passes `git apply --check` over this whole diff, and this diff over L7's. With both applied the type check and the lint exit 0 and the unit tests give 586 passed (`runs/apply-check.txt`), so neither step has a hunk to rebuild for the other.
+
+`Already there:`
 - The settings file is replaced only by an atomic rename (`packages/config/writer/config-writer.ts:80-86`).
-- `QueuePoll`, `SqsEvent`, `S3Bucket`'s service shape and `DbClient.create` are not edited.
-- A stated result type is already the form of `SchemaRowCodec.decodeUnknownOne` and `HandledQueue.buildConsume`; row 16 respells the first one's answer.
-- No doc names a unit renamed here, and the glossary's *a refused send* stays the word for a send that failed. No doc line changes. *Changed (part 355):* one comment outside this step goes false with row 4, `runtime/templates/lambda-worker.template.ts:15`, which names `Handled<…>`; L9 rewords it.
+- `QueuePoll`, `SqsEvent`, `S3Bucket`'s service shape, `DbClient.create` and `ConfigToggle` are not edited.
+- `ConfigToggle.build`, `SchemaUnion.toTagged`, `DbFilter.encode` and `SchemaRowCodec.encodeInsert` state their answers.
+- The glossary's *a refused send* stays the word for a send that failed.
+- One comment outside this step goes false with row 4: `runtime/templates/lambda-worker.template.ts:15` names `Handled<…>`. L9 rewords it.
 
-**Decisions:**
+**Decisions:** 3, 4, 5 and 7 are the owner's; none is reopened.
 
-1. **None of the three kinds never deferred is met.**
-   - **A security hole: no.** A settings file holds secrets (the database's URL, keys). Its temporary copy is created at mode 0600, so its owner alone reads it, and git ignores both places (`.gitignore:10,24`). I interrupted today's writer 1,700 times (20 bytes, 200 kB, 3 MB): 464 temporary files stayed, every one empty. The Design pass interrupted it 12,000 times: 2,943 stayed, every one empty. With the fix my 1,700 interrupts left none, and neither did the Design pass's 3,000. What remains: a killed process may leave a copy with content, at 0600, and so may a removal the system refuses, which now warns.
-   - **A loss of stored data: no.** In my 1,700 interrupts of today's writer the settings file was always whole: the old one 1,699 times, the new one once.
-   - **An irreversible contract: no.** No table, queue message, queue name or endpoint changes.
-2. **Behaviour that changes:**
-
-   | Who | Before | After |
-   |---|---|---|
-   | Operator who interrupts a command while it writes settings (`runtime/common/app-env.ts:71`, `scripts/worktree/worktree.service.ts:182`) | may find an empty `app.env.<x>.tmp` or `.env.<x>.tmp` | finds none; the interrupt waits for that one small write |
-   | The same, when the removal itself fails | silence | one `Warn`, `temporary settings file not removed`, with the platform's error, which names the path and no value |
-   | Operator reading the log, or the stored text of a Run whose send failed | `QueueError: ` and an empty text, then `[cause]: Error: …` | `QueueError: a send to the queue user-message-created failed`, then the same `[cause]` |
-   | Operator reading the defect of a stored object with no content type | `NoSuchElementError` with an empty text | the same error, its text `Effect.fromOption: Option.none` |
-   | User | — | nothing: neither text is served |
-
-   The third text says a send failed, never that the queue refused it: a timeout is wrapped too, and SQS may hold the message all the same. The fourth is a side effect of row 5's form.
-3. **A rule the step leaves departed from: `error-channel-holds-what-callers-settle`, by `DbTransaction.run`** (packages-3). `run` turns every `SqlError` into a defect, but its type still carries the one `self` fails with. This step only says so in the doc, the end L5's report chose, so the difference stays open as a `Later` line.
+1. **None of the kinds never deferred is met.**
+   - **A security hole: no.** A settings file holds secrets. Its temporary copy is created at mode 0600, and git ignores both places (`.gitignore:10,24`). Interrupted 600 times, today's writer left 150 temporary files, every one empty; the fixed one left none (`runs/interrupts.txt`). What remains: a killed process may leave a copy with content, at 0600, and so may a removal the system refuses, which now warns.
+   - **A loss of stored data: no.** In both runs the settings file was always whole, the old one or the new.
+   - **A contract that cannot change once deployed: no.** No table, queue message, queue name or endpoint changes.
+2. **Behaviour that changes:** the table under "What a caller or an operator can see".
+3. **His, part 282: `DbTransaction.run` stays departed from `error-channel-holds-what-callers-settle`** (packages-3). Its type still carries the `SqlError` that `run` turns into a defect; this step says so in the doc, and the difference stays a `Later` line.
    - **Cost:** a `catchTag('SqlError')` past `run` compiles, is green over `DbTransaction.layerTest` and dies in production. No caller writes one today.
-   - **Other end, the type excludes it:** `run` returns `Effect<A, Exclude<E, SqlError.SqlError>, R>`. Written plainly, tsc refuses it at the layer and at both doubles. It takes one helper whose result is asserted by a cast, with the language service's `unsafeEffectTypeAssertion` switched off on that line (the code has no such directive today), used by the layer and both doubles. Tried so in my copy: the whole repository type-checks and all 553 unit cases pass, and the doubles then die as the real layer does.
-   - **Other end, the rule:** an Applicability detail, on the owner's word.
-4. **Which `Pinged` do the two queue tests share?** (a) `{ chatId, messageId }`; (b) `{ id }`. Row 13. Pick (a): the log case checks two ids, and (b) would lose that. No rule decides it.
-5. **How much does the property run?** (a) 25 runs, each a file of at least 20 values; (b) the library's default count. Row 10. Pick (a): each run starts a Bun process, and the writer's test file takes about half a second. With these numbers five broken writers were caught 50 times of 50. With few values a run, 25 runs missed the break in 5 tries of 18. No rule names a count.
-6. **No commit edits a rule file or a `CLAUDE.md`**, so the No-go on those lines is not touched.
-7. **`first of its kind` rows:** none.
-8. ***Changed (part 355):* what the owner took.** All of it is types and casts; nothing a user or an operator sees changes.
-   - Taken: two casts and two `WORKAROUND` blocks of `queues.ts` (row 4); the cast of `ConfigFields.buildKeys` and one of the two of `ConfigFields.encode` (row 8); the exported types `Handled` and `HandledQueue` (row 4); the answers of `SchemaRowCodec.decodeUnknownOne` and `decodeUnknownMany`, so that the compiler holds their bodies (row 16).
-   - Not taken: the cast of `ConfigFields.build` stays as it is; `decodeOne` and `decodeMany` stay two functions, as rows 6 and 7 draw them; `FileRepository` is not touched.
-9. ***Changed (part 355):* row 16 reaches one file outside `packages/`.** `RunRepository.insert` and `update` decode by a variant their type parameter picks, and tsc cannot infer the answer there: 2 errors in `application/core/chat/infra/data/run.repository.ts`. (a) Each of the two calls names its answer as a type argument, the same type the method already declares; (b) the codec's change waits for L11, which redraws both methods. Pick (a): L8 is then green alone, and what runs is the same. Cost: L11 rewrites those two calls. If L11 lands first, that file's hunk is left out of L8. Commit 5 holds row 16 alone, so (b) stays one commit left out.
+4. **His, part 283: the two queue tests share `Pinged` of `{ chatId, messageId }`** (row 13), as the log case checks two ids.
+5. **His, part 283: the property runs 25 times,** each a file of at least 20 values (row 10), as each run starts a Bun process. Five broken writers were caught 50 times of 50.
+6. **No commit edits a rule file or a `CLAUDE.md`.**
+7. **His, part 355: what was taken and what was not.**
+   - Taken: two casts and two `WORKAROUND` blocks of `queues.ts` (row 4); the cast of `ConfigFields.buildKeys` and one of the two of `ConfigFields.encode` (row 8); the exported types `Handled` and `HandledQueue` (row 4); the answers of `decodeUnknownOne` and `decodeUnknownMany` (row 16).
+   - Not taken: the cast of `ConfigFields.build`; a fold of `decodeOne` and `decodeMany`, which stay two functions; `FileRepository`.
+8. **`makeUpdate` states its answer by three type parameters.** `[D:ai]`, taken for the owner under his leave, his to strike. Its source: part 355, which chose this spelling for `decodeUnknownOne` and `decodeUnknownMany` "so that the compiler holds their bodies"; `composed-function-states-its-type`; and two runs (`runs/types-hold-the-bodies.txt`). The three options:
+   - **(a) Taken: `A`, `I` and `RS`, defaulted to the update variant's own members, with `NoInfer` where the model is given.** The set answered as the row, the row answered as the set, and a `makeRowWith` that drops its `orDie` are each refused inside `schema-row-codec.ts`. Cost: three type parameters no caller names, on 16 more lines, on a function the `Later` list proposes to replace.
+   - **(b) Inferred, as today and in the fourth revision.** Cost: it departs from the rule, and each of those slips is reported at its callers and tests, not at its line.
+   - **(c) `Written` read off the model's members, as settled in the third revision.** Cost: the rule is met in words, but both swapped bodies compile with 0 errors.
+   - Two details carry (a), each seen to fail without: the inner call is `makeRowWith(model.update)`, as naming `M['update']` there refuses the right body (TS2375, TS377004); without the defaults and `NoInfer`, `Run.cases[run.status]` does not compile (`run.repository.ts:67`, TS2345).
+9. **`first of its kind` rows:** none.
 
-Decided by the `shaper`: 6, the `Assumed:` lines below.
+**Names.** New: `toDotEnvLines`, `ConfigEntry` (`config-writer.ts`), `ReadableModel` and `Written` (`schema-row-codec.ts`, unexported), `QueueError.queue`, `buildPingedBody` and `Ponged.ping` (test support). Renamed: `provideHandle` → `toProvidedHandle`, `createUpload` → `buildUpload` (both private). Gone: `toQueueHandlers`, the type `Handled`, the type export of `HandledQueue`. No name holds `Aggregate` or `Service`.
 
-**Rows.** "Stack" marks a file that L6's diff also changes (`user-identity-commit2-v4.diff`). The diffs of L4 (tenth revision), L7, L9 and L10 change none of these files. L11's fourth draft changes two: `run.repository.ts` (row 16) and `schema-field.test.ts` (row 12), where two of its hunks do not apply over this step's.
+**Flows**
+
+```
+write(entries)
+  toDotEnvLines ──refused──▶ defect naming the key, no file made
+  writeFileString(temporary, 0600)   an interrupt waits here
+  chmod ─▶ rename(temporary, path)
+     └─ failure, interrupt, defect ─▶ remove(temporary, force) ──refused──▶ Warn, own error kept
+```
+
+```
+send(message) ──▶ host's send ──fails──▶ QueueError { cause, queue }
+  ask, retry: catchTag('QueueError') ─▶ the Run is failed, its stored text names the queue
+```
+
+**Rows.** Neighbours are at `1b3e00b3bf`.
 
 | # | Unit | Finding | Neighbour |
 |---|---|---|---|
-| 1 | `packages/config/writer/config-writer.ts`: `write` shields its file write, logs a failed cleanup | 1, 5 | `application/core/chat/use-cases/ask-message.use-case.ts:101`; `packages/aws/queue/queue-poll.ts:181` |
-| 2 | same file: `toDotEnvLine`, `toDotEnvLines`, `ensureWritable` | 8, 9 | `application/core/chat/domain/chat/chat-ask.ts:29` (`Result`); `kernel/data/data-where.ts:49` (`Match.when`) |
+| 1 | `packages/config/writer/config-writer.ts`: `write` shields its file write, logs a failed cleanup | 1, 5 | `application/core/chat/use-cases/ask-message.use-case.ts:116`; `packages/aws/queue/queue-poll.ts:181` |
+| 2 | same file: `toDotEnvLine`, `toDotEnvLines`, `ensureWritable` | 8, 9 | `application/supporting/usage/adapters/llm-price-page.client.ts:103` (a value or a refusing text as a `Result`); `kernel/data/data-where.ts:49` (`Match.when`) |
 | 3 | `packages/aws/queue/queue-error.ts`: `QueueError`; the docs of `QueueSend.send` (`message-queue.ts:24`) and `layerSend` (`queues.ts`) say "fails", not "refuses" | 4 | `application/core/chat/domain/run/run.model.ts:38` |
-| 4 | *Changed (part 355).* `packages/aws/queue/queues.ts`: names, `consume` as a pipe, `fromConfig`'s defect, stated types, marker; `toQueueHandlers` and two casts go; `Handled` goes, and `index.ts` no longer exports `HandledQueue` | 10, 11, 12, 15, 19; part 355 | `HandledQueue.poll` in the same file; for `& this` and `& Q`, `QueueHandlers.handle`'s `queue: Admitted<Q, H, K> & K` |
+| 4 | `packages/aws/queue/queues.ts`: names, `consume` as a pipe, `fromConfig`'s defect, stated types, marker; `toQueueHandlers` and two casts go; `Handled` goes, and `index.ts` no longer exports `HandledQueue` | 10, 11, 12, 15, 19; part 355 | `HandledQueue.poll`, same file; for `& this` and `& Q`, `QueueHandlers.handle`'s `queue: Admitted<Q, H, K> & K` |
 | 5 | `packages/aws/s3/s3.client.ts`: `ObjectMetadata.decode`, `.build`, `buildUpload` | 7, 12 | `ObjectMetadata.buildInlineFileName`, same file |
-| 6 | `packages/schema/schema-codec.ts`: `encode`, `decode` | 15 | `SchemaRowCodec.decodeUnknownOne` |
-| 7 | `packages/schema/schema-row-codec.ts` (stack): four statics, `Written`, marker | 15, 19 | the same; `packages/db/db-migrate.ts:16` (`Effect.fn.Return`) |
-| 8 | *Changed (part 355).* `packages/config/config-fields.ts`, `packages/db/db-filter.ts` (stack): a marker at each cast; `buildKeys` with no cast, `encode` with one | 19; part 355 | the marker over `toProvidedHandle`'s cast in `queues.ts`; for `buildKeys`, `ConfigFields.build` beside it |
+| 6 | *Redrawn.* `packages/schema/schema-codec.ts`: `encode`, `decode` | 15 | row 16's `<A>` |
+| 7 | *Redrawn.* `packages/schema/schema-row-codec.ts`: `decodeOne`, `decodeMany`, `makeUpdate`, the marker at `keepWritten`; `schema-model.ts`: `generateMinted` | 15, 19 | `encodeInsert` and `WritableModel`, same file |
+| 8 | `packages/config/config-fields.ts`, `packages/db/db-filter.ts`: a marker at each cast; `buildKeys` with no cast, `encode` with one | 19; part 355 | the marker over the cast at `queues.ts:103`; for `buildKeys`, `ConfigFields.build` beside it |
 | 9 | `packages/db/db-transaction.ts`: doc of `run` | 3 | — |
-| 10 | `config-writer.test.ts`: three cases, one renamed, a property | 1, 5, 13 | `application/core/chat/__tests__/domain/run/run.model.test.ts:36`; `scripts/__tests__/testing/cli.test-layer.ts:7` |
+| 10 | `config-writer.test.ts`: three cases, one renamed, a property | 1, 5, 13 | `application/core/chat/__tests__/domain/run/run.model.test.ts:37`; `scripts/__tests__/testing/cli.test-layer.ts:7` |
 | 11 | `queue-poll.test.ts`: three limits | 2 | its own `yieldNow` counts |
-| 12 | `schema-row-codec.test.ts`, `schema-field.test.ts`: the refused path | 14 | `run.model.test.ts:75` |
+| 12 | `schema-row-codec.test.ts`, `schema-field.test.ts`: the refused path | 14 | `run.model.test.ts:76` |
 | 13 | new `packages/aws/queue/__tests__/testing/queue.test-fixture.ts`, used by `message-queue.test.ts` and `queues.test.ts` | 16 | `application/generic/user/__tests__/testing/user.test-fixture.ts` |
 | 14 | `packages/aws/__tests__/testing/e2e/queue.test-util.ts`: `createQueue` takes `Attributes`; `queue-poll.e2e.ts` drops its own | 16 | itself |
 | 15 | `queue-poll.e2e.ts:6`, `s3.client.e2e.ts:6`: inner aliases | 17 | `packages/db/__e2e__/db-transaction.e2e.ts:6` |
-| 16 | *New (part 355).* `packages/schema/schema-row-codec.ts` (stack): `decodeUnknownOne`, `decodeUnknownMany` answer by the member's own type; two calls in `application/core/chat/infra/data/run.repository.ts` name their answer | part 355 | `UpdatableModel`'s `readonly Type` in the same file; the `<A>` of `kernel/data/file/file.repository.ts:29` |
+| 16 | `packages/schema/schema-row-codec.ts`: `decodeUnknownOne`, `decodeUnknownMany` answer by the member's own type | part 355 | the `<A>` of `kernel/data/file/file.repository.ts:29` |
+| 17 | *New.* `packages/testing/schema.test-util.ts`: the doc of `encodeRow`; `docs/knowledge/testing.md`: the example of scripted reads; `docs/knowledge/roadmap.md`: a stale item goes | L6's `Later` line; the fourth revision's review | `issuesOf`'s doc, same file; `application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts:60` (`getOne` stubbed by the model) |
+
+One hunk sits outside `packages/` and `docs/knowledge/`: `application/core/chat/__tests__/testing/chat-queue.test-fake.ts` builds a `QueueError`, whose `queue` is now required, so it cannot wait.
 
 **Rows 1 and 2, `config-writer.ts`:**
 
@@ -3711,10 +3533,9 @@ export class QueueError extends Data.TaggedError('QueueError')<{
 ```
 
 - It is built once in source, in `Queues`' private `layerSend`: `new QueueError({ cause, queue: queue.queueName })`.
-- Chat's double `application/core/chat/__tests__/testing/chat-queue.test-fake.ts:27` adds `queue: UserMessageCreatedQueue.queueName`, a queue of its own list.
-- Its two `catchTag` readers stay (`ask-message.use-case.ts:86`, `retry-message.use-case.ts:70`). Their cases read of the stored text only that it includes `SQS is unavailable`, and they pass.
+- Its two `catchTag` readers stay (`ask-message.use-case.ts:102`, `retry-message.use-case.ts:80`), and their cases pass.
 
-**Row 4, `queues.ts`.** *Changed (part 355):* `map`, `fromConfig`, `Queues.make` and what goes.
+**Row 4, `queues.ts`:**
 
 ```ts
 const toProvidedHandle = …                              // was provideHandle, body unchanged
@@ -3733,27 +3554,23 @@ consume<RQ, ROut, E2, RIn>(declare, leaves):
 // QueueHandlers
 provide<ROut, E2, RIn>(layer): QueueHandlers<Q, H, E | E2, Exclude<R, ROut> | RIn, ROut | S>
 map<X>(this: Complete<Q, H, E, R, S> & this, build: (handled: HandledOf<Q, E, R, S>) => X): Array<X>
-//   Arr.map(this.handled, (handled) => build(toHandledOf(handled)))
 fromConfig(this: Complete<Q, H, E, R, S> & this, key: string): Config.Config<HandledOf<Q, E, R, S>>
-//   const { handled } = this
 //   its inner mapError to a ConfigError becomes:
 //   // `Config.Literals` admits only a name of the list.
 //   Effect.orDie
 // Queues
 static make<const Q extends ReadonlyArray<QueueClass>>(...queues: OneQueueEach<Q> & Q): Queues<Q>
-//   return new Queues<Q>(queues)
 decodeUrls(urls): Config.Config<ByQueue<Q, string>>
 layerSendFromUrls(urls): Layer.Layer<QueueServices<Q>, never, SQSService>
 layerSendFromBinding<RQ>(declare):
   Layer.Layer<QueueServices<Q>, never, Exclude<Exclude<RQ, Scope.Scope>, SendMessage>>
 ```
 
-- **`fromConfig`'s old error could not be reached:** the names given to `Config.Literals` and the list searched for the name are the same `handled` (`queues.ts:265-281`), and `Config.Literals` refuses any other name first (`repos/effect/packages/effect/src/Config.ts:1147`).
-- **What goes:** the function `toQueueHandlers` with its cast and its `WORKAROUND`, the cast and the `WORKAROUND` in `Queues.make`, and the exported type `Handled`. Both markers stood before this step. The class `HandledQueue` stays exported from `queues.ts`, as its unit file builds it; only the type export of `packages/aws/queue/index.ts` goes, which nobody imports.
-- **What a wrong list gets** (compared before and after on a probe file): a queue left unhandled is still refused with `noHandlerFor: "b"`, one handled twice with `handledTwice: "a"`. Two queues of one name are still refused with `two queues share the name: a`, in four lines where it was one.
+- **`fromConfig`'s old error could not be reached:** the names given to `Config.Literals` and the list searched are the same `handled`.
+- **What goes:** `toQueueHandlers` with its cast and `WORKAROUND`, the cast and `WORKAROUND` in `Queues.make`, the exported type `Handled`. The class `HandledQueue` stays exported from `queues.ts`, as its unit file builds it.
+- **What a wrong list gets** (the third revision's probe, not rerun): still refused with `noHandlerFor: "b"`, `handledTwice: "a"` and `two queues share the name: a`, the last in four lines where it was one.
 - The last type is nested because tsc refuses `Exclude<RQ, Scope.Scope | SendMessage>` while `RQ` is open.
-- `getQueueName`'s doc opens its reason with `WORKAROUND(no issue):` and says when it goes.
-- `consumeQueueMessages`: `repos/alchemy/packages/aws/src/SQS/QueueEventSource.ts:98-121`. I ran `consume` on a stand-in event source before and after: the same declaration, batch size, handled messages and one build of the services.
+- `consumeQueueMessages`: `repos/alchemy/packages/aws/src/SQS/QueueEventSource.ts:98-121`. On a stand-in event source, `consume` gave the same declaration, batch size, handled messages and one build of the services before and after (`runs/consume-and-s3.txt`).
 
 **Row 5, `s3.client.ts`:**
 
@@ -3764,33 +3581,55 @@ ContentDisposition: UndefinedOr.map(fileName, (name) => ObjectMetadata.buildInli
 function buildUpload(key: string, options: PutOptions)   // was createUpload
 ```
 
-On a stubbed S3, `put`, `head` and `download` gave the same results before and after, but for the text in Decision 2.
+On a stubbed S3, `put`, `head` and `download` gave the same results before and after, but for the defect's text (same file).
 
-**Rows 6 and 7, the codecs:**
+**Rows 6, 7 and 16, the codecs.** *Rows 6 and 7 redrawn.*
 
 ```ts
 // SchemaCodec
-encode(codec): (value: Codec['Type']) => Effect.Effect<Codec['Encoded'], never, Codec['EncodingServices']>
-decode(codec): (encoded: Codec['Encoded']) => Effect.Effect<Codec['Type'], never, Codec['DecodingServices']>
-// SchemaRowCodec
-decodeOne(model): (row: Option.Option<M['Encoded']>) =>
-  Effect.Effect<Option.Option<M['Type']>, never, M['DecodingServices']>
-decodeMany(model): (rows: ReadonlyArray<M['Encoded']>) =>
-  Effect.Effect<ReadonlyArray<M['Type']>, never, M['DecodingServices']>
-makeInsert(model): (input: M['insert']['~type.make.in']) => Effect.Effect<
-  { readonly row: M['insert']['Encoded']; readonly set: M['insert']['Type'] },
-  never, M['insert']['EncodingServices']>
+static readonly encode = <A, I, R>(codec: Schema.ConstraintCodec<A, I, unknown, R>) => …
+                                    // (value: A): Effect.Effect<I, never, R>
+static readonly decode = <A, I, R>(codec: Schema.ConstraintCodec<A, I, R, unknown>) => …
+                                    // (encoded: I): Effect.Effect<A, never, R>
+
+/** A model that decodes the row `I` into `A`. */
+type ReadableModel<A, I, R> = Model.Any & Schema.ConstraintCodec<A, I, R, unknown>
 /** What an update writes of its variant's value or row `A`: the keys its input holds, and `K`. */
 type Written<A, K> = Types.Simplify<Partial<A> & Pick<A, Extract<K, keyof A>>>
-makeUpdate(model): (input /* unchanged */) => Effect.fn.Return<
-  { readonly row: Written<M['update']['Encoded'], Renewed<M>>
-    readonly set: Written<M['update']['Type'], Renewed<M>> },
-  never, M['update']['EncodingServices']>
+// SchemaRowCodec
+decodeOne<A, I, R>(model: ReadableModel<A, I, R>):
+  (row: Option.Option<I>) => Effect.Effect<Option.Option<A>, never, R>
+decodeMany<A, I, R>(model: ReadableModel<A, I, R>):
+  (rows: ReadonlyArray<I>) => Effect.Effect<ReadonlyArray<A>, never, R>
+decodeUnknownOne<A>(model: Schema.Top & { readonly DecodingServices: never; readonly Type: A }):
+  (row: Option.Option<unknown>) => Effect.Effect<Option.Option<A>>
+decodeUnknownMany<A>(the same): (rows: ReadonlyArray<unknown>) => Effect.Effect<ReadonlyArray<A>>
+/** …
+ * `A`, `I` and `RS` are the variant's own, never named by a caller: read off `M` in the answer's
+ * type, they would let a body that answers the value as the row compile.
+ */
+static readonly makeUpdate = <
+  M extends UpdatableModel,
+  A extends object = M['update']['Type'],
+  I extends object = M['update']['Encoded'],
+  RS = M['update']['EncodingServices'],
+>(
+  model: M & {
+    readonly update: Schema.ConstraintCodec<NoInfer<A>, NoInfer<I>, unknown, NoInfer<RS>>
+  },
+) => …  // makeRowWith(model.update), no type argument; its input's type and its body unchanged
+  // (input): Effect.fn.Return<
+  //   { readonly row: Written<I, Renewed<M>>; readonly set: Written<A, Renewed<M>> }, never, RS>
+// SchemaModel
+generateMinted<M extends InsertableModel>(model: M): Effect.Effect<Minted<M>>
 ```
 
-What this buys: with `Effect.orDie` dropped from `SchemaCodec.encode`, tsc reports the slip in three other files today. With the stated types it reports it on the line itself.
+- **What this buys:** a body that answers its input is refused on the function's own line in all six (`encode`, `decode`, `decodeOne`, `decodeMany`, `decodeUnknownOne`, `decodeUnknownMany`), and a dropped `Effect.orDie` in the four that have one: `decodeOne` and `decodeMany` call `SchemaCodec.decode`. `makeUpdate`'s two swapped bodies are refused on its line too (Decision 8).
+- **Its cost:** two callers that hold a codec left generic name the three types as type arguments, as tsc infers `unknown` there: `makeRowWith` in `schema-row-codec.ts` and `encodeRow` in `packages/testing/schema.test-util.ts`. Every other caller compiles unchanged, `makeUpdate`'s three among them (`chat.repository.ts:87`, `run.repository.ts:67`, `llm-price.repository.ts:57`).
+- A run-time case already turns red under a codec that decodes no row (`runs/wrong-bodies.txt`), so the types are a second hold, not the only one.
+- `encodeInsert` compiles when it answers its record unencoded, today and after; four unit cases turn red. It is not a row of this step: `For Later`.
 
-**Row 8, the markers.** *Changed (part 355).* Each is `WORKAROUND(no issue):`, at its own cast, with what the cast asserts. The marker the second revision added at `ConfigFields.buildKeys` is deleted with that cast, and the one at `encode` is reworded for the one cast left there.
+**Row 8, the markers.** Each is `WORKAROUND(no issue):`, at its own cast, with what the cast asserts and when it goes.
 
 ```ts
 /** Each field's key, for a text that names it. */
@@ -3802,32 +3641,18 @@ static readonly buildKeys = <K extends string>({ fields }: {
   Rec.filter(encoded, (setting) => Predicate.isNotUndefined(setting)) as ConfigEntriesOf<F>
 ```
 
-`buildKeys` answers a `string` a key where it answered the key's own literal; no caller reads the literal (`kernel/config/app-env.ts:56`, `config-stage.ts:48`). `Rec.filter` keeps the same entries as the `Option` round trip did: `repos/effect/packages/effect/src/Record.ts:817-831`.
+`buildKeys` answers a `string` a key where it answered the key's own literal; no caller reads the literal (`kernel/config/app-env.ts:56`, `config-stage.ts:48`).
 
 | Cast | Asserts | Goes when |
 |---|---|---|
 | `ConfigFields.build` | each field's key and the type its `Config` reads | `Rec.map` keeps a generic record's keys |
-| `ConfigFields.encode` | each field's key and its encoded type: "the values keep theirs" | a filter over a generic record keeps each key with its own value type |
+| `ConfigFields.encode` | each field's key and its encoded type | a filter over a generic record keeps each key with its own value type |
 | `DbFilter.encode` | a table's filter is one Drizzle's own queries take | `relationsFilterToSQL` takes a table's own filter |
+| `keepWritten`, `SchemaModel.generateMinted` | the type of keys picked at run time | a pick by keys known at run time alone can be typed |
 
-**Row 9, doc of `run`:** "Runs `self` in one transaction. Under `DbTransaction.layer` a `SqlError` is a defect, the transaction's own and one `self` fails with, which the type still carries: a catch of it past `run` never runs there, though it does under the two test layers, which hand it on."
+**Row 9, doc of `run`:** "Runs `self` in one transaction. Under `DbTransaction.layer` a `SqlError` is a defect, the transaction's own and one `self` fails with, which the type still carries: a catch of it past `run` never runs there, though it does under the two test layers, which hand it on." Seen on Postgres (`runs/postgres-cases.txt`).
 
-**Row 16, the codec's answers.** *New (part 355).*
-
-```ts
-static readonly decodeUnknownOne =
-  <A>(model: Schema.Top & { readonly DecodingServices: never; readonly Type: A }) =>
-  (row: Option.Option<unknown>): Effect.Effect<Option.Option<A>> => …     // body unchanged
-static readonly decodeUnknownMany =
-  <A>(model: Schema.Top & { readonly DecodingServices: never; readonly Type: A }) =>
-  (rows: ReadonlyArray<unknown>): Effect.Effect<ReadonlyArray<A>> => …    // body unchanged
-// run.repository.ts, insert; update the same with T and set
-SchemaRowCodec.decodeUnknownOne<(typeof Run.cases)[F['status']]['Type']>(Run.cases[fields.status])
-```
-
-What this buys: a body that answers the undecoded row is refused by tsc at its own line (TS2375, each of the two tried). Today it compiles and only the unit cases catch it. The other callers, the chat's and the message's repositories and the tests, compile unchanged.
-
-**Rows 13 and 14, test support:**
+**Rows 13, 14 and 17, test support:**
 
 ```ts
 // queue.test-fixture.ts, by '#testing/aws/queue/queue.test-fixture'; not exported from the entry
@@ -3840,77 +3665,115 @@ export const buildPingedBody = (messageId: string) => string
 export const createQueue = Effect.fnUntraced(function* (
   name: string,
   { Attributes }: { readonly Attributes?: { readonly VisibilityTimeout: string } } = {},
-)   // sqs.createQueue({ Attributes, QueueName: … })
+)
+// schema.test-util.ts
+/** A helper: a read of one row that finds `value`, encoded as `model`'s row. */
+export const encodeRow = …           // its signature unchanged
+// docs/knowledge/testing.md
+const orders = { getOne: () => Ref.get(found) }
+// docs/knowledge/roadmap.md: the two lines of "`selectMany` rows encoded by hand; …" go
 ```
 
-`apps/e2e/testing/stand.test-layer.ts:41` passes no options, so its queue keeps SQS's own attributes. `sendPinged` moves into the one case that uses it.
+`apps/e2e/testing/stand.test-layer.ts:41` passes no options to `createQueue`, so its queue keeps SQS's own attributes.
 
-**Who calls what is retyped.** The whole repository type-checks with these types.
-- **L10 (`apps/`):** `HandledQueue.poll` at `apps/workers/workers.layer.ts:68`, in `WorkersApp.pollProcess`, which becomes `pollQueues`; `QueueHandlers.map` at `apps/workers/workers.main.ts:19`; `layerSendFromUrls` at `apps/api/api.layer.ts:80`; `provide` and `decodeUrls` at `apps/queues/queues.ts:32,52`.
-- **L9 (`runtime/`):** `consume` at `runtime/templates/lambda-worker.template.ts:69`; `map` and `fromConfig` at `runtime/apps/workers.app.ts:30,38`; `layerSendFromBinding` at `runtime/apps/api.app.ts:30`.
-- **L7 (`scripts/`):** `ConfigWriter` at `scripts/worktree/worktree.service.ts:163,182`, signatures unchanged.
-- **L4 and L6:** the repositories' calls of `SchemaRowCodec`, whose arguments are unchanged.
-
-**Examples.** Each was seen red in a copy under the break named.
+**Examples.** Each was seen red under the body named (`runs/wrong-bodies.txt`).
 
 | Given / When / Then | Seam | Turned red by |
 |---|---|---|
-| Given a settings write held open, when its fiber is interrupted and the write then ends, then the temporary file is removed after it | `ConfigWriter.write` over `FileSystem.layerNoop` | today's code (`['removed']`) |
-| Given a refused `chmod` and a refused removal, when settings are written, then the write fails with the `chmod`'s error and one `Warn` carries the removal's | same | today's code (no log) |
-| Given a missing folder, when settings are written, then `writeFile` fails `NotFound` on a path that starts `<folder>/absent/app.env.`, and nothing is logged | `ConfigWriter.write` on real files | the fix without `force: true`; a temporary file made elsewhere, so that `chmod` or `rename` fails instead |
+| Given a settings write held open, when its fiber is interrupted and the write then ends, then the temporary file is removed after it | `ConfigWriter.write` over `FileSystem.layerNoop` | today's code |
+| Given a refused `chmod` and a refused removal, when settings are written, then the write fails with the `chmod`'s error and one `Warn` carries the removal's | same | today's code; the line at `Error` |
+| Given a missing folder, when settings are written, then `writeFile` fails `NotFound` on a path that starts `<folder>/absent/app.env.`, and nothing is logged | `ConfigWriter.write` on real files | the fix without `force: true`; a temporary file made elsewhere |
 | Given any value the writer accepts, of the pieces a reader treats apart, when it is written, then Bun and Effect read it back alike (property) | same | the writer accepting `$`, `"`, `\` or a carriage return, or writing bare all but blanks, `#`, quotes, `$` and `\`: 10 of 10 runs each |
 | Given ten batches in handling, when one ends, then the eleventh is received and not before | `QueuePoll.poll` over the test's SQS | `batchesInFlight` 9, 11 or 100,000 |
-| Given five failed receives, when 12,499 ms have passed, then there were five receives, and at 12,500 six | same | the cap at 4 s, 5.001 s or 60 s |
+| Given failing receives, when 12,499 ms have passed, then there were five, and at 12,500 six | same | the cap at 4 s, 5.001 s or 60 s |
 | Given a message its consume reported failed, when the batch settles, then it is hidden for 900 s, the queue's own visibility | same | `hide(retried, 0)`, or the poll's own visibility |
 | Given a send SQS's client fails, when it fails, then `error.message` is `a send to the queue pinged failed` | the queue class's `send` | an empty text, as today |
 | Given a row of another shape, when it is decoded, then it dies at `['value', 'createdAt']` | `SchemaRowCodec.decodeOne` | a codec that decodes no row; today's case stays green under it |
 | Given a value for a column the variant never fills, when the variant is made, then it is refused at `['carrier', 'value']` | `SchemaField.Never` through `makeEffect` | `Schema.String` in place of `Schema.Never` |
 
-- The property asks the writer what it accepts: its pieces include the four refused ones, and each value first passes `ConfigWriter.ensureWritable`. Its title names the pieces, as a lone surrogate, which no setting holds, is accepted and reads back changed.
-- The old case "leaves no file behind when interrupted while it writes" interrupts at `chmod`, so it becomes "… interrupted after its write, before the rename".
-- The case of the refused column reads the issue from `makeEffect`: `new PlacedOrder(…)` throws a plain `Error`, not a schema error.
-- *Changed (part 355):* rows 4, 8 and 16 owe no new case, as no behaviour changes. `ConfigFields.encode`'s own case turns red when the filter keeps an absent setting.
-- `red-test-questions-the-code-first`: no existing case turns red under this step. Two are made stricter (row 12), one gains an assertion (row 3), one is renamed.
+Rows 4 to 9, 16 and 17 owe no new case, as no behaviour of theirs changes but the defect's text of row 5, which no case reads.
 
 **Assumed:**
-- [N:ai] Assumed (decided, `behaviour-only-as-asked`): what does the shield cover? (a) the file write alone; (b) write, `chmod` and rename. Row 1. Pick (a): an interrupt at the other two leaves nothing behind.
-- [N:ai] Assumed (decided, `log-recover-annotate-apart`): how does a failed cleanup speak? (a) `Warn`, "temporary settings file not removed"; (b) `Error`. Row 1. Pick (a): the write already fails with its own error.
-- [N:ai] Assumed (decided, `error-carries-what-its-readers-read`): what does `QueueError` carry? (a) the queue's name in a field and in its text; (b) a fixed text. Row 3. Pick (a): a failed Run's text then says which queue.
-- [N:ai] Assumed (decided, the Intent's "Preserve existing policies and behavior"): which of two bad keys does `ensureWritable` name? (a) the first as given, as today; (b) the first sorted, as `write` does. Row 2. Pick (a).
-- [N:ai] Assumed (decided, `test-verdict-is-determined`): how is the interrupt shown? (a) by call order over the library's no-op file system; (b) on real files. Row 10. Pick (a): on real files today's code left no file about two times in three, so the case would often pass.
-- [N:ai] Assumed (decided, `variation-is-a-value`): how does `createQueue` take a visibility? (a) an optional `Attributes`, as SQS names it; (b) a second helper. Row 14. Pick (a).
+- [N:ai] Assumed (`decided`, a run of mine, part 355 and `composed-function-states-its-type`): how do rows 6 and 7 state their types? (a) by type parameters, two generic callers naming them; (b) not at all, as today: a wrong body is refused at its callers, a dropped `orDie` in other files; (c) as settled: a wrong body compiles. Pick (a).
+- [D:ai] Assumed (`decided` for the owner under his leave, his to strike; part 355, `composed-function-states-its-type` and two runs): how does `makeUpdate` state its answer? (a) by three type parameters defaulted to the variant's members, which no caller names, 16 more lines; (b) not at all, as today: a departure from the rule, a wrong body refused at its callers alone; (c) through `Written` read off the model, as settled: a set passes as the row. Row 7, Decision 8. Pick (a).
+- [N:ai] Assumed (`decided`, the brief's "redrawn on what replaced it"): does `generateMinted` take row 7's stated type and row 8's marker? (a) yes; (b) no, left with its cast and a plain comment. Pick (a): with its `orDie` and cast dropped, tsc then reports two errors on its line instead of 41 elsewhere.
+- [N:ai] Assumed (`decided`, L6's `Later` lines): does `encodeRow` keep its last empty call, `encodeRow(model)(value)()`? (a) yes, its doc alone corrected; (b) no, with four callers in `application/` edited. Row 17. Pick (a).
+- [N:ai] Assumed (`decided`, `behaviour-only-as-asked`): what does the shield cover? (a) the file write alone; (b) write, `chmod` and rename. Row 1. Pick (a): an interrupt at the other two leaves nothing behind.
+- [N:ai] Assumed (`decided`, `log-recover-annotate-apart`): how does a failed cleanup speak? (a) `Warn`; (b) `Error`. Row 1. Pick (a): the write already fails with its own error.
+- [N:ai] Assumed (`decided`, `error-carries-what-its-readers-read`): what does `QueueError` carry? (a) the queue's name in a field and in its text; (b) a fixed text. Row 3. Pick (a).
+- [N:ai] Assumed (`decided`, the Intent's "Preserve existing policies and behavior"): which of two bad keys does `ensureWritable` name? (a) the first as given, as today; (b) the first sorted, as `write` does. Row 2. Pick (a).
+- [N:ai] Assumed (`decided`, `test-verdict-is-determined`): how is the interrupt shown? (a) by call order over the no-op file system; (b) on real files, where today's code often leaves no file. Row 10. Pick (a).
+- [N:ai] Assumed (`decided`, `variation-is-a-value`): how does `createQueue` take a visibility? (a) an optional `Attributes`, as SQS names it; (b) a second helper. Row 14. Pick (a).
 
-**Asked of each added thing** (`behaviour-only-as-asked`): the shield is packages-1, the warning and `force: true` are packages-5, and the text is packages-4. Without `force: true` the new warning would fire each time the write failed before making its file. No setting, option or export is added outside test support.
+No `[Q:ai]`: each choice above has a source.
 
-**What stays because a rule already holds there:**
-- `Effect.orDie` at `queue-poll.ts:174`.
-- `MessageQueue.layerSends`, `HandledQueue.buildConsume` and `HandledQueue.provide`, which are internal.
-- *Changed (part 355):* the casts of row 7, of `ConfigFields.build` and of `DbFilter.encode`: only their reason gains the marker.
+**What a caller or an operator can see**
 
-**For `Later`:** packages-3's end (Decision 3); a text that names the object's key when a stored object has no content type.
+| Who | Before | After | Reason |
+|---|---|---|---|
+| Operator who interrupts a command while it writes settings (`runtime/common/app-env.ts:71`, `scripts/worktree/worktree.service.ts:182`) | may find an empty `app.env.<x>.tmp` or `.env.<x>.tmp` | finds none; the interrupt waits for that one small write | packages-1 |
+| The same, when the removal itself fails | silence | one `Warn`, `temporary settings file not removed`, with the platform's error, which names the path and no value | packages-5 |
+| Operator reading the log, or the stored text of a Run whose send failed | `QueueError: ` and an empty text, then `[cause]: Error: …` | `QueueError: a send to the queue user-message-created failed`, then the same `[cause]` | packages-4 |
+| Operator reading the defect of a stored object with no content type | `NoSuchElementError` with no text of its own | the same error, its text `Effect.fromOption: Option.none` | a side effect of row 5's form |
+| User; a person running `make` otherwise | — | nothing | neither text is served |
 
-**Commits, in order.** *Changed (part 355):* the second revision's four, and a fifth. The first three are as they were, each green then on the stack of L4's fifth revision and L6. Commits 4 and 5 were checked on `HEAD`: type check, lint and format clean, 558 unit cases each.
-1. `:bug: fix`: row 1, with its three cases and the renamed one.
-2. `:bug: fix`: row 3, its assertion and chat's double.
-3. `:white_check_mark: test`: the property with `settingValue`, `isAccepted` and `readBack` of row 10, and rows 11 to 15. It is green on today's writer, so it guards commit 4.
-4. `:recycle: refactor`: rows 2 and 4 to 9. Its message names the S3 defect's new text as a side effect of the form, and `fromConfig`'s old error as unreachable.
-5. `:recycle: refactor`: row 16.
+The third text says a send failed, never that the queue refused it: a timeout is wrapped too, and SQS may hold the message all the same.
 
-**Size:** *Changed (part 355):* source 12 files, +195 −117; tests 11 files, +342 −105. Against the second revision: 5 files, +38 −61.
+**Asked of each added thing** (`behaviour-only-as-asked`): the shield is packages-1; without it a temporary file outlives the interrupt. The warning is packages-5; without it a copy of the secrets stays unheard. `force: true` keeps that warning from firing each time a write failed before making its file. The text is packages-4; without it a failed Run's record names no queue. No setting, option or export is added outside test support.
+
+**Who calls what is retyped.** The whole repository type-checks with these types.
+- **L9 (`runtime/`):** `consume` at `runtime/templates/lambda-worker.template.ts:69`; `map` and `fromConfig` at `runtime/apps/workers.app.ts:30,38`; `layerSendFromBinding` at `runtime/apps/api.app.ts:30`.
+- **L10 (`apps/`):** `HandledQueue.poll` at `apps/workers/workers.layer.ts:68`; `QueueHandlers.map` at `apps/workers/workers.main.ts:19`; `layerSendFromUrls` at `apps/api/api.layer.ts:80`; `provide` and `decodeUrls` at `apps/queues/queues.ts:32,52`.
+
+**Commits, in order.** Each is whole and green alone (`runs/commit-<n>-checks.txt`; 0 is the BASE). `<r>` is set at the build from the next free id, in the table's order.
+
+| # | Subject | Holds | Unit cases, whole project |
+|---|---|---|---|
+| 1 | `:bug: fix(chat-domain-unions): L8.<r> Leave no temporary settings file behind` | row 1, its three cases, the renamed one | 565 |
+| 2 | `:bug: fix(chat-domain-unions): L8.<r> Name the queue whose send failed` | row 3, its assertion, chat's double | 565 |
+| 3 | `:white_check_mark: test(chat-domain-unions): L8.<r> Hold the poll's limits and the writer` | the property of row 10, rows 11 to 15 | 570 |
+| 4 | `:recycle: refactor(chat-domain-unions): L8.<r> State the packages' types and drop casts` | rows 2 and 4 to 9 | 570 |
+| 5 | `:recycle: refactor(chat-domain-unions): L8.<r> Hold an unknown row's decode to its type` | row 16 | 570 |
+| 6 | `:memo: docs(chat-domain-unions): L8.<r> Say what encodeRow and a scripted read do` | row 17 | 570 |
+
+The BASE has 562. Commit 3 is green on today's writer, so it guards commit 4. Commit 4's message names the S3 defect's new text as a side effect of the form, and `fromConfig`'s old error as unreachable; it carries a `Decision:` paragraph for the type-parameter spelling of rows 6 and 7, and one for `makeUpdate` with Decision 8's three options.
+
+**Cases removed or edited, by commit**
+
+| Commit | Case | What happens | What holds its claim now |
+|---|---|---|---|
+| 1 | `leaves no file behind when interrupted while it writes` | renamed `… interrupted after its write, before the rename`, as it interrupts at `chmod`; its body unchanged | itself; the interrupt during the write is the new `removes its temporary file once the write an interrupt met has ended` |
+| 2 | `fails a send SQS refuses with a QueueError of its cause, …` | renamed, one assertion added on the text | itself |
+| 3 | `writes each value bare or in double quotes, …` | its two readings move into `readBack`; the same values expected | itself |
+| 3 | `is none on a variant built without it, and refuses a value` | split: `assert.throws` passed on any throw | `is none on a variant built without it` and `refuses a value a variant is built with, naming the column` |
+| 3 | `dies on a row of another shape` | made stricter: the path in place of "is a schema error" | itself |
+| 3 | the cases of `message-queue.test.ts`, `queues.test.ts`, `queue-poll.e2e.ts` | take the shared fixture or `createQueue`; no expectation changes | themselves |
+
+No case is removed, and no existing case turned red under this step.
 
 **Visible check:**
 
 ```sh
-bun --bun vitest run --project unit packages   # 80 cases on HEAD; more once L4 has landed
+bun --bun vitest run --project unit packages   # 81 cases before the step, 89 after
 make check
 ```
 
+**For `Later`:**
+- packages-3's end (Decision 3).
+- A text that names the object's key when a stored object has no content type.
+- `SchemaRowCodec.encodeInsert` compiles when it answers its record unencoded: the type check does not refuse it; four unit cases do (three of its own and one of `SchemaField.Never`, `runs/types-hold-the-bodies.txt`). `makeUpdate`'s spelling may hold it too, not tried here.
+- `makeUpdate`, `keepWritten` and `makeRowWith` still serve a partial record no production caller hands them (L4's D5): an `encodeUpdate(model)(record)` would take their place, and could be held to its type.
+- `docs/knowledge/architecture.md:337` gives `QueueHandlers` a `poll(urls)`; the code has `HandledQueue.poll(url)` alone.
+- `packages/aws/queue/queues.ts` holds three exported classes (packages-18), asked at this step's close.
+
 `Unverified:`
-- **The e2e run and what else `make check` holds** beyond type check, lint, format and unit tests. Not run: `createQueue` with `VisibilityTimeout: '0'`, `QueuePoll` and `S3Bucket` on floci, and `HandledQueue.consume` in a real Lambda.
-- **Row 9's sentence** on Postgres. The refuter showed it over the real layer on a stubbed `SqlClient`.
+- **Everything on the AWS emulator:** `createQueue` with `VisibilityTimeout: '0'`, `queue-poll.e2e.ts`, `s3.client.e2e.ts`, `kernel/data/__e2e__/file/file.repository.e2e.ts`, `apps/e2e`, and `HandledQueue.consume` in a real Lambda.
+- **What else `make check` holds** beyond type check, lint, format, unit tests and doc-lint: `api-client-check`, `link-check`, `migration-check`, `sh-lint`, the e2e run.
 - **A send that times out after SQS took the message** was not provoked.
 - **The interrupt runs** were made on macOS under Bun alone, not on Linux.
-- **The whole stack.** *Changed (part 355):* over L4's tenth revision, L6's code and L7's v2 this diff applies whole, the type check is clean and 565 of 566 unit cases pass. The one red case is there without this diff too: a hunk of L7's `refresh-llm-price.command.ts` does not apply over L4's tenth revision. With L10's v2 and L11's fourth draft added, and L11's own text of `schema-field.test.ts` taken for the two hunks that clash, the type check is clean. L11's next draft is not seen.
+- **The compile errors of a wrong queue list** are the third revision's probe, not rerun.
+- **Over L7's code:** the final cut applies over L7's fourth revision, with type check, lint and unit tests green; its Postgres and emulator cases were not run there.
+- **The runs carried over** (Postgres, interrupts, `consume` and S3, 27 of the 30 wrong bodies) were made over the fourth revision's source or an earlier one, not repeated over this one.
 
 ### Notes
 
@@ -3959,6 +3822,103 @@ make check
   and 5; a type check over L4's Shape as its review leaves it (L4's sixth revision adds a
   function beside `DbFilter.encode` in `packages/db/db-filter.ts`, a file of row 8); its
   branch `refactor/chat-domain-unions-L8`.
+
+- [N:ai] **The fourth revision is kept** (`L8.1`), under the night's leave (parts 394 and
+  396): the settled Shape above, the third revision, no longer applies to the tree
+  (`git apply --check` fails at a chat file that moved and at two tests of
+  `packages/schema`). Its `shaper` (`opus high`; 337,064 tokens, 75 tool calls; it stood
+  idle for ninety minutes on a run of its own and was stopped and resumed by the main
+  session) brought it up to L6's code, without L7 under it. Files:
+  [research/l8/packages-shape-v4.md](research/l8/packages-shape-v4.md),
+  `packages-shape-v4.diff`, `v4-commits/` (six), `v4-runs/`. Seen by the main session at
+  `c94dca6027`: the whole diff applies (25 files, +539 −225; outside `packages/` one test
+  fake of the chat and one page, `docs/knowledge/testing.md`) and its six commits in turn
+  give the same tree. What it redraws against the settled Shape, each by a run of its
+  own (`v4-runs/types-hold-the-bodies.txt`): `SchemaCodec.encode` and `decode`, and
+  `SchemaRowCodec.decodeOne` and `decodeMany`, state their answers by type parameters,
+  as with the settled spelling a body that answers its input unencoded or undecoded
+  compiles; `makeUpdate`'s answer stays inferred and the type `Written` is not made, as
+  stated it lets a set pass as the row; `generateMinted` takes what the Shape gave
+  `makeInsert`, which left the tree in L6. Row 2 (`toDotEnvLine`) stays though L11's
+  audit names it: no rule asks for the split. L7 and L8 edit no file in common.
+
+- [N:ai] **Its review as a plan is back and decided** (`L8.2`): the workflow
+  `review-l8-shape-v4`, Rules (`opus medium`) and Design (`opus high`) over what the
+  fourth revision changes against the settled third, with a second reader (`opus high`)
+  on each finding; 659,116 tokens, 99 tool calls, about 13 minutes. 9 findings, 7
+  confirmed and 2 refuted, none of a loss of data. The whole result:
+  [research/l8/packages-shape-v4-review.md](research/l8/packages-shape-v4-review.md).
+  The same `shaper` draws the fifth revision with these ends.
+  - **D1, taken.** `SchemaCodec.encode`, `decode` and `ReadableModel` wrote by hand,
+    three times, what Effect exports as `Schema.ConstraintCodec`; the library's type is
+    taken (built by the Design pass: no error, the four wrong bodies still refused on
+    their own lines).
+  - [D:ai] **D2 with R1: `makeUpdate` states its answer through `Written`, in a spelling
+    that holds its body.** The fourth revision left it inferred, as the settled spelling
+    lets a set pass as the row; that departed from the settled row 7 (part 355) and from
+    `composed-function-states-its-type`, with no end named. A third spelling, built by
+    the Design pass and again by the second reader, states the answer and refuses both
+    wrong bodies inside the function, with no caller changed: type parameters with
+    defaults of the model's own members under `NoInfer`. Source: part 355 ("so that the
+    compiler holds their bodies"), the rule, the two runs. Cost: three type parameters no
+    caller names, about 15 lines, on a function the Shape's Later list proposes to
+    replace. The other options, his to pick: inferred (a wrong body is refused only at
+    its callers in `application/`), or the settled spelling as written (a wrong body
+    compiles).
+  - **R2:** the build's commits take their round ids at the build, as `L8.1` is taken.
+    **R3, R4** (`claim-only-what-was-seen`): two sentences of the Shape said more than
+    its runs show; corrected, with the missing runs added.
+  - **D4, taken:** a stale open item of `docs/knowledge/roadmap.md` (rows of `selectMany`
+    encoded by hand, naming two tests that encode none any more) leaves in row 17, so
+    L7 and L8 then share that page, in hunks far apart.
+  - **Refuted:** R5 (no unsupported claim is left on L7's diff applying over this one)
+    and D3 (the empty last call of `encodeRow` is already a `Later` line).
+  - Fixes `L8.1`: its message says `make link-check` gave 0 errors, which was not seen;
+    the check gave 1 error, a link of the kept draft written relative to this file's
+    folder. The link is corrected in the kept copy; the check now gives 0 errors.
+
+- [N:ai] **The build is back** (`L8.4` to `L8.9`), the step whole by one `implementer`
+  (`opus high`: code every module calls, a settings file of secrets and a queue among it;
+  285,574 tokens, 41 tool calls, about 8 minutes), started from the fifth revision's six
+  diffs: `L8.4` Leave no temporary settings file behind, `L8.5` Name the queue whose send
+  failed, `L8.6` Hold the poll's limits and the writer, `L8.7` State the packages' types
+  and drop casts, `L8.8` Hold an unknown row's decode to its type, `L8.9` Say what
+  encodeRow and a scripted read do. Seen by the main session at `74005358c9`: `make
+  check` exit 0 (570 unit cases in 91 files, 166 e2e cases in 22, on this tree's stage,
+  so the queue's and S3's cases on the emulator, which the `shaper` could not run, pass
+  over this code); 26 files, +546 −231, outside `packages/` one test fake of the chat and
+  two pages of `docs/knowledge/`; the built tree is the tree the drawn diff gives
+  (`git diff` of the two, empty). The commits' trailer reads `Claude Code`, the
+  `implementer`'s session default; its model is `opus`.
+- [N:ai] Reviewed to `L8.9`. The build's review is back and decided: the workflow
+  `review-l8-build`, Intent and Rules (`opus medium`), Hunt (`opus high`), with a second
+  reader (`opus high`) on the four findings about behaviour; 883,538 tokens, 117 tool
+  calls, about 9 minutes. 6 findings, none of a loss of data and none showing the code
+  doing wrong; the four the second reader read are all confirmed. The Hunt pass ran the
+  writer on real files (1,500 interrupts, 300 pairs of writes at once, 60 processes
+  killed while writing: no temporary file left, the settings file whole at mode 0600
+  each time), the queue's consumer old against new on the same events (the same failures
+  answered), and compared the codecs' emitted JavaScript (identical). The whole result:
+  [research/l8/packages-build-review.md](research/l8/packages-build-review.md). The fixes
+  landed as `L8.10 (REVIEW)` by the same `implementer` (324,940 tokens, 10 tool calls,
+  about 4 minutes), tests alone; seen by the main session at `b065dde252`: `make check`
+  exit 0 (570 unit cases, 166 e2e cases); 2 files, +34 −22.
+  - **I1, fixed.** The owner's Decision 5 (part 283) asks the writer's property for files
+    of at least 20 values; the case drew 20 and dropped those the writer refuses, so its
+    files held 3 to 11. It now draws 100 or more, keeps those the writer's own check
+    takes and discards a draw left with fewer than 20 (500 files seen: 20 to 49 values).
+  - **H1, fixed:** the case that reads `QueueError`'s queue builds a list of two, so a
+    body naming the list's first queue is red. **H2, fixed** (older than the step): a
+    case holds that the temporary file, which holds the secrets, is made at mode 0600.
+    **R1, fixed:** the interrupt case's recorder keeps each call's path. **R2, fixed:** a
+    helper of one case is written in that case.
+  - **Stated in the PR, no change.** I2: `L8.6`'s message says two refusals passed on any
+    throw, where one did; and its "each a file of at least 20 values" was false until
+    `L8.10`.
+  - **The outside read** (the `code-review` skill at `high` over the build with its
+    fixes; `general-purpose`, `opus high`, 68,608 tokens): no important finding; five
+    lower items, three new, which go to `Later`. Design did not run: the built tree is
+    the reviewed plan's.
 
 ## L9 — L5's unit 3, `kernel/` with `runtime/`: every reason named, one source a fact, true names
 
@@ -8370,6 +8330,10 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
 
 ## Later
 
+- From L8's build and its reviews (`L8.10`): `packages/aws/queue/queues.ts:74`, the doc of `Complete` says the handlers' `poll` requires it, but `QueueHandlers` has no `poll` (the same stale fact as `docs/knowledge/architecture.md:337`); `queues.ts:104`, `:179`, `:215`, three older `WORKAROUND` notes do not say when they go (`comment-says-why`, form); `packages/config/writer/config-writer.ts:110`, the cleanup warns of a temporary file never made where a parent of the target path is a regular file; `config-writer.ts:106`, an interrupt that lands as the rename runs ends the fiber interrupted with the new settings in place, which the doc of `write` could say; `application/core/chat/__tests__/testing/chat-queue.test-fake.ts:31`, the refusing double names `UserMessageCreatedQueue` whichever queue was sent to, and no assertion reads the name. Proposed end: the two docs and the notes with L9 or the roadmap, the double with L10 (`apps/` and the chat's callers), the warning on the owner's word.
+- From L6's build (`L6.5`): `application/CLAUDE.md` and `kernel/CLAUDE.md` still name user's Store and entity, corrected by [research/l6/user-identity-rules-v7.diff](research/l6/user-identity-rules-v7.diff), which applies after L11's and L4's rule diffs and lands on the owner's word. `docs/knowledge/tooling.md:114` speaks of an entity's `.entity.e2e.ts`, and `kernel/data/__e2e__/chat/{chat,message,run}.entity.e2e.ts` keep that suffix with no entity behind them; `packages/testing/schema.test-util.ts:45` and `docs/knowledge/testing.md:79` describe `encodeRow` as a stub of a repository's `selectOne`, a method only `FileRepository` still has. Proposed end: the renames with L9 (`kernel/`), the two sentences with L8 (`packages/`). And the detail the review of L6's plan asks of `write-names-its-rows` (a write of a row no model declares, whose value stays out of a span, answers nothing), on the owner's word.
+- From L4's build (`L4.161`, `L4.162`): `application/CLAUDE.md` (its lines on usage's folders, on what `data/` may import, on Stores and `SchemaRowCodec`) and `kernel/CLAUDE.md` (where an entity sits) still describe usage with Stores and entities, which the code no longer has; an agent that follows them would add one back. Their edit is drawn as [research/l4/usage-rules-v12.diff](research/l4/usage-rules-v12.diff), which applies after [research/l11/domain-acts-rules-v5.diff](research/l11/domain-acts-rules-v5.diff) and lands, as every rule's edit, on the owner's word. Proposed end: both diffs land once he accepts L11's and L4's code, then the replays question.
+- From the review of L4's eleventh draft ([research/l4/usage-shape-v11-review.md](research/l4/usage-shape-v11-review.md), its D7, Worth exploring): the dispatch of a repository's `update` over one record or a list (`updateGiven` behind its overload signatures) stands in chat's and Run's repositories and, once L4 is built, in the price's; L6 takes the form next. One helper served chat and price in the second reader's copy with every test green; Run's keeps its own, as it answers the variant of its argument. A new shared unit (`minimal-inside-each-unit`), so the owner's: asked with `SchemaRowCodec.insertWith` at L11's close.
 - From the review of L11's build
   ([research/l11/domain-acts-build-review.md](research/l11/domain-acts-build-review.md)),
   what its fix pass does not take: `InsertOf` reads each field's type off the select
