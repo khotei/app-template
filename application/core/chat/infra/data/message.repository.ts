@@ -1,3 +1,5 @@
+import { desc, inArray } from 'drizzle-orm'
+
 import { Array as Arr, Context, Effect, Layer, Match, Option, Predicate, type Types } from 'effect'
 
 import {
@@ -14,6 +16,7 @@ import { DbQuery } from '@app-template/packages/db'
 import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
 
 import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
+import { activeRunStatuses } from '#chat/domain/run/run.model'
 
 /** A message an insert stores: a user's or an assistant's less its Run, a row of its own. */
 export type MessageInsert = InsertOf<typeof Message>
@@ -45,7 +48,10 @@ type MessageRead = Types.Simplify<
   }
 >
 
-/** A message's row with the Run its author reads it with: a user's newest, an assistant's own. */
+/**
+ * A message's row with the Run its author reads it with: a user's active, else its newest, an
+ * assistant's own.
+ */
 const toRow = ({ assistantMessageRun, userMessageRun, ...message }: MessageRead) => ({
   ...message,
   run: Match.value(message).pipe(
@@ -56,10 +62,19 @@ const toRow = ({ assistantMessageRun, userMessageRun, ...message }: MessageRead)
   ),
 })
 
-/** Every read nests the Runs `toRow` picks from, a user message's newest first. */
+/**
+ * A user message's active Run, else its newest: by time alone, a failed Run dated later, by a rival
+ * retry or another clock, would hide the queued one from its worker.
+ */
+const activeThenNewestFirst: SelectOptionsOf<'runs'>['orderBy'] = (run) => [
+  desc(inArray(run.status, activeRunStatuses)),
+  ...EntityOrder.buildNewestFirst(run),
+]
+
+/** Every read nests the Runs `toRow` picks from. */
 const withRuns = {
   assistantMessageRun: true,
-  userMessageRun: { orderBy: EntityOrder.newestFirst },
+  userMessageRun: { orderBy: activeThenNewestFirst },
 } as const
 
 export class MessageRepository extends Context.Service<

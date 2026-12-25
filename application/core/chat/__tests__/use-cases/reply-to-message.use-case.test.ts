@@ -772,8 +772,11 @@ describe('ReplyToMessageUseCase', () => {
           assertSchemaEquals(ChatNotFoundError, chatGone, new ChatNotFoundError({ id: chatId }))
           assert.deepStrictEqual(gone, [runGone])
           assert.deepStrictEqual(
-            Arr.map(yield* meter.billed, ({ owner }) => owner.purpose),
-            [LlmUsagePurpose.make('reply'), LlmUsagePurpose.make('summary')],
+            Arr.map(yield* meter.billed, (bill) => bill.owner),
+            [
+              { purpose: LlmUsagePurpose.make('reply'), userId: owner },
+              { purpose: LlmUsagePurpose.make('summary'), userId: owner },
+            ],
           )
           assert.lengthOf(yield* assistant.summarised, 1)
           assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
@@ -963,7 +966,7 @@ describe('ReplyToMessageUseCase', () => {
     })
 
     it.effect(
-      'of a message whose newest Run is no longer active fails RunNotFoundError, writing nothing and asking no assistant',
+      'of a message with no active Run fails RunNotFoundError, writing nothing and asking no assistant',
       () => {
         const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
         const reads = Ref.makeUnsafe<ReadonlyArray<MessageWhere>>([])

@@ -598,7 +598,7 @@ def patterns():
             "    yield* withRun(userMessage.run,",
             "      (started) => answer(userMessage).pipe(…))",
             "  }, Effect.uninterruptible)",
-            "// withRun(newest, work):",
+            "// withRun(run, work):",
             "const started = yield* runs.update(next, …)",
             "return yield* work(started).pipe(",
             "  Effect.onError((cause) =>",

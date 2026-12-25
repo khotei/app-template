@@ -7,6 +7,7 @@ import type {
 import { EntityOrder } from '@app-template/kernel/data'
 import { SchemaModel } from '@app-template/packages/schema'
 
+import { ChatFactory } from '#chat/domain/chat/chat-factory'
 import { Chat, type ChatNotFoundError, type ChatTitle } from '#chat/domain/chat/chat.model'
 import type { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
@@ -53,7 +54,10 @@ export class UserChatController extends Context.Service<
     /** The user's chats, the newest created first. */
     readonly listChats: (where: UserChatsWhere) => Effect.Effect<ReadonlyArray<Chat>>
     readonly getChat: (where: UserChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
-    /** Sets the title of the user's chat, read right before the write that stores it whole. */
+    /**
+     * Sets the title of the user's chat, read right before the write that stores it whole; dies
+     * when the chat is deleted between the two.
+     */
     readonly renameChat: (
       where: UserChatWhere,
       title: ChatTitle,
@@ -92,9 +96,7 @@ export class UserChatController extends Context.Service<
       userId,
     }: UserChatFields) {
       const minted = yield* SchemaModel.generateMinted(Chat)
-      return yield* chats.insert(
-        new Chat({ ...minted, context: Option.none(), title: Option.none(), userId }),
-      )
+      return yield* chats.insert(ChatFactory.createChat({ userId }, minted))
     })
 
     const listChats = Effect.fn('UserChatController.listChats')(function* ({

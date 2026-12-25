@@ -58,13 +58,21 @@ export class RunActiveError extends Schema.TaggedError<RunActiveError>()(
   'RunActiveError',
   { id: RunId },
   { httpApiStatus: 409 },
-) {}
+) {
+  override get message() {
+    return `the chat's newest Run ${this.id} is still active`
+  }
+}
 
 export class RunNotRetryableError extends Schema.TaggedError<RunNotRetryableError>()(
   'RunNotRetryableError',
   {},
   { httpApiStatus: 409 },
-) {}
+) {
+  override get message() {
+    return 'no failed newest Run to retry in the chat'
+  }
+}
 
 const runFields = {
   chatId: ChatId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),

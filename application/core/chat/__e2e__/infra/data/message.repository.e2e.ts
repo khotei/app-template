@@ -1,6 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Cause, DateTime, Effect, Layer } from 'effect'
-import { TestClock } from 'effect/testing'
 
 import { UserId } from '@app-template/application/user/domain'
 import {
@@ -13,7 +12,7 @@ import {
 } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { SchemaModel } from '@app-template/packages/schema'
-import { assertSchemaEquals } from '@app-template/packages/testing'
+import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageFactory } from '#chat/domain/message/message-factory'
@@ -24,7 +23,7 @@ import {
 } from '#chat/domain/message/message.model'
 import { MessageId } from '#chat/domain/message/message.util'
 import { RunFactory } from '#chat/domain/run/run-factory'
-import { type FailedRun, QueuedRun } from '#chat/domain/run/run.model'
+import { type ActiveRun, type FailedRun, QueuedRun } from '#chat/domain/run/run.model'
 import { RunId } from '#chat/domain/run/run.util'
 import { MessageRepository } from '#chat/infra/data/message.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
@@ -33,7 +32,9 @@ const RepositoriesTest = Layer.mergeAll(MessageRepository.layer, RunRepository.l
   Layer.provideMerge(DatabaseClientTest),
 )
 
-const parentCreatedAt = DateTime.toDateUtc(DateTime.makeUnsafe(0))
+const parentCreatedAt = DateTime.toDateUtc(epoch)
+/** A second past `epoch`: when a case's later row was made. */
+const secondLater = DateTime.makeUnsafe(1000)
 
 const userId = UserId.make('0192d4e0-7b3a-7c00-8000-000000000010')
 const strangerId = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
@@ -63,33 +64,55 @@ const seed = Effect.gen(function* () {
   )
 })
 
-/** A user's message `text` in `inChat` with its queued Run, neither stored. */
-const createAsked = Effect.fnUntraced(function* (inChat: ChatId, text: string) {
+/** A user's message `text` in `inChat` and its queued Run, both made at `createdAt`, not stored. */
+const createAsked = Effect.fnUntraced(function* (
+  inChat: ChatId,
+  text: string,
+  createdAt: DateTime.Utc = epoch,
+) {
   const minted = yield* Effect.all({
     message: SchemaModel.generateMinted(UserMessage),
     run: SchemaModel.generateMinted(QueuedRun),
   })
-  return MessageFactory.createUserMessage({ id: inChat, userId }, { minted, text })
+  return MessageFactory.createUserMessage(
+    { id: inChat, userId },
+    {
+      minted: {
+        message: { ...minted.message, createdAt },
+        run: { ...minted.run, createdAt, updatedAt: createdAt },
+      },
+      text,
+    },
+  )
 })
 
 /** A user's message in `inChat` and its Run, failed so the chat takes another; read back with it. */
-const askFailed = Effect.fnUntraced(function* (inChat: ChatId, text: string) {
+const askFailed = Effect.fnUntraced(function* (
+  inChat: ChatId,
+  text: string,
+  createdAt: DateTime.Utc = epoch,
+) {
   const messages = yield* MessageRepository
   const runs = yield* RunRepository
-  const created = yield* createAsked(inChat, text)
+  const created = yield* createAsked(inChat, text, createdAt)
   const asked = yield* messages.insert(created)
   const failed = RunFactory.moveToFailed(asked.run, Cause.fail('529 overloaded'))
   yield* runs.insert(failed)
   return { ...asked, run: failed }
 })
 
-/** The assistant's "Hello" to `question`, by the Run its retry queued, all stored. */
+/** The assistant's "Hello" to `question`, by the Run its retry queued a second later, all stored. */
 const storeReply = Effect.fnUntraced(function* (question: { readonly run: FailedRun }) {
   const messages = yield* MessageRepository
   const runs = yield* RunRepository
-  const { createdAt, id } = yield* SchemaModel.generateMinted(AssistantMessage)
+  const { id } = yield* SchemaModel.generateMinted(AssistantMessage)
   const minted = yield* SchemaModel.generateMinted(QueuedRun)
-  const retry = RunFactory.createRetryRun(question.run, minted)
+  const createdAt = secondLater
+  const retry = RunFactory.createRetryRun(question.run, {
+    ...minted,
+    createdAt,
+    updatedAt: createdAt,
+  })
   const completed = RunFactory.moveToCompleted(RunFactory.moveToStarted(retry), {
     assistantMessageId: id,
     usage,
@@ -133,13 +156,15 @@ describe('MessageRepository', () => {
         const runs = yield* RunRepository
         yield* seed
         const asked = yield* createAsked(chatId, 'Hi')
-        yield* TestClock.adjust('1 second')
-        const { createdAt, id } = yield* SchemaModel.generateMinted(AssistantMessage)
+        const { id } = yield* SchemaModel.generateMinted(AssistantMessage)
         const completed = RunFactory.moveToCompleted(RunFactory.moveToStarted(asked.run), {
           assistantMessageId: id,
           usage,
         })
-        const reply = MessageFactory.createAssistantMessage(completed, { createdAt, text: 'Hello' })
+        const reply = MessageFactory.createAssistantMessage(completed, {
+          createdAt: secondLater,
+          text: 'Hello',
+        })
 
         const inserted = yield* messages.insert([asked, reply])
         yield* messages.insert([])
@@ -160,16 +185,16 @@ describe('MessageRepository', () => {
         const db = yield* DatabaseClient
         const messages = yield* MessageRepository
         yield* seed
-        const later = DateTime.toDateUtc(DateTime.makeUnsafe(1000))
+        const later = DateTime.toDateUtc(secondLater)
         const question = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000052')
         const followUp = MessageId.make('0192d4e0-7b3a-7c00-8000-000000000051')
         /*
-         * Seeded by row: `generateMinted` makes ids in creation order, which would hide the order
-         * read.
+         * Seeded by row, the later first: `generateMinted` makes ids in creation order, which would
+         * hide the order read, as would rows stored in it.
          */
         yield* db.insert(messageTable).values([
-          { author: 'user', chatId, createdAt: parentCreatedAt, id: question, text: 'Hi', userId },
           { author: 'user', chatId, createdAt: later, id: followUp, text: 'And?', userId },
+          { author: 'user', chatId, createdAt: parentCreatedAt, id: question, text: 'Hi', userId },
         ])
         yield* db.insert(runTable).values(
           Arr.map(
@@ -205,8 +230,8 @@ describe('MessageRepository', () => {
       Effect.gen(function* () {
         const messages = yield* MessageRepository
         yield* seed
-        const asked = yield* Effect.forEach(['One', 'Two', 'Three', 'Four'], (text) =>
-          askFailed(chatId, text).pipe(Effect.tap(() => TestClock.adjust('1 second'))),
+        const asked = yield* Effect.forEach(['One', 'Two', 'Three', 'Four'], (text, index) =>
+          askFailed(chatId, text, DateTime.makeUnsafe(index * 1000)),
         )
 
         const middle = yield* messages.select(
@@ -232,7 +257,6 @@ describe('MessageRepository', () => {
           const messages = yield* MessageRepository
           yield* seed
           const question = yield* askFailed(chatId, 'Hi')
-          yield* TestClock.adjust('1 second')
           const reply = yield* storeReply(question)
 
           assert.deepStrictEqual(
@@ -278,7 +302,6 @@ describe('MessageRepository', () => {
           const messages = yield* MessageRepository
           yield* seed
           const question = yield* askFailed(chatId, 'Hi')
-          yield* TestClock.adjust('1 second')
           const reply = yield* storeReply(question)
 
           const asked = yield* messages.getOne({ author: 'user', chatId, id: question.id, userId })
@@ -293,6 +316,53 @@ describe('MessageRepository', () => {
             replied,
             new MessageNotFoundError({ id: reply.id }),
           )
+        }).pipe(Effect.provide(RepositoriesTest)),
+    )
+
+    it.effect.each<{
+      readonly activate: (queued: QueuedRun) => ActiveRun
+      readonly failedAt: ReadonlyArray<number>
+      readonly name: string
+    }>([
+      {
+        activate: (queued) => queued,
+        failedAt: [1000],
+        name: 'a queued one, its refused ask dated by a clock ahead',
+      },
+      {
+        activate: (queued) => queued,
+        failedAt: [-1000, 1000],
+        name: 'a queued one, a rival retry refused while it waited',
+      },
+      {
+        activate: (queued) => RunFactory.moveToStarted(queued),
+        failedAt: [1000],
+        name: 'one a dead worker left started',
+      },
+    ])(
+      "reads a user's message with its active Run, not with a failed one dated later: $name",
+      ({ activate, failedAt }) =>
+        Effect.gen(function* () {
+          const messages = yield* MessageRepository
+          const runs = yield* RunRepository
+          yield* seed
+          const created = yield* createAsked(chatId, 'Hi')
+          const asked = yield* messages.insert(created)
+          const failed = yield* Effect.forEach(failedAt, (at) =>
+            SchemaModel.generateMinted(QueuedRun).pipe(
+              Effect.map((minted) => {
+                const createdAt = DateTime.makeUnsafe(at)
+                const queued = RunFactory.createFirstRun(asked, { ...minted, createdAt })
+                return RunFactory.moveToFailed(queued, Cause.fail('529 overloaded'))
+              }),
+            ),
+          )
+          const active = activate(asked.run)
+          yield* runs.insert([active, ...failed])
+
+          const read = yield* messages.getOne({ author: 'user', chatId, id: asked.id, userId })
+
+          assert.deepStrictEqual(read, new UserMessage({ ...asked, run: active }))
         }).pipe(Effect.provide(RepositoriesTest)),
     )
   })

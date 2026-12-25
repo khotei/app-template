@@ -33,7 +33,10 @@ paths:
     split order starts from), or chooses between outcomes; a value made otherwise (copied, a plain
     pick of fields, wrapped in its field's type, or converted to another unit: `toCents(amount)`)
     is no rule and is made by its caller as any other step (`OrderFactory.note(text)` →
-    `{ note: Option.some(text) }`).
+    `{ note: Option.some(text) }`), but for a new record that starts with a stored value none
+    of its inputs holds (an order with no note yet), which its model's factory makes and states:
+    such a value is no schema default, which every other construction would take unseen, as a field
+    a read alone fills may be.
   - A condition a read or a write states in its filter, one that carries a rule included
     (`{ id, note: Option.none() }`, so only an order with no note takes one), is written by the
     use case or the service that makes the call, never by a rule group.

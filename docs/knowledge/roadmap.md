@@ -651,8 +651,7 @@ moves it into its own `Later` and deletes it here.
   `ReplyToMessageUseCase.reply`); a system test holds the case Postgres refuses, its reply
   taken back (`apps/e2e/api/chat.e2e.ts`). Way out: a test over Postgres of the rival's
   settlement.
-- (2026-11-13) Errors without context: `RunNotRetryableError` not why, the assistant's errors
-  only `error.message`
+- (2026-11-13) Errors without context: the assistant's errors only `error.message`
   (`LlmCall.toLlmError` in `kernel/llm/llm-call.ts`); `IdentityUnknownError`
   stays empty, so no secret reaches a reply or a log. Left: the lab's step for it was skipped.
   First check, by a live run, which of an error's fields reach the api's and the worker's logs and
@@ -810,7 +809,7 @@ Left open by the lab, each with its place:
 - recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
   (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
 - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
-  [D:ai] in L2 — `title-chat.use-case.test.ts:31`
+  [D:ai] in L2 — `title-chat.use-case.test.ts:38`
 
 ### From `ddd-structure`
 
@@ -868,7 +867,7 @@ row, the first three below.
 - A usage insert that dies after a title was answered dies the title's handler, so the queue
   delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
   stops (Hunt, shown) — `user-llm-usage-meter.ts:83`,
-  `apps/queues/chat/chat-initialized.handler.ts:11-25`. On a transport error the cause holds two
+  `apps/queues/chat/chat-initialized.handler.ts:13-27`. On a transport error the cause holds two
   defects, the raw `AiError` one of them, so `LlmCall.failAsLlmError`
   (`kernel/llm/llm-call.ts`) maps nothing, the reply's handler skips its `LlmError` branch
   and dies, and a title is redelivered (Hunt of the recut, shown).
@@ -968,7 +967,7 @@ The chat and usage code:
 
 - `LlmError` crosses `ReplyToMessageUseCase` and `TitleChatUseCase`, against the check on the
   types of a module's entry — `application/core/chat/infra/adapters/chat-assistant.llm.ts:172`,
-  `use-cases/reply-to-message.use-case.ts:53`, `title-chat.use-case.ts:37`.
+  `use-cases/reply-to-message.use-case.ts:53`, `title-chat.use-case.ts:39`.
 - Outside the module only review keeps `AskMessageUseCase` out of its entry, and TS2307 refuses
   its file (Hunt) — `ask-message.use-case.ts`, its `layerNoDeps`. Every construction of the ask
   now requires the Runs' limiter, so none runs without the limits; an operation added to the use
@@ -1003,7 +1002,7 @@ Tests:
   run until it is dropped by hand — `runtime/__tests__/testing/e2e/e2e.test-setup.ts:42-46`.
 - The assistant's test moves the `TestClock` in every case of its failure tables, though only the
   529's retry waits (`effect-test-is-an-effect`, judgement) —
-  `application/core/chat/__tests__/adapters/chat-assistant.llm.test.ts:298,379`.
+  `application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts:320,401`.
 - The metered client's test: `createMessage` and `timedOut` passed by name (`callback-is-a-lambda`),
   and the clock moved in every case where only the interrupt is about time
   (`effect-test-is-an-effect`) — `kernel/llm/__tests__/llm.client.test.ts:103,117,154`.
@@ -1111,7 +1110,7 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   its order at the command — `packages/config/writer/config-writer.ts` — open
 - L5: `LlmError` compared by part of its message with no class check, in a table of three asks;
   whether the rule's "text a person reads" case covers it —
-  `application/core/chat/__tests__/adapters/chat-assistant.llm.test.ts:300` — open
+  `application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts:322` — open
 - L4: `make setup`'s guards on an empty value: `PORT_BASE=''` still passes the guard, the
   `STAGE` guard was not checked, and `TREE_PORT_BASE`'s `sed` would print two lines for an empty
   line followed by the appended one (the implementer's reading, not run) — `Makefile:36-40,116`

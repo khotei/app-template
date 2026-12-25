@@ -37,7 +37,7 @@ const messageFields = {
 export class UserMessage extends Model.Class<UserMessage>('UserMessage')({
   ...messageFields,
   author: Schema.tag('user'),
-  /** Its newest Run, read with it and never written. */
+  /** Its active Run, or its newest when none is active, read with it and never written. */
   run: Run.pipe(Model.FieldOnly(['select'])),
 }) {}
 export class AssistantMessage extends Model.Class<AssistantMessage>('AssistantMessage')({

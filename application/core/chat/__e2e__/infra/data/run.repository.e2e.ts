@@ -1,7 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Cause, DateTime, Effect, Exit, Layer, Struct } from 'effect'
+import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Struct } from 'effect'
 import { SqlError } from 'effect/sql'
-import { TestClock } from 'effect/testing'
 
 import { UserId } from '@app-template/application/user/domain'
 import {
@@ -39,6 +38,7 @@ const seededAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-11-09T00:00:00.123
 const userId = UserId.make('0192d4e0-7b3a-7c00-8000-0000000000a0')
 const strangerId = UserId.make('0192d4e0-7b3a-7c00-8000-0000000000af')
 const chatId = ChatId.make('0192d4e0-7b3a-7c00-8000-0000000000a1')
+const otherChatId = ChatId.make('0192d4e0-7b3a-7c00-8000-0000000000a3')
 const userMessageId = MessageId.make('0192d4e0-7b3a-7c00-8000-0000000000a2')
 const replyId = MessageId.make('0192d4e0-7b3a-7c00-8000-0000000000a9')
 
@@ -57,8 +57,8 @@ const overloaded = Cause.fail('529 overloaded')
 /** `userMessage` as its Run names it. */
 const userMessageOfRun = { chatId, id: userMessageId, userId }
 
-/** The time an update writes a second after the Run it moves was stored. */
-const movedAt = DateTime.makeUnsafe(1000)
+/** A second before `epoch`, the time an update writes: when an arrow's Run was made. */
+const madeAt = DateTime.makeUnsafe(-1000)
 
 const usage = {
   cacheReadTokens: 100,
@@ -73,17 +73,24 @@ const createQueued = SchemaModel.generateMinted(QueuedRun).pipe(
   Effect.map((minted) => RunFactory.createFirstRun(userMessageOfRun, minted)),
 )
 
-/** The user, the chat, the user message a Run answers, and the assistant's reply to it. */
+/** A queued Run of `userMessage` made at `madeAt`, not stored. */
+const createEarlier = createQueued.pipe(
+  Effect.map((queued) => new QueuedRun({ ...queued, createdAt: madeAt, updatedAt: madeAt })),
+)
+
+/** The user and two chats of theirs, in one the user message a Run answers and the reply to it. */
 const seed = Effect.gen(function* () {
   const db = yield* DatabaseClient
   yield* db.insert(users).values({ createdAt: seededAt, id: userId })
-  yield* db.insert(chats).values({
-    createdAt: seededAt,
-    id: chatId,
-    title: null,
-    updatedAt: seededAt,
-    userId,
-  })
+  yield* db.insert(chats).values(
+    Arr.map([chatId, otherChatId], (id) => ({
+      createdAt: seededAt,
+      id,
+      title: null,
+      updatedAt: seededAt,
+      userId,
+    })),
+  )
   yield* db
     .insert(messageTable)
     .values([userMessage, { ...userMessage, author: 'assistant', id: replyId, text: 'Hello' }])
@@ -110,7 +117,7 @@ const arrows: ReadonlyArray<{
   {
     arrow: Effect.gen(function* () {
       const runs = yield* RunRepository
-      const created = yield* createQueued
+      const created = yield* createEarlier
       const queued = yield* runs.insert(created)
       return { from: queued, to: RunFactory.moveToStarted(queued) }
     }),
@@ -119,7 +126,7 @@ const arrows: ReadonlyArray<{
   {
     arrow: Effect.gen(function* () {
       const runs = yield* RunRepository
-      const created = yield* createQueued
+      const created = yield* createEarlier
       const queued = yield* runs.insert(created)
       return { from: queued, to: RunFactory.moveToFailed(queued, overloaded) }
     }),
@@ -128,7 +135,7 @@ const arrows: ReadonlyArray<{
   {
     arrow: Effect.gen(function* () {
       const runs = yield* RunRepository
-      const created = yield* createQueued
+      const created = yield* createEarlier
       const started = yield* runs.insert(RunFactory.moveToStarted(created))
       return {
         from: started,
@@ -140,7 +147,7 @@ const arrows: ReadonlyArray<{
   {
     arrow: Effect.gen(function* () {
       const runs = yield* RunRepository
-      const created = yield* createQueued
+      const created = yield* createEarlier
       const started = yield* runs.insert(RunFactory.moveToStarted(created))
       return { from: started, to: RunFactory.moveToFailed(started, overloaded) }
     }),
@@ -243,7 +250,7 @@ describe('RunRepository', () => {
 
   describe('getOne', () => {
     it.effect(
-      "reads a Run by its id in its chat for its owner, and fails RunNotFoundError by its id alone for a stranger's",
+      "reads a Run by its id in its chat for its owner, and fails RunNotFoundError by its id alone for another chat's or another user's",
       () =>
         Effect.gen(function* () {
           const runs = yield* RunRepository
@@ -252,16 +259,21 @@ describe('RunRepository', () => {
           const queued = yield* runs.insert(created)
 
           const owned = yield* runs.getOne(keyOf(queued))
+          const elsewhere = yield* runs
+            .getOne({ ...keyOf(queued), chatId: otherChatId })
+            .pipe(Effect.flip)
           const foreign = yield* runs
             .getOne({ ...keyOf(queued), userId: strangerId })
             .pipe(Effect.flip)
 
           assert.deepStrictEqual(owned, queued)
-          assertSchemaEquals(
-            RunNotFoundError,
-            foreign,
-            new RunNotFoundError({ where: { id: queued.id } }),
-          )
+          for (const error of [elsewhere, foreign]) {
+            assertSchemaEquals(
+              RunNotFoundError,
+              error,
+              new RunNotFoundError({ where: { id: queued.id } }),
+            )
+          }
         }).pipe(Effect.provide(RepositoryTest)),
     )
 
@@ -293,13 +305,12 @@ describe('RunRepository', () => {
           const runs = yield* RunRepository
           yield* seed
           const { from, to } = yield* arrow
-          yield* TestClock.adjust('1 second')
 
           const written = yield* runs.update(to, { status: [from.status] })
 
           const stored = yield* runs.getOne(keyOf(from))
           assert.deepStrictEqual(Struct.omit(stored, ['updatedAt']), Struct.omit(to, ['updatedAt']))
-          assert.deepStrictEqual(stored.updatedAt, movedAt)
+          assert.deepStrictEqual(stored.updatedAt, epoch)
           assert.instanceOf<Run>(written, Run.cases[to.status])
           assert.deepStrictEqual(written, stored)
         }).pipe(Effect.provide(RepositoryTest)),
@@ -337,7 +348,7 @@ describe('RunRepository', () => {
           const queued = yield* runs.insert(created)
           const started = new StartedRun({
             ...RunFactory.moveToStarted(queued),
-            createdAt: movedAt,
+            createdAt: madeAt,
             userMessageId: replyId,
           })
 
