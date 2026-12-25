@@ -66,7 +66,7 @@ const toRow = ({ assistantMessageRun, userMessageRun, ...message }: MessageRead)
  * A user message's active Run, else its newest: by time alone, a failed Run dated later, by a rival
  * retry or another clock, would hide the queued one from its worker.
  */
-const activeThenNewestFirst: SelectOptionsOf<'runs'>['orderBy'] = (run) => [
+const buildActiveThenNewestFirst: SelectOptionsOf<'runs'>['orderBy'] = (run) => [
   desc(inArray(run.status, activeRunStatuses)),
   ...EntityOrder.buildNewestFirst(run),
 ]
@@ -74,7 +74,7 @@ const activeThenNewestFirst: SelectOptionsOf<'runs'>['orderBy'] = (run) => [
 /** Every read nests the Runs `toRow` picks from. */
 const withRuns = {
   assistantMessageRun: true,
-  userMessageRun: { orderBy: activeThenNewestFirst },
+  userMessageRun: { orderBy: buildActiveThenNewestFirst },
 } as const
 
 export class MessageRepository extends Context.Service<

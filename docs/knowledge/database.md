@@ -146,18 +146,18 @@ states it with `orderBy`. A relational query returns nested rows, which a
 repository decodes into the model that nests them:
 
 ```ts
-const rows = yield* db.query.chats.findMany({ with: { run: { orderBy: EntityOrder.newestFirst } } })
+const run = { orderBy: EntityOrder.buildNewestFirst }
+const rows = yield* db.query.chats.findMany({ with: { run } })
 // rows: [{ id, userId, …, run: { id, chatId, status, … } | null }]
 ```
 
 A repository whose model nests a relation reads its rows `with` the top-level relations it nests,
 in one relational query, and never a nested `with`: `Chat.run` and `Message.run` are model
 fields another table holds, read and never written by their own writes. A `one` relation over
-many rows (a chat's Runs) is ordered by the read, `{ run: { orderBy: EntityOrder.newestFirst } }`,
-since a relation holds no order and renders `limit 1`; a user message's Runs are ordered by a
-callback, the active one first, then the newest. A relational query
-aliases its table, so its `where` is the filter object, which the query renders on that alias,
-never a condition built on the `chats` constant.
+many rows (a chat's Runs) is ordered by the read, as above, since a relation holds no order and
+renders `limit 1`; a user message's Runs are ordered the active one first, then the newest. A
+relational query aliases its table, so its `where` is the filter object, which the query renders on
+that alias, never a condition built on the `chats` constant.
 
 ## Repositories
 

@@ -28,7 +28,7 @@ export type ChatKey = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
 export type ChatWhere = Types.Simplify<ChatKey & Partial<Pick<Chat, 'title'>>>
 
 /** Every read nests the chat's newest Run. */
-const withNewestRun = { run: { orderBy: EntityOrder.newestFirst } } as const
+const withNewestRun = { run: { orderBy: EntityOrder.buildNewestFirst } } as const
 
 const pickKey = (chat: ChatKey): ChatKey => Struct.pick(chat, ['id', 'userId'])
 
