@@ -621,6 +621,25 @@ it.effect('clears the box on Escape', () =>
   (b) The comment is narrowed to "the submit handler and the view". Recommended: a. Strengthen
   the test?
 
+- `[N:ai]` `L1.8 (REVIEW)`, the same `implementer` (335,698 tokens with its earlier passes), built
+  in the worktree `effect-ui-L2-command` and taken by a fast-forward: Fit's `Assumed 12` (c), a
+  lesson at `/<folder>` and the last one at `/` too, picked by `LessonTable.pick` from the first
+  part of the path, on the owner's "What do you switch lessons"; and the tree's ports, the page
+  on base + 4 and the devtools on base + 5. Its report: `make check` green, 534 unit and 127 e2e;
+  in headless Chrome `/` and `/l01-loop` both answer, a save keeps a typed draft, the workbench
+  lists the three cases. A lazy `import(…)` of a lesson loses the in-place swap (Vite reloads
+  the page), so the table imports statically, and a lesson that throws while loading breaks
+  every page. Seen by the session after the merge: 8 tests passed in `apps/ui-learning`;
+  `make ui-learning-dev` printed the tree's port and answered 200 on `/`, `/l01-loop` and
+  `/__workbench/`.
+- `[N:ai] Assumed 24:` (the `implementer`'s) What does a path with no lesson show? (a) The newest
+  lesson. (b) An empty page. (c) A thrown `No lesson at <path>`, the page blank and the reason in
+  the console. Pick: c, by `behaviour-only-as-asked`: another lesson would be a fallback nobody
+  asked for.
+- `[N:ai] Assumed 25:` (the `implementer`'s) Where does the pick live? In a group `LessonTable`,
+  file `lesson-table.util.ts`, by `operations-grouped-by-meaning` and the closed suffix list; and
+  `vite.config.ts` reads the port through Effect's `Config`, as `apps/web/vite.config.ts` does.
+
 ### Output
 
 ## Knowledge
