@@ -88,7 +88,8 @@ paths:
   for later; a value built from it is wrapped again.
 - **Applicability:** not a file's text before its decode, a hash stored in its place, nor a value
   handed to another process over a channel that carries plain data alone (a test runner's provided
-  context). An output made to show a development secret, as its doc says, unwraps it there.
+  context). An output made to show a development secret, as its doc says, unwraps it there. The
+  module that writes a file of secrets builds that file's text plain, inside itself.
 - **Purpose:** a `Redacted` prints `<redacted>` in a log, an error's text and `JSON.stringify`,
   where a plain string prints itself; a schema's JSON encoding writes it plain unless
   `disallowJsonEncode` is set.

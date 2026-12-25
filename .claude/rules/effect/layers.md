@@ -37,7 +37,8 @@ paths:
     `static layer<Variant>` (`layerMetered`, `layerFromConfig`), and `layer<Variant>NoDeps` for
     its open twin; its double that runs the work as it is, where tests in more than one file use
     it, or that holds the plain value a test hands it: `static layerTest`, a second one
-    `layerTest<Variant>`;
+    `layerTest<Variant>`; a setting given its value where it is provided
+    (`Layer.succeed(ShopLimit, limit)`) needs no static;
   - a library's client: statics of a class of ours named for that client, one per source of its
     settings, the source named even where there is one (`GatewayClient.layerClientFromConfig`,
     `GatewayClient.layerClientFromToken(token)`, `QueueClient.layerClientFromEnvironment`);
@@ -51,8 +52,9 @@ paths:
     assembles it (`ShopRoutesLayer`);
   - a test's `Layer` that no class outside the test owns (a double of a library's service, a layer
     of a service the test declares, an assembly of real `Layer`s over doubles), a double one test
-    file or one test assembly builds for its own cases, and a stub of answers several files share: a
-    constant `<Subject>Test`, or `layer<Subject>Test(…)` when it takes options;
+    file or one test assembly builds for its own cases, unless it holds a plain value the test hands
+    it, and a stub of answers several files share: a constant `<Subject>Test`, or
+    `layer<Subject>Test(…)` when it takes options;
   - a `Layer` or a program that runs work: named for that work, never `run`.
 
   A static `Layer` whose construction takes options is a function of them (`layer(options)`).

@@ -217,14 +217,14 @@ uses them ([domains](https://software-architecture-guild.com/guide/architecture/
 defined in [glossary.md › Architecture language](glossary.md#architecture-language).
 
 An aggregate is the records that must never disagree, even for a moment, and so commit together;
-it is kept to what that invariant covers and refers to another aggregate by its id
+it is kept to what that invariant covers and holds any other stored record by its id
 ([other-aggregate-held-by-its-id](../../.claude/rules/principles/records.md#other-aggregate-held-by-its-id)).
 A rule across
 aggregates (a user's active Runs over all their chats, a user's spend over a period) is no
 invariant of either: it is a check over a read before the flow, and a brief overshoot by a
 concurrent flow is accepted ([database.md › Guards](database.md#guards)).
 
-| Module | Aggregate, root first | Its invariants | The one way in for its writes |
+| Module | Records, an aggregate's root first | Its invariants | The one way in for its writes |
 |---|---|---|---|
 | `chat` | `Chat`, with `Message` and `Run` | one active Run per chat; a user message never stored without its Run; a Run `completed` only with its reply | `AskMessageUseCase`, `RetryMessageUseCase` and `ReplyToMessageUseCase` write Message and Run, a Run's move by its factory and `RunRepository.update`; `UserChatController`, `TitleChatUseCase` and the reply's cut the chat's own fields |
 | `user` | `User`, with its credential | a user never stored without its credential | `RegisterUserUseCase` |
@@ -234,7 +234,7 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
 |---|---|---|
 | Value object | a brand, a struct, literals, an unstored `Schema.Class` | `domain/<model>/<model>.model.ts`, an id in `<model>.util.ts` |
 | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
-| Aggregate | the models of the table above, each command's writes in its use case | `domain/` and `use-cases/` |
+| Aggregate | chat's models in the table above, each command's writes in its use case | `domain/` and `use-cases/` |
 | Domain service | a rule group, pure: a combining group, which applies policies and calls factories, named in business words for what it lets be made (`MessageAdmission`, `RunPickup`); or a group over several records or values that calls no factory, for the value made of them (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
 | Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/` |
 | Factory | a static of `<Model>Factory`, pure: a new record (`RunFactory.createFirstRun`) or a move (`RunFactory.moveToStarted`) | `domain/` |

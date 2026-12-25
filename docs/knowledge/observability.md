@@ -18,11 +18,13 @@ response, `Sent HTTP response`; the apps send no metrics of their own.
 
 ## Where to look
 
-A process logs to the terminal of `make app-start` (or its own, by hand). The Lambdas log to
-CloudWatch Logs, a group per Lambda (`/aws/lambda/<function name>`), on a deploy and under
-`MODE=stack`, where floci keeps them and the terminal shows none; the web
-logs Vite's lines to the terminal and no line per response, which `HtmlServerVite` turns off. No
-exporter is wired, so the spans reach no backend.
+A process logs to the terminal of `make app-start` (or its own, by hand). Under `make app-start`
+Alchemy strips the time, the level and the fiber off each line the api's and the workers' processes
+log and prints it as its own `INFO`, so a failure is found by its message (`queue message failed`,
+`reply failed`), not by its level. The Lambdas log to CloudWatch Logs, a group per Lambda
+(`/aws/lambda/<function name>`), on a deploy and under `MODE=stack`, where floci keeps them and the
+terminal shows none; the web logs Vite's lines to the terminal and no line per response, which
+`HtmlServerVite` turns off. No exporter is wired, so the spans reach no backend.
 
 ## How it is wired
 

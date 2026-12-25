@@ -1,4 +1,4 @@
-import { Config, Effect, Option, Redacted, Schema, SchemaTransformation, Struct } from 'effect'
+import { Config, Effect, Option, Schema, SchemaTransformation, Struct } from 'effect'
 
 import { ConfigFields } from '@app-template/packages/config'
 import { WebEnv } from '@app-template/packages/ui/config'
@@ -58,16 +58,11 @@ export class AppEnv {
 
   static readonly key = ConfigFields.buildKeys(this.schema)
 
-  /**
-   * The SQS client's address, region and credentials; the secret leaves its `Redacted` here alone,
-   * as the client takes it plain.
-   */
+  /** The SQS client's address, region and credentials, the secret still `Redacted`. */
   static readonly awsClient = Config.all({
     credentials: Config.all({
       accessKeyId: this.config.AWS_ACCESS_KEY_ID,
-      secretAccessKey: this.config.AWS_SECRET_ACCESS_KEY.pipe(
-        Config.map((secret) => Redacted.value(secret)),
-      ),
+      secretAccessKey: this.config.AWS_SECRET_ACCESS_KEY,
     }),
     endpoint: this.config.AWS_ENDPOINT_URL,
     region: this.config.AWS_REGION,

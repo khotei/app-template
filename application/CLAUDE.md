@@ -63,9 +63,9 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   `Schema.TaggedError`): `404` a record not found, `409` a record whose state refuses, `429` a
   limit reached, `401` an unknown caller; a class without it, or with it misspelt, serves `500`
   and passes tsc.
-- Aggregates: chat's `Chat` with `Message` and `Run`, each command's writes in its use case and a
-  plain act in its controller; usage appends each row alone. User's `User`, its credential a row
-  of the same kind of record, is written by `RegisterUserUseCase`.
+- The one aggregate is chat's `Chat` with `Message` and `Run`, each command's writes in its use
+  case and a plain act in its controller; usage appends each row alone. User's `User`, its
+  credential a row of the same kind of record, is written by `RegisterUserUseCase`.
 - A per-stage setting sits in `infra/settings/`; its layer `layerFromConfig`, left open by every
   service layer and provided by the process's composition root; `ConfigToggle.build`
   (`packages/config`) reads one behind a toggle.
