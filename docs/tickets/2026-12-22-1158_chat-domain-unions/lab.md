@@ -9256,6 +9256,23 @@ domain file, a chat repository and a usage repository before and after.
   that the trunk writes only the fields an update is handed and so has no such loss, and
   that the web has no rename. The question on the replays still has no answer.
 
+- [D] 2026-12-25, part 437, his second answer ("OK"): "newest first" keeps one form.
+  `kernel/data/data-entity-order.ts` writes it twice since `L11.9`, the object a chat's
+  Run is read by and the list a message's Runs are read by (R3, D1, R4 and H4 of the
+  review of the chat's fix); one form stays, built as a fix of L11 on a branch of its own.
+- [D] 2026-12-25, part 437, his fifth answer ("whait"), read as: the replays wait. None
+  runs now; he is asked again at the lab's end, once every edit of a rule has landed
+  (`toolkit-replays-on-the-owners-word`).
+- [N:ai] 2026-12-25, part 437, his fourth answer ("Where ti? use case? Should be similary
+  ask retry"): the pick put to him, the operation `ask` beside `retryMessage`, is not
+  taken: the two are named alike. Which pair is asked of him, with where each name stands
+  today: the use cases' methods `ask` and `retry`, the controller's `askMessage` and
+  `retryMessage` (his yes of part 24), the HTTP operations `ask` and `retryRun`, the
+  second of which his answer 17 of part 274 names `retryMessage`. Until he picks, L10 is
+  built as drawn and the rename is a commit of its own on his answer. His first and third
+  answers ("Explain") ask for the retry of an answered message and for the clause of
+  `concurrent-rule-is-a-guard-in-the-write` to be explained; neither is built or edited.
+
 ## Later
 
 - From the fix of L11 (`L11.7` to `L11.15`) and its review

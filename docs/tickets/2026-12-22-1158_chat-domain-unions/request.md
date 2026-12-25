@@ -4399,3 +4399,15 @@ Sent on 2026-12-25 at about 11:10, after the report that the fix of the chat is 
 `ask`; the replays). He answered none of the five and wrote:
 
 > what the state  of the ticket? done, pending, run, later.
+
+## Part 437 — the owner answers the five decisions, one by one (verbatim)
+
+Sent on 2026-12-25 at about 11:20. He pasted the five decisions of the state report and wrote
+his answer after each:
+
+>   1. Двойной ответ. Retry уже отвеченного сообщения в редком случае принимается и списывается второй раз. Рекомендую отдельное исправление после L10. Делаю?
+>   Explain
+>   2. «Newest first» записано дважды в kernel/data/data-entity-order.ts. Рекомендую оставить одну форму. Делаю? OK
+>   3. Оговорка в .claude/rules/principles/writes.md:70 про «a typed answer to a lost race». Рекомендую убрать. Убираю? Explain
+>   4. Имя операции ask рядом с retryMessage. Рекомендую оставить ask; сборка L10 идёт с ним. Оставляю? Where ti? use case? Should be similary ask retry
+>   5. Replays после правок правил. Рекомендую один прогон в конце лаборатории. Откладываю? whait
