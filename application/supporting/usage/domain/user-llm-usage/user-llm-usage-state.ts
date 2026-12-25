@@ -20,7 +20,7 @@ export class UserLlmUsageState {
       readonly period: LlmUsagePeriod
       readonly limit: Option.Option<LlmUsageLimit>
     },
-  ) =>
+  ): UserLlmUsage =>
     new UserLlmUsage({
       limit,
       period,

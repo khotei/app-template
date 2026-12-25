@@ -21,7 +21,10 @@ export class LlmPriceChanges {
   static readonly diff = (
     prices: ReadonlyArray<LlmModelPrice>,
     current: ReadonlyArray<LlmPrice>,
-  ) => {
+  ): {
+    readonly create: ReadonlyArray<LlmModelPrice>
+    readonly update: ReadonlyArray<LlmPrice>
+  } => {
     const [update, create] = pipe(
       prices,
       Arr.filter((price) => !Arr.some(current, (row) => isSamePrice(price, row))),

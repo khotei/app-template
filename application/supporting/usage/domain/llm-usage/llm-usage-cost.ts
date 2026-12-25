@@ -10,7 +10,7 @@ export class LlmUsageCost {
       Pick<LlmUsage, 'cacheReadTokens' | 'cacheWriteTokens' | 'inputTokens' | 'outputTokens'>
     >,
     price: LlmTokenPrices,
-  ) =>
+  ): number =>
     usage.inputTokens * price.inputNanousd +
     usage.cacheWriteTokens * price.cacheWriteNanousd +
     usage.cacheReadTokens * price.cacheReadNanousd +
@@ -24,5 +24,5 @@ export class LlmUsageCost {
   static readonly buildEstimated = (
     { bytes, maxTokens }: { readonly bytes: number; readonly maxTokens: number },
     price: LlmTokenPrices,
-  ) => bytes * price.inputNanousd + maxTokens * price.outputNanousd
+  ): number => bytes * price.inputNanousd + maxTokens * price.outputNanousd
 }
