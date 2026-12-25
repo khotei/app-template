@@ -359,10 +359,10 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L8 | L5's unit 2, `packages/`: the interrupted settings write and its silent cleanup, tests for three poll limits and one invariant, `QueueError`'s text, form fixes in the queue, S3 and codec files; type-checked after L4 and L6 · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#172); its close open; its fix `L8.12` to `L8.17` built, reviewed, merged (#175) |
 | L9 | L5's unit 3, `kernel/` with `runtime/`: the choice over a provider's error reasons made total with today's behaviour kept (part 274: 12), one source for each copied fact, stale docs and names, `ResourceName.buildDeadLetter` folded into its caller (18); after L7, as both edit `runtime/app.stack.ts` · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, reviewed, merged (#177); its close open |
 | L10 | L5's unit 4, `apps/`: a message's text counted as the contract counts it, the title left (part 274: 16); the ask's answer narrowed and the endpoint named `retryMessage` (17); `WorkersApp.pollProcess` as `pollQueues`, run by the process and the e2e (18); the missing handler cases; after L8 · visible: `make api-snapshot && make api-client-check`; `make check` | to settle at its Shape | build | in progress: built (`L10.13` to `L10.24`, `L10.27`), reviewed to `L10.30`; its PR into the lab's branch; its close open |
-| L11 | The acts of the domain in the form of part 307, the chat first as the reference: a policy checks and hands nothing back; an aggregate of the domain runs an act's policies and answers the values it makes, each a named variant of its model in place of a bare object of fields (`DraftMessage` allowed), or the policy's error; the names the review of parts 293 and 294 doubts. With it an audit of every place of the kind in the tree and in the Shapes of L4 to L10 (part 309); the other modules take the form in their own steps once the reference is settled · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#168); its close open; its fix `L11.7` to `L11.15` (parts 408, 431 and 434) built, reviewed, merged (#178); one form of "newest first" (part 437), the clause dropped and the roadmap's item (parts 438 to 440) built as `L11.16` to `L11.18`, pushed, with no review and no PR until the owner reads the audit of part 442 |
+| L11 | The acts of the domain in the form of part 307, the chat first as the reference: a policy checks and hands nothing back; an aggregate of the domain runs an act's policies and answers the values it makes, each a named variant of its model in place of a bare object of fields (`DraftMessage` allowed), or the policy's error; the names the review of parts 293 and 294 doubts. With it an audit of every place of the kind in the tree and in the Shapes of L4 to L10 (part 309); the other modules take the form in their own steps once the reference is settled · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#168); its close open; its fix `L11.7` to `L11.15` (parts 408, 431 and 434) built, reviewed, merged (#178); one form of "newest first" (part 437), the clause dropped and the roadmap's item (parts 438 to 440) built as `L11.16` to `L11.18`, reviewed to `L11.20`, merged (#181); the read of `L11.9` goes in L14 (part 451) |
 | L12 | The modules `usage`, `user` and `identity` moved into the chat's folders (`infra/`, `use-cases/`, `controllers/`, `services/` with no `.service` suffix), L1's twin for three modules, behaviour kept and one class renamed, `LlmPriceRefresher` to `RefreshLlmPriceUseCase` (part 414); ordered by part 410, which strikes L4's Decision 11 and L6's Decision 12 · visible: `make check` green with the same count of cases; `git diff -M --stat` shows renames; a `git grep` of each old path finds nothing | build | in progress: built, reviewed, merged (#176); its close open |
 | L13 | The six instruction diffs the steps drew and never landed, applied as they are: the rules and `CLAUDE.md` lines say the design the code has (L11's, L4's and L6's) and L9's three; ordered by part 414, before L12, L9 and the fixes, whose own instruction lines are drawn over it · visible: `make doc-lint` and `make check` green; `make review-rules` on a repository and a domain file lists the new text | build | in progress: built, reviewed, merged (#174); its close and the question on the replays open |
-| L14 | What the lab built for cases that are very unlikely, taken out on the owner's word (part 445) after the audit of parts 442 and 443: the price refresh's guard on `updatedAt`, the re-checks of a worktree's removal, the ask's and the retry's record made twice, the poll's delete past a failed hide and the settings writer's interrupted write, and the cases and doc sentences that only stage or tell such a race; a message read with its active Run (`L11.9`), the interruptible limits' check and every keep of the audit stay · visible: `make check`; `git diff --stat` of the step against the audit's lines | minimal | build | in progress: at its Shape |
+| L14 | What the lab built for cases that are very unlikely, taken out on the owner's word (part 445) after the audit of parts 442 and 443: the price refresh's guard on `updatedAt`, the re-checks of a worktree's removal, the ask's and the retry's record made twice, the poll's delete past a failed hide and the settings writer's interrupted write, and the cases and doc sentences that only stage or tell such a race; then, on part 451, a message read with its active Run (`L11.9`) and the interruptible limits' check too, every remove-candidate of the audit; its keeps, the trunk's own handling among them, stay · visible: `make check`; `git diff --stat` of the step against the audit's lines | minimal | build | in progress: at its Shape |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -373,14 +373,12 @@ PR #173 into `main`, not to be merged until he says so; the worktree
 tree from `L14.1` on (`.claude/worktrees/chat-domain-unions-L14-rare-cases`,
 `refactor/chat-domain-unions-L14`, cut from the lab's branch with L10, a stage and ports
 of its own). Where it stands:
-1. **L14**, in this tree: the five groups of the audit he said to remove (part 445), its
-   Shape by a `shaper`, a plan check, one `implementer`, a review, a PR into the lab's
-   branch. What stays: a message read with its active Run (`L11.9`), the interruptible
-   limits' check, every keep of [research/rare-cases/](research/rare-cases/).
-2. **`L11.16` to `L11.18`** (`refactor/chat-domain-unions-L11.16`, the tree
-   `.claude/worktrees/chat-domain-unions-L11-7-chat-fix`), merged forward with L10
-   (`L11.19`): their review, fixes, a PR into the lab's branch; then the lab's branch is
-   merged forward into this tree.
+1. **L14**, in this tree: every remove-candidate of the audit goes, the five groups
+   (parts 445 and 448) and, on part 451, a message read with its active Run (`L11.9`)
+   and the interruptible limits' check; its Shape by a `shaper`, a plan check, one
+   `implementer`, a review, a PR into the lab's branch. What stays: every keep of
+   [research/rare-cases/](research/rare-cases/), the trunk's own handling among them.
+2. **`L11.16` to `L11.20`** are merged (#181) and merged forward into this tree.
 3. Asked and not answered (part 444's reply): whether the three modules' 20 departures
    of the audit ([research/base/README.md](research/base/README.md)) are the lab's last
    step or the roadmap's. Nothing of it starts before his word.
@@ -5527,6 +5525,17 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
 
 ### Notes
 
+- [N:ai] Reviewed to L11.20. `L11.16` to `L11.18`, built by the fix's `implementer`
+  (122,618 tokens in all for its three rounds and the fix pass), merged forward with L10
+  (`L11.19`) and reviewed: Intent, Rules and Hunt with a second reader (four agents,
+  600,059 tokens), kept as
+  [research/l11/newest-first/newest-first-build-review.md](research/l11/newest-first/newest-first-build-review.md):
+  4 findings, all confirmed, none of a kind never deferred. Fixed in `L11.20 (REVIEW)`:
+  the chat list's case stores the newer chat first (H1); the roadmap's item says what
+  the owner decided and that the repeats are not limited to two (I1 with R1, H2), and
+  links the research. Seen here: `make check` at `L11.19` and at `L11.20`, each exit 0,
+  619 unit and 170 e2e cases. Merged as #181. Part 451 then takes out the read `L11.9`
+  built, in L14.
 - [N:ai] Reviewed to L11.15. The fix of the chat is built, reviewed and fixed on
   `fix/chat-domain-unions-L11.7` (`.claude/worktrees/chat-domain-unions-L11-7-chat-fix`),
   nine commits over the lab's branch with L9: `L11.7` to `L11.14` by one `implementer`
@@ -6415,6 +6424,17 @@ it" (part 430); a write that changes no row, "this is die" (part 432); "с ка�
 
 ### Notes
 
+- [N:ai] Part 451 widens the step: "Remove all code which fix it. And any other of such
+  type." Read as every remove-candidate of the audit, so D1 (a message read with its
+  active Run, `L11.9`) and C2 (the interruptible limits' check, `L2.67`, `L2.74`) go
+  with the five groups; the audit's keeps stay, as each is the trunk's own handling or
+  holds stored data, a charge or the owner's work. He was told the price of D1 three
+  times before this word (the replies to parts 442, 444 and 446): where a failed Run is
+  dated later than the queued one, the worker logs one Info line and the chat is blocked
+  for good, where the trunk's worker answered it; nothing stored is lost and nothing is
+  billed. With D1 gone the roadmap's item of `L11.18` no longer tells what happens and is
+  rewritten. C2's sentence in `.claude/rules/effect/errors.md` is a rule's, so it is put
+  to him with the Shape.
 - [N:ai] The five groups as they were put to him, by the audit's ids. The price refresh's
   guard on `updatedAt` (`L4.162`): M1, M2, M3, D5. A worktree's removal re-checked
   (`L7.11`, `L7.13`, `L7.17`): A2 to A8, A10, A11. The ask's and the retry's record made
@@ -9410,6 +9430,15 @@ it" (part 430); a write that changes no row, "this is die" (part 432); "с ка�
   interruptible limits' check, is not among the five and stays; a message read with its
   active Run (`L11.9`) stays, as the record made twice goes only while it does, so
   `L11.16` to `L11.18` go on to their review and PR.
+- [D] 2026-12-25, part 448 ("yes delete it."), after the lines each of the five groups
+  deletes were shown to him: the removal of part 445 confirmed.
+- [D] 2026-12-25, part 451 ("So, don't care. Remove all code which fix it. And any other of
+  such type."), on being told that a regular user never meets a failed Run dated later
+  than a queued one: the read of a message with its active Run first (`L11.9`) goes, and
+  every other piece of code of that kind, read as each remove-candidate of the audit of
+  parts 442 and 443, the interruptible limits' check among them. This reverses the
+  recommendation he was given to keep both. The cost he takes: in that case the chat is
+  blocked for good with one Info line, where the trunk's worker read its Run by status.
 
 ## Later
 

@@ -4492,3 +4492,44 @@ Sent on 2026-12-25 at about 14:05, after the four decisions were put to him agai
 he had asked about explained:
 
 > Первые пять групп убрать.  ok
+
+## Part 446 — the owner asks again how a worker picks its Run (verbatim)
+
+Sent on 2026-12-25 at about 14:20, while step L14's Shape was being drawn:
+
+> Пункт 2: какой Run берёт воркер. Explain more? Why this is case? run on message or run from select? Why this is issue when selection run limit 1 ordered by createdAt desc
+
+## Part 447 — the owner asks what code the removal deletes (verbatim)
+
+Sent on 2026-12-25 at about 14:25, quoting the second item of what is left ("2. Удаление кода
+под редкие случаи — если скажете «да» по первому решению из прошлого сообщения (пять групп). Это
+отдельный шаг: план, сборка, ревью."):
+
+> What code will be deleted?
+
+## Part 448 — the owner confirms the removal after seeing its code (verbatim)
+
+Sent on 2026-12-25 at about 14:35, after the lines each of the five groups deletes were shown to
+him:
+
+> yes delete it.
+
+## Part 449 — the owner asks why the repository does not date a record itself (verbatim)
+
+Sent on 2026-12-25 at about 14:45, quoting the paragraph that said `created_at` is set by the api
+process before the insert and not by the database at the insert:
+
+> But why on repository clean this things with mint? or regenerate.
+
+## Part 450 — the owner asks whether a regular user meets the case (verbatim)
+
+Sent on 2026-12-25 at about 15:05, quoting the heading "Почему дату ставит не репозиторий.":
+
+> Is this edge case? rare? Regular user will face it?
+
+## Part 451 — the owner has the fix of that case removed too, and every other of its kind (verbatim)
+
+Sent on 2026-12-25 at about 15:15, quoting the answer's first sentence ("Да, это редкий крайний
+случай: обычный пользователь через интерфейс с ним не столкнётся"):
+
+> So, don't care. Remove all code which fix it. And any other of such type.
