@@ -130,6 +130,27 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
     }),
   )
 
+  it.effect('keeps a tree whose reset fails, as it does with no floci serving', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { folder, a, stdout } = yield* makeWorktrees
+      const spawner = yield* recordSpawner(0, {
+        ...stdout,
+        [`make -C ${a} reset`]: { exitCode: 2 },
+      })
+
+      const failure = yield* runCli(['--dir', a, '--yes']).pipe(
+        Effect.provide(spawner.layer),
+        Effect.flip,
+      )
+
+      assert.instanceOf(failure, ChildExitError)
+      assert.strictEqual(failure.code, 2)
+      assert.deepStrictEqual(findChanges(yield* spawner.calls), [buildReset(a)])
+      assert.isTrue(yield* fs.exists(`${folder}/a-name`))
+    }),
+  )
+
   it.effect('stops where git fails on the tree, printing nothing, before its reset', () =>
     Effect.gen(function* () {
       const { a } = yield* makeWorktrees

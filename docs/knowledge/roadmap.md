@@ -1129,7 +1129,7 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `apps/api/__tests__/chat/chat.handler.test.ts` — open
 - L14: whether a native method of an array (`.map`) is a "hand-written equivalent" under
   `effect-module-for-the-shape`, whose clause names global functions, an append and a spread
-  (the Shape's Assumed L14-h kept them) — `scripts/__tests__/testing/spawner.test-fake.ts:22` —
+  (the Shape's Assumed L14-h kept them) — `scripts/__tests__/testing/spawner.test-fake.ts` —
   open
 - `Effect.all(workerFunctions)` runs `Effect.all` over a list mapped to effects in another file,
   where its two neighbours read `Effect.forEach` since L13 and L14

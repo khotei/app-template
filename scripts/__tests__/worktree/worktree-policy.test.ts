@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Exit, Result } from 'effect'
+import { Effect, Exit, Result, Struct } from 'effect'
 
 import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
 import {
@@ -10,7 +10,7 @@ import {
   WorktreeNestedError,
 } from '#scripts/worktree/worktree.model'
 
-describe('WorktreePolicy', () => {
+describe('WorktreePolicy.ensureStage', () => {
   it.effect.each([{ stage: 'app_x' }, { stage: 'app-template_feature-1' }])(
     'passes the stage $stage',
     ({ stage }) =>
@@ -29,7 +29,9 @@ describe('WorktreePolicy', () => {
         assert.strictEqual(error.stage, stage)
       }),
   )
+})
 
+describe('WorktreePolicy.ensureLinked', () => {
   it.effect("passes a linked worktree, handing back git's common dir", () =>
     Effect.gen(function* () {
       const commonDir = yield* WorktreePolicy.ensureLinked('/trees/a', [
@@ -62,22 +64,9 @@ describe('WorktreePolicy', () => {
       )
     }),
   )
+})
 
-  it.effect('passes a tree whose status is empty', () =>
-    WorktreePolicy.ensureClean('/trees/a', { status: '' }),
-  )
-
-  it.effect('refuses a tree with uncommitted work', () =>
-    Effect.gen(function* () {
-      const error = yield* WorktreePolicy.ensureClean('/trees/a', { status: ' M Makefile' }).pipe(
-        Effect.flip,
-      )
-
-      assert.instanceOf(error, WorktreeDirtyError)
-      assert.strictEqual(error.dir, '/trees/a')
-    }),
-  )
-
+describe('WorktreePolicy.ensureOutside', () => {
   it.effect('passes a tree the command runs outside', () =>
     WorktreePolicy.ensureOutside('/trees/a', '/repo'),
   )
@@ -90,7 +79,9 @@ describe('WorktreePolicy', () => {
       assert.strictEqual(error.dir, '/trees/a')
     }),
   )
+})
 
+describe('WorktreePolicy.ensureHoldsNone', () => {
   it.effect('passes a tree that holds no other worktree, beside one sharing its prefix', () =>
     WorktreePolicy.ensureHoldsNone('/trees/a', ['/trees/a', '/trees/ab']),
   )
@@ -103,10 +94,27 @@ describe('WorktreePolicy', () => {
       ]).pipe(Effect.flip)
 
       assert.instanceOf(error, WorktreeNestedError)
-      assert.deepStrictEqual(
-        { dir: error.dir, worktree: error.worktree },
-        { dir: '/trees/a', worktree: '/trees/a/.claude/worktrees/c' },
+      assert.deepStrictEqual(Struct.pick(error, ['dir', 'worktree']), {
+        dir: '/trees/a',
+        worktree: '/trees/a/.claude/worktrees/c',
+      })
+    }),
+  )
+})
+
+describe('WorktreePolicy.ensureClean', () => {
+  it.effect('passes a tree whose status is empty', () =>
+    WorktreePolicy.ensureClean('/trees/a', { status: '' }),
+  )
+
+  it.effect('refuses a tree with uncommitted work', () =>
+    Effect.gen(function* () {
+      const error = yield* WorktreePolicy.ensureClean('/trees/a', { status: ' M Makefile' }).pipe(
+        Effect.flip,
       )
+
+      assert.instanceOf(error, WorktreeDirtyError)
+      assert.strictEqual(error.dir, '/trees/a')
     }),
   )
 })

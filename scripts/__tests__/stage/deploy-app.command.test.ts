@@ -1,26 +1,15 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, type FileSystem, Layer } from 'effect'
+import { Effect } from 'effect'
 import { CliError, Command } from 'effect/cli'
-import type { ChildProcessSpawner } from 'effect/process'
 
 import { deployApp } from '#scripts/stage/deploy-app.command'
 import { StageKindError } from '#scripts/stage/stage.model'
-import { StageService } from '#scripts/stage/stage.service'
-import { layerCliTest, layerDotEnvTest, NoDotEnvTest } from '#testing/cli.test-layer'
+import { alchemy } from '#testing/alchemy.test-util'
+import { layerDotEnvTest, layerStageCliTest, NoDotEnvTest } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
-/** Runs `deploy-app` with `argv` over the real services, each over the leaves a case provides. */
-const runCli = (argv: ReadonlyArray<string>) =>
-  Command.runWith(deployApp, { version: '0.0.0' })(argv).pipe(Effect.provide(StageService.layer))
+const runCli = Command.runWith(deployApp, { version: '0.0.0' })
 
-/** Runs `deploy-app` with `argv` in `tree`, spawning through `spawner`. */
-const runIn = (
-  spawner: { layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner> },
-  argv: ReadonlyArray<string>,
-  tree: Layer.Layer<FileSystem.FileSystem>,
-) => runCli(argv).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree))))
-
-const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
 const stack = ['-c', 'runtime/app.stack.ts']
 
 describe('deploy-app', () => {
@@ -28,7 +17,9 @@ describe('deploy-app', () => {
     Effect.gen(function* () {
       const spawner = yield* recordSpawner()
 
-      yield* runIn(spawner, ['--stage', stage], NoDotEnvTest)
+      yield* runCli(['--stage', stage]).pipe(
+        Effect.provide(layerStageCliTest(spawner, NoDotEnvTest)),
+      )
 
       assert.deepStrictEqual(yield* spawner.calls, [
         [...alchemy, 'deploy', ...stack, `--stage=${stage}`],
@@ -40,7 +31,9 @@ describe('deploy-app', () => {
     Effect.gen(function* () {
       const spawner = yield* recordSpawner()
 
-      yield* runIn(spawner, ['-s', 'prod', '--yes'], NoDotEnvTest)
+      yield* runCli(['-s', 'prod', '--yes']).pipe(
+        Effect.provide(layerStageCliTest(spawner, NoDotEnvTest)),
+      )
 
       assert.deepStrictEqual(yield* spawner.calls, [
         [...alchemy, 'deploy', ...stack, '--yes', '--stage=prod'],
@@ -56,7 +49,10 @@ describe('deploy-app', () => {
       const spawner = yield* recordSpawner()
       const tree = layerDotEnvTest('STAGE="app-template_main"\n')
 
-      const error = yield* runIn(spawner, argv, tree).pipe(Effect.flip)
+      const error = yield* runCli(argv).pipe(
+        Effect.provide(layerStageCliTest(spawner, tree)),
+        Effect.flip,
+      )
 
       assert.instanceOf(error, StageKindError)
       assert.include(CliError.getUserMessage(error), 'make app-start')

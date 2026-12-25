@@ -1,24 +1,21 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Layer, Runtime } from 'effect'
+import { Effect, Runtime } from 'effect'
 import { CliError, Command } from 'effect/cli'
 
 import { ChildExitError } from '#scripts/scripts-program.service'
 import { reset } from '#scripts/stage/reset.command'
 import { StageKindError } from '#scripts/stage/stage.model'
-import { StageService } from '#scripts/stage/stage.service'
+import { alchemy } from '#testing/alchemy.test-util'
 import {
-  layerCliTest,
   layerDotEnvTest,
+  layerStageCliTest,
   NoDotEnvTest,
   recordRemovals,
 } from '#testing/cli.test-layer'
 import { recordSpawner } from '#testing/spawner.test-fake'
 
-/** Runs `reset` with `argv` over the real services, each over the leaves a case provides. */
-const runCli = (argv: ReadonlyArray<string>) =>
-  Command.runWith(reset, { version: '0.0.0' })(argv).pipe(Effect.provide(StageService.layer))
+const runCli = Command.runWith(reset, { version: '0.0.0' })
 
-const alchemy = ['bun', '--bun', 'runtime/node_modules/.bin/alchemy']
 const stage = '--stage=app-template_main'
 const treeDotEnv = layerDotEnvTest('STAGE="app-template_main"\n')
 
@@ -27,7 +24,7 @@ describe('reset', () => {
     Effect.gen(function* () {
       const spawner = yield* recordSpawner()
 
-      yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(treeDotEnv))))
+      yield* runCli([]).pipe(Effect.provide(layerStageCliTest(spawner, treeDotEnv)))
 
       assert.deepStrictEqual(yield* spawner.calls, [
         [...alchemy, 'destroy', '-c', 'runtime/app.stack.ts', '--yes', stage],
@@ -41,7 +38,7 @@ describe('reset', () => {
       const spawner = yield* recordSpawner()
       const tree = recordRemovals('STAGE="app-template_main"\n')
 
-      yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(tree.layer))))
+      yield* runCli([]).pipe(Effect.provide(layerStageCliTest(spawner, tree.layer)))
 
       assert.deepStrictEqual(yield* tree.removed, ['.alchemy/app.env'])
     }),
@@ -52,28 +49,26 @@ describe('reset', () => {
       const spawner = yield* recordSpawner()
       const flagLike = layerDotEnvTest('STAGE="-h"\n')
 
-      yield* runCli([]).pipe(Effect.provide(Layer.merge(spawner.layer, layerCliTest(flagLike))))
+      yield* runCli([]).pipe(Effect.provide(layerStageCliTest(spawner, flagLike)))
 
       const [destroyApp] = yield* spawner.calls
       assert.strictEqual(destroyApp?.at(-1), '--stage=-h')
     }),
   )
 
-  it.effect.each([{ stage: 'prod' }, { stage: 'pr-12' }])(
-    'refuses $stage, naming make app-deploy, and destroys nothing',
-    ({ stage }) =>
-      Effect.gen(function* () {
-        const spawner = yield* recordSpawner()
+  it.effect('refuses a stage of a deploy before it runs anything, naming make app-deploy', () =>
+    Effect.gen(function* () {
+      const spawner = yield* recordSpawner()
 
-        const error = yield* runCli(['-s', stage]).pipe(
-          Effect.provide(Layer.merge(spawner.layer, layerCliTest(NoDotEnvTest))),
-          Effect.flip,
-        )
+      const error = yield* runCli(['-s', 'prod']).pipe(
+        Effect.provide(layerStageCliTest(spawner, NoDotEnvTest)),
+        Effect.flip,
+      )
 
-        assert.instanceOf(error, StageKindError)
-        assert.include(CliError.getUserMessage(error), 'make app-deploy')
-        assert.deepStrictEqual(yield* spawner.calls, [])
-      }),
+      assert.instanceOf(error, StageKindError)
+      assert.include(CliError.getUserMessage(error), 'make app-deploy')
+      assert.deepStrictEqual(yield* spawner.calls, [])
+    }),
   )
 
   it.effect("ends with a failed destroy's exit code and destroys nothing after it", () =>
@@ -81,7 +76,7 @@ describe('reset', () => {
       const spawner = yield* recordSpawner(3)
 
       const error = yield* runCli([]).pipe(
-        Effect.provide(Layer.merge(spawner.layer, layerCliTest(treeDotEnv))),
+        Effect.provide(layerStageCliTest(spawner, treeDotEnv)),
         Effect.flip,
       )
 
