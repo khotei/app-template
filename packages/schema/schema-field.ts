@@ -9,8 +9,6 @@ export class SchemaField {
    * that `null`.
    */
   static readonly Never = Schema.OptionFromNullOr(Schema.Never).pipe(
-    // On the encoded side, which a row's decode reads; the library's own text is `never | null`.
-    Schema.annotateEncoded({ expected: 'null, as this variant never fills the column' }),
     Schema.withConstructorDefault(Effect.succeedNone),
     Model.FieldOnly(['select', 'insert']),
   )

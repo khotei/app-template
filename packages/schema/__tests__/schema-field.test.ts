@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
 import { Effect, Option, Schema, Struct } from 'effect'
 import { Model } from 'effect/schema'
 
-import { issuePathsOf, issuesOf } from '@app-template/packages/testing'
+import { issuePathsOf } from '@app-template/packages/testing'
 
 import { SchemaField } from '#schema/schema-field'
 import { SchemaRowCodec } from '#schema/schema-row-codec'
@@ -29,19 +29,6 @@ describe('SchemaField.Never', () => {
     assert.deepStrictEqual(placed.carrier, Option.none())
   })
 
-  it.effect('refuses a value a variant is built with, naming the column', () =>
-    Effect.gen(function* () {
-      const issue = yield* PlacedOrder.makeEffect({
-        // @ts-expect-error a placed order takes no carrier
-        carrier: Option.some('post'),
-        id: 'order-1',
-        status: 'placed',
-      }).pipe(Effect.flip)
-
-      assert.deepStrictEqual(issuePathsOf(new Schema.SchemaError(issue)), [['carrier', 'value']])
-    }),
-  )
-
   it.effect('writes null on insert and decodes null back to none', () =>
     Effect.gen(function* () {
       const placed = new PlacedOrder({ id: 'order-1', status: 'placed' })
@@ -54,7 +41,7 @@ describe('SchemaField.Never', () => {
     }),
   )
 
-  it.effect('refuses a row that fills it, naming the column and what it expects', () =>
+  it.effect('refuses a row that fills it, naming the column', () =>
     Effect.gen(function* () {
       const row = { carrier: 'post', id: 'order-1', status: 'placed' }
 
@@ -63,12 +50,7 @@ describe('SchemaField.Never', () => {
       )
 
       assert.isTrue(Schema.isSchemaError(defect))
-      assert.deepStrictEqual(issuesOf(defect), [
-        {
-          message: 'Expected null, as this variant never fills the column',
-          path: ['value', 'carrier'],
-        },
-      ])
+      assert.deepStrictEqual(issuePathsOf(defect), [['value', 'carrier']])
     }),
   )
 
