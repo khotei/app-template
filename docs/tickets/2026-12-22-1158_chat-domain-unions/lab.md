@@ -363,38 +363,39 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L12 | The modules `usage`, `user` and `identity` moved into the chat's folders (`infra/`, `use-cases/`, `controllers/`, `services/` with no `.service` suffix), L1's twin for three modules, behaviour kept and one class renamed, `LlmPriceRefresher` to `RefreshLlmPriceUseCase` (part 414); ordered by part 410, which strikes L4's Decision 11 and L6's Decision 12 · visible: `make check` green with the same count of cases; `git diff -M --stat` shows renames; a `git grep` of each old path finds nothing | build | in progress: built, reviewed, merged (#176); its close open |
 | L13 | The six instruction diffs the steps drew and never landed, applied as they are: the rules and `CLAUDE.md` lines say the design the code has (L11's, L4's and L6's) and L9's three; ordered by part 414, before L12, L9 and the fixes, whose own instruction lines are drawn over it · visible: `make doc-lint` and `make check` green; `make review-rules` on a repository and a domain file lists the new text | build | in progress: built, reviewed, merged (#174); its close and the question on the replays open |
 | L14 | What the lab built for cases that are very unlikely, taken out on the owner's word (part 445) after the audit of parts 442 and 443: the price refresh's guard on `updatedAt`, the re-checks of a worktree's removal, the ask's and the retry's record made twice, the poll's delete past a failed hide and the settings writer's interrupted write, and the cases and doc sentences that only stage or tell such a race; then, on part 451, a message read with its active Run (`L11.9`) and the interruptible limits' check too, every remove-candidate of the audit; its keeps, the trunk's own handling among them, stay · visible: `make check`; `git diff --stat` of the step against the audit's lines | minimal | build | in progress: built (`L14.8` to `L14.18`), reviewed to `L14.18`, its fixes `L14.20`; merged into the lab's branch (#182); its close open |
-| L15 | Values written out in several places given one shared name each, from the review of part 453 ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)), on the owner's yes of part 455: the three limits of an ask as one type and one list of the contract; the path of the stack's env file and its advice; the e2e's wait; the destroying command's predicate of the worktree's tests; the queues' receive count; the Postgres version; the default mode; floci's endpoint; the limiters' doubles of the chat's tests; the test clock's start; and `SchemaField.insertOnly` for a column only the insert sets, with the sentence of `.claude/rules/data/models.md` that asks for the inline form; behaviour kept; after L14 · visible: `make check`; `git grep` of each value finds its one name | minimal | build | in progress: its Shape drawn and checked (`L15.3`), three questions with the owner; its build `L15.4` to `L15.14`, its last commit after L16 |
-| L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: built `L16.1` to `L16.12` on his answers of part 460, reviewed, its fix `L16.13`; its PR into the lab's branch next |
+| L15 | Values written out in several places given one shared name each, from the review of part 453 ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)), on the owner's yes of part 455: the three limits of an ask as one type and one list of the contract; the path of the stack's env file and its advice; the e2e's wait; the destroying command's predicate of the worktree's tests; the queues' receive count; the Postgres version; the default mode; floci's endpoint; the limiters' doubles of the chat's tests; the test clock's start; and `SchemaField.insertOnly` for a column only the insert sets, with the sentence of `.claude/rules/data/models.md` that asks for the inline form; behaviour kept; after L14 · visible: `make check`; `git grep` of each value finds its one name | minimal | build | in progress: built (`L15.4` to `L15.14`, his answers `L15.17` to `L15.19`, its last commit `L15.25` over L16), reviewed to `L15.25`, its fixes `L15.20` and `L15.26`; its PR into the lab's branch next |
+| L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: built (`L16.1` to `L16.12`), reviewed to `L16.12`, its fixes `L16.13` and `L16.14`; merged into the lab's branch (#183); its close open |
 | L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | planned: opens when L15 and L16 are merged |
 | L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | planned: opens after L17 |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-25, the owner present (parts 397 to 458). The lab's branch
-`refactor/chat-domain-unions` holds every step built so far, L14 the last (#182); draft
+Resume: 2026-12-25, the owner present (parts 397 to 466). The lab's branch
+`refactor/chat-domain-unions` holds every step built so far, L16 the last (#183); draft
 PR #173 into `main`, not to be merged until he says so; the worktree
 `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's notes are written in this
-tree from `L15.1` on (`.claude/worktrees/chat-domain-unions-L15-shared-values`,
-`refactor/chat-domain-unions-L15`, cut from the lab's branch with L14, a stage and ports
-of its own). Where it stands:
-1. **L15**, in this tree: one shared name for each of the eleven values of part 455,
-   `SchemaField.insertOnly` and its rule's edit among them; its Shape by a `shaper`, a
-   plan check (Rules, Design, a second reader), one `implementer`, a review, a PR into
-   the lab's branch.
-2. **L16**, the three modules' 20 departures of the audit
-   ([research/base/README.md](research/base/README.md)), on part 456 ("now"): in the tree
-   `.claude/worktrees/chat-domain-unions-L16-modules`, `refactor/chat-domain-unions-L16`,
-   cut from the lab's branch before L14; its Shape drafted, checked and revised by one
-   workflow, its `Decisions:` put to the owner before its code; no note of it is written
-   in its own tree. Whichever of L15 and L16 merges second takes the lab's branch
-   forward first, and L16 takes it forward before its build, for L14.
-3. **L14** is built, reviewed and merged (#182); its close is open with L10's.
+tree (`.claude/worktrees/chat-domain-unions-L15-shared-values`,
+`refactor/chat-domain-unions-L15`, a stage and ports of its own) until L15 merges; the
+next step's tree takes them then. Where it stands:
+1. **L15**, in this tree: built, reviewed and fixed, over the lab's branch with L16
+   (`L15.24`); its PR into the lab's branch and its merge are next.
+2. **L16** is merged (#183); **L14** is merged (#182); their closes are open with L10's.
+3. **L17**, the tests by level (the chat's integration cases at its use cases, the
+   system suite's trim), opens once L15 is merged, on part 463; its plan is
+   [research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3. A new
+   tree and branch `refactor/chat-domain-unions-L17`, cut from the lab's branch.
+4. **L18**, the three Effect diagnostics the `bun-lint` lab left off, after L17 (part
+   466).
+5. Asked and not answered (part 465): whether the "ticket where the rules are made
+   stronger" is this lab's run on the rules
+   ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126
+   gaps), to run as a step right after the tests'.
 At the close: the Intent's sentences of L10's Decision 7 as its review's I2 corrects
 them, PR #173's description, `Later`'s triage, the replays (part 437; L14 edits two
-rules, L15 one), the questions kept for him. Written at `L15.1`. Reread
-`.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`, then
-this file: `## L14`, `## L16`, the Notes of `## L10` and `## L11`, Knowledge from part
-397 and `Later`, whole; and `request.md` from part 397.
+rules, L15 one and a `CLAUDE.md` line, L16 one), the questions kept for him. Written at
+`L15.27`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and
+`branches.md`, then this file: `## L15`, `## L16`, Knowledge from part 453 and `Later`,
+whole; and `request.md` from part 453.
 
 **Where L8's work runs since `L8.1`:** the worktree
 `.claude/worktrees/chat-domain-unions-L8-packages` of the main checkout, on
@@ -7000,6 +7001,15 @@ kept.
   e2e cases, link check 0 errors. `.claude/rules/data/models.md` stands at its limit of
   120 lines. Left: the Shape's last commit (usage's fields through `InsertOnly`), after
   L16 merges; its drawn diff still spells `insertOnly`.
+- [N:ai] Reviewed to L15.25. L15's branch took the lab's branch with L16 (`L15.24`), and
+  the Shape's last commit is built over it as `L15.25` (usage's twelve fields through
+  `SchemaField.InsertOnly`; the merge and the commit each green under the
+  `implementer`'s `make check`, 600 unit and 156 e2e cases). A Rules pass (one
+  `reviewer`, `opus medium`, 225,049 tokens) read the five commits built after the
+  build review, `L15.17` to `L15.20` and `L15.25`: one finding, a roadmap citation
+  `L15.20` moved by four lines, fixed by the main session as `L15.26`; `L15.18` and
+  `L15.19` equal their option diffs but the capital. On `L15.25` the main session's
+  `make check`: exit 0, 600 unit and 156 e2e cases, link check 0 errors.
 
 ### Shape
 
