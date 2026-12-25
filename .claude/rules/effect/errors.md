@@ -93,9 +93,10 @@ paths:
 - **Subject:** an Effect flow that writes a status a later step must follow up: a commit and the
   send that announces it, a start and the tail that ends its work.
 - **Requirement:** the region from that write through its follow-up is uninterruptible as a
-  whole: `Effect.uninterruptible` is the last argument of the flow's `Effect.fn`, a long outside
-  call inside it is `Effect.interruptible` on its own, and the tail that ends started work
-  (`Effect.onError`) wraps every step after the start.
+  whole: `Effect.uninterruptible` is the last argument of the flow's `Effect.fn`, or the last step
+  of its pipe before its span, where the flow is an effect itself; a long outside call inside it is
+  `Effect.interruptible` on its own, and the tail that ends started work (`Effect.onError`) wraps
+  every step after the start.
 - **Applicability:** Effect 4 code that follows up a write; a flow with nothing after its write
   needs none. A start's own read and write sit inside the region of the flow that calls them.
 - **Purpose:** an interrupt (a shutdown, a timeout, a caller's abort) waits for the region to

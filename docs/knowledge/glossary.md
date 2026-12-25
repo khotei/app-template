@@ -392,7 +392,7 @@ _Avoid_: Edge, shell, outer layer, infrastructure layer
 
 **Aggregate** (DDD's):
 The models whose records change together under one invariant: a chat with its messages and
-Runs, a user. Its root is the model whose id each of its records carries (the chat). Each kind of
+Runs. Its root is the model whose id each of its records carries (the chat). Each kind of
 its records has one repository, and each command's writes over them are one use case's, those that
 belong together in one transaction.
 _Avoid_: Entity group, aggregate root

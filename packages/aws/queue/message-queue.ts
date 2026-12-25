@@ -1,6 +1,6 @@
 import { SQSService } from '@effect-aws/client-sqs'
 
-import { Cause, type Config, Context, type Duration, Effect, Layer, Schema } from 'effect'
+import { Cause, type Config, Context, type Duration, Effect, Layer, Redacted, Schema } from 'effect'
 
 import { SchemaCodec } from '@app-template/packages/schema'
 
@@ -98,10 +98,26 @@ export class MessageQueue {
    * to the endpoint, not the URL's host; it goes when floci's URLs name its endpoint.
    */
   static readonly layerClientFromConfig = (
-    config: Config.Config<Required<Pick<SQSService.Config, 'credentials' | 'endpoint' | 'region'>>>,
+    config: Config.Config<
+      Required<Pick<SQSService.Config, 'endpoint' | 'region'>> & {
+        readonly credentials: {
+          readonly accessKeyId: string
+          readonly secretAccessKey: Redacted.Redacted
+        }
+      }
+    >,
   ): Layer.Layer<SQSService, Config.ConfigError> =>
     config.pipe(
-      Effect.map((settings) => SQSService.layer({ ...settings, useQueueUrlAsEndpoint: false })),
+      Effect.map(({ credentials, ...settings }) =>
+        SQSService.layer({
+          ...settings,
+          credentials: {
+            accessKeyId: credentials.accessKeyId,
+            secretAccessKey: Redacted.value(credentials.secretAccessKey),
+          },
+          useQueueUrlAsEndpoint: false,
+        }),
+      ),
       Layer.unwrap,
     )
 

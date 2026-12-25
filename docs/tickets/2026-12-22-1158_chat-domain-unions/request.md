@@ -4738,3 +4738,60 @@ in L19's build. Read by the main session as a yes to all seven and as the word t
 steps, and told to him so:
 
 > ok
+
+## Part 473 — the owner's "ok" to the five decisions of L19's review (verbatim)
+
+Sent on 2026-12-25 at about 20:41 (the machine's clock), in answer to the message that reported
+L19 and L18 built, reviewed and merged, showed five instruction lines corrected with their
+requirement kept (among them the reason for `packages/db`'s `orDie` in
+`application/CLAUDE.md`, false at the pin), and put five decisions, each with its diff, its
+recommendation and a question a "yes" takes: 1, "an empty list writing nothing" among the strict
+clauses of `repository-question-is-a-where`; 2, one sense of "aggregate", with "any other stored
+record is held by its id alone" and "a related record of its aggregate"; 3, `UserSecretBytes`
+folded into the hash's own expression; 4, `names.md` and `errors.md` taught that a service's
+operation may be an effect; 5, the "more than one file" condition of `layerTest` bound to the
+double that runs the work as it is alone. Read by the main session as a yes to all five, the
+five corrected lines left as they are, and told to him so:
+
+> ok
+
+## Part 474 — the owner asks whether the tests' new approach is applied (verbatim)
+
+Recorded on 2026-12-25 at about 20:49 (the machine's clock); sent some minutes earlier, while the
+fix branch of part 473 was being built:
+
+> Так, вопрос. Так мы что, применили новый паттерн и подходы к тестированию? В плане тот подход, что мы от юнит-тестов идем к интеграционным, идем к системным, идем к end-to-end тестам. То есть и не пытаемся их не дублировать. Чем выше уровень, да, тем более критические ошибки мы тестируем, да, и композицию мы тестируем, потому что чем выше уровень, тем больше компонентов совместно тестируют, и мы, в принципе, не должны дублировать те вещи, которые находятся на уровнях ниже. То есть первое это, ну, что success происходит, второе то, что мы пытаемся поломать систему, и она правильно реагирует на наши поломки, то, что мы пытаемся поломать. Ну, там, то есть, такая была инициатива, что чем выше уровень, тем меньше мы как бы тестируем, но тем больше специфические тесты проходят, да, потому что уже на более низких уровнях мы их протестировали, на высоких уровнях нам нужно тестировать уже более критические вещи, правильно??
+
+## Part 475 — the owner on what the higher levels are for (verbatim)
+
+Sent right after the answer to part 474 (applied to the chat and the system suite in L17; the
+other modules not yet read by it, an audit of them started):
+
+> Чем выше тесты у нас, тем они дороже. И, собственно, мы должны их экономно использовать, тестируя только очень важные вещи, да, и пытаясь протестировать сами эти интеграции. То есть, чем выше уровень, тем больше компонентов мы затрагиваем. Мы должны как раз тестировать вот эту композицию высоких уровней, чем выше уровень, да, и пытаться делать такие стресс-тесты на success и на то, что мы должны их поломать, и система должна правильно отреагировать на них.
+
+## Part 476 — the owner: ask while he is online, decide by the standard, then the linter (verbatim)
+
+Sent right after the answer to part 475 (the rule `behaviour-proven-at-its-lowest-level` already
+says so; "stress tests" read as cases that break the composition, not load tests):
+
+> Хорошо, тогда, в принципе, я же говорю, если у тебя есть какие-то вопросы, и я вот, в принципе, еще час, наверное, ну, максимум два буду в сети, наверное, можешь спрашивать, но в целом все свои вопросы проверяй на предмет вот этого подхода, на предмет DDD, на предмет соответствия паттернам, которые находятся в чате, потому что наш, как бы, эталон. И когда закончишь тесты, можешь, в принципе, приступать к задаче по как бы сказать, усложнению линтера. Там есть отдельная задача, да, про которую мы уже с тобой говорили, по ужесточению тестов, не тестов, а линта, форматера и подобных вещей. Там скрипта, линтера, то есть можно начинать их, не дожидаясь меня. Если тесты прошли, все, ты проверил, они хорошо интегрированы, да, то можно начинать задачу по вот тому линтеру, по ужесточению тех правил.
+
+## Part 477 — the owner: then test it by hand, as a user would (verbatim)
+
+Sent on 2026-12-25 at about 20:53 (the machine's clock), after the answer to part 476 (one question
+back: what the linter's task holds, no written ticket of it being found):
+
+> Собственно, потом можешь прогнать мануальное тестирование, то есть поднять сервер и погонять запросы по-настоящему, посмотреть, как реагирует система. Ну, то есть сделать правильные запросы, как бы пользователь пользовался системой, посмотреть, что она работает.
+
+## Part 478 — the owner: "ok" to the two decisions of the review of his five answers (verbatim)
+
+Sent on 2026-12-25 at about 21:03 (the machine's clock), after the report of the audit of the tests
+beyond the chat and of the review of the fix branch `refactor/chat-domain-unions-L19.29`. That report
+named what the session fixes itself (the AWS secret key kept `Redacted` up to the SQS client's call;
+the words of `names.md` and the opening of the aggregates' line of `application/CLAUDE.md`; a user no
+longer called an aggregate in `glossary.md` and `architecture.md`) and asked two questions: a setting
+given its value where it is provided needs no static, and a double that holds a plain value a test
+hands it is a `static layerTest` for one assembly too (`layers.md`); the module that writes a file of
+secrets builds its text plain, as a detail of `secret-is-redacted`:
+
+> ok

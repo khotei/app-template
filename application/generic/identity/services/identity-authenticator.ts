@@ -9,7 +9,6 @@ import {
   IdentityClaims,
   IdentityUnknownError,
 } from '#identity/domain/identity-claims/identity-claims.model'
-import { UserSecretBytes } from '#identity/domain/user-secret/user-secret-bytes'
 import {
   randomBytesPerSecret,
   type UserSecret,
@@ -40,7 +39,10 @@ export class IdentityAuthenticator extends Context.Service<
     const hashSecret = Effect.fnUntraced(function* (
       secret: UserSecret,
     ): Effect.fn.Return<UserCredential> {
-      const hash = yield* digest.digestHex(Digest.sha256, UserSecretBytes.build(secret))
+      const hash = yield* digest.digestHex(
+        Digest.sha256,
+        new TextEncoder().encode(Redacted.value(secret)),
+      )
       return { hash: UserSecretHash.make(hash), kind: 'secret' }
     })
 
