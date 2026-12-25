@@ -4672,3 +4672,22 @@ message's two questions: 1, "Закрываю #131 как сделанную, а
 > Вопрос 1. Закрываю #131 как сделанную, а три диагностики Effect ставлю шагом после тестов? YEs
 >
 > Вопрос 2. LlmPriceChanges.diff — единственная из семи функций, у которой тип возврата написан прямо в сигнатуре; в чате такие ответы OK
+
+## Part 467 — the owner proposes another form for the price diff's answer (verbatim)
+
+Sent on 2026-12-25 at about 16:48 (the machine's clock), quoting two lines of the diff shown to
+him for `LlmPriceDiff` (built as `L16.14` on his "OK" of part 466), while L15's PR was being
+merged:
+
+> +  readonly create: ReadonlyArray<LlmModelPrice>
+> +  readonly update: ReadonlyArray<LlmPrice>
+>
+> maybe:
+> new
+> updated: [new, old][] and typesafe by tuple type
+
+## Part 468 — the owner asks for business names in the price diff (verbatim)
+
+Sent on 2026-12-25 at about 16:49 (the machine's clock), right after part 467:
+
+> find options because create udpate if more techincal, but this should be like business
