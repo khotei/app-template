@@ -361,19 +361,19 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L7, `run` for `scripts/`, under the night's leave (parts 394 and 396): its
-settled Shape is brought up to the tree by its `shaper` (the third revision, redrawn only
-where L11's audit names a row); then its review as a plan where it adds a unit or an
-`Assumed:` line, its `### Shape` here, `run` by one `implementer` on a branch cut from
-`refactor/chat-domain-unions-L6`, its review and its draft PR into that branch. Built and
-reviewed, each with a draft PR on the one before and its close waiting for his yes with
-the `[D:ai]` blocks of its Notes: L11 (`L11.2` to `L11.6`, PR #168), L4 (`L4.159` to
-`L4.163`, PR #169), L6 (`L6.4` to `L6.6`). Then L8 (`packages/`), L9 (`kernel/` with
-`runtime/`), L10 (`apps/`), each `step` settled (parts 282 and 283; 298; 292) and
-brought up the same way.
-Written 2026-12-25 at `L6.7`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
-`review.md` and `branches.md`, then this file: `## L7`, the Notes of `## L6`, `## L4`
-and `## L11`, Knowledge from part 383 and `Later`, whole.
+Resume: L7, `run` for `scripts/`, on the owner's yes to its Decision 1 (part 399): one
+`implementer` builds the fourth revision's twelve commits (`L7.5` to `L7.16`) in this
+worktree, `.claude/worktrees/chat-domain-unions-L7-scripts`, from
+`research/l7/v4-commits/`; then the build's review, its fixes as one `REVIEW` round, the
+notes and a push to draft PR #171 (into `refactor/chat-domain-unions-L6`). Nobody runs
+`make worktree-remove`, `make reset` or `make worktree` on a real tree for this step: its
+commands are run against a scratch repository alone. The lab's main line is on
+`refactor/chat-domain-unions-L9` (L8 built, PR #172; L9 and L10 follow there), where
+parts 397 to 399 of `request.md` are written; this branch's `## L8` and Resume are
+older than that one's.
+Written 2026-12-25 at `L7.4`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
+`review.md` and `branches.md`, then this file: `## L7`, Knowledge from part 383 and
+`Later`, whole.
 
 **Where L6's work runs since `L6.1`:** the worktree
 `.claude/worktrees/chat-domain-unions-L6-user-identity` of the main checkout, on
@@ -2982,9 +2982,9 @@ The fourth revision: the third (`scripts-shape-v3.md`) with the four ends its re
 - CI runs `make test-e2e STAGE=app-template_ci`, a tree's kind, so the new refusal does not touch it.
 - Stays as it is: `getMain`'s `rev-parse`, the subcommand names, the port rule, a link kept "wherever it points", and the state store's comment in `runtime/app.stack.ts`, which is true.
 
-`Decisions:` what is picked, its cost, what settles it. 1 waits for the owner; 2 to 4 are his, given at part 285, and none is reopened.
+`Decisions:` what is picked, its cost, what settles it. 1 is his yes of part 399 (2026-12-25); 2 to 4 are his, given at part 285, and none is reopened.
 
-1. `[Q:ai]` **Does `list` answer each worktree by its folder's real path, so that one spelled in another letter case is found?** It is a loss of stored data, a kind never deferred, met by this plan's review, and the owner has not seen it. **L7's build waits for his word.**
+1. `[Q:ai]` **Does `list` answer each worktree by its folder's real path, so that one spelled in another letter case is found?** It is a loss of stored data, a kind never deferred, met by this plan's review. **Answered: yes (part 399, `L7.4`); L7 is built with the fix.**
    - **What is lost today.** Git keeps the letter case a worktree was added with, and a Mac's disk opens the folder by any. Paths are compared as text, so `make worktree-remove` on a tree that holds another one, listed in another letter case, does not see the inner one: it resets the outer tree and deletes both, with the inner tree's uncommitted files, and exits 0.
    - **How likely.** Rare: it takes one `git worktree add` with a path typed in another case, and a worktree inside another. None of this repository's worktrees is listed under two spellings now (the review).
    - **Two more faults of the same comparison.** A tree so listed is refused by its own removal, with advice that does not help; today's code removes it, so this one would be new with commit 5. And a rerun of `make worktree` in it moves its `PORT_BASE` (today too). Neither loses data.
@@ -3457,7 +3457,7 @@ Commits 1, 8 and 11 change the asked call, commit 3 a signature; no case was wro
   inner file kept, a tree listed in another case is removed, and a rerun keeps its port
   base. Unverified: neither the fix nor its cases ran on Linux; that today's code has D1
   and D3 and not D2 is the review's run.
-  - [Q:ai] **Do I build L7 with canonical paths?** The Shape's Decision 1, with what is
+  - ~~[Q:ai]~~ Answered by part 399, in Knowledge: yes. **Do I build L7 with canonical paths?** The Shape's Decision 1, with what is
     lost today, how likely, the pick, its cost and the two other options. Until his word
     nothing of L7 is built; a "yes" starts `run L7` in this worktree from
     `research/l7/v4-commits/`.
@@ -8244,6 +8244,11 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
     builds its copy of the stack, whose record never got its exit line. No process of it was
     left (`ps`, nothing under its folder); the main session stopped the record, and the
     `shaper` confirmed the script had done its work before the Shape was built on it.
+- [D] 2026-12-25 (part 399, written in `request.md` on `refactor/chat-domain-unions-L9`),
+  on the `[Q:ai]` of L7's Decision 1, put to him as "Строю L7 с ним?" (with the fix,
+  paths compared after `fs.realPath`): "1. ok". L7 is built whole from its fourth
+  revision, the fix its fourth commit; the option's patch
+  (`research/l7/option-no-canonical-paths.diff`) is not applied.
 
 ## Later
 
