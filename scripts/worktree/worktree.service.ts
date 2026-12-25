@@ -91,11 +91,11 @@ export class WorktreeService extends Context.Service<
       dir: string,
     ) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
     /**
-     * Destroys the stage of the worktree at `dir` on the floci that serves, which it neither starts
-     * nor recreates, removes the worktree and the symlinks naming it, and hands back what it
-     * removed; its branch stays. It checks the worktree as `getRemovable` does before the stage
-     * goes, as it may have changed while a person was asked; a change made during the reset is met
-     * by git alone, the stage gone.
+     * Destroys the stage named in the `.env` of the worktree at `dir`, on the floci that serves,
+     * which it neither starts nor recreates, removes the worktree and the symlinks naming it, and
+     * hands back what it removed; its branch stays. It checks the worktree as `getRemovable` does
+     * before the stage goes, as it may have changed while a person was asked; a change made during
+     * the reset is met by git alone, the stage gone.
      */
     readonly remove: (dir: string) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
   }
@@ -245,8 +245,13 @@ export class WorktreeService extends Context.Service<
        * it, for another image or `FLOCI_*` setting than the container's; told that floci is not its
        * own, it uses the one that serves, and fails where none does. The variable goes when Alchemy
        * keeps a running floci.
+       *
+       * `MAKEFLAGS` hands a nested make the flags and variables of make's command line: a `STAGE`
+       * there would reset that stage in place of the tree's, and `-i` would pass a failed reset.
        */
-      yield* programs.run('make', ['-C', tree, 'reset'], { env: { ALCHEMY_FLOCI_EXTERNAL: '1' } })
+      yield* programs.run('make', ['-C', tree, 'reset'], {
+        env: { ALCHEMY_FLOCI_EXTERNAL: '1', MAKEFLAGS: '' },
+      })
       yield* programs.run('git', ['worktree', 'remove', tree])
 
       const folder = path.dirname(tree)

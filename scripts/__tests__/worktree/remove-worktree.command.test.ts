@@ -27,8 +27,15 @@ const runCli = (argv: ReadonlyArray<string>) =>
     Effect.provide(WorktreeService.layer),
   )
 
-/** The reset of `tree`'s stage, on the floci that serves. */
-const buildReset = (tree: string) => ['ALCHEMY_FLOCI_EXTERNAL=1', 'make', '-C', tree, 'reset']
+/** The reset of `tree`'s own stage: on the floci that serves, nothing of make's line handed on. */
+const buildReset = (tree: string) => [
+  'ALCHEMY_FLOCI_EXTERNAL=1',
+  'MAKEFLAGS=',
+  'make',
+  '-C',
+  tree,
+  'reset',
+]
 
 /** The calls that destroy: a tree's reset and git's removal of it. */
 const findChanges = (calls: ReadonlyArray<ReadonlyArray<string>>) =>
@@ -73,7 +80,7 @@ const makeWorktrees = Effect.gen(function* () {
 
 layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktree', (it) => {
   it.effect(
-    'resets its stage on the floci that serves, removes the tree and the symlink naming it, and keeps its branch',
+    'resets its own stage on the floci that serves, removes the tree and the symlink naming it, and keeps its branch',
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
