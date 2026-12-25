@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Layer, Ref } from 'effect'
+import { TestClock } from 'effect/testing'
 
 import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
 import { epoch } from '@app-template/packages/testing'
@@ -61,8 +62,10 @@ describe('LlmUsagePeriodCalculator', () => {
       }).pipe(
         Effect.provide(
           layerLlmUsagePeriodCalculatorTest({
+            // A period starts at the instant it was asked for, however long the read takes.
             select: (where, options) =>
               Ref.update(reads, (all) => Arr.append(all, { options, where })).pipe(
+                Effect.andThen(TestClock.adjust('1 second')),
                 Effect.as(found),
               ),
           }),

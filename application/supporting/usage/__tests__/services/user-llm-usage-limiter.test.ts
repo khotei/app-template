@@ -56,14 +56,7 @@ describe('UserLlmUsageLimiter', () => {
       "of a user who spent their limit in their period fails, renewing at the period's end",
       () => {
         const usages = recordLlmUsageSums(
-          new LlmUsageTotals({
-            cacheReadTokens: 300,
-            cacheWriteTokens: 60,
-            calls: 3,
-            costNanousd: 1_020_000_000,
-            inputTokens: 30,
-            outputTokens: 15,
-          }),
+          new LlmUsageTotals({ ...noTotals, costNanousd: 1_020_000_000 }),
         )
         return Effect.gen(function* () {
           const error = yield* ensureBelowLimit().pipe(Effect.flip)

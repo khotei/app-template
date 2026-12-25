@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, DateTime, Effect, Option, Schema } from 'effect'
-import { HttpBody, HttpClient } from 'effect/http'
+import { Cookies, HttpBody, HttpClient } from 'effect/http'
 
 import {
   Chat,
@@ -71,7 +71,7 @@ const budgetReached = new LlmUsageGlobalBudgetReachedError({
 const runLimitReached = new RunLimitReachedError({ userId: owner })
 
 describe('chats', () => {
-  it.effect('GET /chats without a cookie is 401 IdentityUnknownError', () =>
+  it.effect('GET /chats without a cookie is 401 IdentityUnknownError, setting no cookie', () =>
     Effect.gen(function* () {
       const http = yield* HttpClient.HttpClient
 
@@ -79,6 +79,7 @@ describe('chats', () => {
 
       assert.strictEqual(response.status, 401)
       assert.deepStrictEqual(yield* response.json, { _tag: 'IdentityUnknownError' })
+      assert.isTrue(Cookies.get(response.cookies, 'user_secret').pipe(Option.isNone))
     }).pipe(Effect.provide(layerApiTest({ identity: unrecognised }))),
   )
 

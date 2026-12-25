@@ -311,7 +311,7 @@ describe('QueuePoll.poll', () => {
     }).pipe(Effect.provide(logger))
   })
 
-  it.effect("names its queue in each call, and a batch's entries by their messages' indexes", () =>
+  it.effect('names its queue in a receive, hide and delete, and entries by message index', () =>
     Effect.gen(function* () {
       const asked = yield* Ref.make<ReadonlyArray<Asked>>([])
       const consume = ({ Records }: SqsEvent) =>

@@ -27,7 +27,10 @@ describe('DbClient.create', () => {
       ])
     }).pipe(
       // The library's own client on a closed socket: a statement is logged, then fails unsent.
-      Effect.provide([PgClient.layer({ stream: () => new Socket().destroy() }), logger]),
+      Effect.provide([
+        PgClient.layer({ stream: () => new Socket().destroy(), username: 'test' }),
+        logger,
+      ]),
       Effect.provideService(References.MinimumLogLevel, 'Debug'),
     )
   })
