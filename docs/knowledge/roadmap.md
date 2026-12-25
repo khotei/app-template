@@ -985,7 +985,7 @@ Limits:
 - Cache writes split 5 m / 1 h on the wire.
 - Rows are summed by `createdAt` but stamped by `periodStartedAt`: a usage whose period was read
   before `endsAt` and inserted after counts in no period (Design, Hunt, claimed) —
-  `application/supporting/usage/services/user-llm-usage-calculator.ts:26-30`;
+  `application/supporting/usage/services/user-llm-usage-calculator.ts:24-28`;
   the one method that returns the period and its totals for the check and the route, which the
   line asked of L7, is L6's `UserLlmUsageCalculator.getCurrent`.
 - One usage check for chat: a facade `ensureWithinLimits` in usage that runs the user's spend and

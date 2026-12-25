@@ -25,7 +25,6 @@ export class UserLlmUsageLimiter extends Context.Service<
     const ensureBelowLimit = Effect.fn('UserLlmUsageLimiter.ensureBelowLimit')(function* (
       userId: UserId,
     ) {
-      yield* Effect.annotateCurrentSpan({ userId })
       if (Option.isNone(limit)) return
 
       const usage = yield* calculator.getCurrent(userId)
