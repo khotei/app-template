@@ -4196,3 +4196,9 @@ and `identity` stayed in the older layout of folders by a decision that put the 
 `Later`, and writes under it:
 
 > we Should fix it like we  have on qqquality standart on "chats"
+
+## Part 411 — the owner asks the ticket's state (verbatim)
+
+Sent on 2026-12-25 at about 11:15.
+
+> what is state of ticket now?
