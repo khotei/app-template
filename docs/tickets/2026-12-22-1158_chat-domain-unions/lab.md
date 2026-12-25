@@ -8817,6 +8817,20 @@ domain file, a chat repository and a usage repository before and after.
     with L13's six diffs applied and names the hunks a later merge meets; each build runs in
     a worktree of its own and merges the lab's branch forward before its PR.
 
+- [Q] 2026-12-25 (part 418): "we already did audit,review,check over base on fabel. What is
+  the status? Did we run fixes? what is outcome?"
+  - [A:ai] No fix of a finding of those three is in the lab's branch yet. L13, the six
+    instruction diffs, is merged (#174). The fix of L8 is built and under its review's
+    fixes; the chat's fix is a plan in its third draft, under review; L12 is being built;
+    L9's Shape is settled and builds after L12; L10 follows. The audit's 20 departures of
+    the three modules are the step after L12, not planned yet.
+- [D] 2026-12-25 (part 419), on the chat's update under the guard on `updatedAt`, asked
+  with the races run on Postgres (a miss that dies gives a `500` on a rename that loses to
+  the title's job, and fails a Run whose reply was paid for when its cut loses to a
+  rename): "ok" to the recommendation. A lost race is the typed `ChatChangedError`, and
+  the chat is read again, at most three times; an update with no condition still dies on a
+  miss, so his word of part 414 on that stands. Drawn as `L11.14` of the chat's fix.
+
 ## Later
 
 - From the review of L13 as built ([research/l13/instructions-build-review.md](research/l13/instructions-build-review.md)), places where the landed text reads two ways, repeats a rule or keeps an older word; each ends as an edit of the line, on the owner's word (`difference-ends-in-rule-or-code`). `application/CLAUDE.md:69` (I2, R8): the line on a group that applies policies paraphrases `act-that-refuses-is-one-static` and `business-rule-is-pure` and is false of `ChatContextCutter`, which calls no factory and answers an optional cut; proposed: keep the names alone. `.claude/rules/data/repositories.md:92` (R1, `line-read-two-ways-has-an-example`): whether a record a status move made is excused from "read right before the write"; the replies' and the asks' writes rely on it. `repositories.md:59`, `:30` against `variation-is-a-value` (`.claude/rules/principles/units.md:65-73`; R2, R3): a delete of a set has no form that passes both, and an update over a list reads as one call per record. `repositories.md:88`, `:96` (R4): "writes its every column", against `stored-record-declared-once` and the code, which leaves insert-only fields out. `repositories.md:44` and `.claude/rules/principles/business-rules.md:91` (R7): "select-one" and "its filter names the same record", words of the older forms. `.claude/rules/principles/names.md:83`, `:88` and `.claude/rules/principles/choices.md:47` (R9, `rule-reads-whole-alone`): "factory" and "policy" used with no sense given. `application/CLAUDE.md:75` against `one-repository-per-record` (R5, unsettled): whether a credential written by its own statement in its user's transaction is "that record's own write".

@@ -4252,3 +4252,11 @@ Sent on 2026-12-25, while L13's PR checks ran and the fix of L8 was under review
 
 > we already did audit,review,check over base on fabel.
 > What is the status? Did we run fixes? what is outcome?
+
+## Part 419 — the owner's answer on the chat update's lost race (verbatim)
+
+Sent on 2026-12-25, after the state of each step and one question: with the guard on
+`updatedAt`, a miss that dies against a typed lost race read again, the second recommended
+and asked as "Собираю его?".
+
+> ok
