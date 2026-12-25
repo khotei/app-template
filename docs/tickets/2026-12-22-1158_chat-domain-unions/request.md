@@ -4245,3 +4245,10 @@ panel: four rows under `main`, an arrow at the second, "shaper — waiting on 1 
 Refresh L9 kernel+runtime Shape · since 8:41 AM".
 
 > is it live?
+
+## Part 418 — the owner asks what became of the base's findings (verbatim)
+
+Sent on 2026-12-25, while L13's PR checks ran and the fix of L8 was under review.
+
+> we already did audit,review,check over base on fabel.
+> What is the status? Did we run fixes? what is outcome?
