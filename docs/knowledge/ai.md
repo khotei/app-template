@@ -2,7 +2,7 @@
 
 How the assistant asks a language model for a reply or a title, which parts of `effect/ai` and
 `@effect/ai-anthropic` it uses, and what to know before changing its prompt or the title's schema.
-The code: the chat module's one assistant in its `adapters/`, `ChatAssistant`, with a method
+The code: the chat module's one assistant in its `infra/adapters/`, `ChatAssistant`, with a method
 per answer asked of the language model, `reply` and `summarise` on the reply's language model
 and `proposeTitle` (with the title's schema) on the title's, both named by the argument of
 `ChatAssistant.layer` (in `apps/workers/workers.layer.ts`), each an
@@ -143,10 +143,11 @@ usage, keyed to the user it is billed to ([glossary.md › Usage](glossary.md#us
    reason the row cannot hold dies naming its model, as a request billed with no row would
    undercount every limit.
 4. A model's price is one row, changed in place; no history is kept, as each usage keeps its own
-   cost. `make llm-prices` runs the prices' refresh on the tree's stage (`LlmPriceRefresher`): it
-   reads the stored prices, then Anthropic's pricing page as Markdown (`LlmPricePageClient`), the
-   first table under `## Model pricing`. `LlmPriceChanges.diff` compares the two: a model with no
-   price is created, one whose four token prices differ is updated, an equal one is left. Both
+   cost. `make llm-prices` runs the prices' refresh on the tree's stage
+   (`RefreshLlmPriceUseCase`): it reads the stored prices, then Anthropic's pricing page as Markdown
+   (`LlmPricePageClient`), the first table under `## Model pricing`. `LlmPriceChanges.diff` compares
+   the two: a model with no price is created, one whose four token prices differ is updated, an
+   equal one is left. Both
    writes are one transaction, after which a request is billed at the new price. A cell or a model
    the page's parse cannot read ends the run with nothing written, as does another refresh that
    stored a price this run writes meanwhile ([database.md › Guards](database.md#guards)). Only

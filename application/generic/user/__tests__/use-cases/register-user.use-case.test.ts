@@ -5,12 +5,12 @@ import { DbTransaction } from '@app-template/packages/db'
 import { epoch, isUuidV7 } from '@app-template/packages/testing'
 
 import { adaCredential } from '#testing/user/user.test-fixture'
+import { User } from '#user/domain/user/user.model'
 import {
   type UserCredentialInsert,
   type UserInsert,
   UserRepository,
-} from '#user/data/user.repository'
-import { User } from '#user/domain/user/user.model'
+} from '#user/infra/data/user.repository'
 import { RegisterUserUseCase } from '#user/use-cases/register-user.use-case'
 
 /** A recorder standing in for `UserRepository`: it keeps each write in its order. */
