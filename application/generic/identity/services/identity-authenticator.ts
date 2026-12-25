@@ -15,6 +15,7 @@ import {
   type UserSecret,
 } from '#identity/domain/user-secret/user-secret.model'
 
+/** Says who sends a request, by the user secret it carries. */
 export class IdentityAuthenticator extends Context.Service<
   IdentityAuthenticator,
   {

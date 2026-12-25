@@ -6,6 +6,7 @@ import { Nanousd } from '#usage/domain/llm-usage/llm-usage.util'
 export class LlmUsageTotals extends Schema.Class<LlmUsageTotals>('LlmUsageTotals')({
   cacheReadTokens: Schema.Natural,
   cacheWriteTokens: Schema.Natural,
+  /** How many usages, each one billed request; named `calls` as `GET /usage` serves it. */
   calls: Schema.Natural,
   costNanousd: Nanousd,
   inputTokens: Schema.Natural,
