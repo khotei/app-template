@@ -45,7 +45,7 @@ paths:
     calls a service that reads and checks (a quota several commands share); a write, or a group of
     writes one transaction holds, takes the values the main function prepared and reads no record
     the checks judged (a build that needs what an earlier write of the group generated stays in
-    that group).
+    that group), but for the record it writes whole, read right before its write.
 - **Applicability:** a command whose own writes stay in one module.
   - Part of the flow: a check another module answers first, and the event it sends.
   - Not part of it: a plain act.
@@ -68,6 +68,8 @@ paths:
     the user the records belong to); a method that takes the record relies on that read alone.
   - A repository's write is no such method: it holds no rule, and the use case over it applies the
     rules and hands it their result.
+  - A factory's static is no such method: it refuses nothing, and the act that calls it applies
+    the rules and hands it what they let through.
   - What the write itself states so a concurrent writer cannot break a rule is not decided here.
 - **Purpose:** a method stays right whoever calls it, in whatever order; one that relies on an
   earlier call accepts a bad change when a new caller skips that call.

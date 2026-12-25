@@ -55,6 +55,8 @@ paths:
   - The language's own operators and property reads (`text.length`, `a + b`, `a < b`) stay, and
     so does a global function no module repeats (`Math.ceil`).
   - A lone default stays `??`; a branch on a `null` that a library returns stays a ternary.
+  - A choice written as a table keyed by the literal, its rows functions or effects included, is
+    outside the `Match.value` clause; whether a choice is a match or a table is not decided here.
   - A condition whose later part reads what an earlier part proved present
     (`hasProperty(order, 'lines') && hasProperty(order.lines, 'total')`) is one predicate, written
     with `&&`: `Predicate.and` hands its second predicate the first one's input, not its
@@ -99,8 +101,8 @@ paths:
 ### pure-code-returns-plain-values
 - **Subject:** a computation that reads no service and performs no effect (a builder, a mapper, a
   business rule over values, a check that refuses).
-- **Requirement:** it returns its value, not an `Effect`; a check that refuses returns a `Result`
-  of the value it hands back and its failure, which a generator raises by
+- **Requirement:** it returns its value, not an `Effect`; one that refuses returns a `Result`
+  of what it answers, if anything, and its failure, which a generator raises by
   `yield* Effect.fromResult(…)`.
 - **Applicability:** code written with Effect 4. A function whose type another API fixes as
   effectful (a service's shape, a framework's handler) stays effectful, whatever its body.
