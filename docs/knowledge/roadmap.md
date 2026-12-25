@@ -809,7 +809,7 @@ Left open by the lab, each with its place:
 - recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
   (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
 - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
-  [D:ai] in L2 — `title-chat.use-case.test.ts:31`
+  [D:ai] in L2 — `title-chat.use-case.test.ts:38`
 
 ### From `ddd-structure`
 
@@ -867,7 +867,7 @@ row, the first three below.
 - A usage insert that dies after a title was answered dies the title's handler, so the queue
   delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
   stops (Hunt, shown) — `user-llm-usage-meter.ts:83`,
-  `apps/queues/chat/chat-initialized.handler.ts:11-25`. On a transport error the cause holds two
+  `apps/queues/chat/chat-initialized.handler.ts:13-27`. On a transport error the cause holds two
   defects, the raw `AiError` one of them, so `LlmCall.failAsLlmError`
   (`kernel/llm/llm-call.ts`) maps nothing, the reply's handler skips its `LlmError` branch
   and dies, and a title is redelivered (Hunt of the recut, shown).
@@ -967,7 +967,7 @@ The chat and usage code:
 
 - `LlmError` crosses `ReplyToMessageUseCase` and `TitleChatUseCase`, against the check on the
   types of a module's entry — `application/core/chat/infra/adapters/chat-assistant.llm.ts:172`,
-  `use-cases/reply-to-message.use-case.ts:53`, `title-chat.use-case.ts:37`.
+  `use-cases/reply-to-message.use-case.ts:53`, `title-chat.use-case.ts:39`.
 - Outside the module only review keeps `AskMessageUseCase` out of its entry, and TS2307 refuses
   its file (Hunt) — `ask-message.use-case.ts`, its `layerNoDeps`. Every construction of the ask
   now requires the Runs' limiter, so none runs without the limits; an operation added to the use

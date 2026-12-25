@@ -135,7 +135,8 @@ _Avoid_: Pending run, current reply
 **Chat state**:
 What the chat's newest Run makes of it: `queued` while that Run is active,
 `failed` after it failed, else `idle`, also before the first ask. Read with the chat, never
-stored. An ask is refused while its newest Run is active
+stored. The newest Run is the newest by its time, so not always the active one: a failed Run dated
+later hides it here, never on its message. An ask is refused while its newest Run is active
 (`RunActiveError`, naming that Run). A value is written in code font, or as a word before chat
 (a failed chat).
 _Avoid_: Busy as a state, chat status; a Run's status (`started`)

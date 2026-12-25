@@ -64,10 +64,10 @@ paths:
   defect. An update of a list is one such write a record, under one condition for all, and its
   first miss ends it. No typed error of the write stands in for the defect, be the record gone or
   the race lost (`OrderRepository.update` fails `OrderNotFoundError` → it dies): a flow that must
-  answer its user reads the record before the write and answers from that read. A write to object
-  storage is idempotent and never fails on a missing object. A write that measures what it stores
-  (the bytes of an upload) returns the measure. The type of a write's added condition is outside
-  this rule.
+  refuse its user reads the record before the write and takes its refusal from that read. A write
+  to object storage is idempotent and never fails on a missing object. A write that measures what
+  it stores (the bytes of an upload) returns the measure. The type of a write's added condition is
+  outside this rule.
 - **Purpose:** a write never reaches rows it did not name. The caller checked the rule first, so a
   missing row means a lost race or a gone record, not an answer a caller should branch on.
 - **Tier:** strict: the rows it reaches, and a miss failing as a defect no caller catches; form:

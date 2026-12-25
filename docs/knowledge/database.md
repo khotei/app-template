@@ -154,8 +154,8 @@ A repository whose model nests a relation reads its rows `with` the top-level re
 in one relational query, and never a nested `with`: `Chat.run` and `Message.run` are model
 fields another table holds, read and never written by their own writes. A `one` relation over
 many rows (a chat's Runs) is ordered by the read, `{ run: { orderBy: EntityOrder.newestFirst } }`,
-since a
-relation holds no order and renders `limit 1`. A relational query
+since a relation holds no order and renders `limit 1`; a user message's Runs are ordered by a
+callback, the active one first, then the newest. A relational query
 aliases its table, so its `where` is the filter object, which the query renders on that alias,
 never a condition built on the `chats` constant.
 
@@ -197,7 +197,7 @@ its bounds `{ gte, lte }` with either left out, a `DateTime` a `Date`, in a list
 other value stays itself (`db.query.chats.findMany({ where: Where.encode(where) })`); a field a
 caller asks any of those three ways is typed `WhereValue<T>`. Every field of the value becomes a
 condition, so a caller writes its where as a literal of the type's fields, which the compiler
-checks, and never hands a record whole. So Drizzle's operators appear in that one function, never in
+checks, and never hands a record whole. So a where's operators appear in that one function, never in
 a service, a handler or a use case, and no code above the data folder calls it. Neither an
 `undefined` field, which `exactOptionalPropertyTypes` ([tooling.md ›
 TypeScript](tooling.md#typescript)) refuses at `make typecheck`, nor an empty where has a rule:

@@ -83,7 +83,7 @@ text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", 
 <text x="40" y="633" xml:space="preserve"><tspan class="code">    yield* withRun(userMessage.run,</tspan></text>
 <text x="40" y="653" xml:space="preserve"><tspan class="code">      (started) =&gt; answer(userMessage).pipe(…))</tspan></text>
 <text x="40" y="673" xml:space="preserve"><tspan class="code">  }, Effect.uninterruptible)</tspan></text>
-<text x="40" y="693" xml:space="preserve"><tspan class="code">// withRun(newest, work):</tspan></text>
+<text x="40" y="693" xml:space="preserve"><tspan class="code">// withRun(run, work):</tspan></text>
 <text x="40" y="713" xml:space="preserve"><tspan class="code">const started = yield* runs.update(next, …)</tspan></text>
 <text x="40" y="733" xml:space="preserve"><tspan class="code">return yield* work(started).pipe(</tspan></text>
 <text x="40" y="753" xml:space="preserve"><tspan class="code">  Effect.onError((cause) =&gt;</tspan></text>
