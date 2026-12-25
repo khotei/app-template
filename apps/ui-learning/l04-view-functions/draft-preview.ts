@@ -15,14 +15,17 @@ import { Html } from 'effect/ui/html'
  *                     ─calls─▶ MessageBubble(h, author)  ─▶ a builder, the chain lands in a frame
  *                                 one tree of one component ─diff─▶ DOM
  *
+ * A builder is what `h.section` gives: an element still open to `.class(…)`, `.on(…)` and
+ * `.children(…)`. A piece's hole is the place in its markup that the caller fills.
+ *
  * ⚛️ "Everything is a component", and `memo` around the slow ones. Here markup alone is a function,
  *    and a component has its `memo` without asking.
  * 🔬 `ui/internal/kernel.ts › applyProps`: equal props, and the child's view does not run.
  * ⚠️ Once a piece needs one of the three, it becomes a component.
  *
  * Two more you will meet, each in a later lesson: `Def.fragment`, a piece of one component's view
- * that sends that component's own `effect/ui` messages, and the library's own `Field`,
- * `ui/kit/Field.ts`, which also wires a description and an error to the box.
+ * that sends that component's own `effect/ui` messages (React's `<>…</>` is in STEP 5), and the
+ * library's own `Field`, `ui/kit/Field.ts`, which also wires a description and an error to the box.
  *
  * Read this file from STEP 1 to STEP 5, then `draft-preview.css` and the `:root` of `styles.css`,
  * and make the change at the end. The markers and `ui/` are explained at the top of the first two
@@ -55,9 +58,9 @@ const Card = <M>(h: Html.H<M>) => h.section.class('card')
  * 🔬 `ui/View.ts › Children`: a readonly array of what an element takes.
  * ⚠️ It is always an array, even of one: a lone text or element does not compile.
  * ⚠️ `C` keeps the children's own type. With `children: View.Children<M>` in its place, a service
- *    that a child needs, as the second lesson's panel does, is lost as `any`. The page and the
- *    tests stay as they were, and `make typecheck` refuses it in `main.ts`, even for this plain
- *    box.
+ *    that a child needs, as the second lesson's `AskPanelNoDeps` does, is lost as `any`. The page
+ *    and the tests stay as they were, and `make typecheck` refuses it in `main.ts`, even for this
+ *    plain box.
  * 🧪 Leave out `children` after the `span`: "shows the message as the user types it" fails, and so
  *    does "shows the Model's text in the box". On the page the box is gone, and the word "Message"
  *    stays.

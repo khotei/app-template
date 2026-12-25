@@ -41,13 +41,13 @@ describe('DraftPreview', () => {
 
   it.effect('draws one bubble for two authors', () =>
     Effect.gen(function* () {
-      const nameIn = (bubble: Locator.Locator) =>
-        Locator.className('message-bubble__author').pipe(Locator.inside(bubble))
-
       const play = yield* HtmlPlay.fromCase(DraftPreviewCases.typed)
 
-      yield* play.expect(nameIn(Locator.attr('data-author', 'assistant'))).toHaveText('Assistant')
-      yield* play.expect(nameIn(userBubble)).toHaveText('You')
+      const assistantBubble = Locator.attr('data-author', 'assistant')
+      const name = Locator.className('message-bubble__author')
+      yield* play.expect(name.pipe(Locator.inside(assistantBubble))).toHaveText('Assistant')
+      yield* play.expect(name.pipe(Locator.inside(userBubble))).toHaveText('You')
+      yield* play.expect(Locator.text('Hi! What would you like to know?')).toExist()
     }).pipe(Effect.provide(TestHost.layer())),
   )
 

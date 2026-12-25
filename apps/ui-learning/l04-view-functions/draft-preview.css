@@ -1,5 +1,6 @@
 /*
- * The pieces first, each rule one class deep, then the callers' own classes.
+ * The pieces first, then the callers' own classes. Each rule that a caller's class may change is
+ * one class deep.
  *
  * ⚛️ A theme object, or a Tailwind config: the shared values are variables on `:root`, in
  *    `styles.css`, and a piece reads them by `var(…)`.
@@ -24,8 +25,11 @@
   color: var(--color-muted);
 }
 
-/* The strongest border of the page: the box is what the user came for. */
-.field textarea {
+/*
+ * The strongest border of the page: the box is what the user came for. `:where(…)` adds no weight,
+ * so the rule counts as one class, and a caller's class on the box still wins from below.
+ */
+.field :where(textarea) {
   border: 2px solid var(--color-accent);
   border-radius: var(--radius);
   font: inherit;
@@ -40,7 +44,10 @@
   justify-items: start;
 }
 
-/* The variant sets a variable, so the text's own rule stays one class deep. */
+/*
+ * The variant sets a variable, so the text's own rule stays one class deep. This one is deeper, but
+ * it is the frame's, which no caller's class reaches.
+ */
 .message-bubble[data-author='user'] {
   --message-bubble-background: var(--color-accent-quiet);
 
@@ -59,6 +66,7 @@
   margin: 0;
   overflow-wrap: anywhere;
   padding: 0.5rem 0.75rem;
+  white-space: pre-wrap; /* the user's line breaks stay, as in the box */
 }
 
 .draft-preview {
