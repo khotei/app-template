@@ -49,9 +49,9 @@ paths:
   relation over many rows returns whichever row the database meets first, so an unstated order is a
   wrong answer, not a slow one.
 - **Tier:** strict: a record key (a value or a list) or the bound required, so no where matches
-  every row; a single-row relation's order stated; every insert field required on insert; no filter
-  after a read with a limit; form: one method per kind of statement, the list overload, the one
-  shape every read returns, no filter after any other read.
+  every row; a single-row relation's order stated; every insert field required on insert; an empty
+  list writing nothing; no filter after a read with a limit; form: one method per kind of statement,
+  the list overload, the one shape every read returns, no filter after any other read.
 
 ### write-names-its-rows
 - **Subject:** a repository write: which rows it reaches, what it returns, and what a missing row
