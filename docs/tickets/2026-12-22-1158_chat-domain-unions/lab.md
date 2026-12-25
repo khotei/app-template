@@ -9085,6 +9085,14 @@ domain file, a chat repository and a usage repository before and after.
   the chat is read again, at most three times; an update with no condition still dies on a
   miss, so his word of part 414 on that stands. Drawn as `L11.14` of the chat's fix.
 
+- [D] 2026-12-25, part 423 ("deffere it until the end, ask me later"): the guard on
+  `updatedAt` in the chat's whole-row update is deferred to the lab's end, and he is
+  asked again then. The fix of the chat lands as `L11.7` to `L11.13`; `L11.14`, the guard,
+  stays drawn and is not built. Until then the answer of part 419 (the lost race typed and
+  read again) and the third yes of part 414, as far as it says "in the L11 fix", wait
+  with it. The second question of that message, on the replays, got no answer: none runs
+  without his word, and it is asked again at the end too.
+
 ## Later
 
 - From L12 and its review ([research/l12/modules-layout-build-review.md](research/l12/modules-layout-build-review.md)), what it leaves. `application/CLAUDE.md:66`: "usage appends each row alone" is true of `LlmUsage` and not of `LlmPrice`, which `RefreshLlmPriceUseCase` writes many of in one transaction; proposed: "usage appends each `LlmUsage` alone, its `LlmPrice`s written by `RefreshLlmPriceUseCase`", on the owner's word. `docs/knowledge/roadmap.md:974-975`: the anchors `chat-assistant.llm.ts:172` and `reply-to-message.use-case.ts:53` land two and eight lines off (`:170`, `:61`). Older folder words stay in `docs/knowledge/aws.md:215-217` and `:299`, `docs/research/biome-to-bun.md:72`, `.misc/readme/build.py:400` and `:473`, and the anchors of `docs/knowledge/roadmap.md:1011` and `:1119`. `IdentityAuthenticator.recognise` still runs a command inside a service (the Shape's Decision 2). `make llm-prices` was not run after the rename; the span's new name was seen on a doubled refresh.

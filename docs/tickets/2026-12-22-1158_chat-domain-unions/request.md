@@ -4260,3 +4260,34 @@ Sent on 2026-12-25, after the state of each step and one question: with the guar
 and asked as "Собираю его?".
 
 > ok
+
+## Part 420 — the owner asks for the state and the agents (verbatim)
+
+Sent on 2026-12-25 at about 09:39, after the report that L13, the fix of L8 and L12 were
+merged into the lab's branch, with two questions put to him (the guard's form in the chat,
+the replays); L9's `implementer` and the chat fix's `shaper` were running.
+
+> what is the current state? check current agents too
+
+## Part 421 — the owner asks for the guard's code (verbatim)
+
+Sent on 2026-12-25, quoting the first of the two questions.
+
+> 1. Guard в chat: оставляю чтение заново (до трёх раз), хотя формально обновление чата тогда снова ведёт себя не как у Run?
+>
+> Show me code example
+
+## Part 422 — the owner asks what the guard fixes (verbatim)
+
+Sent on 2026-12-25, after the drawn hunks of the guarded update, of `ChatUpdate.readAgain`
+and of `RunRepository.update` were shown.
+
+> what is the issue which we fixing with this code?
+
+## Part 423 — the owner defers the guard (verbatim)
+
+Sent on 2026-12-25, after the lost update was shown: three writers of one chat each
+write its row whole, and the four races of today's code that end with a title or a
+context lost, a `200` to the user and no line for the operator.
+
+> deffere it until the end, ask me later
