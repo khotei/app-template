@@ -27,7 +27,7 @@ const totals = new LlmUsageTotals({
   outputTokens: 15,
 })
 
-const userLlmUsageCalculatorOver = (
+const layerUserLlmUsageCalculatorTest = (
   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
   limit: Option.Option<LlmUsageLimit>,
 ) =>
@@ -71,7 +71,7 @@ describe('UserLlmUsageCalculator', () => {
         ])
       }).pipe(
         Effect.provide(
-          userLlmUsageCalculatorOver(
+          layerUserLlmUsageCalculatorTest(
             {
               select: () => Effect.succeed([firstUsage]),
               sum: (where) =>

@@ -15,7 +15,7 @@ import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calcu
 import { UserLlmUsageCalculator } from '#usage/services/user-llm-usage-calculator'
 import { UserLlmUsageLimiter } from '#usage/services/user-llm-usage-limiter'
 
-const userLlmUsageLimiterOver = (
+const layerUserLlmUsageLimiterTest = (
   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
   limit: Option.Option<LlmUsageLimit> = Option.none(),
 ) =>
@@ -36,7 +36,7 @@ describe('UserLlmUsageLimiter', () => {
         const userUsages = yield* UserLlmUsageLimiter
 
         yield* userUsages.ensureBelowLimit(user)
-      }).pipe(Effect.provide(userLlmUsageLimiterOver({}))),
+      }).pipe(Effect.provide(layerUserLlmUsageLimiterTest({}))),
     )
 
     it.effect('of a user with no open period passes', () =>
@@ -46,7 +46,7 @@ describe('UserLlmUsageLimiter', () => {
         yield* userUsages.ensureBelowLimit(user)
       }).pipe(
         Effect.provide(
-          userLlmUsageLimiterOver(
+          layerUserLlmUsageLimiterTest(
             { select: () => Effect.succeed([]), sum: () => Effect.succeed(noTotals) },
             Option.some(oneUsd),
           ),
@@ -71,7 +71,7 @@ describe('UserLlmUsageLimiter', () => {
           )
         }).pipe(
           Effect.provide(
-            userLlmUsageLimiterOver(
+            layerUserLlmUsageLimiterTest(
               {
                 select: () => Effect.succeed([firstUsage]),
                 sum: () =>

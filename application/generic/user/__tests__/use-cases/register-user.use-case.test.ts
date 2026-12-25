@@ -32,7 +32,7 @@ function recordUserWrites() {
   }
 }
 
-const registerUserUseCaseOver = (users: Layer.PartialEffectful<UserRepository['Service']>) =>
+const layerRegisterUserUseCaseTest = (users: Layer.PartialEffectful<UserRepository['Service']>) =>
   RegisterUserUseCase.layerNoDeps.pipe(
     Layer.provide([Layer.mock(UserRepository, users), DbTransaction.layerTest]),
   )
@@ -54,7 +54,7 @@ describe('RegisterUserUseCase', () => {
             { user },
             { credential: { ...adaCredential, userId: user.id } },
           ])
-        }).pipe(Effect.provide(registerUserUseCaseOver(users.mock)))
+        }).pipe(Effect.provide(layerRegisterUserUseCaseTest(users.mock)))
       },
     )
 
@@ -67,7 +67,7 @@ describe('RegisterUserUseCase', () => {
         const second = yield* registrations.register(adaCredential)
 
         assert.notStrictEqual(second.id, first.id)
-      }).pipe(Effect.provide(registerUserUseCaseOver(users.mock)))
+      }).pipe(Effect.provide(layerRegisterUserUseCaseTest(users.mock)))
     })
   })
 })

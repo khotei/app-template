@@ -11,7 +11,7 @@ import { LlmUsageRepository, type LlmUsageSumWhere } from '#usage/infra/data/llm
 import { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
 import { LlmUsageGlobalBudgetLimiter } from '#usage/services/llm-usage-global-budget-limiter'
 
-const llmUsageGlobalBudgetLimiterOver = (
+const layerLlmUsageGlobalBudgetLimiterTest = (
   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
   budget: Option.Option<LlmUsageLimit>,
 ) =>
@@ -30,7 +30,7 @@ describe('LlmUsageGlobalBudgetLimiter', () => {
         const budgets = yield* LlmUsageGlobalBudgetLimiter
 
         yield* budgets.ensureBelowBudget()
-      }).pipe(Effect.provide(llmUsageGlobalBudgetLimiterOver({}, Option.none()))),
+      }).pipe(Effect.provide(layerLlmUsageGlobalBudgetLimiterTest({}, Option.none()))),
     )
 
     it.effect("totals every user's usages created since the term's start", () => {
@@ -43,7 +43,7 @@ describe('LlmUsageGlobalBudgetLimiter', () => {
         assert.deepStrictEqual(yield* Ref.get(wheres), [{ createdAt: { from: epoch } }])
       }).pipe(
         Effect.provide(
-          llmUsageGlobalBudgetLimiterOver(
+          layerLlmUsageGlobalBudgetLimiterTest(
             {
               sum: (where) =>
                 Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(noTotals)),
@@ -69,7 +69,7 @@ describe('LlmUsageGlobalBudgetLimiter', () => {
         )
       }).pipe(
         Effect.provide(
-          llmUsageGlobalBudgetLimiterOver(
+          layerLlmUsageGlobalBudgetLimiterTest(
             {
               sum: () =>
                 Effect.succeed(new LlmUsageTotals({ ...noTotals, costNanousd: 1_000_000_000 })),
