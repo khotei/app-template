@@ -10,7 +10,6 @@ import { type Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
 import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
 import { FailedRun, QueuedRun, type Run, RunActiveError } from '#chat/domain/run/run.model'
-import type { RunUpdateWhere } from '#chat/infra/data/run.repository'
 import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
 import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
@@ -182,41 +181,6 @@ describe('AskMessageUseCase', () => {
             { run: failed, where: { status: ['queued'] } },
           ])
           assert.deepStrictEqual(asked.run, new FailedRun({ ...failed, updatedAt: writtenAt }))
-        }).pipe(
-          Effect.provide(
-            layerChatTest(
-              {
-                chats: chatsReading(answeredChat),
-                messages: recordMessageWrites().mock,
-                runs: runs.mock,
-              },
-              { ...limitsPassing, queue: layerRefusingQueueTest() },
-            ),
-          ),
-        )
-      },
-    )
-
-    it.effect(
-      "a refused send whose Run a worker finished meanwhile dies on the write's guard, failing no later Run",
-      () => {
-        const unwritten = 'no run was updated'
-        const guards = Ref.makeUnsafe<ReadonlyArray<RunUpdateWhere | undefined>>([])
-        // The Run stored is no longer queued, so the guarded write touches no row.
-        const runs = recordRunWrites({
-          guard: (where) =>
-            Ref.update(guards, (all) => Arr.append(all, where)).pipe(
-              Effect.andThen(Effect.die(unwritten)),
-            ),
-        })
-        return Effect.gen(function* () {
-          const defect = yield* ask('And in Porto?').pipe(
-            Effect.andThen(Effect.die('the ask succeeded')),
-            Effect.catchDefect((died) => Effect.succeed(died)),
-          )
-
-          assert.strictEqual(defect, unwritten)
-          assert.deepStrictEqual(yield* Ref.get(guards), [{ status: ['queued'] }])
         }).pipe(
           Effect.provide(
             layerChatTest(

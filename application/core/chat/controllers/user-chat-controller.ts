@@ -54,10 +54,7 @@ export class UserChatController extends Context.Service<
     /** The user's chats, the newest created first. */
     readonly listChats: (where: UserChatsWhere) => Effect.Effect<ReadonlyArray<Chat>>
     readonly getChat: (where: UserChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
-    /**
-     * Sets the title of the user's chat, read right before the write that stores it whole; dies
-     * when the chat is deleted between the two.
-     */
+    /** Sets the title of the user's chat, read right before the write that stores it whole. */
     readonly renameChat: (
       where: UserChatWhere,
       title: ChatTitle,

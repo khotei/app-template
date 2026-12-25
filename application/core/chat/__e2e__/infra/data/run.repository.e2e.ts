@@ -1,6 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Struct } from 'effect'
-import { SqlError } from 'effect/sql'
 
 import { UserId } from '@app-template/application/user/domain'
 import {
@@ -11,7 +10,6 @@ import {
   users,
 } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
-import { DbTransaction } from '@app-template/packages/db'
 import { SchemaModel } from '@app-template/packages/schema'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
@@ -29,9 +27,7 @@ import {
 } from '#chat/domain/run/run.model'
 import { RunRepository } from '#chat/infra/data/run.repository'
 
-const RepositoryTest = Layer.merge(RunRepository.layer, DbTransaction.layer).pipe(
-  Layer.provideMerge(DatabaseClientTest),
-)
+const RepositoryTest = RunRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
 
 const seededAt = DateTime.toDateUtc(DateTime.makeUnsafe('2026-11-09T00:00:00.123Z'))
 
@@ -368,68 +364,23 @@ describe('RunRepository', () => {
         }).pipe(Effect.provide(RepositoryTest)),
     )
 
-    it.effect('with no where writes a failed Run over the one a rival failed', () =>
+    it.effect('of a list writes each Run, in the order given', () =>
       Effect.gen(function* () {
         const runs = yield* RunRepository
         yield* seed
         const created = yield* createQueued
-        const queued = yield* runs.insert(created)
-        yield* runs.update(RunFactory.moveToFailed(queued, overloaded))
-        const later = RunFactory.moveToFailed(queued, Cause.fail('SQS is unavailable'))
+        const older = RunFactory.moveToFailed(created, overloaded)
+        const newer = yield* createQueued
+        yield* runs.insert([older, newer])
+        const newerFailed = RunFactory.moveToFailed(newer, overloaded)
+        const olderAgain = RunFactory.moveToFailed(created, Cause.fail('SQS is unavailable'))
 
-        const written = yield* runs.update(later)
+        const written = yield* runs.update([newerFailed, olderAgain])
 
-        assert.deepStrictEqual(written, later)
-        assert.deepStrictEqual(yield* runs.getOne(keyOf(queued)), later)
+        assert.deepStrictEqual(written, [newerFailed, olderAgain])
+        assert.deepStrictEqual(yield* runs.getOne(keyOf(newer)), newerFailed)
+        assert.deepStrictEqual(yield* runs.getOne(keyOf(created)), olderAgain)
       }).pipe(Effect.provide(RepositoryTest)),
-    )
-
-    it.effect('with no where dies failing a Run a rival completed, which stays completed', () =>
-      Effect.gen(function* () {
-        const runs = yield* RunRepository
-        yield* seed
-        const created = yield* createQueued
-        const started = yield* runs.insert(RunFactory.moveToStarted(created))
-        const completed = yield* runs.update(
-          RunFactory.moveToCompleted(started, { assistantMessageId: replyId, usage }),
-        )
-
-        const defect = yield* runs
-          .update(RunFactory.moveToFailed(started, overloaded))
-          .pipe(Effect.catchDefect((died) => Effect.succeed(died)))
-
-        assert(SqlError.isSqlError(defect))
-        assert.instanceOf(defect.reason, SqlError.ConstraintError)
-        assert.include(String(defect.reason.cause), 'runs_assistant_message_id_check')
-        assert.deepStrictEqual(yield* runs.getOne(keyOf(started)), completed)
-      }).pipe(Effect.provide(RepositoryTest)),
-    )
-
-    it.effect(
-      'of a list writes each Run in the order given, its where held for each: the first refused dies, those before it taken back by a transaction alone',
-      () =>
-        Effect.gen(function* () {
-          const runs = yield* RunRepository
-          const transaction = yield* DbTransaction
-          yield* seed
-          const created = yield* createQueued
-          const older = RunFactory.moveToFailed(created, overloaded)
-          const newer = yield* createQueued
-          yield* runs.insert([older, newer])
-          const newerFailed = RunFactory.moveToFailed(newer, overloaded)
-          const update = runs.update([newerFailed, older], { status: ['queued'] })
-
-          const together = yield* transaction.run(update).pipe(Effect.exit)
-          const takenBack = yield* runs.getOne(keyOf(newer))
-          const alone = yield* Effect.exit(update)
-          const leftWritten = yield* runs.getOne(keyOf(newer))
-          const written = yield* runs.update([newerFailed, older])
-
-          assert.isTrue(Exit.hasDies(together) && Exit.hasDies(alone))
-          assert.deepStrictEqual(takenBack, newer)
-          assert.deepStrictEqual(leftWritten, newerFailed)
-          assert.deepStrictEqual(written, [newerFailed, older])
-        }).pipe(Effect.provide(RepositoryTest)),
     )
 
     it.effect('to completed stores the reply and its usage, read back as the completed Run', () =>

@@ -43,11 +43,9 @@ export class ChatRepository extends Context.Service<
     /**
      * Writes the chat whole on its own row, found by its id and user, while the row holds what
      * `where` states, if it states anything; returns it with `updatedAt` moved to now, and dies
-     * when it writes nothing, its row deleted or changed meanwhile. A title or context another
-     * writer changed since the chat was read is overwritten, so its caller reads it right before.
+     * when it writes nothing. The last writer wins, so its caller reads the chat right before.
      *
-     * A list is one statement a chat, in its order, `where` holding for each; it dies at the first
-     * that writes nothing, and only its caller's transaction takes back those before it.
+     * A list is one statement a chat, in its order, `where` holding for each.
      */
     readonly update: {
       (chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>

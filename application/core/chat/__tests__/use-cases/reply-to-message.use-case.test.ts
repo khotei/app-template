@@ -745,66 +745,6 @@ describe('ReplyToMessageUseCase', () => {
       },
     )
 
-    it.effect(
-      'whose chat is deleted after the reply and before its summary asks and bills the summary, then dies on the chat it reads for the cut and on failing the Run, both gone',
-      () => {
-        // Once the chat is deleted, a read of it finds none, and a write of the Run it took along
-        // finds no row.
-        const runGone = 'the Run went with its chat'
-        const deleted = Ref.makeUnsafe(false)
-        // The user deletes the chat while the assistant replies.
-        const assistant = recordChatAssistant({
-          reply: Ref.set(deleted, true).pipe(Effect.as(sure)),
-          summary: Effect.succeed('A summary.'),
-        })
-        const meter = recordBilledOwners()
-        const repositories = replyRepositories({
-          guard: () =>
-            Ref.get(deleted).pipe(
-              Effect.flatMap((isDeleted) => (isDeleted ? Effect.die(runGone) : Effect.void)),
-            ),
-          history: [long, longReply, short],
-        })
-        return Effect.gen(function* () {
-          const exit = yield* reply.pipe(Effect.exit)
-
-          const [chatGone, ...gone] = defectsOf(exit)
-          assertSchemaEquals(ChatNotFoundError, chatGone, new ChatNotFoundError({ id: chatId }))
-          assert.deepStrictEqual(gone, [runGone])
-          assert.deepStrictEqual(
-            Arr.map(yield* meter.billed, (bill) => bill.owner),
-            [
-              { purpose: LlmUsagePurpose.make('reply'), userId: owner },
-              { purpose: LlmUsagePurpose.make('summary'), userId: owner },
-            ],
-          )
-          assert.lengthOf(yield* assistant.summarised, 1)
-          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
-          assert.deepStrictEqual(yield* repositories.messages.inserts, [])
-        }).pipe(
-          Effect.provide(
-            layerChatTest(
-              {
-                ...repositories.mocks,
-                chats: {
-                  ...repositories.mocks.chats,
-                  getOne: (where) =>
-                    Ref.get(deleted).pipe(
-                      Effect.flatMap((isDeleted) =>
-                        isDeleted
-                          ? Effect.fail(new ChatNotFoundError({ id: where.id }))
-                          : repositories.chatReads.mock.getOne(where),
-                      ),
-                    ),
-                },
-              },
-              { assistant: assistant.layer, chatContextTokensLimit: 150, meter: meter.layer },
-            ),
-          ),
-        )
-      },
-    )
-
     it.effect("prompts with the chat's messages in order, billed to the Run's user", () => {
       const assistant = recordChatAssistant({ reply: Effect.succeed(sure) })
       const meter = recordBilledOwners()

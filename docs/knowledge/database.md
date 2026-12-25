@@ -260,9 +260,8 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
 - **Update under a `where`.** `RunRepository.update(run, where?)` writes the Run a factory made
   of the Run as read, `updatedAt` moved to now, `WHERE id = … AND status IN (…)`: the id is the
   Run's own, and each caller passes the status it was read in
-  (`runs.update(started, { status: [queued.status] })`). No type asks for that `where`: a call
-  without it writes over a rival's move, but for a Run the rival finished, which the table's checks
-  refuse any other status; the use case's own cases hold that it is passed. The update
+  (`runs.update(started, { status: [queued.status] })`). No type asks for that `where`: the use
+  case's own cases hold that it is passed. The update
   answers the Run as stored, the row the statement returns decoded as its variant. So a write
   whose expected status another worker has left, or whose Run is gone, changes nothing and dies,
   in the repository. The reply's tail fails the Run its start wrote, by that write's status, so on
@@ -282,13 +281,8 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
   [concurrent-rule-is-a-guard-in-the-write](../../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write).
 - **Update of a chat, whole.** `ChatRepository.update(chat, where?)` writes the title and the
   context of the chat it is handed, by the chat's id and user, and answers it with the `updatedAt`
-  it wrote. Its caller reads the chat right before, so the copy is as new as it can be. The
-  automatic title adds the `where` `{ title: Option.none() }`: a rename that lands between its
-  read and its write wins and the update dies, so the event is delivered again: that delivery asks
-  the language model for a title once more, finds no untitled chat and is logged as skipped. A
-  rename whose chat is deleted in that same moment responds with 500. What no `where` closes: a
-  reply's cut and a rename, or the automatic title, whose reads and writes cross in those
-  milliseconds each put back the column the other changed, and the second to commit wins both.
+  it wrote. The last writer wins, so its caller reads the chat right before. The automatic title
+  adds the `where` `{ title: Option.none() }`, so it never replaces a title the user gave.
 
 `ChatRepository.delete(chat)` is one statement: the chat's messages and Runs go by the cascade, and
 `UserChatController.deleteChat` is all the api's delete calls. It takes the controller's filter of
