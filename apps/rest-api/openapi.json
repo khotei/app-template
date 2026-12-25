@@ -498,7 +498,7 @@
         "tags": [
           "chats"
         ],
-        "operationId": "chats.retryRun",
+        "operationId": "chats.retryMessage",
         "parameters": [
           {
             "name": "chatId",

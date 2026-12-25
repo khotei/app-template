@@ -160,7 +160,7 @@ describe('chats', () => {
       return Effect.gen(function* () {
         const api = yield* ApiClient
 
-        const [retried, response] = yield* api.chats.retryRun({
+        const [retried, response] = yield* api.chats.retryMessage({
           params: { chatId: chat.id },
           responseMode: 'decoded-and-response',
         })

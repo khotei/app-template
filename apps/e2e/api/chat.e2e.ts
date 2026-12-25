@@ -258,7 +258,7 @@ describe('a write Postgres refuses, through the api', () => {
           )
         yield* client.unsafe('ALTER TABLE messages DROP CONSTRAINT refuse_reply').pipe(Effect.orDie)
 
-        const retried = yield* api.chats.retryRun({ params: { chatId: chat.id } })
+        const retried = yield* api.chats.retryMessage({ params: { chatId: chat.id } })
 
         const settled = yield* api.chats
           .getRun({ params: { chatId: chat.id, runId: retried.id } })
@@ -308,7 +308,7 @@ describe('a write Postgres refuses, through the api', () => {
          * The loser reads the winner's Run (RunNotRetryableError) or, having read the failed one,
          * dies on a write: a bare 500 is any defect, so the active Runs are counted below.
          */
-        const retry = api.chats.retryRun({ params: { chatId: chat.id } }).pipe(
+        const retry = api.chats.retryMessage({ params: { chatId: chat.id } }).pipe(
           Effect.as('queued'),
           Effect.catchTag('RunNotRetryableError', () => Effect.succeed('refused')),
           Effect.catchTag('HttpClientError', (error) =>

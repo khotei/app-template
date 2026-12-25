@@ -61,7 +61,7 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
     }),
     success: ApiUserMessage.pipe(HttpApiSchema.status(202)),
   }),
-  HttpApiEndpoint.post('retryRun', '/chats/:chatId/runs', {
+  HttpApiEndpoint.post('retryMessage', '/chats/:chatId/runs', {
     error: [
       ChatNotFoundError,
       RunNotRetryableError,

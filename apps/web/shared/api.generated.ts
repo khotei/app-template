@@ -209,33 +209,33 @@ export type ChatsAsk429 = LlmUsageLimitReachedErrorEncoded | LlmUsageGlobalBudge
 
 export const ChatsAsk429 = Schema.Union([LlmUsageLimitReachedErrorEncoded, LlmUsageGlobalBudgetReachedErrorEncoded, RunLimitReachedErrorEncoded])
 
-export type ChatsRetryRunPathParams = { readonly "chatId": string }
+export type ChatsRetryMessagePathParams = { readonly "chatId": string }
 
-export const ChatsRetryRunPathParams = Schema.Struct({ "chatId": Schema.String.annotate({ "format": "uuid" }).check(Schema.isPattern(new globalThis.RegExp("^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$", "u")).annotate({ "expected": "a string matching the RegExp ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$" })) })
+export const ChatsRetryMessagePathParams = Schema.Struct({ "chatId": Schema.String.annotate({ "format": "uuid" }).check(Schema.isPattern(new globalThis.RegExp("^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$", "u")).annotate({ "expected": "a string matching the RegExp ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$" })) })
 
-export type ChatsRetryRun202 = ApiRun
+export type ChatsRetryMessage202 = ApiRun
 
-export const ChatsRetryRun202 = ApiRun
+export const ChatsRetryMessage202 = ApiRun
 
-export type ChatsRetryRun400 = RequestInvalidErrorEncoded
+export type ChatsRetryMessage400 = RequestInvalidErrorEncoded
 
-export const ChatsRetryRun400 = RequestInvalidErrorEncoded
+export const ChatsRetryMessage400 = RequestInvalidErrorEncoded
 
-export type ChatsRetryRun401 = IdentityUnknownErrorEncoded
+export type ChatsRetryMessage401 = IdentityUnknownErrorEncoded
 
-export const ChatsRetryRun401 = IdentityUnknownErrorEncoded
+export const ChatsRetryMessage401 = IdentityUnknownErrorEncoded
 
-export type ChatsRetryRun404 = ChatNotFoundErrorEncoded
+export type ChatsRetryMessage404 = ChatNotFoundErrorEncoded
 
-export const ChatsRetryRun404 = ChatNotFoundErrorEncoded
+export const ChatsRetryMessage404 = ChatNotFoundErrorEncoded
 
-export type ChatsRetryRun409 = RunNotRetryableErrorEncoded
+export type ChatsRetryMessage409 = RunNotRetryableErrorEncoded
 
-export const ChatsRetryRun409 = RunNotRetryableErrorEncoded
+export const ChatsRetryMessage409 = RunNotRetryableErrorEncoded
 
-export type ChatsRetryRun429 = LlmUsageLimitReachedErrorEncoded | LlmUsageGlobalBudgetReachedErrorEncoded | RunLimitReachedErrorEncoded
+export type ChatsRetryMessage429 = LlmUsageLimitReachedErrorEncoded | LlmUsageGlobalBudgetReachedErrorEncoded | RunLimitReachedErrorEncoded
 
-export const ChatsRetryRun429 = Schema.Union([LlmUsageLimitReachedErrorEncoded, LlmUsageGlobalBudgetReachedErrorEncoded, RunLimitReachedErrorEncoded])
+export const ChatsRetryMessage429 = Schema.Union([LlmUsageLimitReachedErrorEncoded, LlmUsageGlobalBudgetReachedErrorEncoded, RunLimitReachedErrorEncoded])
 
 export type ChatsGetMessagePathParams = { readonly "chatId": string, readonly "messageId": string }
 
@@ -343,9 +343,9 @@ class ChatsGroup extends HttpApiGroup.make("chats")
     HttpApiEndpoint.post("ask", "/chats/:chatId/messages", { params: ChatsAskPathParams, payload: ChatsAskRequestJson, success: ChatsAsk202.pipe(HttpApiSchema.status(202)), error: [ChatsAsk400.pipe(HttpApiSchema.status(400)), ChatsAsk401.pipe(HttpApiSchema.status(401)), ChatsAsk404.pipe(HttpApiSchema.status(404)), ChatsAsk409.pipe(HttpApiSchema.status(409)), ChatsAsk429.pipe(HttpApiSchema.status(429))] })
       .middleware(CookieSecurityMiddleware)
       .annotate(OpenApi.Identifier, "chats.ask"), 
-    HttpApiEndpoint.post("retryRun", "/chats/:chatId/runs", { params: ChatsRetryRunPathParams, success: ChatsRetryRun202.pipe(HttpApiSchema.status(202)), error: [ChatsRetryRun400.pipe(HttpApiSchema.status(400)), ChatsRetryRun401.pipe(HttpApiSchema.status(401)), ChatsRetryRun404.pipe(HttpApiSchema.status(404)), ChatsRetryRun409.pipe(HttpApiSchema.status(409)), ChatsRetryRun429.pipe(HttpApiSchema.status(429))] })
+    HttpApiEndpoint.post("retryMessage", "/chats/:chatId/runs", { params: ChatsRetryMessagePathParams, success: ChatsRetryMessage202.pipe(HttpApiSchema.status(202)), error: [ChatsRetryMessage400.pipe(HttpApiSchema.status(400)), ChatsRetryMessage401.pipe(HttpApiSchema.status(401)), ChatsRetryMessage404.pipe(HttpApiSchema.status(404)), ChatsRetryMessage409.pipe(HttpApiSchema.status(409)), ChatsRetryMessage429.pipe(HttpApiSchema.status(429))] })
       .middleware(CookieSecurityMiddleware)
-      .annotate(OpenApi.Identifier, "chats.retryRun"), 
+      .annotate(OpenApi.Identifier, "chats.retryMessage"), 
     HttpApiEndpoint.get("getMessage", "/chats/:chatId/messages/:messageId", { params: ChatsGetMessagePathParams, success: ChatsGetMessage200, error: [ChatsGetMessage400.pipe(HttpApiSchema.status(400)), ChatsGetMessage401.pipe(HttpApiSchema.status(401)), ChatsGetMessage404.pipe(HttpApiSchema.status(404))] })
       .middleware(CookieSecurityMiddleware)
       .annotate(OpenApi.Identifier, "chats.getMessage"), 
