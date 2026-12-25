@@ -2,6 +2,7 @@ import { DateTime } from 'effect'
 
 import { UserId } from '@app-template/application/user/domain'
 
+import { LlmUsageBudget } from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
 import { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
@@ -42,3 +43,6 @@ export const noTotals = new LlmUsageTotals({
 
 /** A fixture: a limit of one dollar, in nanousd. */
 export const oneUsd = LlmUsageLimit.make(1_000_000_000)
+
+/** A fixture: a global budget of one dollar, in nanousd. */
+export const oneUsdBudget = LlmUsageBudget.make(1_000_000_000)

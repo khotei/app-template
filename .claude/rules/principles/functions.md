@@ -48,11 +48,12 @@ paths:
   whole rule in test code, which writes no data a system keeps
 
 ### composed-function-states-its-type
-- **Subject:** the type of a function, or of a service's method, that another module composes.
+- **Subject:** the type of a function, or of a service's method, that another module composes, and
+  of a function a rule group writes out.
 - **Requirement:** it is stated in full in its declaration, its failure and requirement types too
   where the type carries them.
-- **Applicability:** a helper used inside its own module stays inferred, and so does a function
-  whose type another API checks where it is registered.
+- **Applicability:** any other helper used inside its own module stays inferred, and so does a
+  function whose type another API checks where it is registered.
 - **Purpose:** a change of the body that changes its failures or requirements fails at the
   function, not at a caller in another module.
 - **Tier:** form

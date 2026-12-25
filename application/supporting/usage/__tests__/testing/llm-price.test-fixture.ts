@@ -4,8 +4,20 @@ import {
   type LlmModelPrice,
   LlmPrice,
   llmPriceDefaults,
+  type LlmTokenPrices,
 } from '#usage/domain/llm-price/llm-price.model'
 import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
+
+/**
+ * A fixture: a price of each kind of token apart from the others, so a rate taken for another
+ * shows.
+ */
+export const tokenPrices = {
+  cacheReadNanousd: 100,
+  cacheWriteNanousd: 2_500,
+  inputNanousd: 2_000,
+  outputNanousd: 10_000,
+} as const satisfies LlmTokenPrices
 
 /** A fixture: Sonnet's price, as the pricing page lists it. */
 export const sonnet = {

@@ -13,9 +13,9 @@ export const LlmUsagePurpose = Schema.NonEmptyString.pipe(Schema.brand('LlmUsage
 export type LlmUsagePurpose = typeof LlmUsagePurpose.Type
 
 /**
- * One billed call of a language model, as `llm_usages` holds it: the user it is billed to, what
- * it was asked for, how it ended (Anthropic's `stop_reason`, or `timeout` when no answer came),
- * its tokens and its price. A call with no answer is priced from what it sent, `costEstimated`.
+ * One billed request of a language model, as `llm_usages` holds it: the user it is billed to, what
+ * it was asked for, how it ended (Anthropic's `stop_reason`, or `timeout` when no answer came), its
+ * tokens and its price. One with no answer is priced from what it sent, `costEstimated`.
  */
 export class LlmUsage extends Model.Class<LlmUsage>('LlmUsage')({
   cacheReadTokens: Schema.Natural.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),

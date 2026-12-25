@@ -1,6 +1,6 @@
 import { Redacted } from 'effect'
 
-import type { UserSecret } from '#identity/domain/identity/identity.model'
+import type { UserSecret } from '#identity/domain/user-secret/user-secret.model'
 
 export class UserSecretBytes {
   private static readonly encoder = new TextEncoder()

@@ -1,7 +1,10 @@
 import { Result } from 'effect'
 
+import {
+  type LlmUsageBudget,
+  LlmUsageGlobalBudgetReachedError,
+} from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
 import type { LlmUsageGlobalBudgetTerm } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term.model'
-import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
 import {
   type LlmUsageLimit,
   LlmUsageLimitReachedError,
@@ -39,7 +42,7 @@ export class LlmUsageTotalsPolicy {
       budget,
       term,
     }: {
-      readonly budget: LlmUsageLimit
+      readonly budget: LlmUsageBudget
       readonly term: Pick<LlmUsageGlobalBudgetTerm, 'endsAt'>
     },
   ): Result.Result<void, LlmUsageGlobalBudgetReachedError> =>

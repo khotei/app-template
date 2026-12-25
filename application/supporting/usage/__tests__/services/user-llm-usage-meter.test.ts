@@ -87,7 +87,7 @@ const timedOut: Respond = (request) =>
  * `getOne`, Sonnet's price unless the case gives another, and the language model's client a key
  * builds, whose `HttpClient` responds by `respond`.
  */
-const userLlmUsageMeterOver = (
+const layerUserLlmUsageMeterTest = (
   rows: Ref.Ref<ReadonlyArray<LlmUsage>>,
   respond: Respond,
   {
@@ -198,7 +198,7 @@ describe('UserLlmUsageMeter', () => {
           assert.lengthOf(written, 1)
         }).pipe(
           Effect.provide(
-            userLlmUsageMeterOver(rows, respond, {
+            layerUserLlmUsageMeterTest(rows, respond, {
               select: () => TestClock.adjust('1 second').pipe(Effect.as([])),
             }),
           ),
@@ -229,7 +229,7 @@ describe('UserLlmUsageMeter', () => {
           assert.deepStrictEqual(logs, [])
         }).pipe(
           Effect.provide([
-            userLlmUsageMeterOver(rows, answered, {
+            layerUserLlmUsageMeterTest(rows, answered, {
               getOne: (where) =>
                 Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(price)),
             }),
@@ -265,7 +265,7 @@ describe('UserLlmUsageMeter', () => {
           assert.strictEqual(logs[0]?.error, notFound)
         }).pipe(
           Effect.provide([
-            userLlmUsageMeterOver(rows, answered, { getOne: () => Effect.fail(notFound) }),
+            layerUserLlmUsageMeterTest(rows, answered, { getOne: () => Effect.fail(notFound) }),
             logger,
           ]),
         )
@@ -289,7 +289,7 @@ describe('UserLlmUsageMeter', () => {
             Arr.map(yield* Ref.get(rows), ({ purpose }) => purpose),
             ['reply', 'summary'],
           )
-        }).pipe(Effect.provide(userLlmUsageMeterOver(rows, answered)))
+        }).pipe(Effect.provide(layerUserLlmUsageMeterTest(rows, answered)))
       },
     )
 
@@ -303,7 +303,7 @@ describe('UserLlmUsageMeter', () => {
 
         assert.include(String(defect), 'a request of claude-sonnet-5-5 a usage cannot hold')
         assert.deepStrictEqual(yield* Ref.get(rows), [])
-      }).pipe(Effect.provide(userLlmUsageMeterOver(rows, () => Effect.succeed(message(null)))))
+      }).pipe(Effect.provide(layerUserLlmUsageMeterTest(rows, () => Effect.succeed(message(null)))))
     })
 
     it.effect('of a user with an open period writes the request in it', () => {
@@ -317,7 +317,9 @@ describe('UserLlmUsageMeter', () => {
         )
       }).pipe(
         Effect.provide(
-          userLlmUsageMeterOver(rows, answered, { select: () => Effect.succeed([firstUsage]) }),
+          layerUserLlmUsageMeterTest(rows, answered, {
+            select: () => Effect.succeed([firstUsage]),
+          }),
         ),
       )
     })

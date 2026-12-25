@@ -8,11 +8,14 @@ import { type UserCredential, UserSecretHash } from '@app-template/application/u
 import {
   IdentityClaims,
   IdentityUnknownError,
+} from '#identity/domain/identity-claims/identity-claims.model'
+import { UserSecretBytes } from '#identity/domain/user-secret/user-secret-bytes'
+import {
   randomBytesPerSecret,
   type UserSecret,
-} from '#identity/domain/identity/identity.model'
-import { UserSecretBytes } from '#identity/domain/identity/user-secret-bytes'
+} from '#identity/domain/user-secret/user-secret.model'
 
+/** Says who sends a request, by the user secret it carries. */
 export class IdentityAuthenticator extends Context.Service<
   IdentityAuthenticator,
   {

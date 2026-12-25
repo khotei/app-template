@@ -13,7 +13,10 @@ import {
 } from '@app-template/application/user/domain'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
-import { IdentityClaims, IdentityUnknownError } from '#identity/domain/identity/identity.model'
+import {
+  IdentityClaims,
+  IdentityUnknownError,
+} from '#identity/domain/identity-claims/identity-claims.model'
 import { IdentityAuthenticator } from '#identity/services/identity-authenticator'
 
 const storedUser = new User({
@@ -41,7 +44,7 @@ function recordRegistrations() {
  * `IdentityAuthenticator` over user's read and its registration, each a `Layer.mock` of the method
  * a case lets it call; one left out dies.
  */
-const identityAuthenticatorOver = (
+const layerIdentityAuthenticatorTest = (
   users: Layer.PartialEffectful<UserReader['Service']>,
   registrations: Layer.PartialEffectful<RegisterUserUseCase['Service']> = {},
 ) =>
@@ -66,7 +69,7 @@ describe('IdentityAuthenticator', () => {
         assert.deepStrictEqual(claims, new IdentityClaims({ userId: storedUser.id }))
       }).pipe(
         Effect.provide(
-          identityAuthenticatorOver({
+          layerIdentityAuthenticatorTest({
             read: (credential) =>
               Ref.update(reads, (all) => Arr.append(all, credential)).pipe(Effect.as(storedUser)),
           }),
@@ -83,7 +86,7 @@ describe('IdentityAuthenticator', () => {
         assertSchemaEquals(IdentityUnknownError, error, new IdentityUnknownError())
       }).pipe(
         Effect.provide(
-          identityAuthenticatorOver({ read: () => Effect.fail(new UserNotFoundError()) }),
+          layerIdentityAuthenticatorTest({ read: () => Effect.fail(new UserNotFoundError()) }),
         ),
       ),
     )
@@ -102,7 +105,7 @@ describe('IdentityAuthenticator', () => {
         assert.deepStrictEqual(yield* registrations.credentials, [])
       }).pipe(
         Effect.provide(
-          identityAuthenticatorOver(
+          layerIdentityAuthenticatorTest(
             { read: () => Effect.succeed(storedUser) },
             { register: registrations.register },
           ),
@@ -134,7 +137,7 @@ describe('IdentityAuthenticator', () => {
           ])
         }).pipe(
           Effect.provide(
-            identityAuthenticatorOver(
+            layerIdentityAuthenticatorTest(
               { read: () => Effect.fail(new UserNotFoundError()) },
               { register: registrations.register },
             ),
@@ -158,7 +161,7 @@ describe('IdentityAuthenticator', () => {
         )
       }).pipe(
         Effect.provide(
-          identityAuthenticatorOver(
+          layerIdentityAuthenticatorTest(
             { read: () => Effect.fail(new UserNotFoundError()) },
             { register: registrations.register },
           ),
@@ -177,7 +180,7 @@ describe('IdentityAuthenticator', () => {
         assert.deepStrictEqual(yield* registrations.credentials, [])
       }).pipe(
         Effect.provide(
-          identityAuthenticatorOver(
+          layerIdentityAuthenticatorTest(
             { read: () => Effect.die('the database is gone') },
             { register: registrations.register },
           ),
