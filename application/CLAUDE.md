@@ -67,7 +67,8 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   plain act in its controller; usage appends each row alone. User's `User`, its credential a row
   of the same kind of record, is written by `RegisterUserUseCase`.
 - A per-stage setting sits in `infra/settings/`; its layer `layerFromConfig`, left open by every
-  service layer and provided by the process's composition root.
+  service layer and provided by the process's composition root; `ConfigToggle.build`
+  (`packages/config`) reads one behind a toggle.
 
 ## Writes and messages
 
