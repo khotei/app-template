@@ -7,6 +7,7 @@ import {
   ConfigProvider,
   Deferred,
   Effect,
+  Exit,
   Fiber,
   FileSystem,
   Layer,
@@ -93,13 +94,6 @@ const readBack = Effect.fnUntraced(function* (path: string, keys: ReadonlyArray<
   return { byBun, byEffect }
 })
 
-/** Whether the writer takes `value`, by its own check. */
-const isAccepted = (value: string) =>
-  ConfigWriter.ensureWritable({ V: value }).pipe(
-    Effect.as(true),
-    Effect.catchDefect(() => Effect.succeed(false)),
-  )
-
 /** Writes `entries` through the writer of `target`. */
 const write = Effect.fnUntraced(
   function* (_target: { readonly path: string; readonly header?: string }, entries: ConfigEntries) {
@@ -146,12 +140,21 @@ describe('ConfigWriter', () => {
 
     it.effect.prop(
       'writes any value it accepts, of the pieces a reader treats apart, as Bun and Effect read it back',
-      { values: Arbitrary.array(settingValue, { minLength: 20 }) },
-      ({ values }) =>
+      {
+        // A draw of few accepted values is discarded, so each file holds 20 of them or more.
+        accepted: Arbitrary.array(settingValue, { minLength: 100 }).pipe(
+          Arbitrary.map((drawn) =>
+            Arr.filter(drawn, (value) =>
+              Exit.isSuccess(Effect.runSyncExit(ConfigWriter.ensureWritable({ V: value }))),
+            ),
+          ),
+          Arbitrary.filter((accepted) => accepted.length >= 20),
+        ),
+      },
+      ({ accepted }) =>
         Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem
           const path = `${yield* fs.makeTempDirectoryScoped()}/app.env`
-          const accepted = yield* Effect.filter(values, (value) => isAccepted(value))
           const generated = Rec.fromEntries(
             Arr.map(accepted, (value, index) => [`V_${index}`, value] as const),
           )
@@ -191,16 +194,16 @@ describe('ConfigWriter', () => {
       }).pipe(Effect.provide(BunFileSystem.layer)),
     )
 
-    it.effect('leaves no file behind when interrupted after its write, before the rename', () =>
+    it.effect('makes its file at mode 0600, leaving none when interrupted before the rename', () =>
       Effect.gen(function* () {
-        const reached = yield* Deferred.make<void>()
+        const reached = yield* Deferred.make<string>()
         const holdingChmod = Layer.effect(
           FileSystem.FileSystem,
           Effect.gen(function* () {
             const fs = yield* FileSystem.FileSystem
             return FileSystem.FileSystem.of({
               ...fs,
-              chmod: () => Deferred.succeed(reached, undefined).pipe(Effect.andThen(Effect.never)),
+              chmod: (path) => Deferred.succeed(reached, path).pipe(Effect.andThen(Effect.never)),
             })
           }),
         ).pipe(Layer.provide(BunFileSystem.layer))
@@ -211,24 +214,30 @@ describe('ConfigWriter', () => {
           Effect.provide(holdingChmod),
           Effect.forkChild,
         )
-        yield* Deferred.await(reached)
+        const temporary = yield* Deferred.await(reached)
+        const { mode } = yield* fs.stat(temporary)
         yield* Fiber.interrupt(writing)
 
+        assert.strictEqual(mode & 0o777, 0o600)
         assert.deepStrictEqual(yield* fs.readDirectory(folder), [])
       }).pipe(Effect.provide(BunFileSystem.layer)),
     )
 
     it.effect('removes its temporary file once the write an interrupt met has ended', () =>
       Effect.gen(function* () {
-        const calls = yield* Ref.make<ReadonlyArray<'removed' | 'written'>>([])
+        const calls = yield* Ref.make<
+          ReadonlyArray<{ readonly call: 'removed' | 'written'; readonly path: string }>
+        >([])
         const reached = yield* Deferred.make<void>()
         const release = yield* Deferred.make<void>()
         const holdingWrite = FileSystem.layerNoop({
-          remove: () => Ref.update(calls, (all) => Arr.append(all, 'removed')),
-          writeFileString: () =>
+          remove: (path) => Ref.update(calls, (all) => Arr.append(all, { call: 'removed', path })),
+          writeFileString: (path) =>
             Deferred.succeed(reached, undefined).pipe(
               Effect.andThen(Deferred.await(release)),
-              Effect.andThen(Ref.update(calls, (all) => Arr.append(all, 'written'))),
+              Effect.andThen(
+                Ref.update(calls, (all) => Arr.append(all, { call: 'written', path })),
+              ),
             ),
         })
 
@@ -243,7 +252,12 @@ describe('ConfigWriter', () => {
         yield* Deferred.succeed(release, undefined)
         yield* Fiber.join(interrupting)
 
-        assert.deepStrictEqual(yield* Ref.get(calls), ['written', 'removed'])
+        const made = yield* Ref.get(calls)
+        assert.deepStrictEqual(
+          Arr.map(made, ({ call }) => call),
+          ['written', 'removed'],
+        )
+        assert.strictEqual(made[1]?.path, made[0]?.path)
       }),
     )
 

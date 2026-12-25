@@ -80,9 +80,7 @@ describe('MessageQueue.Class service', () => {
           yield* pings.send(pinged)
         }).pipe(
           Effect.provide(
-            Queues.make(PingedQueue)
-              .layerSendFromUrls({ pinged: urls.pinged })
-              .pipe(Layer.provide(sqs)),
+            Queues.make(PongedQueue, PingedQueue).layerSendFromUrls(urls).pipe(Layer.provide(sqs)),
           ),
           Effect.flip,
         )
