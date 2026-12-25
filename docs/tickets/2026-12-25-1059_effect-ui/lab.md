@@ -296,8 +296,9 @@ for the markup lessons and the new app.
 
 Resume: L1, `run`: an `implementer` builds the pilot in the practice tree
 `/Users/v/lab/app-template/.claude/worktrees/effect-ui-practice` (branch `wt/effect-ui-practice`),
-which is its until it reports; then show the owner L1's Shape with the built lesson, and send the
-`shaper` Fit's redraw (Knowledge, L1's Notes), its review before he reads it. Reread the lab skill
+which is its until it reports; its commits then land on `feat/effect-ui` by a fast-forward and
+are pushed to the draft PR. The `shaper` redraws Fit, Options and the Intent (Knowledge, L1's
+Notes); the redraw and L1's Shape get their Rules and Design passes before the owner reads them. Reread the lab skill
 at `/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
 `review.md`; this tree's copy of the skill is older and is not the one to follow.
 
@@ -502,6 +503,11 @@ it.effect('clears the box on Escape', () =>
 - `[N:ai]` Context's "Nothing was seen in a real browser" no longer holds for hot reload and the
   devtools: the `shaper` drove the page in headless Chrome.
 
+- `[N:ai]` The app now heads for `main` (Knowledge, the PR): what the Shape counted as a cost of
+  the practice tree alone is owed before the lab's close. `apps/CLAUDE.md` names the app in its
+  list; the comments' bend of `comment-says-why` ends as `difference-ends-in-rule-or-code` says,
+  on the owner's word; the root `tsconfig.json` reference and the catalog lines land with it.
+
 ### Output
 
 ## Knowledge
@@ -529,6 +535,13 @@ it.effect('clears the box on Escape', () =>
 - `[D]` 2026-12-25, L1 is built as a pilot before the owner settles its Shape, which he reads with
   the built lesson. The owner said "ok" to the order of work that named it. It bends `run`'s
   "a Shape the owner settled" for this one step; its cost is one draft, off the ticket branch.
+
+- `[D]` 2026-12-25, the lessons are pushed on a new branch with a PR. The owner, asked whether the
+  app stays on a practice branch or reaches `main`: "just create and push new branch with PR".
+  Read by the session, not said by him: the lab's branch is named `feat/effect-ui` before its
+  first push and carries a draft PR into `main`; a lesson built in the practice tree lands on it
+  by a fast-forward instead of being dropped at its step's close, as `close` would drop a learn
+  step's draft; the PR stays a draft until the lab's close and its `review all`.
 
 ## Later
 
