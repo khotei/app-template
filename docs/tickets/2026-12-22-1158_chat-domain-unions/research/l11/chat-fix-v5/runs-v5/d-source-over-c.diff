@@ -1,0 +1,65 @@
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index 508902db..1102e2e9 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -57,11 +57,11 @@ export class ChatRepository extends Context.Service<
+      * that writes nothing, and only its caller's transaction takes back those before it.
+      */
+     readonly update: {
+-      (change: ChatChange, where?: ChatUpdateWhere): Effect.Effect<Chat>
++      (change: ChatChange, where?: ChatUpdateWhere): Effect.Effect<Chat, ChatNotFoundError>
+       (
+         changes: ReadonlyArray<ChatChange>,
+         where?: ChatUpdateWhere,
+-      ): Effect.Effect<ReadonlyArray<Chat>>
++      ): Effect.Effect<ReadonlyArray<Chat>, ChatNotFoundError>
+     }
+     /** The chat `where` names, with its newest Run. */
+     readonly getOne: (where: ChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
+@@ -99,15 +99,15 @@ export class ChatRepository extends Context.Service<
+         (key) => !Equal.equals(from[key], to[key]),
+       )
+ 
+-      yield* db
+-        .update(chats)
+-        .set(Struct.pick(row, [...changed, 'updatedAt']))
+-        .where(DbFilter.encode(chats, Where.encode({ ...where, ...pickKey(to) })))
+-        .returning({ id: chats.id })
+-        .pipe(
+-          Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
+-          DbQuery.orDie,
+-        )
++      const written = yield* DbQuery.orDie(
++        db
++          .update(chats)
++          .set(Struct.pick(row, [...changed, 'updatedAt']))
++          .where(DbFilter.encode(chats, Where.encode({ ...where, ...pickKey(to) })))
++          .returning({ id: chats.id }),
++      )
++      if (Arr.isReadonlyArrayEmpty(written)) return yield* new ChatNotFoundError({ id: to.id })
++
+       return new Chat({ ...to, updatedAt: set.updatedAt })
+     })
+ 
+@@ -119,15 +119,18 @@ export class ChatRepository extends Context.Service<
+       return yield* Effect.forEach(given, (change) => updateOne(change, where))
+     })
+ 
+-    function update(change: ChatChange, where?: ChatUpdateWhere): Effect.Effect<Chat>
++    function update(
++      change: ChatChange,
++      where?: ChatUpdateWhere,
++    ): Effect.Effect<Chat, ChatNotFoundError>
+     function update(
+       changes: ReadonlyArray<ChatChange>,
+       where?: ChatUpdateWhere,
+-    ): Effect.Effect<ReadonlyArray<Chat>>
++    ): Effect.Effect<ReadonlyArray<Chat>, ChatNotFoundError>
+     function update(
+       given: ChatChange | ReadonlyArray<ChatChange>,
+       where?: ChatUpdateWhere,
+-    ): Effect.Effect<Chat | ReadonlyArray<Chat>> {
++    ): Effect.Effect<Chat | ReadonlyArray<Chat>, ChatNotFoundError> {
+       return updateGiven(given, where)
+     }
+ 

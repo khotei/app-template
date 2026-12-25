@@ -2,6 +2,8 @@ import { assert, describe, it, layer } from '@effect/vitest'
 import { Array as Arr, Duration, Effect, Option, Order, Schedule } from 'effect'
 import { SqlClient } from 'effect/sql'
 
+import { ChatNotFoundError } from '@app-template/application/chat/domain'
+import { assertSchemaEquals } from '@app-template/packages/testing'
 import { ApiRun } from '@app-template/rest-api'
 import { ApiClient, StrangerApiClient } from '@app-template/rest-api/testing'
 
@@ -31,7 +33,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
         yield* api.identity.recognise()
         const chat = yield* api.chats.create()
 
-        const asked = yield* api.chats.ask({
+        const asked = yield* api.chats.askMessage({
           params: { chatId: chat.id },
           payload: { text: 'Hello' },
         })
@@ -73,7 +75,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
           const api = yield* ApiClient
           yield* api.identity.recognise()
           const chat = yield* api.chats.create()
-          const asked = yield* api.chats.ask({
+          const asked = yield* api.chats.askMessage({
             params: { chatId: chat.id },
             payload: { text: 'Hello' },
           })
@@ -111,7 +113,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
            * back whole.
            */
           const ask = api.chats
-            .ask({
+            .askMessage({
               params: { chatId: chat.id },
               payload: { text: 'Lisbon?' },
             })
@@ -151,7 +153,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
           .delete({ params: { chatId: chat.id } })
           .pipe(Effect.flip)
 
-        assert.deepInclude(refused, { _tag: 'ChatNotFoundError', id: chat.id })
+        assertSchemaEquals(ChatNotFoundError, refused, new ChatNotFoundError({ id: chat.id }))
         assert.deepStrictEqual(yield* api.chats.get({ params: { chatId: chat.id } }), chat)
       }),
     )
@@ -173,7 +175,7 @@ describe('a write Postgres refuses, through the api', () => {
         .pipe(Effect.orDie)
 
       const outcome = yield* api.chats
-        .ask({
+        .askMessage({
           params: { chatId: chat.id },
           payload: { text: 'Look' },
         })
@@ -211,7 +213,7 @@ describe('a write Postgres refuses, through the api', () => {
           .unsafe(`ALTER TABLE runs ADD CONSTRAINT refuse_completed CHECK (status <> 'completed')`)
           .pipe(Effect.orDie)
 
-        const asked = yield* api.chats.ask({
+        const asked = yield* api.chats.askMessage({
           params: { chatId: chat.id },
           payload: { text: 'Hello' },
         })
@@ -245,7 +247,7 @@ describe('a write Postgres refuses, through the api', () => {
         yield* client
           .unsafe(`ALTER TABLE messages ADD CONSTRAINT refuse_reply CHECK (author <> 'assistant')`)
           .pipe(Effect.orDie)
-        const asked = yield* api.chats.ask({
+        const asked = yield* api.chats.askMessage({
           params: { chatId: chat.id },
           payload: { text: 'Hello' },
         })
@@ -258,7 +260,7 @@ describe('a write Postgres refuses, through the api', () => {
           )
         yield* client.unsafe('ALTER TABLE messages DROP CONSTRAINT refuse_reply').pipe(Effect.orDie)
 
-        const retried = yield* api.chats.retryRun({ params: { chatId: chat.id } })
+        const retried = yield* api.chats.retryMessage({ params: { chatId: chat.id } })
 
         const settled = yield* api.chats
           .getRun({ params: { chatId: chat.id, runId: retried.id } })
@@ -292,7 +294,7 @@ describe('a write Postgres refuses, through the api', () => {
         yield* client
           .unsafe(`ALTER TABLE messages ADD CONSTRAINT refuse_reply CHECK (author <> 'assistant')`)
           .pipe(Effect.orDie)
-        const asked = yield* api.chats.ask({
+        const asked = yield* api.chats.askMessage({
           params: { chatId: chat.id },
           payload: { text: 'Hello' },
         })
@@ -308,7 +310,7 @@ describe('a write Postgres refuses, through the api', () => {
          * The loser reads the winner's Run (RunNotRetryableError) or, having read the failed one,
          * dies on a write: a bare 500 is any defect, so the active Runs are counted below.
          */
-        const retry = api.chats.retryRun({ params: { chatId: chat.id } }).pipe(
+        const retry = api.chats.retryMessage({ params: { chatId: chat.id } }).pipe(
           Effect.as('queued'),
           Effect.catchTag('RunNotRetryableError', () => Effect.succeed('refused')),
           Effect.catchTag('HttpClientError', (error) =>
@@ -344,7 +346,7 @@ describe('a write Postgres refuses, through the api', () => {
       const client = yield* SqlClient.SqlClient
       yield* api.identity.recognise()
       const chat = yield* api.chats.create()
-      const asked = yield* api.chats.ask({
+      const asked = yield* api.chats.askMessage({
         params: { chatId: chat.id },
         payload: { text: 'Look' },
       })

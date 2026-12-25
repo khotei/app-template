@@ -71,8 +71,8 @@ type Admitted<Q extends ReadonlyArray<QueueClass>, H extends string, K extends Q
   : { readonly notInTheList: K['queueName'] }
 
 /**
- * The handlers as `poll`, `map` and `fromConfig` require them: every queue handled, or an object
- * whose one key names the queues left without a handler, which the call's error shows.
+ * The handlers as `map` and `fromConfig` require them: every queue handled, or an object whose one
+ * key names the queues left without a handler, which the call's error shows.
  */
 type Complete<Q extends ReadonlyArray<QueueClass>, H extends string, E, R, S> = [
   Exclude<QueueNames<Q>, H>,

@@ -17,8 +17,7 @@ export class ReplyToMessageHandler {
         userId: event.userId,
       })
     },
-    // On an LlmError or a RunStartedError the Run holds the failure and the assistant's now, so
-    // the handling ends.
+    // The Run already keeps an LlmError's or a RunStartedError's text, so a redelivery has no work.
     Effect.catchTags({
       LlmError: (error) => Effect.logWarning('reply failed', Cause.fail(error)),
       MessageNotFoundError: (error) => Effect.logInfo('reply skipped', Cause.fail(error)),

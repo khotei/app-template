@@ -1,0 +1,89 @@
+diff --git a/apps/api/__tests__/chat/chat.handler.test.ts b/apps/api/__tests__/chat/chat.handler.test.ts
+index e91aedce..11f767f4 100644
+--- a/apps/api/__tests__/chat/chat.handler.test.ts
++++ b/apps/api/__tests__/chat/chat.handler.test.ts
+@@ -40,6 +40,8 @@ const asOwner = (mocks: ApiServiceMocks = {}) =>
+ 
+ const hello = { text: 'Hello' }
+ 
++const askPath = `/chats/${chat.id}/messages`
++
+ const asked = new UserMessage({ ...firstMessage, text: 'Hello' })
+ 
+ /** The keys every Run serves on the wire, whatever its status. */
+@@ -81,13 +83,13 @@ describe('chats', () => {
+   it.effect.each([
+     { name: 'a text not a string', text: 1 },
+     { name: 'a blank text', text: '  ' },
++    { name: 'a text of 20,001 letters', text: 'a'.repeat(20_001) },
++    { name: 'a text of 20,001 emoji', text: '😀'.repeat(20_001) },
+   ])('a payload with $name is 400 RequestInvalidError naming the field', ({ text }) =>
+     Effect.gen(function* () {
+       const http = yield* HttpClient.HttpClient
+ 
+-      const response = yield* http.post(`/chats/${chat.id}/messages`, {
+-        body: HttpBody.jsonUnsafe({ text }),
+-      })
++      const response = yield* http.post(askPath, { body: HttpBody.jsonUnsafe({ text }) })
+       const error = yield* response.json.pipe(
+         Effect.flatMap((body) => Schema.decodeUnknownEffect(RequestInvalidError)(body)),
+       )
+@@ -129,6 +131,28 @@ describe('chats', () => {
+     },
+   )
+ 
++  it.effect('a text of 20,000 emoji, the most the contract takes, is asked whole', () => {
++    const calls: Array<unknown> = []
++    const text = '😀'.repeat(20_000)
++    return Effect.gen(function* () {
++      const http = yield* HttpClient.HttpClient
++
++      const response = yield* http.post(askPath, { body: HttpBody.jsonUnsafe({ text }) })
++
++      assert.strictEqual(response.status, 202)
++      assert.deepStrictEqual(calls, [text])
++    }).pipe(
++      Effect.provide(
++        asOwner({
++          userChats: {
++            askMessage: (_, text) =>
++              Effect.sync(() => void calls.push(text)).pipe(Effect.as(asked)),
++          },
++        }),
++      ),
++    )
++  })
++
+   it.effect(
+     "POST /chats/:chatId/runs retries the user's chat, and is 202 with the Run its retry queues",
+     () => {
+diff --git a/apps/rest-api/chat/chat.http.ts b/apps/rest-api/chat/chat.http.ts
+index a08f89d5..4e808758 100644
+--- a/apps/rest-api/chat/chat.http.ts
++++ b/apps/rest-api/chat/chat.http.ts
+@@ -56,7 +56,8 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
+     ],
+     params: chatPath,
+     payload: Schema.Struct({
+-      text: UserMessage.fields.text.check(Schema.isMaxLength(20_000)),
++      // In code points, as the published `maxLength` counts, not in UTF-16 units.
++      text: UserMessage.fields.text.check(Schema.isMaxCodePoints(20_000)),
+     }),
+     success: ApiMessage.pipe(HttpApiSchema.status(202)),
+   }),
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 899a104c..4a903765 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -679,6 +679,11 @@ moves it into its own `Later` and deletes it here.
+   `maxLength`, so the web's generated client accepts a blank text the api responds to with
+   400 `RequestInvalidError`. Ways out to weigh: a check the JSON Schema expresses
+   (a pattern with a non-whitespace character), or accept the round trip.
++- (2026-12-25) The rename's published `title` carries no `maxLength` or `minLength`: its payload is
++  trimmed before the title's checks read it (`rename` in `apps/rest-api/chat/chat.http.ts`), so the
++  web's generated client accepts a blank title and one of any length, and the api answers one that
++  is blank or over 120 UTF-16 units (61 emoji, 121 letters) with 400 `RequestInvalidError`. Ways
++  out to weigh: the limits published on the untrimmed text, or accept the round trip.
+ - (2026-11-21) The reply's start (`ReplyToMessageUseCase`'s `withRun`, by the domain's rule in
+   `application/core/chat/domain/run/`) cannot tell a Run left `started`
+   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a

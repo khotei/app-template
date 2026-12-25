@@ -3,11 +3,10 @@ import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
 import { HttpClient } from 'effect/http'
 
 import { owner } from '@app-template/application/chat/testing'
-import { IdentityUnknownError } from '@app-template/application/identity/domain'
 import { LlmUsageLimit, UserLlmUsage } from '@app-template/application/usage/domain'
 import type { UserId } from '@app-template/application/user/domain'
 
-import { layerApiTest, ownerCookie, signedIn } from '#testing/api.test-layer'
+import { layerApiTest, ownerCookie, recognised, unrecognised } from '#testing/api.test-layer'
 
 const period = {
   endsAt: DateTime.makeUnsafe('2026-12-17T09:14:03.120Z'),
@@ -72,7 +71,7 @@ describe('usage', () => {
               getCurrent: (userId) =>
                 Ref.update(userIds, (all) => Arr.append(all, userId)).pipe(Effect.as(usage)),
             },
-            identity: signedIn,
+            identity: recognised,
           },
           ownerCookie,
         ),
@@ -88,10 +87,6 @@ describe('usage', () => {
 
       assert.strictEqual(response.status, 401)
       assert.deepStrictEqual(yield* response.json, { _tag: 'IdentityUnknownError' })
-    }).pipe(
-      Effect.provide(
-        layerApiTest({ identity: { authenticate: () => Effect.fail(new IdentityUnknownError()) } }),
-      ),
-    ),
+    }).pipe(Effect.provide(layerApiTest({ identity: unrecognised }))),
   )
 })

@@ -678,6 +678,11 @@ moves it into its own `Later` and deletes it here.
   `maxLength`, so the web's generated client accepts a blank text the api responds to with
   400 `RequestInvalidError`. Ways out to weigh: a check the JSON Schema expresses
   (a pattern with a non-whitespace character), or accept the round trip.
+- (2026-12-25) The rename's published `title` carries no `maxLength` or `minLength`: its payload is
+  trimmed before the title's checks read it (`rename` in `apps/rest-api/chat/chat.http.ts`), so the
+  web's generated client accepts a blank title and one of any length, and the api answers one that
+  is blank or over 120 UTF-16 units (61 emoji, 121 letters) with 400 `RequestInvalidError`. Ways
+  out to weigh: the limits published on the untrimmed text, or accept the round trip.
 - (2026-11-21) The reply's start (`ReplyToMessageUseCase`'s `withRun`, by the domain's rule in
   `application/core/chat/domain/run/`) cannot tell a Run left `started`
   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
@@ -810,7 +815,7 @@ compiled or run.
 
 - A process consumes the queues through a loop of ours (`QueuePoll.poll` in
   `packages/aws/queue/queue-poll.ts`, `HandledQueue.poll` in `packages/aws/queue/queues.ts`,
-  `WorkersApp.pollProcess` in `apps/workers/workers.layer.ts`, run by `workers.main.ts`), beside
+  `WorkersApp.pollQueues` in `apps/workers/workers.layer.ts`, run by `workers.main.ts`), beside
   the Lambda's consume through Alchemy's event source (`HandledQueue.consume` over
   `consumeQueueMessages`), so the two hosts consume by two paths. Left: Alchemy hosts no plain
   process, and its process event source, `SQSQueueEventSource`, dies on a failed receive, which
@@ -860,16 +865,11 @@ Names and docs:
   diagrams (`.misc/readme/architecture.svg:40`, `.misc/readme/build.py:397`) show no `rest-api`
   nor `queues`.
 - `LambdaWorker(handled, props)` fits neither form of the `.template` row of
-  `name-carries-its-role`; the narrow types `WorkersHandled` and `LambdaWorkerHandled` could be
-  named by their work (`PolledQueue`, `ConsumedQueue`).
-- `apps/workers/workers.layer.ts:22,29` say "the workers' handlers", which live in
-  `apps/queues/<module>/` since L9.5.
+  `name-carries-its-role`; the narrow type `LambdaWorkerHandled` could be named
+  by its work (`ConsumedQueue`).
 
 Tests:
 
-- Tests pass partial calls as callbacks (`Arr.map(logs, Arr.take(3))`,
-  `packages/aws/queue/__tests__/queues.test.ts:173`,
-  `apps/queues/__tests__/chat/chat-initialized.handler.test.ts:44,55`; `callback-is-a-lambda`).
 - Test services' keys leave out their `__tests__` folder
   (`packages/aws/queue/__tests__/queues.test.ts:60,65`; `service-key-is-unique-by-its-path`).
 
@@ -922,7 +922,7 @@ row, the first three below.
   with no row written; only the workers' manifest, which lacks `@effect/ai-anthropic`
   (`apps/workers/package.json`), stops it today; a ban on `AnthropicClient` outside `kernel/llm`
   by `no-restricted-imports`' `importNames` in the `[lint]` of `bunfig.toml` would refuse it
-  (Hunt of the recut, shown) — `apps/workers/workers.layer.ts:40-43`.
+  (Hunt of the recut, shown) — `apps/workers/workers.layer.ts:36-39`.
 - `LlmRequestUsage.stopReason` carries the wire's `null` into code; an `Option` per
   `absence-spelled-by-its-kind` (judgement) — `kernel/llm/llm-request-usage.ts:17`.
 - The fallback to the code's price as a unit of its own, not a `catchTag` inside the meter's
@@ -1149,8 +1149,6 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `STAGE` guard was not checked, and `TREE_PORT_BASE`'s `sed` would print two lines for an empty
   line followed by the appended one (the implementer's reading, not run) — `Makefile:36-40,116`
   — open
-- L13: the asserts of 'a chat not found …' run inside an `Effect.forEach` (`case-reads-whole`) —
-  `apps/api/__tests__/chat/chat.handler.test.ts` — open
 - L14: whether a native method of an array (`.map`) is a "hand-written equivalent" under
   `effect-module-for-the-shape`, whose clause names global functions, an append and a spread
   (the Shape's Assumed L14-h kept them) — `scripts/__tests__/testing/spawner.test-fake.ts` —

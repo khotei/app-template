@@ -1,0 +1,509 @@
+diff --git a/apps/api/__tests__/chat/chat.handler.test.ts b/apps/api/__tests__/chat/chat.handler.test.ts
+index c2ffb5c3..5d3aafaa 100644
+--- a/apps/api/__tests__/chat/chat.handler.test.ts
++++ b/apps/api/__tests__/chat/chat.handler.test.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, DateTime, Effect, Option, Schema } from 'effect'
++import { Array as Arr, DateTime, Effect, Option, Schema, Struct } from 'effect'
+ import { HttpBody, HttpClient } from 'effect/http'
+ 
+ import {
+@@ -32,11 +32,17 @@ import { assertSchemaEquals } from '@app-template/packages/testing'
+ import { RequestInvalidError } from '@app-template/rest-api'
+ import { ApiClient } from '@app-template/rest-api/testing'
+ 
+-import { type ApiServiceMocks, layerApiTest, ownerCookie, signedIn } from '#testing/api.test-layer'
+-
+-/** An api where `owner` is signed in, over the services `mocks` give. */
++import {
++  type ApiServiceMocks,
++  layerApiTest,
++  ownerCookie,
++  recognised,
++  unrecognised,
++} from '#testing/api.test-layer'
++
++/** An api that recognises its browser as `owner`, over the services `mocks` give. */
+ const asOwner = (mocks: ApiServiceMocks = {}) =>
+-  layerApiTest({ identity: signedIn, ...mocks }, ownerCookie)
++  layerApiTest({ identity: recognised, ...mocks }, ownerCookie)
+ 
+ const hello = { text: 'Hello' }
+ 
+@@ -64,42 +70,64 @@ const runLimitReached = new RunLimitReachedError({ userId: owner })
+ describe('chats', () => {
+   it.effect('GET /chats without a cookie is 401 IdentityUnknownError', () =>
+     Effect.gen(function* () {
+-      const api = yield* ApiClient
+       const http = yield* HttpClient.HttpClient
+ 
+       const response = yield* http.get('/chats')
+-      const error = yield* api.chats.list().pipe(Effect.flip)
+ 
+       assert.strictEqual(response.status, 401)
+       assert.deepStrictEqual(yield* response.json, { _tag: 'IdentityUnknownError' })
++    }).pipe(Effect.provide(layerApiTest({ identity: unrecognised }))),
++  )
++
++  it.effect("a read without a cookie reaches the api's client as IdentityUnknownError", () =>
++    Effect.gen(function* () {
++      const api = yield* ApiClient
++
++      const error = yield* api.chats.list().pipe(Effect.flip)
++
+       assertSchemaEquals(IdentityUnknownError, error, new IdentityUnknownError())
+-    }).pipe(
+-      Effect.provide(
+-        layerApiTest({ identity: { authenticate: () => Effect.fail(new IdentityUnknownError()) } }),
+-      ),
+-    ),
++    }).pipe(Effect.provide(layerApiTest({ identity: unrecognised }))),
+   )
+ 
+   it.effect.each([
+-    { name: 'a text not a string', text: 1 },
+-    { name: 'a blank text', text: '  ' },
+-    { name: 'a text of 20,001 letters', text: 'a'.repeat(20_001) },
+-    { name: 'a text of 20,001 emoji', text: '😀'.repeat(20_001) },
+-  ])('a payload with $name is 400 RequestInvalidError naming the field', ({ text }) =>
+-    Effect.gen(function* () {
+-      const http = yield* HttpClient.HttpClient
++    { body: { text: 1 }, method: 'post', name: 'a text not a string', path: askPath },
++    { body: { text: '  ' }, method: 'post', name: 'a blank text', path: askPath },
++    {
++      body: { text: 'a'.repeat(20_001) },
++      method: 'post',
++      name: 'a text of 20,001 letters',
++      path: askPath,
++    },
++    {
++      body: { text: '😀'.repeat(20_001) },
++      method: 'post',
++      name: 'a text of 20,001 emoji',
++      path: askPath,
++    },
++    { body: { text: 'a\u0000b' }, method: 'post', name: 'a text holding U+0000', path: askPath },
++    {
++      body: { title: 'a\u0000b' },
++      method: 'patch',
++      name: 'a title holding U+0000',
++      path: `/chats/${chat.id}`,
++    },
++  ] as const)(
++    'a payload with $name is 400 RequestInvalidError naming the field, before a service is asked',
++    ({ body, method, path }) =>
++      Effect.gen(function* () {
++        const http = yield* HttpClient.HttpClient
+ 
+-      const response = yield* http.post(askPath, { body: HttpBody.jsonUnsafe({ text }) })
+-      const error = yield* response.json.pipe(
+-        Effect.flatMap((body) => Schema.decodeUnknownEffect(RequestInvalidError)(body)),
+-      )
++        const response = yield* http[method](path, { body: HttpBody.jsonUnsafe(body) })
+ 
+-      assert.strictEqual(response.status, 400)
+-      assert.deepStrictEqual(
+-        Arr.map(error.issues, ({ path }) => path),
+-        [['text']],
+-      )
+-    }).pipe(Effect.provide(asOwner())),
++        const error = yield* response.json.pipe(
++          Effect.flatMap((json) => Schema.decodeUnknownEffect(RequestInvalidError)(json)),
++        )
++        assert.strictEqual(response.status, 400)
++        assert.deepStrictEqual(
++          Arr.map(error.issues, ({ path }) => path),
++          [Struct.keys(body)],
++        )
++      }).pipe(Effect.provide(asOwner())),
+   )
+ 
+   it.effect(
+@@ -331,6 +359,70 @@ describe('chats', () => {
+     },
+   )
+ 
++  it.effect("GET /chats lists the user's chats", () => {
++    const wheres: Array<unknown> = []
++    return Effect.gen(function* () {
++      const api = yield* ApiClient
++
++      const listed = yield* api.chats.list()
++
++      assert.deepStrictEqual(
++        Arr.map(listed, ({ id }) => id),
++        [chat.id],
++      )
++      assert.deepStrictEqual(wheres, [{ userId: owner }])
++    }).pipe(
++      Effect.provide(
++        asOwner({
++          userChats: {
++            listChats: (where) =>
++              Effect.sync(() => void wheres.push(where)).pipe(Effect.as([chat])),
++          },
++        }),
++      ),
++    )
++  })
++
++  it.effect("POST /chats creates the user's chat, and is 201 with it", () => {
++    const calls: Array<unknown> = []
++    return Effect.gen(function* () {
++      const api = yield* ApiClient
++
++      const [created, response] = yield* api.chats.create({ responseMode: 'decoded-and-response' })
++
++      assert.strictEqual(response.status, 201)
++      assert.strictEqual(created.id, chat.id)
++      assert.deepStrictEqual(calls, [{ userId: owner }])
++    }).pipe(
++      Effect.provide(
++        asOwner({
++          userChats: {
++            createChat: (fields) =>
++              Effect.sync(() => void calls.push(fields)).pipe(Effect.as(chat)),
++          },
++        }),
++      ),
++    )
++  })
++
++  it.effect("DELETE /chats/:chatId deletes the user's chat, and is 204", () => {
++    const wheres: Array<unknown> = []
++    return Effect.gen(function* () {
++      const http = yield* HttpClient.HttpClient
++
++      const response = yield* http.del(`/chats/${chat.id}`)
++
++      assert.strictEqual(response.status, 204)
++      assert.deepStrictEqual(wheres, [{ id: chat.id, userId: owner }])
++    }).pipe(
++      Effect.provide(
++        asOwner({
++          userChats: { deleteChat: (where) => Effect.sync(() => void wheres.push(where)) },
++        }),
++      ),
++    )
++  })
++
+   it.effect("PATCH /chats/:chatId renames the user's chat to the title sent", () => {
+     const calls: Array<unknown> = []
+     const title = ChatTitle.make('Lisbon weekend')
+@@ -357,110 +449,73 @@ describe('chats', () => {
+ 
+   it.effect.each([
+     {
+-      body: { title: 'a\u0000b' },
+-      method: 'patch',
+-      name: 'PATCH /chats/:chatId with a title',
++      mocks: (wheres: Array<unknown>): ApiServiceMocks => ({
++        userChats: {
++          getChat: (where) =>
++            Effect.sync(() => void wheres.push(where)).pipe(
++              Effect.andThen(Effect.fail(new ChatNotFoundError({ id: where.id }))),
++            ),
++        },
++      }),
++      name: 'a chat',
+       path: `/chats/${chat.id}`,
++      where: { id: chat.id, userId: owner },
++      wire: { _tag: 'ChatNotFoundError', id: chat.id },
+     },
+     {
+-      body: { text: 'a\u0000b' },
+-      method: 'post',
+-      name: 'POST /chats/:chatId/messages with a text',
++      mocks: (wheres: Array<unknown>): ApiServiceMocks => ({
++        userChats: {
++          listMessages: (where) =>
++            Effect.sync(() => void wheres.push(where)).pipe(
++              Effect.andThen(Effect.fail(new ChatNotFoundError({ id: where.id }))),
++            ),
++        },
++      }),
++      name: "a chat's messages, the chat",
+       path: `/chats/${chat.id}/messages`,
++      where: { id: chat.id, userId: owner },
++      wire: { _tag: 'ChatNotFoundError', id: chat.id },
+     },
+-  ] as const)('$name holding U+0000 is 400 before a service is asked', ({ method, path, body }) =>
+-    Effect.gen(function* () {
+-      const http = yield* HttpClient.HttpClient
+-
+-      const response = yield* http[method](path, { body: HttpBody.jsonUnsafe(body) })
+-
+-      assert.strictEqual(response.status, 400)
+-    }).pipe(Effect.provide(asOwner())),
+-  )
+-
+-  it.effect('a chat not found for the user is 404 ChatNotFoundError, with its messages', () =>
+-    Effect.gen(function* () {
++    {
++      mocks: (wheres: Array<unknown>): ApiServiceMocks => ({
++        userChats: {
++          getMessage: (where) =>
++            Effect.sync(() => void wheres.push(where)).pipe(
++              Effect.andThen(Effect.fail(new MessageNotFoundError({ id: where.id }))),
++            ),
++        },
++      }),
++      name: 'a message',
++      path: `/chats/${chat.id}/messages/${firstMessage.id}`,
++      where: { chatId: chat.id, id: firstMessage.id, userId: owner },
++      wire: { _tag: 'MessageNotFoundError', id: firstMessage.id },
++    },
++    {
++      mocks: (wheres: Array<unknown>): ApiServiceMocks => ({
++        userChats: {
++          getRun: (where) =>
++            Effect.sync(() => void wheres.push(where)).pipe(
++              Effect.andThen(Effect.fail(new RunNotFoundError({ where: { id: where.id } }))),
++            ),
++        },
++      }),
++      name: 'a Run',
++      path: `/chats/${chat.id}/runs/${queuedRun.id}`,
++      where: { chatId: chat.id, id: queuedRun.id, userId: owner },
++      wire: { _tag: 'RunNotFoundError', where: { id: queuedRun.id } },
++    },
++  ])("$name not found among the user's is 404 $wire._tag", ({ mocks, path, where, wire }) => {
++    const wheres: Array<unknown> = []
++    return Effect.gen(function* () {
+       const http = yield* HttpClient.HttpClient
+ 
+-      const responses = yield* Effect.forEach(
+-        [`/chats/${chat.id}`, `/chats/${chat.id}/messages`],
+-        (url) => http.get(url),
+-      )
++      const response = yield* http.get(path)
+ 
+-      yield* Effect.forEach(
+-        responses,
+-        (response) =>
+-          Effect.gen(function* () {
+-            assert.strictEqual(response.status, 404)
+-            assertSchemaEquals(
+-              ChatNotFoundError,
+-              yield* response.json.pipe(
+-                Effect.flatMap((body) => Schema.decodeUnknownEffect(ChatNotFoundError)(body)),
+-              ),
+-              new ChatNotFoundError({ id: chat.id }),
+-            )
+-          }),
+-        { discard: true },
+-      )
+-    }).pipe(
+-      Effect.provide(
+-        asOwner({
+-          userChats: {
+-            getChat: () => Effect.fail(new ChatNotFoundError({ id: chat.id })),
+-            listMessages: () => Effect.fail(new ChatNotFoundError({ id: chat.id })),
+-          },
+-        }),
+-      ),
+-    ),
+-  )
+-
+-  it.effect(
+-    'a message or Run not found for the user is 404 MessageNotFoundError or RunNotFoundError',
+-    () => {
+-      const wheres: Array<unknown> = []
+-      return Effect.gen(function* () {
+-        const http = yield* HttpClient.HttpClient
+-
+-        const message = yield* http.get(`/chats/${chat.id}/messages/${firstMessage.id}`)
+-        const run = yield* http.get(`/chats/${chat.id}/runs/${queuedRun.id}`)
+-
+-        assert.deepStrictEqual([message.status, run.status], [404, 404])
+-        assertSchemaEquals(
+-          MessageNotFoundError,
+-          yield* message.json.pipe(
+-            Effect.flatMap((body) => Schema.decodeUnknownEffect(MessageNotFoundError)(body)),
+-          ),
+-          new MessageNotFoundError({ id: firstMessage.id }),
+-        )
+-        assertSchemaEquals(
+-          RunNotFoundError,
+-          yield* run.json.pipe(
+-            Effect.flatMap((body) => Schema.decodeUnknownEffect(RunNotFoundError)(body)),
+-          ),
+-          new RunNotFoundError({ where: { id: queuedRun.id } }),
+-        )
+-        assert.deepStrictEqual(wheres, [
+-          { chatId: chat.id, id: firstMessage.id, userId: owner },
+-          { chatId: chat.id, id: queuedRun.id, userId: owner },
+-        ])
+-      }).pipe(
+-        Effect.provide(
+-          asOwner({
+-            userChats: {
+-              getMessage: (where) =>
+-                Effect.sync(() => void wheres.push(where)).pipe(
+-                  Effect.andThen(Effect.fail(new MessageNotFoundError({ id: where.id }))),
+-                ),
+-              getRun: (where) =>
+-                Effect.sync(() => void wheres.push(where)).pipe(
+-                  Effect.andThen(Effect.fail(new RunNotFoundError({ where: { id: where.id } }))),
+-                ),
+-            },
+-          }),
+-        ),
+-      )
+-    },
+-  )
++      assert.strictEqual(response.status, 404)
++      assert.deepStrictEqual(yield* response.json, wire)
++      assert.deepStrictEqual(wheres, [where])
++    }).pipe(Effect.provide(asOwner(mocks(wheres))))
++  })
+ 
+   it.effect.each([
+     { keys: runKeys, run: queuedRun },
+diff --git a/apps/api/__tests__/identity/identity.handler.test.ts b/apps/api/__tests__/identity/identity.handler.test.ts
+index 617430de..dff2f9d4 100644
+--- a/apps/api/__tests__/identity/identity.handler.test.ts
++++ b/apps/api/__tests__/identity/identity.handler.test.ts
+@@ -3,10 +3,16 @@ import { Duration, Effect, Layer, Option, Redacted } from 'effect'
+ import { Cookies, HttpClient } from 'effect/http'
+ 
+ import { owner } from '@app-template/application/chat/testing'
+-import { IdentityClaims, IdentityUnknownError } from '@app-template/application/identity/domain'
++import { IdentityClaims } from '@app-template/application/identity/domain'
+ import { ApiClient, layerApiClientTest } from '@app-template/rest-api/testing'
+ 
+-import { layerApiServerTest, layerApiTest, ownerCookie } from '#testing/api.test-layer'
++import {
++  layerApiServerTest,
++  layerApiTest,
++  ownerCookie,
++  recognised,
++  unrecognised,
++} from '#testing/api.test-layer'
+ 
+ const issuedCookie: Cookies.Cookie['options'] = {
+   httpOnly: true,
+@@ -23,9 +29,8 @@ const newcomer = {
+   recognise: () => Effect.succeed({ claims, secret: Redacted.make(freshSecret) }),
+ }
+ 
+-/** An `IdentityAuthenticator` that recognises and authenticates any secret as `owner`'s. */
++/** An `IdentityAuthenticator` that recognises any secret as `owner`'s. */
+ const known = {
+-  authenticate: () => Effect.succeed(claims),
+   recognise: (secret: Redacted.Redacted<string>) => Effect.succeed({ claims, secret }),
+ }
+ 
+@@ -89,7 +94,7 @@ describe('identity', () => {
+         assert.strictEqual(response.status, 200)
+         assert.strictEqual(yield* response.text, `{"userId":"${owner}"}`)
+         assert.isTrue(Cookies.get(response.cookies, 'user_secret').pipe(Option.isNone))
+-      }).pipe(Effect.provide(layerApiTest({ identity: known }, ownerCookie))),
++      }).pipe(Effect.provide(layerApiTest({ identity: recognised }, ownerCookie))),
+   )
+ 
+   it.effect.each([
+@@ -107,13 +112,6 @@ describe('identity', () => {
+         assert.strictEqual(response.status, 401)
+         assert.deepStrictEqual(yield* response.json, { _tag: 'IdentityUnknownError' })
+         assert.isTrue(Cookies.get(response.cookies, 'user_secret').pipe(Option.isNone))
+-      }).pipe(
+-        Effect.provide(
+-          layerApiTest(
+-            { identity: { authenticate: () => Effect.fail(new IdentityUnknownError()) } },
+-            cookies,
+-          ),
+-        ),
+-      ),
++      }).pipe(Effect.provide(layerApiTest({ identity: unrecognised }, cookies))),
+   )
+ })
+diff --git a/apps/api/__tests__/testing/api.test-layer.ts b/apps/api/__tests__/testing/api.test-layer.ts
+index 676a0662..a6ba7acd 100644
+--- a/apps/api/__tests__/testing/api.test-layer.ts
++++ b/apps/api/__tests__/testing/api.test-layer.ts
+@@ -5,7 +5,7 @@ import { Cookies, HttpRouter } from 'effect/http'
+ import { UserChatController } from '@app-template/application/chat'
+ import { owner } from '@app-template/application/chat/testing'
+ import { IdentityAuthenticator } from '@app-template/application/identity'
+-import { IdentityClaims } from '@app-template/application/identity/domain'
++import { IdentityClaims, IdentityUnknownError } from '@app-template/application/identity/domain'
+ import { UserLlmUsageCalculator } from '@app-template/application/usage'
+ import { layerApiClientTest } from '@app-template/rest-api/testing'
+ 
+@@ -55,16 +55,21 @@ export const layerApiServerTest = (
+     ]),
+   )
+ 
+-/** A fixture: the cookie of a browser that signed in before, as `owner`, whom `signedIn` finds. */
++/** A fixture: the cookie of a browser recognised before as `owner`, whom `recognised` finds. */
+ export const ownerCookie = Cookies.fromSetCookie(
+   'user_secret=q3Jx0V8m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jK4',
+ )
+ 
+ /** A stub of `IdentityAuthenticator`: it authenticates any secret as `owner`. */
+-export const signedIn = {
++export const recognised = {
+   authenticate: () => Effect.succeed(new IdentityClaims({ userId: owner })),
+ } satisfies ApiServiceMocks['identity']
+ 
++/** A stub of `IdentityAuthenticator`: it knows no secret. */
++export const unrecognised = {
++  authenticate: () => Effect.fail(new IdentityUnknownError()),
++} satisfies ApiServiceMocks['identity']
++
+ /**
+  * A test client: one browser, starting from `cookies`, on an api of the test's own over `mocks`.
+  */
+diff --git a/apps/api/__tests__/usage/usage.handler.test.ts b/apps/api/__tests__/usage/usage.handler.test.ts
+index c49243cc..f04492e4 100644
+--- a/apps/api/__tests__/usage/usage.handler.test.ts
++++ b/apps/api/__tests__/usage/usage.handler.test.ts
+@@ -3,11 +3,10 @@ import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
+ import { HttpClient } from 'effect/http'
+ 
+ import { owner } from '@app-template/application/chat/testing'
+-import { IdentityUnknownError } from '@app-template/application/identity/domain'
+ import { LlmUsageLimit, UserLlmUsage } from '@app-template/application/usage/domain'
+ import type { UserId } from '@app-template/application/user/domain'
+ 
+-import { layerApiTest, ownerCookie, signedIn } from '#testing/api.test-layer'
++import { layerApiTest, ownerCookie, recognised, unrecognised } from '#testing/api.test-layer'
+ 
+ const period = {
+   endsAt: DateTime.makeUnsafe('2026-12-17T09:14:03.120Z'),
+@@ -72,7 +71,7 @@ describe('usage', () => {
+               getCurrent: (userId) =>
+                 Ref.update(userIds, (all) => Arr.append(all, userId)).pipe(Effect.as(usage)),
+             },
+-            identity: signedIn,
++            identity: recognised,
+           },
+           ownerCookie,
+         ),
+@@ -88,10 +87,6 @@ describe('usage', () => {
+ 
+       assert.strictEqual(response.status, 401)
+       assert.deepStrictEqual(yield* response.json, { _tag: 'IdentityUnknownError' })
+-    }).pipe(
+-      Effect.provide(
+-        layerApiTest({ identity: { authenticate: () => Effect.fail(new IdentityUnknownError()) } }),
+-      ),
+-    ),
++    }).pipe(Effect.provide(layerApiTest({ identity: unrecognised }))),
+   )
+ })
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 64733603..7a68fb8e 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -1119,8 +1119,6 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+   `STAGE` guard was not checked, and `TREE_PORT_BASE`'s `sed` would print two lines for an empty
+   line followed by the appended one (the implementer's reading, not run) — `Makefile:36-40,116`
+   — open
+-- L13: the asserts of 'a chat not found …' run inside an `Effect.forEach` (`case-reads-whole`) —
+-  `apps/api/__tests__/chat/chat.handler.test.ts` — open
+ - L14: whether a native method of an array (`.map`) is a "hand-written equivalent" under
+   `effect-module-for-the-shape`, whose clause names global functions, an append and a spread
+   (the Shape's Assumed L14-h kept them) — `scripts/__tests__/testing/spawner.test-fake.ts` —

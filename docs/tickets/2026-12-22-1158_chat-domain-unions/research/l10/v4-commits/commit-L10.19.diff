@@ -1,0 +1,57 @@
+diff --git a/apps/rest-api/chat/chat-api.model.ts b/apps/rest-api/chat/chat-api.model.ts
+index 0988b253..85e0a5a4 100644
+--- a/apps/rest-api/chat/chat-api.model.ts
++++ b/apps/rest-api/chat/chat-api.model.ts
+@@ -14,22 +14,20 @@ import {
+  * the reply's cost stay in the row.
+  */
+ export const ApiRun = Schema.toTaggedUnion('status')(Run.json.annotate({ identifier: 'ApiRun' }))
+-export type ApiRun = typeof ApiRun.Type
+ 
+ /** The Run an assistant message was written by, always completed. */
+-export const ApiCompletedRun = CompletedRun.json.annotate({ identifier: 'ApiCompletedRun' })
++const ApiCompletedRun = CompletedRun.json.annotate({ identifier: 'ApiCompletedRun' })
+ 
+ /** A chat with its newest Run, from which a client derives its state. */
+ export const ApiChat = Chat.json
+   .mapFields((fields) => Struct.assign(fields, { run: Schema.OptionFromNullOr(ApiRun) }))
+   .annotate({ identifier: 'ApiChat' })
+-export type ApiChat = typeof ApiChat.Type
+ 
+ export const ApiUserMessage = UserMessage.json
+   .mapFields((fields) => Struct.assign(fields, { run: ApiRun }))
+   .annotate({ identifier: 'ApiUserMessage' })
+ 
+-export const ApiAssistantMessage = AssistantMessage.json
++const ApiAssistantMessage = AssistantMessage.json
+   .mapFields((fields) => Struct.assign(fields, { run: ApiCompletedRun }))
+   .annotate({ identifier: 'ApiAssistantMessage' })
+ 
+diff --git a/apps/rest-api/index.ts b/apps/rest-api/index.ts
+index 019f2462..a670e6e8 100644
+--- a/apps/rest-api/index.ts
++++ b/apps/rest-api/index.ts
+@@ -1,5 +1,5 @@
+ export { Api } from '#rest-api/api.http'
+-export { ApiChat, ApiRun } from '#rest-api/chat/chat-api.model'
++export { ApiRun } from '#rest-api/chat/chat-api.model'
+ export { Identity, IdentityMiddleware } from '#rest-api/identity/identity.middleware'
+ export { SchemaErrors } from '#rest-api/request/request.middleware'
+ export { RequestInvalidError } from '#rest-api/request/request-api.model'
+diff --git a/apps/rest-api/request/request-api.model.ts b/apps/rest-api/request/request-api.model.ts
+index 0a3ca3bf..5e350a19 100644
+--- a/apps/rest-api/request/request-api.model.ts
++++ b/apps/rest-api/request/request-api.model.ts
+@@ -1,11 +1,10 @@
+ import { Schema } from 'effect'
+ 
+ /** `path` mixes property names and array indices, as Standard Schema reports them. */
+-export const RequestIssue = Schema.Struct({
++const RequestIssue = Schema.Struct({
+   message: Schema.String,
+   path: Schema.Array(Schema.Union([Schema.String, Schema.Int])),
+ })
+-export type RequestIssue = typeof RequestIssue.Type
+ 
+ export class RequestInvalidError extends Schema.TaggedError<RequestInvalidError>()(
+   'RequestInvalidError',

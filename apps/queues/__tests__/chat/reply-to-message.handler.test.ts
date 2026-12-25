@@ -45,22 +45,32 @@ describe('ReplyToMessageHandler.handle', () => {
     )
   })
 
-  it.effect('ends on LlmError with a warning', () => {
-    const error = new LlmError({ message: '401 invalid x-api-key' })
-    const { logs, layer: logger } = recordLogs()
-    return Effect.gen(function* () {
-      yield* reply
-
-      assert.deepStrictEqual(
-        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
-        [{ level: 'Warn', message: 'reply failed' }],
-      )
-      assert.strictEqual(logs[0]?.error, error)
-    }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
-  })
-
-  it.effect("skips a message with no active Run, logged under the event's ids", () => {
-    const error = new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } })
+  it.effect.each([
+    {
+      error: new LlmError({ message: '401 invalid x-api-key' }),
+      level: 'Warn',
+      message: 'reply failed',
+      name: 'an LlmError',
+    },
+    {
+      error: new RunStartedError({ id: queuedRun.id }),
+      level: 'Warn',
+      message: 'reply failed',
+      name: 'a Run a dead worker left started',
+    },
+    {
+      error: new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
+      level: 'Info',
+      message: 'reply skipped',
+      name: 'a message with no active Run',
+    },
+    {
+      error: new MessageNotFoundError({ id: queuedRun.userMessageId }),
+      level: 'Info',
+      message: 'reply skipped',
+      name: 'a message not found',
+    },
+  ] as const)("ends on $name, logged under the event's ids", ({ error, level, message }) => {
     const { logs, layer: logger } = recordLogs('messageId', 'chatId', 'userId')
     return Effect.gen(function* () {
       yield* reply
@@ -70,44 +80,10 @@ describe('ReplyToMessageHandler.handle', () => {
         [
           {
             annotations: { chatId, messageId: queuedRun.userMessageId, userId: owner },
-            level: 'Info',
-            message: 'reply skipped',
+            level,
+            message,
           },
         ],
-      )
-      assert.strictEqual(logs[0]?.error, error)
-    }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
-  })
-
-  it.effect("skips a message not found, logged under the event's ids", () => {
-    const error = new MessageNotFoundError({ id: queuedRun.userMessageId })
-    const { logs, layer: logger } = recordLogs('messageId', 'chatId', 'userId')
-    return Effect.gen(function* () {
-      yield* reply
-
-      assert.deepStrictEqual(
-        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
-        [
-          {
-            annotations: { chatId, messageId: queuedRun.userMessageId, userId: owner },
-            level: 'Info',
-            message: 'reply skipped',
-          },
-        ],
-      )
-      assert.strictEqual(logs[0]?.error, error)
-    }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
-  })
-
-  it.effect('ends on a Run a dead worker left started with a warning', () => {
-    const error = new RunStartedError({ id: queuedRun.id })
-    const { logs, layer: logger } = recordLogs()
-    return Effect.gen(function* () {
-      yield* reply
-
-      assert.deepStrictEqual(
-        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
-        [{ level: 'Warn', message: 'reply failed' }],
       )
       assert.strictEqual(logs[0]?.error, error)
     }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))

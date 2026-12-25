@@ -1,0 +1,1482 @@
+diff --git a/application/core/chat/__tests__/testing/chat-queue.test-fake.ts b/application/core/chat/__tests__/testing/chat-queue.test-fake.ts
+index 0e7a2414..16b101aa 100644
+--- a/application/core/chat/__tests__/testing/chat-queue.test-fake.ts
++++ b/application/core/chat/__tests__/testing/chat-queue.test-fake.ts
+@@ -1,7 +1,6 @@
+ import { Effect } from 'effect'
+ 
+-import { QueueError, type QueueServices } from '@app-template/packages/aws/queue'
+-import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
++import { MessageQueue, QueueError, type QueueServices } from '@app-template/packages/aws/queue'
+ 
+ import {
+   ChatInitializedQueue,
+@@ -22,15 +21,15 @@ export type ChatQueueServices = QueueServices<typeof chatQueues>
+  * A stub of the chat's queues, which SQS refuses with "SQS is unavailable", once `before` has run.
+  */
+ export const layerRefusingQueueTest = (before: Effect.Effect<void> = Effect.void) =>
+-  layerMessageQueueTest(chatQueues, () =>
+-    before.pipe(
+-      Effect.andThen(
+-        Effect.fail(
+-          new QueueError({
+-            cause: new Error('SQS is unavailable'),
+-            queue: UserMessageCreatedQueue.queueName,
+-          }),
++  MessageQueue.layerSends(chatQueues, ({ queueName }) =>
++    Effect.succeed({
++      send: () =>
++        before.pipe(
++          Effect.andThen(
++            Effect.fail(
++              new QueueError({ cause: new Error('SQS is unavailable'), queue: queueName }),
++            ),
++          ),
+         ),
+-      ),
+-    ),
++    }),
+   )
+diff --git a/apps/api/__tests__/chat/chat.handler.test.ts b/apps/api/__tests__/chat/chat.handler.test.ts
+index e91aedce..5d3aafaa 100644
+--- a/apps/api/__tests__/chat/chat.handler.test.ts
++++ b/apps/api/__tests__/chat/chat.handler.test.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, DateTime, Effect, Option, Schema } from 'effect'
++import { Array as Arr, DateTime, Effect, Option, Schema, Struct } from 'effect'
+ import { HttpBody, HttpClient } from 'effect/http'
+ 
+ import {
+@@ -32,14 +32,22 @@ import { assertSchemaEquals } from '@app-template/packages/testing'
+ import { RequestInvalidError } from '@app-template/rest-api'
+ import { ApiClient } from '@app-template/rest-api/testing'
+ 
+-import { type ApiServiceMocks, layerApiTest, ownerCookie, signedIn } from '#testing/api.test-layer'
+-
+-/** An api where `owner` is signed in, over the services `mocks` give. */
++import {
++  type ApiServiceMocks,
++  layerApiTest,
++  ownerCookie,
++  recognised,
++  unrecognised,
++} from '#testing/api.test-layer'
++
++/** An api that recognises its browser as `owner`, over the services `mocks` give. */
+ const asOwner = (mocks: ApiServiceMocks = {}) =>
+-  layerApiTest({ identity: signedIn, ...mocks }, ownerCookie)
++  layerApiTest({ identity: recognised, ...mocks }, ownerCookie)
+ 
+ const hello = { text: 'Hello' }
+ 
++const askPath = `/chats/${chat.id}/messages`
++
+ const asked = new UserMessage({ ...firstMessage, text: 'Hello' })
+ 
+ /** The keys every Run serves on the wire, whatever its status. */
+@@ -62,42 +70,64 @@ const runLimitReached = new RunLimitReachedError({ userId: owner })
+ describe('chats', () => {
+   it.effect('GET /chats without a cookie is 401 IdentityUnknownError', () =>
+     Effect.gen(function* () {
+-      const api = yield* ApiClient
+       const http = yield* HttpClient.HttpClient
+ 
+       const response = yield* http.get('/chats')
+-      const error = yield* api.chats.list().pipe(Effect.flip)
+ 
+       assert.strictEqual(response.status, 401)
+       assert.deepStrictEqual(yield* response.json, { _tag: 'IdentityUnknownError' })
++    }).pipe(Effect.provide(layerApiTest({ identity: unrecognised }))),
++  )
++
++  it.effect("a read without a cookie reaches the api's client as IdentityUnknownError", () =>
++    Effect.gen(function* () {
++      const api = yield* ApiClient
++
++      const error = yield* api.chats.list().pipe(Effect.flip)
++
+       assertSchemaEquals(IdentityUnknownError, error, new IdentityUnknownError())
+-    }).pipe(
+-      Effect.provide(
+-        layerApiTest({ identity: { authenticate: () => Effect.fail(new IdentityUnknownError()) } }),
+-      ),
+-    ),
++    }).pipe(Effect.provide(layerApiTest({ identity: unrecognised }))),
+   )
+ 
+   it.effect.each([
+-    { name: 'a text not a string', text: 1 },
+-    { name: 'a blank text', text: '  ' },
+-  ])('a payload with $name is 400 RequestInvalidError naming the field', ({ text }) =>
+-    Effect.gen(function* () {
+-      const http = yield* HttpClient.HttpClient
++    { body: { text: 1 }, method: 'post', name: 'a text not a string', path: askPath },
++    { body: { text: '  ' }, method: 'post', name: 'a blank text', path: askPath },
++    {
++      body: { text: 'a'.repeat(20_001) },
++      method: 'post',
++      name: 'a text of 20,001 letters',
++      path: askPath,
++    },
++    {
++      body: { text: '😀'.repeat(20_001) },
++      method: 'post',
++      name: 'a text of 20,001 emoji',
++      path: askPath,
++    },
++    { body: { text: 'a\u0000b' }, method: 'post', name: 'a text holding U+0000', path: askPath },
++    {
++      body: { title: 'a\u0000b' },
++      method: 'patch',
++      name: 'a title holding U+0000',
++      path: `/chats/${chat.id}`,
++    },
++  ] as const)(
++    'a payload with $name is 400 RequestInvalidError naming the field, before a service is asked',
++    ({ body, method, path }) =>
++      Effect.gen(function* () {
++        const http = yield* HttpClient.HttpClient
+ 
+-      const response = yield* http.post(`/chats/${chat.id}/messages`, {
+-        body: HttpBody.jsonUnsafe({ text }),
+-      })
+-      const error = yield* response.json.pipe(
+-        Effect.flatMap((body) => Schema.decodeUnknownEffect(RequestInvalidError)(body)),
+-      )
++        const response = yield* http[method](path, { body: HttpBody.jsonUnsafe(body) })
+ 
+-      assert.strictEqual(response.status, 400)
+-      assert.deepStrictEqual(
+-        Arr.map(error.issues, ({ path }) => path),
+-        [['text']],
+-      )
+-    }).pipe(Effect.provide(asOwner())),
++        const error = yield* response.json.pipe(
++          Effect.flatMap((json) => Schema.decodeUnknownEffect(RequestInvalidError)(json)),
++        )
++        assert.strictEqual(response.status, 400)
++        assert.deepStrictEqual(
++          Arr.map(error.issues, ({ path }) => path),
++          [Struct.keys(body)],
++        )
++      }).pipe(Effect.provide(asOwner())),
+   )
+ 
+   it.effect(
+@@ -129,6 +159,28 @@ describe('chats', () => {
+     },
+   )
+ 
++  it.effect('a text of 20,000 emoji, the most the contract takes, is asked whole', () => {
++    const calls: Array<unknown> = []
++    const text = '😀'.repeat(20_000)
++    return Effect.gen(function* () {
++      const http = yield* HttpClient.HttpClient
++
++      const response = yield* http.post(askPath, { body: HttpBody.jsonUnsafe({ text }) })
++
++      assert.strictEqual(response.status, 202)
++      assert.deepStrictEqual(calls, [text])
++    }).pipe(
++      Effect.provide(
++        asOwner({
++          userChats: {
++            askMessage: (_, text) =>
++              Effect.sync(() => void calls.push(text)).pipe(Effect.as(asked)),
++          },
++        }),
++      ),
++    )
++  })
++
+   it.effect(
+     "POST /chats/:chatId/runs retries the user's chat, and is 202 with the Run its retry queues",
+     () => {
+@@ -136,7 +188,7 @@ describe('chats', () => {
+       return Effect.gen(function* () {
+         const api = yield* ApiClient
+ 
+-        const [retried, response] = yield* api.chats.retryRun({
++        const [retried, response] = yield* api.chats.retryMessage({
+           params: { chatId: chat.id },
+           responseMode: 'decoded-and-response',
+         })
+@@ -307,6 +359,70 @@ describe('chats', () => {
+     },
+   )
+ 
++  it.effect("GET /chats lists the user's chats", () => {
++    const wheres: Array<unknown> = []
++    return Effect.gen(function* () {
++      const api = yield* ApiClient
++
++      const listed = yield* api.chats.list()
++
++      assert.deepStrictEqual(
++        Arr.map(listed, ({ id }) => id),
++        [chat.id],
++      )
++      assert.deepStrictEqual(wheres, [{ userId: owner }])
++    }).pipe(
++      Effect.provide(
++        asOwner({
++          userChats: {
++            listChats: (where) =>
++              Effect.sync(() => void wheres.push(where)).pipe(Effect.as([chat])),
++          },
++        }),
++      ),
++    )
++  })
++
++  it.effect("POST /chats creates the user's chat, and is 201 with it", () => {
++    const calls: Array<unknown> = []
++    return Effect.gen(function* () {
++      const api = yield* ApiClient
++
++      const [created, response] = yield* api.chats.create({ responseMode: 'decoded-and-response' })
++
++      assert.strictEqual(response.status, 201)
++      assert.strictEqual(created.id, chat.id)
++      assert.deepStrictEqual(calls, [{ userId: owner }])
++    }).pipe(
++      Effect.provide(
++        asOwner({
++          userChats: {
++            createChat: (fields) =>
++              Effect.sync(() => void calls.push(fields)).pipe(Effect.as(chat)),
++          },
++        }),
++      ),
++    )
++  })
++
++  it.effect("DELETE /chats/:chatId deletes the user's chat, and is 204", () => {
++    const wheres: Array<unknown> = []
++    return Effect.gen(function* () {
++      const http = yield* HttpClient.HttpClient
++
++      const response = yield* http.del(`/chats/${chat.id}`)
++
++      assert.strictEqual(response.status, 204)
++      assert.deepStrictEqual(wheres, [{ id: chat.id, userId: owner }])
++    }).pipe(
++      Effect.provide(
++        asOwner({
++          userChats: { deleteChat: (where) => Effect.sync(() => void wheres.push(where)) },
++        }),
++      ),
++    )
++  })
++
+   it.effect("PATCH /chats/:chatId renames the user's chat to the title sent", () => {
+     const calls: Array<unknown> = []
+     const title = ChatTitle.make('Lisbon weekend')
+@@ -333,110 +449,73 @@ describe('chats', () => {
+ 
+   it.effect.each([
+     {
+-      body: { title: 'a\u0000b' },
+-      method: 'patch',
+-      name: 'PATCH /chats/:chatId with a title',
++      mocks: (wheres: Array<unknown>): ApiServiceMocks => ({
++        userChats: {
++          getChat: (where) =>
++            Effect.sync(() => void wheres.push(where)).pipe(
++              Effect.andThen(Effect.fail(new ChatNotFoundError({ id: where.id }))),
++            ),
++        },
++      }),
++      name: 'a chat',
+       path: `/chats/${chat.id}`,
++      where: { id: chat.id, userId: owner },
++      wire: { _tag: 'ChatNotFoundError', id: chat.id },
+     },
+     {
+-      body: { text: 'a\u0000b' },
+-      method: 'post',
+-      name: 'POST /chats/:chatId/messages with a text',
++      mocks: (wheres: Array<unknown>): ApiServiceMocks => ({
++        userChats: {
++          listMessages: (where) =>
++            Effect.sync(() => void wheres.push(where)).pipe(
++              Effect.andThen(Effect.fail(new ChatNotFoundError({ id: where.id }))),
++            ),
++        },
++      }),
++      name: "a chat's messages, the chat",
+       path: `/chats/${chat.id}/messages`,
++      where: { id: chat.id, userId: owner },
++      wire: { _tag: 'ChatNotFoundError', id: chat.id },
+     },
+-  ] as const)('$name holding U+0000 is 400 before a service is asked', ({ method, path, body }) =>
+-    Effect.gen(function* () {
+-      const http = yield* HttpClient.HttpClient
+-
+-      const response = yield* http[method](path, { body: HttpBody.jsonUnsafe(body) })
+-
+-      assert.strictEqual(response.status, 400)
+-    }).pipe(Effect.provide(asOwner())),
+-  )
+-
+-  it.effect('a chat not found for the user is 404 ChatNotFoundError, with its messages', () =>
+-    Effect.gen(function* () {
++    {
++      mocks: (wheres: Array<unknown>): ApiServiceMocks => ({
++        userChats: {
++          getMessage: (where) =>
++            Effect.sync(() => void wheres.push(where)).pipe(
++              Effect.andThen(Effect.fail(new MessageNotFoundError({ id: where.id }))),
++            ),
++        },
++      }),
++      name: 'a message',
++      path: `/chats/${chat.id}/messages/${firstMessage.id}`,
++      where: { chatId: chat.id, id: firstMessage.id, userId: owner },
++      wire: { _tag: 'MessageNotFoundError', id: firstMessage.id },
++    },
++    {
++      mocks: (wheres: Array<unknown>): ApiServiceMocks => ({
++        userChats: {
++          getRun: (where) =>
++            Effect.sync(() => void wheres.push(where)).pipe(
++              Effect.andThen(Effect.fail(new RunNotFoundError({ where: { id: where.id } }))),
++            ),
++        },
++      }),
++      name: 'a Run',
++      path: `/chats/${chat.id}/runs/${queuedRun.id}`,
++      where: { chatId: chat.id, id: queuedRun.id, userId: owner },
++      wire: { _tag: 'RunNotFoundError', where: { id: queuedRun.id } },
++    },
++  ])("$name not found among the user's is 404 $wire._tag", ({ mocks, path, where, wire }) => {
++    const wheres: Array<unknown> = []
++    return Effect.gen(function* () {
+       const http = yield* HttpClient.HttpClient
+ 
+-      const responses = yield* Effect.forEach(
+-        [`/chats/${chat.id}`, `/chats/${chat.id}/messages`],
+-        (url) => http.get(url),
+-      )
++      const response = yield* http.get(path)
+ 
+-      yield* Effect.forEach(
+-        responses,
+-        (response) =>
+-          Effect.gen(function* () {
+-            assert.strictEqual(response.status, 404)
+-            assertSchemaEquals(
+-              ChatNotFoundError,
+-              yield* response.json.pipe(
+-                Effect.flatMap((body) => Schema.decodeUnknownEffect(ChatNotFoundError)(body)),
+-              ),
+-              new ChatNotFoundError({ id: chat.id }),
+-            )
+-          }),
+-        { discard: true },
+-      )
+-    }).pipe(
+-      Effect.provide(
+-        asOwner({
+-          userChats: {
+-            getChat: () => Effect.fail(new ChatNotFoundError({ id: chat.id })),
+-            listMessages: () => Effect.fail(new ChatNotFoundError({ id: chat.id })),
+-          },
+-        }),
+-      ),
+-    ),
+-  )
+-
+-  it.effect(
+-    'a message or Run not found for the user is 404 MessageNotFoundError or RunNotFoundError',
+-    () => {
+-      const wheres: Array<unknown> = []
+-      return Effect.gen(function* () {
+-        const http = yield* HttpClient.HttpClient
+-
+-        const message = yield* http.get(`/chats/${chat.id}/messages/${firstMessage.id}`)
+-        const run = yield* http.get(`/chats/${chat.id}/runs/${queuedRun.id}`)
+-
+-        assert.deepStrictEqual([message.status, run.status], [404, 404])
+-        assertSchemaEquals(
+-          MessageNotFoundError,
+-          yield* message.json.pipe(
+-            Effect.flatMap((body) => Schema.decodeUnknownEffect(MessageNotFoundError)(body)),
+-          ),
+-          new MessageNotFoundError({ id: firstMessage.id }),
+-        )
+-        assertSchemaEquals(
+-          RunNotFoundError,
+-          yield* run.json.pipe(
+-            Effect.flatMap((body) => Schema.decodeUnknownEffect(RunNotFoundError)(body)),
+-          ),
+-          new RunNotFoundError({ where: { id: queuedRun.id } }),
+-        )
+-        assert.deepStrictEqual(wheres, [
+-          { chatId: chat.id, id: firstMessage.id, userId: owner },
+-          { chatId: chat.id, id: queuedRun.id, userId: owner },
+-        ])
+-      }).pipe(
+-        Effect.provide(
+-          asOwner({
+-            userChats: {
+-              getMessage: (where) =>
+-                Effect.sync(() => void wheres.push(where)).pipe(
+-                  Effect.andThen(Effect.fail(new MessageNotFoundError({ id: where.id }))),
+-                ),
+-              getRun: (where) =>
+-                Effect.sync(() => void wheres.push(where)).pipe(
+-                  Effect.andThen(Effect.fail(new RunNotFoundError({ where: { id: where.id } }))),
+-                ),
+-            },
+-          }),
+-        ),
+-      )
+-    },
+-  )
++      assert.strictEqual(response.status, 404)
++      assert.deepStrictEqual(yield* response.json, wire)
++      assert.deepStrictEqual(wheres, [where])
++    }).pipe(Effect.provide(asOwner(mocks(wheres))))
++  })
+ 
+   it.effect.each([
+     { keys: runKeys, run: queuedRun },
+diff --git a/apps/api/__tests__/identity/identity.handler.test.ts b/apps/api/__tests__/identity/identity.handler.test.ts
+index 617430de..dff2f9d4 100644
+--- a/apps/api/__tests__/identity/identity.handler.test.ts
++++ b/apps/api/__tests__/identity/identity.handler.test.ts
+@@ -3,10 +3,16 @@ import { Duration, Effect, Layer, Option, Redacted } from 'effect'
+ import { Cookies, HttpClient } from 'effect/http'
+ 
+ import { owner } from '@app-template/application/chat/testing'
+-import { IdentityClaims, IdentityUnknownError } from '@app-template/application/identity/domain'
++import { IdentityClaims } from '@app-template/application/identity/domain'
+ import { ApiClient, layerApiClientTest } from '@app-template/rest-api/testing'
+ 
+-import { layerApiServerTest, layerApiTest, ownerCookie } from '#testing/api.test-layer'
++import {
++  layerApiServerTest,
++  layerApiTest,
++  ownerCookie,
++  recognised,
++  unrecognised,
++} from '#testing/api.test-layer'
+ 
+ const issuedCookie: Cookies.Cookie['options'] = {
+   httpOnly: true,
+@@ -23,9 +29,8 @@ const newcomer = {
+   recognise: () => Effect.succeed({ claims, secret: Redacted.make(freshSecret) }),
+ }
+ 
+-/** An `IdentityAuthenticator` that recognises and authenticates any secret as `owner`'s. */
++/** An `IdentityAuthenticator` that recognises any secret as `owner`'s. */
+ const known = {
+-  authenticate: () => Effect.succeed(claims),
+   recognise: (secret: Redacted.Redacted<string>) => Effect.succeed({ claims, secret }),
+ }
+ 
+@@ -89,7 +94,7 @@ describe('identity', () => {
+         assert.strictEqual(response.status, 200)
+         assert.strictEqual(yield* response.text, `{"userId":"${owner}"}`)
+         assert.isTrue(Cookies.get(response.cookies, 'user_secret').pipe(Option.isNone))
+-      }).pipe(Effect.provide(layerApiTest({ identity: known }, ownerCookie))),
++      }).pipe(Effect.provide(layerApiTest({ identity: recognised }, ownerCookie))),
+   )
+ 
+   it.effect.each([
+@@ -107,13 +112,6 @@ describe('identity', () => {
+         assert.strictEqual(response.status, 401)
+         assert.deepStrictEqual(yield* response.json, { _tag: 'IdentityUnknownError' })
+         assert.isTrue(Cookies.get(response.cookies, 'user_secret').pipe(Option.isNone))
+-      }).pipe(
+-        Effect.provide(
+-          layerApiTest(
+-            { identity: { authenticate: () => Effect.fail(new IdentityUnknownError()) } },
+-            cookies,
+-          ),
+-        ),
+-      ),
++      }).pipe(Effect.provide(layerApiTest({ identity: unrecognised }, cookies))),
+   )
+ })
+diff --git a/apps/api/__tests__/testing/api.test-layer.ts b/apps/api/__tests__/testing/api.test-layer.ts
+index 676a0662..a6ba7acd 100644
+--- a/apps/api/__tests__/testing/api.test-layer.ts
++++ b/apps/api/__tests__/testing/api.test-layer.ts
+@@ -5,7 +5,7 @@ import { Cookies, HttpRouter } from 'effect/http'
+ import { UserChatController } from '@app-template/application/chat'
+ import { owner } from '@app-template/application/chat/testing'
+ import { IdentityAuthenticator } from '@app-template/application/identity'
+-import { IdentityClaims } from '@app-template/application/identity/domain'
++import { IdentityClaims, IdentityUnknownError } from '@app-template/application/identity/domain'
+ import { UserLlmUsageCalculator } from '@app-template/application/usage'
+ import { layerApiClientTest } from '@app-template/rest-api/testing'
+ 
+@@ -55,16 +55,21 @@ export const layerApiServerTest = (
+     ]),
+   )
+ 
+-/** A fixture: the cookie of a browser that signed in before, as `owner`, whom `signedIn` finds. */
++/** A fixture: the cookie of a browser recognised before as `owner`, whom `recognised` finds. */
+ export const ownerCookie = Cookies.fromSetCookie(
+   'user_secret=q3Jx0V8m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jK4',
+ )
+ 
+ /** A stub of `IdentityAuthenticator`: it authenticates any secret as `owner`. */
+-export const signedIn = {
++export const recognised = {
+   authenticate: () => Effect.succeed(new IdentityClaims({ userId: owner })),
+ } satisfies ApiServiceMocks['identity']
+ 
++/** A stub of `IdentityAuthenticator`: it knows no secret. */
++export const unrecognised = {
++  authenticate: () => Effect.fail(new IdentityUnknownError()),
++} satisfies ApiServiceMocks['identity']
++
+ /**
+  * A test client: one browser, starting from `cookies`, on an api of the test's own over `mocks`.
+  */
+diff --git a/apps/api/__tests__/usage/usage.handler.test.ts b/apps/api/__tests__/usage/usage.handler.test.ts
+index c49243cc..f04492e4 100644
+--- a/apps/api/__tests__/usage/usage.handler.test.ts
++++ b/apps/api/__tests__/usage/usage.handler.test.ts
+@@ -3,11 +3,10 @@ import { Array as Arr, DateTime, Effect, Option, Ref } from 'effect'
+ import { HttpClient } from 'effect/http'
+ 
+ import { owner } from '@app-template/application/chat/testing'
+-import { IdentityUnknownError } from '@app-template/application/identity/domain'
+ import { LlmUsageLimit, UserLlmUsage } from '@app-template/application/usage/domain'
+ import type { UserId } from '@app-template/application/user/domain'
+ 
+-import { layerApiTest, ownerCookie, signedIn } from '#testing/api.test-layer'
++import { layerApiTest, ownerCookie, recognised, unrecognised } from '#testing/api.test-layer'
+ 
+ const period = {
+   endsAt: DateTime.makeUnsafe('2026-12-17T09:14:03.120Z'),
+@@ -72,7 +71,7 @@ describe('usage', () => {
+               getCurrent: (userId) =>
+                 Ref.update(userIds, (all) => Arr.append(all, userId)).pipe(Effect.as(usage)),
+             },
+-            identity: signedIn,
++            identity: recognised,
+           },
+           ownerCookie,
+         ),
+@@ -88,10 +87,6 @@ describe('usage', () => {
+ 
+       assert.strictEqual(response.status, 401)
+       assert.deepStrictEqual(yield* response.json, { _tag: 'IdentityUnknownError' })
+-    }).pipe(
+-      Effect.provide(
+-        layerApiTest({ identity: { authenticate: () => Effect.fail(new IdentityUnknownError()) } }),
+-      ),
+-    ),
++    }).pipe(Effect.provide(layerApiTest({ identity: unrecognised }))),
+   )
+ })
+diff --git a/apps/api/chat/chat.handler.ts b/apps/api/chat/chat.handler.ts
+index 8dbc877f..f47a482e 100644
+--- a/apps/api/chat/chat.handler.ts
++++ b/apps/api/chat/chat.handler.ts
+@@ -61,7 +61,7 @@ export const ChatHandler = HttpApiBuilder.group(
+           payload.title,
+         )
+       }),
+-      retryRun: Effect.fn('ChatHandler.retryRun')(function* ({ params }) {
++      retryMessage: Effect.fn('ChatHandler.retryMessage')(function* ({ params }) {
+         const identity = yield* Identity
+         return yield* userChats.retryMessage({ id: params.chatId, userId: identity.userId })
+       }),
+diff --git a/apps/e2e/api/chat.e2e.ts b/apps/e2e/api/chat.e2e.ts
+index fdc291f2..03cb326c 100644
+--- a/apps/e2e/api/chat.e2e.ts
++++ b/apps/e2e/api/chat.e2e.ts
+@@ -2,6 +2,8 @@ import { assert, describe, it, layer } from '@effect/vitest'
+ import { Array as Arr, Duration, Effect, Option, Order, Schedule } from 'effect'
+ import { SqlClient } from 'effect/sql'
+ 
++import { ChatNotFoundError } from '@app-template/application/chat/domain'
++import { assertSchemaEquals } from '@app-template/packages/testing'
+ import { ApiRun } from '@app-template/rest-api'
+ import { ApiClient, StrangerApiClient } from '@app-template/rest-api/testing'
+ 
+@@ -151,7 +153,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
+           .delete({ params: { chatId: chat.id } })
+           .pipe(Effect.flip)
+ 
+-        assert.deepInclude(refused, { _tag: 'ChatNotFoundError', id: chat.id })
++        assertSchemaEquals(ChatNotFoundError, refused, new ChatNotFoundError({ id: chat.id }))
+         assert.deepStrictEqual(yield* api.chats.get({ params: { chatId: chat.id } }), chat)
+       }),
+     )
+@@ -258,7 +260,7 @@ describe('a write Postgres refuses, through the api', () => {
+           )
+         yield* client.unsafe('ALTER TABLE messages DROP CONSTRAINT refuse_reply').pipe(Effect.orDie)
+ 
+-        const retried = yield* api.chats.retryRun({ params: { chatId: chat.id } })
++        const retried = yield* api.chats.retryMessage({ params: { chatId: chat.id } })
+ 
+         const settled = yield* api.chats
+           .getRun({ params: { chatId: chat.id, runId: retried.id } })
+@@ -308,7 +310,7 @@ describe('a write Postgres refuses, through the api', () => {
+          * The loser reads the winner's Run (RunNotRetryableError) or, having read the failed one,
+          * dies on a write: a bare 500 is any defect, so the active Runs are counted below.
+          */
+-        const retry = api.chats.retryRun({ params: { chatId: chat.id } }).pipe(
++        const retry = api.chats.retryMessage({ params: { chatId: chat.id } }).pipe(
+           Effect.as('queued'),
+           Effect.catchTag('RunNotRetryableError', () => Effect.succeed('refused')),
+           Effect.catchTag('HttpClientError', (error) =>
+diff --git a/apps/e2e/testing/stand.test-layer.ts b/apps/e2e/testing/stand.test-layer.ts
+index 1ebb5efb..794da276 100644
+--- a/apps/e2e/testing/stand.test-layer.ts
++++ b/apps/e2e/testing/stand.test-layer.ts
+@@ -35,7 +35,7 @@ const ChatAssistantTest = Layer.mock(ChatAssistant, {
+  * no limit bounding a user or the service. Fresh, so the apps share no layer with the test but the
+  * database's client and the SDK's.
+  */
+-const Apps = Layer.unwrap(
++const AppsTest = Layer.unwrap(
+   Effect.gen(function* () {
+     const created = yield* Effect.forEach(AppQueues.queues.classes, (queue) =>
+       createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)),
+@@ -61,14 +61,14 @@ const Apps = Layer.unwrap(
+ )
+ 
+ /** Two browsers on the api: the user's `ApiClient` and a stranger's, each with its own cookies. */
+-const Browsers = Layer.mergeAll(layerApiClientTest(), StrangerApiClient.layer(''))
++const BrowsersTest = Layer.mergeAll(layerApiClientTest(), StrangerApiClient.layer(''))
+ 
+ /**
+  * A helper: the api and the worker in one runtime over the test's database and queues, the
+  * assistant scripted, with an `ApiClient` and a stranger's on the api; `SqlClient` stays in
+  * context for what the test reads behind the apps.
+  */
+-export const StandTest = Browsers.pipe(
+-  Layer.provideMerge(Apps),
++export const StandTest = BrowsersTest.pipe(
++  Layer.provideMerge(AppsTest),
+   Layer.provideMerge([PgClientTest, SqsClientTest]),
+ )
+diff --git a/apps/queues/__tests__/chat/chat-initialized.handler.test.ts b/apps/queues/__tests__/chat/chat-initialized.handler.test.ts
+index 8cd3da18..f800f403 100644
+--- a/apps/queues/__tests__/chat/chat-initialized.handler.test.ts
++++ b/apps/queues/__tests__/chat/chat-initialized.handler.test.ts
+@@ -35,36 +35,19 @@ describe('ChatInitializedHandler.handle', () => {
+     )
+   })
+ 
+-  it.effect('skips a chat gone or titled meanwhile, and logs it', () => {
+-    const error = new ChatNotFoundError({ id: chatId })
+-    const { logs, layer: logger } = recordLogs()
+-    return Effect.gen(function* () {
+-      yield* title
+-
+-      assert.deepStrictEqual(
+-        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+-        [{ level: 'Info', message: 'title skipped' }],
+-      )
+-      assert.strictEqual(logs[0]?.error, error)
+-    }).pipe(Effect.provide([titlingWith(Effect.fail(error)), logger]))
+-  })
+-
+-  it.effect('skips a message not found, and logs it', () => {
+-    const error = new MessageNotFoundError({ id: firstMessage.id })
+-    const { logs, layer: logger } = recordLogs()
+-    return Effect.gen(function* () {
+-      yield* title
+-
+-      assert.deepStrictEqual(
+-        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+-        [{ level: 'Info', message: 'title skipped' }],
+-      )
+-      assert.strictEqual(logs[0]?.error, error)
+-    }).pipe(Effect.provide([titlingWith(Effect.fail(error)), logger]))
+-  })
+-
+-  it.effect("leaves the chat untitled and logs the LlmError with the event's ids", () => {
+-    const error = new LlmError({ message: '529 overloaded' })
++  it.effect.each([
++    {
++      error: new ChatNotFoundError({ id: chatId }),
++      level: 'Info',
++      name: 'a chat gone or titled meanwhile',
++    },
++    {
++      error: new MessageNotFoundError({ id: firstMessage.id }),
++      level: 'Info',
++      name: 'a message not found',
++    },
++    { error: new LlmError({ message: '529 overloaded' }), level: 'Warn', name: 'an LlmError' },
++  ] as const)("skips the title on $name, logged under the event's ids", ({ error, level }) => {
+     const { logs, layer: logger } = recordLogs('messageId', 'chatId', 'userId')
+     return Effect.gen(function* () {
+       yield* title
+@@ -74,7 +57,7 @@ describe('ChatInitializedHandler.handle', () => {
+         [
+           {
+             annotations: { chatId, messageId: firstMessage.id, userId: owner },
+-            level: 'Warn',
++            level,
+             message: 'title skipped',
+           },
+         ],
+diff --git a/apps/queues/__tests__/chat/reply-to-message.handler.test.ts b/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
+index ee288f06..4f5753e5 100644
+--- a/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
++++ b/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
+@@ -45,42 +45,32 @@ describe('ReplyToMessageHandler.handle', () => {
+     )
+   })
+ 
+-  it.effect('ends on LlmError with a warning', () => {
+-    const error = new LlmError({ message: '401 invalid x-api-key' })
+-    const { logs, layer: logger } = recordLogs()
+-    return Effect.gen(function* () {
+-      yield* reply
+-
+-      assert.deepStrictEqual(
+-        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+-        [{ level: 'Warn', message: 'reply failed' }],
+-      )
+-      assert.strictEqual(logs[0]?.error, error)
+-    }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
+-  })
+-
+-  it.effect("skips a message with no active Run, logged under the event's ids", () => {
+-    const error = new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } })
+-    const { logs, layer: logger } = recordLogs('messageId', 'chatId', 'userId')
+-    return Effect.gen(function* () {
+-      yield* reply
+-
+-      assert.deepStrictEqual(
+-        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
+-        [
+-          {
+-            annotations: { chatId, messageId: queuedRun.userMessageId, userId: owner },
+-            level: 'Info',
+-            message: 'reply skipped',
+-          },
+-        ],
+-      )
+-      assert.strictEqual(logs[0]?.error, error)
+-    }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
+-  })
+-
+-  it.effect("skips a message not found, logged under the event's ids", () => {
+-    const error = new MessageNotFoundError({ id: queuedRun.userMessageId })
++  it.effect.each([
++    {
++      error: new LlmError({ message: '401 invalid x-api-key' }),
++      level: 'Warn',
++      message: 'reply failed',
++      name: 'an LlmError',
++    },
++    {
++      error: new RunStartedError({ id: queuedRun.id }),
++      level: 'Warn',
++      message: 'reply failed',
++      name: 'a Run a dead worker left started',
++    },
++    {
++      error: new RunNotFoundError({ where: { userMessageId: queuedRun.userMessageId } }),
++      level: 'Info',
++      message: 'reply skipped',
++      name: 'a message with no active Run',
++    },
++    {
++      error: new MessageNotFoundError({ id: queuedRun.userMessageId }),
++      level: 'Info',
++      message: 'reply skipped',
++      name: 'a message not found',
++    },
++  ] as const)("ends on $name, logged under the event's ids", ({ error, level, message }) => {
+     const { logs, layer: logger } = recordLogs('messageId', 'chatId', 'userId')
+     return Effect.gen(function* () {
+       yield* reply
+@@ -90,8 +80,8 @@ describe('ReplyToMessageHandler.handle', () => {
+         [
+           {
+             annotations: { chatId, messageId: queuedRun.userMessageId, userId: owner },
+-            level: 'Info',
+-            message: 'reply skipped',
++            level,
++            message,
+           },
+         ],
+       )
+@@ -99,20 +89,6 @@ describe('ReplyToMessageHandler.handle', () => {
+     }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
+   })
+ 
+-  it.effect('ends on a Run a dead worker left started with a warning', () => {
+-    const error = new RunStartedError({ id: queuedRun.id })
+-    const { logs, layer: logger } = recordLogs()
+-    return Effect.gen(function* () {
+-      yield* reply
+-
+-      assert.deepStrictEqual(
+-        Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+-        [{ level: 'Warn', message: 'reply failed' }],
+-      )
+-      assert.strictEqual(logs[0]?.error, error)
+-    }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
+-  })
+-
+   it.effect('dies on a defect, logging nothing', () => {
+     const { logs, layer: logger } = recordLogs()
+     return Effect.gen(function* () {
+diff --git a/apps/queues/queues.ts b/apps/queues/app.queues.ts
+similarity index 96%
+rename from apps/queues/queues.ts
+rename to apps/queues/app.queues.ts
+index ea15cbfe..09f90b01 100644
+--- a/apps/queues/queues.ts
++++ b/apps/queues/app.queues.ts
+@@ -31,9 +31,6 @@ export const AppQueues = Queues.make(
+   .handle(ChatInitializedQueue, (event) => ChatInitializedHandler.handle(event))
+   .provide(Layer.mergeAll(ReplyToMessageUseCase.layer, TitleChatUseCase.layer))
+ 
+-/** A queue of `AppQueues`. */
+-export type AppQueue = (typeof AppQueues.queues.classes)[number]
+-
+ /** The URL of each queue of `AppQueues` in a process, by its name. */
+ export class AppQueueUrls extends Context.Service<
+   AppQueueUrls,
+diff --git a/apps/queues/chat/reply-to-message.handler.ts b/apps/queues/chat/reply-to-message.handler.ts
+index 3ae946e9..f462e741 100644
+--- a/apps/queues/chat/reply-to-message.handler.ts
++++ b/apps/queues/chat/reply-to-message.handler.ts
+@@ -17,8 +17,7 @@ export class ReplyToMessageHandler {
+         userId: event.userId,
+       })
+     },
+-    // On an LlmError or a RunStartedError the Run holds the failure and the assistant's now, so
+-    // the handling ends.
++    // The Run already keeps an LlmError's or a RunStartedError's text, so a redelivery has no work.
+     Effect.catchTags({
+       LlmError: (error) => Effect.logWarning('reply failed', Cause.fail(error)),
+       MessageNotFoundError: (error) => Effect.logInfo('reply skipped', Cause.fail(error)),
+diff --git a/apps/queues/index.ts b/apps/queues/index.ts
+index c33cb4c9..819f340f 100644
+--- a/apps/queues/index.ts
++++ b/apps/queues/index.ts
+@@ -1 +1 @@
+-export { type AppQueue, AppQueues, AppQueueUrls } from '#queues/queues'
++export { AppQueues, AppQueueUrls } from '#queues/app.queues'
+diff --git a/apps/rest-api/chat/chat-api.model.ts b/apps/rest-api/chat/chat-api.model.ts
+index 0988b253..85e0a5a4 100644
+--- a/apps/rest-api/chat/chat-api.model.ts
++++ b/apps/rest-api/chat/chat-api.model.ts
+@@ -14,22 +14,20 @@ import {
+  * the reply's cost stay in the row.
+  */
+ export const ApiRun = Schema.toTaggedUnion('status')(Run.json.annotate({ identifier: 'ApiRun' }))
+-export type ApiRun = typeof ApiRun.Type
+ 
+ /** The Run an assistant message was written by, always completed. */
+-export const ApiCompletedRun = CompletedRun.json.annotate({ identifier: 'ApiCompletedRun' })
++const ApiCompletedRun = CompletedRun.json.annotate({ identifier: 'ApiCompletedRun' })
+ 
+ /** A chat with its newest Run, from which a client derives its state. */
+ export const ApiChat = Chat.json
+   .mapFields((fields) => Struct.assign(fields, { run: Schema.OptionFromNullOr(ApiRun) }))
+   .annotate({ identifier: 'ApiChat' })
+-export type ApiChat = typeof ApiChat.Type
+ 
+ export const ApiUserMessage = UserMessage.json
+   .mapFields((fields) => Struct.assign(fields, { run: ApiRun }))
+   .annotate({ identifier: 'ApiUserMessage' })
+ 
+-export const ApiAssistantMessage = AssistantMessage.json
++const ApiAssistantMessage = AssistantMessage.json
+   .mapFields((fields) => Struct.assign(fields, { run: ApiCompletedRun }))
+   .annotate({ identifier: 'ApiAssistantMessage' })
+ 
+diff --git a/apps/rest-api/chat/chat.http.ts b/apps/rest-api/chat/chat.http.ts
+index a08f89d5..4c7d4f26 100644
+--- a/apps/rest-api/chat/chat.http.ts
++++ b/apps/rest-api/chat/chat.http.ts
+@@ -19,7 +19,7 @@ import {
+   LlmUsageLimitReachedError,
+ } from '@app-template/application/usage/domain'
+ 
+-import { ApiChat, ApiMessage, ApiRun } from '#rest-api/chat/chat-api.model'
++import { ApiChat, ApiMessage, ApiRun, ApiUserMessage } from '#rest-api/chat/chat-api.model'
+ 
+ const chatPath = { chatId: ChatId }
+ 
+@@ -56,11 +56,12 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
+     ],
+     params: chatPath,
+     payload: Schema.Struct({
+-      text: UserMessage.fields.text.check(Schema.isMaxLength(20_000)),
++      // In code points, as the published `maxLength` counts, not in UTF-16 units.
++      text: UserMessage.fields.text.check(Schema.isMaxCodePoints(20_000)),
+     }),
+-    success: ApiMessage.pipe(HttpApiSchema.status(202)),
++    success: ApiUserMessage.pipe(HttpApiSchema.status(202)),
+   }),
+-  HttpApiEndpoint.post('retryRun', '/chats/:chatId/runs', {
++  HttpApiEndpoint.post('retryMessage', '/chats/:chatId/runs', {
+     error: [
+       ChatNotFoundError,
+       RunNotRetryableError,
+diff --git a/apps/rest-api/index.ts b/apps/rest-api/index.ts
+index 019f2462..a670e6e8 100644
+--- a/apps/rest-api/index.ts
++++ b/apps/rest-api/index.ts
+@@ -1,5 +1,5 @@
+ export { Api } from '#rest-api/api.http'
+-export { ApiChat, ApiRun } from '#rest-api/chat/chat-api.model'
++export { ApiRun } from '#rest-api/chat/chat-api.model'
+ export { Identity, IdentityMiddleware } from '#rest-api/identity/identity.middleware'
+ export { SchemaErrors } from '#rest-api/request/request.middleware'
+ export { RequestInvalidError } from '#rest-api/request/request-api.model'
+diff --git a/apps/rest-api/openapi.json b/apps/rest-api/openapi.json
+index 199e32b8..94ee0daf 100644
+--- a/apps/rest-api/openapi.json
++++ b/apps/rest-api/openapi.json
+@@ -400,11 +400,11 @@
+         ],
+         "responses": {
+           "202": {
+-            "description": "ApiMessage",
++            "description": "ApiUserMessage",
+             "content": {
+               "application/json": {
+                 "schema": {
+-                  "$ref": "#/components/schemas/ApiMessage"
++                  "$ref": "#/components/schemas/ApiUserMessage"
+                 }
+               }
+             }
+@@ -498,7 +498,7 @@
+         "tags": [
+           "chats"
+         ],
+-        "operationId": "chats.retryRun",
++        "operationId": "chats.retryMessage",
+         "parameters": [
+           {
+             "name": "chatId",
+diff --git a/apps/rest-api/request/request-api.model.ts b/apps/rest-api/request/request-api.model.ts
+index 0a3ca3bf..5e350a19 100644
+--- a/apps/rest-api/request/request-api.model.ts
++++ b/apps/rest-api/request/request-api.model.ts
+@@ -1,11 +1,10 @@
+ import { Schema } from 'effect'
+ 
+ /** `path` mixes property names and array indices, as Standard Schema reports them. */
+-export const RequestIssue = Schema.Struct({
++const RequestIssue = Schema.Struct({
+   message: Schema.String,
+   path: Schema.Array(Schema.Union([Schema.String, Schema.Int])),
+ })
+-export type RequestIssue = typeof RequestIssue.Type
+ 
+ export class RequestInvalidError extends Schema.TaggedError<RequestInvalidError>()(
+   'RequestInvalidError',
+diff --git a/apps/web/__tests__/health-panel.test.ts b/apps/web/__tests__/features/health/health-panel.test.ts
+similarity index 91%
+rename from apps/web/__tests__/health-panel.test.ts
+rename to apps/web/__tests__/features/health/health-panel.test.ts
+index 748733c5..74b0f2c3 100644
+--- a/apps/web/__tests__/health-panel.test.ts
++++ b/apps/web/__tests__/features/health/health-panel.test.ts
+@@ -10,7 +10,8 @@ afterEach(() => {
+   vi.unstubAllGlobals()
+ })
+ 
+-describe('HealthPanel', () => {
++// In turn, as each row stubs the global `location` and the hook removes every stub.
++describe('HealthPanel', { concurrent: false }, () => {
+   it.effect.each([
+     {
+       answer: () => Response.json({ status: 'ok' }),
+diff --git a/apps/web/__tests__/api.client.test.ts b/apps/web/__tests__/shared/api.client.test.ts
+similarity index 100%
+rename from apps/web/__tests__/api.client.test.ts
+rename to apps/web/__tests__/shared/api.client.test.ts
+diff --git a/apps/web/__tests__/vite.config.test.ts b/apps/web/__tests__/vite.config.test.ts
+index 79fd9dd3..966ffa23 100644
+--- a/apps/web/__tests__/vite.config.test.ts
++++ b/apps/web/__tests__/vite.config.test.ts
+@@ -8,13 +8,6 @@ import { Effect, FileSystem } from 'effect'
+ 
+ const webRoot = fileURLToPath(new URL('..', import.meta.url))
+ 
+-/** A port no process listens on now. */
+-const findFreePort = Effect.acquireUseRelease(
+-  Effect.sync(() => Bun.serve({ fetch: () => new Response(), port: 0 })),
+-  (probe) => Effect.succeed(probe.port),
+-  (probe) => Effect.promise(() => probe.stop(true)),
+-)
+-
+ /*
+  * One server in this process: Vite loads its config once per process, and Effect's `Config` reads
+  * the env once, so a second would read the first's env; another env runs Vite as a process of its
+@@ -39,7 +32,12 @@ describe('vite.config', () => {
+           ),
+           (server) => Effect.promise(() => server.stop(true)),
+         )
+-        const port = yield* findFreePort
++        // A port no process listens on now.
++        const port = yield* Effect.acquireUseRelease(
++          Effect.sync(() => Bun.serve({ fetch: () => new Response(), port: 0 })),
++          (probe) => Effect.succeed(probe.port),
++          (probe) => Effect.promise(() => probe.stop(true)),
++        )
+         vi.stubEnv('API_PROXY_URL', api.url.origin)
+         vi.stubEnv('WEB_PORT', `${port}`)
+         const web = yield* Effect.acquireRelease(
+diff --git a/apps/web/__tests__/web.layer.test.ts b/apps/web/__tests__/web.layer.test.ts
+index fe180dcd..52960689 100644
+--- a/apps/web/__tests__/web.layer.test.ts
++++ b/apps/web/__tests__/web.layer.test.ts
+@@ -1,10 +1,16 @@
++import { fileURLToPath } from 'node:url'
++
++import { NodeFileSystem } from '@effect/platform-node'
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, type Layer } from 'effect'
++import { Effect, FileSystem, type Layer } from 'effect'
+ import { HttpRouter, HttpServerRequest, HttpServerResponse } from 'effect/http'
+ import { HtmlServer } from 'effect/ui/html'
+ 
++import { rootId, stateId } from '#web/app/web-page'
+ import { WebApp } from '#web/web.layer'
+ 
++const documentPath = fileURLToPath(new URL('../index.html', import.meta.url))
++
+ /** `routes`' handler: one app for every request it answers. */
+ const serveRoutes = Effect.fnUntraced(
+   function* <E>(routes: Layer.Layer<never, E, HttpRouter.HttpRouter>) {
+@@ -23,10 +29,10 @@ const serveRoutes = Effect.fnUntraced(
+ )
+ 
+ describe('WebApp.layer', () => {
+-  it.effect('fills the page into the document it is given', () =>
++  it.effect("fills the page into the web's document, under the ids the browser looks up", () =>
+     Effect.gen(function* () {
+-      const template =
+-        '<html><head></head><body><main id="root"><!--app-html--></main></body></html>'
++      const fs = yield* FileSystem.FileSystem
++      const template = yield* fs.readFileString(documentPath)
+       const answer = yield* serveRoutes(
+         WebApp.layer({ document: (rendered) => HtmlServer.document(template, rendered) }),
+       )
+@@ -35,12 +41,17 @@ describe('WebApp.layer', () => {
+       const html = yield* Effect.promise(() => response.text())
+ 
+       assert.strictEqual(response.status, 200)
+-      assert.match(html, /<main id="root">.*<p class="health">API status: checking…<\/p>.*<\/main>/)
++      assert.match(
++        html,
++        new RegExp(`<main id="${rootId}">.*<p class="health">API status: checking…</p>.*</main>`),
++      )
+       // No query settled on the server: the health check is left to the browser.
+       assert.match(
+         html,
+-        /<script type="application\/json" id="state">\{.*"~query":\{\}.*\}<\/script><\/body>/,
++        new RegExp(
++          `<script type="application/json" id="${stateId}">\\{.*"~query":\\{\\}.*\\}</script></body>`,
++        ),
+       )
+-    }),
++    }).pipe(Effect.provide(NodeFileSystem.layer)),
+   )
+ })
+diff --git a/apps/web/shared/api.generated.ts b/apps/web/shared/api.generated.ts
+index 5fdd00a5..d1eb1fda 100644
+--- a/apps/web/shared/api.generated.ts
++++ b/apps/web/shared/api.generated.ts
+@@ -185,9 +185,9 @@ export type ChatsAskRequestJson = { readonly "text": string }
+ 
+ export const ChatsAskRequestJson = Schema.Struct({ "text": Schema.String.check(Schema.isMaxCodePoints(20000).annotate({ "expected": "a string with at most 20000 code points" })).check(Schema.isPattern(new globalThis.RegExp("^[^\\0]*$", "u")).annotate({ "expected": "a string matching the RegExp ^[^\\0]*$" })) })
+ 
+-export type ChatsAsk202 = ApiMessage
++export type ChatsAsk202 = ApiUserMessage
+ 
+-export const ChatsAsk202 = ApiMessage
++export const ChatsAsk202 = ApiUserMessage
+ 
+ export type ChatsAsk400 = RequestInvalidErrorEncoded
+ 
+@@ -209,33 +209,33 @@ export type ChatsAsk429 = LlmUsageLimitReachedErrorEncoded | LlmUsageGlobalBudge
+ 
+ export const ChatsAsk429 = Schema.Union([LlmUsageLimitReachedErrorEncoded, LlmUsageGlobalBudgetReachedErrorEncoded, RunLimitReachedErrorEncoded])
+ 
+-export type ChatsRetryRunPathParams = { readonly "chatId": string }
++export type ChatsRetryMessagePathParams = { readonly "chatId": string }
+ 
+-export const ChatsRetryRunPathParams = Schema.Struct({ "chatId": Schema.String.annotate({ "format": "uuid" }).check(Schema.isPattern(new globalThis.RegExp("^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$", "u")).annotate({ "expected": "a string matching the RegExp ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$" })) })
++export const ChatsRetryMessagePathParams = Schema.Struct({ "chatId": Schema.String.annotate({ "format": "uuid" }).check(Schema.isPattern(new globalThis.RegExp("^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$", "u")).annotate({ "expected": "a string matching the RegExp ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$" })) })
+ 
+-export type ChatsRetryRun202 = ApiRun
++export type ChatsRetryMessage202 = ApiRun
+ 
+-export const ChatsRetryRun202 = ApiRun
++export const ChatsRetryMessage202 = ApiRun
+ 
+-export type ChatsRetryRun400 = RequestInvalidErrorEncoded
++export type ChatsRetryMessage400 = RequestInvalidErrorEncoded
+ 
+-export const ChatsRetryRun400 = RequestInvalidErrorEncoded
++export const ChatsRetryMessage400 = RequestInvalidErrorEncoded
+ 
+-export type ChatsRetryRun401 = IdentityUnknownErrorEncoded
++export type ChatsRetryMessage401 = IdentityUnknownErrorEncoded
+ 
+-export const ChatsRetryRun401 = IdentityUnknownErrorEncoded
++export const ChatsRetryMessage401 = IdentityUnknownErrorEncoded
+ 
+-export type ChatsRetryRun404 = ChatNotFoundErrorEncoded
++export type ChatsRetryMessage404 = ChatNotFoundErrorEncoded
+ 
+-export const ChatsRetryRun404 = ChatNotFoundErrorEncoded
++export const ChatsRetryMessage404 = ChatNotFoundErrorEncoded
+ 
+-export type ChatsRetryRun409 = RunNotRetryableErrorEncoded
++export type ChatsRetryMessage409 = RunNotRetryableErrorEncoded
+ 
+-export const ChatsRetryRun409 = RunNotRetryableErrorEncoded
++export const ChatsRetryMessage409 = RunNotRetryableErrorEncoded
+ 
+-export type ChatsRetryRun429 = LlmUsageLimitReachedErrorEncoded | LlmUsageGlobalBudgetReachedErrorEncoded | RunLimitReachedErrorEncoded
++export type ChatsRetryMessage429 = LlmUsageLimitReachedErrorEncoded | LlmUsageGlobalBudgetReachedErrorEncoded | RunLimitReachedErrorEncoded
+ 
+-export const ChatsRetryRun429 = Schema.Union([LlmUsageLimitReachedErrorEncoded, LlmUsageGlobalBudgetReachedErrorEncoded, RunLimitReachedErrorEncoded])
++export const ChatsRetryMessage429 = Schema.Union([LlmUsageLimitReachedErrorEncoded, LlmUsageGlobalBudgetReachedErrorEncoded, RunLimitReachedErrorEncoded])
+ 
+ export type ChatsGetMessagePathParams = { readonly "chatId": string, readonly "messageId": string }
+ 
+@@ -343,9 +343,9 @@ class ChatsGroup extends HttpApiGroup.make("chats")
+     HttpApiEndpoint.post("ask", "/chats/:chatId/messages", { params: ChatsAskPathParams, payload: ChatsAskRequestJson, success: ChatsAsk202.pipe(HttpApiSchema.status(202)), error: [ChatsAsk400.pipe(HttpApiSchema.status(400)), ChatsAsk401.pipe(HttpApiSchema.status(401)), ChatsAsk404.pipe(HttpApiSchema.status(404)), ChatsAsk409.pipe(HttpApiSchema.status(409)), ChatsAsk429.pipe(HttpApiSchema.status(429))] })
+       .middleware(CookieSecurityMiddleware)
+       .annotate(OpenApi.Identifier, "chats.ask"), 
+-    HttpApiEndpoint.post("retryRun", "/chats/:chatId/runs", { params: ChatsRetryRunPathParams, success: ChatsRetryRun202.pipe(HttpApiSchema.status(202)), error: [ChatsRetryRun400.pipe(HttpApiSchema.status(400)), ChatsRetryRun401.pipe(HttpApiSchema.status(401)), ChatsRetryRun404.pipe(HttpApiSchema.status(404)), ChatsRetryRun409.pipe(HttpApiSchema.status(409)), ChatsRetryRun429.pipe(HttpApiSchema.status(429))] })
++    HttpApiEndpoint.post("retryMessage", "/chats/:chatId/runs", { params: ChatsRetryMessagePathParams, success: ChatsRetryMessage202.pipe(HttpApiSchema.status(202)), error: [ChatsRetryMessage400.pipe(HttpApiSchema.status(400)), ChatsRetryMessage401.pipe(HttpApiSchema.status(401)), ChatsRetryMessage404.pipe(HttpApiSchema.status(404)), ChatsRetryMessage409.pipe(HttpApiSchema.status(409)), ChatsRetryMessage429.pipe(HttpApiSchema.status(429))] })
+       .middleware(CookieSecurityMiddleware)
+-      .annotate(OpenApi.Identifier, "chats.retryRun"), 
++      .annotate(OpenApi.Identifier, "chats.retryMessage"), 
+     HttpApiEndpoint.get("getMessage", "/chats/:chatId/messages/:messageId", { params: ChatsGetMessagePathParams, success: ChatsGetMessage200, error: [ChatsGetMessage400.pipe(HttpApiSchema.status(400)), ChatsGetMessage401.pipe(HttpApiSchema.status(401)), ChatsGetMessage404.pipe(HttpApiSchema.status(404))] })
+       .middleware(CookieSecurityMiddleware)
+       .annotate(OpenApi.Identifier, "chats.getMessage"), 
+diff --git a/apps/web/web.layer.ts b/apps/web/web.layer.ts
+index 82f9fd44..50dae849 100644
+--- a/apps/web/web.layer.ts
++++ b/apps/web/web.layer.ts
+@@ -4,7 +4,6 @@ import { layerHttp } from 'effect/ui/html/HtmlServerHttp'
+ import { WebPage } from '#web/app/web-page'
+ import { WebRoute } from '#web/app/web-route'
+ 
+-/** The web's layers. */
+ export class WebApp {
+   /** The web's pages, filled into `document`. */
+   static readonly layer = ({
+diff --git a/apps/workers/__tests__/testing/workers.test-layer.ts b/apps/workers/__tests__/testing/workers.test-layer.ts
+index 0c5da743..c7f465a5 100644
+--- a/apps/workers/__tests__/testing/workers.test-layer.ts
++++ b/apps/workers/__tests__/testing/workers.test-layer.ts
+@@ -2,23 +2,19 @@ import { Effect, Layer } from 'effect'
+ 
+ import { DatabaseClient } from '@app-template/kernel/data'
+ import type { ByQueue } from '@app-template/packages/aws/queue'
+-import { AppQueues, AppQueueUrls } from '@app-template/queues'
++import { type AppQueues, AppQueueUrls } from '@app-template/queues'
+ 
+ import { WorkersApp } from '#workers/workers.layer'
+ 
+ /**
+  * A helper: the app's queues, each at its URL in `queueUrls` by the queue's name, fed by a
+- * receive loop to their handlers (`WorkersApp.pollProcess` of each of `AppQueues`), as the
+- * process's entry runs them, over the database's client over the pool, leaving to the e2e stand
+- * the pool, the assistant and the SQS client.
++ * receive loop to their handlers as the process's entry runs them (`WorkersApp.pollQueues`), over
++ * the database's client over the pool, leaving to the e2e stand the pool, the assistant and the
++ * SQS client.
+  */
+ export const layerWorkersTest = (queueUrls: ByQueue<typeof AppQueues.queues.classes, string>) =>
+   Layer.effectDiscard(
+-    Effect.forEach(
+-      AppQueues.map((handled) => handled),
+-      (handled) => WorkersApp.pollProcess(handled),
+-      { concurrency: 'unbounded', discard: true },
+-    ).pipe(
++    WorkersApp.pollQueues.pipe(
+       Effect.provide([AppQueueUrls.layerTest(queueUrls), DatabaseClient.layer]),
+       Effect.forkScoped,
+     ),
+diff --git a/apps/workers/workers.layer.ts b/apps/workers/workers.layer.ts
+index 234d08c6..0f8dfba3 100644
+--- a/apps/workers/workers.layer.ts
++++ b/apps/workers/workers.layer.ts
+@@ -5,21 +5,15 @@ import { ChatAssistant } from '@app-template/application/chat'
+ import { AppEnv, MinimumLogLevelFromConfig } from '@app-template/kernel/config'
+ import { DatabaseClient } from '@app-template/kernel/data'
+ import { LlmClient } from '@app-template/kernel/llm'
+-import { type AppQueue, AppQueueUrls } from '@app-template/queues'
+-
+-/** A queue of `AppQueues` with its handler, as `AppQueues.map` gives each. */
+-interface WorkersHandled<A, E, R> {
+-  readonly queue: AppQueue
+-  readonly poll: (url: string) => Effect.Effect<A, E, R>
+-}
++import { AppQueues, AppQueueUrls } from '@app-template/queues'
+ 
+ /**
+- * The workers' layers, the one every host builds on and the process's, and a queue's poll in a
++ * The workers' layers, the one every host builds on and the process's, and the queues' polls in a
+  * process. A Lambda's layer and receive are its entry's.
+  */
+ export class WorkersApp {
+   /**
+-   * The platform the workers' handlers (`AppQueues`) leave open: the database's client over
++   * The platform the queues' handlers (`AppQueues`) leave open: the database's client over
+    * the pool and the assistant over Anthropic's client, and the log level `LOG_LEVEL` names,
+    * which the handlers' runs read, as each runs in its consumer's fiber; each reads its settings
+    * from the environment as it is built. It leaves open the pool, which a Lambda opens per
+@@ -27,7 +21,7 @@ export class WorkersApp {
+    */
+   static readonly layer = Layer.mergeAll(
+     /*
+-     * The assistant the workers' handlers ask, over Anthropic's client with the key of
++     * The assistant the queues' handlers ask, over Anthropic's client with the key of
+      * `ANTHROPIC_API_KEY`, read as it is built, which is metered: each request is handed to the
+      * recorder its caller provides, the chat's usage meter in the handlers. The title's model
+      * must accept `thinking: { type: 'disabled' }`, which Sonnet 5.5 rejects
+@@ -56,15 +50,18 @@ export class WorkersApp {
+   )
+ 
+   /**
+-   * The handler of `handled`'s queue polled in a process at its URL, which `AppQueueUrls` holds:
+-   * one queue's long poll, as an event source hands that queue's Lambda its batch. The process's
+-   * entry runs it for each queue of `AppQueues`, over `layerProcess` built once, so the
+-   * queues share one pool, and over the settings the stack writes; the e2e over its own.
++   * Every queue of `AppQueues` polled in a process, all at once, each by its handler at its URL in
++   * `AppQueueUrls`, as an event source hands each queue's Lambda its batch. The process's entry
++   * runs it over `layerProcess` built once, so the queues share one pool, and over the settings the
++   * stack writes; the e2e over its own.
+    */
+-  static readonly pollProcess = Effect.fnUntraced(function* <A, E, R>(
+-    handled: WorkersHandled<A, E, R>,
+-  ) {
++  static readonly pollQueues = Effect.gen(function* () {
+     const urls = yield* AppQueueUrls
+-    return yield* handled.poll(urls[handled.queue.queueName])
++    return yield* Effect.forEach(
++      // By `map`, not `handled`: `map` takes only a list whose every queue has its handler.
++      AppQueues.map((handled) => handled),
++      (handled) => handled.poll(urls[handled.queue.queueName]),
++      { concurrency: 'unbounded', discard: true },
++    )
+   })
+ }
+diff --git a/apps/workers/workers.main.ts b/apps/workers/workers.main.ts
+index ec105875..f2fb6f4d 100644
+--- a/apps/workers/workers.main.ts
++++ b/apps/workers/workers.main.ts
+@@ -3,7 +3,7 @@ import { Effect } from 'effect'
+ 
+ import { AppEnv } from '@app-template/kernel/config'
+ import { MessageQueue } from '@app-template/packages/aws/queue'
+-import { AppQueues, AppQueueUrls } from '@app-template/queues'
++import { AppQueueUrls } from '@app-template/queues'
+ 
+ import { WorkersApp } from '#workers/workers.layer'
+ 
+@@ -15,11 +15,7 @@ import { WorkersApp } from '#workers/workers.layer'
+  */
+ Effect.gen(function* () {
+   yield* AppEnv.logSource
+-  return yield* Effect.forEach(
+-    AppQueues.map((handled) => handled),
+-    (handled) => WorkersApp.pollProcess(handled),
+-    { concurrency: 'unbounded', discard: true },
+-  ).pipe(
++  return yield* WorkersApp.pollQueues.pipe(
+     Effect.provide([
+       WorkersApp.layerProcess,
+       AppQueueUrls.layerFromConfig,
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 94f49c09..19faa9ed 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -323,7 +323,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | a module's events | `application/core/chat/infra/queues/chat.events.ts` | the events, each a `Schema.TaggedClass` of ids (`UserMessageCreated`, `MessageRetried`, `ChatInitialized`) |
+ | a module's queues, one per event | `application/core/chat/infra/queues/chat.queues.ts` | each a class on `MessageQueue.Class` over its event (`UserMessageCreatedQueue` on `user-message-created`, `MessageRetriedQueue` on `message-retried`, each 15 minutes' visibility; `ChatInitializedQueue` on `chat-initialized`, 2 minutes; 3 deliveries each), each the service of its send, which a service yields in its `make` and the api's root provides |
+ | a module's queue messages' handlers | `apps/queues/chat/chat-initialized.handler.ts`, `reply-to-message.handler.ts` | `<Message>Handler.handle`, one message's handling ended in one tail, what it skips and logs, over the module's services through its entry; `ReplyToMessageHandler.handle`, the one handler of both reply messages, `UserMessageCreated` and `MessageRetried`, which ask the same work |
+-| the app's queues and their handlers | `apps/queues/queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
++| the app's queues and their handlers | `apps/queues/app.queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
+ | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/core/chat/infra/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's message text and Run usage; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
+ | service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/infra/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, a `Result` failed on a cell or a model it cannot read, of which the client dies |
+ | tables, relations: a table with the values its checks declare and its `<Name>Columns`, where a repository types a read's row by it ([database.md](database.md)) ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/run.table.ts`; `kernel/data/relations.ts` | `runs`, `RunColumns`, `relations` |
+@@ -331,7 +331,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
+ | database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
+ | a repository's where as Drizzle's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
+-| the queues: a queue's class with its send, an app's list of queues and its handlers, and the hosts that run them | `packages/aws/queue/message-queue.ts`, `queues.ts`, `queue-poll.ts`, `sqs-event.ts` | `MessageQueue.Class<Self>()(name, { message, visibilityTimeout, maxReceiveCount })`, a queue's class: the `Context.Service` of its send; `MessageQueue.buildSend` and `buildConsume`, a queue's send over a host's and its run of a handler on a batch; `MessageQueue.layerClientFromConfig(config)`, the SQS client a process builds at the address, region and credentials its config reads (floci's `WORKAROUND` once); `Queues.make(<Queue>, …)`, an app's list: `classes`, the queues in the list's order, `decodeUrls` and the environment's URLs read by the list's names, the hosts' sends `layerSendFromUrls(urls)` and `layerSendFromBinding(declare)` (over Alchemy's `SQS.SendMessage`), and `handle`, which starts `QueueHandlers`, a list of pairs of a queue and its handler (`HandledQueue`): `handle`, `provide`, `poll(urls)`, a process's long polls of every queue (`QueuePoll.poll`, each batch handed to its handler and deleted after), `map`, each pair, `fromConfig`, the pair a variable names, and a pair's `consume(declare, leaves)`, a Lambda's, on Alchemy's event source, the services built once on its init's scope ([aws.md](aws.md#queues)) |
++| the queues: a queue's class with its send, an app's list of queues and its handlers, and the hosts that run them | `packages/aws/queue/message-queue.ts`, `queues.ts`, `queue-poll.ts`, `sqs-event.ts` | `MessageQueue.Class<Self>()(name, { message, visibilityTimeout, maxReceiveCount })`, a queue's class: the `Context.Service` of its send; `MessageQueue.buildSend` and `buildConsume`, a queue's send over a host's and its run of a handler on a batch; `MessageQueue.layerClientFromConfig(config)`, the SQS client a process builds at the address, region and credentials its config reads (floci's `WORKAROUND` once); `Queues.make(<Queue>, …)`, an app's list: `classes`, the queues in the list's order, `decodeUrls` and the environment's URLs read by the list's names, the hosts' sends `layerSendFromUrls(urls)` and `layerSendFromBinding(declare)` (over Alchemy's `SQS.SendMessage`), and `handle`, which starts `QueueHandlers`, a list of pairs of a queue and its handler (`HandledQueue`): `handle`, `provide`, `map`, each pair, `fromConfig`, the pair a variable names, a pair's `poll(url)`, a process's long poll of its queue (`QueuePoll.poll`, each batch handed to its handler and deleted after), and its `consume(declare, leaves)`, a Lambda's, on Alchemy's event source, the services built once on its init's scope ([aws.md](aws.md#queues)) |
+ | codecs whose failed encode or decode is a defect; a model's row coding, a read's rows into the model and a variant's make with its row, whose refused make dies; the id format's schema; a tagged union of models; the field a variant of a stored union never fills; a new record's id and times, and what an insert of a model takes | `packages/schema/` | `SchemaCodec`, `SchemaRowCodec`, `SchemaId.build`, `SchemaUnion.toTagged`, `SchemaField.Never`, `SchemaModel.generateMinted`, `InsertOf` |
+ | HTTP group | `apps/rest-api/chat/chat.http.ts` | `ChatHttp` (`HttpApiGroup`) |
+ | a module's wire shapes; the request's | `apps/rest-api/chat/chat-api.model.ts`; `apps/rest-api/request/request-api.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
+@@ -350,7 +350,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | the scripts' CLI: its root, which provides the services' layers over Bun's, and a file per subcommand with its flags and handler, which reads its input, calls a service and reports, in the folder of what it acts on | `scripts/main.ts`; `scripts/stage/start-app.command.ts`, `scripts/stage/deploy-app.command.ts` | the root command `scripts`; `start-app`, Alchemy's repair then its dev on a tree's stage in a `--mode`, and `deploy-app`, Alchemy's deploy of `prod` or `pr-<n>` |
+ | the scripts' values with their refusals, and their rules, a class of statics per kind, beside them in the folder of what they act on | `scripts/worktree/worktree.model.ts`, `worktree-policy.ts`, `worktree-setup.ts`, `worktree-state.ts`; `scripts/stage/stage.model.ts`, `stage-policy.ts`, `stage-command.ts` | `Worktree`, `StageName`, `WorktreePolicy`, `WorktreeSetup`, `WorktreeState`; `StageMissingError`, `StageKindError`; `StagePolicy`, which stage kind a command takes; `StageCommand`, the Alchemy commands each script runs on a stage |
+ | the scripts' services, which read, call the rules and run or write: a folder's beside its commands, one several folders share at the root, named `scripts-<what>` | `scripts/stage/stage.service.ts`, `scripts/stage/alchemy.client.ts`, `scripts/worktree/worktree.service.ts`; `scripts/scripts-program.service.ts` | `StageService`, the stage a script runs on, the flag's or the tree's `.env`'s, whose name Alchemy checks, and its `dev`, `deploy`, `reset` and `testE2e`; `AlchemyClient`, one command of Alchemy's CLI on a stage; `WorktreeService`, a worktree's set-up, the tree a removal may take, and its removal; `ProgramService`, a program run in the foreground, its exit code the script's, or read for its stdout |
+-| what a Lambda runs, its leaves built on the settings they read; an app as a process, its layer over the settings the stack writes to `.alchemy/app.env`; the web's pages | `apps/api/api.layer.ts`, `apps/workers/workers.layer.ts`; `apps/api/api.main.ts`, `apps/workers/workers.main.ts`; `apps/web/web.layer.ts` | `WebApp.layer`, the web's pages, effect/ui's `layerHttp` over `WebRoute`, in the `document` its caller passes; `ApiApp` and `WorkersApp`, each app's class: `layer`, the app over its services and the leaves alike on every host (the assistant over the runtime's `fetch`, `LOG_LEVEL`), leaving open what the host provides: the queues' sends, the database's client, the HTTP platform and `SecureCookie`; `layerProcess`, that layer over the settings the stack writes, which the api's process entry serves with Bun's server; `WorkersApp.pollProcess(handled)`, one queue's poll in a process, at its URL in `AppQueueUrls`, which `apps/workers/workers.main.ts` runs for each pair of `AppQueues.map`, all at once, over `layerProcess` built once, `AppQueueUrls.layerFromConfig` and the SQS client, in a scope; `ApiRoutesLayer`, the routes, each handler group over the services it reads, left open; `ApiServicesLayer`, those services by their `layer`; `ApiLeavesLayer`, the platform: the database's client and Bun's crypto; the workers' `WorkersApp.layer` the assistant and the database's client; the pool, the clients and the assistant left to the host, which the e2e stand builds on |
++| what a Lambda runs, its leaves built on the settings they read; an app as a process, its layer over the settings the stack writes to `.alchemy/app.env`; the web's pages | `apps/api/api.layer.ts`, `apps/workers/workers.layer.ts`; `apps/api/api.main.ts`, `apps/workers/workers.main.ts`; `apps/web/web.layer.ts` | `WebApp.layer`, the web's pages, effect/ui's `layerHttp` over `WebRoute`, in the `document` its caller passes; `ApiApp` and `WorkersApp`, each app's class: `layer`, the app over its services and the leaves alike on every host (the assistant over the runtime's `fetch`, `LOG_LEVEL`), leaving open what the host provides: the queues' sends, the database's client, the HTTP platform and `SecureCookie`; `layerProcess`, that layer over the settings the stack writes, which the api's process entry serves with Bun's server; `WorkersApp.pollQueues`, every queue's poll in a process, all at once, each at its URL in `AppQueueUrls`, which `apps/workers/workers.main.ts` runs over `layerProcess` built once, `AppQueueUrls.layerFromConfig` and the SQS client, in a scope; `ApiRoutesLayer`, the routes, each handler group over the services it reads, left open; `ApiServicesLayer`, those services by their `layer`; `ApiLeavesLayer`, the platform: the database's client and Bun's crypto; the workers' `WorkersApp.layer` the assistant and the database's client; the pool, the clients and the assistant left to the host, which the e2e stand builds on |
+ | the page, an `effect/ui` component the server renders and the browser hydrates, and the browser's entry; a browser feature, a component whose query runs in the browser only | `apps/web/app/web-page.ts`, `apps/web/app/web-route.ts`, `apps/web/app/main.ts`; `apps/web/features/health/health-panel.ts` | `WebPage`; `WebRoute`, its one route, which the server resolves and the browser hydrates with (`Router.props`); `HealthPanel`, provided `{ server: false }`, over the `GetHealth` query |
+ | the web's client, which calls the api under `/api` on the page's own origin; the api's route there, one value the client, Vite's proxy and the deploy's Router read | `apps/web/shared/api.generated.ts`, `apps/web/shared/api.client.ts`; `packages/ui/ui-api-route.ts` | `Api`, `ApiClient`; `apiRoute`, its `prefix`, the paths a router sends to the api, as a glob (`pattern`) and as a regular expression (`match`), and the `rewrite` that takes the prefix off |
+ | test fixture: sample values and the functions that build them, plain data with no `Effect` to run and no layer | `application/core/chat/__tests__/testing/chat.test-fixture.ts`; `packages/testing/clock.test-fixture.ts` | `chat`, `chatId`; `epoch` |
+@@ -362,7 +362,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ **An app has one class and two hosts that mirror each other.** `apps/<app>/<app>.layer.ts`
+ holds `<App>App`: `layer`, what runs on every host, leaving open what only a host knows, and
+ `layerProcess`, that layer over the settings the stack writes (`AppEnv.config.<KEY>` of
+-`kernel/config`); `WorkersApp` also holds `pollProcess(handled)`, a queue's poll at its URL in
++`kernel/config`); `WorkersApp` also holds `pollQueues`, every queue's poll, each at its URL in
+ `AppQueueUrls`. `apps/<app>/<app>.main.ts`, the process's entry, adds what a process's root owns:
+ the line that says where its settings come from (`AppEnv.logSource`), the api's Bun's server and
+ the launch, the workers' poll of every queue over `layerProcess`, the scope and the runtime.
+@@ -371,7 +371,7 @@ Alchemy's bindings to the resources of `runtime/resources/` (`<App>AppLambda`).
+ same tags through a static of the same class, the one a process reads by URL and the one a Lambda
+ reads by binding ([aws.md › The local stand-in](aws.md#the-local-stand-in)):
+ 
+-| Leaf | The process (`<App>App.layerProcess`, `WorkersApp.pollProcess`, `api.main.ts`) | The Lambda (`runtime/apps/<app>.app.ts`) |
++| Leaf | The process (`<App>App.layerProcess`, `WorkersApp.pollQueues`, `api.main.ts`) | The Lambda (`runtime/apps/<app>.app.ts`) |
+ |---|---|---|
+ | the queues' send (api) | `AppQueues.queues.layerSendFromUrls(urls)`, the URLs from `AppQueueUrls.layerFromConfig`, `AppQueues.queues.decodeUrls(AppEnv.config.QUEUE_URLS)` | `AppQueues.queues.layerSendFromBinding((queue) => SQSQueue(queue))` |
+ | the database's client | `DatabaseClient.layerClientFromUrl(AppEnv.config.DATABASE_URL)` | `DatabaseClient.layerClientFromAurora(Database)` |
+diff --git a/docs/knowledge/aws.md b/docs/knowledge/aws.md
+index a729ef56..cf6d0801 100644
+--- a/docs/knowledge/aws.md
++++ b/docs/knowledge/aws.md
+@@ -115,7 +115,7 @@ What the stack declares in each mode, the resources always the same rows (a swit
+ URLs the stack wrote, a Lambda by Alchemy's bindings, and each way is a method of the same class, so
+ the two hosts read as mirrors: the api's send `AppQueues.queues.layerSendFromUrls`
+ (`ApiApp.layerProcess`, `apps/api/api.layer.ts`) or `AppQueues.queues.layerSendFromBinding`
+-(`runtime/apps/api.app.ts`); the workers' receive a pair's `poll` (`WorkersApp.pollProcess`,
++(`runtime/apps/api.app.ts`); the workers' receive a pair's `poll` (`WorkersApp.pollQueues`,
+ `apps/workers/workers.layer.ts`) or its `consume` (`runtime/apps/workers.app.ts`), each of
+ `AppQueues.map`; the
+ database's client `DatabaseClient.layerClientFromUrl` or `DatabaseClient.layerClientFromAurora`
+@@ -192,7 +192,7 @@ bindings hand the Lambdas.
+ One template declares every queue, `SQSQueue(queue)` (`runtime/templates/sqs-queue.template.ts`):
+ the queue with a redrive policy to its dead-letter queue, `<name>-dlq`, under flat logical ids, from
+ the queue's class. The stack calls it for each queue of the app's list, `AppQueues`
+-(`apps/queues/queues.ts`, `Effect.forEach` over `AppQueues.queues.classes`), in every shape, and
++(`apps/queues/app.queues.ts`, `Effect.forEach` over `AppQueues.queues.classes`), in every shape, and
+ outputs each queue's URL
+ with its name, which the processes' `QUEUE_URLS` lists; the api's send binds the resource `SQSQueue`
+ declares for each queue (`AppQueues.queues.layerSendFromBinding((queue) => SQSQueue(queue))`), and each
+@@ -215,7 +215,7 @@ lifecycle rule, as none would run in a test's life.
+    class (`MessageQueue.Class`, with the queue's name and delivery) to its
+    `queues/<module>.queues.ts`, both by name to `queues/index.ts`, and the queue
+    to `AppQueues`; typecheck then asks for its handler there
+-   (`apps/queues/queues.ts`, the handler in `apps/queues/<module>/`), and
++   (`apps/queues/app.queues.ts`, the handler in `apps/queues/<module>/`), and
+    nothing else: its queue, dead-letter queue, worker Lambda, the api's binding and `QUEUE_URLS`
+    are derived. A new module adds its queues' entry (`./<module>/queues` in
+    `application/package.json`) and its services' layer, which `AppQueues` provides.
+@@ -259,7 +259,7 @@ export class ShipOrderQueue extends MessageQueue.Class<ShipOrderQueue>()('ship-o
+ 
+ `packages/aws/queue/message-queue.ts` gives the class its send and a batch's run of a handler;
+ `packages/aws/queue/queues.ts` lists an app's queues, `AppQueues = Queues.make(<Queue>, …)`
+-(`apps/queues/queues.ts`), and derives every other piece from that list, so no code
++(`apps/queues/app.queues.ts`), and derives every other piece from that list, so no code
+ reads a queue, a sender, a handler or a URL by a string:
+ 
+ - **Send.** The class is the `Context.Service` of its send: a module's service yields it in its
+@@ -296,8 +296,8 @@ A process decodes `QUEUE_URLS` once, as `AppQueueUrls.layerFromConfig` builds, b
+ (`AppQueues.queues.decodeUrls`, a `ConfigError` naming a queue it lacks), and a worker Lambda reads
+ its queue from `WORKER_QUEUE` by them (`AppQueues.fromConfig`, a `ConfigError` for another value). A
+ module's `queues/<module>.events.ts` holds its events, and its `queues/<module>.queues.ts` their
+-queues; `apps/queues/<module>/` holds their handlers, and `AppQueues` (`apps/queues/queues.ts`)
+-hands each queue its handler, which the workers alone run (`WorkersApp.pollProcess`,
++queues; `apps/queues/<module>/` holds their handlers, and `AppQueues` (`apps/queues/app.queues.ts`)
++hands each queue its handler, which the workers alone run (`WorkersApp.pollQueues`,
+ `runtime/apps/workers.app.ts`): TS2307 refuses another app in the api but the contracts, and in
+ `runtime` a subpath of the workers their `exports` lack, while review refuses their `/testing`
+ there; the stack's static graph loads the handlers through
+@@ -319,8 +319,8 @@ a queue, and a handler that takes another message or fails.
+   queue `WORKER_QUEUE` names, which each Lambda's environment sets to its queue, read as one of the
+   queues' names (`AppQueues.fromConfig`), so another value fails as a `ConfigError`. The
+   Lambda opens a database pool per invocation, so a frozen environment keeps no socket. Where no
+-  event source invokes it, the workers' process polls every queue at once (`WorkersApp.pollProcess`
+-  of each, one pool for them all, `apps/workers/workers.main.ts`), each by `QueuePoll.poll` at its
++  event source invokes it, the workers' process polls every queue at once (`WorkersApp.pollQueues`,
++  one pool for them all, `apps/workers/workers.main.ts`), each by `QueuePoll.poll` at its
+   URL in `QUEUE_URLS`, which receives 1 s at a time, up to 10 batches handled at once, so a long
+   reply holds up no other message, and deletes as the event source does, every message of the batch
+   but those `consume` reports failed, which it hands back for the queue's visibility. It hides a
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 899a104c..f3a43e83 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -679,6 +679,11 @@ moves it into its own `Later` and deletes it here.
+   `maxLength`, so the web's generated client accepts a blank text the api responds to with
+   400 `RequestInvalidError`. Ways out to weigh: a check the JSON Schema expresses
+   (a pattern with a non-whitespace character), or accept the round trip.
++- (2026-12-25) The rename's published `title` carries no `maxLength` or `minLength`: its payload is
++  trimmed before the title's checks read it (`rename` in `apps/rest-api/chat/chat.http.ts`), so the
++  web's generated client accepts a blank title and one of any length, and the api answers one that
++  is blank or over 120 UTF-16 units (61 emoji, 121 letters) with 400 `RequestInvalidError`. Ways
++  out to weigh: the limits published on the untrimmed text, or accept the round trip.
+ - (2026-11-21) The reply's start (`ReplyToMessageUseCase`'s `withRun`, by the domain's rule in
+   `application/core/chat/domain/run/`) cannot tell a Run left `started`
+   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
+@@ -777,7 +782,7 @@ compiled or run.
+ 
+ - A process consumes the queues through a loop of ours (`QueuePoll.poll` in
+   `packages/aws/queue/queue-poll.ts`, `HandledQueue.poll` in `packages/aws/queue/queues.ts`,
+-  `WorkersApp.pollProcess` in `apps/workers/workers.layer.ts`, run by `workers.main.ts`), beside
++  `WorkersApp.pollQueues` in `apps/workers/workers.layer.ts`, run by `workers.main.ts`), beside
+   the Lambda's consume through Alchemy's event source (`HandledQueue.consume` over
+   `consumeQueueMessages`), so the two hosts consume by two paths. Left: Alchemy hosts no plain
+   process, and its process event source, `SQSQueueEventSource`, dies on a failed receive, which
+@@ -827,16 +832,11 @@ Names and docs:
+   diagrams (`.misc/readme/architecture.svg:40`, `.misc/readme/build.py:397`) show no `rest-api`
+   nor `queues`.
+ - `LambdaWorker(handled, props)` fits neither form of the `.template` row of
+-  `name-carries-its-role`; the narrow types `WorkersHandled` and `LambdaWorkerHandled` could be
+-  named by their work (`PolledQueue`, `ConsumedQueue`).
+-- `apps/workers/workers.layer.ts:22,29` say "the workers' handlers", which live in
+-  `apps/queues/<module>/` since L9.5.
++  `name-carries-its-role`; the narrow type `LambdaWorkerHandled` could be named
++  by its work (`ConsumedQueue`).
+ 
+ Tests:
+ 
+-- Tests pass partial calls as callbacks (`Arr.map(logs, Arr.take(3))`,
+-  `packages/aws/queue/__tests__/queues.test.ts:173`,
+-  `apps/queues/__tests__/chat/chat-initialized.handler.test.ts:44,55`; `callback-is-a-lambda`).
+ - Test services' keys leave out their `__tests__` folder
+   (`packages/aws/queue/__tests__/queues.test.ts:60,65`; `service-key-is-unique-by-its-path`).
+ 
+@@ -1116,8 +1116,6 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+   `STAGE` guard was not checked, and `TREE_PORT_BASE`'s `sed` would print two lines for an empty
+   line followed by the appended one (the implementer's reading, not run) — `Makefile:36-40,116`
+   — open
+-- L13: the asserts of 'a chat not found …' run inside an `Effect.forEach` (`case-reads-whole`) —
+-  `apps/api/__tests__/chat/chat.handler.test.ts` — open
+ - L14: whether a native method of an array (`.map`) is a "hand-written equivalent" under
+   `effect-module-for-the-shape`, whose clause names global functions, an append and a spread
+   (the Shape's Assumed L14-h kept them) — `scripts/__tests__/testing/spawner.test-fake.ts` —
+diff --git a/packages/aws/queue/queues.ts b/packages/aws/queue/queues.ts
+index 52005d97..651a677c 100644
+--- a/packages/aws/queue/queues.ts
++++ b/packages/aws/queue/queues.ts
+@@ -71,8 +71,8 @@ type Admitted<Q extends ReadonlyArray<QueueClass>, H extends string, K extends Q
+   : { readonly notInTheList: K['queueName'] }
+ 
+ /**
+- * The handlers as `poll`, `map` and `fromConfig` require them: every queue handled, or an object
+- * whose one key names the queues left without a handler, which the call's error shows.
++ * The handlers as `map` and `fromConfig` require them: every queue handled, or an object whose one
++ * key names the queues left without a handler, which the call's error shows.
+  */
+ type Complete<Q extends ReadonlyArray<QueueClass>, H extends string, E, R, S> = [
+   Exclude<QueueNames<Q>, H>,
