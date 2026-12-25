@@ -176,8 +176,8 @@ describe('ChatRepository', () => {
         Effect.gen(function* () {
           const chats = yield* ChatRepository
           yield* seedUsers(ada, bob)
-          const older = yield* storeChat(ada, DateTime.makeUnsafe(-2000))
           const newer = yield* storeChat(ada, DateTime.makeUnsafe(-1000))
+          const older = yield* storeChat(ada, DateTime.makeUnsafe(-2000))
           yield* storeChat(bob)
           yield* chats.update(titled(older, trip))
 

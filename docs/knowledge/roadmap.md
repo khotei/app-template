@@ -741,7 +741,7 @@ compiled or run.
 ### From `chat-domain-unions`
 
 - (2026-12-25) A retry of a message that is already answered is accepted in a rare case, so the
-  assistant replies to it twice and the user is billed twice. `RetryMessageUseCase.retry`
+  assistant replies to it again and the user is billed again. `RetryMessageUseCase.retry`
   (`application/core/chat/use-cases/retry-message.use-case.ts`) judges the chat's newest Run by
   time (`withNewestRun` in `application/core/chat/infra/data/chat.repository.ts`), and each api
   process dates a Run by its own clock before it stores it, so a Run stored after a failed one can
@@ -749,18 +749,18 @@ compiled or run.
   `runs_chat_id_active_index`; once its reply is stored, the chat still reads as failed, and a
   retry passes. Shown by real calls of the controller, the use cases and the repositories over a
   Postgres, with SQS's send and the provider stubbed
-  (`docs/tickets/2026-12-22-1158_chat-domain-unions/research/l11/later-failed-run.md`):
+  ([later-failed-run.md](../tickets/2026-12-22-1158_chat-domain-unions/research/l11/later-failed-run.md)):
   - one api's clock ahead of another's by more than the time from the failed Run's making to its
-    retry's, with an offset of five seconds the probe set; how far the clocks of two deployed
-    instances differ is not measured;
+    retry's, with an offset of five seconds the probe set; each further retry passes too, until a
+    Run is dated past the failed one (read from the code, not run there);
   - two retries of one message that overlap on one clock, the second's Run stored and failed
     between the first's date and its insert: once in 150 trials of four at once with every packet
     delayed, never in 800 trials without the delay, half the sends refused in each;
   - two retries that overlap, the first stored from its stale read after the second's Run
     completed: two replies with no date involved, shown with a pause put into the first.
 
-  Left by the owner: as far as is known, instances' clocks differ by milliseconds, and he accepts
-  the cost of two overlapping calls of one user. Ways out to weigh:
+  Left by the owner as a rare case: as far as is known, instances' clocks differ by milliseconds
+  (not measured). Ways out to weigh:
   - a retry's Run dated after the Run it follows: closes the first path, leaves both overlaps;
   - the retry in one transaction that locks the chat's row and reads the chat again before its
     insert: closes both overlaps, leaves the first path; with the way above, every path run is
