@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Cause, DateTime, Effect, Layer } from 'effect'
+import { Array as Arr, Cause, DateTime, Effect, Layer, Schema } from 'effect'
 
 import { UserId } from '@app-template/application/user/domain'
 import {
@@ -18,6 +18,7 @@ import { ChatId } from '#chat/domain/chat/chat.util'
 import { MessageFactory } from '#chat/domain/message/message-factory'
 import {
   AssistantMessage,
+  Message,
   MessageNotFoundError,
   UserMessage,
 } from '#chat/domain/message/message.model'
@@ -171,7 +172,8 @@ describe('MessageRepository', () => {
         yield* runs.insert(completed)
 
         assert.deepStrictEqual(inserted, [asked, reply])
-        assert.deepStrictEqual(
+        assertSchemaEquals(
+          Schema.Array(Message),
           yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
           [new UserMessage({ ...asked, run: completed }), reply],
         )
@@ -243,7 +245,8 @@ describe('MessageRepository', () => {
           { orderBy: EntityOrder.earliest },
         )
 
-        assert.deepStrictEqual(
+        assertSchemaEquals(
+          Schema.Array(Message),
           middle,
           Arr.map(asked.slice(1, 3), (message) => new UserMessage(message)),
         )
@@ -259,7 +262,8 @@ describe('MessageRepository', () => {
           const question = yield* askFailed(chatId, 'Hi')
           const reply = yield* storeReply(question)
 
-          assert.deepStrictEqual(
+          assertSchemaEquals(
+            Schema.Array(Message),
             yield* messages.select({ chatId, userId }, { orderBy: EntityOrder.earliest }),
             [new UserMessage({ ...question, run: reply.run }), reply],
           )
@@ -284,7 +288,7 @@ describe('MessageRepository', () => {
             .getOne({ chatId, id: question.id, userId: strangerId })
             .pipe(Effect.flip)
 
-          assert.deepStrictEqual(owned, new UserMessage(question))
+          assertSchemaEquals(Message, owned, new UserMessage(question))
           for (const error of [elsewhere, foreign]) {
             assertSchemaEquals(
               MessageNotFoundError,
@@ -310,7 +314,7 @@ describe('MessageRepository', () => {
             .pipe(Effect.flip)
 
           assert.instanceOf(asked, UserMessage)
-          assert.deepStrictEqual(asked, new UserMessage({ ...question, run: reply.run }))
+          assertSchemaEquals(Message, asked, new UserMessage({ ...question, run: reply.run }))
           assertSchemaEquals(
             MessageNotFoundError,
             replied,
