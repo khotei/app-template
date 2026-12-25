@@ -685,13 +685,6 @@ moves it into its own `Later` and deletes it here.
   bound that must stay above the worker's timeout as either changes. The owner refused a rule by age
   for a Run the api leaves queued (`queue-events` above); this entry, for the worker's start, is the
   owner's (2026-11-21).
-- (2026-11-22) `make link-check` passes a relative link whose `#anchor` names no heading: lychee
-  runs without `--include-fragments`, so it checks the file alone. An agent's wrong anchor stayed
-  green on 2026-11-22, and a probe link to a heading no doc held passed. The pinned
-  lychee 0.24.2 has `--include-fragments`, which catches the probe and today fails 22 anchors, all
-  in `docs/tickets/` (roadmap entries since removed, headings since renamed). Ways out to weigh:
-  the flag, with those links fixed or `docs/tickets/` left out of it; or an anchor rule in
-  `.misc/lint/markdownlint-cli2.mjs`, whose built-in `MD051` checks only a link within its file.
 
 ### From the sweep of `chat-domain-unions`
 

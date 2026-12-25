@@ -146,12 +146,15 @@ sh-lint: ## Lint the git hooks and the shell scripts outside repos/ and docs/tic
 	@git ls-files -z -co --exclude-standard -- '*.sh' '.husky/*' ':!:repos/' ':!:docs/tickets/' | xargs -0 \
 		docker run --rm -v "$(CURDIR):/mnt" -w /mnt $(SHELLCHECK_IMAGE) --rcfile .misc/lint/shellcheckrc
 
-# The folders of .claude/ are listed: a glob over all of it walks .claude/worktrees/, every tree's
-# node_modules and repos/ with it, before any exclude applies.
-link-check: ## Check the relative links of README.md, docs/ and .claude/ with lychee (Docker running)
-	@docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress \
-		README.md 'docs/**/*.md' '.claude/*.md' '.claude/agents/**/*.md' '.claude/rules/**/*.md' \
-		'.claude/skills/**/*.md'
+LYCHEE = docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress
+
+# git lists the files, as a glob walks node_modules/ and .claude/worktrees/ before any exclude
+# applies. .github/ stays out: the PR template's links are placeholders. A ticket is a record, and
+# its links to a heading that has since gone stay as they were written, so its anchors go unread.
+link-check: ## Check the Markdown's relative links and, outside docs/tickets/, their anchors with lychee (Docker running)
+	@git ls-files -z -co --exclude-standard -- '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/' | \
+		xargs -0 $(LYCHEE) --include-fragments
+	@$(LYCHEE) 'docs/tickets/**/*.md'
 
 # /lab passes the parent of the step's first round as BASE and hands the list to the Rules
 # reviewer.

@@ -30,6 +30,9 @@ the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` 
 repo's rules; `make sh-lint` hands ShellCheck its config with `--rcfile` for the same reason.
 It reads the `*.sh` outside `repos/` and `docs/tickets/`, and the git hooks of `.husky/`, each hook
 naming its shell by a `# shellcheck shell=sh` line, as Husky runs it by `sh` and it has no shebang.
+`make link-check` reads every Markdown file outside `repos/` and `.github/`, the folders' `CLAUDE.md`
+among them: each relative link names a file that exists and, outside `docs/tickets/`, its `#anchor`
+a heading of it. A ticket keeps its links as they were written, so its anchors are not checked.
 Markdown is markdownlint's alone: `bun fmt` ignores `**/*.md`.
 
 One unit file, or the tests whose name matches, through vitest itself (`vitest` without `run`
