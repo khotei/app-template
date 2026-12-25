@@ -73,7 +73,7 @@ paths:
 - **Tier:** strict.
 
 ### domain-returns-no-event
-- **Subject:** a business rule, a rule group over several models or a model, whose outcome
+- **Subject:** a business rule, a rule group or a model, whose outcome
   another module or a later step learns of by an event.
 - **Requirement:** it returns the domain's value (the record's next fields, a refusal) and never
   builds, returns, collects or sends an event.

@@ -55,7 +55,7 @@ paths:
   | Role | Picked when (first yes) | Verbs |
   |---|---|---|
   | `Controller` | it serves one actor's reads and plain acts on an aggregate, for a handler | `get<Model>`, `list<Model>s`, a plain act's verb with its model (`rename<Model>`), the command it forwards (`cancelOrder`) |
-  | `Repository` | it reads and writes one kind of record, of one table or one object store | a kind of statement's verb (`selectOne`, `selectMany`, `insert`, `update`, `delete`, `count`, `sum`); `getOne` for a read of one record whose absence fails; `download` for the bytes an object store holds; the verb with the child's noun for a statement over a child table its parent's storage holds (`insertLine`) |
+  | `Repository` | it reads and writes one kind of record, of one table or one object store | a kind of statement's verb (`select`, `insert`, `update`, `delete`, `count`, `sum`); `getOne` for a read of one record whose absence fails; `download` for the bytes an object store holds; the verb with the child's noun for a statement over a child table its parent's storage holds (`insertLine`) |
 - **Purpose:** the name says what kind of unit a caller holds, what it may do and what a file may
   import, and a method outside its role's verbs shows a unit doing another role's work (one
   responsibility per role, one reason to change).
@@ -67,11 +67,11 @@ paths:
   is that kind's, and a verb below never names another kind of work (a `get` that writes, a
   `build` that reads).
   - **Pure:** `build` derives a domain value from others (a total, a label, a list with one item
-    added, the fields a write stores); `ensure` checks a condition and fails when it does not hold,
-    handing back nothing or the value it checked, narrowed by the check (an optional value made
-    present, a union's variant); `diff(wanted, stored)` returns what to create and what to update;
-    `is`/`has` is a predicate; `get<Field>` reads one field off a value it is given, a default for
-    its absence included.
+    added); `ensure` checks a condition, fails when it does not hold and hands back nothing, its
+    caller going on with the value it had (an order the check hands back → the order the caller
+    holds); `diff(wanted, stored)` returns what to create and what to update; `is`/`has` is a
+    predicate, which may narrow the value to the variants it names; `get<Field>` reads one field
+    off a value it is given, a default for its absence included.
   - **Impure fresh value:** `generate`.
   - **Reads of the system's own stored records:**
     - `get…` reads one named thing (`getOne`, a child, a stored payload, a value derived in one
@@ -80,11 +80,13 @@ paths:
     - `list` reads every record under the one user or parent it is given, or a browsed page
       (`listLines({ orderId })`);
     - `count` and `sum` read totals (`sum<By>` for a grouping).
-  - **Writes:** `create` stores a new record, `update` never creates, `delete` removes. A
+  - **Writes:** `create` stores a new record, but in a factory or a rule group that calls one,
+    where `create<What>` makes it and stores nothing; `update` never creates, `delete` removes. A
     one-field write is named for its intent (`rename`).
-  - **Data access:** the database's own verbs (`selectOne`, `insert`, `update`, `delete`);
-    `selectMany` reads by any filter (`selectMany({ customerId, status: ['paid'] })`).
-  - **Domain act:** its own verb (`ship`, `cancel`) in place of this list.
+  - **Data access:** the database's own verbs (`select`, `insert`, `update`, `delete`); `select`
+    reads by any filter (`select({ customerId, status: ['paid'] })`).
+  - **Domain act:** its own verb (`ship`, `cancel`) in place of this list; a factory's function
+    that makes a record's next variant is `moveTo<Status>`.
 - **Applicability:** functions and methods. A service's `ensure<Condition>` reads what the pure
   check needs, calls it and writes nothing. A role's own verbs hold for its methods in place of
   this list. Classes, types and files are named for their role, and a value that is no function
