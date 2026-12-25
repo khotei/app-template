@@ -1,0 +1,56 @@
+diff --git a/apps/rest-api/chat/chat.http.ts b/apps/rest-api/chat/chat.http.ts
+index 4e808758..daa8ee77 100644
+--- a/apps/rest-api/chat/chat.http.ts
++++ b/apps/rest-api/chat/chat.http.ts
+@@ -19,7 +19,7 @@ import {
+   LlmUsageLimitReachedError,
+ } from '@app-template/application/usage/domain'
+ 
+-import { ApiChat, ApiMessage, ApiRun } from '#rest-api/chat/chat-api.model'
++import { ApiChat, ApiMessage, ApiRun, ApiUserMessage } from '#rest-api/chat/chat-api.model'
+ 
+ const chatPath = { chatId: ChatId }
+ 
+@@ -59,7 +59,7 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
+       // In code points, as the published `maxLength` counts, not in UTF-16 units.
+       text: UserMessage.fields.text.check(Schema.isMaxCodePoints(20_000)),
+     }),
+-    success: ApiMessage.pipe(HttpApiSchema.status(202)),
++    success: ApiUserMessage.pipe(HttpApiSchema.status(202)),
+   }),
+   HttpApiEndpoint.post('retryRun', '/chats/:chatId/runs', {
+     error: [
+diff --git a/apps/rest-api/openapi.json b/apps/rest-api/openapi.json
+index 199e32b8..13befcb4 100644
+--- a/apps/rest-api/openapi.json
++++ b/apps/rest-api/openapi.json
+@@ -400,11 +400,11 @@
+         ],
+         "responses": {
+           "202": {
+-            "description": "ApiMessage",
++            "description": "ApiUserMessage",
+             "content": {
+               "application/json": {
+                 "schema": {
+-                  "$ref": "#/components/schemas/ApiMessage"
++                  "$ref": "#/components/schemas/ApiUserMessage"
+                 }
+               }
+             }
+diff --git a/apps/web/shared/api.generated.ts b/apps/web/shared/api.generated.ts
+index 5fdd00a5..e21f1f27 100644
+--- a/apps/web/shared/api.generated.ts
++++ b/apps/web/shared/api.generated.ts
+@@ -185,9 +185,9 @@ export type ChatsAskRequestJson = { readonly "text": string }
+ 
+ export const ChatsAskRequestJson = Schema.Struct({ "text": Schema.String.check(Schema.isMaxCodePoints(20000).annotate({ "expected": "a string with at most 20000 code points" })).check(Schema.isPattern(new globalThis.RegExp("^[^\\0]*$", "u")).annotate({ "expected": "a string matching the RegExp ^[^\\0]*$" })) })
+ 
+-export type ChatsAsk202 = ApiMessage
++export type ChatsAsk202 = ApiUserMessage
+ 
+-export const ChatsAsk202 = ApiMessage
++export const ChatsAsk202 = ApiUserMessage
+ 
+ export type ChatsAsk400 = RequestInvalidErrorEncoded
+ 
