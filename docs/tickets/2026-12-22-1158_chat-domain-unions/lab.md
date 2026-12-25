@@ -366,12 +366,12 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L15 | Values written out in several places given one shared name each, from the review of part 453 ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)), on the owner's yes of part 455: the three limits of an ask as one type and one list of the contract; the path of the stack's env file and its advice; the e2e's wait; the destroying command's predicate of the worktree's tests; the queues' receive count; the Postgres version; the default mode; floci's endpoint; the limiters' doubles of the chat's tests; the test clock's start; and `SchemaField.insertOnly` for a column only the insert sets, with the sentence of `.claude/rules/data/models.md` that asks for the inline form; behaviour kept; after L14 · visible: `make check`; `git grep` of each value finds its one name | minimal | build | in progress: built (`L15.4` to `L15.14`, his answers `L15.17` to `L15.19`, its last commit `L15.25` over L16), reviewed to `L15.25`, its fixes `L15.20` and `L15.26`; merged into the lab's branch (#184); its close open |
 | L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: built (`L16.1` to `L16.12`), reviewed to `L16.12`, its fixes `L16.13` and `L16.14`; merged into the lab's branch (#183); its close open |
 | L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | in progress: opened at `L17.1` in its own tree; built (`L17.7` to `L17.9`), reviewed to `L17.10`, merged into the lab's branch (#187); its close open |
-| L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | planned: opens after L19; its Shape drawn ahead, checked and revised (`L18.1`); its three questions with the owner, two of them deciding lines of L19 |
-| L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | in progress: opened at `L19.1` in its own tree; the 126 gaps read again (80 stand); its Shape drawn, checked and revised (`L19.2`); group A and three questions with the owner, nothing built before his word |
+| L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | in progress: settled on the owner's "ok" (part 472, each question (a)); built in its own tree beside L19, merged after it |
+| L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | in progress: settled on the owner's "ok" (part 472: group A whole, each question (a)); its build runs, `L19.4` on |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-25, the owner present (parts 397 to 471). The lab's branch
+Resume: 2026-12-25, the owner present (parts 397 to 472). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -385,16 +385,17 @@ from the lab's branch with L17, a stage and ports of its own). Where it stands:
    ([research/l19/gaps-reread.md](research/l19/gaps-reread.md)): 44 closed, 2 moot, 80
    stand (27 a detail on a rule, 13 a rule changed or new, 15 a `CLAUDE.md` line, 10 a
    change of code, 3 the roadmap, 12 no end). Its Shape is written under `## L19`
-   (`L19.2`), its diffs and plan check under `research/l19/`: group A (54 gaps, the
-   draft's commits `L19.2` to `L19.20`) waits for one answer of the owner, then three
-   questions (a rule on secrets, a rule on another aggregate held by its id, the named
-   reader of a toggled setting); six more choices are listed for a second step, L20.
-   No instruction is edited before his word.
+   (`L19.2`), its diffs and plan check under `research/l19/`. The owner took group A
+   whole and each question's (a) (part 472). Its build runs in this tree, `L19.4` to
+   `L19.26`, by one `implementer`: while it builds, no notes are written here. Then the
+   main session's `make check`, the build review, a PR into the lab's branch. Six more
+   choices are listed for a second step, L20, not opened.
 3. **L18**, the three Effect diagnostics (part 466), after L19: its Shape is written
-   under `## L18` (`L18.1`), its diffs under `research/l18/`. Its three questions are
-   with the owner (`concurrency: 1` at 41 places; a service handed on as its key; five
-   operations of no argument as plain effects); the answers to 2 and 3 add lines to
-   `.claude/rules/effect/functions.md`, which L19's build takes with its own edits.
+   under `## L18` (`L18.1`), its diffs under `research/l18/`; each question answered
+   (a) (part 472). It is built beside L19 in
+   `.claude/worktrees/chat-domain-unions-L18-diagnostics`
+   (`refactor/chat-domain-unions-L18`), `L18.2` to `L18.4`; once L19 is merged it takes
+   the lab's branch forward, then its `make check`, review and PR.
 At the close: the Intent's sentences of L10's Decision 7 as its review's I2 corrects
 them, PR #173's description, `Later`'s triage, the replays (part 437; L14 edits two
 rules, L15 one and a `CLAUDE.md` line, L16 two), the questions kept for him. Written at
@@ -8086,6 +8087,11 @@ git grep -nE '\bStandTest\b|ALTER TABLE' -- apps docs/knowledge
   lab). Two of its answers edit `.claude/rules/effect/functions.md` (119 of 120 lines;
   124 with both picks), which is L19's work: so its questions 2 and 3 are needed while
   L19 is open. Not run by anyone: a backend test, `make check` whole.
+- [N:ai] The owner's "ok" (part 472) settles the Shape: questions 1, 2 and 3 each (a).
+  Opened in its own tree `.claude/worktrees/chat-domain-unions-L18-diagnostics`, branch
+  `refactor/chat-domain-unions-L18`, cut from the lab's branch at `a5f43796c5`, and built
+  beside L19 by one `implementer` on `opus high` (42 files, a concurrency option at 41
+  places); it takes the lab's branch forward once L19 is merged, before its review.
 
 ### Shape
 
@@ -8408,6 +8414,13 @@ An answer other than the pick replaces its commit by the alternative's diff, whi
   the three questions of this step (two new strict rules among them), 5 wait for a
   second step, L20, and 17 are dropped with their reasons. Not run by anyone: `make
   check` on any commit; the three integration files its `L19.19` edits; a replay.
+- [N:ai] The owner's "ok" (part 472) settles the Shape: group A whole and questions 1 to
+  3 each (a). After `L19.2` (the Shape) and `L19.3` (this word) the build's commits are
+  `L19.4` to `L19.25` where the Shape says `L19.2` to `L19.23`, and `L19.26` carries the
+  lines of `.claude/rules/effect/functions.md` that L18's answers 2 and 3 need
+  ([research/l18/rule-lines-v2.diff](research/l18/rule-lines-v2.diff)), the file kept
+  within 120 lines. One `implementer` on `opus high`: sixteen instruction files whose
+  errors no gate catches. L18 is built at the same time in a tree of its own.
 
 ### Shape
 
@@ -11745,6 +11758,14 @@ edit of the drawn text: R8 (only the reason for leaving `400` out was false) and
   over `backend-behaviour-proven-on-the-backend`; the handler case of a bare 500 goes,
   the 500 being Effect's own; the other user's ask goes from the spend-limit case. The
   build runs on it.
+- [D] 2026-12-25, part 472, "ok" to seven decisions, read as a yes to each. L19: group A
+  of the instruction edits whole (the Shape's commits `L19.2` to `L19.20`); the new strict
+  rules `secret-is-redacted` and `other-aggregate-held-by-its-id`; the reader of a toggled
+  setting named in `application/CLAUDE.md`. L18: `concurrency: 1` at every `forEach` and
+  `all` the diagnostic refuses; a service handed on whole is its key; a service's
+  operation of no argument is the effect itself, its span by `Effect.withSpan`; the lines
+  of `effect-generator-form` and `effect-function-form` for the last two land with L19.
+  His word for each of these edits of a rule or a `CLAUDE.md` line.
 
 ## Later
 
