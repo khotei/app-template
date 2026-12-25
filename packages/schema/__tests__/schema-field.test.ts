@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Option, Schema, Struct } from 'effect'
+import { Array as Arr, Effect, Option, Schema, Struct } from 'effect'
 import { Model } from 'effect/schema'
 
 import { issuePathsOf } from '@app-template/packages/testing'
@@ -61,7 +61,7 @@ describe('SchemaField.Never', () => {
   )
 
   it('is held by the select and insert variants alone', () => {
-    const holds = (fields: Schema.Struct.Fields) => Struct.keys(fields).includes('carrier')
+    const holds = (fields: Schema.Struct.Fields) => Arr.contains(Struct.keys(fields), 'carrier')
 
     assert.deepStrictEqual(
       {
@@ -86,7 +86,7 @@ describe('SchemaField.Never', () => {
 
 describe('SchemaField.InsertOnly', () => {
   it('leaves its column out of the two variants of an update alone', () => {
-    const holds = (fields: Schema.Struct.Fields) => Struct.keys(fields).includes('orderId')
+    const holds = (fields: Schema.Struct.Fields) => Arr.contains(Struct.keys(fields), 'orderId')
 
     assert.deepStrictEqual(
       {

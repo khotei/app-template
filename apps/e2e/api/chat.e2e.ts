@@ -18,8 +18,9 @@ const pollSchedule = Schedule.spaced('100 millis')
 const pollTimeout = Duration.seconds(15)
 
 /**
- * What a case that waits for the worker may take, in milliseconds: past its polls' time together,
- * so a poll that runs out reports itself before vitest ends the case.
+ * What a case that polls the worker twice, or polls it over a stand of its own, may take, in
+ * milliseconds: past the stand's start and its polls' time together, so a poll that runs out
+ * reports itself before vitest ends the case. One poll over the shared stand fits vitest's limit.
  */
 const caseTimeout = 60_000
 

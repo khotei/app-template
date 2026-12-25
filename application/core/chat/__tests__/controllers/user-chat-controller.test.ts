@@ -11,7 +11,11 @@ import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model
 import type { ChatsWhere, ChatWhere } from '#chat/infra/data/chat.repository'
 import type { MessagesWhere, MessageWhere } from '#chat/infra/data/message.repository'
 import type { RunWhere } from '#chat/infra/data/run.repository'
-import { recordChatWrites, stubMessageRead } from '#testing/chat/chat-repository.test-fake'
+import {
+  recordChatWrites,
+  stubChatRead,
+  stubMessageRead,
+} from '#testing/chat/chat-repository.test-fake'
 import { chat, firstMessage, owner, queuedRun } from '#testing/chat/chat.test-fixture'
 import { layerChatTest } from '#testing/chat/chat.test-layer'
 
@@ -148,7 +152,7 @@ describe('UserChatController', () => {
           updatedAt: DateTime.makeUnsafe(-1000),
         })
         const named = new Chat({ ...read, title: Option.some(lisbonWeekend) })
-        const chats = recordChatWrites({ getOne: () => Effect.succeed(read) })
+        const chats = recordChatWrites(stubChatRead(read))
         return Effect.gen(function* () {
           const userChats = yield* UserChatController
 
