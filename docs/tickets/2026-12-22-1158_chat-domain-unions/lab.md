@@ -368,7 +368,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | in progress: opened at `L17.1` in its own tree; built (`L17.7` to `L17.9`), reviewed to `L17.10`, merged into the lab's branch (#187); its close open |
 | L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | built, reviewed, fixed and merged into the lab's branch (#189); its close open |
 | L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | merged into the lab's branch (#188); the five `[D:ai]` of its review answered (part 473) and built on the fix branch `refactor/chat-domain-unions-L19.29`, reviewed to `L19.34`, its fixes `L19.38` (part 478), merged into the lab's branch (#190); its close open |
-| L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; built (`L21.2`, `L21.4` to `L21.8`), its review running |
+| L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; built (`L21.2`, `L21.4` to `L21.8`), reviewed to `L21.8`, its fixes `L21.10`; its close open |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -410,8 +410,8 @@ from the lab's branch with L17, a stage and ports of its own). Where it stands:
    written under `## L21` (`L21.1`) in `.claude/worktrees/chat-domain-unions-L21-tests-levels`
    (`refactor/chat-domain-unions-L21`, cut from the lab's branch, a stage and ports of
    its own), where the lab's notes are written from `L21.1` on. One step on his word
-   (part 479); built (`L21.2`, `L21.4` to `L21.8`), `make check` green at 594 unit and
-   144 e2e cases; then its review, PR and merge.
+   (part 479); built (`L21.2`, `L21.4` to `L21.8`), reviewed, fixed (`L21.10`),
+   `make check` green at 594 unit and 144 e2e cases; then its PR and merge.
 7. **The stricter gates** (parts 476 and 479): researched
    ([research/lint-strict/research.md](research/lint-strict/research.md), 107
    candidates). He took groups 1 to 5, as steps of this lab, with one Applicability
@@ -8907,6 +8907,24 @@ edit of the drawn text: R8 (only the reason for leaving `400` out was false) and
   (`secret-is-redacted`), where the Shape drew plain strings. The main session's
   `make check` on `e44ae5cc04`: exit 0, 594 unit and 144 e2e cases, as the Shape
   counted. Its review runs next: Intent, Rules in two parts, Hunt, a second reader.
+- [N:ai] Reviewed to `L21.8` (`57e5804cb4..e44ae5cc04`): Intent, Rules in two parts,
+  Hunt, then a second reader (five agents, 1,059,254 tokens;
+  [research/l21/build-review.md](research/l21/build-review.md)). Seven findings, six
+  confirmed, two of them one defect, one refuted; all small, in tests alone, none the
+  owner's. The Hunt made 65 mutants of its own over the step's end and its base: two
+  were red before and green after, so two removals had lost a proof (H1: "setting no
+  cookie" for a request with no cookie; H2: a new period starting at the instant it
+  was asked for), neither a wrong outcome of today's code; no flaky case in 570 runs
+  of the changed files and five of the whole unit project. RK-1: the database client's
+  new unit case failed in a shell with neither `USER` nor `USERNAME`. RK-2 with H3: a
+  title claimed a call its double does not record. RA-1: a fixture restated counts no
+  assertion reads. Refuted, RK-3: the config writer's one rule, mode 0600, still turns
+  two of its own cases red. Fixed as `L21.10` (`(REVIEW)`, five files, +12 −12; the
+  `implementer`'s tokens 367,298 in all), each of H1 and H2 seen red under its break;
+  its message corrects those of `L21.4` and `L21.2`, which named no holder, or one that
+  could not see the claim. The main session's `make check` on `ba06e85a64`: exit 0,
+  594 unit and 144 e2e cases. Then its PR into the lab's branch and the merge, on the
+  standing word of part 400.
 - [N:ai] Its `Assumed:` lines, each decided by the standard of part 476 and none
   against the intent: (a) a price of zero gets its case, as the code takes zero in
   both places it says so and the roadmap's open item is the page's cell; (b) the
