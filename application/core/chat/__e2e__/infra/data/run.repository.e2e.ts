@@ -1,7 +1,6 @@
 import { assert, describe, it } from '@effect/vitest'
 import { Array as Arr, Cause, DateTime, Effect, Exit, Layer, Struct } from 'effect'
 import { SqlError } from 'effect/sql'
-import { TestClock } from 'effect/testing'
 
 import { UserId } from '@app-template/application/user/domain'
 import {
@@ -58,8 +57,8 @@ const overloaded = Cause.fail('529 overloaded')
 /** `userMessage` as its Run names it. */
 const userMessageOfRun = { chatId, id: userMessageId, userId }
 
-/** The time an update writes a second after the Run it moves was stored. */
-const movedAt = DateTime.makeUnsafe(1000)
+/** A second before `epoch`, the time an update writes: when an arrow's Run was made. */
+const madeAt = DateTime.makeUnsafe(-1000)
 
 const usage = {
   cacheReadTokens: 100,
@@ -72,6 +71,11 @@ const usage = {
 /** A new queued Run of `userMessage`, not stored. */
 const createQueued = SchemaModel.generateMinted(QueuedRun).pipe(
   Effect.map((minted) => RunFactory.createFirstRun(userMessageOfRun, minted)),
+)
+
+/** A queued Run of `userMessage` made at `madeAt`, not stored. */
+const createEarlier = createQueued.pipe(
+  Effect.map((queued) => new QueuedRun({ ...queued, createdAt: madeAt, updatedAt: madeAt })),
 )
 
 /** The user and two chats of theirs, in one the user message a Run answers and the reply to it. */
@@ -113,7 +117,7 @@ const arrows: ReadonlyArray<{
   {
     arrow: Effect.gen(function* () {
       const runs = yield* RunRepository
-      const created = yield* createQueued
+      const created = yield* createEarlier
       const queued = yield* runs.insert(created)
       return { from: queued, to: RunFactory.moveToStarted(queued) }
     }),
@@ -122,7 +126,7 @@ const arrows: ReadonlyArray<{
   {
     arrow: Effect.gen(function* () {
       const runs = yield* RunRepository
-      const created = yield* createQueued
+      const created = yield* createEarlier
       const queued = yield* runs.insert(created)
       return { from: queued, to: RunFactory.moveToFailed(queued, overloaded) }
     }),
@@ -131,7 +135,7 @@ const arrows: ReadonlyArray<{
   {
     arrow: Effect.gen(function* () {
       const runs = yield* RunRepository
-      const created = yield* createQueued
+      const created = yield* createEarlier
       const started = yield* runs.insert(RunFactory.moveToStarted(created))
       return {
         from: started,
@@ -143,7 +147,7 @@ const arrows: ReadonlyArray<{
   {
     arrow: Effect.gen(function* () {
       const runs = yield* RunRepository
-      const created = yield* createQueued
+      const created = yield* createEarlier
       const started = yield* runs.insert(RunFactory.moveToStarted(created))
       return { from: started, to: RunFactory.moveToFailed(started, overloaded) }
     }),
@@ -301,13 +305,12 @@ describe('RunRepository', () => {
           const runs = yield* RunRepository
           yield* seed
           const { from, to } = yield* arrow
-          yield* TestClock.adjust('1 second')
 
           const written = yield* runs.update(to, { status: [from.status] })
 
           const stored = yield* runs.getOne(keyOf(from))
           assert.deepStrictEqual(Struct.omit(stored, ['updatedAt']), Struct.omit(to, ['updatedAt']))
-          assert.deepStrictEqual(stored.updatedAt, movedAt)
+          assert.deepStrictEqual(stored.updatedAt, epoch)
           assert.instanceOf<Run>(written, Run.cases[to.status])
           assert.deepStrictEqual(written, stored)
         }).pipe(Effect.provide(RepositoryTest)),
@@ -345,7 +348,7 @@ describe('RunRepository', () => {
           const queued = yield* runs.insert(created)
           const started = new StartedRun({
             ...RunFactory.moveToStarted(queued),
-            createdAt: movedAt,
+            createdAt: madeAt,
             userMessageId: replyId,
           })
 

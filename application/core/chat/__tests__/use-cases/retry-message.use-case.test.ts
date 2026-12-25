@@ -5,7 +5,7 @@ import { TestClock } from 'effect/testing'
 import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
 import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
-import { assertSchemaEquals, epoch, isUuidV7 } from '@app-template/packages/testing'
+import { assertSchemaEquals, isUuidV7 } from '@app-template/packages/testing'
 
 import { type Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
@@ -126,12 +126,11 @@ describe('RetryMessageUseCase', () => {
     it.effect(
       'a refused send fails the Run it stored, as stored, with its text, reading no Run, and returns the Run that write stored',
       () => {
+        // Past `epoch`, when the Run is stored, so a Run answered as it was stored differs.
+        const writtenAt = DateTime.makeUnsafe(1000)
         // No read of Runs: a read of the message's active Run, a later retry's, would die on it.
-        const runs = recordRunWrites()
+        const runs = recordRunWrites({ writtenAt })
         return Effect.gen(function* () {
-          // Past `epoch`, the time the update answers, so a Run answered as it was stored differs.
-          yield* TestClock.adjust('1 second')
-
           const sent = yield* retry()
 
           const [stored] = yield* runs.inserts
@@ -146,7 +145,7 @@ describe('RetryMessageUseCase', () => {
           assert.deepStrictEqual(yield* runs.updates, [
             { run: failed, where: { status: ['queued'] } },
           ])
-          assert.deepStrictEqual(sent, new FailedRun({ ...failed, updatedAt: epoch }))
+          assert.deepStrictEqual(sent, new FailedRun({ ...failed, updatedAt: writtenAt }))
         }).pipe(
           Effect.provide(
             layerChatTest(

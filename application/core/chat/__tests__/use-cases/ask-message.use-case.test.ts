@@ -5,7 +5,7 @@ import { TestClock } from 'effect/testing'
 import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
 import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
-import { assertSchemaEquals, epoch, isUuidV7, recordLogs } from '@app-template/packages/testing'
+import { assertSchemaEquals, isUuidV7, recordLogs } from '@app-template/packages/testing'
 
 import { type Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
@@ -164,11 +164,10 @@ describe('AskMessageUseCase', () => {
     it.effect(
       "fails the Run as stored on SQS's refusal, with its text, under the status it was stored in, and returns the message with the Run that write stored",
       () => {
-        const runs = recordRunWrites()
+        // Past `epoch`, when the Run is stored, so a Run answered as it was stored differs.
+        const writtenAt = DateTime.makeUnsafe(1000)
+        const runs = recordRunWrites({ writtenAt })
         return Effect.gen(function* () {
-          // Past `epoch`, the time the update answers, so a Run answered as it was stored differs.
-          yield* TestClock.adjust('1 second')
-
           const asked = yield* ask('And in Porto?')
 
           const [stored] = yield* runs.inserts
@@ -183,7 +182,7 @@ describe('AskMessageUseCase', () => {
           assert.deepStrictEqual(yield* runs.updates, [
             { run: failed, where: { status: ['queued'] } },
           ])
-          assert.deepStrictEqual(asked.run, new FailedRun({ ...failed, updatedAt: epoch }))
+          assert.deepStrictEqual(asked.run, new FailedRun({ ...failed, updatedAt: writtenAt }))
         }).pipe(
           Effect.provide(
             layerChatTest(
