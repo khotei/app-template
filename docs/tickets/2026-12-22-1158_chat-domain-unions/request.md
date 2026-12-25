@@ -4088,3 +4088,9 @@ L4, L6 and L8 were built with draft PRs #168, #169, #170 and #172, and L7 was st
 (#171).
 
 > go
+
+## Part 398 — the owner asks for the state (verbatim)
+
+Sent on 2026-12-25 at about 07:10, a few minutes after part 397, while L9's `shaper` still ran.
+
+> what the state?
