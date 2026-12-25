@@ -31,9 +31,6 @@ export const AppQueues = Queues.make(
   .handle(ChatInitializedQueue, (event) => ChatInitializedHandler.handle(event))
   .provide(Layer.mergeAll(ReplyToMessageUseCase.layer, TitleChatUseCase.layer))
 
-/** A queue of `AppQueues`. */
-export type AppQueue = (typeof AppQueues.queues.classes)[number]
-
 /** The URL of each queue of `AppQueues` in a process, by its name. */
 export class AppQueueUrls extends Context.Service<
   AppQueueUrls,

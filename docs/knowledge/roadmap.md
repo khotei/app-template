@@ -781,7 +781,7 @@ compiled or run.
 
 - A process consumes the queues through a loop of ours (`QueuePoll.poll` in
   `packages/aws/queue/queue-poll.ts`, `HandledQueue.poll` in `packages/aws/queue/queues.ts`,
-  `WorkersApp.pollProcess` in `apps/workers/workers.layer.ts`, run by `workers.main.ts`), beside
+  `WorkersApp.pollQueues` in `apps/workers/workers.layer.ts`, run by `workers.main.ts`), beside
   the Lambda's consume through Alchemy's event source (`HandledQueue.consume` over
   `consumeQueueMessages`), so the two hosts consume by two paths. Left: Alchemy hosts no plain
   process, and its process event source, `SQSQueueEventSource`, dies on a failed receive, which
@@ -831,10 +831,8 @@ Names and docs:
   diagrams (`.misc/readme/architecture.svg:40`, `.misc/readme/build.py:397`) show no `rest-api`
   nor `queues`.
 - `LambdaWorker(handled, props)` fits neither form of the `.template` row of
-  `name-carries-its-role`; the narrow types `WorkersHandled` and `LambdaWorkerHandled` could be
-  named by their work (`PolledQueue`, `ConsumedQueue`).
-- `apps/workers/workers.layer.ts:22,29` say "the workers' handlers", which live in
-  `apps/queues/<module>/` since L9.5.
+  `name-carries-its-role`; the narrow type `LambdaWorkerHandled` could be named
+  by its work (`ConsumedQueue`).
 
 Tests:
 
