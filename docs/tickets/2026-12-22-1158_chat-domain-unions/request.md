@@ -4366,3 +4366,12 @@ rows "shaper — waiting on 1 shell · Refresh L9 kernel+runtime Shape · since 
 selected, "implementer — Читаю ticket владельца" and "shaper — Чтение правил тестов".
 
 > Again, is it live "since 8:41"
+
+## Part 434 — the owner says ok to the rule's sentence (verbatim)
+
+Sent on 2026-12-25 at about 10:23, quoting the first decision put to him with the answer to
+part 432 ("Решение 1. Ревью правил отмечало, что правило write-names-its-rows читается двояко
+именно про промах. Рекомендую вписать туда Ваши слова: update и delete, не записавшие
+строку, падают. Вписываю после таблицы?"), a run of the letter "v" typed after it:
+
+> ok
