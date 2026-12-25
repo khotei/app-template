@@ -13,7 +13,10 @@ import {
 } from '@app-template/application/user/domain'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
-import { IdentityClaims, IdentityUnknownError } from '#identity/domain/identity/identity.model'
+import {
+  IdentityClaims,
+  IdentityUnknownError,
+} from '#identity/domain/identity-claims/identity-claims.model'
 import { IdentityAuthenticator } from '#identity/services/identity-authenticator'
 
 const storedUser = new User({
