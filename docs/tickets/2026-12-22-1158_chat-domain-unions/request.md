@@ -4140,3 +4140,9 @@ Sent on 2026-12-25 at about 08:25, as the base branch's draft PR (#173, into `ma
 and the audit of part 400 was being prepared.
 
 > and run in parallel on this base branch review and code-review you could run it on fabel
+
+## Part 404 — the owner adds that the reviews follow the ticket's goals (verbatim)
+
+Sent on 2026-12-25 at about 08:35, right after part 403, before the reviews were started.
+
+> With aligment of our tickets goals
