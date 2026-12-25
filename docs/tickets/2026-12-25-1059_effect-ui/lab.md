@@ -353,17 +353,24 @@ Every row is a `learn` step, minimal pass. Its tests run by
 
 ## Map
 
-No size is picked: the rows past L1 are those of the size the owner takes in Options.
+No size is picked; L2 to L6 are in each of Options' three sizes, and are opened on the owner's
+word to build five lessons ahead.
 
 | Step | Goal, and how to see it | Pass | Kind | Status |
 |---|---|---|---|---|
-| L1 | The loop: an ask box whose click becomes a new screen · visible: `bun --bun vitest run --project unit apps/ui-learning/l01-loop`, and `make ui-learning-dev` | minimal | learn | built, waits for the owner |
+| L1 | The loop: an ask box whose click becomes a new screen · visible: `bun --bun vitest run --project unit apps/ui-learning/l01-loop`, and `make ui-learning-dev`, then `/l01-loop` | minimal | learn | built, waits for the owner |
+| L2 | Work that ends: an `await` as a Command · visible: the same test command on `l02-command`, and `/l02-command` | minimal | learn | in progress |
+| L3 | Children: a list and its rows · visible: a rename; one row failing alone | minimal | learn | in progress |
+| L4 | Pieces without state, styled · visible: two callers of one piece | minimal | learn | in progress |
+| L5 | Holes: a part with slots · visible: a click in the slot changes the caller | minimal | learn | in progress |
+| L6 | Behaviour without markup · visible: a pick from the menu, focus back | minimal | learn | in progress |
 
-Resume: the lab waits for the owner's one answer: the size (Options), Fit's `Decisions:` 4 and
-its questions, and for L1 the `[D:ai]` in its Notes, `[Q:ai] 1` and the budget. Then an `L0` round
-writes his answer into Knowledge and draws the Map; L1's second fix pass builds what his answers
-and Fit's "owes" table ask (the same `implementer`, in this tree), and L1 closes. A later lesson
-is built in a worktree of its own; the tree `effect-ui-practice` is the owner's.
+Resume: five lessons are built ahead, L2 to L6, on the owner's word. L2's Shape is drafted and
+with its Rules and Design passes; then the `shaper` revises it and an `implementer` builds it in
+the worktree `effect-ui-L2-command`, its review and fix pass after. L3 to L6 are shaped and their
+plans reviewed by a workflow, then built one after another in that tree, each landing here by a
+fast-forward and in the owner's tree `effect-ui-practice`. L1 still waits for his answers: the
+`[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's `Decisions:` 4, the size.
 Reread the lab skill
 at `/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
 `review.md`; this tree's copy of the skill is older and is not the one to follow.
@@ -642,6 +649,252 @@ it.effect('clears the box on Escape', () =>
 
 ### Output
 
+## L2 — Work that ends
+
+Learn step. Question: where does the `await` go?
+
+Reference: `repos/effect/examples/ui/interrupting-commands`, run as is from a copy outside the
+repository (P2), from this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples
+cp -R repos/effect/examples/ui/interrupting-commands repos/effect/examples/ui/tsconfig.base.json ~/effect-ui-examples/
+cd ~/effect-ui-examples/interrupting-commands
+sed -i '' 's/"workspace:[^"]*"/"4.2.1"/' package.json
+bun install && bun add -d @effect/platform-node@4.2.1
+bunx --bun vitest run    # 11 passed
+bun --bun vite           # start an upload, then cancel it
+```
+
+Read next: `repos/effect/ai-docs/src/90_ui/01_basics/20_naming.ts`, its part on Commands, then
+`40_command-results.ts`.
+
+Budget: reference (248 lines, `src/Uploads.ts`) + 450 lines of ours, comments counted. The
+`shaper`'s draft came to 292 without the comments and the CSS: component 162, test 90, cases 40.
+
+### Shape
+
+Drafted by the `shaper` in a temp copy at 4.2.1: type-checked, linted, tested, each 🧪 made and
+undone, the page driven in headless Chrome.
+
+Already there:
+
+- The app, `/<folder>` for each lesson, the tree's ports, the workbench (L1).
+- L1's box with a text, a submit and a blank guard. L2 copies it under a new name.
+- No Command, `Component.provide` or `Story.resolve` in the project's own code.
+
+Decisions:
+
+1. L2 stands on four picks of Fit he has not answered: Assumed 12 c (`/l02-command`), 13 b (a copy
+   takes its own name and class), 19 b (sources as `file › name`), 22 a (`Schema.Option`). Another
+   answer to 13, 19 or 22 is a rewrite of names, comments or one field, not of the lesson.
+2. `comment-says-why` is bent as in L1; its end is Fit's `[Q:ai] 3`.
+3. **A save reloads the page here**, unlike L1. The devtools swap a component in place only when it
+   has no Layer (`ui/html/internal/hotOn.ts › plain`), and `AskPanel` has one. He will see the page
+   reload with his text and the last reply still there.
+4. A reload ends a running Command but keeps the Model. Without a line for it, a save while an ask
+   waits leaves "Waiting…" for good, and the guard then refuses every new ask. Seen in Chrome.
+   `restore` answers it (Assumed 27).
+5. No data model, deployed contract or case never deferred. No row is first of its kind but the
+   Command services.
+6. Open: Assumed 26 and 27. Decided: 28 and 29.
+
+```text
+submit ─message─▶ update ─┬─ new Model: Waiting ──▶ view
+                          └─ SendAsk, a value ──▶ runtime runs it ─message─▶ update
+
+type 'H'    ─▶ SuggestAsk 1.3 s ──✂ interrupted by the next one ('switch')
+type 'What' ─▶ SuggestAsk 0.7 s ──────▶ CompletedSuggestAsk
+```
+
+**The lesson**, `apps/ui-learning/l02-command/`. It needs no second file: a `Command.Service` is the
+service, and the guide keeps it in the file of the one component that uses it.
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `ask-panel.ts` | the component, both Commands and their Layers, STEP 1 to 6 | `apps/ui-learning/l01-loop/ask-box.ts`; the Commands, `repos/effect/examples/ui/interrupting-commands/src/Uploads.ts`; `…NoDeps` with `Component.provide`, `apps/web/features/health/health-panel.ts:33` |
+| `SendAsk`, `SuggestAsk` | what may be asked of the outside | first of its kind, searched: `Command\.Service` outside `repos` and `docs` |
+| `ask-panel.css` | `.ask-panel`; `[data-waiting]` on the button | `apps/ui-learning/l01-loop/ask-box.css` |
+| `__tests__/ask-panel.test.ts` | six tests | `apps/ui-learning/l01-loop/__tests__/ask-box.test.ts` |
+| `__tests__/testing/ask-panel.test-fixture.ts` | four cases, each with its Layer | `apps/ui-learning/l01-loop/__tests__/testing/ask-box.test-fixture.ts` |
+
+The app gains three lines: the alias `#testing/l02-command/*` in `package.json`, an `@import` in
+`styles.css`, and `'l02-command': BrowserHost.mount(AskPanel, {}, root)` last in `main.ts`'s table.
+
+```ts
+// ask-panel.ts
+const AskTurn = UiSchema.TaggedEnum({
+  Idle: {},
+  Refused: { ask: Schema.String },
+  Replied: { ask: Schema.String, reply: Schema.String },
+  Waiting: { ask: Schema.String },
+})
+export const AskPanelModel = Schema.Struct({
+  suggestion: Schema.Option(Schema.String),
+  text: Schema.String,
+  turn: AskTurn,
+})
+export const AskPanelMessage = UiSchema.TaggedEnum({
+  CompletedSuggestAsk: { suggestion: Schema.Option(Schema.String) },
+  FailedSendAsk: {},
+  SubmittedAsk: {},
+  SucceededSendAsk: { reply: Schema.String },
+  UpdatedText: { text: Schema.String },
+})
+
+class AskRefusedError extends Data.TaggedError('AskRefusedError') {} // with its `message`
+// 2 s, then a reply; a text holding "fail" is refused
+const askAssistant: (text: string) => Effect.Effect<string, AskRefusedError>
+
+export class SendAsk extends Command.Service<SendAsk>()(
+  '@app-template/apps/ui-learning/l02-command/SendAsk',
+  { args: { text: Schema.String }, success: AskPanelMessage },
+) {
+  static readonly layer = this.toLayer(({ text }) =>
+    askAssistant(text).pipe(Effect.match({ onFailure, onSuccess })), // each returns a message
+  )
+}
+export class SuggestAsk extends Command.Service<SuggestAsk>()(
+  '@app-template/apps/ui-learning/l02-command/SuggestAsk',
+  { args: { text: Schema.String }, mode: 'switch', success: AskPanelMessage },
+) { static readonly layer } // a shorter text takes longer
+
+export const AskPanelNoDeps = Html.component({
+  message: AskPanelMessage,
+  model: AskPanelModel,
+  name: 'AskPanel',
+  restore, // Waiting is saved as Refused
+}).make({ init, update, view })
+export const AskPanel = AskPanelNoDeps.pipe(
+  Component.provide(Layer.mergeAll(SendAsk.layer, SuggestAsk.layer)),
+)
+
+// update › SubmittedAsk, the heart of the lesson
+Str.isEmpty(text) || $.model.turn._tag === 'Waiting'
+  ? $.model
+  : $.set({ suggestion: Option.none(), text: '', turn: AskTurn.Waiting({ ask: text }) }).run(
+      SendAsk.make({ text }),
+      Command.interrupt(SuggestAsk),
+    )
+```
+
+What each added thing is for:
+
+- `turn`, one union: without it `isLoading`, `error` and `reply` are three fields that can
+  contradict each other.
+- The guard: without it a second ask leaves while the first waits, and the first reply shows as the
+  answer to the second (seen on the page).
+- `FailedSendAsk`: without it a refused ask waits for good.
+- `SuggestAsk`: the lesson's only place for `switch`. Without it the lesson has no race.
+- `Command.interrupt(SuggestAsk)`: without it a suggestion for the old text appears after the ask.
+- `restore`: `Decisions:` 4.
+- `[data-waiting]`: shows the guard on the button.
+
+What each step says, beside the code:
+
+| Step | ⚛️ replaces | 🔬 `ui/` source | ⚠️ trap |
+|---|---|---|---|
+| 1 the Model | `isLoading`, `error`, `data` | `UiSchema.ts › TaggedEnum` | `h.isRunning(SendAsk)` knows too, but only the view can ask it (`View.ts › isRunning`), so the guard needs the Model |
+| 2 its messages | the lines after `await` | none | a result is a fact, `SucceededSendAsk`, never an order |
+| 3 `SendAsk` | an `async` handler | `Command.ts › Service` | an unhandled `AskRefusedError` does not compile |
+| 4 `SuggestAsk` | the `ignore` flag of an effect | `Command.ts › Mode`; `internal/commandRun.ts › issue` | with no `mode` a Command is `concurrent`: every run goes on and delivers |
+| 5 the component | `useState` beside `useEffect` | `Component.ts › run` | no mode ignores a new run, so the guard is ours |
+| 6 its Layer | a client imported by the module | `Component.ts › provide` | a save now reloads the page |
+
+Step 3 explains `Layer` in two lines: `SendAsk` is a name for work, and a Layer is the recipe that
+does it. The page gets the real recipe, a test gives its own.
+
+The 🧪 lines, each run, with the only test that failed:
+
+| Change | Fails | On the page |
+|---|---|---|
+| delete `\|\| $.model.turn._tag === 'Waiting'` | refuses a second ask while one waits | "Hi", then "again": the reply to "Hi" ends the wait for "again" |
+| delete `mode: 'switch'` | keeps the suggestion for the newest text, whichever ends last | type "H", then "What is a C" within a second: the suggestion ends on "How does a Layer work?" |
+| delete `Command.interrupt(SuggestAsk)` | drops the suggestion still on its way once the user asks | not driven |
+| `FailedSendAsk` returns `$.model` | says that no reply came once the ask is refused | "please fail" waits for good |
+| delete `restore` | none, and the comment says so | ask, save the file within 2 s: it waits for good |
+
+In the devtools: each Command is a row under its full key, `started` then `ended`. A suggestion cut
+by the next one reads `interrupted (switch)`, one cut by the ask reads `interrupted`. The *Commands*
+filter hides most messages.
+
+States: idle, waiting, replied, refused; a suggestion or none. A partial reply does not exist: a
+`SendAsk` run delivers one message.
+
+Examples:
+
+- Given "Hi" in the box, when the user submits, then the ask waits and one `SendAsk` for "Hi" is
+  pending. · `Story`; the test then resolves it, as a story may not end with work pending
+- Given an ask waiting and "second" typed, when the user submits, then `update` returns the same
+  Model and no second `SendAsk` is pending. · `Story`, with `keepPending` for both Commands
+- Given the empty panel, when the user types "Hi", clicks Ask and 2 s pass, then "Waiting for a
+  reply" and after it the reply are on the screen. · `HtmlPlay`, `TestClock`, the real Layers
+- Given an assistant that refuses, when the user has asked, then an alert says no reply came. ·
+  `HtmlPlay` over the case `refused`, whose Layer is `SendAsk.toLayer(…)`
+- Given the empty panel, when the user types "H" and then "What is a C", then after 2 s the
+  suggestion is "What is a Command?". · `HtmlPlay`, `TestClock`
+- Given a suggestion on its way, when the user asks, then it never shows. · `HtmlPlay`, `TestClock`
+
+Visible check, from the tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l02-command    # 6 passed
+make ui-learning-dev                                               # open /l02-command
+```
+
+- `/l02-command`: ask "Hi"; ask again while it waits; ask "please fail"; type fast and watch the
+  suggestion. Then read the *Commands* list in the devtools.
+- `/__workbench/`: `AskPanel/empty`, `waiting`, `replied`, `refused`. `waiting` stays so, as its
+  Layer never ends.
+
+Your change, if `[Q:ai] 1` of L1 is a yes: a refused ask goes back into the box. Paste this test and
+make it pass in one line:
+
+```ts
+it.effect('puts a refused ask back into the box', () =>
+  Effect.gen(function* () {
+    const play = yield* HtmlPlay.fromCase(AskPanelCases.refused)
+
+    assert.strictEqual(play.root.model().text, 'What is a Command?')
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+```
+
+Assumed, open:
+
+- `[N:ai] Assumed 26:` One lesson, or two? (a) One: `SendAsk` with its guard and `SuggestAsk` with
+  its mode, in one component. (b) Two, the modes in a lesson of their own. (c) One, without
+  suggestions, the modes only described. Pick: a, as Fit's line asks for both. Cost: the file is
+  about twice L1's.
+- `[N:ai] Assumed 27:` What becomes of an ask that a reload cuts? (a) Nothing: it waits for good, and
+  a ⚠️ says so. (b) `restore` saves `Waiting` as `Refused`, a few lines. (c) `restore: false`: the
+  panel starts empty and his text is lost. Pick: b. He will save files while asks wait, and a page
+  that stops answering would look like his mistake. No test sees it.
+
+Assumed, decided:
+
+- `[N:ai] Assumed 28:` What does an ask reach? (a) A pause and a made-up reply in the page, as the
+  example's upload does. (b) P4, brought forward. Pick: a: Fit gives P4 to L12, and a read belongs to
+  a query.
+- `[N:ai] Assumed 29:` What do the tests and cases take? (a) `AskPanelNoDeps`, exported, each case
+  with its own Layer. (b) `AskPanel` with its real Layers. Pick: a, by `effect-double-is-a-layer`
+  (strict). The double is the Command's own `toLayer`, not `Layer.mock`, as the library gives it.
+
+Questions: none of its own.
+
+### Notes
+
+- `[N:ai]` For the `implementer`'s brief, from the `shaper`: `restore` and its `Refused` text sit
+  in STEP 1, beside the state they protect; `Arr.findFirst(suggestions, Str.startsWith(text))` of
+  the draft becomes a lambda (`callback-is-a-lambda`); the box's id is one constant, as in L1;
+  the first `Story` test asserts only the submit, or two tests fail for one break.
+- `[N:ai]` Unverified by the `shaper`: L2 inside `main.ts`'s table and through
+  `make ui-learning-dev` (it mounted `AskPanel` directly, `L1.8` landing after its copy); whether
+  L1 still swaps in place once `main.ts` also imports L2; the CSS file, the comments' text and
+  the final line count, not written.
+
+### Output
+
 ## Knowledge
 
 - `[D]` 2026-12-25, the form of a lesson: its code is written for the owner, commented step by
@@ -674,6 +927,11 @@ it.effect('clears the box on Escape', () =>
   first push and carries a draft PR into `main`; a lesson built in the practice tree lands on it
   by a fast-forward instead of being dropped at its step's close, as `close` would drop a learn
   step's draft; the PR stays a draft until the lab's close and its `review all`.
+- `[D]` 2026-12-25, lessons are built ahead of him. The owner, after the first lesson: "ok, let
+  go next", and then: "build a few lessons so if I finish fast I don't wait to build, build 5
+  lessons ahead". Read by the session, not said by him: L2 to L6 are opened and built without his
+  settling each Shape first, each on Fit's picks, each with its plan's and its build's reviews;
+  what a review leaves to his word is gathered in the step's Notes and waits there.
 
 ## Later
 
