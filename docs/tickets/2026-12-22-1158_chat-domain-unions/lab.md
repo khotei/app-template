@@ -368,7 +368,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | in progress: opened at `L17.1` in its own tree; built (`L17.7` to `L17.9`), reviewed to `L17.10`, merged into the lab's branch (#187); its close open |
 | L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | built, reviewed, fixed and merged into the lab's branch (#189); its close open |
 | L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | merged into the lab's branch (#188); the five `[D:ai]` of its review answered (part 473) and built on the fix branch `refactor/chat-domain-unions-L19.29`, reviewed to `L19.34`, its fixes `L19.38` (part 478), merged into the lab's branch (#190); its close open |
-| L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; its build next, usage first |
+| L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; built (`L21.2`, `L21.4` to `L21.8`), its review running |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -409,9 +409,9 @@ from the lab's branch with L17, a stage and ports of its own). Where it stands:
 6. **L21**, the tests by level beyond the chat (parts 474 to 476): audited, its Shape
    written under `## L21` (`L21.1`) in `.claude/worktrees/chat-domain-unions-L21-tests-levels`
    (`refactor/chat-domain-unions-L21`, cut from the lab's branch, a stage and ports of
-   its own), where the lab's notes are written from `L21.1` on. Built without waiting
-   for him, usage first; one question is his: whether it stays one step across four
-   parts (rail 5) or becomes three.
+   its own), where the lab's notes are written from `L21.1` on. One step on his word
+   (part 479); built (`L21.2`, `L21.4` to `L21.8`), `make check` green at 594 unit and
+   144 e2e cases; then its review, PR and merge.
 7. **The stricter gates** (parts 476 and 479): researched
    ([research/lint-strict/research.md](research/lint-strict/research.md), 107
    candidates). He took groups 1 to 5, as steps of this lab, with one Applicability
@@ -8894,6 +8894,19 @@ edit of the drawn text: R8 (only the reason for leaving `400` out was false) and
   main session's `make check` on `41f6e39c0a`: exit 0, 601 unit and 152 e2e cases.
   The notes' rounds take ids between the build's, so the Shape's `L21.3` to `L21.7`
   land as `L21.4` to `L21.8`.
+- [N:ai] `L21.4` to `L21.8` are built by the same `implementer` (355,373 tokens in
+  all): the handlers (3 files, +40 −55), the tables with user's repository (6, +21
+  −86), the queue (5, +69 −86), S3 and the files (2, +77 −17), configuration with
+  the database's client, `Where` and the env file (7, +71 −117). Every file is a
+  test's or its support's. Each row's break was made and its holder seen red: the
+  unit rows over the unit project, the integration rows by `make test-e2e` (the
+  tables' keys and checks broken in `migration.sql`, from which the e2e database is
+  built, and put back); on the code as it stands floci's two counts fell to 0 within
+  the poll case's ten seconds in every run. One departure: APPS-1's case keeps the
+  secrets it records `Redacted` and unwraps them in the assertion
+  (`secret-is-redacted`), where the Shape drew plain strings. The main session's
+  `make check` on `e44ae5cc04`: exit 0, 594 unit and 144 e2e cases, as the Shape
+  counted. Its review runs next: Intent, Rules in two parts, Hunt, a second reader.
 - [N:ai] Its `Assumed:` lines, each decided by the standard of part 476 and none
   against the intent: (a) a price of zero gets its case, as the code takes zero in
   both places it says so and the roadmap's open item is the page's cell; (b) the
@@ -12524,6 +12537,15 @@ git grep -nE '(user|chat|reply) no row holds|layerSqsDeliveringOnceTest|text not
 
 ## Later
 
+- From L21's build: `docs/knowledge/roadmap.md:887` says the test services' keys leave
+  out `__tests__`, while the keys at `packages/aws/queue/__tests__/queues.test.ts:35`
+  and `:40` hold it, and the lines it cites no longer match; the wiring of
+  `apps/api/api.main.ts` and `apps/workers/workers.main.ts`, and the Lambda paths
+  `HandledQueue.consume`, `Queues.layerSendFromBinding` and
+  `DatabaseClient.layerClientFromAurora`, have no case and were not judged by the
+  audit; the URL `QueuePoll.poll` reads the queue's attributes at is seen by no unit
+  case; `LlmPricePageClient.read`'s URL and a page answered with a bad status have no
+  case, as the roadmap's item says.
 - From the review of the fix branch `refactor/chat-domain-unions-L19.29`, not made by it:
   `MessageQueue.layerClientFromConfig` has no case of its success path
   (`packages/aws/queue/message-queue.ts:100`; the roadmap lists it), so no test sees the
