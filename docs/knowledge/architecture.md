@@ -530,9 +530,8 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
    to `Api` in `apps/rest-api/api.http.ts`, in the first `.add(…)` when its every endpoint needs a
    user, else in the second, with `.middleware(IdentityMiddleware)` on each endpoint that needs
    one, since the middleware reaches only the groups added before it; its handlers in
-   `apps/api/<module>/<module>.handler.ts`, with a mapper in `<module>.mapper.ts` only where the
-   wire adds a field, which the handler
-   pipes on what it returns, the handler added to `ApiRoutesLayer`; then `make api-snapshot`. Test
+   `apps/api/<module>/<module>.handler.ts`, a field the wire alone has added in that file, piped on
+   what the handler returns, the handler added to `ApiRoutesLayer`; then `make api-snapshot`. Test
    only
    what HTTP adds, on the api test layer; a new module's journey case goes in a file of its own on
    `layerStandTest()`. A browser feature calls it from `apps/web/features/<entity>/` through the

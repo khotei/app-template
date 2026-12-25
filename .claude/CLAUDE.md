@@ -55,11 +55,11 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
 
 ## Code
 
-- File suffixes, a closed list: `.model` `.util` `.port` `.service` `.use-case` `.events`
-  `.queues` `.llm` `.table` `.entity` `.repository` `.client` `.http` `.middleware` `.mapper`
-  `.handler` `.stack` `.template` `.app` `.resource` `.layer` `.command` `.test` `.e2e`
-  `.test-fixture` `.test-util` `.test-fake` `.test-layer` `.test-setup`; entries keep `index.ts`,
-  `main.ts`, `<app>.layer.ts`, `<app>.main.ts`.
+- File suffixes, a closed list: `.model` `.util` `.service` `.use-case` `.events` `.queues` `.llm`
+  `.table` `.entity` `.repository` `.client` `.http` `.middleware` `.handler` `.stack` `.template`
+  `.app` `.resource` `.layer` `.command` `.test` `.e2e` `.test-fixture` `.test-util` `.test-fake`
+  `.test-layer` `.test-setup`; entries keep `index.ts`, `main.ts`, `<app>.layer.ts`,
+  `<app>.main.ts`.
 - A Run is the work of answering one user message (`runs`), never a job or task; Effect's `run*`
   and `DbTransaction`'s `run` never take a Run as object. Its status is `queued` or `started`
   (active, one per chat), `completed` or `failed`; a chat's state is derived, never stored.
