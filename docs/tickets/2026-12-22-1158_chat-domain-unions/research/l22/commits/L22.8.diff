@@ -1,0 +1,126 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 4c0f7423..1db887be 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -11,6 +11,10 @@ concurrency:
+   group: ci-${{ github.workflow }}-${{ github.ref }}
+   cancel-in-progress: true
+ 
++permissions:
++  contents: read
++
++# Each action by its commit, its version beside it, as a tag can be moved to other code.
+ jobs:
+   # Every gate of make check but the e2e, each a job of its own, so a red gate waits for no other.
+   # The list is the check target's in the Makefile, test split into test-unit and the e2e job. A
+@@ -18,6 +22,7 @@ jobs:
+   gate:
+     name: make ${{ matrix.gate }}
+     runs-on: ubuntu-latest
++    timeout-minutes: 15
+     strategy:
+       fail-fast: false
+       matrix:
+@@ -31,15 +36,15 @@ jobs:
+           - doc-lint
+           - test-unit
+     steps:
+-      - uses: actions/checkout@v7
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+ 
+       # The packageManager field in package.json.
+-      - uses: oven-sh/setup-bun@v2
++      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+         with:
+           bun-version-file: package.json
+ 
+       - name: Cache Bun install
+-        uses: actions/cache@v6
++        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+         with:
+           path: ~/.bun/install/cache
+           key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+@@ -55,8 +60,9 @@ jobs:
+   e2e:
+     name: make test-e2e
+     runs-on: ubuntu-latest
++    timeout-minutes: 30
+     steps:
+-      - uses: actions/checkout@v7
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+ 
+       # floci's image, the one Alchemy pins (the vendored source is at the catalog's version), and
+       # the Postgres floci runs RDS on, pulled while Bun installs; the runner keeps a step's
+@@ -70,12 +76,12 @@ jobs:
+             echo "pulled in $(( $(date +%s) - start )) s" > "$RUNNER_TEMP/pull.done"
+           ) > "$RUNNER_TEMP/pull.log" 2>&1 &
+ 
+-      - uses: oven-sh/setup-bun@v2
++      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+         with:
+           bun-version-file: package.json
+ 
+       - name: Cache Bun install
+-        uses: actions/cache@v6
++        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+         with:
+           path: ~/.bun/install/cache
+           key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+diff --git a/.github/workflows/claude-code-review.yml b/.github/workflows/claude-code-review.yml
+index 25c27b76..caa56ab7 100644
+--- a/.github/workflows/claude-code-review.yml
++++ b/.github/workflows/claude-code-review.yml
+@@ -20,6 +20,7 @@ jobs:
+     #   github.event.pull_request.author_association == 'FIRST_TIME_CONTRIBUTOR'
+ 
+     runs-on: ubuntu-latest
++    timeout-minutes: 30
+     permissions:
+       contents: read
+       pull-requests: read
+@@ -28,7 +29,7 @@ jobs:
+ 
+     steps:
+       - name: Checkout repository
+-        uses: actions/checkout@v4
++        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+         with:
+           fetch-depth: 1
+ 
+diff --git a/.github/workflows/claude.yml b/.github/workflows/claude.yml
+index 79862058..930bae11 100644
+--- a/.github/workflows/claude.yml
++++ b/.github/workflows/claude.yml
+@@ -18,6 +18,7 @@ jobs:
+       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
+       (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+     runs-on: ubuntu-latest
++    timeout-minutes: 30
+     permissions:
+       contents: read
+       pull-requests: read
+@@ -26,7 +27,7 @@ jobs:
+       actions: read # Required for Claude to read CI results on PRs
+     steps:
+       - name: Checkout repository
+-        uses: actions/checkout@v4
++        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+         with:
+           fetch-depth: 1
+ 
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index b4c9f663..1b3b1312 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -727,7 +727,10 @@ gate and none waits behind another: `make test-e2e` in one, the rest by a matrix
+ `check`'s gates (`test-unit` for `test`), each after
+ `bun install --frozen-lockfile` on the Bun that `packageManager` pins. A new gate in `check` needs
+ its line in that matrix. The e2e job pulls floci's image and `postgres:18-alpine` in the
+-background from its first steps, while Bun installs, and logs how long the pull took.
++background from its first steps, while Bun installs, and logs how long the pull took. The
++workflow's token only reads the repository, each job stops at its `timeout-minutes`, and each action
++is named by its commit with its version beside it: a new version is both, read from the action's
++own repository.
+ 
+ ## Troubleshooting
+ 

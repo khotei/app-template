@@ -14,7 +14,7 @@
     "verbatimModuleSyntax": true,
 
     // Project references: composite forbids noEmit (TS6310), so tsc -b emits
-    // declarations only, into each workspace's gitignored outDir
+    // declarations only, into each project's gitignored outDir
     "composite": true,
     "declaration": true,
     "emitDeclarationOnly": true,

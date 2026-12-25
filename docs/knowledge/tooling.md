@@ -28,6 +28,11 @@ language service's, in `make typecheck`.
 the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
 `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
 repo's rules; `make sh-lint` hands ShellCheck its config with `--rcfile` for the same reason.
+It reads the `*.sh` outside `repos/` and `docs/tickets/`, and the git hooks of `.husky/`, each hook
+naming its shell by a `# shellcheck shell=sh` line, as Husky runs it by `sh` and it has no shebang.
+`make link-check` reads every Markdown file outside `repos/` and `.github/`, the folders' `CLAUDE.md`
+among them: each relative link names a file that exists and, outside `docs/tickets/`, its `#anchor`
+a heading of it. A ticket keeps its links as they were written, so its anchors are not checked.
 Markdown is markdownlint's alone: `bun fmt` ignores `**/*.md`.
 
 One unit file, or the tests whose name matches, through vitest itself (`vitest` without `run`
@@ -586,10 +591,11 @@ version.
 
 ## TypeScript
 
-- **Project references.** The root `tsconfig.json` has no files of its own and references every
-  project, one per workspace. Each is a `composite` project that references what it imports;
-  inside `kernel/`, `packages/` and `application/` one project holds every part, and review
-  tells the parts apart ([Boundary guards](architecture.md#boundary-guards)).
+- **Project references.** The root `tsconfig.json` holds the root folder's own files
+  (`vitest.config.ts`) and references every other project, one per workspace. Each is a `composite`
+  project that references what it imports; inside `kernel/`, `packages/` and `application/` one
+  project holds every part, and review tells the parts apart
+  ([Boundary guards](architecture.md#boundary-guards)).
 - **The Effect compiler's `tsc -b` is the only typecheck gate,** started by its own path
   (`effect-tsgo get-exe-path`), so it holds on an install whose `prepare` did not patch `tsc`.
   It walks the references, reports every type error, and runs the Effect language service,
@@ -640,9 +646,9 @@ version.
   [absence-spelled-by-its-kind](../../.claude/rules/effect/schemas.md#absence-spelled-by-its-kind).
 - **`bun check` is not a gate.** Bun's native typechecker is faster and emits nothing, but it
   ignores tsconfig `plugins`, so it passes an Effect value that is neither yielded nor assigned.
-- **`tsc -b` writes only into `node_modules/.cache/tsc/<workspace>`.** `composite` cannot be
-  combined with `noEmit` (TS6310), so the base config emits declarations only, into that
-  gitignored cache. Nothing emitted is ever committed.
+- **`tsc -b` writes only into `node_modules/.cache/tsc/`,** a folder per workspace and `root/` for the
+  root's own files. `composite` cannot be combined with `noEmit` (TS6310), so the base config emits
+  declarations only, into that gitignored cache. Nothing emitted is ever committed.
 - **The isolated linker** (`linker = "isolated"`) links each workspace only to the packages it
   declares. An undeclared import fails at runtime and in `make typecheck` with TS2307. References
   alone do not stop it.
@@ -719,7 +725,10 @@ gate and none waits behind another: `make test-e2e` in one, the rest by a matrix
 `check`'s gates (`test-unit` for `test`), each after
 `bun install --frozen-lockfile` on the Bun that `packageManager` pins. A new gate in `check` needs
 its line in that matrix. The e2e job pulls floci's image and `postgres:18-alpine` in the
-background from its first steps, while Bun installs, and logs how long the pull took.
+background from its first steps, while Bun installs, and logs how long the pull took. The
+workflow's token only reads the repository, each job stops at its `timeout-minutes`, and each action
+is named by its commit with its version beside it: a new version is both, read from the action's
+own repository.
 
 ## Troubleshooting
 

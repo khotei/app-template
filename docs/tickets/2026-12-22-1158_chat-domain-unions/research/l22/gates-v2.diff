@@ -1,0 +1,447 @@
+diff --git a/.claude/CLAUDE.md b/.claude/CLAUDE.md
+index 7850a05c..cccf83d1 100644
+--- a/.claude/CLAUDE.md
++++ b/.claude/CLAUDE.md
+@@ -42,7 +42,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
+   `"workspace:*"` dependency is also a `references` entry of the workspace's `tsconfig.json`,
+   which no gate checks. Bun's version is `packageManager` and `@types/bun`, bumped together.
+ - `.env.example` lists every variable the code reads, commented, grouped by where its value comes
+-  from; nothing checks it against the code.
++  from; a unit test holds it to the keys the code declares, nothing to one written where it is read.
+ - The checks that refuse code: `package.json` `exports`, Bun's isolated linker, `tsc -b` references,
+   `bun lint` by the `[lint]` of `bunfig.toml`, the Effect language service's `diagnosticSeverity` in
+   `tsconfig.base.json`, and `make check`'s `migration-check` and `api-client-check`. A constraint
+diff --git a/.env.example b/.env.example
+index 6736c27c..72212493 100644
+--- a/.env.example
++++ b/.env.example
+@@ -54,6 +54,15 @@ ANTHROPIC_API_KEY=""
+ # STAGE=
+ # PORT_BASE=
+ 
++# How `make app-start` runs the apps, its MODE (`dev` unless named: AppMode of kernel/config), which
++# the scripts hand Alchemy's `dev` in its environment, over any value here. Never set here.
++# APP_MODE=
++
++# The port of an app's debugger, which `make api-dev` and `make workers-dev` hand the app's `dev`
++# script (apps/<app>/package.json): PORT_BASE plus 2, plus 3. Never set here: the script takes it
++# from make alone, not from this file.
++# INSPECT_PORT=
++
+ # ---- The apps ---------------------------------------------------------------------------------
+ 
+ # The level the api and the worker log from, `Info` when unset; their app layers read it
+@@ -64,6 +73,10 @@ ANTHROPIC_API_KEY=""
+ # database's binding adds the runtime's CA bundle (`lambdaEnv` of `yield* Database`).
+ # NODE_EXTRA_CA_CERTS=
+ 
++# The queue whose handler a worker's Lambda runs, which the stack sets on each
++# (runtime/templates/lambda-worker.template.ts). Never set here.
++# WORKER_QUEUE=
++
+ # What the stack hands the processes under `make app-start` (MODE=dev or local), in a
+ # `Command.Dev`'s environment and in `.alchemy/app.env` (runtime/common/app-env.ts, its names
+ # `AppEnv` of kernel/config): floci's address, region and the credentials it takes, the
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 4c0f7423..1db887be 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -11,6 +11,10 @@ concurrency:
+   group: ci-${{ github.workflow }}-${{ github.ref }}
+   cancel-in-progress: true
+ 
++permissions:
++  contents: read
++
++# Each action by its commit, its version beside it, as a tag can be moved to other code.
+ jobs:
+   # Every gate of make check but the e2e, each a job of its own, so a red gate waits for no other.
+   # The list is the check target's in the Makefile, test split into test-unit and the e2e job. A
+@@ -18,6 +22,7 @@ jobs:
+   gate:
+     name: make ${{ matrix.gate }}
+     runs-on: ubuntu-latest
++    timeout-minutes: 15
+     strategy:
+       fail-fast: false
+       matrix:
+@@ -31,15 +36,15 @@ jobs:
+           - doc-lint
+           - test-unit
+     steps:
+-      - uses: actions/checkout@v7
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+ 
+       # The packageManager field in package.json.
+-      - uses: oven-sh/setup-bun@v2
++      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+         with:
+           bun-version-file: package.json
+ 
+       - name: Cache Bun install
+-        uses: actions/cache@v6
++        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+         with:
+           path: ~/.bun/install/cache
+           key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+@@ -55,8 +60,9 @@ jobs:
+   e2e:
+     name: make test-e2e
+     runs-on: ubuntu-latest
++    timeout-minutes: 30
+     steps:
+-      - uses: actions/checkout@v7
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+ 
+       # floci's image, the one Alchemy pins (the vendored source is at the catalog's version), and
+       # the Postgres floci runs RDS on, pulled while Bun installs; the runner keeps a step's
+@@ -70,12 +76,12 @@ jobs:
+             echo "pulled in $(( $(date +%s) - start )) s" > "$RUNNER_TEMP/pull.done"
+           ) > "$RUNNER_TEMP/pull.log" 2>&1 &
+ 
+-      - uses: oven-sh/setup-bun@v2
++      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+         with:
+           bun-version-file: package.json
+ 
+       - name: Cache Bun install
+-        uses: actions/cache@v6
++        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+         with:
+           path: ~/.bun/install/cache
+           key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+diff --git a/.github/workflows/claude-code-review.yml b/.github/workflows/claude-code-review.yml
+index 25c27b76..caa56ab7 100644
+--- a/.github/workflows/claude-code-review.yml
++++ b/.github/workflows/claude-code-review.yml
+@@ -20,6 +20,7 @@ jobs:
+     #   github.event.pull_request.author_association == 'FIRST_TIME_CONTRIBUTOR'
+ 
+     runs-on: ubuntu-latest
++    timeout-minutes: 30
+     permissions:
+       contents: read
+       pull-requests: read
+@@ -28,7 +29,7 @@ jobs:
+ 
+     steps:
+       - name: Checkout repository
+-        uses: actions/checkout@v4
++        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+         with:
+           fetch-depth: 1
+ 
+diff --git a/.github/workflows/claude.yml b/.github/workflows/claude.yml
+index 79862058..930bae11 100644
+--- a/.github/workflows/claude.yml
++++ b/.github/workflows/claude.yml
+@@ -18,6 +18,7 @@ jobs:
+       (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@claude')) ||
+       (github.event_name == 'issues' && (contains(github.event.issue.body, '@claude') || contains(github.event.issue.title, '@claude')))
+     runs-on: ubuntu-latest
++    timeout-minutes: 30
+     permissions:
+       contents: read
+       pull-requests: read
+@@ -26,7 +27,7 @@ jobs:
+       actions: read # Required for Claude to read CI results on PRs
+     steps:
+       - name: Checkout repository
+-        uses: actions/checkout@v4
++        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+         with:
+           fetch-depth: 1
+ 
+diff --git a/.husky/pre-commit b/.husky/pre-commit
+index 173be1ab..d1d3c1b5 100644
+--- a/.husky/pre-commit
++++ b/.husky/pre-commit
+@@ -1,3 +1,4 @@
++# shellcheck shell=sh
+ bun lint --staged
+ bun fmt --staged --check
+ make typecheck
+diff --git a/.husky/pre-push b/.husky/pre-push
+index b1c070a5..b721a02a 100644
+--- a/.husky/pre-push
++++ b/.husky/pre-push
+@@ -1 +1,2 @@
++# shellcheck shell=sh
+ make test
+diff --git a/.misc/lint/markdownlint-cli2.mjs b/.misc/lint/markdownlint-cli2.mjs
+index 1eb31c44..1d8232c2 100644
+--- a/.misc/lint/markdownlint-cli2.mjs
++++ b/.misc/lint/markdownlint-cli2.mjs
+@@ -98,10 +98,14 @@ const sourcePath = {
+ // A rule loads only where its paths: filter matches a file, so a filter that matches none loads it
+ // nowhere. git's glob reads * and ** as the harness does and has no braces, so a brace fails too;
+ // a filter with no slash it matches at the root alone, where the harness matches it at any depth.
++// Each glob is asked of git once: many rule files share one, and each git call reads the whole index.
++const matchesByGlob = new Map()
+ function matchesNoFile(glob) {
+-  return (
+-    git('ls-files', '--cached', '--others', '--exclude-standard', `:(glob)${glob}`).length === 0
+-  )
++  if (!matchesByGlob.has(glob)) {
++    const files = git('ls-files', '--cached', '--others', '--exclude-standard', `:(glob)${glob}`)
++    matchesByGlob.set(glob, files.length > 0)
++  }
++  return !matchesByGlob.get(glob)
+ }
+ 
+ const unmatchedFilter = {
+@@ -136,18 +140,18 @@ const overLimit = {
+   tags: ['rules'],
+ }
+ 
++const customRules = [missingPath, sourcePath, unmatchedFilter, overLimit]
++
+ export default {
+   config: {
+     // A prose line wraps at 100, as bun fmt's printWidth does the code; a line with no space past
+     // 100 (a lone link or code span) passes.
+     MD013: { code_blocks: false, headings: false, line_length: 100, tables: false },
+     default: false,
+-    'missing-path': true,
+-    'over-limit': true,
+-    'source-path': true,
+-    'unmatched-filter': true,
++    // `default: false` turns a custom rule off too, unsaid, unless its name is a key here.
++    ...Object.fromEntries(customRules.map(({ names: [name] }) => [name, true])),
+   },
+-  customRules: [missingPath, sourcePath, unmatchedFilter, overLimit],
++  customRules,
+   // The root file only: `true` searches the whole tree for .gitignore files, half of a run, and
+   // the repo's other ones are all in repos/.
+   gitignore: '.gitignore',
+diff --git a/Makefile b/Makefile
+index 9b2e50ab..5f2c578e 100644
+--- a/Makefile
++++ b/Makefile
+@@ -1,5 +1,9 @@
+ # Human interface for the monorepo. Recipes stay GNU Make 3.81 compatible (the macOS default).
+ 
++# A pipe fails when any command in it does: a gate whose list of files failed has checked nothing.
++# The option sits in SHELL, as Make 3.81 reads no .SHELLFLAGS.
++SHELL = /bin/bash -o pipefail
++
+ .DEFAULT_GOAL := help
+ 
+ .PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
+@@ -73,8 +77,9 @@ migration: ## Generate a migration from the entities, with no database: NAME=<na
+ 
+ # drizzle-kit's dry run: the JSON status decides, the text run shows the SQL, its stdin closed so a
+ # rename is reported, not asked. Soft here, strict in CI: docs/knowledge/database.md › Migrations.
++# Not grep -q, which closes the pipe at its match: a writer cut short fails the pipe (141).
+ migration-check: ## Fail when an entity changed without a migration
+-	@bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json 2>/dev/null | grep -q '"status":"no_changes"' || { \
++	@bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json 2>/dev/null | grep '"status":"no_changes"' >/dev/null || { \
+ 		bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain </dev/null; \
+ 		echo; echo 'The entities differ from kernel/data/migrations (above). Regenerate the one init:'; \
+ 		echo 'delete that folder and run make migration NAME=init (docs/knowledge/database.md › Migrations).'; \
+@@ -137,16 +142,19 @@ doc-lint: ## Lint the Markdown outside docs/tickets: width, paths, rule filters,
+ SHELLCHECK_IMAGE = koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
+ LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892
+ 
+-sh-lint: ## Lint the shell scripts outside repos/ and docs/tickets/ with ShellCheck (Docker running)
+-	@git ls-files -z -co --exclude-standard -- '*.sh' ':!:repos/' ':!:docs/tickets/' | xargs -0 -r \
++sh-lint: ## Lint the git hooks and the shell scripts outside repos/ and docs/tickets/ with ShellCheck (Docker running)
++	@git ls-files -z -co --exclude-standard -- '*.sh' '.husky/*' ':!:repos/' ':!:docs/tickets/' | xargs -0 \
+ 		docker run --rm -v "$(CURDIR):/mnt" -w /mnt $(SHELLCHECK_IMAGE) --rcfile .misc/lint/shellcheckrc
+ 
+-# The folders of .claude/ are listed: a glob over all of it walks .claude/worktrees/, every tree's
+-# node_modules and repos/ with it, before any exclude applies.
+-link-check: ## Check the relative links of README.md, docs/ and .claude/ with lychee (Docker running)
+-	@docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress \
+-		README.md 'docs/**/*.md' '.claude/*.md' '.claude/agents/**/*.md' '.claude/rules/**/*.md' \
+-		'.claude/skills/**/*.md'
++LYCHEE = docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress
++
++# git lists the files, as a glob walks node_modules/ and .claude/worktrees/ before any exclude
++# applies. .github/ stays out: the PR template's links are placeholders. A ticket is a record, and
++# its links to a heading that has since gone stay as they were written, so its anchors go unread.
++link-check: ## Check the Markdown's relative links and, outside docs/tickets/, their anchors with lychee (Docker running)
++	@git ls-files -z -co --exclude-standard -- '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/' | \
++		xargs -0 $(LYCHEE) --include-fragments
++	@$(LYCHEE) 'docs/tickets/**/*.md'
+ 
+ # /lab passes the parent of the step's first round as BASE and hands the list to the Rules
+ # reviewer.
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 964ae79f..7821902a 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -685,13 +685,6 @@ moves it into its own `Later` and deletes it here.
+   bound that must stay above the worker's timeout as either changes. The owner refused a rule by age
+   for a Run the api leaves queued (`queue-events` above); this entry, for the worker's start, is the
+   owner's (2026-11-21).
+-- (2026-11-22) `make link-check` passes a relative link whose `#anchor` names no heading: lychee
+-  runs without `--include-fragments`, so it checks the file alone. An agent's wrong anchor stayed
+-  green on 2026-11-22, and a probe link to a heading no doc held passed. The pinned
+-  lychee 0.24.2 has `--include-fragments`, which catches the probe and today fails 22 anchors, all
+-  in `docs/tickets/` (roadmap entries since removed, headings since renamed). Ways out to weigh:
+-  the flag, with those links fixed or `docs/tickets/` left out of it; or an anchor rule in
+-  `.misc/lint/markdownlint-cli2.mjs`, whose built-in `MD051` checks only a link within its file.
+ 
+ ### From the sweep of `chat-domain-unions`
+ 
+@@ -699,10 +692,6 @@ A sweep of 2026-12-23 held `runtime/`, `packages/`, `scripts/` and `.misc/` to w
+ redraw taught; a second agent tried to refute each finding. Each is read from the code, none
+ compiled or run.
+ 
+-- `.misc/lint/markdownlint-cli2.mjs`: the doc lint's custom rules are listed twice, in
+-  `customRules` and as keys of `config`. With `default: false` a rule added to the list alone
+-  reports nothing and `make doc-lint` stays green. Way out: build the keys from the list, each
+-  rule's first name.
+ - `runtime/apps/web.app.ts`, `buildWebMemo`: the files whose hash decides whether a deploy
+   rebuilds the web leave out `packages/schema`, which `apps/web/vite.config.ts` loads when it
+   builds, through `WebEnv` of `packages/ui/config` and `packages/config`; the page reaches none of
+@@ -1116,9 +1105,10 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+   `scripts/worktree/worktree.service.ts`, `scripts/main.ts` — Worth exploring
+ - Whether a record `Output` keeps a `Redacted` value encrypted in state; claimed, not run —
+   `runtime/common/app-env.ts` — open
+-- `.env.example` copies key names in another language and no test compares them; it also lists
+-  settings no declaration holds (`USER_SPEND_LIMIT_*`, `LOG_LEVEL`), so a comparison waits for
+-  every setting to be declared — `.env.example` — open
++- `.env.example` is compared by a unit test with the settings `AppEnv` and `AlchemyStage`
++  declare and with `WORKER_QUEUE`; it also lists settings no declaration holds
++  (`USER_SPEND_LIMIT_*`, `USER_ACTIVE_RUNS_LIMIT*`, `GLOBAL_BUDGET_PER_DAY_*`, `LOG_LEVEL`,
++  `INSPECT_PORT`), whose comparison waits for them to be declared — `.env.example` — open
+ - `MessageQueue.layerClientFromConfig`'s success path has no case: only its failing config is
+   tested — `packages/aws/queue/__tests__/message-queue.test.ts` — open
+ - L6: a `paths:` filter that is `/` alone gets an empty glob and passes `unmatched-filter`,
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index f0a1cca3..1b3b1312 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -28,6 +28,11 @@ language service's, in `make typecheck`.
+ the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
+ `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
+ repo's rules; `make sh-lint` hands ShellCheck its config with `--rcfile` for the same reason.
++It reads the `*.sh` outside `repos/` and `docs/tickets/`, and the git hooks of `.husky/`, each hook
++naming its shell by a `# shellcheck shell=sh` line, as Husky runs it by `sh` and it has no shebang.
++`make link-check` reads every Markdown file outside `repos/` and `.github/`, the folders' `CLAUDE.md`
++among them: each relative link names a file that exists and, outside `docs/tickets/`, its `#anchor`
++a heading of it. A ticket keeps its links as they were written, so its anchors are not checked.
+ Markdown is markdownlint's alone: `bun fmt` ignores `**/*.md`.
+ 
+ One unit file, or the tests whose name matches, through vitest itself (`vitest` without `run`
+@@ -386,7 +391,9 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
+   deploy's own AWS account, commented, and every other name the code reads, commented, each
+   group saying where it comes from under `make app-start` and on a deploy (`make`, the stack), as
+   a value set there is ignored at best, and at worst reaches a process or a Lambda the stack did
+-  not give it to. Nothing checks that it lists every name.
++  not give it to. A unit test of `runtime/` fails where it misses a field of `AppEnv` or
++  `AlchemyStage`, or `WORKER_QUEUE`; nothing checks a key written where it is read: `LOG_LEVEL`,
++  those of the limits, in the modules' settings, and `INSPECT_PORT`, in the `dev` scripts.
+ - **Quoting.** Strings are double-quoted (`ANTHROPIC_API_KEY="…"`), numbers are bare.
+ - **Loading.** `env = false` in `bunfig.toml` turns off Bun's own loading of `.env` files, so a
+   process reads only the files its command names. Alchemy's CLI, which `make` runs at the root,
+@@ -586,10 +593,11 @@ version.
+ 
+ ## TypeScript
+ 
+-- **Project references.** The root `tsconfig.json` has no files of its own and references every
+-  project, one per workspace. Each is a `composite` project that references what it imports;
+-  inside `kernel/`, `packages/` and `application/` one project holds every part, and review
+-  tells the parts apart ([Boundary guards](architecture.md#boundary-guards)).
++- **Project references.** The root `tsconfig.json` holds the root folder's own files
++  (`vitest.config.ts`) and references every other project, one per workspace. Each is a `composite`
++  project that references what it imports; inside `kernel/`, `packages/` and `application/` one
++  project holds every part, and review tells the parts apart
++  ([Boundary guards](architecture.md#boundary-guards)).
+ - **The Effect compiler's `tsc -b` is the only typecheck gate,** started by its own path
+   (`effect-tsgo get-exe-path`), so it holds on an install whose `prepare` did not patch `tsc`.
+   It walks the references, reports every type error, and runs the Effect language service,
+@@ -640,9 +648,9 @@ version.
+   [absence-spelled-by-its-kind](../../.claude/rules/effect/schemas.md#absence-spelled-by-its-kind).
+ - **`bun check` is not a gate.** Bun's native typechecker is faster and emits nothing, but it
+   ignores tsconfig `plugins`, so it passes an Effect value that is neither yielded nor assigned.
+-- **`tsc -b` writes only into `node_modules/.cache/tsc/<workspace>`.** `composite` cannot be
+-  combined with `noEmit` (TS6310), so the base config emits declarations only, into that
+-  gitignored cache. Nothing emitted is ever committed.
++- **`tsc -b` writes only into `node_modules/.cache/tsc/`,** a folder per workspace and `root/` for the
++  root's own files. `composite` cannot be combined with `noEmit` (TS6310), so the base config emits
++  declarations only, into that gitignored cache. Nothing emitted is ever committed.
+ - **The isolated linker** (`linker = "isolated"`) links each workspace only to the packages it
+   declares. An undeclared import fails at runtime and in `make typecheck` with TS2307. References
+   alone do not stop it.
+@@ -719,7 +727,10 @@ gate and none waits behind another: `make test-e2e` in one, the rest by a matrix
+ `check`'s gates (`test-unit` for `test`), each after
+ `bun install --frozen-lockfile` on the Bun that `packageManager` pins. A new gate in `check` needs
+ its line in that matrix. The e2e job pulls floci's image and `postgres:18-alpine` in the
+-background from its first steps, while Bun installs, and logs how long the pull took.
++background from its first steps, while Bun installs, and logs how long the pull took. The
++workflow's token only reads the repository, each job stops at its `timeout-minutes`, and each action
++is named by its commit with its version beside it: a new version is both, read from the action's
++own repository.
+ 
+ ## Troubleshooting
+ 
+diff --git a/runtime/__tests__/common/app-env.test.ts b/runtime/__tests__/common/app-env.test.ts
+index 286c8536..8bcc9b6d 100644
+--- a/runtime/__tests__/common/app-env.test.ts
++++ b/runtime/__tests__/common/app-env.test.ts
+@@ -2,19 +2,23 @@ import { fileURLToPath } from 'node:url'
+ 
+ import { BunFileSystem } from '@effect/platform-bun'
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, FileSystem, Path, Redacted } from 'effect'
++import { Effect, FileSystem, Path, Record as Rec, Redacted } from 'effect'
+ 
+ import * as Test from '@alchemy.run/test/Vitest'
+ 
+-import { AppEnv, appEnvFilePath } from '@app-template/kernel/config'
++import { AlchemyStage, AppEnv, appEnvFilePath } from '@app-template/kernel/config'
+ 
+ import { AppEnvResource } from '#runtime/common/app-env'
++import { workerQueueKey } from '#runtime/templates/lambda-worker.template'
+ 
+ const { test } = Test.make({ providers: AppEnvResource.provider() })
+ 
+ /** The script that hands the database's URL of `.alchemy/app.env` to the Postgres MCP server. */
+ const postgresMcp = fileURLToPath(new URL('../../../.misc/claude/postgres-mcp.sh', import.meta.url))
+ 
++/** The template of a tree's `.env`, which also lists, commented out, what make and the stack write. */
++const envExample = fileURLToPath(new URL('../../../.env.example', import.meta.url))
++
+ /** The env file's path in a folder of its own, whose name holds a space, as a tree's folder may. */
+ const envFilePath = Effect.gen(function* () {
+   const fs = yield* FileSystem.FileSystem
+@@ -88,6 +92,20 @@ describe('.misc/claude/postgres-mcp.sh', () => {
+   )
+ })
+ 
++describe('.env.example', () => {
++  it.effect.each([...Rec.values(AppEnv.key), ...Rec.values(AlchemyStage.key), workerQueueKey])(
++    'lists %s',
++    (key) =>
++      Effect.gen(function* () {
++        const fs = yield* FileSystem.FileSystem
++
++        const template = yield* fs.readFileString(envExample)
++
++        assert.match(template, new RegExp(`^(# )?${key}=`, 'm'))
++      }).pipe(Effect.provide(BunFileSystem.layer)),
++  )
++})
++
+ describe('AppEnvResource.buildPorts', () => {
+   it("gives a tree's api, web and the two processes' inspectors the four ports from its base", () => {
+     assert.deepStrictEqual(AppEnvResource.buildPorts(3030), {
+diff --git a/tsconfig.json b/tsconfig.json
+index effc91f1..8f451d8f 100644
+--- a/tsconfig.json
++++ b/tsconfig.json
+@@ -1,5 +1,10 @@
+ {
+-  "files": [],
++  "extends": "./tsconfig.base.json",
++  "compilerOptions": {
++    "rootDir": ".",
++    "outDir": "./node_modules/.cache/tsc/root"
++  },
++  "include": ["*"],
+   "references": [
+     { "path": "./application" },
+     { "path": "./kernel" },

@@ -1,5 +1,9 @@
 # Human interface for the monorepo. Recipes stay GNU Make 3.81 compatible (the macOS default).
 
+# A pipe fails when any command in it does: a gate whose list of files failed has checked nothing.
+# The option sits in SHELL, as Make 3.81 reads no .SHELLFLAGS.
+SHELL = /bin/bash -o pipefail
+
 .DEFAULT_GOAL := help
 
 .PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
@@ -73,8 +77,9 @@ migration: ## Generate a migration from the entities, with no database: NAME=<na
 
 # drizzle-kit's dry run: the JSON status decides, the text run shows the SQL, its stdin closed so a
 # rename is reported, not asked. Soft here, strict in CI: docs/knowledge/database.md › Migrations.
+# Not grep -q, which closes the pipe at its match: a writer cut short fails the pipe (141).
 migration-check: ## Fail when an entity changed without a migration
-	@bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json 2>/dev/null | grep -q '"status":"no_changes"' || { \
+	@bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json 2>/dev/null | grep '"status":"no_changes"' >/dev/null || { \
 		bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain </dev/null; \
 		echo; echo 'The entities differ from kernel/data/migrations (above). Regenerate the one init:'; \
 		echo 'delete that folder and run make migration NAME=init (docs/knowledge/database.md › Migrations).'; \
@@ -137,16 +142,19 @@ doc-lint: ## Lint the Markdown outside docs/tickets: width, paths, rule filters,
 SHELLCHECK_IMAGE = koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
 LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892
 
-sh-lint: ## Lint the shell scripts outside repos/ and docs/tickets/ with ShellCheck (Docker running)
-	@git ls-files -z -co --exclude-standard -- '*.sh' ':!:repos/' ':!:docs/tickets/' | xargs -0 -r \
+sh-lint: ## Lint the git hooks and the shell scripts outside repos/ and docs/tickets/ with ShellCheck (Docker running)
+	@git ls-files -z -co --exclude-standard -- '*.sh' '.husky/*' ':!:repos/' ':!:docs/tickets/' | xargs -0 \
 		docker run --rm -v "$(CURDIR):/mnt" -w /mnt $(SHELLCHECK_IMAGE) --rcfile .misc/lint/shellcheckrc
 
-# The folders of .claude/ are listed: a glob over all of it walks .claude/worktrees/, every tree's
-# node_modules and repos/ with it, before any exclude applies.
-link-check: ## Check the relative links of README.md, docs/ and .claude/ with lychee (Docker running)
-	@docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress \
-		README.md 'docs/**/*.md' '.claude/*.md' '.claude/agents/**/*.md' '.claude/rules/**/*.md' \
-		'.claude/skills/**/*.md'
+LYCHEE = docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress
+
+# git lists the files, as a glob walks node_modules/ and .claude/worktrees/ before any exclude
+# applies. .github/ stays out: the PR template's links are placeholders. A ticket is a record, and
+# its links to a heading that has since gone stay as they were written, so its anchors go unread.
+link-check: ## Check the Markdown's relative links and, outside docs/tickets/, their anchors with lychee (Docker running)
+	@git ls-files -z -co --exclude-standard -- '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/' | \
+		xargs -0 $(LYCHEE) --include-fragments
+	@$(LYCHEE) 'docs/tickets/**/*.md'
 
 # /lab passes the parent of the step's first round as BASE and hands the list to the Rules
 # reviewer.

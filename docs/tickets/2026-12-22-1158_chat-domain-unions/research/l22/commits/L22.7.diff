@@ -1,0 +1,128 @@
+diff --git a/.claude/CLAUDE.md b/.claude/CLAUDE.md
+index 7850a05c..cccf83d1 100644
+--- a/.claude/CLAUDE.md
++++ b/.claude/CLAUDE.md
+@@ -42,7 +42,7 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
+   `"workspace:*"` dependency is also a `references` entry of the workspace's `tsconfig.json`,
+   which no gate checks. Bun's version is `packageManager` and `@types/bun`, bumped together.
+ - `.env.example` lists every variable the code reads, commented, grouped by where its value comes
+-  from; nothing checks it against the code.
++  from; a unit test holds it to the keys the code declares, nothing to one written where it is read.
+ - The checks that refuse code: `package.json` `exports`, Bun's isolated linker, `tsc -b` references,
+   `bun lint` by the `[lint]` of `bunfig.toml`, the Effect language service's `diagnosticSeverity` in
+   `tsconfig.base.json`, and `make check`'s `migration-check` and `api-client-check`. A constraint
+diff --git a/.env.example b/.env.example
+index 6736c27c..72212493 100644
+--- a/.env.example
++++ b/.env.example
+@@ -54,6 +54,15 @@ ANTHROPIC_API_KEY=""
+ # STAGE=
+ # PORT_BASE=
+ 
++# How `make app-start` runs the apps, its MODE (`dev` unless named: AppMode of kernel/config), which
++# the scripts hand Alchemy's `dev` in its environment, over any value here. Never set here.
++# APP_MODE=
++
++# The port of an app's debugger, which `make api-dev` and `make workers-dev` hand the app's `dev`
++# script (apps/<app>/package.json): PORT_BASE plus 2, plus 3. Never set here: the script takes it
++# from make alone, not from this file.
++# INSPECT_PORT=
++
+ # ---- The apps ---------------------------------------------------------------------------------
+ 
+ # The level the api and the worker log from, `Info` when unset; their app layers read it
+@@ -64,6 +73,10 @@ ANTHROPIC_API_KEY=""
+ # database's binding adds the runtime's CA bundle (`lambdaEnv` of `yield* Database`).
+ # NODE_EXTRA_CA_CERTS=
+ 
++# The queue whose handler a worker's Lambda runs, which the stack sets on each
++# (runtime/templates/lambda-worker.template.ts). Never set here.
++# WORKER_QUEUE=
++
+ # What the stack hands the processes under `make app-start` (MODE=dev or local), in a
+ # `Command.Dev`'s environment and in `.alchemy/app.env` (runtime/common/app-env.ts, its names
+ # `AppEnv` of kernel/config): floci's address, region and the credentials it takes, the
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index ade3cff5..7821902a 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -1105,9 +1105,10 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+   `scripts/worktree/worktree.service.ts`, `scripts/main.ts` — Worth exploring
+ - Whether a record `Output` keeps a `Redacted` value encrypted in state; claimed, not run —
+   `runtime/common/app-env.ts` — open
+-- `.env.example` copies key names in another language and no test compares them; it also lists
+-  settings no declaration holds (`USER_SPEND_LIMIT_*`, `LOG_LEVEL`), so a comparison waits for
+-  every setting to be declared — `.env.example` — open
++- `.env.example` is compared by a unit test with the settings `AppEnv` and `AlchemyStage`
++  declare and with `WORKER_QUEUE`; it also lists settings no declaration holds
++  (`USER_SPEND_LIMIT_*`, `USER_ACTIVE_RUNS_LIMIT*`, `GLOBAL_BUDGET_PER_DAY_*`, `LOG_LEVEL`,
++  `INSPECT_PORT`), whose comparison waits for them to be declared — `.env.example` — open
+ - `MessageQueue.layerClientFromConfig`'s success path has no case: only its failing config is
+   tested — `packages/aws/queue/__tests__/message-queue.test.ts` — open
+ - L6: a `paths:` filter that is `/` alone gets an empty glob and passes `unmatched-filter`,
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 7d2f0a01..b4c9f663 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -391,7 +391,9 @@ floci serves again (`docker start alchemy-floci`, or a `make app-start`).
+   deploy's own AWS account, commented, and every other name the code reads, commented, each
+   group saying where it comes from under `make app-start` and on a deploy (`make`, the stack), as
+   a value set there is ignored at best, and at worst reaches a process or a Lambda the stack did
+-  not give it to. Nothing checks that it lists every name.
++  not give it to. A unit test of `runtime/` fails where it misses a field of `AppEnv` or
++  `AlchemyStage`, or `WORKER_QUEUE`; nothing checks a key written where it is read: `LOG_LEVEL`,
++  those of the limits, in the modules' settings, and `INSPECT_PORT`, in the `dev` scripts.
+ - **Quoting.** Strings are double-quoted (`ANTHROPIC_API_KEY="…"`), numbers are bare.
+ - **Loading.** `env = false` in `bunfig.toml` turns off Bun's own loading of `.env` files, so a
+   process reads only the files its command names. Alchemy's CLI, which `make` runs at the root,
+diff --git a/runtime/__tests__/common/app-env.test.ts b/runtime/__tests__/common/app-env.test.ts
+index 286c8536..8bcc9b6d 100644
+--- a/runtime/__tests__/common/app-env.test.ts
++++ b/runtime/__tests__/common/app-env.test.ts
+@@ -2,19 +2,23 @@ import { fileURLToPath } from 'node:url'
+ 
+ import { BunFileSystem } from '@effect/platform-bun'
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, FileSystem, Path, Redacted } from 'effect'
++import { Effect, FileSystem, Path, Record as Rec, Redacted } from 'effect'
+ 
+ import * as Test from '@alchemy.run/test/Vitest'
+ 
+-import { AppEnv, appEnvFilePath } from '@app-template/kernel/config'
++import { AlchemyStage, AppEnv, appEnvFilePath } from '@app-template/kernel/config'
+ 
+ import { AppEnvResource } from '#runtime/common/app-env'
++import { workerQueueKey } from '#runtime/templates/lambda-worker.template'
+ 
+ const { test } = Test.make({ providers: AppEnvResource.provider() })
+ 
+ /** The script that hands the database's URL of `.alchemy/app.env` to the Postgres MCP server. */
+ const postgresMcp = fileURLToPath(new URL('../../../.misc/claude/postgres-mcp.sh', import.meta.url))
+ 
++/** The template of a tree's `.env`, which also lists, commented out, what make and the stack write. */
++const envExample = fileURLToPath(new URL('../../../.env.example', import.meta.url))
++
+ /** The env file's path in a folder of its own, whose name holds a space, as a tree's folder may. */
+ const envFilePath = Effect.gen(function* () {
+   const fs = yield* FileSystem.FileSystem
+@@ -88,6 +92,20 @@ describe('.misc/claude/postgres-mcp.sh', () => {
+   )
+ })
+ 
++describe('.env.example', () => {
++  it.effect.each([...Rec.values(AppEnv.key), ...Rec.values(AlchemyStage.key), workerQueueKey])(
++    'lists %s',
++    (key) =>
++      Effect.gen(function* () {
++        const fs = yield* FileSystem.FileSystem
++
++        const template = yield* fs.readFileString(envExample)
++
++        assert.match(template, new RegExp(`^(# )?${key}=`, 'm'))
++      }).pipe(Effect.provide(BunFileSystem.layer)),
++  )
++})
++
+ describe('AppEnvResource.buildPorts', () => {
+   it("gives a tree's api, web and the two processes' inspectors the four ports from its base", () => {
+     assert.deepStrictEqual(AppEnvResource.buildPorts(3030), {

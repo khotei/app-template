@@ -81,6 +81,7 @@
   end is a new hook, lint rule or check script that refuses the break, nor one that counts a
   unit's lines. Until its end is made, the difference is an item of the open work the project's
   instructions name, naming each rule and each place.
+- **Applicability:** a gate the owner orders as a change of its own is no such end.
 - **Purpose:** a difference kept is copied from either side by the next agent and raised again by
   the next review; ended, it costs one decision once, and the rules and the code say one thing.
   Code written one way is no proof against a rule.
