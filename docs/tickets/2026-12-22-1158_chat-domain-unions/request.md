@@ -4154,3 +4154,9 @@ applications against the chat, the review of the base branch, its code review, a
 L7's build.
 
 > up limit of parallel runs how?
+
+## Part 406 — the owner asks whether the fable review and code review ran on the base's PR (verbatim)
+
+Sent on 2026-12-25 at about 09:15, while both ran over the head of PR #173.
+
+> Did u ran fable code review and review on https://github.com/khotei/app-template/pull/173 ?
