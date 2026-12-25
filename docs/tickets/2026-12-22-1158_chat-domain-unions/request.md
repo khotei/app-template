@@ -4375,3 +4375,18 @@ part 432 ("Решение 1. Ревью правил отмечало, что п
 строку, падают. Вписываю после таблицы?"), a run of the letter "v" typed after it:
 
 > ok
+
+## Part 435 — the owner says OK to the four explanations and to the second decision (verbatim)
+
+Sent on 2026-12-25 at about 10:25. He pasted the four explanations of the list "Ждут Вас"
+(the Intent's five replaced statements; the span names, 38 gone and 22 new; the rule file on
+backend tests, which loads on the repositories' folders alone; `Where.encode` and a lone
+date, left in `Later`) and wrote under them:
+
+> OK
+
+Then, under the second decision put to him ("Решение 2. Рекомендую: я переписываю Intent по
+Вашим поздним решениям, добавляю в него и в описание PR #173 смену имён spans, а в paths:
+правила — два glob. Делаю?"):
+
+> OK
