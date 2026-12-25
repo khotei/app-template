@@ -361,19 +361,31 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L7, `run` for `scripts/`, under the night's leave (parts 394 and 396): its
-settled Shape is brought up to the tree by its `shaper` (the third revision, redrawn only
-where L11's audit names a row); then its review as a plan where it adds a unit or an
-`Assumed:` line, its `### Shape` here, `run` by one `implementer` on a branch cut from
-`refactor/chat-domain-unions-L6`, its review and its draft PR into that branch. Built and
-reviewed, each with a draft PR on the one before and its close waiting for his yes with
-the `[D:ai]` blocks of its Notes: L11 (`L11.2` to `L11.6`, PR #168), L4 (`L4.159` to
-`L4.163`, PR #169), L6 (`L6.4` to `L6.6`). Then L8 (`packages/`), L9 (`kernel/` with
-`runtime/`), L10 (`apps/`), each `step` settled (parts 282 and 283; 298; 292) and
-brought up the same way.
-Written 2026-12-25 at `L6.7`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
-`review.md` and `branches.md`, then this file: `## L7`, the Notes of `## L6`, `## L4`
+Resume: L8, `step` for `packages/`, under the night's leave (parts 394 and 396): its
+settled Shape is brought up to the tree by its `shaper` (the fourth revision, kept at
+`L8.1`); then its review as a plan over what it redraws, its `### Shape` here, `run` by
+one `implementer`, its review and its draft PR into `refactor/chat-domain-unions-L6`.
+**L7 is stopped at its plan and waits for the owner's word:** the review of its plan met
+a loss of stored data that today's code has (`make worktree-remove` on a tree holding a
+worktree git lists in another letter case removes both). Its fourth revision, with the
+fix drawn, its question and its Notes are on `refactor/chat-domain-unions-L7` alone
+(`L7.1` to `L7.3`, draft PR #171 into L6's branch), in the worktree
+`.claude/worktrees/chat-domain-unions-L7-scripts`; this file's `## L7` here is still the
+second revision until that branch merges. Built and reviewed, each with a draft PR on
+the one before and its close waiting for his yes with the `[D:ai]` blocks of its Notes:
+L11 (`L11.2` to `L11.6`, PR #168), L4 (`L4.159` to `L4.163`, PR #169), L6 (`L6.4` to
+`L6.6`, PR #170). Then L9 (`kernel/` with `runtime/`) and L10 (`apps/`), each `step`
+settled (parts 298; 292) and brought up the same way, stacked on L8.
+Written 2026-12-25 at `L8.1`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
+`review.md` and `branches.md`, then this file: `## L8`, the Notes of `## L6`, `## L4`
 and `## L11`, Knowledge from part 383 and `Later`, whole.
+
+**Where L8's work runs since `L8.1`:** the worktree
+`.claude/worktrees/chat-domain-unions-L8-packages` of the main checkout, on
+`refactor/chat-domain-unions-L8`, cut from `refactor/chat-domain-unions-L6` at `L6.7`,
+with a stage and ports of its own (`make worktree NAME=chat-domain-unions-L8-packages
+KEEP=1`; its first `make test-e2e`: exit 0, 166 cases). The lab's notes are written
+there from `L8.1` on, but for L7's, which stay on L7's branch.
 
 **Where L6's work runs since `L6.1`:** the worktree
 `.claude/worktrees/chat-domain-unions-L6-user-identity` of the main checkout, on
@@ -3701,6 +3713,25 @@ make check
   and 5; a type check over L4's Shape as its review leaves it (L4's sixth revision adds a
   function beside `DbFilter.encode` in `packages/db/db-filter.ts`, a file of row 8); its
   branch `refactor/chat-domain-unions-L8`.
+
+- [N:ai] **The fourth revision is kept** (`L8.1`), under the night's leave (parts 394 and
+  396): the settled Shape above, the third revision, no longer applies to the tree
+  (`git apply --check` fails at a chat file that moved and at two tests of
+  `packages/schema`). Its `shaper` (`opus high`; 337,064 tokens, 75 tool calls; it stood
+  idle for ninety minutes on a run of its own and was stopped and resumed by the main
+  session) brought it up to L6's code, without L7 under it. Files:
+  [research/l8/packages-shape-v4.md](research/l8/packages-shape-v4.md),
+  `packages-shape-v4.diff`, `v4-commits/` (six), `v4-runs/`. Seen by the main session at
+  `c94dca6027`: the whole diff applies (25 files, +539 −225; outside `packages/` one test
+  fake of the chat and one page, `docs/knowledge/testing.md`) and its six commits in turn
+  give the same tree. What it redraws against the settled Shape, each by a run of its
+  own (`v4-runs/types-hold-the-bodies.txt`): `SchemaCodec.encode` and `decode`, and
+  `SchemaRowCodec.decodeOne` and `decodeMany`, state their answers by type parameters,
+  as with the settled spelling a body that answers its input unencoded or undecoded
+  compiles; `makeUpdate`'s answer stays inferred and the type `Written` is not made, as
+  stated it lets a set pass as the row; `generateMinted` takes what the Shape gave
+  `makeInsert`, which left the tree in L6. Row 2 (`toDotEnvLine`) stays though L11's
+  audit names it: no rule asks for the split. L7 and L8 edit no file in common.
 
 ## L9 — L5's unit 3, `kernel/` with `runtime/`: every reason named, one source a fact, true names
 

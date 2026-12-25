@@ -1,0 +1,134 @@
+Wrong bodies put to the compiler (effect-tsgo -b): how many errors, and the first of them.
+
+1. Over the BASE (1b3e00b3bf, types inferred) and the whole diff (C6):
+
+SchemaCodec.encode answers the value unencoded
+  over BASE: 11 errors
+    packages/aws/queue/message-queue.ts(132,43): error TS2345: Argument of type 'object' is not assignable to parameter of type 'string'.
+    packages/schema/__tests__/schema-row-codec.test.ts(64,58): error TS2379: Argument of type 'Option<Order>' is not assignable to parameter of type 'Option<{ readonly create
+    packages/schema/__tests__/schema-row-codec.test.ts(66,63): error TS2322: Type 'Order' is not assignable to type '{ readonly createdAt: Date; readonly customerId: string; 
+  over C6: 1 errors
+    packages/schema/schema-codec.ts(13,54): error TS2375: Type 'Effect<A, never, never>' is not assignable to type 'Effect<I, never, R>' with 'exactOptionalPropertyTypes: tru
+
+SchemaCodec.decode answers the row undecoded
+  over BASE: 4 errors
+    application/core/chat/__tests__/domain/chat/chat.model.test.ts(19,41): error TS2379: Argument of type 'Option<Chat>' is not assignable to parameter of type 'Option<{ read
+    application/generic/user/data/user.repository.ts(40,3): error TS2322: Type 'Effect<{ getOne: (where: UserWhere) => Effect<{ readonly createdAt: Date; readonly id: string;
+    application/supporting/usage/data/llm-price.repository.ts(53,3): error TS2322: Type 'Effect<{ getOne: (where: { readonly model: string; }) => Effect<{ readonly cacheReadN
+  over C6: 1 errors
+    packages/schema/schema-codec.ts(24,56): error TS2375: Type 'Effect<I, never, never>' is not assignable to type 'Effect<A, never, R>' with 'exactOptionalPropertyTypes: tru
+
+decodeOne answers the row undecoded
+  over BASE: 3 errors
+    application/core/chat/__tests__/domain/chat/chat.model.test.ts(19,41): error TS2379: Argument of type 'Option<Chat>' is not assignable to parameter of type 'Option<{ read
+    application/generic/user/data/user.repository.ts(40,3): error TS2322: Type 'Effect<{ getOne: (where: UserWhere) => Effect<{ readonly createdAt: Date; readonly id: string;
+    application/supporting/usage/data/llm-price.repository.ts(53,3): error TS2322: Type 'Effect<{ getOne: (where: { readonly model: string; }) => Effect<{ readonly cacheReadN
+  over C6: 1 errors
+    packages/schema/schema-row-codec.ts(121,14): error TS2375: Type 'Effect<Option<I>, never, never>' is not assignable to type 'Effect<Option<A>, never, R>' with 'exactOptio
+
+decodeMany answers the rows undecoded
+  over BASE: 2 errors
+    application/supporting/usage/data/llm-price.repository.ts(53,3): error TS2322: Type 'Effect<{ getOne: (where: { readonly model: string; }) => Effect<LlmPrice, LlmPriceNot
+    application/supporting/usage/data/llm-usage.repository.ts(72,3): error TS2322: Type 'Effect<{ insert: (given: readonly Pick<LlmUsage, "cacheReadTokens" | "cacheWriteToken
+  over C6: 1 errors
+    packages/schema/schema-row-codec.ts(126,15): error TS2375: Type 'Effect<readonly I[], never, never>' is not assignable to type 'Effect<readonly A[], never, R>' with 'exac
+
+makeUpdate answers the set as the row
+  over BASE: 6 errors
+    packages/schema/__tests__/schema-row-codec.test.ts(216,51): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+    packages/schema/__tests__/schema-row-codec.test.ts(251,60): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+    packages/schema/__tests__/schema-row-codec.test.ts(269,64): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+  over C6: 6 errors
+    packages/schema/__tests__/schema-row-codec.test.ts(216,51): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+    packages/schema/__tests__/schema-row-codec.test.ts(251,60): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+    packages/schema/__tests__/schema-row-codec.test.ts(269,64): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+
+makeUpdate answers the row as the set
+  over BASE: 2 errors
+    application/core/chat/infra/data/chat.repository.ts(98,34): error TS2769: No overload matches this call.
+    application/supporting/usage/data/llm-price.repository.ts(68,39): error TS2769: No overload matches this call.
+  over C6: 2 errors
+    application/core/chat/infra/data/chat.repository.ts(98,34): error TS2769: No overload matches this call.
+    application/supporting/usage/data/llm-price.repository.ts(68,39): error TS2769: No overload matches this call.
+
+encodeInsert answers the record unencoded
+  over BASE: 0 errors
+  over C6: 0 errors
+
+SchemaCodec.encode without orDie
+  over BASE: 5 errors
+    packages/aws/queue/message-queue.ts(130,7): error TS2322: Type '(message: MessageOf<K>) => Effect<void, QueueError | SchemaError, never>' is not assignable to type '(mess
+    packages/aws/queue/message-queue.ts(130,7): error TS377003: Missing errors SchemaError in the expected Effect type. effect(missingEffectError)
+    packages/config/config-fields.ts(59,7): error TS2375: Type 'Effect<ConfigEntriesOf<F>, SchemaError, EncodingServices<F>>' is not assignable to type 'Effect<ConfigEntriesO
+    packages/config/config-fields.ts(59,7): error TS377003: Missing errors SchemaError in the expected Effect type. effect(missingEffectError)
+  over C6: 2 errors
+    packages/schema/schema-codec.ts(13,54): error TS2375: Type 'Effect<I, SchemaError, R>' is not assignable to type 'Effect<I, never, R>' with 'exactOptionalPropertyTypes: t
+    packages/schema/schema-codec.ts(13,54): error TS377003: Missing errors SchemaError in the expected Effect type. effect(missingEffectError)
+
+generateMinted without orDie, its cast gone with it
+  over BASE: 41 errors
+    packages/schema/__tests__/schema-model.test.ts(35,42): error TS2344: Type '{ readonly createdAt: Utc; readonly id: string & Brand<"OrderId">; readonly updatedAt: Utc; }' 
+    application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts(47,28): error TS2769: No overload matches this call.
+    application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts(66,46): error TS2322: Type '{ message: { readonly [x: string]: unknown; }; run: { readonly [x: string]: un
+    application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts(159,76): error TS2739: Type '{ readonly [x: string]: unknown; }' is missing the following properties from 
+  over C6: 2 errors
+    packages/schema/schema-model.ts(68,5): error TS2375: Type 'Effect<{ readonly [x: string]: unknown; }, Issue, never>' is not assignable to type 'Effect<Minted<M>, never, n
+    packages/schema/schema-model.ts(68,5): error TS377003: Missing errors AnyOf | Composite | Encoding | Filter | Forbidden | InvalidType | InvalidValue | MissingKey | OneOf 
+
+decodeUnknownOne answers the undecoded row
+  over C4: 0 errors
+  over C6: 1 errors
+    packages/schema/schema-row-codec.ts(135,7): error TS2375: Type 'Effect<Option<unknown>, never, never>' is not assignable to type 'Effect<Option<A>, never, never>' with 'e
+
+decodeUnknownMany answers the undecoded rows
+  over C4: 0 errors
+  over C6: 1 errors
+    packages/schema/schema-row-codec.ts(140,7): error TS2375: Type 'Effect<readonly unknown[], never, never>' is not assignable to type 'Effect<readonly A[], never, never>' w
+
+2. The same wrong bodies over the types rows 6 and 7 settled in the third revision (stated by the codec's or the model's own
+   members, as Effect<Codec['Encoded'], …>), drawn over 1b3e00b3bf with L7's diff; here 'BASE' is that tree and 'C6' the settled spelling:
+
+SchemaCodec.encode answers the value unencoded
+  over BASE: 11 errors
+    packages/aws/queue/message-queue.ts(132,43): error TS2345: Argument of type 'object' is not assignable to parameter of type 'string'.
+    packages/schema/__tests__/schema-row-codec.test.ts(64,58): error TS2379: Argument of type 'Option<Order>' is not assignable to parameter of type 'Option<{ readonly create
+    packages/schema/__tests__/schema-row-codec.test.ts(66,63): error TS2322: Type 'Order' is not assignable to type '{ readonly createdAt: Date; readonly customerId: string; 
+  over C6: 0 errors
+
+SchemaCodec.decode answers the row undecoded
+  over BASE: 4 errors
+    application/core/chat/__tests__/domain/chat/chat.model.test.ts(19,41): error TS2379: Argument of type 'Option<Chat>' is not assignable to parameter of type 'Option<{ read
+    application/generic/user/data/user.repository.ts(40,3): error TS2322: Type 'Effect<{ getOne: (where: UserWhere) => Effect<{ readonly createdAt: Date; readonly id: string;
+    application/supporting/usage/data/llm-price.repository.ts(53,3): error TS2322: Type 'Effect<{ getOne: (where: { readonly model: string; }) => Effect<{ readonly cacheReadN
+  over C6: 0 errors
+
+decodeOne answers the row undecoded
+  over BASE: 3 errors
+    application/core/chat/__tests__/domain/chat/chat.model.test.ts(19,41): error TS2379: Argument of type 'Option<Chat>' is not assignable to parameter of type 'Option<{ read
+    application/generic/user/data/user.repository.ts(40,3): error TS2322: Type 'Effect<{ getOne: (where: UserWhere) => Effect<{ readonly createdAt: Date; readonly id: string;
+    application/supporting/usage/data/llm-price.repository.ts(53,3): error TS2322: Type 'Effect<{ getOne: (where: { readonly model: string; }) => Effect<{ readonly cacheReadN
+  over C6: 0 errors
+
+decodeMany answers the rows undecoded
+  over BASE: 2 errors
+    application/supporting/usage/data/llm-price.repository.ts(53,3): error TS2322: Type 'Effect<{ getOne: (where: { readonly model: string; }) => Effect<LlmPrice, LlmPriceNot
+    application/supporting/usage/data/llm-usage.repository.ts(72,3): error TS2322: Type 'Effect<{ insert: (given: readonly Pick<LlmUsage, "cacheReadTokens" | "cacheWriteToken
+  over C6: 0 errors
+
+makeUpdate answers the set as the row
+  over BASE: 6 errors
+    packages/schema/__tests__/schema-row-codec.test.ts(216,51): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+    packages/schema/__tests__/schema-row-codec.test.ts(251,60): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+    packages/schema/__tests__/schema-row-codec.test.ts(269,64): error TS2322: Type 'Date' is not assignable to type 'Utc & Brand<"Override">'.
+  over C6: 0 errors
+
+makeUpdate answers the row as the set
+  over BASE: 2 errors
+    application/core/chat/infra/data/chat.repository.ts(98,34): error TS2769: No overload matches this call.
+    application/supporting/usage/data/llm-price.repository.ts(68,39): error TS2769: No overload matches this call.
+  over C6: 0 errors
+
+encodeInsert answers the record unencoded
+  over BASE: 0 errors
+  over C6: 0 errors
+

@@ -1,0 +1,3 @@
+ConfigWriter.write interrupted 600 times (20 bytes, 200 kB, 3 MB in turn, at varied moments) on real files, macOS, Bun:
+BASE: {"interrupts":600,"temporaryFilesLeft":150,"ofThemWithContent":0,"settingsFileOld":378,"settingsFileBroken":0}
+C6: {"interrupts":600,"temporaryFilesLeft":0,"ofThemWithContent":0,"settingsFileOld":372,"settingsFileBroken":0}
