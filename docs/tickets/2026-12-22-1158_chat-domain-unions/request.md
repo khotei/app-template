@@ -4146,3 +4146,11 @@ and the audit of part 400 was being prepared.
 Sent on 2026-12-25 at about 08:35, right after part 403, before the reviews were started.
 
 > With aligment of our tickets goals
+
+## Part 405 — the owner asks how to raise the limit of parallel runs (verbatim)
+
+Sent on 2026-12-25 at about 09:00, while four background runs worked: the audit of the
+applications against the chat, the review of the base branch, its code review, and the review of
+L7's build.
+
+> up limit of parallel runs how?
