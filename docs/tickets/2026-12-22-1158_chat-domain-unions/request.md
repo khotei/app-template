@@ -4691,3 +4691,13 @@ merged:
 Sent on 2026-12-25 at about 16:49 (the machine's clock), right after part 467:
 
 > find options because create udpate if more techincal, but this should be like business
+
+## Part 469 — the owner takes the pairs with business words (verbatim)
+
+Sent on 2026-12-25 at about 16:55 (the machine's clock), quoting the heading of option B of the
+message that put three options for what `LlmPriceChanges.diff` answers (A: `added` and
+`changed`, both lists ready to store; B: `added` and `changed` as pairs
+`readonly [listed: LlmModelPrice, stored: LlmPrice]`, the use case building the price to
+store; C: `firstListed` and `repriced`):
+
+> Вариант B: Ваши пары, с деловыми словами. Типобезопасность даёт кортеж с именованными элементами: OK

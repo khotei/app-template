@@ -379,8 +379,9 @@ tree from `L17.1` on (`.claude/worktrees/chat-domain-unions-L17-tests`,
 of its own). Where it stands:
 1. **L15** is merged (#184), **L16** (#183) and **L14** (#182) too; their closes are open
    with L10's.
-2. An answer owed to the owner (parts 467 and 468): business names for what
-   `LlmPriceChanges.diff` answers, in place of `create` and `update`; options put to him.
+2. The price diff in business words (part 469) is built as `L16.15` and `L16.16` on the
+   fix branch `refactor/chat-domain-unions-L16.15`, in L16's tree, PR #185 into the lab's
+   branch; once merged, this tree takes the lab's branch forward when no agent reads it.
 3. **L17**, in this tree, on part 463: the tests by level (the chat's integration cases
    at its use cases, the system suite's trim); its plan is
    [research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3, drawn
@@ -7452,6 +7453,15 @@ decided, 20 standing), which he asked for in part 400 ("в остальных а
   above `LlmPriceChanges` and exported from no entry, as nothing else names it. On
   `L16.14` the main session's `make check`: exit 0, 597 unit and 156 e2e cases, link
   check 0 errors.
+- [N:ai] A fix after the merge, on the owner's word of part 469: the fix branch
+  `refactor/chat-domain-unions-L16.15`, cut from the lab's branch at `d418cf0c52` in
+  L16's tree, by the same `implementer`. `L16.15`: `LlmPriceDiff` holds `added` and
+  `changed`, a changed price as a labelled pair of the listed and the stored one; `diff`
+  builds no price, the use case does. One `reviewer` (`opus medium`, 166,662 tokens) read
+  it: behaviour kept over 8 lists and 4 stores, three findings, all fixed as `L16.16`
+  (the diff's parameters named `listed` and `stored`, a test title, the bent rule named
+  in the message). On `L16.16` the main session's `make check`: exit 0, 600 unit and 156
+  e2e cases, link check 0 errors. PR #185.
 
 ### Shape
 
@@ -10862,10 +10872,19 @@ git grep -nP 'LlmUsageTotalsFields|annotateCurrentSpan|identity\.model|\b(?!refr
   126 gaps standing and none edited.
 - [D] 2026-12-25, parts 467 and 468: on `LlmPriceDiff` he proposes "new" and "updated:
   [new, old][] and typesafe by tuple type", then asks for options, as "create udpate if
-  more techincal, but this should be like business". Open: options are put to him; the
-  fields `create` and `update` of `L16.14` stand until he picks.
+  more techincal, but this should be like business". ~~Open: options are put to him; the
+  fields `create` and `update` of `L16.14` stand until he picks.~~ → part 469 below
+- [D] 2026-12-25, part 469, "OK" to option B: `LlmPriceDiff` holds `added` and `changed`,
+  a changed price as a pair `readonly [listed: LlmModelPrice, stored: LlmPrice]`, and the
+  use case builds the price to store. His instruction bends a clause of
+  `business-rule-is-pure` ("the next value to write"), named in `L16.16`'s message.
 
 ## Later
+
+- From `L16.15`: the example of `verb-marks-the-kind-of-work`
+  (`.claude/rules/principles/names.md:72`) reads "`diff(wanted, stored)` returns what to
+  create and what to update", while the one `diff` of the code now answers what was added
+  and what changed, on the owner's word (part 469); the rule's line is his to reword.
 
 - From L16's build review: `LlmUsagePeriod` and
   `LlmUsageGlobalBudgetTerm` hold the same two fields, so a term handed as `period` to
