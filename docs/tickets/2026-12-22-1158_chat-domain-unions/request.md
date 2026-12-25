@@ -4202,3 +4202,15 @@ and `identity` stayed in the older layout of folders by a decision that put the 
 Sent on 2026-12-25 at about 11:15.
 
 > what is state of ticket now?
+
+## Part 412 — the owner has the base's results kept for the end (verbatim)
+
+Sent on 2026-12-25 at about 12:05, after the state of the ticket and its six questions.
+
+> ok save these all results of base I'll review it in the end
+
+## Part 413 — the owner asks what waits for him apart from the base (verbatim)
+
+Sent on 2026-12-25 at about 12:15, while the results were being saved.
+
+> what is wating for me, not on base
