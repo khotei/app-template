@@ -4,7 +4,8 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 
 ## Modules
 
-- A module `application/<type>/<module>/` in chat's layout, which a new module takes, holds
+- A module `application/<type>/<module>/` in chat's layout, which a new module takes, holds, each
+  folder only where it has files,
   `domain/` (its `index.ts` the model entry; a folder per model, `<model>/`: `.model` with its
   errors, `.util` with its id and value schemas, which imports `effect`,
   `@app-template/packages/schema` and other `.util` files, never a model; its rule
@@ -15,16 +16,15 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   `adapters/`, `settings/`) and its entry `index.ts`.
 - `user` and `usage` hold `domain/`, `data/` (the repositories) and `services/facade/` (what the
   root `index.ts` exports), user also `use-cases/`, which that `index.ts` exports too, usage also
-  `services/<model>/` and `adapters/`; `identity` holds `domain/` and `services/facade/`. Their
-  services are `.service`; a file added to one follows its module's layout, and a queue of any
-  module sits in its `infra/queues/`.
+  `services/<model>/` and `adapters/`. Their services are `.service`; a file added to one follows its
+  module's layout, and a queue of any module sits in its `infra/queues/`.
   `__tests__/` mirrors a module, its support entry `/testing`. Only an entry is an `index.ts`,
   and every module's root one imports no workspace and no `@effect/*` package.
 - Inside chat's layout, `domain/` imports none of its other folders; `infra/` imports its
   `domain/`; `services/` import `domain/`, `infra/data/` and `infra/settings/`, and
   `infra/queues/` or `infra/adapters/` only in a role service a process provides one for;
   `use-cases/` import those and `services/`; `controllers/` import those and `use-cases/`.
-- Inside user's, usage's and identity's layout, `domain/` imports none of its other folders;
+- Inside user's and usage's layout, `domain/` imports none of its other folders;
   `data/` and `adapters/` import its `domain/`, never `services/`; `services/` and `use-cases/`
   import `domain/` and `data/`; `services/` import `adapters/` only in a role service a process
   provides one for.

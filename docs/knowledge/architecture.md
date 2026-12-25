@@ -28,9 +28,9 @@ Every dependency points inward, from the boundary to the behaviour to the data:
   class per command; its `controllers/` a class per actor, for the reads and the plain acts; its
   `services/` the classes with I/O its use cases share, each named for its role; its `infra/` the
   repositories (`data/`), its events and a queue's class per event (`queues/`), the services over a
-  client (`adapters/`, the chat's assistant) and its settings (`settings/`). `user`, `usage` and
-  `identity` keep an older cut: `services/`, in `user` and `usage` also `data/`, in `user`
-  `use-cases/` and in `usage` `adapters/`
+  client (`adapters/`, the chat's assistant) and its settings (`settings/`). `user` and
+  `usage` keep an older cut: `services/facade/` and `data/`, in `user` `use-cases/` and in `usage`
+  `adapters/`
   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
   at its root, the module's public surface:
   `index.ts`, its entry, re-exporting the services another part calls, and `domain/index.ts`,
@@ -89,7 +89,7 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
 | a module's `services/`, `use-cases/` and `controllers/`, and chat's `infra/settings/` | ✗; another module's entry only | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, `db`'s `DbTransaction` alone, and `config`'s `ConfigToggle` for a setting | review |
 | a module's `queues/` and `adapters/`, under `infra/` in chat's layout | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `import/no-cycle` on a cycle, else review |
 | a module's `domain/index.ts` | ✗; of its module only a model folder's `.model`, `-state` and `.util` files, never a rule group but a `-state` | ✗ | ✗ | ✗ | ✗ | `schema` only | review |
-| a module's `index.ts`, its entry | ✗; of its module only a file of `services/facade/`, in `user` its use cases too, or in chat's layout its use cases, controllers, settings and its assistant (`infra/adapters/*.llm`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | review |
+| a module's `index.ts`, its entry | ✗; of its module only its services, use cases, controllers, settings and its assistant (`infra/adapters/*.llm`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | review |
 | `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | review |
 | `kernel/data` | ✗ | ✗ | ✗ | — | ✗ | ✓ | TS2307, a module, `use-cases`; a part of the kernel: `import/no-cycle` on a cycle, else review |
 | rest of `kernel` | ✗ | ✗ | ✗ | ✓ | ✓, the parts below it | ✓ | TS2307, a module, `use-cases`; a part above or beside it: `import/no-cycle` on a cycle, else review |

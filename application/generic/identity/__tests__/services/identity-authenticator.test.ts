@@ -14,7 +14,7 @@ import {
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import { IdentityClaims, IdentityUnknownError } from '#identity/domain/identity/identity.model'
-import { IdentityAuthenticator } from '#identity/services/facade/identity-authenticator.service'
+import { IdentityAuthenticator } from '#identity/services/identity-authenticator'
 
 const storedUser = new User({
   createdAt: epoch,
