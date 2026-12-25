@@ -6,13 +6,13 @@ import { Effect } from 'effect'
 import { flipSqlError } from '@app-template/packages/db/testing/e2e'
 
 import { DatabaseClient } from '#kernel/data/database.client'
-import { type LlmUsageColumns, llmUsages } from '#kernel/data/llm/llm-usage.table'
+import { llmUsages } from '#kernel/data/llm/llm-usage.table'
 import { users } from '#kernel/data/user/user.table'
 import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
 
 const userId = '0192d4e0-7b3a-7c00-8000-0000000000b0'
 
-const answered: LlmUsageColumns = {
+const answered = {
   cacheReadTokens: 100,
   cacheWriteTokens: 5,
   costEstimated: false,
@@ -26,7 +26,7 @@ const answered: LlmUsageColumns = {
   periodStartedAt: new Date('2026-12-13T00:00:00.123Z'),
   purpose: 'reply',
   userId,
-}
+} satisfies typeof llmUsages.$inferInsert
 
 describe('llm_usages', () => {
   it.effect.each([

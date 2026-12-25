@@ -15,8 +15,8 @@ is reached only through Effect: every query is an `Effect`, never a promise.
 ## Schema and entity files
 
 The data layer, `kernel/data/<topic>/`, declares each table in `<name>.table.ts`, with its
-columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a repository or a test reads
-it. No table has an entity: the repositories speak their modules' models, chat's keeping the shape
+columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a read nests the table's row.
+No table has an entity: the repositories speak their modules' models, chat's keeping the shape
 of a read's row in their own file; the bucket's entity is `kernel/data/file/file.entity.ts`. What
 each may import: [kernel/CLAUDE.md](../../kernel/CLAUDE.md), and for a module's `infra/data/`,
 [application/CLAUDE.md](../../application/CLAUDE.md).
@@ -132,8 +132,9 @@ yield* chats.update([first, second]) // one statement a chat, in the caller's tr
   `UserRepository.insertCredential` takes the credential `{ hash, kind, userId }` with no codec, as
   no model declares its row, its caller setting `userId` from the user it stored; it takes one, no
   list, and answers nothing, as a span keeps what its effect answers and a hash belongs in none.
-- A `jsonb` column carries its shape's type (`jsonb().$type<RunFailure>()`),
-  declared as a schema beside the table, so the row Drizzle returns fits the model's.
+- A `jsonb` column carries its shape's type (`jsonb().$type<RunFailure>()`), declared beside the
+  table, as a schema where the row's columns schema reads it, so the row Drizzle returns fits the
+  model's.
 
 ## Relations
 

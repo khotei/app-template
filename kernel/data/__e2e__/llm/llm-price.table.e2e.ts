@@ -4,10 +4,10 @@ import { Effect } from 'effect'
 import { flipSqlError } from '@app-template/packages/db/testing/e2e'
 
 import { DatabaseClient } from '#kernel/data/database.client'
-import { type LlmPriceColumns, llmPrices } from '#kernel/data/llm/llm-price.table'
+import { llmPrices } from '#kernel/data/llm/llm-price.table'
 import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
 
-const sonnet: LlmPriceColumns = {
+const sonnet = {
   cacheReadNanousd: 100,
   cacheWriteNanousd: 2_500,
   createdAt: new Date('2026-12-14T00:00:00.123Z'),
@@ -16,7 +16,7 @@ const sonnet: LlmPriceColumns = {
   model: 'claude-sonnet-5-5',
   outputNanousd: 10_000,
   updatedAt: new Date('2026-12-14T00:00:00.123Z'),
-}
+} satisfies typeof llmPrices.$inferInsert
 
 describe('llm_prices', () => {
   it.effect.each([

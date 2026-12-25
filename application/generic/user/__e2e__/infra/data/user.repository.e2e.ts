@@ -1,8 +1,10 @@
+import { createSelectSchema } from 'drizzle-orm/effect-schema'
+
 import { assert, describe, it } from '@effect/vitest'
 import { DateTime, Effect, Exit, Layer, Schema } from 'effect'
 import { SqlError } from 'effect/sql'
 
-import { CredentialColumns, credentials, DatabaseClient, users } from '@app-template/kernel/data'
+import { credentials, DatabaseClient, users } from '@app-template/kernel/data'
 import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
 import { SchemaRowCodec } from '@app-template/packages/schema'
 import { assertSchemaEquals } from '@app-template/packages/testing'
@@ -91,10 +93,9 @@ describe('UserRepository', () => {
         const credential = { ...adaCredential, userId: ada.id }
         const answered = yield* repository.insertCredential(credential)
 
+        const rows = yield* db.select().from(credentials)
         assert.isUndefined(answered)
-        assertSchemaEquals(Schema.Array(CredentialColumns), yield* db.select().from(credentials), [
-          credential,
-        ])
+        assertSchemaEquals(Schema.Array(createSelectSchema(credentials)), rows, [credential])
       }).pipe(Effect.provide(RepositoryTest)),
     )
 

@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { createSelectSchema } from 'drizzle-orm/effect-schema'
 
 import { assert, describe, it } from '@effect/vitest'
 import { Effect, Schema } from 'effect'
@@ -7,16 +8,16 @@ import { flipSqlError } from '@app-template/packages/db/testing/e2e'
 import { assertSchemaEquals } from '@app-template/packages/testing'
 
 import { DatabaseClient } from '#kernel/data/database.client'
-import { CredentialColumns, credentials, users } from '#kernel/data/user/user.table'
+import { credentials, users } from '#kernel/data/user/user.table'
 import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
 
 const userId = '0192d4e0-7b3a-7c00-8000-0000000000e0'
 
-const credential: CredentialColumns = {
+const credential = {
   hash: 'a'.repeat(64),
   kind: 'secret',
   userId,
-}
+} satisfies typeof credentials.$inferInsert
 
 describe('credentials', () => {
   it.effect('takes a hash of every lower-case hex digit through its check on hash', () =>
@@ -27,7 +28,7 @@ describe('credentials', () => {
       const everyDigit = { ...credential, hash: '0123456789abcdef'.repeat(4) }
       const rows = yield* db.insert(credentials).values(everyDigit).returning()
 
-      assertSchemaEquals(Schema.Array(CredentialColumns), rows, [everyDigit])
+      assertSchemaEquals(Schema.Array(createSelectSchema(credentials)), rows, [everyDigit])
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 
@@ -56,7 +57,7 @@ describe('credentials', () => {
       yield* db.delete(users).where(eq(users.id, userId))
 
       const rows = yield* db.select().from(credentials)
-      assertSchemaEquals(Schema.Array(CredentialColumns), rows, [])
+      assert.lengthOf(rows, 0)
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 })
