@@ -44,7 +44,7 @@ describe('WebApp.layer', () => {
       assert.match(
         html,
         new RegExp(
-          `<(\\w+)[^>]* id="${rootId}"[^>]*>.*<p class="health">API status: checking…</p>.*</\\1>`,
+          `<(\\w+)\\b[^>]* id="${rootId}"[^>]*>(?:(?!</\\1>).)*<p class="health">API status: checking…</p>`,
         ),
       )
       // No query settled on the server: the health check is left to the browser.

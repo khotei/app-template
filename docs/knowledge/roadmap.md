@@ -888,7 +888,7 @@ row, the first three below.
   with no row written; only the workers' manifest, which lacks `@effect/ai-anthropic`
   (`apps/workers/package.json`), stops it today; a ban on `AnthropicClient` outside `kernel/llm`
   by `no-restricted-imports`' `importNames` in the `[lint]` of `bunfig.toml` would refuse it
-  (Hunt of the recut, shown) — `apps/workers/workers.layer.ts:40-43`.
+  (Hunt of the recut, shown) — `apps/workers/workers.layer.ts:36-39`.
 - `LlmRequestUsage.stopReason` carries the wire's `null` into code; an `Option` per
   `absence-spelled-by-its-kind` (judgement) — `kernel/llm/llm-request-usage.ts:17`.
 - The fallback to the code's price as a unit of its own, not a `catchTag` inside the meter's
