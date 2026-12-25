@@ -2,6 +2,8 @@ import { assert, describe, it, layer } from '@effect/vitest'
 import { Array as Arr, Duration, Effect, Option, Order, Schedule } from 'effect'
 import { SqlClient } from 'effect/sql'
 
+import { ChatNotFoundError } from '@app-template/application/chat/domain'
+import { assertSchemaEquals } from '@app-template/packages/testing'
 import { ApiRun } from '@app-template/rest-api'
 import { ApiClient, StrangerApiClient } from '@app-template/rest-api/testing'
 
@@ -151,7 +153,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
           .delete({ params: { chatId: chat.id } })
           .pipe(Effect.flip)
 
-        assert.deepInclude(refused, { _tag: 'ChatNotFoundError', id: chat.id })
+        assertSchemaEquals(ChatNotFoundError, refused, new ChatNotFoundError({ id: chat.id }))
         assert.deepStrictEqual(yield* api.chats.get({ params: { chatId: chat.id } }), chat)
       }),
     )
