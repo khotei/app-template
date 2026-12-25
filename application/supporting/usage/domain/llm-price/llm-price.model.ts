@@ -16,6 +16,8 @@ export type LlmTokenPrices = typeof LlmTokenPrices.Type
 
 /** A language model's price as `llm_prices` holds it, one row per model, changed in place. */
 export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
+  ...LlmTokenPrices.fields,
+  createdAt: Model.DateTimeInsertFromDate,
   id: Model.UuidV7Insert(LlmPriceId),
   /**
    * Text, as stored and as a usage's model is: a new model needs no migration, and a row of a
@@ -23,8 +25,6 @@ export class LlmPrice extends Model.Class<LlmPrice>('LlmPrice')({
    * price's, `LlmModelPrice`.
    */
   model: Schema.String.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
-  ...LlmTokenPrices.fields,
-  createdAt: Model.DateTimeInsertFromDate,
   updatedAt: Model.DateTimeUpdateFromDate,
 }) {}
 
