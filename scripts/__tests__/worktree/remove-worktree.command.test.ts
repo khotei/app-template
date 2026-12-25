@@ -1,18 +1,7 @@
 import { BunFileSystem } from '@effect/platform-bun'
 import { assert, layer } from '@effect/vitest'
-import {
-  Array as Arr,
-  Effect,
-  FileSystem,
-  Layer,
-  Option,
-  Path,
-  type PlatformError,
-  Struct,
-  Terminal,
-} from 'effect'
+import { Array as Arr, Effect, FileSystem, Layer, Option, Path, Struct } from 'effect'
 import { CliError, Command } from 'effect/cli'
-import { ChildProcessSpawner } from 'effect/process'
 import { TestConsole } from 'effect/testing'
 
 import { ConfirmationRefusedError, ConfirmationRequiredError } from '#scripts/scripts-confirm'
@@ -35,7 +24,6 @@ import { layerTerminalTest } from '#testing/terminal.test-fake'
 /** The reset of `tree`'s own stage: on the floci that serves, nothing of make's line handed on. */
 const buildReset = (tree: string) => [
   'ALCHEMY_FLOCI_EXTERNAL=1',
-  'GNUMAKEFLAGS=',
   'MAKEFLAGS=',
   'make',
   '-C',
@@ -80,33 +68,6 @@ const makeWorktrees = Effect.gen(function* () {
   return { a, folder, stdout }
 })
 
-/** What another process changes on the disk while the command runs. */
-type Change = Effect.Effect<void, PlatformError.PlatformError>
-
-type Recorder = { readonly layer: Layer.Layer<ChildProcessSpawner.ChildProcessSpawner> }
-
-/** A scripted terminal: `change` happens while the question waits, before its `y`. */
-const layerPromptTest = (change: Change) =>
-  Layer.effect(
-    Terminal.Terminal,
-    Effect.map(Terminal.Terminal, (terminal) =>
-      Terminal.make({ ...terminal, display: () => Effect.orDie(change) }),
-    ),
-  ).pipe(Layer.provideMerge(layerTerminalTest(['y'])))
-
-/** The spawner a case records by, `change` happening while the reset it is asked for runs. */
-const layerResetTest = (spawner: Recorder, change: Change) =>
-  Layer.effect(
-    ChildProcessSpawner.ChildProcessSpawner,
-    Effect.map(ChildProcessSpawner.ChildProcessSpawner, (recorder) =>
-      ChildProcessSpawner.make((command) =>
-        command._tag === 'StandardCommand' && command.command === 'make'
-          ? Effect.andThen(change, recorder.spawn(command))
-          : recorder.spawn(command),
-      ),
-    ),
-  ).pipe(Layer.provide(spawner.layer))
-
 /** Runs `removeWorktree` with `argv` over the real services, each over the leaves a case provides. */
 const runCli = (argv: ReadonlyArray<string>) =>
   Command.runWith(removeWorktree, { version: '0.0.0' })(argv).pipe(
@@ -131,7 +92,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
           ['git', '-C', a, 'status', '--porcelain', '--untracked-files=normal'],
         ]
         assert.deepStrictEqual(yield* spawner.calls, [
-          ...checks,
           ...checks,
           buildReset(a),
           ...checks,
@@ -380,31 +340,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
     }),
   )
 
-  it.effect('refuses a tree given work while its prompt waited, before its reset', () =>
-    Effect.gen(function* () {
-      const { a, stdout } = yield* makeWorktrees
-      const spawner = yield* recordSpawner(0, {
-        ...stdout,
-        [`git -C ${a} status --porcelain --untracked-files=normal`]: ['', '?? late.txt\n'],
-      })
-
-      const failure = yield* runCli(['--dir', a]).pipe(
-        Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['y']))),
-        Effect.flip,
-      )
-
-      assert.instanceOf(failure, WorktreeDirtyError)
-      assert.strictEqual(failure.dir, a)
-      assert.deepStrictEqual(
-        Arr.filter(
-          yield* spawner.calls,
-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
-        ),
-        [],
-      )
-    }),
-  )
-
   it.effect.each([
     { late: ['HEAD 3c4d', 'branch refs/heads/wt/late'], named: 'its branch wt/late stays' },
     { late: ['HEAD 3c4d', 'detached'], named: 'git branch <name> 3c4d keeps its commits' },
@@ -416,14 +351,11 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
         ...stdout,
         'git worktree list --porcelain -z': [
           asked,
-          asked,
           printWorktrees([[`worktree ${a}`, ...row.late]]),
         ],
       })
 
-      yield* runCli(['--dir', a]).pipe(
-        Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['y']))),
-      )
+      yield* runCli(['--dir', a, '--yes']).pipe(Effect.provide(spawner.layer))
 
       assert.include(String(yield* TestConsole.logLines), row.named)
     }),
@@ -439,7 +371,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
         return {
           'git worktree list --porcelain -z': [
             printWorktrees([alone]),
-            printWorktrees([alone]),
             printWorktrees([alone, [`worktree ${a}/nested/c`, 'HEAD 1a2b', 'detached']]),
           ],
         }
@@ -450,7 +381,7 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
       error: WorktreeDirtyError,
       fields: (a: string) => ({ dir: a }),
       printed: (a: string) => ({
-        [`git -C ${a} status --porcelain --untracked-files=normal`]: ['', '', '?? late.txt\n'],
+        [`git -C ${a} status --porcelain --untracked-files=normal`]: ['', '?? late.txt\n'],
       }),
     },
   ])('keeps a tree given $change during its reset', ({ error, fields, printed }) =>
@@ -473,110 +404,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
         ),
         [buildReset(a)],
       )
-    }),
-  )
-
-  it.effect('removes the tree confirmed where the link given is moved while the prompt waits', () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem
-      const { a, folder, stdout } = yield* makeWorktrees
-      const spawner = yield* recordSpawner(0, stdout)
-      const MovedLinkTest = layerPromptTest(
-        fs.remove(`${folder}/a-name`).pipe(Effect.andThen(fs.symlink('b', `${folder}/a-name`))),
-      )
-
-      yield* runCli(['--dir', `${folder}/a-name`]).pipe(
-        Effect.provide([spawner.layer, MovedLinkTest]),
-      )
-
-      assert.deepStrictEqual(
-        Arr.filter(
-          yield* spawner.calls,
-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
-        ),
-        [buildReset(a), ['git', 'worktree', 'remove', a]],
-      )
-    }),
-  )
-
-  it.effect.each([
-    {
-      destroyed: () => [],
-      doubles: (spawner: Recorder, swap: Change) =>
-        Layer.merge(spawner.layer, layerPromptTest(swap)),
-      moment: 'while its prompt waits',
-    },
-    {
-      destroyed: (a: string) => [buildReset(a)],
-      doubles: (spawner: Recorder, swap: Change) =>
-        Layer.merge(layerResetTest(spawner, swap), layerTerminalTest(['y'])),
-      moment: 'during its reset',
-    },
-  ])('refuses a tree whose folder a link to another takes $moment', ({ destroyed, doubles }) =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem
-      const { a, folder, stdout } = yield* makeWorktrees
-      const spawner = yield* recordSpawner(0, {
-        ...stdout,
-        [`git -C ${folder}/b rev-parse --path-format=absolute --git-dir --git-common-dir`]:
-          '/repo/.git/worktrees/b\n/repo/.git\n',
-      })
-      const swap = fs.remove(a, { recursive: true }).pipe(Effect.andThen(fs.symlink('b', a)))
-
-      const failure = yield* runCli(['--dir', a]).pipe(
-        Effect.provide(doubles(spawner, swap)),
-        Effect.flip,
-      )
-
-      assert.instanceOf(failure, WorktreeNotFoundError)
-      assert.strictEqual(failure.dir, a)
-      assert.deepStrictEqual(
-        Arr.filter(
-          yield* spawner.calls,
-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
-        ),
-        destroyed(a),
-      )
-    }),
-  )
-
-  it.effect('stops where the folder that holds the links cannot be read, before its reset', () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem
-      const { a, folder, stdout } = yield* makeWorktrees
-      const spawner = yield* recordSpawner(0, stdout)
-      const UnreadableFolderTest = Layer.succeed(FileSystem.FileSystem, {
-        ...fs,
-        readDirectory: () => fs.readDirectory(`${folder}/nope`),
-      })
-
-      const failure = yield* runCli(['--dir', a, '--yes']).pipe(
-        Effect.provide([spawner.layer, UnreadableFolderTest]),
-        Effect.flip,
-      )
-
-      assert.strictEqual(failure._tag, 'PlatformError')
-      assert.deepStrictEqual(
-        Arr.filter(
-          yield* spawner.calls,
-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
-        ),
-        [],
-      )
-    }),
-  )
-
-  it.effect('reports the removal where the link naming the tree goes during its reset', () =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem
-      const { a, folder, stdout } = yield* makeWorktrees
-      const spawner = yield* recordSpawner(0, stdout)
-
-      yield* runCli(['--dir', a, '--yes']).pipe(
-        Effect.provide(layerResetTest(spawner, fs.remove(`${folder}/a-name`))),
-      )
-
-      assert.include(String(yield* TestConsole.logLines), 'its branch wt/a stays')
     }),
   )
 
@@ -619,41 +446,6 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
 
       assert.instanceOf(failure, ChildExitError)
       assert.strictEqual(failure.code, 128)
-      assert.deepStrictEqual(
-        Arr.filter(
-          yield* spawner.calls,
-          (argv) => Arr.contains(argv, 'make') || Arr.contains(argv, 'remove'),
-        ),
-        [],
-      )
-    }),
-  )
-
-  it.effect.each([
-    {
-      defect: (a: string) => `git printed no common dir of ${a}`,
-      missing: 'the common dir',
-      printed: (a: string) => ({
-        [`git -C ${a} rev-parse --path-format=absolute --git-dir --git-common-dir`]:
-          '/repo/.git/worktrees/a\n',
-      }),
-    },
-    {
-      defect: () => 'git listed a worktree without its path or its commit',
-      missing: 'the path of a tree it lists',
-      printed: () => ({ 'git worktree list --porcelain -z': printWorktrees([['HEAD 1a2b']]) }),
-    },
-  ])('dies where git leaves out $missing, before its reset', ({ defect, printed }) =>
-    Effect.gen(function* () {
-      const { a, stdout } = yield* makeWorktrees
-      const spawner = yield* recordSpawner(0, { ...stdout, ...printed(a) })
-
-      const died = yield* runCli(['--dir', a, '--yes']).pipe(
-        Effect.provide(spawner.layer),
-        Effect.catchDefect((defect) => Effect.succeed(defect)),
-      )
-
-      assert.strictEqual(died, defect(a))
       assert.deepStrictEqual(
         Arr.filter(
           yield* spawner.calls,

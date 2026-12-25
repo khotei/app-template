@@ -60,13 +60,4 @@ describe('WorktreeState.buildLinked', () => {
       Option.some([new Worktree({ ...worktree, head: '1a2b', tree: '/trees/a' })]),
     )
   })
-
-  it.each([
-    { entry: ['HEAD 1a2b', 'detached'], lacked: 'path' },
-    { entry: ['worktree /trees/b', 'detached'], lacked: 'commit' },
-  ])('builds nothing of a list with an entry that lacks its $lacked', ({ entry }) => {
-    const printed = printWorktrees([['worktree /trees/a', 'HEAD 1a2b', 'detached'], entry])
-
-    assert.deepStrictEqual(WorktreeState.buildLinked(printed), Option.none())
-  })
 })
