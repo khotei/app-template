@@ -129,13 +129,13 @@ export class SchemaRowCodec {
    * no row's type matches: the caller's own type checks the row, then the decode checks it.
    */
   static readonly decodeUnknownOne =
-    <S extends Schema.Top & { readonly DecodingServices: never }>(model: S) =>
-    (row: Option.Option<unknown>): Effect.Effect<Option.Option<S['Type']>> =>
+    <A>(model: Schema.Top & { readonly DecodingServices: never; readonly Type: A }) =>
+    (row: Option.Option<unknown>): Effect.Effect<Option.Option<A>> =>
       Schema.decodeUnknownEffect(Schema.Option(model))(row).pipe(Effect.orDie)
 
   static readonly decodeUnknownMany =
-    <S extends Schema.Top & { readonly DecodingServices: never }>(model: S) =>
-    (rows: ReadonlyArray<unknown>): Effect.Effect<ReadonlyArray<S['Type']>> =>
+    <A>(model: Schema.Top & { readonly DecodingServices: never; readonly Type: A }) =>
+    (rows: ReadonlyArray<unknown>): Effect.Effect<ReadonlyArray<A>> =>
       Schema.decodeUnknownEffect(Schema.Array(model))(rows).pipe(Effect.orDie)
 
   /**
