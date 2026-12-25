@@ -369,7 +369,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | built, reviewed, fixed and merged into the lab's branch (#189); its close open |
 | L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | merged into the lab's branch (#188); the five `[D:ai]` of its review answered (part 473) and built on the fix branch `refactor/chat-domain-unions-L19.29`, reviewed to `L19.34`, its fixes `L19.38` (part 478), merged into the lab's branch (#190); its close open |
 | L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; built (`L21.2`, `L21.4` to `L21.8`), reviewed to `L21.8`, its fixes `L21.10`, merged into the lab's branch (#191); its close open |
-| L22 | The gates repaired, the first group of the stricter gates ([research/lint-strict/research.md](research/lint-strict/research.md)), on parts 476 and 479: a recipe fails when its pipe does, each custom doc rule is on by its list, the root's config is type-checked, the git hooks are linted, links are checked to their heading, `.env.example` is held to the settings the code declares, CI's actions are pinned by commit; and the Applicability of `difference-ends-in-rule-or-code` for a gate the owner orders. No application code · visible: `make check`; `GIT_DIR=/nonexistent make sh-lint` exits 2 | hard | build | opened at `L22.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L22-gates`, `chore/chat-domain-unions-L22`), its Shape written and checked; three questions and one `CLAUDE.md` line are the owner's |
+| L22 | The gates repaired, the first group of the stricter gates ([research/lint-strict/research.md](research/lint-strict/research.md)), on parts 476 and 479: a recipe fails when its pipe does, each custom doc rule is on by its list, the root's config is type-checked, the git hooks are linted, links are checked to their heading, `.env.example` is held to the settings the code declares, CI's actions are pinned by commit; and the Applicability of `difference-ends-in-rule-or-code` for a gate the owner orders. No application code · visible: `make check`; `GIT_DIR=/nonexistent make sh-lint` exits 2 | hard | build | opened at `L22.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L22-gates`, `chore/chat-domain-unions-L22`), its Shape written and checked; built to `L22.8` (the rule's Applicability and six repairs), its review running; the `.env.example` row with its `CLAUDE.md` line and three optional rows wait for the owner's word |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -9457,6 +9457,24 @@ git grep -nE '(user|chat|reply) no row holds|layerSqsDeliveringOnceTest|text not
   matrix to `make check`) and its Decision 1, the new line of `.claude/CLAUDE.md` on
   `.env.example`, are put to the owner; the rows part 479 covers are built meanwhile,
   the `.env.example` row last.
+- [N:ai] `L22.2` to `L22.8` are built by the step's `implementer` (`opus high`,
+  230,621 tokens): the Applicability of `difference-ends-in-rule-or-code` in the
+  owner's words (`L22.2`, the file at 88 of 120 lines), then the Shape's rows 1, 4,
+  2, 3, 6 and 7; 11 files, +73 −47. For each row the fault was seen on the tree
+  before the change and the planted break refused after it: `GIT_DIR=/nonexistent
+  make sh-lint` exits 0 before and 2 after; `make migration-check` through its real
+  recipe is red on a planted column with its SQL shown and green without it; a
+  mistyped key of a custom doc rule no longer passes a 246-line rule file; a type
+  error in `vitest.config.ts` is TS2322; a dead anchor and a dead link in a folder's
+  `CLAUDE.md` are refused. The four actions are pinned at the commits
+  `git ls-remote` shows for their major tags, the Shape's three among them
+  unchanged, `actions/checkout` at v4.4.0 in the two Claude workflows and v7.0.1 in
+  `ci.yml`, `claude-code-action` at v1.0.298 from its annotated tag's `^{}` line;
+  the last 20 runs of `ci.yml` took 74 to 104 s, the limits 15 and 30 minutes. The
+  main session's `make check` on `21171a54be`: exit 0 under the new `SHELL`, 594
+  unit and 144 e2e cases. Not shown by any run here: the pins, the token and the
+  limits on CI (the PR shows `ci.yml`'s; `claude.yml` runs only once merged), and
+  the new `SHELL` on CI's GNU Make.
 
 ### Shape
 
