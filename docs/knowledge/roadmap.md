@@ -1118,8 +1118,6 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `STAGE` guard was not checked, and `TREE_PORT_BASE`'s `sed` would print two lines for an empty
   line followed by the appended one (the implementer's reading, not run) — `Makefile:36-40,116`
   — open
-- L13: the asserts of 'a chat not found …' run inside an `Effect.forEach` (`case-reads-whole`) —
-  `apps/api/__tests__/chat/chat.handler.test.ts` — open
 - L14: whether a native method of an array (`.map`) is a "hand-written equivalent" under
   `effect-module-for-the-shape`, whose clause names global functions, an append and a spread
   (the Shape's Assumed L14-h kept them) — `scripts/__tests__/testing/spawner.test-fake.ts` —
