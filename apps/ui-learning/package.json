@@ -1,0 +1,20 @@
+{
+  "name": "@app-template/ui-learning",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#l01-loop/*": "./l01-loop/*.ts",
+    "#testing/l01-loop/*": "./l01-loop/__tests__/testing/*.ts"
+  },
+  "scripts": {
+    "dev": "bun --bun vite"
+  },
+  "dependencies": {
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@effect/ui-devtools": "catalog:effect",
+    "@effect/vitest": "catalog:effect",
+    "vite": "catalog:tools"
+  }
+}

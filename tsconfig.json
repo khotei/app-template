@@ -8,6 +8,7 @@
     { "path": "./apps/queues" },
     { "path": "./apps/api" },
     { "path": "./apps/workers" },
+    { "path": "./apps/ui-learning" },
     { "path": "./apps/web" },
     { "path": "./apps/e2e" },
     { "path": "./runtime" },

@@ -1,0 +1,6 @@
+@import './l01-loop/ask-box.css';
+
+body {
+  font-family: system-ui, sans-serif;
+  margin: 2rem;
+}
