@@ -19,7 +19,7 @@ import {
   LlmUsageLimitReachedError,
 } from '@app-template/application/usage/domain'
 
-import { ApiChat, ApiMessage, ApiRun } from '#rest-api/chat/chat-api.model'
+import { ApiChat, ApiMessage, ApiRun, ApiUserMessage } from '#rest-api/chat/chat-api.model'
 
 const chatPath = { chatId: ChatId }
 
@@ -59,7 +59,7 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
       // In code points, as the published `maxLength` counts, not in UTF-16 units.
       text: UserMessage.fields.text.check(Schema.isMaxCodePoints(20_000)),
     }),
-    success: ApiMessage.pipe(HttpApiSchema.status(202)),
+    success: ApiUserMessage.pipe(HttpApiSchema.status(202)),
   }),
   HttpApiEndpoint.post('retryRun', '/chats/:chatId/runs', {
     error: [

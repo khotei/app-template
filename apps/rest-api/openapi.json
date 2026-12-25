@@ -400,11 +400,11 @@
         ],
         "responses": {
           "202": {
-            "description": "ApiMessage",
+            "description": "ApiUserMessage",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiMessage"
+                  "$ref": "#/components/schemas/ApiUserMessage"
                 }
               }
             }
