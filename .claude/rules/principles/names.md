@@ -69,9 +69,9 @@ paths:
   - **Pure:** `build` derives a domain value from others (a total, a label, a list with one item
     added); `ensure` checks a condition, fails when it does not hold and hands back nothing, its
     caller going on with the value it had (an order the check hands back → the order the caller
-    holds); `diff(wanted, stored)` returns what to create and what to update; `is`/`has` is a
-    predicate, which may narrow the value to the variants it names; `get<Field>` reads one field
-    off a value it is given, a default for its absence included.
+    holds); `diff(wanted, stored)` returns what the wanted values add and what they change;
+    `is`/`has` is a predicate, which may narrow the value to the variants it names; `get<Field>`
+    reads one field off a value it is given, a default for its absence included.
   - **Impure fresh value:** `generate`.
   - **Reads of the system's own stored records:**
     - `get…` reads one named thing (`getOne`, a child, a stored payload, a value derived in one

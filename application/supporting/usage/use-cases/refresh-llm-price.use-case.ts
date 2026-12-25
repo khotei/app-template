@@ -1,4 +1,4 @@
-import { Context, Effect, Layer } from 'effect'
+import { Array as Arr, Context, Effect, Layer } from 'effect'
 
 import { DbTransaction } from '@app-template/packages/db'
 import { SchemaModel } from '@app-template/packages/schema'
@@ -36,17 +36,18 @@ export class RefreshLlmPriceUseCase extends Context.Service<
       const listed = yield* page.read()
 
       return yield* Effect.gen(function* () {
-        const current = yield* prices.select()
+        const stored = yield* prices.select()
 
-        const { create, update } = LlmPriceChanges.diff(listed, current)
-        const creations = yield* Effect.forEach(create, (price) =>
+        const { added, changed } = LlmPriceChanges.diff(listed, stored)
+        const creations = yield* Effect.forEach(added, (price) =>
           SchemaModel.generateMinted(LlmPrice).pipe(
             Effect.map((minted) => new LlmPrice({ ...minted, ...price })),
           ),
         )
+        const updates = Arr.map(changed, ([price, row]) => new LlmPrice({ ...row, ...price }))
 
         const created = yield* prices.insert(creations)
-        const updated = yield* prices.update(update)
+        const updated = yield* prices.update(updates)
         return { created, updated }
       }).pipe(transaction.run)
     })
