@@ -58,6 +58,17 @@ paths:
   the use cases of its commands, so its invariant holds whichever command writes it.
 - **Tier:** strict; form: the use case's name, and where its reads and writes sit inside it.
 
+### other-aggregate-held-by-its-id
+- **Subject:** a field of a stored record's model that stands for another stored record. An
+  aggregate is the kinds of record one invariant holds together under one root.
+- **Requirement:** a record of the same aggregate may be the field itself; a record of another
+  aggregate is held by its id alone (`customer: Customer` on an order → `customerId: CustomerId`).
+- **Applicability:** not a value put together for a reader, which spans records and is stored
+  nowhere.
+- **Purpose:** a nested record of another aggregate goes stale while the model is held, and invites
+  a write of it past the unit that keeps its invariant.
+- **Tier:** strict.
+
 ### method-applies-its-own-rules
 - **Subject:** a method that changes or decides on a record, the rules of that record's model, and
   any caller that could apply those rules for it.

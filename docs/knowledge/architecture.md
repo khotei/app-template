@@ -217,7 +217,9 @@ uses them ([domains](https://software-architecture-guild.com/guide/architecture/
 defined in [glossary.md › Architecture language](glossary.md#architecture-language).
 
 An aggregate is the records that must never disagree, even for a moment, and so commit together;
-it is kept to what that invariant covers and refers to another aggregate by its id. A rule across
+it is kept to what that invariant covers and refers to another aggregate by its id
+([other-aggregate-held-by-its-id](../../.claude/rules/principles/records.md#other-aggregate-held-by-its-id)).
+A rule across
 aggregates (a user's active Runs over all their chats, a user's spend over a period) is no
 invariant of either: it is a check over a read before the flow, and a brief overshoot by a
 concurrent flow is accepted ([database.md › Guards](database.md#guards)).
