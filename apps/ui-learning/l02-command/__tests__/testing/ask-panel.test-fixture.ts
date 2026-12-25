@@ -23,7 +23,7 @@ const asked = {
  * and a start for a test.
  *
  * ⚛️ No mocked `fetch` and no fake server: a case gives `SendAsk` other work to do. Only `empty`
- *    does the real work.
+ *    sends a real ask; the suggestions are real in all four.
  */
 export const AskPanelCases = Case.make(AskPanelNoDeps, {
   empty: { layer: AskPanelLayer },

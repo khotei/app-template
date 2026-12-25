@@ -97,8 +97,9 @@ const isWaiting = (status: AskStatus) =>
 /*
  * STEP 3. `SendAsk`, a Command: the work that `update` may ask for, and here is the `await`.
  *
- * ⚛️ An `async` submit handler. `yield*` waits where `await` did, and a failure is returned, not
- *    thrown. The assistant is made up: 2 seconds, and an ask that holds "fail" gets no reply.
+ * ⚛️ An `async` submit handler. `function*` with `yield*` plays the part of `async` with `await`;
+ *    `yield*` on an error stops there, as `throw` would, and puts it in the second type, below. The
+ *    assistant is made up: 2 seconds, and an ask that holds "fail" gets no reply.
  *
  * An `Effect<string, AskFailedError>` describes work that has not started, where a Promise is
  * already running. Its second type says how the work can fail.
@@ -115,7 +116,8 @@ const askAssistant = Effect.fnUntraced(function* (
 
 /*
  * `Command.Service<SendAsk>()(…)`: the first call gives the class its own type, which TypeScript
- * cannot infer; the second takes its key and options. `this.toLayer` attaches the work.
+ * cannot infer; the second takes its key and options. `this.toLayer` attaches the work. `success`
+ * is what the finished work hands to `update`, so it holds the message of a failed ask too.
  *
  * `SendAsk` is a name for work, and a `Layer` is the recipe that does it. The page gets the real
  * recipe, a test gives its own.
@@ -158,8 +160,8 @@ const madeUpAsks = ['How does a Layer work?', 'What is a Command?', 'What is a M
  *    `repos/effect/ai-docs/src/90_ui/04_data/LLMS.md`.
  * ⚡ A run that is cut delivers no message, so `update` never sees a suggestion that is out of date.
  * 🧪 Delete `mode: 'switch'`: "keeps the suggestion for the newest text, whichever ends last"
- *    fails. On the page type "What is a M" within a second: it ends on "What is a Command?", the
- *    answer for the first letters.
+ *    fails. On the page type "Hello", each key less than 200 ms after the last: "How does
+ *    a Layer work?", the answer for "H", shows under it. With `switch`, "Hello" ends with no suggestion.
  */
 export class SuggestAsk extends Command.Service<SuggestAsk>()(
   '@app-template/apps/ui-learning/l02-command/SuggestAsk',
@@ -192,7 +194,8 @@ export const AskPanelNoDeps = Html.component({
   model: AskPanelModel,
   name: 'AskPanel',
   /*
-   * What a save of this file keeps of the Model.
+   * What is kept of the Model when it is saved: here by a save of this file, under a Router also
+   * for Back and forward, a later lesson.
    * 🧪 Delete `restore`: "saves an ask that waits as one with no reply" fails. On the page: save
    *    the deletion, ask "Hi", and save once more within 2 seconds. The panel waits for good and
    *    refuses every ask. After the undo, reload the page in the browser.
@@ -218,6 +221,7 @@ export const AskPanelNoDeps = Html.component({
     FailedSendAsk: ($, { ask }) => $.evolve({ status: AskStatus.Failed({ ask }) }),
     /*
      * ⚠️ No mode ignores a new run while one goes on, so the guard is ours: `ui/Command.ts › Mode`.
+     * A blank ask is refused too, as in the first lesson, whose test covers it.
      * ⚡ A refused ask returns the same Model and no Command, so no view runs.
      * 🧪 Delete `|| isWaiting($.model.status)`: "refuses a second ask while one waits" fails. On
      *    the page ask "Hi", then "again" a second later: the reply to "Hi" ends the wait for
@@ -319,6 +323,7 @@ export const AskPanel = Component.provide(AskPanelNoDeps, AskPanelLayer)
  *       yield* play.expect(Locator.text('Waiting for a reply to "please fail"')).toExist()
  *       assert.strictEqual(play.root.model()?.text, 'second')
  *       yield* TestClock.adjust('2 seconds')
+ *       yield* play.expect(Locator.text('No reply to "please fail"')).toExist()
  *     }).pipe(Effect.provide(TestHost.layer())),
  *   )
  */

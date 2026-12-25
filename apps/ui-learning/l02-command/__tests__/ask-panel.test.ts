@@ -27,7 +27,7 @@ describe('AskPanel', () => {
   it.effect('waits for a reply once the user submits', () =>
     Effect.gen(function* () {
       const story = yield* Story.make(AskPanelNoDeps, {})
-      story.given({ ...idle, text: 'Hi' })
+      story.given({ ...idle, suggestion: Option.some('What is a Command?'), text: ' Hi ' })
 
       story.send(AskPanelMessage.SubmittedAsk())
 
@@ -65,16 +65,22 @@ describe('AskPanel', () => {
       yield* play.click(askButton)
 
       yield* play.expect(Locator.text('Waiting for a reply to "Hi"')).toExist()
+      yield* play.expect(askButton).toHaveAttribute('data-waiting')
       yield* TestClock.adjust('2 seconds')
+      yield* play.expect(Locator.text('You asked: Hi')).toExist()
       yield* play.expect(Locator.text('A reply to "Hi"')).toExist()
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
   it.effect('says that no reply came once the ask fails', () =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.fromCase(AskPanelCases.failed)
+      const play = yield* HtmlPlay.fromCase(AskPanelCases.empty)
+      yield* play.type(box, 'please fail')
 
-      yield* play.expect(Locator.text('No reply to "What is a Command?"')).toExist()
+      yield* play.click(askButton)
+      yield* TestClock.adjust('2 seconds')
+
+      yield* play.expect(Locator.text('No reply to "please fail"')).toExist()
     }).pipe(Effect.provide(TestHost.layer())),
   )
 
