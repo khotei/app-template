@@ -365,12 +365,13 @@ word to build five lessons ahead.
 | L5 | Holes: a part with slots · visible: a click in the slot changes the caller | minimal | learn | in progress |
 | L6 | Behaviour without markup · visible: a pick from the menu, focus back | minimal | learn | in progress |
 
-Resume: five lessons are built ahead, L2 to L6, on the owner's word. L2's Shape is drafted and
-with its Rules and Design passes; then the `shaper` revises it and an `implementer` builds it in
-the worktree `effect-ui-L2-command`, its review and fix pass after. L3 to L6 are shaped and their
-plans reviewed by a workflow, then built one after another in that tree, each landing here by a
-fast-forward and in the owner's tree `effect-ui-practice`. L1 still waits for his answers: the
-`[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's `Decisions:` 4, the size.
+Resume: five lessons are built ahead, L2 to L6, on the owner's word. L2's Shape is revised on
+its Rules and Design passes, and an `implementer` builds it whole in the worktree
+`effect-ui-L2-command`, first id `L2.3`; then its review (Intent, Rules, Hunt) and one fix pass,
+and it lands here by a fast-forward and in the owner's tree `effect-ui-practice`. L3 to L6 are
+shaped and their plans reviewed by a workflow, then built one after another in that tree. L1
+still waits for his answers: the `[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's
+`Decisions:` 4, the size.
 Reread the lab skill
 at `/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
 `review.md`; this tree's copy of the skill is older and is not the one to follow.
@@ -669,19 +670,21 @@ bun --bun vite           # start an upload, then cancel it
 Read next: `repos/effect/ai-docs/src/90_ui/01_basics/20_naming.ts`, its part on Commands, then
 `40_command-results.ts`.
 
-Budget: reference (248 lines, `src/Uploads.ts`) + 450 lines of ours, comments counted. The
-`shaper`'s draft came to 292 without the comments and the CSS: component 162, test 90, cases 40.
+Budget: reference (248 lines, `src/Uploads.ts`) + 480 lines of ours, comments counted. The
+`shaper`'s draft came to 314 without the comments and the CSS: component 151, test 122, cases 41.
 
 ### Shape
 
-Drafted by the `shaper` in a temp copy at 4.2.1: type-checked, linted, tested, each 🧪 made and
-undone, the page driven in headless Chrome.
+Drafted by the `shaper` in a temp copy at 4.2.1 and revised on its Rules and Design passes:
+type-checked, linted, tested, each 🧪 made and undone, the page driven in headless Chrome. Built
+before the owner settles it, on his word to build ahead: each line that waits for him names the pick
+the build takes meanwhile.
 
 Already there:
 
 - The app, `/<folder>` for each lesson, the tree's ports, the workbench (L1).
 - L1's box with a text, a submit and a blank guard. L2 copies it under a new name.
-- No Command, `Component.provide` or `Story.resolve` in the project's own code.
+- No Command and no `Story.resolve` in the project's own code.
 
 Decisions:
 
@@ -689,15 +692,21 @@ Decisions:
    takes its own name and class), 19 b (sources as `file › name`), 22 a (`Schema.Option`). Another
    answer to 13, 19 or 22 is a rewrite of names, comments or one field, not of the lesson.
 2. `comment-says-why` is bent as in L1; its end is Fit's `[Q:ai] 3`.
-3. **A save reloads the page here**, unlike L1. The devtools swap a component in place only when it
-   has no Layer (`ui/html/internal/hotOn.ts › plain`), and `AskPanel` has one. He will see the page
-   reload with his text and the last reply still there.
-4. A reload ends a running Command but keeps the Model. Without a line for it, a save while an ask
-   waits leaves "Waiting…" for good, and the guard then refuses every new ask. Seen in Chrome.
-   `restore` answers it (Assumed 27).
-5. No data model, deployed contract or case never deferred. No row is first of its kind but the
-   Command services.
-6. Open: Assumed 26 and 27. Decided: 28 and 29.
+3. **A proposed detail of a rule, for his word.** The tests fake a Command by its own
+   `SendAsk.toLayer(…)`, as the library documents (`ui/Command.ts`, "fake with
+   `DeleteTodo.toLayer(fn)`"). The form clause of `effect-double-is-a-layer` asks for "`Layer.mock` or
+   a recorder in a `Ref`". (a) Add to its Applicability: "A service whose library gives it a fake of
+   its own takes that fake." (b) Keep the rule, and the lesson takes `Layer.mock`. Cost of (a): one
+   more form of double to know. Pick, and the build's: a.
+4. **A save reloads the page here**, unlike L1. The devtools swap a component in place only when it
+   has no Layer (`ui/html/internal/hotOn.ts › plain`), and `AskPanel` has one. The page comes back
+   with his text and the last answer. The browser's own reload starts it empty.
+5. A save ends a running Command but keeps the Model. Unanswered, a save while an ask waits leaves
+   "Waiting…" for good, and the guard then refuses every new ask. `restore` answers it (Assumed 27).
+   The library has it for Back and forward under a Router, which L17 teaches
+   (`repos/effect/ai-docs/src/90_ui/05_state/70_history-restore.ts`).
+6. No data model, deployed contract or case never deferred. First of its kind: the two Commands.
+7. Open: Assumed 26 and 27. Decided: 28 and 29.
 
 ```text
 submit ─message─▶ update ─┬─ new Model: Waiting ──▶ view
@@ -712,10 +721,11 @@ service, and the guide keeps it in the file of the one component that uses it.
 
 | Unit | What it holds | Neighbour |
 |---|---|---|
-| `ask-panel.ts` | the component, both Commands and their Layers, STEP 1 to 6 | `apps/ui-learning/l01-loop/ask-box.ts`; the Commands, `repos/effect/examples/ui/interrupting-commands/src/Uploads.ts`; `…NoDeps` with `Component.provide`, `apps/web/features/health/health-panel.ts:33` |
+| `ask-panel.ts` | the component, both Commands and their Layers, STEP 1 to 6 | `apps/ui-learning/l01-loop/ask-box.ts`; the Commands, `repos/effect/examples/ui/interrupting-commands/src/Uploads.ts`; `…NoDeps` and `Component.provide(…)`, `apps/web/features/health/health-panel.ts:33`, `:64` |
 | `SendAsk`, `SuggestAsk` | what may be asked of the outside | first of its kind, searched: `Command\.Service` outside `repos` and `docs` |
+| `AskStatus` | where the ask is | first of its name, searched: `askstatus\|ask-status`, any case, outside `repos` |
 | `ask-panel.css` | `.ask-panel`; `[data-waiting]` on the button | `apps/ui-learning/l01-loop/ask-box.css` |
-| `__tests__/ask-panel.test.ts` | six tests | `apps/ui-learning/l01-loop/__tests__/ask-box.test.ts` |
+| `__tests__/ask-panel.test.ts` | nine tests | `apps/ui-learning/l01-loop/__tests__/ask-box.test.ts` |
 | `__tests__/testing/ask-panel.test-fixture.ts` | four cases, each with its Layer | `apps/ui-learning/l01-loop/__tests__/testing/ask-box.test-fixture.ts` |
 
 The app gains three lines: the alias `#testing/l02-command/*` in `package.json`, an `@import` in
@@ -723,72 +733,103 @@ The app gains three lines: the alias `#testing/l02-command/*` in `package.json`,
 
 ```ts
 // ask-panel.ts
-const AskTurn = UiSchema.TaggedEnum({
+export const AskStatus = UiSchema.TaggedEnum({
+  Failed: { ask: Schema.String },
   Idle: {},
-  Refused: { ask: Schema.String },
   Replied: { ask: Schema.String, reply: Schema.String },
   Waiting: { ask: Schema.String },
 })
+export type AskStatus = typeof AskStatus.Type
 export const AskPanelModel = Schema.Struct({
+  status: AskStatus,
   suggestion: Schema.Option(Schema.String),
   text: Schema.String,
-  turn: AskTurn,
 })
 export const AskPanelMessage = UiSchema.TaggedEnum({
   CompletedSuggestAsk: { suggestion: Schema.Option(Schema.String) },
-  FailedSendAsk: {},
+  FailedSendAsk: { ask: Schema.String },
   SubmittedAsk: {},
-  SucceededSendAsk: { reply: Schema.String },
+  SucceededSendAsk: { ask: Schema.String, reply: Schema.String },
   UpdatedText: { text: Schema.String },
 })
 
-class AskRefusedError extends Data.TaggedError('AskRefusedError') {} // with its `message`
-// 2 s, then a reply; a text holding "fail" is refused
-const askAssistant: (text: string) => Effect.Effect<string, AskRefusedError>
+const isBlank: (text: string) => boolean
+// read by the guard and by [data-waiting]
+const isWaiting = (status: AskStatus) =>
+  Match.valueTags(status, {
+    Failed: () => false,
+    Idle: () => false,
+    Replied: () => false,
+    Waiting: () => true,
+  })
+
+class AskFailedError extends Data.TaggedError('AskFailedError') {}
+// 2 s, then a reply; an ask holding "fail" gets none
+const askAssistant: (ask: string) => Effect.Effect<string, AskFailedError>
 
 export class SendAsk extends Command.Service<SendAsk>()(
   '@app-template/apps/ui-learning/l02-command/SendAsk',
-  { args: { text: Schema.String }, success: AskPanelMessage },
+  { args: { ask: Schema.String }, success: AskPanelMessage },
 ) {
-  static readonly layer = this.toLayer(({ text }) =>
-    askAssistant(text).pipe(Effect.match({ onFailure, onSuccess })), // each returns a message
+  static readonly layer = this.toLayer(({ ask }) =>
+    askAssistant(ask).pipe(
+      Effect.map((reply) => AskPanelMessage.SucceededSendAsk({ ask, reply })),
+      Effect.catchTag('AskFailedError', () =>
+        Effect.succeed(AskPanelMessage.FailedSendAsk({ ask })),
+      ),
+    ),
   )
 }
 export class SuggestAsk extends Command.Service<SuggestAsk>()(
   '@app-template/apps/ui-learning/l02-command/SuggestAsk',
   { args: { text: Schema.String }, mode: 'switch', success: AskPanelMessage },
-) { static readonly layer } // a shorter text takes longer
+) { static readonly layer } // the first of three made-up asks that starts so; a shorter text is slower
 
 export const AskPanelNoDeps = Html.component({
   message: AskPanelMessage,
   model: AskPanelModel,
   name: 'AskPanel',
-  restore, // Waiting is saved as Refused
+  restore, // Waiting is saved as Failed, the other three as they are, by Match.valueTags
 }).make({ init, update, view })
-export const AskPanel = AskPanelNoDeps.pipe(
-  Component.provide(Layer.mergeAll(SendAsk.layer, SuggestAsk.layer)),
-)
+export const AskPanelLayer = Layer.mergeAll(SendAsk.layer, SuggestAsk.layer)
+export const AskPanel = Component.provide(AskPanelNoDeps, AskPanelLayer)
 
-// update › SubmittedAsk, the heart of the lesson
-Str.isEmpty(text) || $.model.turn._tag === 'Waiting'
-  ? $.model
-  : $.set({ suggestion: Option.none(), text: '', turn: AskTurn.Waiting({ ask: text }) }).run(
-      SendAsk.make({ text }),
-      Command.interrupt(SuggestAsk),
-    )
+// update, whole
+CompletedSuggestAsk: ($, { suggestion }) => $.evolve({ suggestion }),
+FailedSendAsk: ($, { ask }) => $.evolve({ status: AskStatus.Failed({ ask }) }),
+SubmittedAsk: ($) => {
+  const ask = Str.trim($.model.text)
+  return isBlank(ask) || isWaiting($.model.status)
+    ? $.model
+    : $.set({ status: AskStatus.Waiting({ ask }), suggestion: Option.none(), text: '' }).run(
+        SendAsk.make({ ask }),
+        Command.interrupt(SuggestAsk),
+      )
+},
+SucceededSendAsk: ($, { ask, reply }) => $.evolve({ status: AskStatus.Replied({ ask, reply }) }),
+UpdatedText: ($, { text }) =>
+  $.evolve({ suggestion: Option.none(), text }).run(
+    isBlank(text) ? Command.interrupt(SuggestAsk) : SuggestAsk.make({ text }),
+  ),
 ```
+
+The view, `isWaiting` and `restore` each choose by `Match.valueTags`, so a fifth status does not
+compile until each has a row for it. It is the form `effect-module-for-the-shape` names and
+`health-panel.ts` uses; the union's own `AskStatus.match`, which the guide writes, does the same.
 
 What each added thing is for:
 
-- `turn`, one union: without it `isLoading`, `error` and `reply` are three fields that can
-  contradict each other.
-- The guard: without it a second ask leaves while the first waits, and the first reply shows as the
-  answer to the second (seen on the page).
-- `FailedSendAsk`: without it a refused ask waits for good.
+- `AskStatus`, one union: without it `isLoading`, `error` and `reply` are three fields that can
+  contradict each other. It is exported for the tests, which build its values.
+- `isWaiting`: the guard, and `[data-waiting]`, which shows the guard on the button. Without the guard
+  a second ask leaves while the first waits, and the first reply ends the wait for the second.
+- `ask` in both results: without it `update` needs a branch for a result while nothing waits.
+- `FailedSendAsk`: without it an ask with no reply waits for good.
 - `SuggestAsk`: the lesson's only place for `switch`. Without it the lesson has no race.
-- `Command.interrupt(SuggestAsk)`: without it a suggestion for the old text appears after the ask.
-- `restore`: `Decisions:` 4.
-- `[data-waiting]`: shows the guard on the button.
+- `suggestion` cleared by each keystroke: without it "What is a Command?" stays under "zzz".
+- `Command.interrupt(SuggestAsk)` on an ask and on an empty box: without it a suggestion for the old
+  text appears after the ask, and an emptied box gets the first suggestion of the list.
+- `restore`: `Decisions:` 5. `AskPanelLayer`: read by `AskPanel` and by the case `empty`.
 
 What each step says, beside the code:
 
@@ -796,102 +837,151 @@ What each step says, beside the code:
 |---|---|---|---|
 | 1 the Model | `isLoading`, `error`, `data` | `UiSchema.ts › TaggedEnum` | `h.isRunning(SendAsk)` knows too, but only the view can ask it (`View.ts › isRunning`), so the guard needs the Model |
 | 2 its messages | the lines after `await` | none | a result is a fact, `SucceededSendAsk`, never an order |
-| 3 `SendAsk` | an `async` handler | `Command.ts › Service` | an unhandled `AskRefusedError` does not compile |
-| 4 `SuggestAsk` | the `ignore` flag of an effect | `Command.ts › Mode`; `internal/commandRun.ts › issue` | with no `mode` a Command is `concurrent`: every run goes on and delivers |
+| 3 `SendAsk` | an `async` handler | `Command.ts › Service` | the two below |
+| 4 `SuggestAsk` | the `ignore` flag of an effect | `Command.ts › Mode`; `internal/commandRun.ts › issue` | with no `mode` a Command is `concurrent`: every run goes on and delivers; and the one below |
 | 5 the component | `useState` beside `useEffect` | `Component.ts › run` | no mode ignores a new run, so the guard is ours |
 | 6 its Layer | a client imported by the module | `Component.ts › provide` | a save now reloads the page |
 
-Step 3 explains `Layer` in two lines: `SendAsk` is a name for work, and a Layer is the recipe that
-does it. The page gets the real recipe, a test gives its own.
+- Step 2 qualifies the word once, as L1's does: these are `effect/ui`'s messages to `update`, not what
+  a user says in a chat.
+- ⚠️ Step 3: the guide settles a failure by `Effect.match`; `catchTag` names the one it settles, so an
+  error added later does not compile, where `match` would turn it into `FailedSendAsk` unseen.
+- ⚠️ Step 3: the compiler stops only a typed failure. A defect, a `throw` in the body, takes the whole
+  panel off the page, where a React handler's rejection leaves it. L3's `fallback` is the answer.
+- ⚠️ Step 4: these suggestions are made up in the page to show a race. From a server they are a query
+  with `debounce` (L12), never a Command: what is fetched does not go in the Model
+  (`repos/effect/ai-docs/src/90_ui/04_data/LLMS.md`).
+
+Explained where he first meets it, two lines at most each:
+
+- Step 1, `Schema.Option`: a value or its absence as one type, `Option.some('…')` or `Option.none()`.
+  It is read by `Option.match`, so the empty side cannot be forgotten.
+- Step 3, `Effect<string, AskFailedError>`: a description of work that has not started, unlike a
+  Promise. Its second type says how it can fail.
+- Step 3, `Command.Service<SendAsk>()(…)`: the first call gives the class its own type, which
+  TypeScript cannot infer; the second takes its key and options. `this.toLayer` attaches the work.
+- Step 3, `Layer`: `SendAsk` is a name for work, and a Layer is the recipe that does it. The page gets
+  the real recipe, a test gives its own.
 
 The 🧪 lines, each run, with the only test that failed:
 
 | Change | Fails | On the page |
 |---|---|---|
-| delete `\|\| $.model.turn._tag === 'Waiting'` | refuses a second ask while one waits | "Hi", then "again": the reply to "Hi" ends the wait for "again" |
-| delete `mode: 'switch'` | keeps the suggestion for the newest text, whichever ends last | type "H", then "What is a C" within a second: the suggestion ends on "How does a Layer work?" |
-| delete `Command.interrupt(SuggestAsk)` | drops the suggestion still on its way once the user asks | not driven |
-| `FailedSendAsk` returns `$.model` | says that no reply came once the ask is refused | "please fail" waits for good |
-| delete `restore` | none, and the comment says so | ask, save the file within 2 s: it waits for good |
+| delete `\|\| isWaiting($.model.status)` | refuses a second ask while one waits | ask "Hi", then "again" a second later: "A reply to "Hi"" ends the wait for "again" |
+| delete `mode: 'switch'` | keeps the suggestion for the newest text, whichever ends last | type "H", then "What is a C" within a second: it ends on "How does a Layer work?" |
+| delete `Command.interrupt(SuggestAsk)` in `SubmittedAsk` | drops the suggestion still on its way once the user asks | type "What" and ask at once: the suggestion shows while the ask waits |
+| in `UpdatedText`, delete `suggestion: Option.none()` | takes the old suggestion away once the text changes | type "What", wait, type "zzz": the old suggestion stays a moment |
+| in `UpdatedText`, always run `SuggestAsk.make({ text })` | suggests nothing for an empty box | type, then empty the box: "How does a Layer work?" shows |
+| `FailedSendAsk` returns `$.model` | says that no reply came once the ask fails | "please fail" waits for good |
+| delete `restore` | saves an ask that waits as one with no reply | save, ask, then save again within 2 s: it waits for good and refuses every ask. After the undo, reload in the browser |
 
-In the devtools: each Command is a row under its full key, `started` then `ended`. A suggestion cut
-by the next one reads `interrupted (switch)`, one cut by the ask reads `interrupted`. The *Commands*
+In the devtools each Command is a row under its full key, `started` then `ended`. A suggestion cut by
+the next one reads `interrupted (switch)`, one cut by the ask reads `interrupted`. The *Commands*
 filter hides most messages.
 
-States: idle, waiting, replied, refused; a suggestion or none. A partial reply does not exist: a
+States: idle, waiting, replied, failed; a suggestion or none. A partial reply does not exist: a
 `SendAsk` run delivers one message.
 
 Examples:
 
 - Given "Hi" in the box, when the user submits, then the ask waits and one `SendAsk` for "Hi" is
   pending. · `Story`; the test then resolves it, as a story may not end with work pending
-- Given an ask waiting and "second" typed, when the user submits, then `update` returns the same
-  Model and no second `SendAsk` is pending. · `Story`, with `keepPending` for both Commands
-- Given the empty panel, when the user types "Hi", clicks Ask and 2 s pass, then "Waiting for a
-  reply" and after it the reply are on the screen. · `HtmlPlay`, `TestClock`, the real Layers
-- Given an assistant that refuses, when the user has asked, then an alert says no reply came. ·
-  `HtmlPlay` over the case `refused`, whose Layer is `SendAsk.toLayer(…)`
-- Given the empty panel, when the user types "H" and then "What is a C", then after 2 s the
-  suggestion is "What is a Command?". · `HtmlPlay`, `TestClock`
+- Given "first" waiting and "second" typed, when the user submits, then `update` returns the same
+  Model and nothing is pending. · `Story`
+- Given the empty panel and "Hi" typed, when the user clicks Ask, then it waits, and 2 s later the
+  reply is on the screen. · `HtmlPlay`, `TestClock`, the real Layers
+- Given an assistant that fails, when the user has asked, then the screen says no reply came. ·
+  `HtmlPlay` over the case `failed`, whose Layer is `SendAsk.toLayer(…)`
+- Given the empty panel, when the user types "H" and then "What is a C", then after 2 s the suggestion
+  is "What is a Command?". · `HtmlPlay`, `TestClock`
 - Given a suggestion on its way, when the user asks, then it never shows. · `HtmlPlay`, `TestClock`
+- Given a suggestion for "What", when the text becomes "zzz", then the suggestion is gone at once. ·
+  `Story`
+- Given "What" typed, when the box is emptied, then no suggestion comes. · `HtmlPlay`, `TestClock`
+- Given an ask waiting, when the page is saved, then the saved status is `Failed` with that ask, the
+  typed text kept. · `AskPanelNoDeps.definition.restore`, as the library tests its own
+  (`repos/effect/packages/effect/test/ui/html/Logic.test.ts:152`)
 
 Visible check, from the tree's root:
 
 ```sh
-bun --bun vitest run --project unit apps/ui-learning/l02-command    # 6 passed
+bun --bun vitest run --project unit apps/ui-learning/l02-command    # 9 passed
 make ui-learning-dev                                               # open /l02-command
 ```
 
 - `/l02-command`: ask "Hi"; ask again while it waits; ask "please fail"; type fast and watch the
   suggestion. Then read the *Commands* list in the devtools.
-- `/__workbench/`: `AskPanel/empty`, `waiting`, `replied`, `refused`. `waiting` stays so, as its
-  Layer never ends.
+- `/__workbench/`: `AskPanel/empty`, `waiting`, `replied`, `failed`. `waiting` stays so, as its Layer
+  never ends.
 
-Your change, if `[Q:ai] 1` of L1 is a yes: a refused ask goes back into the box. Paste this test and
-make it pass in one line:
+Your change, if `[Q:ai] 1` of L1 is a yes: a "Try again" button beside a failed ask. It takes a new
+message, its row in `update`, which returns the Command, and the button. What you typed meanwhile
+stays in the box. Paste this test and make it pass:
 
 ```ts
-it.effect('puts a refused ask back into the box', () =>
+it.effect('sends a failed ask again once the user clicks Try again', () =>
   Effect.gen(function* () {
-    const play = yield* HtmlPlay.fromCase(AskPanelCases.refused)
+    const play = yield* HtmlPlay.fromCase(AskPanelCases.empty)
+    yield* play.type(box, 'please fail')
+    yield* play.click(askButton)
+    yield* TestClock.adjust('2 seconds')
+    yield* play.type(box, 'second')
 
-    assert.strictEqual(play.root.model().text, 'What is a Command?')
+    yield* play.click(HtmlLocator.role('button', { name: 'Try again' }))
+
+    yield* play.expect(Locator.text('Waiting for a reply to "please fail"')).toExist()
+    assert.strictEqual(play.root.model()?.text, 'second')
+    yield* TestClock.adjust('2 seconds')
   }).pipe(Effect.provide(TestHost.layer())),
 )
 ```
 
-Assumed, open:
+Assumed, open; strike one to change it, the build takes the pick meanwhile:
 
-- `[N:ai] Assumed 26:` One lesson, or two? (a) One: `SendAsk` with its guard and `SuggestAsk` with
-  its mode, in one component. (b) Two, the modes in a lesson of their own. (c) One, without
-  suggestions, the modes only described. Pick: a, as Fit's line asks for both. Cost: the file is
-  about twice L1's.
-- `[N:ai] Assumed 27:` What becomes of an ask that a reload cuts? (a) Nothing: it waits for good, and
-  a ⚠️ says so. (b) `restore` saves `Waiting` as `Refused`, a few lines. (c) `restore: false`: the
-  panel starts empty and his text is lost. Pick: b. He will save files while asks wait, and a page
-  that stops answering would look like his mistake. No test sees it.
+- `[N:ai] Assumed 26:` One lesson, or two? (a) One: `SendAsk` with its guard and `SuggestAsk` with its
+  mode, in one component. (b) Two, the modes in a lesson of their own. (c) One, without suggestions,
+  the modes only described. Pick: a, as Fit's line asks for both. Cost: about nine new ideas against
+  L1's three, and a file about twice as long. If it is too much, step 4 is the cut that leaves the rest
+  whole.
+- `[N:ai] Assumed 27:` What becomes of an ask that a save cuts? (a) Nothing: it waits for good.
+  (b) `restore` saves `Waiting` as `Failed`, a few lines and a test. (c) `restore: false`: the panel
+  starts empty and his text is lost. Pick: b. He will save files while asks wait, and a page that stops
+  answering would look like his mistake.
 
 Assumed, decided:
 
 - `[N:ai] Assumed 28:` What does an ask reach? (a) A pause and a made-up reply in the page, as the
-  example's upload does. (b) P4, brought forward. Pick: a: Fit gives P4 to L12, and a read belongs to
-  a query.
-- `[N:ai] Assumed 29:` What do the tests and cases take? (a) `AskPanelNoDeps`, exported, each case
-  with its own Layer. (b) `AskPanel` with its real Layers. Pick: a, by `effect-double-is-a-layer`
-  (strict). The double is the Command's own `toLayer`, not `Layer.mock`, as the library gives it.
+  example's upload does. (b) P4, brought forward. Pick: a, by `behaviour-only-as-asked`: L2's question
+  needs no api.
+- `[N:ai] Assumed 29:` What do the tests and cases take? (a) `AskPanelNoDeps`, exported, each case with
+  its own Layer. (b) `AskPanel` with its real Layers. Pick: a, by `effect-double-is-a-layer` (strict: a
+  double reaches the unit through its open construction).
 
 Questions: none of its own.
 
 ### Notes
 
-- `[N:ai]` For the `implementer`'s brief, from the `shaper`: `restore` and its `Refused` text sit
-  in STEP 1, beside the state they protect; `Arr.findFirst(suggestions, Str.startsWith(text))` of
-  the draft becomes a lambda (`callback-is-a-lambda`); the box's id is one constant, as in L1;
-  the first `Story` test asserts only the submit, or two tests fail for one break.
-- `[N:ai]` Unverified by the `shaper`: L2 inside `main.ts`'s table and through
-  `make ui-learning-dev` (it mounted `AskPanel` directly, `L1.8` landing after its copy); whether
-  L1 still swaps in place once `main.ts` also imports L2; the CSS file, the comments' text and
-  the final line count, not written.
+- `[N:ai]` Seen by the Design pass and by the `shaper` after it: with both lessons in `main.ts`'s table
+  a save of L1 still swaps in place, and a save of L2 reloads the page and keeps the typed text.
+- `[N:ai]` Unverified by the `shaper`: the page through `make ui-learning-dev` (it ran the app's `dev`
+  with the two ports set by hand); the CSS beyond two rules, the comments' text and the final line
+  count, not written.
+- `[N:ai]` The plan's review, Rules and Design, before the owner reads it: eight findings and
+  five candidates of Design, ten findings of Rules, each applied by the `shaper` in this Shape,
+  none declined. Strict:
+  `restore` had no test (`behaviour-lands-with-its-failing-test`); a result did not carry its ask
+  (`behaviour-only-as-asked`); "an ask waits" had two homes (`one-source-per-fact`); a choice on
+  one tag of a closed union (`variation-by-a-closed-key-is-a-total-table`); a false "No
+  `Component.provide`" (`claim-only-what-was-seen`). Shown by the Design pass in Chrome: the
+  browser's own reload starts the panel empty; a stale suggestion under a retyped text; the first
+  exercise lost what he typed. Left to the owner: `Decisions:` 3, Assumed 26 and 27.
+- `[N:ai]` For the `implementer`'s brief, from the `shaper`: `restore` and its `Failed` value sit
+  in STEP 1's comment; the suggestion's `Arr.findFirst` takes a lambda and its pause `Num.max`;
+  the box's id is one constant; the first `Story` test asserts only the submit; the failed-ask
+  test reads `Locator.text('No reply to "What is a Command?"')`, not the alert's whole text, or
+  his "Try again" button breaks it; in the `restore` 🧪 the save that shows the trap is the
+  second one, made while an ask waits. `AskPanelLayer` is the `shaper`'s addition: the component
+  and the case `empty` read one merged Layer.
 
 ### Output
 
