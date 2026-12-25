@@ -4464,3 +4464,10 @@ where the machine's own clock is wrong ("Это когда компьютер с
 
 > откуда ты эту проблему вообще вытащил? Мы могли нагородить кучу кода по какой то фиге
 > что если подобные случаи мы уже сделали? на пример как те что с апдейтами и то, с какими то супер едж кейсами которые мало вероятны или ошибка (die) это ок
+
+## Part 443 — the owner asks whether the notes could find such code (verbatim)
+
+Sent on 2026-12-25 at about 12:40, after he was told that an audit compares the lab's code with
+`main` for code built only for unlikely cases:
+
+> are u should that you need compare main with base? Could you by "memory" or steps descriptions find things like this?

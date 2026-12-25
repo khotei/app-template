@@ -358,38 +358,35 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L7 | L5's unit 1, `scripts/`: checks before anything is destroyed. The checks become plain `Result` functions and git's output is decoded once; `make worktree-remove` refuses a locked tree, a tree changed while its prompt waited and a docker that cannot answer; `make worktree` leaves no link behind when it refuses; `make test-e2e` refuses `prod` and `pr-<n>`; the false reason about `drift` goes from every text (parts 274: 11, 13 to 15) · visible: its Shape's cases seen failing first; `make check` | to settle at its Shape | build | in progress: built, reviewed, merged (#171); its close open |
 | L8 | L5's unit 2, `packages/`: the interrupted settings write and its silent cleanup, tests for three poll limits and one invariant, `QueueError`'s text, form fixes in the queue, S3 and codec files; type-checked after L4 and L6 · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#172); its close open; its fix `L8.12` to `L8.17` built, reviewed, merged (#175) |
 | L9 | L5's unit 3, `kernel/` with `runtime/`: the choice over a provider's error reasons made total with today's behaviour kept (part 274: 12), one source for each copied fact, stale docs and names, `ResourceName.buildDeadLetter` folded into its caller (18); after L7, as both edit `runtime/app.stack.ts` · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, reviewed, merged (#177); its close open |
-| L10 | L5's unit 4, `apps/`: a message's text counted as the contract counts it, the title left (part 274: 16); the ask's answer narrowed and the endpoint named `retryMessage` (17); `WorkersApp.pollProcess` as `pollQueues`, run by the process and the e2e (18); the missing handler cases; after L8 · visible: `make api-snapshot && make api-client-check`; `make check` | to settle at its Shape | build | in progress: its fourth Shape settled but for Decision 8; in build, `L10.13` to `L10.24` |
-| L11 | The acts of the domain in the form of part 307, the chat first as the reference: a policy checks and hands nothing back; an aggregate of the domain runs an act's policies and answers the values it makes, each a named variant of its model in place of a bare object of fields (`DraftMessage` allowed), or the policy's error; the names the review of parts 293 and 294 doubts. With it an audit of every place of the kind in the tree and in the Shapes of L4 to L10 (part 309); the other modules take the form in their own steps once the reference is settled · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#168); its close open; its fix `L11.7` to `L11.15` (parts 408, 431 and 434) built, reviewed, merged (#178); one form of "newest first" (part 437) to build |
+| L10 | L5's unit 4, `apps/`: a message's text counted as the contract counts it, the title left (part 274: 16); the ask's answer narrowed and the endpoint named `retryMessage` (17); `WorkersApp.pollProcess` as `pollQueues`, run by the process and the e2e (18); the missing handler cases; after L8 · visible: `make api-snapshot && make api-client-check`; `make check` | to settle at its Shape | build | in progress: built (`L10.13` to `L10.24`, `L10.27`), reviewed to `L10.30`; its PR into the lab's branch; its close open |
+| L11 | The acts of the domain in the form of part 307, the chat first as the reference: a policy checks and hands nothing back; an aggregate of the domain runs an act's policies and answers the values it makes, each a named variant of its model in place of a bare object of fields (`DraftMessage` allowed), or the policy's error; the names the review of parts 293 and 294 doubts. With it an audit of every place of the kind in the tree and in the Shapes of L4 to L10 (part 309); the other modules take the form in their own steps once the reference is settled · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#168); its close open; its fix `L11.7` to `L11.15` (parts 408, 431 and 434) built, reviewed, merged (#178); one form of "newest first" (part 437), the clause dropped and the roadmap's item (parts 438 to 440) built as `L11.16` to `L11.18`, pushed, with no review and no PR until the owner reads the audit of part 442 |
 | L12 | The modules `usage`, `user` and `identity` moved into the chat's folders (`infra/`, `use-cases/`, `controllers/`, `services/` with no `.service` suffix), L1's twin for three modules, behaviour kept and one class renamed, `LlmPriceRefresher` to `RefreshLlmPriceUseCase` (part 414); ordered by part 410, which strikes L4's Decision 11 and L6's Decision 12 · visible: `make check` green with the same count of cases; `git diff -M --stat` shows renames; a `git grep` of each old path finds nothing | build | in progress: built, reviewed, merged (#176); its close open |
 | L13 | The six instruction diffs the steps drew and never landed, applied as they are: the rules and `CLAUDE.md` lines say the design the code has (L11's, L4's and L6's) and L9's three; ordered by part 414, before L12, L9 and the fixes, whose own instruction lines are drawn over it · visible: `make doc-lint` and `make check` green; `make review-rules` on a repository and a domain file lists the new text | build | in progress: built, reviewed, merged (#174); its close and the question on the replays open |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-25, the owner present (parts 397 to 437). The lab's branch
-`refactor/chat-domain-unions` holds every step built so far, L9 the last (#177), beside
-L13 (#174), L12 (#176) and the fix of L8 (#175); draft PR #173 into `main`, not to be
-merged until he says so; the worktree `chat-domain-unions-base` still holds `L8.11`'s
-tree. The lab's notes are written in this tree from `L10.1` on
-(`.claude/worktrees/chat-domain-unions-L10-apps`, `refactor/chat-domain-unions-L10`, cut
-from the lab's branch with L9, a stage and ports of its own). What is left, each built by
-one `implementer`, reviewed and merged into the lab's branch by a PR (parts 400 and 414):
-1. **The fix of L11** is merged (#178, `L11.7` to `L11.15`) and merged forward into this
-   tree (`L10.9`). One more fix of L11 on his OK of part 437: one form of "newest first"
-   in `kernel/data/data-entity-order.ts`, on `refactor/chat-domain-unions-L11.16` cut from
-   the lab's branch in the tree `.claude/worktrees/chat-domain-unions-L11-7-chat-fix`: its
-   plan by the fix's `shaper`, its build by the fix's `implementer`, a review, a PR into
-   the lab's branch.
-2. **L10** (`apps/`), in this tree: its fourth Shape is under `## L10`; its `implementer`
-   builds `L10.13` to `L10.24`, and while it builds nothing is committed here: the notes
-   wait. Then `make check` here, the build's review, its fixes, a PR. Decision 8 (the
-   operations' names, part 437) is open: the pair he picks lands as one `(OWNER)` commit
-   after the build.
+Resume: 2026-12-25, the owner present (parts 397 to 443). The lab's branch
+`refactor/chat-domain-unions` holds every step built so far but L10, the chat's fix the
+last (#178); draft PR #173 into `main`, not to be merged until he says so; the worktree
+`chat-domain-unions-base` still holds `L8.11`'s tree. The lab's notes are written in this
+tree from `L10.1` on (`.claude/worktrees/chat-domain-unions-L10-apps`,
+`refactor/chat-domain-unions-L10`, a stage and ports of its own). Where it stands:
+1. **L10** (`apps/`) is built and reviewed to `L10.30` (`make check` here: exit 0, 619
+   unit and 170 e2e cases); its PR into the lab's branch, then the Intent's sentences of
+   Decision 7 as the review's I2 corrects them, and PR #173's description.
+2. **The owner asks what the lab built for unlikely cases (parts 442 and 443).** Two
+   passes answer, kept in [research/rare-cases/](research/rare-cases/): the code against
+   the trunk (62 places, 32 remove-candidates after a second reader) and the written
+   record. Nothing is removed until he picks; the list put to him is in the Notes of
+   `## L10`. Until then `L11.16` to `L11.18`
+   (`refactor/chat-domain-unions-L11.16`, the tree
+   `.claude/worktrees/chat-domain-unions-L11-7-chat-fix`; `make check` there: exit 0, 610
+   and 170) stay pushed with no review and no PR, as his pick may remove what `L11.16`
+   tidies.
 3. The step after L12: the three modules' departures of the audit, with HC1 and HC2.
-Owed to him: Decision 8 of L10; the two things he asked to have explained (a retry of an
-answered message; the clause of `.claude/rules/principles/writes.md`), each still to be
-decided. The replays wait for the lab's end (part 437). Kept for his review at the
-lab's end (part 412), the way in [research/base/README.md](research/base/README.md).
-Written at `L10.12`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
+The replays wait for the lab's end (part 437). Kept for his review at the lab's end
+(part 412), the way in [research/base/README.md](research/base/README.md).
+Written at `L10.31`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
 `review.md` and `branches.md`, then this file: `## L10`, the Notes of `## L9`, `## L11`
 and `## L12`, Knowledge from part 397 and `Later`, whole; and `request.md` from part 397.
 
@@ -5110,6 +5107,55 @@ make check
 
 ### Notes
 
+- [N:ai] Reviewed to L10.30. Built by one `implementer` (`opus high`, 322,532 tokens in
+  all): `L10.13` to `L10.24`, equal to the fourth draft's diff (the review's Intent pass
+  compared them), then `L10.27 (OWNER)`, the ask's operation named `askMessage` (part
+  438), 31 files, +443 −400. Its review, Intent, Rules, Hunt, Design and an outside read
+  with a second reader (six agents, 1,310,327 tokens; the `code-review` skill gave no
+  findings, so that pass is its agent's own reading), kept as
+  [research/l10/apps-build-review.md](research/l10/apps-build-review.md): 11 findings,
+  all confirmed, none of a kind never deferred, four of them one defect.
+  - **Fixed in `L10.30 (REVIEW)`:** H1, the web's page case stops at the root element's
+    own closing tag; I3, the roadmap's anchor into `apps/workers/workers.layer.ts`.
+  - **Corrected in `L10.30`'s message:** `L10.15` renames seven exported pairs, not six
+    (I1, R1, H2, D3); `L10.20`'s search also finds the old path in 19 record files of two
+    other tickets (R2); `L10.19`'s red run was of one form of the break (H1).
+  - **Left, in `Later`:** D1, D2, H3. **At the close:** I2, the Intent's sentences.
+  - **Seen here:** `make check` at `L10.24`, at `L10.27` and at `L10.30`, each exit 0,
+    619 unit and 170 e2e cases, link check 0 errors. The `implementer`'s, not rerun: each
+    red run its messages name. Not seen red by anyone: the health suite run in turn, the
+    refusing queue double.
+  - **Deviations:** every commit's trailer reads `Co-Authored-By: Claude Code`; `L10.14`
+    credits answer 16 of part 274 where it is answer 17, corrected in `L10.27`.
+- [N:ai] What the lab built for unlikely cases, asked in parts 442 and 443. Two passes,
+  kept under [research/rare-cases/](research/rare-cases/): five `researcher`s over the
+  code against the trunk, each list read by a second reader (ten agents, `opus high`,
+  2,459,791 tokens), and one `researcher` over the commit messages and these notes
+  (`opus high`, 111,614 tokens). 62 places; 32 remove-candidates, 26 keep, 4 refuted as
+  no such handling. Most of the chat's race handling is the trunk's own (the unique
+  index of active Runs, the status condition of a Run's write, the uninterruptible
+  sends, a Run found started). The groups put to the owner, none removed until he picks:
+  - **The price refresh's guard on `updatedAt`** (`L4.162`; M1, M2, M3, D5): about 30
+    source and 150 test lines for two refreshes started by hand at once; the trunk had
+    none; he said ok to it in parts 333 and 350, before part 430.
+  - **A worktree's removal re-checked** (`L7.11`, `L7.13`, `L7.17`; A2 to A8, A10, A11):
+    about 45 source and 280 test lines for a tree changed while the prompt waits or a
+    dead git entry whose name a link takes; the check after the reset (A1) and the
+    refusals of `L7.8` to `L7.12` are keeps.
+  - **The ask and the retry made twice around the limits** (`L11.5`; C1): about 12 source
+    and 62 test lines; the stuck chat it was built against is answered since `L11.9`.
+  - **The interruptible limits' check** (`L2.67`, `L2.74`; C2): two pipes, 105 test lines
+    and a rule's sentence; the trunk had the behaviour with no code.
+  - **A message read with its active Run** (`L11.9`; D1): it repairs what `L2.46` dropped
+    of the trunk, whose worker read its Run by active status. A plain revert leaves a
+    chat blocked for good in the case of a clock ahead, with one Info line; kept, the
+    chat is answered and a further retry is billed again, as the trunk reads.
+  - **The queue poll's delete past a failed hide** (`L8.12`, `L8.15`, `L8.16`; P1, P2)
+    and **the settings writer's interrupted write** (`L8.4`; P3, P4): 1 and 6 source
+    lines, about 85 test lines each, in a loop no deployed stage runs and over an empty
+    ignored file.
+  - **Tests and doc sentences alone** that stage or tell a race nobody acts on (C3, C4,
+    C5, C11, D2, D3, D4, M4, P5 to P7, A12): about 300 lines.
 - [N:ai] The Shape above is the fourth draft. The third, redrawn over the built tree
   (`shaper`, `opus high`, 216,850 tokens), dropped the two rows the owner struck (the
   error's text, part 292; the vite table, part 298) and took HB5, RB1 and RB2 of the
@@ -9339,6 +9385,18 @@ domain file, a chat repository and a usage repository before and after.
 
 ## Later
 
+- From L10's build review ([research/l10/apps-build-review.md](research/l10/apps-build-review.md)),
+  what it leaves. D1, `packages/aws/queue/queues.ts:227`: a queue added to `AppQueues`
+  with no `.handle` is refused by the type checker in `apps/workers` and `apps/e2e`, not
+  in `apps/queues/app.queues.ts`, where `docs/knowledge/aws.md:217` says it is; a
+  type-only `this` on `QueueHandlers.provide` would move it, a signature the Shape did
+  not draw. H3, `application/core/chat/domain/message/message.util.ts:9`, older than the
+  range: a text with half a surrogate pair is answered 202 as sent and stored with
+  U+FFFD in its place; refusing it changes the published `pattern` of a text and a
+  title. D2, `apps/api/__tests__/chat/chat.handler.test.ts:465`: the not-found rows
+  repeat one five-line recorder.
+- `.claude/rules/tests/backend.md` has no glob for `application/*/*/controllers/**`, with
+  the other `paths:` gaps kept for the lab's end.
 - From the fix of L11 (`L11.7` to `L11.15`) and its review
   ([research/l11/chat-fix-build-review.md](research/l11/chat-fix-build-review.md)), what
   it leaves. For the owner: `kernel/data/data-entity-order.ts:5` and `:8` (R3, D1, H4),
