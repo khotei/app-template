@@ -4080,3 +4080,11 @@ lab skill's command with no move named; Docker Desktop was not running.
 
 > /lab chat-domain-unions
 
+
+## Part 397 — the owner says to go on (verbatim)
+
+Sent on 2026-12-25 in the morning, while the session of part 396 waited for L9's `shaper`: L11,
+L4, L6 and L8 were built with draft PRs #168, #169, #170 and #172, and L7 was stopped at its plan
+(#171).
+
+> go
