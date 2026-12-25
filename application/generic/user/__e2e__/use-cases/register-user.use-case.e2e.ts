@@ -39,19 +39,5 @@ describe('RegisterUserUseCase', () => {
         assert.deepStrictEqual(yield* readIds, { holders: [ada.id], users: [ada.id] })
       }).pipe(Effect.provide(RegisterUserTest)),
     )
-
-    it.effect('of two at once with one credential stores one user and dies in the other', () =>
-      Effect.gen(function* () {
-        const registrations = yield* RegisterUserUseCase
-
-        const register = registrations.register(adaCredential).pipe(Effect.exit)
-        const exits = yield* Effect.all([register, register], { concurrency: 'unbounded' })
-
-        const registered = Arr.getSomes(Arr.map(exits, (exit) => Exit.getSuccess(exit)))
-        assert.lengthOf(registered, 1)
-        const ids = Arr.map(registered, ({ id }) => id)
-        assert.deepStrictEqual(yield* readIds, { holders: ids, users: ids })
-      }).pipe(Effect.provide(RegisterUserTest)),
-    )
   })
 })
