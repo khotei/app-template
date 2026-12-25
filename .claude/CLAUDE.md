@@ -87,9 +87,9 @@ Bun, TypeScript and Effect modular monolith of three processes, `api`, `workers`
   system, `apps/e2e`, through the api. `e2e` names a run over the backend; no end-to-end level yet.
   Support sits in the part's `__tests__/testing/`, a backend's in its `e2e/`. Vitest runs a file's
   cases at once, and `describe(name, { concurrent: false }, …)` runs a suite's in turn.
-- A test file's parts, in order: imports, constants, fixture variants, doubles, a `<flow>`
-  function per operation of the unit under test, then `describe('<Unit>')` with a
-  `describe('<method>')` each; a static group's test is `describe('<Group>.<fn>')`.
+- A test file's parts, in order: imports, constants, fixture variants, doubles, any function that
+  builds or runs the unit over them, then `describe('<Unit>')` with a `describe('<method>')` each;
+  a static group's test is `describe('<Group>.<fn>')`.
 
 ## Instructions and work
 

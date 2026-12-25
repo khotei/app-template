@@ -105,7 +105,8 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 
 ## Tests
 
-- Test support: a recorder `record<Thing>()` → `{ …, layer }`, a repository's
-  `record<Entity>Writes(…)`; `DbTransaction.layerTest`; `packages/testing` holds
+- Test support: a recorder `record<Thing>()` → `{ …, layer }`, a repository's → `{ …, mock }`, the
+  methods its `Layer.mock` takes, so a case joins several; `DbTransaction.layerTest`;
+  `packages/testing` holds
   `assertSchemaEquals` (a `Schema` error or a stored row encoded through its schema and compared
   by `assert.deepStrictEqual`), `epoch` (the `TestClock`'s 0), `isUuidV7` and `recordLogs`.
