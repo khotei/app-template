@@ -372,7 +372,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-25, the owner present (parts 397 to 478). The lab's branch
+Resume: 2026-12-25, the owner present (parts 397 to 479). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -412,10 +412,11 @@ from the lab's branch with L17, a stage and ports of its own). Where it stands:
    its own), where the lab's notes are written from `L21.1` on. Built without waiting
    for him, usage first; one question is his: whether it stays one step across four
    parts (rail 5) or becomes three.
-7. **The stricter lint** (part 476): no written ticket of it was found; a read-only
-   research runs over the tree of L18 under the reading put to him (the linter, the
-   formatter, the Effect diagnostics, the compiler, the shell and CI, the docs' lint),
-   its answer a plan with decisions for him, as a lab of its own.
+7. **The stricter gates** (parts 476 and 479): researched
+   ([research/lint-strict/research.md](research/lint-strict/research.md), 107
+   candidates). He took groups 1 to 5, as steps of this lab, with one Applicability
+   added to `difference-ends-in-rule-or-code`. The first, the gates repaired, has its
+   Shape drawn read-only; it opens as L22 after L21.
 At the close: the Intent's sentences of L10's Decision 7 as its review's I2 corrects
 them, PR #173's description, `Later`'s triage, the replays (part 437; L14 edits two
 rules, L15 one and a `CLAUDE.md` line, L16 two), the questions kept for him. Written at
@@ -8884,6 +8885,15 @@ edit of the drawn text: R8 (only the reason for leaving `400` out was false) and
   no case saw: whose usage the three usage services read, and the env file's sort.
 - [Q:ai] One step or three (rail 5): put to the owner with the Shape; the build starts
   with usage, the first commit under both answers.
+- [A] Part 479, "ok": one step, his word lifting rail 5 for it.
+- [N:ai] `L21.2`, usage's commit, is built by the step's `implementer` (`opus high`,
+  212,737 tokens): 11 files, +112 −59, no production file. Each row's break was made
+  and its holder seen red, the integration row's by `make test-e2e` (with
+  `transaction.run` off the refresh that case alone fails, Sonnet's new price left
+  stored); Postgres's cause names the added constraint, as the Shape assumed. The
+  main session's `make check` on `41f6e39c0a`: exit 0, 601 unit and 152 e2e cases.
+  The notes' rounds take ids between the build's, so the Shape's `L21.3` to `L21.7`
+  land as `L21.4` to `L21.8`.
 - [N:ai] Its `Assumed:` lines, each decided by the standard of part 476 and none
   against the intent: (a) a price of zero gets its case, as the code takes zero in
   both places it says so and the roadmap's open item is the page's cell; (b) the
@@ -12499,6 +12509,18 @@ git grep -nE '(user|chat|reply) no row holds|layerSqsDeliveringOnceTest|text not
   call. The words of `names.md` and of the aggregates' line of
   `application/CLAUDE.md` are made exact, their meaning kept. His word for each of
   these edits of a rule or a `CLAUDE.md` line.
+- [D] 2026-12-25, part 479, "ok" to four questions, read as a yes to each
+  recommendation. The stricter gates take groups 1 to 5 of the research
+  ([research/lint-strict/research.md](research/lint-strict/research.md)): the gates
+  repaired; the import boundaries as zones of `import/no-restricted-paths`; the bug
+  finders with little or no code change; the Effect diagnostics that hold a written
+  clause; nine selectors and the ban on `AnthropicClient` outside `kernel/llm`.
+  Groups 6 and 7 and a commit-message hook are left. `difference-ends-in-rule-or-code`
+  gains the Applicability "a gate the owner orders as a change of its own is no such
+  end", and his decision of 2026-12-15 that folders are held by rules and review alone
+  is lifted for the zones: planted illegal imports passed the type check and the lint.
+  The work runs as steps of this lab, a group a step. L21 stays one step across four
+  parts, his word lifting rail 5 for it.
 
 ## Later
 

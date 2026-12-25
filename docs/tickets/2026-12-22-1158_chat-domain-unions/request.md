@@ -4795,3 +4795,16 @@ hands it is a `static layerTest` for one assembly too (`layers.md`); the module 
 secrets builds its text plain, as a detail of `secret-is-redacted`:
 
 > ok
+
+## Part 479 — the owner: "ok" to four decisions, the stricter gates among them (verbatim)
+
+Sent on 2026-12-25 at about 21:49 (the machine's clock), after the report of the research for the
+stricter gates. That report asked four questions, each with a recommendation: take groups 1 to 5 of
+the research (the gates repaired; 31 zones of import boundaries; the bug finders with little or no
+code change; the Effect diagnostics that hold a written clause; nine selectors and the ban on
+`AnthropicClient` outside `kernel/llm`) and leave groups 6 and 7 and the commit-message hook; add
+to `difference-ends-in-rule-or-code` the Applicability "a gate the owner orders as a change of its
+own is no such end" and lift his decision of 2026-12-15 that folders are held by rules and review
+alone; run the work as steps of this lab; keep L21 one step across four parts:
+
+> ok
