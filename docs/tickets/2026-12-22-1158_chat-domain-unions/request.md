@@ -4094,3 +4094,22 @@ L4, L6 and L8 were built with draft PRs #168, #169, #170 and #172, and L7 was st
 Sent on 2026-12-25 at about 07:10, a few minutes after part 397, while L9's `shaper` still ran.
 
 > what the state?
+
+## Part 399 — the owner answers the three items of the state and asks what a draft PR is (verbatim)
+
+Sent on 2026-12-25 at about 07:25, after the answer to part 398, whose three items were: 1, L7's
+loss of data in today's code, "Строю L7 с ним?" (with the fix, paths compared after
+`fs.realPath`); 2, the main tree's lost stage, "Запускаю там `make reset`?"; 3, the merges, stated
+with no question: all six PRs are drafts, the stack forks at L6, the night's choices are `[D:ai]`.
+
+> 1. ok
+> 2. ok
+> 3. ok
+>
+> ---
+>
+> Ты имеешь черновики, то есть это типа наброски, их ты еще должен проаудитить и прорефакторить, или что ты имеешь в виду? Что значит черновик? Вот ты подкрывал pull реквесты, то есть это уже готовые решения, или что это?
+
+[N:ai] Read as: 1, yes, L7 is built with the fix of its Decision 1; 2, yes, `make reset` runs in
+the main tree; 3, the facts are taken, and no merge is ordered, as the item asked none and the
+question that follows asks what a draft is. The merge is asked apart.
