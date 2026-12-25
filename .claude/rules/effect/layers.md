@@ -35,8 +35,8 @@ paths:
     `layerNoDeps` equal to it;
   - a variant of it (another implementation, a wrap, a setting read from configuration):
     `static layer<Variant>` (`layerMetered`, `layerFromConfig`), and `layer<Variant>NoDeps` for
-    its open twin; its double that runs the work as it is, or holds the plain value a test hands
-    it, where tests in more than one file use it: `static layerTest`, a second one
+    its open twin; its double that runs the work as it is, where tests in more than one file use
+    it, or that holds the plain value a test hands it: `static layerTest`, a second one
     `layerTest<Variant>`;
   - a library's client: statics of a class of ours named for that client, one per source of its
     settings, the source named even where there is one (`GatewayClient.layerClientFromConfig`,
