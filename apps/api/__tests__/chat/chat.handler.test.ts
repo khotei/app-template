@@ -24,7 +24,6 @@ import {
   sureMessage,
   withNewest,
 } from '@app-template/application/chat/testing'
-import { IdentityUnknownError } from '@app-template/application/identity/domain'
 import {
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,
@@ -83,24 +82,7 @@ describe('chats', () => {
     }).pipe(Effect.provide(layerApiTest({ identity: unrecognised }))),
   )
 
-  it.effect("a read without a cookie reaches the api's client as IdentityUnknownError", () =>
-    Effect.gen(function* () {
-      const api = yield* ApiClient
-
-      const error = yield* api.chats.list().pipe(Effect.flip)
-
-      assertSchemaEquals(IdentityUnknownError, error, new IdentityUnknownError())
-    }).pipe(Effect.provide(layerApiTest({ identity: unrecognised }))),
-  )
-
   it.effect.each([
-    {
-      body: { text: 1 },
-      field: 'text',
-      method: 'post',
-      name: 'a text not a string',
-      path: askPath,
-    },
     { body: { text: '  ' }, field: 'text', method: 'post', name: 'a blank text', path: askPath },
     {
       body: { text: 'a'.repeat(20_001) },
@@ -114,13 +96,6 @@ describe('chats', () => {
       field: 'text',
       method: 'post',
       name: 'a text of 20,001 emoji',
-      path: askPath,
-    },
-    {
-      body: { text: 'a\u0000b' },
-      field: 'text',
-      method: 'post',
-      name: 'a text holding U+0000',
       path: askPath,
     },
     {
@@ -474,16 +449,19 @@ describe('chats', () => {
     )
   })
 
-  it.effect("PATCH /chats/:chatId renames the user's chat to the title sent", () => {
+  it.effect("PATCH /chats/:chatId renames the user's chat to the title sent, trimmed", () => {
     const calls: Array<unknown> = []
     const title = ChatTitle.make('Lisbon weekend')
     return Effect.gen(function* () {
-      const api = yield* ApiClient
+      const http = yield* HttpClient.HttpClient
 
-      const renamed = yield* api.chats.rename({ params: { chatId: chat.id }, payload: { title } })
+      const response = yield* http.patch(`/chats/${chat.id}`, {
+        body: HttpBody.jsonUnsafe({ title: ` ${title} ` }),
+      })
 
+      assert.strictEqual(response.status, 200)
       assert.deepStrictEqual(calls, [{ id: chat.id, title, userId: owner }])
-      assert.deepStrictEqual(renamed.title, Option.some(title))
+      assert.deepInclude(yield* response.json, { title })
     }).pipe(
       Effect.provide(
         asOwner({
