@@ -367,7 +367,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: built (`L16.1` to `L16.12`), reviewed to `L16.12`, its fixes `L16.13` and `L16.14`; merged into the lab's branch (#183); its close open |
 | L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | in progress: opened at `L17.1` in its own tree; built (`L17.7` to `L17.9`), reviewed to `L17.10`, merged into the lab's branch (#187); its close open |
 | L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | planned: opens after L19; its Shape is drawn ahead by a read-only workflow, its three questions to the owner before any code |
-| L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | in progress: opened at `L19.1` in its own tree; the 126 gaps read again (80 stand); its Shape by a `shaper`, three reviewers, a second reader and a revision in one workflow; every edit of an instruction waits for the owner's word |
+| L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | in progress: opened at `L19.1` in its own tree; the 126 gaps read again (80 stand); its Shape drawn, checked and revised (`L19.2`); group A and three questions with the owner, nothing built before his word |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -384,11 +384,12 @@ from the lab's branch with L17, a stage and ports of its own). Where it stands:
    The 126 gaps of the run on the rules are read again
    ([research/l19/gaps-reread.md](research/l19/gaps-reread.md)): 44 closed, 2 moot, 80
    stand (27 a detail on a rule, 13 a rule changed or new, 15 a `CLAUDE.md` line, 10 a
-   change of code, 3 the roadmap, 12 no end). Its Shape is drawn by a workflow whose
-   outputs are in the session's scratch folder `l19/` (`rules-shape-v2.md`,
-   `rules-v2.diff`, `commits-v2/`, `alternatives-v2/`): on its notice, read the result
-   whole, write the Shape under `## L19` and its files under `research/l19/`, and put
-   its `Decisions:` to the owner; no instruction is edited before his word.
+   change of code, 3 the roadmap, 12 no end). Its Shape is written under `## L19`
+   (`L19.2`), its diffs and plan check under `research/l19/`: group A (54 gaps, the
+   draft's commits `L19.2` to `L19.20`) waits for one answer of the owner, then three
+   questions (a rule on secrets, a rule on another aggregate held by its id, the named
+   reader of a toggled setting); six more choices are listed for a second step, L20.
+   No instruction is edited before his word.
 3. **L18**, the three Effect diagnostics (part 466), after L19: its Shape is drawn ahead
    by a second workflow (outputs in the scratch folder `l18/`:
    `diagnostics-shape-v2.md`, `diagnostics-v2.diff`), read-only; its three questions go
@@ -396,7 +397,7 @@ from the lab's branch with L17, a stage and ports of its own). Where it stands:
 At the close: the Intent's sentences of L10's Decision 7 as its review's I2 corrects
 them, PR #173's description, `Later`'s triage, the replays (part 437; L14 edits two
 rules, L15 one and a `CLAUDE.md` line, L16 two), the questions kept for him. Written at
-`L19.1`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and
+`L19.2`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and
 `branches.md`, then this file: `## L19`, `## L17`, Knowledge from part 453 and `Later`,
 whole; and `request.md` from part 453.
 
@@ -8095,6 +8096,264 @@ git grep -nE '\bStandTest\b|ALTER TABLE' -- apps docs/knowledge
   high`; a second reader; the `shaper` again). It was told to group every end as (A) the
   text made true with no option, taken whole by the owner, or (B) a choice, at most
   three in this step, the rest named for a second step.
+- [N:ai] The Shape is back (six agents, 1,515,020 tokens): 35 findings, 33 confirmed and
+  taken, 2 refuted, none for the owner. Of the 80 standing gaps: 41 end in an instruction
+  edit (13 commits, 16 files), 10 in a change of code (5 commits), 3 in a doc line, 4 are
+  the three questions of this step (two new strict rules among them), 5 wait for a
+  second step, L20, and 17 are dropped with their reasons. Not run by anyone: `make
+  check` on any commit; the three integration files its `L19.19` edits; a replay.
+
+### Shape
+
+Second draft, by a `shaper`, revised on the plan check's findings
+([research/l19/rules-plan-review.md](research/l19/rules-plan-review.md)). Its diffs:
+[research/l19/rules-v2.diff](research/l19/rules-v2.diff) whole, by commit under
+`research/l19/commits-v2/`, the other answer of each question under
+`research/l19/alternatives-v2/`; `gaps-reread.json` is rendered as
+[research/l19/gaps-reread.md](research/l19/gaps-reread.md). The draft numbers its commits
+`L19.2` to `L19.23`; the build takes the ids free when it runs, as this section's own
+rounds took `L19.2` on. Nothing is built: every edit of an instruction waits for the
+owner's word, group A as one answer, then the three questions.
+
+Drawn at `1428e61ec2`; the 22 commits also apply in order on L17's tip `327c348cef`, where the step is built.
+Diffs: `commits-v2/commit-L19.<r>.diff`, the whole in `rules-v2.diff`, the other answer of each question in
+`alternatives-v2/`. The second draft: the plan check's findings are taken (listed at the end), and the edit of
+`tests/effect.md` is now a commit of its own, L19.14, so the first draft's L19.14 to L19.22 are L19.15 to L19.23.
+
+**Already there:** 46 of the 126 gaps ask for nothing: 44 closed, 2 moot (`gaps-reread.json`). By the commit
+that last wrote the line each one cites (`git blame` at `1428e61ec2`): `L13.2` 22, `L3.22` 7, the corpus of
+`rules-cleanup` 7, `L11.7` 4, `L13.4` 3, `L12.4` 1, `L15.18` 1, `L16.12` 1. The moot two are design-2 and design-4.
+
+**Decisions:** one answer takes group A whole; strike a commit or a row to keep it out. Then three questions.
+
+#### Group A: the text or the code made true, no option (54 gaps)
+
+Instruction edits, 41 gaps, 13 commits, 16 files. Each edit replaces the line it names.
+
+| Commit | File and rule | Before → after, in short | Gaps ended | What shows it true |
+|---|---|---|---|---|
+| L19.2 | `principles/business-rules.md` `business-rule-is-pure` | a group "named for its kind or its act" → for its kind or by a business noun (`OrderAdmission`), never its use case's verb (`OrderPlace`; the noun `OrderReturn` stays) nor with `Aggregate` or `Service` | audit-domain-25, -26, research-design-03, design-11 (half) | your parts 389 and 392; `MessageAdmission`, `RunPickup`, `ChatContextCutter`, `LlmUsagePricing`; `RunRetry`, a noun that shares its use case's word, stays. One group departs: `ChatContextBuilder`, neither a listed kind nor a business noun, its name on your open list |
+| L19.2 | same file, `act-that-refuses-is-one-static` | "whose making decides a rule (a status set or moved)" → "whose making sets or moves a status" | (with the row above) | `llm-usage-pricing.ts` decides a cost, is no factory and was accepted |
+| L19.2 | `application/CLAUDE.md:60-62` | the paraphrase of two rules goes; "A group that cuts a list of records is `<Model>Cutter`" stays | (with the row above) | false of `ChatContextCutter`, which calls no factory (Later I2, R8); three places of the docs said the same and follow |
+| L19.2 | `principles/names.md` `verb-marks-the-kind-of-work` | `create` stores nothing "in a factory or a rule group that calls one" → in any group of the domain's pure rules; `<What>` is the model, the variant or the occasion | audit-domain-27, -29 | `LlmUsagePricing.createLlmUsage`; `RunFactory.createFirstRun`, `createRetryRun` |
+| L19.3 | `principles/business-rules.md` `act-that-refuses-is-one-static` | "one static of a combining group" → "the one static of a combining group of its own"; a quota "is called by the service that reads for it" → a quota, a count or a sum of other records against a limit, is no check of the act, which takes neither the total nor the limit | judge-1, judge-2 | each combining group holds one static; `run-limiter.ts:37-41` counts, the spend limit and the global budget are sums; `MessageAdmission` takes none of them |
+| L19.4 | `steps.md`, `typescript.md` (two examples), `arguments.md`, `business-rules.md` | `ship` → `moveToShipped`, `cancel` → `moveToCancelled`, `insert<F extends OrderFields>` → `insert<O extends OrderInsert>(order: O): O`, `OrderFields` → `OrderTotals` | audit-domain-19, audit-data-22, -23 | `names.md` `moveTo<Status>`; `chat.repository.ts:40` |
+| L19.5 | `application/CLAUDE.md:8-10` | `.util` holds "its id and value schemas" → `.model` holds the values and errors, `.util` the id, the pure text steps and the values several models read | audit-domain-11, -12, design-9 | `ChatTitle`, `RunLimit`, `RunUsage` in `.model`; ids, `MessageText`, `Nanousd` in `.util` |
+| L19.5 | `application/CLAUDE.md:63-64` | adds which status: `404` not found, `409` a state refuses, `429` a limit, `401` unknown caller | audit-domain-32, judge-9 | the `httpApiStatus` of every wire error; a probe of the rules had given a limit `409` |
+| L19.5 | `application/CLAUDE.md`, after `SchemaRowCodec` | adds: a statement's failure becomes a defect by the `orDie` of `packages/db` | audit-data-8 | run: past `Effect.orDie` the log line prints `params: a users text`; past `DbQuery.orDie` it does not |
+| L19.5 | `application/CLAUDE.md:85-86` | adds: `visibilityTimeout` sets the Lambda's timeout, a minute below it | audit-data-13 | `lambda-worker.template.ts:64`; `chat.queues.ts:14`, `:35` |
+| L19.6 | `.claude/CLAUDE.md:90-92` | "a `<flow>` function per operation" → "any function that builds or runs the unit over them" | audit-flows-15, review-effect-4 | `tests/doubles.md:70-73` allows either; the roadmap's item that counted files against the old line loses that half |
+| L19.6 | `application/CLAUDE.md:102-103` | `record<Entity>Writes(…)` → a repository's recorder answers `{ …, mock }` | audit-flows-17, review-effect-3 | `chat-repository.test-fake.ts:53`, `:98`, `:135`, `:149`; `llm-usage-repository.test-fake.ts:10`; `register-user.use-case.test.ts:18`. One departs, before the edit as after it: `recordRegistrations` (`identity-authenticator.test.ts:34`), private to its file, answers `{ credentials, register }` |
+| L19.7 | `.claude/CLAUDE.md:58-59`, `architecture.md:533` | `.port` and `.mapper` cut from the closed list | design-17 | `git ls-files`: 0 files of either, 1 or more of each other |
+| L19.8 | `data/models.md`, three places | a JSON column's value is a `Schema.Struct`; "ids and times come only from the defaults" → a new record's id and its created and updated times, in the Requirement and the Purpose, and no rule compares the two; "the entity, the columns a write may set" → "its row" | audit-domain-13 (half), review-effect-12 (half), judge-4, design-12 | `ChatContext`, `RunFailure`, `RunUsage`; `periodStartedAt` comes from the clock (`llm-usage-period-calculator.ts:25`) |
+| L19.8 | `principles/simplicity.md:65` | the line on "the columns a write may set" goes | (design-12) | updates write `Struct.omit(row, ['id'])` |
+| L19.9 | `data/repositories.md`, three places | the list overload stands with no caller of it, an empty list writes nothing; a credential's write takes that row alone and returns nothing, strict; `{ ...order, note }` → `new PlacedOrder({ ...order, note })` | audit-data-3, judge-3, audit-data-24, judge-7 (half) | your part 354; the six guards on an empty list; `user.repository.ts:61-65`. One unit departs from the overload: `FileRepository.insert` (`file.repository.ts:47`), paused, in the roadmap's line of L19.20 |
+| L19.9 | `principles/records.md:24-27` | "in that record's own write" → "in a transaction that writes its parent's record" | design-3 | `register-user.use-case.ts:28-29` writes both in one transaction |
+| L19.10 | `principles/arguments.md:34-35` | adds: nor the filter the caller was itself given, which may be a whole record | judge-6 | every read writes a literal of the fields it filters by; `UserReader.read` (`user-reader.ts:18`) takes a credential, not a filter, and nests it in one |
+| L19.11 | `effect/errors.md`, three places | the tail's ban said by what each settles, `Effect.ignoreCause` added; a refusal that lists its issues needs no text | research-effect-1, audit-domain-33 (half) | `Effect.ts:4575-4658`: `ignore` lets a defect through, `ignoreCause` does not; your part 292 |
+| L19.12 | `effect/schemas.md` `json-schema-annotation-on-the-encoded-side` | `annotateKey` only for a custom filter; `annotateEncoded` for a `Schema.Class` too | research-effect-2 | run: `.annotate` on a library's check is kept, on a `makeFilter` or a class dropped |
+| L19.12 | `effect/modules.md`, two places | the `orElse` argument of `catchTag(s)`, `catchReason(s)` is a default arm; `liftPredicate` named | research-effect-5, judge-14 | `Effect.ts:2931`, `:3036`, `:3163`, `:3314`; `run-pickup.ts:27` |
+| L19.13 | `effect/layers.md`, two places | the layer builds `this.make`, but for a setting and for a class a constructor builds; `layerTest` is the double that runs the work as it is, or holds the plain value a test hands it; a stub several files share is a `<Subject>Test` | audit-flows-9, review-effect-1, audit-flows-18 | `Context.ts:226`; exceptions: 3 settings, `UserLlmUsageMeter`, `AppQueueUrls`, the web's `ApiClient`. The statics: `DbTransaction.layerTest` and `layerTestAround`, `AppQueueUrls.layerTest(urls)`; the shared stub: `UsagesPassingTest` |
+| L19.14 | `tests/effect.md` `effect-test-comparators`, two items | the schema comparator takes the rows an update returns too, and the item on plain data says so | (with L19.19: review-effect-7) | usage's update compares so today (`llm-price.repository.e2e.ts:128`); chat's after L19.19 |
+
+Read these four before a "yes" to the whole, as each narrows or widens what a rule asks: `records.md` in
+L19.9 (it settles Later R5, marked unsettled), `layerTest` in L19.13, the quota in L19.3, the JSON column in L19.8.
+
+Code changes, 10 gaps:
+
+| Commit | Unit | Neighbour | Gaps |
+|---|---|---|---|
+| L19.15 | `DbQuery.orDie` piped after the statement, 10 places in 6 repositories | `chat.repository.ts:75-76` | audit-data-21 |
+| L19.16 | `'id' in given` → `Predicate.hasProperty(given, 'id')`, 6 places; `[…].join('\n')` → `Arr.join`, 3 in `chat-assistant.llm.ts` | `data-where.ts:40`; `config-writer.ts:97` | review-effect-9 |
+| L19.17 | `ReplyMessageWhere` → `ReplyToMessageWhere`; `retries` → `retriedMessages` in `retry-message.use-case.ts` | `RetryMessageWhere`, same folder | audit-domain-38, -39, audit-flows-23 |
+| L19.18 | `describe('<Group>.<fn>')` in three factory tests; `run-limiter.test.ts` over `layerChatTest`; `titlingWith`, `replyingWith` → `layer<Subject>Test` | `chat-initialized.handler.test.ts:22`; `chat.test-layer.ts` | audit-flows-26, -28, review-effect-5, -15 |
+| L19.19 | chat's reads and updates over Postgres compared by `assertSchemaEquals`, as L19.14 says | `user.repository.e2e.ts:50` | review-effect-7 |
+
+Docs, 3 gaps, L19.20: `architecture.md` says every module takes the core's form (research-design-08);
+`roadmap.md` says the shared files' reads and insert take the rule's form if kept (design-16) and gains the ticket of the
+`## Words` sections (research-design-09, your part 321).
+
+- [N:ai] Assumed: 17 gaps are dropped with no edit (reasons in the table of ends). Options: drop, or a line each. Pick: drop, by `line-earns-its-place`.
+- [N:ai] Assumed: the name `ReplyToMessageWhere`. It is on your open list of names; strike L19.17's first half to keep the old one.
+- [N:ai] Assumed: `run.repository.e2e.ts:291` stays as it is, since L17 deletes that case.
+- [N:ai] Assumed: `400` is not in the list of statuses: it is the contract's own refusal of a request that does not
+  decode, declared in `apps/rest-api` (`request-api.model.ts:12`), and no module raises it.
+- [N:ai] Assumed: three more places of the docs than the check named say what an edit calls false, and are edited with
+  it: the glossary's *Combining group* and the map's row of `ChatContextCutter` (L19.2), the map's row of `.util` (L19.5).
+
+#### The questions of this step
+
+- [Q:ai] 1. **How is a secret held?** (research-effect-3) No instruction names `Redacted`; the code uses it throughout.
+  - (a) a new strict rule `secret-is-redacted` in `effect/schemas.md` (L19.21, +15 lines): a `Redacted` from its decode or generation, unwrapped only where the plain text is needed. Two exceptions, each for code that stands: a dev output that shows it on purpose (`runtime/app.stack.ts:65`), and a value handed to another process over a channel of plain data: the e2e run's database URL, given at `runtime/__tests__/testing/e2e/e2e.test-setup.ts:71`, `:85` and read at `packages/db/__tests__/testing/e2e/postgres.test-layer.ts:40`. No code changes: `AppEnv.awsClient` (`app-env.ts:69`) unwraps in the expression that needs it, and a test's made-up literals are no secret.
+  - (b) one item in `invariant-lives-in-the-schema` (`alternatives-v2/Q1-secret-as-a-line.diff`, +2 lines). It covers a decoded secret alone, not a generated one nor where it is unwrapped.
+  - My pick: (a), as a leaked key cannot be taken back. Do we take (a)?
+- [Q:ai] 2. **Does a model hold a record of another aggregate only by its id?** (research-design-02) Only `architecture.md:219` says so, a doc.
+  - (a) a new strict rule `other-aggregate-held-by-its-id` in `principles/records.md` (L19.22, +11 lines), the doc pointing to it.
+  - (b) a clause in `one-repository-per-record` (`alternatives-v2/Q2-aggregate-as-a-line.diff`, +1 line), under a rule whose subject is reads and writes.
+  - My pick: (a), since it binds the model and not the repository. No code changes in either. Do we take (a)?
+- [Q:ai] 3. **Is the reader of a setting behind a toggle named?** (audit-flows-13, review-effect-10)
+  - (a) `effect/modules.md` asks for the one reader the instructions name, and `application/CLAUDE.md` names `ConfigToggle.build` (L19.23).
+  - (b) the rule says "the codebase's own reader", found by search (`alternatives-v2/Q3-toggle-unnamed.diff`).
+  - My pick: (a), as today's text tells an agent to write by hand what three settings already call. Do we take (a)?
+
+Both new rules are first of their kind, searched: `Redacted` and `by (its|their) id` over `.claude` and every `CLAUDE.md`. Read each whole:
+
+```md
+### secret-is-redacted
+- **Subject:** a value that must never be printed: the operator's secret, a password, an address
+  that carries one, a caller's credential.
+- **Requirement:** it is a `Redacted` from the decode or the generation that gives it
+  (`Schema.Redacted(Schema.String)`, `Redacted.make(…)`), and `Redacted.value` unwraps it only in
+  the expression that needs the plain text (a client's option, a hash, a file of secrets), never
+  into a constant kept for later; a value built from it is wrapped again.
+- **Applicability:** not a file's text before its decode, a hash stored in its place, nor a value
+  handed to another process over a channel that carries plain data alone (a test runner's provided
+  context). An output made to show a development secret, as its doc says, unwraps it there.
+- **Purpose:** a `Redacted` prints `<redacted>` in a log, an error's text and `JSON.stringify`,
+  where a plain string prints itself; a schema's JSON encoding writes it plain unless
+  `disallowJsonEncode` is set.
+- **Tier:** strict.
+
+### other-aggregate-held-by-its-id
+- **Subject:** a field of a stored record's model that stands for another stored record. An
+  aggregate is the kinds of record one invariant holds together under one root.
+- **Requirement:** a record of the same aggregate may be the field itself; a record of another
+  aggregate is held by its id alone (`customer: Customer` on an order → `customerId: CustomerId`).
+- **Applicability:** not a value put together for a reader, which spans records and is stored
+  nowhere.
+- **Purpose:** a nested record of another aggregate goes stale while the model is held, and invites
+  a write of it past the unit that keeps its invariant.
+- **Tier:** strict.
+```
+
+#### The second step: L20, "The instructions' open choices"
+
+Six choices, 5 gaps whole and the halves of 2; three go as questions, three as `Assumed:` lines.
+
+1. `IdentityUnknownError`'s text: a fixed one, or empty with the exception written (review-effect-14, audit-domain-33's other half). Pick: "the request names no known user"; it reverses `roadmap.md:657-658`.
+2. A write's case reads the row back by the test's own statement, or either way stays allowed (review-effect-13). Pick: the test's own.
+3. A guarded edit of one field is made in the act or in a factory (judge-5). Pick: in a factory.
+4. A shared recorder is a plain function over `Ref.makeUnsafe`; `recordSpawner` in `scripts` departs (review-effect-2). Pick: write it, change `recordSpawner`.
+5. Fields present or absent together are one optional struct, as `ChatContext` (research-design-05). Pick: write it.
+6. A stored model's value always comes from its class's constructor (judge-7's requirement). Pick: write it in `data/models.md`, which is at 120 lines.
+
+#### The 80 standing gaps by end
+
+| End | Gaps | Count |
+|---|---|---|
+| Edit drawn | L19.2: audit-domain-25, -26, -27, -29, research-design-03, design-11 (half) · L19.3: judge-1, -2 · L19.4: audit-domain-19, audit-data-22, -23 · L19.5: audit-domain-11, -12, -32, audit-data-8, -13, judge-9, design-9 · L19.6: audit-flows-15, -17, review-effect-3, -4 · L19.7: design-17 · L19.8: audit-domain-13 (half), judge-4, design-12, review-effect-12 (half) · L19.9: audit-data-3, -24, judge-3, judge-7 (half), design-3 · L19.10: judge-6 · L19.11: research-effect-1, audit-domain-33 (half) · L19.12: research-effect-2, -5, judge-14 · L19.13: audit-flows-9, -18, review-effect-1 | 41 |
+| Code change drawn | L19.15: audit-data-21 · L19.16: review-effect-9 · L19.17: audit-domain-38, -39, audit-flows-23 · L19.18: audit-flows-26, -28, review-effect-5, -15 · L19.19, with its rule in L19.14: review-effect-7 | 10 |
+| Doc or roadmap line drawn | L19.20: design-16, research-design-08, -09 | 3 |
+| Question of this step | L19.21: research-effect-3 · L19.22: research-design-02 · L19.23: audit-flows-13, review-effect-10 | 4 |
+| Waits for L20 | review-effect-2, -13, -14, judge-5, research-design-05 | 5 |
+| Dropped | the 17 below | 17 |
+
+The halves left out, each with its reason:
+
+- design-11: `ChatContextBuilder` fits no listed kind; one class has it and its name is on your open list, so no line is written before you answer (as audit-domain-28).
+- audit-domain-13 and review-effect-12: a group of fields a record spreads (`LlmTokenPrices`, a `Schema.Struct`) gets no line, since "a `Schema.Struct`" there would contradict the plain spread object the same rule asks for (`models.md`, "spreads first one plain object").
+- judge-7: its requirement is item 6 of L20. audit-domain-33: `IdentityUnknownError`'s text is item 1 of L20.
+
+Dropped, each with its reason:
+
+- The code beside it teaches the form: audit-domain-05 (`.llm` against `.client`), audit-domain-06 (one class a file; also false of the chat's adapter), audit-data-12 (an event's class), audit-data-14 (where a method's doc sits), audit-flows-11 (a noun for a service taken from the context), audit-flows-16 (what each test suffix holds), judge-16 (the variable of an injected use case).
+- One use in the code: audit-domain-28 (Builder, whose one name is on your open list), audit-domain-40 (`AskedMessage`), audit-flows-25 (the limit a test lowers; its doc says why).
+- No harm found: audit-data-18 (the compiler checks both forms), audit-flows-27 (`chatQueues` beside its double), judge-15 (an optional parameter), judge-17 (an index, a count's call), research-effect-4 (JSON and settings hold no `undefined`).
+- The text already says it, or nothing meets it: judge-10 (a doc holds what the rules do not), judge-13 (no use case declares such a type).
+
+#### Docs the edits make false
+
+| Doc | Sentence | Commit |
+|---|---|---|
+| `architecture.md:236`, `:321`; `glossary.md:486` | a group over several records "applies policies and calls factories" | L19.2 |
+| `glossary.md:465`; `architecture.md:320` | a model's `.util` holds "its branded id and value schemas" | L19.5 |
+| `roadmap.md:1099` | the open item's half on "one `<flow>` per operation" | L19.6 |
+| `architecture.md:533` | the mapper file | L19.7 |
+| `testing.md:111`; `glossary.md:648`; `architecture.md:358` | "a plain double is the `layerTest` static" | L19.13 |
+| `architecture.md:596-597` | `supporting/` is "built simply" | L19.20 |
+| `architecture.md:219-220` | states the requirement of question 2 | L19.22 |
+
+Searched in `docs/knowledge/` and every `CLAUDE.md`: `value schemas`, `layerTest`, `plain double`, `record<`, `<flow>`, `per operation`,
+`combining group`, `mapper`, `Redacted`, `visibilityTimeout`.
+
+#### Line counts, before → after
+
+| File | Lines | File | Lines |
+|---|---|---|---|
+| `.claude/CLAUDE.md` | 120 → 120 | `principles/arguments.md` | 56 → 57 |
+| `application/CLAUDE.md` | 105 → 113 | `principles/business-rules.md` | 118 → 120 |
+| `data/models.md` | 120 → 120 | `principles/names.md` | 109 → 111 |
+| `data/repositories.md` | 114 → 116 | `principles/records.md` | 76 → 87 |
+| `effect/errors.md` | 101 → 103 | `principles/simplicity.md` | 95 → 94 |
+| `effect/layers.md` | 112 → 115 | `principles/steps.md` | 67 → 67 |
+| `effect/modules.md` | 111 → 114 | `tests/effect.md` | 118 → 119 |
+| `effect/schemas.md` | 89 → 105 | `typescript/typescript.md` | 114 → 114 |
+
+#### Commits, in order
+
+| Commit | Files | Lines | The message shows |
+|---|---|---|---|
+| `:memo: docs(chat-domain-unions): L19.2 Say how a rule group and its maker are named` | 5 | +20 −18 | parts 389, 392; the five groups' names, `RunRetry` as the noun that stays and `ChatContextBuilder` as the one departure; `create…` in groups that are no factory |
+| `:memo: docs(chat-domain-unions): L19.3 Give an act a group and keep its quota out` | 1 | +7 −6 | each combining group and its one static; `run-limiter.ts:37-41` |
+| `:memo: docs(chat-domain-unions): L19.4 Bring four examples to the rules they meet` | 4 | +14 −14 | the rule each example broke |
+| `:memo: docs(chat-domain-unions): L19.5 State four facts a new module would miss` | 3 | +18 −10 | the run on `orDie`; the grep of `httpApiStatus`; `lambda-worker.template.ts:64` |
+| `:memo: docs(chat-domain-unions): L19.6 Say a test file's functions as they are` | 3 | +10 −10 | the recorders and what each answers, `recordRegistrations` the one departure |
+| `:memo: docs(chat-domain-unions): L19.7 Cut two file suffixes no file has` | 2 | +7 −8 | the count of files per suffix |
+| `:memo: docs(chat-domain-unions): L19.8 Say what a stored model declares today` | 2 | +13 −14 | the three JSON columns; `llm-usage-period-calculator.ts:25` |
+| `:memo: docs(chat-domain-unions): L19.9 Say what a write takes and hands back` | 2 | +16 −14 | part 354; the six guards; `register-user.use-case.ts:28-29` |
+| `:memo: docs(chat-domain-unions): L19.10 Bar a caller's filter handed on as given` | 1 | +3 −2 | the search of the reads' calls, `UserReader.read` named |
+| `:memo: docs(chat-domain-unions): L19.11 Name what a delivery's tail settles` | 1 | +7 −5 | `Effect.ts:4575-4658`; the one `ignoreCause`, `runtime/apps/api.app.ts:55`, no tail |
+| `:memo: docs(chat-domain-unions): L19.12 Correct three facts of Effect's modules` | 2 | +9 −6 | the run on the generated JSON Schema; the lines of `orElse` |
+| `:memo: docs(chat-domain-unions): L19.13 Say which construction and double a class holds` | 4 | +19 −15 | the services with no `make`; the `layerTest` statics |
+| `:memo: docs(chat-domain-unions): L19.14 Send an update's answer to the schema comparator` | 1 | +6 −5 | `llm-price.repository.e2e.ts:128`; that chat's follow in L19.19 |
+| `:recycle: refactor(chat-domain-unions): L19.15 Pipe a statement into its defect` | 6 | +27 −28 | the type check, 600 unit tests |
+| `:recycle: refactor(chat-domain-unions): L19.16 Read a field and join text by Effect` | 6 | +49 −38 | the type check narrows the union; 600 unit tests |
+| `:recycle: refactor(chat-domain-unions): L19.17 Name two values for what they hold` | 3 | +6 −6 | `git grep ReplyMessageWhere` finds nothing |
+| `:white_check_mark: test(chat-domain-unions): L19.18 Bring six unit tests to one form` | 6 | +91 −122 | 600 unit tests before and after |
+| `:white_check_mark: test(chat-domain-unions): L19.19 Compare a stored read by its schema` | 3 | +34 −26 | `make test-e2e`, not run yet |
+| `:memo: docs(chat-domain-unions): L19.20 Say every module takes the core's form` | 2 | +14 −2 | parts 321 and L12's commits |
+| `:memo: docs(chat-domain-unions): L19.21 Hold a secret as a redacted value` (question 1) | 1 | +16 −1 | the uses of `Redacted`; the run: `<redacted>` in a log, an error's text and `JSON.stringify`, plain in the schema's JSON encoding (`Schema.ts:16873-16885`); a `Redacted` handed through `structuredClone`, which vitest's `provide` calls, loses its value; the three places the exceptions name |
+| `:memo: docs(chat-domain-unions): L19.22 Hold another aggregate by its id` (question 2) | 2 | +14 −1 | chat's models hold `userId` and nest only `Run` |
+| `:memo: docs(chat-domain-unions): L19.23 Name the reader of a toggled setting` (question 3) | 2 | +5 −3 | its three callers |
+
+**Examples:**
+
+- An agent adds a refusal for a limit: today it may answer `409` (a probe did); after L19.5 the line says `429`.
+- `orders.getOne(where)` in a use case whose `where` is typed by its fields but holds a whole record: filters by every field; L19.10 asks for `{ customerId: where.customerId, id: where.id }`.
+- `runs.insert([])` writes nothing, and no agent deletes the list overload as dead code (L19.9).
+
+**Visible check:** `make check`, then this prints nothing:
+
+```sh
+git grep -nE "OrderFactory\.ship\(|const \{ ship \}|ReplyMessageWhere|'id' in given|layerRunLimiterTest|orDie\(db|\.mapper|plain double" \
+  -- .claude application apps docs/knowledge ':!.claude/skills'
+```
+
+**For Later.** The step ends these lines: `ConfigToggle` against the rule (with question 3), R5, I2 and R8, R9 for
+`names.md`, R15 and R19 of the code, the narrower list in `simplicity.md`, the credential's write that returns nothing,
+an empty list handed to a write, `RequestInvalidError` with no text; R15 and R19 (chat's rows compared as models, `DbQuery.orDie(db…)`)
+are of L4's review. New for the list: `tests/cases.md:111` shows `new Order({ ...order, status })`, which the `Order` union of `models.md` does not compile.
+22 lines about instructions stay, not drawn here: `repositories.md` R1, R2, R3, R4 and R7 (R7 with `business-rules.md`);
+`choices.md:47`; `application/CLAUDE.md` "usage appends each row alone"; the missing glob of `backend.md`; the scopes of
+`deliveries.md` and `arguments.md`; two of `scripts/CLAUDE.md`; `packages/CLAUDE.md` on one service a file; `apps/CLAUDE.md`
+on what the web imports; a choice written as a table of functions; `review-brief/example.md`;
+`composed-function-states-its-type`; `DbTransaction.run`'s `SqlError`; `UserSecret`'s brand; two of the lab skill; `Model.UuidV7Insert`.
+
+A replay, only on your word, would show most for L19.3 (the quota misread by a probe), L19.5 (the status), L19.9 (the
+overload), L19.10 (the filter) and L19.21. No replay was run.
+
+**The plan check's findings:** all 33 confirmed ones are taken as their second reader wrote them, R1 with T1, R2 with T2,
+R4 with T6 and D4, R5 with D2, R7 with T3, R8 with T10, R12 with D7, T8 with D9, T11 with D10 as one edit each. Two need no
+edit of the drawn text: R8 (only the reason for leaving `400` out was false) and D6 (only the proof was).
+
+**Unverified:**
+
+- L19.19 was type-checked and linted; its three files were never run over Postgres: the implementer runs `make test-e2e`.
+- `make check` was not run on any commit.
+- Two runs are the first draft's, not run again: past `Effect.orDie` a statement's parameters are printed (L19.5); where
+  `.annotate` is kept or dropped (L19.12).
+- That an edited line changes what an agent does: no replay.
+- The count of 22 `Later` lines is a reading of the list by the first draft, not counted again.
 
 ## Knowledge
 

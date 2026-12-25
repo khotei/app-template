@@ -1,0 +1,366 @@
+diff --git a/application/core/chat/__tests__/domain/chat-context/chat-context-factory.test.ts b/application/core/chat/__tests__/domain/chat-context/chat-context-factory.test.ts
+index ee41789d..7cae3546 100644
+--- a/application/core/chat/__tests__/domain/chat-context/chat-context-factory.test.ts
++++ b/application/core/chat/__tests__/domain/chat-context/chat-context-factory.test.ts
+@@ -3,19 +3,17 @@ import { assert, describe, it } from '@effect/vitest'
+ import { ChatContextFactory } from '#chat/domain/chat-context/chat-context-factory'
+ import { userMessageAt } from '#testing/chat/chat.test-fixture'
+ 
+-describe('ChatContextFactory', () => {
+-  describe('createChatContext', () => {
+-    it('opens the context at the first message that remains, after the summary given', () => {
+-      const ofWhat = userMessageAt(3, 'Of what?')
+-      const andNow = userMessageAt(5, 'And now?')
++describe('ChatContextFactory.createChatContext', () => {
++  it('opens the context at the first message that remains, after the summary given', () => {
++    const ofWhat = userMessageAt(3, 'Of what?')
++    const andNow = userMessageAt(5, 'And now?')
+ 
+-      assert.deepStrictEqual(
+-        ChatContextFactory.createChatContext([ofWhat, andNow], 'They spoke of a photo.'),
+-        {
+-          compacted: 'They spoke of a photo.',
+-          headMessageId: ofWhat.id,
+-        },
+-      )
+-    })
++    assert.deepStrictEqual(
++      ChatContextFactory.createChatContext([ofWhat, andNow], 'They spoke of a photo.'),
++      {
++        compacted: 'They spoke of a photo.',
++        headMessageId: ofWhat.id,
++      },
++    )
+   })
+ })
+diff --git a/application/core/chat/__tests__/domain/chat/chat-factory.test.ts b/application/core/chat/__tests__/domain/chat/chat-factory.test.ts
+index 9f24b33a..26fb140a 100644
+--- a/application/core/chat/__tests__/domain/chat/chat-factory.test.ts
++++ b/application/core/chat/__tests__/domain/chat/chat-factory.test.ts
+@@ -7,10 +7,8 @@ import { chat, owner } from '#testing/chat/chat.test-fixture'
+ /** The id and times `chat` was made with. */
+ const minted = Struct.pick(chat, ['createdAt', 'id', 'updatedAt'])
+ 
+-describe('ChatFactory', () => {
+-  describe('createChat', () => {
+-    it('makes an untitled chat of the user, with no context cut and no Run', () => {
+-      assert.deepStrictEqual(ChatFactory.createChat({ userId: owner }, minted), chat)
+-    })
++describe('ChatFactory.createChat', () => {
++  it('makes an untitled chat of the user, with no context cut and no Run', () => {
++    assert.deepStrictEqual(ChatFactory.createChat({ userId: owner }, minted), chat)
+   })
+ })
+diff --git a/application/core/chat/__tests__/domain/run/run-factory.test.ts b/application/core/chat/__tests__/domain/run/run-factory.test.ts
+index 9ad14785..94b444d6 100644
+--- a/application/core/chat/__tests__/domain/run/run-factory.test.ts
++++ b/application/core/chat/__tests__/domain/run/run-factory.test.ts
+@@ -19,52 +19,50 @@ const refused = Cause.die(
+   new Error('SQS is unavailable', { cause: new Error('the broker is down') }),
+ )
+ 
+-describe('RunFactory', () => {
+-  describe('createFirstRun', () => {
+-    it("makes a queued Run of the user's message, in its chat, for its owner", () => {
+-      assert.deepStrictEqual(RunFactory.createFirstRun(firstMessage, queuedRunMinted), queuedRun)
+-    })
++describe('RunFactory.createFirstRun', () => {
++  it("makes a queued Run of the user's message, in its chat, for its owner", () => {
++    assert.deepStrictEqual(RunFactory.createFirstRun(firstMessage, queuedRunMinted), queuedRun)
+   })
++})
+ 
+-  describe('createRetryRun', () => {
+-    it('makes a new queued Run of the user message the failed Run left with no reply', () => {
+-      assert.deepStrictEqual(RunFactory.createRetryRun(failedRun, retriedRunMinted), retriedRun)
+-    })
++describe('RunFactory.createRetryRun', () => {
++  it('makes a new queued Run of the user message the failed Run left with no reply', () => {
++    assert.deepStrictEqual(RunFactory.createRetryRun(failedRun, retriedRunMinted), retriedRun)
+   })
++})
+ 
+-  describe('moveToStarted', () => {
+-    it('starts a queued Run, keeping its id, chat and user message', () => {
+-      assert.deepStrictEqual(RunFactory.moveToStarted(queuedRun), startedRun)
+-    })
++describe('RunFactory.moveToStarted', () => {
++  it('starts a queued Run, keeping its id, chat and user message', () => {
++    assert.deepStrictEqual(RunFactory.moveToStarted(queuedRun), startedRun)
+   })
++})
+ 
+-  describe('moveToCompleted', () => {
+-    it('completes a started Run naming the reply and holding its usage, no failure', () => {
+-      assert.deepStrictEqual(
+-        RunFactory.moveToCompleted(startedRun, {
+-          assistantMessageId: completedRun.assistantMessageId,
+-          usage: runUsage,
+-        }),
+-        completedRun,
+-      )
+-    })
++describe('RunFactory.moveToCompleted', () => {
++  it('completes a started Run naming the reply and holding its usage, no failure', () => {
++    assert.deepStrictEqual(
++      RunFactory.moveToCompleted(startedRun, {
++        assistantMessageId: completedRun.assistantMessageId,
++        usage: runUsage,
++      }),
++      completedRun,
++    )
+   })
++})
+ 
+-  describe('moveToFailed', () => {
+-    it.each([{ active: queuedRun }, { active: startedRun }])(
+-      'fails a $active.status Run with the full text of the cause, its nested causes included',
+-      ({ active }) => {
+-        const failed = RunFactory.moveToFailed(active, refused)
++describe('RunFactory.moveToFailed', () => {
++  it.each([{ active: queuedRun }, { active: startedRun }])(
++    'fails a $active.status Run with the full text of the cause, its nested causes included',
++    ({ active }) => {
++      const failed = RunFactory.moveToFailed(active, refused)
+ 
+-        assert.deepInclude(failed, {
+-          assistantMessageId: Option.none(),
+-          id: active.id,
+-          status: 'failed',
+-          usage: Option.none(),
+-        })
+-        assert.strictEqual(failed.failure.cause, Cause.pretty(refused))
+-        assert.include(failed.failure.cause, 'Error: the broker is down')
+-      },
+-    )
+-  })
++      assert.deepInclude(failed, {
++        assistantMessageId: Option.none(),
++        id: active.id,
++        status: 'failed',
++        usage: Option.none(),
++      })
++      assert.strictEqual(failed.failure.cause, Cause.pretty(refused))
++      assert.include(failed.failure.cause, 'Error: the broker is down')
++    },
++  )
+ })
+diff --git a/application/core/chat/__tests__/services/run-limiter.test.ts b/application/core/chat/__tests__/services/run-limiter.test.ts
+index dfcf0a9e..5f5cfc5a 100644
+--- a/application/core/chat/__tests__/services/run-limiter.test.ts
++++ b/application/core/chat/__tests__/services/run-limiter.test.ts
+@@ -1,16 +1,12 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, DateTime, Effect, Exit, Layer, Option, Ref } from 'effect'
+ 
+-import {
+-  LlmUsageGlobalBudgetLimiter,
+-  type UserLlmUsageLimiter,
+-} from '@app-template/application/usage'
++import { LlmUsageGlobalBudgetLimiter } from '@app-template/application/usage'
+ import { LlmUsageGlobalBudgetReachedError } from '@app-template/application/usage/domain'
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+ import { RunLimit, RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+-import { RunRepository, type RunsWhere } from '#chat/infra/data/run.repository'
+-import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
++import type { RunsWhere } from '#chat/infra/data/run.repository'
+ import { RunLimiter } from '#chat/services/run-limiter'
+ import {
+   BudgetsPassingTest,
+@@ -19,6 +15,7 @@ import {
+   UsagesRefusingTest,
+ } from '#testing/chat/chat-limiter.test-fake'
+ import { owner } from '#testing/chat/chat.test-fixture'
++import { layerChatTest } from '#testing/chat/chat.test-layer'
+ 
+ const budgetReached = new LlmUsageGlobalBudgetReachedError({
+   renewsAt: DateTime.makeUnsafe('2026-12-17T00:00:00.000Z'),
+@@ -31,27 +28,6 @@ const BudgetsRefusingTest = Layer.mock(LlmUsageGlobalBudgetLimiter, {
+ 
+ const oneRun = Option.some(RunLimit.make(1))
+ 
+-/** The limiter over usage's two limiters, the Runs' repository and the user's Run limit. */
+-const layerRunLimiterTest = ({
+-  budgets,
+-  runs,
+-  usages,
+-  userRunLimit,
+-}: {
+-  readonly budgets: Layer.Layer<LlmUsageGlobalBudgetLimiter>
+-  readonly runs: Layer.PartialEffectful<RunRepository['Service']>
+-  readonly usages: Layer.Layer<UserLlmUsageLimiter>
+-  readonly userRunLimit: Option.Option<RunLimit>
+-}) =>
+-  RunLimiter.layerNoDeps.pipe(
+-    Layer.provide([
+-      usages,
+-      budgets,
+-      Layer.mock(RunRepository, runs),
+-      Layer.succeed(UserRunLimit, userRunLimit),
+-    ]),
+-  )
+-
+ const ensureWithinLimits = Effect.fnUntraced(function* () {
+   const limiter = yield* RunLimiter
+   return yield* limiter.ensureWithinLimits(owner)
+@@ -66,12 +42,10 @@ describe('RunLimiter', () => {
+         assert.strictEqual(error, limitReached)
+       }).pipe(
+         Effect.provide(
+-          layerRunLimiterTest({
+-            budgets: BudgetsPassingTest,
+-            runs: { count: () => Effect.succeed(0) },
+-            usages: UsagesRefusingTest,
+-            userRunLimit: oneRun,
+-          }),
++          layerChatTest(
++            { runs: { count: () => Effect.succeed(0) } },
++            { budgets: BudgetsPassingTest, usages: UsagesRefusingTest, userRunLimit: oneRun },
++          ),
+         ),
+       ),
+     )
+@@ -92,12 +66,10 @@ describe('RunLimiter', () => {
+           assert.strictEqual(error, budgetReached)
+         }).pipe(
+           Effect.provide(
+-            layerRunLimiterTest({
+-              budgets: BudgetsRefusingTest,
+-              runs,
+-              usages: UsagesPassingTest,
+-              userRunLimit,
+-            }),
++            layerChatTest(
++              { runs },
++              { budgets: BudgetsRefusingTest, usages: UsagesPassingTest, userRunLimit },
++            ),
+           ),
+         ),
+     )
+@@ -115,12 +87,10 @@ describe('RunLimiter', () => {
+           )
+         }).pipe(
+           Effect.provide(
+-            layerRunLimiterTest({
+-              budgets: BudgetsPassingTest,
+-              runs: { count: () => Effect.succeed(1) },
+-              usages: UsagesPassingTest,
+-              userRunLimit: oneRun,
+-            }),
++            layerChatTest(
++              { runs: { count: () => Effect.succeed(1) } },
++              { budgets: BudgetsPassingTest, usages: UsagesPassingTest, userRunLimit: oneRun },
++            ),
+           ),
+         ),
+     )
+@@ -132,13 +102,11 @@ describe('RunLimiter', () => {
+         assert.isTrue(Exit.isSuccess(exit))
+       }).pipe(
+         Effect.provide(
+-          layerRunLimiterTest({
+-            budgets: BudgetsPassingTest,
++          layerChatTest(
+             // No `count`: a read of the user's active Runs would die on it.
+-            runs: {},
+-            usages: UsagesPassingTest,
+-            userRunLimit: Option.none(),
+-          }),
++            { runs: {} },
++            { budgets: BudgetsPassingTest, usages: UsagesPassingTest, userRunLimit: Option.none() },
++          ),
+         ),
+       ),
+     )
+@@ -153,15 +121,15 @@ describe('RunLimiter', () => {
+         ])
+       }).pipe(
+         Effect.provide(
+-          layerRunLimiterTest({
+-            budgets: BudgetsPassingTest,
+-            runs: {
+-              count: (where) =>
+-                Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(0)),
++          layerChatTest(
++            {
++              runs: {
++                count: (where) =>
++                  Ref.update(wheres, (all) => Arr.append(all, where)).pipe(Effect.as(0)),
++              },
+             },
+-            usages: UsagesPassingTest,
+-            userRunLimit: oneRun,
+-          }),
++            { budgets: BudgetsPassingTest, usages: UsagesPassingTest, userRunLimit: oneRun },
++          ),
+         ),
+       )
+     })
+diff --git a/apps/queues/__tests__/chat/chat-initialized.handler.test.ts b/apps/queues/__tests__/chat/chat-initialized.handler.test.ts
+index f800f403..67543126 100644
+--- a/apps/queues/__tests__/chat/chat-initialized.handler.test.ts
++++ b/apps/queues/__tests__/chat/chat-initialized.handler.test.ts
+@@ -15,7 +15,7 @@ const chatInitialized = new ChatInitialized({ chatId, messageId: firstMessage.id
+ const title = ChatInitializedHandler.handle(chatInitialized)
+ 
+ /** The title use case answering every title with `answer`. */
+-const titlingWith = (
++const layerTitleChatUseCaseTest = (
+   answer: Effect.Effect<void, ChatNotFoundError | LlmError | MessageNotFoundError>,
+ ) => Layer.mock(TitleChatUseCase, { title: () => answer })
+ 
+@@ -63,6 +63,6 @@ describe('ChatInitializedHandler.handle', () => {
+         ],
+       )
+       assert.strictEqual(logs[0]?.error, error)
+-    }).pipe(Effect.provide([titlingWith(Effect.fail(error)), logger]))
++    }).pipe(Effect.provide([layerTitleChatUseCaseTest(Effect.fail(error)), logger]))
+   })
+ })
+diff --git a/apps/queues/__tests__/chat/reply-to-message.handler.test.ts b/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
+index 9f82ac5e..070a169a 100644
+--- a/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
++++ b/apps/queues/__tests__/chat/reply-to-message.handler.test.ts
+@@ -23,7 +23,7 @@ const reply = ReplyToMessageHandler.handle(
+ )
+ 
+ /** The reply use case answering every reply with `answer`. */
+-const replyingWith = (
++const layerReplyToMessageUseCaseTest = (
+   answer: Effect.Effect<void, LlmError | MessageNotFoundError | RunNotFoundError | RunStartedError>,
+ ) => Layer.mock(ReplyToMessageUseCase, { reply: () => answer })
+ 
+@@ -86,7 +86,7 @@ describe('ReplyToMessageHandler.handle', () => {
+         ],
+       )
+       assert.strictEqual(logs[0]?.error, error)
+-    }).pipe(Effect.provide([replyingWith(Effect.fail(error)), logger]))
++    }).pipe(Effect.provide([layerReplyToMessageUseCaseTest(Effect.fail(error)), logger]))
+   })
+ 
+   it.effect('dies on a defect, logging nothing', () => {
+@@ -96,7 +96,9 @@ describe('ReplyToMessageHandler.handle', () => {
+ 
+       assert.isTrue(Exit.hasDies(exit))
+       assert.deepStrictEqual(logs, [])
+-    }).pipe(Effect.provide([replyingWith(Effect.die('no run was updated')), logger]))
++    }).pipe(
++      Effect.provide([layerReplyToMessageUseCaseTest(Effect.die('no run was updated')), logger]),
++    )
+   })
+ 
+   it.effect('interrupted while it replies warns once, with the interrupt', () => {
+@@ -111,6 +113,11 @@ describe('ReplyToMessageHandler.handle', () => {
+         Arr.map(logs, (line) => Struct.pick(line, ['level', 'message'])),
+         [{ level: 'Warn', message: 'reply interrupted' }],
+       )
+-    }).pipe(Effect.provide([replyingWith(held.hold.pipe(Effect.andThen(Effect.never))), logger]))
++    }).pipe(
++      Effect.provide([
++        layerReplyToMessageUseCaseTest(held.hold.pipe(Effect.andThen(Effect.never))),
++        logger,
++      ]),
++    )
+   })
+ })

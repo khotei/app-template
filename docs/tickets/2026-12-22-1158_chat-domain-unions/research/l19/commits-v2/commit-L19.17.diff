@@ -1,0 +1,66 @@
+diff --git a/application/core/chat/index.ts b/application/core/chat/index.ts
+index 03953868..98b39bf4 100644
+--- a/application/core/chat/index.ts
++++ b/application/core/chat/index.ts
+@@ -8,7 +8,7 @@ export {
+ } from '#chat/controllers/user-chat-controller'
+ export { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
+ export {
+-  type ReplyMessageWhere,
++  type ReplyToMessageWhere,
+   ReplyToMessageUseCase,
+ } from '#chat/use-cases/reply-to-message.use-case'
+ export { type TitleChatWhere, TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
+diff --git a/application/core/chat/use-cases/reply-to-message.use-case.ts b/application/core/chat/use-cases/reply-to-message.use-case.ts
+index 5c0306ca..df7bade8 100644
+--- a/application/core/chat/use-cases/reply-to-message.use-case.ts
++++ b/application/core/chat/use-cases/reply-to-message.use-case.ts
+@@ -40,7 +40,7 @@ import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
+  * The user's message a reply answers, by its `id`, in the chat `chatId` names, of the user
+  * `userId` names.
+  */
+-export type ReplyMessageWhere = Types.Simplify<Pick<UserMessage, 'chatId' | 'id' | 'userId'>>
++export type ReplyToMessageWhere = Types.Simplify<Pick<UserMessage, 'chatId' | 'id' | 'userId'>>
+ 
+ /** The assistant replies to a user's message through its active Run. */
+ export class ReplyToMessageUseCase extends Context.Service<
+@@ -55,7 +55,7 @@ export class ReplyToMessageUseCase extends Context.Service<
+      * active `RunNotFoundError`, both unwritten.
+      */
+     readonly reply: (
+-      where: ReplyMessageWhere,
++      where: ReplyToMessageWhere,
+     ) => Effect.Effect<
+       void,
+       ChatAssistantError<'reply'> | MessageNotFoundError | RunNotFoundError | RunStartedError
+@@ -155,7 +155,7 @@ export class ReplyToMessageUseCase extends Context.Service<
+      * `started`, and one that lands while the Run's end is written waits for the commit.
+      */
+     const reply = Effect.fn('ReplyToMessageUseCase.reply')(
+-      function* (where: ReplyMessageWhere) {
++      function* (where: ReplyToMessageWhere) {
+         const userMessage = yield* messages.getOne({
+           author: 'user',
+           chatId: where.chatId,
+diff --git a/application/core/chat/use-cases/retry-message.use-case.ts b/application/core/chat/use-cases/retry-message.use-case.ts
+index e4a9f352..6a91a9bd 100644
+--- a/application/core/chat/use-cases/retry-message.use-case.ts
++++ b/application/core/chat/use-cases/retry-message.use-case.ts
+@@ -34,7 +34,7 @@ export class RetryMessageUseCase extends Context.Service<
+     const chats = yield* ChatRepository
+     const runs = yield* RunRepository
+     const limiter = yield* RunLimiter
+-    const retries = yield* MessageRetriedQueue
++    const retriedMessages = yield* MessageRetriedQueue
+ 
+     /** Uninterruptible whole, as the ask. */
+     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
+@@ -52,7 +52,7 @@ export class RetryMessageUseCase extends Context.Service<
+        * Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
+        * One a worker finished meanwhile, as SQS took the event after all, dies on the write's guard.
+        */
+-      return yield* retries.send(event).pipe(
++      return yield* retriedMessages.send(event).pipe(
+         Effect.as(queued),
+         Effect.catchTag('QueueError', (error) =>
+           runs.update(RunFactory.moveToFailed(queued, Cause.fail(error)), {
