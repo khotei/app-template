@@ -21,27 +21,17 @@ const ClusterPort = Schema.Number.annotate({ identifier: 'the cluster port' })
 /** The name of a cluster's master user. */
 const masterUsername = 'app'
 
-/** A cluster's master user. */
-export interface MasterUser {
-  readonly username: string
-  readonly password: Redacted.Redacted<string>
-}
-
-/** The cluster's master user, as the JSON of its secret holds it. */
-const MasterUser = Schema.fromJsonString(
-  Schema.Struct({ password: Schema.String, username: Schema.String }),
-)
+const MasterUser = Schema.Struct({
+  password: Schema.RedactedFromValue(Schema.String),
+  username: Schema.String,
+})
+type MasterUser = typeof MasterUser.Type
 
 /** What a cluster's master user is written as: its secret's JSON and its URL. */
 export class AuroraMasterUser {
   /** The JSON of a cluster's secret, which `RDS.Connect` reads, holding its master user. */
   static readonly buildSecretString = (user: MasterUser) =>
-    Redacted.make(
-      Schema.encodeSync(MasterUser)({
-        password: Redacted.value(user.password),
-        username: user.username,
-      }),
-    )
+    Redacted.make(Schema.encodeSync(Schema.fromJsonString(MasterUser))(user))
 
   /** The URL of `user` on the database `databaseName` at `host:port`, its certificate verified. */
   static readonly buildDatabaseUrl = ({

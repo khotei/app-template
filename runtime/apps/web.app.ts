@@ -1,4 +1,4 @@
-import { Effect, Option, Path, Struct } from 'effect'
+import { Duration, Effect, Option, Path, Struct } from 'effect'
 
 import * as AWS from '@alchemy.run/aws'
 import * as Output from 'alchemy/Output'
@@ -9,6 +9,7 @@ import { ConfigFields } from '@app-template/packages/config'
 import { apiRoute } from '@app-template/packages/ui'
 import { WebEnv } from '@app-template/packages/ui/config'
 
+import { apiDeadline } from '#runtime/apps/api-deadline'
 import { AppEnvResource } from '#runtime/common/app-env'
 import { CurrentStage } from '#runtime/common/current-stage'
 
@@ -33,12 +34,8 @@ const buildWebMemo = ({ resolve }: Path.Path) => ({
   lockfile: true,
 })
 
-/**
- * How long the edge waits for the api's answer: as long as the api's Lambda may run, 60 s, past
- * the 45 s it may wait for a database that wakes. The Router's origin waits 20 s alone, and a
- * write the api commits after the edge gave up looks failed.
- */
-const apiOrigin = { timeouts: { readTimeout: 60 } } as const
+/** The api as the Router's origin, which waits 20 s for an answer unless told longer. */
+const apiOrigin = { timeouts: { readTimeout: Duration.toSeconds(apiDeadline) } }
 
 /** What the web's site takes: the api's address, which it sends `/api` to. */
 interface WebProps {

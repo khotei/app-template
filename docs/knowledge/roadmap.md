@@ -712,13 +712,6 @@ compiled or run.
   folder to the list. A glob over every package would hash `packages/node_modules`, as
   Alchemy walks a path outside the working folder without the gitignore rules. Whether such a
   change alters the built bundle is unverified.
-- `runtime/templates/aurora-database.template.ts`: the master user is declared twice, an
-  interface and a schema that differ in the password's wrapper, and `buildSecretString` copies
-  the fields by hand. Way out: one schema with `Schema.RedactedFromValue`, the type taken from
-  it; the secret's JSON keeps its two keys.
-- `runtime/apps/api.app.ts` and `runtime/apps/web.app.ts`: the api's deadline, 60 seconds, is
-  written in both, and a comment says they must agree. Way out: one value in
-  `runtime/common/`, as the web's file may not import a Lambda's.
 - `packages/aws/queue/queue-poll.ts`, `QueuePoll.batchesInFlight`: a package holds a number its
   own doc grounds in this app's work (a long reply, a title, another user's events). Way out:
   an option of `poll` its caller in `apps/workers` passes; the number there, or a setting.
@@ -914,7 +907,7 @@ Prices:
   2026-12-15): the command takes the stage, as `deploy-app` does (`StagePolicy.ensureKind`), and
   reads that stage's database address and secret from its Alchemy state, the way the deploy's
   `direct` migrations reach Aurora, never from GitHub's environment — `scripts/llm-price/refresh-llm-price.command.ts`,
-  `runtime/templates/aurora-database.template.ts:102`.
+  `runtime/templates/aurora-database.template.ts` (`network`).
 - A cell of `$0 / MTok` passes the page's pattern and stores a free model, which no limit would
   ever stop; refusing a zero price is a rule the Intent does not name (Rules of L3's draft) —
   `application/supporting/usage/infra/adapters/llm-price-page.client.ts:26`.
@@ -1138,7 +1131,7 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
 - The three decodes of the stack's optional addresses spell
   `Schema.decodeUnknownEffect(X)(x).pipe(Effect.orDie)` each; a `SchemaCodec.decodeUnknown` would
   hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts`,
-  `runtime/templates/aurora-database.template.ts:142,147` — open
+  `runtime/templates/aurora-database.template.ts` (`ClusterEndpoint`, `ClusterPort`) — open
 - For `lab-team-harness`, from the close's Outside pass run once with a base alone, claimed, no
   line read against them: the lab skill's Outside pass hands `code-review` a base where the skill
   takes a range (`<base>..<end>`); its brief and the reviewers' carry no limits of
