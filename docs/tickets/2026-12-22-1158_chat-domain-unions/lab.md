@@ -361,19 +361,11 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L7, `run` for `scripts/`, on the owner's yes to its Decision 1 (part 399): one
-`implementer` builds the fourth revision's twelve commits (`L7.5` to `L7.16`) in this
-worktree, `.claude/worktrees/chat-domain-unions-L7-scripts`, from
-`research/l7/v4-commits/`; then the build's review, its fixes as one `REVIEW` round, the
-notes and a push to draft PR #171 (into `refactor/chat-domain-unions-L6`). Nobody runs
-`make worktree-remove`, `make reset` or `make worktree` on a real tree for this step: its
-commands are run against a scratch repository alone. The lab's main line is on
-`refactor/chat-domain-unions-L9` (L8 built, PR #172; L9 and L10 follow there), where
-parts 397 to 399 of `request.md` are written; this branch's `## L8` and Resume are
-older than that one's.
-Written 2026-12-25 at `L7.4`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
-`review.md` and `branches.md`, then this file: `## L7`, Knowledge from part 383 and
-`Later`, whole.
+Resume: L7 is built (`L7.5` to `L7.16`), reviewed and fixed (`L7.17`); what is left is the
+lab's branch merged forward into it, its PR #171 into `refactor/chat-domain-unions` brought up
+to the build, its checks and its merge. The lab's main line of `lab.md` and `request.md`
+from part 397 on is on `refactor/chat-domain-unions-L9`; this branch holds L7's own notes.
+Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`.
 
 **Where L6's work runs since `L6.1`:** the worktree
 `.claude/worktrees/chat-domain-unions-L6-user-identity` of the main checkout, on
@@ -3460,6 +3452,32 @@ Commits 1, 8 and 11 change the asked call, commit 3 a signature; no case was wro
   - ~~[Q:ai]~~ Answered by part 399, in Knowledge: yes. **Do I build L7 with canonical paths?** The Shape's Decision 1, with what is
     lost today, how likely, the pick, its cost and the two other options. Until his word
     nothing of L7 is built; a "yes" starts `run L7` in this worktree from
+- [N:ai] **Built, `L7.5` to `L7.16`,** by one `implementer` (`opus high`, 168,688 tokens) on the
+  owner's yes (part 399), twelve commits from the fourth revision; the tree built equals the
+  tree drawn but for four lines of one test file. `make check` at `L7.16`: exit 0, 578 unit
+  and 166 e2e cases.
+- [N:ai] **Reviewed:** Intent, two Hunt reviewers, Rules, Design, a second reader on each
+  behaviour finding, and the outside read
+  ([research/l7/scripts-build-review.md](research/l7/scripts-build-review.md)): 26 findings,
+  19 confirmed by a run, none refuted, and one from outside. The worst, HW1, a regression of
+  `L7.8` and `L7.9`: two entries of git's list on one folder, the dead one taken, so the
+  report advised `git branch -D` of another branch and a locked tree was reset. Each
+  finding's end is in that file.
+- [N:ai] **Fixed, `L7.17 (REVIEW)`,** one commit by the same `implementer` (316,514 tokens):
+  13 files, +547 −128. `make check` by the main session: exit 0, 594 unit and 166 e2e cases.
+  Its scratch-repository script run again by the main session on that commit: the five
+  outcomes its message states.
+- [N:ai] Reviewed to L7.17
+- [D:ai] **HW1 is fixed by another fix than the review's.** The review's own fix opened two
+  faults (a nested worktree's untracked file deleted; `PORT_BASE` moved on a second run), each
+  shown in a scratch repository; the `implementer`'s keeps real paths and answers one entry a
+  folder. Taken for the owner, his to strike.
+- [Q:ai] Three cases stay as they were, each rare and each ending with the stage reset and the
+  tree kept: a tree moved by hand with a link at its old path, removed by its new path;
+  `core.ignorecase=false` on a disk that ignores case (HW6); and `alchemy drift --repair`
+  exiting 3 after an interrupted deploy, so `make app-start` never reaches `dev` (HS2). Pick:
+  `Later`, as each is older than the step and its fix is larger than the case. His to say.
+
     `research/l7/v4-commits/`.
 ## L8 — L5's unit 2, `packages/`: the interrupted settings write, the queue's limits, stated types
 
@@ -8252,6 +8270,15 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
 
 ## Later
 
+- From L7's build review (`L7.17`): a tree moved by hand with a link at its old path, removed
+  by its new path, is reset before git fails with exit 255
+  (`scripts/worktree/worktree.service.ts:317`); `core.ignorecase=false` on a disk that ignores
+  case, the same end (HW6, the same line); a walk of the disk for nested `.git` files before
+  a removal (HW2, `scripts/worktree/worktree-policy.ts:47`); the repair's exit code 3 stops
+  `make app-start` and `make test-e2e` after an interrupted deploy (HS2,
+  `scripts/stage/stage-command.ts:47`, `:75`); `scripts/CLAUDE.md:38` says the commands'
+  tests run over doubles of the file system, and two run over a temporary folder (R8, the
+  owner's line).
 - From L6's build (`L6.5`): `application/CLAUDE.md` and `kernel/CLAUDE.md` still name user's Store and entity, corrected by [research/l6/user-identity-rules-v7.diff](research/l6/user-identity-rules-v7.diff), which applies after L11's and L4's rule diffs and lands on the owner's word. `docs/knowledge/tooling.md:114` speaks of an entity's `.entity.e2e.ts`, and `kernel/data/__e2e__/chat/{chat,message,run}.entity.e2e.ts` keep that suffix with no entity behind them; `packages/testing/schema.test-util.ts:45` and `docs/knowledge/testing.md:79` describe `encodeRow` as a stub of a repository's `selectOne`, a method only `FileRepository` still has. Proposed end: the renames with L9 (`kernel/`), the two sentences with L8 (`packages/`). And the detail the review of L6's plan asks of `write-names-its-rows` (a write of a row no model declares, whose value stays out of a span, answers nothing), on the owner's word.
 - From L4's build (`L4.161`, `L4.162`): `application/CLAUDE.md` (its lines on usage's folders, on what `data/` may import, on Stores and `SchemaRowCodec`) and `kernel/CLAUDE.md` (where an entity sits) still describe usage with Stores and entities, which the code no longer has; an agent that follows them would add one back. Their edit is drawn as [research/l4/usage-rules-v12.diff](research/l4/usage-rules-v12.diff), which applies after [research/l11/domain-acts-rules-v5.diff](research/l11/domain-acts-rules-v5.diff) and lands, as every rule's edit, on the owner's word. Proposed end: both diffs land once he accepts L11's and L4's code, then the replays question.
 - From the review of L4's eleventh draft ([research/l4/usage-shape-v11-review.md](research/l4/usage-shape-v11-review.md), its D7, Worth exploring): the dispatch of a repository's `update` over one record or a list (`updateGiven` behind its overload signatures) stands in chat's and Run's repositories and, once L4 is built, in the price's; L6 takes the form next. One helper served chat and price in the second reader's copy with every test green; Run's keeps its own, as it answers the variant of its argument. A new shared unit (`minimal-inside-each-unit`), so the owner's: asked with `SchemaRowCodec.insertWith` at L11's close.
