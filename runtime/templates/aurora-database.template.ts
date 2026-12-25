@@ -78,8 +78,8 @@ export interface AuroraDatabaseProps<RCapacity, RSsl> {
  * (`DatabaseClient.layerClientFromAurora`), the database's name and `ssl`, its certificate check,
  * and `capacity`, which a cluster shaped as another reads.
  */
-export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
-  id: Id,
+export const AuroraDatabase = <RCapacity, RSsl>(
+  id: string,
   { databaseName, migrations, capacity, ssl }: AuroraDatabaseProps<RCapacity, RSsl>,
 ) => {
   const database = Effect.gen(function* () {
