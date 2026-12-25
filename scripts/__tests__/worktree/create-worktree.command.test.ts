@@ -3,6 +3,7 @@ import { assert, layer } from '@effect/vitest'
 import { Array as Arr, Effect, FileSystem, Layer, Path } from 'effect'
 import { Command } from 'effect/cli'
 
+import { ChildExitError } from '#scripts/scripts-program.service'
 import { createWorktree } from '#scripts/worktree/create-worktree.command'
 import {
   StageInvalidError,
@@ -389,6 +390,48 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
         [],
       )
       assert.deepStrictEqual(yield* fs.readDirectory(`${folder}/x`), [])
+    }),
+  )
+
+  it.effect("leaves no link and no .env where git refuses the branch's rename", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { folder, tree, stdout } = yield* makeWorktree
+      const spawner = yield* recordSpawner(0, {
+        ...stdout,
+        'git branch -m wt/x': { exitCode: 128 },
+      })
+
+      const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+        Effect.provide(spawner.layer),
+        Effect.flip,
+      )
+
+      assert.instanceOf(failure, ChildExitError)
+      assert.strictEqual(failure.code, 128)
+      assert.sameMembers(yield* fs.readDirectory(folder), ['repo', 'agent-1'])
+      assert.isFalse(yield* fs.exists(`${tree}/.env`))
+    }),
+  )
+
+  it.effect('refuses a file that takes the name while git renames the branch', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const { folder, stdout } = yield* makeWorktree
+      const spawner = yield* recordSpawner(0, stdout)
+      const LateFileTest = Layer.succeed(FileSystem.FileSystem, {
+        ...fs,
+        symlink: (from, to) =>
+          fs.writeFileString(to, 'late').pipe(Effect.andThen(fs.symlink(from, to))),
+      })
+
+      const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(
+        Effect.provide([spawner.layer, LateFileTest]),
+        Effect.flip,
+      )
+
+      assert.instanceOf(failure, WorktreeNameTakenError)
+      assert.strictEqual(failure.path, `${folder}/x`)
     }),
   )
 

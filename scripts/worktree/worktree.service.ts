@@ -70,7 +70,8 @@ export class WorktreeService extends Context.Service<
      * Sets up the linked worktree git runs in: its branch renamed `wt/<name>` unless `keep`, a
      * symlink `<name>` beside it unless its folder has the name, and its `.env`, the main tree's
      * key, its stage `<app>_<name>` and the first port base past the main tree's whose ports no
-     * other tree's `.env` base overlaps; every check comes before the first change.
+     * other tree's `.env` base overlaps; every check comes before the first change, the branch's
+     * rename, which git itself may refuse.
      */
     readonly setUp: (
       options: SetUpOptions,
@@ -145,6 +146,20 @@ export class WorktreeService extends Context.Service<
       ),
     )
 
+    /**
+     * Refuses a file or a folder at `link`, the symlink a worktree's name takes; a link already
+     * there is kept, wherever it points.
+     */
+    const ensureNameFree = (link: string) =>
+      fs.lstat(link).pipe(
+        Effect.filterOrFail(
+          (info) => isLink(info),
+          () => new WorktreeNameTakenError({ path: link }),
+        ),
+        Effect.catchReason('PlatformError', 'NotFound', () => Effect.void),
+        Effect.asVoid,
+      )
+
     const setUp = Effect.fn('WorktreeService.setUp')(function* ({ app, name, keep }: SetUpOptions) {
       const stage = WorktreeSetup.buildStage(app, { name })
       yield* Effect.fromResult(WorktreePolicy.ensureStage(stage))
@@ -185,21 +200,19 @@ export class WorktreeService extends Context.Service<
       })
       yield* ConfigWriter.ensureWritable(entries)
 
-      const here = path.basename(tree)
+      const treeName = path.basename(tree)
       const link = path.join(path.dirname(tree), name)
-      if (here !== name)
-        yield* fs.symlink(here, link).pipe(
-          Effect.catchReason('PlatformError', 'AlreadyExists', () =>
-            fs.lstat(link).pipe(
-              Effect.filterOrFail(
-                (info) => isLink(info),
-                () => new WorktreeNameTakenError({ path: link }),
-              ),
-            ),
-          ),
-        )
+      const isLinkNeeded = treeName !== name
+      if (isLinkNeeded) yield* ensureNameFree(link)
 
+      // Git refuses a name another branch has, and a detached HEAD: nothing is written before it.
       if (!keep) yield* programs.run('git', ['branch', '-m', WorktreeSetup.buildBranch(name)])
+
+      if (isLinkNeeded) {
+        yield* fs
+          .symlink(treeName, link)
+          .pipe(Effect.catchReason('PlatformError', 'AlreadyExists', () => ensureNameFree(link)))
+      }
 
       yield* Effect.gen(function* () {
         const writer = yield* ConfigWriter

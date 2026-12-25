@@ -353,10 +353,12 @@ the worktree's branch `wt/<name>`; with `KEEP=1` the branch keeps its name, for 
 which stands on its ticket branch so accepted code needs no moving
 ([`/lab`](../../.claude/skills/lab/SKILL.md)).
 It installs the tree's dependencies first, links `<name>` beside its folder unless the folder bears
-that name or a link already holds it, wherever it points, and refuses the main tree, and before
-any change a name that makes no stage Alchemy takes (a `.`, a `/`), a main tree with no `.env`
-and a file or folder already named `<name>`; without `NAME` it asks on a terminal, and fails
-without one. Every step is safe to repeat, so a rerun finishes a run that stopped midway.
+that name or a link already holds it, wherever it points, and refuses the main tree, and before any
+change a name that makes no stage Alchemy takes (a `.`, a `/`), a main tree with no `.env` and a
+file or folder already named `<name>`; its first change is the branch's rename, so a name another
+branch has, or a detached HEAD, which git refuses there, leaves nothing behind; without `NAME` it
+asks on a terminal, and fails without one. Every step is safe to repeat, so a rerun finishes a run
+that stopped midway.
 `make worktree-remove DIR=<path>` removes one, run from another tree whose `Makefile` has the
 target: the main tree, or, while the main tree is on a commit before the target (it stops with
 `No rule to make target 'worktree-remove'`), any other worktree. It asks, runs the
