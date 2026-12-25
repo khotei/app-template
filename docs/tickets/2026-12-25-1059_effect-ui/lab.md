@@ -360,20 +360,20 @@ word to build five lessons ahead.
 |---|---|---|---|---|
 | L1 | The loop: an ask box whose click becomes a new screen · visible: `bun --bun vitest run --project unit apps/ui-learning/l01-loop`, and `make ui-learning-dev`, then `/l01-loop` | minimal | learn | built, waits for the owner |
 | L2 | Work that ends: an `await` as a Command · visible: the same test command on `l02-command`, and `/l02-command` | minimal | learn | built, waits for the owner |
-| L3 | Children: a list and its rows · visible: a rename; one row failing alone | minimal | learn | in progress |
-| L4 | Pieces without state, styled · visible: two callers of one piece | minimal | learn | in progress |
-| L5 | Holes: a part with slots · visible: a click in the slot changes the caller | minimal | learn | in progress |
+| L3 | Children: a list and its rows · visible: the same test command on `l03-children`, and `/l03-children`: a rename; one row failing alone | minimal | learn | built, waits for the owner |
+| L4 | Pieces without state, styled · visible: the same test command on `l04-view-functions`, and `/l04-view-functions`: two callers of one piece | minimal | learn | built, waits for the owner |
+| L5 | Holes: a part with slots · visible: the same test command on `l05-slots`, and `/l05-slots`: a click in the slot changes the caller | minimal | learn | built, waits for the owner |
 | L6 | Behaviour without markup · visible: a pick from the menu, focus back | minimal | learn | in progress |
 
-Resume: five lessons are built ahead, L2 to L6, on the owner's word. L2 is built, reviewed and
-fixed (`L2.3`, `L2.4`), merged here as `L2.5` and in the owner's tree `effect-ui-practice`; it
-waits for his word like L1. The Shapes of L3 to L6 are revised on their Rules and Design passes;
-a workflow builds each whole in the worktree `effect-ui-L3-L6-lessons`, one after another, first
-ids `L3.2`, `L4.2`, `L5.2`, `L6.2`, each with its review (Intent, Rules, Hunt) and one fix pass;
-the session then reads each report, decides what a fix pass left, and merges. Once the five are
-built, the owner asked that what they changed and improved goes into the skill `learning-examples`
-of the repository terminal-stack, whose PR he asked to open once its agents finish. L1 still waits
-for his answers: the `[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's `Decisions:` 4, the size.
+Resume: five lessons are built ahead, L2 to L6, on the owner's word. L2 to L5 are built, reviewed
+and fixed, merged here (`L2.5`, `L3+L4+L5.4`) and in the owner's tree `effect-ui-practice`; each
+waits for his word like L1. L6 is built as `L6.2` in the worktree `effect-ui-L3-L6-lessons`; its
+three passes and its fix pass were lost to a network failure and run again there, as a workflow.
+The session then reads L6's report, decides what the fix pass left, merges and pushes. After that,
+the owner asked that what the five lessons changed and improved goes into the skill
+`learning-examples` of the repository terminal-stack, as a further commit on its open PR. L1 still
+waits for his answers: the `[D:ai]` in its Notes, `[Q:ai] 1`, the budget, Fit's `Decisions:` 4,
+the size; L3 holds one more `[D:ai]`.
 Reread the lab skill
 at `/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
 `review.md`; this tree's copy of the skill is older and is not the one to follow.
@@ -1393,8 +1393,51 @@ Questions: none of its own.
   explain `Option.match`, one line on it goes in STEP 4. The header names both files in reading
   order
   and does not copy L1's legend of the markers.
+- `[N:ai]` Built whole as `L3.2` by an `implementer` (`opus medium`) in the worktree
+  `effect-ui-L3-L6-lessons`, one commit: 499 lines in eight files and five lines of the app. Where
+  it left the Shape, each seen on the page: a save while a row is broken reloads only when the
+  saved file is `chat-row.ts`, and a save of `chat-list.ts` swaps in place and leaves the row
+  broken; a missing `fallback` leaves no blank, the row goes and the rows below close up;
+  `SubmittedDraft` carries nothing because a copy would be the one last drawn, and no typed title
+  was seen lost (two submits sent by script in one moment reach the second-submit branch, two
+  quick Enter presses do not). The Shape's sentences on these three are corrected by this line.
+  `Assumed:` an open draft shows Save alone, with the labels "Save …" and "New title of …";
+  `Assumed:` "Discard all drafts" is quiet by `.chat-list > button`, Delete by `data-quiet`; the
+  Rules pass tags the first `decided` and the second `open`, for the owner's taste.
+- `[N:ai] Reviewed to L3.2`, by Intent (`opus medium`), Rules (`opus medium`) and Hunt (`opus
+  high`). 26 findings and notes, none declined, none dropped (a fourth reader, `opus medium`,
+  matched each to its end and read each fix in the code at `L3.3`). Fixed in `L3.3 (REVIEW)`: no
+  test saw the box's `.value(draft)`, the delete and the discard tests passed for a wrong `update`
+  (three tests now see them, 11 in all); a double click on Save deleted the chat, as Delete moved
+  under the pointer (the form now keeps the row's width; seen in headless Chrome at 756 and 420
+  px); a long title widened the page; the sentence "All it can do to the drafts is start the rows
+  again" was false and now names `onPropsChange`; `chat.id !== id &&` in `RequestedRenameChat`
+  had no effect and is gone, so the Shape's snippet of it no longer matches the code; a missing
+  `key` and the focus lost after Rename and Save each have a ⚠️ line; "Discard all drafts" is one
+  constant. Removing `key` now fails the list's seven tests, not six.
+- `[D:ai]` A double click on Delete deletes two chats, as the next row moves up under the pointer
+  (Hunt, shown in headless Chrome; not rerun after `L3.3`). Options: (a) leave it, as a plain React
+  list does, the second chat back on a browser reload; (b) one ⚠️ line in STEP 8, "the key keeps
+  the drafts right, not the pointer"; (c) a confirm or an undo, which is a new message, a new
+  state and tests, beyond the lesson's question. Recommendation: b. Add the line?
+- `[N:ai]` The budget: 538 lines after `L3.3` against 460, nothing cut; the build did not stop to
+  ask, as the five lessons were ordered ahead. The owner's word takes the overrun or names a cut.
+- `[N:ai]` Seen by the session: `make check` in the lab's tree at `L3+L4+L5.4`, exit 0, 563 unit
+  tests in 90 files and 127 e2e; `bun --bun vitest run --project unit apps/ui-learning`, 37 passed
+  in 7 files. The page, the devtools and the workbench were seen by the `implementer` and by Hunt
+  in headless Chrome, not by the session; no other browser and no screen reader was run.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/l03-children/`: `chat-row.ts`, then `chat-list.ts`, read as STEP 1 to 8, their
+  CSS, eleven tests and the workbench cases.
+- The answer: a child is a component with its own Model, mounted by `key`; the parent gives it
+  props and hears it through `onEmit`; a row that throws falls back alone, and a changed key
+  starts a row again.
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l03-children` (11 passed), and
+  `make ui-learning-dev`, then `/l03-children` and `/__workbench/`.
 
 ## L4 — Pieces without state
 
@@ -1744,8 +1787,40 @@ Questions: none of its own.
   - L4 needs only L1 for its code, so it does not wait for L2's or L3's.
   - L4 last in `main.ts`'s table also makes it the page at `/`. A key that differs from the folder's
     name compiles, and the page then throws "No lesson at …": open `/l04-view-functions` itself.
+- `[N:ai]` Built whole as `L4.2` by an `implementer` (`opus medium`), one commit: 349 lines in
+  four files and 15 lines of the app. Where it left the Shape: a sixth test, "shows the Model's
+  text in the box", as the Shape's five stayed green with `.value(model.text)` deleted; the
+  exercise's test also reads the box, as a button that sets a space hides the bubble too; `bun
+  lint` refuses `View.Children<M>` as well as `make typecheck`, so the comment does not say "only".
+- `[N:ai] Reviewed to L4.2`, by Intent (`opus medium`), Rules (`opus medium`) and Hunt (`opus
+  high`). 20 findings and notes, none declined, none dropped (matched to their ends and read in
+  the code at `L4.3` by a fourth reader, `opus medium`). Fixed in `L4.3 (REVIEW)`: the preview lost
+  the user's line breaks (`white-space: pre-wrap`; seen in headless Chrome); `.field textarea`
+  weighed more than one class, against the lesson's own trap on rule order, and is now
+  `.field :where(textarea)`, so the Shape's "stay one class deep" and its brief's `.field textarea`
+  no longer match the code; STEP 2 named the wrong panel of L2 (`AskPanelNoDeps` is the one a
+  piece cannot hold, shown by `tsc -b`); "hole" and "builder" are explained before STEP 1; the
+  greeting has a test.
+- `[N:ai]` The budget: 360 lines after `L4.3`, and 15 in the app's files, against 330, nothing
+  cut. The owner's word takes the overrun or names a cut; the sixth test and the comments are what
+  a cut would cost.
+- `[N:ai]` One line of `L4.2`'s commit body is 74 characters wide against 72. The commit stands,
+  as none the owner can see is amended; the lab's PR description is the squash body.
+- `[N:ai]` Seen by the session: the runs named in L3's Notes, at `L3+L4+L5.4`. The page effects of
+  the 🧪, the devtools and the workbench were seen by the `implementer` and by Hunt in headless
+  Chrome; no other browser, no dark screen and no screen reader was run.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/l04-view-functions/`: `draft-preview.ts`, read as STEP 1 to 5, its CSS, six
+  tests and three workbench cases.
+- The answer: a piece without state is a function that returns markup, typed by what its handlers
+  may yield; its caller adds a class, children or an attribute by chaining, and one piece serves
+  two callers.
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l04-view-functions` (6 passed),
+  and `make ui-learning-dev`, then `/l04-view-functions` and `/__workbench/`.
 
 ## L5 — Holes
 
@@ -2069,8 +2144,38 @@ Questions: none of its own.
     `kernel.ts › patchChild`, which calls `refresh`; `refresh` alone does not show why the panel's
     view does not run.
   - `make lint` also checks the format: run `bun fmt` on the lesson's files.
+- `[N:ai]` Built whole as `L5.2` by an `implementer` (`opus medium`), one commit: 348 lines in
+  four files and five lines of the app. Where it left the Shape: a third test, "puts the body back
+  once the user clicks Show", as a toggle that only closes left the Shape's two green, so "2
+  passed" is 3; the tests also read `aria-expanded` and the text of the row that stays; "Hide" is
+  muted and underlined, a look the Shape did not draw (`open`, the owner's taste).
+- `[N:ai] Reviewed to L5.2`, by Intent (`opus medium`), Rules (`opus medium`) and Hunt (`opus
+  high`). 20 findings and notes, none declined (matched to their ends and read in the code at
+  `L5.3` by a fourth reader, `opus medium`). Fixed in `L5.3 (REVIEW)`: a long pinned message
+  pushed every "Unpin" out of the panel and lost its line breaks (seen in headless Chrome); the
+  exercise's honest answer stood in the middle of the header, and its pasted test accepted wrong
+  answers (it now looks for the button inside the header, before and after "Hide"); the Unpin
+  test clicked the first row and could not see which message goes, so it clicks the second, where
+  the Shape's Example clicks the first; STEP 1's `satisfies` line did not compile as told, for a
+  missing import; the rows' `key` has a ⚠️ line. `L5.3`'s body says "Two sentences say so" of that
+  line, which is one sentence and a citation.
+- `[N:ai]` The budget: 361 lines after `L5.3` against 320, nothing cut. The owner's word takes the
+  overrun or names a cut.
+- `[N:ai]` Seen by the session: the runs named in L3's Notes, at `L3+L4+L5.4`. The page was seen
+  by the `implementer` and by Hunt in headless Chrome; the React behaviour the ⚛️ lines state was
+  not run, nor another browser or a screen reader.
 
 ### Output
+
+Proposed, for the owner's word:
+
+- `apps/ui-learning/l05-slots/`: `chat-pins.ts`, the panel and its caller read as STEP 1 to 5, its
+  CSS, three tests and two workbench cases.
+- The answer: a component declares named slots and places them; the caller fills each with its own
+  markup, whose handlers yield the caller's messages, so a click inside the panel changes the
+  caller and the panel's view does not run.
+- Run it: `bun --bun vitest run --project unit apps/ui-learning/l05-slots` (3 passed), and
+  `make ui-learning-dev`, then `/l05-slots` and `/__workbench/`.
 
 ## L6 — Behaviour without markup
 
@@ -2625,3 +2730,10 @@ Questions: none of its own.
 - Tab does not close the lesson's menu, once L6 is built — the same file — open
 - A menu's items typed by a Schema, L6's Design candidate 4, marked Speculative, for L9 —
   `apps/ui-learning/l06-headless/reply-card.ts` — open
+- A second quick click on "Unpin" unpins the next message too, as it moves under the pointer (Hunt
+  on `L5.2`; L3's `[D:ai]` is the same hazard on Delete) — `apps/ui-learning/l05-slots/chat-pins.ts`
+  — open
+- After an Unpin by keyboard the focus falls to the page's body; L3 names it for its rows, L5 does
+  not — `apps/ui-learning/l05-slots/chat-pins.ts` — open
+- No test sees the visible word "Unpin", as the `aria-label` takes the button's name —
+  `apps/ui-learning/l05-slots/__tests__/chat-pins.test.ts` — open
