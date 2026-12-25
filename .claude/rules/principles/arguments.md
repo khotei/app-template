@@ -41,8 +41,8 @@ paths:
   - A filter of a unit that faces an actor is picked from the model, never from the repository's
     filter.
   - A shape a domain function makes or takes is a domain value: declared in its model's file where
-    two or more groups make it, or a group and an adapter share it (`OrderFields`, built by
-    `OrderFactory` and `OrderReorder`, in the order's model file), else in the file of the group
+    two or more groups make it, or a group and an adapter share it (`OrderTotals`, built by
+    `OrderPrice` and `OrderDiscount`, in the order's model file), else in the file of the group
     it serves, from which any other reader imports it.
   - What a repository's where must hold beyond its derivation and its name (a record key or a
     bound), how an omitted narrowing is spelled, and how a filter crosses to storage, are outside

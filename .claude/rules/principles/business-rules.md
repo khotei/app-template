@@ -84,11 +84,11 @@ paths:
   before a write.
 - **Requirement:** each move is one pure function that takes the record as the variant it leaves,
   or as the union of the variants whose moves share one target
-  (`cancel(open: PlacedOrder | PackedOrder): CancelledOrder`), and returns the variant it reaches,
-  so a move from a status the set does not allow fails to compile. The write that stores it takes
-  the move's result and sets nothing beside it but the times its model stamps. Before a move, the
-  record is narrowed to the variants the move takes, and any other is answered with a typed failure
-  named for what refuses (`OrderShippedError`).
+  (`moveToCancelled(open: PlacedOrder | PackedOrder): CancelledOrder`), and returns the variant it
+  reaches, so a move from a status the set does not allow fails to compile. The write that stores
+  it takes the move's result and sets nothing beside it but the times its model stamps. Before a
+  move, the record is narrowed to the variants the move takes, and any other is answered with a
+  typed failure named for what refuses (`OrderShippedError`).
 - **Applicability:** a status field with a closed set of moves; other decisions are plain business
   rules. A record whose fields do not differ by status, and so is no union, keeps its status as a
   field, and its move is a pure function that checks the status it leaves against the closed set
