@@ -289,54 +289,5 @@ describe('RetryMessageUseCase', () => {
           ),
         ),
     )
-
-    it.effect('interrupted while its chat is read stores nothing and sends no event', () => {
-      const held = holdCall()
-      const runs = recordRunWrites()
-      const events = recordMessages(chatQueues)
-      return Effect.gen(function* () {
-        yield* interruptWhileHeld(held, retry())
-
-        assert.deepStrictEqual(
-          { runs: yield* runs.inserts, sent: yield* events.sent },
-          { runs: [], sent: [] },
-        )
-      }).pipe(
-        Effect.provide(
-          layerChatTest(
-            {
-              chats: { getOne: () => held.hold.pipe(Effect.as(retriableChat)) },
-              runs: runs.mock,
-            },
-            { ...limitsPassing, queue: events.layer },
-          ),
-        ),
-      )
-    })
-
-    it.effect('interrupted while a limit is checked stores nothing and sends no event', () => {
-      const held = holdCall()
-      const runs = recordRunWrites()
-      const events = recordMessages(chatQueues)
-      return Effect.gen(function* () {
-        yield* interruptWhileHeld(held, retry())
-
-        assert.deepStrictEqual(
-          { runs: yield* runs.inserts, sent: yield* events.sent },
-          { runs: [], sent: [] },
-        )
-      }).pipe(
-        Effect.provide(
-          layerChatTest(
-            { chats: chatsReading(retriableChat), runs: runs.mock },
-            {
-              budgets: budgetsPassing,
-              queue: events.layer,
-              usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => held.hold }),
-            },
-          ),
-        ),
-      )
-    })
   })
 })

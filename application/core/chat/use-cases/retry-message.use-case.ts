@@ -47,16 +47,12 @@ export class RetryMessageUseCase extends Context.Service<
     const limiter = yield* RunLimiter
     const retries = yield* MessageRetriedQueue
 
-    /**
-     * Uninterruptible but for the limits' check, as the ask: an interrupt that arrives before the
-     * limits' check returns, during the chat's read included, ends the retry there with nothing
-     * stored and nothing sent; from the insert on, the retry runs to its end.
-     */
+    /** Uninterruptible whole, as the ask. */
     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
       const minted = yield* SchemaModel.generateMinted(QueuedRun)
       const queued = yield* Effect.fromResult(RunRetry.createQueuedRun(chat, minted))
-      yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
+      yield* limiter.ensureWithinLimits(where.userId)
       yield* runs.insert(queued)
 
       const event = new MessageRetried({
