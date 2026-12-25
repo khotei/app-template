@@ -483,10 +483,11 @@ as the assistant is a service of its own (`ChatAssistant`); the SQS layer of `pa
 for a module's queues' classes (`infra/queues/`).
 _Avoid_: Implementation, provider, store, DAO (a repository)
 
-**Combining group**: A rule group whose statics apply policies and call factories, named in
-business words for what it lets be made: over one record, given with the records read under it, it
-answers the model a factory made or the refusal of a policy; over several records or values, the
-value made of them (`ChatContextCutter`). It reads and writes nothing and has no layer
+**Combining group**: A rule group whose statics apply policies and call factories, named in business
+words for what it lets be made: over one record, given with the records read under it, or over
+several records or values, it answers the model a factory made or the refusal of a policy. A group
+over several records or values that calls no factory answers the value made of them
+(`ChatContextCutter`). Either reads and writes nothing and has no layer
 ([act-that-refuses-is-one-static](../../.claude/rules/principles/business-rules.md#act-that-refuses-is-one-static)).
 What reads and writes is a use case, or a service named for its role (see Service role). _Avoid_:
 Manager, helper, application service, business logic, service layer

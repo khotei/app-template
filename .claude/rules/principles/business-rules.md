@@ -19,11 +19,12 @@ paths:
   included), typed over the fields it reads (a pick of them, or the union, or its variant, it acts
   on), never the model's class where one of those serves, and built from small pieces of one
   condition or one step each. A choice between outcomes hands back, with each outcome its caller
-  stores, the next value to write. A rule sits in a group named for its kind or its act, which the
-  model never imports, however few its callers: a piece other code calls is exported from the
-  group, a piece only the group calls is an unexported function beside it. The unit that writes
-  reads what the rule needs, calls it and writes; the repository and the model hold no rule, and no
-  rule group reads or writes.
+  stores, the next value to write. A rule sits in a group, however few its callers, named for its
+  kind or by a business noun that says what it does (`OrderAdmission`), never by its use case's verb
+  (`OrderPlace`; the noun `OrderReturn` stays) nor with `Aggregate` or `Service`, and the model
+  never imports it: a piece other code calls is exported from the group, a piece only the group
+  calls is an unexported function beside it. The unit that writes reads what the rule needs, calls
+  it and writes; the repository and the model hold no rule, and no rule group reads or writes.
 - **Applicability:** the domain's decisions. Storage's own constraints (a column type, a check, a
   unique index), formatting and wiring are no business rules. A stored lifecycle field is a
   status, never a state. Where a group's file sits is outside this rule.
@@ -67,8 +68,8 @@ paths:
     that names them and narrows to them, so the factory takes no other (`ensureReorderable(order)`
     → `isReorderable(order)`, true of a shipped order, then a factory over a shipped order); the
     act refuses any other record, an absent one included.
-  - An act no policy refuses, whose making decides a rule (a status set or moved), is the factory's
-    static, called by the use case.
+  - An act no policy refuses, whose making sets or moves a status, is the factory's static, called
+    by the use case.
 - **Purpose:** a caller has one call to make and cannot forget the check beside it, each check and
   each making is tested alone, and where the factory takes only the variant the policy names, a
   check left out fails to compile.

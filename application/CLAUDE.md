@@ -57,9 +57,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
   `<Model>Factory`, pure (`create<What>`, `moveTo<Status>`); `<Model><Value>` for one value
   (`build`); in usage also `<Model>State`, and `<Model>Changes` for what a listing changes of the
-  stored records (`diff`). A group that applies policies and calls factories is named in business
-  words for what it lets be made and answers a model or the refusal; one over several records or
-  values may be `<Model>Cutter`.
+  stored records (`diff`). A group that cuts a list of records is `<Model>Cutter`.
 - A wire error's status sits on its class (`httpApiStatus`, the third argument of
   `Schema.TaggedError`); a class without it, or with it misspelt, serves `500` and passes tsc.
 - Aggregates: chat's `Chat` with `Message` and `Run`, each command's writes in its use case and a
