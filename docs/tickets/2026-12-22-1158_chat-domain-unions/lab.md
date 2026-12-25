@@ -368,7 +368,8 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | in progress: opened at `L17.1` in its own tree; built (`L17.7` to `L17.9`), reviewed to `L17.10`, merged into the lab's branch (#187); its close open |
 | L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | built, reviewed, fixed and merged into the lab's branch (#189); its close open |
 | L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | merged into the lab's branch (#188); the five `[D:ai]` of its review answered (part 473) and built on the fix branch `refactor/chat-domain-unions-L19.29`, reviewed to `L19.34`, its fixes `L19.38` (part 478), merged into the lab's branch (#190); its close open |
-| L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; built (`L21.2`, `L21.4` to `L21.8`), reviewed to `L21.8`, its fixes `L21.10`; its close open |
+| L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; built (`L21.2`, `L21.4` to `L21.8`), reviewed to `L21.8`, its fixes `L21.10`, merged into the lab's branch (#191); its close open |
+| L22 | The gates repaired, the first group of the stricter gates ([research/lint-strict/research.md](research/lint-strict/research.md)), on parts 476 and 479: a recipe fails when its pipe does, each custom doc rule is on by its list, the root's config is type-checked, the git hooks are linted, links are checked to their heading, `.env.example` is held to the settings the code declares, CI's actions are pinned by commit; and the Applicability of `difference-ends-in-rule-or-code` for a gate the owner orders. No application code · visible: `make check`; `GIT_DIR=/nonexistent make sh-lint` exits 2 | hard | build | opened at `L22.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L22-gates`, `chore/chat-domain-unions-L22`), its Shape written and checked; three questions and one `CLAUDE.md` line are the owner's |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -410,13 +411,18 @@ from the lab's branch with L17, a stage and ports of its own). Where it stands:
    written under `## L21` (`L21.1`) in `.claude/worktrees/chat-domain-unions-L21-tests-levels`
    (`refactor/chat-domain-unions-L21`, cut from the lab's branch, a stage and ports of
    its own), where the lab's notes are written from `L21.1` on. One step on his word
-   (part 479); built (`L21.2`, `L21.4` to `L21.8`), reviewed, fixed (`L21.10`),
-   `make check` green at 594 unit and 144 e2e cases; then its PR and merge.
+   (part 479); built (`L21.2`, `L21.4` to `L21.8`), reviewed, fixed (`L21.10`) and
+   merged into the lab's branch (#191), 594 unit and 144 e2e cases.
 7. **The stricter gates** (parts 476 and 479): researched
    ([research/lint-strict/research.md](research/lint-strict/research.md), 107
    candidates). He took groups 1 to 5, as steps of this lab, with one Applicability
-   added to `difference-ends-in-rule-or-code`. The first, the gates repaired, has its
-   Shape drawn read-only; it opens as L22 after L21.
+   added to `difference-ends-in-rule-or-code`. The first, the gates repaired, is L22:
+   its Shape is written under `## L22` (`L22.1`) in
+   `.claude/worktrees/chat-domain-unions-L22-gates` (`chore/chat-domain-unions-L22`, cut
+   from the lab's branch with L21, a stage and ports of its own), where the lab's notes
+   are written from `L22.1` on. Its rows the owner's "ok" covers are built first; three
+   questions (actionlint as a gate, two lints before a push, a case that holds CI's
+   matrix to `make check`) and the new line of `.claude/CLAUDE.md` wait for his word.
 At the close: the Intent's sentences of L10's Decision 7 as its review's I2 corrects
 them, PR #173's description, `Later`'s triage, the replays (part 437; L14 edits two
 rules, L15 one and a `CLAUDE.md` line, L16 two), the questions kept for him. Written at
@@ -9420,6 +9426,496 @@ git grep -nE '(user|chat|reply) no row holds|layerSqsDeliveringOnceTest|text not
   the copy, which is no git repository. The one edited doc line is 94 characters wide.
 - That no system case sees the meter bill another user's period: read in `apps/e2e/api/chat.e2e.ts`,
   not run.
+
+## L22 — The gates repaired
+
+### Notes
+
+- [N:ai] Opened on parts 476 and 479, in a tree of its own cut from the lab's branch
+  with L21 (`make worktree NAME=chat-domain-unions-L22-gates KEEP=1`, exit 0). It is
+  group 1 of the research for the stricter gates
+  ([research/lint-strict/research.md](research/lint-strict/research.md)): the faults
+  the gates hold today, no application code and no new lint rule.
+- [N:ai] The Shape below is the second draft of a `shaper` (`opus high`), read by a
+  Rules reviewer (`opus medium`) and a Design reviewer (`opus high`) who applied its
+  diff in copies and tried each repair for a false red and a false green: 13
+  findings, 13 taken; four agents, 943,656 tokens
+  ([research/l22/shape-check.md](research/l22/shape-check.md), its diffs beside it).
+  A slip of that run: the Rules reviewer ran lychee by its tag, which pulled the
+  image `lycheeverse/lychee:0.24.2` at a digest other than the project's pin; it
+  stays on the machine, nothing was removed.
+- [N:ai] Two changes of the main session to what the Shape draws. The Applicability
+  the owner took in part 479 ("a gate the owner orders as a change of its own is no
+  such end", `difference-ends-in-rule-or-code`) lands as the step's first commit, so
+  the Shape's `L22.2` to `L22.11` land one id later and none of its commits names
+  that line as bent (its Decision 2 falls away). And the two Claude workflows keep
+  `actions/checkout` at v4, pinned by its commit, where the Shape assumed v7: a pin
+  is asked, not a bump, and those workflows run only once merged, so a bump there has
+  no run to show it (`behaviour-only-as-asked`).
+- [Q:ai] The Shape's three questions (actionlint as a gate with a third Docker image;
+  `make sh-lint` and `make doc-lint` before each push; a unit case that holds CI's
+  matrix to `make check`) and its Decision 1, the new line of `.claude/CLAUDE.md` on
+  `.env.example`, are put to the owner; the rows part 479 covers are built meanwhile,
+  the `.env.example` row last.
+
+### Shape
+
+Second draft, by the same `shaper` (opus high), read-only, against `57e5804cb4`, after a Rules and a
+Design review. The diff is `gates-v2.diff` (rows 1 to 7, 13 files, +111 −52); the owner's three choices are
+`gates-optional-v2.diff` on top of it (5 files, +35 −9); one file a commit is in `commits-v2/`. "Seen"
+means run in the shaper's own copy of that commit, `make check` never run whole.
+
+**What.** Seven gates that pass where they should refuse are repaired, and nothing else changes: no
+application code, no new lint rule. A gate whose list of files fails now fails, a custom doc rule
+cannot be off unsaid, `vitest.config.ts`, the git hooks, the folders' `CLAUDE.md` and every `#anchor`
+outside the tickets are checked, `.env.example` is held to the keys the code declares, and CI's actions
+are pinned by commit.
+
+**Examples:**
+
+- Given git cannot list the files, when `make sh-lint` runs, then it fails; today it lints nothing and
+  exits 0.
+- Given the key of `over-limit` is mistyped in the doc lint's config and a rule file has 246 lines,
+  when `make doc-lint` runs, then it refuses the file; today it exits 0.
+- Given `const wrong: number = 'text'` in `vitest.config.ts`, when `make typecheck` runs, then it
+  refuses it (TS2322); today it exits 0.
+- Given a doc links to `tooling.md#no-such-heading`, when `make link-check` runs, then it answers
+  "Cannot find fragment"; today it passes.
+- Given a setting is added to `AlchemyStage` and not to `.env.example`, when `make test-unit` runs,
+  then the case `lists <NAME>` fails; today nothing does, and `APP_MODE`, `INSPECT_PORT` and
+  `WORKER_QUEUE` are missing.
+
+**Already there:**
+
+- `permissions` in both Claude workflows (`claude.yml:21`, `claude-code-review.yml:23`): row 7 adds it to
+  `ci.yml` alone.
+- The commits of three of the four actions, on this machine: the vendored repositories pin them with the
+  version beside (row 7). `anthropics/claude-code-action` is not there, searched:
+  `git grep claude-code-action -- repos`.
+- The roadmap already holds rows 2, 5 and 6 (`docs/knowledge/roadmap.md:702`, `:1119`, `:688`). Rows 2
+  and 6 cut their entries, row 5 rewrites its own to what is left.
+
+**Decisions:**
+
+Lines changed or bent:
+
+1. **`.claude/CLAUDE.md:44-45`, on your word (row 5).** The old line becomes false.
+
+   ```diff
+   - - `.env.example` lists every variable the code reads, commented, grouped by where its value comes
+   -   from; nothing checks it against the code.
+   + - `.env.example` lists every variable the code reads, commented, grouped by where its value comes
+   +   from; a unit test holds it to the keys the code declares, nothing to one written where it is read.
+   ```
+
+   Cost: none in lines. The first half is false today, as three names are missing; row 5 adds them.
+   Written where they are read, so not compared, are eight, all listed after row 5: `LOG_LEVEL`, the six
+   keys of the limits and `INSPECT_PORT`. Left out on purpose: what a runner sets for itself
+   (`GITHUB_ACTIONS`, read by `make lint`) and `SCHEMA_VERSION`, which a Lambda is given and no code
+   reads. No other line of a `CLAUDE.md` turns false: "which no gate checks" (`:43`, the `references`
+   entries) stays true, and so does "CI … lists them by hand".
+2. **`difference-ends-in-rule-or-code` (strict) is bent by row 8 alone (questions 1 and 2).** Its line:
+   "No end is a new hook, lint rule or check script that refuses the break". Your order for stricter gates decides
+   (`two-rules-pull-apart`, step 1), and the message of each commit of row 8 names the line and its
+   cost: one more check to keep in step, that can refuse sound code. Rows 1 to 4, 6 and 7 repair checks
+   that exist. Rows 5 and 9 are tests another strict rule asks for: `one-source-per-fact` has a copy in a
+   file that cannot import its source "compared with its source by a test". Their commits name both.
+3. **A gate gets one new way to be red (row 6).** `make link-check` now lists its files through git, as
+   `make sh-lint` does. A Markdown file deleted and not yet staged fails it ("Input '…' not found as
+   file", seen) until `git add`.
+4. **The closed `bun-lint` lab:** nothing it decided against is redone (no hook that rewrites, no Markdown
+   by `bun fmt`). The roadmap's "a comparison waits for every setting to be declared" is departed from:
+   16 of the names can be compared now, and two of them are already missing.
+
+First of its kind:
+
+5. **Row 1: `SHELL = /bin/bash -o pipefail`,** so every recipe of the Makefile runs under another shell
+   line: bash in place of `/bin/sh`, a pipe failing when any part of it does. Cost: a later recipe must
+   not end a pipe in a reader that stops early (`grep -q`, `head`), which would fail it with 141; a
+   comment at `migration-check` says so. The one recipe that did is changed in the same commit.
+6. **Row 8: a new target `workflow-lint` and a third Docker image,** if you take question 1. Rows 1 to 7
+   add no gate, no script and no file: row 5 is one more `describe` in a test file that already compares
+   a tracked file with `AppEnv`'s keys.
+
+Never deferred: none. Three questions, each commit whole without the others (each seen to apply alone):
+
+- `[Q:ai]` **1. actionlint as a gate, `make workflow-lint`?**
+  - **(a), the pick: yes,** at its defaults, in `check` and in CI's matrix. It finds 0 today, takes
+    0.4 to 0.6 s, and refused all five faults planted in `ci.yml`: a misspelt runner label,
+    `matrix.gat`, `timeout-minute`, an unquoted `$FOO`, a pull request's title inside `run:` (a script
+    injection). No gate sees these, and `claude.yml` runs only once merged. It does not refuse an action
+    named by a tag. Cost: a third image to pull and to pin (1.7.7, already on this machine), one target,
+    one line in `check`, one in the matrix.
+  - (b) No: three workflows that rarely change are left to review.
+
+  **Do I add it?**
+- `[Q:ai]` **2. `make sh-lint` and `make doc-lint` before each push?**
+  - **(a), the pick: yes,** both before `make test` in `.husky/pre-push`. A red script or doc is seen in
+    about 3 s instead of on CI. Cost: those 3 s a push.
+  - (b) No: CI stays the first to see them.
+
+  **Do I add them?**
+- `[Q:ai]` **3. A unit case that compares CI's matrix with the gates of `make check`?** (row 9)
+  - **(a), the pick: yes.** The matrix is a copy written by hand: a gate added to `check` and not to it
+    leaves CI green without that gate, and nobody is told. The two lists are equal today; the case
+    fails once a gate is in one alone. Cost: one case of 0.02 s and 18 lines, and the matrix must
+    keep `check`'s order. It is most useful with question 1, which adds the next gate.
+  - (b) No: the comment in `ci.yml` and the sentence in `tooling.md` stay the only reminders.
+
+  **Do I add it?**
+
+**The rows**
+
+**1. Recipes run under pipefail** · `Makefile:1` and `:77` · first of its kind, searched:
+`git grep -nE '^SHELL|pipefail' -- Makefile .husky .misc .github`
+
+```diff
++ # A pipe fails when any command in it does: a gate whose list of files failed has checked nothing.
++ # The option sits in SHELL, as Make 3.81 reads no .SHELLFLAGS.
++ SHELL = /bin/bash -o pipefail
+…
++ # Not grep -q, which closes the pipe at its match: a writer cut short fails the pipe (141).
+- … --output json 2>/dev/null | grep -q '"status":"no_changes"' || { \
++ … --output json 2>/dev/null | grep '"status":"no_changes"' >/dev/null || { \
+```
+
+- Today: `GIT_DIR=/nonexistent make sh-lint` prints `fatal: not a git repository`, exit 0. After: exit 2.
+  `.SHELLFLAGS = -o pipefail -c` on Make 3.81: `false | cat` still exits 0.
+- `migration-check`, its recipe run with a stub in place of `bunx` (no drizzle-kit, no database). New
+  form: no change 0, drift 2, an error 2, a long output after the match 0. `grep -q` under pipefail: the
+  long output fails. GNU grep 3.11, which Debian images carry: `-q` gives 141, `>/dev/null` gives 0.
+- drizzle-kit exits 0 on `no_changes`, 1 on `error`, 2 on `missing_hints`
+  (`repos/drizzle/drizzle-kit/src/cli/schema.ts:69-82`), so pipefail refuses nothing new there.
+- The build runs `migration-check`'s own refusal, through its real recipe, before the commit: a column
+  added to one `*.table.ts`, `make migration-check` red with the SQL shown, the column taken out, green.
+  The recipe reaches no database (`kernel/data/drizzle.config.ts` holds no address); the shaper's limits
+  left the run to the build. The message names what it showed.
+- `api-client-check`, run whole under the new `SHELL`: a line added to `api.generated.ts` 2, a broken
+  `openapi.json` 2, a clean tree 0.
+- Every other pipe of the Makefile, read again:
+
+  | Recipe | Under pipefail |
+  |---|---|
+  | `sh-lint` (`:141`) | a failed `git ls-files` now fails it: the repair |
+  | `api-client-check` (`:93`) | a generator that fails after printing the whole client now fails it; `cmp` reads an equal client to its end, so a sound one still passes (seen) |
+  | `help` (`:26`) | fails if `grep` finds no target: never |
+  | `vendor-*` (`:182`, `:188`, `:194`) | in `$(shell …)`, whose status Make 3.81 drops: unchanged |
+
+- Ctrl+C still reaches the scripts: under the new `SHELL` the parent of a recipe's `bun` is `make`
+  itself, as before (seen by `ps`). Time: no change seen.
+
+**2. The doc lint's custom rules are on by their list; git is asked once per glob** ·
+`.misc/lint/markdownlint-cli2.mjs:101-105`, `:138-150` · neighbour: the same file's `tops` and
+`folders`, derived from one list (`:32-35`)
+
+```diff
++ const matchesByGlob = new Map()
+  function matchesNoFile(glob) {
+-   return (
+-     git('ls-files', '--cached', '--others', '--exclude-standard', `:(glob)${glob}`).length === 0
+-   )
++   if (!matchesByGlob.has(glob)) {
++     const files = git('ls-files', '--cached', '--others', '--exclude-standard', `:(glob)${glob}`)
++     matchesByGlob.set(glob, files.length > 0)
++   }
++   return !matchesByGlob.get(glob)
+  }
+…
++ const customRules = [missingPath, sourcePath, unmatchedFilter, overLimit]
+…
+      default: false,
+-     'missing-path': true,
+-     'over-limit': true,
+-     'source-path': true,
+-     'unmatched-filter': true,
++     // `default: false` turns a custom rule off too, unsaid, unless its name is a key here.
++     ...Object.fromEntries(customRules.map(({ names: [name] }) => [name, true])),
+    },
+-   customRules: [missingPath, sourcePath, unmatchedFilter, overLimit],
++   customRules,
+```
+
+- Today, a rule file of 246 lines: refused with the key right; exit 0 with it mistyped `over-limits`;
+  exit 0 with it gone. After: the key cannot differ from the list. All five bans of the config seen
+  failing: `over-limit`, `unmatched-filter`, `missing-path`, `source-path`, `MD013`.
+- Without the cache: 331 git calls for 76 globs. Time: 5.9 to 6.1 s before, 2.2 to 3.4 s after.
+
+**3. `vitest.config.ts` is type-checked** · `tsconfig.json:1-3` · neighbour: `kernel/tsconfig.json:1-7`
+
+```diff
+- "files": [],
++ "extends": "./tsconfig.base.json",
++ "compilerOptions": { "rootDir": ".", "outDir": "./node_modules/.cache/tsc/root" },
++ "include": ["*"],
+```
+
+- Today: a planted `number = 'text'` passes. After: `vitest.config.ts(32,14): error TS2322`, exit 2. An
+  error planted in `kernel/config/` and in `scripts/` is still refused through the references.
+- `*`, not `*.ts`: the same line in a root `x.config.mts` passes under `*.ts` (exit 0) and is refused under
+  `*`, as it is in `.cts` and `.tsx`. `--listFilesOnly` names `vitest.config.ts` alone today.
+- The file has 0 errors as it stands. Time: 4.4 s cold before, 4.5 s after; warm 0.6 to 0.7 s, then 0.9
+  to 1.1 s. `tooling.md:589` ("has no files of its own") and `:643` (`tsc -b` writes only into a folder per
+  workspace, now `root/` too) change with it.
+
+**4. ShellCheck reads the git hooks** · `Makefile:140-141`, `.husky/pre-commit:1`, `.husky/pre-push:1` ·
+neighbour: the directive at `.claude/hooks/make-check.sh:10`
+
+```diff
+- … -- '*.sh' ':!:repos/' ':!:docs/tickets/' | xargs -0 -r \
++ … -- '*.sh' '.husky/*' ':!:repos/' ':!:docs/tickets/' | xargs -0 \
+# the first line of both hooks
++ # shellcheck shell=sh
+```
+
+- Husky's own files in `.husky/_/` are gitignored and stay out (the list, seen: four files).
+- Without the directive both hooks fail with SC2148. After: 0 findings; a line planted in `pre-push`
+  (`[ $FOO = 1 ] && rm $BAR`, `cd` with no exit) is refused by SC2086, SC2154 and SC2164, and one planted
+  in `.misc/claude/postgres-mcp.sh` still is.
+- `-r` goes: pipefail sees a git that fails, not a pattern that matches no file. Without `-r`, GNU xargs,
+  CI's, then runs ShellCheck with no file, which exits 3 ("No files specified"); with it, 0. On macOS
+  xargs runs nothing on an empty list either way, so there only CI refuses it. `link-check` is the same
+  (lychee with no input exits 2).
+- Time: 0.45 s before and after.
+
+**5. `.env.example` is held to the declared settings** · `runtime/__tests__/common/app-env.test.ts`,
+after `:89` · neighbours: the `describe('.misc/claude/postgres-mcp.sh')` above it (`:78-89`, a script read
+as text and held to `AppEnv.key`), `scripts/__tests__/worktree/worktree-setup.test.ts:62` (the Makefile,
+held to `AlchemyStage.key`)
+
+```ts
+/** The template of a tree's `.env`, which also lists, commented out, what make and the stack write. */
+const envExample = fileURLToPath(new URL('../../../.env.example', import.meta.url))
+
+describe('.env.example', () => {
+  it.effect.each([...Rec.values(AppEnv.key), ...Rec.values(AlchemyStage.key), workerQueueKey])(
+    'lists %s',
+    (key) =>
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem
+
+        const template = yield* fs.readFileString(envExample)
+
+        assert.match(template, new RegExp(`^(# )?${key}=`, 'm'))
+      }).pipe(Effect.provide(BunFileSystem.layer)),
+  )
+})
+```
+
+```diff
+// .env.example, after PORT_BASE, under "Written by make"
++ # How `make app-start` runs the apps, its MODE (`dev` unless named: AppMode of kernel/config), which
++ # the scripts hand Alchemy's `dev` in its environment, over any value here. Never set here.
++ # APP_MODE=
++
++ # The port of an app's debugger, which `make api-dev` and `make workers-dev` hand the app's `dev`
++ # script (apps/<app>/package.json): PORT_BASE plus 2, plus 3. Never set here: the script takes it
++ # from make alone, not from this file.
++ # INSPECT_PORT=
+// after NODE_EXTRA_CA_CERTS, under "The apps"
++ # The queue whose handler a worker's Lambda runs, which the stack sets on each
++ # (runtime/templates/lambda-worker.template.ts). Never set here.
++ # WORKER_QUEUE=
+```
+
+- Seen red first: of the 16 cases `lists APP_MODE` and `lists WORKER_QUEUE` alone failed; with the lines,
+  all pass. A field `ZZ_PROBE` added to `AlchemyStage` failed as `lists ZZ_PROBE`. The unit project: 614
+  passed (598 and these 16).
+- The missing names were searched in the tracked code, scripts, manifests and workflows, tests left
+  out: no other setting the code reads is missing.
+- Without it the system loses: a setting added in code stays unknown to who fills in `.env`, as `APP_MODE`
+  has. Time: the file's 20 cases run in 0.4 s, imports included.
+- What it does not see: the eight keys written where they are read (`LOG_LEVEL`, `USER_SPEND_LIMIT_*`,
+  `USER_ACTIVE_RUNS_LIMIT*`, `GLOBAL_BUDGET_PER_DAY_*`, and `INSPECT_PORT` in the two `dev` scripts), all
+  listed; and a name listed that no code reads any more.
+
+**6. Links are checked to their heading, and in each folder's `CLAUDE.md`** · `Makefile:144-149` ·
+neighbour: `sh-lint`'s list, `Makefile:141`
+
+```diff
+- link-check: ## Check the relative links of README.md, docs/ and .claude/ with lychee (Docker running)
+- 	@docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress \
+- 		README.md 'docs/**/*.md' '.claude/*.md' '.claude/agents/**/*.md' '.claude/rules/**/*.md' \
+- 		'.claude/skills/**/*.md'
++ LYCHEE = docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress
++
++ link-check: ## Check the Markdown's relative links and, outside docs/tickets/, their anchors with lychee (Docker running)
++ 	@git ls-files -z -co --exclude-standard -- '*.md' ':!:.github/' ':!:repos/' ':!:docs/tickets/' | \
++ 		xargs -0 $(LYCHEE) --include-fragments
++ 	@$(LYCHEE) 'docs/tickets/**/*.md'
+```
+
+- `--include-fragments` with no value is `anchor-only` (lychee 0.24.2's own `--help`). The files read are
+  the 444 of today and the 7 folder files, no other (`--dump-inputs`, compared).
+- Today `[probe](tooling.md#no-such-heading)` passes, and so does a dead link in `runtime/CLAUDE.md`.
+  After, both are refused, and a dead file in a ticket still is. With git failing: exit 2.
+- 0 dead anchors outside the tickets. The two in them (`2026-12-18-1411_rules-alignment/lab.md:25`,
+  `2026-12-19-1057_bun-lint/lab.md:38`) name roadmap headings since cut and stay, as records.
+- Time: 0.35 to 0.42 s before, 0.9 to 3.5 s after, on a loaded machine.
+
+**7. CI's actions by commit, a read-only token, a time limit** · `.github/workflows/ci.yml`, `claude.yml`,
+`claude-code-review.yml` · neighbour: the Makefile's images by digest (`Makefile:136-138`)
+
+| Action | Today | Pinned at | Read from |
+|---|---|---|---|
+| `actions/checkout` | `@v7` twice, `@v4` twice | `3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1` | `repos/alchemy/.github/workflows/check.yml:25`, `repos/drizzle/.github/workflows/drizzle-pulse-ci.yml:43` |
+| `oven-sh/setup-bun` | `@v2` twice | `0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0` | `repos/drizzle/.github/workflows/drizzle-pulse-ci.yml:45`, `repos/effect/.github/actions/setup/action.yaml:46` |
+| `actions/cache` | `@v6` twice | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0` | `repos/alchemy/.github/workflows/check.yml:31` |
+| `anthropics/claude-code-action` | `@v1` twice | **the build fills it**, not in the diff | not on this machine: `git ls-remote https://github.com/anthropics/claude-code-action 'refs/tags/v1*'`, read as below |
+
+```diff
+// ci.yml
++ permissions:
++   contents: read
++
++ # Each action by its commit, its version beside it, as a tag can be moved to other code.
+  jobs:
+…
++     timeout-minutes: 15        # gate; 30 for e2e and for each Claude workflow
+```
+
+- Before the commit the build runs `git ls-remote <repository> 'refs/tags/v<n>*'` for all four, the first
+  three being second-hand. Where a tag has a second line ending in `^{}`, that line is the commit and the
+  first is only the tag's own id (seen on a tag made here). The pin is the commit `v1` stands at now, and
+  the comment beside it the exact `v1.x.y` with that same commit, not the moving `v1`. The new sentence of
+  `tooling.md` ("each action is named by its commit") is true only once the fourth is in.
+- Both Claude workflows go from checkout v4 to v7. The build reads the action's `action.yml` and
+  `CHANGELOG.md` at the pinned commit, v5 to v7, for three things: `fetch-depth: 1` still means the last
+  commit alone; what changed for the events the two run on (`pull_request`, `issue_comment`,
+  `pull_request_review`, `pull_request_review_comment`, `issues`); where the token is kept that the
+  Claude action's git uses after it. The message of L22.8 says what each showed, as `claude.yml` runs
+  only once merged. A break that touches them keeps v4 there, pinned by its own commit. On this
+  machine: the vendored Alchemy passes `fetch-depth` to this very commit
+  (`repos/alchemy/.github/workflows/release.yml:47-49`).
+- Without it: a moved tag runs other code with the job's token; a pull that never ends holds the e2e job
+  until GitHub's own limit (`ci.yml:88`, an `until` loop with no end).
+- Checked here: `actionlint` finds 0 in the three files. A pin and a limit have no local probe; the PR's
+  own CI shows them.
+
+**8. Optional, questions 1 and 2** · `gates-optional-v2.diff` · neighbours: `sh-lint` (`Makefile:140`),
+`.husky/pre-push:1`
+
+```diff
+// Makefile
+- check: api-client-check lint typecheck link-check migration-check sh-lint doc-lint test
++ check: api-client-check lint typecheck link-check migration-check sh-lint workflow-lint doc-lint test
++ ACTIONLINT_IMAGE = rhysd/actionlint:1.7.7@sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9
++ workflow-lint: ## Lint the GitHub workflows with actionlint, their run: blocks included (Docker running)
++ 	@docker run --rm -v "$(CURDIR):/repo:ro" -w /repo $(ACTIONLINT_IMAGE)
+// ci.yml, the matrix
++           - workflow-lint
+// .husky/pre-push
++ make sh-lint
++ make doc-lint
+  make test
+```
+
+- The digest is an image index's, as the other two are, and the image runs in a worktree, whose `.git` is
+  a file (both seen). It brings its own ShellCheck, 0.10.0 by the research, beside the project's 0.11.0.
+- The hook, run by `sh -e` with a stub `make`: the three in order; the first that fails stops it with 1.
+  With it, `tooling.md`'s Troubleshooting row for a rejected push names the script and doc lints too.
+
+**9. Optional, question 3: CI's matrix is held to `make check`** ·
+`scripts/__tests__/worktree/worktree-setup.test.ts`, after `:79` · neighbour: `describe('Makefile')` there
+(`:62-79`)
+
+```ts
+describe('.github/workflows/ci.yml', () => {
+  it.effect('lists the gates of make check in its matrix, test as test-unit', () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem
+      const target = yield* fs.readFileString(makefile)
+      const workflow = yield* fs.readFileString(ciWorkflow)
+
+      const [, gates] = /^check: (.+) test ##/m.exec(target) ?? []
+      const listed = Arr.map([...workflow.matchAll(/^ {10}- (\S+)$/gm)], ([, gate]) => gate)
+
+      assert.strictEqual(listed.join(' '), `${gates} test-unit`)
+    }).pipe(Effect.provide(BunFileSystem.layer)),
+  )
+})
+```
+
+- Seen: green today, with and without `workflow-lint` in both lists; red with `link-check` taken out of
+  the matrix, and red with a gate added to `check` alone. Without it the system loses: a gate can be
+  missing from CI with every light green.
+
+**Assumed:**
+
+- `[N:ai] Assumed:` where the comparison lives. (1) `runtime/`'s test of the env file, beside the same
+  kind of comparison; (2) `kernel/config/__tests__/`, beside the declarations, where reading a file needs a
+  new dev dependency; (3) a script in `make check`. Pick: (1), decided by the two neighbours; (3) is
+  what `difference-ends-in-rule-or-code` refuses.
+- `[N:ai] Assumed:` one case a name, not one case for the list. Decided by `case-reads-whole`: the failure
+  names the setting.
+- `[N:ai] Assumed:` how `link-check` finds its files. (1) git's list with three folders left out; (2)
+  today's globs with one more a folder. Pick: (1): a new module's `CLAUDE.md` is read with no edit, and a
+  glob over all folders walked `node_modules` (2 min 12 s, seen). Its cost is Decision 3.
+- `[N:ai] Assumed:` `.github/` stays out of `link-check`: the PR template's `(<link>)` are placeholders.
+- `[N:ai] Assumed:` the root `tsconfig.json` takes the file, not a new `tsconfig.vitest.json`: one project
+  fewer, and `check-change-seen-failing` already loads on it. `*`, so a next root file is read too,
+  whatever its extension.
+- `[N:ai] Assumed:` a directive in the hooks, not a shebang (Husky runs them by `sh`) nor `shell=sh` in the
+  shared config, which would refuse the `bash` script.
+- `[N:ai] Assumed:` `migration-check` keeps its pipe with `>/dev/null`, not a `case` over `$(…)`: the
+  smallest change that both greps pass.
+- `[N:ai] Assumed:` `INSPECT_PORT` and `WORKER_QUEUE` are listed, not named in `CLAUDE.md` as left out:
+  the line says every variable, and `one-source-per-fact` then has the exported key compared.
+- `[N:ai] Assumed:` row 9 reads the two lists as text, as the `Makefile` cases beside it do, not through
+  a YAML parser and a schema, which passed too and took more lines.
+- `[N:ai] Assumed:` both Claude workflows go to checkout v7, `ci.yml`'s own; one version of an action.
+- `[N:ai] Assumed:` the limits, 15 and 30 minutes: round numbers. The gates take seconds here, the
+  e2e run was not timed and no CI duration was read. The build reads the last runs' durations first and
+  raises a limit under three times the longest.
+
+**Commits,** each whole. Every gate the shaper may run (`typecheck`, `lint`, `sh-lint`, `doc-lint`,
+`link-check`, `api-client-check`, `test-unit`) was green on each alone. Every body names the reading
+order and its probes, and ends in `Refs: docs/tickets/2026-12-22-1158_chat-domain-unions/`.
+
+| Commit | Files | Its message names |
+|---|---|---|
+| `:hammer: chore(chat-domain-unions): L22.2 Fail a recipe when its pipe fails` | `Makefile` | why SHELL and not `.SHELLFLAGS`; why not `grep -q`; the other pipes; `migration-check` seen red on a planted column |
+| `:hammer: chore(chat-domain-unions): L22.3 Lint the git hooks with ShellCheck` | `Makefile`, both hooks, `tooling.md` | the directive over a shebang; `-r` dropped |
+| `:rotating_light: chore(chat-domain-unions): L22.4 Turn each custom doc rule on by its list` | `markdownlint-cli2.mjs`, `roadmap.md` | the silent hole; the times |
+| `:wrench: chore(chat-domain-unions): L22.5 Type-check the root's own config` | `tsconfig.json`, `tooling.md` | the root project over a new file; `*` over `*.ts` |
+| `:hammer: chore(chat-domain-unions): L22.6 Check each link down to its heading` | `Makefile`, `tooling.md`, `roadmap.md` | the tickets left out; Decision 3's cost |
+| `:white_check_mark: test(chat-domain-unions): L22.7 Hold .env.example to its settings` | `runtime/__tests__/common/app-env.test.ts`, `.env.example`, `.claude/CLAUDE.md`, `tooling.md`, `roadmap.md` | Decisions 1, 2 and 4; `APP_MODE` and `WORKER_QUEUE` seen red; the eight keys unseen |
+| `:construction_worker: ci(chat-domain-unions): L22.8 Pin actions and limit each job` | the three workflows, `tooling.md` | where each commit was read; checkout v4 to v7, what its changelog and `action.yml` showed |
+| `:hammer: chore(chat-domain-unions): L22.9 Lint the workflows with actionlint` (question 1) | `Makefile`, `ci.yml`, `tooling.md` | the line of Decision 2 and its cost |
+| `:hammer: chore(chat-domain-unions): L22.10 Lint scripts and docs before a push` (question 2) | `.husky/pre-push`, `tooling.md` | the same |
+| `:white_check_mark: test(chat-domain-unions): L22.11 Hold CI's matrix to make check` (question 3) | `scripts/__tests__/worktree/worktree-setup.test.ts`, `tooling.md` | `one-source-per-fact`; both probes seen red |
+
+After L22.7 lands, the owner is asked whether to run the replays (`toolkit-replays-on-the-owners-word`).
+
+**The visible check.** `make check` green, then `GIT_DIR=/nonexistent make sh-lint; echo $?` prints 2 (0
+today), and the PR's CI is green on the pinned actions.
+
+**For Later:**
+
+- Declare `LOG_LEVEL`, the six keys of the limits and `INSPECT_PORT` where row 5 can read them.
+- Nothing raises an action's pin when a new version comes out, and nothing refuses an action added later
+  by its tag: actionlint finds 0 in files that hold `claude-code-action@v1`. A setting of the GitHub
+  repository that requires full-commit pins may close it with no code (from memory, unverified); it is
+  the owner's to turn on.
+- `claude-code-review.yml:41` loads its plugin from a git address with no revision, so the review job
+  still runs code from a moving branch beside its token, pins or not.
+- `Makefile:38,41` (`make setup`) compares two `git rev-parse`: with git failing both are empty and equal,
+  so it goes on as in the main tree. Read, not run; pipefail does not reach a `$(…)`.
+- The two `.mjs` of `.misc/lint/` stay outside the type gate (30 findings by the research).
+- The next groups are new lint rules: whether `difference-ends-in-rule-or-code`'s line is rewritten, or
+  named as bent in each commit, is the owner's to say before them.
+
+**Unverified:**
+
+- Row 1: `make migration-check` whole and its refusal through drizzle-kit, seen over a stub alone. The
+  build's probe shows it, then `make check`.
+- Row 1: `SHELL` with an option on Linux's newer GNU Make; none of the images tried here holds one. Every CI job shows it.
+- Rows 1 and 3: `make app-start`, the e2e run and a deploy under the new `SHELL` and the root project.
+  `make check` shows the e2e run.
+- Row 7: that each commit is its tag's, whether these four actions use annotated tags, what checkout's
+  changelog says of v5 to v7, that the Claude workflows run on checkout v7, the fourth pin and
+  the limits against CI's real times. `git ls-remote` and the action's own files, then the PR's CI;
+  `claude.yml` only once merged.
+- Row 8: whether pulling the image on CI adds more than its 0.5 s of work.
 
 ## Knowledge
 

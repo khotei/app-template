@@ -1,0 +1,63 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 1db887be..9d708917 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -33,6 +33,7 @@ jobs:
+           - link-check
+           - migration-check
+           - sh-lint
++          - workflow-lint
+           - doc-lint
+           - test-unit
+     steps:
+diff --git a/Makefile b/Makefile
+index 5f2c578e..e644782c 100644
+--- a/Makefile
++++ b/Makefile
+@@ -7,7 +7,7 @@ SHELL = /bin/bash -o pipefail
+ .DEFAULT_GOAL := help
+ 
+ .PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
+-  web-dev check doc-lint sh-lint link-check review-rules lint fmt \
++  web-dev check doc-lint sh-lint workflow-lint link-check review-rules lint fmt \
+   typecheck test test-unit test-e2e outdated vendor-effect vendor-drizzle vendor-alchemy \
+   migration migration-check api-snapshot api-client-check
+ 
+@@ -132,7 +132,7 @@ workers-dev: ## Run the workers as a process by hand, on the settings make app-s
+ web-dev: ## Run the web's Vite by hand on the port past the tree's base, /api to the api's process
+ 	cd apps/web && bun run dev
+ 
+-check: api-client-check lint typecheck link-check migration-check sh-lint doc-lint test ## Run every gate, the cheapest first
++check: api-client-check lint typecheck link-check migration-check sh-lint workflow-lint doc-lint test ## Run every gate, the cheapest first
+ 
+ # Its scope and rules are .misc/lint/markdownlint-cli2.mjs; a reworded limits line stops it with 2.
+ doc-lint: ## Lint the Markdown outside docs/tickets: width, paths, rule filters, file limits
+@@ -140,12 +140,16 @@ doc-lint: ## Lint the Markdown outside docs/tickets: width, paths, rule filters,
+ 
+ # Each image by version and by the digest of its multi-arch index, so a moved tag changes nothing.
+ SHELLCHECK_IMAGE = koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
++ACTIONLINT_IMAGE = rhysd/actionlint:1.7.7@sha256:887a259a5a534f3c4f36cb02dca341673c6089431057242cdc931e9f133147e9
+ LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892
+ 
+ sh-lint: ## Lint the git hooks and the shell scripts outside repos/ and docs/tickets/ with ShellCheck (Docker running)
+ 	@git ls-files -z -co --exclude-standard -- '*.sh' '.husky/*' ':!:repos/' ':!:docs/tickets/' | xargs -0 \
+ 		docker run --rm -v "$(CURDIR):/mnt" -w /mnt $(SHELLCHECK_IMAGE) --rcfile .misc/lint/shellcheckrc
+ 
++workflow-lint: ## Lint the GitHub workflows with actionlint, their run: blocks included (Docker running)
++	@docker run --rm -v "$(CURDIR):/repo:ro" -w /repo $(ACTIONLINT_IMAGE)
++
+ LYCHEE = docker run --rm -v "$(CURDIR):/input:ro" -w /input $(LYCHEE_IMAGE) --offline --no-progress
+ 
+ # git lists the files, as a glob walks node_modules/ and .claude/worktrees/ before any exclude
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 1b3b1312..b72a82af 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -30,6 +30,7 @@ the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2`
+ repo's rules; `make sh-lint` hands ShellCheck its config with `--rcfile` for the same reason.
+ It reads the `*.sh` outside `repos/` and `docs/tickets/`, and the git hooks of `.husky/`, each hook
+ naming its shell by a `# shellcheck shell=sh` line, as Husky runs it by `sh` and it has no shebang.
++`make workflow-lint` holds `.github/workflows/` to actionlint's own checks, with no config of ours.
+ `make link-check` reads every Markdown file outside `repos/` and `.github/`, the folders' `CLAUDE.md`
+ among them: each relative link names a file that exists and, outside `docs/tickets/`, its `#anchor`
+ a heading of it. A ticket keeps its links as they were written, so its anchors are not checked.
