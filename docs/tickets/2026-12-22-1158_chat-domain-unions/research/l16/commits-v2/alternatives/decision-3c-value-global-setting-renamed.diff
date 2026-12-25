@@ -1,0 +1,347 @@
+diff --git a/.env.example b/.env.example
+index 6736c27cb83037441326a3dbab1036762a6a8f66..8be0d1a5a7ed7591ed27070f2715c21ee3322533 100644
+--- a/.env.example
++++ b/.env.example
+@@ -38,7 +38,7 @@ ANTHROPIC_API_KEY=""
+ # USER_ACTIVE_RUNS_LIMIT_ENABLED=false
+ # USER_ACTIVE_RUNS_LIMIT=10
+ 
+-# The global budget, which the api's layer reads (LlmUsageGlobalBudget.layerFromConfig): off unless
++# The global budget, which the api's layer reads (GlobalLlmUsageBudget.layerFromConfig): off unless
+ # GLOBAL_BUDGET_PER_DAY_ENABLED=true, then every ask or retry once all users spent
+ # GLOBAL_BUDGET_PER_DAY_USD dollars since 00:00 UTC is refused with 429; true without the
+ # dollars, or another toggle, fails the app at start. A Lambda's through the config hook.
+diff --git a/application/supporting/usage/__tests__/domain/llm-usage-budget/llm-usage-budget.model.test.ts b/application/supporting/usage/__tests__/domain/llm-usage-global-budget/llm-usage-global-budget.model.test.ts
+similarity index 56%
+rename from application/supporting/usage/__tests__/domain/llm-usage-budget/llm-usage-budget.model.test.ts
+rename to application/supporting/usage/__tests__/domain/llm-usage-global-budget/llm-usage-global-budget.model.test.ts
+index c9f4e35ff82345f11258dc3f1af1af309713985e..73aac6fee826f0d08e35163b8d48472f3a86fdb1 100644
+--- a/application/supporting/usage/__tests__/domain/llm-usage-budget/llm-usage-budget.model.test.ts
++++ b/application/supporting/usage/__tests__/domain/llm-usage-global-budget/llm-usage-global-budget.model.test.ts
+@@ -1,12 +1,12 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { Effect, Schema } from 'effect'
+ 
+-import { LlmUsageBudgetFromUsd } from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
++import { LlmUsageGlobalBudgetFromUsd } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+ 
+-describe('LlmUsageBudgetFromUsd', () => {
++describe('LlmUsageGlobalBudgetFromUsd', () => {
+   it.effect('takes one nanousd, the least a budget allows', () =>
+     Effect.gen(function* () {
+-      const budget = yield* Schema.decodeUnknownEffect(LlmUsageBudgetFromUsd)('0.000000001')
++      const budget = yield* Schema.decodeUnknownEffect(LlmUsageGlobalBudgetFromUsd)('0.000000001')
+ 
+       assert.strictEqual(budget, 1)
+     }),
+@@ -14,7 +14,9 @@ describe('LlmUsageBudgetFromUsd', () => {
+ 
+   it.effect('refuses a budget of zero dollars, which would refuse every ask', () =>
+     Effect.gen(function* () {
+-      const error = yield* Schema.decodeUnknownEffect(LlmUsageBudgetFromUsd)('0').pipe(Effect.flip)
++      const error = yield* Schema.decodeUnknownEffect(LlmUsageGlobalBudgetFromUsd)('0').pipe(
++        Effect.flip,
++      )
+ 
+       assert.instanceOf(error, Schema.SchemaError)
+       assert.strictEqual(error.message, 'Expected a value greater than 0')
+diff --git a/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts b/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts
+index fb2fd32755a959a81112c46b3ab41c669e1433e4..1d19079d4a6e4b86409a9903bb013d5d914bf97d 100644
+--- a/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts
++++ b/application/supporting/usage/__tests__/domain/llm-usage-totals/llm-usage-totals-policy.test.ts
+@@ -4,7 +4,7 @@ import { DateTime, Result } from 'effect'
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+ import { oneUsd, oneUsdBudget } from '#testing/usage/llm-usage.test-fixture'
+-import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
++import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+ import { LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
+ 
+diff --git a/application/supporting/usage/__tests__/infra/settings/llm-usage-global-budget.test.ts b/application/supporting/usage/__tests__/infra/settings/global-llm-usage-budget.test.ts
+similarity index 75%
+rename from application/supporting/usage/__tests__/infra/settings/llm-usage-global-budget.test.ts
+rename to application/supporting/usage/__tests__/infra/settings/global-llm-usage-budget.test.ts
+index 2c52f92078118786a221c021d2a53b861446e1d4..9a6bb7ceccb13036f3c88ef164131521f25e797d 100644
+--- a/application/supporting/usage/__tests__/infra/settings/llm-usage-global-budget.test.ts
++++ b/application/supporting/usage/__tests__/infra/settings/global-llm-usage-budget.test.ts
+@@ -1,9 +1,9 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { ConfigProvider, Effect, Layer, Option } from 'effect'
+ 
+-import { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
++import { GlobalLlmUsageBudget } from '#usage/infra/settings/global-llm-usage-budget'
+ 
+-describe('LlmUsageGlobalBudget.layerFromConfig', () => {
++describe('GlobalLlmUsageBudget.layerFromConfig', () => {
+   it.effect.each([
+     {
+       budget: Option.some(5_000_000_000),
+@@ -14,12 +14,12 @@ describe('LlmUsageGlobalBudget.layerFromConfig', () => {
+   ])('gives $name', ({ budget, enabled }) => {
+     const env = { GLOBAL_BUDGET_PER_DAY_ENABLED: enabled, GLOBAL_BUDGET_PER_DAY_USD: '5' }
+     return Effect.gen(function* () {
+-      const read = yield* LlmUsageGlobalBudget
++      const read = yield* GlobalLlmUsageBudget
+ 
+       assert.deepStrictEqual(read, budget)
+     }).pipe(
+       Effect.provide(
+-        LlmUsageGlobalBudget.layerFromConfig.pipe(
++        GlobalLlmUsageBudget.layerFromConfig.pipe(
+           Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(env))),
+         ),
+       ),
+diff --git a/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts b/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+index 447f43ac8e2c8f1b07d07f1f0b229d4be7384b7a..f164c6a737b52695cb5821df6c4be2e20250af47 100644
+--- a/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
++++ b/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+@@ -6,22 +6,22 @@ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ import { recordLlmUsageSums } from '#testing/usage/llm-usage-repository.test-fake'
+ import { noTotals, oneUsdBudget } from '#testing/usage/llm-usage.test-fixture'
+ import {
+-  type LlmUsageBudget,
++  type LlmUsageGlobalBudget,
+   LlmUsageGlobalBudgetReachedError,
+-} from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
++} from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+ import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
+-import { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
++import { GlobalLlmUsageBudget } from '#usage/infra/settings/global-llm-usage-budget'
+ import { LlmUsageGlobalBudgetLimiter } from '#usage/services/llm-usage-global-budget-limiter'
+ 
+ const layerLlmUsageGlobalBudgetLimiterTest = (
+   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
+-  budget: Option.Option<LlmUsageBudget>,
++  budget: Option.Option<LlmUsageGlobalBudget>,
+ ) =>
+   LlmUsageGlobalBudgetLimiter.layerNoDeps.pipe(
+     Layer.provide([
+       Layer.mock(LlmUsageRepository, usages),
+-      Layer.succeed(LlmUsageGlobalBudget, budget),
++      Layer.succeed(GlobalLlmUsageBudget, budget),
+     ]),
+   )
+ 
+diff --git a/application/supporting/usage/__tests__/testing/llm-usage.test-fixture.ts b/application/supporting/usage/__tests__/testing/llm-usage.test-fixture.ts
+index f7210a17af377fc86c7990edc66012584b7236e1..9d757bfd295e6e2446c936e36c209bde3aaea21b 100644
+--- a/application/supporting/usage/__tests__/testing/llm-usage.test-fixture.ts
++++ b/application/supporting/usage/__tests__/testing/llm-usage.test-fixture.ts
+@@ -2,7 +2,7 @@ import { DateTime } from 'effect'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+ 
+-import { LlmUsageBudget } from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
++import { LlmUsageGlobalBudget } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+ import { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+ import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+@@ -45,4 +45,4 @@ export const noTotals = new LlmUsageTotals({
+ export const oneUsd = LlmUsageLimit.make(1_000_000_000)
+ 
+ /** A fixture: a global budget of one dollar, in nanousd. */
+-export const oneUsdBudget = LlmUsageBudget.make(1_000_000_000)
++export const oneUsdBudget = LlmUsageGlobalBudget.make(1_000_000_000)
+diff --git a/application/supporting/usage/domain/index.ts b/application/supporting/usage/domain/index.ts
+index 7cff8cd8d7f73063525ff5acfd66570e926e6a86..b441426c63ef6f888e5a2712f8dc9853cf079dba 100644
+--- a/application/supporting/usage/domain/index.ts
++++ b/application/supporting/usage/domain/index.ts
+@@ -1,7 +1,7 @@
+ export { LlmPrice } from '#usage/domain/llm-price/llm-price.model'
+ export { LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+ export { LlmModel, NanousdFromUsd } from '#usage/domain/llm-usage/llm-usage.util'
+-export { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
++export { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+ export {
+   LlmUsageLimit,
+   LlmUsageLimitFromUsd,
+diff --git a/application/supporting/usage/domain/llm-usage-budget/llm-usage-budget.model.ts b/application/supporting/usage/domain/llm-usage-global-budget/llm-usage-global-budget.model.ts
+similarity index 72%
+rename from application/supporting/usage/domain/llm-usage-budget/llm-usage-budget.model.ts
+rename to application/supporting/usage/domain/llm-usage-global-budget/llm-usage-global-budget.model.ts
+index bde5189820be6b55dcf5007938860b87c6f7794f..1d2e9a4fb09cb27c0d503601f7de4073f21649f6 100644
+--- a/application/supporting/usage/domain/llm-usage-budget/llm-usage-budget.model.ts
++++ b/application/supporting/usage/domain/llm-usage-global-budget/llm-usage-global-budget.model.ts
+@@ -6,13 +6,15 @@ import { Nanousd, NanousdFromUsd } from '#usage/domain/llm-usage/llm-usage.util'
+  * The most all users' spend together may reach in a term before an ask is refused, in billionths of
+  * a dollar.
+  */
+-export const LlmUsageBudget = Nanousd.check(Schema.isGreaterThan(0)).pipe(
+-  Schema.brand('LlmUsageBudget'),
++export const LlmUsageGlobalBudget = Nanousd.check(Schema.isGreaterThan(0)).pipe(
++  Schema.brand('LlmUsageGlobalBudget'),
+ )
+-export type LlmUsageBudget = typeof LlmUsageBudget.Type
++export type LlmUsageGlobalBudget = typeof LlmUsageGlobalBudget.Type
+ 
+ /** A budget written in dollars (`"5"`), as the owner sets it, exact to the nanousd. */
+-export const LlmUsageBudgetFromUsd = NanousdFromUsd.pipe(Schema.decodeTo(LlmUsageBudget))
++export const LlmUsageGlobalBudgetFromUsd = NanousdFromUsd.pipe(
++  Schema.decodeTo(LlmUsageGlobalBudget),
++)
+ 
+ /** An ask refused: every user's spend in the term reached the global budget, until `renewsAt`. */
+ export class LlmUsageGlobalBudgetReachedError extends Schema.TaggedError<LlmUsageGlobalBudgetReachedError>()(
+diff --git a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts
+index c857fb8a8860ac61154f2b6ce61981fad053ff02..1b79d85a8345e9e6ae7c3410ec5288f6e6a099da 100644
+--- a/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts
++++ b/application/supporting/usage/domain/llm-usage-totals/llm-usage-totals-policy.ts
+@@ -1,10 +1,10 @@
+ import { Result } from 'effect'
+ 
++import type { LlmUsageGlobalBudgetTerm } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term.model'
+ import {
+-  type LlmUsageBudget,
++  type LlmUsageGlobalBudget,
+   LlmUsageGlobalBudgetReachedError,
+-} from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
+-import type { LlmUsageGlobalBudgetTerm } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term.model'
++} from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+ import {
+   type LlmUsageLimit,
+   LlmUsageLimitReachedError,
+@@ -42,7 +42,7 @@ export class LlmUsageTotalsPolicy {
+       budget,
+       term,
+     }: {
+-      readonly budget: LlmUsageBudget
++      readonly budget: LlmUsageGlobalBudget
+       readonly term: Pick<LlmUsageGlobalBudgetTerm, 'endsAt'>
+     },
+   ): Result.Result<void, LlmUsageGlobalBudgetReachedError> =>
+diff --git a/application/supporting/usage/index.ts b/application/supporting/usage/index.ts
+index 0850e36756df87fea8b35e08b58bc88c32027f09..9178d05a7626093ce7cd288b885cd2ca8cd6d1ca 100644
+--- a/application/supporting/usage/index.ts
++++ b/application/supporting/usage/index.ts
+@@ -1,5 +1,5 @@
+ export { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-case'
+-export { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
++export { GlobalLlmUsageBudget } from '#usage/infra/settings/global-llm-usage-budget'
+ export { LlmUsageGlobalBudgetLimiter } from '#usage/services/llm-usage-global-budget-limiter'
+ export { UserLlmUsageCalculator } from '#usage/services/user-llm-usage-calculator'
+ export { UserLlmUsageLimit } from '#usage/infra/settings/user-llm-usage-limit'
+diff --git a/application/supporting/usage/infra/settings/llm-usage-global-budget.ts b/application/supporting/usage/infra/settings/global-llm-usage-budget.ts
+similarity index 53%
+rename from application/supporting/usage/infra/settings/llm-usage-global-budget.ts
+rename to application/supporting/usage/infra/settings/global-llm-usage-budget.ts
+index fdbb703b1f44cdce015918e2683115835f30e618..fa7bf6f69c7dbe4bb28f50e37d26509c61aab015 100644
+--- a/application/supporting/usage/infra/settings/llm-usage-global-budget.ts
++++ b/application/supporting/usage/infra/settings/global-llm-usage-budget.ts
+@@ -3,15 +3,15 @@ import { Config, Context, Layer, type Option } from 'effect'
+ import { ConfigToggle } from '@app-template/packages/config'
+ 
+ import {
+-  type LlmUsageBudget,
+-  LlmUsageBudgetFromUsd,
+-} from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
++  type LlmUsageGlobalBudget,
++  LlmUsageGlobalBudgetFromUsd,
++} from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+ 
+ /** What all users together may spend in a term before an ask is refused: none bounds nothing. */
+-export class LlmUsageGlobalBudget extends Context.Service<
+-  LlmUsageGlobalBudget,
+-  Option.Option<LlmUsageBudget>
+->()('@app-template/application/supporting/usage/infra/settings/LlmUsageGlobalBudget') {
++export class GlobalLlmUsageBudget extends Context.Service<
++  GlobalLlmUsageBudget,
++  Option.Option<LlmUsageGlobalBudget>
++>()('@app-template/application/supporting/usage/infra/settings/GlobalLlmUsageBudget') {
+   /**
+    * The owner's two keys, `GLOBAL_BUDGET_PER_DAY_USD` required once
+    * `GLOBAL_BUDGET_PER_DAY_ENABLED` is `true`.
+@@ -20,7 +20,7 @@ export class LlmUsageGlobalBudget extends Context.Service<
+     this,
+     ConfigToggle.build(
+       'GLOBAL_BUDGET_PER_DAY_ENABLED',
+-      Config.schema(LlmUsageBudgetFromUsd, 'GLOBAL_BUDGET_PER_DAY_USD'),
++      Config.schema(LlmUsageGlobalBudgetFromUsd, 'GLOBAL_BUDGET_PER_DAY_USD'),
+     ),
+   )
+ }
+diff --git a/application/supporting/usage/services/llm-usage-global-budget-limiter.ts b/application/supporting/usage/services/llm-usage-global-budget-limiter.ts
+index 37de8a9fe1c077d8de33a64927b9edf0fa6ab53b..d1f1e0b232e5268ce6eeb1faaf009121a968ee35 100644
+--- a/application/supporting/usage/services/llm-usage-global-budget-limiter.ts
++++ b/application/supporting/usage/services/llm-usage-global-budget-limiter.ts
+@@ -1,10 +1,10 @@
+ import { Context, DateTime, Effect, Layer, Option } from 'effect'
+ 
+-import type { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
+ import { LlmUsageGlobalBudgetTermState } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term-state'
++import type { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+ import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
+ import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
+-import { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
++import { GlobalLlmUsageBudget } from '#usage/infra/settings/global-llm-usage-budget'
+ 
+ /** Every user's usages, as the global budget counts them. */
+ export class LlmUsageGlobalBudgetLimiter extends Context.Service<
+@@ -19,7 +19,7 @@ export class LlmUsageGlobalBudgetLimiter extends Context.Service<
+ >()('@app-template/application/supporting/usage/services/LlmUsageGlobalBudgetLimiter', {
+   make: Effect.gen(function* () {
+     const usages = yield* LlmUsageRepository
+-    const budget = yield* LlmUsageGlobalBudget
++    const budget = yield* GlobalLlmUsageBudget
+ 
+     const ensureBelowBudget = Effect.fn('LlmUsageGlobalBudgetLimiter.ensureBelowBudget')(
+       function* () {
+diff --git a/apps/api/api.layer.ts b/apps/api/api.layer.ts
+index 150d9fd1926a5a3a380f28c359c70dd1efe2acbf..00334229dd96822541b7a829099991a0cfbc1ce3 100644
+--- a/apps/api/api.layer.ts
++++ b/apps/api/api.layer.ts
+@@ -5,7 +5,7 @@ import { HttpApiBuilder } from 'effect/http-api'
+ import { UserChatController, UserRunLimit } from '@app-template/application/chat'
+ import { IdentityAuthenticator } from '@app-template/application/identity'
+ import {
+-  LlmUsageGlobalBudget,
++  GlobalLlmUsageBudget,
+   UserLlmUsageCalculator,
+   UserLlmUsageLimit,
+ } from '@app-template/application/usage'
+@@ -60,7 +60,7 @@ export class ApiApp {
+     Layer.provide(ApiLeavesLayer),
+     Layer.provide([
+       UserLlmUsageLimit.layerFromConfig,
+-      LlmUsageGlobalBudget.layerFromConfig,
++      GlobalLlmUsageBudget.layerFromConfig,
+       UserRunLimit.layerFromConfig,
+     ]),
+     Layer.provide(MinimumLogLevelFromConfig),
+diff --git a/apps/e2e/testing/stand.test-layer.ts b/apps/e2e/testing/stand.test-layer.ts
+index 794da276db7a8d32cad4249559756f45e4d85c15..e5c10d8b2bbb2ed3a9c63d25757abe73d09163ed 100644
+--- a/apps/e2e/testing/stand.test-layer.ts
++++ b/apps/e2e/testing/stand.test-layer.ts
+@@ -3,7 +3,7 @@ import { Config, Effect, Layer, Option, Record, References } from 'effect'
+ import { ApiServerTest } from '@app-template/api/testing'
+ import { ChatAssistant, UserRunLimit } from '@app-template/application/chat'
+ import { ChatTitle } from '@app-template/application/chat/domain'
+-import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '@app-template/application/usage'
++import { GlobalLlmUsageBudget, UserLlmUsageLimit } from '@app-template/application/usage'
+ import { createQueue, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
+ import { PgClientTest } from '@app-template/packages/db/testing/e2e'
+ import { AppQueues } from '@app-template/queues'
+@@ -53,7 +53,7 @@ const AppsTest = Layer.unwrap(
+   Layer.provide([
+     ChatAssistantTest,
+     Layer.succeed(UserLlmUsageLimit, Option.none()),
+-    Layer.succeed(LlmUsageGlobalBudget, Option.none()),
++    Layer.succeed(GlobalLlmUsageBudget, Option.none()),
+     Layer.succeed(UserRunLimit, Option.none()),
+     Layer.succeed(References.MinimumLogLevel, 'Warn'),
+   ]),
+diff --git a/docs/knowledge/glossary.md b/docs/knowledge/glossary.md
+index c7e17c646c2627c45b781c2e66e21a3fb8dc5d63..59c4ad164c47bce944e3733c5646e0471944d2a4 100644
+--- a/docs/knowledge/glossary.md
++++ b/docs/knowledge/glossary.md
+@@ -215,8 +215,8 @@ _Avoid_: Quota, balance, consumption
+ 
+ **Global budget**:
+ What all users together may spend in a term, a UTC day from 00:00 to the next, before every ask
+-or retry is refused (`LlmUsageGlobalBudget`, a `LlmUsageBudget` in nanousd, none unless the owner
+-enables it); the next is refused with `LlmUsageGlobalBudgetReachedError` until the term renews.
++or retry is refused (`GlobalLlmUsageBudget`, a `LlmUsageGlobalBudget` in nanousd, none unless the
++owner enables it); the next is refused with `LlmUsageGlobalBudgetReachedError` until the term renews.
+ Not a user's limit, which bounds one user in their period.
+ _Avoid_: Service's budget, daily budget, limit (a user's), quota
+ 

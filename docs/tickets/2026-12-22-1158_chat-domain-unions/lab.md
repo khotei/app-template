@@ -364,7 +364,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L13 | The six instruction diffs the steps drew and never landed, applied as they are: the rules and `CLAUDE.md` lines say the design the code has (L11's, L4's and L6's) and L9's three; ordered by part 414, before L12, L9 and the fixes, whose own instruction lines are drawn over it · visible: `make doc-lint` and `make check` green; `make review-rules` on a repository and a domain file lists the new text | build | in progress: built, reviewed, merged (#174); its close and the question on the replays open |
 | L14 | What the lab built for cases that are very unlikely, taken out on the owner's word (part 445) after the audit of parts 442 and 443: the price refresh's guard on `updatedAt`, the re-checks of a worktree's removal, the ask's and the retry's record made twice, the poll's delete past a failed hide and the settings writer's interrupted write, and the cases and doc sentences that only stage or tell such a race; then, on part 451, a message read with its active Run (`L11.9`) and the interruptible limits' check too, every remove-candidate of the audit; its keeps, the trunk's own handling among them, stay · visible: `make check`; `git diff --stat` of the step against the audit's lines | minimal | build | in progress: built (`L14.8` to `L14.18`), reviewed to `L14.18`, its fixes `L14.20`; merged into the lab's branch (#182); its close open |
 | L15 | Values written out in several places given one shared name each, from the review of part 453 ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)), on the owner's yes of part 455: the three limits of an ask as one type and one list of the contract; the path of the stack's env file and its advice; the e2e's wait; the destroying command's predicate of the worktree's tests; the queues' receive count; the Postgres version; the default mode; floci's endpoint; the limiters' doubles of the chat's tests; the test clock's start; and `SchemaField.insertOnly` for a column only the insert sets, with the sentence of `.claude/rules/data/models.md` that asks for the inline form; behaviour kept; after L14 · visible: `make check`; `git grep` of each value finds its one name | minimal | build | in progress: at its Shape |
-| L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: at its Shape |
+| L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: its Shape drawn and checked, three questions with the owner; the build of what no question changes, `L16.1` to `L16.9` |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -6948,6 +6948,354 @@ decided, 20 standing), which he asked for in part 400 ("в остальных а
 
 - [N:ai] The audit's paths are older than L12: each of the 20 is found again in the tree
   as it stands before it is drawn.
+- [N:ai] The Shape below is the second draft: a `shaper` drew the first over
+  `5f3586821e`, Intent, Rules and Design read it, a second reader judged each of 26
+  findings (20 confirmed, 6 refuted, none of a kind never deferred), and a `shaper`
+  took the confirmed ones in
+  ([research/l16/modules-plan-review.md](research/l16/modules-plan-review.md)). Its diff
+  is [research/l16/modules-v2.diff](research/l16/modules-v2.diff), by commit under
+  `research/l16/commits-v2/`, the other answers to its three questions under
+  `research/l16/commits-v2/alternatives/`.
+- [N:ai] The tree of L16 is fast-forwarded to the lab's branch with L14 (`6dcd1a470b`)
+  before its build, so the commit the Shape keeps "after L14"
+  (`commits-v2/commit-refresh-test-layer.diff`) is built with the rest, as `L16.9`, and
+  the budget's commit, the Shape's `L16.9`, takes `L16.10` on the owner's answer to
+  Decision 3.
+- [N:ai] Built now, the owner's answers not waited for (part 414, "run it"; part 456,
+  "now"): the Shape's `L16.1` to `L16.8` and the refresh's test layer, none of which a
+  question of `Decisions:` changes but one doc hunk of `L16.7` (Decision 1, (a), the
+  form the code has today). Held for his answers: the budget's value (Decision 3), the
+  stated return types with the edit of `composed-function-states-its-type` (Decision
+  2), the line of `unit-closes-over-its-own-dependencies` or the client left open
+  (Decision 1). `L16.8`, an `Assumed:` line (the user's id off two spans), is put to
+  him beside them and reverted on his no.
+
+### Shape
+
+Second draft, by a `shaper`, over `5f3586821e`, revised on the plan check's findings. Files, under
+`the session's scratch folder`: the whole as `modules-v2.diff` (42 files,
++275 −209), by commit under `commits-v2/`, the commit that waits for L14 as
+`commits-v2/commit-L16.10-after-L14.diff` (2 files, +26 −23), the other answers to the questions
+under `commits-v2/alternatives/`. All rows are still to build. Paths: `usage/` is
+`application/supporting/usage/`, `user/` and `identity/` are under `application/generic/`, `chat/`
+is `application/core/chat/`; lines as at `5f3586821e`.
+
+**Goal.** Each of the 20 standing departures ends: 14 built, 1 (`names-11`) built in its docs and
+left in its field, 4 left with the reason where its reader is, 1 (`usage-11`) asked, its code drawn
+apart. Behaviour is kept.
+
+**Already there:** none of the 20 is ended whole. L12 (`L12.1` to `L12.3`) moved every path of the
+audit and ended half of `names-04`: the budget's setting now sits in `infra/settings/`, as the
+chat's does.
+
+**Decisions:**
+
+*Rules the step departs from, or would change:*
+
+1. `[Q:ai]` **`usage-03`: may a use case close over its module's own client?**
+   `RefreshLlmPriceUseCase.layer` provides `LlmPricePageClient.layer`, while
+   `unit-closes-over-its-own-dependencies` (form) keeps "a client" open in every construction. The
+   notes record this as an open question, not as a settled reason (the roadmap's item, "the rule's
+   Applicability names a client of ours with no settings, or the use case leaves it open"). In L4's
+   review the main session once chose the other end, the client left open and the script providing
+   it (`lab.md:1273-1275`); it was never built. The reason for (a) is this draft's own: the client
+   takes no setting and has one implementation, so opening it only moves a line into the script.
+   `scripts/stage/stage.service.ts:119-121` closes its own `AlchemyClient.layer` the same way.
+   - (a) closed, as today. The step says so on `layer` (a hunk of `L16.7`); the rule gains the line
+     below, and the roadmap's item goes with the rule's commit. Touches the rule, the roadmap, one
+     doc.
+   - (b) open: `usage`'s entry exports the client and the script provides it. That is
+     `alternatives/decision-1-client-left-open.diff`, a commit added after `L16.9` (4 files, +4
+     −10); it takes the doc and the roadmap's item back out.
+
+   My recommendation: (a). The line names an adapter of the module's own, so it does not catch
+   `DatabaseClient` (`kernel/data/database.client.ts:40`), which the repositories leave open. The
+   step itself edits no rule.
+
+   ```diff
+   // .claude/rules/principles/services.md:42-44 (91 lines after)
+     - What no unit builds for itself (an implementation the process picks, a platform service, a
+       client, a per-stage setting) stays open in every construction over it; the composition root
+   -   provides it.
+   +   provides it. An adapter a module declares for a unit of its own, with no setting and one
+   +   implementation, is closed over by that unit, the shared or platform client under it left open.
+   ```
+
+2. `[Q:ai]` **`usage-11`: do usage's seven inferred statics state their return type?** Two texts
+   pull apart. The Applicability of `composed-function-states-its-type` (form) keeps "a helper used
+   inside its own module" inferred, and none of the seven leaves the module. But all 19 functions
+   the chat's rule groups write out state theirs, `ChatContextFactory.createChatContext`, internal
+   to its module, included; the chat's inferred ones are two text helpers of a `.util` file and two
+   aliases of a library's predicate. Usage states 3 of its 10.
+   - (a) stated: `alternatives/decision-2-return-types.diff`, a commit added after `L16.9` (5 files,
+     +10 −7), and the rule edited as below.
+   - (b) left: nothing is built, and `Later` gains the line at the end of this Shape, which names
+     the pull.
+
+   My recommendation: (a), as the chat is the template and the rule's text is what departs from it.
+   The step holds none of it until your yes.
+
+   ```diff
+   // .claude/rules/principles/functions.md:50-55
+   - - **Subject:** the type of a function, or of a service's method, that another module composes.
+   + - **Subject:** the type of a function, or of a service's method, that another module composes, and
+   +   of a function a rule group writes out.
+     …
+   - - **Applicability:** a helper used inside its own module stays inferred, and so does a function
+   -   whose type another API checks where it is registered.
+   + - **Applicability:** any other helper used inside its own module stays inferred, and so does a
+   +   function whose type another API checks where it is registered.
+   ```
+
+*Data-model rows:*
+
+3. `[Q:ai]` **`names-04`: what does the budget's model file hold?** Today
+   `llm-usage-global-budget.model.ts` holds a refusal and no value, as the budget is typed by the
+   user's `LlmUsageLimit`.
+   - (a) a value of its own, `LlmUsageBudget`, with its refusal, in
+     `llm-usage-budget/llm-usage-budget.model.ts`; the setting keeps its name
+     `LlmUsageGlobalBudget`. This is `L16.9`, 13 files.
+   - (b) the refusal moved into `llm-usage-limit.model.ts`, beside the value that types the budget,
+     the folder dropped: `alternatives/decision-3b-refusal-beside-limit.diff` in place of `L16.9` (7
+     files, +22 −19).
+   - (c) as (a), but the value is `LlmUsageGlobalBudget`, so value and refusal share a stem as the
+     chat's do, and the setting is renamed, drawn as `GlobalLlmUsageBudget`:
+     `alternatives/decision-3c-value-global-setting-renamed.diff` after `L16.9` (15 files, +48 −44;
+     `apps/api`, the e2e's stand and `.env.example`'s comment too).
+   - (d) the refusal moved beside `LlmUsageGlobalBudgetTerm`, no value of its own:
+     `alternatives/decision-3d-refusal-beside-term.diff` in place of `L16.9` (7 files, +20 −19).
+
+   My recommendation: (a). It has the chat's place and kind: a value with its refusal in one model
+   file, a setting over the value. It differs from the chat in one name: `RunLimit` pairs with
+   `RunLimitReachedError`, while `LlmUsageBudget` pairs with `LlmUsageGlobalBudgetReachedError`,
+   which keeps `Global` because its name is its tag on the wire. (a) and (c) alone meet a strict
+   clause of `invariant-lives-in-the-schema` (a brand "where two values of one primitive could be
+   mixed"): a limit handed as a budget compiles today and is refused after (TS2322, seen on a
+   probe). They also end the roadmap's item of 2026-12-16, "The global budget's own brand". The name
+   is a new word of the domain, so it is yours. The commit is the last of the nine, so a no strikes
+   it alone; (b) and (d) take its place.
+
+*Assumed, open:*
+
+- `[N:ai] Assumed:` **`usage-15`: does the user's id go from two spans?** (a) dropped from
+  `UserLlmUsageCalculator.getCurrent` and `UserLlmUsageLimiter.ensureBelowLimit`; (b) added in every
+  service that takes a user; (c) left, with a comment. Pick: (a), commit `L16.8`, which can be
+  struck alone. No other unit of `application/` does it, and `docs/knowledge/observability.md` says
+  "No module, service or repository holds telemetry code" and "No exporter is wired, so the spans
+  reach no backend". The cost: once an exporter is wired, these two spans do not carry the user's
+  id. No span name changes.
+- `[N:ai] Assumed:` **`user-credential-interface`: a schema or the type?** (a) `UserCredential`
+  stays an interface, its reason in its doc; (b) `Schema.Struct` with a same-named type, as
+  `RunFailure` (`chat/domain/run/run.model.ts:12`), 1 file. Pick: (a). No path decodes a credential,
+  its hash has a branded schema, and the Applicability of `invariant-lives-in-the-schema` lets a
+  literal the code alone writes be a type.
+- `[N:ai] Assumed:` **`names-03`, `identity-folder-of-user-secret`: does `UserSecret` move now, or
+  after the open questions on it?** (a) now: `domain/identity-claims/` and `domain/user-secret/`;
+  (b) wait for the fold of `UserSecretBytes`, after which only a type and a byte count remain. Pick:
+  (a). `names-03` names the file and its folder for `IdentityClaims`, and `UserSecret` with its byte
+  count does not belong in a folder named for that model (`files-sit-with-what-changes-with-them`),
+  whatever the fold's answer. Nothing outside the module imports a moved file.
+- `[N:ai] Assumed:` **`usage-12`, `names-02`: whose form for a test's layer?** (a)
+  `layer<Unit>Test`, the rule's and the chat's, in the three modules; (b) `<unit>Over`, written into
+  the rule. Pick: (a). It renames two functions L6's Shape named (`registerUserUseCaseOver`,
+  `identityAuthenticatorOver`).
+- `[N:ai] Assumed:` **`usage-13`: which tests get a function per operation?** (a) the two limiters,
+  whose neighbour is the chat's limiter, now, and the refresh after L14, whose neighbours are the
+  chat's `ask`, `reply` and `retry`; (b) every test of the three modules. Pick: (a). The
+  calculators' tests have one case each, and the chat's reader, summariser, title and controller
+  tests call inline too. The rest stays the roadmap's item on the test-file layout.
+- `[N:ai] Assumed:` **`user-fixture-not-at-epoch`: `epoch` or the literal?** (a) the literal stays
+  and the doc says why; (b) `epoch`. Pick: (a), shown by a run: with `users.created_at` cut to whole
+  seconds, 4 of the 9 cases of `user.repository.e2e.ts` fail with the literal and none with `epoch`.
+- `[N:ai] Assumed:` **`usage-17`: does `/testing` export every support file?** (a) the meter's fake
+  alone; (b) all, as the chat's. Pick: (a). `module-publishes-a-small-surface` lets an entry gain a
+  name only when a reader takes it, and no other part imports the rest. The rule is the reason's
+  home, so no comment repeats it.
+- `[N:ai] Assumed:` **`names-11`: is the field `calls` renamed?** (a) the docs say "request", the
+  field stays, its doc says why; (b) `requests` on the wire too. Pick: (a), as (b) changes `GET
+  /usage`, a served contract.
+
+*First of its kind:* none.
+
+**Examples**
+
+Only three departures change what code accepts or how a test proves it. The rest are renames, moves
+or docs and need none.
+
+- `names-04`. Seam `LlmUsageBudgetFromUsd`. Given `GLOBAL_BUDGET_PER_DAY_USD` of `0.000000001`, When
+  it is decoded, Then one nanousd; given `0`, Then `Expected a value greater than 0`; both as today.
+  Seam `make typecheck`. Given an `LlmUsageLimit` handed as `budget` to
+  `LlmUsageTotalsPolicy.ensureBelowBudget`, Then it is refused; today it compiles.
+- `usage-01`. Seam `UserLlmUsageState.build`. Given an `LlmUsageTotals` of $0.0632, its
+  `LlmUsagePeriod` and a limit of $0.05, Then a `UserLlmUsage` that spent $0.05 and holds the two
+  values it was handed.
+- `usage-14`. Seam `UserLlmUsageCalculator.getCurrent`. Given a recorder of the repository's sum,
+  When the user's usage is read, Then the recorder kept one where: the user, from the period's start
+  to its end.
+
+**The 20**
+
+| Id | Stands now | End | Neighbour in the chat | Rule |
+|---|---|---|---|---|
+| `usage-01` | `usage/domain/user-llm-usage/user-llm-usage-state.ts:17-34` | built, `L16.1`: takes `LlmUsageTotals` and `LlmUsagePeriod` whole, rebuilds neither. `UserLlmUsage` holds both as classes, so a pick would have to be rebuilt | `RunFactory.moveToCompleted`, `chat/domain/run/run-factory.ts:48` (a whole `StartedRun`); `ChatContextCutter.cutIfDue`, `chat/domain/chat-context/chat-context-cutter.ts:81` (whole `Message`s) | `parameters-readable-at-the-call`, `business-rule-is-pure` (a pick where it serves) |
+| `names-01` | `usage/domain/llm-usage-totals/llm-usage-totals.model.ts:15` | built, `L16.1`: `LlmUsageTotalsFields` deleted | `chat/controllers/user-chat-controller.ts:27` (`UserChatFields`, a new record's input) | `minimal-inside-each-unit` (dead code) |
+| `usage-16` | `usage/domain/llm-price/llm-price.model.ts:18-29` | built, `L16.2`: the spread first, then its own keys | `chat/domain/run/run.model.ts:108` | none; layout |
+| `names-03` | `identity/domain/identity/identity.model.ts:9` | built, `L16.3`: `identity-claims/identity-claims.model.ts` | `chat/domain/chat-context/chat-context.model.ts:9` | `files-sit-with-what-changes-with-them` |
+| `identity-folder-of-user-secret` | `identity/domain/identity/identity.model.ts:20-22`, `user-secret-bytes.ts:5` | built, `L16.3`: `user-secret/` holds the model and its group | `chat/domain/run-limit/` | the same |
+| `usage-12`, `names-02` | eight `<unit>Over` functions in three modules, and two of the refresh | built, `L16.4`; the refresh's two in `L16.10`, after L14 | `chat/__tests__/services/run-limiter.test.ts:46` | `layers-are-statics-of-their-service` |
+| `usage-13` | `usage/__tests__/services/llm-usage-global-budget-limiter.test.ts`, `user-llm-usage-limiter.test.ts`, the refresh's test | built, `L16.5`: `ensureBelowBudget`, `ensureBelowLimit`; `refresh` in `L16.10`, after L14 | `chat/__tests__/services/run-limiter.test.ts:66`, `use-cases/ask-message.use-case.test.ts:70` | `test-support-lives-with-its-users` |
+| `usage-14` | the sum's recorder in two service tests; the price in `llm-usage-cost.test.ts` and `llm-usage-pricing.test.ts`; one dollar in `llm-usage-totals-policy.test.ts:14` beside the shared `oneUsd` | built, `L16.5`: `recordLlmUsageSums`, `tokenPrices` and `oneUsd` from the shared support; `L16.9` adds `oneUsdBudget` there, once for its two tests | `chat/__tests__/testing/chat-repository.test-fake.ts:98` | the same |
+| `user-e2e-repository-noun` | `user/__e2e__/infra/data/user.repository.e2e.ts:45` and eight more, `use-cases/register-user.use-case.e2e.ts:32` | built, `L16.6`: `users`, the table imported as `userTable` | `chat/__e2e__/infra/data/message.repository.e2e.ts:9-10` | `one-concept-one-form` |
+| `user-model-no-doc` | `user/domain/user/user.model.ts:6` | built, `L16.7`: one sentence, not an account | `chat/domain/chat/chat.model.ts:32` | `comment-says-why` |
+| `identity-authenticator-no-class-doc` | `identity/services/identity-authenticator.ts:16` | built, `L16.7`: one sentence on the class | `chat/services/chat-context-reader.ts:23` | the same |
+| `names-11` | `usage/domain/llm-usage/llm-usage.model.ts:16-18`, `llm-usage-cost.ts:6`, `:20`; the field `calls` | docs built, `L16.7`; the field left: `GET /usage` serves it, said on the field | `activeCount`, `chat/services/run-limiter.ts:46` | the glossary's **Usage** |
+| `usage-15` | `usage/services/user-llm-usage-calculator.ts:24`, `user-llm-usage-limiter.ts:28` | built, `L16.8`: both lines dropped | `chat/services/run-limiter.ts:34` | none; `one-concept-one-form` |
+| `names-04` | `usage/domain/llm-usage-global-budget/llm-usage-global-budget.model.ts:4` | built, `L16.9`: `LlmUsageBudget` with its refusal (Decision 3) | `chat/domain/run-limit/run-limit.model.ts:6-10`, `chat/infra/settings/user-run-limit.ts:8` | `invariant-lives-in-the-schema`, `files-sit-with-what-changes-with-them` |
+| `usage-03` | `usage/use-cases/refresh-llm-price.use-case.ts:67` | left, the reason on `layer`, `L16.7` (Decision 1) | none in the chat; `scripts/stage/stage.service.ts:119-121` | `unit-closes-over-its-own-dependencies` |
+| `usage-11` | seven of usage's ten: `llm-price-changes.ts:21`, `llm-usage-cost.ts:8`, `:24`, `llm-usage-period-state.ts:10`, `:17`, `llm-usage-global-budget-term-state.ts:8`, `user-llm-usage-state.ts:17` | asked (Decision 2): stated by the commit drawn apart, or left by the rule's Applicability with a `Later` line | all 19 the chat's rule groups write out state theirs, `chat/domain/run/run-factory.ts:44` for one; inferred: `message.util.ts:16`, `:23`, `run-policy.ts:6`, `:9` | `composed-function-states-its-type` |
+| `usage-17` | `usage/__tests__/testing/index.ts:1` | left; the reason is the rule's, named in `L16.7`'s message | `chat/__tests__/testing/index.ts:1-6` | `module-publishes-a-small-surface` |
+| `user-credential-interface` | `user/domain/user/user.model.ts:18` | left, the reason in its doc, `L16.7` | `chat/domain/run/run.model.ts:12` | `invariant-lives-in-the-schema` |
+| `user-fixture-not-at-epoch` | `user/__tests__/testing/user.test-fixture.ts:8` | left, the reason in its doc, `L16.7` | `chat/__e2e__/infra/data/run.repository.e2e.ts:36`, dated the same way | `comment-says-why` |
+
+**Signatures and names that change**
+
+```ts
+// usage/domain/user-llm-usage/user-llm-usage-state.ts; one caller, UserLlmUsageCalculator.getCurrent
+static readonly build = (
+  totals: LlmUsageTotals,
+  { period, limit }: { readonly period: LlmUsagePeriod; readonly limit: Option.Option<LlmUsageLimit> },
+) => new UserLlmUsage({ … })
+
+// usage/domain/llm-usage-budget/llm-usage-budget.model.ts, as llm-usage-limit.model.ts:6-12
+/** The most all users' spend together may reach in a term before an ask is refused, in billionths of a dollar. */
+export const LlmUsageBudget = Nanousd.check(Schema.isGreaterThan(0)).pipe(Schema.brand('LlmUsageBudget'))
+export const LlmUsageBudgetFromUsd = NanousdFromUsd.pipe(Schema.decodeTo(LlmUsageBudget))
+export class LlmUsageGlobalBudgetReachedError // moved, its body unchanged
+
+// usage/domain/llm-usage-limit/llm-usage-limit.model.ts:5, one user's limit alone after L16.9
+/** The most a user's spend may reach in a period before an ask is refused, in billionths of a dollar. */
+
+// usage/__tests__/testing/llm-usage-repository.test-fake.ts, llm-usage.test-fixture.ts
+export function recordLlmUsageSums(found: LlmUsageTotals): { mock: { sum }, sums }
+export const oneUsdBudget = LlmUsageBudget.make(1_000_000_000)
+```
+
+| Old | New | Readers |
+|---|---|---|
+| `LlmUsageTotalsFields` | none | `user-llm-usage-state.ts` alone |
+| `LlmUsageLimit` as the budget's type | `LlmUsageBudget` | `LlmUsageTotalsPolicy.ensureBelowBudget`, `LlmUsageGlobalBudget`, their two tests |
+| `#usage/domain/llm-usage-global-budget/…` | `#usage/domain/llm-usage-budget/…` | `domain/index.ts`, the policy, the limiter, two tests |
+| `#identity/domain/identity/…` | `#identity/domain/identity-claims/…`, `#identity/domain/user-secret/…` | `domain/index.ts`, the authenticator, its test, `user-secret-bytes.ts` |
+| `<unit>Over` | `layer<Unit>Test`: `layerIdentityAuthenticatorTest`, `layerRegisterUserUseCaseTest`, `layerLlmPricePageClientTest`, `layerLlmUsageGlobalBudgetLimiterTest`, `layerLlmUsagePeriodCalculatorTest`, `layerUserLlmUsageCalculatorTest`, `layerUserLlmUsageLimiterTest`, `layerUserLlmUsageMeterTest`; after L14 `layerRefreshLlmPriceUseCaseTest` | each its own file |
+
+No entry's exports change. `LlmUsageBudget` is not exported from `usage`'s model entry: no other
+part names it (`apps/e2e/testing/stand.test-layer.ts:56` passes `Option.none()`).
+
+**What `behaviour-only-as-asked` asks.** No timeout, retry, default or check is added.
+`LlmUsageBudget`'s check is the one the budget had through `LlmUsageLimit`: over seven settings
+(`5`, `0`, `-1`, `x`, `0.0000000001`, `0.000000001`, absent) it gives the same value or the same
+error text before and after `L16.9`.
+
+**Cases by level**
+
+- Unit: 94 files, 619 cases before; 95 and 621 after, both new ones in `L16.9`.
+  - New: `LlmUsageBudgetFromUsd`, "takes one nanousd, the least a budget allows" and "refuses a
+    budget of zero dollars, which would refuse every ask", the pair of
+    `chat/__tests__/domain/run-limit/run-limit.model.test.ts:7`. With the check tightened the first
+    fails; with it removed the second fails.
+  - Edited, title and claim unchanged: `UserLlmUsageState.build` (hands models),
+    `LlmUsageTotalsPolicy` (the shared `oneUsd` and `oneUsdBudget`), the budget limiter, the user's
+    limiter, the calculator, the cost and pricing tests (shared support). The recorder still catches
+    a wrong range: with the calculator's `to`, or the budget's `from`, changed, their cases fail.
+- Integration: 83 cases in 8 files of `application/`, before and after; the nine of
+  `user.repository.e2e.ts` and the first of `register-user.use-case.e2e.ts` rename a local.
+- System and `apps/`: none touched.
+
+**Docs and comments a rename makes false**
+
+- `docs/knowledge/glossary.md`, **Limit**: "which the global budget takes too" goes. **Global
+  budget**: "a `LlmUsageLimit` in nanousd" becomes "a `LlmUsageBudget`" (`L16.9`). `LlmUsageLimit`'s
+  own doc, written for both, narrows to a user's spend (`L16.9`).
+- `docs/knowledge/roadmap.md:982-984`, the budget's own brand: done, removed (`L16.9`). `:975`, the
+  anchor `user-llm-usage-calculator.ts:26-30` becomes `:24-28` (`L16.8`).
+- `docs/knowledge/observability.md`, "No module, service or repository holds telemetry code": false
+  today, true after `L16.8`; no edit.
+- No `CLAUDE.md` line and no rule goes stale.
+
+**The Intent.** The step touches one sentence: "The other modules of `application/` take the chat as
+their template, its folders, factories and repositories (parts 193, 400, 410)". It becomes truer and
+needs no edit. "The chat's span names change with its units, 38 gone and 22 new" does not move: the
+span names and the service keys of the tree are the same set before and after.
+
+**Commits.** Each was applied in turn to a fresh copy and checked alone: the type check, the lint,
+`make doc-lint`, `make api-client-check`, the unit project and the 83 Postgres cases of
+`application/`, all exit 0. The two that an answer can strike, `L16.8` and `L16.9`, come last:
+without either, or without both, the rest passes the same checks.
+
+| Id | First draft | Subject | Holds | Size |
+|---|---|---|---|---|
+| `L16.1` | `.1` | `:recycle: refactor(chat-domain-unions): L16.1 Build a user's usage from its models` | `usage-01`, `names-01` | 3 files, +10 −15 |
+| `L16.2` | `.2` | `:recycle: refactor(chat-domain-unions): L16.2 List a price's shared fields first` | `usage-16` | 1, +2 −2 |
+| `L16.3` | `.4` | `:recycle: refactor(chat-domain-unions): L16.3 Name identity's folders for their models` | `names-03`, `identity-folder-of-user-secret` | 6, +20 −11 |
+| `L16.4` | `.6` | `:white_check_mark: test(chat-domain-unions): L16.4 Name each test layer as the chat does` | `usage-12`, `names-02` | 8, +33 −31 |
+| `L16.5` | `.7` | `:white_check_mark: test(chat-domain-unions): L16.5 Share usage's recorder and fixtures` | `usage-13`, `usage-14` | 8, +78 −76 |
+| `L16.6` | `.8` | `:white_check_mark: test(chat-domain-unions): L16.6 Call user's repository users` | `user-e2e-repository-noun` | 2, +34 −34 |
+| `L16.7` | `.9` | `:memo: docs(chat-domain-unions): L16.7 Settle the docs the audit found missing` | the docs of seven files; its message ends `usage-17` by its rule's id | 7, +20 −7 |
+| `L16.8` | `.5` | `:recycle: refactor(chat-domain-unions): L16.8 Drop the user's id from usage's spans` | `usage-15` | 3, +1 −4 |
+| `L16.9` | `.3` | `:recycle: refactor(chat-domain-unions): L16.9 Give the global budget its own value` | `names-04` | 13, +86 −38 |
+| `L16.10` | after L14 | `:white_check_mark: test(chat-domain-unions): L16.10 Name the refresh's test layer as the chat does` | the refresh's part of `usage-12`, `names-02`, `usage-13` | 2, +26 −23 |
+
+**Beside L14 and L15.** Measured against L14 as built (`68ebadc555`, `L14.20`; `L14.21` after it
+touches the lab's notes alone) and against its drawn `rare-cases-v2.diff`. The nine commits apply on
+either; `rare-cases-v2.diff` applies on the nine. On the built L14 with the nine and `L16.10`, the
+gates below pass: 95 files and 597 unit cases, 69 Postgres cases of `application/`. On v2: 596 and
+69, with `L16.10` and without it. The two steps share five files at different lines:
+
+- `usage/use-cases/refresh-llm-price.use-case.ts` (here: the doc on `layer`);
+- `usage/__tests__/services/llm-usage-period-calculator.test.ts` (here: the layer's name);
+- `user/__e2e__/use-cases/register-user.use-case.e2e.ts` (here: the import, `readIds` and the first
+  case; L14 deletes the second);
+- `docs/knowledge/glossary.md` and `docs/knowledge/roadmap.md`.
+
+`L16.10` goes on whichever of the two lands second; if L14 is merged forward before the build, it is
+simply the tenth commit. Every file under `alternatives/` applies over the built L14 too. L15 meets
+`L16.2`: the `model` line of `LlmPrice` keeps its text and moves by two lines.
+
+**Visible check**
+
+```
+make check      # exit 0: unit 95 files and 621 cases (597 over L14), e2e as before the step
+git grep -nP 'LlmUsageTotalsFields|annotateCurrentSpan|identity\.model|\b(?!refresh)\w+Over = ' -- application
+                # nothing; after L16.10, nothing without the (?!refresh) either
+```
+
+**For `Later`**
+
+- The `Later` line on names with a doubt: "a budget typed `LlmUsageLimit`" ends with `L16.9`.
+- The `Later` line on `UserSecret` cites `domain/identity/identity.model.ts`; it is
+  `domain/user-secret/user-secret.model.ts` after `L16.3`. The brand stays open.
+- A line of its own, as `Later` has none: the fold of `UserSecretBytes`
+  (`application/generic/identity/domain/user-secret/user-secret-bytes.ts`) into its one caller,
+  `IdentityAuthenticator`. Until it is answered the class has no doc.
+- On a no to Decision 2: `composed-function-states-its-type` leaves a rule group's static inferred
+  inside its module, and the chat states all 19 of its own; usage's seven stay inferred, their paths
+  in the row `usage-11`.
+- The field `calls` as `requests` on the wire (`GET /usage`), a served contract: the owner's.
+- The chat's own copies that `usage-14` found in its ask and retry tests stay their `Later` line.
+- The roadmap's item on the test-file layout counts 33 files of `application/` with no function per
+  operation, "not recounted": two fewer after `L16.5`, three after `L16.10`.
+
+**Unverified:**
+
+- `make check` whole, the e2e run on a stage, `apps/e2e`, `kernel/`'s and `packages/`'s integration
+  tests, `migration-check`, `link-check` and `sh-lint` did not run. No table, migration or shell
+  script changes.
+- The Postgres cases ran on a container of `postgres:18-alpine`, with no TLS, not on floci's
+  cluster.
+- `make llm-prices` did not run after `L16.2`, nor with the client left open (Decision 1, (b)): that
+  script's wiring is seen by the type check alone.
+- That no exporter is wired is read in `docs/knowledge/observability.md`, not seen on a deployed
+  stage.
 
 ## Knowledge
 
