@@ -33,7 +33,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
   package. `services/`, `use-cases/` and `controllers/` import no `@effect/*` package,
   of `@app-template/kernel/llm` only `/llm/model`, neither `@app-template/kernel/config` nor
   `@app-template/packages/aws/queue`, and of `@app-template/kernel/data` no `Database…` name,
-  `relations` or `migrationsFolder`.
+  nor its `/migrations` entry.
 - `domain/` imports `effect`, another module's model entry, `@app-template/packages/schema` and
   `type-fest` for types, nothing else; never the kernel, so a value its table declares (a limit,
   an enum's values) the model declares again.
