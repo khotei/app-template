@@ -651,8 +651,7 @@ moves it into its own `Later` and deletes it here.
   `ReplyToMessageUseCase.reply`); a system test holds the case Postgres refuses, its reply
   taken back (`apps/e2e/api/chat.e2e.ts`). Way out: a test over Postgres of the rival's
   settlement.
-- (2026-11-13) Errors without context: `RunNotRetryableError` not why, the assistant's errors
-  only `error.message`
+- (2026-11-13) Errors without context: the assistant's errors only `error.message`
   (`LlmCall.toLlmError` in `kernel/llm/llm-call.ts`); `IdentityUnknownError`
   stays empty, so no secret reaches a reply or a log. Left: the lab's step for it was skipped.
   First check, by a live run, which of an error's fields reach the api's and the worker's logs and
