@@ -93,7 +93,7 @@ describe('MessageQueue.Class service', () => {
   )
 
   it.effect(
-    "fails a send SQS refuses with a QueueError of its cause, logged under the message's ids",
+    "fails a send SQS's client fails with a QueueError of its cause that names the queue, logged under the message's ids",
     () => {
       const { logs, layer: logger } = recordLogs('queue', 'chatId', 'messageId')
       return Effect.gen(function* () {
@@ -111,6 +111,7 @@ describe('MessageQueue.Class service', () => {
 
         assert.instanceOf(error, QueueError)
         assert.strictEqual(error.cause, refusal)
+        assert.strictEqual(error.message, 'a send to the queue pinged failed')
         assert.deepStrictEqual(
           Arr.map(logs, (line) => Struct.pick(line, ['level', 'message', 'annotations'])),
           [

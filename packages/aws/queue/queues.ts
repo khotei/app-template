@@ -326,7 +326,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
 
   /**
    * The sends of every queue, each over the send of one body `buildSendBody` builds for its queue,
-   * whose refusal fails the send with a `QueueError` of its cause.
+   * whose failure fails the send with a `QueueError` of its cause.
    */
   private layerSend<EB, E, R>(
     buildSendBody: (
@@ -339,7 +339,7 @@ export class Queues<const Q extends ReadonlyArray<QueueClass>> {
           MessageQueue.buildSend(queue, (body) =>
             sendBody(body).pipe(
               Effect.asVoid,
-              Effect.mapError((cause) => new QueueError({ cause })),
+              Effect.mapError((cause) => new QueueError({ cause, queue: queue.queueName })),
             ),
           ),
         ),
