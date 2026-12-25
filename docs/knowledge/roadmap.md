@@ -992,9 +992,6 @@ Limits:
   the global budget as one call, in place of the two `RunLimiter.ensureWithinLimits` makes today
   (`application/core/chat/services/run-limiter.ts:37-39`; the
   owner, 2026-12-16).
-- The global budget's own brand: `LlmUsageGlobalBudget` holds the user's `LlmUsageLimit`
-  (`application/supporting/usage/infra/settings/llm-usage-global-budget.ts:11-14`),
-  so a budget and a user's limit pass for each other (the owner, 2026-12-16).
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
   OpenFeature) or an own admin page, raised by the owner 2026-12-13. Research of 2026-12-13: when
   the owner needs such a change twice, a row in Postgres read through a service with a TTL cache

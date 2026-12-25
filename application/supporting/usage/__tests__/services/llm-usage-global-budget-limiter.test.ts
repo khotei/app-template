@@ -4,9 +4,11 @@ import { DateTime, Effect, Layer, Option } from 'effect'
 import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
 
 import { recordLlmUsageSums } from '#testing/usage/llm-usage-repository.test-fake'
-import { noTotals, oneUsd } from '#testing/usage/llm-usage.test-fixture'
-import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
-import type { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+import { noTotals, oneUsdBudget } from '#testing/usage/llm-usage.test-fixture'
+import {
+  type LlmUsageBudget,
+  LlmUsageGlobalBudgetReachedError,
+} from '#usage/domain/llm-usage-budget/llm-usage-budget.model'
 import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
 import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
 import { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
@@ -14,7 +16,7 @@ import { LlmUsageGlobalBudgetLimiter } from '#usage/services/llm-usage-global-bu
 
 const layerLlmUsageGlobalBudgetLimiterTest = (
   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
-  budget: Option.Option<LlmUsageLimit>,
+  budget: Option.Option<LlmUsageBudget>,
 ) =>
   LlmUsageGlobalBudgetLimiter.layerNoDeps.pipe(
     Layer.provide([
@@ -44,7 +46,9 @@ describe('LlmUsageGlobalBudgetLimiter', () => {
 
         assert.deepStrictEqual(yield* usages.sums, [{ createdAt: { from: epoch } }])
       }).pipe(
-        Effect.provide(layerLlmUsageGlobalBudgetLimiterTest(usages.mock, Option.some(oneUsd))),
+        Effect.provide(
+          layerLlmUsageGlobalBudgetLimiterTest(usages.mock, Option.some(oneUsdBudget)),
+        ),
       )
     })
 
@@ -66,7 +70,7 @@ describe('LlmUsageGlobalBudgetLimiter', () => {
               sum: () =>
                 Effect.succeed(new LlmUsageTotals({ ...noTotals, costNanousd: 1_000_000_000 })),
             },
-            Option.some(oneUsd),
+            Option.some(oneUsdBudget),
           ),
         ),
       ),
