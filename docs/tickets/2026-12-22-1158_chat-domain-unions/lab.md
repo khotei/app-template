@@ -371,7 +371,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-25, the owner present (parts 397 to 473). The lab's branch
+Resume: 2026-12-25, the owner present (parts 397 to 476). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L17 the last (#187); draft
 PR #173 into `main`, not to be merged until he says so (its checks after #187: 9 success,
 1 skipped); the worktree `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's
@@ -8522,6 +8522,20 @@ An answer other than the pick replaces its commit by the alternative's diff, whi
   `refactor/chat-domain-unions-L19.29`, in this tree, by the step's `implementer`,
   each a commit with the source `(OWNER)`, `L19.30` to `L19.34`; then the main
   session's `make check`, a review (Intent, Rules, Hunt for the fold), a PR.
+- [N:ai] The five answers of part 473 are built on `refactor/chat-domain-unions-L19.29`
+  by the step's `implementer` (222,540 tokens in all): `L19.30` (the Tier of an empty
+  list), `L19.31` (one sense of an aggregate), `L19.32` (`UserSecretBytes` folded; it
+  had no test of its own, and two cases of `identity-authenticator.test.ts` hold its
+  claim, both seen red under UTF-16 bytes), `L19.34` (`layerTest`), then `L19.33`
+  (names.md and errors.md). `L19.33` departs from the words the owner was shown: the
+  uninterruptible step is "the last step of its pipe before its span", as
+  `effect-function-form` gives the span the last step; shown to him in the next
+  report. The main session's `make check` on `28d756fd6a`: exit 0, 598 unit and 152
+  e2e cases. Its review runs next.
+- [N:ai] An audit of the tests of usage, user, identity, the apps, the kernel and the
+  packages against the levels L17 brought the chat to runs read-only (four auditors,
+  a second reader each), on parts 474 and 475; its findings become the tests' next
+  step.
 
 ### Shape
 
@@ -11875,6 +11889,14 @@ edit of the drawn text: R8 (only the reason for leaving `400` out was false) and
   and the uninterruptible flow's rule know a service's operation that is an effect;
   `layerTest`'s "more than one file" condition binds the double that runs the work as
   it is alone. His word for each of these edits of a rule.
+- [D] 2026-12-25, parts 474 to 476. The levels of tests, in his words: each higher level
+  costs more, so it holds fewer cases, the composition of more parts, one success and
+  the breaks the system must answer rightly, and repeats nothing a lower level holds
+  (`behaviour-proven-at-its-lowest-level` says it; no rule edit). He is online for an
+  hour or two and may be asked; a question is first held to this approach, to
+  domain-driven design and to the chat's patterns, the chat being the reference, and
+  put to him only where those leave it open. Once the tests are finished and checked,
+  the task of a stricter linter, formatter and the like starts without waiting for him.
 
 ## Later
 
