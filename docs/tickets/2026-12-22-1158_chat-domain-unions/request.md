@@ -4471,3 +4471,17 @@ Sent on 2026-12-25 at about 12:40, after he was told that an audit compares the 
 `main` for code built only for unlikely cases:
 
 > are u should that you need compare main with base? Could you by "memory" or steps descriptions find things like this?
+
+## Part 444 — the owner asks what two of the three decisions are, and whether the lab finishes (verbatim)
+
+Sent on 2026-12-25 at about 13:40, quoting the second and the third decision put to him after the
+audit of parts 442 and 443 ("2. L11.9 оставить. Он возвращает поведение main, которое сломала
+сама лаборатория. Тогда три готовых коммита L11.16–L11.18 (одна форма «newest first», оговорка в
+правиле, запись в roadmap) идут в ревью и PR. Оставляю и веду дальше?" and "3. Прерываемую
+проверку лимитов оставить. Это две строки кода и поведение main. Оставляю?"):
+
+> What is it?
+>
+> --
+>
+> What next? Do we finish?
