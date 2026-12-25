@@ -1,0 +1,1837 @@
+diff --git a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+index d3ef1918..f1eb1e78 100644
+--- a/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/run.repository.e2e.ts
+@@ -18,7 +18,6 @@ import { MessageId } from '#chat/domain/message/message.util'
+ import { RunFactory } from '#chat/domain/run/run-factory'
+ import {
+   type ActiveRun,
+-  CompletedRun,
+   FailedRun,
+   QueuedRun,
+   Run,
+@@ -272,25 +271,6 @@ describe('RunRepository', () => {
+           }
+         }).pipe(Effect.provide(RepositoryTest)),
+     )
+-
+-    it.effect('reads a completed Run by its id', () =>
+-      Effect.gen(function* () {
+-        const runs = yield* RunRepository
+-        yield* seed
+-        const created = yield* createQueued
+-        const completed = yield* runs.insert(
+-          RunFactory.moveToCompleted(RunFactory.moveToStarted(created), {
+-            assistantMessageId: replyId,
+-            usage,
+-          }),
+-        )
+-
+-        const read = yield* runs.getOne(keyOf(completed))
+-
+-        assert.instanceOf(read, CompletedRun)
+-        assert.deepStrictEqual(read, completed)
+-      }).pipe(Effect.provide(RepositoryTest)),
+-    )
+   })
+ 
+   describe('update', () => {
+diff --git a/application/core/chat/__e2e__/use-cases/ask-message.use-case.e2e.ts b/application/core/chat/__e2e__/use-cases/ask-message.use-case.e2e.ts
+new file mode 100644
+index 00000000..2b84953c
+--- /dev/null
++++ b/application/core/chat/__e2e__/use-cases/ask-message.use-case.e2e.ts
+@@ -0,0 +1,51 @@
++import { assert, describe, it } from '@effect/vitest'
++import { DateTime, Effect, Layer, Option } from 'effect'
++import { SqlError } from 'effect/sql'
++
++import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '@app-template/application/usage'
++import { DatabaseClient, messages, users } from '@app-template/kernel/data'
++import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
++import { layerMessageQueueTest } from '@app-template/packages/aws/queue/testing'
++
++import { ChatRepository } from '#chat/infra/data/chat.repository'
++import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
++import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
++import { chatQueues } from '#testing/chat/chat-queue.test-fake'
++import { chat, firstMessage, owner } from '#testing/chat/chat.test-fixture'
++
++/** The ask over Postgres, no limit bounding the user, a case sending no event. */
++const AskMessageTest = AskMessageUseCase.layer.pipe(
++  Layer.provide([
++    layerMessageQueueTest(chatQueues, () => Effect.die(new Error('the case sends no event'))),
++    Layer.succeed(UserLlmUsageLimit, Option.none()),
++    Layer.succeed(LlmUsageGlobalBudget, Option.none()),
++    Layer.succeed(UserRunLimit, Option.none()),
++  ]),
++  Layer.provideMerge(ChatRepository.layer),
++  Layer.provideMerge(DatabaseClientTest),
++)
++
++describe('AskMessageUseCase', () => {
++  describe('ask', () => {
++    it.effect('whose Run Postgres refuses dies, keeping no message', () =>
++      Effect.gen(function* () {
++        const asks = yield* AskMessageUseCase
++        const chats = yield* ChatRepository
++        const db = yield* DatabaseClient
++        yield* db.insert(users).values({ createdAt: DateTime.toDateUtc(chat.createdAt), id: owner })
++        yield* chats.insert(chat)
++        // The Run is the last write of an ask, after its message.
++        yield* db.execute(`ALTER TABLE runs ADD CONSTRAINT refuse_run CHECK (status <> 'queued')`)
++
++        const defect = yield* asks
++          .ask({ id: chat.id, userId: owner }, firstMessage.text)
++          .pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
++
++        assert(SqlError.isSqlError(defect))
++        assert.strictEqual(defect.reason._tag, 'ConstraintError')
++        assert.include(String(defect.reason.cause), 'refuse_run')
++        assert.deepStrictEqual(yield* db.select().from(messages), [])
++      }).pipe(Effect.provide(AskMessageTest)),
++    )
++  })
++})
+diff --git a/application/core/chat/__e2e__/use-cases/reply-to-message.use-case.e2e.ts b/application/core/chat/__e2e__/use-cases/reply-to-message.use-case.e2e.ts
+new file mode 100644
+index 00000000..f8aaed7b
+--- /dev/null
++++ b/application/core/chat/__e2e__/use-cases/reply-to-message.use-case.e2e.ts
+@@ -0,0 +1,113 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Array as Arr, DateTime, Effect, Layer, Option } from 'effect'
++import { SqlError } from 'effect/sql'
++
++import {
++  DatabaseClient,
++  llmUsages,
++  messages as messageTable,
++  users,
++} from '@app-template/kernel/data'
++import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
++import { buildAnthropicAnswer, layerAnthropicTest } from '@app-template/kernel/llm/testing'
++
++import { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
++import { ChatRepository } from '#chat/infra/data/chat.repository'
++import { MessageRepository } from '#chat/infra/data/message.repository'
++import { RunRepository } from '#chat/infra/data/run.repository'
++import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
++import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
++import { askedMessage, chat, chatId, owner } from '#testing/chat/chat.test-fixture'
++
++/**
++ * The reply over Postgres and the chat's own assistant, the language model answering "Sure." to
++ * every request. Its 135 tokens pass 0.8 of a context's limit of 150, so a reply cuts its chat's
++ * context.
++ */
++const ReplyToMessageTest = ReplyToMessageUseCase.layer.pipe(
++  Layer.provide([
++    ChatAssistant.layer({ replyModel: 'claude-sonnet-5-5', titleModel: 'claude-haiku-5-5' }).pipe(
++      Layer.provide(layerAnthropicTest(() => Effect.sync(() => buildAnthropicAnswer('Sure.')))),
++    ),
++    Layer.succeed(ChatContextTokensLimit, 150),
++  ]),
++  Layer.provideMerge(
++    Layer.mergeAll(ChatRepository.layer, MessageRepository.layer, RunRepository.layer),
++  ),
++  Layer.provideMerge(DatabaseClientTest),
++)
++
++/** `askedMessage` stored in its chat, its Run queued. */
++const storeAsked = Effect.gen(function* () {
++  const db = yield* DatabaseClient
++  const chats = yield* ChatRepository
++  const messages = yield* MessageRepository
++  const runs = yield* RunRepository
++  yield* db.insert(users).values({ createdAt: DateTime.toDateUtc(chat.createdAt), id: owner })
++  yield* chats.insert(chat)
++  yield* messages.insert(askedMessage)
++  yield* runs.insert(askedMessage.run)
++})
++
++const reply = Effect.gen(function* () {
++  const replies = yield* ReplyToMessageUseCase
++  return yield* replies.reply({ chatId, id: askedMessage.id, userId: owner })
++})
++
++describe('ReplyToMessageUseCase', () => {
++  describe('reply', () => {
++    it.effect(
++      'whose completed Run Postgres refuses keeps no reply and no cut of the context, ends the Run failed and stays billed',
++      () =>
++        Effect.gen(function* () {
++          const db = yield* DatabaseClient
++          const chats = yield* ChatRepository
++          yield* storeAsked
++          // The Run's completion is the last write of a reply, after the cut and the message.
++          yield* db.execute(
++            `ALTER TABLE runs ADD CONSTRAINT refuse_completed CHECK (status <> 'completed')`,
++          )
++
++          const defect = yield* reply.pipe(Effect.catchDefect((defect) => Effect.succeed(defect)))
++
++          const kept = yield* chats.getOne({ id: chatId, userId: owner })
++          const messages = yield* db.select().from(messageTable)
++          const usages = yield* db.select().from(llmUsages)
++          assert(SqlError.isSqlError(defect))
++          assert.strictEqual(defect.reason._tag, 'ConstraintError')
++          assert.include(String(defect.reason.cause), 'refuse_completed')
++          assert.deepStrictEqual(
++            Arr.map(messages, ({ id }) => id),
++            [askedMessage.id],
++          )
++          assert.deepStrictEqual(kept.context, Option.none())
++          assert.deepStrictEqual(
++            Option.map(kept.run, ({ status }) => status),
++            Option.some('failed'),
++          )
++          assert.sameMembers(
++            Arr.map(usages, ({ purpose }) => purpose),
++            ['reply', 'summary'],
++          )
++        }).pipe(Effect.provide(ReplyToMessageTest)),
++    )
++
++    it.effect('of one message delivered twice at once bills its user for one reply', () =>
++      Effect.gen(function* () {
++        const db = yield* DatabaseClient
++        yield* storeAsked
++
++        yield* Effect.all([Effect.exit(reply), Effect.exit(reply)], { concurrency: 'unbounded' })
++
++        const usages = yield* db.select().from(llmUsages)
++        assert.deepStrictEqual(
++          Arr.map(
++            Arr.filter(usages, ({ purpose }) => purpose === 'reply'),
++            ({ userId }) => userId,
++          ),
++          [owner],
++        )
++      }).pipe(Effect.provide(ReplyToMessageTest)),
++    )
++  })
++})
+diff --git a/application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts b/application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts
+index e4d1e138..1f99f306 100644
+--- a/application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts
++++ b/application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts
+@@ -6,6 +6,7 @@ import { TestClock } from 'effect/testing'
+ 
+ import { LlmClient } from '@app-template/kernel/llm'
+ import { LlmError, type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
++import { buildAnthropicAnswer } from '@app-template/kernel/llm/testing'
+ 
+ import { ChatTitle } from '#chat/domain/chat/chat.model'
+ import type { ContextMessage } from '#chat/domain/message/message.model'
+@@ -53,26 +54,6 @@ function recordAnthropic(respond: (sentBefore: number) => Response) {
+   }
+ }
+ 
+-/** A Messages API response whose one text block is `text`. */
+-const message = (text: string, stopReason: Generated.BetaStopReason = 'end_turn') =>
+-  Response.json({
+-    content: [{ text, type: 'text' }],
+-    id: 'msg_test',
+-    model: 'claude-sonnet-5-5',
+-    role: 'assistant',
+-    stop_reason: stopReason,
+-    stop_sequence: null,
+-    type: 'message',
+-    usage: {
+-      cache_creation: null,
+-      cache_creation_input_tokens: 20,
+-      cache_read_input_tokens: 100,
+-      input_tokens: 10,
+-      output_tokens: 5,
+-      service_tier: null,
+-    },
+-  })
+-
+ /** A Messages API error response. */
+ const apiError = (
+   status: number,
+@@ -102,7 +83,7 @@ const hi = [userMessageAt(1, 'Hi')]
+ 
+ const lisbon = 'Plan a weekend in Lisbon'
+ 
+-/** A request answered with `message`'s usage. */
++/** A request answered with `buildAnthropicAnswer`'s usage. */
+ const answered = ({
+   model = 'claude-sonnet-5-5',
+   stopReason = 'end_turn',
+@@ -121,7 +102,7 @@ describe('ChatAssistant', () => {
+     it.effect(
+       "asks the reply's language model with the system prompt and each message as its text, and returns the language model's text, its name and the usage, the prompt's tokens counted with the cached ones",
+       () => {
+-        const { bodies, layer } = recordAnthropic(() => message('Hello'))
++        const { bodies, layer } = recordAnthropic(() => buildAnthropicAnswer('Hello'))
+         return Effect.gen(function* () {
+           const answer = yield* reply([
+             userMessageAt(1, 'What is this?'),
+@@ -151,7 +132,7 @@ describe('ChatAssistant', () => {
+         text: 'ab',
+       },
+     ])('$name', ({ answer, text }) => {
+-      const { layer } = recordAnthropic(() => message(answer))
++      const { layer } = recordAnthropic(() => buildAnthropicAnswer(answer))
+       return Effect.gen(function* () {
+         assert.deepStrictEqual(yield* reply(hi), { text, usage: runUsage })
+       }).pipe(Effect.provide(layer))
+@@ -160,7 +141,7 @@ describe('ChatAssistant', () => {
+     it.effect(
+       "sends a chat's next request, at a later time, equal to the last one but for the messages it adds, the cache asked for",
+       () => {
+-        const { bodies, layer } = recordAnthropic(() => message('A cat.'))
++        const { bodies, layer } = recordAnthropic(() => buildAnthropicAnswer('A cat.'))
+         const asked = [
+           userMessageAt(1, 'What is this?'),
+           assistantMessageAt(2, 'A photo.'),
+@@ -185,7 +166,9 @@ describe('ChatAssistant', () => {
+     it.effect(
+       "asks the reply's language model, under the summary's system prompt, with one user message of the messages' transcript and the request to summarise it, and returns its text",
+       () => {
+-        const { bodies, layer } = recordAnthropic(() => message('They spoke of a cat.'))
++        const { bodies, layer } = recordAnthropic(() =>
++          buildAnthropicAnswer('They spoke of a cat.'),
++        )
+         return Effect.gen(function* () {
+           const summary = yield* summarise([
+             userMessageAt(3, 'Of what?'),
+@@ -224,7 +207,7 @@ describe('ChatAssistant', () => {
+     )
+ 
+     it.effect('fails LlmError on a blank summary', () => {
+-      const { layer } = recordAnthropic(() => message('  '))
++      const { layer } = recordAnthropic(() => buildAnthropicAnswer('  '))
+       return Effect.gen(function* () {
+         const error = yield* summarise(hi).pipe(Effect.flip)
+ 
+@@ -238,7 +221,9 @@ describe('ChatAssistant', () => {
+     it.effect(
+       "asks the title's language model with the title instruction and the opening message, and returns the title trimmed",
+       () => {
+-        const { bodies, layer } = recordAnthropic(() => message('{"title":"  Lisbon weekend \\n"}'))
++        const { bodies, layer } = recordAnthropic(() =>
++          buildAnthropicAnswer('{"title":"  Lisbon weekend \\n"}'),
++        )
+         return Effect.gen(function* () {
+           const title = yield* proposeTitle(lisbon)
+ 
+@@ -276,35 +261,35 @@ describe('ChatAssistant', () => {
+       sentAt: [0, 5_000, 10_000],
+     },
+     {
+-      answer: () => message('I cannot help with that.', 'refusal'),
++      answer: () => buildAnthropicAnswer('I cannot help with that.', 'refusal'),
+       ask: reply(hi),
+       message: 'content-filter',
+       name: 'reply on a refusal',
+       sentAt: [0],
+     },
+     {
+-      answer: () => message(' \n'),
++      answer: () => buildAnthropicAnswer(' \n'),
+       ask: reply(hi),
+       message: 'non-whitespace',
+       name: 'reply on a blank text',
+       sentAt: [0],
+     },
+     {
+-      answer: () => message(''),
++      answer: () => buildAnthropicAnswer(''),
+       ask: reply(hi),
+       message: 'non-whitespace',
+       name: 'reply on an empty text',
+       sentAt: [0],
+     },
+     {
+-      answer: () => message('\u0000 '),
++      answer: () => buildAnthropicAnswer('\u0000 '),
+       ask: reply(hi),
+       message: 'non-whitespace',
+       name: 'reply on a text blank once its U+0000 is dropped',
+       sentAt: [0],
+     },
+     {
+-      answer: () => message(JSON.stringify({ title: 'a'.repeat(121) })),
++      answer: () => buildAnthropicAnswer(JSON.stringify({ title: 'a'.repeat(121) })),
+       ask: proposeTitle(lisbon),
+       message: '120',
+       name: 'proposeTitle on a title of 121 characters',
+@@ -353,7 +338,7 @@ describe('ChatAssistant', () => {
+   ])(
+     '$name hands its answered usage to the recorder provided around it, as a chat service bills it',
+     ({ ask, answer, model }) => {
+-      const { recorder, usages, layer } = recordAnthropic(() => message(answer))
++      const { recorder, usages, layer } = recordAnthropic(() => buildAnthropicAnswer(answer))
+       return Effect.gen(function* () {
+         yield* ask.pipe(LlmUsageMeter.withRequestUsageRecorder(recorder))
+ 
+@@ -370,19 +355,19 @@ describe('ChatAssistant', () => {
+   }>([
+     {
+       answer: (sentBefore) =>
+-        sentBefore === 0 ? apiError(529, { text: 'Overloaded' }) : message('Hello'),
++        sentBefore === 0 ? apiError(529, { text: 'Overloaded' }) : buildAnthropicAnswer('Hello'),
+       ask: reply(hi),
+       expected: [answered()],
+       name: 'reply answered 529, then ok, one: the 529 is not billed',
+     },
+     {
+-      answer: () => message(JSON.stringify({ title: 'a'.repeat(121) })),
++      answer: () => buildAnthropicAnswer(JSON.stringify({ title: 'a'.repeat(121) })),
+       ask: proposeTitle(lisbon),
+       expected: Arr.replicate(answered({ model: 'claude-haiku-5-5' }), 3),
+       name: 'proposeTitle whose title fails its schema three times, three, one per answer',
+     },
+     {
+-      answer: () => message('Hel', 'max_tokens'),
++      answer: () => buildAnthropicAnswer('Hel', 'max_tokens'),
+       ask: reply(hi),
+       expected: [answered({ stopReason: 'max_tokens' })],
+       name: 'reply cut at max_tokens, one, max_tokens',
+diff --git a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
+index 34d509a5..3e1ec7ab 100644
+--- a/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/ask-message.use-case.test.ts
+@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, DateTime, Effect, Layer, Option, Ref, Struct } from 'effect'
+ 
+ import { UserLlmUsageLimiter } from '@app-template/application/usage'
+-import { recordMessages } from '@app-template/packages/aws/queue/testing'
++import { layerMessageQueueTest, recordMessages } from '@app-template/packages/aws/queue/testing'
+ import { assertSchemaEquals, isUuidV7, recordLogs } from '@app-template/packages/testing'
+ 
+ import { ChatNotFoundError } from '#chat/domain/chat/chat.model'
+@@ -33,7 +33,7 @@ import {
+   startedRun,
+   withNewest,
+ } from '#testing/chat/chat.test-fixture'
+-import { DbTransaction, layerChatTest } from '#testing/chat/chat.test-layer'
++import { layerChatTest } from '#testing/chat/chat.test-layer'
+ import { holdCall, idsOf, interruptWhileHeld, runMoves } from '#testing/chat/chat.test-util'
+ 
+ /** A chat an ask has reached before. */
+@@ -47,22 +47,12 @@ const ask = Effect.fnUntraced(function* (text: string) {
+ describe('AskMessageUseCase', () => {
+   describe('ask', () => {
+     it.effect(
+-      "reads the chat, then inserts the user's message, a new id on it, and the Run queued for it in one transaction, writing no chat, then sends the message's event, returning the message with its Run",
++      "reads the chat, inserts the user's message, a new id on it, and the Run queued for it, writing no chat, and sends the message's event, returning the message with its Run",
+       () => {
+         const chats = recordChatReads(answeredChat)
+         const messages = recordMessageWrites()
+         const runs = recordRunWrites()
+         const events = recordMessages(chatQueues)
+-        // Counted at the transaction's open, and at its close once its writes all succeed.
+-        const counted = Ref.makeUnsafe<ReadonlyArray<Record<string, number>>>([])
+-        const count = Effect.gen(function* () {
+-          const chatReads = Arr.length(yield* chats.reads)
+-          const messageWrites = Arr.length(yield* messages.inserts)
+-          const runWrites = Arr.length(yield* runs.inserts)
+-          yield* Ref.update(counted, (all) =>
+-            Arr.append(all, { chatReads, messageWrites, runWrites }),
+-          )
+-        })
+         return Effect.gen(function* () {
+           const asked = yield* ask('Plan a weekend in Lisbon')
+ 
+@@ -77,10 +67,6 @@ describe('AskMessageUseCase', () => {
+               run: new QueuedRun({ ...queuedRun, id: run.id, userMessageId: id }),
+             }),
+           )
+-          assert.deepStrictEqual(yield* Ref.get(counted), [
+-            { chatReads: 1, messageWrites: 0, runWrites: 0 },
+-            { chatReads: 1, messageWrites: 1, runWrites: 1 },
+-          ])
+           assert.deepStrictEqual(yield* chats.reads, [{ id: chat.id, userId: owner }])
+           assert.deepStrictEqual(yield* runs.inserts, [run])
+           assert.deepStrictEqual(yield* messages.inserts, [new AskedMessage({ ...asked, run })])
+@@ -89,11 +75,7 @@ describe('AskMessageUseCase', () => {
+           Effect.provide(
+             layerChatTest(
+               { chats: chats.mock, messages: messages.mock, runs: runs.mock },
+-              {
+-                ...limitsPassing,
+-                queue: events.layer,
+-                transaction: DbTransaction.layerTestAround(count),
+-              },
++              { ...limitsPassing, queue: events.layer },
+             ),
+           ),
+         )
+@@ -322,7 +304,7 @@ describe('AskMessageUseCase', () => {
+     })
+ 
+     it.effect(
+-      "reads the chat, then checks the limits with the owner, then stores the user's message and its Run",
++      "reads the chat, then checks the limits with the owner, then stores the user's message and its Run, then sends the message's event",
+       () => {
+         const calls = Ref.makeUnsafe<ReadonlyArray<string>>([])
+         const record = (call: string) => Ref.update(calls, (all) => Arr.append(all, call))
+@@ -334,6 +316,7 @@ describe('AskMessageUseCase', () => {
+             `spend of ${owner}`,
+             'message inserted',
+             'Run inserted',
++            'event sent',
+           ])
+         }).pipe(
+           Effect.provide(
+@@ -345,7 +328,7 @@ describe('AskMessageUseCase', () => {
+               },
+               {
+                 budgets: BudgetsPassingTest,
+-                queue: recordMessages(chatQueues).layer,
++                queue: layerMessageQueueTest(chatQueues, () => record('event sent')),
+                 usages: Layer.mock(UserLlmUsageLimiter, {
+                   ensureBelowLimit: (userId) => record(`spend of ${userId}`),
+                 }),
+diff --git a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+index ee084d78..abfcccab 100644
+--- a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+@@ -526,85 +526,6 @@ describe('ReplyToMessageUseCase', () => {
+       )
+     })
+ 
+-    it.effect(
+-      "writes the cut, the reply and its Run's end in one transaction, opened before them all",
+-      () => {
+-        const assistant = recordChatAssistant({
+-          reply: Effect.succeed(sure),
+-          summary: Effect.succeed('A summary.'),
+-        })
+-        const repositories = replyRepositories({ history: [long, longReply, short] })
+-        const counted: Array<Record<string, number>> = []
+-        const count = Effect.gen(function* () {
+-          const chatWrites = (yield* repositories.chats.updates).length
+-          const messageWrites = (yield* repositories.messages.inserts).length
+-          const runWrites = (yield* repositories.runs.updates).length
+-          counted.push({ chatWrites, messageWrites, runWrites })
+-        })
+-        return Effect.gen(function* () {
+-          yield* reply
+-
+-          assert.deepStrictEqual(counted, [
+-            { chatWrites: 0, messageWrites: 0, runWrites: 1 }, // at the transaction's open
+-            { chatWrites: 1, messageWrites: 1, runWrites: 2 }, // at its close
+-          ])
+-          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), [
+-            'queued → started',
+-            'started → completed',
+-          ])
+-        }).pipe(
+-          Effect.provide(
+-            layerChatTest(repositories.mocks, {
+-              assistant: assistant.layer,
+-              chatContextTokensLimit: 150,
+-              meter: recordBilledOwners().layer,
+-              transaction: DbTransaction.layerTestAround(count),
+-            }),
+-          ),
+-        )
+-      },
+-    )
+-
+-    it.effect(
+-      'of a Run finished meanwhile dies in the transaction that holds the cut and the reply',
+-      () => {
+-        const rival = rivalWriter()
+-        const repositories = replyRepositories({
+-          guard: rival.guard,
+-          history: [long, longReply, short],
+-        })
+-        // The rival finishes the Run while the assistant answers.
+-        const assistant = recordChatAssistant({
+-          reply: rival.finishes.pipe(Effect.as(sure)),
+-          summary: Effect.succeed('A summary.'),
+-        })
+-        // Counted at the transaction's open, and at its close once its writes all succeed.
+-        const counted: Array<Record<string, number>> = []
+-        const count = Effect.gen(function* () {
+-          const chatWrites = (yield* repositories.chats.updates).length
+-          const messageWrites = (yield* repositories.messages.inserts).length
+-          counted.push({ chatWrites, messageWrites })
+-        })
+-        return Effect.gen(function* () {
+-          const exit = yield* reply.pipe(Effect.exit)
+-
+-          assert.include(defectsOf(exit), rivalMoved)
+-          assert.deepStrictEqual(counted, [{ chatWrites: 0, messageWrites: 0 }])
+-          assert.lengthOf(yield* repositories.chats.updates, 1)
+-          assert.lengthOf(yield* repositories.messages.inserts, 1)
+-        }).pipe(
+-          Effect.provide(
+-            layerChatTest(repositories.mocks, {
+-              assistant: assistant.layer,
+-              chatContextTokensLimit: 150,
+-              meter: recordBilledOwners().layer,
+-              transaction: DbTransaction.layerTestAround(count),
+-            }),
+-          ),
+-        )
+-      },
+-    )
+-
+     it.effect(
+       'whose summary fails, asked with the summary the context had, fails its Run with the failure and stores no reply',
+       () => {
+@@ -769,35 +690,32 @@ describe('ReplyToMessageUseCase', () => {
+       )
+     })
+ 
+-    it.effect(
+-      'dies on a completed write to a Run finished meanwhile, failing no Run and taking its message back',
+-      () => {
+-        const held = holdCall()
+-        const assistant = recordChatAssistant({ reply: held.hold.pipe(Effect.as(sure)) })
+-        const { logs, layer: logger } = recordLogs()
+-        const rival = rivalWriter()
+-        const repositories = replyRepositories({ guard: rival.guard })
+-        return Effect.gen(function* () {
+-          const running = yield* reply.pipe(Effect.exit, Effect.forkChild)
+-          yield* held.reached
+-          yield* rival.finishes
+-          yield* held.release
+-          const exit = yield* Fiber.join(running)
++    it.effect('dies on a completed write to a Run finished meanwhile, failing no Run', () => {
++      const held = holdCall()
++      const assistant = recordChatAssistant({ reply: held.hold.pipe(Effect.as(sure)) })
++      const { logs, layer: logger } = recordLogs()
++      const rival = rivalWriter()
++      const repositories = replyRepositories({ guard: rival.guard })
++      return Effect.gen(function* () {
++        const running = yield* reply.pipe(Effect.exit, Effect.forkChild)
++        yield* held.reached
++        yield* rival.finishes
++        yield* held.release
++        const exit = yield* Fiber.join(running)
+ 
+-          assert.include(defectsOf(exit), rivalMoved)
+-          assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
+-          assert.deepStrictEqual(logs, [])
+-        }).pipe(
+-          Effect.provide([
+-            layerChatTest(repositories.mocks, {
+-              assistant: assistant.layer,
+-              meter: recordBilledOwners().layer,
+-            }),
+-            logger,
+-          ]),
+-        )
+-      },
+-    )
++        assert.include(defectsOf(exit), rivalMoved)
++        assert.deepStrictEqual(runMoves(yield* repositories.runs.updates), ['queued → started'])
++        assert.deepStrictEqual(logs, [])
++      }).pipe(
++        Effect.provide([
++          layerChatTest(repositories.mocks, {
++            assistant: assistant.layer,
++            meter: recordBilledOwners().layer,
++          }),
++          logger,
++        ]),
++      )
++    })
+ 
+     it.effect(
+       "losing its started write to a rival delivery dies, leaving the rival's Run to it",
+diff --git a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+index 2c38855f..d4b91ab6 100644
+--- a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+@@ -12,11 +12,7 @@ import type { ChatWhere } from '#chat/infra/data/chat.repository'
+ import type { MessageWhere } from '#chat/infra/data/message.repository'
+ import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
+ import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
+-import {
+-  recordChatWrites,
+-  stubChatRead,
+-  stubMessageRead,
+-} from '#testing/chat/chat-repository.test-fake'
++import { recordChatWrites, stubMessageRead } from '#testing/chat/chat-repository.test-fake'
+ import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
+ import { layerChatTest } from '#testing/chat/chat.test-layer'
+ 
+@@ -25,9 +21,13 @@ const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
+ describe('TitleChatUseCase', () => {
+   describe('title', () => {
+     it.effect(
+-      "titles the user's untitled chat from the one message its ids name, reading and writing the chat only while it is untitled",
++      "titles the user's untitled chat from the first 2 000 characters of the one message its ids name, reading and writing the chat only while it is untitled",
+       () => {
+         const lisbonWeekend = ChatTitle.make('Lisbon weekend')
++        const long = new UserMessage({
++          ...firstMessage,
++          text: `${'a'.repeat(2_000)}${'b'.repeat(1_000)}`,
++        })
+         const read = new Chat({
+           ...chat,
+           context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+@@ -57,7 +57,7 @@ describe('TitleChatUseCase', () => {
+               where: { title: Option.none() },
+             },
+           ])
+-          assert.deepStrictEqual(yield* assistant.texts, ['Plan a weekend in Lisbon'])
++          assert.deepStrictEqual(yield* assistant.texts, ['a'.repeat(2_000)])
+           assert.deepStrictEqual(yield* meter.billed, [
+             {
+               answer: lisbonWeekend,
+@@ -71,7 +71,7 @@ describe('TitleChatUseCase', () => {
+               {
+                 chats: chats.mock,
+                 messages: stubMessageRead((where) =>
+-                  Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(firstMessage)),
++                  Ref.update(reads, (all) => Arr.append(all, where)).pipe(Effect.as(long)),
+                 ),
+               },
+               { assistant: assistant.layer, meter: meter.layer },
+@@ -82,31 +82,6 @@ describe('TitleChatUseCase', () => {
+       },
+     )
+ 
+-    it.effect('of a first message of 3 000 characters asks from its first 2 000', () => {
+-      const long = new UserMessage({
+-        ...firstMessage,
+-        text: `${'a'.repeat(2_000)}${'b'.repeat(1_000)}`,
+-      })
+-      const assistant = recordChatAssistant({ title: Effect.succeed(ChatTitle.make('Lisbon')) })
+-      return Effect.gen(function* () {
+-        const titles = yield* TitleChatUseCase
+-
+-        yield* titles.title({ chatId, id: long.id, userId: owner })
+-
+-        assert.deepStrictEqual(yield* assistant.texts, ['a'.repeat(2_000)])
+-      }).pipe(
+-        Effect.provide(
+-          layerChatTest(
+-            {
+-              chats: recordChatWrites(stubChatRead(chat)).mock,
+-              messages: stubMessageRead(() => Effect.succeed(long)),
+-            },
+-            { assistant: assistant.layer, meter: recordBilledOwners().layer },
+-          ),
+-        ),
+-      )
+-    })
+-
+     it.effect(
+       "of ids whose message its read finds none of, another user's, fails MessageNotFoundError, without asking",
+       () => {
+diff --git a/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts b/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
+index b7b5424a..d34efb10 100644
+--- a/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
++++ b/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
+@@ -10,6 +10,7 @@ import {
+ import { TestClock } from 'effect/testing'
+ 
+ import { LlmClient } from '@app-template/kernel/llm'
++import { buildAnthropicAnswer } from '@app-template/kernel/llm/testing'
+ import { epoch, isUuidV7, recordLogs } from '@app-template/packages/testing'
+ 
+ import { storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
+@@ -49,27 +50,7 @@ const payload = {
+   model: 'claude-sonnet-5-5',
+ } satisfies typeof Generated.BetaCreateMessageParams.Encoded
+ 
+-/** A Messages API response, its usage the four counts a request is billed by. */
+-const message = (stopReason: string | null = 'end_turn') =>
+-  Response.json({
+-    content: [{ text: 'Hello', type: 'text' }],
+-    id: 'msg_test',
+-    model: 'claude-sonnet-5-5',
+-    role: 'assistant',
+-    stop_reason: stopReason,
+-    stop_sequence: null,
+-    type: 'message',
+-    usage: {
+-      cache_creation: null,
+-      cache_creation_input_tokens: 20,
+-      cache_read_input_tokens: 100,
+-      input_tokens: 10,
+-      output_tokens: 5,
+-      service_tier: null,
+-    },
+-  })
+-
+-const answered: Respond = () => Effect.succeed(message())
++const answered: Respond = () => Effect.succeed(buildAnthropicAnswer('Hello'))
+ 
+ const timedOut: Respond = (request) =>
+   Effect.fail(
+@@ -303,7 +284,13 @@ describe('UserLlmUsageMeter', () => {
+ 
+         assert.include(String(defect), 'a request of claude-sonnet-5-5 a usage cannot hold')
+         assert.deepStrictEqual(yield* Ref.get(rows), [])
+-      }).pipe(Effect.provide(layerUserLlmUsageMeterTest(rows, () => Effect.succeed(message(null)))))
++      }).pipe(
++        Effect.provide(
++          layerUserLlmUsageMeterTest(rows, () =>
++            Effect.succeed(buildAnthropicAnswer('Hello', null)),
++          ),
++        ),
++      )
+     })
+ 
+     it.effect('of a user with an open period writes the request in it', () => {
+diff --git a/apps/api/__tests__/chat/chat.handler.test.ts b/apps/api/__tests__/chat/chat.handler.test.ts
+index 90929cce..2428e6fd 100644
+--- a/apps/api/__tests__/chat/chat.handler.test.ts
++++ b/apps/api/__tests__/chat/chat.handler.test.ts
+@@ -21,6 +21,7 @@ import {
+   owner,
+   queuedRun,
+   startedRun,
++  sureMessage,
+   withNewest,
+ } from '@app-template/application/chat/testing'
+ import { IdentityUnknownError } from '@app-template/application/identity/domain'
+@@ -53,6 +54,9 @@ const asked = new UserMessage({ ...firstMessage, text: 'Hello' })
+ /** The keys every Run serves on the wire, whatever its status. */
+ const runKeys = ['chatId', 'createdAt', 'id', 'status', 'updatedAt', 'userId', 'userMessageId']
+ 
++/** The time of every fixture, `epoch`, on the wire. */
++const servedAt = '1970-01-01T00:00:00.000Z'
++
+ const limitRenewsAt = '2026-12-16T10:00:00.000Z'
+ 
+ const budgetRenewsAt = '2026-12-17T00:00:00.000Z'
+@@ -326,6 +330,21 @@ describe('chats', () => {
+     }).pipe(Effect.provide(asOwner(mocks))),
+   )
+ 
++  it.effect('an ask that dies, as on a write Postgres refuses, is a bare 500', () =>
++    Effect.gen(function* () {
++      const http = yield* HttpClient.HttpClient
++
++      const response = yield* http.post(askPath, { body: HttpBody.jsonUnsafe(hello) })
++
++      assert.strictEqual(response.status, 500)
++      assert.strictEqual(yield* response.text, '')
++    }).pipe(
++      Effect.provide(
++        asOwner({ userChats: { askMessage: () => Effect.die('relation "runs" refused a row') } }),
++      ),
++    ),
++  )
++
+   it.effect("an ask past the limit reaches the api's client with the time it renews", () =>
+     Effect.gen(function* () {
+       const api = yield* ApiClient
+@@ -374,6 +393,38 @@ describe('chats', () => {
+     },
+   )
+ 
++  it.effect(
++    'GET /chats/:chatId/messages/:messageId is 200 with the message and its Run, each by its own keys',
++    () =>
++      Effect.gen(function* () {
++        const http = yield* HttpClient.HttpClient
++
++        const response = yield* http.get(`/chats/${chat.id}/messages/${sureMessage.id}`)
++
++        assert.strictEqual(response.status, 200)
++        assert.deepStrictEqual(yield* response.json, {
++          author: 'assistant',
++          chatId: chat.id,
++          createdAt: servedAt,
++          id: sureMessage.id,
++          run: {
++            assistantMessageId: sureMessage.id,
++            chatId: chat.id,
++            createdAt: servedAt,
++            id: completedRun.id,
++            status: 'completed',
++            updatedAt: servedAt,
++            userId: owner,
++            userMessageId: firstMessage.id,
++          },
++          text: 'Sure.',
++          userId: owner,
++        })
++      }).pipe(
++        Effect.provide(asOwner({ userChats: { getMessage: () => Effect.succeed(sureMessage) } })),
++      ),
++  )
++
+   it.effect("GET /chats lists the user's chats", () => {
+     const wheres: Array<unknown> = []
+     return Effect.gen(function* () {
+diff --git a/apps/e2e/api/chat.e2e.ts b/apps/e2e/api/chat.e2e.ts
+index 404dd2fa..6b8d59e2 100644
+--- a/apps/e2e/api/chat.e2e.ts
++++ b/apps/e2e/api/chat.e2e.ts
+@@ -1,13 +1,15 @@
+ import { assert, describe, it, layer } from '@effect/vitest'
+-import { Array as Arr, Duration, Effect, Option, Order, Schedule } from 'effect'
+-import { SqlClient } from 'effect/sql'
++import { Array as Arr, Duration, Effect, Option, Ref, Schedule } from 'effect'
+ 
+ import { ChatNotFoundError } from '@app-template/application/chat/domain'
++import { UserMessageCreatedQueue } from '@app-template/application/chat/queues'
++import { LlmUsageLimit, LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
++import { buildAnthropicAnswer, buildAnthropicRefusal } from '@app-template/kernel/llm/testing'
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ import { ApiRun } from '@app-template/rest-api'
+ import { ApiClient, StrangerApiClient } from '@app-template/rest-api/testing'
+ 
+-import { scriptedAnswers, StandTest } from '#testing/stand.test-layer'
++import { layerStandTest, scriptedAnswers } from '#testing/stand.test-layer'
+ 
+ /**
+  * The worker moves a Run and a chat apart from the api, so a case reads them again until they
+@@ -33,13 +35,13 @@ const isSettled = ApiRun.match({
+ })
+ 
+ describe('the journey over both app layers', { concurrent: false }, () => {
+-  layer(StandTest, { excludeTestServices: true, timeout: '60 seconds' })((it) => {
++  layer(layerStandTest(), { excludeTestServices: true, timeout: '60 seconds' })((it) => {
+     it.effect(
+-      "a user's message is answered and titled by the worker",
++      "a new user's message is answered and titled by the worker, and a reload lists both messages",
+       () =>
+         Effect.gen(function* () {
+           const api = yield* ApiClient
+-          yield* api.identity.recognise()
++          const user = yield* api.identity.recognise()
+           const chat = yield* api.chats.create()
+ 
+           const asked = yield* api.chats.askMessage({
+@@ -47,9 +49,8 @@ describe('the journey over both app layers', { concurrent: false }, () => {
+             payload: { text: 'Hello' },
+           })
+ 
+-          const queued = asked.run
+           const settled = yield* api.chats
+-            .getRun({ params: { chatId: chat.id, runId: queued.id } })
++            .getRun({ params: { chatId: chat.id, runId: asked.run.id } })
+             .pipe(
+               Effect.repeat({ schedule: pollSchedule, until: (run) => isSettled(run) }),
+               Effect.timeout(pollTimeout),
+@@ -60,95 +61,20 @@ describe('the journey over both app layers', { concurrent: false }, () => {
+               Effect.repeat({ schedule: pollSchedule, until: (read) => Option.isSome(read.title) }),
+               Effect.timeout(pollTimeout),
+             )
+-          const reply = yield* ApiRun.match(settled, {
+-            completed: ({ assistantMessageId }) =>
+-              api.chats.getMessage({ params: { chatId: chat.id, messageId: assistantMessageId } }),
+-            failed: (run) => Effect.die(run),
+-            queued: (run) => Effect.die(run),
+-            started: (run) => Effect.die(run),
+-          })
++          const reloaded = yield* api.chats.listMessages({ params: { chatId: chat.id } })
++          assert.strictEqual(chat.userId, user.userId)
+           assert.strictEqual(settled.status, 'completed')
+-          assert.deepInclude(reply, {
+-            author: 'assistant',
+-            text: scriptedAnswers.reply.text,
+-          })
+           assert.deepStrictEqual(titled.title, Option.some<string>(scriptedAnswers.title))
+           assert.deepStrictEqual(titled.run, Option.some(settled))
+-        }),
+-      caseTimeout,
+-    )
+-
+-    it.effect(
+-      "a reload after the reply lists the chat's two messages with the Run that answered",
+-      () =>
+-        Effect.gen(function* () {
+-          const api = yield* ApiClient
+-          yield* api.identity.recognise()
+-          const chat = yield* api.chats.create()
+-          const asked = yield* api.chats.askMessage({
+-            params: { chatId: chat.id },
+-            payload: { text: 'Hello' },
+-          })
+-          const queued = asked.run
+-          yield* api.chats
+-            .getRun({ params: { chatId: chat.id, runId: queued.id } })
+-            .pipe(
+-              Effect.repeat({ schedule: pollSchedule, until: (run) => isSettled(run) }),
+-              Effect.timeout(pollTimeout),
+-            )
+-
+-          const reloaded = yield* api.chats.listMessages({ params: { chatId: chat.id } })
+-
+           assert.deepStrictEqual(
+-            Arr.map(reloaded, ({ author, run }) => ({ author, runId: run.id, status: run.status })),
++            Arr.map(reloaded, ({ author, run, text }) => ({ author, runId: run.id, text })),
+             [
+-              { author: 'user', runId: queued.id, status: 'completed' },
+-              { author: 'assistant', runId: queued.id, status: 'completed' },
++              { author: 'user', runId: asked.run.id, text: 'Hello' },
++              { author: 'assistant', runId: asked.run.id, text: scriptedAnswers.reply },
+             ],
+           )
+         }),
+-    )
+-
+-    it.effect(
+-      'of two concurrent asks of one chat, one is stored and the other is refused, keeping nothing',
+-      () =>
+-        Effect.gen(function* () {
+-          const api = yield* ApiClient
+-          const client = yield* SqlClient.SqlClient
+-          yield* api.identity.recognise()
+-          const chat = yield* api.chats.create()
+-          /*
+-           * The loser reads the winner's active Run (RunActiveError) or, having read none, dies on
+-           * the index on the active Run, which the api responds to with a bare 500: both roll it
+-           * back whole.
+-           */
+-          const ask = api.chats
+-            .askMessage({
+-              params: { chatId: chat.id },
+-              payload: { text: 'Lisbon?' },
+-            })
+-            .pipe(
+-              Effect.as('stored'),
+-              Effect.catchTag('RunActiveError', () => Effect.succeed('refused')),
+-              Effect.catchTag('HttpClientError', (error) =>
+-                Option.fromUndefinedOr(error.response).pipe(
+-                  Option.exists(({ status }) => status === 500),
+-                )
+-                  ? Effect.succeed('refused')
+-                  : Effect.fail(error),
+-              ),
+-            )
+-
+-          const outcomes = yield* Effect.all([ask, ask], { concurrency: 'unbounded' })
+-
+-          const messages = yield* client`select id, author from messages where chat_id = ${chat.id}`
+-          assert.deepStrictEqual(Arr.sort(outcomes, Order.String), ['refused', 'stored'])
+-          // The worker may answer the stored ask before this count, so only the user's count.
+-          assert.lengthOf(
+-            Arr.filter(messages, ({ author }) => author === 'user'),
+-            1,
+-          )
+-        }),
++      caseTimeout,
+     )
+ 
+     it.effect("another user's delete of a chat is ChatNotFoundError and removes nothing", () =>
+@@ -170,105 +96,32 @@ describe('the journey over both app layers', { concurrent: false }, () => {
+   })
+ })
+ 
+-// Each case alters the schema to make Postgres refuse a write, so it takes a stand of its own.
+-describe('a write Postgres refuses, through the api', () => {
+-  it.live('an ask whose Run is refused leaves no message and no chat change', () =>
+-    Effect.gen(function* () {
+-      const api = yield* ApiClient
+-      const client = yield* SqlClient.SqlClient
+-      yield* api.identity.recognise()
+-      const chat = yield* api.chats.create()
+-      const created = yield* api.chats.get({ params: { chatId: chat.id } })
+-      // The Run is the last write of an ask; all the others precede it.
+-      yield* client
+-        .unsafe(`ALTER TABLE runs ADD CONSTRAINT refuse_run CHECK (status <> 'queued')`)
+-        .pipe(Effect.orDie)
+-
+-      const outcome = yield* api.chats
+-        .askMessage({
+-          params: { chatId: chat.id },
+-          payload: { text: 'Look' },
+-        })
+-        .pipe(
+-          Effect.as('stored'),
+-          // The api responds to a defect, such as a write Postgres refuses, with a bare `500`.
+-          Effect.catchTag('HttpClientError', (error) =>
+-            Option.fromUndefinedOr(error.response).pipe(
+-              Option.exists(({ status }) => status === 500),
+-            )
+-              ? Effect.succeed('refused')
+-              : Effect.fail(error),
+-          ),
+-        )
+-
+-      assert.strictEqual(outcome, 'refused')
+-      assert.deepStrictEqual(
+-        yield* client`select id, author from messages where chat_id = ${chat.id}`,
+-        [],
+-      )
+-      assert.deepStrictEqual(yield* api.chats.get({ params: { chatId: chat.id } }), created)
+-    }).pipe(Effect.provide(StandTest)),
+-  )
+-
+-  it.live(
+-    'a Run whose move to completed Postgres refuses ends failed with its chat and keeps no reply',
+-    () =>
+-      Effect.gen(function* () {
+-        const api = yield* ApiClient
+-        const client = yield* SqlClient.SqlClient
+-        yield* api.identity.recognise()
+-        const chat = yield* api.chats.create()
+-        // The Run's move to `completed` is the last write of a completion, after its reply.
+-        yield* client
+-          .unsafe(`ALTER TABLE runs ADD CONSTRAINT refuse_completed CHECK (status <> 'completed')`)
+-          .pipe(Effect.orDie)
+-
+-        const asked = yield* api.chats.askMessage({
+-          params: { chatId: chat.id },
+-          payload: { text: 'Hello' },
+-        })
+-
+-        const queued = asked.run
+-        const settled = yield* api.chats
+-          .getRun({ params: { chatId: chat.id, runId: queued.id } })
+-          .pipe(
+-            Effect.repeat({ schedule: pollSchedule, until: (run) => isSettled(run) }),
+-            Effect.timeout(pollTimeout),
+-          )
+-        const failedChat = yield* api.chats.get({ params: { chatId: chat.id } })
+-        assert.strictEqual(settled.status, 'failed')
+-        assert.deepStrictEqual(failedChat.run, Option.some(settled))
+-        assert.strictEqual(
+-          (yield* client`select id, author from messages where chat_id = ${chat.id}`).length,
+-          1,
+-        )
+-      }).pipe(Effect.provide(StandTest)),
+-    caseTimeout,
+-  )
+-
++// Each case takes a stand of its own, whose fault or limit it sets.
++describe('a fault or a limit one process meets, through the api', () => {
+   it.live(
+-    'a retry after a failed Run is answered by the worker, and a reload shows the reply',
+-    () =>
+-      Effect.gen(function* () {
++    'a chat whose reply the language model refused is answered once its user retries',
++    () => {
++      const isRefusing = Ref.makeUnsafe(true)
++      const respondToReply = Ref.get(isRefusing).pipe(
++        Effect.map((refusing) =>
++          refusing ? buildAnthropicRefusal() : buildAnthropicAnswer(scriptedAnswers.reply),
++        ),
++      )
++      return Effect.gen(function* () {
+         const api = yield* ApiClient
+-        const client = yield* SqlClient.SqlClient
+         yield* api.identity.recognise()
+         const chat = yield* api.chats.create()
+-        yield* client
+-          .unsafe(`ALTER TABLE messages ADD CONSTRAINT refuse_reply CHECK (author <> 'assistant')`)
+-          .pipe(Effect.orDie)
+         const asked = yield* api.chats.askMessage({
+           params: { chatId: chat.id },
+           payload: { text: 'Hello' },
+         })
+-        const queued = asked.run
+-        yield* api.chats
+-          .getRun({ params: { chatId: chat.id, runId: queued.id } })
++        const failed = yield* api.chats
++          .getRun({ params: { chatId: chat.id, runId: asked.run.id } })
+           .pipe(
+             Effect.repeat({ schedule: pollSchedule, until: (run) => isSettled(run) }),
+             Effect.timeout(pollTimeout),
+           )
+-        yield* client.unsafe('ALTER TABLE messages DROP CONSTRAINT refuse_reply').pipe(Effect.orDie)
++        yield* Ref.set(isRefusing, false)
+ 
+         const retried = yield* api.chats.retryMessage({ params: { chatId: chat.id } })
+ 
+@@ -278,10 +131,9 @@ describe('a write Postgres refuses, through the api', () => {
+             Effect.repeat({ schedule: pollSchedule, until: (run) => isSettled(run) }),
+             Effect.timeout(pollTimeout),
+           )
+-        const failed = yield* api.chats.getRun({ params: { chatId: chat.id, runId: queued.id } })
+         const reloaded = yield* api.chats.listMessages({ params: { chatId: chat.id } })
+-        assert.strictEqual(settled.status, 'completed')
+         assert.strictEqual(failed.status, 'failed')
++        assert.strictEqual(settled.status, 'completed')
+         assert.deepStrictEqual(
+           Arr.map(reloaded, ({ author, run }) => ({ author, runId: run.id })),
+           [
+@@ -289,130 +141,70 @@ describe('a write Postgres refuses, through the api', () => {
+             { author: 'assistant', runId: retried.id },
+           ],
+         )
+-      }).pipe(Effect.provide(StandTest)),
++      }).pipe(Effect.provide(layerStandTest({ respondToReply })))
++    },
+     caseTimeout,
+   )
+ 
+-  it.live(
+-    'of two concurrent retries of one failed chat, one is queued and the other refused',
+-    () =>
+-      Effect.gen(function* () {
+-        const api = yield* ApiClient
+-        const client = yield* SqlClient.SqlClient
+-        yield* api.identity.recognise()
+-        const chat = yield* api.chats.create()
+-        yield* client
+-          .unsafe(`ALTER TABLE messages ADD CONSTRAINT refuse_reply CHECK (author <> 'assistant')`)
+-          .pipe(Effect.orDie)
+-        const asked = yield* api.chats.askMessage({
+-          params: { chatId: chat.id },
+-          payload: { text: 'Hello' },
+-        })
+-        const failed = yield* api.chats
+-          .getRun({ params: { chatId: chat.id, runId: asked.run.id } })
+-          .pipe(
+-            Effect.repeat({ schedule: pollSchedule, until: (run) => isSettled(run) }),
+-            Effect.timeout(pollTimeout),
+-          )
+-        // The winner's Run then ends completed, so a loser that reads it late finds no failed Run.
+-        yield* client.unsafe('ALTER TABLE messages DROP CONSTRAINT refuse_reply').pipe(Effect.orDie)
+-        /*
+-         * The loser reads the winner's Run (RunNotRetryableError) or, having read the failed one,
+-         * dies on a write: a bare 500 is any defect, so the active Runs are counted below.
+-         */
+-        const retry = api.chats.retryMessage({ params: { chatId: chat.id } }).pipe(
+-          Effect.as('queued'),
+-          Effect.catchTag('RunNotRetryableError', () => Effect.succeed('refused')),
+-          Effect.catchTag('HttpClientError', (error) =>
+-            Option.fromUndefinedOr(error.response).pipe(
+-              Option.exists(({ status }) => status === 500),
+-            )
+-              ? Effect.succeed('refused')
+-              : Effect.fail(error),
+-          ),
+-        )
++  it.live('an ask whose event the queue refuses is answered with its Run failed', () =>
++    Effect.gen(function* () {
++      const api = yield* ApiClient
++      yield* api.identity.recognise()
++      const chat = yield* api.chats.create()
+ 
+-        const outcomes = yield* Effect.all([retry, retry], { concurrency: 'unbounded' })
++      const asked = yield* api.chats.askMessage({
++        params: { chatId: chat.id },
++        payload: { text: 'Hello' },
++      })
+ 
+-        const runs = yield* client`select id, status from runs where chat_id = ${chat.id}`
+-        assert.deepStrictEqual(Arr.sort(outcomes, Order.String), ['queued', 'refused'])
+-        /*
+-         * The worker may settle the queued Run before this read, so the Runs are counted: the
+-         * failed one and the one queued, of which at most one is still active.
+-         */
+-        assert.lengthOf(runs, 2)
+-        assert.deepInclude(runs, { id: failed.id, status: 'failed' })
+-        assert.isAtMost(
+-          Arr.filter(runs, ({ status }) => status === 'queued' || status === 'started').length,
+-          1,
+-        )
+-      }).pipe(Effect.provide(StandTest)),
+-    caseTimeout,
++      const reloaded = yield* api.chats.get({ params: { chatId: chat.id } })
++      assert.strictEqual(asked.run.status, 'failed')
++      assert.deepStrictEqual(reloaded.run, Option.some(asked.run))
++    }).pipe(Effect.provide(layerStandTest({ refusedQueue: UserMessageCreatedQueue.queueName }))),
+   )
+ 
+   it.live(
+-    'a refused chat delete keeps every row',
++    "a user whose reply reached their spend limit is refused the next ask, and another user's passes",
+     () =>
+       Effect.gen(function* () {
+         const api = yield* ApiClient
+-        const client = yield* SqlClient.SqlClient
++        const stranger = yield* StrangerApiClient
+         yield* api.identity.recognise()
++        yield* stranger.identity.recognise()
+         const chat = yield* api.chats.create()
++        const strangerChat = yield* stranger.chats.create()
+         const asked = yield* api.chats.askMessage({
+           params: { chatId: chat.id },
+-          payload: { text: 'Look' },
++          payload: { text: 'Hello' },
+         })
+-        const queued = asked.run
+-        // The worker settles the Run and the title first, so only the delete could move a row.
+-        const completed = yield* api.chats
+-          .getRun({ params: { chatId: chat.id, runId: queued.id } })
++        yield* api.chats
++          .getRun({ params: { chatId: chat.id, runId: asked.run.id } })
+           .pipe(
+             Effect.repeat({ schedule: pollSchedule, until: (run) => isSettled(run) }),
+             Effect.timeout(pollTimeout),
+           )
+-        const settled = yield* api.chats
+-          .get({ params: { chatId: chat.id } })
+-          .pipe(
+-            Effect.repeat({ schedule: pollSchedule, until: (read) => Option.isSome(read.title) }),
+-            Effect.timeout(pollTimeout),
+-          )
+-        const stored = yield* api.chats.getMessage({
+-          params: { chatId: chat.id, messageId: asked.id },
+-        })
+-        /*
+-         * A row that references the chat without a cascade: Postgres refuses the chat's delete,
+-         * and the cascade it started goes back with it.
+-         */
+-        yield* client
+-          .unsafe('CREATE TABLE chat_holds (chat_id uuid NOT NULL REFERENCES chats (id))')
+-          .pipe(Effect.orDie)
+-        yield* Effect.orDie(client`INSERT INTO chat_holds (chat_id) VALUES (${chat.id})`)
+ 
+-        const outcome = yield* api.chats.delete({ params: { chatId: chat.id } }).pipe(
+-          Effect.as('deleted'),
+-          // The api responds to a defect, such as a write Postgres refuses, with a bare `500`.
+-          Effect.catchTag('HttpClientError', (error) =>
+-            Option.fromUndefinedOr(error.response).pipe(
+-              Option.exists(({ status }) => status === 500),
+-            )
+-              ? Effect.succeed('refused')
+-              : Effect.fail(error),
+-          ),
+-        )
++        const refused = yield* api.chats
++          .askMessage({ params: { chatId: chat.id }, payload: { text: 'And again?' } })
++          .pipe(Effect.flip)
+ 
+-        assert.strictEqual(outcome, 'refused')
+-        assert.deepStrictEqual(yield* api.chats.get({ params: { chatId: chat.id } }), settled)
+-        assert.deepStrictEqual(
+-          yield* api.chats.getMessage({
+-            params: { chatId: chat.id, messageId: asked.id },
+-          }),
+-          stored,
++        const reloaded = yield* api.chats.listMessages({ params: { chatId: chat.id } })
++        const strangerAsked = yield* stranger.chats.askMessage({
++          params: { chatId: strangerChat.id },
++          payload: { text: 'Hello' },
++        })
++        assert.instanceOf(refused, LlmUsageLimitReachedError)
++        assertSchemaEquals(
++          LlmUsageLimitReachedError,
++          refused,
++          new LlmUsageLimitReachedError({ renewsAt: refused.renewsAt }),
+         )
+         assert.deepStrictEqual(
+-          yield* api.chats.getRun({ params: { chatId: chat.id, runId: queued.id } }),
+-          completed,
++          Arr.map(reloaded, ({ text }) => text),
++          ['Hello', scriptedAnswers.reply],
+         )
+-      }).pipe(Effect.provide(StandTest)),
++        assert.strictEqual(strangerAsked.run.status, 'queued')
++      }).pipe(Effect.provide(layerStandTest({ userLlmUsageLimit: LlmUsageLimit.make(1) }))),
+     caseTimeout,
+   )
+ })
+diff --git a/apps/e2e/api/identity.e2e.ts b/apps/e2e/api/identity.e2e.ts
+deleted file mode 100644
+index ea829354..00000000
+--- a/apps/e2e/api/identity.e2e.ts
++++ /dev/null
+@@ -1,43 +0,0 @@
+-import { assert, describe, it } from '@effect/vitest'
+-import { Effect } from 'effect'
+-import { SqlClient } from 'effect/sql'
+-
+-import { ApiClient } from '@app-template/rest-api/testing'
+-
+-import { StandTest } from '#testing/stand.test-layer'
+-
+-describe('identity, through the api', () => {
+-  it.live('get answers the identity recognise gave', () =>
+-    Effect.gen(function* () {
+-      const api = yield* ApiClient
+-      const recognised = yield* api.identity.recognise()
+-
+-      const answered = yield* api.identity.get()
+-
+-      assert.strictEqual(answered.userId, recognised.userId)
+-    }).pipe(Effect.provide(StandTest)),
+-  )
+-})
+-
+-// The case alters the schema to make Postgres refuse a write, so it takes a stand of its own.
+-describe('a write Postgres refuses, through the api', () => {
+-  it.live('a recognise whose credential is refused stores no user', () =>
+-    Effect.gen(function* () {
+-      const api = yield* ApiClient
+-      const client = yield* SqlClient.SqlClient
+-      // The credential is the last write of a new user's recognise, after the user.
+-      yield* client
+-        .unsafe(`ALTER TABLE credentials ADD CONSTRAINT refuse_credential CHECK (kind <> 'secret')`)
+-        .pipe(Effect.orDie)
+-
+-      const status = yield* api.identity.recognise().pipe(
+-        Effect.as(201),
+-        Effect.catchTag('HttpClientError', (error) => Effect.succeed(error.response?.status)),
+-      )
+-
+-      // The api responds to a defect, such as a write Postgres refuses, with a bare `500`.
+-      assert.strictEqual(status, 500)
+-      assert.deepStrictEqual(yield* client`select id from users`, [])
+-    }).pipe(Effect.provide(StandTest)),
+-  )
+-})
+diff --git a/apps/e2e/testing/stand.test-layer.ts b/apps/e2e/testing/stand.test-layer.ts
+index 794da276..bbdd8f3e 100644
+--- a/apps/e2e/testing/stand.test-layer.ts
++++ b/apps/e2e/testing/stand.test-layer.ts
+@@ -1,74 +1,97 @@
+-import { Config, Effect, Layer, Option, Record, References } from 'effect'
++import { Config, Effect, Layer, Option, Record, References, UndefinedOr } from 'effect'
+ 
+ import { ApiServerTest } from '@app-template/api/testing'
+ import { ChatAssistant, UserRunLimit } from '@app-template/application/chat'
+-import { ChatTitle } from '@app-template/application/chat/domain'
+ import { LlmUsageGlobalBudget, UserLlmUsageLimit } from '@app-template/application/usage'
++import type { LlmUsageLimit } from '@app-template/application/usage/domain'
++import { buildAnthropicAnswer, layerAnthropicTest } from '@app-template/kernel/llm/testing'
+ import { createQueue, SqsClientTest } from '@app-template/packages/aws/testing/e2e'
+ import { PgClientTest } from '@app-template/packages/db/testing/e2e'
+ import { AppQueues } from '@app-template/queues'
+ import { layerApiClientTest, StrangerApiClient } from '@app-template/rest-api/testing'
+ import { layerWorkersTest } from '@app-template/workers/testing'
+ 
+-/** A fixture: what the workers' assistant answers every reply and title in the stand. */
++/** A fixture: the text of every reply and the title of every chat in the stand. */
+ export const scriptedAnswers = {
+-  reply: {
+-    text: 'The scripted assistant answering the whole reply at once.',
+-    usage: {
+-      cacheReadTokens: 100,
+-      cacheWriteTokens: 20,
+-      model: 'claude-sonnet-5-5',
+-      outputTokens: 5,
+-      promptTokens: 130,
+-    },
+-  },
+-  title: ChatTitle.make('Scripted chat title'),
++  reply: 'The scripted assistant answering the whole reply at once.',
++  title: 'Scripted chat title',
+ }
+ 
+-const ChatAssistantTest = Layer.mock(ChatAssistant, {
+-  proposeTitle: () => Effect.succeed(scriptedAnswers.title),
+-  reply: () => Effect.succeed(scriptedAnswers.reply),
+-})
++const titleModel = 'claude-haiku-5-5'
++
++/** What a case sets otherwise than the stand does. */
++export interface StandOptions {
++  /** How Anthropic's API responds to a reply's request: by default with the scripted one. */
++  readonly respondToReply?: Effect.Effect<Response>
++  /** The most each user may spend in a period: by default no limit. */
++  readonly userLlmUsageLimit?: LlmUsageLimit
++  /** The one queue SQS refuses the api's messages to: by default none. */
++  readonly refusedQueue?: (typeof AppQueues.queues.classes)[number]['queueName']
++}
++
++/** The chat's own assistant, Anthropic's API scripted: a title's request is told by its model. */
++const layerChatAssistantTest = (respondToReply: Effect.Effect<Response>) =>
++  ChatAssistant.layer({ replyModel: 'claude-sonnet-5-5', titleModel }).pipe(
++    Layer.provide(
++      layerAnthropicTest((model) =>
++        model === titleModel
++          ? Effect.sync(() =>
++              buildAnthropicAnswer(JSON.stringify({ title: scriptedAnswers.title })),
++            )
++          : respondToReply,
++      ),
++    ),
++  )
+ 
+ /**
+  * The api sending to the chat's messages' queues, of the test's own, and the worker polling them,
+- * no limit bounding a user or the service. Fresh, so the apps share no layer with the test but the
+- * database's client and the SDK's.
++ * neither the service nor a user's Runs bounded. Fresh, so the apps share no layer with the test
++ * but the database's client and the SDK's.
+  */
+-const AppsTest = Layer.unwrap(
+-  Effect.gen(function* () {
+-    const created = yield* Effect.forEach(AppQueues.queues.classes, (queue) =>
+-      createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)),
+-    )
+-    // Decoded by the list's names, as a process decodes `QUEUE_URLS`.
+-    const queueUrls = yield* AppQueues.queues.decodeUrls(
+-      Config.succeed(Record.fromEntries(created)),
+-    )
+-    return ApiServerTest.pipe(
+-      Layer.provide(AppQueues.queues.layerSendFromUrls(queueUrls)),
+-      Layer.merge(layerWorkersTest(queueUrls)),
+-    )
+-  }),
+-).pipe(
+-  Layer.provide([
+-    ChatAssistantTest,
+-    Layer.succeed(UserLlmUsageLimit, Option.none()),
+-    Layer.succeed(LlmUsageGlobalBudget, Option.none()),
+-    Layer.succeed(UserRunLimit, Option.none()),
+-    Layer.succeed(References.MinimumLogLevel, 'Warn'),
+-  ]),
+-  Layer.fresh,
+-)
++const layerAppsTest = ({
++  respondToReply = Effect.sync(() => buildAnthropicAnswer(scriptedAnswers.reply)),
++  userLlmUsageLimit,
++  refusedQueue,
++}: StandOptions) =>
++  Layer.unwrap(
++    Effect.gen(function* () {
++      const created = yield* Effect.forEach(AppQueues.queues.classes, (queue) =>
++        createQueue(queue.queueName).pipe(Effect.map((url) => [queue.queueName, url] as const)),
++      )
++      // Decoded by the list's names, as a process decodes `QUEUE_URLS`.
++      const queueUrls = yield* AppQueues.queues.decodeUrls(
++        Config.succeed(Record.fromEntries(created)),
++      )
++      // SQS refuses a message to a queue it does not hold.
++      const sendUrls = {
++        ...queueUrls,
++        ...UndefinedOr.map(refusedQueue, (name) => ({ [name]: `${queueUrls[name]}-absent` })),
++      }
++      return ApiServerTest.pipe(
++        Layer.provide(AppQueues.queues.layerSendFromUrls(sendUrls)),
++        Layer.merge(layerWorkersTest(queueUrls)),
++      )
++    }),
++  ).pipe(
++    Layer.provide([
++      layerChatAssistantTest(respondToReply),
++      Layer.succeed(UserLlmUsageLimit, Option.fromUndefinedOr(userLlmUsageLimit)),
++      Layer.succeed(LlmUsageGlobalBudget, Option.none()),
++      Layer.succeed(UserRunLimit, Option.none()),
++      Layer.succeed(References.MinimumLogLevel, 'Warn'),
++    ]),
++    Layer.fresh,
++  )
+ 
+ /** Two browsers on the api: the user's `ApiClient` and a stranger's, each with its own cookies. */
+ const BrowsersTest = Layer.mergeAll(layerApiClientTest(), StrangerApiClient.layer(''))
+ 
+ /**
+  * A helper: the api and the worker in one runtime over the test's database and queues, the
+- * assistant scripted, with an `ApiClient` and a stranger's on the api; `SqlClient` stays in
+- * context for what the test reads behind the apps.
++ * language model's answers scripted, with an `ApiClient` and a stranger's on the api.
+  */
+-export const StandTest = BrowsersTest.pipe(
+-  Layer.provideMerge(AppsTest),
+-  Layer.provideMerge([PgClientTest, SqsClientTest]),
+-)
++export const layerStandTest = (options: StandOptions = {}) =>
++  BrowsersTest.pipe(
++    Layer.provideMerge(layerAppsTest(options)),
++    Layer.provide([PgClientTest, SqsClientTest]),
++  )
+diff --git a/docs/knowledge/ai.md b/docs/knowledge/ai.md
+index f95fddda..0b73bada 100644
+--- a/docs/knowledge/ai.md
++++ b/docs/knowledge/ai.md
+@@ -96,9 +96,9 @@ and the start are one write, so two replies of one chat that cut at once each st
+ A cut context always holds a summary: one that fails fails the Run as a failed answer does, no
+ reply stored and the context left as it was.
+ 
+-The system tests run no language model: their stand gives the worker a scripted `ChatAssistant`
+-([tooling.md › Tests](tooling.md#tests)), so only the assistant's suite
+-covers these steps.
++No test asks a language model. The system tests' stand and the reply's integration tests run the
++assistant itself over a scripted Anthropic API (`@app-template/kernel/llm/testing`,
++[tooling.md › Tests](tooling.md#tests)); what each request holds, the assistant's suite alone shows.
+ 
+ ## Request settings per purpose
+ 
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index b3556f66..80acfddc 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -535,7 +535,7 @@ starts with its entry ([Add a module](#add-a-module)), which the model's imports
+    pipes on what it returns, the handler added to `ApiRoutesLayer`; then `make api-snapshot`. Test
+    only
+    what HTTP adds, on the api test layer; a new module's journey case goes in a file of its own on
+-   `StandTest`. A browser feature calls it from `apps/web/features/<entity>/` through the web's
++   `layerStandTest()`. A browser feature calls it from `apps/web/features/<entity>/` through the web's
+    `ApiClient`, as `<group><Endpoint>`.
+ 
+ A new entity in existing workspaces usually needs no new dependency; an undeclared one fails
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 20533241..3069f879 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -548,16 +548,11 @@ moves it into its own `Later` and deletes it here.
+ 
+ ### From `chat-assistant`
+ 
+-- (2026-11-27) Once, under `make check`, four cases of `apps/e2e/api/chat.e2e.ts`, all in
+-  `a write Postgres refuses, through the api`, failed with "Test timed out in 30000ms" or
+-  "60000ms": "an ask whose Run is refused leaves no message and no chat change", "a Run whose
+-  move to completed Postgres refuses ends failed with its chat and keeps no reply", "a retry
+-  after a failed Run is answered by the worker, and a reload shows the reply" and "a refused chat
+-  delete keeps every row". Vitest pointed at `:118`, `:134`, `:153` and `:177`, lines of other cases
+-  among them, and printed a run of 5.43 s. The next `make test-e2e` and `make check`, the tree
+-  unchanged, passed 87 of 87. The cause is not known. A first look: run `make test-e2e` again
+-  until a case times out, and time each of those cases' stand, built per case as it alters the
+-  schema; a guess, not checked: a stand's containers or a schema change slow under load.
++- (2026-11-27) Once, under `make check`, four cases of `apps/e2e/api/chat.e2e.ts`, each over a
++  stand of its own whose schema it altered, failed with "Test timed out in 30000ms" or "60000ms";
++  the next `make test-e2e` and `make check`, the tree unchanged, passed 87 of 87. The cause is not
++  known. Those cases went or changed in `chat-domain-unions`, and no case alters a stand's schema
++  now; three still build a stand each. A first look, if one times out again: time its stand.
+ 
+ ### From `queue-events`
+ 
+@@ -625,10 +620,9 @@ moves it into its own `Later` and deletes it here.
+   takes. Bound to the same window: the ask and the retry check a chat read before the write (the
+   ask's transaction, the retry's one insert), the owner's form for the ask since
+   `chat-domain-unions` (`RetryMessageUseCase` in
+-  `application/core/chat/use-cases/retry-message.use-case.ts`); the system test of the retry race pins
+-  today's bare `500` as a refusal (`apps/e2e/api/chat.e2e.ts`, the loser that "dies on a write"),
+-  to narrow once the fix lands; `database.md › Insert under a partial unique index` names asks
+-  only, where retries hit the same window.
++  `application/core/chat/use-cases/retry-message.use-case.ts`);
++  `database.md › Insert under a partial unique index` names asks only, where retries hit the same
++  window.
+ - (2026-11-13) A retry reads the chat's newest Run, then inserts a new Run of that Run's message;
+   an ask of a newer message whose Run commits and fails between the two lets the insert pass the
+   active Run's index, so an older message has the chat's active Run, against the premise that
+@@ -647,12 +641,6 @@ moves it into its own `Later` and deletes it here.
+   `404`. Way out: one query that reads the chat with its messages, or the two reads in one
+   `REPEATABLE READ` transaction: `Transaction` opens with a plain `BEGIN`, so Postgres's default
+   `READ COMMITTED` gives each statement its own snapshot.
+-- (2026-11-13) No test over Postgres runs a worker's lost race of a completion against a rival
+-  that settles the Run first, where the update matches no row
+-  (`application/core/chat/use-cases/reply-to-message.use-case.ts`,
+-  `ReplyToMessageUseCase.reply`); a system test holds the case Postgres refuses, its reply
+-  taken back (`apps/e2e/api/chat.e2e.ts`). Way out: a test over Postgres of the rival's
+-  settlement.
+ - (2026-11-13) Errors without context: the assistant's errors only `error.message`
+   (`LlmCall.toLlmError` in `kernel/llm/llm-call.ts`); `IdentityUnknownError`
+   stays empty, so no secret reaches a reply or a log. Left: the lab's step for it was skipped.
+diff --git a/docs/knowledge/testing.md b/docs/knowledge/testing.md
+index e58b7369..c987fdca 100644
+--- a/docs/knowledge/testing.md
++++ b/docs/knowledge/testing.md
+@@ -33,12 +33,12 @@ a service over a client   what it sends and reads, at its library seam      unit
+ repository, S3 or SQS     what Postgres, S3 or SQS does with a call         integration
+ a service's or a use      a race or a rollback of them together             integration
+ case's writes
+-the api, both apps        the journey, a race, a rollback                   system
++the api, both apps        the journey, a fault that crosses a process       system
+ ```
+ 
+ A use case's unit tests show what its code decides: the order of its steps, its answer to an error
+ or an interrupt. What Postgres decides for its writes together, a race or a rollback, no double can
+-show; the chat's use cases prove it by system tests, user's registration by integration tests.
++show, so an integration test at the use case does.
+ Why a behaviour is proven at the lowest level that can show it, and which of two cases with one
+ claim goes:
+ [behaviour-proven-at-its-lowest-level](../../.claude/rules/tests/levels.md#behaviour-proven-at-its-lowest-level).
+@@ -68,7 +68,7 @@ the rule's question   the double
+ (2)                   a Mock: Layer.mock(<Leaf>, { … })
+ (3)                   a record<Thing>() Fake, or a Ref in the file until shared
+ (4)                   scripted reads in a Ref, as below
+-none of them          an integration case on the repository, or a system case through the api
++none of them          an integration case, on the repository or at the use case
+ ```
+ 
+ Scripted reads are a Mock whose read returns what a `Ref` holds, and the case sets the `Ref`
+@@ -161,6 +161,8 @@ an interrupt mid-flow    ─▶ a held call interrupted at a chosen point
+ two requests at once     ─▶ a race on Postgres: rival requests, an outcome that holds whoever wins
+ a write half done        ─▶ a rollback on Postgres: it refuses one write, nothing is kept
+ a wiring mistake         ─▶ the journey through the api
++a fault that crosses     ─▶ a system case: a reply the language model refuses, an event SQS
++a process                   refuses, a limit the worker's bill reaches and the api enforces
+ ```
+ 
+ - **A bug's fix lands with its failing test,** at the seam that owns the broken rule, so the test
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 921f9a62..538c9b22 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -104,12 +104,12 @@ Which suite runs where:
+ |---|---|---|
+ | behaviour | `application/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `DbTransaction.layerTest` |
+ | data | `kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in rows and the bucket's entity |
+-| flow | `application/<type>/<module>/__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a use case's writes together that no request of the api reaches, its repositories real, its outside client doubled |
++| flow | `application/<type>/<module>/__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a use case's writes together, its repositories real, its outside client or its queue doubled |
+ | boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/infra/adapters/` | the e2e run's floci; the assistant over a recording client |
+ | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
+ | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
+ | task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
+-| assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
++| assembled | `apps/e2e/api/`: the journey, another user's refusal and the faults that cross a process, each a request to the api | both app layers in one runtime (`layerStandTest`) |
+ 
+ - **The data layer's suites.** A repository's `.repository.e2e.ts` and a table's `.table.e2e.ts` sit
+   in their part's `__e2e__/` at the source's path, in `application/<type>/<module>/__e2e__/` or
+@@ -138,12 +138,12 @@ Which suite runs where:
+   ([aws.md › Tests on Docker](aws.md#tests-on-docker)). The unit suites run on neither. The e2e
+   run's tests need Docker and nothing else: no `.env`, no `make app-start`, and two trees run them
+   side by side.
+-- **The journey, in the `apps/e2e` test app.** `StandTest`, in the test app's support, runs the
+-  api's and the worker's layers in the test's runtime over a `PgClientTest` database, queues of
+-  its own over `SqsClientTest` and the chat module's scripted assistant ([ai.md](ai.md)). The
+-  races share its stand, and each rollback takes a stand of its own, since it alters the schema
+-  to make Postgres refuse a write. The journey proves the wiring; every rule keeps its lower
+-  seam.
++- **The journey, in the `apps/e2e` test app.** `layerStandTest(options)`, in the test app's support,
++  runs the api's and the worker's layers in the test's runtime over a `PgClientTest` database,
++  queues of its own over `SqsClientTest` and the chat's own assistant, Anthropic's API scripted
++  ([ai.md](ai.md)). The journey's cases share one stand; a case of a fault or a limit takes a stand
++  of its own, whose options set it: what Anthropic responds to a reply's request, a queue SQS
++  refuses, a user's spend limit. The journey proves the wiring; every rule keeps its lower seam.
+ - **Concurrent within a file.** Both projects set `sequence: { concurrent: true }`; since every
+   test owns its database and its stage, nothing is shared between tests. The journey's block
+   opts out, since its tests share one stand.
+@@ -317,7 +317,7 @@ Which suite runs where:
+   `MODE=stack` runs in a container floci starts on Docker's bridge, its ports unpublished, so the
+   host reaches no inspector but through a relay container
+   ([research/alchemy-native-apps.md](../research/alchemy-native-apps.md)). A breakpoint is also
+-  hit in an in-process stand, the e2e's `StandTest` ([Tests](#tests)), or a unit test. A
++  hit in an in-process stand, the e2e's `layerStandTest` ([Tests](#tests)), or a unit test. A
+   breakpoint set from an editor has not been run.
+ 
+ ### Worktrees
+diff --git a/kernel/llm/__tests__/llm.client.test.ts b/kernel/llm/__tests__/llm.client.test.ts
+index 1e83d977..e7c3567c 100644
+--- a/kernel/llm/__tests__/llm.client.test.ts
++++ b/kernel/llm/__tests__/llm.client.test.ts
+@@ -13,6 +13,7 @@ import { TestClock } from 'effect/testing'
+ import type { LlmRequestUsage } from '#kernel/llm/llm-request-usage'
+ import { LlmUsageMeter } from '#kernel/llm/llm-usage-meter'
+ import { LlmClient } from '#kernel/llm/llm.client'
++import { buildAnthropicAnswer } from '#testing/llm/anthropic.test-fake'
+ 
+ type Respond = (
+   request: HttpClientRequest.HttpClientRequest,
+@@ -24,26 +25,6 @@ const payload = {
+   model: 'claude-sonnet-5-5',
+ } satisfies typeof Generated.BetaCreateMessageParams.Encoded
+ 
+-/** A Messages API response, its usage the four counts a call is billed by. */
+-const answered = () =>
+-  Response.json({
+-    content: [{ text: 'Hello', type: 'text' }],
+-    id: 'msg_test',
+-    model: 'claude-sonnet-5-5',
+-    role: 'assistant',
+-    stop_reason: 'end_turn',
+-    stop_sequence: null,
+-    type: 'message',
+-    usage: {
+-      cache_creation: null,
+-      cache_creation_input_tokens: 20,
+-      cache_read_input_tokens: 100,
+-      input_tokens: 10,
+-      output_tokens: 5,
+-      service_tier: null,
+-    },
+-  })
+-
+ const overloaded = () =>
+   Response.json(
+     { error: { message: 'Overloaded', type: 'overloaded_error' }, request_id: null, type: 'error' },
+@@ -113,7 +94,10 @@ describe('LlmClient.layerClientFromKey', () => {
+     "createMessage answered hands the caller's recorder one answered usage, with the four token counts and the stop reason",
+     () =>
+       Effect.gen(function* () {
+-        const { usages } = yield* askMetered(() => Effect.succeed(answered()), createMessage)
++        const { usages } = yield* askMetered(
++          () => Effect.succeed(buildAnthropicAnswer('Hello')),
++          createMessage,
++        )
+ 
+         assert.deepStrictEqual(usages, [
+           {
+diff --git a/kernel/llm/__tests__/testing/anthropic.test-fake.ts b/kernel/llm/__tests__/testing/anthropic.test-fake.ts
+new file mode 100644
+index 00000000..91057d6f
+--- /dev/null
++++ b/kernel/llm/__tests__/testing/anthropic.test-fake.ts
+@@ -0,0 +1,65 @@
++import type { Generated } from '@effect/ai-anthropic'
++import { Effect, Layer, Redacted, Schema } from 'effect'
++import { HttpClient, HttpClientResponse } from 'effect/http'
++
++import { LlmClient } from '#kernel/llm/llm.client'
++
++/** A fixture: Anthropic's answer of one text block, `text`, for 130 tokens in and 5 out. */
++export const buildAnthropicAnswer = (
++  text: string,
++  stopReason: Generated.BetaStopReason | null = 'end_turn',
++) =>
++  Response.json({
++    content: [{ text, type: 'text' }],
++    id: 'msg_test',
++    model: 'claude-sonnet-5-5',
++    role: 'assistant',
++    stop_reason: stopReason,
++    stop_sequence: null,
++    type: 'message',
++    usage: {
++      cache_creation: null,
++      cache_creation_input_tokens: 20,
++      cache_read_input_tokens: 100,
++      input_tokens: 10,
++      output_tokens: 5,
++      service_tier: null,
++    },
++  })
++
++/** A fixture: Anthropic's refusal of a request, which no caller sends again. */
++export const buildAnthropicRefusal = () =>
++  Response.json(
++    {
++      error: { message: 'the request is refused', type: 'invalid_request_error' },
++      request_id: null,
++      type: 'error',
++    },
++    { status: 400 },
++  )
++
++const decodeAsked = Schema.decodeUnknownEffect(
++  Schema.fromJsonString(Schema.Struct({ model: Schema.String })),
++)
++
++/**
++ * A stub of Anthropic's API under the app's own metered client: it responds to each request by
++ * `respond`, given the language model the request asks.
++ */
++export const layerAnthropicTest = (respond: (model: string) => Effect.Effect<Response>) =>
++  LlmClient.layerClientFromKey(Redacted.make('sk-test-key')).pipe(
++    Layer.provide(
++      Layer.succeed(
++        HttpClient.HttpClient,
++        HttpClient.make((request) =>
++          (request.body._tag === 'Uint8Array'
++            ? decodeAsked(new TextDecoder().decode(request.body.body)).pipe(Effect.orDie)
++            : Effect.die(`a request body of ${request.body._tag}`)
++          ).pipe(
++            Effect.flatMap(({ model }) => respond(model)),
++            Effect.map((response) => HttpClientResponse.fromWeb(request, response)),
++          ),
++        ),
++      ),
++    ),
++  )
+diff --git a/kernel/llm/__tests__/testing/index.ts b/kernel/llm/__tests__/testing/index.ts
+new file mode 100644
+index 00000000..6d86ba15
+--- /dev/null
++++ b/kernel/llm/__tests__/testing/index.ts
+@@ -0,0 +1 @@
++export * from '#testing/llm/anthropic.test-fake'
+diff --git a/kernel/package.json b/kernel/package.json
+index 6a842305..e24858b0 100644
+--- a/kernel/package.json
++++ b/kernel/package.json
+@@ -5,7 +5,8 @@
+   "sideEffects": false,
+   "imports": {
+     "#kernel/*": "./*.ts",
+-    "#testing/data/e2e/*": "./data/__tests__/testing/e2e/*.ts"
++    "#testing/data/e2e/*": "./data/__tests__/testing/e2e/*.ts",
++    "#testing/llm/*": "./llm/__tests__/testing/*.ts"
+   },
+   "exports": {
+     "./config": "./config/index.ts",
+@@ -13,7 +14,8 @@
+     "./data/migrations": "./data/data-migrations.ts",
+     "./data/testing/e2e": "./data/__tests__/testing/e2e/index.ts",
+     "./llm": "./llm/index.ts",
+-    "./llm/model": "./llm/llm.model.ts"
++    "./llm/model": "./llm/llm.model.ts",
++    "./llm/testing": "./llm/__tests__/testing/index.ts"
+   },
+   "dependencies": {
+     "@alchemy.run/aws": "catalog:alchemy",

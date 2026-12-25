@@ -365,13 +365,13 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L14 | What the lab built for cases that are very unlikely, taken out on the owner's word (part 445) after the audit of parts 442 and 443: the price refresh's guard on `updatedAt`, the re-checks of a worktree's removal, the ask's and the retry's record made twice, the poll's delete past a failed hide and the settings writer's interrupted write, and the cases and doc sentences that only stage or tell such a race; then, on part 451, a message read with its active Run (`L11.9`) and the interruptible limits' check too, every remove-candidate of the audit; its keeps, the trunk's own handling among them, stay · visible: `make check`; `git diff --stat` of the step against the audit's lines | minimal | build | in progress: built (`L14.8` to `L14.18`), reviewed to `L14.18`, its fixes `L14.20`; merged into the lab's branch (#182); its close open |
 | L15 | Values written out in several places given one shared name each, from the review of part 453 ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)), on the owner's yes of part 455: the three limits of an ask as one type and one list of the contract; the path of the stack's env file and its advice; the e2e's wait; the destroying command's predicate of the worktree's tests; the queues' receive count; the Postgres version; the default mode; floci's endpoint; the limiters' doubles of the chat's tests; the test clock's start; and `SchemaField.insertOnly` for a column only the insert sets, with the sentence of `.claude/rules/data/models.md` that asks for the inline form; behaviour kept; after L14 · visible: `make check`; `git grep` of each value finds its one name | minimal | build | in progress: built (`L15.4` to `L15.14`, his answers `L15.17` to `L15.19`, its last commit `L15.25` over L16), reviewed to `L15.25`, its fixes `L15.20` and `L15.26`; merged into the lab's branch (#184); its close open |
 | L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: built (`L16.1` to `L16.12`), reviewed to `L16.12`, its fixes `L16.13` and `L16.14`; merged into the lab's branch (#183); its close open |
-| L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | in progress: opened at `L17.1` in its own tree; its Shape by a `shaper`, a plan check and a revision in one workflow, its `Decisions:` to the owner before its code |
+| L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | in progress: opened at `L17.1` in its own tree; its Shape drawn, checked and revised (`L17.4`); its three questions with the owner, no code before his answers |
 | L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | planned: opens after L17 |
 | L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | planned: opens after L17, before L18 |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-25, the owner present (parts 397 to 466). The lab's branch
+Resume: 2026-12-25, the owner present (parts 397 to 470). The lab's branch
 `refactor/chat-domain-unions` holds every step built so far, L16 the last (#183); draft
 PR #173 into `main`, not to be merged until he says so; the worktree
 `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's notes are written in this
@@ -380,14 +380,16 @@ tree from `L17.1` on (`.claude/worktrees/chat-domain-unions-L17-tests`,
 of its own). Where it stands:
 1. **L15** is merged (#184), **L16** (#183) and **L14** (#182) too; their closes are open
    with L10's.
-2. The price diff in business words (part 469) is built as `L16.15` and `L16.16` on the
-   fix branch `refactor/chat-domain-unions-L16.15`, in L16's tree, PR #185 into the lab's
-   branch; once merged, this tree takes the lab's branch forward when no agent reads it.
+2. The price diff in business words (part 469) and its rule's example (part 470) are
+   merged into the lab's branch (#185, #186), which this tree takes forward in the round
+   after `L17.4`.
 3. **L17**, in this tree, on part 463: the tests by level (the chat's integration cases
    at its use cases, the system suite's trim); its plan is
    [research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3, drawn
-   before L11 and L14 changed the chat, so its Shape checks each planned case against
-   L14's standard (no case that only stages a race or a crash at one statement).
+   before L11 and L14 changed the chat. Its Shape is written under `## L17` (`L17.4`),
+   its plan check in [research/l17/tests-plan-review.md](research/l17/tests-plan-review.md);
+   three questions wait for the owner (both race cases; the bare 500's handler case; the
+   other user's ask in the spend-limit case), and no code is built before his answers.
 4. **L18**, the three Effect diagnostics the `bun-lint` lab left off, after L17 (part
    466).
 5. **L19**, the rules made able to carry the lab's code, from the run on the rules
@@ -395,9 +397,9 @@ of its own). Where it stands:
    gaps), right after L17 and before L18 (part 470).
 At the close: the Intent's sentences of L10's Decision 7 as its review's I2 corrects
 them, PR #173's description, `Later`'s triage, the replays (part 437; L14 edits two
-rules, L15 one and a `CLAUDE.md` line, L16 one), the questions kept for him. Written at
-`L17.1`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and
-`branches.md`, then this file: `## L15`, `## L16`, Knowledge from part 453 and `Later`,
+rules, L15 one and a `CLAUDE.md` line, L16 two), the questions kept for him. Written at
+`L17.4`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and
+`branches.md`, then this file: `## L17`, `## L16`, Knowledge from part 453 and `Later`,
 whole; and `request.md` from part 453.
 
 **Where L8's work runs since `L8.1`:** the worktree
@@ -7462,6 +7464,12 @@ decided, 20 standing), which he asked for in part 400 ("в остальных а
   (the diff's parameters named `listed` and `stored`, a test title, the bent rule named
   in the message). On `L16.16` the main session's `make check`: exit 0, 600 unit and 156
   e2e cases, link check 0 errors. PR #185.
+- [N:ai] The fix's PR #185 is merged into the lab's branch (`1b5eed2a97`). A second fix,
+  `L16.17` on the branch `refactor/chat-domain-unions-L16.17`, rewords the example of
+  `verb-marks-the-kind-of-work` on the owner's "ok" of part 470, exactly the clause shown
+  to him, by the same `implementer`; `make doc-lint` and `make link-check` exit 0 here,
+  its checks 9 success and 1 skipped; merged as #186. No replay run. The replays to ask
+  at the close now count: L14 two rules, L15 one and a `CLAUDE.md` line, L16 two.
 
 ### Shape
 
@@ -7803,6 +7811,241 @@ git grep -nP 'LlmUsageTotalsFields|annotateCurrentSpan|identity\.model|\b(?!refr
   [levels-review.md](research/test-levels/levels-review.md); its rules landed at `L4.38`.
   Of the plan's rows this step is T2 (the chat's integration cases) and T3 (the system
   suite); T1 (both renames) is a lab of its own after `main`, T4 and T5 stay in `Later`.
+- [N:ai] The Shape, by one workflow (a `shaper`, `opus high`; Rules and Design, `opus
+  high`; a second reader; the `shaper` again; five agents, 1,304,517 tokens): 12 findings,
+  12 confirmed, 10 taken in the second draft, 2 the owner's (questions 2 and 3). Only
+  tests, their support and `docs/knowledge/` change. Not run by anyone yet: the system
+  suite's five cases and the stand, which are type-checked and linted only; least sure is
+  that floci refuses a send to an absent queue's URL quickly.
+
+### Shape
+
+Second draft, by a `shaper`, revised on the plan check's findings
+([research/l17/tests-plan-review.md](research/l17/tests-plan-review.md)). Its diffs:
+[research/l17/tests-v2.diff](research/l17/tests-v2.diff) whole, by commit under
+`research/l17/commits-v2/`, the "yes" of questions 2 and 3 under
+`research/l17/commits-v2/answers/`. The draft numbers its commits `L17.4` to `L17.6`; the
+build takes the ids free when it runs, as this section's own rounds took `L17.4` on. All
+rows are still to build; the three questions are put to the owner before any code.
+
+Drawn against `ffd77b63ea`; the diff also applies on this tree's `6500ffb6b4` and on the lab's branch at `1b5eed2a97`, which holds #185 (`git apply --check`). `L17.2` and `L17.3` are taken by rounds of `lab.md`, so the build's ids here open at `L17.4`; the main session gives the next free ones. Only tests, their support and `docs/knowledge/` change: no behaviour is added, and no production file.
+
+Second draft, on the plan check's findings. Taken as their second readers left them: R1 (both refused writes compared by the constraint that refused), R2 with D4 (the limit's refusal compared whole), R3 (the probe refused, Decision 2), R4 with D5 (the comment's 0.8), D1 (a handler case for the message's `200`), D2 (the send's place in the order is a unit's), D3 (the title), D6 (one scripted answer, three copies gone; the old Decision 2 goes with it). R5 and R6 are the owner's: questions 2 and 3, not built.
+
+**Already there:** what T2 and T3 ask for and a case already proves.
+
+| Asked | Proven by |
+|---|---|
+| Two retries, or two asks, at once: one active Run a chat | `application/core/chat/__e2e__/infra/data/run.repository.e2e.ts` 'dies on a second active Run of one chat, storing none' and 'with a second active Run of one chat dies, storing none of the list'; `kernel/data/__e2e__/chat/run.table.e2e.ts` 'refuses a second active Run in a chat through the partial unique index' |
+| A rival settles the Run while the assistant answers | the guard's miss: `run.repository.e2e.ts` "dies once a rival's write moved the Run from the status it was read in, writing nothing"; the reaction: `reply-to-message.use-case.test.ts` 'dies on a completed write to a Run finished meanwhile, failing no Run' (retitled here); the rollback of a death in that transaction: the new refused completion below |
+| An event for a Run left `started` | `reply-to-message.use-case.test.ts` 'of a Run some worker started fails RunStartedError, …'; `run.repository.e2e.ts` 'started → failed stores …'; the retry after a failed Run: the kept system case |
+| A new user whose credential Postgres refuses is not stored | `application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts` 'of a credential another user holds dies and stores no user' |
+| `GET /identity`; the 429 bodies; `DELETE`'s 204 | `apps/api/__tests__/identity/identity.handler.test.ts` 'GET /identity with the cookie of a known user is 200 …'; the refusal rows and the `DELETE` case of `apps/api/__tests__/chat/chat.handler.test.ts` |
+
+**Decisions:**
+
+Rules departed from, with the cost:
+
+1. **No race case for two asks, nor for two retries.** `backend-behaviour-proven-on-the-backend` (strict) asks a guard against rivals for "rival requests sent at once"; his standard (parts 430, 445, 451, "any other of such type"; `L14.18` took the same race out of the registration) leaves two overlapping calls of one user without a case, the loser's result being a loud 500. By `two-rules-pull-apart` step 1 his word wins. The index stays proven by a second insert, one after the other. Cost: no case sends rivals at once at that index. The audit's two readers had marked both cases "keep" (A17), and [plan.md](research/test-levels/plan.md) kept the asks and moved the retries, before his standard; so it is also question 1 below.
+
+First of its kind, for the owner to read whole:
+
+2. **`@app-template/kernel/llm/testing`**, a new entry: the metered client over a scripted Anthropic API. First of its kind in `kernel/llm`, searched: `git grep -n "testing" kernel/package.json` (only `data/testing/e2e`); its form is `packages/aws/queue/testing`'s. Used by the reply's integration file, the stand and the three unit files that each held a copy of the scripted answer (`chat-assistant.llm.test.ts:57`, `user-llm-usage-meter.test.ts:54`, `kernel/llm/__tests__/llm.client.test.ts:29`). The boundary seen refusing (`check-change-seen-failing`): from `application/`, `tsc -b` refuses `@app-template/kernel/llm/__tests__/testing/anthropic.test-fake` and `#testing/llm/anthropic.test-fake`, each with TS2307, while `@app-template/kernel/llm/testing` beside them resolves; `L17.4`'s message says so.
+3. **`layerStandTest(options)`** in place of the constant `StandTest`: the first stand a case sets. Its neighbour in form is `layerChatTest(mocks, leaves)` (`application/core/chat/__tests__/testing/chat.test-layer.ts:65`).
+
+No data-model row. Cases of a kind never deferred (money, lost data): the paid call that stays billed, one reply billed for one message, the spend limit; all drawn.
+
+`Assumed:` lines:
+
+- `[N:ai] Assumed:` (a) **the retry gets no integration file**, though the policy taken in part 280 names it. Its one write is one insert; what Postgres decides of it is the index, already proven (Decision 1). Options: none (0 files); one race case (1 file). Pick: none.
+- `[N:ai] Assumed:` (b) **two deliveries at once do get a case.** SQS repeats deliveries by its own contract; it is no act of a user, and the failure is silent: the model is paid twice (the audit's C9 and D9, both "keep"). `levels.md` names this very case as its example.
+- `[N:ai] Assumed:` (c) **a refused delete gets no case at any level.** `ChatRepository.delete` is one `DELETE`; that one statement takes all its cascades back is Postgres's own, and no line of ours removed would turn such a case red (read, not run). What is ours, the cascade and the scope to the user, is held by `chat.repository.e2e.ts` "removes the chat with its messages and Runs, …" and "of an unknown chat or of another user's dies …"; the `500` is the framework's own (question 2).
+- `[N:ai] Assumed:` (d) **an event for a Run left `started` gets no system case** (the plan's third new one): the pieces are proven (table above), and a crashed worker is a crash at one statement by his standard. What stays unproven is the assembly alone.
+- `[N:ai] Assumed:` (e) **the refused send's case makes no retry**: the retry after a failed Run is the case before it, and a second would repeat it.
+- `[N:ai] Assumed:` (f) **the language model's refusal is a 400**, which `LlmCall.ask` does not send again; a 529 would add 3 s of waits to the case and show the retry policy, which is a unit's.
+- `[N:ai] Assumed:` (g) **the stand sets an absent URL for one queue of the api's sends**, not a doubled send and not a deleted queue: the refusal is then SQS's own, and the scope's `deleteQueue` still finds its queue.
+- `[N:ai] Assumed:` (h) **the ask's unit case no longer counts at the transaction's open and close.** It read a double's transaction; the rollback now stands on Postgres. Cost: with the transaction removed from the ask, `make test-unit` stays green and only the e2e run is red (run). That the event is sent after the store stays a unit's: the case "reads the chat, then checks the limits …" now records the send too, as no unit case showed it before. The reply keeps one unit case of its transaction, as it claims another thing: the transaction opens only after the model has answered.
+- `[N:ai] Assumed:` (i) **the identity journey is folded** into the message's: `chat.userId` is the id `recognise` gave, so the cookie is recognised by the next request. `GET /identity` itself is a handler's case.
+- `[N:ai] Assumed:` (j) **the roadmap's item "No test over Postgres runs a worker's lost race of a completion"** goes, as its halves are now each proven on Postgres; the item on the four timeouts of 2026-11-27 is cut to what still stands.
+- `[N:ai] Assumed:` (k) **`buildAnthropicRefusal` stays beside the scripted answer**, though one file uses it (`test-support-lives-with-its-users`, form, would keep it in `chat.e2e.ts`), and `chat-assistant.llm.test.ts` and `llm.client.test.ts` keep their own error bodies. No finding asked for either. Options: as drawn; the refusal moved into `chat.e2e.ts` (about 11 lines, `L17.6` alone); one shared error body for all three. Pick: as drawn.
+
+Tagged `decided`: 0; the plan check's findings are answered above.
+
+Three questions, each answered by "yes" or "no". The diff holds the "no" of questions 2 and 3; the "yes" of each is a drawn patch over `L17.6`.
+
+1. `[Q:ai]` **Two asks and two retries of one chat at the same moment: do both race cases leave the suite?** I recommend yes: it is the kind you told us to drop, the loser gets an error it can see, and the index is proven by itself. The other answer costs one integration case each at `ask` and `retry` (about 25 lines each); neither goes back to the system suite.
+2. `[Q:ai]` **"An ask that dies is a bare 500": does this handler case go?** No line of ours makes that answer: an empty `500` for a defect is Effect's own (`repos/effect/packages/effect/src/http/HttpServerError.ts:379`), and `test-checks-a-requirement` (form) wants no case of what a framework guarantees. [plan.md](research/test-levels/plan.md) asked for it, so it is yours to drop.
+   - Yes (my pick): `L17.6` loses one hunk, 15 lines of `apps/api/__tests__/chat/chat.handler.test.ts` (`answers/question-2-yes.diff`); 598 unit cases. The removed system cases' `500` then goes with no other case named, as it checked nothing of the code's own, and the message says so.
+   - No: the case stays, and the message gives its reason: a failure tells the browser nothing, pinned as a security requirement. It turns red the day someone answers a defect otherwise.
+3. `[Q:ai]` **In the spend-limit system case, does the other user's ask go?** The case makes two acts (`case-reads-whole`, form), and the second shows only that the sum is one user's, which `llm-usage.repository.e2e.ts:163` proves ("the user's usages in the range, past another period's and another user's"). The plan's row names it ("and another user passes").
+   - Yes (my pick): the case loses the other user's chat and ask, and its title ends at 'is refused the next ask' (`answers/question-3-yes.diff`, `apps/e2e/api/chat.e2e.ts` alone, +1 −9).
+   - No: as drawn, and `L17.6`'s message says the plan's row asked for the second act.
+
+**Rule or `CLAUDE.md` edits:** none needed.
+
+**Examples:**
+
+- *An ask is kept whole or not at all.* Given a user's empty chat, and a Postgres that refuses the Run; when the user asks; then the ask dies on that refusal and no message is stored. Seam: `AskMessageUseCase.ask` over Postgres.
+- *A reply is kept whole or not at all, and a paid call stays paid.* Given a queued message whose reply is due a cut of the context, and a Postgres that refuses the Run's completion; when the worker replies; then no reply and no cut are stored, the Run is failed, and both calls of the model (reply, summary) stay billed. Seam: `ReplyToMessageUseCase.reply` over Postgres, Anthropic's API scripted.
+- *One message is paid for once.* Given a queued message; when SQS delivers it twice at once; then the user is billed for one reply. Same seam.
+- *An event is sent only for a stored message.* Given a user within their limits; when they ask; then the message and its Run are stored, and the event is sent after them. Seam: `AskMessageUseCase.ask`, in memory.
+- *A message is read by its id.* Given a chat's stored reply; when its user reads it; then 200 with the message and its Run, no usage on the wire. Seam: the api's route, in memory.
+- *A defect tells the browser nothing* (while question 2 is "no"). Given an api whose ask dies; when the browser asks; then it gets a 500 with an empty body. Seam: the api's route, in memory.
+- *A failed reply can be retried.* Given a chat whose reply the language model refused; when the user retries; then the worker answers and a reload shows question and answer. Seam: the api, both apps.
+- *An event nobody can take is no silent wait.* Given a queue SQS refuses; when the user asks; then the answer holds a failed Run, and so does the chat. Seam: the api, both apps.
+- *A limit holds across the two processes.* Given a limit one reply reaches; when the user asks again; then 429 and nothing stored, while another user's ask passes (this half while question 3 is "no"). Seam: the api, both apps.
+
+#### T2: the chat's integration cases
+
+Files under `application/core/chat/__e2e__/use-cases/`; neighbours `application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts:29` and `application/supporting/usage/__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts:39`.
+
+| Planned case | Fate | Where, and why no lower level holds it | Break seen red |
+|---|---|---|---|
+| An ask whose Run is refused | **drawn** | `ask-message.use-case.e2e.ts` › `AskMessageUseCase` › `ask` › 'whose Run Postgres refuses dies, keeping no message'. A double takes no write back | `transaction.run` off `storeMessage`: the message is kept. The ask dying before its first write: red, as the defect is not the constraint's |
+| A refused completion | **drawn** | `reply-to-message.use-case.e2e.ts` › `ReplyToMessageUseCase` › `reply` › 'whose completed Run Postgres refuses keeps no reply and no cut of the context, ends the Run failed and stays billed'. The same, and the usage row's survival | `transaction.run` off `completeRun`: the reply is kept. The cut before the transaction: the cut is kept. The model's calls inside the transaction: no usage is left. `onError`'s write gone: the Run is not failed. The completion dying before its first write: red |
+| Two deliveries at once | **drawn** | same file › 'of one message delivered twice at once bills its user for one reply'. Only Postgres lets one of two guarded writes win | the start's `where` gone: billed twice, red in 10 runs of 10; green in every run with it |
+| A rival settles the Run meanwhile | not drawn: proven in its parts | see `Already there` | – |
+| Two retries at once | not drawn: his standard, parts 430, 445, 451 | see `Already there`, Decision 1 | the index dropped: both `run.repository` cases red |
+| A refused delete | not drawn: nothing of the code's own | Assumed (c) | – |
+
+What T2 changes in the cases there are:
+
+| Case at `ffd77b63ea` | Fate | Its claim, afterwards |
+|---|---|---|
+| `reply-to-message.use-case.test.ts:529` "writes the cut, the reply and its Run's end in one transaction, …" | removed | the refused completion (red with either write out of the transaction) |
+| `:568` 'of a Run finished meanwhile dies in the transaction that holds the cut and the reply' | removed | that it dies: `:772`; the rollback: the refused completion; that the write names the status it was read in: 'moves the Run to started, then writes …' (red with the guard gone) |
+| `:772` 'dies on a completed write to a Run finished meanwhile, failing no Run and taking its message back' | title narrowed to '…, failing no Run' | itself; it never looked at a message |
+| `ask-message.use-case.test.ts:49` "reads the chat, then inserts … in one transaction, …" | narrowed: the count and "in one transaction" go | itself; the transaction: the refused ask |
+| the ask's "reads the chat, then checks the limits with the owner, then stores the user's message and its Run" | extended: '…, then sends the message's event' | itself (red with the send before the store) |
+| `title-chat.use-case.test.ts:85` 'of a first message of 3 000 characters asks from its first 2 000' | folded into `:28`, whose message is now 3,000 characters | "titles the user's untitled chat from the first 2 000 characters of …" (red with the cut at 3,000) |
+| `run.repository.e2e.ts:276` 'reads a completed Run by its id' | removed | 'started → completed stores …' and 'to completed stores the reply and its usage, …' (both red with `getOne` finding no completed Run) |
+
+Edited without a claim touched: `chat-assistant.llm.test.ts`, `user-llm-usage-meter.test.ts` and `llm.client.test.ts` drop their copy of the scripted answer for `buildAnthropicAnswer`; no assertion changes, and three cases turn red when the shared one ignores its `stopReason`.
+
+#### T3: the system suite
+
+| Case at `ffd77b63ea` | Fate | What proves its claim after |
+|---|---|---|
+| `chat.e2e.ts:37` "a user's message is answered and titled by the worker" | kept, the next and `identity.e2e.ts:10` folded in | "a new user's message is answered and titled by the worker, and a reload lists both messages". Its read of one message goes: the `200` of `GET /chats/:chatId/messages/:messageId` is the new handler case's |
+| `:81` "a reload after the reply lists the chat's two messages …" | folded | the journey |
+| `:112` 'of two concurrent asks of one chat, …' | removed | the index: the `run.repository` and `run.table` cases; the loser keeps nothing: the refused ask; `RunActiveError`: the ask's unit case "refused by its chat's Run in work …" |
+| `:154` "another user's delete of a chat is ChatNotFoundError and removes nothing" | kept | itself |
+| `:175` 'an ask whose Run is refused …' | removed | the refused ask; its `500` is the framework's own (question 2) |
+| `:213` 'a Run whose move to completed Postgres refuses …' | removed | the refused completion |
+| `:249` 'a retry after a failed Run is answered by the worker, …' | kept; the language model refuses, no longer Postgres | 'a chat whose reply the language model refused is answered once its user retries' |
+| `:296` 'of two concurrent retries of one failed chat, …' | removed | the index's cases; `RunNotRetryableError`: the retry's unit case and the handler's row |
+| `:353` 'a refused chat delete keeps every row' | removed | Assumed (c); its read of a message by id: the new handler case; its `500` is the framework's own (question 2) |
+| `identity.e2e.ts:10` 'get answers the identity recognise gave' | folded, the file goes | the journey; `GET /identity`: its handler case |
+| `identity.e2e.ts:24` 'a recognise whose credential is refused stores no user' | removed | `register-user.use-case.e2e.ts` 'of a credential another user holds dies and stores no user' (red with its transaction gone); its `500` is the framework's own (question 2) |
+
+New:
+
+| Case | What no lower level shows | Of the stand | Break for the build to see red |
+|---|---|---|---|
+| system: 'an ask whose event the queue refuses is answered with its Run failed' | SQS's own refusal through the real send, the write that settles it and the wire | `refusedQueue` | the `catchTag('QueueError', …)` of `ask` removed |
+| system: "a user whose reply reached their spend limit is refused the next ask, and another user's passes" (its second half open in question 3) | the worker writes the bill, the api reads it | `userLlmUsageLimit` | `ensureBelowLimit` out of `RunLimiter`; apart, `meter.billTo` out of the reply |
+| handler, `apps/api/__tests__/chat/chat.handler.test.ts`: 'GET /chats/:chatId/messages/:messageId is 200 with the message and its Run, each by its own keys' | it is the lowest that shows it; the file held only the route's 404 | – | seen: the route answering 202; the route dying |
+| the same file, open in question 2: 'an ask that dies, as on a write Postgres refuses, is a bare 500' | it is the lowest that shows it | – | seen: a defect answered as `RunActiveError`, 409 |
+
+For the kept ones: the journey, the send out of `ask`; the retry, `MessageRetriedQueue`'s handler out of `apps/queues`; the stranger, `userId` out of the delete's `where`.
+
+#### The stand
+
+`apps/e2e/testing/stand.test-layer.ts`:
+
+```ts
+// before
+export const scriptedAnswers = { reply: { text, usage }, title: ChatTitle.make('Scripted chat title') }
+export const StandTest: Layer<ApiClient | StrangerApiClient | HttpClient | PgClient | SqlClient | SQSService | …>
+
+// after
+export const scriptedAnswers = { reply: '…', title: 'Scripted chat title' }
+export interface StandOptions {
+  readonly respondToReply?: Effect.Effect<Response>
+  readonly userLlmUsageLimit?: LlmUsageLimit
+  readonly refusedQueue?: (typeof AppQueues.queues.classes)[number]['queueName']
+}
+export const layerStandTest = (options: StandOptions = {}) => Layer<ApiClient | StrangerApiClient | HttpClient | …>
+```
+
+The worker runs the chat's real `ChatAssistant` over the scripted API, so a reply is billed as in production. No case reads Postgres behind the apps any more, so the stand no longer publishes its clients. Each option is there for one case, and without it that case has no way to its fault.
+
+`kernel/llm/__tests__/testing/anthropic.test-fake.ts`, entry `@app-template/kernel/llm/testing`:
+
+```ts
+export const buildAnthropicAnswer: (
+  text: string,
+  stopReason?: Generated.BetaStopReason | null, // 'end_turn' by default
+) => Response
+export const buildAnthropicRefusal: () => Response
+export const layerAnthropicTest: (
+  respond: (model: string) => Effect.Effect<Response>,
+) => Layer.Layer<AnthropicClient.AnthropicClient>
+```
+
+It builds on `LlmClient.layerClientFromKey` (`kernel/llm/llm.client.ts:34`), `HttpClient.make` and `HttpClientResponse.fromWeb` as `chat-assistant.llm.test.ts:28-37` does.
+
+#### Rows
+
+| Unit | Neighbour |
+|---|---|
+| `ask-message.use-case.e2e.ts`, `AskMessageTest` | `register-user.use-case.e2e.ts:12` |
+| `reply-to-message.use-case.e2e.ts`, `ReplyToMessageTest`, `storeAsked`, `reply` | `register-user.use-case.e2e.ts:12` |
+| `anthropic.test-fake.ts` with its `index.ts` and the lines of `kernel/package.json` | first of its kind in `kernel/llm` (Decision 2) |
+| `layerStandTest`, `StandOptions` | `chat.test-layer.ts:65` (Decision 3) |
+| the handler's two cases | `chat.handler.test.ts`, 'a chat before its first ask reaches the wire with a null Run' and "an ask past the limit reaches the api's client …" |
+
+#### Counts by level
+
+| Level | Before | After | Failure cases |
+|---|---|---|---|
+| unit | 600 (run) | 599 (run); 598 on question 2's yes | three go, one of them a failure; a success and a failure come: the number of failures stands, one fewer on question 2's yes |
+| integration | 145 (application 69) | 147 (application 71, run) | three failures come, one success goes |
+| system | 11 | 5 | 8 of 11 (73 %) → 4 of 5 (80 %) |
+| the e2e run | 156 | 152 | |
+
+The audit's shares for unit (43 %) and integration (47 %) were of 550 and 123 cases; I did not count them again over the cases added since.
+
+#### Sentences made false, each edited in its commit
+
+- `docs/knowledge/testing.md`: "the chat's use cases prove it by system tests, user's registration by integration tests"; the double's table "or a system case through the api" (both `L17.4`); the seams' row "the journey, a race, a rollback"; a line added to "How bugs are caught" (`L17.6`).
+- `docs/knowledge/tooling.md`: the "flow" row's "that no request of the api reaches" (`L17.4`); the "assembled" row, "The journey, in the `apps/e2e` test app", the breakpoint's `StandTest` (`L17.6`).
+- `docs/knowledge/ai.md`: "The system tests run no language model: their stand gives the worker a scripted `ChatAssistant`". `docs/knowledge/architecture.md`: `StandTest`. `docs/knowledge/roadmap.md`: the four timeouts, the retry race's bare `500`, the lost race's item (all `L17.6`).
+- Left: `docs/research/alchemy-native-apps.md:197` names `StandTest`, a dated record.
+- No sentence of a `CLAUDE.md` turns false, and no comment outside the files changed.
+
+#### Commits, in order
+
+Each was type-checked, linted, format-checked, `doc-lint`ed and run over the unit project alone, on the one before.
+
+| Commit | Subject after the id | Files | Lines | Unit cases |
+|---|---|---|---|---|
+| `L17.4` | `:white_check_mark: test(chat-domain-unions): L17.4` Prove the ask and the reply on Postgres | 12 | +293 −215 | 598 |
+| `L17.5` | `:white_check_mark: test(chat-domain-unions): L17.5` Fold two cases another already holds | 2 | +8 −53 | 597 |
+| `L17.6` | `:white_check_mark: test(chat-domain-unions): L17.6` Keep at system what only both apps show | 10 | +227 −403 | 599 |
+| **All** | | 21 | +528 −671 | |
+
+Each message carries its rows of the tables above (`removed-case-leaves-its-claim-proven`); `L17.4`'s also names the probe of Decision 2; `L17.6`'s names Decision 1 and `backend-behaviour-proven-on-the-backend`, the new handler case for the message's `200`, and the answers to questions 2 and 3. Diffs: `tests-v2.diff` whole, `commits-v2/commit-L17.<r>.diff` one each, `commits-v2/answers/question-<n>-yes.diff` for the two answers, each folded into `L17.6` before it lands.
+
+**Visible check:** `make check`, exit 0, with 599 unit (598 on question 2's yes) and 152 e2e cases (the base's own later commits aside), and this finds nothing:
+
+```sh
+git grep -nE '\bStandTest\b|ALTER TABLE' -- apps docs/knowledge
+```
+
+**For `Later`**
+
+- The run limit and the service's budget have no case over real rows behind a route; the spend limit now has one.
+- With no price imported, each reply and title in the stand logs a warning, "usage priced by defaults"; the system run's output gains those lines.
+- No bug was found in the code under test.
+
+**Unverified:**
+
+- **The system suite was not run** (`apps/e2e` needs the tree's stage): the five cases, the stand and their breaks are type-checked and linted only. Least sure: that floci refuses a send to an absent queue's URL with an error the SDK does not repeat for long; if it does not, `refusedQueue` needs another way.
+- What a temporary integration case of the first draft showed in its place, on Postgres and since deleted, not rerun here: with a limit of 1 nanousd a replied user's next ask fails `LlmUsageLimitReachedError` and another user's passes; the scripted title decodes; a scripted 400 fails the reply without a wait.
+- `make check` whole; the integration cases of `kernel/` and `packages/` (76, counted, not run). The 71 of `application/` ran twice on my own `postgres:18-alpine` (71 passed each time), without TLS, not on floci's cluster.
+- That no line of ours removed would turn a refused-delete case red: read, not run.
+- The integration count is the first draft's: before (145) is the after's, counted by a run that skips every case, less the three new and plus the one removed; with 11 it gives the 156 of the last `make check` in the notes.
 
 ## Knowledge
 

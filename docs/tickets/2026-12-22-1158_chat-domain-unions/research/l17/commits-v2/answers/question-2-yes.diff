@@ -1,0 +1,26 @@
+diff --git a/apps/api/__tests__/chat/chat.handler.test.ts b/apps/api/__tests__/chat/chat.handler.test.ts
+index 2428e6fd..22a237de 100644
+--- a/apps/api/__tests__/chat/chat.handler.test.ts
++++ b/apps/api/__tests__/chat/chat.handler.test.ts
+@@ -330,21 +330,6 @@ describe('chats', () => {
+     }).pipe(Effect.provide(asOwner(mocks))),
+   )
+ 
+-  it.effect('an ask that dies, as on a write Postgres refuses, is a bare 500', () =>
+-    Effect.gen(function* () {
+-      const http = yield* HttpClient.HttpClient
+-
+-      const response = yield* http.post(askPath, { body: HttpBody.jsonUnsafe(hello) })
+-
+-      assert.strictEqual(response.status, 500)
+-      assert.strictEqual(yield* response.text, '')
+-    }).pipe(
+-      Effect.provide(
+-        asOwner({ userChats: { askMessage: () => Effect.die('relation "runs" refused a row') } }),
+-      ),
+-    ),
+-  )
+-
+   it.effect("an ask past the limit reaches the api's client with the time it renews", () =>
+     Effect.gen(function* () {
+       const api = yield* ApiClient
