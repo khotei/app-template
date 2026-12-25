@@ -142,8 +142,8 @@ doc-lint: ## Lint the Markdown outside docs/tickets: width, paths, rule filters,
 SHELLCHECK_IMAGE = koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
 LYCHEE_IMAGE = lycheeverse/lychee:0.24.2@sha256:eaff3e0a13603c9a701accfcc84f44158bb77bf36ecfa4622b626056c3463892
 
-sh-lint: ## Lint the shell scripts outside repos/ and docs/tickets/ with ShellCheck (Docker running)
-	@git ls-files -z -co --exclude-standard -- '*.sh' ':!:repos/' ':!:docs/tickets/' | xargs -0 -r \
+sh-lint: ## Lint the git hooks and the shell scripts outside repos/ and docs/tickets/ with ShellCheck (Docker running)
+	@git ls-files -z -co --exclude-standard -- '*.sh' '.husky/*' ':!:repos/' ':!:docs/tickets/' | xargs -0 \
 		docker run --rm -v "$(CURDIR):/mnt" -w /mnt $(SHELLCHECK_IMAGE) --rcfile .misc/lint/shellcheckrc
 
 # The folders of .claude/ are listed: a glob over all of it walks .claude/worktrees/, every tree's

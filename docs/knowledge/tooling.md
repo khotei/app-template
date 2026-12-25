@@ -28,6 +28,8 @@ language service's, in `make typecheck`.
 the repo and not the template's code. `make doc-lint` hands `markdownlint-cli2` its config with
 `--config`, so an editor's markdownlint, which looks for a config by name, does not apply the
 repo's rules; `make sh-lint` hands ShellCheck its config with `--rcfile` for the same reason.
+It reads the `*.sh` outside `repos/` and `docs/tickets/`, and the git hooks of `.husky/`, each hook
+naming its shell by a `# shellcheck shell=sh` line, as Husky runs it by `sh` and it has no shebang.
 Markdown is markdownlint's alone: `bun fmt` ignores `**/*.md`.
 
 One unit file, or the tests whose name matches, through vitest itself (`vitest` without `run`
