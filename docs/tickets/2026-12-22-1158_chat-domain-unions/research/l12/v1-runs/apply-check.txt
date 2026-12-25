@@ -1,0 +1,24 @@
+# over the lab branch at 8db0a381b7, read-only (git apply --check)
+modules-layout-shape-v1: applies
+modules-layout-rule-globs-v1: applies
+# in the copy: the three commits in turn give the tree the whole diff gives
+commit-1, commit-2 and commit-3 in turn: tree 91589c9d45400616843513d43b2416e5eb7721d8
+modules-layout-shape-v1.diff alone:       tree 91589c9d45400616843513d43b2416e5eb7721d8
+# the instruction diffs, after the code
+applies: modules-layout-rule-globs-v1.diff
+applies: domain-acts-rules-v5.diff
+applies: usage-rules-v12.diff
+applies: user-identity-rules-v7.diff
+applies: modules-layout-instructions-v1.diff
+# the globs after the three rule diffs in place of before them
+applies
+doc lint with all of them: exit 0
+# option-refresh-use-case-name-v1.diff over the move and the globs
+applies
+# old paths left, after the three commits (docs/tickets aside)
+application/CLAUDE.md:16:- `user` and `usage` hold `domain/`, `data/` (entities and repositories) and `services/facade/`
+application/CLAUDE.md:18:  holds `domain/` and `services/facade/`. Their services are `.service`; a file added to one
+# services with the suffix left
+scripts/scripts-program.service.ts
+scripts/stage/stage.service.ts
+scripts/worktree/worktree.service.ts

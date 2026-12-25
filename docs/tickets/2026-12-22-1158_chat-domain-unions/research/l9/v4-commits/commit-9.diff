@@ -1,0 +1,308 @@
+diff --git a/application/generic/user/__e2e__/data/user.repository.e2e.ts b/application/generic/user/__e2e__/data/user.repository.e2e.ts
+index a3fa6256..48ca2a90 100644
+--- a/application/generic/user/__e2e__/data/user.repository.e2e.ts
++++ b/application/generic/user/__e2e__/data/user.repository.e2e.ts
+@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
+ import { DateTime, Effect, Exit, Layer, Schema } from 'effect'
+ import { SqlError } from 'effect/sql'
+ 
+-import { CredentialColumns, credentials, DatabaseClient, users } from '@app-template/kernel/data'
++import { credentials, DatabaseClient, users } from '@app-template/kernel/data'
+ import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+ import { SchemaRowCodec } from '@app-template/packages/schema'
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+@@ -92,9 +92,7 @@ describe('UserRepository', () => {
+         const answered = yield* repository.insertCredential(credential)
+ 
+         assert.isUndefined(answered)
+-        assertSchemaEquals(Schema.Array(CredentialColumns), yield* db.select().from(credentials), [
+-          credential,
+-        ])
++        assert.deepStrictEqual(yield* db.select().from(credentials), [credential])
+       }).pipe(Effect.provide(RepositoryTest)),
+     )
+ 
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 79549558..3c74a52a 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -329,7 +329,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | the app's queues and their handlers | `apps/queues/queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
+ | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/core/chat/infra/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's message text and Run usage; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
+ | service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, a `Result` failed on a cell or a model it cannot read, of which the client dies |
+-| tables, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)) ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/chat.table.ts`; `kernel/data/relations.ts` | `chats`, `relations` |
++| tables, relations: a table with the values its checks declare and, where a read nests its row, its `<Name>Columns` ([database.md](database.md)) ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/run.table.ts`; `kernel/data/relations.ts` | `runs`, `RunColumns`, `relations` |
+ | repository, in the module that writes the table; the bucket's, with its entity, in the kernel | `application/generic/user/data/user.repository.ts`; `application/supporting/usage/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
+ | database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
+ | database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index 134fd9d0..7e98ce44 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -15,8 +15,8 @@ is reached only through Effect: every query is an `Effect`, never a promise.
+ ## Schema and entity files
+ 
+ The data layer, `kernel/data/<topic>/`, declares each table in `<name>.table.ts`, with its
+-columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a repository or a test reads
+-it. No table has an entity: the repositories speak their modules' models, chat's keeping the shape
++columns' schema `<Name>Columns` (`createSelectSchema(<table>)`) where a read nests the table's row.
++No table has an entity: the repositories speak their modules' models, chat's keeping the shape
+ of a read's row in their own file; the bucket's entity is `kernel/data/file/file.entity.ts`. What
+ each may import: [kernel/CLAUDE.md](../../kernel/CLAUDE.md), and for a module's `data/`,
+ [application/CLAUDE.md](../../application/CLAUDE.md).
+@@ -132,8 +132,9 @@ yield* chats.update([first, second]) // one statement a chat, in the caller's tr
+   `UserRepository.insertCredential` takes the credential `{ hash, kind, userId }` with no codec, as
+   no model declares its row, its caller setting `userId` from the user it stored; it takes one, no
+   list, and answers nothing, as a span keeps what its effect answers and a hash belongs in none.
+-- A `jsonb` column carries its shape's type (`jsonb().$type<RunFailure>()`),
+-  declared as a schema beside the table, so the row Drizzle returns fits the model's.
++- A `jsonb` column carries its shape's type (`jsonb().$type<RunFailure>()`), declared beside the
++  table, as a schema where the row's columns schema reads it, so the row Drizzle returns fits the
++  model's.
+ 
+ ## Relations
+ 
+diff --git a/kernel/data/__e2e__/chat/chat.entity.e2e.ts b/kernel/data/__e2e__/chat/chat.entity.e2e.ts
+index 01535ceb..8b227656 100644
+--- a/kernel/data/__e2e__/chat/chat.entity.e2e.ts
++++ b/kernel/data/__e2e__/chat/chat.entity.e2e.ts
+@@ -1,12 +1,11 @@
+ import { eq } from 'drizzle-orm'
+ 
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, Schema } from 'effect'
++import { Effect } from 'effect'
+ 
+ import { flipSqlError } from '@app-template/packages/db/testing/e2e'
+-import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+-import { ChatColumns, chats } from '#kernel/data/chat/chat.table'
++import { chats } from '#kernel/data/chat/chat.table'
+ import { DatabaseClient } from '#kernel/data/database.client'
+ import { users } from '#kernel/data/user/user.table'
+ import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
+@@ -67,7 +66,7 @@ describe('chats', () => {
+       yield* db.delete(users).where(eq(users.id, userId))
+ 
+       const rows = yield* db.select().from(chats)
+-      assertSchemaEquals(Schema.Array(ChatColumns), rows, [])
++      assert.lengthOf(rows, 0)
+     }).pipe(Effect.provide(DatabaseClientTest)),
+   )
+ })
+diff --git a/kernel/data/__e2e__/llm/llm-price.table.e2e.ts b/kernel/data/__e2e__/llm/llm-price.table.e2e.ts
+index 135890d1..e80f12e0 100644
+--- a/kernel/data/__e2e__/llm/llm-price.table.e2e.ts
++++ b/kernel/data/__e2e__/llm/llm-price.table.e2e.ts
+@@ -4,10 +4,10 @@ import { Effect } from 'effect'
+ import { flipSqlError } from '@app-template/packages/db/testing/e2e'
+ 
+ import { DatabaseClient } from '#kernel/data/database.client'
+-import { type LlmPriceColumns, llmPrices } from '#kernel/data/llm/llm-price.table'
++import { llmPrices } from '#kernel/data/llm/llm-price.table'
+ import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
+ 
+-const sonnet: LlmPriceColumns = {
++const sonnet = {
+   cacheReadNanousd: 100,
+   cacheWriteNanousd: 2_500,
+   createdAt: new Date('2026-12-14T00:00:00.123Z'),
+@@ -16,7 +16,7 @@ const sonnet: LlmPriceColumns = {
+   model: 'claude-sonnet-5-5',
+   outputNanousd: 10_000,
+   updatedAt: new Date('2026-12-14T00:00:00.123Z'),
+-}
++} satisfies typeof llmPrices.$inferInsert
+ 
+ describe('llm_prices', () => {
+   it.effect.each([
+diff --git a/kernel/data/__e2e__/llm/llm-usage.table.e2e.ts b/kernel/data/__e2e__/llm/llm-usage.table.e2e.ts
+index 0e0bc7b4..8373c176 100644
+--- a/kernel/data/__e2e__/llm/llm-usage.table.e2e.ts
++++ b/kernel/data/__e2e__/llm/llm-usage.table.e2e.ts
+@@ -6,13 +6,13 @@ import { Effect } from 'effect'
+ import { flipSqlError } from '@app-template/packages/db/testing/e2e'
+ 
+ import { DatabaseClient } from '#kernel/data/database.client'
+-import { type LlmUsageColumns, llmUsages } from '#kernel/data/llm/llm-usage.table'
++import { llmUsages } from '#kernel/data/llm/llm-usage.table'
+ import { users } from '#kernel/data/user/user.table'
+ import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
+ 
+ const userId = '0192d4e0-7b3a-7c00-8000-0000000000b0'
+ 
+-const answered: LlmUsageColumns = {
++const answered = {
+   cacheReadTokens: 100,
+   cacheWriteTokens: 5,
+   costEstimated: false,
+@@ -26,7 +26,7 @@ const answered: LlmUsageColumns = {
+   periodStartedAt: new Date('2026-12-13T00:00:00.123Z'),
+   purpose: 'reply',
+   userId,
+-}
++} satisfies typeof llmUsages.$inferInsert
+ 
+ describe('llm_usages', () => {
+   it.effect.each([
+diff --git a/kernel/data/__e2e__/user/user.table.e2e.ts b/kernel/data/__e2e__/user/user.table.e2e.ts
+index 80547c72..8b0da36b 100644
+--- a/kernel/data/__e2e__/user/user.table.e2e.ts
++++ b/kernel/data/__e2e__/user/user.table.e2e.ts
+@@ -1,22 +1,21 @@
+ import { eq } from 'drizzle-orm'
+ 
+ import { assert, describe, it } from '@effect/vitest'
+-import { Effect, Schema } from 'effect'
++import { Effect } from 'effect'
+ 
+ import { flipSqlError } from '@app-template/packages/db/testing/e2e'
+-import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+ import { DatabaseClient } from '#kernel/data/database.client'
+-import { CredentialColumns, credentials, users } from '#kernel/data/user/user.table'
++import { credentials, users } from '#kernel/data/user/user.table'
+ import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
+ 
+ const userId = '0192d4e0-7b3a-7c00-8000-0000000000e0'
+ 
+-const credential: CredentialColumns = {
++const credential = {
+   hash: 'a'.repeat(64),
+   kind: 'secret',
+   userId,
+-}
++} satisfies typeof credentials.$inferInsert
+ 
+ describe('credentials', () => {
+   it.effect('takes a hash of every lower-case hex digit through its check on hash', () =>
+@@ -27,7 +26,7 @@ describe('credentials', () => {
+       const everyDigit = { ...credential, hash: '0123456789abcdef'.repeat(4) }
+       const rows = yield* db.insert(credentials).values(everyDigit).returning()
+ 
+-      assertSchemaEquals(Schema.Array(CredentialColumns), rows, [everyDigit])
++      assert.deepStrictEqual(rows, [everyDigit])
+     }).pipe(Effect.provide(DatabaseClientTest)),
+   )
+ 
+@@ -56,7 +55,7 @@ describe('credentials', () => {
+       yield* db.delete(users).where(eq(users.id, userId))
+ 
+       const rows = yield* db.select().from(credentials)
+-      assertSchemaEquals(Schema.Array(CredentialColumns), rows, [])
++      assert.lengthOf(rows, 0)
+     }).pipe(Effect.provide(DatabaseClientTest)),
+   )
+ })
+diff --git a/kernel/data/chat/chat.table.ts b/kernel/data/chat/chat.table.ts
+index eadff0e1..f020192d 100644
+--- a/kernel/data/chat/chat.table.ts
++++ b/kernel/data/chat/chat.table.ts
+@@ -1,9 +1,6 @@
+ import { sql } from 'drizzle-orm'
+-import { createSelectSchema } from 'drizzle-orm/effect-schema'
+ import { check, index, jsonb, snakeCase, text, unique, uuid } from 'drizzle-orm/pg-core'
+ 
+-import { Schema } from 'effect'
+-
+ import { DbColumn } from '@app-template/packages/db'
+ 
+ import { users } from '#kernel/data/user/user.table'
+@@ -12,11 +9,10 @@ import { users } from '#kernel/data/user/user.table'
+  * What a chat keeps of its context once compacted, as the column `context` holds it: the
+  * latest summary of the messages a reply no longer sends, and the message its replies send from.
+  */
+-export const ChatContext = Schema.Struct({
+-  compacted: Schema.String,
+-  headMessageId: Schema.String,
+-})
+-export type ChatContext = typeof ChatContext.Type
++export interface ChatContext {
++  readonly compacted: string
++  readonly headMessageId: string
++}
+ 
+ export const chats = snakeCase.table(
+   'chats',
+@@ -41,7 +37,3 @@ export const chats = snakeCase.table(
+     unique('chats_id_user_id_unique').on(table.id, table.userId),
+   ],
+ )
+-
+-/** The columns of a chat, which its entity extends. */
+-export const ChatColumns = createSelectSchema(chats, { context: () => ChatContext })
+-export type ChatColumns = typeof ChatColumns.Type
+diff --git a/kernel/data/chat/message.table.ts b/kernel/data/chat/message.table.ts
+index 9e7364df..cde854ce 100644
+--- a/kernel/data/chat/message.table.ts
++++ b/kernel/data/chat/message.table.ts
+@@ -44,6 +44,5 @@ export const messages = snakeCase.table(
+   ],
+ )
+ 
+-/** The columns of a message, as the entities of its neighbours nest them. */
+ export const MessageColumns = createSelectSchema(messages)
+ export type MessageColumns = typeof MessageColumns.Type
+diff --git a/kernel/data/chat/run.table.ts b/kernel/data/chat/run.table.ts
+index 5093c53f..ba498172 100644
+--- a/kernel/data/chat/run.table.ts
++++ b/kernel/data/chat/run.table.ts
+@@ -103,6 +103,5 @@ const runJsonColumns = {
+   usage: () => RunUsage,
+ }
+ 
+-/** The columns of a Run: what its reads return and the entities of its neighbours nest. */
+ export const RunColumns = createSelectSchema(runs, runJsonColumns)
+ export type RunColumns = typeof RunColumns.Type
+diff --git a/kernel/data/llm/llm-price.table.ts b/kernel/data/llm/llm-price.table.ts
+index 5570c79b..775cbaee 100644
+--- a/kernel/data/llm/llm-price.table.ts
++++ b/kernel/data/llm/llm-price.table.ts
+@@ -1,5 +1,4 @@
+ import { sql } from 'drizzle-orm'
+-import { createSelectSchema } from 'drizzle-orm/effect-schema'
+ import { check, integer, snakeCase, text, uniqueIndex } from 'drizzle-orm/pg-core'
+ 
+ import { DbColumn } from '@app-template/packages/db'
+@@ -27,6 +26,3 @@ export const llmPrices = snakeCase.table(
+     uniqueIndex('llm_prices_model_index').on(table.model),
+   ],
+ )
+-
+-export const LlmPriceColumns = createSelectSchema(llmPrices)
+-export type LlmPriceColumns = typeof LlmPriceColumns.Type
+diff --git a/kernel/data/llm/llm-usage.table.ts b/kernel/data/llm/llm-usage.table.ts
+index 5981c706..ccb73ed0 100644
+--- a/kernel/data/llm/llm-usage.table.ts
++++ b/kernel/data/llm/llm-usage.table.ts
+@@ -1,5 +1,4 @@
+ import { sql } from 'drizzle-orm'
+-import { createSelectSchema } from 'drizzle-orm/effect-schema'
+ import {
+   bigint,
+   boolean,
+@@ -73,6 +72,3 @@ export const llmUsages = snakeCase.table(
+     index('llm_usages_created_at_index').on(table.createdAt),
+   ],
+ )
+-
+-export const LlmUsageColumns = createSelectSchema(llmUsages)
+-export type LlmUsageColumns = typeof LlmUsageColumns.Type
+diff --git a/kernel/data/user/user.table.ts b/kernel/data/user/user.table.ts
+index 6da91d81..d0079659 100644
+--- a/kernel/data/user/user.table.ts
++++ b/kernel/data/user/user.table.ts
+@@ -1,5 +1,4 @@
+ import { sql } from 'drizzle-orm'
+-import { createSelectSchema } from 'drizzle-orm/effect-schema'
+ import { check, pgEnum, snakeCase, text, uuid } from 'drizzle-orm/pg-core'
+ 
+ import { DbColumn } from '@app-template/packages/db'
+@@ -30,7 +29,3 @@ export const credentials = snakeCase.table(
+   },
+   (table) => [check('credentials_hash_check', sql`${table.hash} ~ ${secretHashPattern.source}`)],
+ )
+-
+-/** The columns of a credential, the row its insert takes whole. */
+-export const CredentialColumns = createSelectSchema(credentials)
+-export type CredentialColumns = typeof CredentialColumns.Type

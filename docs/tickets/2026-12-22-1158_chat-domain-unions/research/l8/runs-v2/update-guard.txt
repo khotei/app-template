@@ -1,0 +1,31 @@
+# an update-only Overrideable field, default 7
+## with the guard at schema-row-codec.ts:64
+      Tests  2 passed (2)
+## type check
+exit 0
+## without it
+stdout | packages/schema/__tests__/zz-codec.test.ts > step left out
+[09:00:12.994] ERROR (#1): Error [AssertionError]: expected { …(2) } to deeply equal { …(2) }
+  actual: { id: '0192d4e0-7b3a-7c00-8000-000000000001', step: 7 },
+  expected: { id: '0192d4e0-7b3a-7c00-8000-000000000001', step: 3 },
+[09:00:12.999] ERROR (#6): Error [AssertionError]: expected { …(2) } to deeply equal { Object (id) }
+  actual: { id: '0192d4e0-7b3a-7c00-8000-000000000001', step: 7 },
+   × step given as 3 35ms
+   × step left out 34ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |unit| packages/schema/__tests__/zz-codec.test.ts > step given as 3
+AssertionError: expected { …(2) } to deeply equal { …(2) }
+- Expected
++ Received
+-   "step": 3,
++   "step": 7,
+ FAIL  |unit| packages/schema/__tests__/zz-codec.test.ts > step left out
+AssertionError: expected { …(2) } to deeply equal { Object (id) }
+- Expected
++ Received
++   "step": 7,
+      Tests  2 failed (2)
+## type check
+exit 0
+## the committed cases of packages/schema without it
+      Tests  25 passed (25)

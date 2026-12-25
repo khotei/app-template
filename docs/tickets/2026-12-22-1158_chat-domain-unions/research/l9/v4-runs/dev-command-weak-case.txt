@@ -1,0 +1,8 @@
+Row 5's case as the third revision wrote it, assert.includeMembers(script, command), under three wrong bodies of AppProcess.buildCommand.
+
+    `bun --env-file=../../.env --inspect=localhost:${ports[`${app}Inspector`]}/${app} ${app}.main.ts`
+      Tests  4 passed (4)
+    `bun --env-file=../../.env --watch ${app}.main.ts`
+      Tests  4 passed (4)
+    `bun --watch --inspect=localhost:${ports[`${app}Inspector`]}/${app} ${app}.main.ts`
+      Tests  4 passed (4)

@@ -1,0 +1,45 @@
+5ceae1c4 keys       50 distinct       50; spans      103
+l12b~3 keys       50 distinct       50; spans      103
+l12b~2 keys       50 distinct       50; spans      103
+l12b~1 keys       50 distinct       50; spans      103
+l12b keys       50 distinct       50; spans      103
+keys base..commit 4
+15,17c15,17
+< '@app-template/application/generic/identity/services/facade/IdentityAuthenticator'
+< '@app-template/application/generic/user/data/UserRepository'
+< '@app-template/application/generic/user/services/facade/UserReader'
+---
+> '@app-template/application/generic/identity/services/IdentityAuthenticator'
+> '@app-template/application/generic/user/infra/data/UserRepository'
+> '@app-template/application/generic/user/services/UserReader'
+19,29c19,29
+< '@app-template/application/supporting/usage/adapters/LlmPricePageClient'
+< '@app-template/application/supporting/usage/data/LlmPriceRepository'
+< '@app-template/application/supporting/usage/data/LlmUsageRepository'
+< '@app-template/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/LlmUsageGlobalBudget'
+< '@app-template/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/LlmUsageGlobalBudgetLimiter'
+< '@app-template/application/supporting/usage/services/facade/LlmPriceRefresher'
+< '@app-template/application/supporting/usage/services/facade/user-llm-usage-calculator/UserLlmUsageCalculator'
+< '@app-template/application/supporting/usage/services/facade/user-llm-usage-calculator/UserLlmUsageLimit'
+< '@app-template/application/supporting/usage/services/facade/UserLlmUsageLimiter'
+< '@app-template/application/supporting/usage/services/facade/UserLlmUsageMeter'
+< '@app-template/application/supporting/usage/services/llm-usage-period/LlmUsagePeriodCalculator'
+---
+> '@app-template/application/supporting/usage/infra/adapters/LlmPricePageClient'
+> '@app-template/application/supporting/usage/infra/data/LlmPriceRepository'
+> '@app-template/application/supporting/usage/infra/data/LlmUsageRepository'
+> '@app-template/application/supporting/usage/infra/settings/LlmUsageGlobalBudget'
+> '@app-template/application/supporting/usage/infra/settings/UserLlmUsageLimit'
+> '@app-template/application/supporting/usage/services/LlmUsageGlobalBudgetLimiter'
+> '@app-template/application/supporting/usage/services/LlmUsagePeriodCalculator'
+> '@app-template/application/supporting/usage/services/UserLlmUsageCalculator'
+> '@app-template/application/supporting/usage/services/UserLlmUsageLimiter'
+> '@app-template/application/supporting/usage/services/UserLlmUsageMeter'
+> '@app-template/application/supporting/usage/use-cases/RefreshLlmPriceUseCase'
+spans base..commit 3
+none
+spans commit 3..4
+41d40
+< Effect.fn('LlmPriceRefresher.refresh'
+56a56
+> Effect.fn('RefreshLlmPriceUseCase.refresh'

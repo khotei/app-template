@@ -1,12 +1,11 @@
 import { eq } from 'drizzle-orm'
 
 import { assert, describe, it } from '@effect/vitest'
-import { Effect, Schema } from 'effect'
+import { Effect } from 'effect'
 
 import { flipSqlError } from '@app-template/packages/db/testing/e2e'
-import { assertSchemaEquals } from '@app-template/packages/testing'
 
-import { ChatColumns, chats } from '#kernel/data/chat/chat.table'
+import { chats } from '#kernel/data/chat/chat.table'
 import { DatabaseClient } from '#kernel/data/database.client'
 import { users } from '#kernel/data/user/user.table'
 import { DatabaseClientTest } from '#testing/data/e2e/database.test-layer'
@@ -67,7 +66,7 @@ describe('chats', () => {
       yield* db.delete(users).where(eq(users.id, userId))
 
       const rows = yield* db.select().from(chats)
-      assertSchemaEquals(Schema.Array(ChatColumns), rows, [])
+      assert.lengthOf(rows, 0)
     }).pipe(Effect.provide(DatabaseClientTest)),
   )
 })

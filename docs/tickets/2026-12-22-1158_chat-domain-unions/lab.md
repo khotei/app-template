@@ -350,22 +350,44 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L1 | The move alone: `adapters/`, `data/`, `queues/` → `infra/`; the published services → `use-cases/` and `controllers/` without `.service`, class names kept; imports, the export, 11 `Context.Service` keys, the test mirrors and `testing/` imports, 11 rule globs; no behaviour, no new unit · visible: `make review-rules PATHS=application/core/chat/infra/data/run.repository.ts` lists `.claude/rules/data/repositories.md`; `git diff -M --name-status main...HEAD -- application/core/chat \| grep -c '^R'` counts the renames; `make check`; then ask the owner about replays (rule files changed) | minimal | build | done |
 | L2 | The remodel in its final form, a skeleton round then its bodies by three groups: the Run's and the message's unions over a base list of columns, factories, policies, acts, row mappers, inlined repositories, the four use cases, the controller as the one way in, the statuses renamed and the `init` migration regenerated; the stores, `ChatAggregator` and `ChatState` gone, the wire derived · visible: the commands of its Shape's `Visible check` (the unit runs of `domain`, `infra/data`, `use-cases` and `controllers`; `make migration-check`; `make api-snapshot && make api-client-check`; `make test-e2e`; five searches that print nothing) | minimal | build | done |
 | L3 | The rules, the `CLAUDE.md` lines, `architecture.md` and the glossary, after the code is accepted · visible: `make doc-lint`; `make review-rules BASE=main`; then ask the owner about replays | minimal | build | done |
-| L4 | The other modules brought to the rules L3 wrote, the chat as their example, module by module: this row is `usage` alone; `user` with `identity` is L6, and what lies outside the modules is L5 (part 238); each one unit of change by one agent, its commits split as it reads best (part 193) · visible: `make review-rules BASE=main` over each module's files; `make check` | to settle at its Shape | build | in progress |
-| L6 | `user` with `identity` brought to the rules L3 wrote, the chat as their example, the two as one unit of change by one agent (`identity` reads `user`'s store), built after L4 and before L5; its Shape is drafted beside L4's review (part 260) · visible: `make review-rules BASE=main` over the two modules' files; `make check` | to settle at its Shape | build | in progress |
+| L4 | The other modules brought to the rules L3 wrote, the chat as their example, module by module: this row is `usage` alone; `user` with `identity` is L6, and what lies outside the modules is L5 (part 238); each one unit of change by one agent, its commits split as it reads best (part 193) · visible: `make review-rules BASE=main` over each module's files; `make check` | to settle at its Shape | build | in progress: built, merged into the lab's branch (#169); its close open |
+| L6 | `user` with `identity` brought to the rules L3 wrote, the chat as their example, the two as one unit of change by one agent (`identity` reads `user`'s store), built after L4 and before L5; its Shape is drafted beside L4's review (part 260) · visible: `make review-rules BASE=main` over the two modules' files; `make check` | to settle at its Shape | build | in progress: built, merged (#170); its close open |
 | L5 | The code outside the modules (`kernel/`, `packages/`, `runtime/`, `apps/`, `scripts/`) held to the rules as L3 left them: first a read-only pass over each folder against the rules `make review-rules PATHS=…` lists for its files, every clause read from its text, which gives the list of differences and their size; then their ends, by folder, each one unit of change by one agent (part 238). The pass's measure is the rules and, with them, the chat module as the reference: its Effect patterns and its DDD approach, wherever they make sense there, adapted to each folder's own role (part 261) · visible: the pass's list with each item ended in a rule or in code; `make check` | — | build | in progress |
-| L7 | L5's unit 1, `scripts/`: checks before anything is destroyed. The checks become plain `Result` functions and git's output is decoded once; `make worktree-remove` refuses a locked tree, a tree changed while its prompt waited and a docker that cannot answer; `make worktree` leaves no link behind when it refuses; `make test-e2e` refuses `prod` and `pr-<n>`; the false reason about `drift` goes from every text (parts 274: 11, 13 to 15) · visible: its Shape's cases seen failing first; `make check` | to settle at its Shape | build | not started |
-| L8 | L5's unit 2, `packages/`: the interrupted settings write and its silent cleanup, tests for three poll limits and one invariant, `QueueError`'s text, form fixes in the queue, S3 and codec files; type-checked after L4 and L6 · visible: its Shape's cases; `make check` | to settle at its Shape | build | not started |
-| L9 | L5's unit 3, `kernel/` with `runtime/`: the choice over a provider's error reasons made total with today's behaviour kept (part 274: 12), one source for each copied fact, stale docs and names, `ResourceName.buildDeadLetter` folded into its caller (18); after L7, as both edit `runtime/app.stack.ts` · visible: its Shape's cases; `make check` | to settle at its Shape | build | not started |
+| L7 | L5's unit 1, `scripts/`: checks before anything is destroyed. The checks become plain `Result` functions and git's output is decoded once; `make worktree-remove` refuses a locked tree, a tree changed while its prompt waited and a docker that cannot answer; `make worktree` leaves no link behind when it refuses; `make test-e2e` refuses `prod` and `pr-<n>`; the false reason about `drift` goes from every text (parts 274: 11, 13 to 15) · visible: its Shape's cases seen failing first; `make check` | to settle at its Shape | build | in progress: built, reviewed, merged (#171); its close open |
+| L8 | L5's unit 2, `packages/`: the interrupted settings write and its silent cleanup, tests for three poll limits and one invariant, `QueueError`'s text, form fixes in the queue, S3 and codec files; type-checked after L4 and L6 · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#172); its close open; its fix `L8.12` to `L8.17` built, reviewed, merged (#175) |
+| L9 | L5's unit 3, `kernel/` with `runtime/`: the choice over a provider's error reasons made total with today's behaviour kept (part 274: 12), one source for each copied fact, stale docs and names, `ResourceName.buildDeadLetter` folded into its caller (18); after L7, as both edit `runtime/app.stack.ts` · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built and reviewed (`L9.36` to `L9.51`), its PR next |
 | L10 | L5's unit 4, `apps/`: a message's text counted as the contract counts it, the title left (part 274: 16); the ask's answer narrowed and the endpoint named `retryMessage` (17); `WorkersApp.pollProcess` as `pollQueues`, run by the process and the e2e (18); the missing handler cases; after L8 · visible: `make api-snapshot && make api-client-check`; `make check` | to settle at its Shape | build | not started |
-| L11 | The acts of the domain in the form of part 307, the chat first as the reference: a policy checks and hands nothing back; an aggregate of the domain runs an act's policies and answers the values it makes, each a named variant of its model in place of a bare object of fields (`DraftMessage` allowed), or the policy's error; the names the review of parts 293 and 294 doubts. With it an audit of every place of the kind in the tree and in the Shapes of L4 to L10 (part 309); the other modules take the form in their own steps once the reference is settled · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress |
+| L11 | The acts of the domain in the form of part 307, the chat first as the reference: a policy checks and hands nothing back; an aggregate of the domain runs an act's policies and answers the values it makes, each a named variant of its model in place of a bare object of fields (`DraftMessage` allowed), or the policy's error; the names the review of parts 293 and 294 doubts. With it an audit of every place of the kind in the tree and in the Shapes of L4 to L10 (part 309); the other modules take the form in their own steps once the reference is settled · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#168); its close open; a fix `L11.7` on (part 408) |
+| L12 | The modules `usage`, `user` and `identity` moved into the chat's folders (`infra/`, `use-cases/`, `controllers/`, `services/` with no `.service` suffix), L1's twin for three modules, behaviour kept and one class renamed, `LlmPriceRefresher` to `RefreshLlmPriceUseCase` (part 414); ordered by part 410, which strikes L4's Decision 11 and L6's Decision 12 · visible: `make check` green with the same count of cases; `git diff -M --stat` shows renames; a `git grep` of each old path finds nothing | build | in progress: built, reviewed, merged (#176); its close open |
+| L13 | The six instruction diffs the steps drew and never landed, applied as they are: the rules and `CLAUDE.md` lines say the design the code has (L11's, L4's and L6's) and L9's three; ordered by part 414, before L12, L9 and the fixes, whose own instruction lines are drawn over it · visible: `make doc-lint` and `make check` green; `make review-rules` on a repository and a domain file lists the new text | build | in progress: built, reviewed, merged (#174); its close and the question on the replays open |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L7 is built (`L7.5` to `L7.16`), reviewed and fixed (`L7.17`); what is left is the
-lab's branch merged forward into it, its PR #171 into `refactor/chat-domain-unions` brought up
-to the build, its checks and its merge. The lab's main line of `lab.md` and `request.md`
-from part 397 on is on `refactor/chat-domain-unions-L9`; this branch holds L7's own notes.
-Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`.
+Resume: 2026-12-25, the owner present (parts 397 to 419). The lab's branch
+`refactor/chat-domain-unions` holds L13 (#174) and the fix of L8 (#175) beside the steps
+merged earlier (draft PR #173 into `main`, not to be merged until he says so; the worktree
+`chat-domain-unions-base` still holds `L8.11`'s tree). What is left, in the order it
+lands, each in a worktree of the main checkout under `.claude/worktrees/`, built by one
+`implementer`, reviewed, merged forward and merged into the lab's branch by a PR (parts
+400 and 414):
+1. **L12** (`chat-domain-unions-L12-modules-layout`, `refactor/chat-domain-unions-L12`):
+   built, reviewed and merged by #176; its close is open.
+2. **L9** (`chat-domain-unions-L9-kernel-runtime`, `refactor/chat-domain-unions-L9`, no
+   PR): merge the lab's branch forward here once L12 is in, then `run` from its fifth
+   Shape (`## L9`). While its `implementer` builds in this tree, nothing is committed
+   here. Then **L10** (`apps/`).
+3. **The fix of L11** (`chat-domain-unions-L11-7-chat-fix`, `fix/chat-domain-unions-L11.7`):
+   its fourth Shape is with its `shaper` (the Notes of `## L11`); three things of its
+   review are put to him before `L11.14` is built (D4, D1, R7); then its Shape under
+   `## L11`, `run`.
+Then the step after L12: the three modules' departures of the audit, with the review's HC1
+and HC2. Owed to him: the question on the replays (`toolkit-replays-on-the-owners-word`),
+L13 having landed. Kept for his review at the lab's end (part 412), the way in
+[research/base/README.md](research/base/README.md).
+Written at `L9.34`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md`
+and `branches.md`, then this file: `## L9`, the Notes of `## L11` and `## L12`, Knowledge
+from
+part 397 and `Later`, whole; and `request.md` from part 397.
 
 **Where L8's work runs since `L8.1`:** the worktree
 `.claude/worktrees/chat-domain-unions-L8-packages` of the main checkout, on
@@ -4067,125 +4089,372 @@ make check
     lower items, three new, which go to `Later`. Design did not run: the built tree is
     the reviewed plan's.
 
+### The fix of `L8.12`: its Shape
+
+Three findings of the `review all` of the lab's branch end in `packages/` ([research/base/README.md](research/base/README.md): HD1, HD3, RC2). Its branch is `fix/chat-domain-unions-L8.12`, cut from `origin/refactor/chat-domain-unions` at `L7.19`'s merge, with a PR of its own; its worktree is `.claude/worktrees/chat-domain-unions-L8-12-packages-fix`. The second draft, after its review as a plan ([research/l8/packages-fix-shape-v1-review.md](research/l8/packages-fix-shape-v1-review.md): 11 findings, all confirmed, each taken); it holds no question for the owner. One change of mine to it: the reworded doc of `MintedKeys` lands in `L8.14`, which edits the same file, not in the test commit `L8.13`, so no pair of gitmoji and type is bent.
+
+Three findings of the whole branch's review end in `packages/`: a failed hide no longer keeps the handled messages of its batch in the queue (HD1), a case holds the guard that keeps minted keys to the model's own fields (HD3), and `Minted` takes the form its rule asks (RC2). Drawn over `1356ea0752`: [packages-fix-shape-v2.diff](research/l8/packages-fix-shape-v2.diff) (4 files, +73 −16: source 2 files, +24 −11; tests 2, +49 −5), cut by commit under `commits-v2/`, its runs under `runs-v2/`, all made again over this base. Line numbers are at `1356ea0752`, whose `packages/` is `8db0a381b7`'s.
+
+**What changed since v1**
+
+One hunk of code: a doc comment. The rest is this text. Each by an end of the plan's review.
+
+| Finding | Was | Is |
+|---|---|---|
+| R1 | the doc of `MintedKeys` said a field with a starting value on its insert alone "counts as generated", which reads as the opposite of the new case | it says which field does and which does not (row 5, commit 2) |
+| R2 | three commits, the departure from the lab skill unnamed | named in Decision 5 |
+| R-A1, R-A2, R-A3 | three `Assumed:` lines, tagged by me | tagged `decided` by the review, each with the clause that decides it |
+| D1 | the lost reply "composed from two cases, not run as one" | shown by one case, `reply-to-message.use-case.test.ts:888`; the `Unverified:` line goes |
+| D2 | after the fix, "neither" a title paid twice nor a reply lost | true of the messages the delete took; the rest is said |
+| D3 | "neither call can stop the other" | "neither call's failure stops the other"; what a pending hide still holds back is said |
+| D4 | nothing on a batch with no handled message | said in the operator's row |
+| D5 | the `Later` line on the update side's guard: its recipe not tried | the recipe run, and what the guard prevents |
+| D6 | three options for HD1 | a fourth, (d), run like the others; the pick stays (a) |
+| The base | `8db0a381b7`, 570 unit cases | `1356ea0752`, 602 |
+
+`Already there:`
+- A failed delete is already logged and stops nothing after it (`packages/aws/queue/queue-poll.ts:181`), held by a case (`queue-poll.test.ts:294`).
+- One entry SQS refuses inside a batch call that succeeds is already logged and stops nothing (`logRefused`, `queue-poll.ts:44`). Only a call that fails whole is HD1's case.
+- The guard HD3 names is right as it stands: no code changes for it, only a doc comment beside it.
+- `SchemaRowCodec` has the same guard on the update side (`schema-row-codec.ts:64`), held by no case either: `For Later`.
+
+**Decisions:**
+
+1. **HD1 is confirmed, and no deployed stage runs this code.**
+   - **Shown** (`runs-v2/hd1-red.txt`): of a batch of three with one reported failed and its hide failing, today's code makes no delete at all.
+   - **Where it runs:** `QueuePoll` is the receive loop of the workers as a process: `make app-start` in its `dev` and `local` modes, and the e2e run. A deploy and `MODE=stack` run the workers as Lambdas (`runtime/app.stack.ts:146-149`), one message per invocation (`queues.ts`, `HandledQueue.consume`, `batchSize: 1`), where SQS's event source does the deleting. So the fix changes a developer's process and the e2e, not a deployed worker.
+   - **What a second handling costs,** read in the handlers and in the cases that hold each step:
+
+     | Handled a second time | What happens | Cost |
+     |---|---|---|
+     | A reply whose Run has ended | `RunNotFoundError`, logged `reply skipped`; no assistant asked, nothing written (`reply-to-message.use-case.test.ts:965`) | one receive |
+     | A reply whose Run failed, and whose user retried before the second handling ended | The message holds its newest Run, now the retry's: the second handling starts it, the retry's own event finds it started and fails it, and the first one's write dies (`:888`, run as one over doubles: `runs-v2/lost-reply.txt`) | **a lost reply, its request paid**; the user must retry again |
+     | A title | The model is asked again before the chat is found titled (`title-chat.use-case.test.ts:178`), then `title skipped` | **one title request paid twice** |
+
+     That the lost reply is stored nowhere follows from `completeRun`, which writes the message and the Run in one transaction. The window is 20 to 30 seconds, what is left of the batch's last hide.
+   - **SQS's side:** a call that succeeds may still refuse entries, listed in `Failed` (`@aws-sdk/client-sqs` 3.1154.0, `ChangeMessageVisibilityBatchCommand.d.ts:36`). A call that fails whole is a typed failure of `SQSService`, after the client's own three attempts.
+   - **The options;** today's code, (a), (b) and (d) each run with the hide, the delete or both failing, and with a hide that never answers (`runs-v2/hd1-options.txt`):
+
+     | | Hide fails | Delete fails | Both fail | Operator's log |
+     |---|---|---|---|---|
+     | Today | **no delete**: the whole batch comes back within 30 s | hidden; the handled come back | no delete tried | one `Warn`, `The queue delivers the batch again` |
+     | **(a) The hide's failure logged on the hide, then the delete. Pick** | handled deleted; the failed come back within 30 s | as today | both tried | a failed hide: `Warn`, `messages not hidden`; a failed delete: as today; both: two lines |
+     | (b) The delete first, then the hide | handled deleted; the failed come back within 30 s | **no hide**: the failed come back within 30 s too, not after 15 or 2 minutes | the hide not tried | one `Warn`, today's text, false when the delete worked |
+     | (c) The doc alone | as today | as today | as today | as today |
+     | (d) Both at once, each settling its own failure | as (a) | as (a) | as (a) | as (a) |
+
+   - **Why (a):** it is one line, and neither call's failure stops the other. (b) moves the gap to the other call, where a failed message runs through its three receives faster, and turns an existing case red (`queue-poll.test.ts:319`, the order of the two calls). (c) leaves the costs above. Rules: `failures-handled-once-in-a-tail` (a failure whose meaning one step decides is settled on that step), `log-recover-annotate-apart` (`Effect.ignore` with a log, for a failure no one waits on).
+   - **What (d) would add, and its cost** (`Speculative` in the review): the handled messages are deleted even while a hide hangs, or when the process stops during it. It costs a second `Effect.ignore` and both conditions rewritten as values; all 13 cases pass over it. Not taken: the finding is a call that fails, and nobody has seen a hide hang outside a double.
+   - **What stays as today under (a):** a hide that never answers, or a stop while the hide is pending, still holds the delete back, with nothing logged; the whole batch then comes back within 30 s.
+2. **HD3 is confirmed, and ends in a case, not in the guard's removal.**
+   - **What a model can be:** `Model.FieldOnly(['insert'])` over a field with a default is a model the library builds and `generateMinted` accepts. Without the guard its value holds a key that `Minted` says is not there (`runs-v2/hd3-red.txt`); the type check passes, as the answer's type is asserted by a cast.
+   - **Why a case:** `buildMintedKeys` is a second writing of the rule `MintedKeys` states, and no compiler compares the two; `one-source-per-fact` asks a test of such a copy.
+   - **The other side:** no model of the codebase has such a field, and one whose column is required cannot be stored today: `encodeInsert` dies on it, `Missing key at ["token"]`, when its record is built by its class, with the guard or without (`runs-v2/hd3-insert-only.txt`). Removing the guard would be one line less, and would leave the cast's own comment ("by the rule `MintedKeys` states") untrue for such a model.
+3. **RC2 is confirmed** (form): `Minted` is a named alias whose own expression is a `Pick`. Its one neighbour of the kind, a generic alias in the same package, is wrapped (`schema-row-codec.ts:88`). The code that runs is the same: transpiled by Bun, the file differs only in how its import wraps.
+4. **None of the kinds never deferred is met:** no security hole; no stored data is lost (a lost reply is one never stored, and its Run says so); no deployed contract changes.
+5. **Departs from the lab skill, in form:** `.claude/skills/lab/SKILL.md:68` asks "each review's fixes as one `REVIEW`"; these land as three. Why: a fix of behaviour, a test and a refactor of a type take three gitmoji and type pairs, and each is whole on its own (`one-change-per-commit`); the lab's log already has a review's fixes cut by kind (`L2.74` a test, `L2.75` docs). Cost: three rounds to read for one review. Commit 2 also carries one doc comment of a source file (row 5) under `:white_check_mark:` test, a pair `.claude/CLAUDE.md` keeps for tests only: the comment goes with the case that made it misread.
+6. **`first of its kind` rows:** none. No rule file or `CLAUDE.md` changes. Three `Assumed:` lines, all `decided`.
+
+**Flow**
+
+```
+consume ──batchItemFailures──▶ failed, handled
+  failed  ──hide for the queue's visibility──▶ SQS   call fails ──▶ Warn 'messages not hidden'
+     │ then, either way
+  handled ──deleteMessageBatch──▶ SQS                 call fails ──▶ Warn 'The queue delivers the batch again'
+```
+
+**Rows**
+
+| # | Unit | Finding | Neighbour |
+|---|---|---|---|
+| 1 | `packages/aws/queue/queue-poll.ts`: `handleBatch`'s hide settles its own failure; the doc of `poll` says so | HD1 | `Effect.ignore({ log, message })` at `queue-poll.ts:181` |
+| 2 | `packages/aws/queue/__tests__/queue-poll.test.ts`: one case; the SQS double fails the hide of the message `unhidable` | HD1 | the case at `:294` and the double's `undeletable` at `:96` |
+| 3 | `packages/schema/__tests__/schema-model.test.ts`: the fixture `Order` gains `source`, a defaulted field its insert alone holds; the case's name says so | HD3 | `step` of `Counter`, `schema-row-codec.test.ts:242`, a defaulted field the update alone holds |
+| 4 | `packages/schema/schema-model.ts`: `Minted` in `Types.Simplify` | RC2 | `Written`, `schema-row-codec.ts:88` |
+| 5 | *New.* Same file: the last sentence of `MintedKeys`' doc | HD3, R1 | — |
+
+**Row 1:**
+
+```diff
+         yield* hide(retried, queueVisibility).pipe(
+           Effect.tap((response) => logRefused('message not hidden', retried, response)),
++          Effect.ignore({ log: 'Warn', message: 'messages not hidden' }),
+         )
+```
+
+The doc of `poll` gains: "A failed hide for the queue's visibility holds up no delete: the messages it was for come back after `visibilitySeconds` too." `Effect.ignore` and its options: `repos/effect/packages/effect/src/Effect.ts:4610`; it drops failures alone, so a defect still ends the loop as today. `poll`'s signature does not change.
+
+**Row 3:**
+
+```ts
+source: Schema.String.pipe(
+  Schema.withConstructorDefault(Effect.succeed('web')),
+  Model.FieldOnly(['insert']),
+),
+```
+
+**Row 5,** landing with row 3, whose field made the old sentence misread: "A field both variants hold, with a starting value on its insert alone, counts as generated; one the insert alone holds does not."
+
+**Row 4:**
+
+```ts
+export type Minted<M extends InsertableModel> = Types.Simplify<
+  Pick<M['Type'], MintedKeys<M> & keyof M['Type']>
+>
+```
+
+`Types.Simplify`: `repos/effect/packages/effect/src/Types.ts`. No reader of `Minted` changes; the whole repository type-checks.
+
+**Examples**
+
+| Given / When / Then | Seam | Turned red by |
+|---|---|---|
+| Given a batch of three whose first message its consume reports failed, and SQS failing the call that hides it, when the batch settles, then the other two are deleted, and one `Warn`, `messages not hidden`, carries SQS's failure | `QueuePoll.poll` over the test's SQS | today's code (`runs-v2/hd1-red.txt`); option (b), by the log's text |
+| Given a model with a defaulted field its insert alone holds, when its minted fields are generated, then they are the id and the times alone | `SchemaModel.generateMinted` | the guard removed (`runs-v2/hd3-red.txt`) |
+
+Row 4 owes no case: no behaviour changes, and the existing case already states `Minted`'s fields by `toEqualTypeOf`.
+
+**Assumed:**
+
+`decided`:
+- [N:ai] Assumed (`failures-handled-once-in-a-tail`: a failure whose meaning one step's outcome decides "is settled on that step"): how does a failed hide stop keeping the handled messages back? (a) its failure is logged on the hide and the delete runs, row 1; (b) the delete goes first, rows 1 and 2 and one existing case; (c) the doc alone; (d) both at once, row 1 rewritten. Pick (a). The rule settles where the failure ends; the runs rule out (b).
+- [N:ai] Assumed (`log-recover-annotate-apart`: "a text that names the work and its outcome alone, never what went wrong"): what does the line say? (a) `messages not hidden`, beside `message not hidden`, the line for one refused entry; (b) today's `The queue delivers the batch again`, false of the handled messages once the delete works. Row 1. Pick (a).
+- [N:ai] Assumed (`one-source-per-fact`: a copy "is compared with its source by a test", unless the type check refuses every difference, which it does not here): does HD3 end in a case or in the guard's removal? (a) one field on the existing fixture, row 3; (b) one line less in `buildMintedKeys`. Pick (a).
+
+No `[Q:ai]`.
+
+**What a user, an operator or a deployed stage can see**
+
+| Who | Before | After | Reason |
+|---|---|---|---|
+| A developer running the workers as a process, when SQS fails the hide of a batch's failed messages | one `Warn`, `The queue delivers the batch again`, with SQS's failure; the handled messages come back within 30 s | one `Warn`, `messages not hidden`, with the same failure; the handled messages are deleted, the failed ones come back within 30 s. Where no message was handled, only the line's text changes | HD1 |
+| The same, when the delete fails too | one line | two lines, one a call | HD1 |
+| The same developer's chats, when the hide fails and the delete works | a title may be paid twice; a reply retried in those seconds may be lost | neither, for the messages the delete took; the failed one still comes back within 30 s, as today, and may meet its user's retry | HD1 |
+| The same chats, when the delete fails too | as above | as today: the handled messages come back as well | — |
+| A deployed stage, its users and operators | — | nothing | no Lambda runs `QueuePoll` |
+
+**Asked of each added thing** (`behaviour-only-as-asked`): the recovery is HD1; without it the handled messages are handled again. Its log line is what keeps the hide's failure heard, as today; without it an operator sees a message come back early and no reason. No option, retry or export is added.
+
+**Commits, in order.** Each is whole and green alone (`runs-v2/commit-<n>-checks.txt`: type check, lint, format, unit tests).
+
+| # | Subject | Holds | Unit cases, whole project |
+|---|---|---|---|
+| 1 | `:bug: fix(chat-domain-unions): L8.12 (REVIEW) Delete the handled messages past a failed hide` | rows 1 and 2; the case first, seen red | 603 |
+| 2 | `:white_check_mark: test(chat-domain-unions): L8.13 (REVIEW) Hold the minted keys to the model's own fields` | rows 3 and 5; the case seen red with the guard removed | 603 |
+| 3 | `:recycle: refactor(chat-domain-unions): L8.14 (REVIEW) Simplify the type of a record's minted fields` | row 4 | 603 |
+
+`1356ea0752` has 602. Commit 1's body says the fault is older than the lab, that no deployed stage runs the loop, and carries a `Decision:` paragraph with options (a) to (d). Each body gives its reading order and ends in `Refs: docs/tickets/2026-12-22-1158_chat-domain-unions/`; commit 2 names the renamed case. Commits 2 and 3 open `Fixes L11.2: …`, which wrote both places; commit 2 carries Decision 2.
+
+**Cases added or edited**
+
+| Commit | Case | What happens |
+|---|---|---|
+| 1 | `deletes the acknowledged messages when the hide of the failed ones fails` | new |
+| 2 | `generates the id and the times alone, neither a starting value nor a relation` | renamed `generates id and times alone, no starting value, relation or insert-only field`; its fixture gains `source`, no expectation changes |
+
+No case is removed, and no existing case turned red.
+
+**Visible check:**
+
+```sh
+bun --bun vitest run --project unit packages   # 89 cases before, 90 after
+make check
+```
+
+**For `Later`:**
+- `packages/schema/schema-row-codec.ts:64`: the same guard on the update side, `Rec.has(model.fields, key)` in `buildRenewedKeys`, is held by no case; with it removed the type check and the 25 cases of `packages/schema` pass. It prevents a silent wrong write: over a model with `step: Model.Field({ update: VariantSchema.Overrideable(Schema.Number, { defaultValue: Effect.succeed(7) }) })`, `makeUpdate(Counter)({ id, step: Model.Override(3) })` writes `step: 3` with the guard and 7 without it, and with `step` left out it writes no `step` with the guard and 7 without it (`runs-v2/update-guard.txt`). That is the case to add. No model has such a field today, and the guard stands.
+- `application/core/chat/use-cases/title-chat.use-case.ts`: a second delivery of a title asks and pays the model before it reads whether the chat is still untitled. Any redelivery costs this, on a deployed stage too; `delivery-is-safe-to-repeat` allows a repeat that only costs money where the change's message says so.
+
+`Unverified:`
+- **On the AWS emulator:** `queue-poll.e2e.ts` and `apps/e2e` were not run. A hide that fails whole was provoked over the unit test's double alone.
+- **What else `make check` holds** beyond type check, lint, format and unit tests.
+- **A hide that never answers, in a real process:** the client sets no request timeout by default, read in its installed code; provoked over a double alone, as was the stop while a hide is pending.
+
+### The fix of `L8.12`: its Notes
+
+- [N:ai] Built by one `implementer` (`opus high`, 212,362 tokens over the build and the
+  review's fixes) as `L8.12` to `L8.14`, the built diff equal to the drawn one line for
+  line. Each new case was seen red first: of a batch of three with one failed and its hide
+  failing, the old code sent no delete (`expected [] to deeply equal [ { action: 'delete',
+  … } ]`); with the guard removed the minted keys held `source`.
+- [N:ai] Reviewed to `L8.16`
+  ([research/l8/packages-fix-build-review.md](research/l8/packages-fix-build-review.md)):
+  Intent, Rules, Hunt and Design with a second reader, six findings, all confirmed, none of
+  a kind never deferred; an outside read, three findings, two of them the Hunt's; no bug
+  in the source. Fixed as `L8.15` (tests) and `L8.16` (the poll's doc), then read by one
+  `reviewer`: no finding.
+  - H1 (the outside read's first): the new case named no message it deleted; the double
+    now records receipts. Fixed.
+  - H2: a case holds that a defect of the hide ends the loop. Fixed.
+  - R1 (`case-owns-its-environment`, strict): two cases moved a clock they do not test, one
+    of them older than the range (`L8.6`). Fixed.
+  - D2, and the outside read's third: two doc sentences. Fixed.
+  - R2: `L8.13`'s message says the check "could be dropped with every gate green" and
+    names no run; corrected in the PR's description.
+  - D1: the delete's failure still ends in the catch-all around the batch. In `Later`.
+- [N:ai] The main session's `make check`: exit 0 at `L8.14` (603 unit cases, 166 e2e), at
+  `L8.16` and at `L8.17`, the merge forward over L13 (604 and 166 each).
+- [N:ai] Lesson of this run: an agent's stop hook runs `make check` in the folder the main
+  session's shell stands in. It ran once in this tree between a paste into this file and
+  the fix of its links (red, link check), and once in L12's tree while its `implementer`
+  ran the e2e there (red, a doubled type in the stage's database). The main session's
+  shell now stays in this tree and enters another by a subshell.
+
 ## L9 — L5's unit 3, `kernel/` with `runtime/`: every reason named, one source a fact, true names
 
-The third revision of its `shaper` (`L4.123`): the second draft, which the owner settled,
-with what parts 319 and 355 added, each such row or line marked *Changed (part 319)* or
-*Changed (part 355)*. The second draft came after the review kept as
-[research/l9/kernel-runtime-shape-v1-review.md](research/l9/kernel-runtime-shape-v1-review.md);
-the code is [research/l9/kernel-runtime-shape-v3.diff](research/l9/kernel-runtime-shape-v3.diff)
-on `HEAD` and
-[research/l9/kernel-runtime-shape-v3-stack.diff](research/l9/kernel-runtime-shape-v3-stack.diff)
-on a tree that holds L4 and L6.
-"I" in it is the `shaper`. Three of its texts are the main session's, each marked where it
-stands, after one `reviewer` read its instruction lines against the rules for rules
-([research/l9/kernel-runtime-shape-v2-rules-review.md](research/l9/kernel-runtime-shape-v2-rules-review.md)):
-the `CLAUDE.md` clause of decision 1, the two rule edits of question 1 (b), a note under
-question 2. The revision as it returned is
-[research/l9/kernel-runtime-shape-v3.md](research/l9/kernel-runtime-shape-v3.md), the second
-draft beside it as `kernel-runtime-shape-v2.md` and `kernel-runtime-shape-v2.diff`.
-Settled by the owner (part 298, "1-5 ok"): decision 1 as (a), decision 2 as (b), decision
-3 as (a), question 1 as (b), question 2 as yes; each `[D]` is in Knowledge. The word on
-its build is not given: nothing of it is built, and no rule or `CLAUDE.md` line is edited,
-before that.
+The fifth revision of its `shaper`, drawn over the lab's branch at `L7.19`'s merge with
+L13's six instruction diffs applied; it takes in the review of the fourth as a plan
+([research/l9/kernel-runtime-shape-v4-review.md](research/l9/kernel-runtime-shape-v4-review.md))
+and three findings of the review of the lab's whole branch. The owner settled the third
+(part 298, "1-5 ok", with parts 319 and 355; each `[D]` is in Knowledge), and its three
+instruction diffs land as L13 on his part 414. "I" in it is the `shaper`. As it returned:
+[research/l9/kernel-runtime-shape-v5.md](research/l9/kernel-runtime-shape-v5.md), its code
+[research/l9/kernel-runtime-shape-v5.diff](research/l9/kernel-runtime-shape-v5.diff), cut
+by commit under `research/l9/v5-commits/`, its runs under `research/l9/v5-runs/`; the
+earlier revisions stay beside them. It builds after L12, in this branch's worktree, once
+the lab's branch is merged forward. Open for the owner, neither holding a commit back:
+its Decision 13 (the lone `DateTime` of `Where.encode`) and its Question 1, the detail
+of [research/l9/rule-tap-v5.diff](research/l9/rule-tap-v5.diff), an edit of a rule his
+yes does not cover.
 
 ### Shape
 
-Third revision. It adds what you decided in parts 319 and 355, each such row or line marked *Changed (part 319)* or *Changed (part 355)*; the rest stands as you settled it in part 298. "I" is the `shaper`. The other marks (*as in the first draft*, *changed (review: …)*, *new*) compare the second draft with the first and its [review](research/l9/kernel-runtime-shape-v1-review.md).
 
-What I ran, I ran in my own copy. *The stack* there is now `HEAD` (`54dbabf062`) with L4's eighth revision, L6's three code diffs, L7's second and L8's third. Line numbers are the stack's.
+L5's unit 3, `kernel/` with `runtime/`: every reason of a provider's error named, one source for each copied fact, names and docs that say the truth. This is the fifth revision; parts 298, 319 and 355 settled the third. *BASE* below is the lab's branch at `1356ea0752`, with L7 and L8 merged, and the six instruction diffs of L13 applied on it (part 414). "I" is the `shaper`; line numbers are BASE's. "kernel-N" and "runtime-N" are findings of [research/l5/kernel.md](research/l5/kernel.md) and [research/l5/runtime.md](research/l5/runtime.md). Files beside this one: `kernel-runtime-shape-v5.diff` (44 files, +293 −236), the one code diff, `v5-commits/commit-1.diff` to `commit-13.diff`, which apply in turn and give the same tree, `rule-tap-v5.diff`, a rule's edit no commit needs, and `v5-runs/`; a run this revision did not repeat is in `v4-runs/`.
 
-- [kernel-runtime-shape-v3.diff](research/l9/kernel-runtime-shape-v3.diff) applies on `HEAD`. It type checks only with L4 and L6 under it.
-- [kernel-runtime-shape-v3-stack.diff](research/l9/kernel-runtime-shape-v3-stack.diff) is the same change for a tree that holds L4 and L6; it differs in two lines of docs context and one test file's imports, which those steps move.
+**In short:** no behaviour a user sees changes. The choice over a provider's error reasons names all 19. Five facts written twice get one source or a comparing test. Names, docs, entries, unread schemas and unused dependencies that no longer say the truth go. The check on an unfinished answer hands nothing back. **Three things wait for you: the word on the build, Decision 13 and Question 1. No row depends on the last two.**
 
-**In short:** no behaviour a user sees changes; the one visible trace is a tracing span's new name. The choice over a provider's error reasons names all 19 reasons. Five facts written twice get one source or a comparing test. Names, docs, entries and unused dependencies that no longer say the truth go. *Changed (part 319):* the check on an unfinished answer hands nothing back. *Changed (part 355):* one type parameter that changed no answer goes, and one comment stops naming a type L8 deletes.
+**What changed since the fourth revision**
 
-**Nothing waits for you in it but the word on the build.** Part 298 settled decision 1 as (a), 2 as (b), 3 as (a), question 1 as (b), question 2 as yes. This revision asks nothing new.
+Eight findings of its review, three of the review of the lab's whole branch. No row's behaviour moves but the word order of row 5's command.
 
-**What moved from the first draft to the second:** one row changes code, row 5, whose function now picks the port itself; before, the two ports could be swapped in the stack with every test green. The tests of the ports and of the cascades are sharper (rows 5, 6, 13). Seven doc lines are corrected with the commits that make them false. Question 1 (b) is now two rule edits, and (a) has its true cost. Each line below is marked *as in the first draft*, *changed* with the review's finding, or *new*.
+| Finding | Was | Is |
+|---|---|---|
+| R1, D1 | row 5's case compared the two `dev` commands as sets of words, so an entry before its flags passed, and so did an api script without its settings file | `--inspect` stands before `--watch`, as in the scripts and `README.md:86`; the two are compared whole, in order (`v5-runs/wrong-bodies.txt`) |
+| R2 | commit 13's message gave the cost of the tap, not the line it bends | it names the "effect operations" clause of `effect-module-for-the-shape`; a detail for that clause is Question 1 |
+| R3 | Decision 11 called the plain comparison of two stored rows a pull of two rules | there is none: the test builds the schema from the table and keeps `assertSchemaEquals`; the four exports still go |
+| R4 | "one anchor goes stale" | six did, all now by name. L7 did one of them (the stack's list of workers). The diff does `roadmap.md:872`, `:878`, `:917`, `:1140` and `:1141`. The review did not name `:917`; I found it by comparing each cited line before and after |
+| D2 | row 15 "no" for a deployed stage | the next deploy runs the web's build once more, as its memo hashes `bun.lock` |
+| R5, R6 | two `Assumed:` lines open | all three `decided`, each by its rule |
+| D3 (branch) | — | already so in the fourth revision: `LlmPriceColumns` and `LlmUsageColumns` go. On BASE only their own tables' tests read them, as types. Those tests compare no stored row, so their fixtures take the table's insert type and need no schema |
+| RC5 (branch) | — | already so: `ChatColumns` goes with its doc, and the docs of `MessageColumns` and `RunColumns`, which named entities, go |
+| HD2 (branch) | — | already so: the new row, "a queued Run holding a failure", is the missing direction; the weakened check turns it alone red |
 
-#### Already there
+*The tree moved under it:*
 
-*As in the first draft.*
+- **L7 is merged.** The diff drawn for a tree with L7 is now the one code diff, cut again into the thirteen commits. The code of the 18 rows did not change; some lines cited in `roadmap.md` and `runtime/app.stack.ts` have new numbers.
+- **The three instruction diffs left this Shape.** You said yes to landing them with three others as L13, before L9's code (part 414). They answer both of its earlier questions on rules, and the commits are drawn with all six applied.
+- **L12 merges first and moves one file this step edits;** see "What the other steps can move".
+
+Two things are new and not drawn: Decision 13 and Question 1. What the fourth revision changed over the third is in [kernel-runtime-shape-v4.md](research/l9/kernel-runtime-shape-v4.md). Every row, 1 to 18, is still to build.
+
+*Stayed, though the audit names it.* No rule, today's or not landed, decides any of these: `act-that-refuses-is-one-static` binds a module's domain, and says that elsewhere the unit that reads runs the checks itself.
+
+| Named by the audit | Why it stays |
+|---|---|
+| the unnamed answers of `AppEnvResource.buildPorts` (`runtime/common/app-env.ts:88`) and of `write` (`:102`) | configuration, no model; `AppProcess` takes the ports' type from the function, one source |
+| the two literals of `MasterUser` in the Aurora template | row 3's schema types both at their call |
+| `AppEnvSources` (`runtime/common/app-env.ts`) | the audit calls it weak itself: its fields are outputs known at a deploy |
+| `FileEntityInsert`, `FileEntity`, `buildFileEntity` (`kernel/data/file/`) | kept unwired until the attachments' design (`kernel/CLAUDE.md`); row 11 only names their exports |
+| `MessageColumns`, `RunColumns` | read by `application/core/chat/infra/data/message.repository.ts`, which decodes them before it answers |
+| `EntityOrder`, `AlchemyStage.buildHostName` over any string | a name and a type settled as they are in part 298 (kernel-2); no rule breaks |
+| `LlmRequestUsage`'s inner object of counts | two named variants already; the audit draws no change |
+
+*Taken from `Later`:* the three renames of `<name>.entity.e2e.ts` and the sentence of `tooling.md:114` (from `L6.5`); `LlmCall.ensureFinished` (RD16); `CredentialColumns`, `ChatColumns`, `LlmPriceColumns`, `LlmUsageColumns`; the scope of `principles/arguments.md` and the table whose rows are functions (part 298, as separate instruction diffs). What stays there is at the end.
+
+**Already there**
 
 - `LlmCall.finishes` (`kernel/llm/llm-call.ts:9-18`) is a total table over a library's closed set, and `HealthPanel` matches one by `Match.valueTags` (`apps/web/features/health/health-panel.ts:46`). Row 1 takes that match.
-- `runtime/__tests__/common/app-env.test.ts:57-67` reads a shell script and compares the key it copies. Rows 5 and 6 compare the `Makefile` and the `dev` scripts the same way.
+- `runtime/__tests__/common/app-env.test.ts:57-67` reads a shell script and compares the key it copies. Rows 5 and 6 read the `Makefile` and the `dev` scripts the same way.
 - `@app-template/kernel/data/migrations` is already the entry for the migrations folder; the stack reads it (`runtime/resources/database.resource.ts:8`).
-- Ended before this step: runtime-1 (L7's draft drops the doc), and the fourth doc of kernel-5, on `Where` (the stack words it anew, `kernel/data/data-where.ts:72`).
+- `kernel/data/__e2e__/user/user.table.e2e.ts` and the two suites of `kernel/data/__e2e__/llm/` already bear their tables' names.
 
-#### Decisions
+**Decisions**
 
-**Yours, three, settled in part 298:** 1 as (a), 2 as (b), 3 as (a). Their texts stand as you read them.
+*Yours, none reopened:*
+1. **The kernel's data entry closes its `relations` and `migrationsFolder`** (part 298, 1a). The line of `application/CLAUDE.md` that says so lands with L13 (part 414), so row 11 makes it true.
+2. **The api's 60 seconds sit in `runtime/apps/api-deadline.ts`** (part 298, 2b), beside its two readers, which may not import each other.
+3. **The numbers printed in `README.md` and `tooling.md` stay uncompared** (part 298, 3a).
+4. **A total choice may be a table whose rows are functions, and two rule files load where they can be broken** (part 298, questions 1b and 2). Rules alone, landed by L13; no code here.
+5. **`LlmCall.ensureFinished` hands nothing back** (part 319), as `verb-marks-the-kind-of-work` asks of every `ensure` once L13 lands. It takes the answer and says `Result<void, LlmError>`; `ask` raises it in an `Effect.tap`. `ask` is its one caller and keeps its signature. Cost: a `Result` left unraised (`Effect.succeed` for `Effect.fromResult`) passes the type check and the lint; two cases hold it. The line it bends: the "effect operations" clause of `effect-module-for-the-shape`, which names `Effect.flatMap` into `Effect.fromResult` for a refusal and `Effect.filterOrFail` for a check of an outside answer. Neither fits a check that hands nothing back: `Effect.flatMap` would lose the answer. Question 1 asks whether the clause takes the case.
+6. **`AuroraDatabase` takes `id: string`; one comment stops naming `Handled<…>`** (part 355).
+7. **A cut answer from the provider keeps today's behaviour** (part 274, answer 12): `InvalidOutputError` stays "not a transport error", so a 200 with a cut body is still sent again, up to three times, and billed. I add no case, as it would protect a defect the roadmap lists under "Billing and metering"; the change that ends it writes the case.
 
-**1. The No-go on `CLAUDE.md` lines, for one clause.** *Changed (review: RD9).* The Intent says "No edit of a rule or a `CLAUDE.md` line before the code is accepted"; you lifted it for L4 and L7. My commits make no line false. One becomes idle: `application/CLAUDE.md:31-32` forbids three things of `@app-template/kernel/data`, and commit 7 stops exporting two of them, `relations` and `migrationsFolder`.
-```diff
--  `@app-template/packages/aws/queue`, and of `@app-template/kernel/data` no `Database…` name,
--  `relations` or `migrationsFolder`.
-+  `@app-template/packages/aws/queue`, and of `@app-template/kernel/data` no `Database…` name,
-+  nor its `/migrations` entry.
+*Settled by a line already written:*
+
+8. **No case of a kind never deferred.** Two rows touch what a deploy would hold. The secret's JSON is the same text before and after for 4 passwords of 4, quotes and a newline among them (`v4-runs/same-answers.txt`). A dead-letter queue's logical id is still `<queue>-dlq`, by reading the template string. Nothing is deployed (`docs/knowledge/roadmap.md:144`).
+9. **The parameter group's comment gets no workaround marker** (part of runtime-4), because its reason looks false: at the pinned tag floci picks the image from `engineVersion` (read by the second draft, not run). It stays, with a `Later` line.
+10. **The case of types alone goes** (kernel-8, `test-checks-a-requirement`): it checks the type checker, and its one run-time line repeats the case above it. Seen again on BASE: with the mapped key of `EncodedWhereValue` made optional, `tsc` fails in that test file alone (`v4-runs/where-bound.txt`).
+11. **Two tests build the credentials' schema themselves** (row 13), `createSelectSchema(credentials)`, and compare the stored row by `assertSchemaEquals`, as their neighbours do. So `effect-test-comparators` holds, and no export lives for its tests (`minimal-inside-each-unit`).
+12. **First of its kind:** none.
+
+*Open, for you. Not drawn, and no row waits for it:*
+
+13. [D:ai] **What `Where.encode` makes of a `DateTime` alone** (`kernel/data/data-where.ts:52-55`; D1 of the branch's review). It makes a bare `Date`, which Drizzle reads as no condition (`repos/drizzle/drizzle-orm/src/relations.ts:1603-1607`, `:2014-2015`). Seen: `{ id, updatedAt: <DateTime> }` renders `"id" = $1` and nothing on `updated_at` (`v5-runs/datetime-alone.txt`). No unguarded write compiles today, as the type check refuses the form at `DbFilter.encode`; the cost is that the price's where takes a list of one.
+    - (a) *Drop the arm.* Touches `EncodedWhereValue`, the arm, the method's doc, the unit case and the fact line `application/CLAUDE.md:105-106`. The bare form stays refused and the list of one stays.
+    - (b) *Make it an equality*, `{ eq: Date }`. Touches the same five. Seen: it renders `"updated_at" = $2` and compiles. The price's where can then take a plain time: `llm-price.repository.ts:16-18`, its caller `llm-price-refresher.service.ts:58` and their tests, at L12's new paths. The example of `update-takes-the-record-just-read` (`[order.updatedAt]`) stays true, as a list of one still works. An `Option` of some `DateTime` has the same hole, refused by the type too, and would go with it.
+    - (c) *Keep*, and say in the method's doc that a lone `DateTime` needs a list.
+
+    My pick: (b). `WhereValue<A>` promises "the value itself", and only (b) makes that true for a time. It belongs to this step, as a commit of its own drawn after your yes: row 14 already edits that test file, and L12 will have settled the usage module's paths. Without your word it goes to `Later`. Do I draw (b)?
+
+**Questions**
+
+1. [Q:ai] **Does the clause on effect operations name the tap?** `effect-module-for-the-shape` (`.claude/rules/effect/modules.md:46-48`) sends a refusal on a piped effect to `Effect.flatMap` into `Effect.fromResult`. This is a new edit of a rule: your yes of part 414 covers the six diffs, and this is none of them. No commit depends on it.
+    - (a) *Add it:* "`Effect.tap` where the check hands nothing back", one line more, 112 in the file (`rule-tap-v5.diff`, drawn over BASE). Every `ensure` hands nothing back once L13 lands, so each one raised in a pipe meets the clause.
+    - (b) *Leave the clause.* Then commit 13 bends it on your word, and each later `ensure` in a pipe has to say so again or be raised in a generator.
+
+    I recommend (a). Do we take it?
+
+**Names**
+
+| New | Instead of | Why |
+|---|---|---|
+| `AppEnvResource.declare` | `write` | it declares a resource; Alchemy's provider writes the file |
+| `runtime/common/project-name.ts` | `resource-name.ts` | `projectName` is all that is left in it |
+| `AppProcess.buildCommand` | two template strings in the stack | the command of an app run as a process |
+| `apiDeadline` | `60` twice | how long the api may work on a request |
+| `<name>.table.e2e.ts`, three | `<name>.entity.e2e.ts` | the source is `<name>.table.ts`; chat has no entity |
+
+**Flows**
+
 ```
-   - (a) Lifted for this clause; it changes in commit 7. Cost: the No-go bends once more, and a rejected round takes the clause back with it.
-   - (b) The No-go stands; the clause goes after the code is accepted. Cost: until then agents read a ban on two names the type checker already refuses from that entry.
+request ──AiError──▶ LlmCall.retry ──asks isTransportError(reason): 19 arms──▶ resend, or fail
+answer ──▶ LlmCall.ask ──tap──▶ ensureFinished(answer): Result<void, LlmError>
+             │                       └─ failure ──▶ ask fails with it
+             └──────────── success ──▶ the same answer goes on
+```
+```
+buildPorts(base) ──ports──▶ AppProcess.buildCommand('api' | 'workers', ports) ──text──▶ Command.Dev
+apps/<app>/package.json "dev" ─┐
+Makefile <app>-dev: base + n  ─┴─ compared with it in app-process.test.ts
+apiDeadline ──60 s──▶ the api's Lambda timeout, and the Router's readTimeout
+```
 
-   *Changed by the main session (the rules pass: 4).* The entry stops exporting both names, but `kernel/package.json:13` still exports `./data/migrations`, so the clause keeps that entry banned by its path; the draft's "no `Database…` name." alone would have left no line to hold it by. No line of `kernel/CLAUDE.md`, `runtime/CLAUDE.md` or the root's changes either way. My pick: **(a)**, as for L7. **Do we lift the No-go for this one clause?** ([claude-line-v3.diff](research/l9/claude-line-v3.diff))
+**Units**
 
-**2. Where the api's 60 seconds sit.** *Changed (review: RC3, D9, and the tag `open`); an `Assumed:` line before.*
-   - (a) `runtime/common/`, as the roadmap says. Cost: the value lies a folder away from the two files it binds.
-   - (b) `runtime/apps/api-deadline.ts`, beside its two readers. Cost: one file for one constant.
+All still to build. "Stage" says whether a deployed stage would see a difference; each answer is from reading the code, no plan was run, except where a run is named.
 
-   Neither reader can hold it: the api's Lambda may not import `web.app.ts`, which brings the whole of `@alchemy.run/aws` into its bundle, and the stack loads `web.app.ts` statically, so that file may not import `api.app.ts` (`runtime/CLAUDE.md:7-20`). My pick: **(b)**. The same reason leaves `app-process.ts` in `runtime/common/`, beside the ports it reads. **Do we take `runtime/apps/`?**
-
-**3. The numbers printed in `README.md` and `docs/knowledge/tooling.md`** (`3002`, `<base+2>`, the `dev` commands). *Changed (the review's tag `open`); an `Assumed:` line before.*
-   - (a) They stay uncompared. Cost: a changed port leaves the prose false until someone reads it.
-   - (b) A test compares them too. Cost: it holds the wording of a text for people, and a rewritten sentence turns it red.
-
-   My pick: **(a)**. **Do we leave them uncompared?**
-
-**Decided, eleven:** the eight below and the three `Assumed:` lines. A line already written, or your word, settles each, so nothing here asks you.
-
-**4. A cut answer from the provider keeps today's behaviour** (your answer 12). *As in the first draft (there 2).* `InvalidOutputError` stays "not a transport error", so a 200 with a cut body is still sent again, up to three times, and billed. No test fixes that: with the arm turned to `true`, the 206 unit cases of `kernel/llm` and the chat pass. I add no case, as it would protect a defect the roadmap lists under "Billing and metering"; the change that ends it writes the case.
-
-**5. No case of a kind never deferred.** *As in the first draft (there 3).* Two rows touch what a deploy would hold. The secret's JSON is the same text before and after (4 passwords of 4, quotes and a newline among them). A dead-letter queue's logical id is still `<queue>-dlq`, by reading the template string. Nothing is deployed (`docs/knowledge/roadmap.md:144`: "Built, never run on AWS").
-
-**6. The parameter group's comment gets no workaround marker, because its reason looks false** (part of runtime-4). *As in the first draft (there 4).* `runtime/templates/aurora-database.template.ts:129` says floci starts Postgres 16 unless the family is named. At the pinned tag floci picks the image from `engineVersion`: `imageForRequestedVersion("postgres:16-alpine", "18")` builds `postgres:18-alpine` (`RdsService.java:9122-9132`, `:9221-9254` in `alchemy-run/floci` at `2.4.0-alchemy.6`; read, not run). A marker would record a workaround that may not exist. The line stays, and a `Later` line names the run that settles it.
-
-**7. A reason of the report is out of date** (kernel-8). *Changed (review: RC2): what stays behind is a `Later` line.* It says `tsc` holds the type at the sum of usages once the test is gone. Over the stack it does not: with the mapped key made optional, `tsc` fails in the test file alone. The case still goes, for another reason: it checks the type checker, which `test-checks-a-requirement` turns down, and its one run-time line repeats the case above it.
-
-**8. First of its kind:** none. *As in the first draft (there 6).* Each new unit has a neighbour below.
-
-**9. `LlmCall.ensureFinished` answers `Result<void, LlmError>`** (your word, part 319: a check hands nothing back). *Changed (part 319).* It takes the answer, no longer an `Effect` of it. The form fits the pipe, so there is no question: `LlmCall.ask` runs the check in an `Effect.tap`, which raises its failure and passes the answer on.
-   - **Callers.** One changes: `LlmCall.ask`, the only caller in production. Its signature stays, so its own three callers (`application/core/chat/infra/adapters/chat-assistant.llm.ts:154`, `:176`, `:186`) keep every line.
-   - **No refinement beside it.** Nothing is narrowed: no caller reads `finishReason` after the check.
-   - **Cost.** The step is no longer one bare name in the pipe. A `Result` left unraised (`Effect.succeed` for `Effect.fromResult`) passes the type check and the lint, so a case has to hold it; two do today (Examples).
-
-**10. `AuroraDatabase` takes `id: string`** (your word, part 355: "This is OK."). *Changed (part 355).* The literal type reached no answer: the id goes into resource names and a label. The two callers keep their lines.
-
-**11. One comment stops naming `Handled<…>`,** a type L8 deletes (part 355). *Changed (part 355).* It names `QueueHandlers`, which the package still exports, with the two methods that give the pair: `map` for each queue, `fromConfig` for the one a Lambda's variable names. It is true before L8 lands and after.
-
-#### Rows
-
-All still to build. The last column says what moved in the second draft; "=" is *as in the first draft*. Rows 16 to 18 are this revision's; rows 1 to 15 keep their text.
-
-| # | Unit | Change | Finding | Neighbour | Since the first draft |
+| # | Unit | Change | Finding | Neighbour | Stage |
 |---|---|---|---|---|---|
-| 1 | `kernel/llm/llm-call.ts:46` | `isTransportError` names every reason | kernel-1, 9 | `apps/web/features/health/health-panel.ts:46` | = |
-| 2 | `kernel/config/app-env.ts:84` | the log line reads `appEnvFileName` | kernel-3 | the same file, `:7` | = |
-| 3 | `runtime/templates/aurora-database.template.ts:21-44` | one schema for the master user | runtime-11 | `kernel/config/config-stage.ts:6` | = |
-| 4 | `runtime/apps/api-deadline.ts`, new; `api.app.ts:78`, `web.app.ts:41` | the 60 seconds once | runtime-12 | `kernel/config/app-env.ts:7` | changed (review: D9 and the refuter's third item): the file joins the static graph's row, `architecture.md:103` |
-| 5 | `runtime/common/app-process.ts`, new; `app.stack.ts:84-93` | the `dev` command built once, compared with each `dev` script; it picks the app's port itself | runtime-3 (A) | `runtime/common/app-env.ts:88` | changed (review: D1, D3, RC3, RD6, RD7) |
-| 6 | `runtime/__tests__/common/app-process.test.ts`, new | each inspector's port compared with its own make target | runtime-2 | `runtime/__tests__/common/app-env.test.ts:57` | changed (review: RC1, D2) |
-| 7 | `runtime/templates/sqs-queue.template.ts:22`; `runtime/common/project-name.ts` | `ResourceName` folded in; its file named for what is left | runtime-7 | the same line | changed (the refuter's fourth item): `aws.md:7` |
-| 8 | `runtime/common/app-env.ts:102` | `AppEnvResource.write` → `declare` | runtime-8 | | = |
-| 9 | `app.stack.ts`, `web.app.ts`, `app-env.ts`, `aurora-database.template.ts` | services read first; a lambda; four docs that restate go; two markers | runtime-4, 5, 14, 15 | `app.stack.ts:128` (the marker) | changed (review: RC4 and the refuter's first item) |
-| 10 | `runtime/__tests__/common/app-env.test.ts:18-55` | a deploy case and a destroy case | runtime-9 | | = |
-| 11 | `kernel/data/index.ts`, `kernel/data/file/index.ts`, `kernel/llm/index.ts`; `runtime/__tests__/testing/e2e/e2e.test-setup.ts:11` | names, not wildcards; one entry for `migrationsFolder` | kernel-4 | `packages/db/index.ts` | changed (review: RD10): `architecture.md:89` |
-| 12 | `kernel/data/database.client.ts:48`, `kernel/config/config-stage.ts:58` | stated types | kernel-10 | `kernel/llm/llm.client.ts:36` | = |
-| 13 | `chat.table.ts`, `user.table.ts`, `message.table.ts`, `run.table.ts` in `kernel/data/` | two unread schemas go; three stale docs go | kernel-5; `Later` | | changed (review: RC5, RD5, D6 and the refuter's second item) |
-| 14 | `kernel/data/__e2e__/chat/`, `kernel/data/__tests__/data-where.test.ts` | three renames; one row more, one case less | kernel-7, 8, 14 | `kernel/data/__e2e__/user/user.table.e2e.ts` | changed (review: RC7, RD8): two commits; `tooling.md:106` |
-| 15 | `kernel/package.json`, `bun.lock` | three dependencies go, one becomes a dev dependency | kernel-15 | | = |
-| 16 | `kernel/llm/llm-call.ts:84` (`ensureFinished`), `:107` (`ask`) | the check takes the answer and hands nothing back; `ask` raises it in a tap; the two private helpers it alone used go into its body | part 319 | `application/core/chat/domain/run-limit/run-limit-policy.ts:10` (the check), `application/core/chat/services/run-limiter.ts:48` (raised by `Effect.fromResult`), `packages/aws/queue/queue-poll.ts:158` (the tap) | *Changed (part 319)* |
-| 17 | `runtime/templates/aurora-database.template.ts:93` | `id: string`; the type parameter `Id` goes | part 355 | `kernel/config/config-stage.ts`, `buildHostName(…): string` of row 12: a name built from plain strings | *Changed (part 355)* |
-| 18 | `runtime/templates/lambda-worker.template.ts:14` | the comment names `QueueHandlers`, its `map` and `fromConfig` | part 355 | `apps/workers/workers.layer.ts:10` ("as `AppQueues.map` gives each") | *Changed (part 355)* |
+| 1 | `kernel/llm/llm-call.ts:46` | `isTransportError` names every reason | kernel-1, 9 | `apps/web/features/health/health-panel.ts:46` | the Lambdas' code alone |
+| 2 | `kernel/config/app-env.ts:84` | the log line reads `appEnvFileName` | kernel-3 | the same file, `:7` | no: processes' line; its text is the same |
+| 3 | `runtime/templates/aurora-database.template.ts:24-46` | one schema for the master user | runtime-11 | `kernel/config/config-stage.ts:6` | no: the same JSON, seen |
+| 4 | `runtime/apps/api-deadline.ts`, new; `api.app.ts:78`, `web.app.ts:41` | the 60 seconds once | runtime-12 | `kernel/config/app-env.ts:7` | no: 60 s in both places, as today |
+| 5 | `runtime/common/app-process.ts`, new; `app.stack.ts:84-93` | the `dev` command built once and compared whole with each `dev` script; it picks the app's port itself; `--inspect` moves before `--watch` | runtime-3 (A) | `runtime/common/app-env.ts:88` | no: `dev` shape only, the same words in another order, seen |
+| 6 | `runtime/__tests__/common/app-process.test.ts`, new | each inspector's port compared with its own make target | runtime-2 | `runtime/__tests__/common/app-env.test.ts:57` | no: a test |
+| 7 | `runtime/templates/sqs-queue.template.ts:22`; `runtime/common/project-name.ts` | `ResourceName` folded into its one caller; its file named for what is left | runtime-7 | the same line | no: the id is the same string, and so is the stacks' name |
+| 8 | `runtime/common/app-env.ts:102` | `AppEnvResource.write` → `declare` | runtime-8 | `runtime/templates/sqs-queue.template.ts:12` ("declares") | no: `dev` and `local` only; the resource's id does not move |
+| 9 | `app.stack.ts`, `web.app.ts`, `app-env.ts`, `aurora-database.template.ts` | services read first; a lambda for a bare function; docs that restate go; two markers | runtime-4, 5, 14, 15 | `runtime/app.stack.ts:128` (the marker) | no: order of reads and comments |
+| 10 | `runtime/__tests__/common/app-env.test.ts:18-55` | a deploy case and a destroy case | runtime-9 | the same suite | no: a test |
+| 11 | `kernel/data/index.ts`, `kernel/data/file/index.ts`, `kernel/llm/index.ts`; `runtime/__tests__/testing/e2e/e2e.test-setup.ts:11` | names, not wildcards; one entry for `migrationsFolder` | kernel-4 | `packages/db/index.ts:1` | no |
+| 12 | `kernel/data/database.client.ts:48`, `kernel/config/config-stage.ts:58` | stated types | kernel-10 | `kernel/llm/llm.client.ts:52` | no |
+| 13 | `chat.table.ts`, `user.table.ts`, `llm-price.table.ts`, `llm-usage.table.ts`, `message.table.ts`, `run.table.ts` in `kernel/data/`; five test files | four unread schemas go; two stale docs go; `ChatContext` becomes an interface | kernel-5; `Later` | `kernel/data/user/user.table.ts`, `users`: a table with no columns' schema | no: `make migration-check` finds no change, exit 0 |
+| 14 | `kernel/data/__e2e__/chat/`, `kernel/data/__tests__/data-where.test.ts` | three renames; one row more, one case less | kernel-7, 8, 14 | `kernel/data/__e2e__/user/user.table.e2e.ts` | no: tests |
+| 15 | `kernel/package.json`, `bun.lock` | three dependencies go, one becomes a dev dependency | kernel-15 | | yes, once: the web's build runs again on the next deploy, as its memo hashes `bun.lock` (`lockfile: true`, `runtime/apps/web.app.ts:27-34`); no resource is replaced or renamed |
+| 16 | `kernel/llm/llm-call.ts:84`, `:104` | the check takes the answer and hands nothing back; its two private helpers go into its body | part 319 | `application/core/chat/domain/run-limit/run-limit-policy.ts:13` (the check), `application/core/chat/services/run-limiter.ts:48` (raised), `packages/aws/queue/queue-poll.ts:152` (the tap) | the Lambdas' code alone |
+| 17 | `runtime/templates/aurora-database.template.ts:93` | `id: string`; the type parameter `Id` goes | part 355 | row 12's `buildHostName(…): string` | no: types |
+| 18 | `runtime/templates/lambda-worker.template.ts:15` | the comment names `QueueHandlers`, its `map` and `fromConfig` | part 355 | `apps/workers/workers.layer.ts:10` | no |
 
 **1. The reasons** (`Match.valueTags` `repos/effect/packages/effect/src/Match.ts:481`; the 19 members `ai/AiError.ts:1552`; `NetworkError.reason` `:102`)
 ```ts
@@ -4217,28 +4486,36 @@ export const apiDeadline = Duration.seconds(60)          // runtime/apps/api-dea
 timeout: apiDeadline                                     // api.app.ts
 readTimeout: Duration.toSeconds(apiDeadline)             // web.app.ts
 ```
-Why its own file: decision 2. The edge still waits 60 s while Lambda's own limit is 61 (`repos/alchemy/packages/aws/src/Lambda/InvocationDeadline.ts:35`): the handler is cut at 60, so the doc now says "how long the api may work on a request".
+Lambda keeps a cut invocation alive one second more for its finalizers (`repos/alchemy/packages/aws/src/Lambda/InvocationDeadline.ts:35`), so the doc says "how long the api may work on a request".
 
-**5. The command.** *Changed (review: D1).*
+**5. The command**
 ```ts
 export class AppProcess {
   static readonly buildCommand = (
     app: 'api' | 'workers',
     ports: ReturnType<typeof AppEnvResource.buildPorts>,
   ): string =>
-    `bun --env-file=../../.env --watch --inspect=localhost:${ports[`${app}Inspector`]}/${app} ${app}.main.ts`
+    `bun --env-file=../../.env --inspect=localhost:${ports[`${app}Inspector`]}/${app} --watch ${app}.main.ts`
 }
 ```
-```diff
-// runtime/app.stack.ts, against the first draft
-- command: AppProcess.buildCommand('api', { inspectorPort: ports.apiInspector }),
-+ command: AppProcess.buildCommand('api', ports),
+*Changed (R1, D1):* the order of its words, and its test, which compares the two texts whole.
+```ts
+// runtime/__tests__/common/app-process.test.ts
+const rootEnv = '--env-file=../../.env'
+/** What an app's `dev` script holds alone: the stack gives a process those settings itself. */
+const settingsFile = '--env-file=../../.alchemy/app.env'
+
+const script = scripts.dev.replace('${INSPECT_PORT:-0}', String(ports[`${app}Inspector`]))
+assert.strictEqual(command.replace(rootEnv, `${rootEnv} ${settingsFile}`), script)
 ```
-The two commands the stack gives Alchemy are, by reading, the same text as today. I do not draw the report's option B, where the stack runs `bun run dev` itself: it is one process more and loads `.alchemy/app.env`, the accepted unit takes option A, and the review ran B on a stand-in alone, never under `alchemy dev`. It is a `Later` line.
+What `make app-start` starts the api with, on a tree whose ports start at 3000 (`v5-runs/dev-command.txt`; the workers alike, with `3003/workers` and `workers.main.ts`):
+```diff
+-bun --env-file=../../.env --watch --inspect=localhost:3002/api api.main.ts
++bun --env-file=../../.env --inspect=localhost:3002/api --watch api.main.ts
+```
+The same words, `--inspect` before `--watch`. Under Bun 1.5.0 both orders open the inspector on the port and restart the script on a save (the same file).
 
-`docs/knowledge/architecture.md` said `runtime/common/` "holds what else knows no app", which was untrue of `AppEnvResource.buildPorts` already. It now says the folder holds what the rest of `runtime/` shares, and names `AppProcess` and `AppEnvResource` apart, as what the stack does for the apps it runs as processes.
-
-**6. The ports.** *Changed (review: RC1, D2).* The case finds the recipe by its target's name and compares the offset alone:
+**6. The ports:** the case finds the recipe by its target's name and compares the offset alone.
 ```ts
 const recipe = makefile.match(
   new RegExp(`^${app}-dev:.*\\n\\t@?cd apps/${app} && .*?\\+ *(\\d+)`, 'm'),
@@ -4246,20 +4523,11 @@ const recipe = makefile.match(
 assert.strictEqual(recipe?.[1], String(ports[`${app}Inspector`]))
 ```
 
-**7. The dead letter:** ``SQS.Queue(`${queueName}-dlq`, {})``. `projectName` is then the one name of `resource-name.ts`, so the file becomes `project-name.ts` (`name-carries-its-role`: a file no suffix fits takes the kebab form of the one name it exports).
+**7. The dead letter:** ``SQS.Queue(`${queueName}-dlq`, {})``.
 
 **9. The two markers**, each also a row of the roadmap's table of workarounds:
 - `ClusterEndpoint` and `ClusterPort`, under one doc: Alchemy types both `| undefined` (`repos/alchemy/packages/aws/src/RDS/DBCluster.ts:248`, `:256`).
-- The long fake AWS secret. *Changed (review: RC4), but not to the words the review gave.* The note is now a `/* … */` block. The review asked it to say "a common word of four letters or more", from `SHORT_SECRET_LENGTH = 4`. That limit holds in `redactText` alone, which cleans a command's errors. What a process prints goes through `redactStream`, which has no limit: "Every form of every secret matches as a substring" (`repos/alchemy/packages/alchemy/src/Util/Redaction.ts:162-168`; used at `Command/Dev.ts:218`). Run on "the latest contest of a monkey, key test":
-
-  | Secret | An error's text | What a process prints |
-  |---|---|---|
-  | `key` | `… a monkey, [REDACTED] test` | `… a mon[REDACTED], [REDACTED] test` |
-  | `tes` | whole | `the la[REDACTED]t con[REDACTED]t …` |
-  | `test` | `the la[REDACTED] con[REDACTED] …` | the same |
-  | today's `floci-secret-access-key` | whole | whole |
-
-  So the note and the roadmap's row say "a secret's text, whatever its length", and the row points at `redactStream`.
+- The long fake AWS secret: what a process prints goes through `redactStream`, whose doc says "Every form of every secret matches as a substring" (`repos/alchemy/packages/alchemy/src/Util/Redaction.ts:160-168`, used at `Command/Dev.ts:218`), so a short or common secret would garble the logs.
 
 **11. The entries**
 ```ts
@@ -4270,18 +4538,29 @@ export type { SelectOptionsOf } from '#kernel/data/relations'
 export { LlmClient } from '#kernel/llm/llm.client'
 export { LlmCall } from '#kernel/llm/llm-call'
 ```
-`relations` and `FileObject` leave the entry too: a search of every import finds no reader outside the kernel. The wildcards over `chat/`, `llm/`, `user/` and `config/` stay, as `module-publishes-a-small-surface` allows for tables and settings.
+`relations`, `migrationsFolder` and `FileObject` leave the entry: nothing outside the kernel reads them there once the e2e's setup takes `/migrations`. The wildcards over `chat/`, `llm/`, `user/` and `config/` stay, as `module-publishes-a-small-surface` allows for tables and settings.
 
-**12. The type:** `Layer.Layer<PgClient.PgClient | SqlClient.SqlClient, Config.ConfigError | SqlError.SqlError>`; `buildHostName(…): string`. The Aurora layer stays inferred, as the report settled.
+**12. The types:** `Layer.Layer<PgClient.PgClient | SqlClient.SqlClient, Config.ConfigError | SqlError.SqlError>`, the library's own answer of `PgClient.layerConfig` (`repos/effect/packages/sql/pg/src/PgClient.ts:563-568`); `buildHostName(…): string`. The Aurora layer stays inferred.
 
-**13. The unread schemas.** *Changed (review: RC5).* `ChatColumns` and `CredentialColumns` are read only by their tables' tests, so they go. `ChatContext`, then a schema nobody decodes with, becomes an interface of the same two fields. The two cascade cases stay and compare a count, `assert.lengthOf(rows, 0)`.
+**13. The unread schemas.** `ChatColumns`, `CredentialColumns`, `LlmPriceColumns` and `LlmUsageColumns` are read by tests alone.
+```diff
+-export const LlmPriceColumns = createSelectSchema(llmPrices)
+-export type LlmPriceColumns = typeof LlmPriceColumns.Type
+// kernel/data/__e2e__/llm/llm-price.table.e2e.ts; llm-usage and user alike
+-const sonnet: LlmPriceColumns = { … }
++const sonnet = { … } satisfies typeof llmPrices.$inferInsert
+// user.table.e2e.ts; user.repository.e2e.ts alike
++import { createSelectSchema } from 'drizzle-orm/effect-schema'
+-assertSchemaEquals(Schema.Array(CredentialColumns), rows, [everyDigit])
++assertSchemaEquals(Schema.Array(createSelectSchema(credentials)), rows, [everyDigit])
+```
+`ChatContext`, a schema nobody decodes with, becomes an interface of the same two fields. The two cascade cases compare a count, `assert.lengthOf(rows, 0)`. `MessageColumns` and `RunColumns` stay, as the message repository reads them, and lose the docs that named entities.
 
-**16. The finish check.** *Changed (part 319).* (`Result.void` `repos/effect/packages/effect/src/Result.ts:347`, `Effect.fromResult` `Effect.ts:1964`, `Effect.tap` `:2352`: "ignores the result of the function passed to it", and "if the side effect fails, the entire chain will fail too")
+**16. The finish check** (`Result.void` `Result.ts:347`, `Effect.fromResult` `Effect.ts:1964`, `Effect.tap` `:2352`)
 ```diff
 -static readonly ensureFinished = <A extends { readonly finishReason: Response.FinishReason }, E, R>(
 -  answer: Effect.Effect<A, E, R>,
--): Effect.Effect<A, E | LlmError, R> =>
--  answer.pipe(Effect.filterOrFail((answer) => LlmCall.isFinished(answer), (answer) => LlmCall.toUnfinishedError(answer)))
+-): Effect.Effect<A, E | LlmError, R> => …
 +/** An answer the language model did not finish is an `LlmError` naming its finish reason. */
 +static readonly ensureFinished = ({
 +  finishReason,
@@ -4302,240 +4581,208 @@ export { LlmCall } from '#kernel/llm/llm-call'
 +  Effect.tap((answer) => Effect.fromResult(LlmCall.ensureFinished(answer))),
 +)
 ```
-The doc of `ask` says its pieces stand "in their one order tsc admits". It stays true: I ran the check first, the check second, and `failAsLlmError` first, and the type check refused each (`TS2345`). The three lines of `docs/knowledge/ai.md` that name `ensureFinished` (`:12`, `:28`, `:182`) stay true too.
+The three lines of `docs/knowledge/ai.md` that name it (`:12`, `:28`, `:178`) stay true.
 
-**17. The id.** *Changed (part 355).*
+**17 and 18**
 ```diff
 -export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
 -  id: Id,
 +export const AuroraDatabase = <RCapacity, RSsl>(
 +  id: string,
 ```
-
-**18. The comment.** *Changed (part 355).*
 ```diff
 - * A queue with its handler, as a list of handlers maps each (`Handled<…>` of
 - * `@app-template/packages/aws/queue`): its run on the event source of the queue `declare`
 + * A queue with its handler, as an app's `QueueHandlers` (`@app-template/packages/aws/queue`) gives
 + * each by `map` and one by `fromConfig`: its run on the event source of the queue `declare`
-  * declares, over `leaves`, requiring no more than a Lambda's init provides and the event source.
 ```
 
-**Doc lines corrected, and where L6 meets them.** *New (review: RD5, RD8, RD10, D6, RD7).*
+**Stated types hold their bodies** (`v5-runs/stated-types.txt`). Each wrong body is refused where it stands: `buildHostName` answering `undefined`; `buildCommand` answering a list, or reading a port `buildPorts` lacks; `layerClientFromUrl` answering a layer that needs a service of its caller; `ensureFinished` handing the answer back, or refusing with a text; `buildSecretString` over an unwrapped password. `AuroraDatabase` given a number as its id is refused too, but the first errors printed are in `app.e2e.stack.ts`.
 
-| Line | New text | Commit | L6's docs diff (`user-identity-commit2-docs-v5.diff`) |
-|---|---|---|---|
-| `architecture.md:89` | "✓, but `DatabaseClient`" ("and the relations" goes) | 7 | this row is context of its hunk `:86` |
-| `architecture.md:332` | "and, where a read nests its row, its `<Name>Columns`", with `kernel/data/chat/run.table.ts`, `runs`, `RunColumns` as the example | 9 | rewrites the same row: its rebuild takes this text |
-| `database.md:144-145` | "declared beside the table, as a schema where the row's columns schema reads it" | 9 | rewrites the same line: its rebuild takes this text |
-| `tooling.md:106` | "in rows; the bucket's in entities" | 10 | not touched |
-| `database.md:458` (`:454` in the review's stack) | left here | — | already rewrites it: "A table's e2e checks, in its rows" |
+**Examples**
 
-These three hunks of L6's docs diff (`architecture.md:86`, `:328`, `database.md:134`) are the only ones my change adds to those the stack already refuses.
-
-#### Examples
-
-"Break" is the edit that turned the case red in my copy. *Changed or new since the first draft: the rows marked so.*
+"Break" is the edit that turned the case red in my copy (`v5-runs/wrong-bodies.txt`, `v5-runs/stated-types.txt`).
 
 | Given / When / Then | Seam | Break |
 |---|---|---|
-| a `NetworkError` of `TransportError` / `LlmCall.retry` / asked once, its own error | unit, there today | `TransportError: false` (run for the first draft) |
+| a `NetworkError` of `TransportError` / `LlmCall.retry` / asked once, its own error | unit, there today | `TransportError: false`: this case and the next |
 | the same through the client / `createMessage` / one unanswered usage recorded | unit, there today | the same |
-| a reason with no arm / the type check / refused at `llm-call.ts` | `tsc` | an arm deleted (run for the first draft) |
+| a reason with no arm / the type check / refused in `llm-call.ts` | `tsc` | an arm deleted: `TS2345`; a word of `NetworkError` left out: `TS2339` |
 | each of the 19 reasons, `NetworkError` in its three forms / old and new `isTransportError` / the same answer, 21 of 21 | a probe, not kept | |
-| *Changed (D1).* The `dev` script of `apps/api`, `apps/workers` / `AppProcess.buildCommand(app, ports)` / every word of the command, on the app's own port, stands in the script | unit, new, 2 rows | the two ports swapped in `buildCommand`: 2 red. In the api's script the entry, the inspector's path, the root `.env` or `--watch` changed: 1 red each |
-| *Changed (RC1, D2).* The `Makefile` / the recipe under `api-dev`, under `workers-dev` / each holds its own offset of `buildPorts` | unit, new, 2 rows | the two recipes swapped under their targets: 2 red. `+ 2` made `+ 4` in the `Makefile`, or in `buildPorts`: 1 red. Green, as they should be: the arithmetic respaced to `$(($(TREE_PORT_BASE)+2))`, an `@` before `cd` |
-| a file the stack declared / a destroy / the file is gone | unit, split | a `delete` that does nothing (run for the first draft) |
-| a queued Run holding a failure / its insert / refused by `runs_failure_check` | integration, new row | the check weakened to "failed implies a failure": this row alone red |
-| *Changed (RC5).* A user with a chat, with a credential / the user deleted / no row left | integration, edited | the key dropped: "expected … to have a length of +0 but got 1", in each. Its cascade alone dropped: red at the delete |
-| a kernel file importing `type-fest`, the SQS client or `platform-bun` / the type check / `TS2307` | `tsc` | before the change all three compile |
+| *Changed.* The `dev` script of `apps/api`, `apps/workers`, its port filled in / `AppProcess.buildCommand(app, ports)`, the settings file put after the root `.env` / the same text | unit, new, 2 rows | in the command, the entry before its flags, `--watch` before `--inspect`, the two ports swapped, or `--watch`, the inspector or the root `.env` gone: 2 red each. In the api's script, `--env-file=../../.alchemy/app.env` gone, or the entry, the inspector's path, the root `.env` or `--watch` changed: 1 red each |
+| the `Makefile` / the recipe under `api-dev`, under `workers-dev` / each holds its own offset of `buildPorts` | unit, new, 2 rows | the two offsets swapped: 2 red. `+ 2` made `+ 4` in the `Makefile`: 1 red; in `buildPorts`: this row and the ports' own case. Green, as it should be: the arithmetic respaced, an `@` before `cd` |
+| a file the stack declared / a destroy / the file is gone | unit, split | a `delete` that removes nothing: this case alone |
+| a file the stack declared / a deploy / Bun reads the values back, for its owner alone | unit, there today | written at 0644: this case |
+| a queued Run holding a failure / its insert / refused by `runs_failure_check` | integration, new row | the check weakened to "a failed Run has a failure": this row alone |
+| a user with a chat, with a credential / the user deleted / no row left | integration, edited | the key to the user dropped: each case red, with the one that needs that key |
+| A credential of every hex digit / its insert / the row comes back as sent | integration, edited | the check narrowed to `[0-9a-e]`: this case alone |
+| Ada's credential / `UserRepository.insertCredential` / the stored row is the one given | integration, edited | another hash stored: this case and `getOne`'s |
+| A price, a usage with one negative count / its insert / refused by its check | integration, their fixtures retyped | the check on the input price, on the input count, dropped: its own row alone. A column left out or a word the enum lacks: refused at the fixture |
+| a kernel file importing `type-fest`, the SQS client or `platform-bun` / the type check / `TS2307` | `tsc`, on a fresh install | |
 | a file of `runtime/` importing `relations` or `migrationsFolder` from `/data` / the type check / `TS2305` | `tsc` | |
-| *Changed (part 319).* An answer ended by `stop` / `LlmCall.ensureFinished` / `Result.void`, nothing handed back | unit, redrawn | `stop: false` in `finishes`: this case red, with 14 more of `kernel/llm` and the chat |
-| *Changed (part 319).* An answer ended by `length` / `LlmCall.ensureFinished` / an `LlmError` naming the reason | unit, redrawn | `length: true`: red, and the next row's |
-| *Changed (part 319).* An unfinished answer / `LlmCall.ask` / asked once, an `LlmError` | unit, there today | the check left out of `ask`, or its `Result` not raised: this case and the assistant's "reply on a refusal" red, each time |
-| *Changed (part 319).* One retryable failure, then an answer / `LlmCall.ask` / that answer | unit, there today, now compares it | `Effect.flatMap` for `Effect.tap`: refused by the type check (`TS2375`); with a cast to silence it, red |
+| an answer ended by `stop` / `LlmCall.ensureFinished` / `Result.void`, nothing handed back | unit, redrawn | `stop: false` in `finishes`: this case, with 14 more of `kernel/llm` and the chat |
+| an answer ended by `length` / `LlmCall.ensureFinished` / an `LlmError` naming the reason | unit, redrawn | `length: true`: this case and the next |
+| an unfinished answer / `LlmCall.ask` / asked once, an `LlmError` | unit, there today | the check left out of `ask`, or its `Result` not raised: this case and the assistant's "reply on a refusal" |
+| one retryable failure, then an answer / `LlmCall.ask` / that answer | unit, there today, now compares it | `Effect.flatMap` for `Effect.tap`: refused by the type check (`TS2375`), and red when run |
 
-**Cases that go or change, and what holds their claim** (`removed-case-leaves-its-claim-proven`):
+**Assumed**
 
-| Case | After |
-|---|---|
-| `Where.encode › keeps at compile time a bound the range requires as required` | none needed: it checked the type checker. Its run-time line: `turns a range into its bounds, each included, one left out when absent` |
-| `AppEnvResource.File › writes values Bun reads back …`, its check of the destroy | `removes the file on a destroy` |
-| The cascade cases of chats and credentials, by their column schemas | the same cases, by the count of rows left |
-| The three suites `<name>.entity.e2e.ts` | the same cases under `<name>.table.e2e.ts` |
-| *Changed (part 319).* `LlmCall.ensureFinished › an answer the language model finished passes as it is` | that it passes: the redrawn case. That the answer comes back whole: `LlmCall.ask › a retryable failure is asked again, then answered`, which now compares the answer |
-| *Changed (part 319).* `LlmCall.ensureFinished › an unfinished answer fails as an LlmError …` | the same claim over the `Result`, "is refused with" |
+None is open: each is `decided` by a rule already written.
 
-#### Assumed
+- [N:ai] Assumed: **how much of the two `dev` commands is compared.** (a) The entry, the inspector's path and the root `.env`. (b) Every word of the stack's command, the port aside. (c) The same words in both, the settings file aside. (d) The whole texts, in order, the settings file put in. Taken: (d), `decided` by `assertion-sees-what-it-claims` and `one-source-per-fact`: (b) and (c) each stayed green over a command that does not do what the script does.
+- [N:ai] Assumed: **the file left with `projectName` alone.** (a) It keeps the name `resource-name.ts`. (b) It is renamed `project-name.ts`, one import line in each stack. Taken: (b), `decided` by `name-carries-its-role`.
+- [N:ai] Assumed: **the columns' schemas only tests read.** (a) Kept for their tests. (b) Removed. Taken: (b), four of them, `decided` by the dead-code clause of `minimal-inside-each-unit`.
 
-All three *as in the first draft* and `decided`; two more lines are now decisions 2 and 3.
+**What a caller, an operator or a deployed stage can see**
 
-- [N:ai] Assumed: **how much of the two `dev` commands is compared.** (a) The entry, the inspector's path and the root `.env`. (b) Every word of the stack's command, the port aside. Taken: (b), the same two rows. The script's own words (`.alchemy/app.env`, `INSPECT_PORT`) stay free, as they differ on purpose.
-- [N:ai] Assumed: **the file left with `projectName` alone.** (a) It keeps the name `resource-name.ts`. (b) It is renamed `project-name.ts`, one import line in each stack. Taken: (b).
-- [N:ai] Assumed: **`ChatColumns` and `CredentialColumns`** (the `Later` item "settled once for both in L5"). (a) Kept for their tests. (b) Removed: two table files, two tests. Taken: (b), by `minimal-inside-each-unit`. `LlmPriceColumns` and `LlmUsageColumns` are in the same state once L4 is built. I leave them, as L4 still moves those files; a `Later` line below.
+- A tracing span's name: `AppEnvResource.write` is `AppEnvResource.declare` (row 8).
+- An import that no longer compiles: `relations`, `migrationsFolder` and `FileObject` from the kernel's data entry; the four columns' schemas; three packages inside the kernel (rows 11, 13, 15). No reader of any is left in the tree.
+- A person running `make`: in the process list, the api and the workers of `make app-start` have `--inspect` before `--watch`; row 5 shows both texts. Ports, debugger addresses and the restart on a save are as before. The log line on a missing `app.env` is the same text (by reading).
+- A deployed stage: the bundled code of the Lambdas, as after any change of their sources, and one more run of the web's build, whose memo hashes `bun.lock` (commit 12). The review saw that hash move, and stay when the lockfile is left out. The files `vite build` writes are the same bytes before and after: 3 of 3, on BASE, commit 11, commit 12 and the last (`v5-runs/web-build.txt`). No resource is replaced or renamed, and no id, timeout or secret moves, by reading the props before and after; no Alchemy plan was run.
 
-#### Questions
+**Asked of each added thing** (`behaviour-only-as-asked`): 18 arms that answer `false` (part 274, answer 12: without them a new reason counts as "not sent" with nobody asked); `AppProcess` (runtime-3: without it a test loads the whole stack file to read the command); `apiDeadline` (runtime-12: one 60 changes alone and the edge gives up before the api); four rows over the `dev` scripts and the `Makefile` (a debugger's address differs between `make app-start` and `make api-dev`); the row on a queued Run's failure (a check weakened in one direction passes the suite). No setting, option or default is added.
 
-Both settled in part 298: 1 as (b), 2 as yes.
+**Commits, in order**
 
-- [Q:ai] **1. A total choice written as a table whose rows are functions or effects: a match, or a table by the rule?** *Changed (review: RD1, RD2, RD3, RD4, D4, RC6, D5).* Two rules ask for a match today, and both load on every code file: `choice-over-a-closed-set-is-total` (an arm that calls something is a match, a row of data a table) and `effect-module-for-the-shape` (a total choice of behaviour over a literal is `Match.value`). Their strict half holds everywhere: each table is checked total. Eight places break the form:
+Each id is set at the build. Each commit passed the type check, lint, format, `make doc-lint` and the unit project alone (`v5-runs/commit-<n>-checks.txt`); BASE has 602 unit cases (`commit-0-checks.txt`).
 
-  | Where | Places |
-  |---|---|
-  | `runtime/` | 5: `stateByKind`, `shapeByKind`, `databaseOutputByKind`, `appsByShape` (`app.stack.ts:22`, `:30`, `:60`, `:145`), `webByKind` (`web.app.ts:128`) |
-  | `kernel/` | none |
-  | `scripts/` | 2: `stage.service.ts:90`, and `refusalByKind` in `stage.model.ts:19`, which the `Later` line does not name |
-  | `apps/web/` | 1: `vite.config.ts:80` |
+| # | Subject | Rows | Docs | Unit | `Decision:` paragraphs |
+|---|---|---|---|---|---|
+| 1 | `:recycle: refactor(chat-domain-unions): L9.<r> Name every reason of the transport check` | 1 | `roadmap.md:872`, `:878` | 602 | a match over a table; `InvalidOutputError` stays (Decision 7) |
+| 2 | `:recycle: refactor(chat-domain-unions): L9.<r> Give three copied facts one source` | 2, 3, 4 | `architecture.md`, the static graph's row; two items leave `roadmap.md`; its `:917`, `:1141` | 602 | the deadline's own file (2); the secret's text unchanged (8) |
+| 3 | `:recycle: refactor(chat-domain-unions): L9.<r> Build each dev command once, compared` | 5, 6 | `architecture.md`, the paragraph on `runtime/common/`; `roadmap.md:1140` | 606 | `--inspect` before `--watch`, as the scripts have it; the texts compared whole (Assumed, first) |
+| 4 | `:recycle: refactor(chat-domain-unions): L9.<r> Rename what the names no longer say` | 7, 8 | `declare` in `architecture.md` and `tooling.md`; `aws.md:7` | 606 | the file named for what is left; the dead letter's id unchanged (8) |
+| 5 | `:recycle: refactor(chat-domain-unions): L9.<r> Mark two workarounds, cut stale docs` | 9, 18 | two rows of `roadmap.md`'s table of workarounds | 606 | the parameter group left unmarked (9) |
+| 6 | `:white_check_mark: test(chat-domain-unions): L9.<r> Split the env file's case in two` | 10 | | 607 | |
+| 7 | `:recycle: refactor(chat-domain-unions): L9.<r> Export the kernel's parts by name` | 11 | `architecture.md:89` | 607 | the topics' wildcards stay |
+| 8 | `:recycle: refactor(chat-domain-unions): L9.<r> State two return types and an id` | 12, 17 | | 607 | |
+| 9 | `:recycle: refactor(chat-domain-unions): L9.<r> Drop four unread column schemas` | 13 | `architecture.md:332`, `database.md:18`, `:135` | 607 | the schema built in the two tests, not exported for them (11) |
+| 10 | `:white_check_mark: test(chat-domain-unions): L9.<r> Name the table suites for their tables` | 14, the renames | `tooling.md:114` | 607 | |
+| 11 | `:white_check_mark: test(chat-domain-unions): L9.<r> Refuse a failure on a queued Run` | 14, the cases | | 606 | the case of types alone goes (10) |
+| 12 | `:fire: chore(chat-domain-unions): L9.<r> Drop the kernel's unused packages` | 15 | | 606 | |
+| 13 | `:recycle: refactor(chat-domain-unions): L9.<r> Hand nothing back from the check` | 16 | `roadmap.md:989-990` | 606 | the tap: the line it bends, the "effect operations" clause of `effect-module-for-the-shape`, and its cost, a `Result` left unraised that only two cases refuse (5) |
 
-  - (a) Each becomes a match ([option-a-matches-v2.diff](research/l9/option-a-matches-v2.diff); type check, lint, format and 571 unit cases pass over this step). `CurrentStage.pick` stays for the tables of data, and a new `CurrentStage.kind` serves the matches:
-    ```diff
-    - const web = yield* CurrentStage.pick(webByKind)
-    - return yield* web(props)
-    + const kind = yield* CurrentStage.kind
-    + return yield* Match.value(kind).pipe(
-    +   Match.when('deploy', () => WebDeploy(props)),
-    +   Match.when('dev', () => WebDev(props)),
-    +   Match.exhaustive,
-    + )
-    ```
-    Cost: 3 files of `runtime/` (48 lines added, 46 removed) and two docs (`aws.md:26-32`, `architecture.md:345` with its paragraph on `runtime/common/`). `CurrentStage` gets a second reader, and the flat table of four shapes becomes two nested choices. Nothing a plan or a destroy does changes, and a new stage kind or mode fails the type check in both ends. The two places in `scripts/` and the one in `apps/web/` go to a round of their own after L7 and L10, whose draft leaves `vite.config.ts:80` to this answer.
-  - (b) The rules say so, by two edits that go together ([rule-choices-v3.diff](research/l9/rule-choices-v3.diff)); no code changes. With the first alone, the second rule would still report all eight. *Changed by the main session (the rules pass: 1, 2, 3): the wording is the third.*
-    ```diff
-    // choice-over-a-closed-set-is-total, Applicability (.claude/rules/principles/choices.md, 65 lines after)
-    +  - Behaviour over a plain key (`stage`, never a field that tells a union's variants apart) is a
-    +    table checked total where one call fits every row, `table[stage](site)`, or each row runs as
-    +    it is (an effect, a config): no row is called or run while the table is built, and the code
-    +    that asks for a row calls or runs it. Where the cases need different arguments it stays a
-    +    match, never rows that close over the flow's values to fit
-    +    (`{ dev: () => preview(site), prod: () => publish(site, key) }[stage]()` → a match whose
-    +    `prod` arm calls `publish(site, key)`).
-    // effect-module-for-the-shape, Applicability (.claude/rules/effect/modules.md, 111 lines after)
-    +  - A choice written as a table keyed by the literal, its rows functions or effects included, is
-    +    outside the `Match.value` clause; whether a choice is a match or a table is not decided here.
-    ```
-    The case decides the form, so one form is left for each. An arm that reads its own variant's fields stays a match, by the rule's Requirement as it stands. The rules pass read each of the eight against this text, and it admits all eight:
+No commit needs an instruction diff to be green, L13's or Question 1's.
 
-    | Place | Its rows | Asked for, then called or run |
-    |---|---|---|
-    | `stateByKind` | functions, no arguments | picked, called in the next line |
-    | `shapeByKind` | configs | picked, run in the next line |
-    | `databaseOutputByKind` | functions of the database | picked before the resources, called in the object the same flow returns |
-    | `appsByShape` | functions of the resources | at once |
-    | `webByKind` | functions of the props | picked, called in the next line |
-    | `stage.service.ts:90` | effects | at once |
-    | `refusalByKind` | functions of the stage | at once |
-    | `serverByCommand` | functions, no arguments | at once |
+**Cases removed or edited, by commit**
 
-    No match in the code today is over a key's literal, so the new text turns none into a break (searched: `Match.value(`, `Match.when(`, `Match.valueTags(`).
-
-  I recommend **(b)**. The rules exist so a new case fails the type check until it has its row, and these tables give that; a match would add code and catch nothing more. **Do we take the two edits?** They are rule edits, so they land on your word alone, in a commit of their own.
-
-- [Q:ai] **2. Do two rule files stop loading where nothing can break them?** *As in the first draft.* This is the `Later` item on the scope of `principles/arguments.md`. I read the Subject of the principles files whose subjects speak of modules. Two can be narrowed by `rule-loads-where-it-can-be-broken`:
-  - `principles/arguments.md` (57 lines) binds a module's units and repositories. The kernel holds one repository, `FileRepository`; `packages/` and `runtime/` hold none. Its scope drops those two and keeps `kernel/data/`.
-  - `principles/module-flows.md` (51 lines) binds one module's flow reaching another's. Its scope drops `kernel/`, `packages/` and `runtime/`.
-  - The others stay: as I read their Subjects, each has a rule those folders can break (`domain-lives-in-modules` names shared parts, `delivery-is-safe-to-repeat` binds the queue package, `one-repository-per-record` binds `FileRepository`). *Added by the main session (the rules pass: 5):* the pass reads `principles/deliveries.md` as narrowable for `kernel/` too, as no kernel file imports the queue package; it is claimed, not read rule by rule, so it is a `Later` line and not a third file here.
-
-  [rule-scopes-v2.diff](research/l9/rule-scopes-v2.diff): five globs go and one narrows, no rule text changes. With it `make review-rules` lists neither file for `llm-call.ts`, `db-filter.ts` or `app.stack.ts`, and still lists `arguments.md` for `file.repository.ts`. I recommend **yes**, in a commit of its own. **Do we narrow both?**
-
-#### The `Later` lines that name L5 for these folders
-
-*As in the first draft.*
-
-| Line | End here |
-|---|---|
-| The scope of `principles/arguments.md` and its like | question 2 |
-| Three `<name>.entity.e2e.ts` in `kernel/data/__e2e__/chat/` | row 14 |
-| `kernel/config/config-stage.ts`, a ternary over the stage (kernel-2) | left, and the line can go: a stage's name is an open set, for which the rule allows a default arm |
-| `CredentialColumns` and `ChatColumns` | row 13 |
-| A table whose rows are functions | question 1 |
-| `WhereOf`, a type that refuses a whole record as a where (kernel-11) | stays in `Later`: the second reader found no caller that passes one, and the type would touch each module's wheres, outside this step |
-| `RunUsage` in `Schema.Int` (kernel-12), the name of `runtime/common/`, the capacity's choice (runtime-6) | stay where they are listed: the next lab, the roadmap, the lab's close |
-
-**Lines to add to `Later`:** *changed (review: RD11): each names its rule; the last three are new (RC2, D3, the tags).*
-- `runtime/templates/aurora-database.template.ts:129` (`comment-says-why`): the comment on the parameter group's family gives a reason floci's code at the pinned tag does not bear out (decision 6). Way out: one `make test-e2e` with `parameterGroup` removed and `select version()` read. If it answers 18, the property and its comment go.
-- `LlmPriceColumns` and `LlmUsageColumns` in `kernel/data/llm/` (`minimal-inside-each-unit`) are read only by their tables' tests once L4 is built. Way out: as row 13, after L4 lands.
-- `EncodedWhereValue`, `kernel/data/data-where.ts:26-33` (`minimal-inside-each-unit`): after row 14 nothing needs the required bound it keeps, though the type itself is read, and L4's `LlmUsagesWhere` declares a required `from`. Asked at L9's close, after L4 is built.
-- `runtime/common/app-process.ts` and the `dev` scripts (`one-source-per-fact`): the command is written twice and compared by words. Way out: the stack runs `bun run dev` with `INSPECT_PORT` in its environment, once a save, Ctrl+C and a crash are seen under `alchemy dev`; so far run on a stand-in alone.
-- `.claude/skills/review-brief/example.md:50-51`: its invented `shipment.entity.e2e.ts` has a form no suite has after the renames. A skill's edit, on your word.
-
-#### What each added thing is for (`behaviour-only-as-asked`)
-
-*As in the first draft.*
-
-| Added | Asked by | Without it |
+| Commit | Case | What holds its claim now |
 |---|---|---|
-| 18 arms that answer `false` | your answer 12 | a new reason counts as "not sent" with nobody asked |
-| `AppProcess` | runtime-3, option A | the test would have to load the whole stack file to read the command |
-| `apiDeadline` | runtime-12 | one 60 changes alone and the edge gives up before the api |
-| Four rows over the `dev` scripts and the `Makefile` | runtime-2, 3 | a debugger's address differs between `make app-start` and `make api-dev` |
-| The row on a queued Run's failure | kernel-7 | a check weakened in one direction passes the suite |
+| 3 | none removed; 4 rows new | |
+| 6 | `AppEnvResource.File › writes values Bun reads back …`, its check of the destroy | `removes the file on a destroy` |
+| 9 | the cascade cases of chats and of credentials; `takes a hash of every lower-case hex digit …`; `insertCredential › stores the credential with its user and returns nothing` | the same cases: the two cascades by a count, the other two by a schema the test builds from the table |
+| 9 | the cases of `llm_prices` and `llm_usages` | the same; only their fixtures' type changes |
+| 10 | the three suites `<name>.entity.e2e.ts` | the same cases under `<name>.table.e2e.ts` |
+| 11 | `Where.encode › keeps at compile time a bound the range requires as required` | none needed: it checked the type checker. Its run-time line: `turns a range into its bounds, each included, one left out when absent` |
+| 13 | `LlmCall.ensureFinished › an answer the language model finished passes as it is` | that it passes: the redrawn case. That the answer comes back whole: `LlmCall.ask › a retryable failure is asked again, then answered`, which now compares the answer |
+| 13 | `LlmCall.ensureFinished › an unfinished answer fails as an LlmError …` | the same claim over the `Result`, "is refused with" |
 
-*Changed (parts 319, 355):* rows 16 to 18 add no unit; they change one signature each, or a comment.
+The tests of commits 6, 9 and 11 pass over the source before them; commit 3's file finds no `AppProcess` there, and commit 13's two redrawn cases are red (`v5-runs/tests-over-the-source-before.txt` for 3 and 9, the same name in `v4-runs/` for the rest).
 
-No setting, no option and no new behaviour is added.
+**Size**, by `git diff --numstat -M` over BASE: source 25 files, +144 −139; tests 12, +117 −55; docs 5, +29 −33; manifest and lock file 2, +3 −9.
 
-#### Commits, in order
-
-*Changed (review: RC7, RD7): the renames of the table suites apart; each says its docs. Changed (parts 319, 355): thirteen, the last one new; rows 17 and 18 join the commits that touch the same thing.* Each was built on the one before, over the new stack, and seen green there: type check, lint, format and the unit project (567 cases before the first).
-
-| # | Commit | Rows | Docs it carries (`docs/knowledge/`) | Unit cases |
-|---|---|---|---|---|
-| 1 | Name every reason in the transport check | 1 | | 567 |
-| 2 | Give three copied facts one source | 2, 3, 4 | `architecture.md:103`; two items leave `roadmap.md` | 567 |
-| 3 | Compare the dev commands and the inspectors' ports | 5, 6 | `architecture.md`, the paragraph on `runtime/common/` | 571 |
-| 4 | Rename and fold what the names no longer say | 7, 8 | `architecture.md` and `tooling.md`, `declare`; `aws.md:7` | 571 |
-| 5 | Mark two workarounds; services first; docs that restate go; *changed:* one comment reworded | 9, 18 | two rows of `roadmap.md`'s table of workarounds | 571 |
-| 6 | Split the env file's case (tests only) | 10 | | 572 |
-| 7 | Export by name; one entry for the migrations; with decision 1 (a), the clause | 11 | `architecture.md:89` | 572 |
-| 8 | State two return types; *changed:* one id as a `string` | 12, 17 | | 572 |
-| 9 | Drop two unread column schemas and three stale docs | 13 | `architecture.md:332`, `database.md:144-145` | 572 |
-| 10 | Name the table suites for their tables (tests only) | 14, the renames | `tooling.md:106` and its item on the data layer's suites | 572 |
-| 11 | Test a queued Run's failure; drop a case of types alone (tests only) | 14, the cases | | 571 |
-| 12 | Drop the kernel's unused dependencies | 15 | | 571 |
-| 13 | *New (part 319).* Hand nothing back from the finish check | 16 | | 571 |
-
-`make doc-lint` reports two errors on the stack before and after every commit, both at `docs/knowledge/architecture.md:332-333`: paths L6's code moves and its docs diff, not in this stack, corrects.
-
-**Size**, by `git diff --numstat` over the stack. *Changed (parts 319, 355):* counted the same way, the second draft had 22 source files, +123 −100, and 8 test files, +88 −28 (its table put `runtime/app.e2e.stack.ts` among the tests; it is source here).
-
-| | Files | Added | Removed |
-|---|---|---|---|
-| Source | 23 | 143 | 131 |
-| Tests | 9 | 98 | 46 |
-| Docs | 5 | 21 | 25 |
-| Manifest and lock file | 2 | 3 | 9 |
+**Outside `kernel/`, `runtime/` and `docs/knowledge/`:** `application/generic/user/__e2e__/data/user.repository.e2e.ts` (row 13, above; under `__e2e__/infra/data/` after L12) and `bun.lock` (row 15).
 
 **Visible check**
 ```sh
-bun --bun vitest run --project unit kernel runtime
-git grep -nE "ResourceName|AppEnvResource\.write|ChatColumns|CredentialColumns|\.entity\.e2e" -- kernel runtime docs/knowledge   # nothing
-git grep -n "WORKAROUND(" -- runtime                                                                                            # two more than before
+bun --bun vitest run --project unit kernel runtime   # 54 cases
+git grep -nE "ResourceName|AppEnvResource\.write|(Chat|Credential|LlmPrice|LlmUsage)Columns|\.entity\.e2e" -- application kernel runtime docs/knowledge   # nothing
+git grep -n "WORKAROUND(" -- runtime | wc -l          # 12, two more than before
 make check
 ```
 
-#### What the other steps can move
+**What the other steps can move**
 
-*Changed (this revision): checked again on the diffs as they stand on 2026-12-24.*
+- **L7 and L8** are in BASE. **L13**, the six instruction diffs, lands before this step's code; if one changes on its way, no hunk here moves, as none touches a rule or a `CLAUDE.md`.
+- **L12** (its first draft; the renames hold in the second) merges before this step. What meets it:
+  - `application/generic/user/__e2e__/data/user.repository.e2e.ts` goes to `application/generic/user/__e2e__/infra/data/`. Its two hunks, the import and the case of `insertCredential`, are the same there. It is the only file of `application/` in this diff: if L12 has merged, build commit 9 at the new path.
+  - `docs/knowledge/architecture.md:89` and `:332`: both steps rewrite the row or its neighbour, the one conflict of a git merge. Take L12's words and paths, with this step's "but `DatabaseClient`" at `:89` and its row on tables.
+  - `docs/knowledge/database.md`, `roadmap.md`, `tooling.md`: shared, joined without a conflict.
+  - No other hunk names a path of `usage` or `user`. In this text Decision 13 does: `llm-price.repository.ts` goes to `usage/infra/data/`, `llm-price-refresher.service.ts` to `usage/use-cases/llm-price-refresher.use-case.ts`.
 
-- **L4:** built over its eighth revision. Over its tenth (the form without history) two hunks of this step are refused, `docs/knowledge/tooling.md:103` and `kernel/data/__tests__/data-where.test.ts:46`; they are redrawn if it lands. Decision 7 and the second and third `Later` lines describe L4's code, so they are read again then.
-- **L6:** its docs diff meets three hunks of this one, named above.
-- **L7:** over L4's eighth, three hunks of `scripts-shape-v2.diff` are refused with or without this step. In my copy I merged one by hand, `scripts/llm-price/refresh-llm-price.command.ts`; the other two, in `roadmap.md` and `tooling.md`, are left out.
-- **L8:** its third revision applies under this one, and rows 1 to 18 hold over it.
-- **L10** meets this step in one hunk, `docs/knowledge/architecture.md:326`; the step that lands second redraws it.
-- **L11:** its fourth draft meets no file of this step. Its rule text on checks (`names.md`, `pure-code-returns-plain-values`) is what row 16 is written to; under today's text the row holds too, as `RunLimitPolicy.ensureBelow` does.
-- **Decision 1's clause:** `claude-line-v3.diff` is refused on `HEAD` and applies once L4's instruction diff is in, which moves the lines beside it.
+  Joined so, the type check, the lint, the format and 606 unit cases pass. `make doc-lint` refuses four `paths:` filters of rules, which L12's own Shape removes in a diff I did not apply (`v5-runs/with-l12-checks.txt`).
+- **The chat's fixes** (`L11.7` on) share `docs/knowledge/database.md` (`:18-19`, `:135-136`) and `roadmap.md` with this step. I have not seen their diff.
+- **L10** meets this step in `architecture.md` and `roadmap.md`; I did not apply its diff over BASE.
 
-**Unverified:**
-- `make test-e2e`, `make app-start` and a deploy were not run: they reach the shared floci. So commit 7's import in `runtime/__tests__/testing/e2e/e2e.test-setup.ts` is type-checked, not run. My own setup read the folder from the same entry and applied it. The two dev commands and the queue's logical id are the same by reading alone.
-- `kernel/data/__e2e__/file/file.repository.e2e.ts`, the one reader of `client-s3` in the kernel, talks to S3 and was only type-checked after the fresh install.
-- *Changed (review: D7).* No Lambda was started from the smaller manifest. The review built both with rolldown 1.2.16 and Alchemy's options, on two fresh installs: the api's bundle holds 902 modules before and after, the workers' 842 and 841, differing only by the files this step adds and removes. It is still a stand-in: Alchemy's own plugins and minifying are left out. I did not repeat it.
-- That the edge waits 60 s, and what CloudFront does at the limit, is read, never run on AWS.
-- floci's choice of its Postgres image is read at the tag, not run. The review adds that the pinned floci's image override for RDS is commented out.
-- *Changed (parts 319, 355).* The integration suites were type-checked, not run again, for this revision: I was to use no container. Their code is the second draft's but for `user.table.e2e.ts` in the diff for `HEAD`, whose imports and assertion I fitted to `HEAD`'s text.
-- *Changed (part 355).* That the resources' names and the label stay the same under `id: string` is by reading: the template strings do not change.
+**Lines for `Later`**
+
+*New or sharper:*
+- `runtime/templates/aurora-database.template.ts:129-130` (`comment-says-why`): the comment on the parameter group gives a reason floci's code at the pinned tag does not bear out (Decision 9). Way out: one `make test-e2e` with `parameterGroup` removed and `select version()` read; if it answers 18, the property and its comment go.
+- `EncodedWhereValue` (`kernel/data/data-where.ts:26`, `minimal-inside-each-unit`): nothing needs the required bound its mapped key keeps. Seen over the whole step: with the bounds optional the type check exits 0 and every unit case passes (seen on the fourth revision, `v4-runs/where-bound.txt`), `LlmUsagesWhere`'s required `from` included. Asked at L9's close, as listed.
+- `runtime/common/app-process.ts` and the `dev` scripts (`one-source-per-fact`): the command is written twice, held together by a test. Way out: the stack runs `bun run dev` with `INSPECT_PORT` in its environment, once a save, Ctrl+C and a crash are seen under `alchemy dev`.
+
+*Already there, left, and why:*
+- `.claude/skills/review-brief/example.md:50-51`, its invented `shipment.entity.e2e.ts`: a skill's edit, on your word. After commit 10 no suite has that form.
+- `principles/deliveries.md` on `kernel/**`: no rule-by-rule read yet; asked at this step's close.
+- `WhereOf`, a type that refuses a whole record as a where: no caller passes one, and the type would touch each module's wheres.
+- `RunUsage` in `Schema.Int`, the name of `runtime/common/`, the database's capacity by provider mode, relations per module: the next lab, the roadmap, the lab's close, as each line says.
+- *It can go:* `config-stage.ts`, a ternary over the stage. A stage's name is an open set, for which `choice-over-a-closed-set-is-total` allows a default arm.
+- *It can go:* `roadmap.md`'s anchor `kernel/data/relations.ts:8-22`: the item now reads `:11-28`.
+
+**Unverified**
+- `make test-e2e`, `make app-start` and a deploy were not run: they reach the shared floci. So `e2e.test-setup.ts` with its new import is type-checked, not run; my own setup read the folder from the same entry and applied it. `kernel/data/__e2e__/file/file.repository.e2e.ts`, the one reader of `client-s3` in the kernel, was only type-checked, on a fresh install too (`v4-runs/fresh-install.txt`).
+- The integration cases ran on a plain Postgres 18.6 of my own, not on floci's: 128 of 128 with the step, 127 of 127 on BASE (`v5-runs/integration-postgres.txt`). That run and every other in `v5-runs/`, but the checks of each commit and of L12, were over `9df3ddff48`. BASE moved no `.ts` file of `application/`, `kernel/`, `runtime/`, `apps/` or `packages/` since, but one comment in `runtime/app.stack.ts`, and no `bun.lock` (by `git diff`).
+- That no resource of a deployed stage is replaced or renamed is by reading. No Lambda was started from the smaller manifest.
+- The web's build was run by `vite build` on its own config, not by Alchemy's build, which passes its options inline; so the same bytes there are likely, not seen.
+- That the edge waits 60 s, and floci's choice of its Postgres image, are read, not run.
 
 ### Notes
 
+- [N:ai] Built by one `implementer` (`opus high`, 296,868 tokens) as `L9.36` to `L9.48`,
+  over this branch with the lab's branch merged forward (`L9.35`: L12 and the fix of L8
+  in): 45 files, +297 −240 against the drawing's 44 and +293 −236. The built lines differ
+  from the drawn ones only so: `docs/knowledge/architecture.md` keeps L12's "and its
+  `infra/settings/`"; row 13's two hunks land in
+  `application/generic/user/__e2e__/infra/data/user.repository.e2e.ts`, where L12 moved
+  the file; and two hunks the drawing lacks, each a sentence the step makes false:
+  `docs/knowledge/tooling.md:250-252` (the stack's commands, `--inspect` before
+  `--watch`) and `README.md:135` (what `runtime/common/` holds). Decision 13 and Question
+  1 are in no hunk; nothing under `.claude/` changed. Its own `make check` before each
+  commit and the main session's at `L9.48`: exit 0, 608 unit cases, 167 e2e cases, link
+  check 0 errors. Each wrong body the Shape names was seen red again; dropping a table's
+  key or narrowing the hash check turns red eleven or twelve cases, not the Shape's one
+  or two, as `make test-e2e` runs `apps/e2e` too.
+- [N:ai] Reviewed to `L9.51`
+  ([research/l9/kernel-runtime-build-review.md](research/l9/kernel-runtime-build-review.md)):
+  Intent and Rules (`opus medium`), Hunt and Design (`opus high`) with a second reader,
+  1,065,296 tokens; nine findings, eight confirmed, one refuted, none of a kind never
+  deferred. The Hunt probed every reason of the provider's error union, the secret's
+  JSON, each process's command and ports, every reader of a removed export and the
+  stack's resources: nothing a user, an operator or a deployed stage sees differs. No
+  outside read: the Shape and the Hunt agree that no behaviour changes. Fixed by the
+  same `implementer` (320,556 tokens at its end) as `L9.50` and `L9.51`.
+  - I1, D1: two docs said a table has its `<Name>Columns` "where a read nests the table's
+    row", false of `messages`; now "where a repository types a read's row by it". Fixed
+    (`L9.51`), which also corrects that sentence of `L9.44`'s message.
+  - D2: the sentence on `runtime/common/` left out `projectName`. Fixed (`L9.51`).
+  - R1 (`effect-module-for-the-shape`, form): the new test's native `.replace` and
+    `.match` are `Str.replace` and `Str.match`. Fixed (`L9.50`).
+  - I2: `L9.40`'s message names three generators whose reads it reorders, and its diff
+    has a fourth (`AppsDev`). Corrected in the PR's description.
+  - H1, H2, D3: each departs from the settled Shape or adds a unit to it; in `Later`,
+    for the owner.
+  - D4: refuted (`buildPorts` serves the settings record and the web's dev server too).
+  - The two fixes read by one `reviewer` (`opus medium`, 119,963 tokens): each done as
+    asked, the test still fails on a recipe not found and on a wrong offset; two findings,
+    neither in the code. `L9.50`'s message names the prices' page test as the precedent
+    for `Str.replace` and `Str.match`; it holds for `Str.replace` alone (corrected in the
+    PR's description). `docs/knowledge/database.md:24` says a chat's row nests
+    `RunColumns`, an older line; in `Later`.
+- [N:ai] Three slips of the build's messages, each corrected in a later message of the
+  range as `claim-only-what-was-seen` asks: `L9.38` ("a third and a fourth copy"; each
+  was a second) in `L9.39`; `L9.42` (no outside code took the migrations folder from the
+  data entry; the e2e setup did) in `L9.43`; `L9.42` has one body line over 72.
+- [N:ai] The Hunt's probes wrote through a linked `node_modules` into this tree's
+  `node_modules/.cache/tsc` and made four stray links in `.bun` packages, which it
+  removed; tracked files untouched. `make check` ran green here twice after it.
+- [N:ai] The Shape above is the fifth revision (the same `shaper`, `opus high`, 234,339
+  tokens over its fourth and fifth), written into this file as it came, in place of the
+  third; the notes under this one speak of the third and the fourth. Its runs are its own:
+  each of the thirteen commits alone passed the type check, the lint, the format,
+  `make doc-lint` and the unit tests (602 cases on the base, 606 at the end), and
+  `make migration-check` exits 0. Not repeated over the new base: its Postgres runs, the
+  wrong-body checks and the web build's comparison, made one commit of `.ts` earlier (a
+  comment in `runtime/app.stack.ts` apart).
 - [N:ai] The Shape above is the third revision since `L4.123` (the same `shaper`, `opus
   high`, 174,437 tokens, 50 tool calls, 19 minutes), written into this file as it came.
   What changed: rows 16 to 18 new, decisions 9 to 11, commits 5, 8 and a new 13; rows 1
@@ -5187,6 +5434,31 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
 
 ### Notes
 
+- [N:ai] The fix of the chat (`L11.7` on, parts 408, 414 and 419) has its third Shape and
+  that Shape's review as a plan; its fourth is with its `shaper`. Kept as they came under
+  `research/l11/chat-fix-v3/`:
+  [chat-form-fix-shape-v3.md](research/l11/chat-fix-v3/chat-form-fix-shape-v3.md), its code
+  `chat-form-fix-shape-v3.diff` (eight commits, 31 files, +613 −263 over the lab's branch
+  with L13) cut by commit beside it, the form he did not pick as
+  `alt-guard-that-dies.diff`, its runs under `runs/`, and
+  [chat-form-fix-shape-v3-review.md](research/l11/chat-fix-v3/chat-form-fix-shape-v3-review.md):
+  Rules and Design with a second reader, 785,033 tokens, 23 findings, 21 confirmed, 2
+  refuted. The `shaper`'s third draft cost 244,830 tokens.
+  - Of a kind never deferred, R1: the title's write dropped its `title: none` condition
+    and stated `updatedAt` alone, so a rename stored within the same millisecond would be
+    overwritten by the automatic title. The fourth draft keeps both conditions.
+  - Taken into the fourth draft as the second reader gives them: R2 and D5 (the races and
+    the cut's second read land as integration cases over Postgres), R3, R4, R5, R8 (one
+    definition of "newest", a callback form in the kernel's `EntityOrder`), R9, R11, R12,
+    R13, R14, D2, D3, D6; R10 (the util's name) as an `Assumed:` line with its options;
+    D7 as a `Later` line; D9 nothing while the read-again form is the pick.
+  - Put to the owner before `L11.14` is built: D4 (with the read-again form no update of
+    a chat dies on its miss at the repository, so the first of his three places differs
+    again from a Run's), D1 (a third form, an update that writes only the columns its
+    caller changed, measured earlier and refused by part 383, is not weighed in Decision
+    5), and R7 (the phrase his part 414 adds to `business-rule-is-pure` meets
+    `invariant-lives-in-the-schema`; the fourth draft names the case inside the phrase).
+  - Refuted: R6, D8.
 - [N:ai] The fix pass is back (`L11.5 (REVIEW)`, `d69d956ba4`): the same `implementer`,
   361,495 tokens over both of its runs, 19 tool calls and about 6 minutes for this one;
   22 files, +337 −173, the 17 fixes it was given. Seen here: `make check` exit 0 (566
@@ -5657,6 +5929,290 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
     → `startOrAbandon` (read exactly by the reader of names alone; the old one "nobody
     would say"), `ChatContextPolicy.cutShare` → `cutDueShare` (the share at which a cut is
     due, not the share cut away), `buildUsageTokensSize` → `buildSize`. Pick: all three.
+
+## L12 — `usage`, `user` and `identity` in the chat's folders
+
+Opened on the owner's part 410 ("we Should fix it like we have on qqquality standart on \"chats\""), which strikes L4's Decision 11 and L6's Decision 12; his part 414 answers its two questions (the four dead `paths:` filters go with `user`'s move; `LlmPriceRefresher` becomes `RefreshLlmPriceUseCase` as a fourth commit). Its branch is `refactor/chat-domain-unions-L12`, cut from `origin/refactor/chat-domain-unions` at `L7.19`'s merge; its worktree is `.claude/worktrees/chat-domain-unions-L12-modules-layout`. It builds over L13, merged forward first, since each commit carries its own lines of `application/CLAUDE.md` drawn over L13's. The second draft of its `shaper` (`opus high`), after the review of the first as a plan ([research/l12/modules-layout-shape-v1-review.md](research/l12/modules-layout-shape-v1-review.md): 8 findings, all confirmed, each taken); "I" in it is the `shaper`. As it returned: [research/l12/modules-layout-shape-v2.md](research/l12/modules-layout-shape-v2.md), its code [research/l12/modules-layout-shape-v2.diff](research/l12/modules-layout-shape-v2.diff), cut by commit with a drafted message each under `research/l12/v2-commits/`, its runs under `research/l12/v2-runs/`.
+
+### Shape
+
+The second draft: `usage`, `user` and `identity` moved into the folders the chat has, as L1 moved the chat, and the price refresh named as a use case. Drawn over L13's tree (`1356ea0752` with the six instruction diffs; L13's branch at `84b5f96a1f` holds the same files, `docs/tickets/` and `repos/` aside). Files: the whole as [modules-layout-shape-v2.diff](research/l12/modules-layout-shape-v2.diff) (48 files, 29 renames, +241 −278), the same by commit with each commit's message under [v2-commits/](research/l12/v2-commits/), the runs under [v2-runs/](research/l12/v2-runs/). All rows are still to build.
+
+**What changed since v1**
+
+- **Both questions are answered yes** (`request.md`, part 414): no question is open, and the two options are now commits 3 and 4.
+- **Each commit carries its own lines of `application/CLAUDE.md`** (R1, D3), drawn over L13. The file goes 114, 110, 104, 104 lines.
+- **Commit 3 has one form**, with the four dead `paths:` filters, 16 files (R2).
+- **A fourth commit renames `LlmPriceRefresher` to `RefreshLlmPriceUseCase`** with its three files (R3, D1), and cuts the `Refresher` role from `application/CLAUDE.md` and the glossary alike (R4, D2).
+- **Commit 2 corrects the docs that place a module's `adapters/` at its root** (D4): `architecture.md:41`, `:61`, `glossary.md:314`, and the same word at `ai.md:5`, `glossary.md:483`, `:489`, `:491`.
+- **Redrawn over L7**: its lines of `roadmap.md` and its form of `refresh-llm-price.command.ts`.
+- **The `Assumed:` lines stand under the Rules pass's tags**, and what L9 and the chat's fix meet was merged and run, not read.
+
+`Already there:`
+
+- `domain/` of the three modules has the chat's form, a folder per model: no file of it moves. `user` has `use-cases/` since L6.
+- The entries `./usage`, `./user`, `./identity`, their `/domain` and `./usage/testing` (`application/package.json:15-25`) and the aliases `#usage/*`, `#user/*`, `#identity/*` (`:6-12`) point at roots that stay. No manifest, `tsconfig`, app, `runtime/` or kernel file changes.
+- The rules already load on `application/*/*/infra/data/**`, `use-cases/**` and `controllers/**` (L1).
+
+`Decisions:` what is picked, its cost, what settles it.
+
+1. **Four rule files each lose the filter `application/*/*/data/**`, in the commit that moves `user`, the last `data/`.** The owner's yes. Before that commit the filters still load the four on `user`'s repository; after it they match no file and `make doc-lint` refuses them (seen: exit 1, four `unmatched-filter`, `v2-runs/commit-3-without-its-filters.txt`). Cost: a `data/` folder made at a module's root later loads none of `data/models.md`, `data/repositories.md`, `data/tables.md`, `tests/backend.md`; L1 paid the same for `queues/`. `toolkit-replays-on-the-owners-word` asks him about replays, which he declined after L1.
+2. **The instruction lines are cut by module.** Commit 1 takes `identity` out of the lines on the older layout, commit 2 `usage` with the line on settings, commit 3 the lines themselves, so no commit leaves the file ordering a new file into a folder that is gone (`one-change-per-commit`). Cost: `user`'s and `usage`'s lines are worded twice on the way.
+3. **The refresh goes to `use-cases/` in commit 2 and takes its name in commit 4.** It is the one unit of the three modules that runs a command (`make llm-prices`): two reads, a diff and two writes in a transaction it opens, which `command-runs-in-its-use-case` (strict) gives to a use case. The name is the owner's yes: `RefreshLlmPriceUseCase`, as the other five are `<Verb><Object>UseCase`. Two commits keep the move a pure move. Cost: between them `use-cases/` holds one file with an agent's name.
+4. **`IdentityAuthenticator` stays a service, in `services/`.** Its `recognise` runs the command of `POST /identity`, the departure L6 recorded (its Decision 9). It holds a read (`authenticate`) beside that command, so moving the file would not end the departure; splitting the class would, and that is not this step.
+5. **No `controllers/` in the three modules.** `one-unit-per-actor-and-aggregate` asks for an actor's unit on an aggregate, two kinds of record or more under one root. `usage` appends each row alone, a credential is part of its user's record, `identity` stores nothing. An actor's reads are served by `UserLlmUsageCalculator.getCurrent` and `IdentityAuthenticator`; a controller would only pass the call on.
+6. **Three files change their indentation.** Their keys grow shorter, so `bun fmt` joins the lines around the class body: `llm-usage-global-budget-limiter.ts`, `llm-usage-period-calculator.ts`, `user-llm-usage-calculator.ts`. Git sees them as renames only at `-M40%` (45 to 49 % alike), which commit 2's message says. Imports, keys and white space aside, all 36 `.ts` files of `application/` in commits 1 to 3 are the same text (`v2-runs/same-bodies.txt`).
+
+`[N:ai] Assumed:` each choice made for the owner, by the Rules pass's tag.
+
+*Decided by a rule:*
+
+- `[N:ai] Assumed:` **does `.service` leave these modules entirely?** (a) yes, 8 files and their tests; (b) no. Pick: (a), the chat's folders name the kind and `name-carries-its-role` lets a folder give no suffix. The suffix stays in the root's closed list: three files of `scripts/` use it.
+- `[N:ai] Assumed:` **do `services/facade/` and the folders inside `services/` go?** (a) `services/` is flat, 7 files; (b) `facade/` stays as the mark of what the entry exports. Pick: (a), as the chat's; the entry's own lines say what is exported. The glossary's entry **Facade** goes with the folder.
+- `[N:ai] Assumed:` **where does the refresh go?** (a) `use-cases/`; (b) `services/`, against the strict clause of Decision 3. Pick: (a).
+- `[N:ai] Assumed:` **where do the two settings go?** (a) `infra/settings/`; (b) beside their readers in `services/`. Pick: (a), as `UserRunLimit`; `UserLlmUsageLimit` has two readers. At the new path `data/models.md`, `data/repositories.md` and `data/tables.md` no longer load on them, as they do not on the chat's settings; the other 27 moved files load the same rules (`v2-runs/rules-by-path.txt`).
+- `[N:ai] Assumed:` **does `usage` get a `CLAUDE.md`?** (a) no; (b) one like the chat's. Pick: (a): the move makes no fact true of `usage` alone, and `one-home-per-requirement` keeps the rest in `application/CLAUDE.md`.
+
+*Open, a matter of taste:*
+
+- `[N:ai] Assumed:` **how is it cut?** (a) a commit a module, `user` last, then the rename; (b) one commit, as L1. Pick: (a), each green alone.
+
+*New in v2, not yet judged by the Rules pass:*
+
+- `[N:ai] Assumed:` **do the stale `queues/` and the assistant's `adapters/` ride along in commit 2?** (a) yes: `ai.md:5`, `glossary.md:483`, `:491` and the `queues/` half of the three lines of D4; (b) a `Later` line each. Pick: (a). They were stale since L1, but it is the same word, in lines the commit edits or beside them. The README's images need a layout of their own and stay in the roadmap.
+- `[N:ai] Assumed:` **what are the renamed unit's locals called?** (a) `refreshes` in the two test files, where they were `refresher`, and L7's `prices` left in the script; (b) `refreshes` in all three. Pick: (a): the chat's tests name a use case's local by its verb (`asks`, `replies`, `titles`), and `prices` says nothing false.
+
+**Units: from → to.** Paths under the module's folder; the neighbour under `application/core/chat/`, lines as on L13's tree.
+
+`application/generic/identity/` (commit 1)
+
+| From | To | Neighbour |
+|---|---|---|
+| `services/facade/identity-authenticator.service.ts` | `services/identity-authenticator.ts` | `services/run-limiter.ts:17` |
+| `__tests__/services/facade/identity-authenticator.service.test.ts` | `__tests__/services/identity-authenticator.test.ts` | `__tests__/services/run-limiter.test.ts:71` |
+
+`application/supporting/usage/` (commit 2)
+
+| From | To | Neighbour |
+|---|---|---|
+| `adapters/llm-price-page.client.ts` | `infra/adapters/llm-price-page.client.ts` | `infra/adapters/chat-assistant.llm.ts:105` |
+| `data/llm-price.repository.ts`, `data/llm-usage.repository.ts` | `infra/data/…`, the same names | `infra/data/chat.repository.ts:35` |
+| `services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts` | `infra/settings/llm-usage-global-budget.ts` | `infra/settings/user-run-limit.ts:8` |
+| `services/facade/user-llm-usage-calculator/user-llm-usage-limit.ts` | `infra/settings/user-llm-usage-limit.ts` | the same |
+| `services/facade/llm-price-refresher.service.ts` | `use-cases/llm-price-refresher.use-case.ts` | `use-cases/title-chat.use-case.ts:24`, which reads its adapter from `infra/adapters/` too (`:13`) |
+| `services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service.ts` | `services/llm-usage-global-budget-limiter.ts` | `services/run-limiter.ts:17` |
+| `services/facade/user-llm-usage-limiter.service.ts` | `services/user-llm-usage-limiter.ts` | the same |
+| `services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.ts` | `services/user-llm-usage-calculator.ts` | `services/chat-context-reader.ts:24` |
+| `services/llm-usage-period/llm-usage-period-calculator.service.ts` | `services/llm-usage-period-calculator.ts` | the same |
+| `services/facade/user-llm-usage-meter.service.ts` | `services/user-llm-usage-meter.ts` | `services/chat-context-summariser.ts:17` |
+| the test of each, under `__tests__/` | the same path as its source, `.test.ts`: `infra/adapters/`, `infra/settings/`, `services/`, `use-cases/` | `__tests__/infra/settings/user-run-limit.test.ts:6`, `__tests__/use-cases/title-chat.use-case.test.ts:21` |
+| `__e2e__/data/llm-price.repository.e2e.ts`, `…/llm-usage.repository.e2e.ts` | `__e2e__/infra/data/…` | `__e2e__/infra/data/chat.repository.e2e.ts:78` |
+| `__e2e__/services/facade/llm-price-refresher.service.e2e.ts` | `__e2e__/use-cases/llm-price-refresher.use-case.e2e.ts` | `application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts:27` |
+
+`application/generic/user/` (commit 3)
+
+| From | To | Neighbour |
+|---|---|---|
+| `data/user.repository.ts` | `infra/data/user.repository.ts` | `infra/data/chat.repository.ts:35` |
+| `services/facade/user-reader.service.ts` | `services/user-reader.ts` | `services/chat-context-reader.ts:24` |
+| `__tests__/services/facade/user-reader.service.test.ts` | `__tests__/services/user-reader.test.ts` | `__tests__/services/run-limiter.test.ts:71` |
+| `__e2e__/data/user.repository.e2e.ts` | `__e2e__/infra/data/user.repository.e2e.ts` | `__e2e__/infra/data/chat.repository.e2e.ts:78` |
+
+`application/supporting/usage/` (commit 4)
+
+| From | To | Neighbour |
+|---|---|---|
+| `use-cases/llm-price-refresher.use-case.ts`, `LlmPriceRefresher` | `use-cases/refresh-llm-price.use-case.ts`, `RefreshLlmPriceUseCase` | `use-cases/title-chat.use-case.ts:24`, `use-cases/retry-message.use-case.ts:24` |
+| its test and its e2e test | `__tests__/use-cases/refresh-llm-price.use-case.test.ts`, `__e2e__/use-cases/refresh-llm-price.use-case.e2e.ts` | `__tests__/use-cases/title-chat.use-case.test.ts:21` |
+| `llmPriceRefresherOver` in both; `LlmPriceRefresherProcess` in `scripts/llm-price/refresh-llm-price.command.ts:25` | `refreshLlmPriceUseCaseOver`; `RefreshLlmPriceProcess` | the names they had |
+
+```ts
+// use-cases/refresh-llm-price.use-case.ts, its answer and its method as they were
+export class RefreshLlmPriceUseCase extends Context.Service<
+  RefreshLlmPriceUseCase,
+  { readonly refresh: () => Effect.Effect<LlmPriceRefresh> }
+>()('@app-template/application/supporting/usage/use-cases/RefreshLlmPriceUseCase', { … })
+```
+
+They stay: each `domain/` with its tests, each `index.ts` (its `from`s change, in `usage` one name too), `__tests__/testing/`, `user`'s `use-cases/`. No signature changes and no unit is added, so `behaviour-only-as-asked` has nothing to state.
+
+**What names a moved path or the old name**
+
+| What | Seen | Edit |
+|---|---|---|
+| imports inside the three modules | `#usage/…`, `#user/…`, `#identity/…` | with the file |
+| imports from other parts | none names a file behind an entry; `scripts/llm-price/refresh-llm-price.command.ts` alone takes the refresh | commit 4 |
+| `exports`, `imports`, `tsconfig`, vitest's globs | roots alone | none |
+| the lint's one zone (`apps/web` from `packages`) | a probe import refused after the move (`v2-runs/probes.txt`) | none; it names no moved folder |
+| service keys | 14 of the tree's 50 change; none twice; each spells its file's folder (`v2-runs/keys-and-spans.txt`) | with the file |
+| span names | 103 literals, the same through commit 3; commit 4 changes one | commit 4 |
+| `application/CLAUDE.md`, four rules' `paths:` | the lines on the older layout, on settings, the `Refresher` role | commits 1 to 4 |
+| `docs/knowledge/` | `ai.md`, `architecture.md`, `database.md`, `glossary.md`, `roadmap.md`, `tooling.md` | in the commit of the module; two anchors of `roadmap.md` move by the lines the formatter joined, and each anchor names the text it named (`v2-runs/anchors.txt`; one differs by the service key alone) |
+| `README.md`, `.misc/`, `.env.example`, `Makefile`, `kernel/CLAUDE.md`, the root `CLAUDE.md` | no older path of these modules, no old name | none |
+
+After commit 4 `git grep -iE 'refresher'` and a grep of the older paths print nothing outside `docs/tickets/` and `repos/`.
+
+**What a user, an operator or a deployed stage can see.** A user: nothing; `apps/rest-api/openapi.json` is untouched, its snapshot test passes and the api client check exits 0. The database, the queues, the settings' variable names and the Lambdas' entries: nothing; no file of `kernel/`, `apps/`, `runtime/` or `.env.example` changes. An operator:
+
+- **`make llm-prices`** keeps its command and its lines (`created …`, `updated …`, `unchanged`). Its span is `RefreshLlmPriceUseCase.refresh`, no more `LlmPriceRefresher.refresh`, so the stack a defect prints names it so (`at RefreshLlmPriceUseCase.refresh (…)`, seen on a doubled refresh, `v2-runs/span-in-a-defect.txt`). No code of ours exports the scripts' spans, so no trace holds the old name.
+- **A service nobody provided** prints its new key (`repos/effect/packages/effect/src/Context.ts:1243`). No other file holds a key as text.
+- **A deploy** sees new code in the Lambdas' bundles, as with any commit.
+
+**Examples**
+
+- Seam `make review-rules`. Given a repository at `application/supporting/usage/infra/data/`, When its rules are listed, Then the three files of `data/` and `tests/backend.md` are among them, as at the old path.
+- Seam `make typecheck`. Given an app that imports `@app-template/application/usage/use-cases/refresh-llm-price.use-case`, or `LlmPriceRefresher` from the entry, When it is checked, Then TS2882 refuses the first and TS2305 the second (`v2-runs/probes.txt`).
+- Seam `make doc-lint`. Given `user`'s `data/` moved and the four filters kept, When it runs, Then it exits 1 naming the four.
+- Seam `RefreshLlmPriceUseCase.refresh`. Its unit and e2e cases, their titles and assertions unchanged.
+
+**Visible check**
+
+```
+make check      # exit 0: unit 92 files and 602 cases, e2e 22 files, as before the step
+git diff -M40% --name-status <L13's merge> HEAD -- application | grep -c '^R'      # 29
+git grep -nE '(usage|user|identity)/(services/facade|data|adapters)\b|services/(facade|llm-usage-period)/|[Rr]efresher' -- ':!docs/tickets' ':!repos'
+                # nothing
+```
+
+The counts are those of L13's tree; the chat's fix, merged first, adds its own.
+
+**Commits.** Each was checked alone: type check, lint, format, unit tests (92 files, 602 cases), doc lint, the api client check, all exit 0 (`v2-runs/commit-<n>-checks.txt`; L13's tree the same, `base-checks.txt`). The four apply in turn over a fresh copy and give the whole diff's tree (`v2-runs/apply-check.txt`). The ids shift if the round that writes this Shape takes `L12.1`.
+
+1. `:recycle: refactor(chat-domain-unions): L12.1 Move identity into the chat's layout` (5 files, +12 −12)
+2. `:recycle: refactor(chat-domain-unions): L12.2 Move usage into the chat's layout` (31 files, +156 −183)
+3. `:recycle: refactor(chat-domain-unions): L12.3 Move user into the chat's layout` (16 files, +23 −42)
+4. `:recycle: refactor(chat-domain-unions): L12.4 Name the price refresh as a use case` (9 files, +71 −62)
+
+Reading order of each: the module's `index.ts`, the moved sources, their tests, the instructions, the docs. If the base has moved, `v2-runs/build.sh` makes the four again in a copy and stops where a replaced text no longer stands; it commits past the hooks, so it is never run in a worktree.
+
+**What runs beside this step** (lines as on L13's tree)
+
+- **The chat's fix (`L11.7` on), which lands first.** It shares three docs and no code: `database.md` (this step's `:21`, `:165`), `glossary.md` (`:314`, `:328-340`, `:483-491`), `roadmap.md` (`:862-1107`). Its second draft and these four commits merge with no conflict, and the six checks exit 0 on the merge, 93 files and 603 cases (`v2-runs/merge-l11-fix.txt`). A later draft of it was not tried.
+- **L9 (`kernel/`, `runtime/`), which merges after.** Its fourth draft over L7 meets two conflicts, both in rows of `docs/knowledge/architecture.md` (`v2-runs/merge-l9.txt`):
+  - `:89-90`, the import table: L9 cuts "and the relations" from the first row, this step names `infra/` in both. Take both edits.
+  - `:331-333`: L9 rewrites the row of the tables, this step the paths in the rows above and below. Take L9's middle row and this step's two others.
+
+  `user.repository.e2e.ts` merges by itself: git follows the rename and L9's import and assertion land at `__e2e__/infra/data/`. So resolved, the six checks exit 0, 93 files and 606 cases.
+- **A fix of `packages/` (`L8.12` on).** No file shared: this step touches none of `packages/`.
+- **A later fix of `usage`** (`UserLlmUsageState.build`, `llm-usage-global-budget.model.ts`): both files stay, but their callers are two of the three re-indented files. Drawn at the old paths it meets modify/delete conflicts, so it is drawn after this step.
+
+**For `Later`**
+
+- `lab.md:8554` lists `RefreshLlmPriceUseCase` among "names with a doubt no proposal ends", whose end is "one list he answers name by name". Neither that line nor `research/names/` gives a reason for this name; the owner's yes of part 414 answers it, so the name leaves the list.
+- `lab.md:1191`, `:2219`: the older layout kept; both end with this step.
+- The Map's row of L12 says "class names … kept", which held until part 414; it takes the rename.
+- `docs/knowledge/roadmap.md:1011`, `:1119`: anchors to `application/core/chat/__tests__/adapters/`, a folder L1 moved.
+- `application/generic/identity/services/identity-authenticator.ts`, `recognise`: a command in a service (L6's Decision 9).
+- `roadmap.md:1066` stays open under the new name: `RefreshLlmPriceUseCase.layer` closes its page client.
+
+**Unverified:**
+
+- The integration and system tests did not run: the 22 e2e files pass the type check and the lint alone. The four that move, and `register-user.use-case.e2e.ts`, whose import changes, talk to Postgres.
+- `make llm-prices` did not run; the printed stack was seen on a doubled refresh.
+- No deploy or plan ran, so "nothing but the Lambdas' code" is read from the diff.
+- `migration-check`, `link-check` and `sh-lint` of `make check` did not run. No table, migration or shell script changes; the glossary's entry that goes is linked by no `#` anchor I found.
+- L10's drafts were not merged with this one. v1 met `architecture.md` and `roadmap.md` in common with them.
+
+### Notes
+
+- [N:ai] The Shape's runs are its `shaper`'s own (222,190 tokens for the second draft, 336,380 for the first): each of the four commits alone passed the type check, the lint, the format, the unit tests (92 files, 602 cases, as on the base), `make doc-lint` and `make api-client-check`. Not run: the integration and system tests (four e2e files move), `make llm-prices`, `migration-check`, `link-check`, `sh-lint`.
+- [N:ai] Two `Assumed:` lines are new since the plan's review and are judged by the build's Rules pass: the stale `queues/` wording that rides along in commit 2, and the tests' local `refreshes` beside the script's `prices`.
+- [N:ai] Built by one `implementer` (`opus medium`, 148,869 tokens) as `L12.1` to `L12.4`
+  on `refactor/chat-domain-unions-L12`, over the lab's branch with L13 merged: 51 files,
+  +311 −348, the tree's hash equal to the drawn diff applied to that base (built by
+  `git apply --index`). Its own `make check` before each commit and the main session's at
+  `L12.4`: exit 0, 602 unit cases in 92 files, 166 e2e cases in 22. `make doc-lint` passes
+  with the four dead filters gone and refuses them put back. Seen by `git grep -nF`:
+  `services/facade`, the two modules' root `data/`, `LlmPriceRefresher` and `Refresher`
+  stand nowhere outside `docs/tickets/` and `repos/`. 14 of 50 service keys change, none
+  doubled, and one span name, `LlmPriceRefresher.refresh` to
+  `RefreshLlmPriceUseCase.refresh`.
+- [N:ai] Reviewed to `L12.6`
+  ([research/l12/modules-layout-build-review.md](research/l12/modules-layout-build-review.md)):
+  Intent and Rules (`opus medium`), Hunt and Design (`opus high`) with a second reader,
+  831,815 tokens; seven findings, six confirmed, one refuted, none of a kind never
+  deferred. The Hunt found no body, key, glob, alias or lint zone changed beyond the
+  move. Fixed by the same `implementer` as `L12.5` and `L12.6`, then read by one
+  `reviewer` (`opus medium`, 88,107 tokens): each done as asked, one finding older than
+  the range.
+  - R1, D3 (`one-concept-one-form`, form, five agreeing neighbours): the script's local
+    holding the use case was `prices`, the repository's word; now `refreshes`. Fixed
+    (`L12.5`); the Shape's `Assumed:` line had picked the other side.
+  - I1, D1, D5 and D2's doc half: four doc lines that still spoke of the Facade, of
+    services "its use cases share", of "each module's cut", of "the price refresh". Fixed
+    (`L12.6`).
+  - D2's other half: `application/CLAUDE.md:66` says "usage appends each row alone", true
+    of `LlmUsage` and not of `LlmPrice`. An older line, the owner's to change. In `Later`.
+  - D4: refuted (a module's `.client` is named by `name-carries-its-role`).
+  - The second read's finding: two anchors of `docs/knowledge/roadmap.md:974-975` point
+    two and eight lines off, from before the range. In `Later`.
+- [N:ai] Merged forward over the fix of L8 as `L12.7`, no conflict; the main session's
+  `make check` there: exit 0, 604 unit cases, 166 e2e, link check 0 errors. Merged into
+  the lab's branch by #176, its checks nine pass and one skipping.
+- [N:ai] The Shape's "Visible check" names `git grep -nE` with `\b`, which git's
+  extended patterns do not take as a word edge on this machine; the Hunt ran the same
+  search by `git grep -nP`, nothing found.
+
+## L13 — The instructions the lab's code is written by, landed
+
+Opened on the owner's part 414, his ok to the sixth question of the state report ("the six
+rule diffs as a PR of their own into the lab's branch"). Its branch is
+`docs/chat-domain-unions-L13`, cut from `origin/refactor/chat-domain-unions` at `L7.19`'s
+merge, not from L9's branch as **Branches** would cut it, since it lands before every step
+in work; its worktree is `.claude/worktrees/chat-domain-unions-L13-instructions`.
+
+### Shape
+
+Already there: each diff, drawn and reviewed in its own step and kept under `research/`.
+Decisions: none new. Each edit of a rule lands on the owner's word of part 414, as
+`difference-ends-in-rule-or-code` asks; nothing beyond the six diffs is edited.
+
+| Round | Diff | Drawn by |
+|---|---|---|
+| `L13.2` | [research/l11/domain-acts-rules-v5.diff](research/l11/domain-acts-rules-v5.diff) | L11 |
+| `L13.3` | [research/l4/usage-rules-v12.diff](research/l4/usage-rules-v12.diff) | L4 |
+| `L13.4` | [research/l6/user-identity-rules-v7.diff](research/l6/user-identity-rules-v7.diff) | L6 |
+| `L13.5` | [research/l9/claude-line-v4.diff](research/l9/claude-line-v4.diff) | L9 |
+| `L13.6` | [research/l9/rule-choices-v4.diff](research/l9/rule-choices-v4.diff) | L9 |
+| `L13.7` | [research/l9/rule-scopes-v2.diff](research/l9/rule-scopes-v2.diff) | L9 |
+
+Examples: Given the lab's branch at `L7.19`'s merge, when the six are applied in this order,
+then each applies clean and they change 14 files, +157 −127: eleven rule files, the lab
+skill's `review.md`, `application/CLAUDE.md` and `kernel/CLAUDE.md` (seen in a scratch copy
+by `git apply`). Visible check: `make check` green on the branch; `make review-rules` over a
+domain file, a chat repository and a usage repository before and after.
+
+### Notes
+
+- [N:ai] What the run on the rules found loose in the proposed text itself
+  ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md)) is not
+  edited here, as each is a new edit of a rule: three examples that keep the older forms;
+  `create` allowed only in a factory or a group that calls one, against
+  `LlmUsagePricing.createLlmUsage`; a group "named for its kind or its act"; the example of
+  `generic-carries-the-variant`; the two readings of `write-names-its-rows`. For his review
+  at the end.
+- [N:ai] `toolkit-replays-on-the-owners-word`: once this lands, he is asked whether to run
+  the replays, with their cost.
+
+- [N:ai] Built by one `implementer` (`opus low`, 106,856 tokens) as six commits, `L13.2` to
+  `L13.7`, each its diff and nothing else (`git patch-id --stable` of each commit equals
+  its drawn diff's; 14 files, +157 −127). Its first `make check` failed 4 of 166 e2e cases
+  (`PgConnection: Connection closed during startup`, on a stage just created), its second
+  passed with nothing changed; the main session's own run at `L13.7`: exit 0, 602 unit
+  cases in 92 files, 166 e2e cases in 22, link check 0 errors.
+- [N:ai] Reviewed to `L13.7`: Intent and Rules with a second reader
+  ([research/l13/instructions-build-review.md](research/l13/instructions-build-review.md):
+  14 findings, 10 confirmed, 2 refuted, 2 unsettled; none of a kind never deferred). No
+  `REVIEW` round: no finding ends in the six as they were ordered to land.
+  - I1, I4 (a commit message's fact): `L13.5`'s message says the line still bars
+    `relations`; both names left it, so until L9's code takes `relations` and
+    `migrationsFolder` out of `kernel/data/index.ts` no line bars a service from them.
+    `L13.2`'s message overstates the rule before it. Corrected in the PR's description, as
+    `claim-only-what-was-seen` asks of a commit shown for review.
+  - R10: `make check` ran over the six together, which the PR's description says.
+  - I2, R8, R1, R2, R3, R4, R7, R9 and the unsettled R5: each an edit of a rule or a
+    `CLAUDE.md` line his yes does not cover; in `Later`, each with its rule and place.
+  - I3, R6: refuted by the second reader.
 
 ## Knowledge
 
@@ -8480,8 +9036,149 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
   revision, the fix its fourth commit; the option's patch
   (`research/l7/option-no-canonical-paths.diff`) is not applied.
 
+- [D] 2026-12-25 (part 399): "1. ok / 2. ok / 3. ok", to three things put to him: L7 is built
+  with the comparison of worktrees by their real paths; `make reset` runs in the main tree
+  (exit 0); the facts of the night are taken, no merge ordered by it.
+- [D] 2026-12-25 (part 400): "слей теперь все эти ветки в base, да, все изменения в один base",
+  read as the lab's branch, not `main`: #172, #170, #169, #168 and #167 merged by merge
+  commits, one at a time, each on green checks. And an audit that the other applications take
+  the chat as their template: "те же структуры … репозитории, что они принимают модели …
+  фабрики … шаблон … перепроверь там нейминги";
+  [research/base/applications-vs-chat-audit.md](research/base/applications-vs-chat-audit.md).
+  The remaining parts are finished and merged into the same branch.
+- [D] 2026-12-25 (part 402): "Create base branch PR": draft PR #173, the lab's branch into
+  `main`; no merge of it is ordered.
+- [D] 2026-12-25 (parts 403 and 404): the lab's branch gets a review and a code review "in
+  parallel", "you could run it on fabel", "With aligment of our tickets goals": `review all`
+  and the `code-review` skill over `4e31a77c48..8db0a381b7` on `fable high`, each held to the
+  Intent. The word for `fable` covers these two runs alone.
+- [Q] 2026-12-25 (part 405): "up limit of parallel runs how?"
+  - [A:ai] `CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS` (1 to 256) for the agents of one
+    workflow, `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` for background agents, "Dynamic workflow
+    size" in `/config` for the count a workflow is planned at; read by a `claude-code-guide`
+    agent in Claude Code's documentation, none of them tried here.
+- [D] 2026-12-25 (part 407): "also focus on rules when review, so they good enought to support
+  this quality of code and approaches, design ,effect style... On base, add audit, review,
+  research": one more run over the lab's branch, on the instructions themselves: which rule
+  states each trait of the chat's form, the rules against the code, the Effect rules against
+  the pin and the design rules against the two guide pages of part 394, and a module drafted
+  from the rules alone. On `opus`, as his word for `fable` named the review and code review.
+- [D] 2026-12-25 (part 408): three places where the chat differs from itself, "Yes fix it on
+  base": a new chat has no factory; a chat's missed update fails `ChatNotFoundError` where a
+  Run's dies; `RunActiveError` and `RunNotRetryableError` have no text. A fix of L11 (`L11.7`
+  on). The first returns to what part 163 struck and to L11's "a new chat has no factory", and
+  the second to L11's Decision 9; both are named to him with the fix's Shape, before its code.
+- [Q] 2026-12-25 (part 409): "I assume not all applied, because see old on usages on base?",
+  with usage's `services/facade`, `services/llm-price`, `services/llm-usage-period` and
+  `services/llm-usage` on screen.
+  - [A:ai] Right. L4's Decision 11 and L6's Decision 12 left `usage`, `user` and `identity` in
+    the older folders (`data/`, `adapters/`, `services/facade/`, the `.service` suffix) and
+    put the move to `Later`; the chat has `infra/`, `use-cases/`, `controllers/` and
+    `services/` with no suffix (`git ls-files` on the lab's branch at `L8.11`'s tree). Of the
+    folders on his screen, `services/facade/` and `services/llm-usage-period/` are on that
+    tree; `services/llm-price/` and `services/llm-usage/` are not. The move is drafted as a
+    new step, L12.
+- [D] 2026-12-25 (part 410), on the older folders of `usage`, `user` and `identity`: "we Should
+  fix it like we  have on qqquality standart on "chats"". The move of the three modules into
+  the chat's layout is ordered: step L12, built once its Shape is reviewed. It strikes L4's
+  Decision 11 and L6's Decision 12, which kept the folders, and the two `Later` lines that
+  sent the move to the roadmap.
+
+- [Q] 2026-12-25 (part 411): "what is state of ticket now?"
+  - [A:ai] Given in chat as a card a step, with six questions for him: a factory for a new
+    chat; an update's miss; the six rule diffs; L12's four dead `paths:` filters; the name of
+    `LlmPriceRefresher` in `use-cases/`; a guard on `updatedAt`.
+- [D] 2026-12-25 (part 412), on the results of the runs over the lab's branch: "ok save these
+  all results of base I'll review it in the end". Each result is kept under `research/base/`
+  with an index, [research/base/README.md](research/base/README.md), which lists every
+  finding and where it goes; he reviews them at the lab's end. Read as no answer to the six
+  questions of part 411: his next message asks what waits for him.
+- [Q] 2026-12-25 (part 413): "what is wating for me, not on base"
+  - [A:ai] Given in chat: the questions that gate a build (the chat's factory, an update's
+    miss and the guard, in the fix of L11; the four filters and the refresher's name, in
+    L12; the six rule diffs), and the older ones that gate nothing yet (the merge of #173
+    into `main`, the `[Q:ai]` of L6 and of L7, the scope of part 410, each step's close).
+
+- [D] 2026-12-25 (part 414), on the six questions that gate a build, put to him twice: "ok".
+  Read as his yes to each as it was put: `ChatFactory.createChat` for the chat alone, with
+  the one phrase of `business-rule-is-pure`; `ChatRepository.update` dies on a miss, as a
+  Run's does; a guard on `updatedAt` in the chat's whole-model update; L12's four dead
+  `paths:` filters go in the commit that moves `user`; `LlmPriceRefresher` becomes
+  `RefreshLlmPriceUseCase` as L12's fourth commit; the six instruction diffs land as a PR of
+  their own into the lab's branch (step L13). His to strike at the end's review.
+- [Q] 2026-12-25 (part 414): "But we have running review,shapers... on other l*, should we
+  align, if not. run it."
+  - [A:ai] They need aligning in one thing, the order they land in, and are aligned so;
+    then each runs. Seen in a scratch copy of the lab's branch at `L7.19`'s merge: L12's
+    first diff no longer applies (`docs/knowledge/roadmap.md`, which L7 changed), the others
+    do; the drafts share only instruction files and docs, but for one test file L12 moves
+    and L9 changes (`application/generic/user/__e2e__/data/user.repository.e2e.ts`). The
+    order: L13 (the instructions), then the fix of L8 (`packages/`, no file shared), the fix
+    of L11 (the chat), L12 (the move), L9, L10; each `shaper` redraws over the lab's branch
+    with L13's six diffs applied and names the hunks a later merge meets; each build runs in
+    a worktree of its own and merges the lab's branch forward before its PR.
+
+- [Q] 2026-12-25 (part 418): "we already did audit,review,check over base on fabel. What is
+  the status? Did we run fixes? what is outcome?"
+  - [A:ai] No fix of a finding of those three is in the lab's branch yet. L13, the six
+    instruction diffs, is merged (#174). The fix of L8 is built and under its review's
+    fixes; the chat's fix is a plan in its third draft, under review; L12 is being built;
+    L9's Shape is settled and builds after L12; L10 follows. The audit's 20 departures of
+    the three modules are the step after L12, not planned yet.
+- [D] 2026-12-25 (part 419), on the chat's update under the guard on `updatedAt`, asked
+  with the races run on Postgres (a miss that dies gives a `500` on a rename that loses to
+  the title's job, and fails a Run whose reply was paid for when its cut loses to a
+  rename): "ok" to the recommendation. A lost race is the typed `ChatChangedError`, and
+  the chat is read again, at most three times; an update with no condition still dies on a
+  miss, so his word of part 414 on that stands. Drawn as `L11.14` of the chat's fix.
+
+- [D] 2026-12-25, part 423 ("deffere it until the end, ask me later"): the guard on
+  `updatedAt` in the chat's whole-row update is deferred to the lab's end, and he is
+  asked again then. The fix of the chat lands as `L11.7` to `L11.13`; `L11.14`, the guard,
+  stays drawn and is not built. Until then the answer of part 419 (the lost race typed and
+  read again) and the third yes of part 414, as far as it says "in the L11 fix", wait
+  with it. The second question of that message, on the replays, got no answer: none runs
+  without his word, and it is asked again at the end too.
+
 ## Later
 
+- From L9 and its review ([research/l9/kernel-runtime-build-review.md](research/l9/kernel-runtime-build-review.md)), what it leaves. For the owner, each a departure from the settled Shape or an addition to it: `runtime/__tests__/common/app-process.test.ts:46` (H1), the Makefile case compares the offset alone, so `INSPECT_PORT=` misspelt or another base than `$(TREE_PORT_BASE)` stays green; the anchored pattern `INSPECT_PORT=.*?TREE_PORT_BASE\) *\+ *(\d+)` was seen to turn both red and to stay green over a respacing. `runtime/apps/web.app.ts:38` (H2): nothing holds the unit of `readTimeout`, so the `Duration` itself would compile there; `satisfies { readonly timeouts: { readonly readTimeout: number } }` on `apiOrigin` refuses it. `runtime/app.stack.ts:84` (D3): each process names its app three times (the id, the command, `cwd`); one local `start(app, props?)` would build all three. The Shape's own lines, checked on the built tree: `runtime/templates/aurora-database.template.ts:117-118`, the parameter group's comment gives a reason floci's code may not bear out; `kernel/data/data-where.ts:12`, nothing needs the required bound `EncodedWhereValue` keeps; `runtime/common/app-process.ts:16` with `apps/api/package.json:14` and `apps/workers/package.json:14`, the command written twice and held by a test; `.claude/skills/review-brief/example.md:50-51` cites a `shipment.entity.e2e.ts`, a form no suite has since `L9.45`; `docs/knowledge/database.md:23-25` says a chat's row nests `RunColumns`, which only the message repository names. Not run: `make app-start` and a deploy with the new flag order (a scratch script alone showed Bun 1.5.0 opening the inspector on its port and again after a save); the web's build once more on the next deploy.
+- From L12 and its review ([research/l12/modules-layout-build-review.md](research/l12/modules-layout-build-review.md)), what it leaves. `application/CLAUDE.md:66`: "usage appends each row alone" is true of `LlmUsage` and not of `LlmPrice`, which `RefreshLlmPriceUseCase` writes many of in one transaction; proposed: "usage appends each `LlmUsage` alone, its `LlmPrice`s written by `RefreshLlmPriceUseCase`", on the owner's word. `docs/knowledge/roadmap.md:974-975`: the anchors `chat-assistant.llm.ts:172` and `reply-to-message.use-case.ts:53` land two and eight lines off (`:170`, `:61`). Older folder words stay in `docs/knowledge/aws.md:215-217` and `:299`, `docs/research/biome-to-bun.md:72`, `.misc/readme/build.py:400` and `:473`, and the anchors of `docs/knowledge/roadmap.md:1011` and `:1119`. `IdentityAuthenticator.recognise` still runs a command inside a service (the Shape's Decision 2). `make llm-prices` was not run after the rename; the span's new name was seen on a doubled refresh.
+- From the fix of L8 and its review ([research/l8/packages-fix-build-review.md](research/l8/packages-fix-build-review.md)), what it leaves. `packages/aws/queue/queue-poll.ts:183` (D1): a failed delete still ends in the catch-all around the whole batch, which lets any unsettled step of `handleBatch` compile and whose text, "The queue delivers the batch again", overstates a failed delete after a hide that worked; proposed: the same `Effect.ignore` on the delete's own pipe, its text a separate choice. The same file: a hide that never answers, or a stop while it is pending, holds the delete back with nothing logged, and the batch comes back within 30 s. `packages/schema/schema-row-codec.ts:64`: the guard on the update side has no case; the recipe is in the fix's Shape (`step: Model.Field({ update: VariantSchema.Overrideable(Schema.Number, { defaultValue: Effect.succeed(7) }) })`, written with `Model.Override(3)`: with the guard the row holds 3, without it 7). `application/core/chat/use-cases/title-chat.use-case.ts`: a second delivery of a title's event asks the model before it reads whether the chat is still untitled, on a deployed stage too.
+- From the review of L13 as built ([research/l13/instructions-build-review.md](research/l13/instructions-build-review.md)), places where the landed text reads two ways, repeats a rule or keeps an older word; each ends as an edit of the line, on the owner's word (`difference-ends-in-rule-or-code`). `application/CLAUDE.md:69` (I2, R8): the line on a group that applies policies paraphrases `act-that-refuses-is-one-static` and `business-rule-is-pure` and is false of `ChatContextCutter`, which calls no factory and answers an optional cut; proposed: keep the names alone. `.claude/rules/data/repositories.md:92` (R1, `line-read-two-ways-has-an-example`): whether a record a status move made is excused from "read right before the write"; the replies' and the asks' writes rely on it. `repositories.md:59`, `:30` against `variation-is-a-value` (`.claude/rules/principles/units.md:65-73`; R2, R3): a delete of a set has no form that passes both, and an update over a list reads as one call per record. `repositories.md:88`, `:96` (R4): "writes its every column", against `stored-record-declared-once` and the code, which leaves insert-only fields out. `repositories.md:44` and `.claude/rules/principles/business-rules.md:91` (R7): "select-one" and "its filter names the same record", words of the older forms. `.claude/rules/principles/names.md:83`, `:88` and `.claude/rules/principles/choices.md:47` (R9, `rule-reads-whole-alone`): "factory" and "policy" used with no sense given. `application/CLAUDE.md:75` against `one-repository-per-record` (R5, unsettled): whether a credential written by its own statement in its user's transaction is "that record's own write".
+- From L13's `L13.5`: until L9 lands, `kernel/data/index.ts` still exports `relations` and re-exports `data-migrations`, and no instruction line bars a service from either; L9's Shape removes both exports.
+- From the code review of the lab's branch
+  ([research/base/code-review.md](research/base/code-review.md)), each older than the range
+  and read from the code, none run: two asks on one chat at once end in a 500 for the loser,
+  not the 409 (`application/core/chat/use-cases/ask-message.use-case.ts:92`; P1, the
+  roadmap's known lost race, its window widened by the limits' wait); a second delivery while
+  the first worker still answers fails the live Run, and the billed reply is thrown away
+  (`application/core/chat/domain/run/run-pickup.ts:36`; P2); the title job bills a model call
+  before it checks that the chat is still untitled
+  (`application/core/chat/use-cases/title-chat.use-case.ts:53`; P3); a cut that drops nothing
+  still bills a summary and keeps every message
+  (`application/core/chat/domain/chat-context/chat-context-cutter.ts:103`; P4).
+- From the `review all` of the lab's branch
+  ([research/base/review-all.md](research/base/review-all.md)), what no step takes: the
+  update's where has three shapes for one meaning, a pick in the chat, a list in the Run, a
+  list of one in the price (`application/supporting/usage/data/llm-price.repository.ts:16`;
+  D2, `Worth exploring`); the summariser is the one service that calls a factory
+  (`application/core/chat/services/chat-context-summariser.ts:45`; D4, `Speculative`); the
+  Run's `update` decodes the returned row where the chat's and the price's rebuild the model
+  from their input (`application/core/chat/infra/data/run.repository.ts:76`; D5,
+  `Speculative`); the abandon's refusal is derived twice, in
+  `application/core/chat/domain/run/run-pickup.ts:36` and at
+  `application/core/chat/use-cases/reply-to-message.use-case.ts:88`, where a third variant of
+  the pickup's outcome would end the early return's exemption (what is left of I2); two
+  differences of code and rule with no recorded end (RA2): the repositories spread the
+  caller's where with the record's key (`application/core/chat/infra/data/chat.repository.ts:93`,
+  `run.repository.ts:73`) against `storage-crossed-in-one-place`, and a test fake compares a
+  where's field (`application/core/chat/__tests__/testing/chat-repository.test-fake.ts:112`).
+- From the pickup finding's second reading
+  ([research/base/pickup-second-reader.md](research/base/pickup-second-reader.md)), what its
+  fix leaves: a chat still nests its newest Run by date, so once a hidden Run completes the
+  chat reads as failed and a retry stores another Run for a message already answered; the
+  base ordered a chat's Run the same way.
 - From L7's build review (`L7.17`): a tree moved by hand with a link at its old path, removed
   by its new path, is reset before git fails with exit 255
   (`scripts/worktree/worktree.service.ts:317`); `core.ignorecase=false` on a disk that ignores

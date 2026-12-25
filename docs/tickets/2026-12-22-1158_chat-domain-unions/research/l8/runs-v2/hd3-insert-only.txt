@@ -1,0 +1,9 @@
+# a model whose `token` its insert alone holds, defaulted
+## with the guard
+minted keys: id
+encodeInsert of new Tok({ ...minted, text }): Cause([Die(SchemaError(Missing key
+  at ["token"]))])
+## without it
+minted keys: id,token
+encodeInsert of new Tok({ ...minted, text }): Cause([Die(SchemaError(Missing key
+  at ["token"]))])

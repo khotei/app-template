@@ -19,16 +19,13 @@
     "@alchemy.run/aws": "catalog:alchemy",
     "@alchemy.run/sql": "catalog:alchemy",
     "@app-template/packages": "workspace:*",
-    "@effect-aws/client-s3": "catalog:effect-aws",
-    "@effect-aws/client-sqs": "catalog:effect-aws",
     "@effect/ai-anthropic": "catalog:effect",
-    "@effect/platform-bun": "catalog:effect",
     "@effect/sql-pg": "catalog:effect",
     "drizzle-orm": "catalog:drizzle",
-    "effect": "catalog:effect",
-    "type-fest": "catalog:runtime"
+    "effect": "catalog:effect"
   },
   "devDependencies": {
+    "@effect-aws/client-s3": "catalog:effect-aws",
     "@effect/vitest": "catalog:effect",
     "vitest": "catalog:tools"
   }

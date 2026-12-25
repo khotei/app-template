@@ -1,0 +1,14 @@
+# 1. the one lint zone
+<error file="apps/web/zone-probe.ts" line="1" column="8" rule="import/no-restricted-paths">
+Unexpected path "@app-template/packages/schema" imported in restricted zone. the web ships to the browser: of the workspace it imports packages/ui alone
+# 2. a relative import inside usage
+<error file="application/supporting/usage/services/zone-probe.ts" line="1" column="1" rule="@typescript-eslint/no-restricted-imports">
+'../infra/data/llm-usage.repository' import is restricted from being used by a pattern. import by the part's alias, #<part>/…, never a relative path
+# 3. past the entry, and the renamed class
+application/supporting/usage/zone-probe.ts(1,8): error TS2882: Cannot find module or type declarations for side-effect import of '#usage/data/llm-usage.repository'.
+apps/api/zone-probe.ts(1,8): error TS2882: Cannot find module or type declarations for side-effect import of '@app-template/application/usage/services/user-llm-usage-meter'.
+apps/api/zone-probe.ts(2,8): error TS2882: Cannot find module or type declarations for side-effect import of '@app-template/application/usage/use-cases/refresh-llm-price.use-case'.
+apps/api/zone-probe.ts(3,8): error TS2882: Cannot find module or type declarations for side-effect import of '@app-template/application/user/infra/data/user.repository'.
+apps/api/zone-probe.ts(4,8): error TS2882: Cannot find module or type declarations for side-effect import of '@app-template/application/identity/services/identity-authenticator'.
+apps/api/zone-probe.ts(5,10): error TS2305: Module '"@app-template/application/usage"' has no exported member 'LlmPriceRefresher'.
+after the probes: type check exit 0, status lines 0

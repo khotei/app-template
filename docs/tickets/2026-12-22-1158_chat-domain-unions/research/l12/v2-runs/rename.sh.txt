@@ -1,0 +1,16 @@
+#!/bin/bash
+# Renames LlmPriceRefresher to RefreshLlmPriceUseCase, with its files, in the copy given.
+set -euo pipefail
+cd "$1"; M=application/supporting/usage
+for f in use-cases/%.use-case.ts __tests__/use-cases/%.use-case.test.ts __e2e__/use-cases/%.use-case.e2e.ts; do
+  git mv "$M/${f/\%/llm-price-refresher}" "$M/${f/\%/refresh-llm-price}"
+done
+git grep -lE '[lL]lmPriceRefresher|llm-price-refresher' -- application scripts | xargs sed -E -i '' '
+s@llm-price-refresher\.use-case@refresh-llm-price.use-case@g
+s@llmPriceRefresherOver@refreshLlmPriceUseCaseOver@g
+s@LlmPriceRefresherProcess@RefreshLlmPriceProcess@g
+s@LlmPriceRefresher@RefreshLlmPriceUseCase@g
+s@refresher = yield@refreshes = yield@
+s@refresher\.refresh@refreshes.refresh@g'
+bun fmt application scripts >/dev/null
+git add -A application scripts

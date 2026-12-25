@@ -1,0 +1,29 @@
+# 1. the one lint zone (apps/web may import of the packages only ui), a relative-free probe
+<error file="apps/web/zone-probe.ts" line="1" column="8" rule="import/no-restricted-paths">
+Unexpected path "@app-template/packages/schema" imported in restricted zone. the web ships to the browser: of the workspace it imports packages/ui alone
+<source>
+1 | import '@app-template/packages/schema'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+</source>
+</error>
+Linted 1 file [69.39ms]
+# 2. a relative import inside usage
+<error file="application/supporting/usage/services/zone-probe.ts" line="1" column="1" rule="@typescript-eslint/no-restricted-imports">
+'../infra/data/llm-usage.repository' import is restricted from being used by a pattern. import by the part's alias, #<part>/…, never a relative path
+<source>
+1 | import '../infra/data/llm-usage.repository'
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+</source>
+</error>
+Linted 1 file [127.36ms]
+# 3. a moved file reached from outside its module, past the entry
+apps/api/zone-probe.ts(1,8): error TS2882: Cannot find module or type declarations for side-effect import of '@app-template/application/usage/services/user-llm-usage-meter'.
+apps/api/zone-probe.ts(2,8): error TS2882: Cannot find module or type declarations for side-effect import of '@app-template/application/usage/infra/settings/user-llm-usage-limit'.
+apps/api/zone-probe.ts(3,8): error TS2882: Cannot find module or type declarations for side-effect import of '@app-template/application/user/infra/data/user.repository'.
+apps/api/zone-probe.ts(4,8): error TS2882: Cannot find module or type declarations for side-effect import of '@app-template/application/identity/services/identity-authenticator'.
+# 4. an old path from inside the workspace
+application/supporting/usage/zone-probe.ts(1,8): error TS2882: Cannot find module or type declarations for side-effect import of '#usage/data/llm-usage.repository'.
+application/supporting/usage/zone-probe.ts(2,8): error TS2882: Cannot find module or type declarations for side-effect import of '#user/services/facade/user-reader.service'.
+# after the probes
+type check exit 0
+no probe left

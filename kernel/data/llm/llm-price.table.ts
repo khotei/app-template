@@ -1,5 +1,4 @@
 import { sql } from 'drizzle-orm'
-import { createSelectSchema } from 'drizzle-orm/effect-schema'
 import { check, integer, snakeCase, text, uniqueIndex } from 'drizzle-orm/pg-core'
 
 import { DbColumn } from '@app-template/packages/db'
@@ -27,6 +26,3 @@ export const llmPrices = snakeCase.table(
     uniqueIndex('llm_prices_model_index').on(table.model),
   ],
 )
-
-export const LlmPriceColumns = createSelectSchema(llmPrices)
-export type LlmPriceColumns = typeof LlmPriceColumns.Type

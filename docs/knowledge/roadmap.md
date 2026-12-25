@@ -486,6 +486,8 @@ graph LR
   | No code: a renamed `DOMAIN` on a live stage keeps its old certificate | — | N3 [#4101](https://github.com/alchemy-run/alchemy/issues/4101) | the certificate's id need not change with `DOMAIN` |
   | The api a `Function`, not a `WebFunction` | `runtime/apps/api.app.ts` (`ApiFunction`) | A1 [#3753](https://github.com/alchemy-run/alchemy/issues/3753) | `AWS.Lambda.WebFunction` |
   | A decode that a `Function`'s `functionUrl` is set, which Alchemy types `string \| undefined` whatever the props (`@alchemy.run/aws` beta.88, `src/Lambda/Function.ts:772`) | `runtime/app.stack.ts` (`apiUrl`) | none filed | the decode of `apiUrl` goes |
+  | The decodes that a cluster's host and port are set, which Alchemy types `\| undefined` (`@alchemy.run/aws` beta.88, `src/RDS/DBCluster.ts:248`, `:256`) | `runtime/templates/aurora-database.template.ts` (`ClusterEndpoint`, `ClusterPort`) | none filed | both decodes go |
+  | The fake AWS secret spelt long, as the redactor of Alchemy's `Command` cuts a secret's text, whatever its length, out of any word a process prints (`alchemy` beta.88, `src/Util/Redaction.ts:168`, `redactStream`) | `runtime/common/app-env.ts` (`AWS_SECRET_ACCESS_KEY`) | none filed | any text serves |
   | No code: the web's dev server, once it exits, starts again only with `make app-start` itself, as Alchemy's local `Website.Server` never drops a dead one from its running registry | — | N4, none filed (its draft in the inventory) | the stack's next run starts it again, as it does a `Command.Dev`; the sentence in aws.md goes |
   | `drift --repair` before `dev` and before the e2e | `scripts/stage/stage-command.ts` (`StageCommand.buildStart`, `buildRepairE2e`) | A10 [#2724](https://github.com/alchemy-run/alchemy/issues/2724) (PR [#2822](https://github.com/alchemy-run/alchemy/pull/2822)); A8 [#4080](https://github.com/alchemy-run/alchemy/issues/4080) (PR [#4090](https://github.com/alchemy-run/alchemy/pull/4090)) | `dev` alone; `buildRepairE2e` goes |
   | The api's routes run as a request root (`runAsRequestRoot`), so the identity's cookie reaches a Function URL's response | `runtime/apps/api.app.ts` (`runAsRequestRoot`) | A2 [#4079](https://github.com/alchemy-run/alchemy/issues/4079) (PR [#4092](https://github.com/alchemy-run/alchemy/pull/4092)) | `runAsRequestRoot` goes |
@@ -712,13 +714,6 @@ compiled or run.
   folder to the list. A glob over every package would hash `packages/node_modules`, as
   Alchemy walks a path outside the working folder without the gitignore rules. Whether such a
   change alters the built bundle is unverified.
-- `runtime/templates/aurora-database.template.ts`: the master user is declared twice, an
-  interface and a schema that differ in the password's wrapper, and `buildSecretString` copies
-  the fields by hand. Way out: one schema with `Schema.RedactedFromValue`, the type taken from
-  it; the secret's JSON keeps its two keys.
-- `runtime/apps/api.app.ts` and `runtime/apps/web.app.ts`: the api's deadline, 60 seconds, is
-  written in both, and a comment says they must agree. Way out: one value in
-  `runtime/common/`, as the web's file may not import a Lambda's.
 - `packages/aws/queue/queue-poll.ts`, `QueuePoll.batchesInFlight`: a package holds a number its
   own doc grounds in this app's work (a long reply, a title, another user's events). Way out:
   an option of `poll` its caller in `apps/workers` passes; the number there, or a setting.
@@ -869,13 +864,13 @@ row, the first three below.
 - A 200 whose body is cut mid-read surfaces as `InvalidOutputError`, which `LlmCall.ask`
   retries: each billed send is resent up to three times and none is reported (Hunt probe:
   `sends=3 reports=[]`); the first line covers only the missing row —
-  `kernel/llm/llm-call.ts:37-42` (`isWorthRetrying`), `llm.client.ts:98-106`.
+  `kernel/llm/llm-call.ts` (`isWorthRetrying`), `llm.client.ts:98-106`.
 - A usage insert that dies after a title was answered dies the title's handler, so the queue
   delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
   stops (Hunt, shown) — `user-llm-usage-meter.ts:83`,
   `apps/queues/chat/chat-initialized.handler.ts:11-25`. On a transport error the cause holds two
   defects, the raw `AiError` one of them, so `LlmCall.failAsLlmError`
-  (`kernel/llm/llm-call.ts:66`) maps nothing, the reply's handler skips its `LlmError` branch
+  (`kernel/llm/llm-call.ts`) maps nothing, the reply's handler skips its `LlmError` branch
   and dies, and a title is redelivered (Hunt of the recut, shown).
 - A report that dies while its caller is cut by `Effect.timeout` is lost: the exit is the timeout
   alone, no row, nobody learns; no app caller times a reply out today —
@@ -914,7 +909,7 @@ Prices:
   2026-12-15): the command takes the stage, as `deploy-app` does (`StagePolicy.ensureKind`), and
   reads that stage's database address and secret from its Alchemy state, the way the deploy's
   `direct` migrations reach Aurora, never from GitHub's environment — `scripts/llm-price/refresh-llm-price.command.ts`,
-  `runtime/templates/aurora-database.template.ts:102`.
+  `runtime/templates/aurora-database.template.ts` (`network`).
 - A cell of `$0 / MTok` passes the page's pattern and stores a free model, which no limit would
   ever stop; refusing a zero price is a rule the Intent does not name (Rules of L3's draft) —
   `application/supporting/usage/infra/adapters/llm-price-page.client.ts:26`.
@@ -986,8 +981,8 @@ The chat and usage code:
 - `LlmUsageCost.buildEstimated`, a builder over no field of the model (`business-rule-is-pure`,
   judgement) —
   `application/supporting/usage/domain/llm-usage/llm-usage-cost.ts:24`.
-- Older than the lab, from L1's Shape review: `toUnfinishedError`, `toLlmError` not verb-first by
-  the list (`kernel/llm/llm-call.ts:26,32`); a predicate inline in
+- Older than the lab, from L1's Shape review: `toLlmError` not verb-first by
+  the list (`kernel/llm/llm-call.ts:20`); a predicate inline in
   `filterOrFail` (`application/core/chat/infra/adapters/chat-assistant.llm.ts:149`); `ApiLeavesLayer`
   outside `ApiApp` (`apps/api/api.layer.ts:49`), two rule lines apart (the workers' leaves now
   sit in `WorkersApp.layer`); a failed Run's text keeps an `AiError`'s message alone, not its kind
@@ -1137,8 +1132,8 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   `runtime/common/app-env.ts:69-75`, `scripts/worktree/worktree.service.ts` — open
 - The three decodes of the stack's optional addresses spell
   `Schema.decodeUnknownEffect(X)(x).pipe(Effect.orDie)` each; a `SchemaCodec.decodeUnknown` would
-  hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts`,
-  `runtime/templates/aurora-database.template.ts:142,147` — open
+  hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts` (`apiUrl`),
+  `runtime/templates/aurora-database.template.ts` (`ClusterEndpoint`, `ClusterPort`) — open
 - For `lab-team-harness`, from the close's Outside pass run once with a base alone, claimed, no
   line read against them: the lab skill's Outside pass hands `code-review` a base where the skill
   takes a range (`<base>..<end>`); its brief and the reviewers' carry no limits of

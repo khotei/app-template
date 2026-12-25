@@ -1,0 +1,30 @@
+diff --git a/packages/schema/schema-model.ts b/packages/schema/schema-model.ts
+index abd89f95e..3d93b5f40 100644
+--- a/packages/schema/schema-model.ts
++++ b/packages/schema/schema-model.ts
+@@ -1,4 +1,13 @@
+-import { Array as Arr, Effect, pipe, Predicate, Record as Rec, Schema, Struct } from 'effect'
++import {
++  Array as Arr,
++  Effect,
++  pipe,
++  Predicate,
++  Record as Rec,
++  Schema,
++  Struct,
++  type Types,
++} from 'effect'
+ import type { Model } from 'effect/schema'
+ 
+ /** A model whose insert variant is a struct, as a `Model.Class`'s is. */
+@@ -23,7 +32,9 @@ type MintedKeys<M extends InsertableModel> = {
+ }[keyof M['fields'] & keyof M['insert']['fields']]
+ 
+ /** The id and the times of a new record of `M`, which no argument of the act that makes it gives. */
+-export type Minted<M extends InsertableModel> = Pick<M['Type'], MintedKeys<M> & keyof M['Type']>
++export type Minted<M extends InsertableModel> = Types.Simplify<
++  Pick<M['Type'], MintedKeys<M> & keyof M['Type']>
++>
+ 
+ /**
+  * What an insert of the model `M` takes: the record less its relations, which the select variant

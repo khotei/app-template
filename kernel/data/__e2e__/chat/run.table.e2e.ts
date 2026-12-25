@@ -143,10 +143,16 @@ describe('runs', () => {
       name: 'a failed Run without its failure',
       row: { status: 'failed' },
     },
+    {
+      check: 'runs_failure_check',
+      name: 'a queued Run holding a failure',
+      row: { failure: { cause: 'x' } },
+    },
   ] as const)('refuses $name through $check', ({ row, check }) =>
     Effect.gen(function* () {
       const db = yield* DatabaseClient
       yield* insertMessages
+
       const error = yield* flipSqlError(
         db.insert(runs).values(run('0192d4e0-7b3a-7c00-8000-000000000097', row)),
       )

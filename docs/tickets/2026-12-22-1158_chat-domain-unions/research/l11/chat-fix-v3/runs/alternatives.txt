@@ -1,0 +1,24 @@
+== alt-factory-in-every-module, over the draft
+types exit 0
+✓ No problems in 378 files [3.02s]
+All 414 files are formatted.
+      Tests  573 passed (573)
+== alt-run-update-fails, over 8db0a381b7
+types exit 0
+✓ No problems in 372 files [1.69s]
+All 408 files are formatted.
+      Tests  570 passed (570)
+== the same with the orDie of the reply's start and end forgotten: does the type check refuse it?
+--- a/application/core/chat/use-cases/reply-to-message.use-case.ts
++++ b/application/core/chat/use-cases/reply-to-message.use-case.ts
+-          runs.update(RunFactory.moveToFailed(started, cause), { status: [started.status] }),
++          runs
++            .update(RunFactory.moveToFailed(started, cause), { status: [started.status] })
++            .pipe(Effect.orDie),
+types exit 0
+      Tests  570 passed (570)
+== alt-keep-both-with-the-reason, over 8db0a381b7
+types exit 0
+✓ No problems in 372 files [1.99s]
+All 408 files are formatted.
+      Tests  570 passed (570)

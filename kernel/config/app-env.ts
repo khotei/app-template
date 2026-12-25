@@ -81,7 +81,7 @@ export class AppEnv {
     yield* Effect.logInfo(
       Option.match(file, {
         onNone: () =>
-          'no .alchemy/app.env loaded (make app-start writes it); reading the environment',
+          `no .alchemy/${appEnvFileName} loaded (make app-start writes it); reading the environment`,
         onSome: (path) => `settings from ${path}`,
       }),
     )

@@ -1,0 +1,46 @@
+# the new case over queue-poll.ts of 1356ea0752
+
+ RUN  v5.1.0 <copy>
+
+ ❯ |unit| packages/aws/queue/__tests__/queue-poll.test.ts (13 tests | 1 failed) 36ms
+   ❯ QueuePoll.poll (13)
+     × deletes the acknowledged messages when the hide of the failed ones fails 11ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |unit| packages/aws/queue/__tests__/queue-poll.test.ts > QueuePoll.poll > deletes the acknowledged messages when the hide of the failed ones fails
+AssertionError: expected [] to deeply equal [ { action: 'delete', …(2) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "action": "delete",
+-     "ids": [
+-       "0",
+-       "1",
+-     ],
+-     "url": "http://sqs.test/000000000000/pinged-a1b2",
+-   },
+- ]
++ []
+
+ ❯ <anonymous> packages/aws/queue/__tests__/queue-poll.test.ts:344:14
+ ❯ ~effect/Effect/successCont node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:1587:28
+ ❯ runLoop node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:741:34
+ ❯ evaluate node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:665:23
+ ❯ evaluate node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:646:29
+ ❯ <anonymous> node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:1287:17
+ ❯ evaluate node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:691:19
+ ❯ evaluate node_modules/.bun/effect@4.2.1/node_modules/effect/src/internal/effect.ts:646:29
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  08:58:57
+   Duration  227ms (import 70%, tests 27%, worker 3%)
+
+error: "vitest" exited with code 1

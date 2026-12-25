@@ -1,0 +1,11 @@
+kernel/data/__e2e__/{chat,llm,user}, application/generic/user/__e2e__, application/supporting/usage/__e2e__, application/core/chat/__e2e__
+on a postgres:18.6-alpine container of my own, the template database migrated by DbMigration.apply from kernel/data/migrations; kernel/data/__e2e__/file (S3) left out
+
+BASE: exit 0 14 files, 127 passed (127); of them kernel/data 6 files, 47 passed (47)
+commit 7: exit 0 14 files, 127 passed (127); of them kernel/data 6 files, 47 passed (47)
+commit 9: exit 0 14 files, 127 passed (127); of them kernel/data 6 files, 47 passed (47)
+commit 10: exit 0 14 files, 127 passed (127); of them kernel/data 6 files, 47 passed (47)
+commit 11: exit 0 14 files, 128 passed (128); of them kernel/data 6 files, 48 passed (48)
+commit 13: exit 0 14 files, 128 passed (128); of them kernel/data 6 files, 48 passed (48)
+
+After this run commit 3's app-process.test.ts and the doc of app-process.ts, and one line of docs/knowledge/roadmap.md, changed; no file these cases read did.

@@ -1,0 +1,10 @@
+BASE: 1356ea0752 with the six instruction diffs
+type check (effect-tsgo -b --force): exit 0
+bun lint: exit 0 ✓ No problems in 375 files [2.17s]
+bun fmt --check: exit 0 All 411 files are formatted.
+make doc-lint: exit 0
+unit tests: exit 0
+ Test Files  92 passed (92)
+      Tests  602 passed (602)
+unit tests of kernel/ and runtime/: exit 0
+      Tests  50 passed (50)

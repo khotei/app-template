@@ -1,0 +1,93 @@
+The second reader's cases for the pickup finding, as it ran them in a copy of the lab's branch
+against a Postgres container of its own, since removed. Kept as text: they are evidence, not
+tests of the tree; the fix of L11 brings the two cases into the module in its own form.
+The container's throwaway password is left out.
+
+===== f1.pg.ts =====
+export { PgClient } from '@effect/sql-pg'
+
+===== f1.setup.ts =====
+import type { TestProject } from 'vitest/node'
+import { PgClient } from '@effect/sql-pg'
+import { Effect, Redacted } from 'effect'
+import { migrationsFolder } from './data-migrations.ts'
+import { DbMigration } from '@app-template/packages/db'
+
+const at = (db: string) => `postgres://postgres:<the container's password>@127.0.0.1:55917/${db}`
+const on = (db: string) => PgClient.layer({ url: Redacted.make(at(db)) })
+
+export default async function setup(project: TestProject) {
+  await Effect.gen(function* () {
+    const admin = yield* PgClient.PgClient
+    yield* admin.unsafe(`DROP DATABASE IF EXISTS e2e_template WITH (FORCE)`)
+    yield* admin.unsafe(`CREATE DATABASE e2e_template`)
+    yield* DbMigration.apply(migrationsFolder).pipe(Effect.provide(on('e2e_template')))
+  }).pipe(Effect.provide(on('postgres')), Effect.runPromise)
+  project.provide('databaseUrl', at('postgres'))
+}
+
+===== old.e2e.ts =====
+import { assert, it } from '@effect/vitest'
+import { Effect, Exit, Layer } from 'effect'
+import { recordBilledOwners } from '@app-template/application/usage/testing'
+import { chats, DatabaseClient, messages, runs, users } from '@app-template/kernel/data'
+import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
+import { DbTransaction } from '@app-template/packages/db'
+import { ChatRepository } from '#chat/data/chat.repository'
+import { MessageRepository } from '#chat/data/message.repository'
+import { RunRepository } from '#chat/data/run.repository'
+import { ChatAggregator } from '#chat/services/chat/chat-aggregator.service'
+import { ChatContextBuilder } from '#chat/services/chat/chat-context-builder/chat-context-builder.service'
+import { ChatStore } from '#chat/services/chat/chat-store.service'
+import { ChatReplier } from '#chat/services/facade/chat-replier.service'
+import { MessageStore } from '#chat/services/message/message-store.service'
+import { RunStore } from '#chat/services/run/run-store.service'
+import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
+import { sureReply } from '#testing/chat/chat.test-fixture'
+
+const userId = '0192d4e0-7b3a-7c00-8000-000000000010'
+const chatId = '0192d4e0-7b3a-7c00-8000-000000000040'
+const userMessageId = '0192d4e0-7b3a-7c00-8000-000000000052'
+const at = (s: number) => new Date(s * 1000)
+
+const Old = ChatReplier.layerNoDeps.pipe(
+  Layer.provideMerge(Layer.mergeAll(ChatAggregator.layerNoDeps, ChatContextBuilder.layerNoDeps)),
+  Layer.provideMerge(Layer.mergeAll(ChatStore.layerNoDeps, MessageStore.layerNoDeps, RunStore.layerNoDeps)),
+  Layer.provideMerge(
+    Layer.mergeAll(ChatRepository.layer, MessageRepository.layer, RunRepository.layer, DbTransaction.layer,
+      recordChatAssistant({ reply: Effect.succeed(sureReply) }).layer, recordBilledOwners().layer),
+  ),
+  Layer.provideMerge(DatabaseClientTest),
+)
+
+it.effect('old code: older queued, newer failed', () =>
+  Effect.gen(function* () {
+    const db = yield* DatabaseClient
+    yield* db.insert(users).values({ createdAt: at(0), id: userId })
+    yield* db.insert(chats).values({ createdAt: at(0), id: chatId, title: null, updatedAt: at(0), userId })
+    yield* db.insert(messages).values({ author: 'user', chatId, createdAt: at(0), id: userMessageId, text: 'Hi', userId })
+    const run = { assistantMessageId: null, chatId, failure: null, usage: null, userId, userMessageId }
+    yield* db.insert(runs).values([
+      { ...run, createdAt: at(10), failure: { cause: 'x' }, id: '0192d4e0-7b3a-7c00-8000-000000000071', status: 'failed', updatedAt: at(10) },
+      { ...run, createdAt: at(5), id: '0192d4e0-7b3a-7c00-8000-000000000070', status: 'queued', updatedAt: at(5) },
+    ] as any)
+    const replier = yield* ChatReplier
+    const exit = yield* replier.reply({ chatId, userId, userMessageId } as any).pipe(Effect.exit)
+    const left = yield* db.select({ createdAt: runs.createdAt, status: runs.status }).from(runs).orderBy(runs.createdAt)
+    console.log(exit._tag, JSON.stringify(left))
+    assert.isTrue(Exit.isSuccess(exit))
+    assert.strictEqual(left[0]?.status, 'done')
+  }).pipe(Effect.provide(Old)),
+)
+
+===== vitest.f1.config.ts =====
+import { defineConfig } from 'vitest/config'
+export default defineConfig({
+  test: {
+    experimental: { nodeLoader: false, viteModuleRunner: false },
+    globalSetup: ['kernel/data/f1.setup.ts'],
+    include: ['application/core/chat/__e2e__/**/*.e2e.ts'],
+    testTimeout: 30_000,
+    sequence: { concurrent: false },
+  },
+})

@@ -1,0 +1,15 @@
+What Where.encode makes of a DateTime alone, read on the last commit by a case of mine that is not kept: { id, updatedAt: <DateTime> } over llm_prices, rendered by DbFilter.encode and PgDialect.
+
+as it stands (a bare Date)
+filter {"id":"a","updatedAt":"2026-12-15T10:00:00.000Z"}
+  sql "llm_prices"."id" = $1 ["a"]
+  the type check refuses the call at DbFilter.encode: TS2345
+
+option b (an equality, { eq: Date })
+filter {"id":"a","updatedAt":{"eq":"2026-12-15T10:00:00.000Z"}}
+  sql (("llm_prices"."id" = $1) and ("llm_prices"."updated_at" = $2)) ["a","2026-12-15T10:00:00.000Z"]
+  the type check takes the call; it refuses one place, the expected value of the unit case in data-where.test.ts (TS2741)
+  with the price's where a plain time instead of a list: refused beside it, two calls in llm-price.repository.e2e.ts that hand a list
+
+option a (the arm and its type gone)
+  the type check refuses the call still (TS2345), and the unit case (TS2740)

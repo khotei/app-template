@@ -1,0 +1,848 @@
+diff --git a/application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts b/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
+similarity index 99%
+rename from application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts
+rename to application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
+index 903f4f3b..dc20969a 100644
+--- a/application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts
++++ b/application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts
+@@ -8,9 +8,9 @@ import { SchemaRowCodec } from '@app-template/packages/schema'
+ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+ import { sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
+-import { LlmPriceRepository } from '#usage/data/llm-price.repository'
+ import { LlmPrice, LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-price.model'
+ import { LlmPriceId } from '#usage/domain/llm-price/llm-price.util'
++import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
+ 
+ const RepositoryTest = Layer.mergeAll(LlmPriceRepository.layer, DbTransaction.layer).pipe(
+   Layer.provideMerge(DatabaseClientTest),
+diff --git a/application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts b/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
+similarity index 99%
+rename from application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts
+rename to application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
+index 21f3fb67..4e038df1 100644
+--- a/application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts
++++ b/application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts
+@@ -8,10 +8,10 @@ import { SchemaRowCodec } from '@app-template/packages/schema'
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+ import { noTotals } from '#testing/usage/llm-usage.test-fixture'
+-import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
+ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+ import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+ import { LlmUsageId } from '#usage/domain/llm-usage/llm-usage.util'
++import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
+ 
+ const RepositoryTest = LlmUsageRepository.layer.pipe(Layer.provideMerge(DatabaseClientTest))
+ 
+diff --git a/application/supporting/usage/__e2e__/services/facade/llm-price-refresher.service.e2e.ts b/application/supporting/usage/__e2e__/use-cases/llm-price-refresher.use-case.e2e.ts
+similarity index 96%
+rename from application/supporting/usage/__e2e__/services/facade/llm-price-refresher.service.e2e.ts
+rename to application/supporting/usage/__e2e__/use-cases/llm-price-refresher.use-case.e2e.ts
+index 34b5b076..100c0157 100644
+--- a/application/supporting/usage/__e2e__/services/facade/llm-price-refresher.service.e2e.ts
++++ b/application/supporting/usage/__e2e__/use-cases/llm-price-refresher.use-case.e2e.ts
+@@ -7,10 +7,10 @@ import { DbTransaction } from '@app-template/packages/db'
+ import { epoch } from '@app-template/packages/testing'
+ 
+ import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
+-import { LlmPricePageClient } from '#usage/adapters/llm-price-page.client'
+-import { LlmPriceRepository } from '#usage/data/llm-price.repository'
+ import { type LlmModelPrice, LlmPrice } from '#usage/domain/llm-price/llm-price.model'
+-import { LlmPriceRefresher } from '#usage/services/facade/llm-price-refresher.service'
++import { LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
++import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
++import { LlmPriceRefresher } from '#usage/use-cases/llm-price-refresher.use-case'
+ 
+ /** Haiku's price past the column's `integer`, which Postgres refuses. */
+ const refusedHaiku = { ...haiku, outputNanousd: 3_000_000_000 }
+diff --git a/application/supporting/usage/__tests__/adapters/llm-price-page.client.test.ts b/application/supporting/usage/__tests__/infra/adapters/llm-price-page.client.test.ts
+similarity index 98%
+rename from application/supporting/usage/__tests__/adapters/llm-price-page.client.test.ts
+rename to application/supporting/usage/__tests__/infra/adapters/llm-price-page.client.test.ts
+index 12704c4a..4f2f5735 100644
+--- a/application/supporting/usage/__tests__/adapters/llm-price-page.client.test.ts
++++ b/application/supporting/usage/__tests__/infra/adapters/llm-price-page.client.test.ts
+@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest'
+ import { Effect, Exit, Layer, Result, String as Str } from 'effect'
+ import { HttpClient, HttpClientResponse } from 'effect/http'
+ 
+-import { LlmPricePage, LlmPricePageClient } from '#usage/adapters/llm-price-page.client'
++import { LlmPricePage, LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
+ 
+ /** The opening of Anthropic's pricing page as Markdown, its tables as the page lays them out. */
+ const page = [
+diff --git a/application/supporting/usage/__tests__/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.test.ts b/application/supporting/usage/__tests__/infra/settings/llm-usage-global-budget.test.ts
+similarity index 88%
+rename from application/supporting/usage/__tests__/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.test.ts
+rename to application/supporting/usage/__tests__/infra/settings/llm-usage-global-budget.test.ts
+index 4a34ebb1..2c52f920 100644
+--- a/application/supporting/usage/__tests__/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.test.ts
++++ b/application/supporting/usage/__tests__/infra/settings/llm-usage-global-budget.test.ts
+@@ -1,7 +1,7 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { ConfigProvider, Effect, Layer, Option } from 'effect'
+ 
+-import { LlmUsageGlobalBudget } from '#usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget'
++import { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
+ 
+ describe('LlmUsageGlobalBudget.layerFromConfig', () => {
+   it.effect.each([
+diff --git a/application/supporting/usage/__tests__/services/facade/user-llm-usage-calculator/user-llm-usage-limit.test.ts b/application/supporting/usage/__tests__/infra/settings/user-llm-usage-limit.test.ts
+similarity index 89%
+rename from application/supporting/usage/__tests__/services/facade/user-llm-usage-calculator/user-llm-usage-limit.test.ts
+rename to application/supporting/usage/__tests__/infra/settings/user-llm-usage-limit.test.ts
+index 630f9f3e..55c45db7 100644
+--- a/application/supporting/usage/__tests__/services/facade/user-llm-usage-calculator/user-llm-usage-limit.test.ts
++++ b/application/supporting/usage/__tests__/infra/settings/user-llm-usage-limit.test.ts
+@@ -1,7 +1,7 @@
+ import { assert, describe, it } from '@effect/vitest'
+ import { ConfigProvider, Effect, Layer, Option } from 'effect'
+ 
+-import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'
++import { UserLlmUsageLimit } from '#usage/infra/settings/user-llm-usage-limit'
+ 
+ describe('UserLlmUsageLimit.layerFromConfig', () => {
+   it.effect.each([
+diff --git a/application/supporting/usage/__tests__/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service.test.ts b/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+similarity index 90%
+rename from application/supporting/usage/__tests__/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service.test.ts
+rename to application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+index 0ba3b9d1..c9b34a60 100644
+--- a/application/supporting/usage/__tests__/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service.test.ts
++++ b/application/supporting/usage/__tests__/services/llm-usage-global-budget-limiter.test.ts
+@@ -4,12 +4,12 @@ import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
+ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+ import { noTotals, oneUsd } from '#testing/usage/llm-usage.test-fixture'
+-import { LlmUsageRepository, type LlmUsageSumWhere } from '#usage/data/llm-usage.repository'
+ import { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+ import type { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+-import { LlmUsageGlobalBudget } from '#usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget'
+-import { LlmUsageGlobalBudgetLimiter } from '#usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service'
++import { LlmUsageRepository, type LlmUsageSumWhere } from '#usage/infra/data/llm-usage.repository'
++import { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
++import { LlmUsageGlobalBudgetLimiter } from '#usage/services/llm-usage-global-budget-limiter'
+ 
+ const llmUsageGlobalBudgetLimiterOver = (
+   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
+diff --git a/application/supporting/usage/__tests__/services/llm-usage-period/llm-usage-period-calculator.service.test.ts b/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
+similarity index 97%
+rename from application/supporting/usage/__tests__/services/llm-usage-period/llm-usage-period-calculator.service.test.ts
+rename to application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
+index b0a4f628..6f28c619 100644
+--- a/application/supporting/usage/__tests__/services/llm-usage-period/llm-usage-period-calculator.service.test.ts
++++ b/application/supporting/usage/__tests__/services/llm-usage-period-calculator.test.ts
+@@ -5,9 +5,9 @@ import { EntityOrder, type SelectOptionsOf } from '@app-template/kernel/data'
+ import { epoch } from '@app-template/packages/testing'
+ 
+ import { firstUsage, startedAt, user } from '#testing/usage/llm-usage.test-fixture'
+-import { LlmUsageRepository, type LlmUsagesWhere } from '#usage/data/llm-usage.repository'
+ import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
+-import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
++import { LlmUsageRepository, type LlmUsagesWhere } from '#usage/infra/data/llm-usage.repository'
++import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'
+ 
+ /** The service over a repository that implements only what the case gives. */
+ const llmUsagePeriodCalculatorOver = (
+diff --git a/application/supporting/usage/__tests__/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.test.ts b/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts
+similarity index 90%
+rename from application/supporting/usage/__tests__/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.test.ts
+rename to application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts
+index 1a1cd8af..ad1bef4f 100644
+--- a/application/supporting/usage/__tests__/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.test.ts
++++ b/application/supporting/usage/__tests__/services/user-llm-usage-calculator.test.ts
+@@ -2,14 +2,14 @@ import { assert, describe, it } from '@effect/vitest'
+ import { Array as Arr, DateTime, Effect, Layer, Option, Ref } from 'effect'
+ 
+ import { firstUsage, oneUsd, startedAt, user } from '#testing/usage/llm-usage.test-fixture'
+-import { LlmUsageRepository, type LlmUsageSumWhere } from '#usage/data/llm-usage.repository'
+ import type { LlmUsageLimit } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
+ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+ import { UserLlmUsage } from '#usage/domain/user-llm-usage/user-llm-usage.model'
+-import { UserLlmUsageCalculator } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service'
+-import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'
+-import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
++import { LlmUsageRepository, type LlmUsageSumWhere } from '#usage/infra/data/llm-usage.repository'
++import { UserLlmUsageLimit } from '#usage/infra/settings/user-llm-usage-limit'
++import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'
++import { UserLlmUsageCalculator } from '#usage/services/user-llm-usage-calculator'
+ 
+ /** The open period `firstUsage` started, ten hours before the test clock's now. */
+ const period = new LlmUsagePeriod({
+diff --git a/application/supporting/usage/__tests__/services/facade/user-llm-usage-limiter.service.test.ts b/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts
+similarity index 87%
+rename from application/supporting/usage/__tests__/services/facade/user-llm-usage-limiter.service.test.ts
+rename to application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts
+index 7d6d001f..5b10c2fe 100644
+--- a/application/supporting/usage/__tests__/services/facade/user-llm-usage-limiter.service.test.ts
++++ b/application/supporting/usage/__tests__/services/user-llm-usage-limiter.test.ts
+@@ -4,16 +4,16 @@ import { DateTime, Effect, Layer, Option } from 'effect'
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
+ import { firstUsage, noTotals, oneUsd, user } from '#testing/usage/llm-usage.test-fixture'
+-import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
+ import {
+   type LlmUsageLimit,
+   LlmUsageLimitReachedError,
+ } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsageTotals } from '#usage/domain/llm-usage-totals/llm-usage-totals.model'
+-import { UserLlmUsageCalculator } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service'
+-import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'
+-import { UserLlmUsageLimiter } from '#usage/services/facade/user-llm-usage-limiter.service'
+-import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
++import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
++import { UserLlmUsageLimit } from '#usage/infra/settings/user-llm-usage-limit'
++import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'
++import { UserLlmUsageCalculator } from '#usage/services/user-llm-usage-calculator'
++import { UserLlmUsageLimiter } from '#usage/services/user-llm-usage-limiter'
+ 
+ const userLlmUsageLimiterOver = (
+   usages: Layer.PartialEffectful<LlmUsageRepository['Service']>,
+diff --git a/application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts b/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
+similarity index 97%
+rename from application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts
+rename to application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
+index 447c33af..b5d65893 100644
+--- a/application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts
++++ b/application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts
+@@ -14,15 +14,12 @@ import { epoch, isUuidV7, recordLogs } from '@app-template/packages/testing'
+ 
+ import { storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
+ import { firstUsage, startedAt, user } from '#testing/usage/llm-usage.test-fixture'
+-import { LlmPriceRepository, type LlmPriceWhere } from '#usage/data/llm-price.repository'
+-import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
+ import { LlmPrice, LlmPriceNotFoundError } from '#usage/domain/llm-price/llm-price.model'
+ import { LlmUsage, LlmUsagePurpose } from '#usage/domain/llm-usage/llm-usage.model'
+-import {
+-  UserLlmUsageMeter,
+-  type UserLlmUsageOwner,
+-} from '#usage/services/facade/user-llm-usage-meter.service'
+-import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
++import { LlmPriceRepository, type LlmPriceWhere } from '#usage/infra/data/llm-price.repository'
++import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
++import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'
++import { UserLlmUsageMeter, type UserLlmUsageOwner } from '#usage/services/user-llm-usage-meter'
+ 
+ type Respond = (
+   request: HttpClientRequest.HttpClientRequest,
+diff --git a/application/supporting/usage/__tests__/testing/user-llm-usage-meter.test-fake.ts b/application/supporting/usage/__tests__/testing/user-llm-usage-meter.test-fake.ts
+index fcd21543..8a617d0f 100644
+--- a/application/supporting/usage/__tests__/testing/user-llm-usage-meter.test-fake.ts
++++ b/application/supporting/usage/__tests__/testing/user-llm-usage-meter.test-fake.ts
+@@ -1,9 +1,6 @@
+ import { Array as Arr, Effect, Layer, Ref } from 'effect'
+ 
+-import {
+-  UserLlmUsageMeter,
+-  type UserLlmUsageOwner,
+-} from '#usage/services/facade/user-llm-usage-meter.service'
++import { UserLlmUsageMeter, type UserLlmUsageOwner } from '#usage/services/user-llm-usage-meter'
+ 
+ /**
+  * A recorder standing in for `UserLlmUsageMeter`: keeps each owner a caller billed with the answer
+diff --git a/application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts b/application/supporting/usage/__tests__/use-cases/llm-price-refresher.use-case.test.ts
+similarity index 95%
+rename from application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts
+rename to application/supporting/usage/__tests__/use-cases/llm-price-refresher.use-case.test.ts
+index fd408b9c..30f43dbc 100644
+--- a/application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts
++++ b/application/supporting/usage/__tests__/use-cases/llm-price-refresher.use-case.test.ts
+@@ -5,10 +5,13 @@ import { DbTransaction } from '@app-template/packages/db'
+ import { epoch, isUuidV7 } from '@app-template/packages/testing'
+ 
+ import { haiku, sonnet, storedHaiku, storedSonnet } from '#testing/usage/llm-price.test-fixture'
+-import { LlmPricePageClient } from '#usage/adapters/llm-price-page.client'
+-import { LlmPriceRepository, type LlmPriceUpdateWhere } from '#usage/data/llm-price.repository'
+ import { type LlmModelPrice, LlmPrice } from '#usage/domain/llm-price/llm-price.model'
+-import { LlmPriceRefresher } from '#usage/services/facade/llm-price-refresher.service'
++import { LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
++import {
++  LlmPriceRepository,
++  type LlmPriceUpdateWhere,
++} from '#usage/infra/data/llm-price.repository'
++import { LlmPriceRefresher } from '#usage/use-cases/llm-price-refresher.use-case'
+ 
+ /** Haiku's price as stored, at an older output price. */
+ const olderHaiku = new LlmPrice({ ...storedHaiku, outputNanousd: 400 })
+diff --git a/application/supporting/usage/index.ts b/application/supporting/usage/index.ts
+index 9af45424..75e973bf 100644
+--- a/application/supporting/usage/index.ts
++++ b/application/supporting/usage/index.ts
+@@ -1,10 +1,7 @@
+-export { LlmPriceRefresher } from '#usage/services/facade/llm-price-refresher.service'
+-export { LlmUsageGlobalBudget } from '#usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget'
+-export { LlmUsageGlobalBudgetLimiter } from '#usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service'
+-export { UserLlmUsageCalculator } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service'
+-export { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'
+-export { UserLlmUsageLimiter } from '#usage/services/facade/user-llm-usage-limiter.service'
+-export {
+-  UserLlmUsageMeter,
+-  type UserLlmUsageOwner,
+-} from '#usage/services/facade/user-llm-usage-meter.service'
++export { LlmPriceRefresher } from '#usage/use-cases/llm-price-refresher.use-case'
++export { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
++export { LlmUsageGlobalBudgetLimiter } from '#usage/services/llm-usage-global-budget-limiter'
++export { UserLlmUsageCalculator } from '#usage/services/user-llm-usage-calculator'
++export { UserLlmUsageLimit } from '#usage/infra/settings/user-llm-usage-limit'
++export { UserLlmUsageLimiter } from '#usage/services/user-llm-usage-limiter'
++export { UserLlmUsageMeter, type UserLlmUsageOwner } from '#usage/services/user-llm-usage-meter'
+diff --git a/application/supporting/usage/adapters/llm-price-page.client.ts b/application/supporting/usage/infra/adapters/llm-price-page.client.ts
+similarity index 98%
+rename from application/supporting/usage/adapters/llm-price-page.client.ts
+rename to application/supporting/usage/infra/adapters/llm-price-page.client.ts
+index 7019ec9c..429d4900 100644
+--- a/application/supporting/usage/adapters/llm-price-page.client.ts
++++ b/application/supporting/usage/infra/adapters/llm-price-page.client.ts
+@@ -130,7 +130,7 @@ export class LlmPricePageClient extends Context.Service<
+      */
+     readonly read: () => Effect.Effect<ReadonlyArray<LlmModelPrice>>
+   }
+->()('@app-template/application/supporting/usage/adapters/LlmPricePageClient', {
++>()('@app-template/application/supporting/usage/infra/adapters/LlmPricePageClient', {
+   make: Effect.gen(function* () {
+     const client = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk)
+ 
+diff --git a/application/supporting/usage/data/llm-price.repository.ts b/application/supporting/usage/infra/data/llm-price.repository.ts
+similarity index 98%
+rename from application/supporting/usage/data/llm-price.repository.ts
+rename to application/supporting/usage/infra/data/llm-price.repository.ts
+index 6b9561fd..30ca8b36 100644
+--- a/application/supporting/usage/data/llm-price.repository.ts
++++ b/application/supporting/usage/infra/data/llm-price.repository.ts
+@@ -49,7 +49,7 @@ export class LlmPriceRepository extends Context.Service<
+     /** Every price, in no stated order. */
+     readonly select: () => Effect.Effect<ReadonlyArray<LlmPrice>>
+   }
+->()('@app-template/application/supporting/usage/data/LlmPriceRepository', {
++>()('@app-template/application/supporting/usage/infra/data/LlmPriceRepository', {
+   make: Effect.gen(function* () {
+     const db = yield* DatabaseClient
+ 
+diff --git a/application/supporting/usage/data/llm-usage.repository.ts b/application/supporting/usage/infra/data/llm-usage.repository.ts
+similarity index 98%
+rename from application/supporting/usage/data/llm-usage.repository.ts
+rename to application/supporting/usage/infra/data/llm-usage.repository.ts
+index 34745b34..88d44f6c 100644
+--- a/application/supporting/usage/data/llm-usage.repository.ts
++++ b/application/supporting/usage/infra/data/llm-usage.repository.ts
+@@ -68,7 +68,7 @@ export class LlmUsageRepository extends Context.Service<
+     /** The totals of the usages `where` finds, zero of each where it finds none. */
+     readonly sum: (where: LlmUsageSumWhere) => Effect.Effect<LlmUsageTotals>
+   }
+->()('@app-template/application/supporting/usage/data/LlmUsageRepository', {
++>()('@app-template/application/supporting/usage/infra/data/LlmUsageRepository', {
+   make: Effect.gen(function* () {
+     const db = yield* DatabaseClient
+     return {
+diff --git a/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts b/application/supporting/usage/infra/settings/llm-usage-global-budget.ts
+similarity index 86%
+rename from application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts
+rename to application/supporting/usage/infra/settings/llm-usage-global-budget.ts
+index 34ecfdd6..d1b71891 100644
+--- a/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts
++++ b/application/supporting/usage/infra/settings/llm-usage-global-budget.ts
+@@ -11,9 +11,7 @@ import {
+ export class LlmUsageGlobalBudget extends Context.Service<
+   LlmUsageGlobalBudget,
+   Option.Option<LlmUsageLimit>
+->()(
+-  '@app-template/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/LlmUsageGlobalBudget',
+-) {
++>()('@app-template/application/supporting/usage/infra/settings/LlmUsageGlobalBudget') {
+   /**
+    * The owner's two keys, `GLOBAL_BUDGET_PER_DAY_USD` required once
+    * `GLOBAL_BUDGET_PER_DAY_ENABLED` is `true`.
+diff --git a/application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit.ts b/application/supporting/usage/infra/settings/user-llm-usage-limit.ts
+similarity index 88%
+rename from application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit.ts
+rename to application/supporting/usage/infra/settings/user-llm-usage-limit.ts
+index 0326e18c..dee4cd6e 100644
+--- a/application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit.ts
++++ b/application/supporting/usage/infra/settings/user-llm-usage-limit.ts
+@@ -11,9 +11,7 @@ import {
+ export class UserLlmUsageLimit extends Context.Service<
+   UserLlmUsageLimit,
+   Option.Option<LlmUsageLimit>
+->()(
+-  '@app-template/application/supporting/usage/services/facade/user-llm-usage-calculator/UserLlmUsageLimit',
+-) {
++>()('@app-template/application/supporting/usage/infra/settings/UserLlmUsageLimit') {
+   /**
+    * The owner's two keys, `USER_SPEND_LIMIT_USD` required once `USER_SPEND_LIMIT_ENABLED` is
+    * `true`. The toggle, and the dollars once it is on, are read as the layer is built, so a
+diff --git a/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service.ts b/application/supporting/usage/services/llm-usage-global-budget-limiter.ts
+similarity index 49%
+rename from application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service.ts
+rename to application/supporting/usage/services/llm-usage-global-budget-limiter.ts
+index 725a2af0..23c2dcd5 100644
+--- a/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget-limiter.service.ts
++++ b/application/supporting/usage/services/llm-usage-global-budget-limiter.ts
+@@ -1,10 +1,10 @@
+ import { Context, DateTime, Effect, Layer, Option } from 'effect'
+ 
+-import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
+ import { LlmUsageGlobalBudgetTermState } from '#usage/domain/llm-usage-global-budget-term/llm-usage-global-budget-term-state'
+ import type { LlmUsageGlobalBudgetReachedError } from '#usage/domain/llm-usage-global-budget/llm-usage-global-budget.model'
+ import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
+-import { LlmUsageGlobalBudget } from '#usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget'
++import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
++import { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
+ 
+ /** Every user's usages, as the global budget counts them. */
+ export class LlmUsageGlobalBudgetLimiter extends Context.Service<
+@@ -16,31 +16,28 @@ export class LlmUsageGlobalBudgetLimiter extends Context.Service<
+      */
+     readonly ensureBelowBudget: () => Effect.Effect<void, LlmUsageGlobalBudgetReachedError>
+   }
+->()(
+-  '@app-template/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/LlmUsageGlobalBudgetLimiter',
+-  {
+-    make: Effect.gen(function* () {
+-      const usages = yield* LlmUsageRepository
+-      const budget = yield* LlmUsageGlobalBudget
++>()('@app-template/application/supporting/usage/services/LlmUsageGlobalBudgetLimiter', {
++  make: Effect.gen(function* () {
++    const usages = yield* LlmUsageRepository
++    const budget = yield* LlmUsageGlobalBudget
+ 
+-      const ensureBelowBudget = Effect.fn('LlmUsageGlobalBudgetLimiter.ensureBelowBudget')(
+-        function* () {
+-          if (Option.isNone(budget)) return
++    const ensureBelowBudget = Effect.fn('LlmUsageGlobalBudgetLimiter.ensureBelowBudget')(
++      function* () {
++        if (Option.isNone(budget)) return
+ 
+-          const now = yield* DateTime.now
+-          const term = LlmUsageGlobalBudgetTermState.buildCurrent(now)
+-          const totals = yield* usages.sum({ createdAt: { from: term.startedAt } })
++        const now = yield* DateTime.now
++        const term = LlmUsageGlobalBudgetTermState.buildCurrent(now)
++        const totals = yield* usages.sum({ createdAt: { from: term.startedAt } })
+ 
+-          yield* Effect.fromResult(
+-            LlmUsageTotalsPolicy.ensureBelowBudget(totals, { budget: budget.value, term }),
+-          )
+-        },
+-      )
++        yield* Effect.fromResult(
++          LlmUsageTotalsPolicy.ensureBelowBudget(totals, { budget: budget.value, term }),
++        )
++      },
++    )
+ 
+-      return { ensureBelowBudget }
+-    }),
+-  },
+-) {
++    return { ensureBelowBudget }
++  }),
++}) {
+   static readonly layerNoDeps = Layer.effect(this, this.make)
+   static readonly layer = this.layerNoDeps.pipe(Layer.provide(LlmUsageRepository.layer))
+ }
+diff --git a/application/supporting/usage/services/llm-usage-period/llm-usage-period-calculator.service.ts b/application/supporting/usage/services/llm-usage-period-calculator.ts
+similarity index 49%
+rename from application/supporting/usage/services/llm-usage-period/llm-usage-period-calculator.service.ts
+rename to application/supporting/usage/services/llm-usage-period-calculator.ts
+index 1a743a0f..d9970557 100644
+--- a/application/supporting/usage/services/llm-usage-period/llm-usage-period-calculator.service.ts
++++ b/application/supporting/usage/services/llm-usage-period-calculator.ts
+@@ -3,9 +3,9 @@ import { Array as Arr, Context, DateTime, Effect, Layer, Option } from 'effect'
+ import type { UserId } from '@app-template/application/user/domain'
+ import { EntityOrder } from '@app-template/kernel/data'
+ 
+-import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
+ import { LlmUsagePeriodState } from '#usage/domain/llm-usage-period/llm-usage-period-state'
+ import type { LlmUsagePeriod } from '#usage/domain/llm-usage-period/llm-usage-period.model'
++import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
+ 
+ /** A user's periods, as their usages open them. */
+ export class LlmUsagePeriodCalculator extends Context.Service<
+@@ -17,34 +17,29 @@ export class LlmUsagePeriodCalculator extends Context.Service<
+      */
+     readonly getCurrent: (userId: UserId) => Effect.Effect<LlmUsagePeriod>
+   }
+->()(
+-  '@app-template/application/supporting/usage/services/llm-usage-period/LlmUsagePeriodCalculator',
+-  {
+-    make: Effect.gen(function* () {
+-      const usages = yield* LlmUsageRepository
++>()('@app-template/application/supporting/usage/services/LlmUsagePeriodCalculator', {
++  make: Effect.gen(function* () {
++    const usages = yield* LlmUsageRepository
+ 
+-      const getCurrent = Effect.fn('LlmUsagePeriodCalculator.getCurrent')(function* (
+-        userId: UserId,
+-      ) {
+-        const now = yield* DateTime.now
+-        const openFrom = LlmUsagePeriodState.buildOpenFrom(now)
++    const getCurrent = Effect.fn('LlmUsagePeriodCalculator.getCurrent')(function* (userId: UserId) {
++      const now = yield* DateTime.now
++      const openFrom = LlmUsagePeriodState.buildOpenFrom(now)
+ 
+-        // The `createdAt` bound keeps the read on the `(user_id, created_at)` index.
+-        const first = yield* usages.select(
+-          { createdAt: { from: openFrom }, periodStartedAt: { from: openFrom }, userId },
+-          { limit: 1, orderBy: EntityOrder.inCreationOrder },
+-        )
++      // The `createdAt` bound keeps the read on the `(user_id, created_at)` index.
++      const first = yield* usages.select(
++        { createdAt: { from: openFrom }, periodStartedAt: { from: openFrom }, userId },
++        { limit: 1, orderBy: EntityOrder.inCreationOrder },
++      )
+ 
+-        return LlmUsagePeriodState.buildCurrent(
+-          Option.map(Arr.head(first), (usage) => usage.periodStartedAt),
+-          now,
+-        )
+-      })
++      return LlmUsagePeriodState.buildCurrent(
++        Option.map(Arr.head(first), (usage) => usage.periodStartedAt),
++        now,
++      )
++    })
+ 
+-      return { getCurrent }
+-    }),
+-  },
+-) {
++    return { getCurrent }
++  }),
++}) {
+   static readonly layerNoDeps = Layer.effect(this, this.make)
+   static readonly layer = this.layerNoDeps.pipe(Layer.provide(LlmUsageRepository.layer))
+ }
+diff --git a/application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.ts b/application/supporting/usage/services/user-llm-usage-calculator.ts
+similarity index 45%
+rename from application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.ts
+rename to application/supporting/usage/services/user-llm-usage-calculator.ts
+index 697cf53e..8ab3ddcc 100644
+--- a/application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.ts
++++ b/application/supporting/usage/services/user-llm-usage-calculator.ts
+@@ -2,11 +2,11 @@ import { Context, Effect, Layer } from 'effect'
+ 
+ import type { UserId } from '@app-template/application/user/domain'
+ 
+-import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
+ import { UserLlmUsageState } from '#usage/domain/user-llm-usage/user-llm-usage-state'
+ import type { UserLlmUsage } from '#usage/domain/user-llm-usage/user-llm-usage.model'
+-import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'
+-import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
++import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
++import { UserLlmUsageLimit } from '#usage/infra/settings/user-llm-usage-limit'
++import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'
+ 
+ /** A user's usage of their current period, as they and their limit read it. */
+ export class UserLlmUsageCalculator extends Context.Service<
+@@ -14,30 +14,27 @@ export class UserLlmUsageCalculator extends Context.Service<
+   {
+     readonly getCurrent: (userId: UserId) => Effect.Effect<UserLlmUsage>
+   }
+->()(
+-  '@app-template/application/supporting/usage/services/facade/user-llm-usage-calculator/UserLlmUsageCalculator',
+-  {
+-    make: Effect.gen(function* () {
+-      const usages = yield* LlmUsageRepository
+-      const periods = yield* LlmUsagePeriodCalculator
+-      const limit = yield* UserLlmUsageLimit
+-
+-      const getCurrent = Effect.fn('UserLlmUsageCalculator.getCurrent')(function* (userId: UserId) {
+-        yield* Effect.annotateCurrentSpan({ userId })
++>()('@app-template/application/supporting/usage/services/UserLlmUsageCalculator', {
++  make: Effect.gen(function* () {
++    const usages = yield* LlmUsageRepository
++    const periods = yield* LlmUsagePeriodCalculator
++    const limit = yield* UserLlmUsageLimit
+ 
+-        const period = yield* periods.getCurrent(userId)
+-        const totals = yield* usages.sum({
+-          createdAt: { from: period.startedAt, to: period.endsAt },
+-          userId,
+-        })
++    const getCurrent = Effect.fn('UserLlmUsageCalculator.getCurrent')(function* (userId: UserId) {
++      yield* Effect.annotateCurrentSpan({ userId })
+ 
+-        return UserLlmUsageState.build(totals, { limit, period })
++      const period = yield* periods.getCurrent(userId)
++      const totals = yield* usages.sum({
++        createdAt: { from: period.startedAt, to: period.endsAt },
++        userId,
+       })
+ 
+-      return { getCurrent }
+-    }),
+-  },
+-) {
++      return UserLlmUsageState.build(totals, { limit, period })
++    })
++
++    return { getCurrent }
++  }),
++}) {
+   static readonly layerNoDeps = Layer.effect(this, this.make)
+   static readonly layer = this.layerNoDeps.pipe(
+     Layer.provide([LlmUsagePeriodCalculator.layer, LlmUsageRepository.layer]),
+diff --git a/application/supporting/usage/services/facade/user-llm-usage-limiter.service.ts b/application/supporting/usage/services/user-llm-usage-limiter.ts
+similarity index 82%
+rename from application/supporting/usage/services/facade/user-llm-usage-limiter.service.ts
+rename to application/supporting/usage/services/user-llm-usage-limiter.ts
+index 5f51c991..c066e08d 100644
+--- a/application/supporting/usage/services/facade/user-llm-usage-limiter.service.ts
++++ b/application/supporting/usage/services/user-llm-usage-limiter.ts
+@@ -4,8 +4,8 @@ import type { UserId } from '@app-template/application/user/domain'
+ 
+ import type { LlmUsageLimitReachedError } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ import { LlmUsageTotalsPolicy } from '#usage/domain/llm-usage-totals/llm-usage-totals-policy'
+-import { UserLlmUsageCalculator } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service'
+-import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'
++import { UserLlmUsageLimit } from '#usage/infra/settings/user-llm-usage-limit'
++import { UserLlmUsageCalculator } from '#usage/services/user-llm-usage-calculator'
+ 
+ /** A user's usages, as their limit counts them. */
+ export class UserLlmUsageLimiter extends Context.Service<
+@@ -17,7 +17,7 @@ export class UserLlmUsageLimiter extends Context.Service<
+      */
+     readonly ensureBelowLimit: (userId: UserId) => Effect.Effect<void, LlmUsageLimitReachedError>
+   }
+->()('@app-template/application/supporting/usage/services/facade/UserLlmUsageLimiter', {
++>()('@app-template/application/supporting/usage/services/UserLlmUsageLimiter', {
+   make: Effect.gen(function* () {
+     const calculator = yield* UserLlmUsageCalculator
+     const limit = yield* UserLlmUsageLimit
+diff --git a/application/supporting/usage/services/facade/user-llm-usage-meter.service.ts b/application/supporting/usage/services/user-llm-usage-meter.ts
+similarity index 93%
+rename from application/supporting/usage/services/facade/user-llm-usage-meter.service.ts
+rename to application/supporting/usage/services/user-llm-usage-meter.ts
+index 47c3bb1a..d9d9f208 100644
+--- a/application/supporting/usage/services/facade/user-llm-usage-meter.service.ts
++++ b/application/supporting/usage/services/user-llm-usage-meter.ts
+@@ -3,13 +3,13 @@ import { Cause, Effect, Layer, Match, Schema, type Types } from 'effect'
+ import { type LlmRequestUsage, LlmUsageMeter } from '@app-template/kernel/llm/model'
+ import { SchemaModel } from '@app-template/packages/schema'
+ 
+-import { LlmPriceRepository } from '#usage/data/llm-price.repository'
+-import { LlmUsageRepository } from '#usage/data/llm-usage.repository'
+ import { llmPriceDefaults } from '#usage/domain/llm-price/llm-price.model'
+ import { LlmUsagePricing } from '#usage/domain/llm-usage/llm-usage-pricing'
+ import { LlmUsage } from '#usage/domain/llm-usage/llm-usage.model'
+ import { LlmModel } from '#usage/domain/llm-usage/llm-usage.util'
+-import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period/llm-usage-period-calculator.service'
++import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
++import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'
++import { LlmUsagePeriodCalculator } from '#usage/services/llm-usage-period-calculator'
+ 
+ /** Whom a language model's calls are billed to, a user, and what for. */
+ export type UserLlmUsageOwner = Types.Simplify<Pick<LlmUsage, 'purpose' | 'userId'>>
+@@ -22,7 +22,7 @@ export type UserLlmUsageOwner = Types.Simplify<Pick<LlmUsage, 'purpose' | 'userI
+  * undercount every limit.
+  */
+ export class UserLlmUsageMeter extends LlmUsageMeter.Class<UserLlmUsageMeter, UserLlmUsageOwner>()(
+-  '@app-template/application/supporting/usage/services/facade/UserLlmUsageMeter',
++  '@app-template/application/supporting/usage/services/UserLlmUsageMeter',
+ ) {
+   static readonly layerNoDeps = Layer.effect(
+     this,
+diff --git a/application/supporting/usage/services/facade/llm-price-refresher.service.ts b/application/supporting/usage/use-cases/llm-price-refresher.use-case.ts
+similarity index 91%
+rename from application/supporting/usage/services/facade/llm-price-refresher.service.ts
+rename to application/supporting/usage/use-cases/llm-price-refresher.use-case.ts
+index 97d6236d..f1075144 100644
+--- a/application/supporting/usage/services/facade/llm-price-refresher.service.ts
++++ b/application/supporting/usage/use-cases/llm-price-refresher.use-case.ts
+@@ -3,10 +3,10 @@ import { Context, Effect, Layer } from 'effect'
+ import { DbTransaction } from '@app-template/packages/db'
+ import { SchemaModel } from '@app-template/packages/schema'
+ 
+-import { LlmPricePageClient } from '#usage/adapters/llm-price-page.client'
+-import { LlmPriceRepository } from '#usage/data/llm-price.repository'
+ import { LlmPriceChanges } from '#usage/domain/llm-price/llm-price-changes'
+ import { LlmPrice } from '#usage/domain/llm-price/llm-price.model'
++import { LlmPricePageClient } from '#usage/infra/adapters/llm-price-page.client'
++import { LlmPriceRepository } from '#usage/infra/data/llm-price.repository'
+ 
+ /** What a refresh of the prices wrote: the rows it created and those it updated. */
+ export interface LlmPriceRefresh {
+@@ -25,7 +25,7 @@ export class LlmPriceRefresher extends Context.Service<
+      */
+     readonly refresh: () => Effect.Effect<LlmPriceRefresh>
+   }
+->()('@app-template/application/supporting/usage/services/facade/LlmPriceRefresher', {
++>()('@app-template/application/supporting/usage/use-cases/LlmPriceRefresher', {
+   make: Effect.gen(function* () {
+     const prices = yield* LlmPriceRepository
+     const page = yield* LlmPricePageClient
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index d23e3074..dae17203 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -28,9 +28,8 @@ Every dependency points inward, from the boundary to the behaviour to the data:
+   class per command; its `controllers/` a class per actor, for the reads and the plain acts; its
+   `services/` the classes with I/O its use cases share, each named for its role; its `infra/` the
+   repositories (`data/`), its events and a queue's class per event (`queues/`), the services over a
+-  client (`adapters/`, the chat's assistant) and its settings (`settings/`). `user` and
+-  `usage` keep an older cut: `services/facade/` and `data/`, in `user` `use-cases/` and in `usage`
+-  `adapters/`
++  client (`adapters/`, the chat's assistant) and its settings (`settings/`). `user`
++  keeps an older cut: `services/facade/`, `data/` and `use-cases/`
+   ([dependencies-point-one-way](../../.claude/rules/principles/imports.md#dependencies-point-one-way));
+   at its root, the module's public surface:
+   `index.ts`, its entry, re-exporting the services another part calls, and `domain/index.ts`,
+@@ -86,8 +85,8 @@ that refuses the row's ✗, each guard described in [Boundary guards](#boundary-
+ | From ↓ / may import → | another module | a model entry | `use-cases` | `kernel/data` | rest of `kernel` | `packages/*` | Refused by |
+ |---|---|---|---|---|---|---|---|
+ | a module's `domain/` | ✗; `/testing` in its tests only | ✓ | ✗ | ✗ | ✗ | `schema`; `testing` in its tests only | review |
+-| a module's `services/`, `use-cases/` and `controllers/`, and chat's `infra/settings/` | ✗; another module's entry only | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, `db`'s `DbTransaction` alone, and `config`'s `ConfigToggle` for a setting | review |
+-| a module's `queues/` and `adapters/`, under `infra/` in chat's layout | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `import/no-cycle` on a cycle, else review |
++| a module's `services/`, `use-cases/` and `controllers/`, and its `infra/settings/` | ✗; another module's entry only | ✓ | ✗ | ✓, but `DatabaseClient` and the relations | `/llm/model` only, which loads no client | `schema`, `db`'s `DbTransaction` alone, and `config`'s `ConfigToggle` for a setting | review |
++| a module's `infra/queues/` and `infra/adapters/` | ✗, its own entry too | ✓ | ✗ | ✓ | ✓ | ✓ | `import/no-cycle` on a cycle, else review |
+ | a module's `domain/index.ts` | ✗; of its module only a model folder's `.model`, `-state` and `.util` files, never a rule group but a `-state` | ✗ | ✗ | ✗ | ✗ | `schema` only | review |
+ | a module's `index.ts`, its entry | ✗; of its module only its services, use cases, controllers, settings and its assistant (`infra/adapters/*.llm`), never a file of the domain or a queue | ✗ | ✗ | ✗ | ✗ | ✗ | review |
+ | `use-cases`, which the first use case creates | ✓, every layer; `/testing` in its tests only | ✓ | — | its tests only | `/llm/model`'s errors only | ✓ | review |
+@@ -237,13 +236,13 @@ concurrent flow is accepted ([database.md › Guards](database.md#guards)).
+ | Entity | a stored `Model.Class` | `domain/<model>/<model>.model.ts` |
+ | Aggregate | the models of the table above, each command's writes in its use case | `domain/` and `use-cases/` |
+ | Domain service, here a combining group | a rule group that applies policies and calls factories, pure, named in business words for what it lets be made: over one record with the records read under it, or over several records or values (`ChatContextCutter`, `LlmUsagePricing`) | `domain/<first-model>/` |
+-| Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/`, in `user` and `usage` `data/` |
++| Repository | `<Name>Repository`, one kind of record, which takes and answers models | `infra/data/`, in `user` `data/` |
+ | Factory | a static of `<Model>Factory`, pure: a new record (`RunFactory.createFirstRun`) or a move (`RunFactory.moveToStarted`) | `domain/` |
+ | Application service | a use case for a command, a `Controller` for an actor's reads and plain acts, a service of a role | `use-cases/`, `controllers/`, `services/` |
+ | Domain event | `<Object><PastVerb>`, ids only, sent after the commit | `infra/queues/<module>.events.ts` |
+ | Read model | a `Schema.Class` a service's totals read builds | `domain/` |
+ | Anti-corruption layer | an adapter that calls out, or a service that decodes what a client hands over | `infra/adapters/`, `services/` |
+-| Setting | a `Context.Service` with `layerFromConfig` | `infra/settings/`; in `usage` beside the unit that reads it |
++| Setting | a `Context.Service` with `layerFromConfig` | `infra/settings/` |
+ 
+ Where the app departs from the guide, on purpose:
+ 
+@@ -328,9 +327,9 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | a module's queue messages' handlers | `apps/queues/chat/chat-initialized.handler.ts`, `reply-to-message.handler.ts` | `<Message>Handler.handle`, one message's handling ended in one tail, what it skips and logs, over the module's services through its entry; `ReplyToMessageHandler.handle`, the one handler of both reply messages, `UserMessageCreated` and `MessageRetried`, which ask the same work |
+ | the app's queues and their handlers | `apps/queues/queues.ts` | `AppQueues = Queues.make(<Queue>, …).handle(…).provide(…)`, every module's queues, each read through its `/queues` entry, which the stack creates the queues, `QUEUE_URLS` and the workers' Lambdas from (`AppQueues.queues`) and the api sends to; `.handle(<Queue>, <handler>)` per queue and `.provide(…)` of the services they read, each by its `layer` ([unit-closes-over-its-own-dependencies](../../.claude/rules/principles/services.md#unit-closes-over-its-own-dependencies)), each queue handled once by tsc; the workers run each pair, a poll or a Lambda per queue |
+ | service over a client, the module's one assistant, a method per output it asks a language model for (a reply, a summary, a title), holding a language model per output with its request settings and its prompts in a class of statics, with its `static layer` and no port in front | `application/core/chat/infra/adapters/chat-assistant.llm.ts` | `ChatAssistant` with `ChatAssistantPrompt`, its reply returning the domain's message text and Run usage; each method piping the kernel's `LlmCall.ask` and failing with its `LlmError` ([ai.md](ai.md)) |
+-| service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, a `Result` failed on a cell or a model it cannot read, of which the client dies |
++| service over a client of an outside page, with the page's parse as a pure static beside it, its `static layer` leaving the `HttpClient` to the host | `application/supporting/usage/infra/adapters/llm-price-page.client.ts` | `LlmPricePageClient.read()`, the prices Anthropic's pricing page lists, `LlmPricePage.decode(markdown)`, a `Result` failed on a cell or a model it cannot read, of which the client dies |
+ | tables, relations: a table with the values its checks declare and its `<Name>Columns` ([database.md](database.md)) ([invariant-held-by-the-database](../../.claude/rules/data/tables.md#invariant-held-by-the-database)) | `kernel/data/chat/chat.table.ts`; `kernel/data/relations.ts` | `chats`, `relations` |
+-| repository, in the module that writes the table; the bucket's, with its entity, in the kernel | `application/generic/user/data/user.repository.ts`; `application/supporting/usage/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
++| repository, in the module that writes the table; the bucket's, with its entity, in the kernel | `application/generic/user/data/user.repository.ts`; `application/supporting/usage/infra/data/llm-usage.repository.ts`; `application/core/chat/infra/data/chat.repository.ts`; `kernel/data/file/file.repository.ts` | `UserRepository` over `DatabaseClient`; `ChatRepository`; `FileRepository` over `S3Bucket` |
+ | database client and migrations | `kernel/data/database.client.ts`, `kernel/data/data-migrations.ts` | `DatabaseClient`, over the `PgClient` in the context ([database.md](database.md)), with the client's layer for each host: `layerClientFromUrl(url)`, a process's pool for its life, and `layerClientFromAurora(aurora)`, a Lambda's `PgClient` and `SqlClient` over Alchemy's `RDS.Connect` to the cluster the effect declares, on the database its static `databaseName` names, checking the certificate as its static `ssl` decides, a pool per invocation |
+ | database tools any app could use | `packages/db/` | `DbTransaction`, with its doubles `DbTransaction.layerTest` and `layerTestAround(…)`, `DbClient` (the client's factory), `DbColumn` (the shared columns), `DbFilter`, `DbQuery` (a query's failure as its `SqlError`) |
+ | a repository's where as Drizzle's filter; the orders a read sorts by | `kernel/data/data-where.ts`, `data-entity-order.ts` | `Where`, `EntityOrder` |
+@@ -340,7 +339,7 @@ Using the files of `chat` as the map; what each may import: [Dependency rules](#
+ | a module's wire shapes; the request's | `apps/rest-api/chat/chat-api.model.ts`; `apps/rest-api/request/request-api.model.ts` | `ApiChat` (`Chat.json.mapFields(…)`), `ApiRun`, `ApiMessage`; `RequestIssue`, `RequestInvalidError` |
+ | the API contract: the groups assembled, the middlewares' definitions with the keys they provide; its entry, what the api reads; its snapshot; the client its tests and the e2e send with | `apps/rest-api/api.http.ts`, `apps/rest-api/identity/identity.middleware.ts`, `apps/rest-api/request/request.middleware.ts`; `apps/rest-api/index.ts`; `apps/rest-api/openapi.json`; `apps/rest-api/__tests__/testing/rest-api.test-layer.ts` | `Api`; `IdentityMiddleware`, which provides identity's `IdentityClaims` under the key `Identity`; `SchemaErrors`; `ApiClient`, `StrangerApiClient`, `layerApiClientTest` |
+ | a middleware's layer, in the api's folder named as the contract's that holds the definition | `apps/api/identity/identity-middleware.layer.ts`, `apps/api/request/request-middleware.layer.ts` | `IdentityMiddlewareLayer`, `SchemaErrorsLayer` |
+-| a module's service another module takes through its entry, one operation that hides the module's inner shape; here a kernel's generic tag extended with the module's owner type | `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts` | `UserLlmUsageMeter`, `LlmUsageMeter.Class` over `UserLlmUsageOwner` (`{ userId, purpose }`), implemented by `LlmUsageMeter.make` over `LlmUsageRepository`, which the chat's use cases bill through |
++| a module's service another module takes through its entry, one operation that hides the module's inner shape; here a kernel's generic tag extended with the module's owner type | `application/supporting/usage/services/user-llm-usage-meter.ts` | `UserLlmUsageMeter`, `LlmUsageMeter.Class` over `UserLlmUsageOwner` (`{ userId, purpose }`), implemented by `LlmUsageMeter.make` over `LlmUsageRepository`, which the chat's use cases bill through |
+ | api handler | `apps/api/chat/chat.handler.ts` | `ChatHandler` (`HttpApiBuilder.group`) |
+ | a stack, the composition root, the file the scripts hand the CLI | `runtime/app.stack.ts`, `runtime/app.e2e.stack.ts` | the stack `app-template`, one file for `make app-start` and `make app-deploy`: its state store by the stage's kind (the tree's `.alchemy/` or AWS's), the database, a queue per queue of `AppQueues` (`SQSQueue`), then the apps by the shape (`appsByShape`): in `dev` the processes' `Command.Dev`s and `WebSite`, in `local` none, in `stack` and a deploy `workerFunctions`, `ApiFunction` and `WebSite` over the api's Function URL, and in `dev` and `local` `AppEnvResource.write`, the processes' settings in `.alchemy/app.env`; the stack `app-template-e2e`, the e2e run's cluster, `E2eDatabase`, an `AuroraDatabase` of the app's database name with no migrations |
+ | a template, what knows no app and no module: a kind of resource, named `<Tech><Kind>`, a class factory whose instance is `class <Name> extends <Template>(id, props) {}`, the resource's Effect, its statics what a consumer connects with; the class it builds on | `runtime/templates/aurora-database.template.ts`, `sqs-queue.template.ts`, `lambda-worker.template.ts`; `runtime/common/effect-class.ts` | `SQSQueue(queue)`, a queue with its dead-letter queue, from the queue's class, which the stack and a binding call for each queue of `AppQueues`; `LambdaWorker(handled, { main, leaves, env })`, the Lambda `worker-<queue>` that runs a queue's handler on its event source, one message per invocation, its timeout a minute below the queue's visibility, called for each pair of a list of handlers, its queue's name in `WORKER_QUEUE` (`workerQueueKey`), by which its entry picks it; `AuroraDatabase(id, props)`, an Aurora cluster with its network and its master user's secret, the password an `Alchemy.Random` (`AuroraMasterUser.buildSecretString`), returning `url`, the master user's URL (`AuroraMasterUser.buildDatabaseUrl`), and `lambdaEnv`, what a Lambda that connects sets; its instance gives `capacity` and `ssl`, the certificate check, as effects (`runtime/resources/database.resource.ts`: by the stage's mode and kind), and its statics keep `databaseName`, `capacity` and `ssl`, which `DatabaseClient.layerClientFromAurora` reads; `EffectClass`, a class that is an Effect and holds statics, by `Effectable.Prototype`, as Alchemy's `Lambda.Function` class is |
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 8ea3e57e..9d581e07 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -859,20 +859,20 @@ row, the first three below.
+   (`LlmClient.recordRequests`). Way out: record every failure after a 2xx.
+ - A `compaction` answer (`BetaStopReason`), billed, dies in the meter with no row, as
+   `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:34-43`,
+-  decoded at `services/facade/user-llm-usage-meter.service.ts:42`). Way out:
++  decoded at `services/user-llm-usage-meter.ts:42`). Way out:
+   `Schema.decodeEffect` in place of `decodeUnknownEffect`, so tsc refuses an unknown stop reason
+   (Design, shown).
+ - A price read that fails inside the meter loses an answered reply's row and fails the Run: the
+   fallback to the code's price catches `LlmPriceNotFoundError` alone, so a failed read still
+   dies (Design of L1's recut, shown) —
+-  `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:68-76`.
++  `application/supporting/usage/services/user-llm-usage-meter.ts:68-76`.
+ - A 200 whose body is cut mid-read surfaces as `InvalidOutputError`, which `LlmCall.ask`
+   retries: each billed send is resent up to three times and none is reported (Hunt probe:
+   `sends=3 reports=[]`); the first line covers only the missing row —
+   `kernel/llm/llm-call.ts:37-42` (`isWorthRetrying`), `llm.client.ts:98-106`.
+ - A usage insert that dies after a title was answered dies the title's handler, so the queue
+   delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
+-  stops (Hunt, shown) — `user-llm-usage-meter.service.ts:83`,
++  stops (Hunt, shown) — `user-llm-usage-meter.ts:83`,
+   `apps/queues/chat/chat-initialized.handler.ts:11-25`. On a transport error the cause holds two
+   defects, the raw `AiError` one of them, so `LlmCall.failAsLlmError`
+   (`kernel/llm/llm-call.ts:66`) maps nothing, the reply's handler skips its `LlmError` branch
+@@ -883,7 +883,7 @@ row, the first three below.
+ - A recorder that blocks inside the client's `onExit` (an insert that never returns) holds the
+   answered reply and an interrupt, so the workers' stop waits on Postgres (Hunt of the recut,
+   shown: the interrupt not back after 2 s) — `kernel/llm/llm.client.ts:84`,
+-  `user-llm-usage-meter.service.ts:34`. Way out: a timeout in the record, a choice the Intent
++  `user-llm-usage-meter.ts:34`. Way out: a timeout in the record, a choice the Intent
+   does not name.
+ - A lower bound for an interrupted call needs the raw stream's events — `kernel/llm`.
+ - `StructuredOutputError.usage` filled upstream, so no telemetry hook is needed — upstream.
+@@ -898,7 +898,7 @@ row, the first three below.
+ - `LlmRequestUsage.stopReason` carries the wire's `null` into code; an `Option` per
+   `absence-spelled-by-its-kind` (judgement) — `kernel/llm/llm-request-usage.ts:17`.
+ - The fallback to the code's price as a unit of its own, not a `catchTag` inside the meter's
+-  `billTo` (L2's review) — `user-llm-usage-meter.service.ts:68-76`.
++  `billTo` (L2's review) — `user-llm-usage-meter.ts:68-76`.
+ 
+ Prices:
+ 
+@@ -919,7 +919,7 @@ Prices:
+   says to run `make app-start` — `scripts/llm-price/refresh-llm-price.command.ts:24`.
+ - A cell of `$0 / MTok` passes the page's pattern and stores a free model, which no limit would
+   ever stop; refusing a zero price is a rule the Intent does not name (Rules of L3's draft) —
+-  `application/supporting/usage/adapters/llm-price-page.client.ts:26`.
++  `application/supporting/usage/infra/adapters/llm-price-page.client.ts:26`.
+ - The page's columns are read by position: a page that adds or moves a column stores another
+   column's price without an error — `llm-price-page.client.ts:19-24`.
+ - A model's first row wins: a page listing Haiku's "over 100,000 tokens" row first would store its
+@@ -946,7 +946,7 @@ Limits:
+ - Cache writes split 5 m / 1 h on the wire.
+ - Rows are summed by `createdAt` but stamped by `periodStartedAt`: a usage whose period was read
+   before `endsAt` and inserted after counts in no period (Design, Hunt, claimed) —
+-  `application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-calculator.service.ts:28-32`;
++  `application/supporting/usage/services/user-llm-usage-calculator.ts:26-30`;
+   the one method that returns the period and its totals for the check and the route, which the
+   line asked of L7, is L6's `UserLlmUsageCalculator.getCurrent`.
+ - One usage check for chat: a facade `ensureWithinLimits` in usage that runs the user's spend and
+@@ -954,7 +954,7 @@ Limits:
+   (`application/core/chat/services/run-limiter.ts:37-39`; the
+   owner, 2026-12-16).
+ - The global budget's own brand: `LlmUsageGlobalBudget` holds the user's `LlmUsageLimit`
+-  (`application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts:11-14`),
++  (`application/supporting/usage/infra/settings/llm-usage-global-budget.ts:11-14`),
+   so a budget and a user's limit pass for each other (the owner, 2026-12-16).
+ - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
+   OpenFeature) or an own admin page, raised by the owner 2026-12-13. Research of 2026-12-13: when
+@@ -1016,7 +1016,7 @@ Tests:
+   (`effect-test-is-an-effect`) — `kernel/llm/__tests__/llm.client.test.ts:103,117,154`.
+ - The meter's test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
+   (`rule-tested-once-at-its-lowest-unit`, judgement) —
+-  `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:212-257`.
++  `application/supporting/usage/__tests__/services/user-llm-usage-meter.test.ts:209-254`.
+ - `LlmPricePageClient.read` is tested for a page it refuses alone, not for its URL or a non-200
+   dying — `llm-price-page.client.ts:137-142`.
+ - `NanousdFromUsd` has no test of its own: its decode is tested through `LlmUsageLimitFromUsd`
+@@ -1106,8 +1106,8 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
+   `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open
+ - L12: helpers of two e2e files that read a table back for their cases (`seedUsers`,
+   `readUsages`, `readPrices`), and the read-back in 'of $name stores it whole', left as the Shape's
+-  Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,
+-  `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:40` — open
++  Assumed (e) decided — `application/supporting/usage/__e2e__/infra/data/llm-usage.repository.e2e.ts`,
++  `application/supporting/usage/__e2e__/infra/data/llm-price.repository.e2e.ts:40` — open
+ - L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer
+   beside it replacing it; the Shape's claim, not run — `packages/db/db.client.ts:14` — open
+ - L6: the anchored `paths:` (`/Makefile`, `/package.json`, `/*.ts`) were probed in the main tree
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index e8a9f9ac..678e1111 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -104,8 +104,8 @@ Which suite runs where:
+ |---|---|---|
+ | behaviour | `application/<type>/<module>/__tests__/` | memory only: `Layer.mock` of the repositories, a module's fakes of its leaves (`@app-template/application/<module>/testing`), `DbTransaction.layerTest` |
+ | data | `kernel/data/__e2e__/<topic>/` | Postgres (`DatabaseClientTest`) or a bucket of floci's S3 (`layerS3BucketTest`), in rows and the bucket's entity |
+-| flow | `application/<type>/<module>/__e2e__/services/`, `__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a service's writes together that no request of the api reaches, or of a use case's, its repositories real, its outside client doubled |
+-| boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/adapters/` | the e2e run's floci; the assistant over a recording client |
++| flow | `application/<type>/<module>/__e2e__/use-cases/` | Postgres (`DatabaseClientTest`): a race or a rollback of a use case's writes together that no request of the api reaches, its repositories real, its outside client doubled |
++| boundary | `kernel/<part>/__e2e__/`, `packages/<package>/__e2e__/`; an adapter's suite in `application/<type>/<module>/__tests__/infra/adapters/` | the e2e run's floci; the assistant over a recording client |
+ | tools | `kernel/<part>/__tests__/`, `packages/<package>/__tests__/` | memory only |
+ | apps | `apps/<app>/__tests__/` | memory only: the api's routes (`ApiRoutesLayer`), served by `BunHttpServer.layerTest`, and the queue handlers (directly, `apps/queues/__tests__/<module>/`), over `Layer.mock` of the service each reads; no unit suite builds a service's `layer`, which the assembled suites do |
+ | task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and prints what a case gives it (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |

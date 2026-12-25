@@ -1,0 +1,73 @@
+The type check on the last commit's tree, one edit at a time, put back after each.
+
+== buildHostName answers undefined for prod
+   edited kernel/config/config-stage.ts:61
+   exit 2, 1 errors
+   kernel/config/config-stage.ts(61,36): error TS2322: Type 'undefined' is not assignable to type 'string'.
+
+== buildCommand answers its words as a list
+   edited runtime/common/app-process.ts:16
+   exit 2, 1 errors
+   runtime/common/app-process.ts(16,5): error TS2322: Type 'string[]' is not assignable to type 'string'.
+
+== buildCommand reads a port buildPorts lacks
+   edited runtime/common/app-process.ts:16
+   exit 2, 1 errors
+   runtime/common/app-process.ts(16,62): error TS7053: Element implicitly has an 'any' type because expression of type '"apiDebugger" | "workersDebugger"' can't be used to index type '{ api: number; apiInspector: number; web: number; workersInspector: number; }'.
+
+== layerClientFromUrl answers a layer that needs a service of its caller (no url given)
+   edited kernel/data/database.client.ts:52
+   exit 2, 2 errors
+   kernel/data/database.client.ts(52,5): error TS2375: Type 'Layer<PgClient, never, PgClient>' is not assignable to type 'Layer<PgClient | SqlClient, ConfigError | SqlError, never>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+   kernel/data/database.client.ts(52,5): error TS377034: Missing 'PgClient' in the expected Layer context. effect(missingLayerContext)
+
+== ensureFinished answers the answer back
+   edited kernel/llm/llm-call.ts:99
+   exit 2, 1 errors
+   kernel/llm/llm-call.ts(99,9): error TS2375: Type 'Result<{ finishReason: "content-filter" | "error" | "length" | "other" | "pause" | "stop" | "tool-calls" | "unknown"; }, never>' is not assignable to type 'Result<void, LlmError>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' t
+
+== ensureFinished refuses with a text, not an LlmError
+   edited kernel/llm/llm-call.ts:101
+   exit 2, 1 errors
+   kernel/llm/llm-call.ts(100,9): error TS2375: Type 'Result<never, string>' is not assignable to type 'Result<void, LlmError>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+
+== buildSecretString encodes the password as it is, unwrapped
+   edited runtime/templates/aurora-database.template.ts:32
+   exit 2, 1 errors
+   runtime/templates/aurora-database.template.ts(32,83): error TS2322: Type 'string' is not assignable to type 'Redacted<string>'.
+
+== AuroraDatabase given a number as its id
+   edited runtime/resources/database.resource.ts:38
+   exit 2, 23 errors
+   runtime/app.e2e.stack.ts(16,13): error TS377030: This has unknown in the requirements channel which is not recommended.
+   runtime/app.e2e.stack.ts(28,3): error TS2379: Argument of type 'Effect<{ url: Output<Redacted<string>, never>; }, never, unknown>' is not assignable to parameter of type 'Effect<{ url: Output<Redacted<string>, never>; }, ConfigError, ProviderServices | StackServices>' with 'exactOptionalPropertyType
+   runtime/app.e2e.stack.ts(28,3): error TS377004: This Effect requires a service that is missing from the expected Effect context: `unknown`. effect(missingEffectContext)
+
+== a runtime file imports relations from the kernel's data entry
+   edited runtime/resources/database.resource.ts:8
+   exit 2, 1 errors
+   runtime/resources/database.resource.ts(8,10): error TS2305: Module '"@app-template/kernel/data"' has no exported member 'relations'.
+
+== a runtime file imports migrationsFolder from the kernel's data entry
+   edited runtime/resources/database.resource.ts:8
+   exit 2, 1 errors
+   runtime/resources/database.resource.ts(8,10): error TS2305: Module '"@app-template/kernel/data"' has no exported member 'migrationsFolder'.
+
+== a kernel file imports CredentialColumns
+   edited kernel/data/user/index.ts:1
+   exit 2, 1 errors
+   kernel/data/user/index.ts(1,10): error TS2305: Module '"#kernel/data/user/user.table"' has no exported member 'CredentialColumns'.
+
+== a price fixture lacks a column the table asks
+   edited kernel/data/__e2e__/llm/llm-price.table.e2e.ts:16
+   exit 2, 4 errors
+   kernel/data/__e2e__/llm/llm-price.table.e2e.ts(18,3): error TS2741: Property 'model' is missing in type '{ cacheReadNanousd: number; cacheWriteNanousd: number; createdAt: Date; id: string; inputNanousd: number; outputNanousd: number; updatedAt: Date; }' but required in type '{ cacheReadNanousd: numb
+   kernel/data/__e2e__/llm/llm-price.table.e2e.ts(38,69): error TS2769: No overload matches this call.
+   kernel/data/__e2e__/llm/llm-price.table.e2e.ts(48,42): error TS2769: No overload matches this call.
+
+== a usage fixture names an outcome the enum lacks
+   edited kernel/data/__e2e__/llm/llm-usage.table.e2e.ts:24
+   exit 2, 5 errors
+   kernel/data/__e2e__/llm/llm-usage.table.e2e.ts(24,3): error TS2322: Type '"ended"' is not assignable to type '"end_turn" | "max_tokens" | "model_context_window_exceeded" | "pause_turn" | "refusal" | "stop_sequence" | "timeout" | "tool_use"'.
+   kernel/data/__e2e__/llm/llm-usage.table.e2e.ts(58,69): error TS2769: No overload matches this call.
+   kernel/data/__e2e__/llm/llm-usage.table.e2e.ts(69,69): error TS2769: No overload matches this call.

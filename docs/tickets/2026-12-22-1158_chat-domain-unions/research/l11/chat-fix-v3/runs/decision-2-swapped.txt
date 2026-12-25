@@ -1,0 +1,24 @@
+== the draft without L11.8 (Decision 2 refused)
+picked 365e6a17
+picked 4a1bb1a8
+picked 3c8cf3c1
+picked 68eb4958
+picked e59f430d
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit      Tests  572 passed (572)
+chat integration      Tests  41 passed (41)
+== the draft with alt-keep-both-with-the-reason.diff in place of L11.8
+picked 365e6a17
+picked 4a1bb1a8
+picked 3c8cf3c1
+picked 68eb4958
+picked e59f430d
+types exit 0
+lint exit 0
+format exit 0
+doc lint exit 0
+unit      Tests  572 passed (572)
+chat integration      Tests  41 passed (41)

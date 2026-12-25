@@ -1,0 +1,102 @@
+diff --git a/.claude/rules/principles/business-rules.md b/.claude/rules/principles/business-rules.md
+index 8100ea82..4526ec46 100644
+--- a/.claude/rules/principles/business-rules.md
++++ b/.claude/rules/principles/business-rules.md
+@@ -33,7 +33,8 @@ paths:
+     split order starts from), or chooses between outcomes; a value made otherwise (copied, a plain
+     pick of fields, wrapped in its field's type, or converted to another unit: `toCents(amount)`)
+     is no rule and is made by its caller as any other step (`OrderFactory.note(text)` →
+-    `{ note: Option.some(text) }`).
++    `{ note: Option.some(text) }`), but for a new record that starts with a value none of its
++    inputs holds (an order with no note yet), which its model's factory makes.
+   - A condition a read or a write states in its filter, one that carries a rule included
+     (`{ id, note: Option.none() }`, so only an order with no note takes one), is written by the
+     use case or the service that makes the call, never by a rule group.
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index 3591d016..7eb0c523 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -9,6 +9,7 @@ import { DbTransaction } from '@app-template/packages/db'
+ import { SchemaModel } from '@app-template/packages/schema'
+ import { assertSchemaEquals } from '@app-template/packages/testing'
+ 
++import { ChatFactory } from '#chat/domain/chat/chat-factory'
+ import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
+ import { ChatId } from '#chat/domain/chat/chat.util'
+ import { MessageFactory } from '#chat/domain/message/message-factory'
+@@ -43,9 +44,7 @@ const seedUsers = Effect.fnUntraced(function* (...ids: ReadonlyArray<UserId>) {
+ /** A new untitled chat of `userId`, not stored. */
+ const createChat = (userId: UserId) =>
+   SchemaModel.generateMinted(Chat).pipe(
+-    Effect.map(
+-      (minted) => new Chat({ ...minted, context: Option.none(), title: Option.none(), userId }),
+-    ),
++    Effect.map((minted) => ChatFactory.createChat({ userId }, minted)),
+   )
+ 
+ const storeChat = Effect.fnUntraced(function* (userId: UserId) {
+diff --git a/application/core/chat/__tests__/domain/chat/chat-factory.test.ts b/application/core/chat/__tests__/domain/chat/chat-factory.test.ts
+new file mode 100644
+index 00000000..9f24b33a
+--- /dev/null
++++ b/application/core/chat/__tests__/domain/chat/chat-factory.test.ts
+@@ -0,0 +1,16 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Struct } from 'effect'
++
++import { ChatFactory } from '#chat/domain/chat/chat-factory'
++import { chat, owner } from '#testing/chat/chat.test-fixture'
++
++/** The id and times `chat` was made with. */
++const minted = Struct.pick(chat, ['createdAt', 'id', 'updatedAt'])
++
++describe('ChatFactory', () => {
++  describe('createChat', () => {
++    it('makes an untitled chat of the user, with no context cut and no Run', () => {
++      assert.deepStrictEqual(ChatFactory.createChat({ userId: owner }, minted), chat)
++    })
++  })
++})
+diff --git a/application/core/chat/controllers/user-chat-controller.ts b/application/core/chat/controllers/user-chat-controller.ts
+index a169185b..7ef15ca3 100644
+--- a/application/core/chat/controllers/user-chat-controller.ts
++++ b/application/core/chat/controllers/user-chat-controller.ts
+@@ -7,6 +7,7 @@ import type {
+ import { EntityOrder } from '@app-template/kernel/data'
+ import { SchemaModel } from '@app-template/packages/schema'
+ 
++import { ChatFactory } from '#chat/domain/chat/chat-factory'
+ import { Chat, type ChatNotFoundError, type ChatTitle } from '#chat/domain/chat/chat.model'
+ import type { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+ import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
+@@ -92,9 +93,7 @@ export class UserChatController extends Context.Service<
+       userId,
+     }: UserChatFields) {
+       const minted = yield* SchemaModel.generateMinted(Chat)
+-      return yield* chats.insert(
+-        new Chat({ ...minted, context: Option.none(), title: Option.none(), userId }),
+-      )
++      return yield* chats.insert(ChatFactory.createChat({ userId }, minted))
+     })
+ 
+     const listChats = Effect.fn('UserChatController.listChats')(function* ({
+diff --git a/application/core/chat/domain/chat/chat-factory.ts b/application/core/chat/domain/chat/chat-factory.ts
+new file mode 100644
+index 00000000..2a3e38d2
+--- /dev/null
++++ b/application/core/chat/domain/chat/chat-factory.ts
+@@ -0,0 +1,14 @@
++import { Option } from 'effect'
++
++import type { Minted } from '@app-template/packages/schema'
++
++import { Chat } from '#chat/domain/chat/chat.model'
++
++/** New chats, each handed its id and times as `minted`. It checks nothing and stores nothing. */
++export class ChatFactory {
++  /** The user's new chat: untitled, its context never cut. */
++  static readonly createChat = (
++    { userId }: Pick<Chat, 'userId'>,
++    minted: Minted<typeof Chat>,
++  ): Chat => new Chat({ ...minted, context: Option.none(), title: Option.none(), userId })
++}

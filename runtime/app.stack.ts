@@ -10,8 +10,9 @@ import { AppQueues } from '@app-template/queues'
 
 import { WebSite } from '#runtime/apps/web.app'
 import { AppEnvResource } from '#runtime/common/app-env'
+import { AppProcess } from '#runtime/common/app-process'
 import { CurrentStage } from '#runtime/common/current-stage'
-import { projectName } from '#runtime/common/resource-name'
+import { projectName } from '#runtime/common/project-name'
 import { Database } from '#runtime/resources/database.resource'
 import { SQSQueue } from '#runtime/templates/sqs-queue.template'
 
@@ -61,36 +62,33 @@ const databaseOutputByKind = {
   deploy: ({ endpoint }: AppDatabase) => ({ endpoint }),
   dev: ({ url, endpoint }: AppDatabase) => ({
     endpoint,
-    url: url.pipe(Output.map(Redacted.value)),
+    url: url.pipe(Output.map((secret) => Redacted.value(secret))),
   }),
 } as const satisfies Record<StageKind, (database: AppDatabase) => unknown>
 
 /**
- * `dev`: the api and the worker as processes, each a `Command.Dev` of its entry under
- * `bun --watch` with Bun's inspector on its own port of the tree's and a fixed path, so its address
- * holds across the restart a save makes, over the root's `.env` (the worker's Anthropic key),
- * which Bun reads only when named (`bunfig.toml`'s `env = false`), and the record of settings
- * `.alchemy/app.env` holds too; the web's Vite proxies `/api` to the api's process. The entries are named, never
- * imported: `alchemy dev` plans again on a save of a file the stack loaded, and in this shape it
- * loads no app.
+ * `dev`: the api and the worker as processes, each a `Command.Dev` of its `AppProcess` command with
+ * Bun's inspector on its own port of the tree's, over the root's `.env` (the worker's Anthropic key)
+ * and the record of settings `.alchemy/app.env` holds too; the web's Vite proxies `/api` to the
+ * api's process. The entries are named, never imported: `alchemy dev` plans again on a save of a
+ * file the stack loaded, and in this shape it loads no app.
  *
  * WORKAROUND(no issue): Alchemy splits a command on whitespace, so each runs from its app's folder
  * by a relative path, as a tree's folder may hold a space; it goes when a command takes an
  * argument list.
  */
 const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
-  const { env, ports, apiUrl, path } = yield* AppEnvResource.write(resources)
   const { resolve } = yield* Path.Path
-  const bun = 'bun --env-file=../../.env --watch'
+  const { env, ports, apiUrl, path } = yield* AppEnvResource.declare(resources)
 
   yield* Command.Dev('api-dev', {
-    command: `${bun} --inspect=localhost:${ports.apiInspector}/api api.main.ts`,
+    command: AppProcess.buildCommand('api', ports),
     cwd: resolve(import.meta.dir, '../apps/api'),
     env,
     port: ports.api,
   })
   yield* Command.Dev('workers-dev', {
-    command: `${bun} --inspect=localhost:${ports.workersInspector}/workers workers.main.ts`,
+    command: AppProcess.buildCommand('workers', ports),
     cwd: resolve(import.meta.dir, '../apps/workers'),
     env,
   })
@@ -105,7 +103,7 @@ const AppsDev = Effect.fn('AppsDev')(function* (resources: Resources) {
  * `make web-dev`), each under a debugger or not, on the addresses this returns.
  */
 const AppsLocal = Effect.fn('AppsLocal')(function* (resources: Resources) {
-  const { ports, apiUrl, path } = yield* AppEnvResource.write(resources)
+  const { ports, apiUrl, path } = yield* AppEnvResource.declare(resources)
   return {
     apps: { api: { url: apiUrl }, web: { url: `http://localhost:${ports.web}/` } },
     files: { appEnv: { path } },
@@ -141,7 +139,6 @@ const AppsLambda = Effect.fn('AppsLambda')(function* (_: Resources) {
   }
 })
 
-/** The apps by the shape the stage runs. */
 const appsByShape = {
   deploy: AppsLambda,
   dev: AppsDev,

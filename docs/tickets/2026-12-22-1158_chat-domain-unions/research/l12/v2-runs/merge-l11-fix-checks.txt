@@ -1,0 +1,13 @@
+type check (effect-tsgo -b): exit 0
+bun lint: exit 0
+    ✓ No problems in 377 files [1.78s]
+bun fmt --check: exit 0
+    All 413 files are formatted.
+unit (vitest --project unit): exit 0
+     RUN  v5.1.0 <copy>
+     Test Files  93 passed (93)
+          Tests  603 passed (603)
+       Start at  09:06:59
+       Duration  6.08s (import 73%, tests 24%, worker 3%)
+doc lint (markdownlint-cli2): exit 0
+api client check: exit 0

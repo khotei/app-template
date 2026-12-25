@@ -1,0 +1,10 @@
+$ effect-tsgo -b --force
+exit 0
+$ bun lint
+✓ No problems in 374 files [1332.83ms]
+exit 0
+$ bun fmt --check
+All 410 files are formatted.
+exit 0
+$ markdownlint-cli2
+exit 0

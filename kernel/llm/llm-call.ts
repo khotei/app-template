@@ -1,4 +1,4 @@
-import { Duration, Effect, Predicate, Schedule } from 'effect'
+import { Duration, Effect, Match, Predicate, Result, Schedule } from 'effect'
 import type { AiError, Response } from 'effect/ai'
 
 import { LlmError } from '#kernel/llm/llm.model'
@@ -17,18 +17,6 @@ export class LlmCall {
     unknown: false,
   } as const satisfies Record<Response.FinishReason, boolean>
 
-  private static readonly isFinished = ({
-    finishReason,
-  }: {
-    readonly finishReason: Response.FinishReason
-  }) => LlmCall.finishes[finishReason]
-
-  private static readonly toUnfinishedError = ({
-    finishReason,
-  }: {
-    readonly finishReason: Response.FinishReason
-  }) => new LlmError({ message: `the model stopped with finish reason ${finishReason}` })
-
   private static readonly toLlmError = ({ message }: AiError.AiError) => new LlmError({ message })
 
   private static readonly getRetryAfter = ({ retryAfter }: AiError.AiError) =>
@@ -44,7 +32,28 @@ export class LlmCall {
    * whether or not an answer comes back, so a resend may be billed twice.
    */
   static readonly isTransportError = ({ reason }: AiError.AiError) =>
-    reason._tag === 'NetworkError' && reason.reason === 'TransportError'
+    Match.valueTags(reason, {
+      AuthenticationError: () => false,
+      ContentPolicyError: () => false,
+      InternalProviderError: () => false,
+      InvalidOutputError: () => false,
+      InvalidRequestError: () => false,
+      InvalidResponseError: () => false,
+      InvalidToolResultError: () => false,
+      InvalidUserInputError: () => false,
+      NetworkError: ({ reason }) =>
+        ({ EncodeError: false, InvalidUrlError: false, TransportError: true })[reason],
+      QuotaExhaustedError: () => false,
+      RateLimitError: () => false,
+      StructuredOutputError: () => false,
+      ToolConfigurationError: () => false,
+      ToolNotFoundError: () => false,
+      ToolParameterValidationError: () => false,
+      ToolResultEncodingError: () => false,
+      ToolkitRequiredError: () => false,
+      UnknownError: () => false,
+      UnsupportedSchemaError: () => false,
+    })
 
   private static readonly isWorthRetrying = Predicate.and(
     (error: AiError.AiError) => LlmCall.isRetryableSoon(error),
@@ -80,20 +89,17 @@ export class LlmCall {
   ): Effect.Effect<A, LlmError, R> =>
     request.pipe(Effect.mapError((error) => LlmCall.toLlmError(error)))
 
-  /** `answer` failed as an `LlmError` when the language model did not finish it. */
-  static readonly ensureFinished = <
-    A extends { readonly finishReason: Response.FinishReason },
-    E,
-    R,
-  >(
-    answer: Effect.Effect<A, E, R>,
-  ): Effect.Effect<A, E | LlmError, R> =>
-    answer.pipe(
-      Effect.filterOrFail(
-        (answer) => LlmCall.isFinished(answer),
-        (answer) => LlmCall.toUnfinishedError(answer),
-      ),
-    )
+  /** An answer the language model did not finish is an `LlmError` naming its finish reason. */
+  static readonly ensureFinished = ({
+    finishReason,
+  }: {
+    readonly finishReason: Response.FinishReason
+  }): Result.Result<void, LlmError> =>
+    LlmCall.finishes[finishReason]
+      ? Result.void
+      : Result.fail(
+          new LlmError({ message: `the model stopped with finish reason ${finishReason}` }),
+        )
 
   /**
    * The app's default policy for a call, its pieces in their one order tsc admits: `request`
@@ -104,5 +110,9 @@ export class LlmCall {
   static readonly ask = <A extends { readonly finishReason: Response.FinishReason }, R>(
     request: Effect.Effect<A, AiError.AiError, R>,
   ): Effect.Effect<A, LlmError, R> =>
-    request.pipe(LlmCall.retry, LlmCall.failAsLlmError, LlmCall.ensureFinished)
+    request.pipe(
+      LlmCall.retry,
+      LlmCall.failAsLlmError,
+      Effect.tap((answer) => Effect.fromResult(LlmCall.ensureFinished(answer))),
+    )
 }

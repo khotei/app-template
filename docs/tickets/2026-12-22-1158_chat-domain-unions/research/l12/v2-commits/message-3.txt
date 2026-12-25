@@ -1,0 +1,26 @@
+:recycle: refactor(chat-domain-unions): L12.3 Move user into the chat's layout
+
+The repository goes to infra/data/ and the reader to services/ with no
+`.service` suffix, their tests with them; two service keys spell their
+new folder. No body, signature, class or assertion changes.
+
+It was the last module of the older layout, so application/CLAUDE.md
+drops its lines on that layout, the glossary its entry Facade, and four
+rule files the filter `application/*/*/data/**`, on the owner's yes to
+question 1 of the step (request.md, part 414): data/models.md,
+data/repositories.md, data/tables.md, tests/backend.md.
+
+Decision: the filters go in this commit and no other. Before it they
+still load the four files on user's data/; after it they match no file
+and make doc-lint refuses them. Cost: a data/ folder made at a module's
+root later loads none of the four.
+
+Seen: <make check of this commit>; make doc-lint with the four filters
+kept: exit 1, four `unmatched-filter`.
+
+Reading order: index.ts, the repository, the reader, their tests, the
+four rules, application/CLAUDE.md, then docs/knowledge.
+
+Refs: docs/tickets/2026-12-22-1158_chat-domain-unions/
+
+Co-Authored-By: Claude Code <noreply@anthropic.com>

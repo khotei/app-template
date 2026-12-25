@@ -1,0 +1,22 @@
+A script run by bun on the last commit, the old text copied from BASE's app.stack.ts, over a tree whose ports start at 3000; not kept.
+
+api
+  before bun --env-file=../../.env --watch --inspect=localhost:3002/api api.main.ts
+  after  bun --env-file=../../.env --inspect=localhost:3002/api --watch api.main.ts
+  same words true, same text false
+workers
+  before bun --env-file=../../.env --watch --inspect=localhost:3003/workers workers.main.ts
+  after  bun --env-file=../../.env --inspect=localhost:3003/workers --watch workers.main.ts
+  same words true, same text false
+listens [::1]:39871
+order: --watch --inspect=localhost:39871/api
+start 1 --watch --inspect=localhost:39871/api
+  ws://localhost:39871/api
+start 2
+  ws://localhost:39871/api
+listens [::1]:39871
+order: --inspect=localhost:39871/api --watch
+start 1 --inspect=localhost:39871/api --watch
+  ws://localhost:39871/api
+start 2
+  ws://localhost:39871/api

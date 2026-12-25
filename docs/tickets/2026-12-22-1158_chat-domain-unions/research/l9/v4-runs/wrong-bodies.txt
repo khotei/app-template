@@ -1,0 +1,198 @@
+On the last commit's tree (but for one line of docs/knowledge/roadmap.md, changed after), one edit at a time, put back after each. "red" names each failed case.
+
+== row 1: TransportError answers false
+   kernel/llm/llm-call.ts
+   exit 1, 2 red of 311
+   red: kernel/llm/__tests__/llm.client.test.ts › LlmClient.layerClientFromKey createMessage cut by a timeout hands the caller's recorder one unanswered usage, with the request's bytes and max_tokens
+   red: kernel/llm/__tests__/llm-call.test.ts › LlmCall.retry a transport error, which the provider m…, failing with its AiError
+
+== row 1: the arm RateLimitError deleted
+   kernel/llm/llm-call.ts
+   exit 2
+   kernel/llm/llm-call.ts(35,29): error TS2345: Argument of type '{ AuthenticationError: () => boolean; ContentPolicyError: () => boolean; InternalProviderError: () => boolean; InvalidOutputError: () => boolean; InvalidRequestError: () => boolean; InvalidResponse
+   kernel/llm/llm-call.ts(59,34): error TS377029: Unexpected `any` type in condition, expected strictly a boolean instead. effect(strictBooleanExpressions)
+
+== row 1: the word EncodeError left out of the inner table
+   kernel/llm/llm-call.ts
+   exit 2
+   kernel/llm/llm-call.ts(45,9): error TS2339: Property 'EncodeError' does not exist on type '{ InvalidUrlError: boolean; TransportError: boolean; }'.
+   kernel/llm/llm-call.ts(60,34): error TS377029: Unexpected `undefined` type in condition, expected strictly a boolean instead. effect(strictBooleanExpressions)
+   kernel/llm/llm.client.ts(68,66): error TS2769: No overload matches this call.
+     The last overload gave the following error.
+
+== row 5: the two ports swapped in buildCommand
+   runtime/common/app-process.ts
+   exit 1, 2 red of 311
+   red: runtime/__tests__/common/app-process.test.ts › AppProcess.buildCommand gives api its dev script's words but the settings file, on its own port
+   red: runtime/__tests__/common/app-process.test.ts › AppProcess.buildCommand gives workers its dev script's words but the settings file, on its own port
+
+== row 5: buildCommand loses --watch
+   runtime/common/app-process.ts
+   exit 1, 2 red of 311
+   red: runtime/__tests__/common/app-process.test.ts › AppProcess.buildCommand gives api its dev script's words but the settings file, on its own port
+   red: runtime/__tests__/common/app-process.test.ts › AppProcess.buildCommand gives workers its dev script's words but the settings file, on its own port
+
+== row 5: buildCommand loses the inspector
+   runtime/common/app-process.ts
+   exit 1, 2 red of 311
+   red: runtime/__tests__/common/app-process.test.ts › AppProcess.buildCommand gives api its dev script's words but the settings file, on its own port
+   red: runtime/__tests__/common/app-process.test.ts › AppProcess.buildCommand gives workers its dev script's words but the settings file, on its own port
+
+== row 5: buildCommand loses the root .env
+   runtime/common/app-process.ts
+   exit 1, 2 red of 311
+   red: runtime/__tests__/common/app-process.test.ts › AppProcess.buildCommand gives api its dev script's words but the settings file, on its own port
+   red: runtime/__tests__/common/app-process.test.ts › AppProcess.buildCommand gives workers its dev script's words but the settings file, on its own port
+
+== row 5: the entry of the api's dev script changed
+   apps/api/package.json
+   exit 1, 1 red of 311
+   red: runtime/__tests__/common/app-process.test.ts › AppProcess.buildCommand gives api its dev script's words but the settings file, on its own port
+
+== row 5: the inspector's path of the api's dev script changed
+   apps/api/package.json
+   exit 1, 1 red of 311
+   red: runtime/__tests__/common/app-process.test.ts › AppProcess.buildCommand gives api its dev script's words but the settings file, on its own port
+
+== row 5: the root .env of the api's dev script changed
+   apps/api/package.json
+   exit 1, 1 red of 311
+   red: runtime/__tests__/common/app-process.test.ts › AppProcess.buildCommand gives api its dev script's words but the settings file, on its own port
+
+== row 5: --watch gone from the api's dev script
+   apps/api/package.json
+   exit 1, 1 red of 311
+   red: runtime/__tests__/common/app-process.test.ts › AppProcess.buildCommand gives api its dev script's words but the settings file, on its own port
+
+== row 6: + 2 made + 4 in the Makefile
+   Makefile
+   exit 1, 1 red of 311
+   red: runtime/__tests__/common/app-process.test.ts › Makefile starts api by hand on the inspector's port the stack gives it
+
+== row 6: the two offsets swapped in the Makefile
+   Makefile; Makefile; Makefile
+   exit 1, 2 red of 311
+   red: runtime/__tests__/common/app-process.test.ts › Makefile starts api by hand on the inspector's port the stack gives it
+   red: runtime/__tests__/common/app-process.test.ts › Makefile starts workers by hand on the inspector's port the stack gives it
+
+== row 6: base + 2 made base + 4 in buildPorts
+   runtime/common/app-env.ts
+   exit 1, 2 red of 311
+   red: runtime/__tests__/common/app-env.test.ts › AppEnvResource.buildPorts gives a tree's api, web and the two processes' inspectors the four ports from its base
+   red: runtime/__tests__/common/app-process.test.ts › Makefile starts api by hand on the inspector's port the stack gives it
+
+== row 6, expected green: the arithmetic respaced, an @ before cd
+   Makefile
+   exit 0, 0 red of 311
+
+== row 10: a delete that removes nothing
+   runtime/common/app-env.ts
+   exit 1, 1 red of 311
+   red: runtime/__tests__/common/app-env.test.ts › AppEnvResource.File removes the file on a destroy
+
+== row 10: a file written readable by others
+   packages/config/writer/config-writer.ts; packages/config/writer/config-writer.ts
+   exit 1, 1 red of 311
+   red: runtime/__tests__/common/app-env.test.ts › AppEnvResource.File writes values Bun reads back as they were, # and a space included, for its owner alone
+
+== row 14: runs_failure_check weakened to "a failed Run has a failure"
+   kernel/data/migrations/20261222142056_init/migration.sql
+   exit 1, 1 red of 128
+   red: kernel/data/__e2e__/chat/run.table.e2e.ts › runs refuses a queued Run holding a failure through runs_failure_check
+
+== row 13: the credentials' key to the user dropped
+   kernel/data/migrations/20261222142056_init/migration.sql
+   exit 1, 2 red of 128
+   red: kernel/data/__e2e__/user/user.table.e2e.ts › credentials drops a user's credentials with the user
+   red: application/generic/user/__e2e__/data/user.repository.e2e.ts › UserRepository insertCredential dies on a credential of a user no row holds, through its key
+
+== row 13: the chats' key to the user dropped
+   kernel/data/migrations/20261222142056_init/migration.sql
+   exit 1, 2 red of 128
+   red: kernel/data/__e2e__/chat/chat.table.e2e.ts › chats refuses a chat of a user no row holds through its key
+   red: kernel/data/__e2e__/chat/chat.table.e2e.ts › chats drops a user's chats with the user
+
+== row 13: insertCredential stores another hash
+   application/generic/user/data/user.repository.ts
+   exit 1, 2 red of 128
+   red: application/generic/user/__e2e__/data/user.repository.e2e.ts › UserRepository insertCredential stores the credential with its user and returns nothing
+   red: application/generic/user/__e2e__/data/user.repository.e2e.ts › UserRepository getOne is the user that holds the credential, past another's
+
+== row 13: the check on a hash refuses a digit (a-e)
+   kernel/data/migrations/20261222142056_init/migration.sql
+   exit 1, 1 red of 128
+   red: kernel/data/__e2e__/user/user.table.e2e.ts › credentials takes a hash of every lower-case hex digit through its check on hash
+
+== row 13: the check on a negative input price dropped
+   kernel/data/migrations/20261222142056_init/migration.sql
+   exit 1, 1 red of 128
+   red: kernel/data/__e2e__/llm/llm-price.table.e2e.ts › llm_prices refuses a negative input price through its check on input_nanousd
+
+== row 13: the check on a negative input count dropped
+   kernel/data/migrations/20261222142056_init/migration.sql
+   exit 1, 1 red of 128
+   red: kernel/data/__e2e__/llm/llm-usage.table.e2e.ts › llm_usages refuses a negative input count through its check on input_tokens
+
+== row 16: stop: false in finishes
+   kernel/llm/llm-call.ts
+   exit 1, 15 red of 311
+   red: kernel/llm/__tests__/llm-call.test.ts › LlmCall.ensureFinished an answer the language model finished passes, handing nothing back
+   red: kernel/llm/__tests__/llm-call.test.ts › LlmCall.ask a retryable failure is asked again, then answered
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply asks the reply's language model with the system prompt and each message as its text, and returns the language model's text, its name and the usage, the prompt's tokens counted with the cached ones
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply keeps the whitespace around its text
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply drops each U+0000 of its text, which a …
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply sends a chat's next request, at a later time, equal to the last one but for the messages it adds, the cache asked for
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant summarise asks the reply's language model, under the summary's system prompt, with one user message of the messages' transcript and the request to summarise it, and returns its text
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant summarise fails LlmError on a blank summary
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant proposeTitle asks the title's language model with the title instruction and the opening message, and returns the title trimmed
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply on a blank text fails with LlmError, its requests sent at [ 0 ] ms
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply on an empty text fails with LlmError, its requests sent at [ 0 ] ms
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply on a text blank once its U+0000 i… fails with LlmError, its requests sent at [ 0 ] ms
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply hands its answered usage to the recorder provided around it, as a chat service bills it
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant summarise hands its answered usage to the recorder provided around it, as a chat service bills it
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant proposeTitle hands its answered usage to the recorder provided around it, as a chat service bills it
+
+== row 16: length: true in finishes
+   kernel/llm/llm-call.ts
+   exit 1, 2 red of 311
+   red: kernel/llm/__tests__/llm-call.test.ts › LlmCall.ensureFinished an unfinished answer is refused with an LlmError naming its finish reason
+   red: kernel/llm/__tests__/llm-call.test.ts › LlmCall.ask an unfinished answer is not asked again, failing with LlmError
+
+== row 16: the check left out of ask
+   kernel/llm/llm-call.ts
+   exit 1, 2 red of 311
+   red: kernel/llm/__tests__/llm-call.test.ts › LlmCall.ask an unfinished answer is not asked again, failing with LlmError
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply on a refusal fails with LlmError, its requests sent at [ 0 ] ms
+
+== row 16: the Result not raised in ask
+   kernel/llm/llm-call.ts
+   exit 1, 2 red of 311
+   red: kernel/llm/__tests__/llm-call.test.ts › LlmCall.ask an unfinished answer is not asked again, failing with LlmError
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply on a refusal fails with LlmError, its requests sent at [ 0 ] ms
+
+== row 16: the same, the type check and the lint
+   kernel/llm/llm-call.ts
+   exit 0
+
+== row 16: Effect.flatMap for Effect.tap, the type check
+   kernel/llm/llm-call.ts
+   exit 2
+   kernel/llm/llm-call.ts(113,5): error TS2375: Type 'Effect<void, LlmError, R>' is not assignable to type 'Effect<A, LlmError, R>' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+
+== row 16: Effect.flatMap for Effect.tap, the tests
+   kernel/llm/llm-call.ts
+   exit 1, 14 red of 311
+   red: kernel/llm/__tests__/llm-call.test.ts › LlmCall.ask a retryable failure is asked again, then answered
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply asks the reply's language model with the system prompt and each message as its text, and returns the language model's text, its name and the usage, the prompt's tokens counted with the cached ones
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply keeps the whitespace around its text
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply drops each U+0000 of its text, which a …
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply sends a chat's next request, at a later time, equal to the last one but for the messages it adds, the cache asked for
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant summarise asks the reply's language model, under the summary's system prompt, with one user message of the messages' transcript and the request to summarise it, and returns its text
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant summarise fails LlmError on a blank summary
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant proposeTitle asks the title's language model with the title instruction and the opening message, and returns the title trimmed
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply on a blank text fails with LlmError, its requests sent at [ 0 ] ms
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply on an empty text fails with LlmError, its requests sent at [ 0 ] ms
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply on a text blank once its U+0000 i… fails with LlmError, its requests sent at [ 0 ] ms
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant reply hands its answered usage to the recorder provided around it, as a chat service bills it
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant summarise hands its answered usage to the recorder provided around it, as a chat service bills it
+   red: application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts › ChatAssistant proposeTitle hands its answered usage to the recorder provided around it, as a chat service bills it

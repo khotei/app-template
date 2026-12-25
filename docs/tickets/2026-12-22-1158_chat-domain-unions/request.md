@@ -4080,3 +4080,251 @@ lab skill's command with no move named; Docker Desktop was not running.
 
 > /lab chat-domain-unions
 
+
+## Part 397 — the owner says to go on (verbatim)
+
+Sent on 2026-12-25 in the morning, while the session of part 396 waited for L9's `shaper`: L11,
+L4, L6 and L8 were built with draft PRs #168, #169, #170 and #172, and L7 was stopped at its plan
+(#171).
+
+> go
+
+## Part 398 — the owner asks for the state (verbatim)
+
+Sent on 2026-12-25 at about 07:10, a few minutes after part 397, while L9's `shaper` still ran.
+
+> what the state?
+
+## Part 399 — the owner answers the three items of the state and asks what a draft PR is (verbatim)
+
+Sent on 2026-12-25 at about 07:25, after the answer to part 398, whose three items were: 1, L7's
+loss of data in today's code, "Строю L7 с ним?" (with the fix, paths compared after
+`fs.realPath`); 2, the main tree's lost stage, "Запускаю там `make reset`?"; 3, the merges, stated
+with no question: all six PRs are drafts, the stack forks at L6, the night's choices are `[D:ai]`.
+
+> 1. ok
+> 2. ok
+> 3. ok
+>
+> ---
+>
+> Ты имеешь черновики, то есть это типа наброски, их ты еще должен проаудитить и прорефакторить, или что ты имеешь в виду? Что значит черновик? Вот ты подкрывал pull реквесты, то есть это уже готовые решения, или что это?
+
+[N:ai] Read as: 1, yes, L7 is built with the fix of its Decision 1; 2, yes, `make reset` runs in
+the main tree; 3, the facts are taken, and no merge is ordered, as the item asked none and the
+question that follows asks what a draft is. The merge is asked apart.
+
+## Part 400 — the owner is pleased, orders the branches merged into one base and an audit of the applications against the chat (verbatim)
+
+Sent on 2026-12-25 at about 07:45, after the answer to part 399, which said what a draft PR is and
+asked "Жду Вашего «сливай»?"; L7's build and L9's `shaper` were running.
+
+> Ну, я тебе скажу, достаточно отлично. Я прям доволен вроде. Может быть, слей теперь все эти ветки в base, да, все изменения в один base. Ну и, собственно, прогони там аудит, да, проверь, что аппликейшены стандартизированы, да, то есть у нас есть чат, как обычно, как основа. Ну и посмотри, что в остальных аппликейшенах в принципе те же структуры, то есть в основном репозитории, что они принимают модели, как мы с тобой договаривались, да, вот эти штуки, там также хорошо сделаны фабрики, ну то есть у нас есть, грубо говоря, шаблон, да, и вот каждый другой часть application, в принципе, его из чата как бы себе принимает, да, то есть перепроверь там нейминги, да, названия. Ну, я смотрел, вроде сейчас уже очень хорошо оно сделано. Вот. Ну и, собственно, там тоже остальные части посмотри и слей их в один base. Ну, когда там закончишь свои работы, так вроде в целом отлично.
+
+## Part 401 — the owner says to continue (verbatim)
+
+Sent on 2026-12-25 at about 08:00, while PR #172 was merged and #170 waited for its checks.
+
+> continue
+
+## Part 402 — the owner orders the base branch's PR (verbatim)
+
+Sent on 2026-12-25 at about 08:10, while the stack was being merged into
+`refactor/chat-domain-unions` (#172, #170 and #169 merged, #168 and #167 in hand).
+
+> Create base branch PR
+
+## Part 403 — the owner orders a review and a code review of the base branch in parallel, on fable if wanted (verbatim)
+
+Sent on 2026-12-25 at about 08:25, as the base branch's draft PR (#173, into `main`) was opened
+and the audit of part 400 was being prepared.
+
+> and run in parallel on this base branch review and code-review you could run it on fabel
+
+## Part 404 — the owner adds that the reviews follow the ticket's goals (verbatim)
+
+Sent on 2026-12-25 at about 08:35, right after part 403, before the reviews were started.
+
+> With aligment of our tickets goals
+
+## Part 405 — the owner asks how to raise the limit of parallel runs (verbatim)
+
+Sent on 2026-12-25 at about 09:00, while four background runs worked: the audit of the
+applications against the chat, the review of the base branch, its code review, and the review of
+L7's build.
+
+> up limit of parallel runs how?
+
+## Part 406 — the owner asks whether the fable review and code review ran on the base's PR (verbatim)
+
+Sent on 2026-12-25 at about 09:15, while both ran over the head of PR #173.
+
+> Did u ran fable code review and review on https://github.com/khotei/app-template/pull/173 ?
+
+## Part 407 — the owner asks the review to look at the rules too, and adds an audit, a review and research on the base (verbatim)
+
+Sent on 2026-12-25 at about 09:50, after the answer that gave the audit of the applications
+against the chat; the base's review and code review (parts 403 and 404) were still running.
+
+> also focus on rules when review, so they good enought to support this quality of code and approaches, design ,effect style...
+>
+> On base, add audit, review, research
+
+## Part 408 — the owner quotes three places where the chat differs from itself and orders them fixed on the base (verbatim)
+
+Sent on 2026-12-25 at about 09:55, right after part 407; the three lines are quoted from the
+answer that gave the audit, under "the chat differs from itself in 24 places, for example".
+
+> - у Chat нет фабрики: новый чат собирается прямо в контроллере;
+> - ChatRepository.update при промахе отдаёт типизированную ошибку, а RunRepository.update падает;
+> - у двух ошибок (RunActiveError, RunNotRetryableError) нет текста.
+>
+> Yes fix it on base
+
+## Part 409 — the owner sees usage's old folders on the base and asks whether all was applied (verbatim)
+
+Sent on 2026-12-25 at about 10:10 with a screenshot of GitHub's file tree: a folder `services`
+holding `facade`, `llm-price`, `llm-usage-period` and `llm-usage`, and below it `CLAUDE.md` and
+`package.json`.
+
+> I assume not all applied, because see old on usages on base?
+
+## Part 410 — the owner orders the other modules brought to the chat's standard (verbatim)
+
+Sent on 2026-12-25 at about 10:40. He quotes the answer's first paragraph, that `usage`, `user`
+and `identity` stayed in the older layout of folders by a decision that put the move to
+`Later`, and writes under it:
+
+> we Should fix it like we  have on qqquality standart on "chats"
+
+## Part 411 — the owner asks the ticket's state (verbatim)
+
+Sent on 2026-12-25 at about 11:15.
+
+> what is state of ticket now?
+
+## Part 412 — the owner has the base's results kept for the end (verbatim)
+
+Sent on 2026-12-25 at about 12:05, after the state of the ticket and its six questions.
+
+> ok save these all results of base I'll review it in the end
+
+## Part 413 — the owner asks what waits for him apart from the base (verbatim)
+
+Sent on 2026-12-25 at about 12:15, while the results were being saved.
+
+> what is wating for me, not on base
+
+## Part 414 — the owner's ok, and the parallel work: align it or run it (verbatim)
+
+Sent on 2026-12-25 at about 12:40, after the list of what waits for him apart from the base:
+six questions that gate a build, each with its recommendation, and five that gate nothing.
+
+> ok
+>
+> But we have running review,shapers... on other l*, should we align, if not. run it.
+
+## Part 415 — the owner asks for an example of the chat's fix (verbatim)
+
+Sent on 2026-12-25 at about 13:10, quoting the worktree's name from the list of new ones.
+
+> - chat-domain-unions-L11-7-chat-fix
+>
+> Show me example. what and how will be fixed.
+
+## Part 416 — the owner's answer to the example of the chat's fix (verbatim)
+
+Sent on 2026-12-25, after the hunks of the chat's fix were shown as the plan draws them.
+
+> ok
+
+## Part 417 — the owner asks whether a row of the agents' panel is live (verbatim)
+
+Sent on 2026-12-25 at about 09:11 by the panel's clock, with a screenshot of the agents'
+panel: four rows under `main`, an arrow at the second, "shaper — waiting on 1 shell ·
+Refresh L9 kernel+runtime Shape · since 8:41 AM".
+
+> is it live?
+
+## Part 418 — the owner asks what became of the base's findings (verbatim)
+
+Sent on 2026-12-25, while L13's PR checks ran and the fix of L8 was under review.
+
+> we already did audit,review,check over base on fabel.
+> What is the status? Did we run fixes? what is outcome?
+
+## Part 419 — the owner's answer on the chat update's lost race (verbatim)
+
+Sent on 2026-12-25, after the state of each step and one question: with the guard on
+`updatedAt`, a miss that dies against a typed lost race read again, the second recommended
+and asked as "Собираю его?".
+
+> ok
+
+## Part 420 — the owner asks for the state and the agents (verbatim)
+
+Sent on 2026-12-25 at about 09:39, after the report that L13, the fix of L8 and L12 were
+merged into the lab's branch, with two questions put to him (the guard's form in the chat,
+the replays); L9's `implementer` and the chat fix's `shaper` were running.
+
+> what is the current state? check current agents too
+
+## Part 421 — the owner asks for the guard's code (verbatim)
+
+Sent on 2026-12-25, quoting the first of the two questions.
+
+> 1. Guard в chat: оставляю чтение заново (до трёх раз), хотя формально обновление чата тогда снова ведёт себя не как у Run?
+>
+> Show me code example
+
+## Part 422 — the owner asks what the guard fixes (verbatim)
+
+Sent on 2026-12-25, after the drawn hunks of the guarded update, of `ChatUpdate.readAgain`
+and of `RunRepository.update` were shown.
+
+> what is the issue which we fixing with this code?
+
+## Part 423 — the owner defers the guard (verbatim)
+
+Sent on 2026-12-25, after the lost update was shown: three writers of one chat each
+write its row whole, and the four races of today's code that end with a title or a
+context lost, a `200` to the user and no line for the operator.
+
+> deffere it until the end, ask me later
+
+## Part 424 — the owner questions the race of the rename and the cut (verbatim)
+
+Sent on 2026-12-25, after the report that L9 was built, with the three-line diagram of a
+rename writing over a cut's context pasted above his words.
+
+> But rename should be so get->update - rename should after context, I believe issue in oposite context could remove title? but we could get chat imediatly before save context?
+
+## Part 425 — the owner on who closes the window (verbatim)
+
+Sent on 2026-12-25, while L9's review fixes were recorded, quoting the answer to part 424
+("Закрыть это окно совсем одним только чтением перед записью нельзя: между двумя запросами
+всегда есть промежуток. Его закрывает только условие в самой записи (guard) или запись одних
+изменённых колонок.").
+
+> So ui will block it, like wile current request in pending you can't send one more request. If user will do it with api he is wrong. Becuuse this could happen for any update, not only chat.
+
+## Part 426 — the owner asks whether a row of the agents' panel is right (verbatim)
+
+Sent on 2026-12-25 at about 10:07, with a screenshot of the agents' panel: "2 background
+tasks · 1 agent", under `main` the rows "shaper — waiting on 1 shell · Refresh L9
+kernel+runtime Shape · since 8:41 AM", boxed in red, and "shaper — Shape of the chat's
+three fixes".
+
+> Is it ok?
+
+## Part 427 — the owner asks for the rules review's result (verbatim)
+
+Sent on 2026-12-25 at about 10:10, while L9's PR #177 was opened.
+
+> what about rules review? What was result of it?
+
+## Part 428 — the owner asks for a summary of the runs on `fable` (verbatim)
+
+Sent on 2026-12-25, after the answer on the rules review.
+
+> like write me summry of what review of base found, everyting which was run base on fabel

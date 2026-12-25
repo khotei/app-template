@@ -111,8 +111,8 @@ Which suite runs where:
 | task layer | `scripts/__tests__/` | each command through `Command.runWith`, over a fake spawner that records each argv after the variables it sets and answers it as a case says, by a text or an exit code, one for every call or a script of them (`recordSpawner`), a file system that holds the tree's `.env` or a temporary folder of worktrees, and a terminal pressing a case's keys (`layerTerminalTest`) |
 | assembled | `apps/e2e/api/`: the journey and the races and rollbacks of a service's or use case's transaction, each a request to the api | both app layers in one runtime (`StandTest`) |
 
-- **The data layer's suites.** A repository's `.repository.e2e.ts` and an entity's `.entity.e2e.ts`
-  sit in their part's `__e2e__/` at the source's path, in `application/<type>/<module>/__e2e__/` or
+- **The data layer's suites.** A repository's `.repository.e2e.ts` and a table's `.table.e2e.ts` sit
+  in their part's `__e2e__/` at the source's path, in `application/<type>/<module>/__e2e__/` or
   `kernel/data/__e2e__/<topic>/`, on `DatabaseClientTest` (`@app-template/kernel/data/testing/e2e`);
   `flipSqlError`, which reads the `SqlError` of a refused statement, comes from
   `@app-template/packages/db/testing/e2e`. What they check: [database.md ›
@@ -247,9 +247,9 @@ Which suite runs where:
   #   (MODE=stack first removes .alchemy/app.env)
 
   # make app-start (dev): what the stack's Command.Dev runs, its env the record of .alchemy/app.env
-  cd apps/api && bun --env-file=../../.env --watch --inspect=localhost:<base+2>/api api.main.ts
-  cd apps/workers && bun --env-file=../../.env --watch --inspect=localhost:<base+3>/workers
-  workers.main.ts
+  cd apps/api && bun --env-file=../../.env --inspect=localhost:<base+2>/api --watch api.main.ts
+  cd apps/workers && bun --env-file=../../.env --inspect=localhost:<base+3>/workers
+  --watch workers.main.ts
 
   make api-dev
   # → cd apps/api && INSPECT_PORT=$(( <base> + 2 )) bun run dev
@@ -407,7 +407,7 @@ or a `make app-start`).
   a deploy: no file reaches a Lambda, but what its init reads of `.env` at the plan, which the
   config hook copies (Anthropic's key, `LOG_LEVEL`, the user's limit).
 - **One value's path,** the queues' URLs as the example. `AppQueues` declares a queue per
-  queue message; the stack hands their URLs, `queues.<name>.url`, to `AppEnvResource.write`
+  queue message; the stack hands their URLs, `queues.<name>.url`, to `AppEnvResource.declare`
   (`runtime/common/app-env.ts`), which encodes a whole value of `AppEnv.written` (`QUEUE_URLS`, a
   record by queue name, encoded as the `<name>=<url>` pairs joined by commas; a field left out,
   added or misspelt fails typecheck), declares the `AppEnvResource.File` that writes it through

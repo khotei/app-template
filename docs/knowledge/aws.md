@@ -4,8 +4,7 @@ How the app reaches S3 and SQS, locally and on AWS, and how the resources it nee
 created and tested. The code: `packages/aws` (two sub-entries, `queue` and `s3`, the queue's tags
 with their layers, over the SQS client and over Alchemy's bindings, and the client over S3, and
 in its e2e support the S3 and SQS clients on floci and a test's own bucket and queue) and
-`runtime/` (the Alchemy stack, its resources, the naming rule with the dead-letter suffix, the
-apps' Lambdas); the e2e support,
+`runtime/` (the Alchemy stack, its resources, the apps' Lambdas); the e2e support,
 [tooling.md › Tests](tooling.md#tests).
 
 ## The local stand-in

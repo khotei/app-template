@@ -1,0 +1,53 @@
+diff --git a/kernel/config/config-stage.ts b/kernel/config/config-stage.ts
+index 4c9ea4d2..a1ed5bda 100644
+--- a/kernel/config/config-stage.ts
++++ b/kernel/config/config-stage.ts
+@@ -55,6 +55,8 @@ export class AlchemyStage {
+     /^(prod|pr-\d+)$/.test(stage) ? 'deploy' : 'dev'
+ 
+   /** The host a deploy stage serves the app on in `domain`: `prod` the domain, `pr-<n>` below it. */
+-  static readonly buildHostName = (stage: string, { domain }: { readonly domain: string }) =>
+-    stage === 'prod' ? domain : `${stage}.${domain}`
++  static readonly buildHostName = (
++    stage: string,
++    { domain }: { readonly domain: string },
++  ): string => (stage === 'prod' ? domain : `${stage}.${domain}`)
+ }
+diff --git a/kernel/data/database.client.ts b/kernel/data/database.client.ts
+index b1ad6556..fd966714 100644
+--- a/kernel/data/database.client.ts
++++ b/kernel/data/database.client.ts
+@@ -2,6 +2,7 @@ import type * as PgDrizzle from 'drizzle-orm/effect-postgres'
+ 
+ import { PgClient } from '@effect/sql-pg'
+ import { Config, Context, Duration, Effect, Layer, type Redacted } from 'effect'
++import type { SqlClient, SqlError } from 'effect/sql'
+ 
+ import { Connect, type ConnectResource } from '@alchemy.run/aws/RDS/Connect'
+ import { ConnectHttp } from '@alchemy.run/aws/RDS/ConnectHttp'
+@@ -45,7 +46,9 @@ export class DatabaseClient extends Context.Service<
+    * CA read from a file in every process: Bun takes no `NODE_EXTRA_CA_CERTS` from an env file. It
+    * goes when a process trusts floci's CA without that file.
+    */
+-  static readonly layerClientFromUrl = (url: Config.Config<Redacted.Redacted<string>>) =>
++  static readonly layerClientFromUrl = (
++    url: Config.Config<Redacted.Redacted<string>>,
++  ): Layer.Layer<PgClient.PgClient | SqlClient.SqlClient, Config.ConfigError | SqlError.SqlError> =>
+     PgClient.layerConfig({ ssl: Config.succeed({ rejectUnauthorized: false }), url })
+ 
+   /**
+diff --git a/runtime/templates/aurora-database.template.ts b/runtime/templates/aurora-database.template.ts
+index 10d5e895..ea4a1e30 100644
+--- a/runtime/templates/aurora-database.template.ts
++++ b/runtime/templates/aurora-database.template.ts
+@@ -78,8 +78,8 @@ export interface AuroraDatabaseProps<RCapacity, RSsl> {
+  * (`DatabaseClient.layerClientFromAurora`), the database's name and `ssl`, its certificate check,
+  * and `capacity`, which a cluster shaped as another reads.
+  */
+-export const AuroraDatabase = <const Id extends string, RCapacity, RSsl>(
+-  id: Id,
++export const AuroraDatabase = <RCapacity, RSsl>(
++  id: string,
+   { databaseName, migrations, capacity, ssl }: AuroraDatabaseProps<RCapacity, RSsl>,
+ ) => {
+   const database = Effect.gen(function* () {
