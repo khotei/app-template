@@ -18,7 +18,7 @@ export const relations = defineRelations(
     messages: {
       // An assistant's message: the Run that wrote it.
       assistantMessageRun: r.one.runs({ from: r.messages.id, to: r.runs.assistantMessageId }),
-      // A user's message: the newest of the Runs that answer it, ordered by the read.
+      // A user's message: one of the Runs that answer it, picked by the read's order.
       userMessageRun: r.one.runs({ from: r.messages.id, to: r.runs.userMessageId }),
     },
     users: {

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, Effect, Option, Ref } from 'effect'
+import { Array as Arr, Cause, Effect, Option, Ref } from 'effect'
 
 import { LlmUsagePurpose } from '@app-template/application/usage/domain'
 import { recordBilledOwners } from '@app-template/application/usage/testing'
@@ -18,12 +18,19 @@ import { layerChatTest } from '#testing/chat/chat.test-layer'
 
 const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
 
+/** What a write dies with whose row took a title since it was read. */
+const rowTitled = new Cause.NoSuchElementError()
+
 describe('TitleChatUseCase', () => {
   describe('title', () => {
     it.effect(
       "titles the user's untitled chat from the one message its ids name, reading and writing the chat only while it is untitled",
       () => {
         const lisbonWeekend = ChatTitle.make('Lisbon weekend')
+        const read = new Chat({
+          ...chat,
+          context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
+        })
         const assistant = recordChatAssistant({ title: Effect.succeed(lisbonWeekend) })
         const meter = recordBilledOwners()
         const { logs, layer: logger } = recordLogs()
@@ -31,7 +38,7 @@ describe('TitleChatUseCase', () => {
         const chatReads = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
         const chats = recordChatWrites({
           getOne: (where) =>
-            Ref.update(chatReads, (all) => Arr.append(all, where)).pipe(Effect.as(chat)),
+            Ref.update(chatReads, (all) => Arr.append(all, where)).pipe(Effect.as(read)),
         })
         return Effect.gen(function* () {
           const titles = yield* TitleChatUseCase
@@ -45,7 +52,7 @@ describe('TitleChatUseCase', () => {
           ])
           assert.deepStrictEqual(yield* chats.updates, [
             {
-              chat: new Chat({ ...chat, title: Option.some(lisbonWeekend) }),
+              chat: new Chat({ ...read, title: Option.some(lisbonWeekend) }),
               where: { title: Option.none() },
             },
           ])
@@ -139,7 +146,7 @@ describe('TitleChatUseCase', () => {
     )
 
     it.effect(
-      "renamed by its user between the job's read and its write, fails ChatNotFoundError and leaves the user's title",
+      "renamed by its user between the job's read and its write, dies and leaves the user's title",
       () => {
         const assistant = recordChatAssistant({
           title: Effect.succeed(ChatTitle.make('Lisbon weekend')),
@@ -147,11 +154,11 @@ describe('TitleChatUseCase', () => {
         const wheres = Ref.makeUnsafe<ReadonlyArray<ChatUpdateWhere | undefined>>([])
         return Effect.gen(function* () {
           const titles = yield* TitleChatUseCase
-          const error = yield* titles
+          const defect = yield* titles
             .title({ chatId, id: firstMessage.id, userId: owner })
-            .pipe(Effect.flip)
+            .pipe(Effect.catchDefect((died) => Effect.succeed(died)))
 
-          assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chatId }))
+          assert.strictEqual(defect, rowTitled)
           assert.deepStrictEqual(yield* Ref.get(wheres), [{ title: Option.none() }])
         }).pipe(
           Effect.provide(
@@ -162,7 +169,7 @@ describe('TitleChatUseCase', () => {
                   // The row holds a title by now, so the guarded write touches none.
                   update: (_: Chat | ReadonlyArray<Chat>, where?: ChatUpdateWhere) =>
                     Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
-                      Effect.andThen(Effect.fail(new ChatNotFoundError({ id: chatId }))),
+                      Effect.andThen(Effect.die(rowTitled)),
                     ),
                 },
                 messages: stubMessageRead(() => Effect.succeed(firstMessage)),

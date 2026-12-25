@@ -33,15 +33,15 @@ describe('RunPickup.startOrAbandonRun', () => {
     )
   })
 
-  it.each<{ readonly newest: Run }>([{ newest: completedRun }, { newest: failedRun }])(
-    'refuses a $newest.status Run with RunNotFoundError, naming its user message',
-    ({ newest }) => {
-      const refused = RunPickup.startOrAbandonRun(newest)
+  it.each<{ readonly run: Run }>([{ run: completedRun }, { run: failedRun }])(
+    'refuses a $run.status Run with RunNotFoundError, naming its user message',
+    ({ run }) => {
+      const refused = RunPickup.startOrAbandonRun(run)
 
       assertSchemaEquals(
         RunNotFoundError,
         Result.merge(refused),
-        new RunNotFoundError({ where: { userMessageId: newest.userMessageId } }),
+        new RunNotFoundError({ where: { userMessageId: run.userMessageId } }),
       )
     },
   )

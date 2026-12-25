@@ -85,7 +85,7 @@ export class AskMessageUseCase extends Context.Service<
       /*
        * Made twice. First for its refusal alone, as the chat's comes before a limit's; then, once
        * the limits are checked, for the message stored: a Run dated before that wait could be older
-       * than one a rival stored during it, and a chat's newest Run is the one a worker takes.
+       * than one a rival stored during it, and a chat is read with its newest Run.
        */
       yield* createMessage
       yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)

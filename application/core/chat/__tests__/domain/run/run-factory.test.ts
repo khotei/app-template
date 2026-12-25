@@ -8,6 +8,8 @@ import {
   firstMessage,
   queuedRun,
   queuedRunMinted,
+  retriedRun,
+  retriedRunMinted,
   runUsage,
   startedRun,
 } from '#testing/chat/chat.test-fixture'
@@ -26,7 +28,7 @@ describe('RunFactory', () => {
 
   describe('createRetryRun', () => {
     it('makes a new queued Run of the user message the failed Run left with no reply', () => {
-      assert.deepStrictEqual(RunFactory.createRetryRun(failedRun, queuedRunMinted), queuedRun)
+      assert.deepStrictEqual(RunFactory.createRetryRun(failedRun, retriedRunMinted), retriedRun)
     })
   })
 

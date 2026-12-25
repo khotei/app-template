@@ -95,8 +95,8 @@ read takes a where typed over the model's fields (`ChatWhere`, `RunWhere`, `Mess
 and the caller passes the rules it reads by (a count's statuses, a read's order); it encodes the
 where, and decodes its rows into the model, a chat's and a message's nesting their Run, whose row
 nests nothing. Where a read's shape is not the model's encoded side, the repository's file holds the
-function from the one to the other: a message's Run comes from two relations, the newest that
-answers a user's message and the one that wrote an assistant's, so `toRow` in
+function from the one to the other: a message's Run comes from two relations, the active one, else
+the newest, that answers a user's message and the one that wrote an assistant's, so `toRow` in
 `message.repository.ts` keeps the one its author has and the repository maps every read through it
 before the decode.
 
@@ -117,7 +117,7 @@ A repository takes the model itself: its caller makes it whole, its id and times
 
 ```ts
 const minted = yield* SchemaModel.generateMinted(Chat)
-const chat = yield* chats.insert(new Chat({ ...minted, userId }))
+const chat = yield* chats.insert(ChatFactory.createChat({ userId }, minted))
 yield* chats.insert([first, second]) // one statement
 const renamed = yield* chats.update(new Chat({ ...chat, title: Option.some(title) }))
 yield* runs.update(started, { status: ['queued'] }) // while its row is still queued
@@ -154,8 +154,8 @@ A repository whose model nests a relation reads its rows `with` the top-level re
 in one relational query, and never a nested `with`: `Chat.run` and `Message.run` are model
 fields another table holds, read and never written by their own writes. A `one` relation over
 many rows (a chat's Runs) is ordered by the read, `{ run: { orderBy: EntityOrder.newestFirst } }`,
-since a
-relation holds no order and renders `limit 1`. A relational query
+since a relation holds no order and renders `limit 1`; a user message's Runs are ordered by a
+callback, the active one first, then the newest. A relational query
 aliases its table, so its `where` is the filter object, which the query renders on that alias,
 never a condition built on the `chats` constant.
 
@@ -197,7 +197,7 @@ its bounds `{ gte, lte }` with either left out, a `DateTime` a `Date`, in a list
 other value stays itself (`db.query.chats.findMany({ where: Where.encode(where) })`); a field a
 caller asks any of those three ways is typed `WhereValue<T>`. Every field of the value becomes a
 condition, so a caller writes its where as a literal of the type's fields, which the compiler
-checks, and never hands a record whole. So Drizzle's operators appear in that one function, never in
+checks, and never hands a record whole. So a where's operators appear in that one function, never in
 a service, a handler or a use case, and no code above the data folder calls it. Neither an
 `undefined` field, which `exactOptionalPropertyTypes` ([tooling.md ›
 TypeScript](tooling.md#typescript)) refuses at `make typecheck`, nor an empty where has a rule:
@@ -245,9 +245,8 @@ as on an `undefined`.
 A rule that two writers could break between a read and a write is held by the database, in the
 statement that writes. The caller checks the rule first, so a write the guard refuses only lost
 a race: every repository's `insert`, `update` and `delete` dies when Postgres refuses it, and an
-update or a delete also when it touches no row, but for a chat's update, which fails
-`ChatNotFoundError`. A write whose `RETURNING` holds only the id
-fails on an empty list by `Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty`, its
+update or a delete also when it touches no row. A write whose `RETURNING` holds only the id fails
+on an empty list by `Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty`, its
 `NoSuchElementError` made a defect by the db package's die; an update that answers its whole row
 decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
 
@@ -296,9 +295,11 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
 - **Update of a chat, whole.** `ChatRepository.update(chat, where?)` writes the title and the
   context of the chat it is handed, by the chat's id and user, and answers it with the `updatedAt`
   it wrote. Its caller reads the chat right before, so the copy is as new as it can be. The
-  automatic title adds the `where` `{ title: Option.none() }`: a rename that lands between its read
-  and its write wins, the update fails `ChatNotFoundError`, and the handler logs the title as
-  skipped. What no `where` closes: a rename and a reply's cut whose reads and writes cross in those
+  automatic title adds the `where` `{ title: Option.none() }`: a rename that lands between its
+  read and its write wins and the update dies, so the event is delivered again: that delivery asks
+  the language model for a title once more, finds no untitled chat and is logged as skipped. A
+  rename whose chat is deleted in that same moment responds with 500. What no `where` closes: a
+  reply's cut and a rename, or the automatic title, whose reads and writes cross in those
   milliseconds each put back the column the other changed, and the second to commit wins both.
 
 `ChatRepository.delete(chat)` is one statement: the chat's messages and Runs go by the cascade, and

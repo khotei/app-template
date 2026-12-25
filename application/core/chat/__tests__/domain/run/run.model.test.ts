@@ -10,6 +10,7 @@ import {
   activeRunStatuses,
   FinishedRun,
   Run,
+  RunActiveError,
   RunNotFoundError,
   RunUsage,
 } from '#chat/domain/run/run.model'
@@ -99,6 +100,15 @@ describe('RunNotFoundError', () => {
     },
   ])('says "$text"', ({ text, where }) => {
     assert.strictEqual(new RunNotFoundError({ where }).message, text)
+  })
+})
+
+describe('RunActiveError', () => {
+  it('says which Run of the chat is still active', () => {
+    assert.strictEqual(
+      new RunActiveError({ id: queuedRun.id }).message,
+      `the chat's newest Run ${queuedRun.id} is still active`,
+    )
   })
 })
 

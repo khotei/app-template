@@ -27,8 +27,10 @@ export class TitleChatUseCase extends Context.Service<
     /**
      * Titles the user's chat from its first message, which `where` names by its id, chat and user
      * as the event does, while the chat is untitled; a message not found fails
-     * `MessageNotFoundError`, and a chat found titled or gone when the title is written
-     * `ChatNotFoundError`.
+     * `MessageNotFoundError`, and a chat titled or gone once the assistant has proposed its title
+     * `ChatNotFoundError`. One titled or deleted between that read and the write dies, its title
+     * left; the event is delivered again, which for a titled chat asks the assistant once more before
+     * it ends at that read.
      */
     readonly title: (
       where: TitleChatWhere,

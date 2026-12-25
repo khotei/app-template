@@ -1,5 +1,6 @@
 import {
   Array as Arr,
+  type DateTime,
   Effect,
   type Layer,
   Option,
@@ -137,15 +138,17 @@ export function recordMessageWrites(
 /**
  * A recorder standing in for `RunRepository`'s writes: it keeps each Run an insert is handed, runs
  * `before` first, and answers it; it keeps each update once `guard`, which stands for the row that
- * meets its `where`, has passed it, and answers its Run with `epoch` as its `updatedAt`; a read
- * dies on its first call.
+ * meets its `where`, has passed it, and answers its Run with `writtenAt` as its `updatedAt`,
+ * `epoch` unless a case gives one; a read dies on its first call.
  */
 export function recordRunWrites({
   before,
   guard = () => Effect.void,
+  writtenAt = epoch,
 }: {
   readonly before?: Effect.Effect<void>
   readonly guard?: (where: RunUpdateWhere | undefined) => Effect.Effect<void>
+  readonly writtenAt?: DateTime.Utc
 } = {}) {
   const { insert, inserts } = recordInserts<RunInsert>(before)
   const updates = Ref.makeUnsafe<
@@ -155,7 +158,7 @@ export function recordRunWrites({
   const updateOne = <T extends Run>(run: T, where?: RunUpdateWhere) =>
     guard(where).pipe(
       Effect.andThen(Ref.update(updates, (all) => Arr.append(all, { run, ...keepWhere(where) }))),
-      Effect.andThen(Run.makeEffect({ ...run, updatedAt: epoch })),
+      Effect.andThen(Run.makeEffect({ ...run, updatedAt: writtenAt })),
       Effect.flatMap((written) =>
         Effect.fromOption(
           Option.liftPredicate(written, (moved) => Run.isAnyOf([Struct.get(run, 'status')])(moved)),
