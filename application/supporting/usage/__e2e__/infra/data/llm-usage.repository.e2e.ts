@@ -247,7 +247,7 @@ describe('LlmUsageRepository', () => {
 
         const found = yield* usages.select(
           { userId },
-          { limit: 1, orderBy: EntityOrder.newestFirst },
+          { limit: 1, orderBy: EntityOrder.buildNewestFirst },
         )
 
         assertSchemaEquals(Schema.Array(LlmUsage), found, [nextPeriod])

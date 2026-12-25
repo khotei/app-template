@@ -98,7 +98,7 @@ describe('UserChatController', () => {
 
         assert.deepStrictEqual(listed, [chat])
         assert.deepStrictEqual(yield* Ref.get(reads), [
-          { options: { orderBy: EntityOrder.newestFirst }, where: { userId: owner } },
+          { options: { orderBy: EntityOrder.buildNewestFirst }, where: { userId: owner } },
         ])
       }).pipe(
         Effect.provide(

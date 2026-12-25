@@ -67,8 +67,8 @@ paths:
   guard.
   - A rule that no single statement can hold, such as a count across records, takes no lock: a
     concurrent overshoot is accepted.
-  - What a write does when its guard changes no row, which fields it sets, a constraint the table
-    declares, and a typed answer to a lost race are outside this rule.
+  - What a write does when its guard changes no row, which fields it sets, and a constraint the
+    table declares are outside this rule.
 - **Purpose:** checks stay pure functions over a plain read and no row is held while other work
   runs: the database stays the last judge. A check made only before the write lets a rival writer
   break the rule in between, and a lock held in one process stops no other instance.

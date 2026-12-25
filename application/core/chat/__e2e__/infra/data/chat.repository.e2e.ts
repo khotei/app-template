@@ -176,13 +176,13 @@ describe('ChatRepository', () => {
         Effect.gen(function* () {
           const chats = yield* ChatRepository
           yield* seedUsers(ada, bob)
-          const older = yield* storeChat(ada, DateTime.makeUnsafe(-2000))
           const newer = yield* storeChat(ada, DateTime.makeUnsafe(-1000))
+          const older = yield* storeChat(ada, DateTime.makeUnsafe(-2000))
           yield* storeChat(bob)
           yield* chats.update(titled(older, trip))
 
           assert.deepStrictEqual(
-            yield* chats.select({ userId: ada }, { orderBy: EntityOrder.newestFirst }),
+            yield* chats.select({ userId: ada }, { orderBy: EntityOrder.buildNewestFirst }),
             [newer, new Chat({ ...older, title: Option.some(trip), updatedAt: epoch })],
           )
         }).pipe(Effect.provide(RepositoriesTest)),
@@ -195,7 +195,7 @@ describe('ChatRepository', () => {
         const both = [yield* storeChat(ada), yield* storeChat(ada)]
 
         assert.deepStrictEqual(
-          yield* chats.select({ userId: ada }, { orderBy: EntityOrder.newestFirst }),
+          yield* chats.select({ userId: ada }, { orderBy: EntityOrder.buildNewestFirst }),
           Arr.sort(
             both,
             Order.mapInput(Order.flip(Order.String), (chat: Chat) => chat.id),
