@@ -92,7 +92,7 @@ graph LR
   `IdentityClaims` under `Identity`.
 - **What the browser's bundle holds** is this ticket's to check: `make check` reads no bundle,
   and only the web's lint zone and its manifest hold the browser's imports (the
-  owner's word, 2026-11-25: [Later › From `pure-models`](#from-pure-models)).
+  owner's word, 2026-11-25).
 - **Decided by the owner (2026-12-02).** The chat UI on `effect/ui`, TanStack Start the
   fallback. The web already renders on it, since `alchemy-move`: its Lambda renders the
   page (`apps/web/app/web-page.ts`) with `HtmlServerHttp.layerHttp`
@@ -563,7 +563,7 @@ moves it into its own `Later` and deletes it here.
   ask with `RunActiveError`, by any of four causes
   ([database.md › Stuck Runs](database.md#stuck-runs)):
   - the database is unavailable under a reply's handling: the handler can neither run nor write
-    the Run's failure (`RunFactory.fail` and `RunRepository.update` in
+    the Run's failure (`RunFactory.moveToFailed` and `RunRepository.update` in
     `application/core/chat/use-cases/reply-to-message.use-case.ts`), so after
     three deliveries the record goes to the dead-letter queue;
   - nothing reads a dead-letter queue: a record that failed `maxReceiveCount` deliveries
@@ -612,7 +612,7 @@ moves it into its own `Later` and deletes it here.
 
 - (2026-11-13) Two asks or two retries of one chat that arrive within the few milliseconds between
   the check and the insert (two tabs, a client that asks again) both pass their check
-  (the ask's and the retry's `ensureAllowed`); the active Run's index refuses the
+  (`ChatPolicy.ensureNoActiveRun`, `RunPolicy.isRetryable`); the active Run's index refuses the
   second insert, which dies, so the client gets a bare `500`, not a `409`; a double click, its
   second request arriving after the first Run is stored, already gets the `409`
   (`RunRepository.insert`, `AskMessageUseCase.ask`). Left: a lost race dies by [database.md ›
@@ -677,8 +677,8 @@ moves it into its own `Later` and deletes it here.
   `maxLength`, so the web's generated client accepts a blank text the api responds to with
   400 `RequestInvalidError`. Ways out to weigh: a check the JSON Schema expresses
   (a pattern with a non-whitespace character), or accept the round trip.
-- (2026-11-21) The reply's start (`RunFactory.buildStartOutcome` in
-  `application/core/chat/domain/run/run-factory.ts`) cannot tell a Run left `started`
+- (2026-11-21) The reply's start (`ReplyToMessageUseCase`'s `withRun`, by the domain's rule in
+  `application/core/chat/domain/run/`) cannot tell a Run left `started`
   by a dead worker from one a live worker still answers, so it fails every Run it finds started: a
   failed Run's event delivered again after a retry fails the retry's Run, and a copy delivered while
   the first is still handled fails a live Run. A Run's age would tell them apart: a started Run
@@ -694,15 +694,6 @@ moves it into its own `Later` and deletes it here.
   in `docs/tickets/` (roadmap entries since removed, headings since renamed). Ways out to weigh:
   the flag, with those links fixed or `docs/tickets/` left out of it; or an anchor rule in
   `.misc/lint/markdownlint-cli2.mjs`, whose built-in `MD051` checks only a link within its file.
-
-### From `pure-models`
-
-- (2026-11-26, rewritten 2026-12-23) `LlmPriceStatement.setColumns` copies by hand the fields
-  `LlmPrice`'s update variant writes (`application/supporting/usage/data/llm-price.entity.ts`):
-  a field added to the model alone is dropped by the update unseen. The chat's repositories
-  dropped their lists in `chat-domain-unions`, which holds this one in its own `Later`. Ways
-  out: write the codec's row but its id, as they do; derive the list; or compare the two in a
-  test.
 
 ### From the sweep of `chat-domain-unions`
 
@@ -745,9 +736,8 @@ compiled or run.
 - (2026-12-23) A message's text as a branded schema (about 14 signatures of the chat module take a
   plain `string`; every constructor fed one changes, and the summary's text needs its check): to
   weigh with the token counts and `Nanousd`, one pass over the branded values.
-- (2026-12-23) Identity's `UserSecret` has no schema (any cookie text is hashed and looked up), and
-  a credential's hash keeps its format in Postgres alone; drawn by the survey of value objects,
-  for the lab of the other modules.
+- (2026-12-23) Identity's `UserSecret` has no schema (any cookie text is hashed and looked up);
+  drawn by the survey of value objects, for the lab of the other modules.
 
 ### From `context-window`
 
@@ -784,9 +774,9 @@ compiled or run.
 - Drizzle 1.0.0-rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` and `parallel` exist only on
   `drizzle-orm/postgres` and its `drizzle-orm/postgres/effect` driver, not on our
   `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md`).
-  `LlmPriceStore.update` writes many prices one statement each (`Effect.forEach` over
-  `LlmPriceRepository.update`). Way out: move to `postgres/effect` and `bulkUpdate` once that
-  loop costs.
+  The price refresh writes many prices one statement each (`Effect.forEach` over
+  `LlmPriceRepository.update`), as each has a guard of its own, and a repository's `update` of a
+  list does the same. Way out: move to `postgres/effect` and `bulkUpdate` once that loop costs.
 
 ### From the pattern audit of 2026-12-09
 
@@ -819,19 +809,13 @@ comes; each waits for its own.
 
 Left open by the lab, each with its place:
 
-- `selectMany` rows encoded by hand; `encodeRow` covers one row —
-  `chat-context-cutter.test.ts:35`, `reply-to-message.use-case.test.ts:118`
 - `it.prop` types a `Model.Class` input as `unknown`; properties pass `Arbitrary.schema(<Model>)` —
   `application/core/chat/__tests__/domain/chat/chat.model.test.ts:16` (an upstream draft candidate)
 - `summarise` has no case showing it goes through `LlmCall.ask` — `chat-assistant.llm.test.ts:214`
 - recorders hold their `Ref` outside a layer, so a shared `layer(…)` block would share calls
   (Effect's `ai-docs/src/09_testing/20_layer-tests.ts:16`) — `chat-assistant.test-fake.ts:23`
 - reads of a repository recorded in each file's own `Ref`; a shared read recorder waits on the
-  [D:ai] in L2 — `title-chat.use-case.test.ts:31`; elsewhere a read's `where` is pushed into an
-  array by hand (`user-chat-controller.test.ts` › "$name reads the chat by its id and its owner
-  alone"), and identity has no `record<Entity>Writes`, its
-  users' writes and its read's `where` pushed by hand
-  (`application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts`)
+  [D:ai] in L2 — `title-chat.use-case.test.ts:31`
 
 ### From `ddd-structure`
 
@@ -874,21 +858,21 @@ row, the first three below.
   records it (Hunt of L1's piece 4, shown) — `kernel/llm/llm.client.ts:98-106`
   (`LlmClient.recordRequests`). Way out: record every failure after a 2xx.
 - A `compaction` answer (`BetaStopReason`), billed, dies in the meter with no row, as
-  `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:25-34`,
-  decoded at `services/facade/user-llm-usage-meter.service.ts:45`). Way out:
+  `LlmUsage.outcome` lacks it (`application/supporting/usage/domain/llm-usage/llm-usage.model.ts:34-43`,
+  decoded at `services/facade/user-llm-usage-meter.service.ts:42`). Way out:
   `Schema.decodeEffect` in place of `decodeUnknownEffect`, so tsc refuses an unknown stop reason
   (Design, shown).
 - A price read that fails inside the meter loses an answered reply's row and fails the Run: the
   fallback to the code's price catches `LlmPriceNotFoundError` alone, so a failed read still
   dies (Design of L1's recut, shown) —
-  `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:71-79`.
+  `application/supporting/usage/services/facade/user-llm-usage-meter.service.ts:68-76`.
 - A 200 whose body is cut mid-read surfaces as `InvalidOutputError`, which `LlmCall.ask`
   retries: each billed send is resent up to three times and none is reported (Hunt probe:
   `sends=3 reports=[]`); the first line covers only the missing row —
   `kernel/llm/llm-call.ts:37-42` (`isWorthRetrying`), `llm.client.ts:98-106`.
 - A usage insert that dies after a title was answered dies the title's handler, so the queue
   delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
-  stops (Hunt, shown) — `user-llm-usage-meter.service.ts:81`,
+  stops (Hunt, shown) — `user-llm-usage-meter.service.ts:83`,
   `apps/queues/chat/chat-initialized.handler.ts:11-25`. On a transport error the cause holds two
   defects, the raw `AiError` one of them, so `LlmCall.failAsLlmError`
   (`kernel/llm/llm-call.ts:66`) maps nothing, the reply's handler skips its `LlmError` branch
@@ -899,7 +883,7 @@ row, the first three below.
 - A recorder that blocks inside the client's `onExit` (an insert that never returns) holds the
   answered reply and an interrupt, so the workers' stop waits on Postgres (Hunt of the recut,
   shown: the interrupt not back after 2 s) — `kernel/llm/llm.client.ts:84`,
-  `user-llm-usage-meter.service.ts:37`. Way out: a timeout in the record, a choice the Intent
+  `user-llm-usage-meter.service.ts:34`. Way out: a timeout in the record, a choice the Intent
   does not name.
 - A lower bound for an interrupted call needs the raw stream's events — `kernel/llm`.
 - `StructuredOutputError.usage` filled upstream, so no telemetry hook is needed — upstream.
@@ -913,17 +897,17 @@ row, the first three below.
   (Hunt of the recut, shown) — `apps/workers/workers.layer.ts:40-43`.
 - `LlmRequestUsage.stopReason` carries the wire's `null` into code; an `Option` per
   `absence-spelled-by-its-kind` (judgement) — `kernel/llm/llm-request-usage.ts:17`.
-- `LlmUsageStore.create` returns the `LlmUsage` it wrote, which the meter's `void` record never
-  reads; return `void` while it stays unread —
-  `application/supporting/usage/services/llm-usage/llm-usage-store.service.ts:26`.
 - The fallback to the code's price as a unit of its own, not a `catchTag` inside the meter's
-  `billTo` (L2's review) — `user-llm-usage-meter.service.ts:71-79`.
+  `billTo` (L2's review) — `user-llm-usage-meter.service.ts:68-76`.
 
 Prices:
 
 - A price's `updated_at` is when `make llm-prices` saw it, not when Anthropic applied it; exact
   reconciliation needs the release notes' date (L3).
-- A daily run of `make llm-prices` on a schedule, for prices changed between deploys (L3).
+- A daily run of `make llm-prices` on a schedule, for prices changed between deploys (L3). A
+  refresh that loses a race to another stores nothing and fails with a defect (the script exits
+  1, `make` 2): the schedule gives that case its sentence, and chooses whether it reruns by
+  itself.
 - `make llm-prices` reaches only the tree's stage through `.alchemy/app.env`; a deployed stage
   (`prod`, `pr-<n>`) and CI have no such file, so a deployed stage holds no price and each billed
   request there logs `usage priced by defaults` (Design of L2's Shape, shown). Way out (the owner,
@@ -935,27 +919,22 @@ Prices:
   says to run `make app-start` — `scripts/llm-price/refresh-llm-price.command.ts:24`.
 - A cell of `$0 / MTok` passes the page's pattern and stores a free model, which no limit would
   ever stop; refusing a zero price is a rule the Intent does not name (Rules of L3's draft) —
-  `application/supporting/usage/adapters/llm-price-page.client.ts:25`.
+  `application/supporting/usage/adapters/llm-price-page.client.ts:26`.
 - The page's columns are read by position: a page that adds or moves a column stores another
-  column's price without an error — `llm-price-page.client.ts:18-23`.
+  column's price without an error — `llm-price-page.client.ts:19-24`.
 - A model's first row wins: a page listing Haiku's "over 100,000 tokens" row first would store its
-  5× price — `llm-price-page.client.ts:105-107`.
+  5× price — `llm-price-page.client.ts:109-111`.
 - The client's precedent (`repos/effect/ai-docs/src/50_http-client/10_basics.ts`) retries a
   transient failure (`HttpClient.retryTransient`); L3's Shape gives no reason for none
-  (`new-abstraction-copies-its-precedent`, judgement) — `llm-price-page.client.ts:130`.
+  (`new-abstraction-copies-its-precedent`, judgement) — `llm-price-page.client.ts:135`.
 - Dollars to whole nanousd are written twice: the page client's chain (`fromString`, `multiply`,
-  `isInteger`, `llm-price-page.client.ts:71-74`) and `NanousdFromUsd`
-  (`application/supporting/usage/domain/llm-usage/llm-usage.util.ts:22-30`), which since L6 the user's
+  `isInteger`, `llm-price-page.client.ts:72-75`) and `NanousdFromUsd`
+  (`application/supporting/usage/domain/llm-usage/llm-usage.util.ts:20-28`), which since L6 the user's
   limit, the global budget and the wire read (Design of L4's Shape, worth exploring).
-- The refresh kills `update`'s error by `Effect.orDie`, which would also kill any typed error a
-  later change adds; `Effect.catchTag('LlmPriceNotFoundError', Effect.die)` in the tail names it
-  (`failures-handled-once-in-a-tail`, judgement; as
-  `ReplyToMessageUseCase` does with a chat gone between its read and its write) —
-  `application/supporting/usage/services/facade/llm-price-refresher.service.ts:44`.
 - The page client's helpers `read*` (`readModelRows`, `readModelId`, `readNanousd`, `readPrice`)
   are pure parses beside `read`, a fetch (`name-and-body-say-one-thing`, a pun), each used once
   (`step-used-once-stays-in-its-flow`, judgement) —
-  `llm-price-page.client.ts:36-88`.
+  `llm-price-page.client.ts:37-89`.
 
 Limits:
 
@@ -975,13 +954,8 @@ Limits:
   (`application/core/chat/services/run-limiter.ts:37-39`; the
   owner, 2026-12-16).
 - The global budget's own brand: `LlmUsageGlobalBudget` holds the user's `LlmUsageLimit`
-  (`application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts:18-20`),
+  (`application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts:11-14`),
   so a budget and a user's limit pass for each other (the owner, 2026-12-16).
-- A toggle read into an `Option` has three copies (L4, L5, L7; Design):
-  `user-llm-usage-limit.ts`, `infra/settings/user-run-limit.ts`, `llm-usage-global-budget.ts`, each
-  provided in `apps/api/api.layer.ts:62-66`; usage's two read it by a union of two shapes, the
-  chat's reads the toggle, unset as `false`, then the count by `Config.flatMap` only while it is
-  on, the form usage's two are still to take.
 - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
   OpenFeature) or an own admin page, raised by the owner 2026-12-13. Research of 2026-12-13: when
   the owner needs such a change twice, a row in Postgres read through a service with a TTL cache
@@ -1009,14 +983,11 @@ The chat and usage code:
 - `db.$count` in place of `select({ count: count() })` —
   `application/core/chat/infra/data/run.repository.ts`, `RunRepository.count`.
 - Relations per module with Drizzle's `defineRelationsPart`, so chat's read nesting
-  (`userMessageRun`, `assistantMessageRun`) leaves the kernel — `kernel/data/relations.ts:15-32`;
+  (`userMessageRun`, `assistantMessageRun`) leaves the kernel — `kernel/data/relations.ts:11-28`;
   `repos/drizzle/drizzle-orm/src/relations.ts:1878`.
 - `LlmUsageCost.buildEstimated`, a builder over no field of the model (`business-rule-is-pure`,
   judgement) —
   `application/supporting/usage/domain/llm-usage/llm-usage-cost.ts:24`.
-- `LlmUsage`'s fields the insert alone writes (`model`, `outcome`, the counts, the cost) without
-  `Model.FieldExcept(['update', 'jsonUpdate'])` (`effect-model-variants`, judgement) —
-  `application/supporting/usage/domain/llm-usage/llm-usage.model.ts:25-46`.
 - Older than the lab, from L1's Shape review: `toUnfinishedError`, `toLlmError` not verb-first by
   the list (`kernel/llm/llm-call.ts:26,32`); a predicate inline in
   `filterOrFail` (`application/core/chat/infra/adapters/chat-assistant.llm.ts:149`); `ApiLeavesLayer`
@@ -1045,16 +1016,13 @@ Tests:
   (`effect-test-is-an-effect`) — `kernel/llm/__tests__/llm.client.test.ts:103,117,154`.
 - The meter's test asserts the literal costs the cost test owns; expect `LlmUsageCost.build(…)`
   (`rule-tested-once-at-its-lowest-unit`, judgement) —
-  `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:229-262`.
-- `LlmPricePageClient.read` has no test of its own (the URL, a non-200 dying); its test file
-  covers `LlmPricePage.decode` alone — `llm-price-page.client.ts:132-137`.
-- The refresher's test asserts `update`'s `set` and `where`, which `llm-price-store.service.test.ts`
-  owns (`rule-tested-once-at-its-lowest-unit`, judgement) —
-  `application/supporting/usage/__tests__/services/facade/llm-price-refresher.service.test.ts:75-86`.
+  `application/supporting/usage/__tests__/services/facade/user-llm-usage-meter.service.test.ts:212-257`.
+- `LlmPricePageClient.read` is tested for a page it refuses alone, not for its URL or a non-200
+  dying — `llm-price-page.client.ts:137-142`.
 - `NanousdFromUsd` has no test of its own: its decode is tested through `LlmUsageLimitFromUsd`
   (`llm-usage-limit.model.test.ts`), its encode (`"0.05"`, `"0.0632"`) only on the wire by
   `usage.handler.test.ts` (`rule-tested-once-at-its-lowest-unit`, judgement) —
-  `application/supporting/usage/domain/llm-usage/llm-usage.util.ts:22`.
+  `application/supporting/usage/domain/llm-usage/llm-usage.util.ts:20`.
 
 ### From `rules-cleanup`
 
@@ -1136,14 +1104,10 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   exports (`module-publishes-a-small-surface`); it can go now, as the lint override over a
   module's services' tests that kept it went with `bun-lint` —
   `application/core/chat/__tests__/testing/chat.test-layer.ts:31` — open
-- L12: helpers of two e2e files that read a table back for their cases (`insertUser`,
-  `selectUsages`, `selectPrices`), and the read-back in 'inserts $name', left as the Shape's
+- L12: helpers of two e2e files that read a table back for their cases (`seedUsers`,
+  `readUsages`, `readPrices`), and the read-back in 'of $name stores it whole', left as the Shape's
   Assumed (e) decided — `application/supporting/usage/__e2e__/data/llm-usage.repository.e2e.ts`,
-  `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:37` — open
-- L12: a union alias wrapped whole in `Types.Simplify`, where `effect-module-for-the-shape`
-  wraps each member — `application/supporting/usage/data/llm-usage.entity.ts:16` — open
-- L12: a case with no blank line before its act, not on the list —
-  `application/generic/user/__e2e__/data/user.repository.e2e.ts:92-102` — open
+  `application/supporting/usage/__e2e__/data/llm-price.repository.e2e.ts:40` — open
 - L9: `PgDrizzle.DefaultServices` looks like a layer that never acts, the `EffectLogger` layer
   beside it replacing it; the Shape's claim, not run — `packages/db/db.client.ts:14` — open
 - L6: the anchored `paths:` (`/Makefile`, `/package.json`, `/*.ts`) were probed in the main tree

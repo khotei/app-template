@@ -1,0 +1,12 @@
+over b2e73053b9, commit by commit: ok commit-1.diff
+over b2e73053b9, commit by commit: ok commit-2.diff
+tree of the commits: ad6a9fdeceae73a8ac591550298f1d5fb574e293
+over b2e73053b9, in turn: ok user-identity-shape-v6.diff
+over b2e73053b9, in turn: ok user-identity-docs-v6.diff
+tree of the whole diffs: ad6a9fdeceae73a8ac591550298f1d5fb574e293
+then: ok domain-acts-rules-v5.diff
+then: ok usage-rules-v12.diff
+then: ok user-identity-rules-v6.diff
+make doc-lint with the three rule diffs: exit 0
+🔍 1528 Total (in 141ms) 🔗 918 Unique ✅ 657 OK 🚫 0 Errors 👻 871 Excluded
+

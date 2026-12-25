@@ -1,8 +1,7 @@
 import {
   Config,
   Effect,
-  Option,
-  pipe,
+  Predicate,
   Record as Rec,
   type Redacted,
   Schema,
@@ -38,15 +37,24 @@ export class ConfigFields {
     ),
   )
 
-  /** One `Config` per field, at its key, so a reader reads only the settings it takes. */
+  /**
+   * One `Config` per field, at its key, so a reader reads only the settings it takes.
+   *
+   * WORKAROUND(no issue): `Rec.map` widens a generic record's keys to `string` and gives them all
+   * one value type, so the cast asserts each field's key and the type its `Config` reads. It goes
+   * when `Rec.map` keeps the keys.
+   */
   static readonly build = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) =>
     Rec.map(schema.fields, (field, key) => Config.schema(field, key)) as unknown as {
       readonly [K in keyof F]: Config.Config<F[K]['Type']>
     }
 
   /** Each field's key, for a text that names it. */
-  static readonly buildKeys = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) =>
-    Rec.map(schema.fields, (_, key) => key) as { readonly [K in keyof F]: K }
+  static readonly buildKeys = <K extends string>({
+    fields,
+  }: {
+    readonly fields: Readonly<Record<K, ConfigField>>
+  }): Readonly<Record<K, string>> => Rec.map(fields, (_, key) => key)
 
   /**
    * The entries a whole value of the declaration writes. A value its codecs refuse is a defect: it
@@ -54,15 +62,18 @@ export class ConfigFields {
    */
   static readonly encode = <F extends ConfigFieldsOf>(schema: Schema.Struct<F>) => {
     const encodeValue = SchemaCodec.encode(schema)
-    // The keys `Rec` widens to `string` are restored; the values keep their encoded types.
+    /*
+     * WORKAROUND(no issue): `Rec.filter` widens a generic record's keys to `string` and gives them
+     * all one value type, so the cast asserts each field's key and its encoded type: the values
+     * keep theirs. It goes when a filter over a generic record keeps each key with its own value
+     * type.
+     */
     return (value: Schema.Struct<F>['Type']): Effect.Effect<ConfigEntriesOf<F>> =>
       encodeValue(value).pipe(
         Effect.map(
           (encoded) =>
-            pipe(
-              encoded as Readonly<Record<string, unknown>>,
-              Rec.map((setting) => Option.fromUndefinedOr(setting)),
-              Rec.getSomes,
+            Rec.filter(encoded, (setting) =>
+              Predicate.isNotUndefined(setting),
             ) as ConfigEntriesOf<F>,
         ),
       )

@@ -14,12 +14,12 @@ export class ChatContextBuilder {
    * message that holds the context's summary. The messages themselves while the chat holds no
    * context.
    */
-  static readonly build = <M extends ContextMessage>(
+  static readonly build = (
     context: Option.Option<ChatContext>,
-    messages: ReadonlyArray<M>,
-  ): ReadonlyArray<ContextMessage | M> =>
+    messages: ReadonlyArray<ContextMessage>,
+  ): ReadonlyArray<ContextMessage> =>
     Option.match(context, {
-      onNone: (): ReadonlyArray<ContextMessage | M> => messages,
+      onNone: () => messages,
       onSome: ({ compacted }) =>
         Arr.prepend(messages, {
           author: 'user',

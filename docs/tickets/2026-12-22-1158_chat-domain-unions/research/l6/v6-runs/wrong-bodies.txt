@@ -1,0 +1,223 @@
+## the hash is taken of nothing
+application/generic/identity/services/facade/identity-authenticator.service.ts
+  - UserSecretBytes.build(secret)
+  + new Uint8Array(32)
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > authenticate > reads the user by the hex SHA-256 of the secret and answers its claims
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > of an unknown secret registers a user holding only the hex SHA-256 of a new secret and answers its claims and that secret
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > of an unknown secret twice registers two users, each by a secret of its own
+
+## the hash is SHA-512
+application/generic/identity/services/facade/identity-authenticator.service.ts
+  - Digest.sha256
+  + Digest.sha512
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > authenticate > reads the user by the hex SHA-256 of the secret and answers its claims
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > authenticate > of an unknown secret is IdentityUnknownError
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > of a stored user answers its claims and the secret, registering none
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > of an unknown secret registers a user holding only the hex SHA-256 of a new secret and answers its claims and that secret
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > of an unknown secret twice registers two users, each by a secret of its own
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > dies and registers none when the read of the user dies
+
+## the raw secret is stored as its hash
+application/generic/identity/services/facade/identity-authenticator.service.ts
+  - UserSecretHash.make(hash)
+  + UserSecretHash.make(Redacted.value(secret))
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > authenticate > reads the user by the hex SHA-256 of the secret and answers its claims
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > authenticate > of an unknown secret is IdentityUnknownError
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > of a stored user answers its claims and the secret, registering none
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > of an unknown secret registers a user holding only the hex SHA-256 of a new secret and answers its claims and that secret
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > of an unknown secret twice registers two users, each by a secret of its own
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > dies and registers none when the read of the user dies
+
+## a new user gets the secret the client sent
+application/generic/identity/services/facade/identity-authenticator.service.ts
+  - const register = Effect.fnUntraced(function* () {
+  - const bytes = yield* random.randomBytes(randomBytesPerSecret)
+  - const fresh = Redacted.make(Base64Url.encode(bytes))
+  + const register = Effect.fnUntraced(function* () {
+  + const fresh = Redacted.make('q3Jx0V8m2bZ9yT_4kW-1sN7uP5oA6dLcE0fG8hI2jK4')
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > of an unknown secret registers a user holding only the hex SHA-256 of a new secret and answers its claims and that secret
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > of an unknown secret twice registers two users, each by a secret of its own
+
+## a secret of 16 bytes
+application/generic/identity/services/facade/identity-authenticator.service.ts
+  - randomBytes(randomBytesPerSecret)
+  + randomBytes(16)
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > of an unknown secret registers a user holding only the hex SHA-256 of a new secret and answers its claims and that secret
+
+## the secret returned is not the one stored
+application/generic/identity/services/facade/identity-authenticator.service.ts
+  - yield* hashSecret(fresh)
+  + yield* hashSecret(Redacted.make(Base64Url.encode(yield* random.randomBytes(32))))
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > of an unknown secret registers a user holding only the hex SHA-256 of a new secret and answers its claims and that secret
+
+## a read that dies registers a user
+application/generic/identity/services/facade/identity-authenticator.service.ts
+  - Effect.catchTag('IdentityUnknownError', () => register())
+  + Effect.catchCause(() => register())
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > dies and registers none when the read of the user dies
+
+## recognise registers every time
+application/generic/identity/services/facade/identity-authenticator.service.ts
+  - const claims = yield* authenticate(secret)
+  - return { claims, secret }
+  + yield* authenticate(secret)
+  + return yield* register()
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > of a stored user answers its claims and the secret, registering none
+
+## an unknown secret is a defect
+application/generic/identity/services/facade/identity-authenticator.service.ts
+  - () => Effect.fail(new IdentityUnknownError())
+  + () => Effect.die('unknown')
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > authenticate > of an unknown secret is IdentityUnknownError
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > of an unknown secret registers a user holding only the hex SHA-256 of a new secret and answers its claims and that secret
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > of an unknown secret twice registers two users, each by a secret of its own
+
+## the hash takes an upper-case digit
+application/generic/user/domain/user/user.model.ts
+  - [0-9a-f]{64}
+  + [0-9a-fA-F]{64}
+  red: |unit| application/generic/user/__tests__/domain/user/user.model.test.ts > UserSecretHash > refuses an upper-case digit
+
+## the hash takes 63 digits
+application/generic/user/domain/user/user.model.ts
+  - {64}$
+  + {63,64}$
+  red: |unit| application/generic/user/__tests__/domain/user/user.model.test.ts > UserSecretHash > refuses a digit fewer
+
+## the hash takes 65 digits
+application/generic/user/domain/user/user.model.ts
+  - {64}$
+  + {64,65}$
+  red: |unit| application/generic/user/__tests__/domain/user/user.model.test.ts > UserSecretHash > refuses a digit more
+
+## the hash pattern is not anchored at its start
+application/generic/user/domain/user/user.model.ts
+  - /^[0-9a-f]
+  + /[0-9a-f]
+  red: |unit| application/generic/user/__tests__/domain/user/user.model.test.ts > UserSecretHash > refuses a digit more
+
+## the hash refuses the digit 0
+application/generic/user/domain/user/user.model.ts
+  - [0-9a-f]
+  + [1-9a-f]
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts [ application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts ]
+  red: |unit| application/generic/user/__tests__/domain/user/user.model.test.ts > UserSecretHash > takes 64 lower-case hex digits
+
+## the two writes commit apart
+application/generic/user/use-cases/register-user.use-case.ts
+  - }, transaction.run)
+  + })
+  red: |pg| application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts > RegisterUserUseCase > register > of a credential another user holds dies and stores no user
+  red: |pg| application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts > RegisterUserUseCase > register > of two at once with one credential stores one user and dies in the other
+
+## the credential is never stored
+application/generic/user/use-cases/register-user.use-case.ts
+  - yield* users.insertCredential({ ...credential, userId: user.id })
+  + 
+  red: |unit| application/generic/user/__tests__/use-cases/register-user.use-case.test.ts > RegisterUserUseCase > register > stores a new user with a UUIDv7 id at the clock time, then the credential as theirs, and returns the user
+  red: |pg| application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts > RegisterUserUseCase > register > of a credential another user holds dies and stores no user
+  red: |pg| application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts > RegisterUserUseCase > register > of two at once with one credential stores one user and dies in the other
+
+## the credential goes first
+application/generic/user/use-cases/register-user.use-case.ts
+  - const user = yield* users.insert(new User(minted))
+  - yield* users.insertCredential({ ...credential, userId: user.id })
+  - return user
+  + yield* users.insertCredential({ ...credential, userId: minted.id })
+  + return yield* users.insert(new User(minted))
+  red: |unit| application/generic/user/__tests__/use-cases/register-user.use-case.test.ts > RegisterUserUseCase > register > stores a new user with a UUIDv7 id at the clock time, then the credential as theirs, and returns the user
+  red: |pg| application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts > RegisterUserUseCase > register > of two at once with one credential stores one user and dies in the other
+
+## a taken credential is ignored
+application/generic/user/data/user.repository.ts
+  - db.insert(credentials).values(credential).pipe(
+  + db.insert(credentials).values(credential).onConflictDoNothing().pipe(
+  red: |pg| application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts > RegisterUserUseCase > register > of a credential another user holds dies and stores no user
+  red: |pg| application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts > RegisterUserUseCase > register > of two at once with one credential stores one user and dies in the other
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > insertCredential > dies with a UniqueViolation on a credential another user holds
+
+## a taken credential moves to the new user
+application/generic/user/data/user.repository.ts
+  - db.insert(credentials).values(credential).pipe(
+  + db.insert(credentials).values(credential).onConflictDoUpdate({ set: { userId: credential.userId }, target: [credentials.kind, credentials.hash] }).pipe(
+  red: |pg| application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts > RegisterUserUseCase > register > of a credential another user holds dies and stores no user
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > insertCredential > stores the credential with its user and returns it
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > insertCredential > dies with a UniqueViolation on a credential another user holds
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > getOne > is the user that holds the credential, past another's
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > getOne > of a credential no user holds fails UserNotFoundError, past another's
+  red: |pg| application/generic/user/__e2e__/use-cases/register-user.use-case.e2e.ts > RegisterUserUseCase > register > of two at once with one credential stores one user and dies in the other
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > insertCredential > dies on a credential of a user no row holds, through its key
+
+## a taken user id is ignored
+application/generic/user/data/user.repository.ts
+  - db.insert(users).values(rows)
+  + db.insert(users).values(rows).onConflictDoNothing()
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > insert > of a list with an id a user has dies and stores none of it
+
+## a list stores its first alone
+application/generic/user/data/user.repository.ts
+  - values(rows))
+  + values(rows.slice(0, 1)))
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > insert > of a list stores each and returns them in its order
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > insert > of a list with an id a user has dies and stores none of it
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > getOne > is the user that holds the credential, past another's
+
+## an empty list reaches Drizzle
+application/generic/user/data/user.repository.ts
+  - if (Arr.isReadonlyArrayNonEmpty(rows)) {
+  - yield* DbQuery.orDie(db.insert(users).values(rows))
+  - }
+  + yield* DbQuery.orDie(db.insert(users).values([...rows]))
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > insert > of an empty list stores nothing and returns none
+
+## getOne drops its where
+application/generic/user/data/user.repository.ts
+  - findFirst({ where: Where.encode(where) })
+  + findFirst()
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > getOne > is the user that holds the credential, past another's
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > getOne > of a credential no user holds fails UserNotFoundError, past another's
+
+## getOne asks the kind alone
+application/generic/user/data/user.repository.ts
+  - Where.encode(where)
+  + { credentials: { kind: where.credentials.kind } }
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > getOne > is the user that holds the credential, past another's
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > getOne > of a credential no user holds fails UserNotFoundError, past another's
+
+## insert answers a copy
+application/generic/user/data/user.repository.ts
+  - return given
+  + return structuredClone(given)
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > insert > of a user stores it whole and returns it
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > insert > of a list stores each and returns them in its order
+
+## the not-found names the hash
+application/generic/user/domain/user/user.model.ts
+  - return 'no user holds the credential'
+  + return 'no user holds aaaa'
+  red: |pg| application/generic/user/__e2e__/data/user.repository.e2e.ts > UserRepository > getOne > of a credential no user holds fails UserNotFoundError, past another's
+
+## the reader reads another credential
+application/generic/user/services/facade/user-reader.service.ts
+  - credentials: credential }
+  + credentials: { ...credential, hash: 'b'.repeat(64) as never } }
+  red: |unit| application/generic/user/__tests__/services/facade/user-reader.service.test.ts > UserReader > read > reads the user by the credential it is handed and returns them
+
+## one id and time for every user, minted when the service is built
+application/generic/user/use-cases/register-user.use-case.ts
+  - const transaction = yield* DbTransaction
+  + const transaction = yield* DbTransaction
+  + const minted = yield* SchemaModel.generateMinted(User)
+  red: |unit| application/generic/user/__tests__/use-cases/register-user.use-case.test.ts > RegisterUserUseCase > register > gives a user registered later an id and a time of their own
+
+## one secret for every user, drawn when the service is built
+application/generic/identity/services/facade/identity-authenticator.service.ts
+  - const random = yield* SecureRandom.SecureRandom
+  + const random = yield* SecureRandom.SecureRandom
+  + const bytes = yield* random.randomBytes(randomBytesPerSecret)
+  red: |unit| application/generic/identity/__tests__/services/facade/identity-authenticator.service.test.ts > IdentityAuthenticator > recognise > of an unknown secret twice registers two users, each by a secret of its own
+
+## the table's check is gone
+ FAIL  |pg| kernel/data/__e2e__/user/user.table.e2e.ts > credentials > refuses a hash that is not lower-case hex through its check on hash
+## the table's check refuses the digit f
+ FAIL  |pg| kernel/data/__e2e__/user/user.table.e2e.ts > credentials > takes a hash of every lower-case hex digit through its check on hash

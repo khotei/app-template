@@ -1,15 +1,17 @@
 import { assert, describe, it } from '@effect/vitest'
-import { Array as Arr, DateTime, Effect, Layer, Option, Ref, Struct } from 'effect'
+import { Array as Arr, DateTime, Effect, Fiber, Layer, Option, Ref, Struct } from 'effect'
+import { TestClock } from 'effect/testing'
 
 import { LlmUsageGlobalBudgetLimiter, UserLlmUsageLimiter } from '@app-template/application/usage'
 import { LlmUsageLimitReachedError } from '@app-template/application/usage/domain'
 import { recordMessages } from '@app-template/packages/aws/queue/testing'
-import { assertSchemaEquals, epoch, recordLogs } from '@app-template/packages/testing'
+import { assertSchemaEquals, epoch, isUuidV7, recordLogs } from '@app-template/packages/testing'
 
 import { type Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
-import { UserMessage } from '#chat/domain/message/message.model'
+import { AskedMessage, UserMessage } from '#chat/domain/message/message.model'
 import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
-import { FailedRun, type Run, RunActiveError } from '#chat/domain/run/run.model'
+import { FailedRun, QueuedRun, type Run, RunActiveError } from '#chat/domain/run/run.model'
+import type { RunUpdateWhere } from '#chat/infra/data/run.repository'
 import { ChatInitialized, UserMessageCreated } from '#chat/infra/queues/chat.events'
 import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
 import { chatQueues, layerRefusingQueueTest } from '#testing/chat/chat-queue.test-fake'
@@ -21,10 +23,9 @@ import {
 import {
   chat,
   completedRun,
-  firstMessageStored,
+  firstMessage,
   owner,
   queuedRun,
-  readQueued,
   startedRun,
   withNewest,
 } from '#testing/chat/chat.test-fixture'
@@ -74,7 +75,7 @@ const ask = Effect.fnUntraced(function* (text: string) {
 describe('AskMessageUseCase', () => {
   describe('ask', () => {
     it.effect(
-      "reads the chat, then inserts the user's message and its Run queued for the message stored in one transaction, writing no chat, then sends the message's event, returning the message with its Run",
+      "reads the chat, then inserts the user's message, a new id on it, and the Run queued for it in one transaction, writing no chat, then sends the message's event, returning the message with its Run",
       () => {
         const chats = recordChatReads(answeredChat)
         const messages = recordMessageWrites()
@@ -93,29 +94,25 @@ describe('AskMessageUseCase', () => {
         return Effect.gen(function* () {
           const asked = yield* ask('Plan a weekend in Lisbon')
 
-          assert.deepStrictEqual(asked, new UserMessage({ ...firstMessageStored, run: queuedRun }))
+          const { id, run } = asked
+          assert.instanceOf(run, QueuedRun)
+          assert.isTrue(isUuidV7(id) && isUuidV7(run.id))
+          assert.deepStrictEqual(
+            asked,
+            new UserMessage({
+              ...firstMessage,
+              id,
+              run: new QueuedRun({ ...queuedRun, id: run.id, userMessageId: id }),
+            }),
+          )
           assert.deepStrictEqual(yield* Ref.get(counted), [
             { chatReads: 1, messageWrites: 0, runWrites: 0 },
             { chatReads: 1, messageWrites: 1, runWrites: 1 },
           ])
           assert.deepStrictEqual(yield* chats.reads, [{ id: chat.id, userId: owner }])
-          assert.deepStrictEqual(yield* messages.inserts, [
-            {
-              author: 'user',
-              chatId: chat.id,
-              text: 'Plan a weekend in Lisbon',
-              userId: owner,
-            },
-          ])
-          assert.deepStrictEqual(yield* runs.inserts, [
-            {
-              chatId: chat.id,
-              status: 'queued',
-              userId: owner,
-              userMessageId: firstMessageStored.id,
-            },
-          ])
-          assert.deepStrictEqual(yield* events.sent, [new UserMessageCreated(idsOf(queuedRun))])
+          assert.deepStrictEqual(yield* runs.inserts, [run])
+          assert.deepStrictEqual(yield* messages.inserts, [new AskedMessage({ ...asked, run })])
+          assert.deepStrictEqual(yield* events.sent, [new UserMessageCreated(idsOf(run))])
         }).pipe(
           Effect.provide(
             layerChatTest(
@@ -167,16 +164,24 @@ describe('AskMessageUseCase', () => {
     it.effect(
       "fails the Run as stored on SQS's refusal, with its text, under the status it was stored in, and returns the message with the Run that write stored",
       () => {
-        const runs = recordRunWrites({ inserted: readQueued })
+        const runs = recordRunWrites()
         return Effect.gen(function* () {
+          // Past `epoch`, the time the update answers, so a Run answered as it was stored differs.
+          yield* TestClock.adjust('1 second')
+
           const asked = yield* ask('And in Porto?')
 
-          const updates = yield* runs.updates
+          const [stored] = yield* runs.inserts
+          assert.instanceOf(stored, QueuedRun)
           assert.instanceOf(asked.run, FailedRun)
           assert.include(asked.run.failure.cause, 'SQS is unavailable')
-          const failed = { ...readQueued, failure: asked.run.failure, status: 'failed' } as const
-          assert.deepStrictEqual(updates, [
-            { set: new FailedRun(failed), where: { id: readQueued.id, status: ['queued'] } },
+          const failed = new FailedRun({
+            ...stored,
+            failure: asked.run.failure,
+            status: 'failed',
+          })
+          assert.deepStrictEqual(yield* runs.updates, [
+            { run: failed, where: { status: ['queued'] } },
           ])
           assert.deepStrictEqual(asked.run, new FailedRun({ ...failed, updatedAt: epoch }))
         }).pipe(
@@ -195,10 +200,17 @@ describe('AskMessageUseCase', () => {
     )
 
     it.effect(
-      "a refused send whose Run a worker settled meanwhile dies on the write's guard, failing no later Run",
+      "a refused send whose Run a worker finished meanwhile dies on the write's guard, failing no later Run",
       () => {
-        const runs = recordRunWrites()
         const unwritten = 'no run was updated'
+        const guards = Ref.makeUnsafe<ReadonlyArray<RunUpdateWhere | undefined>>([])
+        // The Run stored is no longer queued, so the guarded write touches no row.
+        const runs = recordRunWrites({
+          guard: (where) =>
+            Ref.update(guards, (all) => Arr.append(all, where)).pipe(
+              Effect.andThen(Effect.die(unwritten)),
+            ),
+        })
         return Effect.gen(function* () {
           const defect = yield* ask('And in Porto?').pipe(
             Effect.andThen(Effect.die('the ask succeeded')),
@@ -206,22 +218,14 @@ describe('AskMessageUseCase', () => {
           )
 
           assert.strictEqual(defect, unwritten)
-          assert.deepStrictEqual(
-            Arr.map(yield* runs.updates, ({ where }) => where),
-            [{ id: queuedRun.id, status: ['queued'] }],
-          )
+          assert.deepStrictEqual(yield* Ref.get(guards), [{ status: ['queued'] }])
         }).pipe(
           Effect.provide(
             layerChatTest(
               {
                 chats: chatsReading(answeredChat),
                 messages: recordMessageWrites().mock,
-                runs: {
-                  ...runs.mock,
-                  // The Run stored is no longer queued, so the guarded write touches no row.
-                  update: (set, where) =>
-                    runs.mock.update(set, where).pipe(Effect.andThen(Effect.die(unwritten))),
-                },
+                runs: runs.mock,
               },
               { ...limitsPassing, queue: layerRefusingQueueTest() },
             ),
@@ -267,7 +271,7 @@ describe('AskMessageUseCase', () => {
             {
               chats: chatsReading(answeredChat),
               messages: recordMessageWrites().mock,
-              runs: { insert: () => held.hold.pipe(Effect.as(queuedRun)) },
+              runs: recordRunWrites({ before: held.hold }).mock,
             },
             { ...limitsPassing, queue: events.layer },
           ),
@@ -348,7 +352,7 @@ describe('AskMessageUseCase', () => {
               {
                 chats: chatsReading(chat),
                 messages: recordMessageWrites().mock,
-                runs: { insert: () => held.hold.pipe(Effect.as(queuedRun)) },
+                runs: recordRunWrites({ before: held.hold }).mock,
               },
               { ...limitsPassing, queue: events.layer },
             ),
@@ -401,9 +405,7 @@ describe('AskMessageUseCase', () => {
               {
                 chats: { getOne: () => record('chat read').pipe(Effect.as(answeredChat)) },
                 messages: recordMessageWrites({}, { before: record('message inserted') }).mock,
-                runs: {
-                  insert: () => record('Run inserted').pipe(Effect.as(queuedRun)),
-                },
+                runs: recordRunWrites({ before: record('Run inserted') }).mock,
               },
               {
                 budgets: budgetsPassing,
@@ -411,6 +413,42 @@ describe('AskMessageUseCase', () => {
                 usages: Layer.mock(UserLlmUsageLimiter, {
                   ensureBelowLimit: (userId) => record(`spend of ${userId}`),
                 }),
+              },
+            ),
+          ),
+        )
+      },
+    )
+
+    it.effect(
+      'whose limits take a second to check stores the message and its Run as created after them',
+      () => {
+        const held = holdCall()
+        const messages = recordMessageWrites()
+        const runs = recordRunWrites()
+        return Effect.gen(function* () {
+          const asking = yield* Effect.forkChild(ask('Hello'))
+          yield* held.reached
+          yield* TestClock.adjust('1 second')
+          yield* held.release
+          yield* Fiber.join(asking)
+
+          const checkedAt = DateTime.makeUnsafe(1000)
+          assert.deepStrictEqual(
+            {
+              messages: Arr.map(yield* messages.inserts, ({ createdAt }) => createdAt),
+              runs: Arr.map(yield* runs.inserts, ({ createdAt }) => createdAt),
+            },
+            { messages: [checkedAt], runs: [checkedAt] },
+          )
+        }).pipe(
+          Effect.provide(
+            layerChatTest(
+              { chats: chatsReading(answeredChat), messages: messages.mock, runs: runs.mock },
+              {
+                budgets: budgetsPassing,
+                queue: recordMessages(chatQueues).layer,
+                usages: Layer.mock(UserLlmUsageLimiter, { ensureBelowLimit: () => held.hold }),
               },
             ),
           ),

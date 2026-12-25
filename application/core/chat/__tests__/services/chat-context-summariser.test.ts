@@ -19,7 +19,7 @@ const summaryLead = 'Earlier messages of this conversation are not shown to you.
 /** A cut that keeps the last message and summarises the two before it, after the old summary. */
 const cut = {
   remain: [userMessageAt(3, 'x'.repeat(100))],
-  summarised: [
+  toSummarise: [
     { author: 'user', text: `${summaryLead}\n\nA summary.` },
     userMessageAt(1, 'x'.repeat(300)),
     assistantMessageAt(2, 'x'.repeat(100)),
@@ -41,7 +41,7 @@ describe('ChatContextSummariser', () => {
 
           const context = yield* summariser.summarise(owner, cut)
 
-          assert.deepStrictEqual(yield* assistant.summarised, [cut.summarised])
+          assert.deepStrictEqual(yield* assistant.summarised, [cut.toSummarise])
           assert.deepStrictEqual(yield* meter.billed, [
             {
               answer: 'A newer summary.',

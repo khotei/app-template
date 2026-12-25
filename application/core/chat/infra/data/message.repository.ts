@@ -1,16 +1,4 @@
-import {
-  Array as Arr,
-  Context,
-  Effect,
-  Layer,
-  Match,
-  Option,
-  pipe,
-  Predicate,
-  Schema,
-  Struct,
-  type Types,
-} from 'effect'
+import { Array as Arr, Context, Effect, Layer, Match, Option, Predicate, type Types } from 'effect'
 
 import {
   DatabaseClient,
@@ -23,10 +11,12 @@ import {
   type WhereRange,
 } from '@app-template/kernel/data'
 import { DbQuery } from '@app-template/packages/db'
-import { SchemaRowCodec } from '@app-template/packages/schema'
+import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
 
-import type { MessageFields } from '#chat/domain/message/message.model'
 import { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
+
+/** A message an insert stores: a user's or an assistant's less its Run, a row of its own. */
+export type MessageInsert = InsertOf<typeof Message>
 
 /** A read of many names the chat and its user, narrowed by the ids from or to one. */
 export type MessagesWhere = Types.Simplify<
@@ -45,7 +35,7 @@ export type MessageWhere<A extends Message['author'] = Message['author']> = Mess
 /** Whether a message is by `author`; any message when none is named. */
 const hasAuthor =
   <A extends Message['author']>(author: A | undefined) =>
-  (message: Message): message is (typeof Message.cases)[A]['Type'] =>
+  (message: Message): message is Extract<Message, { readonly author: A }> =>
     Predicate.isUndefined(author) || Message.isAnyOf([author])(message)
 
 type MessageRead = Types.Simplify<
@@ -76,22 +66,23 @@ export class MessageRepository extends Context.Service<
   MessageRepository,
   {
     /**
-     * Stores the message `fields` make, its id and time minted here, and returns the fields with
-     * them, before the Run it is read with: a user's before its first Run, an assistant's before
-     * the Run it completes; a message is never changed.
+     * Stores the message, or each of a list in one statement, and returns what it was handed. The
+     * Run a message holds is not stored here: its caller writes it after the message, which the
+     * Run's row references. A message is never changed.
      */
-    readonly insert: <F extends MessageFields>(
-      fields: F,
-    ) => Effect.Effect<F & Pick<Message, 'createdAt' | 'id'>>
+    readonly insert: {
+      <M extends MessageInsert>(message: M): Effect.Effect<M>
+      <M extends MessageInsert>(messages: ReadonlyArray<M>): Effect.Effect<ReadonlyArray<M>>
+    }
     /** The message `where` names, with its Run, as the variant of the author `where` names. */
     readonly getOne: <A extends Message['author'] = Message['author']>(
       where: MessageWhere<A>,
-    ) => Effect.Effect<(typeof Message.cases)[A]['Type'], MessageNotFoundError>
+    ) => Effect.Effect<Extract<Message, { readonly author: A }>, MessageNotFoundError>
     /**
      * The messages where `where` holds, in the order `options` names; with none, in no stated
      * order.
      */
-    readonly selectMany: (
+    readonly select: (
       where: MessagesWhere,
       options?: SelectOptionsOf<'messages'>,
     ) => Effect.Effect<ReadonlyArray<Message>>
@@ -99,40 +90,44 @@ export class MessageRepository extends Context.Service<
 >()('@app-template/application/core/chat/infra/data/MessageRepository', {
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
+
+    const read = (
+      where: MessageWhere | MessagesWhere,
+      options?: Partial<SelectOptionsOf<'messages'>> & { readonly limit?: number },
+    ) =>
+      db.query.messages.findMany({ ...options, where: Where.encode(where), with: withRuns }).pipe(
+        Effect.map((rows) => Arr.map(rows, (row) => toRow(row))),
+        DbQuery.orDie,
+        Effect.flatMap((rows) => SchemaRowCodec.decodeUnknownMany(Message)(rows)),
+      )
+
     return {
       getOne: Effect.fn('MessageRepository.getOne')(function* <
         A extends Message['author'] = Message['author'],
       >(where: MessageWhere<A>) {
-        // WORKAROUND(no issue): Drizzle's filter type does not resolve over a generic author, so the
-        // where is widened to either author; remove once `Where.encode(where)` compiles over `A`.
-        const read: MessageWhere = where
-        const row = yield* DbQuery.orDie(
-          db.query.messages.findFirst({ where: Where.encode(read), with: withRuns }),
+        const found = yield* read(where, { limit: 1 })
+        const message = yield* Effect.fromOption(
+          Arr.head(found),
+          () => new MessageNotFoundError({ id: where.id }),
         )
-        const found = yield* SchemaRowCodec.decodeUnknownOne(
-          Message.pipe(Schema.refine(hasAuthor(where.author))),
-        )(
-          pipe(
-            row,
-            Option.fromUndefinedOr,
-            Option.map((stored) => toRow(stored)),
-          ),
-        )
-        return yield* Effect.fromOption(found, () => new MessageNotFoundError({ id: where.id }))
+        // The read filters by the author, so a row by another is a defect, not an absence.
+        return yield* Effect.fromOption(
+          Option.liftPredicate(message, (read) => hasAuthor(where.author)(read)),
+        ).pipe(Effect.orDie)
       }),
-      insert: Effect.fn('MessageRepository.insert')(function* <F extends MessageFields>(fields: F) {
-        const { row, set } = yield* SchemaRowCodec.makeInsert(Message.cases[fields.author])(fields)
+      insert: Effect.fn('MessageRepository.insert')(function* <
+        G extends MessageInsert | ReadonlyArray<MessageInsert>,
+      >(given: G): Effect.fn.Return<G> {
+        const rows = yield* Effect.forEach(Arr.ensure(given), (message) =>
+          SchemaRowCodec.encodeInsert(Message)(message),
+        )
 
-        yield* DbQuery.orDie(db.insert(messages).values(row))
-        return { ...fields, ...Struct.pick(set, ['createdAt', 'id']) }
+        if (Arr.isReadonlyArrayNonEmpty(rows)) {
+          yield* DbQuery.orDie(db.insert(messages).values(rows))
+        }
+        return given
       }),
-      selectMany: Effect.fn('MessageRepository.selectMany')(
-        (where, options) =>
-          db.query.messages.findMany({ ...options, where: Where.encode(where), with: withRuns }),
-        Effect.map((rows) => Arr.map(rows, (row) => toRow(row))),
-        DbQuery.orDie,
-        Effect.flatMap((rows) => SchemaRowCodec.decodeUnknownMany(Message)(rows)),
-      ),
+      select: Effect.fn('MessageRepository.select')((where, options) => read(where, options)),
     }
   }),
 }) {

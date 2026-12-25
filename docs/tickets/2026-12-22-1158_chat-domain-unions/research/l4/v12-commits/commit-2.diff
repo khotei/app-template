@@ -1,0 +1,517 @@
+diff --git a/application/core/chat/__tests__/infra/settings/user-run-limit.test.ts b/application/core/chat/__tests__/infra/settings/user-run-limit.test.ts
+index 482d3682..435d78be 100644
+--- a/application/core/chat/__tests__/infra/settings/user-run-limit.test.ts
++++ b/application/core/chat/__tests__/infra/settings/user-run-limit.test.ts
+@@ -1,63 +1,24 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Config, ConfigProvider, Effect, Layer, Option } from 'effect'
+-
+-import { issuePathsOf } from '@app-template/packages/testing'
++import { ConfigProvider, Effect, Layer, Option } from 'effect'
+ 
+ import { UserRunLimit } from '#chat/infra/settings/user-run-limit'
+ 
+-/** The limit `layerFromConfig` gives over the environment `env`. */
+-const readLimit = (env: Record<string, string>) => {
+-  const limitFromEnv = UserRunLimit.layerFromConfig.pipe(
+-    Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(env))),
+-  )
+-  return Effect.gen(function* () {
+-    return yield* UserRunLimit
+-  }).pipe(Effect.provide(limitFromEnv))
+-}
+-
+ describe('UserRunLimit.layerFromConfig', () => {
+   it.effect.each([
+-    { env: {}, name: 'unset' },
+-    {
+-      env: { USER_ACTIVE_RUNS_LIMIT: 'abc', USER_ACTIVE_RUNS_LIMIT_ENABLED: 'false' },
+-      name: 'off',
+-    },
+-  ])('gives none while the toggle is $name, reading no count', ({ env }) =>
+-    Effect.gen(function* () {
+-      const limit = yield* readLimit(env)
+-
+-      assert.deepStrictEqual(limit, Option.none())
+-    }),
+-  )
+-
+-  it.effect('gives the count the owner sets, once enabled', () =>
+-    Effect.gen(function* () {
+-      const limit = yield* readLimit({
+-        USER_ACTIVE_RUNS_LIMIT: '1',
+-        USER_ACTIVE_RUNS_LIMIT_ENABLED: 'true',
+-      })
+-
+-      assert.deepStrictEqual(limit, Option.some(1))
+-    }),
+-  )
+-
+-  it.effect.each([
+-    {
+-      env: { USER_ACTIVE_RUNS_LIMIT_ENABLED: 'true' },
+-      name: 'enabled without the count',
+-      paths: [['USER_ACTIVE_RUNS_LIMIT']],
+-    },
+-    {
+-      env: { USER_ACTIVE_RUNS_LIMIT: '5', USER_ACTIVE_RUNS_LIMIT_ENABLED: 'yes' },
+-      name: 'on a toggle neither true nor false',
+-      paths: [['USER_ACTIVE_RUNS_LIMIT_ENABLED']],
+-    },
+-  ])('fails $name', ({ env, paths }) =>
+-    Effect.gen(function* () {
+-      const error = yield* readLimit(env).pipe(Effect.flip)
+-
+-      assert.instanceOf(error, Config.ConfigError)
+-      assert.deepStrictEqual(issuePathsOf(error.cause), paths)
+-    }),
+-  )
++    { enabled: 'true', limit: Option.some(1), name: 'the count set, once enabled' },
++    { enabled: 'false', limit: Option.none(), name: 'none of the count set while off' },
++  ])('gives $name', ({ enabled, limit }) => {
++    const env = { USER_ACTIVE_RUNS_LIMIT: '1', USER_ACTIVE_RUNS_LIMIT_ENABLED: enabled }
++    return Effect.gen(function* () {
++      const read = yield* UserRunLimit
++
++      assert.deepStrictEqual(read, limit)
++    }).pipe(
++      Effect.provide(
++        UserRunLimit.layerFromConfig.pipe(
++          Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(env))),
++        ),
++      ),
++    )
++  })
+ })
+diff --git a/application/core/chat/infra/settings/user-run-limit.ts b/application/core/chat/infra/settings/user-run-limit.ts
+index 67d6bbb1..9cc94cd3 100644
+--- a/application/core/chat/infra/settings/user-run-limit.ts
++++ b/application/core/chat/infra/settings/user-run-limit.ts
+@@ -1,30 +1,22 @@
+-import { Boolean as Bool, Config, Context, Effect, Layer, Option, Schema } from 'effect'
++import { Config, Context, Layer, type Option } from 'effect'
+ 
+-import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
++import { ConfigToggle } from '@app-template/packages/config'
+ 
+-const UserRunLimitEnabled = Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false)))
++import { RunLimit } from '#chat/domain/run-limit/run-limit.model'
+ 
+ /** How many Runs a user may have active at once: none bounds nothing. */
+ export class UserRunLimit extends Context.Service<UserRunLimit, Option.Option<RunLimit>>()(
+   '@app-template/application/core/chat/infra/settings/UserRunLimit',
+ ) {
+   /**
+-   * The owner's two keys: off while `USER_ACTIVE_RUNS_LIMIT_ENABLED` is `false` or unset, the count
+-   * never read; on while it is `true`, `USER_ACTIVE_RUNS_LIMIT` then required, so a toggle on
+-   * without it fails at start.
++   * The owner's two keys, `USER_ACTIVE_RUNS_LIMIT` required once
++   * `USER_ACTIVE_RUNS_LIMIT_ENABLED` is `true`.
+    */
+   static readonly layerFromConfig = Layer.effect(
+     this,
+-    Config.schema(UserRunLimitEnabled, 'USER_ACTIVE_RUNS_LIMIT_ENABLED').pipe(
+-      Config.flatMap((isEnabled) =>
+-        Bool.match(isEnabled, {
+-          onFalse: () => Config.succeed(Option.none<RunLimit>()),
+-          onTrue: () =>
+-            Config.schema(RunLimit, 'USER_ACTIVE_RUNS_LIMIT').pipe(
+-              Config.map((limit) => Option.some(limit)),
+-            ),
+-        }),
+-      ),
++    ConfigToggle.build(
++      'USER_ACTIVE_RUNS_LIMIT_ENABLED',
++      Config.schema(RunLimit, 'USER_ACTIVE_RUNS_LIMIT'),
+     ),
+   )
+ }
+diff --git a/application/supporting/usage/__tests__/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.test.ts b/application/supporting/usage/__tests__/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.test.ts
+index 5d5aaf75..4a34ebb1 100644
+--- a/application/supporting/usage/__tests__/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.test.ts
++++ b/application/supporting/usage/__tests__/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.test.ts
+@@ -1,63 +1,28 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Config, ConfigProvider, Effect, Layer, Option } from 'effect'
+-
+-import { issuePathsOf } from '@app-template/packages/testing'
++import { ConfigProvider, Effect, Layer, Option } from 'effect'
+ 
+ import { LlmUsageGlobalBudget } from '#usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget'
+ 
+-/** The budget `layerFromConfig` gives over the environment `env`. */
+-const readBudget = (env: Record<string, string>) => {
+-  const budgetFromEnv = LlmUsageGlobalBudget.layerFromConfig.pipe(
+-    Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(env))),
+-  )
+-  return Effect.gen(function* () {
+-    return yield* LlmUsageGlobalBudget
+-  }).pipe(Effect.provide(budgetFromEnv))
+-}
+-
+ describe('LlmUsageGlobalBudget.layerFromConfig', () => {
+-  it.effect.each([
+-    { env: {}, name: 'unset' },
+-    {
+-      env: { GLOBAL_BUDGET_PER_DAY_ENABLED: 'false', GLOBAL_BUDGET_PER_DAY_USD: 'abc' },
+-      name: 'off',
+-    },
+-  ])('gives none while the toggle is $name, reading no dollars', ({ env }) =>
+-    Effect.gen(function* () {
+-      const budget = yield* readBudget(env)
+-
+-      assert.deepStrictEqual(budget, Option.none())
+-    }),
+-  )
+-
+-  it.effect('gives the dollars the owner sets, in nanousd, once enabled', () =>
+-    Effect.gen(function* () {
+-      const budget = yield* readBudget({
+-        GLOBAL_BUDGET_PER_DAY_ENABLED: 'true',
+-        GLOBAL_BUDGET_PER_DAY_USD: '5',
+-      })
+-
+-      assert.deepStrictEqual(budget, Option.some(5_000_000_000))
+-    }),
+-  )
+-
+   it.effect.each([
+     {
+-      env: { GLOBAL_BUDGET_PER_DAY_ENABLED: 'true' },
+-      name: 'enabled without the dollars',
+-      paths: [['GLOBAL_BUDGET_PER_DAY_ENABLED'], ['GLOBAL_BUDGET_PER_DAY_USD']],
++      budget: Option.some(5_000_000_000),
++      enabled: 'true',
++      name: 'the dollars set, in nanousd, once enabled',
+     },
+-    {
+-      env: { GLOBAL_BUDGET_PER_DAY_ENABLED: 'yes', GLOBAL_BUDGET_PER_DAY_USD: '5' },
+-      name: 'on a toggle neither true nor false',
+-      paths: [['GLOBAL_BUDGET_PER_DAY_ENABLED'], ['GLOBAL_BUDGET_PER_DAY_ENABLED']],
+-    },
+-  ])('fails $name', ({ env, paths }) =>
+-    Effect.gen(function* () {
+-      const error = yield* readBudget(env).pipe(Effect.flip)
+-
+-      assert.instanceOf(error, Config.ConfigError)
+-      assert.deepStrictEqual(issuePathsOf(error.cause), paths)
+-    }),
+-  )
++    { budget: Option.none(), enabled: 'false', name: 'none of the dollars set while off' },
++  ])('gives $name', ({ budget, enabled }) => {
++    const env = { GLOBAL_BUDGET_PER_DAY_ENABLED: enabled, GLOBAL_BUDGET_PER_DAY_USD: '5' }
++    return Effect.gen(function* () {
++      const read = yield* LlmUsageGlobalBudget
++
++      assert.deepStrictEqual(read, budget)
++    }).pipe(
++      Effect.provide(
++        LlmUsageGlobalBudget.layerFromConfig.pipe(
++          Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(env))),
++        ),
++      ),
++    )
++  })
+ })
+diff --git a/application/supporting/usage/__tests__/services/facade/user-llm-usage-calculator/user-llm-usage-limit.test.ts b/application/supporting/usage/__tests__/services/facade/user-llm-usage-calculator/user-llm-usage-limit.test.ts
+index 7847b796..630f9f3e 100644
+--- a/application/supporting/usage/__tests__/services/facade/user-llm-usage-calculator/user-llm-usage-limit.test.ts
++++ b/application/supporting/usage/__tests__/services/facade/user-llm-usage-calculator/user-llm-usage-limit.test.ts
+@@ -1,60 +1,28 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Config, ConfigProvider, Effect, Layer, Option } from 'effect'
+-
+-import { issuePathsOf } from '@app-template/packages/testing'
++import { ConfigProvider, Effect, Layer, Option } from 'effect'
+ 
+ import { UserLlmUsageLimit } from '#usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit'
+ 
+-/** The limit `layerFromConfig` gives over the environment `env`. */
+-const readLimit = (env: Record<string, string>) => {
+-  const limitFromEnv = UserLlmUsageLimit.layerFromConfig.pipe(
+-    Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(env))),
+-  )
+-  return Effect.gen(function* () {
+-    return yield* UserLlmUsageLimit
+-  }).pipe(Effect.provide(limitFromEnv))
+-}
+-
+ describe('UserLlmUsageLimit.layerFromConfig', () => {
+-  it.effect.each([
+-    { env: {}, name: 'unset' },
+-    { env: { USER_SPEND_LIMIT_ENABLED: 'false', USER_SPEND_LIMIT_USD: 'abc' }, name: 'off' },
+-  ])('gives none while the toggle is $name, reading no dollars', ({ env }) =>
+-    Effect.gen(function* () {
+-      const limit = yield* readLimit(env)
+-
+-      assert.deepStrictEqual(limit, Option.none())
+-    }),
+-  )
+-
+-  it.effect('gives the dollars the owner sets, in nanousd, once enabled', () =>
+-    Effect.gen(function* () {
+-      const limit = yield* readLimit({
+-        USER_SPEND_LIMIT_ENABLED: 'true',
+-        USER_SPEND_LIMIT_USD: '0.05',
+-      })
+-
+-      assert.deepStrictEqual(limit, Option.some(50_000_000))
+-    }),
+-  )
+-
+   it.effect.each([
+     {
+-      env: { USER_SPEND_LIMIT_ENABLED: 'true' },
+-      name: 'enabled without the dollars',
+-      paths: [['USER_SPEND_LIMIT_ENABLED'], ['USER_SPEND_LIMIT_USD']],
++      enabled: 'true',
++      limit: Option.some(50_000_000),
++      name: 'the dollars set, in nanousd, once enabled',
+     },
+-    {
+-      env: { USER_SPEND_LIMIT_ENABLED: 'yes', USER_SPEND_LIMIT_USD: '5' },
+-      name: 'on a toggle neither true nor false',
+-      paths: [['USER_SPEND_LIMIT_ENABLED'], ['USER_SPEND_LIMIT_ENABLED']],
+-    },
+-  ])('fails $name', ({ env, paths }) =>
+-    Effect.gen(function* () {
+-      const error = yield* readLimit(env).pipe(Effect.flip)
+-
+-      assert.instanceOf(error, Config.ConfigError)
+-      assert.deepStrictEqual(issuePathsOf(error.cause), paths)
+-    }),
+-  )
++    { enabled: 'false', limit: Option.none(), name: 'none of the dollars set while off' },
++  ])('gives $name', ({ enabled, limit }) => {
++    const env = { USER_SPEND_LIMIT_ENABLED: enabled, USER_SPEND_LIMIT_USD: '0.05' }
++    return Effect.gen(function* () {
++      const read = yield* UserLlmUsageLimit
++
++      assert.deepStrictEqual(read, limit)
++    }).pipe(
++      Effect.provide(
++        UserLlmUsageLimit.layerFromConfig.pipe(
++          Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown(env))),
++        ),
++      ),
++    )
++  })
+ })
+diff --git a/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts b/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts
+index 4158a2a5..34ecfdd6 100644
+--- a/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts
++++ b/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts
+@@ -1,22 +1,12 @@
+-import { Config, Context, Layer, Option, Schema } from 'effect'
++import { Config, Context, Layer, type Option } from 'effect'
++
++import { ConfigToggle } from '@app-template/packages/config'
+ 
+ import {
+   type LlmUsageLimit,
+   LlmUsageLimitFromUsd,
+ } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ 
+-/**
+- * The owner's two keys, one of two shapes: off (`false` or unset, the dollars never read) or on
+- * (`true`), whose dollars are then required, so a toggle on without them fails at start.
+- */
+-const LlmUsageGlobalBudgetEnv = Schema.Union([
+-  Schema.Struct({ GLOBAL_BUDGET_PER_DAY_ENABLED: Schema.optional(Schema.Literal(false)) }),
+-  Schema.Struct({
+-    GLOBAL_BUDGET_PER_DAY_ENABLED: Schema.Literal(true),
+-    GLOBAL_BUDGET_PER_DAY_USD: LlmUsageLimitFromUsd,
+-  }),
+-])
+-
+ /** What all users together may spend in a term before an ask is refused: none bounds nothing. */
+ export class LlmUsageGlobalBudget extends Context.Service<
+   LlmUsageGlobalBudget,
+@@ -24,15 +14,15 @@ export class LlmUsageGlobalBudget extends Context.Service<
+ >()(
+   '@app-template/application/supporting/usage/services/facade/llm-usage-global-budget-limiter/LlmUsageGlobalBudget',
+ ) {
+-  /** None unless `GLOBAL_BUDGET_PER_DAY_ENABLED` is `true`, then `GLOBAL_BUDGET_PER_DAY_USD`. */
++  /**
++   * The owner's two keys, `GLOBAL_BUDGET_PER_DAY_USD` required once
++   * `GLOBAL_BUDGET_PER_DAY_ENABLED` is `true`.
++   */
+   static readonly layerFromConfig = Layer.effect(
+     this,
+-    Config.schema(LlmUsageGlobalBudgetEnv).pipe(
+-      Config.map((env) =>
+-        'GLOBAL_BUDGET_PER_DAY_USD' in env
+-          ? Option.some(env.GLOBAL_BUDGET_PER_DAY_USD)
+-          : Option.none(),
+-      ),
++    ConfigToggle.build(
++      'GLOBAL_BUDGET_PER_DAY_ENABLED',
++      Config.schema(LlmUsageLimitFromUsd, 'GLOBAL_BUDGET_PER_DAY_USD'),
+     ),
+   )
+ }
+diff --git a/application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit.ts b/application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit.ts
+index f4d32058..0326e18c 100644
+--- a/application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit.ts
++++ b/application/supporting/usage/services/facade/user-llm-usage-calculator/user-llm-usage-limit.ts
+@@ -1,22 +1,12 @@
+-import { Config, Context, Layer, Option, Schema } from 'effect'
++import { Config, Context, Layer, type Option } from 'effect'
++
++import { ConfigToggle } from '@app-template/packages/config'
+ 
+ import {
+   type LlmUsageLimit,
+   LlmUsageLimitFromUsd,
+ } from '#usage/domain/llm-usage-limit/llm-usage-limit.model'
+ 
+-/**
+- * The owner's two keys, one of two shapes: off (`false` or unset, the dollars never read) or on
+- * (`true`), whose dollars are then required, so a toggle on without them fails at start.
+- */
+-const UserLlmUsageLimitEnv = Schema.Union([
+-  Schema.Struct({ USER_SPEND_LIMIT_ENABLED: Schema.optional(Schema.Literal(false)) }),
+-  Schema.Struct({
+-    USER_SPEND_LIMIT_ENABLED: Schema.Literal(true),
+-    USER_SPEND_LIMIT_USD: LlmUsageLimitFromUsd,
+-  }),
+-])
+-
+ /** How much a user may spend in their period before an ask is refused: none bounds nothing. */
+ export class UserLlmUsageLimit extends Context.Service<
+   UserLlmUsageLimit,
+@@ -25,16 +15,15 @@ export class UserLlmUsageLimit extends Context.Service<
+   '@app-template/application/supporting/usage/services/facade/user-llm-usage-calculator/UserLlmUsageLimit',
+ ) {
+   /**
+-   * The owner's setting: none unless `USER_SPEND_LIMIT_ENABLED` is `true`, then
+-   * `USER_SPEND_LIMIT_USD` in dollars, read as it is built, so a Lambda's init reads them at the
+-   * plan and Alchemy's config hook binds the deployer's into it.
++   * The owner's two keys, `USER_SPEND_LIMIT_USD` required once `USER_SPEND_LIMIT_ENABLED` is
++   * `true`. The toggle, and the dollars once it is on, are read as the layer is built, so a
++   * Lambda's init reads them at the plan and Alchemy's config hook binds the deployer's into it.
+    */
+   static readonly layerFromConfig = Layer.effect(
+     this,
+-    Config.schema(UserLlmUsageLimitEnv).pipe(
+-      Config.map((env) =>
+-        'USER_SPEND_LIMIT_USD' in env ? Option.some(env.USER_SPEND_LIMIT_USD) : Option.none(),
+-      ),
++    ConfigToggle.build(
++      'USER_SPEND_LIMIT_ENABLED',
++      Config.schema(LlmUsageLimitFromUsd, 'USER_SPEND_LIMIT_USD'),
+     ),
+   )
+ }
+diff --git a/docs/knowledge/roadmap.md b/docs/knowledge/roadmap.md
+index 0a58d920..1b6f5bcc 100644
+--- a/docs/knowledge/roadmap.md
++++ b/docs/knowledge/roadmap.md
+@@ -975,13 +975,8 @@ Limits:
+   (`application/core/chat/services/run-limiter.ts:37-39`; the
+   owner, 2026-12-16).
+ - The global budget's own brand: `LlmUsageGlobalBudget` holds the user's `LlmUsageLimit`
+-  (`application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts:18-20`),
++  (`application/supporting/usage/services/facade/llm-usage-global-budget-limiter/llm-usage-global-budget.ts:11-14`),
+   so a budget and a user's limit pass for each other (the owner, 2026-12-16).
+-- A toggle read into an `Option` has three copies (L4, L5, L7; Design):
+-  `user-llm-usage-limit.ts`, `infra/settings/user-run-limit.ts`, `llm-usage-global-budget.ts`, each
+-  provided in `apps/api/api.layer.ts:62-66`; usage's two read it by a union of two shapes, the
+-  chat's reads the toggle, unset as `false`, then the count by `Config.flatMap` only while it is
+-  on, the form usage's two are still to take.
+ - The limits changed at runtime without a deploy: a flag service (AWS AppConfig, LaunchDarkly,
+   OpenFeature) or an own admin page, raised by the owner 2026-12-13. Research of 2026-12-13: when
+   the owner needs such a change twice, a row in Postgres read through a service with a TTL cache
+diff --git a/packages/config/__tests__/config-toggle.test.ts b/packages/config/__tests__/config-toggle.test.ts
+new file mode 100644
+index 00000000..4df7435d
+--- /dev/null
++++ b/packages/config/__tests__/config-toggle.test.ts
+@@ -0,0 +1,50 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Config, ConfigProvider, Effect, Option, Schema } from 'effect'
++
++import { issuePathsOf } from '@app-template/packages/testing'
++
++import { ConfigToggle } from '#config/config-toggle'
++
++const count = ConfigToggle.build('COUNT_ENABLED', Config.schema(Schema.NumberFromString, 'COUNT'))
++
++describe('ConfigToggle.build', () => {
++  // No variable is `undefined`, as a process's environment with none has no node at its root,
++  // where `{}` is a record to read.
++  it.effect.each([
++    { env: undefined, name: 'no variable is set' },
++    { env: { COUNT: 'abc' }, name: 'the toggle is unset' },
++    { env: { COUNT: 'abc', COUNT_ENABLED: 'false' }, name: 'the toggle is false' },
++  ])('gives none while $name, reading no setting', ({ env }) =>
++    Effect.gen(function* () {
++      const read = yield* count.parse(ConfigProvider.fromUnknown(env))
++
++      assert.deepStrictEqual(read, Option.none())
++    }),
++  )
++
++  it.effect('gives the setting while the toggle is true', () =>
++    Effect.gen(function* () {
++      const env = { COUNT: '5', COUNT_ENABLED: 'true' }
++
++      const read = yield* count.parse(ConfigProvider.fromUnknown(env))
++
++      assert.deepStrictEqual(read, Option.some(5))
++    }),
++  )
++
++  it.effect.each([
++    { env: { COUNT_ENABLED: 'true' }, name: 'a toggle on without its setting', path: 'COUNT' },
++    {
++      env: { COUNT: '5', COUNT_ENABLED: 'yes' },
++      name: 'a toggle neither true nor false',
++      path: 'COUNT_ENABLED',
++    },
++  ])('fails $name, naming $path alone', ({ env, path }) =>
++    Effect.gen(function* () {
++      const error = yield* count.parse(ConfigProvider.fromUnknown(env)).pipe(Effect.flip)
++
++      assert.instanceOf(error, Config.ConfigError)
++      assert.deepStrictEqual(issuePathsOf(error.cause), [[path]])
++    }),
++  )
++})
+diff --git a/packages/config/config-toggle.ts b/packages/config/config-toggle.ts
+new file mode 100644
+index 00000000..8ce38646
+--- /dev/null
++++ b/packages/config/config-toggle.ts
+@@ -0,0 +1,22 @@
++import { Boolean as Bool, Config, Option, Schema } from 'effect'
++
++/** A setting its owner turns on by a key of its own. */
++export class ConfigToggle {
++  /**
++   * `setting` while the key `toggle` is `true`, failing where it is missing or wrong; none while
++   * the toggle is `false` or unset, `setting` never read.
++   */
++  static readonly build = <A>(
++    toggle: string,
++    setting: Config.Config<A>,
++  ): Config.Config<Option.Option<A>> =>
++    Config.schema(Schema.Boolean, toggle).pipe(
++      Config.withDefault(false),
++      Config.flatMap((isOn) =>
++        Bool.match(isOn, {
++          onFalse: () => Config.succeed(Option.none<A>()),
++          onTrue: () => Config.map(setting, (value) => Option.some(value)),
++        }),
++      ),
++    )
++}
+diff --git a/packages/config/index.ts b/packages/config/index.ts
+index ecfa3cc6..4740d492 100644
+--- a/packages/config/index.ts
++++ b/packages/config/index.ts
+@@ -5,3 +5,4 @@ export {
+   ConfigFields,
+   type ConfigFieldsOf,
+ } from '#config/config-fields'
++export { ConfigToggle } from '#config/config-toggle'

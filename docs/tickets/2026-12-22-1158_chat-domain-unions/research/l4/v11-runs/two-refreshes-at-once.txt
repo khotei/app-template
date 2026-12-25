@@ -1,0 +1,4 @@
+
+PROBE both update one price: stored | died: NoSuchElementError: NoSuchElementError | rows [{"i":2010,"m":"claude-sonnet-5-5"}]
+PROBE both create one price: stored | died: effect/sql/SqlError: PgConnection: Query failed | rows [{"i":2000,"m":"claude-sonnet-5-5"},{"i":100,"m":"claude-haiku-5-5"}]
+PROBE both create one and update one: stored | died: effect/sql/SqlError: PgConnection: Query failed | rows [{"i":100,"m":"claude-haiku-5-5"},{"i":2010,"m":"claude-sonnet-5-5"}]

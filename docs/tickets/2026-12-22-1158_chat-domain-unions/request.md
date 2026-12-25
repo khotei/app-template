@@ -4073,3 +4073,10 @@ Sent on 2026-12-24, after the answer to part 394.
 
 > Что там проверяет вот активный шейпер? Вот мы уже сутки, наверное, запускали разные шейперы, разные вещи. Что там он проверяет, уже чего мы еще не знаем. Уже столько токенов потрачено. Столько времени это потрачено. У меня даже ресет есть, но я не понимаю. Я уверен, что просто в итоге мы все равно будем это все потом рефакторить. Даже после такого количества токенов, затраченного на все эти шейперы, аудиторы, ревьюверы, ресерчеры и прочее.
 
+## Part 396 — the owner starts the session after his restart (verbatim)
+
+Sent on 2026-12-24 at about 21:00, in a new session after the restart of parts 392 to 394, as the
+lab skill's command with no move named; Docker Desktop was not running.
+
+> /lab chat-domain-unions
+

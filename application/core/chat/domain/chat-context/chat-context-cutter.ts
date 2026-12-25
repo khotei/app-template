@@ -9,7 +9,7 @@ import { Run } from '#chat/domain/run/run.model'
 /** A cut a reply calls for: what its summary is asked from, and the messages that remain. */
 export interface ChatContextCut {
   /** Opened by the summary the context held, so the new summary carries it over. */
-  readonly summarised: ReadonlyArray<ContextMessage>
+  readonly toSummarise: ReadonlyArray<ContextMessage>
   /** The first is the context's new head. */
   readonly remain: Arr.NonEmptyReadonlyArray<Message>
 }
@@ -23,10 +23,10 @@ const keepShare = 0.3
  */
 const buildTokensSize = (message: Message): number =>
   Message.match(message, {
-    assistant: ({ run }) => ChatContextPolicy.buildUsageTokensSize(run.usage),
+    assistant: ({ run }) => ChatContextPolicy.buildSize(run.usage),
     user: ({ run }) =>
       Run.match(run, {
-        completed: ({ usage }) => ChatContextPolicy.buildUsageTokensSize(usage),
+        completed: ({ usage }) => ChatContextPolicy.buildSize(usage),
         failed: () => 0,
         queued: () => 0,
         started: () => 0,
@@ -78,7 +78,7 @@ export class ChatContextCutter {
    * split drops none, so a cut always summarises something. None while the reply is within that
    * share, and for a context with no message.
    */
-  static readonly cut = (
+  static readonly cutIfDue = (
     messages: ReadonlyArray<Message>,
     {
       context,
@@ -90,7 +90,7 @@ export class ChatContextCutter {
       readonly usage: ContextUsage
     },
   ): Option.Option<ChatContextCut> => {
-    if (!ChatContextPolicy.isOverLimit(usage, { tokensLimit })) return Option.none()
+    if (!ChatContextPolicy.isCutDue(usage, { tokensLimit })) return Option.none()
 
     const { dropped, remain } = splitToCompact(messages, tokensLimit)
     return Arr.match(remain, {
@@ -98,7 +98,7 @@ export class ChatContextCutter {
       onNonEmpty: (remain) =>
         Option.some({
           remain,
-          summarised: ChatContextBuilder.build(
+          toSummarise: ChatContextBuilder.build(
             context,
             Arr.match(dropped, { onEmpty: () => remain, onNonEmpty: (nonEmpty) => nonEmpty }),
           ),

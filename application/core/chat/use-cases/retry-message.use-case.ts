@@ -4,12 +4,13 @@ import type {
   LlmUsageGlobalBudgetReachedError,
   LlmUsageLimitReachedError,
 } from '@app-template/application/usage/domain'
+import { SchemaModel } from '@app-template/packages/schema'
 
-import { ChatRetry } from '#chat/domain/chat/chat-retry'
 import type { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
 import type { RunLimitReachedError } from '#chat/domain/run-limit/run-limit.model'
 import { RunFactory } from '#chat/domain/run/run-factory'
-import type { Run, RunNotRetryableError } from '#chat/domain/run/run.model'
+import { RunRetry } from '#chat/domain/run/run-retry'
+import { QueuedRun, type Run, type RunNotRetryableError } from '#chat/domain/run/run.model'
 import { ChatRepository } from '#chat/infra/data/chat.repository'
 import { RunRepository } from '#chat/infra/data/run.repository'
 import { MessageRetried } from '#chat/infra/queues/chat.events'
@@ -53,9 +54,18 @@ export class RetryMessageUseCase extends Context.Service<
      */
     const retry = Effect.fn('RetryMessageUseCase.retry')(function* (where: RetryMessageWhere) {
       const chat = yield* chats.getOne({ id: where.id, userId: where.userId })
-      const failed = yield* Effect.fromResult(ChatRetry.ensureAllowed(chat))
+      const createRun = SchemaModel.generateMinted(QueuedRun).pipe(
+        Effect.flatMap((minted) => Effect.fromResult(RunRetry.createQueuedRun(chat, minted))),
+      )
+
+      /*
+       * Made twice, as the ask's message: first for its refusal alone, which comes before a
+       * limit's; then for the Run stored, dated after the limits' wait so it is the chat's newest.
+       */
+      yield* createRun
       yield* limiter.ensureWithinLimits(where.userId).pipe(Effect.interruptible)
-      const queued = yield* runs.insert(ChatRetry.buildRunFields(failed))
+      const queued = yield* createRun
+      yield* runs.insert(queued)
 
       const event = new MessageRetried({
         ...Struct.pick(queued, ['chatId', 'userId']),
@@ -63,13 +73,12 @@ export class RetryMessageUseCase extends Context.Service<
       })
       /*
        * Unheard, the Run would stay queued: SQS's refusal fails it as stored, with its full text.
-       * One a worker settled meanwhile, as SQS took the event after all, dies on the write's guard.
+       * One a worker finished meanwhile, as SQS took the event after all, dies on the write's guard.
        */
       return yield* retries.send(event).pipe(
         Effect.as(queued),
         Effect.catchTag('QueueError', (error) =>
-          runs.update(RunFactory.fail(queued, Cause.fail(error)), {
-            id: queued.id,
+          runs.update(RunFactory.moveToFailed(queued, Cause.fail(error)), {
             status: [queued.status],
           }),
         ),

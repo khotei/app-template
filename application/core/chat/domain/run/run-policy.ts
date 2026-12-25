@@ -1,17 +1,10 @@
-import { Result } from 'effect'
+import { activeRunStatuses, Run } from '#chat/domain/run/run.model'
 
-import { type ActiveRun, Run, RunNotFoundError } from '#chat/domain/run/run.model'
-
-/** The checks a Run passes before a move; each refuses or hands its narrowed Run back. */
+/** Which Runs a reply may take up and a retry may follow. */
 export class RunPolicy {
-  /** A reply takes its user message's newest Run while it is active; any other is no active Run. */
-  static readonly ensureActive = (newestRun: Run): Result.Result<ActiveRun, RunNotFoundError> =>
-    Run.match(newestRun, {
-      completed: ({ userMessageId }) =>
-        Result.fail(new RunNotFoundError({ where: { userMessageId } })),
-      failed: ({ userMessageId }) =>
-        Result.fail(new RunNotFoundError({ where: { userMessageId } })),
-      queued: (queued) => Result.succeed(queued),
-      started: (started) => Result.succeed(started),
-    })
+  /** A Run still in flight. */
+  static readonly isActive = Run.isAnyOf(activeRunStatuses)
+
+  /** A Run that left its user message with no reply. */
+  static readonly isRetryable = Run.isAnyOf(['failed'])
 }

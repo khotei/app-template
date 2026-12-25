@@ -15,6 +15,7 @@ import {
   Sink,
   Stream,
   String as Str,
+  UndefinedOr,
 } from 'effect'
 
 export interface PutOptions {
@@ -57,18 +58,17 @@ class ObjectMetadata {
   }: {
     readonly ContentType?: string | undefined
     readonly ContentDisposition?: string | undefined
-  }) =>
-    Effect.fromNullishOr(ContentType).pipe(
-      Effect.map((contentType): ObjectHead => ({
+  }): Option.Option<ObjectHead> =>
+    Option.fromNullishOr(ContentType).pipe(
+      Option.map((contentType) => ({
         contentType,
         fileName: ObjectMetadata.buildInlineFileName(ContentDisposition),
       })),
     )
 
   static readonly build = ({ contentType, fileName }: PutOptions) => ({
-    ContentDisposition: Option.fromNullishOr(fileName).pipe(
-      Option.map((name) => ObjectMetadata.buildInlineDisposition(name)),
-      Option.getOrUndefined,
+    ContentDisposition: UndefinedOr.map(fileName, (name) =>
+      ObjectMetadata.buildInlineDisposition(name),
     ),
     ContentType: contentType,
   })
@@ -179,7 +179,7 @@ export class S3Bucket extends Context.Service<
 
     const buildObjectRef = (key: string) => ({ Bucket: bucket, Key: key })
 
-    function createUpload(key: string, options: PutOptions) {
+    function buildUpload(key: string, options: PutOptions) {
       const ref = buildObjectRef(key)
       const headers = ObjectMetadata.build(options)
 
@@ -246,7 +246,7 @@ export class S3Bucket extends Context.Service<
       content: Stream.Stream<Uint8Array, E>,
       options: PutOptions,
     ) {
-      const upload = createUpload(key, options)
+      const upload = buildUpload(key, options)
       const state = yield* content.pipe(
         ObjectUpload.cutParts,
         Stream.runFoldEffect(
@@ -260,7 +260,10 @@ export class S3Bucket extends Context.Service<
     const download = Effect.fn('S3Bucket.download')(
       (key: string) => s3.getObject(buildObjectRef(key)),
       Effect.flatMap((object) =>
-        Effect.all({ blob: readBody(object), head: ObjectMetadata.decode(object) }),
+        Effect.all({
+          blob: readBody(object),
+          head: Effect.fromOption(ObjectMetadata.decode(object)),
+        }),
       ),
       Effect.asSome,
       Effect.catchTag('NoSuchKey', () => Effect.succeedNone),
@@ -269,7 +272,7 @@ export class S3Bucket extends Context.Service<
 
     const head = Effect.fn('S3Bucket.head')(
       (key: string) => s3.headObject(buildObjectRef(key)),
-      Effect.flatMap((object) => ObjectMetadata.decode(object)),
+      Effect.flatMap((object) => Effect.fromOption(ObjectMetadata.decode(object))),
       Effect.asSome,
       Effect.catchTag('NotFound', () => Effect.succeedNone),
       Effect.orDie,

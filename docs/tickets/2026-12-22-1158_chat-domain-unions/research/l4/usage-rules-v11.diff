@@ -1,0 +1,103 @@
+diff --git a/.claude/rules/data/repositories.md b/.claude/rules/data/repositories.md
+index 7c015a35..81eaf520 100644
+--- a/.claude/rules/data/repositories.md
++++ b/.claude/rules/data/repositories.md
+@@ -89,7 +89,9 @@ paths:
+ - **Requirement:** it is made from a read right before the write (`{ ...order, note }`), after any
+   call to the outside and inside the transaction where one is open; where a rival's change must
+   win or must stop the write, the update states that column as read as its condition.
+-- **Applicability:** a record a move of its status made is written under the status it left.
++- **Applicability:** a record a move of its status made is written under the status it left. A copy
++  written under its update time as read may be older than a call to the outside: any change since
++  moved that time, so the write stops (`update(prices, { updatedAt: [read.updatedAt] })`).
+ - **Purpose:** the write puts back every column as the copy holds it, so the older the copy, the
+   more changes of others it undoes; one made between that read and the write is still lost, but
+   for a column the condition names.
+diff --git a/application/CLAUDE.md b/application/CLAUDE.md
+index 95107608..48cbe9d8 100644
+--- a/application/CLAUDE.md
++++ b/application/CLAUDE.md
+@@ -13,8 +13,9 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   the folder naming the kind), `infra/` (`data/` the repositories of the tables it writes,
+   `queues/` with `<module>.events.ts`, `<module>.queues.ts` and the entry `/queues`,
+   `adapters/`, `settings/`) and its entry `index.ts`.
+-- `user` and `usage` hold `domain/`, `data/` (entities and repositories) and `services/facade/`
+-  (what the root `index.ts` exports), usage also `services/<model>/` and `adapters/`; `identity`
++- `user` and `usage` hold `domain/`, `data/` (repositories, in user their entity too) and
++  `services/facade/` (what the root `index.ts` exports), usage also `services/<model>/` and
++  `adapters/`; `identity`
+   holds `domain/` and `services/facade/`. Their services are `.service`; a file added to one
+   follows its module's layout, and a queue of any module sits in its `infra/queues/`.
+   `__tests__/` mirrors a module, its support entry `/testing`. Only an entry is an `index.ts`,
+@@ -23,8 +24,9 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   `domain/`; `services/` import `domain/`, `infra/data/` and `infra/settings/`, and
+   `infra/queues/` or `infra/adapters/` only in a role service a process provides one for;
+   `use-cases/` import those and `services/`; `controllers/` import those and `use-cases/`.
+-- Inside user's, usage's and identity's layout, `domain/` and `data/` import none of its other
+-  folders; `adapters/` import its `domain/`, never `services/`; `services/` import `domain/` and
++- Inside user's, usage's and identity's layout, `domain/` and user's `data/` import none of its
++  other folders; usage's `data/` imports its `domain/`, as chat's `infra/` does; `adapters/` import
++  its `domain/`, never `services/`; `services/` import `domain/` and
+   `data/`, and `adapters/` only in a role service a process provides one for.
+ - Only a module's `data/` or `infra/data/` imports `drizzle-orm`; of the workspaces it imports only
+   `@app-template/kernel/data` and `@app-template/packages/{db,schema}`, and no `@effect/*`
+@@ -60,8 +62,8 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+   derives a number, a sum or a window from records, writing nothing (`get<Value>`); `Reader`, it
+   reads stored records as they are and hands them on, deriving nothing (`read`); `Summariser`, it
+   asks the language model for a summary and returns it (`summarise`). No role: a setting, a
+-  package's or kernel part's `.client`, a script's `<topic>.service.ts`; user's and usage's Stores
+-  are the older form of a repository.
++  package's or kernel part's `.client`, a script's `<topic>.service.ts`; user's Store
++  is the older form of a repository.
+ - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
+   `<Model>Factory`, pure (`create<What>`, `moveTo<Status>`); `<Model><Value>` for one value
+   (`build`); in usage also `<Model>State`. A group that applies policies and calls factories is
+@@ -81,7 +83,7 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ - A transaction opens only through `DbTransaction.run` (`packages/db`), piped on the writes or as
+   the `Effect.fn`'s last argument; a `run` inside a `run` is a savepoint of the outer one. Of
+   `@app-template/packages/db` a service takes `DbTransaction` alone.
+-- A repository, and in user and usage a Store, codes rows only through `SchemaRowCodec`
++- A repository, and in user a Store, codes rows only through `SchemaRowCodec`
+   (`packages/schema`: `decodeOne`, `decodeMany`, `decodeUnknownOne`, `decodeUnknownMany`,
+   `encodeInsert`, `makeInsert`, `makeUpdate`, which renews `updatedAt`); `SchemaCodec` is never
+   called at a repository or a service.
+@@ -99,18 +101,14 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
+ 
+ ## Data
+ 
+-- Chat's repositories answer the model through `SchemaRowCodec`, with no entity; their where is a
+-  pick of the model, which the kernel's `Where.encode` turns into Drizzle's filter.
+-- In user's and usage's `data/`: `<Name>Entity` with its `Where` and `Set`, and
+-  `<Name>Repository`; an entity file's shaping values are statics of `<Name>Statement`
+-  (`setColumns`, the columns an update writes, the repository's own check); orders share the
+-  kernel's `EntityOrder`. Besides packages, an entity imports only tables and entities, never a
+-  model.
+-- There, a repository's where is Drizzle's filter, its key required by `Keyed` (one member per
+-  key), a plain value, or `{ in: […] }` where a read takes several of one key; the kernel's
+-  `Where.encode` builds it from a service's where (none → `{ isNull: true }`, a list → `{ in }`,
+-  a range → `{ gte, lte }`, a `DateTime` → a `Date`), and `DbFilter.encode` renders it for a
+-  core-builder statement.
++- Chat's and usage's repositories answer the model through `SchemaRowCodec`, with no entity; their
++  where is a pick of the model, which the kernel's `Where.encode` turns into Drizzle's filter
++  (none → `{ isNull: true }`, a list → `{ in }`, a range → `{ gte, lte }`, a `DateTime` → a
++  `Date`) and `DbFilter.encode` renders for a core-builder statement; orders share the kernel's
++  `EntityOrder`.
++- In user's `data/`: `<Name>Entity` with its `Where`, Drizzle's filter, its key required by `Keyed`
++  (one member per key), and `<Name>Repository`. Besides packages, an entity imports only tables and
++  entities, never a model.
+ 
+ ## Tests
+ 
+diff --git a/kernel/CLAUDE.md b/kernel/CLAUDE.md
+index 91dc0966..9b1a3cdc 100644
+--- a/kernel/CLAUDE.md
++++ b/kernel/CLAUDE.md
+@@ -25,7 +25,7 @@ queue's class (`MessageQueue.Class`).
+ - One data layer for every module: every table, with foreign keys across modules, in
+   `kernel/data` and the `public` schema; never a schema or typed Drizzle per module. A table is
+   `data/<topic>/<entity>.table.ts`, in `relations` when a relational query reads or nests it; its
+-  repository (and, in user and usage, its entity) sits in the module that writes it. drizzle-kit
++  repository (and, in user, its entity) sits in the module that writes it. drizzle-kit
+   reads only `kernel/data/*/*.table.ts`.
+ - The data layer speaks its own types: besides packages, a table imports only tables, never a
+   model. So a `check`'s limit or pattern, and a JSON column's shape, are declared in the table's
