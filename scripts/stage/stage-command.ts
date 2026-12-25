@@ -30,9 +30,9 @@ export type AlchemyCommand = {
  */
 export class StageCommand {
   /**
-   * `start-app`'s, a watched run of a tree's stage in `mode`: the repair, then the dev run, which
-   * deploys and watches. Both plan the stack in `mode`, `APP_MODE`, so the repair plans the shape the run
-   * deploys; a destroy plans no shape, deleting what the state holds.
+   * `start-app`'s, a watched run of a tree's stage: the repair, then the dev run, which plans the
+   * stack in `mode`, `APP_MODE`, deploys and watches. The repair, as a destroy, runs no stack's
+   * program and so reads no mode: it recreates what the state holds from the props stored there.
    *
    * WORKAROUND(alchemy-run/alchemy#2822, alchemy-run/alchemy#4090): the repair recreates what a
    * floci restart lost, which `dev` does not; it goes at the release that carries both PRs, the
@@ -44,7 +44,7 @@ export class StageCommand {
   ): Effect.Effect<ReadonlyArray<AlchemyCommand>> =>
     ConfigFields.encode(StageStartEnv)({ APP_MODE: mode }).pipe(
       Effect.map((env) => [
-        { args: ['drift', '--repair', ...appStack], env, stage },
+        { args: ['drift', '--repair', ...appStack], stage },
         { args: ['dev', ...appStack], env, stage },
       ]),
     )

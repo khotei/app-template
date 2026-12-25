@@ -172,7 +172,7 @@ Which suite runs where:
 
 - **One command, three modes.** `make app-start` runs the scripts' `start-app` on the tree's
   stage: it deploys the app stack into floci and watches, the resources the same in each mode, the
-  apps as `MODE` says (`APP_MODE`, which the scripts hand Alchemy's `drift` and `dev` alike):
+  apps as `MODE` says (`APP_MODE`, which the scripts hand Alchemy's `dev`):
 
   | `MODE` | api and worker | web | `.alchemy/app.env` | who starts the apps |
   |---|---|---|---|---|
@@ -240,8 +240,8 @@ Which suite runs where:
   ```sh
   make app-start MODE=local
   # → bun scripts/main.ts start-app --mode local         (-s <stage> when STAGE= is on make's line)
-  # → APP_MODE=local bun --bun runtime/node_modules/.bin/alchemy drift --repair -c
-  runtime/app.stack.ts --stage=<stage>
+  # → bun --bun runtime/node_modules/.bin/alchemy drift --repair -c runtime/app.stack.ts
+  --stage=<stage>
   # → APP_MODE=local bun --bun runtime/node_modules/.bin/alchemy dev -c runtime/app.stack.ts
   --stage=<stage>
   #   (MODE=stack first removes .alchemy/app.env)
@@ -281,8 +281,8 @@ Which suite runs where:
   ```
 
   Why each step is there: the `drift --repair` before `dev` recreates what a restart of floci lost,
-  which `alchemy dev` does not (alchemy-run/alchemy#2822, #4090), and plans in the same
-  `APP_MODE`, or it would plan another shape than the run deploys; `--stage=<stage>` is one token,
+  which `alchemy dev` does not (alchemy-run/alchemy#2822, #4090), from the props the state holds,
+  so it runs no stack's program and takes no `APP_MODE`; `--stage=<stage>` is one token,
   so a stage that reads as a flag is still checked as a name; a `stack` start removes the env file
   first, for one an earlier form of the stack wrote that its state does not hold; each process
   names the root `.env` by `--env-file`, as `bunfig.toml`'s `env = false` loads none by itself

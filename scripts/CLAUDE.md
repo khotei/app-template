@@ -31,8 +31,7 @@ one entry: a target maps its variables to flags and leaves an empty one out.
 - A stage runs under its kind's commands alone (`StagePolicy.ensureKind`): `start-app`,
   `test-e2e` and `reset` take a tree's stage, on floci, and `deploy-app` takes `prod` or a pull
   request's `pr-<n>`, on AWS; each refuses the other's before Alchemy starts. `start-app` hands
-  `drift` and `dev` one `APP_MODE`, so the repair plans the shape the run deploys; a destroy runs
-  no shape.
+  `APP_MODE` to `dev` alone, as `drift` and `destroy` run no stack's program.
 - `deploy-app --yes` approves what a deploy asks: its plan, and a missing or outdated state
   store's bootstrap or upgrade; CI passes it, as Alchemy refuses to deploy without a terminal to
   ask, and a laptop leaves it out to keep that approval.

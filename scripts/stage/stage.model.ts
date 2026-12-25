@@ -3,7 +3,7 @@ import { CliError } from 'effect/cli'
 
 import { AlchemyStage, type StageKind } from '@app-template/kernel/config'
 
-/** What a script hands Alchemy's `drift` and `dev` on a tree's stage: the mode they plan. */
+/** What a script hands Alchemy's `dev` on a tree's stage: the mode it plans the stack in. */
 export const StageStartEnv = AlchemyStage.schema.mapFields(Struct.pick(['APP_MODE']))
 
 /** What `test-e2e` hands its tests: the stage they deploy the e2e stack to. */

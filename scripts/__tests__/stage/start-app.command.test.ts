@@ -20,11 +20,18 @@ const stack = ['-c', 'runtime/app.stack.ts']
 const dotEnv = 'ANTHROPIC_API_KEY=""\nSTAGE="app-template_main"\n'
 const treeDotEnv = layerDotEnvTest(dotEnv)
 
-/** The argv the spawner records for Alchemy's `command`, run in `mode` on `stage`. */
-const buildRun = (command: ReadonlyArray<string>, mode: string, stage: string) => [
+/** The argvs the spawner records for a start of `stage` in `mode`: the repair, then the run. */
+const buildRepair = (stage: string) => [
+  ...alchemy,
+  'drift',
+  '--repair',
+  ...stack,
+  `--stage=${stage}`,
+]
+const buildDev = (stage: string, { mode }: { readonly mode: string }) => [
   `APP_MODE=${mode}`,
   ...alchemy,
-  ...command,
+  'dev',
   ...stack,
   `--stage=${stage}`,
 ]
@@ -39,14 +46,14 @@ describe('start-app', () => {
       )
 
       assert.deepStrictEqual(yield* spawner.calls, [
-        buildRun(['drift', '--repair'], 'dev', 'app-template_flag'),
-        buildRun(['dev'], 'dev', 'app-template_flag'),
+        buildRepair('app-template_flag'),
+        buildDev('app-template_flag', { mode: 'dev' }),
       ])
     }),
   )
 
   it.effect.each([{ mode: 'local' }, { mode: 'stack' }])(
-    "takes the .env's STAGE without a flag and runs both in --mode $mode",
+    "takes the .env's STAGE without a flag and runs dev in --mode $mode",
     ({ mode }) =>
       Effect.gen(function* () {
         const spawner = yield* recordSpawner()
@@ -54,8 +61,8 @@ describe('start-app', () => {
         yield* runCli(['--mode', mode]).pipe(Effect.provide(layerStageCliTest(spawner, treeDotEnv)))
 
         assert.deepStrictEqual(yield* spawner.calls, [
-          buildRun(['drift', '--repair'], mode, 'app-template_main'),
-          buildRun(['dev'], mode, 'app-template_main'),
+          buildRepair('app-template_main'),
+          buildDev('app-template_main', { mode }),
         ])
       }),
   )
@@ -119,9 +126,7 @@ describe('start-app', () => {
 
       assert.instanceOf(error, ChildExitError)
       assert.strictEqual(Runtime.getErrorExitCode(error), 3)
-      assert.deepStrictEqual(yield* spawner.calls, [
-        buildRun(['drift', '--repair'], 'dev', 'app-template_main'),
-      ])
+      assert.deepStrictEqual(yield* spawner.calls, [buildRepair('app-template_main')])
     }),
   )
 })

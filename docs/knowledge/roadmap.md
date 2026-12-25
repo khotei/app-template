@@ -1134,14 +1134,14 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
 - `Effect.all(workerFunctions)` runs `Effect.all` over a list mapped to effects in another file,
   where its two neighbours read `Effect.forEach` since L13 and L14
   (`effect-module-for-the-shape`); whether the `Output`-typed results allow it was not checked
-  (the close's Intent pass) — `runtime/app.stack.ts:129`, `runtime/apps/workers.app.ts:30` — open
+  (the close's Intent pass) — `runtime/app.stack.ts`, `runtime/apps/workers.app.ts:30` — open
 - Both callers of `ConfigWriter` repeat the same six lines (yield the writer, `write`, provide its
   layer for a path known only at the call): one static `writeFile(options, entries)` would hold
   them, and no test provides another writer (the close's Design pass, Worth exploring) —
   `runtime/common/app-env.ts:69-75`, `scripts/worktree/worktree.service.ts` — open
 - The three decodes of the stack's optional addresses spell
   `Schema.decodeUnknownEffect(X)(x).pipe(Effect.orDie)` each; a `SchemaCodec.decodeUnknown` would
-  hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts:134`,
+  hold the defect once (the close's Design pass, Speculative) — `runtime/app.stack.ts`,
   `runtime/templates/aurora-database.template.ts:142,147` — open
 - For `lab-team-harness`, from the close's Outside pass run once with a base alone, claimed, no
   line read against them: the lab skill's Outside pass hands `code-review` a base where the skill
