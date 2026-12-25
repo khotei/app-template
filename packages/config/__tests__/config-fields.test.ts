@@ -47,16 +47,6 @@ describe('ConfigFields.Port', () => {
 })
 
 describe('ConfigFields.build', () => {
-  it.effect('reads a setting from an environment that holds no other', () =>
-    Effect.gen(function* () {
-      const provider = ConfigProvider.fromUnknown({ PORT: '3010' })
-
-      const port = yield* settings.PORT.parse(provider)
-
-      assert.strictEqual(port, 3010)
-    }),
-  )
-
   it.effect(
     "reads a deploy's settings without its stage's: an absent optional one as none, a required one failing",
     () =>

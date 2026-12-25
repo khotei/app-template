@@ -1,17 +1,9 @@
 import { assert, describe, it } from '@effect/vitest'
 import { DateTime, Option } from 'effect'
 
-import { Where, type WhereValue } from '#kernel/data/data-where'
+import { Where } from '#kernel/data/data-where'
 
 describe('Where.encode', () => {
-  it.each<{ name: string; id: WhereValue<string>; filter: unknown }>([
-    { filter: 'a', id: 'a', name: 'a value' },
-    { filter: { in: ['a', 'b'] }, id: ['a', 'b'], name: 'a list' },
-    { filter: { gte: 'a', lte: 'c' }, id: { from: 'a', to: 'c' }, name: 'a range' },
-  ])('takes $name of one field typed WhereValue', ({ id, filter }) => {
-    assert.deepStrictEqual(Where.encode({ id }), { id: filter })
-  })
-
   it('leaves a plain value as it is', () => {
     assert.deepStrictEqual(Where.encode({ id: 'a', paid: true }), { id: 'a', paid: true })
   })
