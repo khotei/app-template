@@ -1,0 +1,54 @@
+diff --git a/bunfig.toml b/bunfig.toml
+index f6d4df70..1918bf58 100644
+--- a/bunfig.toml
++++ b/bunfig.toml
+@@ -64,6 +64,8 @@ typeAware = true
+     { target = "./apps/!(e2e)/{!(*.layer).ts,!(__tests__|__e2e__)/**}", from = "./kernel/data", message = "of an app only its <app>.layer.ts imports kernel/data" },
+     { target = "./apps/rest-api/{*,!(__tests__|__e2e__)/**}", from = "./application/*/*/{*,!(domain)/**}", message = "of a module the API contract imports the /domain entry alone" },
+     { target = "./apps/api/chat/**", from = ["./apps/api/{*,!(chat)/**}", "./application/*/{!(chat)/**,chat/!(domain)/**}"], message = "the api's chat/ reads its own files, the contract and the chat module" },
++    { target = ["./{application/{core,supporting,generic}/*,apps/!(e2e),kernel/*,runtime,scripts}/{*,!(__tests__|__e2e__)/**}", "./packages/!(testing)/{*,!(__tests__|__e2e__)/*}"], from = ["./**/__tests__/**", "./packages/testing/**"], message = "production code imports no test support" },
++    { target = "./**/__tests__/**/*.test.ts", from = "./**/__tests__/testing/e2e/**", message = "a unit test never imports /testing/e2e, whose support needs a backend" },
+   ] },
+ ]
+ "no-restricted-imports" = [
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 1da4521b..1b8f632e 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -640,7 +640,7 @@ for a handler).
+ |---|---|---|
+ | `bun lint` `no-restricted-imports` and `no-restricted-syntax`, in the `[lint.rules]` of `bunfig.toml` | a `./` or `../` path: in `import` and `export … from` (the first); in `import()`, a type's `import('…')`, `vi.mock` and its kin (the second) | `make lint`, `pre-commit`, CI |
+ | `bun lint` `import/no-cycle` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
+-| `bun lint` `import/no-restricted-paths`, a zone per line of a `CLAUDE.md` or a rule it holds | a file its folder may not import, by `import`, `import type`, `export … from`, `export *`, `import()` and `require()`: in `apps/web`, a package other than `packages/ui`; in a module, a layer above, a part of the kernel, a package or a library its layer may not take, a module of a less stable type, a file behind another module's entry; in `kernel/`, `packages/` and `apps/`, a part above or beside, a table's import but a table, `kernel/data` outside an app's `<app>.layer.ts` | the same |
++| `bun lint` `import/no-restricted-paths`, a zone per line of a `CLAUDE.md` or a rule it holds | a file its folder may not import, by `import`, `import type`, `export … from`, `export *`, `import()` and `require()`: in `apps/web`, a package other than `packages/ui`; in a module, a layer above, a part of the kernel, a package or a library its layer may not take, a module of a less stable type, a file behind another module's entry; in `kernel/`, `packages/` and `apps/`, a part above or beside, a table's import but a table, `kernel/data` outside an app's `<app>.layer.ts`; anywhere, test support in production code, and `/testing/e2e` in a unit test | the same |
+ | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
+ | `composite` project references (`rootDir: "."`), one project per workspace | a path that reaches into an unreferenced workspace's files; a cycle of references between workspaces | TS6059 / TS6307 / TS6202 in `make typecheck` |
+ 
+diff --git a/docs/knowledge/aws.md b/docs/knowledge/aws.md
+index cf6d0801..a766f41d 100644
+--- a/docs/knowledge/aws.md
++++ b/docs/knowledge/aws.md
+@@ -299,8 +299,8 @@ module's `queues/<module>.events.ts` holds its events, and its `queues/<module>.
+ queues; `apps/queues/<module>/` holds their handlers, and `AppQueues` (`apps/queues/app.queues.ts`)
+ hands each queue its handler, which the workers alone run (`WorkersApp.pollQueues`,
+ `runtime/apps/workers.app.ts`): TS2307 refuses another app in the api but the contracts, and in
+-`runtime` a subpath of the workers their `exports` lack, while review refuses their `/testing`
+-there; the stack's static graph loads the handlers through
++`runtime` a subpath of the workers their `exports` lack, while `import/no-restricted-paths`
++refuses their `/testing` there; the stack's static graph loads the handlers through
+ `@app-template/queues`. tsc refuses a send of a message of another queue, a send with no host's
+ service, two queues of one name in the list, a queue not in the list (`notInTheList`), handled twice
+ (`handledTwice`) or left unhandled at a poll or a Lambda (`noHandlerFor`), a record of URLs missing
+diff --git a/scripts/CLAUDE.md b/scripts/CLAUDE.md
+index e5c6f615..34cc07cc 100644
+--- a/scripts/CLAUDE.md
++++ b/scripts/CLAUDE.md
+@@ -17,7 +17,7 @@ one entry: a target maps its variables to flags and leaves an empty one out.
+   database's client on the `DATABASE_URL` of `.alchemy/app.env`. It imports no `runtime`, which
+   loads every app's layer: a script runs Alchemy's CLI as a child process. Nothing imports
+   `scripts`. Its manifest and TS2307 refuse a workspace other than `application`, `kernel` and
+-  `packages`; review alone holds the rest, as any part of a listed workspace resolves.
++  `packages`; review holds the rest but test support, as any part of a listed workspace resolves.
+ - A setting comes from a `Config` of the kernel's config, read from the tree's `.env` through
+   `ConfigProvider.fromDotEnvContents` by the service that needs it; a flag given wins.
+ - A child that holds the terminal (`alchemy dev`) runs in the foreground: `detached: false`, so

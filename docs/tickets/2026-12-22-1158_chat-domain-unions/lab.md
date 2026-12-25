@@ -369,7 +369,8 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | built, reviewed, fixed and merged into the lab's branch (#189); its close open |
 | L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | merged into the lab's branch (#188); the five `[D:ai]` of its review answered (part 473) and built on the fix branch `refactor/chat-domain-unions-L19.29`, reviewed to `L19.34`, its fixes `L19.38` (part 478), merged into the lab's branch (#190); its close open |
 | L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; built (`L21.2`, `L21.4` to `L21.8`), reviewed to `L21.8`, its fixes `L21.10`, merged into the lab's branch (#191); its close open |
-| L22 | The gates repaired, the first group of the stricter gates ([research/lint-strict/research.md](research/lint-strict/research.md)), on parts 476 and 479: a recipe fails when its pipe does, each custom doc rule is on by its list, the root's config is type-checked, the git hooks are linted, links are checked to their heading, `.env.example` is held to the settings the code declares, CI's actions are pinned by commit; and the Applicability of `difference-ends-in-rule-or-code` for a gate the owner orders. No application code · visible: `make check`; `GIT_DIR=/nonexistent make sh-lint` exits 2 | hard | build | opened at `L22.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L22-gates`, `chore/chat-domain-unions-L22`), its Shape written and checked; built to `L22.8` (the rule's Applicability and six repairs), reviewed to `L22.8`, its fix `L22.10`, PR #192; the `.env.example` row with its `CLAUDE.md` line and three optional rows wait for the owner's word, to land as a fix of the step |
+| L22 | The gates repaired, the first group of the stricter gates ([research/lint-strict/research.md](research/lint-strict/research.md)), on parts 476 and 479: a recipe fails when its pipe does, each custom doc rule is on by its list, the root's config is type-checked, the git hooks are linted, links are checked to their heading, `.env.example` is held to the settings the code declares, CI's actions are pinned by commit; and the Applicability of `difference-ends-in-rule-or-code` for a gate the owner orders. No application code · visible: `make check`; `GIT_DIR=/nonexistent make sh-lint` exits 2 | hard | build | opened at `L22.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L22-gates`, `chore/chat-domain-unions-L22`), its Shape written and checked; built to `L22.8` (the rule's Applicability and six repairs), reviewed to `L22.8`, its fix `L22.10`, merged into the lab's branch (#192); the `.env.example` row with its `CLAUDE.md` line and three optional rows wait for the owner's word, to land as a fix of the step; its close open |
+| L23 | The import boundaries, the second group of the stricter gates, on parts 476 and 479: the import lines the `CLAUDE.md` files and two rules state become 31 zones of `import/no-restricted-paths` beside the web's one, each seen refusing a planted import; no application code · visible: `bun lint` exits 0 and refuses `@app-template/packages/db` in a file of the chat's `domain/` | hard | build | opened at `L23.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L23-zones`, `chore/chat-domain-unions-L23`), its Shape written and checked; three `CLAUDE.md` lines and two questions are the owner's before its code |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -423,6 +424,14 @@ from the lab's branch with L17, a stage and ports of its own). Where it stands:
    are written from `L22.1` on. Its rows the owner's "ok" covers are built first; three
    questions (actionlint as a gate, two lints before a push, a case that holds CI's
    matrix to `make check`) and the new line of `.claude/CLAUDE.md` wait for his word.
+   L22 is built to `L22.8`, reviewed, fixed (`L22.10`) and merged (#192); what waits
+   lands as a fix of the step on `chore/chat-domain-unions-L22.<r>`. The second group,
+   the import zones, is L23: its Shape is written under `## L23` (`L23.1`) in
+   `.claude/worktrees/chat-domain-unions-L23-zones` (`chore/chat-domain-unions-L23`, a
+   stage and ports of its own), where the lab's notes are written from `L23.1` on.
+   Nothing of L23 is built before the owner's word on its three `CLAUDE.md` lines; its
+   two questions are a test of the zones' paths and twelve more zones. The Shape of
+   the third group (the bug-finding lint rules) is drawn read-only meanwhile.
 At the close: the Intent's sentences of L10's Decision 7 as its review's I2 corrects
 them, PR #173's description, `Later`'s triage, the replays (part 437; L14 edits two
 rules, L15 one and a `CLAUDE.md` line, L16 two), the questions kept for him. Written at
@@ -9952,6 +9961,334 @@ today), and the PR's CI is green on the pinned actions.
   the limits against CI's real times. `git ls-remote` and the action's own files, then the PR's CI;
   `claude.yml` only once merged.
 - Row 8: whether pulling the image on CI adds more than its 0.5 s of work.
+
+## L23 — The import boundaries held by lint zones
+
+### Notes
+
+- [N:ai] Opened on parts 476 and 479, in a tree of its own cut from the lab's branch
+  with L22 (`make worktree NAME=chat-domain-unions-L23-zones KEEP=1`, exit 0). It is
+  group 2 of the research for the stricter gates
+  ([research/lint-strict/research.md](research/lint-strict/research.md)); the owner
+  lifted for it his decision of 2026-12-15 that folders are held by rules and review
+  alone, and `L22.2` leaves a gate he orders outside `difference-ends-in-rule-or-code`.
+- [N:ai] L22's PR #192 merged into the lab's branch as `d4f3102be7`, after its checks
+  on `c0aa794b74` (`gh pr checks 192`: 9 success, 1 skipped); the lab's PR #173 after
+  it: 9 success, 1 skipped.
+- [N:ai] The Shape below is the second draft of a `shaper` (`opus high`), read by a
+  Rules reviewer (`opus medium`) and a Design reviewer (`opus high`) who applied its
+  diff in copies and planted imports both ways, allowed and forbidden: 22 findings,
+  22 taken; four agents, 921,653 tokens
+  ([research/l23/shape-check.md](research/l23/shape-check.md), its diffs beside it).
+  What the check changed: the research's own config is red in every worktree (its
+  glob `except` does not enter a folder whose name starts with a dot), so no zone
+  here has one; the first draft refused test support to the tests of
+  `application/use-cases/` and the data layer to an app's `__e2e__/`, both allowed;
+  four zones became allow-lists; a module's entry importing `drizzle-orm` and
+  `infra/data/` importing `/data/migrations` are held now. A slip of that run: the
+  shaper wrote a gate's output to `/tmp/null_unused` and removed it in the same
+  command.
+- [Q:ai] Before any code the owner reads the Shape's Decisions 1 to 3, three
+  `CLAUDE.md` lines the zones make false or find false (`.claude/CLAUDE.md:49-50`,
+  `apps/CLAUDE.md:9-11`, `scripts/CLAUDE.md:20`), and its two questions (a unit case
+  that fails on a zone whose folder is gone; twelve more zones for the import lines
+  the research left out).
+
+### Shape
+
+Second draft, by a `shaper` (opus high), read-only, against `c0aa794b74`, with the 22 findings of the Rules and the
+Design reviewers taken. The diff of what is asked is `zones-v2.diff` (9 files), one diff a commit in `commits-v2/`;
+the two questions are its `L23.5.diff` and `L23.6.diff`. "Seen" means run in the shaper's own copies of that commit,
+one in a plain folder and one under `.claude/worktrees/`; `make check` and the e2e run were not run.
+
+**What.** The import lines the `CLAUDE.md` files and two rules already state become zones of
+`import/no-restricted-paths` in the `[lint]` of `bunfig.toml`: 31 beside the web's one. They hold the 31 boundaries
+of the research but one, which nothing can break alone. No application code changes: the clean tree has 0 findings.
+
+**Examples:** (each passes `bun lint` and `make typecheck` today, seen)
+
+- Given a file of the chat's `domain/`, when it imports `EntityOrder` from `@app-template/kernel/data`, then
+  `bun lint` refuses it: "domain/ never imports the kernel".
+- Given a chat service, when it imports `#usage/infra/data/llm-usage.repository`, then it is refused: "of
+  another module import an entry, never a file behind it"; `@app-template/application/usage` passes.
+- Given `apps/api/health/`, when a file imports `@app-template/kernel/data`, then it is refused; in
+  `api.layer.ts` and in a test it passes.
+- Given a chat use case, when it imports `@app-template/packages/testing`, then it is refused; its test may.
+- Given a new module `core/order` with no line of its own in `bunfig.toml`, when its service imports
+  `@app-template/kernel/config`, then it is refused.
+
+**Already there:**
+
+- One zone, `bunfig.toml:33`: a file of `apps/web` importing a package but `ui`. It stays as it is and was
+  seen refusing `@app-template/packages/db` beside the new ones.
+- `import/no-cycle` refuses a loop of value imports, `no-restricted-imports` a relative path.
+- `make typecheck` (TS2307) already refuses a workspace or a library the importer's `package.json` does not
+  declare, and a file no `exports` entry names. So parts of the research's zones could never fire: see "Not held by a
+  zone".
+
+**Decisions:**
+
+Three `CLAUDE.md` lines the zones make false or leave false. Each lands in the commit that adds its zones, so I need
+your word on them before the build; none adds a line to its file.
+
+1. **`.claude/CLAUDE.md:49-50` (in `L23.2`).** It speaks of one zone and will be read of 32.
+
+   ```diff
+   -  beyond them is a rule held by review; the zone of `import/no-restricted-paths` holds only the
+   -  folders its paths name, so a moved folder leaves it unseen.
+   +  beyond them is a rule held by review; the zones of `import/no-restricted-paths` hold only the
+   +  folders their paths name: a moved folder, or a file behind a same-type module's entry, may pass.
+   ```
+
+   Cost: one more case to read. It stays true whatever you answer to question 1, as that test does not see every moved
+   folder. **Do I change it?**
+2. **`apps/CLAUDE.md:9-11` (in `L23.3`).** The line has no exception, yet
+   `apps/workers/__tests__/testing/workers.test-layer.ts:3` and `apps/e2e` import the data layer, and zone 26 lets them.
+
+   ```diff
+      `queues`; a contract imports no app. Only an app's `<app>.layer.ts` imports
+   -  `@app-template/kernel/data`; `apps/queues` imports only modules' entries and `/queues`, model
+   -  entries, `/config` and `packages/aws/queue`.
+   +  `@app-template/kernel/data`, its tests and `e2e` aside; `apps/queues` imports only modules'
+   +  entries and `/queues`, model entries, `/config` and `packages/aws/queue`.
+   ```
+
+   Cost: review no longer has the line's words against a test that reaches the data layer. The other way is to change
+   that test support, which is application code, outside this step. **Do I add the exception?**
+3. **`scripts/CLAUDE.md:20` (in `L23.4`).** Zone 29 refuses test support in a script, so review is no longer alone.
+
+   ```diff
+   -  `packages`; review alone holds the rest, as any part of a listed workspace resolves.
+   +  `packages`; review holds the rest but test support, as any part of a listed workspace resolves.
+   ```
+
+   Cost: none seen. **Do I change it?**
+4. **No rule is bent.** `difference-ends-in-rule-or-code` leaves out a gate you order (`L22.2`). The no-go of
+   the closed `bun-lint` lab ("no guard for a part's subpath") and your decision of 2026-12-15 are lifted
+   by part 479.
+5. **The research's config must not be taken as it is.** It is green in a plain folder and red in every worktree: 29
+   false findings on the clean tree once the copy sat under `.claude/worktrees/`, 0 in a plain folder (seen). Its
+   `except = ["**/…"]` is matched against the absolute path, where `**` enters no folder whose name starts
+   with a dot. No zone here has such an `except`, and a `WORKAROUND(no issue):` comment above the zones says why.
+
+First of its kind:
+
+6. **A library held by its folder in `node_modules/.bun/`** (zones 4, 12, 13), searched:
+   `git grep -n 'node_modules/.bun' -- bunfig.toml`. The rule sees files, not package names. Cost: another
+   `linker` than `isolated`, or another folder name in Bun, silences these three without a word; question 1's test says it.
+7. **Zones written as patterns, not lists of names** (`!(domain|infra|__*__)`, `!(user)`), where the research listed
+   the layers and the four modules. A new folder or module is then held with no edit, but for the cases of "How the
+   zones stay true".
+
+Never deferred: none. Two questions:
+
+- `[Q:ai]` **1. A unit case that fails when a zone names a folder that is gone?** A zone whose path matches nothing says
+  nothing (seen: from a folder `svc/` in the chat, as `services/` renamed would be, an import of `kernel/config` passes). `one-source-per-fact`
+  (strict) asks a test for such a copy of the tree's names; `architecture.md` says a guard is "never test code of its
+  own", which the commit answers in one sentence.
+  - **(a), the pick: yes,** `scripts/__tests__/lint-zones.test.ts`, 54 lines, 0.13 s. It parses `bunfig.toml`
+    (`Bun.TOML.parse`, decoded by a `Schema`) and matches each `target` and `from` with `Bun.Glob`, the library folders
+    too. Seen red on seven breaks: `controllers/`, `kernel/llm`, `data-migrations.ts`, `apps/rest-api`,
+    `packages/schema` renamed, `user` moved to another type, and the pattern of `drizzle-orm` made dead. It does not see
+    `services/` renamed in one module while another still has it (seen green), nor a new module.
+  - (b) No: only the line of Decision 1 tells it, and the rule's clause stays unmet.
+
+  **Do I add it?**
+- `[Q:ai]` **2. The other import lines of the `CLAUDE.md` files that a zone can hold, too?** The research left them out;
+  they are the rows marked "question 2" under "Not held by a zone": four folders of the api, four packages,
+  what `apps/queues` takes, `kernel/llm` through `/config`'s entry, a `.util` never importing a model, the web's
+  `ui/config` outside `vite.config.ts`.
+  - **(a), the pick: yes,** 12 zones as a commit of their own. 0 findings, each seen refusing a planted import. They
+    restate lines of the same kind (`dependencies-point-one-way`, strict), and without them the lint holds one api folder
+    of five. Cost: 12 lines, a line per new folder of the api, and an import of `kernel/data` in `apps/queues` reported
+    twice.
+  - (b) No: review holds them, as today.
+
+  **Do I add them?**
+
+**What the linter resolves** (Bun 1.5.0, its page
+`bun-types@1.5.0/docs/lint/rules/import/no-restricted-paths.mdx`, and runs; the rule is native, so its source
+is not on this machine and was not read):
+
+- `target` is the importing file, `from` the file the import resolves to; each a path (all of a folder) or a
+  glob, or a list. A `from` list is all paths or all globs.
+- `except` with a path is relative to `from` and works in a worktree; with a glob it must match the absolute path (its
+  page), and there it fails in a worktree (Decision 5).
+- Globs take `**`, `{a,b}`, `!(a|b)`, a `*` inside it (`__*__`) and an empty side by `{*,…}`; `x/**` does not match `x`
+  itself (all seen).
+- An import by package name, by `#alias` and of a library is judged by the real file (seen). `import type`,
+  `export … from`, `export *`, `import('…')` and `require('…')` are judged (seen). Not judged:
+  `import x = require('…')`, typed or not, and `import()` of a template literal, which `make typecheck` passes too
+  (seen); `import('…')` inside a type (seen) and `vi.mock('…')` (seen by the first draft). A relative path is refused by another rule.
+- A path that matches no folder is no error (seen). An import that resolves to no file is passed (seen).
+- The page says paths start at the folder `bun lint` runs in; the first draft's runs from `application/` with the root's
+  `bunfig.toml`, and by `bun lint --staged`, the hook's form, refused too.
+
+**The zones**
+
+In the order of `bunfig.toml`; neighbour of each: `bunfig.toml:33`, the web's. Rule files are under
+`.claude/rules/`. Every planted import below gave exactly one finding, this zone's, on the whole tree's lint, in both
+copies; with the zones taken out it gave none. Those without (*) passed `make typecheck`, all at once (seen). (*) imports
+a file planted beside it in a folder that does not exist today (`jobs/`, `kernel/mail`, `packages/mail`), to show that
+the zone takes a new one; two of them are relative paths, which `no-restricted-imports` refuses as well. Each message is
+preceded by `Unexpected path "<specifier>" imported in restricted zone.`
+
+| # | Refuses | Restates | Target, then from, as written | The planted import it alone refuses (`zz…` files) | Ends in, as `bun lint` printed it | Clean tree |
+|---|---|---|---|---|---|---|
+| 1 | `domain/` importing another folder of its module, or another module but by its `/domain` | `application/CLAUDE.md:19`, `:29` | `"./application/*/*/domain/**"`<br>`"./application/*/*/{*,!(domain)/**}"` | `application/core/chat/domain/run/zz1a.ts`: `import { UserRunLimit } from '#chat/infra/settings/user-run-limit'`<br>`application/core/chat/domain/run/zz1b.ts`: `import { UserReader } from '@app-template/application/user'` | "domain/ imports no other folder of a module: of another module, its /domain entry" | 0 findings: seen |
+| 2 | `domain/` importing the kernel | `application/CLAUDE.md:30-31` | `"./application/*/*/domain/**"`<br>`"./kernel"` | `application/core/chat/domain/run/zz2.ts`: `import type { EntityOrder } from '@app-template/kernel/data'` | "domain/ never imports the kernel: a value its table declares, the model declares again" | 0 findings: seen |
+| 3 | `domain/` importing a package but `schema` | `application/CLAUDE.md:29-30` | `"./application/*/*/domain/**"`<br>`"./packages", except = ["./schema"]` | `application/core/chat/domain/run/zz3.ts`: `import { DbFilter } from '@app-template/packages/db'` | "of the packages domain/ imports schema alone" | 0 findings: seen |
+| 4 | `domain/` importing a library but `effect` and `type-fest` | `application/CLAUDE.md:29-30` | `"./application/*/*/domain/**"`<br>`"./node_modules/.bun/!(effect@*\|type-fest@*)/**"` | `application/core/chat/domain/run/zz4a.ts`: `import { sql } from 'drizzle-orm'`<br>`application/core/chat/domain/run/zz4b.ts`: `import { AnthropicClient } from '@effect/ai-anthropic'`<br>`application/core/chat/domain/run/zz4c.ts`: `import { SQSService } from '@effect-aws/client-sqs'` | "of the libraries domain/ imports effect, and type-fest for types" | 0 findings: seen |
+| 5 | `infra/` importing any folder of a module but a `domain/` and an `infra/` | `application/CLAUDE.md:19-20` | `"./application/*/*/infra/**"`<br>`"./application/*/*/!(domain\|infra\|__*__)/**"` | `application/core/chat/infra/adapters/zz5a.ts`: `import { RunLimiter } from '#chat/services/run-limiter'`<br>`application/core/chat/infra/data/zz5b.ts`: `import type { TitleChatWhere } from '#chat/use-cases/title-chat.use-case'`<br>`application/core/chat/infra/settings/zz5c.ts`: `import { UserChatController } from '#chat/controllers/user-chat-controller'`<br>`application/core/chat/infra/data/zz5d.ts`: `import { job } from '#chat/jobs/job'` (*) | "infra/ imports its domain/, never a layer above it" | 0 findings: seen |
+| 6 | `services/` importing any folder of a module but `domain/`, `infra/` and `services/`: a use case, a controller, a folder yet to come | `application/CLAUDE.md:20-21` | `"./application/*/*/services/**"`<br>`"./application/*/*/!(domain\|infra\|services\|__*__)/**"` | `application/core/chat/services/zz6a.ts`: `import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'`<br>`application/core/chat/services/zz6b.ts`: `import { UserChatController } from '#chat/controllers/user-chat-controller'`<br>`application/core/chat/services/zz6c.ts`: `import { job } from '#chat/jobs/job'` (*) | "services/ import domain/ and infra/, never a layer above them" | 0 findings: seen |
+| 7 | `use-cases/` importing a folder above them: a controller, a folder yet to come | `application/CLAUDE.md:22` | `"./application/*/*/use-cases/**"`<br>`"./application/*/*/!(domain\|infra\|services\|use-cases\|__*__)/**"` | `application/core/chat/use-cases/zz7.ts`: `import { UserChatController } from '#chat/controllers/user-chat-controller'`<br>`application/core/chat/use-cases/zz7b.ts`: `import { job } from '#chat/jobs/job'` (*) | "use-cases/ import domain/, infra/ and services/, never a layer above them" | 0 findings: seen |
+| 8 | `infra/data/` importing the kernel but its `/data` entry, `/data/migrations` too | `application/CLAUDE.md:23-24` | `"./application/*/*/infra/data/**"`<br>`"./kernel/{!(data)/**,data/data-migrations.ts}"` | `application/core/chat/infra/data/zz8a.ts`: `import { AppEnv } from '@app-template/kernel/config'`<br>`application/core/chat/infra/data/zz8b.ts`: `import { LlmCall } from '@app-template/kernel/llm'`<br>`application/core/chat/infra/data/zz8c.ts`: `import { migrationsFolder } from '@app-template/kernel/data/migrations'` | "of the kernel infra/data/ imports /data alone, never its /migrations" | 0 findings: seen |
+| 9 | `infra/data/` importing a package but `db` and `schema` | `application/CLAUDE.md:23-24` | `"./application/*/*/infra/data/**"`<br>`"./packages", except = ["./db", "./schema"]` | `application/core/chat/infra/data/zz9a.ts`: `import { MessageQueue } from '@app-template/packages/aws/queue'`<br>`application/core/chat/infra/data/zz9b.ts`: `import { ConfigToggle } from '@app-template/packages/config'`<br>`application/core/chat/infra/data/zz9c.ts`: `import { apiRoute } from '@app-template/packages/ui'` | "of the packages infra/data/ imports db and schema alone" | 0 findings: seen |
+| 10 | a service, a use case or a controller importing `/config`, `/data/migrations`, `/llm` but its `/model`, or `aws/queue` | `application/CLAUDE.md:25-28` | `"./application/*/*/{services,use-cases,controllers}/**"`<br>`["./kernel/{config/**,data/data-migrations.ts,llm/!(llm.model).ts}", "./packages/aws/queue/**"]` | `application/core/chat/services/zz10a.ts`: `import { AppEnv } from '@app-template/kernel/config'`<br>`application/core/chat/services/zz10b.ts`: `import { migrationsFolder } from '@app-template/kernel/data/migrations'`<br>`application/core/chat/use-cases/zz10c.ts`: `import { LlmClient } from '@app-template/kernel/llm'`<br>`application/core/chat/controllers/zz10d.ts`: `import type { MessageQueue } from '@app-template/packages/aws/queue'` | "a service, a use case and a controller import of the kernel /data and /llm/model: a setting, a queue and a model's call come through infra/" | 0 findings: seen |
+| 11 | a module's root `index.ts` importing the kernel or a package | `application/CLAUDE.md:18` | `"./application/*/*/index.ts"`<br>`["./kernel", "./packages"]` | `application/core/zz/index.ts`: `import { EntityOrder } from '@app-template/kernel/data'`<br>`application/core/zy/index.ts`: `import { SchemaId } from '@app-template/packages/schema'` | "a module's entry imports no workspace" | 0 findings: seen |
+| 12 | `drizzle-orm` in a module, its entry too, outside `infra/data/` | `application/CLAUDE.md:23` | `"./application/*/*/{index.ts,infra/!(data)/**,!(domain\|infra\|__*__)/**}"`<br>`"./node_modules/.bun/drizzle-orm@*/**"` | `application/core/chat/services/zz12a.ts`: `import { eq } from 'drizzle-orm'`<br>`application/core/chat/infra/adapters/zz12b.ts`: `import { eq } from 'drizzle-orm'`<br>`application/core/zw/index.ts`: `import { eq } from 'drizzle-orm'` | "only a module's infra/data/ imports drizzle-orm" | 0 findings: seen |
+| 13 | an `@effect/*` package in a module's entry, `infra/data/`, `services/`, `use-cases/` or `controllers/` | `application/CLAUDE.md:18`, `:24-25` | `"./application/*/*/{index.ts,{infra/data,services,use-cases,controllers}/**}"`<br>`"./node_modules/.bun/@effect+*/**"` | `application/core/chat/use-cases/zz13a.ts`: `import { AnthropicClient } from '@effect/ai-anthropic'`<br>`application/core/chat/infra/data/zz13b.ts`: `import { AnthropicClient } from '@effect/ai-anthropic'`<br>`application/core/zx/index.ts`: `import { AnthropicClient } from '@effect/ai-anthropic'` | "a module's entry, infra/data/, services/, use-cases/ and controllers/ import no @effect/* package" | 0 findings: seen |
+| 14 | a generic module importing a core or a supporting one | `application/CLAUDE.md:39`, `depend-toward-stability` (`module-edges.md:18-19`) | `"./application/generic"`<br>`["./application/core", "./application/supporting"]` | `application/generic/identity/services/zz14a.ts`: `import { UserRunLimit } from '@app-template/application/chat'`<br>`application/generic/identity/services/zz14b.ts`: `import { UserLlmUsageLimit } from '@app-template/application/usage'` | "a generic module imports no core and no supporting module" | 0 findings: seen |
+| 15 | a supporting module importing a core one | `application/CLAUDE.md:39`, `depend-toward-stability` (`module-edges.md:18-19`) | `"./application/supporting"`<br>`"./application/core"` | `application/supporting/usage/services/zz15.ts`: `import { UserRunLimit } from '@app-template/application/chat'` | "a supporting module imports no core module" | 0 findings: seen |
+| 16 | `user` importing any module | `application/CLAUDE.md:42` | `"./application/*/user/**"`<br>`"./application/*/!(user)/**"` | `application/generic/user/services/zz16.ts`: `import { IdentityAuthenticator } from '@app-template/application/identity'` | "user imports no module" | 0 findings: seen |
+| 17 | a core module, its tests too, importing a file behind an entry of a generic or a supporting one | `.claude/CLAUDE.md:14-16`, `application/CLAUDE.md:17`, `module-publishes-a-small-surface` (`imports.md:18`) | `"./application/core"`<br>`"./application/{generic,supporting}/**/!(index).ts"` | `application/core/chat/services/zz17a.ts`: `import { IdentityAuthenticator } from '#identity/services/identity-authenticator'`<br>`application/core/chat/services/zz17b.ts`: `import { LlmUsageRepository } from '#usage/infra/data/llm-usage.repository'`<br>`application/core/chat/domain/run/zz17c.ts`: `import type { UserId } from '#user/domain/user/user.util'`<br>`application/core/chat/__tests__/services/zz17d.test.ts`: `import { tokenPrices } from '#testing/usage/llm-price.test-fixture'` | "of another module import an entry, never a file behind it" | 0 findings: seen |
+| 18 | a supporting module importing a file behind an entry of a generic one | `.claude/CLAUDE.md:14-16`, `application/CLAUDE.md:17`, `module-publishes-a-small-surface` (`imports.md:18`) | `"./application/supporting"`<br>`"./application/generic/**/!(index).ts"` | `application/supporting/usage/domain/llm-usage/zz18.ts`: `import type { UserId } from '#user/domain/user/user.util'` | "of another module import an entry, never a file behind it" | 0 findings: seen |
+| 19 | a generic module importing a file behind an entry of `user` | `.claude/CLAUDE.md:14-16`, `application/CLAUDE.md:17`, `module-publishes-a-small-surface` (`imports.md:18`) | `"./application/generic/!(user)/**"`<br>`"./application/generic/user/**/!(index).ts"` | `application/generic/identity/services/zz19.ts`: `import { UserReader } from '#user/services/user-reader'` | "of user import an entry, never a file behind it" | 0 findings: seen |
+| 20 | `kernel/config` importing another kernel part | `kernel/CLAUDE.md:9` | `"./kernel/config"`<br>`"./kernel", except = ["./config"]` | `kernel/config/zz20a.ts`: `import { EntityOrder } from '#kernel/data/data-entity-order'`<br>`kernel/config/zz20b.ts`: `import { LlmCall } from '#kernel/llm/llm-call'`<br>`kernel/config/zz20c.ts`: `import { job } from '#kernel/mail/job'` (*) | "kernel/config is at the bottom: it imports no kernel part" | 0 findings: seen |
+| 21a | `kernel/data`, its tests too, importing a kernel part but `/config` | `kernel/CLAUDE.md:9-11` | `"./kernel/data"`<br>`"./kernel", except = ["./data", "./config"]` | `kernel/data/zz21a.ts`: `import { LlmCall } from '#kernel/llm/llm-call'`<br>`kernel/data/__tests__/zz21c.ts`: `import { LlmCall } from '#kernel/llm/llm-call'`<br>`kernel/data/zz21d.ts`: `import { job } from '#kernel/mail/job'` (*) | "kernel/data imports no kernel part" | 0 findings: seen |
+| 21b | `kernel/data` importing a queue | `kernel/CLAUDE.md:33` | `"./kernel/data"`<br>`"./packages/aws/queue"` | `kernel/data/zz21b.ts`: `import { MessageQueue } from '@app-template/packages/aws/queue'` | "kernel/data imports no queue" | 0 findings: seen |
+| 22 | `kernel/data` outside its tests importing `/config` | `kernel/CLAUDE.md:9-11` | `"./kernel/data/{*,!(__tests__\|__e2e__)/**}"`<br>`"./kernel/config"` | `kernel/data/zz22a.ts`: `import { AppEnv } from '#kernel/config/app-env'`<br>`kernel/data/chat/zz22b.table.ts`: `import { AppEnv } from '#kernel/config/index'` | "kernel/data imports no kernel part: its tests alone take /config" | 0 findings: seen |
+| 23 | a table importing a file of `kernel/data` that is no table | `kernel/CLAUDE.md:30-31` | `"./kernel/data/*/*.table.ts"`<br>`"./kernel/data/**/!(*.table).ts"` | `kernel/data/chat/zz23.table.ts`: `import { Where } from '#kernel/data/data-where'` | "of the data layer a table imports tables alone" | 0 findings: seen |
+| 24 | `schema` importing any package but `testing` | `packages/CLAUDE.md:8` | `"./packages/schema"`<br>`"./packages", except = ["./schema", "./testing"]` | `packages/schema/zz24a.ts`: `import { ConfigToggle } from '#config/config-toggle'`<br>`packages/schema/zz24b.ts`: `import { DbQuery } from '#db/db-query'`<br>`packages/schema/zz24c.ts`: `import { QueueError } from '#aws/queue/queue-error'`<br>`packages/schema/zz24d.ts`: `import { apiRoute } from '#ui/ui-api-route'`<br>`packages/schema/zz24e.ts`: `import { job } from '../mail/job'` (*) | "schema is the lowest package" | 0 findings: seen |
+| 25 | `config` importing a package but `schema` and `testing` | `packages/CLAUDE.md:8` | `"./packages/config"`<br>`"./packages", except = ["./config", "./schema", "./testing"]` | `packages/config/zz25a.ts`: `import { DbQuery } from '#db/db-query'`<br>`packages/config/zz25b.ts`: `import { QueueError } from '#aws/queue/queue-error'`<br>`packages/config/zz25c.ts`: `import { apiRoute } from '#ui/ui-api-route'`<br>`packages/config/zz25d.ts`: `import { job } from '../mail/job'` (*) | "of the packages config imports schema alone" | 0 findings: seen |
+| 26 | an app importing `kernel/data` outside its `<app>.layer.ts` and its tests | `apps/CLAUDE.md:9-10` | `"./apps/!(e2e)/{!(*.layer).ts,!(__tests__\|__e2e__)/**}"`<br>`"./kernel/data"` | `apps/api/health/zz26a.ts`: `import { EntityOrder } from '@app-template/kernel/data'`<br>`apps/workers/zz26b.ts`: `import { EntityOrder } from '@app-template/kernel/data'`<br>`apps/queues/chat/zz26c.ts`: `import { EntityOrder } from '@app-template/kernel/data'` | "of an app only its `<app>`.layer.ts imports kernel/data" | 0 findings: seen |
+| 27 | the API contract importing a module but by its `/domain` | `apps/CLAUDE.md:33-35` | `"./apps/rest-api/{*,!(__tests__\|__e2e__)/**}"`<br>`"./application/*/*/{*,!(domain)/**}"` | `apps/rest-api/chat/zz27a.ts`: `import { UserRunLimit } from '@app-template/application/chat'`<br>`apps/rest-api/zz27b.ts`: `import { ChatInitialized } from '@app-template/application/chat/queues'` | "of a module the API contract imports the /domain entry alone" | 0 findings: seen |
+| 28 | the api's `chat/` importing another folder or a root file of the api, another module, or of the chat module more than its entry and `/domain` | `apps/CLAUDE.md:36-38` | `"./apps/api/chat/**"`<br>`["./apps/api/{*,!(chat)/**}", "./application/*/{!(chat)/**,chat/!(domain)/**}"]` | `apps/api/chat/zz28a.ts`: `import { HealthHandler } from '#api/health/health.handler'`<br>`apps/api/chat/zz28b.ts`: `import { UserLlmUsageLimit } from '@app-template/application/usage'`<br>`apps/api/chat/zz28c.ts`: `import { ApiApp } from '#api/api.layer'`<br>`apps/api/chat/zz28d.ts`: `import { ChatInitialized } from '@app-template/application/chat/queues'` | "the api's chat/ reads its own files, the contract and the chat module" | 0 findings: seen |
+| 29 | production code importing test support | `test-support-stays-in-tests` (`source.md:47`) | `["./{application/{core,supporting,generic}/*,apps/!(e2e),kernel/*,runtime,scripts}/{*,!(__tests__\|__e2e__)/**}", "./packages/!(testing)/{*,!(__tests__\|__e2e__)/*}"]`<br>`["./**/__tests__/**", "./packages/testing/**"]` | `application/core/chat/services/zz29a.ts`: `import { epoch } from '@app-template/packages/testing'`<br>`application/core/chat/use-cases/zz29b.ts`: `import { layerChatTest } from '#testing/chat/chat.test-layer'`<br>`kernel/llm/zz29c.ts`: `import { layerAnthropicTest } from '#testing/llm/anthropic.test-fake'`<br>`packages/aws/queue/zz29d.ts`: `import { epoch } from '#testing/clock.test-fixture'`<br>`apps/web/features/health/zz29e.ts`: `import { buildFetch } from '#testing/fetch.test-fake'`<br>`runtime/common/zz29f.ts`: `import { e2eRegion } from '@app-template/packages/aws/testing/e2e'`<br>`scripts/stage/zz29g.ts`: `import { recordSpawner } from '#testing/spawner.test-fake'`<br>`apps/api/zz29h.ts`: `import { epoch } from '@app-template/packages/testing'` | "production code imports no test support" | 0 findings: seen |
+| 30 | a unit test importing support that needs a backend | `test-support-stays-in-tests` (`source.md:47-48`) | `"./**/__tests__/**/*.test.ts"`<br>`"./**/__tests__/testing/e2e/**"` | `application/core/chat/__tests__/services/zz30a.test.ts`: `import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'`<br>`packages/aws/queue/__tests__/zz30b.test.ts`: `import { e2eRegion } from '#testing/aws/e2e/aws.test-util'` | "a unit test never imports /testing/e2e, whose support needs a backend" | 0 findings: seen |
+
+28 imports the lines allow were planted too and pass (seen): among them a test of `kernel/data` taking `/config`, a
+service taking `/llm/model`, a `type-fest` type in `domain/`, `aws/s3` in `kernel/data/file/`; test support in
+`application/use-cases/__tests__/` and `/data/testing/e2e` in its `__e2e__/`; `kernel/data` and its `/testing/e2e` in
+`apps/api/__e2e__/`. The first draft refused those of `application/use-cases/` and of `apps/api/__e2e__/`.
+
+**Where the research's 31 went:** its 23 (in the order of `zones2.toml`): 1, 2, 3, 5, 6, 7, 8, 10 (settings
+and queue), 4 with 12 (`drizzle-orm`), 14, 15, 16, 20, 21a with 21b and 22 (`kernel/data`), 24, 25, 26, 27, 29, then
+the entries of `user`, `identity` and `usage` in 17 to 19; its 8 of the critic: 4 with 13, 10, 10, 11 with 13,
+9 with 13, 30, 21 with 22 and 23, 28. Of the eight zones the research never saw failing, seven stay
+and are now seen: 7, 8, 15, 17 (twice), 20, 25; the eighth is `chat`'s, below.
+
+**Not held by a zone:**
+
+| Boundary | How it is written, what the linter resolves | What holds it |
+|---|---|---|
+| Question 2: the api's `health/`, `identity/`, `request/`, `usage/` importing another folder or another module (`apps/CLAUDE.md:36-38`) | `#api/health/health.handler` resolves and passes (seen) | review, or question 2's four zones |
+| Question 2: `db`, `aws`, `ui` importing one another, `testing` importing more than `schema` (`packages/CLAUDE.md:8-9`) | `#db/db-query` in `packages/aws` passes (seen) | review, or four zones |
+| Question 2: `apps/queues` taking of the kernel more than `/config`, of the packages more than `aws/queue` (`apps/CLAUDE.md:10-11`) | passes, but `kernel/data` (seen) | review, or a zone |
+| Question 2: `kernel/llm` importing a file behind `/config`'s entry (`kernel/CLAUDE.md:9-10`) | `#kernel/config/app-env` passes (seen) | review, or a zone |
+| Question 2: a `.util` of `domain/` importing a model (`application/CLAUDE.md:11-13`) | `#chat/domain/run/run.model` passes (seen) | review, or a zone |
+| Question 2: the web importing `packages/ui/config` outside `vite.config.ts` (`apps/CLAUDE.md:45-46`) | the web's zone excepts all of `ui`, so it passes (seen) | review, or a zone |
+| `application/use-cases/`, what it imports and who imports it | a file planted there takes `kernel/config` and test support, and a `domain/` takes it, all unseen (seen) | the folder does not exist, and a zone for it would be dead: the change that creates it adds its zones and its name to zone 29; until then review |
+| One folder of `infra/` importing another (`infra/data/` the `infra/adapters/`) | passes (seen); the tree has none | `application/CLAUDE.md:19-20` speaks of `infra/` as one folder and does not say; a zone needs that line first |
+| A file behind an entry of `chat`, the research's 23rd zone | `#chat/services/run-limiter` in `usage`: zone 15 refuses it already, as no module may import the core one, so this zone never refuses alone | zones 14, 15 and 16; a second core module needs a line for each of the two |
+| Two modules of one type, but `user`'s files | `#chat/…` in a new `core/order` passes (seen) | a line per such module (below), until then review |
+| A file behind any module's entry, from an app, a script or `runtime/` (part of four of the research's zones) | `@app-template/application/core/chat/services/run-limiter`: no `exports` entry, resolves to no file, the lint passes it | TS2307 (seen by the first draft) |
+| An app importing `runtime` (a ninth zone in the critic's file) | `@app-template/runtime/…`: undeclared, resolves to no file | TS2307 (seen by the first draft) |
+| A table importing `aws`, `config` or `ui` (part of the critic's seventh) | would resolve; but `kernel/CLAUDE.md:30` admits packages | nothing to hold; a queue is zone 21b |
+| The forms the rule does not judge (above), a `node:` module in `domain/` | no finding (seen) | review; a selector for the first belongs to group 5 |
+| Which names an import takes: `DbTransaction` alone, no `Database…` name (`application/CLAUDE.md:27`, `:77`) | the rule sees files, not names (seen) | review |
+| `services/` taking `infra/queues/` or `infra/adapters/` only in a role service (`application/CLAUDE.md:20-21`) | the same folder may or may not, by what the class is | review |
+
+**How the zones stay true**
+
+- **A new module:** its layers, libraries, kernel parts and type are held with no line (seen on a planted
+  `core/order` and `generic/audit`). One case needs a line: a type that then has two modules. The files
+  of `chat` were open to `core/order`, and those of `identity` and `audit` to each other, while `user`'s were
+  held (seen). `architecture.md` › "Add a module" step 3 says which line.
+- **A new folder in a module** (say `jobs/`): `domain/`, `infra/`, `services/` and `use-cases/` may not import it, and it
+  may not import `drizzle-orm` (seen). What else it may take needs its line in `application/CLAUDE.md` first.
+- **A new entry:** only an `index.ts` is one (`application/CLAUDE.md:17`), and zones 17 to 19 pass any `index.ts`.
+- **A new kernel part or package:** closed by itself to `domain/`, `infra/data/`, the module entries, `kernel/config`,
+  `kernel/data`, `schema` and `config` (the last four seen). What it may import itself needs a zone.
+- **A new app:** zones 26 and 29 take it. A new folder of the api needs its line (question 2).
+- **A folder moved or renamed:** the zones that name it go silent, and nothing tells the author but question 1's test,
+  which sees it once no other folder has the name.
+- **Cost:** `bunfig.toml` 98 → 133 lines (145 with question 2). `bun lint` over 386 files, three runs each, by
+  its own clock: 1.36, 1.30, 1.32 s before; 1.29, 1.30, 1.30 s after; 1.31, 1.29, 1.34 s with question 2.
+
+**Assumed:**
+
+- [N:ai] Assumed: one zone per sentence, or one per research row? Options: the 31 as proposed; one zone where
+  one sentence of a `CLAUDE.md` lists several things (10 holds four), two or three where it admits a
+  difference (21a, 21b and 22). Pick: by sentence, so a message quotes the line it restates
+  (`minimal-inside-each-unit`).
+- [N:ai] Assumed: an allow-list or a deny-list? Pick: an allow-list wherever the line says "only", "no part" or
+  "lowest" (4 to 9, 12, 20, 21a, 24, 25), as `check-change-seen-failing` asks; a deny-list where the line names what is
+  refused (10, 13).
+- [N:ai] Assumed: how are the module entries held? Options: a zone per module by name (4); by the subdomain
+  types, naming only `user`, the one module a sibling imports (3). Pick: by type, which takes a new module
+  with no edit (`one-source-per-fact`).
+- [N:ai] Assumed: `kernel/data` and `/config`: the research refused it to the tests too. `kernel/CLAUDE.md:10-11`
+  admits it there. Pick: zone 22 leaves out `__tests__/` and `__e2e__/`.
+- [N:ai] Assumed: `kernel/data` only in `<app>.layer.ts`: the research held `apps/api` alone, the line says "an
+  app". Pick: every app but the test app `e2e`, tests aside (Decision 2).
+- [N:ai] Assumed: what is a test folder? Pick: `__tests__/` and `__e2e__/` in every zone that leaves tests out, 27 too,
+  as `.claude/CLAUDE.md` puts a part's integration tests in `__e2e__/`; no app has one yet.
+- [N:ai] Assumed: `domain/` and libraries: ban `drizzle-orm` and `@effect/*`, or admit `effect` and `type-fest`
+  alone. Pick: the second, as the line says "nothing else"; `@effect-aws/client-sqs` is refused by it (seen).
+- [N:ai] Assumed: zone 13's message. The first draft's said "only infra/adapters/, …", more than the line or the zone
+  holds. Pick: it names the folders the line names.
+- [N:ai] Assumed: unit test means a `*.test.ts` under `__tests__/`. The unit support beside it
+  (`__tests__/testing/*.ts`) is not in zone 30: the assembled suites read some of it, so the line does not
+  forbid it a backend.
+- [N:ai] Assumed: the README's figure changes with the guard it names (`.misc/readme/build.py:431`; the SVG is
+  rebuilt by its script, one line differs). Option: leave it naming the web alone. Pick: change it.
+
+**Commits** (each checked out and seen green alone: `bun lint`, `bun fmt --check`, `make doc-lint`, `make link-check`,
+`make typecheck`, `make test-unit`: 594 passed, 595 from `L23.5`)
+
+| Commit | Files | Its message names |
+|---|---|---|
+| `:rotating_light: chore(chat-domain-unions): L23.2 Hold a module's imports by lint zones` | `bunfig.toml` (zones 1 to 19 and the comment), `.claude/CLAUDE.md` (Decision 1), `architecture.md` (the table's module rows, the subdomain types' direction, "Add a module" step 3, the forms no zone sees), `tooling.md`, `.misc/readme/build.py`, `architecture.svg` | the probes of 1 to 19; Decisions 1 and 4 to 7; what stays with review |
+| `:rotating_light: chore(chat-domain-unions): L23.3 Hold the outer parts' imports by zones` | `bunfig.toml` (20 to 28), `apps/CLAUDE.md` (Decision 2), `architecture.md` (the rows of the kernel, the packages and the apps, the order of the kernel's parts) | the probes of 20 to 28 and the web's again; Decision 2; the tests' `/config` |
+| `:rotating_light: chore(chat-domain-unions): L23.4 Keep test support out of production` | `bunfig.toml` (29, 30), `scripts/CLAUDE.md` (Decision 3), `architecture.md`, `aws.md` (the workers' `/testing` in `runtime/`) | the probes of 29 and 30, and `@app-template/workers/testing` in `runtime/`; Decision 3 |
+| `:white_check_mark: test(chat-domain-unions): L23.5 Fail on a zone whose folder is gone` (question 1) | `scripts/__tests__/lint-zones.test.ts`, `architecture.md` | `one-source-per-fact`; the seven breaks seen red, and the rename it does not see |
+| `:rotating_light: chore(chat-domain-unions): L23.6 Hold the import lines still left` (question 2) | `bunfig.toml`, `architecture.md` (the rows, the kernel's parts, what reaches the browser) | a probe per zone and per class it lists |
+
+After the last one you are asked whether to run the replays (`toolkit-replays-on-the-owners-word`), as three `CLAUDE.md`
+files change.
+
+**The visible check:** `bun lint` exits 0; then
+
+```sh
+f=application/core/chat/domain/run/probe.ts
+printf "import { DbFilter } from '@app-template/packages/db'\n\nexport const probe = DbFilter\n" > $f
+bun lint $f; rm $f   # exit 1: … of the packages domain/ imports schema alone  import/no-restricted-paths
+```
+
+**For Later:**
+
+- `scripts/`: what it takes of the kernel and the packages (`scripts/CLAUDE.md:13`) can be a zone (the first draft: 0
+  findings, one probe seen refused); it would change the line `scripts/CLAUDE.md:20` again.
+- `runtime/`: what the stack's static graph and a Lambda's file take (`runtime/CLAUDE.md:8-13`): zones by file
+  name; not tried.
+- Whether one folder of `infra/` may import another: a line of `application/CLAUDE.md` first, then a zone a folder.
+- The first use case over modules adds the zones of `application/use-cases/`.
+- Import cycles through `import type`: `import/no-cycle` ignores them, and no zone sees a cycle.
+
+**Unverified:**
+
+- `make check` whole and the e2e run; CI's Linux runner; the main checkout, which holds the worktrees inside it.
+- Why `**` passes no dotted folder in an `except`: seen by runs, written nowhere on this machine; and that no upstream
+  issue exists, as the marker `no issue` says: no outside site was asked. A Bun upgrade may change it or the pattern
+  forms; no test here would tell, but the probes run again.
+- That question 1's test matches as the linter does: it uses `Bun.Glob`; both agreed on today's zones and on the breaks
+  above.
+- Zone 29 reads a package two folders deep (`aws/queue`), as deep as `packages/CLAUDE.md` lets an entry sit; a third
+  level would pass.
+- Carried from the first draft, not run again: the lint from a subfolder and by `--staged`, the two TS2307 rows, a
+  mixed `from` list.
+- The lint's memory with the zones was not measured.
 
 ## Knowledge
 
