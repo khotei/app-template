@@ -2,6 +2,7 @@ import { Effect, Schema } from 'effect'
 import { Model } from 'effect/schema'
 
 import { UserId } from '@app-template/application/user/domain'
+import { SchemaField } from '@app-template/packages/schema'
 
 import { ChatContext } from '#chat/domain/chat-context/chat-context.model'
 import { ChatId } from '#chat/domain/chat/chat.util'
@@ -45,5 +46,5 @@ export class Chat extends Model.Class<Chat>('Chat')({
   ),
   title: Schema.OptionFromNullOr(ChatTitle),
   updatedAt: Model.DateTimeUpdateFromDate,
-  userId: UserId.pipe(Model.FieldExcept(['update', 'jsonUpdate'])),
+  userId: UserId.pipe(SchemaField.insertOnly),
 }) {}

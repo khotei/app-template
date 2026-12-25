@@ -19,6 +19,12 @@ class ShippedOrder extends Model.Class<ShippedOrder>('ShippedOrder')({
   status: Schema.tag('shipped'),
 }) {}
 
+/** A line of an order: the order it belongs to is set by the insert alone. */
+class OrderLine extends Model.Class<OrderLine>('OrderLine')({
+  id: Schema.String,
+  orderId: Schema.String.pipe(SchemaField.insertOnly),
+}) {}
+
 /** The rows of `orders`, a placed or a shipped order by the status it holds. */
 const Order = Model.Union([PlacedOrder, ShippedOrder])
 
@@ -70,6 +76,31 @@ describe('SchemaField.Never', () => {
         insert: true,
         json: false,
         jsonCreate: false,
+        jsonUpdate: false,
+        select: true,
+        update: false,
+      },
+    )
+  })
+})
+
+describe('SchemaField.insertOnly', () => {
+  it('leaves its column out of the two variants of an update alone', () => {
+    const holds = (fields: Schema.Struct.Fields) => Struct.keys(fields).includes('orderId')
+
+    assert.deepStrictEqual(
+      {
+        insert: holds(OrderLine.insert.fields),
+        json: holds(OrderLine.json.fields),
+        jsonCreate: holds(OrderLine.jsonCreate.fields),
+        jsonUpdate: holds(OrderLine.jsonUpdate.fields),
+        select: holds(OrderLine.fields),
+        update: holds(OrderLine.update.fields),
+      },
+      {
+        insert: true,
+        json: true,
+        jsonCreate: true,
         jsonUpdate: false,
         select: true,
         update: false,
