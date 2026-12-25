@@ -1,5 +1,7 @@
 @import './l01-loop/ask-box.css';
 @import './l02-command/ask-panel.css';
+@import './l03-children/chat-list.css';
+@import './l03-children/chat-row.css';
 
 body {
   font-family: system-ui, sans-serif;
