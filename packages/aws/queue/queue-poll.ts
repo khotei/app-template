@@ -93,8 +93,9 @@ export class QueuePoll {
    * Runs `consume` on each batch of the queue at `queueUrl`, then deletes the batch's messages but
    * those it reports failed, which it hands back for the queue's own visibility, as a Lambda's
    * event source does; a batch whose delete fails comes back after `visibilitySeconds`, as does a
-   * message whose delete SQS refuses. A failed hide for the queue's visibility holds up no delete:
-   * the messages it was for come back after `visibilitySeconds` too. A failed receive is logged and
+   * message whose delete SQS refuses. The delete follows once the hide for the queue's visibility
+   * has settled, a failed one included, and nothing hides the batch again meanwhile; the messages a
+   * failed one was for come back after `visibilitySeconds` too. A failed receive is logged and
    * tried again after `receiveRetry`, a failed delete or such a hide logged, and each message SQS
    * refuses to delete or to hide for the queue's visibility logged with SQS's reason; a refusal to
    * hide a batch again while it is handled is not logged, as the final hide or the batch's
