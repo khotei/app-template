@@ -4738,3 +4738,19 @@ in L19's build. Read by the main session as a yes to all seven and as the word t
 steps, and told to him so:
 
 > ok
+
+## Part 473 — the owner's "ok" to the five decisions of L19's review (verbatim)
+
+Sent on 2026-12-25 at about 20:41 (the machine's clock), in answer to the message that reported
+L19 and L18 built, reviewed and merged, showed five instruction lines corrected with their
+requirement kept (among them the reason for `packages/db`'s `orDie` in
+`application/CLAUDE.md`, false at the pin), and put five decisions, each with its diff, its
+recommendation and a question a "yes" takes: 1, "an empty list writing nothing" among the strict
+clauses of `repository-question-is-a-where`; 2, one sense of "aggregate", with "any other stored
+record is held by its id alone" and "a related record of its aggregate"; 3, `UserSecretBytes`
+folded into the hash's own expression; 4, `names.md` and `errors.md` taught that a service's
+operation may be an effect; 5, the "more than one file" condition of `layerTest` bound to the
+double that runs the work as it is alone. Read by the main session as a yes to all five, the
+five corrected lines left as they are, and told to him so:
+
+> ok
