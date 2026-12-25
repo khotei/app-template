@@ -41,10 +41,7 @@ export const issuesOf = (error: unknown): unknown =>
     ? SchemaIssue.makeFormatterStandardSchemaV1()(error.issue).issues
     : error
 
-/**
- * A stub of a repository's `selectOne`: a read that finds `value`, as the row of `model` it
- * returns.
- */
+/** A helper: a read of one row that finds `value`, encoded as `model`'s row. */
 export const encodeRow =
   <Model extends Schema.Constraint>(model: Model) =>
   (value: Model['Type']) =>
