@@ -4390,3 +4390,12 @@ Then, under the second decision put to him ("Решение 2. Рекоменд�
 правила — два glob. Делаю?"):
 
 > OK
+
+## Part 436 — the owner asks the ticket's state (verbatim)
+
+Sent on 2026-12-25 at about 11:10, after the report that the fix of the chat is merged
+(#178) and that five decisions wait for him (a retry of an answered message; one form of
+"newest first"; a clause of `concurrent-rule-is-a-guard-in-the-write`; the operation's name
+`ask`; the replays). He answered none of the five and wrote:
+
+> what the state  of the ticket? done, pending, run, later.
