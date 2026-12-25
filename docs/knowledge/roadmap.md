@@ -807,9 +807,8 @@ compiled or run.
 - Drizzle 1.0.0-rc.6's `bulkInsert`, `bulkUpdate`, `pipeline` and `parallel` exist only on
   `drizzle-orm/postgres` and its `drizzle-orm/postgres/effect` driver, not on our
   `drizzle-orm/effect-postgres` (`repos/drizzle/changelogs/drizzle-orm/1.0.0-rc.6.md`).
-  The price refresh writes many prices one statement each (`Effect.forEach` over
-  `LlmPriceRepository.update`), as each has a guard of its own, and a repository's `update` of a
-  list does the same. Way out: move to `postgres/effect` and `bulkUpdate` once that loop costs.
+  A repository's `update` of a list writes each record by a statement of its own, as the price
+  refresh does. Way out: move to `postgres/effect` and `bulkUpdate` once that loop costs.
 
 ### From the pattern audit of 2026-12-09
 
@@ -932,10 +931,7 @@ Prices:
 
 - A price's `updated_at` is when `make llm-prices` saw it, not when Anthropic applied it; exact
   reconciliation needs the release notes' date (L3).
-- A daily run of `make llm-prices` on a schedule, for prices changed between deploys (L3). A
-  refresh that loses a race to another stores nothing and fails with a defect (the script exits
-  1, `make` 2): the schedule gives that case its sentence, and chooses whether it reruns by
-  itself.
+- A daily run of `make llm-prices` on a schedule, for prices changed between deploys (L3).
 - `make llm-prices` reaches only the tree's stage through `.alchemy/app.env`; a deployed stage
   (`prod`, `pr-<n>`) and CI have no such file, so a deployed stage holds no price and each billed
   request there logs `usage priced by defaults` (Design of L2's Shape, shown). Way out (the owner,

@@ -21,7 +21,7 @@ export class RefreshLlmPriceUseCase extends Context.Service<
     /**
      * Stores the prices the pricing page lists today: creates the row of a model with none,
      * updates one whose prices differ, and returns them; dies, writing nothing, when the page
-     * cannot be read or another refresh stored a price it writes meanwhile.
+     * cannot be read.
      */
     readonly refresh: () => Effect.Effect<LlmPriceRefresh>
   }
@@ -31,32 +31,23 @@ export class RefreshLlmPriceUseCase extends Context.Service<
     const page = yield* LlmPricePageClient
     const transaction = yield* DbTransaction
 
-    /*
-     * Both reads come before the transaction opens, so none waits on the network, and the stored
-     * prices before the page. Where another refresh stored a price this one writes meanwhile, the
-     * write finds its row changed, or its model with a row, and dies: a lost race, which no caller
-     * settles. A rival's change to a price found equal to the page waits for the next refresh.
-     */
+    // The page is read before the transaction opens, so no transaction waits on the network.
     const refresh = Effect.fn('RefreshLlmPriceUseCase.refresh')(function* () {
-      const current = yield* prices.select()
       const listed = yield* page.read()
 
-      const { create, update } = LlmPriceChanges.diff(listed, current)
-      const creations = yield* Effect.forEach(create, (price) =>
-        SchemaModel.generateMinted(LlmPrice).pipe(
-          Effect.map((minted) => new LlmPrice({ ...minted, ...price })),
-        ),
-      )
+      return yield* Effect.gen(function* () {
+        const current = yield* prices.select()
 
-      return yield* Effect.all({
-        created: prices.insert(creations),
-        /*
-         * Each under its own time: under a list of them all, a price a rival changed at the very
-         * time another holds would be written over.
-         */
-        updated: Effect.forEach(update, (price) =>
-          prices.update(price, { updatedAt: [price.updatedAt] }),
-        ),
+        const { create, update } = LlmPriceChanges.diff(listed, current)
+        const creations = yield* Effect.forEach(create, (price) =>
+          SchemaModel.generateMinted(LlmPrice).pipe(
+            Effect.map((minted) => new LlmPrice({ ...minted, ...price })),
+          ),
+        )
+
+        const created = yield* prices.insert(creations)
+        const updated = yield* prices.update(update)
+        return { created, updated }
       }).pipe(transaction.run)
     })
 

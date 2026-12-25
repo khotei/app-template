@@ -193,7 +193,7 @@ narrowing a caller may leave out is an absent key, never an `Option` nor an `und
 What reaches Drizzle is its filter object, which `Where.encode(where)` of
 `@app-template/kernel/data` makes of that where, inside the repository: an `Option` of none becomes
 `{ isNull: true }`, of some its value, a list `{ in: […] }`, a range (`WhereRange`, `{ from, to }`)
-its bounds `{ gte, lte }` with either left out, a `DateTime` a `Date`, in a list or a range too, any
+its bounds `{ gte, lte }` with either left out, a `DateTime` a `Date`, a range's bound too, any
 other value stays itself (`db.query.chats.findMany({ where: Where.encode(where) })`); a field a
 caller asks any of those three ways is typed `WhereValue<T>`. Every field of the value becomes a
 condition, so a caller writes its where as a literal of the type's fields, which the compiler
@@ -223,10 +223,10 @@ The where types of chat's and usage's repositories are model types
 declared in the repository's file: a `<Model>Where` that names one record by its id, with its user
 and, below a chat, its chat required, narrowed to one variant of the model by a type parameter where
 a read needs one; a `<Model>UpdateWhere` that holds only what the row must still hold (a Run's
-statuses, a chat's title, the time a price last changed at), as the record handed to the update
-names its own row; and a `<Models>Where` for a read of many or a count, keyed by the user. A price
-is named by its model (`LlmPriceWhere`), the refresh reads them all with no where, and a sum of
-usages is keyed by the user or, for every user's, by the time they start from (`LlmUsageSumWhere`).
+statuses, a chat's title), as the record handed to the update names its own row; and a
+`<Models>Where` for a read of many or a count, keyed by the user. A price is named by its model
+(`LlmPriceWhere`), the refresh reads them all with no where, and a sum of usages is keyed by the
+user or, for every user's, by the time they start from (`LlmUsageSumWhere`).
 No repository lists the columns an update may write: an update sets the row the model's update
 variant encodes, its id dropped (`Struct.omit(row, ['id'])`), so a chat's writes its title and its
 context, a price's its four token prices and a Run's its status with the columns that status fills,
@@ -270,17 +270,6 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
   a Run finished meanwhile it dies too and leaves the Run as the other writer left it. A Run's
   completion writes the assistant's message, then moves the Run to `completed` naming it, in one
   transaction, so a lost race keeps no reply.
-- **Update of the prices a refresh read.** `LlmPriceRepository.update(price, where?)` writes a price
-  by its id, `WHERE id = … AND updated_at IN (…)`: the refresh hands each price alone, under the
-  time it read that price at, and every update moves its row's `updated_at`, so a price changed
-  since the read is not written over. A refresh reads the stored prices, then the page, then
-  writes, so of two at once the second waits for the first's row, finds its time gone and dies; one
-  that creates a price the other has just created is refused by `llm_prices_model_index`. Either
-  way it is rolled back whole, `make llm-prices` prints the defect and fails (the script exits 1,
-  `make` 2), and a rerun stores what still differs. As with a Run, no type asks for that `where`,
-  and the refresh's own cases hold it. A model holds a time to the millisecond, so a row written by
-  hand with `now()` never matches the time read, and each refresh that changes its price dies until
-  its `updated_at` is one a model can hold.
 - **A message is never changed.** `MessageRepository` has no `update`: a user's message is
   finished when the user asks, an assistant's when its Run writes it. The Run names its reply:
   `runs_assistant_message_id_check` holds that a Run names one exactly when it is `completed`, and

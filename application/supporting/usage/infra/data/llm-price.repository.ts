@@ -12,11 +12,6 @@ export type LlmPriceInsert = InsertOf<typeof LlmPrice>
 /** A model's price, its one row. */
 export type LlmPriceWhere = Types.Simplify<Pick<LlmPrice, 'model'>>
 
-/** The times a price's row may still have last changed at for an update to write it, beside its id. */
-export interface LlmPriceUpdateWhere {
-  readonly updatedAt: ReadonlyArray<LlmPrice['updatedAt']>
-}
-
 export class LlmPriceRepository extends Context.Service<
   LlmPriceRepository,
   {
@@ -29,20 +24,13 @@ export class LlmPriceRepository extends Context.Service<
       <P extends LlmPriceInsert>(prices: ReadonlyArray<P>): Effect.Effect<ReadonlyArray<P>>
     }
     /**
-     * Writes the price's four token prices on its own row, found by its id, while the row last
-     * changed at one of `where`'s times, if it states them; returns the price with `updatedAt`
-     * moved to now, and dies when it writes nothing. With no `where` it writes over whatever a
-     * rival left.
-     *
-     * A list is one statement a price, in its order, `where` holding for each; it dies at the first
-     * that writes nothing, and only its caller's transaction takes back those before it.
+     * Writes the price's four token prices on its own row, found by its id, and returns the price
+     * with `updatedAt` moved to now; dies when it writes nothing. A list is one statement a price,
+     * in its order.
      */
     readonly update: {
-      (price: LlmPrice, where?: LlmPriceUpdateWhere): Effect.Effect<LlmPrice>
-      (
-        prices: ReadonlyArray<LlmPrice>,
-        where?: LlmPriceUpdateWhere,
-      ): Effect.Effect<ReadonlyArray<LlmPrice>>
+      (price: LlmPrice): Effect.Effect<LlmPrice>
+      (prices: ReadonlyArray<LlmPrice>): Effect.Effect<ReadonlyArray<LlmPrice>>
     }
     /** The price of the model `where` names. */
     readonly getOne: (where: LlmPriceWhere) => Effect.Effect<LlmPrice, LlmPriceNotFoundError>
@@ -53,13 +41,13 @@ export class LlmPriceRepository extends Context.Service<
   make: Effect.gen(function* () {
     const db = yield* DatabaseClient
 
-    const updateOne = Effect.fnUntraced(function* (price: LlmPrice, where?: LlmPriceUpdateWhere) {
+    const updateOne = Effect.fnUntraced(function* (price: LlmPrice) {
       const { row, set } = yield* SchemaRowCodec.makeUpdate(LlmPrice)(price)
 
       yield* db
         .update(llmPrices)
         .set(Struct.omit(row, ['id']))
-        .where(DbFilter.encode(llmPrices, Where.encode({ ...where, id: price.id })))
+        .where(DbFilter.encode(llmPrices, Where.encode({ id: price.id })))
         .returning({ id: llmPrices.id })
         .pipe(
           Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
@@ -70,22 +58,17 @@ export class LlmPriceRepository extends Context.Service<
 
     const updateGiven = Effect.fn('LlmPriceRepository.update')(function* (
       given: LlmPrice | ReadonlyArray<LlmPrice>,
-      where?: LlmPriceUpdateWhere,
     ) {
-      if ('id' in given) return yield* updateOne(given, where)
-      return yield* Effect.forEach(given, (price) => updateOne(price, where))
+      if ('id' in given) return yield* updateOne(given)
+      return yield* Effect.forEach(given, (price) => updateOne(price))
     })
 
-    function update(price: LlmPrice, where?: LlmPriceUpdateWhere): Effect.Effect<LlmPrice>
-    function update(
-      prices: ReadonlyArray<LlmPrice>,
-      where?: LlmPriceUpdateWhere,
-    ): Effect.Effect<ReadonlyArray<LlmPrice>>
+    function update(price: LlmPrice): Effect.Effect<LlmPrice>
+    function update(prices: ReadonlyArray<LlmPrice>): Effect.Effect<ReadonlyArray<LlmPrice>>
     function update(
       given: LlmPrice | ReadonlyArray<LlmPrice>,
-      where?: LlmPriceUpdateWhere,
     ): Effect.Effect<LlmPrice | ReadonlyArray<LlmPrice>> {
-      return updateGiven(given, where)
+      return updateGiven(given)
     }
 
     return {
