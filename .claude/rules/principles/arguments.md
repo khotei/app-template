@@ -2,9 +2,7 @@
 paths:
   - "application/**/*.ts"
   - "apps/**/*.ts"
-  - "kernel/**/*.ts"
-  - "packages/**/*.ts"
-  - "runtime/**/*.ts"
+  - "kernel/data/**/*.ts"
   - "scripts/**/*.ts"
 ---
 
