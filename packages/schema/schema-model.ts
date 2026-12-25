@@ -1,4 +1,13 @@
-import { Array as Arr, Effect, pipe, Predicate, Record as Rec, Schema, Struct } from 'effect'
+import {
+  Array as Arr,
+  Effect,
+  pipe,
+  Predicate,
+  Record as Rec,
+  Schema,
+  Struct,
+  type Types,
+} from 'effect'
 import type { Model } from 'effect/schema'
 
 /** A model whose insert variant is a struct, as a `Model.Class`'s is. */
@@ -11,8 +20,8 @@ type Defaulted = { readonly '~type.constructor.default': 'with-default' }
 
 /**
  * The keys an insert's variant generates, an id and the times: its constructor fills the field and
- * the select variant's, which a read fills from the row, does not. A field with a starting value on
- * its insert alone counts as generated.
+ * the select variant's, which a read fills from the row, does not. A field both variants hold, with
+ * a starting value on its insert alone, counts as generated; one the insert alone holds does not.
  */
 type MintedKeys<M extends InsertableModel> = {
   [K in keyof M['fields'] & keyof M['insert']['fields']]: M['insert']['fields'][K] extends Defaulted
@@ -23,7 +32,9 @@ type MintedKeys<M extends InsertableModel> = {
 }[keyof M['fields'] & keyof M['insert']['fields']]
 
 /** The id and the times of a new record of `M`, which no argument of the act that makes it gives. */
-export type Minted<M extends InsertableModel> = Pick<M['Type'], MintedKeys<M> & keyof M['Type']>
+export type Minted<M extends InsertableModel> = Types.Simplify<
+  Pick<M['Type'], MintedKeys<M> & keyof M['Type']>
+>
 
 /**
  * What an insert of the model `M` takes: the record less its relations, which the select variant
