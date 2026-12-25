@@ -3,11 +3,11 @@ import { Command } from 'effect/cli'
 import { FetchHttpClient } from 'effect/http'
 
 import type { LlmPrice } from '@app-template/application/usage/domain'
-import { AppEnv } from '@app-template/kernel/config'
+import { AppEnv, appEnvFilePath } from '@app-template/kernel/config'
 
-import { AppEnvMissingError, ScriptsAppEnv } from '#scripts/scripts-app-env'
+import { AppEnvMissingError } from '#scripts/scripts-app-env'
 
-const readAppEnv = ConfigProvider.fromDotEnv({ path: ScriptsAppEnv.path }).pipe(
+const readAppEnv = ConfigProvider.fromDotEnv({ path: appEnvFilePath }).pipe(
   Effect.catchReason('PlatformError', 'NotFound', () => Effect.fail(new AppEnvMissingError())),
 )
 
