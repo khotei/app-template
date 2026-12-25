@@ -33,7 +33,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
         yield* api.identity.recognise()
         const chat = yield* api.chats.create()
 
-        const asked = yield* api.chats.ask({
+        const asked = yield* api.chats.askMessage({
           params: { chatId: chat.id },
           payload: { text: 'Hello' },
         })
@@ -75,7 +75,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
           const api = yield* ApiClient
           yield* api.identity.recognise()
           const chat = yield* api.chats.create()
-          const asked = yield* api.chats.ask({
+          const asked = yield* api.chats.askMessage({
             params: { chatId: chat.id },
             payload: { text: 'Hello' },
           })
@@ -113,7 +113,7 @@ describe('the journey over both app layers', { concurrent: false }, () => {
            * back whole.
            */
           const ask = api.chats
-            .ask({
+            .askMessage({
               params: { chatId: chat.id },
               payload: { text: 'Lisbon?' },
             })
@@ -175,7 +175,7 @@ describe('a write Postgres refuses, through the api', () => {
         .pipe(Effect.orDie)
 
       const outcome = yield* api.chats
-        .ask({
+        .askMessage({
           params: { chatId: chat.id },
           payload: { text: 'Look' },
         })
@@ -213,7 +213,7 @@ describe('a write Postgres refuses, through the api', () => {
           .unsafe(`ALTER TABLE runs ADD CONSTRAINT refuse_completed CHECK (status <> 'completed')`)
           .pipe(Effect.orDie)
 
-        const asked = yield* api.chats.ask({
+        const asked = yield* api.chats.askMessage({
           params: { chatId: chat.id },
           payload: { text: 'Hello' },
         })
@@ -247,7 +247,7 @@ describe('a write Postgres refuses, through the api', () => {
         yield* client
           .unsafe(`ALTER TABLE messages ADD CONSTRAINT refuse_reply CHECK (author <> 'assistant')`)
           .pipe(Effect.orDie)
-        const asked = yield* api.chats.ask({
+        const asked = yield* api.chats.askMessage({
           params: { chatId: chat.id },
           payload: { text: 'Hello' },
         })
@@ -294,7 +294,7 @@ describe('a write Postgres refuses, through the api', () => {
         yield* client
           .unsafe(`ALTER TABLE messages ADD CONSTRAINT refuse_reply CHECK (author <> 'assistant')`)
           .pipe(Effect.orDie)
-        const asked = yield* api.chats.ask({
+        const asked = yield* api.chats.askMessage({
           params: { chatId: chat.id },
           payload: { text: 'Hello' },
         })
@@ -346,7 +346,7 @@ describe('a write Postgres refuses, through the api', () => {
       const client = yield* SqlClient.SqlClient
       yield* api.identity.recognise()
       const chat = yield* api.chats.create()
-      const asked = yield* api.chats.ask({
+      const asked = yield* api.chats.askMessage({
         params: { chatId: chat.id },
         payload: { text: 'Look' },
       })

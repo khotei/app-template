@@ -11,7 +11,7 @@ export const ChatHandler = HttpApiBuilder.group(
     const userChats = yield* UserChatController
 
     return handlers.handleAll({
-      ask: Effect.fn('ChatHandler.ask')(function* ({ params, payload }) {
+      askMessage: Effect.fn('ChatHandler.askMessage')(function* ({ params, payload }) {
         const identity = yield* Identity
         return yield* userChats.askMessage(
           { id: params.chatId, userId: identity.userId },

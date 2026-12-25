@@ -380,7 +380,7 @@
         "tags": [
           "chats"
         ],
-        "operationId": "chats.ask",
+        "operationId": "chats.askMessage",
         "parameters": [
           {
             "name": "chatId",

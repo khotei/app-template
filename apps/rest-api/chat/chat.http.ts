@@ -46,7 +46,7 @@ export class ChatHttp extends HttpApiGroup.make('chats').add(
     params: chatPath,
     success: Schema.Array(ApiMessage),
   }),
-  HttpApiEndpoint.post('ask', '/chats/:chatId/messages', {
+  HttpApiEndpoint.post('askMessage', '/chats/:chatId/messages', {
     error: [
       ChatNotFoundError,
       RunActiveError,

@@ -152,7 +152,7 @@ describe('chats', () => {
       return Effect.gen(function* () {
         const api = yield* ApiClient
 
-        const [message, response] = yield* api.chats.ask({
+        const [message, response] = yield* api.chats.askMessage({
           params: { chatId: chat.id },
           payload: hello,
           responseMode: 'decoded-and-response',
@@ -331,7 +331,7 @@ describe('chats', () => {
       const api = yield* ApiClient
 
       const error = yield* api.chats
-        .ask({ params: { chatId: chat.id }, payload: hello })
+        .askMessage({ params: { chatId: chat.id }, payload: hello })
         .pipe(Effect.flip)
 
       assertSchemaEquals(LlmUsageLimitReachedError, error, limitReached)
