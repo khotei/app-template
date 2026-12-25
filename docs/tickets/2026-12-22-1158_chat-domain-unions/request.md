@@ -4160,3 +4160,12 @@ L7's build.
 Sent on 2026-12-25 at about 09:15, while both ran over the head of PR #173.
 
 > Did u ran fable code review and review on https://github.com/khotei/app-template/pull/173 ?
+
+## Part 407 — the owner asks the review to look at the rules too, and adds an audit, a review and research on the base (verbatim)
+
+Sent on 2026-12-25 at about 09:50, after the answer that gave the audit of the applications
+against the chat; the base's review and code review (parts 403 and 404) were still running.
+
+> also focus on rules when review, so they good enought to support this quality of code and approaches, design ,effect style...
+>
+> On base, add audit, review, research
