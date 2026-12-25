@@ -1063,9 +1063,9 @@ The `research/` paths below are in `docs/tickets/2026-12-16-1949_rules-cleanup/`
   `describe`, 5 in chat's tests keep cases at file level, most over several methods, and 33 in
   `application/` have no `<flow>` (counted by `ddd-structure`, not recounted) — moved from the
   roadmap in L6.1 — open
-- `LlmPriceRefresher.layer` closes `LlmPricePageClient.layer`, where
+- `RefreshLlmPriceUseCase.layer` closes `LlmPricePageClient.layer`, where
   `unit-closes-over-its-own-dependencies` keeps a client open in every construction over it: the
-  rule's Applicability names a client of ours with no settings, or the refresher leaves it open —
+  rule's Applicability names a client of ours with no settings, or the use case leaves it open —
   moved from the roadmap (`spend-limits`) in L6.1 — open
 - The glossary has no entry for a user's active-Runs limit (`USER_ACTIVE_RUNS_LIMIT`) — moved
   from the roadmap (`spend-limits`) in L6.1 — open

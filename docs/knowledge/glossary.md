@@ -328,8 +328,8 @@ table or kernel file. Each entry is the `index.ts` of the folder its specifier n
 _Avoid_: Public API, contract (the API contract keeps the word), gateway, SDK, facade
 
 **Service role**: The last word of a module's service's name, `[<Actor>]<Model>[<Aspect>]<Role>`,
-one of a closed list (`Controller`, `Repository`, `Refresher`, `Limiter`, `Meter`, `Authenticator`,
-`Calculator`, `Reader`, `Summariser`), each picked by the first question its row answers
+one of a closed list (`Controller`, `Repository`, `Limiter`, `Meter`, `Authenticator`, `Calculator`,
+`Reader`, `Summariser`), each picked by the first question its row answers
 yes: [name-carries-its-role](../../.claude/rules/principles/names.md#name-carries-its-role) and
 [application/CLAUDE.md](../../application/CLAUDE.md). A use case is named for its command, not by a
 role. Guard names no role (a check by configuration). _Avoid_: Facade, `Service` alone, manager,

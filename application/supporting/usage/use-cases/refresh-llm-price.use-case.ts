@@ -15,8 +15,8 @@ export interface LlmPriceRefresh {
 }
 
 /** Keeps `llm_prices` at the prices Anthropic's pricing page lists. */
-export class LlmPriceRefresher extends Context.Service<
-  LlmPriceRefresher,
+export class RefreshLlmPriceUseCase extends Context.Service<
+  RefreshLlmPriceUseCase,
   {
     /**
      * Stores the prices the pricing page lists today: creates the row of a model with none,
@@ -25,7 +25,7 @@ export class LlmPriceRefresher extends Context.Service<
      */
     readonly refresh: () => Effect.Effect<LlmPriceRefresh>
   }
->()('@app-template/application/supporting/usage/use-cases/LlmPriceRefresher', {
+>()('@app-template/application/supporting/usage/use-cases/RefreshLlmPriceUseCase', {
   make: Effect.gen(function* () {
     const prices = yield* LlmPriceRepository
     const page = yield* LlmPricePageClient
@@ -37,7 +37,7 @@ export class LlmPriceRefresher extends Context.Service<
      * write finds its row changed, or its model with a row, and dies: a lost race, which no caller
      * settles. A rival's change to a price found equal to the page waits for the next refresh.
      */
-    const refresh = Effect.fn('LlmPriceRefresher.refresh')(function* () {
+    const refresh = Effect.fn('RefreshLlmPriceUseCase.refresh')(function* () {
       const current = yield* prices.select()
       const listed = yield* page.read()
 

@@ -1,4 +1,4 @@
-export { LlmPriceRefresher } from '#usage/use-cases/llm-price-refresher.use-case'
+export { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-case'
 export { LlmUsageGlobalBudget } from '#usage/infra/settings/llm-usage-global-budget'
 export { LlmUsageGlobalBudgetLimiter } from '#usage/services/llm-usage-global-budget-limiter'
 export { UserLlmUsageCalculator } from '#usage/services/user-llm-usage-calculator'

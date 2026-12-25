@@ -44,16 +44,16 @@ The behaviour ring: the modules and, once a flow orders modules' writes, the use
 
 ## Roles and rules
 
-- Service roles after `Controller` and `Repository`, first yes wins: `Refresher`, it syncs its
-  records from an outside source (`refresh`); `Limiter`, another module or several use cases or
-  services refuse work past a quota through it, writing nothing (`ensureBelow<Quota>`;
-  `ensureWithinLimits` where it checks several quotas); `Meter`, it records the usage of the
-  client calls made through it (`<verb>To(<payer>)`, `billTo`); `Authenticator`, it recognises a
-  caller by a credential (`authenticate`, the verb of a credential's first use); `Calculator`, it
-  derives a number, a sum or a window from records, writing nothing (`get<Value>`); `Reader`, it
-  reads stored records as they are and hands them on, deriving nothing (`read`); `Summariser`, it
-  asks the language model for a summary and returns it (`summarise`). No role: a setting, a
-  package's or kernel part's `.client`, a script's `<topic>.service.ts`.
+- Service roles after `Controller` and `Repository`, first yes wins: `Limiter`, another module
+  or several use cases or services refuse work past a quota through it, writing nothing
+  (`ensureBelow<Quota>`; `ensureWithinLimits` where it checks several quotas); `Meter`, it records
+  the usage of the client calls made through it (`<verb>To(<payer>)`, `billTo`); `Authenticator`,
+  it recognises a caller by a credential (`authenticate`, the verb of a credential's first use);
+  `Calculator`, it derives a number, a sum or a window from records, writing nothing
+  (`get<Value>`); `Reader`, it reads stored records as they are and hands them on, deriving
+  nothing (`read`); `Summariser`, it asks the language model for a summary and returns it
+  (`summarise`). No role: a setting, a package's or kernel part's `.client`, a script's
+  `<topic>.service.ts`.
 - Rule groups by kind: `<Model>Policy` (`ensure…`, `is…`, `build…` of what they compare);
   `<Model>Factory`, pure (`create<What>`, `moveTo<Status>`); `<Model><Value>` for one value
   (`build`); in usage also `<Model>State`, and `<Model>Changes` for what a listing changes of the

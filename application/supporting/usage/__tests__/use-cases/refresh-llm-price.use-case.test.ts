@@ -11,7 +11,7 @@ import {
   LlmPriceRepository,
   type LlmPriceUpdateWhere,
 } from '#usage/infra/data/llm-price.repository'
-import { LlmPriceRefresher } from '#usage/use-cases/llm-price-refresher.use-case'
+import { RefreshLlmPriceUseCase } from '#usage/use-cases/refresh-llm-price.use-case'
 
 /** Haiku's price as stored, at an older output price. */
 const olderHaiku = new LlmPrice({ ...storedHaiku, outputNanousd: 400 })
@@ -60,11 +60,11 @@ function recordLlmPriceWrites(stored: ReadonlyArray<LlmPrice>) {
   }
 }
 
-const llmPriceRefresherOver = (
+const refreshLlmPriceUseCaseOver = (
   prices: Layer.PartialEffectful<LlmPriceRepository['Service']>,
   read: Effect.Effect<ReadonlyArray<LlmModelPrice>>,
 ) =>
-  LlmPriceRefresher.layerNoDeps.pipe(
+  RefreshLlmPriceUseCase.layerNoDeps.pipe(
     Layer.provide([
       Layer.mock(LlmPriceRepository, prices),
       Layer.mock(LlmPricePageClient, { read: () => read }),
@@ -72,16 +72,16 @@ const llmPriceRefresherOver = (
     ]),
   )
 
-describe('LlmPriceRefresher', () => {
+describe('RefreshLlmPriceUseCase', () => {
   describe('refresh', () => {
     it.effect(
       'creates the price of a model with none, updates one that differs while it is as read, and returns both',
       () => {
         const prices = recordLlmPriceWrites([olderHaiku])
         return Effect.gen(function* () {
-          const refresher = yield* LlmPriceRefresher
+          const refreshes = yield* RefreshLlmPriceUseCase
 
-          const refreshed = yield* refresher.refresh()
+          const refreshed = yield* refreshes.refresh()
 
           const created = yield* prices.inserts
           assert.isTrue(Arr.every(created, ({ id }) => isUuidV7(id)))
@@ -100,16 +100,18 @@ describe('LlmPriceRefresher', () => {
             created,
             updated: [new LlmPrice({ ...storedHaiku, updatedAt: epoch })],
           })
-        }).pipe(Effect.provide(llmPriceRefresherOver(prices.mock, Effect.succeed([sonnet, haiku]))))
+        }).pipe(
+          Effect.provide(refreshLlmPriceUseCaseOver(prices.mock, Effect.succeed([sonnet, haiku]))),
+        )
       },
     )
 
     it.effect('creates the price of every model with none, each under an id of its own', () => {
       const prices = recordLlmPriceWrites([])
       return Effect.gen(function* () {
-        const refresher = yield* LlmPriceRefresher
+        const refreshes = yield* RefreshLlmPriceUseCase
 
-        yield* refresher.refresh()
+        yield* refreshes.refresh()
 
         const created = yield* prices.inserts
         assert.deepStrictEqual(
@@ -117,33 +119,39 @@ describe('LlmPriceRefresher', () => {
           [sonnet.model, haiku.model],
         )
         assert.lengthOf(Arr.dedupe(Arr.map(created, ({ id }) => id)), 2)
-      }).pipe(Effect.provide(llmPriceRefresherOver(prices.mock, Effect.succeed([sonnet, haiku]))))
+      }).pipe(
+        Effect.provide(refreshLlmPriceUseCaseOver(prices.mock, Effect.succeed([sonnet, haiku]))),
+      )
     })
 
     it.effect('writes nothing when no listed price differs', () => {
       const prices = recordLlmPriceWrites([storedSonnet, storedHaiku])
       return Effect.gen(function* () {
-        const refresher = yield* LlmPriceRefresher
+        const refreshes = yield* RefreshLlmPriceUseCase
 
-        const refreshed = yield* refresher.refresh()
+        const refreshed = yield* refreshes.refresh()
 
         assert.deepStrictEqual(refreshed, { created: [], updated: [] })
         assert.deepStrictEqual(yield* prices.inserts, [])
         assert.deepStrictEqual(yield* prices.updates, [])
-      }).pipe(Effect.provide(llmPriceRefresherOver(prices.mock, Effect.succeed([sonnet, haiku]))))
+      }).pipe(
+        Effect.provide(refreshLlmPriceUseCaseOver(prices.mock, Effect.succeed([sonnet, haiku]))),
+      )
     })
 
     it.effect('writes nothing when the page cannot be read', () => {
       const prices = recordLlmPriceWrites([])
       return Effect.gen(function* () {
-        const refresher = yield* LlmPriceRefresher
+        const refreshes = yield* RefreshLlmPriceUseCase
 
-        const exit = yield* refresher.refresh().pipe(Effect.exit)
+        const exit = yield* refreshes.refresh().pipe(Effect.exit)
 
         assert.deepStrictEqual(Exit.findDefect(exit), Result.succeed('the page is gone'))
         assert.deepStrictEqual(yield* prices.inserts, [])
         assert.deepStrictEqual(yield* prices.updates, [])
-      }).pipe(Effect.provide(llmPriceRefresherOver(prices.mock, Effect.die('the page is gone'))))
+      }).pipe(
+        Effect.provide(refreshLlmPriceUseCaseOver(prices.mock, Effect.die('the page is gone'))),
+      )
     })
   })
 })
