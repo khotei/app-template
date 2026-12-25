@@ -620,6 +620,12 @@ version.
   `Effect.filter`, `Effect.validate` and `Stream.mapEffect`, which run in turn unsaid too. It also
   passes options handed over as a variable, `concurrency: undefined`, `Effect.all` passed by its
   name and a `forEach` destructured from `Effect`.
+- **`unnecessaryEffectGen` is an error everywhere, tests included:** an `Effect.gen` whose one
+  statement is a `yield*` of an effect is refused (TS377017): returned, it is that effect itself, a
+  service's own key among them (`Layer.effect(StrangerApiClient, ApiClient)`); not returned, it is
+  `Effect.asVoid` of it. Its default is `suggestion`. One that reads a service inside the same
+  expression passes (`return yield* (yield* ApiClient).f()`), and so does an `Effect.fn` or an
+  `Effect.fnUntraced` with such a body.
 - **`exactOptionalPropertyTypes` is on,** as in Effect's own repository
   (`repos/effect/tsconfig.base.json`): `key?: T` means the key is absent, so an `undefined` handed
   to it fails `make typecheck` (TS2375, TS2379). A library's option that takes none is fixed at

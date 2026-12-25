@@ -1177,9 +1177,9 @@ The lab's folder is `docs/tickets/2026-12-19-1057_bun-lint/`.
   which under `verbatimModuleSyntax` no longer loads the module at run time; a module imported
   for its side effect and named only in a type would lose it. Claimed, not run; the tree has 0
   findings — `bunfig.toml`.
-- Effect diagnostics left off, with their findings in the tree at the lab's L6 (`@effect/tsgo`
-  0.77.1): `unnecessaryEffectGen` 6 (all in tests), `lazyEffect` 6 (all outside tests). Each is
-  a choice of form to make before it is turned on — `tsconfig.base.json`.
+- An Effect diagnostic left off, with its findings in the tree at the lab's L6 (`@effect/tsgo`
+  0.77.1): `lazyEffect` 6 (all outside tests), a choice of form to make before it is turned on —
+  `tsconfig.base.json`.
 - `// @effect-diagnostics-next-line <name>:off` silences an Effect diagnostic for one line
   (probes on `strictBooleanExpressions`, the lab's L6.9), and no gate or rule holds such a
   comment; the tree has none (`git grep effect-diagnostics`) — `tsconfig.base.json`.
