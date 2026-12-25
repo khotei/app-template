@@ -869,13 +869,13 @@ row, the first three below.
 - A 200 whose body is cut mid-read surfaces as `InvalidOutputError`, which `LlmCall.ask`
   retries: each billed send is resent up to three times and none is reported (Hunt probe:
   `sends=3 reports=[]`); the first line covers only the missing row —
-  `kernel/llm/llm-call.ts:37-42` (`isWorthRetrying`), `llm.client.ts:98-106`.
+  `kernel/llm/llm-call.ts` (`isWorthRetrying`), `llm.client.ts:98-106`.
 - A usage insert that dies after a title was answered dies the title's handler, so the queue
   delivers it again: up to 3 billed requests, no row, no title; the reply's Run fails once and
   stops (Hunt, shown) — `user-llm-usage-meter.ts:83`,
   `apps/queues/chat/chat-initialized.handler.ts:11-25`. On a transport error the cause holds two
   defects, the raw `AiError` one of them, so `LlmCall.failAsLlmError`
-  (`kernel/llm/llm-call.ts:66`) maps nothing, the reply's handler skips its `LlmError` branch
+  (`kernel/llm/llm-call.ts`) maps nothing, the reply's handler skips its `LlmError` branch
   and dies, and a title is redelivered (Hunt of the recut, shown).
 - A report that dies while its caller is cut by `Effect.timeout` is lost: the exit is the timeout
   alone, no row, nobody learns; no app caller times a reply out today —
