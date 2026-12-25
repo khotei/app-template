@@ -1002,7 +1002,7 @@ Tests:
   run until it is dropped by hand — `runtime/__tests__/testing/e2e/e2e.test-setup.ts:42-46`.
 - The assistant's test moves the `TestClock` in every case of its failure tables, though only the
   529's retry waits (`effect-test-is-an-effect`, judgement) —
-  `application/core/chat/__tests__/adapters/chat-assistant.llm.test.ts:298,379`.
+  `application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts:320,401`.
 - The metered client's test: `createMessage` and `timedOut` passed by name (`callback-is-a-lambda`),
   and the clock moved in every case where only the interrupt is about time
   (`effect-test-is-an-effect`) — `kernel/llm/__tests__/llm.client.test.ts:103,117,154`.
@@ -1110,7 +1110,7 @@ The lab's folder is `docs/tickets/2026-12-18-1411_rules-alignment/`.
   its order at the command — `packages/config/writer/config-writer.ts` — open
 - L5: `LlmError` compared by part of its message with no class check, in a table of three asks;
   whether the rule's "text a person reads" case covers it —
-  `application/core/chat/__tests__/adapters/chat-assistant.llm.test.ts:300` — open
+  `application/core/chat/__tests__/infra/adapters/chat-assistant.llm.test.ts:322` — open
 - L4: `make setup`'s guards on an empty value: `PORT_BASE=''` still passes the guard, the
   `STAGE` guard was not checked, and `TREE_PORT_BASE`'s `sed` would print two lines for an empty
   line followed by the appended one (the implementer's reading, not run) — `Makefile:36-40,116`
