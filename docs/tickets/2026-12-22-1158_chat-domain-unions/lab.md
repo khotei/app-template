@@ -371,6 +371,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L21 | The tests of usage, user, identity, the apps, the kernel and the packages brought to the levels L17 gave the chat ([research/l21/tests-audit.md](research/l21/tests-audit.md), 40 confirmed findings: 8 claims nothing proves, 4 cases that say more than they see, 22 repeats, 6 nits), on parts 474 to 476: tests, their support and docs alone, no production file · visible: `make check`, the case counts by level before and after | hard | build | opened at `L21.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L21-tests-levels`, `refactor/chat-domain-unions-L21`), its Shape written and checked; built (`L21.2`, `L21.4` to `L21.8`), reviewed to `L21.8`, its fixes `L21.10`, merged into the lab's branch (#191); its close open |
 | L22 | The gates repaired, the first group of the stricter gates ([research/lint-strict/research.md](research/lint-strict/research.md)), on parts 476 and 479: a recipe fails when its pipe does, each custom doc rule is on by its list, the root's config is type-checked, the git hooks are linted, links are checked to their heading, `.env.example` is held to the settings the code declares, CI's actions are pinned by commit; and the Applicability of `difference-ends-in-rule-or-code` for a gate the owner orders. No application code · visible: `make check`; `GIT_DIR=/nonexistent make sh-lint` exits 2 | hard | build | opened at `L22.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L22-gates`, `chore/chat-domain-unions-L22`), its Shape written and checked; built to `L22.8` (the rule's Applicability and six repairs), reviewed to `L22.8`, its fix `L22.10`, merged into the lab's branch (#192); the `.env.example` row with its `CLAUDE.md` line and three optional rows wait for the owner's word, to land as a fix of the step; its close open |
 | L23 | The import boundaries, the second group of the stricter gates, on parts 476 and 479: the import lines the `CLAUDE.md` files and two rules state become 31 zones of `import/no-restricted-paths` beside the web's one, each seen refusing a planted import; no application code · visible: `bun lint` exits 0 and refuses `@app-template/packages/db` in a file of the chat's `domain/` | hard | build | opened at `L23.1` in a tree of its own (`.claude/worktrees/chat-domain-unions-L23-zones`, `chore/chat-domain-unions-L23`), its Shape written and checked; three `CLAUDE.md` lines and two questions are the owner's before its code |
+| L24 | The bug finders, the third group of the stricter gates, on parts 476 and 479: nine rules of `bun lint`, the compiler's `noImplicitReturns` and three Effect diagnostics, with the 14 places they change, and `make fmt` no longer applying four fixes that change what code does · visible: `make lint` refuses `o.size \|\| 20`; `make check` | hard | build | its Shape written and checked at `L24.1`, on L23's branch; no branch of its own yet; one rule's clause and three questions are the owner's before its code |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -430,8 +431,12 @@ from the lab's branch with L17, a stage and ports of its own). Where it stands:
    `.claude/worktrees/chat-domain-unions-L23-zones` (`chore/chat-domain-unions-L23`, a
    stage and ports of its own), where the lab's notes are written from `L23.1` on.
    Nothing of L23 is built before the owner's word on its three `CLAUDE.md` lines; its
-   two questions are a test of the zones' paths and twelve more zones. The Shape of
-   the third group (the bug-finding lint rules) is drawn read-only meanwhile.
+   two questions are a test of the zones' paths and twelve more zones. The third
+   group (the bug-finding rules) is L24, its Shape under `## L24` (`L24.1`, written on
+   L23's branch; its own branch is cut from the newest unmerged step's when it is
+   built): a clause of `flow-reads-in-run-order` and three questions are the owner's.
+   The Shapes of groups 4 and 5 (Effect diagnostics, selectors) are drawn read-only
+   meanwhile, to be L25 and L26.
 At the close: the Intent's sentences of L10's Decision 7 as its review's I2 corrects
 them, PR #173's description, `Later`'s triage, the replays (part 437; L14 edits two
 rules, L15 one and a `CLAUDE.md` line, L16 two), the questions kept for him. Written at
@@ -10289,6 +10294,416 @@ bun lint $f; rm $f   # exit 1: … of the packages domain/ imports schema alone 
 - Carried from the first draft, not run again: the lint from a subfolder and by `--staged`, the two TS2307 rows, a
   mixed `from` list.
 - The lint's memory with the zones was not measured.
+
+## L24 — The bug finders
+
+### Notes
+
+- [N:ai] Drawn on parts 476 and 479 while L23 waits for the owner's word: group 3 of
+  the research for the stricter gates. Written as `L24.1` on L23's branch, in
+  `.claude/worktrees/chat-domain-unions-L23-zones`; the step's own branch and tree
+  come with its build.
+- [N:ai] The Shape below is the second draft of a `shaper` (`opus high`), read by a
+  Rules reviewer (`opus medium`) and a Design reviewer (`opus high`) who applied its
+  diff in copies: 15 findings, 15 taken, three of them by another fix than the one
+  proposed; four agents, 781,117 tokens
+  ([research/l24/shape-check.md](research/l24/shape-check.md), its diffs beside it).
+  What the check changed: `oxc/missing-throw` sees a plain `new Error(…)` alone, so
+  `no-new` is proposed in its place; `make fmt` rewrote `x!.y` into `x?.y` already
+  today, so it leaves four rules and not `eqeqeq` alone; `ClusterPort` keeps
+  `Schema.Number` under a comment, as `Schema.Finite` would change what a deploy
+  does; `no-unnecessary-condition` lets `while (true)` stand. Two slips of that run:
+  in each draft one loop of the shaper wrote a lint log under `/tmp`
+  (`/tmp/claude-lint`, `/tmp/null-unused`) and removed it, the first without looking
+  at it before.
+- [Q:ai] Before any code the owner reads the Shape's Decision 1 with question 2 (a
+  clause added to `flow-reads-in-run-order`, the rule that `yieldInCallArgument`
+  would otherwise contradict), question 1 (a brand on six `Schema.Class` classes) and
+  question 3 (`no-new` in place of `oxc/missing-throw`), and its Decisions 3, 6 and
+  11 (what `make fmt` leaves; `ClusterPort`; three disable comments with a reason).
+
+### Shape
+
+Second draft, by the `shaper` (opus high), read-only, against `c0aa794b74`, after the findings of two
+reviewers. The diff of the whole is `bugfinders-v2.diff` (22 files, +137 −43), one file a commit in
+`commits-v2/`. "Seen" means run in the shaper's own copy; `make check`, the e2e run and `make migration` were
+not run.
+
+**What.** Thirteen checks that find bugs go on: nine rules of `bun lint`, one option of the compiler, three
+Effect diagnostics. None finds a bug a user meets today: they report 18 places, of which 14 change, three keep
+their code under a comment with its reason, and one, a test's assertion, is left out. `make fmt` stops applying
+four fixes that change what the code does: two of rules already on, two of rules this step adds.
+
+**Examples:** (the first three pass `bun lint` and `make typecheck` today, the fourth `make typecheck`, seen)
+
+- Given `options.size || 20` where `size` may be absent, when `make lint` runs, then it is refused: a size
+  of 0 becomes 20.
+- Given `if (held < 0) { new LateError({ id }) }`, the error built and never failed with, when `make lint` runs,
+  then it is refused: the code carries on as if the check had passed.
+- Given `import { it } from '@effect/vitest'` in a source file of `application/`, when `make lint` runs,
+  then it is refused: a test library, a devDependency, in code that ships.
+- Given the global budget's term handed over as a user's `LlmUsagePeriod`, when `make typecheck` runs, then it
+  is refused (TS2322); today it compiles, as both hold the same two fields.
+- Given a planted `x!.size`, when `make fmt` runs, then the line stays and `make lint` reports it; today it
+  becomes `x?.size`, and a crash becomes a silent `undefined`.
+
+**Already there:** the type-aware rules (`typeAware = true`, `bunfig.toml:10`), so a rule that needs types
+costs one line; `eqeqeq` (`:27`) and `no-non-null-assertion`; the `@effect/language-service` plugin with its map
+of severities and an override for tests (`tsconfig.base.json:41-91`). Of the thirteen checks: none, searched
+`git grep -nE 'noImplicitReturns|schemaNumber|MissingBrand|yieldInCall|no-deprecated|no-extraneous|nullish|unnecessary-condition|param-reassign|missing-throw|no-new|const-comparisons|side-effects|restricted-text' -- bunfig.toml tsconfig.base.json`.
+
+**Decisions:**
+
+Rules and `CLAUDE.md` lines. One line of a rule changes, on your word alone (question 2); no `CLAUDE.md` line
+does, and none turns false.
+
+1. **`flow-reads-in-run-order` (form), `.claude/rules/principles/steps.md:23-27`, gains one clause.** Its
+   Applicability lets a value read by one call be computed inside it. `yieldInCallArgument` refuses that where the
+   value is a `yield*` handed over by itself (`Option.some(yield* load)`, seen). Left so, the rule allows what the
+   gate refuses, which `difference-ends-in-rule-or-code` forbids.
+
+   ```diff
+   - (`archive.download(InvoiceKey.build(id))`).
+   + (`archive.download(InvoiceKey.build(id))`); nor is a `yield*` that is itself an argument of a
+   + call, an assertion apart (`Option.some(yield* findOrder)`).
+   ```
+
+   "Nor is" continues "the call's subject … never is [computed inside the call]". What the rule already gives as
+   right passes the gate: a pure call as an argument, and a `yield*` in a field of an object (seen). Cost: one
+   more line of code where such a step's value is used once.
+2. **The closed `bun-lint` lab said "no guard for … an Effect idiom"** (its No-gos). Three Effect diagnostics go
+   on all the same: your order of parts 476 and 479, as L18's did. Its `[D]` that `make fmt` runs
+   `--fix --fix-suggestions` stands: only four rules are left out of it (3).
+
+Found while probing, beyond the group as you picked it:
+
+3. **`make fmt` leaves four rules, not `eqeqeq` alone:** those whose finding has more than one fix and whose
+   suggested one changes what the code does. On planted lines today's recipe turned `x!.size` into `x?.size` (it
+   threw, now it hands on `undefined`; the rule is on already), and with the new rules on `options.size || 20`
+   into `?? 20` (a size of 0 now stays 0) and `user?.name` into `user.name`. `make lint` still reports each.
+   Cost: `typeof x == 'string'`, which plain `--fix` turned into `===` safely, is now also fixed by hand.
+   - **It still applies the other fixes.** I ran the recipe's fixer on the "Reported" examples printed by
+     `bun lint --explain` for the 121 rules that are on. Those that change a result have one sane fix, and stay:
+     `price === NaN` → `Number.isNaN(price)`, `typeof f === undefined` → `=== 'undefined'`, a rethrown
+     error gains its `cause`, a forgotten `await expect(…)` gains its `await`.
+   - **`import { type A }` still becomes `import type { A }`,** by the new `no-import-type-side-effects`, as
+     `consistent-type-imports` does already. Under Vite 8.3.4 the first loads the module and the second does not;
+     under Bun 1.5.0 neither does (seen). A bare `import '<module>'` stays (seen), and that is how a module is
+     loaded for its side effect. `tooling.md` says so, and the roadmap's open item on it ("Claimed, not run") goes.
+4. **`no-new` stands where the group had `oxc/missing-throw`** (question 3).
+
+Not turned on, or not everywhere:
+
+5. **`yieldInCallArgument` is off in tests** (`__tests__/`, `__e2e__/`, `apps/e2e/`): 281 findings with them, 4
+   without the first two folders, the last of which is an assertion of `apps/e2e`.
+6. **`schemaNumber` is off for one line, `ClusterPort`** (`runtime/templates/aurora-database.template.ts:18`), by
+   a comment with its reason. `Schema.Finite` there would change what a deploy does: a port of `NaN` decodes
+   today and fails a step later with `Invalid URL`; it would fail in the decode, with "Expected a finite number"
+   (both seen). The outcome is loud either way, so it earns no change of behaviour. If you prefer the one word
+   to the comment, say so.
+7. **`schemaClassMissingBrand` holds `Schema.Class` alone:** 21 findings at its default, 6 so. The other 15 are
+   tagged errors and tagged classes, told apart by their `_tag`. It never looks at a `Model.Class`, so the
+   chat's models stay as they are.
+8. **`no-extraneous-dependencies` passes over `import type`** (its option `includeTypes` stays off): a type
+   import of a root package from a source file is still accepted (seen). It loads nothing.
+
+Code changes that are more than the same thing rewritten:
+
+9. **A brand on six classes** (question 1). No value changes: the JavaScript of all six files is the same,
+   byte for byte (seen through Bun's transpiler), and so are the stored and served forms
+   (`make api-client-check` exit 0). What a caller sees: a plain object with the same fields is no longer
+   taken for the class, and `period.brand` compiles, though no value holds it. No entry publishes a new name: the
+   one test outside the module that wrote plain objects builds them by `UserLlmUsage.fields.period.make({ … })`.
+10. **`QueuePoll`'s `receive` ends with no value on an empty batch,** where it ended with the count of free
+    slots. Nobody reads it (`Effect.forever`).
+
+First of their kind:
+
+11. **Three exceptions in code,** each a comment on the line above with its reason after ` -- `, the form
+    `read-key-order-is-stated` prescribes: `kernel/data/drizzle.config.ts:1` and
+    `apps/web/__tests__/vite.config.test.ts:111` for the lint, `ClusterPort` for a diagnostic. A lint one that
+    silences nothing any more fails the lint; the diagnostic one does not (both seen).
+
+Never deferred: none. Three questions:
+
+- `[Q:ai]` **1. The brand on the six `Schema.Class` classes?**
+  - **(a), the pick: yes,** commit `L24.9` as drawn. Today a `Chat`, its context with it, stands for
+    `IdentityClaims`, and the global budget's term stands for a user's period (both compile, seen); the
+    second is on this lab's `Later` list from L16, and `UserLlmUsageState.build`, which that line names, refuses it
+    after. Cost: a longer header on each such class, and the field `brand` that the type shows and no value has.
+    Not closed by it: a parameter typed as a `Pick` of the class, as `LlmUsageTotalsPolicy.ensureBelowLimit`
+    takes the period, still accepts the term (seen).
+  - (b) No: `L24.9` falls away whole, the other commits stand without it. The one caller of each is right
+    today.
+
+  **Do I add it?**
+- `[Q:ai]` **2. The clause in `flow-reads-in-run-order`, as Decision 1 writes it?**
+  - **(a), the pick: yes,** in `L24.7`, with the gate it matches. The code already follows it: no source file
+    hands over such a `yield*` but the three `L24.6` rewrites, and those the rule refuses today too.
+  - (b) No clause and no `yieldInCallArgument`: its lines leave `L24.7`, `L24.6` stands on the rule as it is.
+    Only a review then finds a step run as a call's subject, as today; three such places stand.
+
+  **Do I add the clause?**
+- `[Q:ai]` **3. `no-new` in place of `oxc/missing-throw`?**
+  - **(a), the pick: yes.** `oxc/missing-throw` checks a plain `new Error(…)` alone, by its own page: a dropped
+    `new LateError({ id })` (a `Data.TaggedError`) and a dropped `new TypeError(…)` pass it, today's lint and the
+    typecheck. This code builds its errors as tagged ones, so the rule would guard a form nobody writes here.
+    `no-new` refuses all three (seen), finds 0 places on the tree, and `make fmt` has no fix for it. Cost: it is
+    outside the group you picked, and a library class started by its constructor alone needs a comment.
+  - (b) `oxc/missing-throw` as you picked it: one line in `bunfig.toml` instead of the other, and its name in
+    `FMT_LEAVES`, as its suggestion adds the `throw`.
+
+  **Do I take `no-new`?**
+
+**The rules**
+
+Findings: `bun lint --rule '<rule>: error' -f unix` for the lint; for the compiler and the diagnostics the
+Effect compiler's `-b --force` with that one name on. All were counted again for this draft, on the
+base commit. Names, options and defaults are from `bun lint --explain <rule>` of the pinned Bun 1.5.0 and from
+`schema.json` and `docs/rules/` of `@effect/tsgo` 0.77.1. In each row the break passed the lint and the
+typecheck of `c0aa794b74` and was the only thing refused after, planted again on the second draft.
+
+| Rule, as written | What it finds | Findings | The planted break, and what the tool printed |
+|---|---|---|---|
+| `"@typescript-eslint/no-unnecessary-condition" = ["error", { allowConstantLoopConditions = "only-allowed-literals" }]` | a condition the types say never changes: a dead branch, or a wrong type; `while (true)` passes, as `no-constant-condition` lets it | 0 | `(name: string) => name === undefined ? 'Hello' : …` · "Unnecessary conditional, the types have no overlap." |
+| `"@typescript-eslint/prefer-nullish-coalescing" = "error"` | `\|\|` for a default, which also replaces 0, `''` and `false` | 0 | `options.size \|\| 20` · "Prefer using nullish coalescing operator (`??`) …" |
+| `"no-param-reassign" = ["error", { props = true }]` | a function that changes what its caller handed it | 0 | `user.active = true` · "Assignment to property of function parameter 'user'." |
+| `"no-new" = "error"` (question 3) | an object, most often an error, built and dropped | 0 | `new LateError({ id })` · "Do not use 'new' for side effects." |
+| `"oxc/const-comparisons" = "error"` | a comparison that is always false, always true or repeated | 0 | `age > 65 && age < 18` · "Unexpected constant comparison" |
+| `"@typescript-eslint/no-import-type-side-effects" = "error"` | `import { type A }`, which under Vite leaves the module loaded; `import type { A }` does not | 0 | `import { type SchemaModel } from '#schema/schema-model'` · "… will leave behind a side effect import at runtime …" |
+| `"bun/no-restricted-text"`, three patterns, below | a comment that silences a check with no reason; a `WORKAROUND` not in the marker's form; a `TODO` or `FIXME` | 0 | one of each · "a directive that silences a check says why after ` -- `", "write WORKAROUND(<owner>/<repo>#<number>): …", "open work goes to the Later list, …" |
+| `"@typescript-eslint/no-deprecated" = "error"` | a call of an API its library marks as going away | 1 | `'2026-01-01'.substr(0, 4)` · "`substr` is deprecated. …" |
+| `"import/no-extraneous-dependencies"`, with the files that may import a devDependency, below | an import of a devDependency of the root that the workspace does not declare, or of its own outside its tests; any other undeclared package is TS2307 already (`drizzle-orm` in `apps/api`, seen) and this rule skips it | 1 | in `application/`: `import { vi } from 'vitest'` · "'vitest' should be listed in the project's dependencies."; `import { it } from '@effect/vitest'` · "… not devDependencies." |
+| `"noImplicitReturns": true` | a function that returns a value on one path and nothing on another | 1 | `(n: number) => { if (n > 1) return 'big' }` · TS7030 "Not all code paths return a value." |
+| `"yieldInCallArgument": "error"`, `off` in tests | a step run inside another call's arguments, so the code does not read in the order it runs | 4 | `Option.some(yield* load)` · TS377171 |
+| `"schemaNumber": "error"` | a number schema that accepts `NaN` and `Infinity` | 5, 4 in one test | `Schema.Number` · TS377098 |
+| `"schemaClassMissingBrand": "error"`, with `"brandedSchemaClasses": ["Class"]` | a class any other of the same fields stands in for | 6 | the budget's term as `LlmUsagePeriod` · TS2322; a class with no brand · TS377141 |
+
+The two that take more than a line, in `[lint.rules]` of `bunfig.toml`:
+
+```toml
+"bun/no-restricted-text" = [
+  "error",
+  { patterns = [
+    { pattern = '((eslint|oxlint)-disable|@effect-diagnostics)(?!.*\s--\s+\S)', in = ["comments"], message = "a directive that silences a check says why after ` -- `" },
+    { pattern = 'WORKAROUND(?!\((no issue|[\w.-]+/[\w.-]+#\d+(, [\w.-]+/[\w.-]+#\d+)*)\):)', in = ["comments"], message = "write WORKAROUND(<owner>/<repo>#<number>): or WORKAROUND(no issue):" },
+    { pattern = '\b(TODO|FIXME)\b', in = ["comments"], message = "open work goes to the Later list, never into a comment" },
+  ] },
+]
+# A devDependency is imported by tests and by a tool's config alone; the root's are linked for every
+# workspace, so tsc passes an import of one that its workspace never declares.
+"import/no-extraneous-dependencies" = [
+  "error",
+  { devDependencies = ["**/__tests__/**", "**/__e2e__/**", "apps/e2e/**", "apps/web/vite.config.ts", "vitest.config.ts"] },
+]
+```
+
+- **The clean tree:** at each of the eight commits `bun lint`, `bun fmt --check`, the forced typecheck,
+  `make doc-lint` and `make link-check` exit 0, and `make test-unit` gives 594 passed; `make api-client-check`
+  exit 0 at the last. Without the two lint exceptions `bun lint` exits 1 on them.
+- **The bans that share these files still hold,** each planted again: a relative import, the web's zone,
+  `==`; `Date.now()` in a test of `application/`. `anyUnknownInErrorContext` refused in source and in
+  `apps/e2e`, passed in `__tests__/`, was seen on the first draft, whose `tsconfig.base.json` is this one byte for
+  byte. The new override for tests sits beside the old one and does not widen it.
+- **An `@effect-diagnostics` comment with ` -- <reason>` silences its line** (`ClusterPort`, seen).
+- **Time,** three runs each, in turn: `bun lint` 1.28 to 1.34 s before, 1.34 to 1.37 s after; the forced
+  typecheck 3.62 to 3.94 s before, 3.72 to 3.79 s after.
+- **False findings met on planted code,** none in the tree; each takes a disable with its reason:
+
+  | Rule | Sound code it refuses |
+  |---|---|
+  | `no-unnecessary-condition` | a `let` that only a callback sets; a property read again after a call that may change it (`if (signal.aborted) …; await work(); if (signal.aborted) …`). An agent that trusts the message would delete a needed check, so `tooling.md` names both |
+  | `prefer-nullish-coalescing` | `searchParams.get('q') \|\| 'all'`, where an empty text is meant to count as none |
+  | `no-param-reassign` | a `reduce` that fills its accumulator |
+  | `no-new` | a library class whose constructor does the work |
+  | `bun/no-restricted-text` | prose that names `eslint-disable` or `WORKAROUND`; a reason on the comment's next line |
+  | `schemaNumber` | `Schema.Number.check(Schema.isBetween({ … }))`, which refuses `NaN` and `Infinity` itself; `isInt` and `isFinite` pass, and so does `Schema.Finite` with any check |
+  | `noImplicitReturns` | `return yield* <a step whose value nobody reads>`: this is its one finding |
+
+**The code changes**
+
+The recipe, `Makefile:169-170` (`L24.2`, its last two names and their half of the comment in `L24.3`):
+
+```diff
++ # A finding of these rules has more than one fix, and the one suggested changes what the code does:
++ # make lint reports it and a person chooses. `x == undefined` made `===` no longer matches null,
++ # `x!.y` made `x?.y` hands on an undefined where it threw, `||` made `??` keeps a 0 and an empty
++ # text, and `x?.y` made `x.y` throws where the type is wrong.
++ FMT_LEAVES = eqeqeq @typescript-eslint/no-non-null-assertion \
++   @typescript-eslint/no-unnecessary-condition @typescript-eslint/prefer-nullish-coalescing
++
+- 	bun fmt; bun lint --fix --fix-suggestions; status=$$?; bun fmt && exit $$status
++ 	bun fmt; bun lint --fix --fix-suggestions $(FMT_LEAVES:%=--rule '%: off'); status=$$?; \
++ 		bun fmt && exit $$status
+```
+
+Seen on a file with one line of each: the four stay and `make lint` reports them, the imports become
+`import type`. A disable for a rule the recipe has off is kept. On the clean tree it changes nothing.
+
+1. `packages/aws/queue/queue-poll.ts:177` · for `noImplicitReturns`, in its commit `L24.7` · neighbour: the
+   early `return` at `:155`
+
+   ```diff
+   - if (Arr.isReadonlyArrayEmpty(Messages)) return yield* inFlight.release(1)
+   + if (Arr.isReadonlyArrayEmpty(Messages)) {
+   +   yield* inFlight.release(1)
+   +   return
+   + }
+   ```
+
+   Same: the slot is freed, then the receive ends. **No unit test holds this line:** with the release taken
+   out, all 11 of `queue-poll.test.ts` stay green. A scratch case (ten empty receives, then a message) passed
+   on the old code and the new, and hung without the release.
+2. `packages/aws/queue/queues.ts:369` · for `yieldInCallArgument`, by `flow-reads-in-run-order`
+
+   ```diff
+   - const sendMessage = yield* SendMessage(yield* declare(queue))
+   + const sqsQueue = yield* declare(queue)
+   + const sendMessage = yield* SendMessage(sqsQueue)
+   ```
+
+   Same order: the queue is declared, then its send is bound. No test runs it (on the `Later` list from L21).
+3. `scripts/stage/stage.service.ts:90` · the same rules · held by `start-app.command.test.ts`: 4 of its cases
+   fail with the run taken out
+
+   ```diff
+   - yield* runAll(yield* StageCommand.buildStart(stage, mode))
+   + const commands = yield* StageCommand.buildStart(stage, mode)
+   + yield* runAll(commands)
+   ```
+4. `scripts/worktree/worktree.service.ts:213` · the same rules · neighbour: `const worktrees = yield* list` at
+   `:272` · held by `create-worktree.command.test.ts` ("gives the tree a port base no other linked tree's .env
+   holds" fails with the list emptied)
+
+   ```diff
+   - const others = Arr.filter(yield* list, (other) => other.tree !== tree)
+   + const worktrees = yield* list
+   + const others = Arr.filter(worktrees, (other) => other.tree !== tree)
+   ```
+5. `runtime/templates/aurora-database.template.ts:18` · for `schemaNumber` · Decision 6 · the same code runs
+
+   ```diff
+   + // @effect-diagnostics-next-line schemaNumber:off -- the decode refuses an absent port alone
+     const ClusterPort = Schema.Number.annotate({ identifier: 'the cluster port' })
+   ```
+6. `packages/schema/__tests__/schema-row-codec.test.ts:243`, `:261`, `:262`, `:263` · `Schema.Number` →
+   `Schema.Finite` · the two cases check the same rows and stay green
+7. Six class headers, for `schemaClassMissingBrand` · Decision 9 · the form of Effect's own guide
+   (`repos/effect/packages/effect/SCHEMA.md:4358`):
+   `identity-claims.model.ts:9`, `llm-usage-global-budget-term.model.ts:7`, `llm-usage-period.model.ts:7`,
+   `llm-usage-totals.model.ts:6`, `user-llm-usage.model.ts:9`, `scripts/worktree/worktree.model.ts:102`
+
+   ```diff
+   - export class LlmUsagePeriod extends Schema.Class<LlmUsagePeriod>('LlmUsagePeriod')({
+   + export class LlmUsagePeriod extends Schema.Class<LlmUsagePeriod, { readonly brand: unique symbol }>(
+   +   'LlmUsagePeriod',
+   + )({
+   ```
+8. `apps/api/__tests__/usage/usage.handler.test.ts:11`, `:17` · with 7, by
+   `fixture-is-a-default-and-its-variants` (a fixture is built by its model's constructor; `make` builds an
+   `LlmUsagePeriod`, seen) · neighbour: `UserLlmUsage.fields.period`, `apps/rest-api/usage/usage-api.model.ts:17` ·
+   the same values, the expected JSON untouched, both cases green
+
+   ```diff
+   - const period = {
+   + const period = UserLlmUsage.fields.period.make({
+   - const totals = {
+   + const totals = UserLlmUsage.fields.totals.make({
+   ```
+9. `kernel/data/drizzle.config.ts:1` · `drizzle-kit` is the root's devDependency on purpose (`Makefile:72`)
+
+    ```diff
+    + // eslint-disable-next-line import/no-extraneous-dependencies -- the root's, run by make migration
+    ```
+10. `apps/web/__tests__/vite.config.test.ts:111` · Vite deprecates `optimizeDeps` because a server runs it by
+    itself; this case bundles without one
+
+    ```diff
+    + // eslint-disable-next-line @typescript-eslint/no-deprecated -- it bundles with no server
+    ```
+
+Docs, each with the commit that makes it true: `docs/knowledge/tooling.md` (what `make fmt` leaves and what it
+does to an import, how a disable is written, a bullet for each compiler check, and the isolated linker's bullet,
+whose "an undeclared import fails … with TS2307" is false for a root devDependency),
+`docs/knowledge/architecture.md` › Boundary guards (one row), `docs/knowledge/roadmap.md` › From `bun-lint` (three
+items done: `make fmt`'s rewrite, the fix of `consistent-type-imports`, the `@effect-diagnostics` comment), the
+comment of `tsconfig.base.json`.
+
+**Assumed:**
+
+- `[N:ai] Assumed:` where the exceptions live. (1) a disable at the line; (2) an override in
+  `bunfig.toml`, as `sort-keys` has for the tables; (3) `drizzle-kit` in the kernel's `package.json` too. Pick:
+  (1): one line each, its reason beside it. The tables' override covers a kind of file, not a line; (3) goes
+  against the Makefile's comment.
+- `[N:ai] Assumed:` how the api's test builds the two nested values. (1) `UserLlmUsage.fields.period.make`; (2) the
+  usage entry publishes `LlmUsagePeriod` and `LlmUsageTotals`; (3) a fixture in the usage module's test support.
+  Pick: (1): no entry gains a name (`module-publishes-a-small-surface`), no file is added, and the wire model
+  beside it already reads the same fields.
+- `[N:ai] Assumed:` `no-unnecessary-condition` lets `while (true)` stand, not its default `never`: the default-on
+  `no-constant-condition` allows that loop, and two rules would disagree on one line.
+- `[N:ai] Assumed:` `no-extraneous-dependencies` with the list of test folders, not its default. The default
+  finds the same one place and accepts `@effect/vitest` in source. Cost: a new tool's config joins the list.
+- `[N:ai] Assumed:` `no-param-reassign` with `props`: changing the caller's object is the bug; without `props`
+  only a changed name is seen. 0 findings either way.
+- `[N:ai] Assumed:` three patterns of comment, as the research counted them, with two changes: `oxlint-disable`
+  is added, as `bun lint` obeys it too, and `XXX` and `HACK` are left out, which no line of ours names.
+- `[N:ai] Assumed:` `schemaNumber` holds tests too: four words, against one more override.
+- `[N:ai] Assumed:` a second override for `yieldInCallArgument`, not `apps/e2e` added to the first, which would
+  also stop refusing `unknown` errors there.
+- `[N:ai] Assumed:` the list `FMT_LEAVES` in the `Makefile`, not `--fix-suggestions` dropped: the lab's `[D]`
+  keeps it, and it is what removes an unused import (seen; `--fix` alone does not).
+- `[N:ai] Assumed:` all options not named above stay at the tool's defaults.
+
+**Commits:** each green alone, seen (lint, format, forced typecheck, `make doc-lint`, `make link-check`, 594 unit
+tests at each). The scope is `chat-domain-unions`.
+
+| Commit | Files | Its message names |
+|---|---|---|
+| `:hammer: chore(…): L24.2 Keep make fmt from changing what code does` | `Makefile`, `tooling.md`, `roadmap.md` | the two rewrites (`==`, `!`) seen before and gone after; `typeof x == '…'` now by hand |
+| `:rotating_light: chore(…): L24.3 Refuse dead conditions and lost errors` | `bunfig.toml`, `Makefile`, `tooling.md`, `roadmap.md` | the seven rules, each with its probe; `no-new`, not `oxc/missing-throw`, which sees a plain `new Error(…)` alone; the two more rewrites `make fmt` leaves; that it still writes `import type`, and what Vite and Bun load; the false findings |
+| `:rotating_light: chore(…): L24.4 Refuse an API marked deprecated` | `bunfig.toml`, `vite.config.test.ts` | the probe; why the one call stays |
+| `:rotating_light: chore(…): L24.5 Hold source to its own dependencies` | `bunfig.toml`, `drizzle.config.ts`, `tooling.md`, `architecture.md` | both probes; what is TS2307 already; `import type` still passes; why the config is excepted |
+| `:recycle: refactor(…): L24.6 Name each step a call acts on` | `queues.ts`, `stage.service.ts`, `worktree.service.ts` | `flow-reads-in-run-order`; no behaviour change, and which test shows it; that none runs `queues.ts:369` |
+| `:wrench: chore(…): L24.7 Refuse a missing return and a nested step` | `tsconfig.base.json`, `queue-poll.ts`, `steps.md`, `tooling.md` | both probes; tests left out of one; the clause added to `flow-reads-in-run-order`, its reason and your word for it; that no unit case holds the slot `queue-poll.ts` frees |
+| `:wrench: chore(…): L24.8 Refuse a number schema that takes NaN` | `tsconfig.base.json`, `aurora-database.template.ts`, `schema-row-codec.test.ts`, `tooling.md` | the probe; why `ClusterPort` keeps `Schema.Number`; that `isBetween` alone is still refused |
+| `:wrench: chore(…): L24.9 Tell apart classes of the same fields` | `tsconfig.base.json`, the six models, `usage.handler.test.ts`, `tooling.md` | the two swaps that compiled; `brand` in the type alone; that a `Pick` of the class still takes the other |
+
+L23 writes the same `[lint]` and the same table of Boundary guards: this step's lines sit just above
+`import/no-restricted-paths`, whose zones it does not touch. Whichever lands second merges by hand.
+
+**The visible check:**
+
+```sh
+printf "export const f = (o: { readonly size?: number }) => o.size || 20\n" > packages/schema/zz.ts
+make lint; rm packages/schema/zz.ts   # refused by prefer-nullish-coalescing; today exit 0
+make check                            # green on the clean tree
+```
+
+**For Later:**
+
+- No unit case holds that `QueuePoll` frees its slot after an empty receive
+  (`packages/aws/queue/queue-poll.ts:177`): without it the loop stops after ten empty receives. The scratch
+  case is five lines over the file's own `layerSqsTest`.
+- Of the lab's `Later` line from L16, its first sentence, on `LlmUsagePeriod` and `LlmUsageGlobalBudgetTerm`, ends
+  with `L24.9`; the
+  `Pick` in `LlmUsageTotalsPolicy.ensureBelowLimit` still takes either (`llm-usage-totals-policy.ts:28`).
+- `make fmt` writes `/* empty */` into an empty `catch {}` or `static {}`, and `no-empty` then says nothing more
+  (seen): the finding is silenced, not fixed. It did so before this step.
+
+**Unverified:**
+
+- `make check` whole, the e2e run, `make migration` and `make migration-check` were not run: that
+  `drizzle.config.ts` still loads rests on its one new line being a comment.
+- `Queues.layerSendFromBinding` (change 2): shown by the type checker, by no test and no deploy.
+- Carried over from the first draft, not run again: the ten empty receives, the transpiled JavaScript of the six classes, the decodes of `ClusterPort`, the
+  tests seen failing with a step taken out.
+- That every fix `make fmt` still applies keeps the code's meaning: seen on the examples the linter's own pages
+  give, not on every form a rule can meet.
+- That Alchemy's bundle or CI's runner behaves as this machine does; the times were taken under a load of 8 to 11.
+- That the reason beside `optimizeDeps` is the whole of Vite's: read in its `@deprecated` text alone.
+- Two slips: in each draft one loop wrote a lint log outside the shaper's folder (`/tmp/claude-lint`,
+  `/tmp/null-unused`). Both are removed. The second was seen first to be its own, born while the loop ran; the
+  first was not looked at before.
 
 ## Knowledge
 

@@ -1,0 +1,24 @@
+diff --git a/apps/web/__tests__/vite.config.test.ts b/apps/web/__tests__/vite.config.test.ts
+index 1971803c..9cc7ea85 100644
+--- a/apps/web/__tests__/vite.config.test.ts
++++ b/apps/web/__tests__/vite.config.test.ts
+@@ -108,6 +108,7 @@ describe('main', () => {
+           ),
+         )
+ 
++        // eslint-disable-next-line @typescript-eslint/no-deprecated -- it bundles with no server
+         const { optimized } = yield* Effect.promise(() => optimizeDeps(config))
+ 
+         assert.containsAllKeys(optimized, ['effect', 'effect/ui/html'])
+diff --git a/bunfig.toml b/bunfig.toml
+index 66fd9749..04cd8184 100644
+--- a/bunfig.toml
++++ b/bunfig.toml
+@@ -16,6 +16,7 @@ typeAware = true
+   "error",
+   { ignoredTypeNames = ["Error", "RegExp", "URL", "URLSearchParams", "Redacted"] },
+ ]
++"@typescript-eslint/no-deprecated" = "error"
+ "@typescript-eslint/no-empty-object-type" = ["error", { allowInterfaces = "with-single-extends" }]
+ "@typescript-eslint/no-import-type-side-effects" = "error"
+ "@typescript-eslint/no-non-null-assertion" = "error"

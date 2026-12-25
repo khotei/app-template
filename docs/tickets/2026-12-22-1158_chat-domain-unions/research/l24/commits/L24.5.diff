@@ -1,0 +1,60 @@
+diff --git a/bunfig.toml b/bunfig.toml
+index 04cd8184..ebe14993 100644
+--- a/bunfig.toml
++++ b/bunfig.toml
+@@ -42,6 +42,18 @@ typeAware = true
+ "eqeqeq" = ["error", "always", { null = "ignore" }]
+ "import/no-commonjs" = "error"
+ "import/no-cycle" = "error"
++# A devDependency is imported by tests and by a tool's config alone; the root's are linked for every
++# workspace, so tsc passes an import of one that its workspace never declares.
++"import/no-extraneous-dependencies" = [
++  "error",
++  { devDependencies = [
++    "**/__tests__/**",
++    "**/__e2e__/**",
++    "apps/e2e/**",
++    "apps/web/vite.config.ts",
++    "vitest.config.ts",
++  ] },
++]
+ "import/no-restricted-paths" = [
+   "error",
+   { zones = [
+diff --git a/docs/knowledge/architecture.md b/docs/knowledge/architecture.md
+index 0f04fcf0..b04a4d7a 100644
+--- a/docs/knowledge/architecture.md
++++ b/docs/knowledge/architecture.md
+@@ -637,6 +637,7 @@ for a handler).
+ | `bun lint` `no-restricted-imports` and `no-restricted-syntax`, in the `[lint.rules]` of `bunfig.toml` | a `./` or `../` path: in `import` and `export … from` (the first); in `import()`, a type's `import('…')`, `vi.mock` and its kin (the second) | `make lint`, `pre-commit`, CI |
+ | `bun lint` `import/no-cycle` | a cycle of value imports: two files, two modules, a kernel part and one that imports it, a module and its own entry | the same |
+ | `bun lint` `import/no-restricted-paths`, one zone | in `apps/web`, a file of `packages/` other than `packages/ui`, by `import`, `export … from`, `export *` and `import()` | the same |
++| `bun lint` `import/no-extraneous-dependencies` | a value import of one of the root's `devDependencies` that the importer's `package.json` does not list (any other package it does not list is TS2307), and of a workspace's own devDependency outside its tests and a tool's config | the same |
+ | the isolated linker with `tsc -b` | an import of a workspace the importer's `package.json` does not declare: the TS2307 cells of [Dependency rules](#dependency-rules) | TS2307 in `make typecheck` and at runtime |
+ | `composite` project references (`rootDir: "."`), one project per workspace | a path that reaches into an unreferenced workspace's files; a cycle of references between workspaces | TS6059 / TS6307 / TS6202 in `make typecheck` |
+ 
+diff --git a/docs/knowledge/tooling.md b/docs/knowledge/tooling.md
+index 5cd192b3..6ddff820 100644
+--- a/docs/knowledge/tooling.md
++++ b/docs/knowledge/tooling.md
+@@ -663,7 +663,10 @@ version.
+   declarations only, into that gitignored cache. Nothing emitted is ever committed.
+ - **The isolated linker** (`linker = "isolated"`) links each workspace only to the packages it
+   declares. An undeclared import fails at runtime and in `make typecheck` with TS2307. References
+-  alone do not stop it.
++  alone do not stop it. The root's `devDependencies` are the exception, as every workspace finds
++  them: `bun lint` `import/no-extraneous-dependencies` refuses such an import, and one of a
++  workspace's own devDependency outside its tests and `apps/web/vite.config.ts`; it passes over an
++  `import type`.
+ 
+ ### Claude Code's LSP
+ 
+diff --git a/kernel/data/drizzle.config.ts b/kernel/data/drizzle.config.ts
+index 4b3c2ce0..f57654a1 100644
+--- a/kernel/data/drizzle.config.ts
++++ b/kernel/data/drizzle.config.ts
+@@ -1,3 +1,4 @@
++// eslint-disable-next-line import/no-extraneous-dependencies -- the root's, run by make migration
+ import { defineConfig } from 'drizzle-kit'
+ 
+ /**
