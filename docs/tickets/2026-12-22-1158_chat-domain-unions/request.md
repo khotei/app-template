@@ -4713,3 +4713,13 @@ to run as a step right after the tests' ("Это он? Ставлю шагом �
 the main session as a yes to both, and told to him so:
 
 > ok
+
+## Part 471 — the owner's "ok" to the tests' Shape (verbatim)
+
+Sent on 2026-12-25 at about 17:41 (the machine's clock), in answer to the message that showed
+the Shape of L17 and put its three questions, each with "yes" recommended: 1, both race cases
+(two asks, two retries of one chat at once) leave the suite; 2, the handler case "an ask that
+dies is a bare 500" goes; 3, the other user's ask goes from the spend-limit system case. Read
+by the main session as a yes to all three and as the word to build, and told to him so:
+
+> ok
