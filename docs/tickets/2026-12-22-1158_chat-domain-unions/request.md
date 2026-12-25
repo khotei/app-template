@@ -4298,3 +4298,21 @@ Sent on 2026-12-25, after the report that L9 was built, with the three-line diag
 rename writing over a cut's context pasted above his words.
 
 > But rename should be so get->update - rename should after context, I believe issue in oposite context could remove title? but we could get chat imediatly before save context?
+
+## Part 425 — the owner on who closes the window (verbatim)
+
+Sent on 2026-12-25, while L9's review fixes were recorded, quoting the answer to part 424
+("Закрыть это окно совсем одним только чтением перед записью нельзя: между двумя запросами
+всегда есть промежуток. Его закрывает только условие в самой записи (guard) или запись одних
+изменённых колонок.").
+
+> So ui will block it, like wile current request in pending you can't send one more request. If user will do it with api he is wrong. Becuuse this could happen for any update, not only chat.
+
+## Part 426 — the owner asks whether a row of the agents' panel is right (verbatim)
+
+Sent on 2026-12-25 at about 10:07, with a screenshot of the agents' panel: "2 background
+tasks · 1 agent", under `main` the rows "shaper — waiting on 1 shell · Refresh L9
+kernel+runtime Shape · since 8:41 AM", boxed in red, and "shaper — Shape of the chat's
+three fixes".
+
+> Is it ok?
