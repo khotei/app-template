@@ -361,23 +361,25 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: L8, `run` for `packages/`, under the night's leave (parts 394 and 396): its
-fifth revision is its `### Shape` (`L8.3`); the step whole by one `implementer` from
-`L8.4`, then its review and its draft PR into `refactor/chat-domain-unions-L6`.
+Resume: L9, `step` for `kernel/` with `runtime/`, under the night's leave (parts 394
+and 396): its settled Shape is brought up to the tree by its `shaper`, over L8's code
+(the fourth revision); then its review as a plan over what it redraws, its `### Shape`
+here, `run` by one `implementer` on a branch cut from `refactor/chat-domain-unions-L8`,
+its review and its draft PR into that branch. Then L10 (`apps/`), settled (part 292) and
+brought up the same way.
 **L7 is stopped at its plan and waits for the owner's word:** the review of its plan met
 a loss of stored data that today's code has (`make worktree-remove` on a tree holding a
 worktree git lists in another letter case removes both). Its fourth revision, with the
 fix drawn, its question and its Notes are on `refactor/chat-domain-unions-L7` alone
 (`L7.1` to `L7.3`, draft PR #171 into L6's branch), in the worktree
 `.claude/worktrees/chat-domain-unions-L7-scripts`; this file's `## L7` here is still the
-second revision until that branch merges. Built and reviewed, each with a draft PR on
-the one before and its close waiting for his yes with the `[D:ai]` blocks of its Notes:
-L11 (`L11.2` to `L11.6`, PR #168), L4 (`L4.159` to `L4.163`, PR #169), L6 (`L6.4` to
-`L6.6`, PR #170). Then L9 (`kernel/` with `runtime/`) and L10 (`apps/`), each `step`
-settled (parts 298; 292) and brought up the same way, stacked on L8.
-Written 2026-12-25 at `L8.3`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
-`review.md` and `branches.md`, then this file: `## L8`, the Notes of `## L6`, `## L4`
-and `## L11`, Knowledge from part 383 and `Later`, whole.
+second revision until that branch merges. Built and reviewed, each with a draft PR and
+its close waiting for his yes with the `[D:ai]` blocks of its Notes: L11 (`L11.2` to
+`L11.6`, PR #168), L4 (`L4.159` to `L4.163`, PR #169), L6 (`L6.4` to `L6.6`, PR #170),
+L8 (`L8.4` to `L8.10`, into L6's branch).
+Written 2026-12-25 at `L8.11`. Reread `.claude/skills/lab/SKILL.md` first, then `step.md`,
+`review.md` and `branches.md`, then this file: `## L9`, the Notes of `## L8`, `## L6`,
+`## L4` and `## L11`, Knowledge from part 383 and `Later`, whole.
 
 **Where L8's work runs since `L8.1`:** the worktree
 `.claude/worktrees/chat-domain-unions-L8-packages` of the main checkout, on
@@ -3874,6 +3876,49 @@ make check
   - Fixes `L8.1`: its message says `make link-check` gave 0 errors, which was not seen;
     the check gave 1 error, a link of the kept draft written relative to this file's
     folder. The link is corrected in the kept copy; the check now gives 0 errors.
+
+- [N:ai] **The build is back** (`L8.4` to `L8.9`), the step whole by one `implementer`
+  (`opus high`: code every module calls, a settings file of secrets and a queue among it;
+  285,574 tokens, 41 tool calls, about 8 minutes), started from the fifth revision's six
+  diffs: `L8.4` Leave no temporary settings file behind, `L8.5` Name the queue whose send
+  failed, `L8.6` Hold the poll's limits and the writer, `L8.7` State the packages' types
+  and drop casts, `L8.8` Hold an unknown row's decode to its type, `L8.9` Say what
+  encodeRow and a scripted read do. Seen by the main session at `74005358c9`: `make
+  check` exit 0 (570 unit cases in 91 files, 166 e2e cases in 22, on this tree's stage,
+  so the queue's and S3's cases on the emulator, which the `shaper` could not run, pass
+  over this code); 26 files, +546 −231, outside `packages/` one test fake of the chat and
+  two pages of `docs/knowledge/`; the built tree is the tree the drawn diff gives
+  (`git diff` of the two, empty). The commits' trailer reads `Claude Code`, the
+  `implementer`'s session default; its model is `opus`.
+- [N:ai] Reviewed to `L8.9`. The build's review is back and decided: the workflow
+  `review-l8-build`, Intent and Rules (`opus medium`), Hunt (`opus high`), with a second
+  reader (`opus high`) on the four findings about behaviour; 883,538 tokens, 117 tool
+  calls, about 9 minutes. 6 findings, none of a loss of data and none showing the code
+  doing wrong; the four the second reader read are all confirmed. The Hunt pass ran the
+  writer on real files (1,500 interrupts, 300 pairs of writes at once, 60 processes
+  killed while writing: no temporary file left, the settings file whole at mode 0600
+  each time), the queue's consumer old against new on the same events (the same failures
+  answered), and compared the codecs' emitted JavaScript (identical). The whole result:
+  [research/l8/packages-build-review.md](research/l8/packages-build-review.md). The fixes
+  landed as `L8.10 (REVIEW)` by the same `implementer` (324,940 tokens, 10 tool calls,
+  about 4 minutes), tests alone; seen by the main session at `b065dde252`: `make check`
+  exit 0 (570 unit cases, 166 e2e cases); 2 files, +34 −22.
+  - **I1, fixed.** The owner's Decision 5 (part 283) asks the writer's property for files
+    of at least 20 values; the case drew 20 and dropped those the writer refuses, so its
+    files held 3 to 11. It now draws 100 or more, keeps those the writer's own check
+    takes and discards a draw left with fewer than 20 (500 files seen: 20 to 49 values).
+  - **H1, fixed:** the case that reads `QueueError`'s queue builds a list of two, so a
+    body naming the list's first queue is red. **H2, fixed** (older than the step): a
+    case holds that the temporary file, which holds the secrets, is made at mode 0600.
+    **R1, fixed:** the interrupt case's recorder keeps each call's path. **R2, fixed:** a
+    helper of one case is written in that case.
+  - **Stated in the PR, no change.** I2: `L8.6`'s message says two refusals passed on any
+    throw, where one did; and its "each a file of at least 20 values" was false until
+    `L8.10`.
+  - **The outside read** (the `code-review` skill at `high` over the build with its
+    fixes; `general-purpose`, `opus high`, 68,608 tokens): no important finding; five
+    lower items, three new, which go to `Later`. Design did not run: the built tree is
+    the reviewed plan's.
 
 ## L9 — L5's unit 3, `kernel/` with `runtime/`: every reason named, one source a fact, true names
 
@@ -8285,6 +8330,7 @@ Commit 3 is large, as an insert's contract changes with every caller and fake. I
 
 ## Later
 
+- From L8's build and its reviews (`L8.10`): `packages/aws/queue/queues.ts:74`, the doc of `Complete` says the handlers' `poll` requires it, but `QueueHandlers` has no `poll` (the same stale fact as `docs/knowledge/architecture.md:337`); `queues.ts:104`, `:179`, `:215`, three older `WORKAROUND` notes do not say when they go (`comment-says-why`, form); `packages/config/writer/config-writer.ts:110`, the cleanup warns of a temporary file never made where a parent of the target path is a regular file; `config-writer.ts:106`, an interrupt that lands as the rename runs ends the fiber interrupted with the new settings in place, which the doc of `write` could say; `application/core/chat/__tests__/testing/chat-queue.test-fake.ts:31`, the refusing double names `UserMessageCreatedQueue` whichever queue was sent to, and no assertion reads the name. Proposed end: the two docs and the notes with L9 or the roadmap, the double with L10 (`apps/` and the chat's callers), the warning on the owner's word.
 - From L6's build (`L6.5`): `application/CLAUDE.md` and `kernel/CLAUDE.md` still name user's Store and entity, corrected by [research/l6/user-identity-rules-v7.diff](research/l6/user-identity-rules-v7.diff), which applies after L11's and L4's rule diffs and lands on the owner's word. `docs/knowledge/tooling.md:114` speaks of an entity's `.entity.e2e.ts`, and `kernel/data/__e2e__/chat/{chat,message,run}.entity.e2e.ts` keep that suffix with no entity behind them; `packages/testing/schema.test-util.ts:45` and `docs/knowledge/testing.md:79` describe `encodeRow` as a stub of a repository's `selectOne`, a method only `FileRepository` still has. Proposed end: the renames with L9 (`kernel/`), the two sentences with L8 (`packages/`). And the detail the review of L6's plan asks of `write-names-its-rows` (a write of a row no model declares, whose value stays out of a span, answers nothing), on the owner's word.
 - From L4's build (`L4.161`, `L4.162`): `application/CLAUDE.md` (its lines on usage's folders, on what `data/` may import, on Stores and `SchemaRowCodec`) and `kernel/CLAUDE.md` (where an entity sits) still describe usage with Stores and entities, which the code no longer has; an agent that follows them would add one back. Their edit is drawn as [research/l4/usage-rules-v12.diff](research/l4/usage-rules-v12.diff), which applies after [research/l11/domain-acts-rules-v5.diff](research/l11/domain-acts-rules-v5.diff) and lands, as every rule's edit, on the owner's word. Proposed end: both diffs land once he accepts L11's and L4's code, then the replays question.
 - From the review of L4's eleventh draft ([research/l4/usage-shape-v11-review.md](research/l4/usage-shape-v11-review.md), its D7, Worth exploring): the dispatch of a repository's `update` over one record or a list (`updateGiven` behind its overload signatures) stands in chat's and Run's repositories and, once L4 is built, in the price's; L6 takes the form next. One helper served chat and price in the second reader's copy with every test green; Run's keeps its own, as it answers the variant of its argument. A new shared unit (`minimal-inside-each-unit`), so the owner's: asked with `SchemaRowCodec.insertWith` at L11's close.
