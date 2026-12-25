@@ -1,5 +1,9 @@
 # Human interface for the monorepo. Recipes stay GNU Make 3.81 compatible (the macOS default).
 
+# A pipe fails when any command in it does: a gate whose list of files failed has checked nothing.
+# The option sits in SHELL, as Make 3.81 reads no .SHELLFLAGS.
+SHELL = /bin/bash -o pipefail
+
 .DEFAULT_GOAL := help
 
 .PHONY: help setup reset worktree worktree-remove app-start app-deploy api-dev workers-dev llm-prices \
@@ -73,8 +77,9 @@ migration: ## Generate a migration from the entities, with no database: NAME=<na
 
 # drizzle-kit's dry run: the JSON status decides, the text run shows the SQL, its stdin closed so a
 # rename is reported, not asked. Soft here, strict in CI: docs/knowledge/database.md › Migrations.
+# Not grep -q, which closes the pipe at its match: a writer cut short fails the pipe (141).
 migration-check: ## Fail when an entity changed without a migration
-	@bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json 2>/dev/null | grep -q '"status":"no_changes"' || { \
+	@bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain --output json 2>/dev/null | grep '"status":"no_changes"' >/dev/null || { \
 		bunx drizzle-kit generate --config $(DRIZZLE_CONFIG) --explain </dev/null; \
 		echo; echo 'The entities differ from kernel/data/migrations (above). Regenerate the one init:'; \
 		echo 'delete that folder and run make migration NAME=init (docs/knowledge/database.md › Migrations).'; \
