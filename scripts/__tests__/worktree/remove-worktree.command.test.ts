@@ -264,6 +264,44 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
     }),
   )
 
+  it.effect('refuses a tree given work while its prompt waited, before its reset', () =>
+    Effect.gen(function* () {
+      const { a, stdout } = yield* makeWorktrees
+      const spawner = yield* recordSpawner(0, {
+        ...stdout,
+        [`git -C ${a} status --porcelain --untracked-files=normal`]: ['', '?? late.txt\n'],
+      })
+
+      const failure = yield* runCli(['--dir', a]).pipe(
+        Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['y']))),
+        Effect.flip,
+      )
+
+      assert.instanceOf(failure, WorktreeDirtyError)
+      assert.strictEqual(failure.dir, a)
+      assert.deepStrictEqual(findChanges(yield* spawner.calls), [])
+    }),
+  )
+
+  it.effect('names the branch the tree stood on when it was removed, not when it was asked', () =>
+    Effect.gen(function* () {
+      const { a, stdout } = yield* makeWorktrees
+      const spawner = yield* recordSpawner(0, {
+        ...stdout,
+        'git worktree list --porcelain -z': [
+          printWorktrees([[`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a']]),
+          printWorktrees([[`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/late']]),
+        ],
+      })
+
+      yield* runCli(['--dir', a]).pipe(
+        Effect.provide(Layer.merge(spawner.layer, layerTerminalTest(['y']))),
+      )
+
+      assert.include(String(yield* TestConsole.logLines), 'its branch wt/late stays')
+    }),
+  )
+
   it.effect('keeps a tree whose reset fails, as it does with no floci serving', () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem

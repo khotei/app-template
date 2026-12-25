@@ -91,10 +91,13 @@ export class WorktreeService extends Context.Service<
       dir: string,
     ) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
     /**
-     * Destroys the worktree's stage on the floci that serves, which it neither starts nor
-     * recreates, removes the worktree and the symlinks naming it; its branch stays.
+     * Destroys the stage of the worktree at `dir` on the floci that serves, which it neither starts
+     * nor recreates, removes the worktree and the symlinks naming it, and hands back what it
+     * removed; its branch stays. It checks the worktree as `getRemovable` does before the stage
+     * goes, as it may have changed while a person was asked; a change made during the reset is met
+     * by git alone, the stage gone.
      */
-    readonly remove: (worktree: Worktree) => Effect.Effect<void, ProgramError>
+    readonly remove: (dir: string) => Effect.Effect<Worktree, ProgramError | WorktreeKeptError>
   }
 >()('@app-template/scripts/worktree/WorktreeService', {
   make: Effect.gen(function* () {
@@ -233,7 +236,10 @@ export class WorktreeService extends Context.Service<
       return worktree
     })
 
-    const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: Worktree) {
+    const remove = Effect.fn('WorktreeService.remove')(function* (dir: string) {
+      const worktree = yield* getRemovable(dir)
+      const { tree } = worktree
+
       /*
        * WORKAROUND(no issue): Alchemy recreates the one floci container, every tree's stage with
        * it, for another image or `FLOCI_*` setting than the container's; told that floci is not its
@@ -255,6 +261,8 @@ export class WorktreeService extends Context.Service<
         }),
       )
       yield* Effect.forEach(links, (link) => fs.remove(link), { discard: true })
+
+      return worktree
     })
 
     return { getRemovable, list, remove, setUp }

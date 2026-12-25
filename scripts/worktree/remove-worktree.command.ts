@@ -37,14 +37,13 @@ export const removeWorktree = Command.make('remove-worktree', { dir, yes }, (fla
   Effect.gen(function* () {
     const worktrees = yield* WorktreeService
 
-    const worktree = yield* worktrees.getRemovable(flags.dir)
-    yield* Confirmation.ask(
-      `Remove ${worktree.tree} and destroy its stage, its dev data with it?`,
-      { confirmed: flags.yes },
-    )
-    yield* worktrees.remove(worktree)
+    const { tree } = yield* worktrees.getRemovable(flags.dir)
+    yield* Confirmation.ask(`Remove ${tree} and destroy its stage, its dev data with it?`, {
+      confirmed: flags.yes,
+    })
+    const removed = yield* worktrees.remove(tree)
 
-    yield* Console.log(describeRemoved(worktree))
+    yield* Console.log(describeRemoved(removed))
   }),
 ).pipe(
   Command.withDescription(
