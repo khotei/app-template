@@ -699,10 +699,6 @@ A sweep of 2026-12-23 held `runtime/`, `packages/`, `scripts/` and `.misc/` to w
 redraw taught; a second agent tried to refute each finding. Each is read from the code, none
 compiled or run.
 
-- `.misc/lint/markdownlint-cli2.mjs`: the doc lint's custom rules are listed twice, in
-  `customRules` and as keys of `config`. With `default: false` a rule added to the list alone
-  reports nothing and `make doc-lint` stays green. Way out: build the keys from the list, each
-  rule's first name.
 - `runtime/apps/web.app.ts`, `buildWebMemo`: the files whose hash decides whether a deploy
   rebuilds the web leave out `packages/schema`, which `apps/web/vite.config.ts` loads when it
   builds, through `WebEnv` of `packages/ui/config` and `packages/config`; the page reaches none of

@@ -98,10 +98,14 @@ const sourcePath = {
 // A rule loads only where its paths: filter matches a file, so a filter that matches none loads it
 // nowhere. git's glob reads * and ** as the harness does and has no braces, so a brace fails too;
 // a filter with no slash it matches at the root alone, where the harness matches it at any depth.
+// Each glob is asked of git once: many rule files share one, and each git call reads the whole index.
+const matchesByGlob = new Map()
 function matchesNoFile(glob) {
-  return (
-    git('ls-files', '--cached', '--others', '--exclude-standard', `:(glob)${glob}`).length === 0
-  )
+  if (!matchesByGlob.has(glob)) {
+    const files = git('ls-files', '--cached', '--others', '--exclude-standard', `:(glob)${glob}`)
+    matchesByGlob.set(glob, files.length > 0)
+  }
+  return !matchesByGlob.get(glob)
 }
 
 const unmatchedFilter = {
@@ -136,18 +140,18 @@ const overLimit = {
   tags: ['rules'],
 }
 
+const customRules = [missingPath, sourcePath, unmatchedFilter, overLimit]
+
 export default {
   config: {
     // A prose line wraps at 100, as bun fmt's printWidth does the code; a line with no space past
     // 100 (a lone link or code span) passes.
     MD013: { code_blocks: false, headings: false, line_length: 100, tables: false },
     default: false,
-    'missing-path': true,
-    'over-limit': true,
-    'source-path': true,
-    'unmatched-filter': true,
+    // `default: false` turns a custom rule off too, unsaid, unless its name is a key here.
+    ...Object.fromEntries(customRules.map(({ names: [name] }) => [name, true])),
   },
-  customRules: [missingPath, sourcePath, unmatchedFilter, overLimit],
+  customRules,
   // The root file only: `true` searches the whole tree for .gitignore files, half of a run, and
   // the repo's other ones are all in repos/.
   gitignore: '.gitignore',
