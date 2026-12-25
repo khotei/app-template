@@ -362,39 +362,37 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L11 | The acts of the domain in the form of part 307, the chat first as the reference: a policy checks and hands nothing back; an aggregate of the domain runs an act's policies and answers the values it makes, each a named variant of its model in place of a bare object of fields (`DraftMessage` allowed), or the policy's error; the names the review of parts 293 and 294 doubts. With it an audit of every place of the kind in the tree and in the Shapes of L4 to L10 (part 309); the other modules take the form in their own steps once the reference is settled · visible: its Shape's cases; `make check` | to settle at its Shape | build | in progress: built, merged (#168); its close open; its fix `L11.7` to `L11.15` (parts 408, 431 and 434) built, reviewed, merged (#178); one form of "newest first" (part 437), the clause dropped and the roadmap's item (parts 438 to 440) built as `L11.16` to `L11.18`, reviewed to `L11.20`, merged (#181); the read of `L11.9` goes in L14 (part 451) |
 | L12 | The modules `usage`, `user` and `identity` moved into the chat's folders (`infra/`, `use-cases/`, `controllers/`, `services/` with no `.service` suffix), L1's twin for three modules, behaviour kept and one class renamed, `LlmPriceRefresher` to `RefreshLlmPriceUseCase` (part 414); ordered by part 410, which strikes L4's Decision 11 and L6's Decision 12 · visible: `make check` green with the same count of cases; `git diff -M --stat` shows renames; a `git grep` of each old path finds nothing | build | in progress: built, reviewed, merged (#176); its close open |
 | L13 | The six instruction diffs the steps drew and never landed, applied as they are: the rules and `CLAUDE.md` lines say the design the code has (L11's, L4's and L6's) and L9's three; ordered by part 414, before L12, L9 and the fixes, whose own instruction lines are drawn over it · visible: `make doc-lint` and `make check` green; `make review-rules` on a repository and a domain file lists the new text | build | in progress: built, reviewed, merged (#174); its close and the question on the replays open |
-| L14 | What the lab built for cases that are very unlikely, taken out on the owner's word (part 445) after the audit of parts 442 and 443: the price refresh's guard on `updatedAt`, the re-checks of a worktree's removal, the ask's and the retry's record made twice, the poll's delete past a failed hide and the settings writer's interrupted write, and the cases and doc sentences that only stage or tell such a race; then, on part 451, a message read with its active Run (`L11.9`) and the interruptible limits' check too, every remove-candidate of the audit; its keeps, the trunk's own handling among them, stay · visible: `make check`; `git diff --stat` of the step against the audit's lines | minimal | build | in progress: built (`L14.8` to `L14.18`), reviewed to `L14.18`, its fixes `L14.20`; its PR into the lab's branch; its close open |
-| L15 | Values written out in several places given one shared name each, from the review of part 453 ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)), on the owner's yes of part 455: the three limits of an ask as one type and one list of the contract; the path of the stack's env file and its advice; the e2e's wait; the destroying command's predicate of the worktree's tests; the queues' receive count; the Postgres version; the default mode; floci's endpoint; the limiters' doubles of the chat's tests; the test clock's start; and `SchemaField.insertOnly` for a column only the insert sets, with the sentence of `.claude/rules/data/models.md` that asks for the inline form; behaviour kept; after L14 · visible: `make check`; `git grep` of each value finds its one name | minimal | build | to do: its Shape after L14 is built |
+| L14 | What the lab built for cases that are very unlikely, taken out on the owner's word (part 445) after the audit of parts 442 and 443: the price refresh's guard on `updatedAt`, the re-checks of a worktree's removal, the ask's and the retry's record made twice, the poll's delete past a failed hide and the settings writer's interrupted write, and the cases and doc sentences that only stage or tell such a race; then, on part 451, a message read with its active Run (`L11.9`) and the interruptible limits' check too, every remove-candidate of the audit; its keeps, the trunk's own handling among them, stay · visible: `make check`; `git diff --stat` of the step against the audit's lines | minimal | build | in progress: built (`L14.8` to `L14.18`), reviewed to `L14.18`, its fixes `L14.20`; merged into the lab's branch (#182); its close open |
+| L15 | Values written out in several places given one shared name each, from the review of part 453 ([research/shared-values/inline-shared-values.md](research/shared-values/inline-shared-values.md)), on the owner's yes of part 455: the three limits of an ask as one type and one list of the contract; the path of the stack's env file and its advice; the e2e's wait; the destroying command's predicate of the worktree's tests; the queues' receive count; the Postgres version; the default mode; floci's endpoint; the limiters' doubles of the chat's tests; the test clock's start; and `SchemaField.insertOnly` for a column only the insert sets, with the sentence of `.claude/rules/data/models.md` that asks for the inline form; behaviour kept; after L14 · visible: `make check`; `git grep` of each value finds its one name | minimal | build | in progress: at its Shape |
 | L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: at its Shape |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
-Resume: 2026-12-25, the owner present (parts 397 to 445). The lab's branch
-`refactor/chat-domain-unions` holds every step built so far, L10 the last (#179); draft
+Resume: 2026-12-25, the owner present (parts 397 to 458). The lab's branch
+`refactor/chat-domain-unions` holds every step built so far, L14 the last (#182); draft
 PR #173 into `main`, not to be merged until he says so; the worktree
 `chat-domain-unions-base` still holds `L8.11`'s tree. The lab's notes are written in this
-tree from `L14.1` on (`.claude/worktrees/chat-domain-unions-L14-rare-cases`,
-`refactor/chat-domain-unions-L14`, cut from the lab's branch with L10, a stage and ports
+tree from `L15.1` on (`.claude/worktrees/chat-domain-unions-L15-shared-values`,
+`refactor/chat-domain-unions-L15`, cut from the lab's branch with L14, a stage and ports
 of its own). Where it stands:
-1. **L14**, in this tree: every remove-candidate of the audit goes, the five groups
-   (parts 445 and 448) and, on part 451, a message read with its active Run (`L11.9`)
-   and the interruptible limits' check; built (`L14.8` to `L14.18`), reviewed, fixed
-   (`L14.20`); its PR into the lab's branch, then its close. What stays: every keep of
-   [research/rare-cases/](research/rare-cases/), the trunk's own handling among them.
-2. **`L11.16` to `L11.20`** are merged (#181) and merged forward into this tree.
-3. **L16**, the three modules' 20 departures of the audit
+1. **L15**, in this tree: one shared name for each of the eleven values of part 455,
+   `SchemaField.insertOnly` and its rule's edit among them; its Shape by a `shaper`, a
+   plan check (Rules, Design, a second reader), one `implementer`, a review, a PR into
+   the lab's branch.
+2. **L16**, the three modules' 20 departures of the audit
    ([research/base/README.md](research/base/README.md)), on part 456 ("now"): in the tree
    `.claude/worktrees/chat-domain-unions-L16-modules`, `refactor/chat-domain-unions-L16`,
-   cut from the lab's branch with #181; its Shape, a plan check, one `implementer`, a
-   review, a PR. Whichever of L14 and L16 merges second takes the lab's branch forward
-   first.
-4. **L15**, the shared values of part 455, after L14 is built: its Shape then.
-A4 of L14 (the dead git entry whose name a link takes) stays, on part 457: nothing of
-it is drawn or built.
+   cut from the lab's branch before L14; its Shape drafted, checked and revised by one
+   workflow, its `Decisions:` put to the owner before its code; no note of it is written
+   in its own tree. Whichever of L15 and L16 merges second takes the lab's branch
+   forward first, and L16 takes it forward before its build, for L14.
+3. **L14** is built, reviewed and merged (#182); its close is open with L10's.
 At the close: the Intent's sentences of L10's Decision 7 as its review's I2 corrects
-them, PR #173's description, `Later`'s triage, the replays (part 437), the questions
-kept for him. Written at `L14.2`. Reread `.claude/skills/lab/SKILL.md` first, then
-`step.md`, `review.md` and `branches.md`, then this file: `## L14`, the Notes of `## L10`
-and `## L11`, Knowledge from part 397 and `Later`, whole; and `request.md` from part 397.
+them, PR #173's description, `Later`'s triage, the replays (part 437; L14 edits two
+rules, L15 one), the questions kept for him. Written at `L15.1`. Reread
+`.claude/skills/lab/SKILL.md` first, then `step.md`, `review.md` and `branches.md`, then
+this file: `## L14`, `## L16`, the Notes of `## L10` and `## L11`, Knowledge from part
+397 and `Later`, whole; and `request.md` from part 397.
 
 **Where L8's work runs since `L8.1`:** the worktree
 `.claude/worktrees/chat-domain-unions-L8-packages` of the main checkout, on
