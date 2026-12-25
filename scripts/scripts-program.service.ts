@@ -23,6 +23,9 @@ export class ChildExitError extends Data.TaggedError('ChildExitError')<{
   }
 }
 
+/** How a program a script runs fails: it exits non-zero, or it does not start. */
+export type ProgramError = ChildExitError | PlatformError.PlatformError
+
 const isSuccess = (code: ChildProcessSpawner.ExitCode) => code === 0
 
 const ensureSuccess = <E>(exitCode: Effect.Effect<ChildProcessSpawner.ExitCode, E>) =>
@@ -31,6 +34,7 @@ const ensureSuccess = <E>(exitCode: Effect.Effect<ChildProcessSpawner.ExitCode, 
       (code) => isSuccess(code),
       (code) => new ChildExitError({ code }),
     ),
+    Effect.asVoid,
   )
 
 /** The programs a script runs: Alchemy's CLI, git, make and the e2e run. */
@@ -46,7 +50,7 @@ export class ProgramService extends Context.Service<
       command: string,
       args: ReadonlyArray<string>,
       options?: { readonly env?: Record<string, string> },
-    ) => Effect.Effect<void, ChildExitError | PlatformError.PlatformError>
+    ) => Effect.Effect<void, ProgramError>
     /**
      * What a program prints on its stdout, trimmed; its stderr reaches ours, and a non-zero exit
      * fails with its code, where a shell's `set -e` stops: an empty stdout would pass every refusal.
@@ -54,7 +58,7 @@ export class ProgramService extends Context.Service<
     readonly read: (
       command: string,
       args: ReadonlyArray<string>,
-    ) => Effect.Effect<string, ChildExitError | PlatformError.PlatformError>
+    ) => Effect.Effect<string, ProgramError>
   }
 >()('@app-template/scripts/ProgramService', {
   make: Effect.gen(function* () {
@@ -78,7 +82,6 @@ export class ProgramService extends Context.Service<
           }),
         ),
       ensureSuccess,
-      Effect.asVoid,
     )
 
     const read = Effect.fn('ProgramService.read')(function* (

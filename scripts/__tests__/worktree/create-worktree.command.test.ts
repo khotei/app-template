@@ -13,6 +13,7 @@ import {
 } from '#scripts/worktree/worktree.model'
 import { WorktreeService } from '#scripts/worktree/worktree.service'
 import { layerCliTest } from '#testing/cli.test-layer'
+import { printWorktrees } from '#testing/git.test-util'
 import { recordSpawner } from '#testing/spawner.test-fake'
 import { layerTerminalTest } from '#testing/terminal.test-fake'
 
@@ -128,13 +129,16 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
   it.effect("gives the tree a port base no other linked tree's .env holds", () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem
-      const { folder, main, tree, stdout } = yield* makeWorktree
+      const { folder, tree, stdout } = yield* makeWorktree
       const other = `${folder}/agent-2`
       yield* fs.makeDirectory(other)
       yield* fs.writeFileString(`${other}/.env`, 'STAGE="app_y"\nPORT_BASE=3010\n')
       const spawner = yield* recordSpawner(0, {
         ...stdout,
-        'git worktree list --porcelain': `worktree ${main}\nbranch refs/heads/main\n\nworktree ${other}\nbranch refs/heads/wt/y\n\nworktree ${tree}\nbranch refs/heads/agent-1\n`,
+        'git worktree list --porcelain -z': printWorktrees([
+          [`worktree ${other}`, 'HEAD 1a2b', 'branch refs/heads/wt/y'],
+          [`worktree ${tree}`, 'HEAD 1a2b', 'branch refs/heads/agent-1'],
+        ]),
       })
 
       yield* runCli(['--app', 'app', '--name', 'x']).pipe(Effect.provide(spawner.layer))
@@ -209,13 +213,16 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('create-worktre
     () =>
       Effect.gen(function* () {
         const fs = yield* FileSystem.FileSystem
-        const { folder, main, tree, stdout } = yield* makeWorktree
+        const { folder, tree, stdout } = yield* makeWorktree
         const other = `${folder}/agent-2`
         yield* fs.makeDirectory(other)
         yield* fs.writeFileString(`${other}/.env`, 'STAGE="app_y"\nPORT_BASE=abc\n')
         const spawner = yield* recordSpawner(0, {
           ...stdout,
-          'git worktree list --porcelain': `worktree ${main}\nbranch refs/heads/main\n\nworktree ${other}\nbranch refs/heads/wt/y\n\nworktree ${tree}\nbranch refs/heads/agent-1\n`,
+          'git worktree list --porcelain -z': printWorktrees([
+            [`worktree ${other}`, 'HEAD 1a2b', 'branch refs/heads/wt/y'],
+            [`worktree ${tree}`, 'HEAD 1a2b', 'branch refs/heads/agent-1'],
+          ]),
         })
 
         const failure = yield* runCli(['--app', 'app', '--name', 'x']).pipe(

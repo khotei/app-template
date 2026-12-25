@@ -8,22 +8,21 @@ import {
   Layer,
   Option,
   Path,
-  type PlatformError,
-  String as Str,
 } from 'effect'
 
 import { AlchemyStage, AppEnv } from '@app-template/kernel/config'
 import { ConfigFields } from '@app-template/packages/config'
 import { ConfigWriter } from '@app-template/packages/config/writer'
 
-import { type ChildExitError, ProgramService } from '#scripts/scripts-program.service'
+import { type ProgramError, ProgramService } from '#scripts/scripts-program.service'
 import { WorktreePolicy } from '#scripts/worktree/worktree-policy'
 import { WorktreeSetup } from '#scripts/worktree/worktree-setup'
 import { WorktreeState } from '#scripts/worktree/worktree-state'
 import {
+  RemovableWorktree,
   type StageInvalidError,
   TreeDotEnv,
-  Worktree,
+  type Worktree,
   type WorktreeCurrentError,
   type WorktreeDirtyError,
   WorktreeEnvInvalidError,
@@ -33,10 +32,8 @@ import {
   type WorktreeNestedError,
 } from '#scripts/worktree/worktree.model'
 
-type ProgramError = ChildExitError | PlatformError.PlatformError
-
-/** A new worktree's app, its name and whether it keeps its branch. */
-export interface WorktreeCreate {
+/** What a worktree is set up by: its app, its name and whether it keeps its branch. */
+export interface SetUpOptions {
   readonly app: string
   readonly name: string
   readonly keep: boolean
@@ -54,16 +51,16 @@ const parsePortBase = (dotEnv: string, { path }: { readonly path: string }) =>
 export class WorktreeService extends Context.Service<
   WorktreeService,
   {
-    /** The linked worktrees' paths, git's list without the main tree, which no removal takes. */
-    readonly list: () => Effect.Effect<ReadonlyArray<string>, ProgramError>
+    /** The linked worktrees, git's list without the main tree, which no removal takes. */
+    readonly list: () => Effect.Effect<ReadonlyArray<Worktree>, ProgramError>
     /**
      * Sets up the linked worktree git runs in: its branch renamed `wt/<name>` unless `keep`, a
      * symlink `<name>` beside it unless its folder has the name, and its `.env`, the main tree's
      * key, its stage `<app>_<name>` and the first port base past the main tree's whose ports no
      * other tree's `.env` base overlaps; every check comes before the first change.
      */
-    readonly create: (
-      worktree: WorktreeCreate,
+    readonly setUp: (
+      options: SetUpOptions,
     ) => Effect.Effect<
       void,
       | ProgramError
@@ -80,7 +77,7 @@ export class WorktreeService extends Context.Service<
     readonly getRemovable: (
       dir: string,
     ) => Effect.Effect<
-      Worktree,
+      RemovableWorktree,
       | ProgramError
       | WorktreeCurrentError
       | WorktreeDirtyError
@@ -91,7 +88,7 @@ export class WorktreeService extends Context.Service<
      * Destroys the worktree's stage on the floci that serves, which it neither starts nor
      * recreates, removes the worktree and the symlinks naming it; its branch stays.
      */
-    readonly remove: (worktree: Worktree) => Effect.Effect<void, ProgramError>
+    readonly remove: (worktree: RemovableWorktree) => Effect.Effect<void, ProgramError>
   }
 >()('@app-template/scripts/worktree/WorktreeService', {
   make: Effect.gen(function* () {
@@ -104,25 +101,31 @@ export class WorktreeService extends Context.Service<
 
     /** The main tree of the linked worktree `tree`, refusing the main tree itself. */
     const getMain = Effect.fnUntraced(function* (tree: string) {
-      const dirs = yield* readGit(
+      const printed = yield* readGit(
         ['rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'],
         { tree },
-      ).pipe(Effect.map((printed) => Str.split(printed, '\n')))
-      const commonDir = yield* WorktreePolicy.ensureLinked(tree, dirs)
-      return path.dirname(commonDir)
+      )
+      const dirs = yield* Effect.fromOption(
+        WorktreeState.buildGitDirs(printed),
+        () => `git printed no common dir of ${tree}`,
+      ).pipe(Effect.orDie)
+      yield* Effect.fromResult(WorktreePolicy.ensureLinked(tree, dirs))
+      return path.dirname(dirs.commonDir)
     })
 
     const list = Effect.fn('WorktreeService.list')(
-      () => programs.read('git', ['worktree', 'list', '--porcelain']),
-      Effect.map((printed) => WorktreeState.buildLinkedPaths(printed)),
+      () => programs.read('git', ['worktree', 'list', '--porcelain', '-z']),
+      Effect.flatMap((printed) =>
+        Effect.fromOption(
+          WorktreeState.buildLinked(printed),
+          () => 'git listed a worktree without its path or its commit',
+        ).pipe(Effect.orDie),
+      ),
     )
 
-    const create = Effect.fn('WorktreeService.create')(function* ({
-      app,
-      name,
-      keep,
-    }: WorktreeCreate) {
-      const stage = yield* WorktreePolicy.ensureStage(WorktreeSetup.buildStage(app, { name }))
+    const setUp = Effect.fn('WorktreeService.setUp')(function* ({ app, name, keep }: SetUpOptions) {
+      const stage = WorktreeSetup.buildStage(app, { name })
+      yield* Effect.fromResult(WorktreePolicy.ensureStage(stage))
 
       const tree = yield* programs.read('git', ['rev-parse', '--show-toplevel'])
       const main = yield* getMain(tree)
@@ -139,15 +142,15 @@ export class WorktreeService extends Context.Service<
         ),
       )
 
-      const others = Arr.filter(yield* list(), (other) => other !== tree)
+      const others = Arr.filter(yield* list(), (other) => other.tree !== tree)
       const otherDotEnvs = yield* Effect.forEach(others, (other) =>
         fs
-          .readFileString(path.join(other, '.env'))
+          .readFileString(path.join(other.tree, '.env'))
           .pipe(Effect.catchReason('PlatformError', 'NotFound', () => Effect.succeed(''))),
       )
       const dotEnvs = Arr.zip(others, otherDotEnvs)
-      const taken = yield* Effect.forEach(dotEnvs, ([dir, dotEnv]) =>
-        parsePortBase(dotEnv, { path: path.join(dir, '.env') }),
+      const taken = yield* Effect.forEach(dotEnvs, ([other, dotEnv]) =>
+        parsePortBase(dotEnv, { path: path.join(other.tree, '.env') }),
       )
       const portBase = WorktreeSetup.buildPortBase(Arr.getSomes(taken), { mainPortBase })
       const key = yield* Config.option(AppEnv.config.ANTHROPIC_API_KEY)
@@ -190,16 +193,16 @@ export class WorktreeService extends Context.Service<
 
       yield* getMain(tree)
       const here = yield* programs.read('git', ['rev-parse', '--show-toplevel'])
-      yield* WorktreePolicy.ensureOutside(tree, here)
-      yield* WorktreePolicy.ensureHoldsNone(tree, yield* list())
+      yield* Effect.fromResult(WorktreePolicy.ensureOutside(tree, here))
+      yield* Effect.fromResult(WorktreePolicy.ensureHoldsNone(tree, yield* list()))
       const status = yield* readGit(['status', '--porcelain'], { tree })
-      yield* WorktreePolicy.ensureClean(tree, { status })
+      yield* Effect.fromResult(WorktreePolicy.ensureClean(tree, { status }))
       const branch = yield* readGit(['branch', '--show-current'], { tree })
 
-      return new Worktree({ branch, tree })
+      return new RemovableWorktree({ branch, tree })
     })
 
-    const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: Worktree) {
+    const remove = Effect.fn('WorktreeService.remove')(function* ({ tree }: RemovableWorktree) {
       /*
        * WORKAROUND(no issue): Alchemy recreates the one floci container, every tree's stage with
        * it, for another image or `FLOCI_*` setting than the container's; told that floci is not its
@@ -223,7 +226,7 @@ export class WorktreeService extends Context.Service<
       yield* Effect.forEach(links, (link) => fs.remove(link), { discard: true })
     })
 
-    return { create, getRemovable, list, remove }
+    return { getRemovable, list, remove, setUp }
   }),
 }) {
   static readonly layerNoDeps = Layer.effect(this, this.make)

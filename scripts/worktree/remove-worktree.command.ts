@@ -7,9 +7,9 @@ import { WorktreeService } from '#scripts/worktree/worktree.service'
 const pickWorktree = Effect.gen(function* () {
   const worktrees = yield* WorktreeService
 
-  const paths = yield* worktrees.list()
+  const linked = yield* worktrees.list()
   return Prompt.Select({
-    choices: Arr.map(paths, (path) => ({ title: path, value: path })),
+    choices: Arr.map(linked, ({ tree }) => ({ title: tree, value: tree })),
     message: 'Worktree to remove',
   })
 }).pipe(

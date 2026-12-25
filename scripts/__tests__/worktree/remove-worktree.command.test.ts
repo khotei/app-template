@@ -15,6 +15,7 @@ import {
 } from '#scripts/worktree/worktree.model'
 import { WorktreeService } from '#scripts/worktree/worktree.service'
 import { layerCliTest } from '#testing/cli.test-layer'
+import { printWorktrees } from '#testing/git.test-util'
 import { recordSpawner } from '#testing/spawner.test-fake'
 import { layerTerminalTest } from '#testing/terminal.test-fake'
 
@@ -55,7 +56,10 @@ const makeWorktrees = Effect.gen(function* () {
     [`git -C ${a} rev-parse --path-format=absolute --git-dir --git-common-dir`]: `/repo/.git/worktrees/a\n/repo/.git\n`,
     [`git -C ${a} status --porcelain`]: '',
     'git rev-parse --show-toplevel': '/repo\n',
-    'git worktree list --porcelain': `worktree /repo\nbranch refs/heads/main\n\nworktree ${a}\nbranch refs/heads/wt/a\n\nworktree ${b}\nbranch refs/heads/wt/b\n`,
+    'git worktree list --porcelain -z': printWorktrees([
+      [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a'],
+      [`worktree ${b}`, 'HEAD 1a2b', 'branch refs/heads/wt/b'],
+    ]),
   }
   return { a, folder, stdout }
 })
@@ -107,7 +111,10 @@ layer(layerCliTest(BunFileSystem.layer), { buildPerTest: true })('remove-worktre
       error: WorktreeNestedError,
       fields: (a: string) => ({ dir: a, worktree: `${a}/.claude/worktrees/c` }),
       printed: (a: string) => ({
-        'git worktree list --porcelain': `worktree /repo\nbranch refs/heads/main\n\nworktree ${a}\nbranch refs/heads/wt/a\n\nworktree ${a}/.claude/worktrees/c\nbranch refs/heads/wt/c\n`,
+        'git worktree list --porcelain -z': printWorktrees([
+          [`worktree ${a}`, 'HEAD 1a2b', 'branch refs/heads/wt/a'],
+          [`worktree ${a}/.claude/worktrees/c`, 'HEAD 1a2b', 'branch refs/heads/wt/c'],
+        ]),
       }),
       refusal: 'a tree that holds another worktree',
     },

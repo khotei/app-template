@@ -1,58 +1,54 @@
-import { Array as Arr, Effect, Option, Schema, String as Str } from 'effect'
+import { Array as Arr, Option, Result, Schema, String as Str } from 'effect'
 
 import { WorktreeState } from '#scripts/worktree/worktree-state'
 import {
   StageInvalidError,
   StageName,
+  type Worktree,
   WorktreeCurrentError,
   WorktreeDirtyError,
+  type WorktreeGitDirs,
   WorktreeMainError,
   WorktreeNestedError,
 } from '#scripts/worktree/worktree.model'
 
-/** The checks a worktree passes before the scripts change it; each fails or hands its value back. */
+/** The checks a worktree passes before the scripts change it. */
 export class WorktreePolicy {
   /** A worktree's stage is a name Alchemy's CLI takes. */
-  static readonly ensureStage = Effect.fnUntraced(function* (stage: string) {
-    if (!Schema.is(StageName)(stage)) return yield* new StageInvalidError({ stage })
-    return stage
-  })
+  static readonly ensureStage = (stage: string): Result.Result<void, StageInvalidError> =>
+    Schema.is(StageName)(stage) ? Result.void : Result.fail(new StageInvalidError({ stage }))
 
-  /**
-   * `tree` is a linked worktree, by its git dirs `[gitDir, commonDir]`; hands back the common dir,
-   * whose folder is the main tree. Dirs with no common dir are a defect: no caller settles them.
-   */
-  static readonly ensureLinked = Effect.fnUntraced(function* (
+  /** `tree` is a linked worktree, by its git dirs. */
+  static readonly ensureLinked = (
     tree: string,
-    dirs: ReadonlyArray<string>,
-  ) {
-    const commonDir = Arr.get(dirs, 1)
-    if (Option.isNone(commonDir)) return yield* Effect.die(`git printed no common dir of ${tree}`)
-    if (!WorktreeState.isLinked(dirs)) return yield* new WorktreeMainError({ dir: tree })
-    return commonDir.value
-  })
+    dirs: WorktreeGitDirs,
+  ): Result.Result<void, WorktreeMainError> =>
+    WorktreeState.isLinked(dirs) ? Result.void : Result.fail(new WorktreeMainError({ dir: tree }))
 
   /** The command runs outside `tree`: `here`, the tree it runs in, is another one. */
-  static readonly ensureOutside = Effect.fnUntraced(function* (tree: string, here: string) {
-    if (here === tree) return yield* new WorktreeCurrentError({ dir: tree })
-  })
-
-  /** `tree` holds no other worktree: no path of `worktrees`, git's list, lies under it. */
-  static readonly ensureHoldsNone = Effect.fnUntraced(function* (
+  static readonly ensureOutside = (
     tree: string,
-    worktrees: ReadonlyArray<string>,
-  ) {
-    const held = Arr.findFirst(worktrees, (worktree) => Str.startsWith(worktree, `${tree}/`))
-    if (Option.isSome(held)) {
-      return yield* new WorktreeNestedError({ dir: tree, worktree: held.value })
-    }
-  })
+    here: string,
+  ): Result.Result<void, WorktreeCurrentError> =>
+    here === tree ? Result.fail(new WorktreeCurrentError({ dir: tree })) : Result.void
+
+  /** `tree` holds no other worktree: none of `worktrees`, git's list, lies under it. */
+  static readonly ensureHoldsNone = (
+    tree: string,
+    worktrees: ReadonlyArray<Pick<Worktree, 'tree'>>,
+  ): Result.Result<void, WorktreeNestedError> =>
+    Option.match(
+      Arr.findFirst(worktrees, (worktree) => Str.startsWith(worktree.tree, `${tree}/`)),
+      {
+        onNone: () => Result.void,
+        onSome: (held) => Result.fail(new WorktreeNestedError({ dir: tree, worktree: held.tree })),
+      },
+    )
 
   /** `tree` holds no uncommitted work: its `git status --porcelain` printed nothing. */
-  static readonly ensureClean = Effect.fnUntraced(function* (
+  static readonly ensureClean = (
     tree: string,
     { status }: { readonly status: string },
-  ) {
-    if (!Str.isEmpty(status)) return yield* new WorktreeDirtyError({ dir: tree })
-  })
+  ): Result.Result<void, WorktreeDirtyError> =>
+    Str.isEmpty(status) ? Result.void : Result.fail(new WorktreeDirtyError({ dir: tree }))
 }

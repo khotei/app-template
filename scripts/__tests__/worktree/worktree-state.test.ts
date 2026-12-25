@@ -1,21 +1,69 @@
 import { assert, describe, it } from '@effect/vitest'
+import { Option } from 'effect'
 
 import { WorktreeState } from '#scripts/worktree/worktree-state'
+import { Worktree } from '#scripts/worktree/worktree.model'
+import { printWorktrees } from '#testing/git.test-util'
 
-describe('WorktreeState.isLinked', () => {
+describe('WorktreeState.buildGitDirs', () => {
   it.each([
-    { dirs: ['/repo/.git/worktrees/a', '/repo/.git'], linked: true, tree: 'a linked worktree' },
-    { dirs: ['/repo/.git', '/repo/.git'], linked: false, tree: 'the main tree' },
-  ])('tells $tree by its git dirs', ({ dirs, linked }) => {
-    assert.strictEqual(WorktreeState.isLinked(dirs), linked)
+    {
+      dirs: Option.some({ commonDir: '/repo/.git', gitDir: '/repo/.git/worktrees/a' }),
+      lines: 'both lines',
+      printed: '/repo/.git/worktrees/a\n/repo/.git',
+    },
+    { dirs: Option.none(), lines: 'one line', printed: '/repo/.git' },
+  ])('builds the git dirs of $lines', ({ printed, dirs }) => {
+    assert.deepStrictEqual(WorktreeState.buildGitDirs(printed), dirs)
   })
 })
 
-describe('WorktreeState.buildLinkedPaths', () => {
-  it("builds the linked worktrees' paths of git's list, the main tree left out", () => {
-    const printed =
-      'worktree /repo\nbranch refs/heads/main\n\nworktree /trees/a\nbranch refs/heads/wt/a\n\nworktree /trees/b\ndetached\n'
+describe('WorktreeState.isLinked', () => {
+  it.each([
+    { gitDir: '/repo/.git/worktrees/a', linked: true, tree: 'a linked worktree' },
+    { gitDir: '/repo/.git', linked: false, tree: 'the main tree' },
+  ])('tells $tree by its git dirs', ({ gitDir, linked }) => {
+    assert.strictEqual(WorktreeState.isLinked({ commonDir: '/repo/.git', gitDir }), linked)
+  })
+})
 
-    assert.deepStrictEqual(WorktreeState.buildLinkedPaths(printed), ['/trees/a', '/trees/b'])
+describe('WorktreeState.buildLinked', () => {
+  it.each([
+    {
+      lines: ['branch refs/heads/wt/a'],
+      name: 'a tree on a branch',
+      worktree: { branch: Option.some('wt/a'), lock: Option.none() },
+    },
+    {
+      lines: ['detached'],
+      name: 'a detached tree',
+      worktree: { branch: Option.none(), lock: Option.none() },
+    },
+    {
+      lines: ['detached', 'locked агент\nработает'],
+      name: 'a tree locked for a reason of two lines',
+      worktree: {
+        branch: Option.none(),
+        lock: Option.some({ reason: Option.some('агент\nработает') }),
+      },
+    },
+    {
+      lines: ['detached', 'locked'],
+      name: 'a tree locked for none',
+      worktree: { branch: Option.none(), lock: Option.some({ reason: Option.none() }) },
+    },
+  ])("builds $name of git's list, the main tree left out", ({ lines, worktree }) => {
+    const printed = printWorktrees([['worktree /trees/a', 'HEAD 1a2b', ...lines]])
+
+    assert.deepStrictEqual(
+      WorktreeState.buildLinked(printed),
+      Option.some([new Worktree({ ...worktree, head: '1a2b', tree: '/trees/a' })]),
+    )
+  })
+
+  it('builds nothing of a list with an entry that lacks its path', () => {
+    const printed = printWorktrees([['worktree /trees/a', 'HEAD 1a2b', 'detached'], ['HEAD 1a2b']])
+
+    assert.deepStrictEqual(WorktreeState.buildLinked(printed), Option.none())
   })
 })
