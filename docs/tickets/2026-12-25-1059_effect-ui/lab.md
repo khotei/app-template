@@ -287,18 +287,248 @@ to `Later`: only the list below.
 
 ## Map
 
-No size is picked and no step is opened: the Map is drawn from the rows of the size the owner
-takes in Options.
+No size is picked: the rows past L1 are drawn from the size the owner takes, after Fit's redraw
+for the markup lessons and the new app.
 
-Resume: `init`, waiting for the owner's one answer (the size, the `Assumed:` lines he strikes,
-`[Q:ai] 1` and `2`, and whether to be asked along the way). Reread the lab skill at
-`/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `init.md` and `step.md`;
-this tree's copy of the skill is older and is not the one to follow. The checked research is in
-`research/`, the map for a React developer in `research/react-map.md`.
+| Step | Goal, and how to see it | Pass | Kind | Status |
+|---|---|---|---|---|
+| L1 | The loop: an ask box whose click becomes a new screen · visible: `bun --bun vitest run --project unit apps/ui-learning/l01-loop`, and `bun run dev` in `apps/ui-learning` of the practice tree | minimal | learn | in progress |
+
+Resume: L1, `run`: an `implementer` builds the pilot in the practice tree
+`/Users/v/lab/app-template/.claude/worktrees/effect-ui-practice` (branch `wt/effect-ui-practice`),
+which is its until it reports; then show the owner L1's Shape with the built lesson, and send the
+`shaper` Fit's redraw (Knowledge, L1's Notes), its review before he reads it. Reread the lab skill
+at `/Users/v/lab/app-template/.claude/skills/lab/`: `SKILL.md` first, then `step.md` and
+`review.md`; this tree's copy of the skill is older and is not the one to follow.
+
+## L1 — The loop
+
+Learn step. Question: how does a click become a new screen without hooks?
+
+Reference: `repos/effect/examples/ui/counter`, run as is from a copy outside the repository (P2),
+from this worktree's root:
+
+```sh
+mkdir -p ~/effect-ui-examples
+cp -R repos/effect/examples/ui/counter repos/effect/examples/ui/tsconfig.base.json ~/effect-ui-examples/
+cd ~/effect-ui-examples/counter
+sed -i '' 's/"workspace:[^"]*"/"4.2.1"/' package.json
+bun install && bun add -d @effect/platform-node@4.2.1
+bunx --bun vitest run    # 1 passed
+bun --bun vite           # the page; /__workbench/ lists Counter's three cases
+```
+
+Without `@effect/platform-node` this copy stops at `Cannot find module
+'@effect/platform-node/NodeHttpServer'`. Read next:
+`repos/effect/ai-docs/src/90_ui/01_basics/20_naming.ts`, then `30_updating-the-model.ts`. That
+folder's twelve chapters are the guide; only the website has none.
+
+Budget: reference (97 lines, unchanged) + 260 lines of ours, comments counted. The `shaper`'s
+probe came to 243 in ten files, 63 of them the app's own six, which no later lesson writes again.
+
+### Shape
+
+Drafted by the `shaper`, every command run in a temp copy at 4.2.1 and the page driven in
+headless Chrome; built as a pilot before the owner settles it (Knowledge).
+
+Already there:
+
+- `apps/*` is a workspace glob (`package.json:8`), and the `unit` project takes
+  `**/__tests__/**/*.test.ts`, so the app and its tests are found with no config change.
+- No message, Model field, `Case`, CSS file or devtools in the project.
+
+Decisions:
+
+1. The owner's word, 2026-12-25: lessons live in a new app, `apps/ui-learning`. Cost: `bun.lock`,
+   the root `package.json` and the root `tsconfig.json` change in the practice tree, and
+   `apps/CLAUDE.md`'s list of apps does not name it there.
+2. The owner's word, 2026-12-25: comments explain, step by step, with emoji. It bends
+   `comment-says-why` (form), which refuses a comment that says what the code does or marks
+   steps. Cost: each `path:line` in a comment goes stale at the next bump of `effect`, and the
+   file is no model for `apps/web`. It holds in the practice tree only.
+3. Client only: `BrowserHost.mount`, as the examples do, no server entry. Server rendering waits
+   for its own lesson, which adds `HtmlServerVite` and an entry.
+4. First of its kind: the CSS files. No data model or deployed contract is touched.
+
+```text
+type / Enter ─event─▶ handler ─message─▶ update ─new Model─▶ view ─diff─▶ DOM
+                                           └─same Model─▶ nothing runs
+```
+
+**The app**, written once, in `apps/ui-learning/`:
+
+| Unit | What it holds | Neighbour |
+|---|---|---|
+| `package.json` | `dev`: `bun --bun vite`; two aliases a lesson; four catalog packages | `apps/web/package.json:1`; a line per part, `application/package.json` › `imports` |
+| `tsconfig.json`, and its line in the root `references` | as the web's, with no reference of its own | `apps/web/tsconfig.json:1` |
+| `vite.config.ts` | `DevToolsVite.plugin({ workbench: { cases, setup } })` | `repos/effect/examples/ui/counter/vite.config.ts:5` |
+| `index.html` | `#root`, the stylesheet link, `/main.ts` | `repos/effect/examples/ui/counter/index.html:1` |
+| `main.ts` | mounts the newest lesson's component | `repos/effect/examples/ui/counter/src/main.ts:5`; the missing-root error, `apps/web/app/main.ts:8` |
+| `styles.css` | one `@import` a lesson | first of its kind, searched: `*.css` outside `repos` |
+
+Dependencies, run in `apps/ui-learning`:
+
+```sh
+bun add --catalog=effect effect@4.2.1
+bun add -d --catalog=effect @effect/ui-devtools@4.2.1 @effect/vitest@4.2.1
+bun add -d --catalog=tools vite@8.3.4
+```
+
+**A lesson's folder**, the form every later lesson repeats:
+
+```text
+apps/ui-learning/l01-loop/
+  ask-box.ts                                  the component, read top to bottom, STEP 1 to 5
+  ask-box.css                                 plain CSS; state is an attribute, [data-blank]
+  __tests__/ask-box.test.ts                   the proof
+  __tests__/testing/ask-box.test-fixture.ts   the cases the workbench shows
+```
+
+A new lesson also adds two alias lines (`#l02-…/*`, `#testing/l02-…/*`), one `@import`, and
+changes the component `main.ts` mounts.
+
+| Unit | Neighbour |
+|---|---|
+| `l01-loop/ask-box.ts` | `apps/web/features/health/health-panel.ts:33` |
+| `l01-loop/ask-box.css` | first of its kind, searched: `*.css` outside `repos` |
+| `l01-loop/__tests__/ask-box.test.ts` | `apps/web/__tests__/health-panel.test.ts:1`; its `Story`, `repos/effect/examples/ui/counter/src/Counter.story.test.ts` |
+| `l01-loop/__tests__/testing/ask-box.test-fixture.ts` | `repos/effect/examples/ui/counter/src/Counter.cases.ts` |
+
+```ts
+// ask-box.ts
+export const AskBoxModel = Schema.Struct({
+  asked: Schema.NullOr(Schema.String),
+  text: Schema.String,
+})
+export const AskBoxMessage = UiSchema.TaggedEnum({
+  SubmittedAsk: {},
+  UpdatedText: { text: Schema.String },
+})
+export const AskBox = Html.component({
+  message: AskBoxMessage,
+  model: AskBoxModel,
+  name: 'AskBox',
+}).make({ init, update, view })
+
+// ask-box.test-fixture.ts
+export const AskBoxCases = Case.make(AskBox, { asked, empty, typed })
+```
+
+Library constructs, under `repos/effect/packages/effect/src/ui/`: `TaggedEnum` `UiSchema.ts:185`,
+`evolve` `Component.ts:869`, `Case.make` `testing/Case.ts`, `Story.make` `testing/Story.ts`,
+`HtmlPlay` `html/testing/HtmlPlay.ts`; `workbench`,
+`repos/effect/packages/ui/devtools/src/node/DevToolsVite.ts:71`.
+
+What each added thing is for:
+
+- `asked` in the Model: without it a submit only empties the box, and no new screen shows.
+- The blank guard: without it a blank ask shows "You asked: ". It is also the lesson's one case
+  of a message that renders nothing.
+- `[data-blank]`: without it nothing shows state reaching the CSS. The button stays enabled.
+- The page beside the workbench: on the page an edit of the view keeps the typed draft; the
+  workbench reloads and starts the case over.
+
+States: empty, typed and asked. Loading, partial and error do not exist until work is
+asynchronous (L2, L4).
+
+The comments' legend, five markers and no others, with `STEP n` for the order:
+⚛️ the React habit it replaces · 🔬 how it works inside, with the source line to open ·
+⚠️ a trap · 🧪 a change to try, and the test that fails · ⚡ what keeps it fast.
+
+Examples:
+
+- Given an empty box, when the user types "Hi", then the Model holds "Hi" and no ask. · `Story`
+- Given "Hi" in the box, when the user submits, then the ask is "Hi" and the box is empty. ·
+  `Story`
+- Given only spaces, when the user submits, then `update` returns the same Model object. · `Story`
+- Given the case `typed`, when the user clicks Ask, then "You asked: What is a Model?" is on the
+  screen. · `HtmlPlay`
+
+Visible check, from the practice tree's root:
+
+```sh
+bun --bun vitest run --project unit apps/ui-learning/l01-loop    # 4 passed
+cd apps/ui-learning && bun run dev                               # open the URL it prints
+```
+
+- `/`: type, press Enter, then open the round button in the corner. Each message is listed with
+  the Model before and after. *Time travel* on an older entry repaints the page as it was.
+- `/__workbench/`: `AskBox/asked`, `AskBox/empty`, `AskBox/typed`.
+- Before the owner gets the lesson, the `implementer` runs each 🧪 and opens each 🔬 line, and
+  reports both.
+
+Assumed:
+
+- `[N:ai] Assumed 11:` Where do a lesson's cases live? (a) `__tests__/testing/<name>.test-fixture.ts`.
+  (b) `<name>.cases.ts` beside the component, as the examples do. Pick: a. It keeps the closed
+  suffix list and the place for test support. Cost: two folders deeper than the file he reads.
+- `[N:ai] Assumed 12:` What does `/` show? (a) The newest lesson, older ones staying in the
+  workbench. (b) A page per lesson, an `index.html` and a `main.ts` more in each folder. (c) A
+  list of lessons. Pick: a, the fewest files; (c) can come with the routes lesson.
+- `[N:ai] Assumed 13:` Does a later lesson edit an earlier one's file? (a) Yes, one growing file.
+  (b) No, each folder stays as it was taught and the next copies what it needs. Pick: b, so that
+  he can reopen any lesson. Cost: repeated code. It replaces Assumed 2's reason, "each lesson
+  grows the last one's code"; one tree to the lab's end stands.
+- `[N:ai] Assumed 14:` Is the click test in L1, beyond Fit's `Story`? (a) `Story` alone. (b) One
+  `HtmlPlay` too. Pick: b. Removing the `submit` handler left the three `Story` tests green and
+  failed only this one.
+
+Question:
+
+- `[Q:ai] 1` Does each lesson end in one small change you write, against a failing test we hand
+  over? Recommended: yes. Reading and running shows how it works; this shows you can do it. For
+  L1, paste this test and make it pass:
+
+```ts
+it.effect('clears the box on Escape', () =>
+  Effect.gen(function* () {
+    const play = yield* HtmlPlay.fromCase(AskBoxCases.typed)
+
+    yield* play.keydown(HtmlLocator.label('Message'), 'Escape')
+
+    assert.deepStrictEqual(play.root.model(), { asked: null, text: '' })
+  }).pipe(Effect.provide(TestHost.layer())),
+)
+```
+
+### Notes
+
+- `[N:ai]` What this step's answer changes in Fit, for its redraw: the old `[Q:ai] 1` is answered
+  and `Decisions:` 3 goes; L6 goes if the owner takes this step's `[Q:ai] 1`, L14 stays as the
+  one piece he writes alone; P1's folder, Assumed 1 and every `apps/web/features/…` path move to
+  `apps/ui-learning`; the lessons that call the api (L4, L5, L11, L14) need the generated client
+  of `apps/web/shared/`, which an app may not import from another app; L13 needs a server entry
+  of its own; the sittings of Options assumed he writes the code and are stale.
+- `[N:ai]` Context's "Nothing was seen in a real browser" no longer holds for hot reload and the
+  devtools: the `shaper` drove the page in headless Chrome.
+
+### Output
 
 ## Knowledge
 
-No decision is settled yet.
+- `[D]` 2026-12-25, the form of a lesson: its code is written for the owner, commented step by
+  step with emoji markers, and he runs it, runs its tests and changes it. The owner: "Maybe you
+  could write code examples for each with comments which I could easy execte and test and play
+  around with reach comments of explaining?" and "I'd better to learn by execution code and
+  reading code with emoji to step by step understand and learn full power of effect ui, and how it
+  works, and how to use it right to develop as X10 developer." Read by the session, not said by
+  him: this answers Fit's `[Q:ai] 1` the other way, an `implementer` writes, as `run` gives a
+  learn step; Fit's `Decisions:` 3 goes with it.
+- `[D]` 2026-12-25, markup gets lessons of its own, out of `Later`: slots, `UiAtom`, mounts and
+  styling the kit. The owner: "This also very important because "markup" is very complext part of
+  UI, how write good render/ui components, how to make them reusable and adaptible to context, how
+  to struct bit components splitted to sub components as single unit like compount components and
+  render patterns of react. and how to style it." Fit's lessons are redrawn for it by the
+  `shaper`, the redraw reviewed before he reads it.
+- `[D]` 2026-12-25, the lessons style markup with plain CSS and data attributes. The owner, asked
+  "Беру обычный CSS?": "ok".
+- `[D]` 2026-12-25, the lessons live in a new app. The owner: "where you will put lessons and how
+  struct?? maybe inside apps? ui-learning/** something like this?" Read by the session: the app is
+  `apps/ui-learning`, option (c) of Fit's Assumed 1, in the practice tree; whether it ever reaches
+  `main` is asked and not answered.
+- `[D]` 2026-12-25, L1 is built as a pilot before the owner settles its Shape, which he reads with
+  the built lesson. The owner said "ok" to the order of work that named it. It bends `run`'s
+  "a Shape the owner settled" for this one step; its cost is one draft, off the ticket branch.
 
 ## Later
 
