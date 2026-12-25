@@ -646,7 +646,8 @@ The test implementation of a leaf in a `.test-fake.ts`, over a `Ref`, one per se
 the whole promise of what it stands for, or also keeping the calls it takes; its names and what
 it returns:
 [layers-are-statics-of-their-service](../../.claude/rules/effect/layers.md#layers-are-statics-of-their-service).
-A service's plain double is the `layerTest` static of its class (`DbTransaction.layerTest`).
+A service's double that runs the work as it is, or holds the plain value a test hands it, is the
+`layerTest` static of its class (`DbTransaction.layerTest`).
 Fowler's *fake*, or his *spy* when it records.
 _Avoid_: Memory layer, stub, in-memory repository, double (for one of these)
 

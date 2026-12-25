@@ -108,11 +108,11 @@ each kind: [architecture.md › Where things live](architecture.md#where-things-
 folders:
 [test-support-lives-with-its-users](../../.claude/rules/tests/doubles.md#test-support-lives-with-its-users).
 
-A new module's first service test needs two pieces. A service's plain double is the `layerTest`
-static of its class, not a file of support. The module's services run under its composed test
-layer, `layer<Module>Test(mocks, leaves)`: each service by its `layerNoDeps`, over a Mock per
-repository and a double per leaf, a leaf a case leaves out dying on its first call; the chat
-module's is the one to copy.
+A new module's first service test needs two pieces. A service's double that runs the work as it is,
+or holds the plain value a test hands it, is the `layerTest` static of its class, not a file of
+support. The module's services run under its composed test layer, `layer<Module>Test(mocks, leaves)`:
+each service by its `layerNoDeps`, over a Mock per repository and a double per leaf, a leaf a case
+leaves out dying on its first call; the chat module's is the one to copy.
 
 ## Data
 
