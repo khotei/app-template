@@ -367,6 +367,7 @@ Minimal would have kept `services/` and the role classes, and changed only `doma
 | L16 | The 20 departures of `usage`, `user` and `identity` from the chat that the audit of the three modules left standing ([research/base/README.md](research/base/README.md), "20 departures stand"), each decided at its Shape and built, on the owner's word of part 456 ("now"): the names, the docs, the tests' form and the two that break the template with no recorded reason; behaviour kept; in a tree of its own beside L14 · visible: `make check`; the audit's table, each row ended | minimal | build | in progress: built (`L16.1` to `L16.12`), reviewed to `L16.12`, its fixes `L16.13` and `L16.14`; merged into the lab's branch (#183); its close open |
 | L17 | The tests by level, its part that changes what is proven ([research/test-levels/plan.md](research/test-levels/plan.md), rows T2 and T3): the chat's integration cases entering at its use cases over Postgres (ask, reply, retry), and the system suite cut to what only the whole backend shows, with the cases the audit found missing; on the owner's word of part 463, after L15 and L16 are merged and green. Both renames (`__e2e__/`, `apps/e2e/api/`) stay a lab of its own after `main` · visible: `make check`, the case counts by level before and after | hard | build | in progress: opened at `L17.1` in its own tree; its Shape by a `shaper`, a plan check and a revision in one workflow, its `Decisions:` to the owner before its code |
 | L18 | The three Effect diagnostics the `bun-lint` lab left off ([roadmap › From `bun-lint`](../../knowledge/roadmap.md#from-bun-lint)): `missingConcurrencyOption` (46 places then, 19 outside tests), `unnecessaryEffectGen` (6) and `lazyEffect` (6), each a choice of form put to the owner, then the code brought to it and the diagnostic turned on in `tsconfig.base.json`; on the owner's yes of part 466, after the tests' step · visible: `make check` with the three on | hard | build | planned: opens after L17 |
+| L19 | The rules made able to carry the code the lab wrote: the gaps of the run on the rules of part 407 ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126 standing then, none edited), each read again against the rules as L13 to L16 left them, then ended as an edit of a rule or a `CLAUDE.md` line put to the owner in groups, or dropped with its reason; on the owner's "ok" of part 470, right after the tests' step and before L18 · visible: `make doc-lint`, `make review-rules`, the list of gaps each with its end; then the replays, asked | right | build | planned: opens after L17, before L18 |
 
 `.claude/CLAUDE.md` is at 120 of 120 lines. L3 rewrites its `__e2e__/data/` phrase in place and adds no line.
 
@@ -389,10 +390,9 @@ of its own). Where it stands:
    L14's standard (no case that only stages a race or a crash at one statement).
 4. **L18**, the three Effect diagnostics the `bun-lint` lab left off, after L17 (part
    466).
-5. Asked and not answered (part 465): whether the "ticket where the rules are made
-   stronger" is this lab's run on the rules
+5. **L19**, the rules made able to carry the lab's code, from the run on the rules
    ([research/base/rules-carry-the-form.md](research/base/rules-carry-the-form.md), 126
-   gaps), to run as a step right after the tests'.
+   gaps), right after L17 and before L18 (part 470).
 At the close: the Intent's sentences of L10's Decision 7 as its review's I2 corrects
 them, PR #173's description, `Later`'s triage, the replays (part 437; L14 edits two
 rules, L15 one and a `CLAUDE.md` line, L16 one), the questions kept for him. Written at
@@ -10878,13 +10878,14 @@ git grep -nP 'LlmUsageTotalsFields|annotateCurrentSpan|identity\.model|\b(?!refr
   a changed price as a pair `readonly [listed: LlmModelPrice, stored: LlmPrice]`, and the
   use case builds the price to store. His instruction bends a clause of
   `business-rule-is-pure` ("the next value to write"), named in `L16.16`'s message.
+- [D] 2026-12-25, part 470, "ok" to two questions, read as a yes to both. (1) The example
+  of `verb-marks-the-kind-of-work` is reworded to "`diff(wanted, stored)` returns what
+  the wanted values add and what they change", his word for that rule line; built as
+  `L16.17` on a fix branch. (2) The ticket of part 465 is this lab's run on the rules;
+  it runs as a step right after the tests' (L19 of the Map, before L18).
 
 ## Later
 
-- From `L16.15`: the example of `verb-marks-the-kind-of-work`
-  (`.claude/rules/principles/names.md:72`) reads "`diff(wanted, stored)` returns what to
-  create and what to update", while the one `diff` of the code now answers what was added
-  and what changed, on the owner's word (part 469); the rule's line is his to reword.
 
 - From L16's build review: `LlmUsagePeriod` and
   `LlmUsageGlobalBudgetTerm` hold the same two fields, so a term handed as `period` to

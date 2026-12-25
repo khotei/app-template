@@ -4701,3 +4701,15 @@ message that put three options for what `LlmPriceChanges.diff` answers (A: `adde
 store; C: `firstListed` and `repriced`):
 
 > Вариант B: Ваши пары, с деловыми словами. Типобезопасность даёт кортеж с именованными элементами: OK
+
+## Part 470 — the owner's "ok" (verbatim)
+
+Sent on 2026-12-25 at about 17:07 (the machine's clock), in answer to the message that reported
+the price diff built and merged (#185) and put two questions: 1, the example of the rule
+`verb-marks-the-kind-of-work` reworded to "`diff(wanted, stored)` returns what the wanted
+values add and what they change" ("Правлю?"); 2, whether the "ticket where the rules are made
+stronger" of part 465 is this lab's run on the rules, `research/base/rules-carry-the-form.md`,
+to run as a step right after the tests' ("Это он? Ставлю шагом сразу после тестов?"). Read by
+the main session as a yes to both, and told to him so:
+
+> ok
