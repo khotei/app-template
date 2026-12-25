@@ -1,0 +1,75 @@
+== none: GREEN
+== the repository drops the where: red, 6
+    [Postgres] of a chat its title's job is titling, the job held until the rename has stored it, keeps the user's title, the assistant asked once
+    [Postgres] of a chat whose reply cuts it, the cut held until the rename has read it, keeps the title, the context and the reply
+    [Postgres] of a chat whose reply cuts it, the cut held until the rename has stored it, keeps the title, the context and the reply
+    [Postgres] of a list holds its where for each chat: the first refused fails, those before it taken back by a transaction alone
+    [Postgres] under another time than its row holds fails ChatChangedError, writing nothing
+    [Postgres] where untitled fails ChatChangedError on a chat titled at the very time it was read with
+== the repository drops the where's title: red, 1
+    [Postgres] where untitled fails ChatChangedError on a chat titled at the very time it was read with
+== the where alone finds the row: red, 2
+    [Postgres] of a list holds its where for each chat: the first refused fails, those before it taken back by a transaction alone
+    [Postgres] under a time its row was read with leaves another chat of that time
+== a miss under a where dies: red, 7
+    [Postgres] of a chat its title's job is titling, the job held until the rename has read it, keeps the user's title, the assistant asked once
+    [Postgres] of a chat its title's job is titling, the job held until the rename has stored it, keeps the user's title, the assistant asked once
+    [Postgres] of a chat whose reply cuts it, the cut held until the rename has read it, keeps the title, the context and the reply
+    [Postgres] of a chat whose reply cuts it, the cut held until the rename has stored it, keeps the title, the context and the reply
+    [Postgres] of a list holds its where for each chat: the first refused fails, those before it taken back by a transaction alone
+    [Postgres] under another time than its row holds fails ChatChangedError, writing nothing
+    [Postgres] where untitled fails ChatChangedError on a chat titled at the very time it was read with
+== a miss with no where fails typed: red, 1
+    [Postgres] of an unknown chat or of another user's dies rather than create one
+== the rename states nothing: red, 3
+    of a chat a reply cut since it was read writes the title on the chat as cut
+    writes the chat as read but for its title, on whatever title it has, and returns it with that write's time
+    [Postgres] of a chat whose reply cuts it, the cut held until the rename has read it, keeps the title, the context and the reply
+== the title states nothing: red, 2
+    titles the user's untitled chat from the one message its ids name, reading and writing the chat only while it is untitled and unchanged since
+    [Postgres] of a chat its title's job is titling, the job held until the rename has stored it, keeps the user's title, the assistant asked once
+== the title states its time alone: red, 1
+    titles the user's untitled chat from the one message its ids name, reading and writing the chat only while it is untitled and unchanged since
+== the title states untitled alone: red, 1
+    titles the user's untitled chat from the one message its ids name, reading and writing the chat only while it is untitled and unchanged since
+== the cut states nothing: red, 3
+    renamed by its user between the read of its cut and that write cuts the chat as renamed, then stores the reply
+    whose prompt and text pass 0.8 of the assistant's tokens limit compacts the context, on the chat as it stands then, before it stores the reply and end
+    [Postgres] of a chat whose reply cuts it, the cut held until the rename has stored it, keeps the title, the context and the reply
+== the rename is not run again: red, 3
+    of a chat a reply cut since it was read writes the title on the chat as cut
+    [Postgres] of a chat its title's job is titling, the job held until the rename has read it, keeps the user's title, the assistant asked once
+    [Postgres] of a chat whose reply cuts it, the cut held until the rename has read it, keeps the title, the context and the reply
+== the cut is not run again: red, 3
+    renamed by its user between the read of its cut and that write cuts the chat as renamed, then stores the reply
+    [Postgres] of a chat whose reply cuts it, the cut held until the rename has read it, keeps the title, the context and the reply
+    [Postgres] of a chat whose reply cuts it, the cut held until the rename has stored it, keeps the title, the context and the reply
+== the title is not run again: red, 2
+    renamed by its user between the job's read and its write fails ChatNotFoundError from a second read, the assistant asked once
+    [Postgres] of a chat its title's job is titling, the job held until the rename has stored it, keeps the user's title, the assistant asked once
+== the transaction reads at REPEATABLE READ: red, 1
+    [Postgres] of a chat whose reply cuts it, the cut held until the rename has stored it, keeps the title, the context and the reply
+== run again twice at most: red, 2
+    answers the first run no other writer changed the chat under, up to the fourth
+    dies with the fourth ChatChangedError in a row
+== run again four times: red, 1
+    dies with the fourth ChatChangedError in a row
+== a chat not found is run again too: red, 3
+    passes on the ChatNotFoundError of a chat deleted meanwhile, reading no more
+    renameChat of another user's chat is ChatNotFoundError, read under that user, writing nothing
+    renamed by its user between the job's read and its write fails ChatNotFoundError from a second read, the assistant asked once
+== the assistant is asked again with the read: red, 4
+    of ids whose message its read finds none of, another user's, fails MessageNotFoundError, without asking
+    renamed by its user between the job's read and its write fails ChatNotFoundError from a second read, the assistant asked once
+    when its read finds no untitled chat, one titled or deleted before it, fails ChatNotFoundError after the billed ask, writing no title
+    [Postgres] of a chat its title's job is titling, the job held until the rename has stored it, keeps the user's title, the assistant asked once
+== the second read of the title takes any chat: red, 3
+    renamed by its user between the job's read and its write fails ChatNotFoundError from a second read, the assistant asked once
+    titles the user's untitled chat from the one message its ids name, reading and writing the chat only while it is untitled and unchanged since
+    [Postgres] of a chat its title's job is titling, the job held until the rename has stored it, keeps the user's title, the assistant asked once
+== the shared order builds the oldest first: red, 2
+    [Postgres] narrowed to a user's, reads a user's message with its newest Run, and fails MessageNotFoundError by its id for a reply
+    [Postgres] reads a user's message with the newest Run that answers it, a reply with the Run that wrote it
+== the active Run is not put first: red, 2
+    [Postgres] reads a user's message with its queued Run, not with a failed one dated later: a rival retry, refused while this one w…
+    [Postgres] reads a user's message with its queued Run, not with a failed one dated later: its refused ask, dated by a clock ahead

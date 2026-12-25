@@ -1,0 +1,1033 @@
+diff --git a/application/core/chat/__e2e__/controllers/user-chat-controller.e2e.ts b/application/core/chat/__e2e__/controllers/user-chat-controller.e2e.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..e44d09bf93e4f87d68b9cfe5070a4759e1a41d8b
+--- /dev/null
++++ b/application/core/chat/__e2e__/controllers/user-chat-controller.e2e.ts
+@@ -0,0 +1,171 @@
++import { assert, describe, it } from '@effect/vitest'
++import { DateTime, Deferred, Effect, Layer, Number as Num, Option, Ref } from 'effect'
++
++import { recordBilledOwners } from '@app-template/application/usage/testing'
++import { DatabaseClient, users } from '@app-template/kernel/data'
++import { DatabaseClientTest } from '@app-template/kernel/data/testing/e2e'
++import { DbTransaction } from '@app-template/packages/db'
++
++import { UserChatController } from '#chat/controllers/user-chat-controller'
++import { Chat, ChatTitle } from '#chat/domain/chat/chat.model'
++import type { ChatAssistant } from '#chat/infra/adapters/chat-assistant.llm'
++import { ChatRepository } from '#chat/infra/data/chat.repository'
++import { MessageRepository } from '#chat/infra/data/message.repository'
++import { RunRepository } from '#chat/infra/data/run.repository'
++import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
++import { ChatContextReader } from '#chat/services/chat-context-reader'
++import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
++import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
++import { ReplyToMessageUseCase } from '#chat/use-cases/reply-to-message.use-case'
++import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
++import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
++import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
++import { askedMessage, chat, owner, sureReply } from '#testing/chat/chat.test-fixture'
++
++const lisbon = ChatTitle.make('Lisbon')
++
++/** `chat` last changed before the test clock's now, so each write of a case moves its time. */
++const storedChat = new Chat({ ...chat, updatedAt: DateTime.makeUnsafe(-1000) })
++
++const chatWhere = { id: chat.id, userId: owner }
++const messageWhere = { chatId: chat.id, id: askedMessage.id, userId: owner }
++
++/** Where the rename stands when the job it crosses goes on to write. */
++const crossings = [{ until: 'read' }, { until: 'stored' }] as const
++
++/** The chat with its first message and the queued Run of its reply. */
++const storeAsked = Effect.gen(function* () {
++  const db = yield* DatabaseClient
++  const chats = yield* ChatRepository
++  const messages = yield* MessageRepository
++  const runs = yield* RunRepository
++  yield* db.insert(users).values({ createdAt: DateTime.toDateUtc(chat.createdAt), id: owner })
++  yield* chats.insert(storedChat)
++  yield* messages.insert(askedMessage)
++  yield* runs.insert(askedMessage.run)
++})
++
++/**
++ * A rename to `lisbon` crossing a job over Postgres, the assistant's answers `assistant`'s: it
++ * starts once the job has made the chat's `jobRead`-th read, and the job goes on from that read
++ * once the rename has read the chat too, or is stored.
++ */
++function crossWithRename({
++  assistant,
++  jobRead,
++  until,
++}: {
++  readonly assistant: Layer.Layer<ChatAssistant>
++  readonly jobRead: number
++  readonly until: (typeof crossings)[number]['until']
++}) {
++  const reads = Ref.makeUnsafe(0)
++  const jobHasRead = Deferred.makeUnsafe<void>()
++  const renameHas = { read: Deferred.makeUnsafe<void>(), stored: Deferred.makeUnsafe<void>() }
++
++  const holdJob = Effect.gen(function* () {
++    const count = yield* Ref.updateAndGet(reads, Num.increment)
++    if (count === jobRead) {
++      yield* Deferred.succeed(jobHasRead, undefined)
++      yield* Deferred.await(renameHas[until])
++    }
++    if (count === jobRead + 1) yield* Deferred.succeed(renameHas.read, undefined)
++  })
++
++  const HeldChatRepository = Layer.effect(
++    ChatRepository,
++    Effect.gen(function* () {
++      const chats = yield* ChatRepository
++      return { ...chats, getOne: (where) => chats.getOne(where).pipe(Effect.tap(holdJob)) }
++    }),
++  ).pipe(Layer.provide(ChatRepository.layer))
++
++  const layer = Layer.mergeAll(
++    UserChatController.layerNoDeps,
++    ReplyToMessageUseCase.layerNoDeps,
++    TitleChatUseCase.layerNoDeps,
++  ).pipe(
++    Layer.provide([
++      ChatContextReader.layerNoDeps,
++      ChatContextSummariser.layerNoDeps,
++      Layer.mock(AskMessageUseCase, {}),
++      Layer.mock(RetryMessageUseCase, {}),
++    ]),
++    Layer.provide([
++      assistant,
++      recordBilledOwners().layer,
++      DbTransaction.layer,
++      Layer.succeed(ChatContextTokensLimit, 10),
++    ]),
++    Layer.provideMerge(
++      Layer.mergeAll(HeldChatRepository, MessageRepository.layer, RunRepository.layer),
++    ),
++    Layer.provideMerge(DatabaseClientTest),
++  )
++
++  const rename = Effect.gen(function* () {
++    const userChats = yield* UserChatController
++    yield* Deferred.await(jobHasRead)
++    yield* userChats.renameChat(chatWhere, lisbon)
++    yield* Deferred.succeed(renameHas.stored, undefined)
++  })
++
++  return { layer, rename }
++}
++
++describe('UserChatController', () => {
++  describe('renameChat', () => {
++    it.effect.each(crossings)(
++      'of a chat whose reply cuts it, the cut held until the rename has $until it, keeps the title, the context and the reply',
++      ({ until }) => {
++        const assistant = recordChatAssistant({
++          reply: Effect.succeed(sureReply),
++          summary: Effect.succeed('A summary.'),
++        })
++        // The reply reads the chat for its context, then for the cut, in the transaction it ends in.
++        const { layer, rename } = crossWithRename({ assistant: assistant.layer, jobRead: 2, until })
++        return Effect.gen(function* () {
++          const chats = yield* ChatRepository
++          const replies = yield* ReplyToMessageUseCase
++          yield* storeAsked
++
++          yield* Effect.all([replies.reply(messageWhere), rename], { concurrency: 'unbounded' })
++
++          const stored = yield* chats.getOne(chatWhere)
++          assert.deepStrictEqual(stored.title, Option.some(lisbon))
++          assert.deepStrictEqual(
++            Option.map(stored.context, ({ compacted }) => compacted),
++            Option.some('A summary.'),
++          )
++          assert.deepStrictEqual(
++            Option.map(stored.run, ({ status }) => status),
++            Option.some('completed'),
++          )
++        }).pipe(Effect.provide(layer))
++      },
++    )
++
++    it.effect.each(crossings)(
++      "of a chat its title's job is titling, the job held until the rename has $until it, keeps the user's title, the assistant asked once",
++      ({ until }) => {
++        const assistant = recordChatAssistant({ title: Effect.succeed(ChatTitle.make('Trip')) })
++        const { layer, rename } = crossWithRename({ assistant: assistant.layer, jobRead: 1, until })
++        return Effect.gen(function* () {
++          const chats = yield* ChatRepository
++          const titles = yield* TitleChatUseCase
++          yield* storeAsked
++
++          // The job ends `ChatNotFoundError` where the rename wins the write.
++          const job = titles
++            .title(messageWhere)
++            .pipe(Effect.catchTag('ChatNotFoundError', () => Effect.void))
++          yield* Effect.all([job, rename], { concurrency: 'unbounded' })
++
++          const stored = yield* chats.getOne(chatWhere)
++          assert.deepStrictEqual(stored.title, Option.some(lisbon))
++          assert.lengthOf(yield* assistant.texts, 1)
++        }).pipe(Effect.provide(layer))
++      },
++    )
++  })
++})
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index 572398a01d59dfaf7d98866fc7681b07470f06a1..006a1ccc7911afb718858eddc012a8f80ed0fd5e 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -9,7 +9,7 @@ import { SchemaModel } from '@app-template/packages/schema'
+ import { assertSchemaEquals, epoch } from '@app-template/packages/testing'
+ 
+ import { ChatFactory } from '#chat/domain/chat/chat-factory'
+-import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
++import { Chat, ChatChangedError, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
+ import { ChatId } from '#chat/domain/chat/chat.util'
+ import { MessageFactory } from '#chat/domain/message/message-factory'
+ import { Message, MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+@@ -292,22 +292,55 @@ describe('ChatRepository', () => {
+         }).pipe(Effect.provide(RepositoriesTest)),
+     )
+ 
+-    it.effect('where the chat is untitled dies on a titled one, writing nothing', () =>
++    it.effect('under a time its row was read with leaves another chat of that time', () =>
++      Effect.gen(function* () {
++        const chats = yield* ChatRepository
++        yield* seedUsers(ada)
++        const first = yield* storeChat(ada)
++        const second = yield* storeChat(ada)
++
++        const written = yield* chats.update(titled(first, trip), { updatedAt: [first.updatedAt] })
++
++        assertSchemaEquals(Chat, yield* chats.getOne(keyOf(first)), written)
++        assertSchemaEquals(Chat, yield* chats.getOne(keyOf(second)), second)
++      }).pipe(Effect.provide(RepositoriesTest)),
++    )
++
++    it.effect('under another time than its row holds fails ChatChangedError, writing nothing', () =>
+       Effect.gen(function* () {
+         const chats = yield* ChatRepository
+         yield* seedUsers(ada)
+         const stored = yield* storeChat(ada)
+-        const named = yield* chats.update(titled(stored, trip))
++        const readEarlier = DateTime.subtract(stored.updatedAt, { seconds: 1 })
+ 
+-        const exit = yield* chats
+-          .update(titled(stored, lisbon), { title: Option.none() })
+-          .pipe(Effect.exit)
++        const error = yield* chats
++          .update(titled(stored, lisbon), { updatedAt: [readEarlier] })
++          .pipe(Effect.flip)
+ 
+-        assert.isTrue(Exit.hasDies(exit))
+-        assertSchemaEquals(Chat, yield* chats.getOne(keyOf(stored)), named)
++        assert.instanceOf(error, ChatChangedError)
++        assert.strictEqual(error.id, stored.id)
++        assertSchemaEquals(Chat, yield* chats.getOne(keyOf(stored)), stored)
+       }).pipe(Effect.provide(RepositoriesTest)),
+     )
+ 
++    it.effect(
++      'where untitled fails ChatChangedError on a chat titled at the very time it was read with',
++      () =>
++        Effect.gen(function* () {
++          const chats = yield* ChatRepository
++          yield* seedUsers(ada)
++          const read = yield* createChat(ada)
++          const named = yield* chats.insert(titled(read, trip))
++
++          const error = yield* chats
++            .update(titled(read, lisbon), { title: Option.none(), updatedAt: [read.updatedAt] })
++            .pipe(Effect.flip)
++
++          assert.instanceOf(error, ChatChangedError)
++          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(read)), named)
++        }).pipe(Effect.provide(RepositoriesTest)),
++    )
++
+     it.effect('of a list writes each chat, in the order given, and nothing of an empty one', () =>
+       Effect.gen(function* () {
+         const chats = yield* ChatRepository
+@@ -326,7 +359,7 @@ describe('ChatRepository', () => {
+     )
+ 
+     it.effect(
+-      'of a list holds its where for each chat: the first refused dies, those before it taken back by a transaction alone',
++      'of a list holds its where for each chat: the first refused fails, those before it taken back by a transaction alone',
+       () =>
+         Effect.gen(function* () {
+           const chats = yield* ChatRepository
+@@ -334,19 +367,23 @@ describe('ChatRepository', () => {
+           yield* seedUsers(ada)
+           const first = yield* storeChat(ada)
+           const created = yield* createChat(ada)
+-          const named = yield* chats.insert(titled(created, trip))
+-          const update = chats.update([titled(first, lisbon), titled(named, lisbon)], {
+-            title: Option.none(),
++          const later = yield* chats.insert(
++            new Chat({ ...created, updatedAt: DateTime.add(created.updatedAt, { days: 1 }) }),
++          )
++          const update = chats.update([titled(first, lisbon), titled(later, lisbon)], {
++            updatedAt: [first.updatedAt],
+           })
+ 
+-          const together = yield* transaction.run(update).pipe(Effect.exit)
++          const together = yield* transaction.run(update).pipe(Effect.flip)
+           const takenBack = yield* chats.getOne(keyOf(first))
+-          const alone = yield* Effect.exit(update)
++          const alone = yield* Effect.flip(update)
+ 
+-          assert.isTrue(Exit.hasDies(together) && Exit.hasDies(alone))
++          assert.instanceOf(together, ChatChangedError)
++          assert.instanceOf(alone, ChatChangedError)
++          assert.deepStrictEqual([together.id, alone.id], [later.id, later.id])
+           assertSchemaEquals(Chat, takenBack, first)
+           assertSchemaEquals(Chat, yield* chats.getOne(keyOf(first)), titled(first, lisbon))
+-          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(named)), named)
++          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(later)), later)
+         }).pipe(Effect.provide(RepositoriesTest)),
+     )
+ 
+diff --git a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+index 74a34b5e808c281e0c3d3dbae6c6de70050f027e..cbc80d3b828792e3f10538a1527c17c8c2f3363d 100644
+--- a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
++++ b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+@@ -11,7 +11,11 @@ import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model
+ import type { ChatsWhere, ChatWhere } from '#chat/infra/data/chat.repository'
+ import type { MessagesWhere, MessageWhere } from '#chat/infra/data/message.repository'
+ import type { RunWhere } from '#chat/infra/data/run.repository'
+-import { recordChatWrites, stubMessageRead } from '#testing/chat/chat-repository.test-fake'
++import {
++  recordChatWrites,
++  recordRivalledChat,
++  stubMessageRead,
++} from '#testing/chat/chat-repository.test-fake'
+ import { chat, firstMessage, owner, queuedRun } from '#testing/chat/chat.test-fixture'
+ import { layerChatTest } from '#testing/chat/chat.test-layer'
+ 
+@@ -155,10 +159,37 @@ describe('UserChatController', () => {
+           const renamed = yield* userChats.renameChat({ id: chat.id, userId: owner }, lisbonWeekend)
+ 
+           assert.deepStrictEqual(renamed, new Chat({ ...named, updatedAt: epoch }))
+-          assert.deepStrictEqual(yield* chats.updates, [{ chat: named }])
++          assert.deepStrictEqual(yield* chats.updates, [
++            { chat: named, where: { updatedAt: [read.updatedAt] } },
++          ])
+         }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
+       },
+     )
++
++    it.effect('of a chat a reply cut since it was read writes the title on the chat as cut', () => {
++      const cut = new Chat({
++        ...chat,
++        context: Option.some({ compacted: 'A summary.', headMessageId: firstMessage.id }),
++        updatedAt: DateTime.makeUnsafe(1000),
++      })
++      const chats = recordRivalledChat([chat, cut])
++      return Effect.gen(function* () {
++        const userChats = yield* UserChatController
++
++        yield* userChats.renameChat({ id: chat.id, userId: owner }, lisbonWeekend)
++
++        assert.deepStrictEqual(yield* chats.updates, [
++          {
++            chat: new Chat({ ...chat, title: Option.some(lisbonWeekend) }),
++            where: { updatedAt: [chat.updatedAt] },
++          },
++          {
++            chat: new Chat({ ...cut, title: Option.some(lisbonWeekend) }),
++            where: { updatedAt: [cut.updatedAt] },
++          },
++        ])
++      }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
++    })
+   })
+ 
+   describe('deleteChat', () => {
+diff --git a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+index 05c911aa485af259655528bc6ea2c6afc8b046ce..0fbb2b144e5b8838d99ef59974c5347db0a05388 100644
+--- a/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
++++ b/application/core/chat/__tests__/testing/chat-repository.test-fake.ts
+@@ -3,6 +3,7 @@ import {
+   type DateTime,
+   Effect,
+   type Layer,
++  Number as Num,
+   Option,
+   Predicate,
+   Ref,
+@@ -12,7 +13,7 @@ import {
+ 
+ import { epoch } from '@app-template/packages/testing'
+ 
+-import { Chat } from '#chat/domain/chat/chat.model'
++import { Chat, ChatChangedError, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
+ import { Run } from '#chat/domain/run/run.model'
+ import type {
+@@ -48,10 +49,13 @@ function recordInserts<I extends object>(before: Effect.Effect<void> = Effect.vo
+ /**
+  * A recorder standing in for `ChatRepository`: its reads are `reads`; it keeps what each insert,
+  * update and delete is handed, an insert answering it and an update the chat with `epoch` as its
+- * `updatedAt`; a read left out dies on its first call.
++ * `updatedAt`, or what `ending` fails with; a read left out dies on its first call.
+  */
+ export function recordChatWrites(
+   reads: Layer.PartialEffectful<Pick<ChatRepository['Service'], 'getOne' | 'select'>> = {},
++  {
++    ending = () => Effect.void,
++  }: { readonly ending?: (chat: Chat) => Effect.Effect<void, ChatChangedError> } = {},
+ ) {
+   const { insert, inserts } = recordInserts<ChatInsert>()
+   const updates = Ref.makeUnsafe<
+@@ -61,18 +65,21 @@ export function recordChatWrites(
+ 
+   const updateOne = (chat: Chat, where?: ChatUpdateWhere) =>
+     Ref.update(updates, (all) => Arr.append(all, { chat, ...keepWhere(where) })).pipe(
++      Effect.andThen(ending(chat)),
+       Effect.as(new Chat({ ...chat, updatedAt: epoch })),
+     )
+ 
+-  function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
++  function update(chat: Chat): Effect.Effect<Chat>
++  function update(chat: Chat, where: ChatUpdateWhere): Effect.Effect<Chat, ChatChangedError>
++  function update(chats: ReadonlyArray<Chat>): Effect.Effect<ReadonlyArray<Chat>>
+   function update(
+     chats: ReadonlyArray<Chat>,
+-    where?: ChatUpdateWhere,
+-  ): Effect.Effect<ReadonlyArray<Chat>>
++    where: ChatUpdateWhere,
++  ): Effect.Effect<ReadonlyArray<Chat>, ChatChangedError>
+   function update(
+     given: Chat | ReadonlyArray<Chat>,
+     where?: ChatUpdateWhere,
+-  ): Effect.Effect<Chat | ReadonlyArray<Chat>> {
++  ): Effect.Effect<Chat | ReadonlyArray<Chat>, ChatChangedError> {
+     return 'id' in given
+       ? updateOne(given, where)
+       : Effect.forEach(given, (chat) => updateOne(chat, where))
+@@ -106,6 +113,36 @@ export function recordChatReads(found: Chat) {
+   }
+ }
+ 
++/**
++ * A script of `ChatRepository` where a rival writes a caller's chat between its read and its update:
++ * each read answers the next of `read`, or that no chat is found once they run out; the first update
++ * fails `ChatChangedError` and each later one is stored. It keeps the where of every read and every
++ * update it is handed, the failed one too.
++ */
++export function recordRivalledChat(read: ReadonlyArray<Chat>) {
++  const reads = Ref.makeUnsafe<ReadonlyArray<ChatWhere>>([])
++  const writes = Ref.makeUnsafe(0)
++  const { mock, updates } = recordChatWrites(
++    {
++      getOne: (where) =>
++        Ref.modify(reads, (all) => [Arr.get(read, all.length), Arr.append(all, where)]).pipe(
++          Effect.flatMap((next) =>
++            Effect.fromOption(next, () => new ChatNotFoundError({ id: where.id })),
++          ),
++        ),
++    },
++    {
++      ending: ({ id }) =>
++        Ref.updateAndGet(writes, Num.increment).pipe(
++          Effect.flatMap((count) =>
++            count === 1 ? Effect.fail(new ChatChangedError({ id })) : Effect.void,
++          ),
++        ),
++    },
++  )
++  return { mock, reads: Ref.get(reads), updates }
++}
++
+ /**
+  * A stub of `MessageRepository`'s one-message read: `read` answers it, and a message by another
+  * author than the where names dies, as no row is read as one.
+diff --git a/application/core/chat/__tests__/use-cases/chat-update.util.test.ts b/application/core/chat/__tests__/use-cases/chat-update.util.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..35ac72a827434e1320368ce4ffaa1cb1a2306f91
+--- /dev/null
++++ b/application/core/chat/__tests__/use-cases/chat-update.util.test.ts
+@@ -0,0 +1,60 @@
++import { assert, describe, it } from '@effect/vitest'
++import { Array as Arr, Effect, Number as Num, Option, Ref } from 'effect'
++
++import { ChatChangedError, ChatNotFoundError } from '#chat/domain/chat/chat.model'
++import { ChatUpdate } from '#chat/use-cases/chat-update.util'
++import { chat } from '#testing/chat/chat.test-fixture'
++
++const changed = new ChatChangedError({ id: chat.id })
++const notFound = new ChatNotFoundError({ id: chat.id })
++
++/** A read and update whose runs end as `failures` say, in turn, then each answers its number. */
++const endingAs = (failures: ReadonlyArray<ChatChangedError | ChatNotFoundError>) => {
++  const runs = Ref.makeUnsafe(0)
++  return {
++    readAndUpdate: Ref.updateAndGet(runs, Num.increment).pipe(
++      Effect.tap((run) =>
++        Option.match(Arr.get(failures, run - 1), {
++          onNone: () => Effect.void,
++          onSome: (error) => Effect.fail(error),
++        }),
++      ),
++    ),
++    runs: Ref.get(runs),
++  }
++}
++
++describe('ChatUpdate.retry', () => {
++  it.effect('answers the first run no other writer changed the chat under, up to the fourth', () =>
++    Effect.gen(function* () {
++      const { readAndUpdate } = endingAs([changed, changed, changed])
++
++      assert.strictEqual(yield* ChatUpdate.retry(readAndUpdate), 4)
++    }),
++  )
++
++  it.effect('dies with the fourth ChatChangedError in a row', () =>
++    Effect.gen(function* () {
++      const { readAndUpdate, runs } = endingAs([changed, changed, changed, changed])
++
++      const defect = yield* ChatUpdate.retry(readAndUpdate).pipe(
++        Effect.catchDefect((died) => Effect.succeed(died)),
++      )
++
++      assert.instanceOf(defect, ChatChangedError)
++      assert.strictEqual(defect.id, chat.id)
++      assert.strictEqual(yield* runs, 4)
++    }),
++  )
++
++  it.effect('passes on the ChatNotFoundError of a chat deleted meanwhile, reading no more', () =>
++    Effect.gen(function* () {
++      const { readAndUpdate, runs } = endingAs([changed, notFound])
++
++      const error = yield* ChatUpdate.retry(readAndUpdate).pipe(Effect.flip)
++
++      assert.strictEqual(error, notFound)
++      assert.strictEqual(yield* runs, 2)
++    }),
++  )
++})
+diff --git a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+index dfe28db1b5a759dcdc0950f83210c90fb3cb233c..895d1785cc746240be0388666c05cbbb2304a327 100644
+--- a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+@@ -46,6 +46,7 @@ import {
+   recordChatReads,
+   recordChatWrites,
+   recordMessageWrites,
++  recordRivalledChat,
+   recordRunWrites,
+   stubMessageRead,
+ } from '#testing/chat/chat-repository.test-fake'
+@@ -466,6 +467,7 @@ describe('ReplyToMessageUseCase', () => {
+                 ...renamed,
+                 context: Option.some({ compacted: 'A summary.', headMessageId: short.id }),
+               }),
++              where: { updatedAt: [renamed.updatedAt] },
+             },
+           ])
+           assert.deepStrictEqual(yield* assistant.summarised, [[long, longReply]])
+@@ -491,6 +493,46 @@ describe('ReplyToMessageUseCase', () => {
+       },
+     )
+ 
++    it.effect(
++      'renamed by its user between the read of its cut and that write cuts the chat as renamed, then stores the reply',
++      () => {
++        const assistant = recordChatAssistant({
++          reply: Effect.succeed(sure),
++          summary: Effect.succeed('A summary.'),
++        })
++        const renamed = new Chat({
++          ...chat,
++          title: Option.some(ChatTitle.make('Lisbon')),
++          updatedAt: DateTime.makeUnsafe(1000),
++        })
++        const repositories = replyRepositories({ history: [long, longReply, short] })
++        const context = Option.some({ compacted: 'A summary.', headMessageId: short.id })
++        // Read for the reply, then twice for the cut.
++        const chats = recordRivalledChat([chat, chat, renamed])
++        return Effect.gen(function* () {
++          yield* reply
++
++          assert.deepStrictEqual(yield* chats.updates, [
++            { chat: new Chat({ ...chat, context }), where: { updatedAt: [chat.updatedAt] } },
++            { chat: new Chat({ ...renamed, context }), where: { updatedAt: [renamed.updatedAt] } },
++          ])
++          assert.lengthOf(yield* assistant.summarised, 1)
++          assert.lengthOf(yield* repositories.messages.inserts, 1)
++        }).pipe(
++          Effect.provide(
++            layerChatTest(
++              { ...repositories.mocks, chats: chats.mock },
++              {
++                assistant: assistant.layer,
++                chatContextTokensLimit: 150,
++                meter: recordBilledOwners().layer,
++              },
++            ),
++          ),
++        )
++      },
++    )
++
+     it.effect("opens its end's transaction once the assistant has answered and summarised", () => {
+       const assistant = recordChatAssistant({
+         reply: Effect.succeed(sure),
+diff --git a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+index f783eeecff108856708a922f5ebe248436667122..cfdf7d7b6e747bfaacc262ea6dd2c10801f64a1a 100644
+--- a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, Cause, Effect, Option, Ref } from 'effect'
++import { Array as Arr, Effect, Option, Ref } from 'effect'
+ 
+ import { LlmUsagePurpose } from '@app-template/application/usage/domain'
+ import { recordBilledOwners } from '@app-template/application/usage/testing'
+@@ -8,23 +8,24 @@ import { assertSchemaEquals, recordLogs } from '@app-template/packages/testing'
+ 
+ import { Chat, ChatNotFoundError, ChatTitle } from '#chat/domain/chat/chat.model'
+ import { MessageNotFoundError, UserMessage } from '#chat/domain/message/message.model'
+-import type { ChatUpdateWhere, ChatWhere } from '#chat/infra/data/chat.repository'
++import type { ChatWhere } from '#chat/infra/data/chat.repository'
+ import type { MessageWhere } from '#chat/infra/data/message.repository'
+ import { TitleChatUseCase } from '#chat/use-cases/title-chat.use-case'
+ import { recordChatAssistant } from '#testing/chat/chat-assistant.test-fake'
+-import { recordChatWrites, stubMessageRead } from '#testing/chat/chat-repository.test-fake'
++import {
++  recordChatWrites,
++  recordRivalledChat,
++  stubMessageRead,
++} from '#testing/chat/chat-repository.test-fake'
+ import { chat, chatId, firstMessage, owner } from '#testing/chat/chat.test-fixture'
+ import { layerChatTest } from '#testing/chat/chat.test-layer'
+ 
+ const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
+ 
+-/** What a write dies with whose row took a title since it was read. */
+-const rowTitled = new Cause.NoSuchElementError()
+-
+ describe('TitleChatUseCase', () => {
+   describe('title', () => {
+     it.effect(
+-      "titles the user's untitled chat from the one message its ids name, reading and writing the chat only while it is untitled",
++      "titles the user's untitled chat from the one message its ids name, reading and writing the chat only while it is untitled and unchanged since",
+       () => {
+         const lisbonWeekend = ChatTitle.make('Lisbon weekend')
+         const read = new Chat({
+@@ -53,7 +54,7 @@ describe('TitleChatUseCase', () => {
+           assert.deepStrictEqual(yield* chats.updates, [
+             {
+               chat: new Chat({ ...read, title: Option.some(lisbonWeekend) }),
+-              where: { title: Option.none() },
++              where: { title: Option.none(), updatedAt: [read.updatedAt] },
+             },
+           ])
+           assert.deepStrictEqual(yield* assistant.texts, ['Plan a weekend in Lisbon'])
+@@ -146,34 +147,30 @@ describe('TitleChatUseCase', () => {
+     )
+ 
+     it.effect(
+-      "renamed by its user between the job's read and its write, dies and leaves the user's title",
++      "renamed by its user between the job's read and its write fails ChatNotFoundError from a second read, the assistant asked once",
+       () => {
+         const assistant = recordChatAssistant({
+           title: Effect.succeed(ChatTitle.make('Lisbon weekend')),
+         })
+-        const wheres = Ref.makeUnsafe<ReadonlyArray<ChatUpdateWhere | undefined>>([])
++        // No untitled chat is left to read again.
++        const chats = recordRivalledChat([chat])
+         return Effect.gen(function* () {
+           const titles = yield* TitleChatUseCase
+-          const defect = yield* titles
++          const error = yield* titles
+             .title({ chatId, id: firstMessage.id, userId: owner })
+-            .pipe(Effect.catchDefect((died) => Effect.succeed(died)))
++            .pipe(Effect.flip)
+ 
+-          assert.strictEqual(defect, rowTitled)
+-          assert.deepStrictEqual(yield* Ref.get(wheres), [{ title: Option.none() }])
++          assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chatId }))
++          assert.deepStrictEqual(yield* chats.reads, [
++            { id: chatId, title: Option.none(), userId: owner },
++            { id: chatId, title: Option.none(), userId: owner },
++          ])
++          assert.lengthOf(yield* chats.updates, 1)
++          assert.deepStrictEqual(yield* assistant.texts, ['Plan a weekend in Lisbon'])
+         }).pipe(
+           Effect.provide(
+             layerChatTest(
+-              {
+-                chats: {
+-                  getOne: () => Effect.succeed(chat),
+-                  // The row holds a title by now, so the guarded write touches none.
+-                  update: (_: Chat | ReadonlyArray<Chat>, where?: ChatUpdateWhere) =>
+-                    Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
+-                      Effect.andThen(Effect.die(rowTitled)),
+-                    ),
+-                },
+-                messages: stubMessageRead(() => Effect.succeed(firstMessage)),
+-              },
++              { chats: chats.mock, messages: stubMessageRead(() => Effect.succeed(firstMessage)) },
+               { assistant: assistant.layer, meter: recordBilledOwners().layer },
+             ),
+           ),
+diff --git a/application/core/chat/controllers/user-chat-controller.ts b/application/core/chat/controllers/user-chat-controller.ts
+index 44a4e3ccb208997058f0ac9767845c03785abb7b..ae3322c5dd5088568cd004b95802008915720693 100644
+--- a/application/core/chat/controllers/user-chat-controller.ts
++++ b/application/core/chat/controllers/user-chat-controller.ts
+@@ -21,6 +21,7 @@ import { ChatRepository } from '#chat/infra/data/chat.repository'
+ import { MessageRepository } from '#chat/infra/data/message.repository'
+ import { RunRepository } from '#chat/infra/data/run.repository'
+ import { AskMessageUseCase } from '#chat/use-cases/ask-message.use-case'
++import { ChatUpdate } from '#chat/use-cases/chat-update.util'
+ import { RetryMessageUseCase } from '#chat/use-cases/retry-message.use-case'
+ 
+ /** A new chat's owner. */
+@@ -54,10 +55,7 @@ export class UserChatController extends Context.Service<
+     /** The user's chats, the newest created first. */
+     readonly listChats: (where: UserChatsWhere) => Effect.Effect<ReadonlyArray<Chat>>
+     readonly getChat: (where: UserChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
+-    /**
+-     * Sets the title of the user's chat, read right before the write that stores it whole; dies
+-     * when the chat is deleted between the two.
+-     */
++    /** Sets the title of the user's chat, over any it has, and keeps what else changes meanwhile. */
+     readonly renameChat: (
+       where: UserChatWhere,
+       title: ChatTitle,
+@@ -117,8 +115,10 @@ export class UserChatController extends Context.Service<
+       title: ChatTitle,
+     ) {
+       const chat = yield* chats.getOne({ id, userId })
+-      return yield* chats.update(new Chat({ ...chat, title: Option.some(title) }))
+-    })
++      return yield* chats.update(new Chat({ ...chat, title: Option.some(title) }), {
++        updatedAt: [chat.updatedAt],
++      })
++    }, ChatUpdate.retry)
+ 
+     const deleteChat = Effect.fn('UserChatController.deleteChat')(function* ({
+       id,
+diff --git a/application/core/chat/domain/chat/chat.model.ts b/application/core/chat/domain/chat/chat.model.ts
+index 0ff8feb3d78cda54759db05b7dd04e06b5cece43..6d9dedf3868149ca73a2089816467cbd7688f1e3 100644
+--- a/application/core/chat/domain/chat/chat.model.ts
++++ b/application/core/chat/domain/chat/chat.model.ts
+@@ -1,4 +1,4 @@
+-import { Effect, Schema } from 'effect'
++import { Data, Effect, Schema } from 'effect'
+ import { Model } from 'effect/schema'
+ 
+ import { UserId } from '@app-template/application/user/domain'
+@@ -29,6 +29,15 @@ export class ChatNotFoundError extends Schema.TaggedError<ChatNotFoundError>()(
+   }
+ }
+ 
++/** A chat another writer changed or deleted between its read and the update made from that read. */
++export class ChatChangedError extends Data.TaggedError('ChatChangedError')<{
++  readonly id: ChatId
++}> {
++  override get message() {
++    return `chat ${this.id} was changed or deleted since it was read`
++  }
++}
++
+ /**
+  * A chat as `chats` holds it, read with its newest Run: an update writes its title and its
+  * context both, as read, and `updatedAt`; no json variant holds `context`.
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index 17bdd6348003dc9e2a30e512819990e681e0c3ce..9431d529f62c1dbecddad10378a04fd579be2d87 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -1,4 +1,4 @@
+-import { Array as Arr, Context, Effect, Layer, Struct, type Types } from 'effect'
++import { Array as Arr, Context, Effect, Layer, Struct, type Types, UndefinedOr } from 'effect'
+ 
+ import {
+   chats,
+@@ -10,7 +10,7 @@ import {
+ import { DbFilter, DbQuery } from '@app-template/packages/db'
+ import { type InsertOf, SchemaRowCodec } from '@app-template/packages/schema'
+ 
+-import { Chat, ChatNotFoundError } from '#chat/domain/chat/chat.model'
++import { Chat, ChatChangedError, ChatNotFoundError } from '#chat/domain/chat/chat.model'
+ 
+ /** A chat an insert stores: a chat less its newest Run, which no write of a chat holds. */
+ export type ChatInsert = InsertOf<typeof Chat>
+@@ -18,8 +18,14 @@ export type ChatInsert = InsertOf<typeof Chat>
+ /** A read of many names the user whose chats it reads. */
+ export type ChatsWhere = Types.Simplify<Pick<Chat, 'userId'>>
+ 
+-/** What a chat's row must still hold for an update to write it, beside the chat's own id and user. */
+-export type ChatUpdateWhere = Types.Simplify<Pick<Chat, 'title'>>
++/**
++ * What a chat's row must still hold for an update to write it: the time it was read with, and the
++ * title where a rival's must win.
++ */
++export interface ChatUpdateWhere {
++  readonly title?: Chat['title']
++  readonly updatedAt: ReadonlyArray<Chat['updatedAt']>
++}
+ 
+ /** What finds one chat's row, which every chat holds. */
+ export type ChatKey = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
+@@ -41,17 +47,22 @@ export class ChatRepository extends Context.Service<
+       <C extends ChatInsert>(chats: ReadonlyArray<C>): Effect.Effect<ReadonlyArray<C>>
+     }
+     /**
+-     * Writes the chat whole on its own row, found by its id and user, while the row holds what
+-     * `where` states, if it states anything; returns it with `updatedAt` moved to now, and dies
+-     * when it writes nothing, its row deleted or changed meanwhile. A title or context another
+-     * writer changed since the chat was read is overwritten, so its caller reads it right before.
++     * Writes the chat whole on its own row, found by its id and user, and returns it with
++     * `updatedAt` moved to now. Under a `where` it writes a row that holds what `where` states, and
++     * fails `ChatChangedError` when it writes nothing; with none it writes over what another writer
++     * changed since the chat was read, and dies when it writes nothing.
+      *
+-     * A list is one statement a chat, in its order, `where` holding for each; it dies at the first
++     * A list is one statement a chat, in its order, `where` holding for each; it ends at the first
+      * that writes nothing, and only its caller's transaction takes back those before it.
+      */
+     readonly update: {
+-      (chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
+-      (chats: ReadonlyArray<Chat>, where?: ChatUpdateWhere): Effect.Effect<ReadonlyArray<Chat>>
++      (chat: Chat): Effect.Effect<Chat>
++      (chat: Chat, where: ChatUpdateWhere): Effect.Effect<Chat, ChatChangedError>
++      (chats: ReadonlyArray<Chat>): Effect.Effect<ReadonlyArray<Chat>>
++      (
++        chats: ReadonlyArray<Chat>,
++        where: ChatUpdateWhere,
++      ): Effect.Effect<ReadonlyArray<Chat>, ChatChangedError>
+     }
+     /** The chat `where` names, with its newest Run. */
+     readonly getOne: (where: ChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
+@@ -88,8 +99,17 @@ export class ChatRepository extends Context.Service<
+         .where(DbFilter.encode(chats, Where.encode({ ...where, ...pickKey(chat) })))
+         .returning({ id: chats.id })
+         .pipe(
+-          Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
+           DbQuery.orDie,
++          Effect.filterOrElse(
++            (rows) => Arr.isReadonlyArrayNonEmpty(rows),
++            () => {
++              const changed = new ChatChangedError({ id: chat.id })
++              return UndefinedOr.match(where, {
++                onDefined: () => Effect.fail(changed),
++                onUndefined: () => Effect.die(changed),
++              })
++            },
++          ),
+         )
+       return new Chat({ ...chat, updatedAt: set.updatedAt })
+     })
+@@ -102,15 +122,17 @@ export class ChatRepository extends Context.Service<
+       return yield* Effect.forEach(given, (chat) => updateOne(chat, where))
+     })
+ 
+-    function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
++    function update(chat: Chat): Effect.Effect<Chat>
++    function update(chat: Chat, where: ChatUpdateWhere): Effect.Effect<Chat, ChatChangedError>
++    function update(chats: ReadonlyArray<Chat>): Effect.Effect<ReadonlyArray<Chat>>
+     function update(
+       chats: ReadonlyArray<Chat>,
+-      where?: ChatUpdateWhere,
+-    ): Effect.Effect<ReadonlyArray<Chat>>
++      where: ChatUpdateWhere,
++    ): Effect.Effect<ReadonlyArray<Chat>, ChatChangedError>
+     function update(
+       given: Chat | ReadonlyArray<Chat>,
+       where?: ChatUpdateWhere,
+-    ): Effect.Effect<Chat | ReadonlyArray<Chat>> {
++    ): Effect.Effect<Chat | ReadonlyArray<Chat>, ChatChangedError> {
+       return updateGiven(given, where)
+     }
+ 
+diff --git a/application/core/chat/use-cases/chat-update.util.ts b/application/core/chat/use-cases/chat-update.util.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..6f9f38df3f0655b837c246a2414ed2c7f3ea37c4
+--- /dev/null
++++ b/application/core/chat/use-cases/chat-update.util.ts
+@@ -0,0 +1,22 @@
++import { Effect, Predicate } from 'effect'
++
++import type { ChatChangedError, ChatNotFoundError } from '#chat/domain/chat/chat.model'
++
++/** The read of a chat and the update made from that read, as one step. */
++export class ChatUpdate {
++  /**
++   * `readAndUpdate` run again, from its read, while another writer changed the chat in between: at
++   * most three times, as a row whose `updated_at` is finer than a model's millisecond never matches
++   * the time read. A chat still changing then, by a burst of renames, is a defect.
++   */
++  static readonly retry = <A, R>(
++    readAndUpdate: Effect.Effect<A, ChatChangedError | ChatNotFoundError, R>,
++  ): Effect.Effect<A, ChatNotFoundError, R> =>
++    readAndUpdate.pipe(
++      Effect.retry({
++        times: 3,
++        while: (error) => Predicate.isTagged(error, 'ChatChangedError'),
++      }),
++      Effect.catchTag('ChatChangedError', (error) => Effect.die(error)),
++    )
++}
+diff --git a/application/core/chat/use-cases/reply-to-message.use-case.ts b/application/core/chat/use-cases/reply-to-message.use-case.ts
+index b93f8f83883912dcf83e53925545a225a6739e82..02036fbf0b094635398978a0c5596140dee110f0 100644
+--- a/application/core/chat/use-cases/reply-to-message.use-case.ts
++++ b/application/core/chat/use-cases/reply-to-message.use-case.ts
+@@ -35,6 +35,7 @@ import { RunRepository } from '#chat/infra/data/run.repository'
+ import { ChatContextTokensLimit } from '#chat/infra/settings/chat-context-tokens-limit'
+ import { ChatContextReader } from '#chat/services/chat-context-reader'
+ import { ChatContextSummariser } from '#chat/services/chat-context-summariser'
++import { ChatUpdate } from '#chat/use-cases/chat-update.util'
+ 
+ /**
+  * The user's message a reply answers, by its `id`, in the chat `chatId` names, of the user
+@@ -123,8 +124,10 @@ export class ReplyToMessageUseCase extends Context.Service<
+     /** Keeps `context` on the chat of `started`, read here so the write holds its title of now. */
+     const cutChat = Effect.fnUntraced(function* (started: StartedRun, context: ChatContext) {
+       const chat = yield* chats.getOne({ id: started.chatId, userId: started.userId })
+-      yield* chats.update(new Chat({ ...chat, context: Option.some(context) }))
+-    })
++      yield* chats.update(new Chat({ ...chat, context: Option.some(context) }), {
++        updatedAt: [chat.updatedAt],
++      })
++    }, ChatUpdate.retry)
+ 
+     const completeRun = Effect.fn('ReplyToMessageUseCase.completeRun')(function* (
+       started: StartedRun,
+diff --git a/application/core/chat/use-cases/title-chat.use-case.ts b/application/core/chat/use-cases/title-chat.use-case.ts
+index 2c018bb23ca61c7e42130810206e5a20ce3ec6dd..2d503fd30c7cac9a1d8353290d318aa424023a18 100644
+--- a/application/core/chat/use-cases/title-chat.use-case.ts
++++ b/application/core/chat/use-cases/title-chat.use-case.ts
+@@ -3,7 +3,7 @@ import { Context, Effect, Layer, Option, type Types } from 'effect'
+ import { UserLlmUsageMeter } from '@app-template/application/usage'
+ import { LlmUsagePurpose } from '@app-template/application/usage/domain'
+ 
+-import { Chat, type ChatNotFoundError } from '#chat/domain/chat/chat.model'
++import { Chat, type ChatNotFoundError, type ChatTitle } from '#chat/domain/chat/chat.model'
+ import type { Message, MessageNotFoundError } from '#chat/domain/message/message.model'
+ import { MessageText } from '#chat/domain/message/message.util'
+ import {
+@@ -13,6 +13,7 @@ import {
+ } from '#chat/infra/adapters/chat-assistant.llm'
+ import { ChatRepository } from '#chat/infra/data/chat.repository'
+ import { MessageRepository } from '#chat/infra/data/message.repository'
++import { ChatUpdate } from '#chat/use-cases/chat-update.util'
+ 
+ /**
+  * The chat's first message, by its id, in the chat `chatId` names, of the user `userId` names: the
+@@ -27,10 +28,8 @@ export class TitleChatUseCase extends Context.Service<
+     /**
+      * Titles the user's chat from its first message, which `where` names by its id, chat and user
+      * as the event does, while the chat is untitled; a message not found fails
+-     * `MessageNotFoundError`, and a chat titled or gone once the assistant has proposed its title
+-     * `ChatNotFoundError`. One titled or deleted between that read and the write dies, its title
+-     * left; the event is delivered again, which for a titled chat asks the assistant once more before
+-     * it ends at that read.
++     * `MessageNotFoundError`, and a chat titled or gone before its proposed title is written
++     * `ChatNotFoundError`.
+      */
+     readonly title: (
+       where: TitleChatWhere,
+@@ -46,6 +45,19 @@ export class TitleChatUseCase extends Context.Service<
+     const assistant = yield* ChatAssistant
+     const meter = yield* UserLlmUsageMeter
+ 
++    /** Titles the user's chat, read and written only while untitled: the user's rename always wins. */
++    const titleUntitled = Effect.fnUntraced(function* (
++      { chatId, userId }: TitleChatWhere,
++      proposed: ChatTitle,
++    ) {
++      const untitled = { title: Option.none() }
++      const chat = yield* chats.getOne({ ...untitled, id: chatId, userId })
++      yield* chats.update(new Chat({ ...chat, title: Option.some(proposed) }), {
++        ...untitled,
++        updatedAt: [chat.updatedAt],
++      })
++    }, ChatUpdate.retry)
++
+     const title = Effect.fn('TitleChatUseCase.title')(function* (where: TitleChatWhere) {
+       const first = yield* messages.getOne({
+         chatId: where.chatId,
+@@ -58,11 +70,7 @@ export class TitleChatUseCase extends Context.Service<
+           userId: where.userId,
+         }),
+       )
+-
+-      // Only the user's untitled chat takes the title, so a rename by the user always wins.
+-      const untitled = { title: Option.none() }
+-      const chat = yield* chats.getOne({ ...untitled, id: where.chatId, userId: where.userId })
+-      yield* chats.update(new Chat({ ...chat, title: Option.some(proposed) }), untitled)
++      yield* titleUntitled(where, proposed)
+     })
+ 
+     return { title }
+diff --git a/apps/queues/chat/chat-initialized.handler.ts b/apps/queues/chat/chat-initialized.handler.ts
+index b00485a6047e7ac0dbc62fdde09f97a6508fe6b9..311b6592ef001021d9807aa98a781ad90ac8eafd 100644
+--- a/apps/queues/chat/chat-initialized.handler.ts
++++ b/apps/queues/chat/chat-initialized.handler.ts
+@@ -6,9 +6,7 @@ import type { ChatInitialized } from '@app-template/application/chat/queues'
+ export class ChatInitializedHandler {
+   /**
+    * Titles the user's chat from the event's first message; a message not found, a chat gone or
+-   * titled meanwhile, or an assistant error, is logged and skipped. A chat titled or deleted
+-   * between the job's last read and its write makes the job die, and the event's next delivery
+-   * skips it.
++   * titled meanwhile, or an assistant error, is logged and skipped.
+    */
+   static readonly handle = Effect.fn('ChatInitializedHandler.handle')(
+     function* (event: ChatInitialized) {
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index dd142378a296d0b9660a56da155f3812f7892bac..b292662afb09a8929736d1101fc55d84c5889951 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -244,10 +244,11 @@ as on an `undefined`.
+ A rule that two writers could break between a read and a write is held by the database, in the
+ statement that writes. The caller checks the rule first, so a write the guard refuses only lost
+ a race: every repository's `insert`, `update` and `delete` dies when Postgres refuses it, and an
+-update or a delete also when it touches no row. A write whose `RETURNING` holds only the id fails
+-on an empty list by `Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty`, its
+-`NoSuchElementError` made a defect by the db package's die; an update that answers its whole row
+-decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
++update or a delete also when it touches no row, but for a chat's update under a `where`, below.
++Any other write whose `RETURNING` holds only the id fails on an empty list by
++`Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty`, its `NoSuchElementError` made a defect by
++the db package's die; an update that answers its whole row decodes the first and dies on none by
++`Effect.fromOption` and `Effect.orDie`:
+ 
+ - **Insert under a partial unique index.** `RunRepository.insert` is a plain insert, so a second
+   active Run in a chat fails on the index and dies. `AskMessageUseCase.ask` reads the chat with
+@@ -293,13 +294,20 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
+   [concurrent-rule-is-a-guard-in-the-write](../../.claude/rules/principles/writes.md#concurrent-rule-is-a-guard-in-the-write).
+ - **Update of a chat, whole.** `ChatRepository.update(chat, where?)` writes the title and the
+   context of the chat it is handed, by the chat's id and user, and answers it with the `updatedAt`
+-  it wrote. Its caller reads the chat right before, so the copy is as new as it can be. The
+-  automatic title adds the `where` `{ title: Option.none() }`: a rename that lands between its
+-  read and its write wins and the update dies, so the event is delivered again: that delivery asks
+-  the language model for a title once more, finds no untitled chat and is logged as skipped. A
+-  rename whose chat is deleted in that same moment responds with 500. What no `where` closes: a
+-  reply's cut and a rename, or the automatic title, whose reads and writes cross in those
+-  milliseconds each put back the column the other changed, and the second to commit wins both.
++  it wrote. A rename, the automatic title and a reply's cut each read the chat right before and
++  write it `WHERE id = … AND user_id = … AND updated_at IN (…)`, under the time they read, as every
++  update moves its row's `updated_at`; the title's write also states that the chat is untitled. A
++  chat changed or deleted in between fails the update with `ChatChangedError`, and
++  `ChatUpdate.retry` runs the read and the update again, at most three times, then dies. So a
++  rename and a cut that cross both stay; the title's job, which reads the chat only while it is
++  untitled, ends at that read once the user renamed the chat and is logged as skipped, the language
++  model asked once; and a rename of a chat deleted in that moment is `ChatNotFoundError`. A cut
++  reads again inside the reply's open transaction, which sees a rival's commit at Postgres's default
++  isolation level alone. No type asks for the `where`: the callers' own cases hold that each passes
++  it. A row written by hand with `now()` holds a time finer than a model's millisecond, so each
++  update of that chat dies until its `updated_at` is one a model can hold; and two updates of one
++  chat in one millisecond hold one time, so a rename and a cut read between them may still undo one
++  another.
+ 
+ `ChatRepository.delete(chat)` is one statement: the chat's messages and Runs go by the cascade, and
+ `UserChatController.deleteChat` is all the api's delete calls. It takes the controller's filter of

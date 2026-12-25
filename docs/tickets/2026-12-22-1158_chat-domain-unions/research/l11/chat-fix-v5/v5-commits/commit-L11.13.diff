@@ -1,0 +1,330 @@
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index 1fe78fd39729bc143e308f6dcccd3369403c5fb9..572398a01d59dfaf7d98866fc7681b07470f06a1 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -292,22 +292,20 @@ describe('ChatRepository', () => {
+         }).pipe(Effect.provide(RepositoriesTest)),
+     )
+ 
+-    it.effect(
+-      'where the chat is untitled fails ChatNotFoundError on a titled one, writing nothing',
+-      () =>
+-        Effect.gen(function* () {
+-          const chats = yield* ChatRepository
+-          yield* seedUsers(ada)
+-          const stored = yield* storeChat(ada)
+-          const named = yield* chats.update(titled(stored, trip))
++    it.effect('where the chat is untitled dies on a titled one, writing nothing', () =>
++      Effect.gen(function* () {
++        const chats = yield* ChatRepository
++        yield* seedUsers(ada)
++        const stored = yield* storeChat(ada)
++        const named = yield* chats.update(titled(stored, trip))
+ 
+-          const error = yield* chats
+-            .update(titled(stored, lisbon), { title: Option.none() })
+-            .pipe(Effect.flip)
++        const exit = yield* chats
++          .update(titled(stored, lisbon), { title: Option.none() })
++          .pipe(Effect.exit)
+ 
+-          assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: stored.id }))
+-          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(stored)), named)
+-        }).pipe(Effect.provide(RepositoriesTest)),
++        assert.isTrue(Exit.hasDies(exit))
++        assertSchemaEquals(Chat, yield* chats.getOne(keyOf(stored)), named)
++      }).pipe(Effect.provide(RepositoriesTest)),
+     )
+ 
+     it.effect('of a list writes each chat, in the order given, and nothing of an empty one', () =>
+@@ -328,7 +326,7 @@ describe('ChatRepository', () => {
+     )
+ 
+     it.effect(
+-      'of a list holds its where for each chat: the first refused fails, those before it taken back by a transaction alone',
++      'of a list holds its where for each chat: the first refused dies, those before it taken back by a transaction alone',
+       () =>
+         Effect.gen(function* () {
+           const chats = yield* ChatRepository
+@@ -341,33 +339,30 @@ describe('ChatRepository', () => {
+             title: Option.none(),
+           })
+ 
+-          const together = yield* transaction.run(update).pipe(Effect.flip)
++          const together = yield* transaction.run(update).pipe(Effect.exit)
+           const takenBack = yield* chats.getOne(keyOf(first))
+-          const alone = yield* Effect.flip(update)
++          const alone = yield* Effect.exit(update)
+ 
+-          for (const error of [together, alone]) {
+-            assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: named.id }))
+-          }
++          assert.isTrue(Exit.hasDies(together) && Exit.hasDies(alone))
+           assertSchemaEquals(Chat, takenBack, first)
+           assertSchemaEquals(Chat, yield* chats.getOne(keyOf(first)), titled(first, lisbon))
+           assertSchemaEquals(Chat, yield* chats.getOne(keyOf(named)), named)
+         }).pipe(Effect.provide(RepositoriesTest)),
+     )
+ 
+-    it.effect("of an unknown chat or of another user's fails rather than create one", () =>
++    it.effect("of an unknown chat or of another user's dies rather than create one", () =>
+       Effect.gen(function* () {
+         const chats = yield* ChatRepository
+         yield* seedUsers(ada, bob)
+         const stored = yield* storeChat(ada)
+ 
+         const never = yield* createChat(ada)
+-        const unknown = yield* chats.update(titled(never, trip)).pipe(Effect.flip)
++        const unknown = yield* chats.update(titled(never, trip)).pipe(Effect.exit)
+         const foreign = yield* chats
+           .update(new Chat({ ...titled(stored, trip), userId: bob }))
+-          .pipe(Effect.flip)
++          .pipe(Effect.exit)
+ 
+-        assertSchemaEquals(ChatNotFoundError, unknown, new ChatNotFoundError({ id: never.id }))
+-        assertSchemaEquals(ChatNotFoundError, foreign, new ChatNotFoundError({ id: stored.id }))
++        assert.isTrue(Exit.hasDies(unknown) && Exit.hasDies(foreign))
+         assert.deepStrictEqual(yield* chats.select({ userId: ada }), [stored])
+       }).pipe(Effect.provide(RepositoriesTest)),
+     )
+diff --git a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+index 1fd45747957e099d04a9bbfeaa02808fc00ae18e..74a34b5e808c281e0c3d3dbae6c6de70050f027e 100644
+--- a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
++++ b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+@@ -159,28 +159,6 @@ describe('UserChatController', () => {
+         }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
+       },
+     )
+-
+-    it.effect('of a chat deleted between its read and its write fails ChatNotFoundError', () =>
+-      Effect.gen(function* () {
+-        const userChats = yield* UserChatController
+-
+-        const error = yield* userChats
+-          .renameChat({ id: chat.id, userId: owner }, lisbonWeekend)
+-          .pipe(Effect.flip)
+-
+-        assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chat.id }))
+-      }).pipe(
+-        Effect.provide(
+-          layerChatTest({
+-            chats: {
+-              getOne: () => Effect.succeed(chat),
+-              // The row is gone by now, so the write touches none.
+-              update: () => Effect.fail(new ChatNotFoundError({ id: chat.id })),
+-            },
+-          }),
+-        ),
+-      ),
+-    )
+   })
+ 
+   describe('deleteChat', () => {
+diff --git a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+index 9b9d38058dea6387413436da93ce5391a88f37ed..f783eeecff108856708a922f5ebe248436667122 100644
+--- a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+@@ -1,5 +1,5 @@
+ import { assert, describe, it } from '@effect/vitest'
+-import { Array as Arr, Effect, Option, Ref } from 'effect'
++import { Array as Arr, Cause, Effect, Option, Ref } from 'effect'
+ 
+ import { LlmUsagePurpose } from '@app-template/application/usage/domain'
+ import { recordBilledOwners } from '@app-template/application/usage/testing'
+@@ -18,6 +18,9 @@ import { layerChatTest } from '#testing/chat/chat.test-layer'
+ 
+ const stranger = UserId.make('0192d4e0-7b3a-7c00-8000-000000000011')
+ 
++/** What a write dies with whose row took a title since it was read. */
++const rowTitled = new Cause.NoSuchElementError()
++
+ describe('TitleChatUseCase', () => {
+   describe('title', () => {
+     it.effect(
+@@ -143,7 +146,7 @@ describe('TitleChatUseCase', () => {
+     )
+ 
+     it.effect(
+-      "renamed by its user between the job's read and its write, fails ChatNotFoundError and leaves the user's title",
++      "renamed by its user between the job's read and its write, dies and leaves the user's title",
+       () => {
+         const assistant = recordChatAssistant({
+           title: Effect.succeed(ChatTitle.make('Lisbon weekend')),
+@@ -151,11 +154,11 @@ describe('TitleChatUseCase', () => {
+         const wheres = Ref.makeUnsafe<ReadonlyArray<ChatUpdateWhere | undefined>>([])
+         return Effect.gen(function* () {
+           const titles = yield* TitleChatUseCase
+-          const error = yield* titles
++          const defect = yield* titles
+             .title({ chatId, id: firstMessage.id, userId: owner })
+-            .pipe(Effect.flip)
++            .pipe(Effect.catchDefect((died) => Effect.succeed(died)))
+ 
+-          assertSchemaEquals(ChatNotFoundError, error, new ChatNotFoundError({ id: chatId }))
++          assert.strictEqual(defect, rowTitled)
+           assert.deepStrictEqual(yield* Ref.get(wheres), [{ title: Option.none() }])
+         }).pipe(
+           Effect.provide(
+@@ -166,7 +169,7 @@ describe('TitleChatUseCase', () => {
+                   // The row holds a title by now, so the guarded write touches none.
+                   update: (_: Chat | ReadonlyArray<Chat>, where?: ChatUpdateWhere) =>
+                     Ref.update(wheres, (all) => Arr.append(all, where)).pipe(
+-                      Effect.andThen(Effect.fail(new ChatNotFoundError({ id: chatId }))),
++                      Effect.andThen(Effect.die(rowTitled)),
+                     ),
+                 },
+                 messages: stubMessageRead(() => Effect.succeed(firstMessage)),
+diff --git a/application/core/chat/controllers/user-chat-controller.ts b/application/core/chat/controllers/user-chat-controller.ts
+index 7ef15ca3d43c114cf2fa2e2c9b4d263bbda28aef..44a4e3ccb208997058f0ac9767845c03785abb7b 100644
+--- a/application/core/chat/controllers/user-chat-controller.ts
++++ b/application/core/chat/controllers/user-chat-controller.ts
+@@ -54,7 +54,10 @@ export class UserChatController extends Context.Service<
+     /** The user's chats, the newest created first. */
+     readonly listChats: (where: UserChatsWhere) => Effect.Effect<ReadonlyArray<Chat>>
+     readonly getChat: (where: UserChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
+-    /** Sets the title of the user's chat, read right before the write that stores it whole. */
++    /**
++     * Sets the title of the user's chat, read right before the write that stores it whole; dies
++     * when the chat is deleted between the two.
++     */
+     readonly renameChat: (
+       where: UserChatWhere,
+       title: ChatTitle,
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index a80afa819d15eb9e434c390ce1284d28e349cc7e..17bdd6348003dc9e2a30e512819990e681e0c3ce 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -42,20 +42,16 @@ export class ChatRepository extends Context.Service<
+     }
+     /**
+      * Writes the chat whole on its own row, found by its id and user, while the row holds what
+-     * `where` states, if it states anything; returns it with `updatedAt` moved to now. With no such
+-     * row, one deleted or changed meanwhile, it writes nothing and fails `ChatNotFoundError`. A
+-     * title or context another writer changed since the chat was read is overwritten, so its caller
+-     * reads it right before.
++     * `where` states, if it states anything; returns it with `updatedAt` moved to now, and dies
++     * when it writes nothing, its row deleted or changed meanwhile. A title or context another
++     * writer changed since the chat was read is overwritten, so its caller reads it right before.
+      *
+-     * A list is one statement a chat, in its order, `where` holding for each; it fails at the first
++     * A list is one statement a chat, in its order, `where` holding for each; it dies at the first
+      * that writes nothing, and only its caller's transaction takes back those before it.
+      */
+     readonly update: {
+-      (chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat, ChatNotFoundError>
+-      (
+-        chats: ReadonlyArray<Chat>,
+-        where?: ChatUpdateWhere,
+-      ): Effect.Effect<ReadonlyArray<Chat>, ChatNotFoundError>
++      (chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
++      (chats: ReadonlyArray<Chat>, where?: ChatUpdateWhere): Effect.Effect<ReadonlyArray<Chat>>
+     }
+     /** The chat `where` names, with its newest Run. */
+     readonly getOne: (where: ChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
+@@ -86,15 +82,15 @@ export class ChatRepository extends Context.Service<
+     const updateOne = Effect.fnUntraced(function* (chat: Chat, where?: ChatUpdateWhere) {
+       const { row, set } = yield* SchemaRowCodec.makeUpdate(Chat)(chat)
+ 
+-      const written = yield* DbQuery.orDie(
+-        db
+-          .update(chats)
+-          .set(Struct.omit(row, ['id']))
+-          .where(DbFilter.encode(chats, Where.encode({ ...where, ...pickKey(chat) })))
+-          .returning({ id: chats.id }),
+-      )
+-      if (Arr.isReadonlyArrayEmpty(written)) return yield* new ChatNotFoundError({ id: chat.id })
+-
++      yield* db
++        .update(chats)
++        .set(Struct.omit(row, ['id']))
++        .where(DbFilter.encode(chats, Where.encode({ ...where, ...pickKey(chat) })))
++        .returning({ id: chats.id })
++        .pipe(
++          Effect.filterOrFail((rows) => Arr.isReadonlyArrayNonEmpty(rows)),
++          DbQuery.orDie,
++        )
+       return new Chat({ ...chat, updatedAt: set.updatedAt })
+     })
+ 
+@@ -106,15 +102,15 @@ export class ChatRepository extends Context.Service<
+       return yield* Effect.forEach(given, (chat) => updateOne(chat, where))
+     })
+ 
+-    function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat, ChatNotFoundError>
++    function update(chat: Chat, where?: ChatUpdateWhere): Effect.Effect<Chat>
+     function update(
+       chats: ReadonlyArray<Chat>,
+       where?: ChatUpdateWhere,
+-    ): Effect.Effect<ReadonlyArray<Chat>, ChatNotFoundError>
++    ): Effect.Effect<ReadonlyArray<Chat>>
+     function update(
+       given: Chat | ReadonlyArray<Chat>,
+       where?: ChatUpdateWhere,
+-    ): Effect.Effect<Chat | ReadonlyArray<Chat>, ChatNotFoundError> {
++    ): Effect.Effect<Chat | ReadonlyArray<Chat>> {
+       return updateGiven(given, where)
+     }
+ 
+diff --git a/application/core/chat/use-cases/title-chat.use-case.ts b/application/core/chat/use-cases/title-chat.use-case.ts
+index 62f304f67eff0633052a8039cbcddbecf20cc59e..2c018bb23ca61c7e42130810206e5a20ce3ec6dd 100644
+--- a/application/core/chat/use-cases/title-chat.use-case.ts
++++ b/application/core/chat/use-cases/title-chat.use-case.ts
+@@ -27,8 +27,10 @@ export class TitleChatUseCase extends Context.Service<
+     /**
+      * Titles the user's chat from its first message, which `where` names by its id, chat and user
+      * as the event does, while the chat is untitled; a message not found fails
+-     * `MessageNotFoundError`, and a chat found titled or gone when the title is written
+-     * `ChatNotFoundError`.
++     * `MessageNotFoundError`, and a chat titled or gone once the assistant has proposed its title
++     * `ChatNotFoundError`. One titled or deleted between that read and the write dies, its title
++     * left; the event is delivered again, which for a titled chat asks the assistant once more before
++     * it ends at that read.
+      */
+     readonly title: (
+       where: TitleChatWhere,
+diff --git a/apps/queues/chat/chat-initialized.handler.ts b/apps/queues/chat/chat-initialized.handler.ts
+index 311b6592ef001021d9807aa98a781ad90ac8eafd..b00485a6047e7ac0dbc62fdde09f97a6508fe6b9 100644
+--- a/apps/queues/chat/chat-initialized.handler.ts
++++ b/apps/queues/chat/chat-initialized.handler.ts
+@@ -6,7 +6,9 @@ import type { ChatInitialized } from '@app-template/application/chat/queues'
+ export class ChatInitializedHandler {
+   /**
+    * Titles the user's chat from the event's first message; a message not found, a chat gone or
+-   * titled meanwhile, or an assistant error, is logged and skipped.
++   * titled meanwhile, or an assistant error, is logged and skipped. A chat titled or deleted
++   * between the job's last read and its write makes the job die, and the event's next delivery
++   * skips it.
+    */
+   static readonly handle = Effect.fn('ChatInitializedHandler.handle')(
+     function* (event: ChatInitialized) {
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index 2e5810d642d8dc0339f7655f5ba80f7681bbb74d..dd142378a296d0b9660a56da155f3812f7892bac 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -244,9 +244,8 @@ as on an `undefined`.
+ A rule that two writers could break between a read and a write is held by the database, in the
+ statement that writes. The caller checks the rule first, so a write the guard refuses only lost
+ a race: every repository's `insert`, `update` and `delete` dies when Postgres refuses it, and an
+-update or a delete also when it touches no row, but for a chat's update, which fails
+-`ChatNotFoundError`. A write whose `RETURNING` holds only the id
+-fails on an empty list by `Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty`, its
++update or a delete also when it touches no row. A write whose `RETURNING` holds only the id fails
++on an empty list by `Effect.filterOrFail` on `Arr.isReadonlyArrayNonEmpty`, its
+ `NoSuchElementError` made a defect by the db package's die; an update that answers its whole row
+ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
+ 
+@@ -295,9 +294,11 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
+ - **Update of a chat, whole.** `ChatRepository.update(chat, where?)` writes the title and the
+   context of the chat it is handed, by the chat's id and user, and answers it with the `updatedAt`
+   it wrote. Its caller reads the chat right before, so the copy is as new as it can be. The
+-  automatic title adds the `where` `{ title: Option.none() }`: a rename that lands between its read
+-  and its write wins, the update fails `ChatNotFoundError`, and the handler logs the title as
+-  skipped. What no `where` closes: a rename and a reply's cut whose reads and writes cross in those
++  automatic title adds the `where` `{ title: Option.none() }`: a rename that lands between its
++  read and its write wins and the update dies, so the event is delivered again: that delivery asks
++  the language model for a title once more, finds no untitled chat and is logged as skipped. A
++  rename whose chat is deleted in that same moment responds with 500. What no `where` closes: a
++  reply's cut and a rename, or the automatic title, whose reads and writes cross in those
+   milliseconds each put back the column the other changed, and the second to commit wins both.
+ 
+ `ChatRepository.delete(chat)` is one statement: the chat's messages and Runs go by the cascade, and

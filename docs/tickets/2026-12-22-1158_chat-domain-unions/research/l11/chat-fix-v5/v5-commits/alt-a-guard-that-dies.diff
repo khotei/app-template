@@ -1,0 +1,268 @@
+diff --git a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+index 572398a01d59dfaf7d98866fc7681b07470f06a1..7aab275718a24834ddfa6c4c47d83fb66671aa34 100644
+--- a/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
++++ b/application/core/chat/__e2e__/infra/data/chat.repository.e2e.ts
+@@ -292,19 +292,33 @@ describe('ChatRepository', () => {
+         }).pipe(Effect.provide(RepositoriesTest)),
+     )
+ 
+-    it.effect('where the chat is untitled dies on a titled one, writing nothing', () =>
++    it.effect('under a time its row was read with leaves another chat of that time', () =>
++      Effect.gen(function* () {
++        const chats = yield* ChatRepository
++        yield* seedUsers(ada)
++        const first = yield* storeChat(ada)
++        const second = yield* storeChat(ada)
++
++        const written = yield* chats.update(titled(first, trip), { updatedAt: [first.updatedAt] })
++
++        assertSchemaEquals(Chat, yield* chats.getOne(keyOf(first)), written)
++        assertSchemaEquals(Chat, yield* chats.getOne(keyOf(second)), second)
++      }).pipe(Effect.provide(RepositoriesTest)),
++    )
++
++    it.effect('under another time than its row holds dies, writing nothing', () =>
+       Effect.gen(function* () {
+         const chats = yield* ChatRepository
+         yield* seedUsers(ada)
+         const stored = yield* storeChat(ada)
+-        const named = yield* chats.update(titled(stored, trip))
++        const readEarlier = DateTime.subtract(stored.updatedAt, { seconds: 1 })
+ 
+         const exit = yield* chats
+-          .update(titled(stored, lisbon), { title: Option.none() })
++          .update(titled(stored, lisbon), { updatedAt: [readEarlier] })
+           .pipe(Effect.exit)
+ 
+         assert.isTrue(Exit.hasDies(exit))
+-        assertSchemaEquals(Chat, yield* chats.getOne(keyOf(stored)), named)
++        assertSchemaEquals(Chat, yield* chats.getOne(keyOf(stored)), stored)
+       }).pipe(Effect.provide(RepositoriesTest)),
+     )
+ 
+@@ -334,9 +348,11 @@ describe('ChatRepository', () => {
+           yield* seedUsers(ada)
+           const first = yield* storeChat(ada)
+           const created = yield* createChat(ada)
+-          const named = yield* chats.insert(titled(created, trip))
+-          const update = chats.update([titled(first, lisbon), titled(named, lisbon)], {
+-            title: Option.none(),
++          const later = yield* chats.insert(
++            new Chat({ ...created, updatedAt: DateTime.add(created.updatedAt, { days: 1 }) }),
++          )
++          const update = chats.update([titled(first, lisbon), titled(later, lisbon)], {
++            updatedAt: [first.updatedAt],
+           })
+ 
+           const together = yield* transaction.run(update).pipe(Effect.exit)
+@@ -346,7 +362,7 @@ describe('ChatRepository', () => {
+           assert.isTrue(Exit.hasDies(together) && Exit.hasDies(alone))
+           assertSchemaEquals(Chat, takenBack, first)
+           assertSchemaEquals(Chat, yield* chats.getOne(keyOf(first)), titled(first, lisbon))
+-          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(named)), named)
++          assertSchemaEquals(Chat, yield* chats.getOne(keyOf(later)), later)
+         }).pipe(Effect.provide(RepositoriesTest)),
+     )
+ 
+diff --git a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+index 74a34b5e808c281e0c3d3dbae6c6de70050f027e..056c7f84da662ad779aaa50331073cc5001a5f47 100644
+--- a/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
++++ b/application/core/chat/__tests__/controllers/user-chat-controller.test.ts
+@@ -155,7 +155,9 @@ describe('UserChatController', () => {
+           const renamed = yield* userChats.renameChat({ id: chat.id, userId: owner }, lisbonWeekend)
+ 
+           assert.deepStrictEqual(renamed, new Chat({ ...named, updatedAt: epoch }))
+-          assert.deepStrictEqual(yield* chats.updates, [{ chat: named }])
++          assert.deepStrictEqual(yield* chats.updates, [
++            { chat: named, where: { updatedAt: [read.updatedAt] } },
++          ])
+         }).pipe(Effect.provide(layerChatTest({ chats: chats.mock })))
+       },
+     )
+diff --git a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+index dfe28db1b5a759dcdc0950f83210c90fb3cb233c..3f08209b236bbf7419fea5449721c2211cf8b196 100644
+--- a/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/reply-to-message.use-case.test.ts
+@@ -466,6 +466,7 @@ describe('ReplyToMessageUseCase', () => {
+                 ...renamed,
+                 context: Option.some({ compacted: 'A summary.', headMessageId: short.id }),
+               }),
++              where: { updatedAt: [renamed.updatedAt] },
+             },
+           ])
+           assert.deepStrictEqual(yield* assistant.summarised, [[long, longReply]])
+diff --git a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+index f783eeecff108856708a922f5ebe248436667122..a0a9a2bf8df2c16bb90675c129c38f9b1af2239b 100644
+--- a/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
++++ b/application/core/chat/__tests__/use-cases/title-chat.use-case.test.ts
+@@ -24,7 +24,7 @@ const rowTitled = new Cause.NoSuchElementError()
+ describe('TitleChatUseCase', () => {
+   describe('title', () => {
+     it.effect(
+-      "titles the user's untitled chat from the one message its ids name, reading and writing the chat only while it is untitled",
++      "titles the user's untitled chat from the one message its ids name, reading and writing the chat only while it is untitled and unchanged since",
+       () => {
+         const lisbonWeekend = ChatTitle.make('Lisbon weekend')
+         const read = new Chat({
+@@ -53,7 +53,7 @@ describe('TitleChatUseCase', () => {
+           assert.deepStrictEqual(yield* chats.updates, [
+             {
+               chat: new Chat({ ...read, title: Option.some(lisbonWeekend) }),
+-              where: { title: Option.none() },
++              where: { title: Option.none(), updatedAt: [read.updatedAt] },
+             },
+           ])
+           assert.deepStrictEqual(yield* assistant.texts, ['Plan a weekend in Lisbon'])
+@@ -159,7 +159,9 @@ describe('TitleChatUseCase', () => {
+             .pipe(Effect.catchDefect((died) => Effect.succeed(died)))
+ 
+           assert.strictEqual(defect, rowTitled)
+-          assert.deepStrictEqual(yield* Ref.get(wheres), [{ title: Option.none() }])
++          assert.deepStrictEqual(yield* Ref.get(wheres), [
++            { title: Option.none(), updatedAt: [chat.updatedAt] },
++          ])
+         }).pipe(
+           Effect.provide(
+             layerChatTest(
+diff --git a/application/core/chat/controllers/user-chat-controller.ts b/application/core/chat/controllers/user-chat-controller.ts
+index 44a4e3ccb208997058f0ac9767845c03785abb7b..844c60e97d15530c1dfac68adcd92125d1bb472b 100644
+--- a/application/core/chat/controllers/user-chat-controller.ts
++++ b/application/core/chat/controllers/user-chat-controller.ts
+@@ -56,7 +56,7 @@ export class UserChatController extends Context.Service<
+     readonly getChat: (where: UserChatWhere) => Effect.Effect<Chat, ChatNotFoundError>
+     /**
+      * Sets the title of the user's chat, read right before the write that stores it whole; dies
+-     * when the chat is deleted between the two.
++     * when the chat is changed or deleted between the two.
+      */
+     readonly renameChat: (
+       where: UserChatWhere,
+@@ -117,7 +117,9 @@ export class UserChatController extends Context.Service<
+       title: ChatTitle,
+     ) {
+       const chat = yield* chats.getOne({ id, userId })
+-      return yield* chats.update(new Chat({ ...chat, title: Option.some(title) }))
++      return yield* chats.update(new Chat({ ...chat, title: Option.some(title) }), {
++        updatedAt: [chat.updatedAt],
++      })
+     })
+ 
+     const deleteChat = Effect.fn('UserChatController.deleteChat')(function* ({
+diff --git a/application/core/chat/infra/data/chat.repository.ts b/application/core/chat/infra/data/chat.repository.ts
+index 17bdd6348003dc9e2a30e512819990e681e0c3ce..1e84a31537c8e1544ba624b7c58c406a74a014eb 100644
+--- a/application/core/chat/infra/data/chat.repository.ts
++++ b/application/core/chat/infra/data/chat.repository.ts
+@@ -18,8 +18,14 @@ export type ChatInsert = InsertOf<typeof Chat>
+ /** A read of many names the user whose chats it reads. */
+ export type ChatsWhere = Types.Simplify<Pick<Chat, 'userId'>>
+ 
+-/** What a chat's row must still hold for an update to write it, beside the chat's own id and user. */
+-export type ChatUpdateWhere = Types.Simplify<Pick<Chat, 'title'>>
++/**
++ * What a chat's row must still hold for an update to write it: the time it was read with, and the
++ * title where a rival's must win.
++ */
++export interface ChatUpdateWhere {
++  readonly title?: Chat['title']
++  readonly updatedAt: ReadonlyArray<Chat['updatedAt']>
++}
+ 
+ /** What finds one chat's row, which every chat holds. */
+ export type ChatKey = Types.Simplify<Pick<Chat, 'id' | 'userId'>>
+@@ -42,9 +48,8 @@ export class ChatRepository extends Context.Service<
+     }
+     /**
+      * Writes the chat whole on its own row, found by its id and user, while the row holds what
+-     * `where` states, if it states anything; returns it with `updatedAt` moved to now, and dies
+-     * when it writes nothing, its row deleted or changed meanwhile. A title or context another
+-     * writer changed since the chat was read is overwritten, so its caller reads it right before.
++     * `where` states, if it states anything; returns it with `updatedAt` moved to now, and dies when
++     * it writes nothing, its row deleted or changed meanwhile.
+      *
+      * A list is one statement a chat, in its order, `where` holding for each; it dies at the first
+      * that writes nothing, and only its caller's transaction takes back those before it.
+diff --git a/application/core/chat/use-cases/reply-to-message.use-case.ts b/application/core/chat/use-cases/reply-to-message.use-case.ts
+index b93f8f83883912dcf83e53925545a225a6739e82..94e6d792068ebd3e1cf86256669b79cf9cdc382c 100644
+--- a/application/core/chat/use-cases/reply-to-message.use-case.ts
++++ b/application/core/chat/use-cases/reply-to-message.use-case.ts
+@@ -123,7 +123,9 @@ export class ReplyToMessageUseCase extends Context.Service<
+     /** Keeps `context` on the chat of `started`, read here so the write holds its title of now. */
+     const cutChat = Effect.fnUntraced(function* (started: StartedRun, context: ChatContext) {
+       const chat = yield* chats.getOne({ id: started.chatId, userId: started.userId })
+-      yield* chats.update(new Chat({ ...chat, context: Option.some(context) }))
++      yield* chats.update(new Chat({ ...chat, context: Option.some(context) }), {
++        updatedAt: [chat.updatedAt],
++      })
+     })
+ 
+     const completeRun = Effect.fn('ReplyToMessageUseCase.completeRun')(function* (
+diff --git a/application/core/chat/use-cases/title-chat.use-case.ts b/application/core/chat/use-cases/title-chat.use-case.ts
+index 2c018bb23ca61c7e42130810206e5a20ce3ec6dd..eb3d5dcad5fea672c9837ad249bb7be238f10132 100644
+--- a/application/core/chat/use-cases/title-chat.use-case.ts
++++ b/application/core/chat/use-cases/title-chat.use-case.ts
+@@ -28,9 +28,9 @@ export class TitleChatUseCase extends Context.Service<
+      * Titles the user's chat from its first message, which `where` names by its id, chat and user
+      * as the event does, while the chat is untitled; a message not found fails
+      * `MessageNotFoundError`, and a chat titled or gone once the assistant has proposed its title
+-     * `ChatNotFoundError`. One titled or deleted between that read and the write dies, its title
+-     * left; the event is delivered again, which for a titled chat asks the assistant once more before
+-     * it ends at that read.
++     * `ChatNotFoundError`. One changed or deleted between that read and the write dies, left as
++     * it is; the event is delivered again, which asks the assistant once more and then titles the
++     * chat, or ends at that read when it is titled by then.
+      */
+     readonly title: (
+       where: TitleChatWhere,
+@@ -59,10 +59,13 @@ export class TitleChatUseCase extends Context.Service<
+         }),
+       )
+ 
+-      // Only the user's untitled chat takes the title, so a rename by the user always wins.
++      // Only an untitled chat, unchanged since, takes the title: a rename by the user always wins.
+       const untitled = { title: Option.none() }
+       const chat = yield* chats.getOne({ ...untitled, id: where.chatId, userId: where.userId })
+-      yield* chats.update(new Chat({ ...chat, title: Option.some(proposed) }), untitled)
++      yield* chats.update(new Chat({ ...chat, title: Option.some(proposed) }), {
++        ...untitled,
++        updatedAt: [chat.updatedAt],
++      })
+     })
+ 
+     return { title }
+diff --git a/apps/queues/chat/chat-initialized.handler.ts b/apps/queues/chat/chat-initialized.handler.ts
+index b00485a6047e7ac0dbc62fdde09f97a6508fe6b9..6ffb8bab2d9c34a904cf707d863b056e408da4ef 100644
+--- a/apps/queues/chat/chat-initialized.handler.ts
++++ b/apps/queues/chat/chat-initialized.handler.ts
+@@ -6,9 +6,9 @@ import type { ChatInitialized } from '@app-template/application/chat/queues'
+ export class ChatInitializedHandler {
+   /**
+    * Titles the user's chat from the event's first message; a message not found, a chat gone or
+-   * titled meanwhile, or an assistant error, is logged and skipped. A chat titled or deleted
++   * titled meanwhile, or an assistant error, is logged and skipped. A chat changed or deleted
+    * between the job's last read and its write makes the job die, and the event's next delivery
+-   * skips it.
++   * titles it, or skips it when it is titled or gone.
+    */
+   static readonly handle = Effect.fn('ChatInitializedHandler.handle')(
+     function* (event: ChatInitialized) {
+diff --git a/docs/knowledge/database.md b/docs/knowledge/database.md
+index dd142378a296d0b9660a56da155f3812f7892bac..17b768324d698541da63b7e4a46781fbc584a97e 100644
+--- a/docs/knowledge/database.md
++++ b/docs/knowledge/database.md
+@@ -294,12 +294,10 @@ decodes the first and dies on none by `Effect.fromOption` and `Effect.orDie`:
+ - **Update of a chat, whole.** `ChatRepository.update(chat, where?)` writes the title and the
+   context of the chat it is handed, by the chat's id and user, and answers it with the `updatedAt`
+   it wrote. Its caller reads the chat right before, so the copy is as new as it can be. The
+-  automatic title adds the `where` `{ title: Option.none() }`: a rename that lands between its
+-  read and its write wins and the update dies, so the event is delivered again: that delivery asks
+-  the language model for a title once more, finds no untitled chat and is logged as skipped. A
+-  rename whose chat is deleted in that same moment responds with 500. What no `where` closes: a
+-  reply's cut and a rename, or the automatic title, whose reads and writes cross in those
+-  milliseconds each put back the column the other changed, and the second to commit wins both.
++  update states the time the chat was read with, `AND updated_at IN (…)`, so a chat another writer
++  changed in between is not written over and the update dies. A rename then responds with 500; the
++  title's event is delivered again, asks the language model once more and ends at its read if the
++  user renamed the chat; a reply whose cut loses fails its Run, its call and its summary billed.
+ 
+ `ChatRepository.delete(chat)` is one statement: the chat's messages and Runs go by the cascade, and
+ `UserChatController.deleteChat` is all the api's delete calls. It takes the controller's filter of
